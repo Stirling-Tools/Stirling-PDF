@@ -1,8 +1,9 @@
-import { Input, Stack, Text } from "@mantine/core";
+import { Input, PasswordInput, Stack, Text } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
 import FileUploadButton from "@editor/components/shared/FileUploadButton";
+import { useFileSelector } from "@editor/contexts/file/fileHooks";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 import classes from "@editor/components/tools/validateSignature/ValidateSignatureSettings.module.css";
 import { ValidateSignatureParameters } from "@editor/hooks/tools/validateSignature/useValidateSignatureParameters";
@@ -23,12 +24,18 @@ const ValidateSignatureSettings = ({
 }: ValidateSignatureSettingsProps) => {
   const { t } = useTranslation();
   const certFile = parameters.certFile;
+  const hasEncryptedSelection = useFileSelector((s) =>
+    s.ui.selectedFileIds.some(
+      (id) => s.files.byId[id]?.processedFile?.isEncrypted === true,
+    ),
+  );
 
   const handleCertFileChange = (file: File | null) => {
     onParameterChange("certFile", file);
   };
 
   return (
+    <Stack gap="md">
     <Input.Wrapper
       {...infoLabelProps(
         t("validateSignature.selectCustomCert", "Trusted certificate"),
@@ -77,6 +84,25 @@ const ValidateSignatureSettings = ({
         </Text>
       </Stack>
     </Input.Wrapper>
+    {hasEncryptedSelection && (
+      <PasswordInput
+        label={t("validateSignature.settings.password.label", "PDF password")}
+        description={t(
+          "validateSignature.settings.password.hint",
+          "Sent with the original file so its signatures are checked as signed. Unlocking the PDF first would remove them.",
+        )}
+        placeholder={t(
+          "validateSignature.settings.password.placeholder",
+          "Enter the PDF password",
+        )}
+        value={parameters.password}
+        onChange={(event) =>
+          onParameterChange("password", event.currentTarget.value)
+        }
+        disabled={disabled}
+      />
+    )}
+    </Stack>
   );
 };
 
