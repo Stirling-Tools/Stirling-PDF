@@ -195,6 +195,7 @@ proprietary/build
 stirling-pdf/build
 frontend/src-tauri/provisioner/target
 frontend/public/wasm/
+frontend/src/editor/proprietary/services/wasm/
 tools-core/target/
 
 # Byte-compiled / optimized / DLL files
