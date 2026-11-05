@@ -17,6 +17,10 @@ export async function sourceHasFormFields(source: Blob): Promise<boolean> {
   return documentHasFormFields(await getDocumentBytes(source), source.size);
 }
 
+/** Every overlay that asks about the same document shares one parse: callers
+ *  get their bytes from the shared document cache, so the buffer identifies it. */
+const probes = new WeakMap<ArrayBuffer, Promise<boolean>>();
+
 /**
  * True when the document may contain interactive form fields.
  *
@@ -28,9 +32,21 @@ export async function sourceHasFormFields(source: Blob): Promise<boolean> {
  * catalog probe when the file is small enough to open on the main thread. A file
  * neither can parse has no form UI to show either way.
  */
-export async function documentHasFormFields(
+export function documentHasFormFields(
   bytes: ArrayBuffer,
   byteLength: number = bytes.byteLength,
+): Promise<boolean> {
+  let probe = probes.get(bytes);
+  if (!probe) {
+    probe = probeFormFields(bytes, byteLength);
+    probes.set(bytes, probe);
+  }
+  return probe;
+}
+
+async function probeFormFields(
+  bytes: ArrayBuffer,
+  byteLength: number,
 ): Promise<boolean> {
   if (hasAcroForm(new Uint8Array(bytes))) return true;
   try {

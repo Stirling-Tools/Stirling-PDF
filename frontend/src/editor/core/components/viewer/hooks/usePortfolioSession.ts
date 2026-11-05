@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useDebouncedValue } from "@mantine/hooks";
 import type { PdfAttachmentObject } from "@embedpdf/models";
 
 import { readPortfolioMembers } from "@editor/utils/portfolioMembers";
@@ -12,7 +13,12 @@ export interface PortfolioSession {
   members: PdfAttachmentObject[];
 }
 
-export function usePortfolioSession(activeFile: File | null) {
+/** Flicking through files would start a full parse for each one; the parse
+ *  waits until a file has stayed in view. */
+const SETTLE_MS = 300;
+
+export function usePortfolioSession(viewedFile: File | null) {
+  const [activeFile] = useDebouncedValue(viewedFile, SETTLE_MS);
   const [session, setSession] = useState<PortfolioSession | null>(null);
   const [activeMemberName, setActiveMemberName] = useState<string | null>(null);
 
