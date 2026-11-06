@@ -10,7 +10,7 @@ vi.mock("@editor/services/pdfiumScanQueue", () => ({
 }));
 
 vi.mock("@editor/services/documentFormProbe", () => ({
-  documentHasFormFields: vi.fn(async () => false),
+  sourceHasFormFields: vi.fn(async () => false),
 }));
 
 vi.mock("@editor/services/pdfiumService", () => ({
@@ -28,14 +28,14 @@ vi.mock("@editor/services/pdfiumService", () => ({
 import { allowConsole } from "@editor/tests/failOnConsole";
 
 import { getDocumentBytes } from "@editor/services/documentBytesCache";
-import { documentHasFormFields } from "@editor/services/documentFormProbe";
+import { sourceHasFormFields } from "@editor/services/documentFormProbe";
 import { extractFormFields } from "@editor/services/pdfiumService";
 import { PdfiumFormProvider } from "@editor/tools/formFill/providers/PdfiumFormProvider";
 
 describe("PdfiumFormProvider", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    (documentHasFormFields as Mock).mockResolvedValue(false);
+    (sourceHasFormFields as Mock).mockResolvedValue(false);
   });
 
   it("returns [] and skips extraction when the document has no form", async () => {
@@ -52,7 +52,7 @@ describe("PdfiumFormProvider", () => {
     // qpdf --object-streams=generate hides the catalog, so the byte scan is
     // not proof of absence; the catalog probe is.
     (getDocumentBytes as Mock).mockResolvedValue(new ArrayBuffer(16));
-    (documentHasFormFields as Mock).mockResolvedValue(true);
+    (sourceHasFormFields as Mock).mockResolvedValue(true);
 
     const provider = new PdfiumFormProvider();
     await provider.fetchFields(new Blob([]));
@@ -62,7 +62,7 @@ describe("PdfiumFormProvider", () => {
 
   it("characterizes field mapping: transforms PdfiumFormField into FormField model", async () => {
     const bytes = new TextEncoder().encode("/AcroForm");
-    (documentHasFormFields as Mock).mockResolvedValue(true);
+    (sourceHasFormFields as Mock).mockResolvedValue(true);
     (getDocumentBytes as Mock).mockResolvedValue(bytes.buffer);
     (extractFormFields as Mock).mockResolvedValue([
       {

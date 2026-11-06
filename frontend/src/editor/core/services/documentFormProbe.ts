@@ -2,6 +2,20 @@ import { hasAcroForm } from "@editor/utils/asciiBytes";
 import { runPdfiumScan } from "@editor/services/pdfiumScanQueue";
 import { readRawFormType } from "@editor/services/pdfiumService";
 import { LARGE_PDF_PARSE_LIMIT } from "@editor/utils/thumbnailUtils";
+import { getDocumentFacts } from "@editor/services/documentFacts";
+import { getDocumentBytes } from "@editor/services/documentBytesCache";
+
+/**
+ * Whether `source` can have form fields, decided by PDFium's catalog read where
+ * the render worker is available: a document without a form then costs neither
+ * a main-thread copy of its bytes nor a parse. Reads the bytes and falls back
+ * to {@link documentHasFormFields} otherwise.
+ */
+export async function sourceHasFormFields(source: Blob): Promise<boolean> {
+  const facts = await getDocumentFacts(source);
+  if (facts) return facts.formType !== 0;
+  return documentHasFormFields(await getDocumentBytes(source), source.size);
+}
 
 /**
  * True when the document may contain interactive form fields.
