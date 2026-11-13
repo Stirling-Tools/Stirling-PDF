@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, type CSSProperties } from "react";
 import { Stack, Text, Box, Group, Center, Checkbox } from "@mantine/core";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useTranslation } from "react-i18next";
@@ -11,6 +11,8 @@ import {
 import CropAreaSelector from "@editor/components/tools/crop/CropAreaSelector";
 import CropCoordinateInputs from "@editor/components/tools/crop/CropCoordinateInputs";
 import CropPageSelection from "@editor/components/tools/crop/CropPageSelection";
+import CropPageOverlay from "@editor/components/tools/crop/CropPageOverlay";
+import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 import { DEFAULT_CROP_AREA } from "@editor/constants/cropConstants";
 import { PAGE_SIZES } from "@editor/constants/pageSizeConstants";
 import {
@@ -18,6 +20,7 @@ import {
   PDFBounds,
   Rectangle,
 } from "@editor/utils/cropCoordinates";
+import { selectOverlayPages } from "@editor/utils/cropPageOverlay";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import DocumentThumbnail from "@editor/components/shared/filePreview/DocumentThumbnail";
 import { useReadablePdf } from "@editor/hooks/useReadablePdf";
@@ -40,12 +43,15 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   const decryptedThumbnail = useRightsManagedThumbnail(selectedStub?.id);
 
   const [pdfBounds, setPdfBounds] = useState<PDFBounds | null>(null);
+  const [totalPages, setTotalPages] = useState(0);
+  const [overlayAllPages, setOverlayAllPages] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const loadPDFDimensions = async () => {
       if (!selectedStub || !selectedFile) {
         setPdfBounds(null);
+        setTotalPages(0);
         return;
       }
       if (!readable) {
@@ -80,6 +86,7 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
           CONTAINER_SIZE,
         );
         setPdfBounds(bounds);
+        setTotalPages(pdf.numPages);
 
         // Initialize crop area to full PDF if parameters are still default
         if (parameters.parameters.cropArea === DEFAULT_CROP_AREA) {
@@ -96,6 +103,7 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
           CONTAINER_SIZE,
         );
         setPdfBounds(bounds);
+        setTotalPages(0);
 
         if (
           parameters.parameters.cropArea.width === PAGE_SIZES.A4.width &&
@@ -125,6 +133,13 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
     return () =>
       window.removeEventListener("tour:setCropArea", handleSetCropArea);
   }, [parameters, pdfBounds]);
+
+  const pageSelection = parameters.parameters.pageNumbers;
+  const overlayPages = useMemo(
+    () => selectOverlayPages(pageSelection, totalPages),
+    [pageSelection, totalPages],
+  );
+  const showOverlay = overlayAllPages && overlayPages.length > 1;
 
   // Current crop area
   const cropArea = parameters.getCropArea();
@@ -168,6 +183,13 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   }
 
   const isFullCrop = parameters.isFullPDFCrop(pdfBounds);
+  const thumbnailStyle: CSSProperties = {
+    width: pdfBounds.thumbnailWidth,
+    height: pdfBounds.thumbnailHeight,
+    position: "absolute",
+    left: pdfBounds.offsetX,
+    top: pdfBounds.offsetY,
+  };
 
   return (
     <Stack gap="md" data-tour="crop-settings">
@@ -205,6 +227,21 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
             </ActionIcon>
           </Group>
 
+          {totalPages > 1 && (
+            <Checkbox
+              {...infoLabelProps(
+                t("crop.overlayPages.label", "Overlay all pages"),
+                t(
+                  "crop.overlayPages.description",
+                  "Blend the pages to crop into one preview, so content that sits elsewhere on later pages stays visible.",
+                ),
+              )}
+              checked={overlayAllPages}
+              onChange={(e) => setOverlayAllPages(e.currentTarget.checked)}
+              disabled={disabled}
+            />
+          )}
+
           <Center>
             <Box
               style={{
@@ -223,19 +260,22 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
                 onCropAreaChange={handleCropAreaChange}
                 disabled={disabled}
               >
-                <DocumentThumbnail
-                  file={selectedStub}
-                  thumbnail={
-                    decryptedThumbnail ?? selectedStub?.thumbnailUrl ?? null
-                  }
-                  style={{
-                    width: pdfBounds.thumbnailWidth,
-                    height: pdfBounds.thumbnailHeight,
-                    position: "absolute",
-                    left: pdfBounds.offsetX,
-                    top: pdfBounds.offsetY,
-                  }}
-                />
+                {showOverlay && selectedFile ? (
+                  <CropPageOverlay
+                    file={selectedFile}
+                    pageNumbers={overlayPages}
+                    pdfBounds={pdfBounds}
+                    style={thumbnailStyle}
+                  />
+                ) : (
+                  <DocumentThumbnail
+                    file={selectedStub}
+                    thumbnail={
+                      decryptedThumbnail ?? selectedStub?.thumbnailUrl ?? null
+                    }
+                    style={thumbnailStyle}
+                  />
+                )}
               </CropAreaSelector>
             </Box>
           </Center>
