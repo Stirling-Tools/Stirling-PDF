@@ -102,6 +102,9 @@ vi.mock("@editor-core/components/startup/StartupPrompts", () => ({
 vi.mock("@editor/components/UsageLimitModalHost", () => ({
   default: () => null,
 }));
+vi.mock("@editor/components/feedback/UserbackWidget", () => ({
+  default: () => null,
+}));
 vi.mock("@editor/components/SignInModal", async () => {
   const { useEffect, useState } = await import("react");
   const { OPEN_SIGN_IN_EVENT } = await import("@editor/constants/signInEvents");
