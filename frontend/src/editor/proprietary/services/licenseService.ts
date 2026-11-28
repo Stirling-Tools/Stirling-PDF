@@ -85,8 +85,8 @@ const getCurrencySymbol = (currency: string): string => {
 
 // Self-hosted plan lookup keys
 const SELF_HOSTED_LOOKUP_KEYS = [
-  "selfhosted:teamseat:monthly",
-  "selfhosted:teamseat:yearly",
+  "selfhosted:team:monthly:v2",
+  "selfhosted:team:yearly:v2",
   "selfhosted:team:monthly",
   "selfhosted:team:yearly",
   "selfhosted:enterpriseseat:monthly",
@@ -125,6 +125,7 @@ const licenseService = {
             unit_amount: number;
             currency: string;
             lookup_key: string;
+            metadata?: Record<string, string>;
           }
         >;
         missing: string[];
@@ -132,8 +133,9 @@ const licenseService = {
         body: {
           lookup_keys:
             tier === "server"
-              ? SELF_HOSTED_LOOKUP_KEYS.filter((key) =>
-                  key.startsWith("selfhosted:teamseat:"),
+              ? SELF_HOSTED_LOOKUP_KEYS.filter(
+                  (key) =>
+                    key.startsWith("selfhosted:team:") && key.endsWith(":v2"),
                 )
               : SELF_HOSTED_LOOKUP_KEYS,
           currency,
@@ -161,7 +163,11 @@ const licenseService = {
       // Build price map for easy access
       const priceMap = new Map<
         string,
-        { unit_amount: number; currency: string }
+        {
+          unit_amount: number;
+          currency: string;
+          metadata?: Record<string, string>;
+        }
       >();
       for (const [lookupKey, priceData] of Object.entries(data.prices)) {
         if (currencyLocked && priceData.currency !== currency) {
@@ -172,6 +178,7 @@ const licenseService = {
         priceMap.set(lookupKey, {
           unit_amount: priceData.unit_amount,
           currency: priceData.currency,
+          metadata: priceData.metadata,
         });
       }
 
@@ -187,27 +194,40 @@ const licenseService = {
           : fallback;
       };
 
+      const blockSize = (key: string) => {
+        const price = priceMap.get(key);
+        if (!price) return undefined;
+        const size = Number(price.metadata?.user_block_size);
+        if (
+          size !== 1 ||
+          !/^\d+$/.test(price.metadata?.user_block_size ?? "")
+        ) {
+          throw new Error("Team checkout requires per-user price metadata");
+        }
+        return size;
+      };
+
       // Build plan tiers
       const plans: PlanTier[] = [
         {
-          id: "selfhosted:teamseat:monthly",
-          lookupKey: "selfhosted:teamseat:monthly",
-          userBlockSize: 1,
+          id: "selfhosted:team:monthly:v2",
+          lookupKey: "selfhosted:team:monthly:v2",
+          userBlockSize: blockSize("selfhosted:team:monthly:v2"),
           name: "Team - Monthly",
-          price: getPriceInfo("selfhosted:teamseat:monthly"),
-          currency: priceCurrency("selfhosted:teamseat:monthly"),
+          price: getPriceInfo("selfhosted:team:monthly:v2"),
+          currency: priceCurrency("selfhosted:team:monthly:v2"),
           period: "/month",
           popular: false,
           features: planFeatures.SERVER,
           highlights: planHighlights.SERVER_MONTHLY,
         },
         {
-          id: "selfhosted:teamseat:yearly",
-          lookupKey: "selfhosted:teamseat:yearly",
-          userBlockSize: 1,
+          id: "selfhosted:team:yearly:v2",
+          lookupKey: "selfhosted:team:yearly:v2",
+          userBlockSize: blockSize("selfhosted:team:yearly:v2"),
           name: "Team - Yearly",
-          price: getPriceInfo("selfhosted:teamseat:yearly"),
-          currency: priceCurrency("selfhosted:teamseat:yearly"),
+          price: getPriceInfo("selfhosted:team:yearly:v2"),
+          currency: priceCurrency("selfhosted:team:yearly:v2"),
           period: "/year",
           popular: true,
           features: planFeatures.SERVER,
@@ -300,10 +320,10 @@ const licenseService = {
 
     // Server tier
     const serverMonthly = plans.find(
-      (p) => p.id === "selfhosted:teamseat:monthly",
+      (p) => p.id === "selfhosted:team:monthly:v2",
     );
     const serverYearly = plans.find(
-      (p) => p.id === "selfhosted:teamseat:yearly",
+      (p) => p.id === "selfhosted:team:yearly:v2",
     );
     if (serverMonthly || serverYearly) {
       groups.push({

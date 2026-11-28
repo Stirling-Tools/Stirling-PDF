@@ -119,15 +119,16 @@ export interface PendingTeamChange {
   userBlockSize?: number;
 }
 
-/** Capacity outside the new subscription is retained when its quantity changes. */
+/** Existing paid capacity is converted to the selected per-user price on confirmation. */
 export interface TeamCheckoutCapacity {
   freeUsers: number;
-  legacyUsers: number;
-  quantity: number;
+  purchasedUsers: number;
+  userBlockSize: number;
+  interval: "month" | "year" | null;
   maxQuantity: number;
 }
 
-/** Reads the billing leader's existing holdings before pricing additional capacity. */
+/** Reads the billing leader's current seats and period before replacing the subscription item. */
 export async function getTeamCheckoutCapacity(): Promise<TeamCheckoutCapacity> {
   const { supabase } = await loadSupabaseClient();
   const token = await getAccessToken();
@@ -142,9 +143,13 @@ export async function getTeamCheckoutCapacity(): Promise<TeamCheckoutCapacity> {
   if (
     error ||
     !data ||
-    ![data.freeUsers, data.legacyUsers, data.quantity].every(
+    ![data.freeUsers, data.purchasedUsers].every(
       (n) => Number.isSafeInteger(n) && n >= 0,
     ) ||
+    !Number.isSafeInteger(data.userBlockSize) ||
+    data.userBlockSize < 1 ||
+    ![null, "month", "year"].includes(data.interval) ||
+    data.purchasedUsers > 0 !== (data.interval !== null) ||
     !Number.isSafeInteger(data.maxQuantity) ||
     data.maxQuantity < 1
   ) {

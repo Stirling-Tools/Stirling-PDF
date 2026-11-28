@@ -57,11 +57,10 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
   const isMobile = useIsMobile();
   const sellsCapacity = planGroup.tier === "server";
   const combinedChoose = requestedCombinedChoose && sellsCapacity;
-  const includedUsers =
-    (capacity?.freeUsers ?? 0) + (capacity?.legacyUsers ?? 0);
+  const includedUsers = capacity?.freeUsers ?? 0;
   const heldCapacity = capacity
-    ? capacity.quantity > 0 || capacity.legacyUsers > 0
-      ? includedUsers + capacity.quantity
+    ? capacity.purchasedUsers > 0
+      ? includedUsers + capacity.purchasedUsers
       : null
     : currentLimit;
   const minimumCapacity = Math.max(minimumSeats, heldCapacity ?? 0);

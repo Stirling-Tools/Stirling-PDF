@@ -12,14 +12,14 @@ const yearlyPlan: PlanTier = {
   period: "/year",
   features: [],
   highlights: [],
-  lookupKey: "selfhosted:teamseat:yearly",
+  lookupKey: "selfhosted:team:yearly:v2",
 };
 
 const monthlyPlan: PlanTier = {
   ...yearlyPlan,
   id: "server-monthly",
   price: 1,
-  lookupKey: "selfhosted:teamseat:monthly",
+  lookupKey: "selfhosted:team:monthly:v2",
   period: "/month",
 };
 
@@ -30,8 +30,9 @@ const meta = {
     selectedPlan: yearlyPlan,
     capacity: {
       freeUsers: 5,
-      legacyUsers: 0,
-      quantity: 0,
+      purchasedUsers: 0,
+      userBlockSize: 1,
+      interval: null,
       maxQuantity: 999999,
     },
     serverQuantity: 1,
@@ -60,15 +61,16 @@ export const SevenSeatsMonthly: Story = {
   args: { selectedPlan: monthlyPlan, serverQuantity: 7 },
 };
 
-export const LegacyBlockTopUp: Story = {
+export const ConvertExistingBlock: Story = {
   args: {
     selectedPlan: monthlyPlan,
-    serverQuantity: 7,
+    serverQuantity: 120,
     currentLimit: 105,
     capacity: {
       freeUsers: 5,
-      legacyUsers: 100,
-      quantity: 0,
+      purchasedUsers: 100,
+      userBlockSize: 100,
+      interval: "month",
       maxQuantity: 999999,
     },
   },

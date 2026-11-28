@@ -40,8 +40,9 @@ describe("getTeamCheckoutCapacity", () => {
   it("reads the authenticated team's free and purchased capacity", async () => {
     const capacity = {
       freeUsers: 5,
-      legacyUsers: 100,
-      quantity: 7,
+      purchasedUsers: 100,
+      userBlockSize: 100,
+      interval: "month",
       maxQuantity: 999999,
     };
     invoke.mockResolvedValue({ data: capacity, error: null });
@@ -54,7 +55,27 @@ describe("getTeamCheckoutCapacity", () => {
   it.each([
     null,
     {},
-    { freeUsers: 5, legacyUsers: -100, quantity: 0, maxQuantity: 999999 },
+    {
+      freeUsers: 5,
+      purchasedUsers: -100,
+      userBlockSize: 1,
+      interval: "month",
+      maxQuantity: 999999,
+    },
+    {
+      freeUsers: 5,
+      purchasedUsers: 100,
+      userBlockSize: 0,
+      interval: "month",
+      maxQuantity: 999999,
+    },
+    {
+      freeUsers: 5,
+      purchasedUsers: 100,
+      userBlockSize: 100,
+      interval: null,
+      maxQuantity: 999999,
+    },
   ])("refuses missing or invalid holdings", async (data) => {
     invoke.mockResolvedValue({ data, error: null });
     await expect(getTeamCheckoutCapacity()).rejects.toThrow(

@@ -15,8 +15,8 @@ vi.mock("react-i18next", () => ({
 
 it("preserves fractional seat prices in the period picker and renewal amount", () => {
   const monthly: PlanTier = {
-    id: "selfhosted:teamseat:monthly",
-    lookupKey: "selfhosted:teamseat:monthly",
+    id: "selfhosted:team:monthly:v2",
+    lookupKey: "selfhosted:team:monthly:v2",
     name: "Team",
     price: 1.39,
     currency: "CAD",
@@ -34,8 +34,9 @@ it("preserves fractional seat prices in the period picker and renewal amount", (
         onContinue={() => {}}
         capacity={{
           freeUsers: 5,
-          legacyUsers: 0,
-          quantity: 0,
+          purchasedUsers: 0,
+          userBlockSize: 1,
+          interval: null,
           maxQuantity: 999999,
         }}
         periodPicker={
@@ -81,15 +82,16 @@ it("allows a reduction at renewal even when current usage exceeds the future all
 
 it.each([
   [0, 12, 7],
-  [100, 112, 7],
+  [100, 112, 107],
+  [100, 85, 80],
 ])(
-  "prices only the paid seats beyond free and legacy capacity",
-  async (legacyUsers, total, paid) => {
+  "prices the full paid seat total when an existing block is converted",
+  async (purchasedUsers, total, paid) => {
     const user = userEvent.setup();
     const onContinue = vi.fn();
     const selectedPlan: PlanTier = {
-      id: "selfhosted:teamseat:monthly",
-      lookupKey: "selfhosted:teamseat:monthly",
+      id: "selfhosted:team:monthly:v2",
+      lookupKey: "selfhosted:team:monthly:v2",
       name: "Team",
       price: 1,
       currency: "$",
@@ -107,10 +109,12 @@ it.each([
           setServerQuantity={setQuantity}
           capacity={{
             freeUsers: 5,
-            legacyUsers,
-            quantity: 0,
+            purchasedUsers,
+            userBlockSize: purchasedUsers ? 100 : 1,
+            interval: purchasedUsers ? "month" : null,
             maxQuantity: 999999,
           }}
+          currentLimit={purchasedUsers ? purchasedUsers + 5 : null}
           onContinue={() => onContinue(quantity)}
         />
       );
@@ -128,10 +132,14 @@ it.each([
     expect(document.querySelector(".team-capacity__covered")).toHaveTextContent(
       String(total),
     );
-    expect(screen.getByText("$7.00")).toBeInTheDocument();
+    expect(screen.getByText(`$${paid}.00`)).toBeInTheDocument();
     expect(screen.queryByText(/Rounds up/)).not.toBeInTheDocument();
     await user.click(
-      screen.getByRole("button", { name: "Continue to payment" }),
+      screen.getByRole("button", {
+        name: purchasedUsers
+          ? "Review change in Stripe"
+          : "Continue to payment",
+      }),
     );
     expect(onContinue).toHaveBeenCalledWith(paid);
   },
@@ -300,4 +308,46 @@ it("points a buyer above the self-serve maximum to Enterprise", async () => {
     screen.getByRole("button", { name: /talk to us about Enterprise/ }),
   );
   expect(onContactSales).toHaveBeenCalledTimes(1);
+});
+
+it("requires a changed quantity before converting an existing block", () => {
+  render(
+    <MantineProvider>
+      <CapacityStage
+        selectedPlan={{
+          id: "team",
+          lookupKey: "selfhosted:team:monthly:v2",
+          name: "Team",
+          price: 1,
+          currency: "$",
+          period: "/month",
+          userBlockSize: 1,
+          features: [],
+          highlights: [],
+        }}
+        serverQuantity={100}
+        setServerQuantity={() => {}}
+        onContinue={() => {}}
+        currentLimit={105}
+        capacity={{
+          freeUsers: 5,
+          purchasedUsers: 100,
+          userBlockSize: 100,
+          interval: "month",
+          maxQuantity: 999999,
+        }}
+      />
+    </MantineProvider>,
+  );
+  expect(
+    screen.getByRole("button", { name: "Review change in Stripe" }),
+  ).toBeDisabled();
+  expect(
+    screen.getByText(
+      /Confirming this seat change moves your whole subscription/,
+    ),
+  ).toBeInTheDocument();
+  expect(document.querySelector(".team-capacity__covered")).toHaveTextContent(
+    "105",
+  );
 });

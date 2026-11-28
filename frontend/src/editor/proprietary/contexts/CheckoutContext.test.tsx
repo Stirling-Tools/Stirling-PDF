@@ -55,7 +55,15 @@ vi.mock("@editor/services/licenseService", () => ({
     getPlans: mocks.getPlans,
     getLicenseInfo: mocks.getLicenseInfo,
     groupPlansByTier: (plans: unknown[]) =>
-      plans.length ? [{ tier: "server" }] : [],
+      plans.length
+        ? [
+            {
+              tier: "server",
+              monthly: { id: "monthly" },
+              yearly: { id: "yearly" },
+            },
+          ]
+        : [],
   },
   mapLicenseToTier: () => "free",
 }));
@@ -64,13 +72,20 @@ vi.mock("@editor/components/shared/stripeCheckout", () => ({
     onSuccess,
     onClose,
     onContactSales,
+    planGroup,
   }: {
+    planGroup: { monthly: unknown; yearly: unknown };
     onSuccess: (sessionId: string) => void;
     onClose: () => void;
     onContactSales?: () => void;
   }) => (
     <div role="dialog">
       Checkout
+      <output data-testid="billing-periods">
+        {[planGroup.monthly && "monthly", planGroup.yearly && "yearly"]
+          .filter(Boolean)
+          .join(",")}
+      </output>
       <button onClick={() => onSuccess("cs_test")}>Pay</button>
       <button onClick={onClose}>Close</button>
       <button onClick={onContactSales}>Contact sales</button>
@@ -107,8 +122,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.capacity.mockResolvedValue({
     freeUsers: 5,
-    legacyUsers: 0,
-    quantity: 0,
+    purchasedUsers: 0,
+    userBlockSize: 1,
+    interval: null,
     maxQuantity: 999999,
   });
 });
@@ -223,3 +239,30 @@ it("closes the checkout before handing a buyer to Enterprise", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(onContactSales).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  ["month", "monthly"],
+  ["year", "yearly"],
+  [null, "monthly,yearly"],
+])(
+  "keeps seat changes in the current %s billing period",
+  async (interval, expected) => {
+    mocks.getPlans.mockResolvedValue({ plans: [{ id: "team" }] });
+    mocks.capacity.mockResolvedValue({
+      freeUsers: 5,
+      purchasedUsers: interval ? 100 : 0,
+      userBlockSize: interval ? 100 : 1,
+      interval,
+      maxQuantity: 999999,
+    });
+    render(
+      <CheckoutProvider>
+        <Buyer />
+      </CheckoutProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add capacity" }));
+    expect((await screen.findByTestId("billing-periods")).textContent).toBe(
+      expected,
+    );
+  },
+);

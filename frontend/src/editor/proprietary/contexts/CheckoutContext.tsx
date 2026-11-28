@@ -445,7 +445,21 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
         paid.current = false;
         setCurrentOptions(options);
         setMinimumSeats(calculatedMinSeats);
-        setSelectedPlanGroup(planGroup);
+        if (teamCapacity?.interval) {
+          const period =
+            teamCapacity.interval === "month" ? "monthly" : "yearly";
+          if (!planGroup[period])
+            throw new Error(
+              "The current billing period has no available Team price",
+            );
+          setSelectedPlanGroup({
+            ...planGroup,
+            monthly: period === "monthly" ? planGroup.monthly : null,
+            yearly: period === "yearly" ? planGroup.yearly : null,
+          });
+        } else {
+          setSelectedPlanGroup(planGroup);
+        }
         setIsOpen(true);
       } catch (err) {
         const errorMessage =

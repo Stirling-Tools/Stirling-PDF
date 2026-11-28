@@ -41,7 +41,7 @@ function checkCustomEntry(value: string, maximum: number): CustomEntry {
   return n > maximum ? "overLimit" : "ok";
 }
 
-/** Prices only the selected subscription; free and grandfathered capacity remain included. */
+/** Prices the full paid capacity on confirmation; the free allowance is added once. */
 export const CapacityStage: React.FC<CapacityStageProps> = ({
   selectedPlan,
   serverQuantity,
@@ -60,8 +60,7 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
   const blockPrice = selectedPlan?.price || 0;
   const isYearly = selectedPlan?.period?.includes("year") ?? false;
   const blockSize = selectedPlan?.userBlockSize ?? USERS_PER_BLOCK;
-  const includedUsers =
-    (capacity?.freeUsers ?? 0) + (capacity?.legacyUsers ?? 0);
+  const includedUsers = capacity?.freeUsers ?? 0;
   const maxBlocks = capacity?.maxQuantity ?? SELF_SERVE_MAX_BLOCKS;
   const covered = usersForBlocks(serverQuantity, blockSize, includedUsers);
   const [draftUsers, setDraftUsers] = useState(String(covered));
@@ -147,6 +146,14 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
                 )}
         </Text>
 
+        {capacity?.interval && (
+          <Text size="sm" c="dimmed">
+            {t(
+              "payment.capacityStage.periodUnchanged",
+              "Seat changes keep your current billing period. Change monthly/yearly billing separately.",
+            )}
+          </Text>
+        )}
         {periodPicker && (
           <Stack gap="xs">
             <Text size="sm" fw={600}>
@@ -272,7 +279,12 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
         period={period}
         adjusting={adjusting}
         continueDisabled={
-          belowMinimumCapacity || (showCustom && customEntry !== "ok")
+          belowMinimumCapacity ||
+          (showCustom && customEntry !== "ok") ||
+          Boolean(
+            capacity?.purchasedUsers &&
+            covered === capacity.freeUsers + capacity.purchasedUsers,
+          )
         }
         onContinue={onContinue}
         onEnterpriseQuote={offerEnterprise ? onContactSales : undefined}
@@ -370,11 +382,7 @@ function CapacitySummary({
   onEnterpriseQuote,
 }: CapacitySummaryProps) {
   const { t } = useTranslation();
-  const covered = usersForBlocks(
-    blocks,
-    blockSize,
-    (capacity?.freeUsers ?? 0) + (capacity?.legacyUsers ?? 0),
-  );
+  const covered = usersForBlocks(blocks, blockSize, capacity?.freeUsers ?? 0);
   const total = blockPrice * blocks;
 
   return (
@@ -396,10 +404,9 @@ function CapacitySummary({
           <Text size="sm" c="dimmed">
             {t(
               "payment.capacityStage.includedSeats",
-              "{{free}} free + {{legacy}} from existing blocks + {{paid}} paid seats",
+              "{{free}} free + {{paid}} paid seats",
               {
                 free: capacity.freeUsers,
-                legacy: capacity.legacyUsers,
                 paid: blocks * blockSize,
               },
             )}
@@ -411,7 +418,10 @@ function CapacitySummary({
               ? t(
                   "payment.capacityStage.seatLineItem",
                   "Team · {{price}}{{period}} per user",
-                  { price: formatPrice(blockPrice, currency), period },
+                  {
+                    price: formatPrice(blockPrice, currency),
+                    period,
+                  },
                 )
               : t(
                   "payment.capacityStage.lineItem",
@@ -436,7 +446,7 @@ function CapacitySummary({
               ? blockSize === 1
                 ? t(
                     "payment.capacityStage.seatSubscriptionTotal",
-                    "Individual seats total",
+                    "New subscription total",
                   )
                 : t("payment.capacityStage.newPlanTotal", "New plan total")
               : t("payment.capacityStage.estimatedTotal", "Estimated total")}
@@ -467,10 +477,10 @@ function CapacitySummary({
       )}
       <Text size="xs" c="dimmed" ta="center">
         {capacity &&
-          capacity.legacyUsers > 0 &&
+          capacity.userBlockSize > 1 &&
           t(
-            "payment.capacityStage.legacyBilling",
-            "Your existing blocks keep their current price and renewal date. These seats are billed separately.",
+            "payment.capacityStage.conversionNotice",
+            "Confirming this seat change moves your whole subscription to per-user pricing. Your billing period stays the same.",
           )}{" "}
         {adjusting
           ? t(
