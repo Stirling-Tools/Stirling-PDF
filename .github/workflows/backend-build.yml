@@ -15,11 +15,14 @@ on:
 permissions:
   contents: read
   actions: read
-  security-events: write
-  pull-requests: write
 
 jobs:
   build:
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+      pull-requests: write
     environment:
       name: ci-unsigned
       deployment: false

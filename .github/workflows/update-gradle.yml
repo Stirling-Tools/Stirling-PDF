@@ -9,6 +9,9 @@ concurrency:
   group: update-gradle
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   update-gradle:
     name: Update Gradle and Docker images

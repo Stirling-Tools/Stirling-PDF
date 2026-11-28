@@ -140,6 +140,7 @@
     "@vitest/coverage-v8": "3.2.7",
     "dotenv": "^16.4.7",
     "fake-indexeddb": "^6.2.5",
+    "fast-check": "4.11.0",
     "jsdom": "^27.0.0",
     "json-schema-to-typescript": "^15.0.4",
     "license-checker": "^25.0.1",

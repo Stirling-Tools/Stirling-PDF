@@ -744,6 +744,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -917,6 +919,18 @@ jobs:
           uv run --project engine --locked --only-group updater-signatures python .github/scripts/verify-updater-signatures.py \
             ./artifacts/tauri frontend/src-tauri/tauri.conf.json
 
+      - name: Generate SLSA build provenance
+        id: provenance
+        if: (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ./artifacts/**
+
+      - name: Collect SLSA provenance for the release
+        if: (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release'
+        shell: bash
+        run: cp "${{ steps.provenance.outputs.bundle-path }}" ./artifacts/provenance.intoto.jsonl
+
       # workflow_dispatch path requires platform=='all' so a single-platform
       # dispatch can't overwrite an existing release's full latest.json with a
       # partial one (action-gh-release defaults overwrite_files:true).
@@ -946,5 +960,6 @@ jobs:
             ./artifacts/**/*.rpm
             ./artifacts/**/*.AppImage
             ./artifacts/latest.json
+            ./artifacts/provenance.intoto.jsonl
           draft: false
           prerelease: false
