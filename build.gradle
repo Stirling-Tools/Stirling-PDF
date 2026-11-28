@@ -38,7 +38,7 @@ ext {
     rhinoVersion = "1.9.1"
     okhttpBomVersion = "5.4.0"
     gsonVersion = "2.14.0"
-    guavaVersion = "33.7.2-jre"
+    guavaVersion = "33.8.0-jre"
     jinjavaVersion = "2.8.5"
     jsoupVersion = "1.23.2"
     jackson2Version = "2.22.4"
