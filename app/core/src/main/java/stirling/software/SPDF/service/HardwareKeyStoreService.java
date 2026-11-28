@@ -680,18 +680,21 @@ public class HardwareKeyStoreService {
             Set.of(
                     "2.16.840.1.101.3.2.1.3.13",
                     "2.16.840.1.101.3.2.1.3.17",
+                    "2.16.840.1.101.3.2.1.3.19",
                     "2.16.840.1.101.3.2.1.3.40",
                     "2.16.840.1.101.3.2.1.3.41",
                     "2.16.840.1.101.3.2.1.3.45",
                     "2.16.840.1.101.3.2.1.3.46");
 
+    // clientAuth, smartcardLogon, PIV card authentication
     private static final Set<String> LOGIN_USAGES =
-            Set.of("1.3.6.1.5.5.7.3.2", "1.3.6.1.4.1.311.20.2.2"); // clientAuth, smartcardLogon
+            Set.of("1.3.6.1.5.5.7.3.2", "1.3.6.1.4.1.311.20.2.2", "2.16.840.1.101.3.6.8");
 
-    // emailProtection, Microsoft and Adobe document signing, any purpose
+    // emailProtection, documentSigning, Microsoft and Adobe document signing, any purpose
     private static final Set<String> SIGNING_USAGES =
             Set.of(
                     "1.3.6.1.5.5.7.3.4",
+                    "1.3.6.1.5.5.7.3.36",
                     "1.3.6.1.4.1.311.10.3.12",
                     "1.2.840.113583.1.1.5",
                     "2.5.29.37.0");

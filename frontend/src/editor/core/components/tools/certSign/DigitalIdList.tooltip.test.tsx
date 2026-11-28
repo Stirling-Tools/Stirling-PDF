@@ -50,6 +50,9 @@ it("shows issuer, full expiry and storage after a hover pause", async () => {
       timeout: 2000,
     }),
   ).toBeTruthy();
-  expect(screen.getByText("Expires November 27, 2027")).toBeTruthy();
+  const expiry = new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(
+    new Date(cert.notAfter),
+  );
+  expect(screen.getByText(`Expires ${expiry}`)).toBeTruthy();
   expect(screen.getByText("On a security key or smart card")).toBeTruthy();
 });

@@ -204,6 +204,21 @@ class HardwareKeyStoreServiceTest {
     }
 
     @Test
+    void marksPivICardAuthenticationAsLogin() throws Exception {
+        X509Certificate byPolicy = loginCandidate(usage(0), null, "2.16.840.1.101.3.2.1.3.19");
+        X509Certificate byUsage = loginCandidate(usage(0), List.of("2.16.840.1.101.3.6.8"));
+        assertTrue(HardwareKeyStoreService.isLoginCertificate(byPolicy));
+        assertTrue(HardwareKeyStoreService.isLoginCertificate(byUsage));
+    }
+
+    @Test
+    void keepsDocumentSigningPurposeAsSigning() throws Exception {
+        X509Certificate cert =
+                loginCandidate(usage(0), List.of("1.3.6.1.5.5.7.3.2", "1.3.6.1.5.5.7.3.36"));
+        assertFalse(HardwareKeyStoreService.isLoginCertificate(cert));
+    }
+
+    @Test
     void keepsPivSignaturePolicyAsSigning() throws Exception {
         X509Certificate cert = loginCandidate(usage(1), null, "2.16.840.1.101.3.2.1.3.7");
         assertFalse(HardwareKeyStoreService.isLoginCertificate(cert));
