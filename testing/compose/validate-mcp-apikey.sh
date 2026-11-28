@@ -92,7 +92,7 @@ if ! command -v node >/dev/null 2>&1; then
 elif [ -z "$APIKEY" ]; then
     fail "skipping real-client check - no API key"
 else
-    [ -d "$CHECK_DIR/node_modules" ] || (cd "$CHECK_DIR" && npm install --silent --no-fund --no-audit >/dev/null 2>&1)
+    [ -d "$CHECK_DIR/node_modules" ] || (cd "$CHECK_DIR" && npm ci --silent --no-fund --no-audit >/dev/null 2>&1)
     if MODE=apikey MCP_URL="$MCP_URL" MCP_APIKEY="$APIKEY" node "$CHECK_DIR/check.mjs"; then
         pass "official MCP SDK client connected + validated (apikey)"
     else
