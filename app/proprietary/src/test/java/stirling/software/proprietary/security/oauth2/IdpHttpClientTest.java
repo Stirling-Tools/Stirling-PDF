@@ -1,6 +1,7 @@
 package stirling.software.proprietary.security.oauth2;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -15,6 +16,7 @@ import java.util.zip.GZIPOutputStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
@@ -26,6 +28,10 @@ import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationResp
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /** Token exchange through an IdP proxy that compresses with whatever the client offers. */
 class IdpHttpClientTest {
@@ -44,6 +50,7 @@ class IdpHttpClientTest {
     private HttpServer server;
     private volatile String acceptEncoding;
     private volatile String sentEncoding;
+    private volatile boolean ignoreAcceptEncoding;
 
     @BeforeEach
     void startIdp() throws IOException {
@@ -60,7 +67,7 @@ class IdpHttpClientTest {
     @Test
     void tokenExchangeSucceedsBehindCompressingProxy() {
         OAuth2AccessTokenResponse response =
-                IdpHttpClient.authorizationCodeTokenClient().getTokenResponse(grantRequest());
+                IdpHttpClient.authorizationCodeTokenClient(false).getTokenResponse(grantRequest());
 
         assertThat(response.getAccessToken().getTokenValue()).isEqualTo("authelia_at_abc");
         assertThat(sentEncoding).isEqualTo("gzip");
@@ -68,10 +75,55 @@ class IdpHttpClientTest {
 
     @Test
     void advertisesOnlyEncodingsItCanDecodeSafely() {
-        IdpHttpClient.authorizationCodeTokenClient().getTokenResponse(grantRequest());
+        IdpHttpClient.authorizationCodeTokenClient(false).getTokenResponse(grantRequest());
 
         List<String> offered = Arrays.stream(acceptEncoding.split(",")).map(String::trim).toList();
         assertThat(offered).containsOnly("gzip", "x-gzip", "deflate");
+    }
+
+    @Test
+    void failedExchangeLogsWhatTheIdpSentWithoutTheBody() {
+        ignoreAcceptEncoding = true;
+        Logger logger = (Logger) LoggerFactory.getLogger(IdpHttpClient.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            assertThatThrownBy(
+                            () ->
+                                    IdpHttpClient.authorizationCodeTokenClient(false)
+                                            .getTokenResponse(grantRequest()))
+                    .isInstanceOf(RuntimeException.class);
+        } finally {
+            logger.detachAppender(appender);
+        }
+
+        assertThat(appender.list).hasSize(1);
+        String line = appender.list.get(0).getFormattedMessage();
+        assertThat(line)
+                .contains("failed")
+                .contains("Content-Encoding=br")
+                .contains("compressed the reply with 'br'")
+                .doesNotContain("authelia_at_abc");
+    }
+
+    @Test
+    void debugLoggingReportsSuccessfulExchanges() {
+        Logger logger = (Logger) LoggerFactory.getLogger(IdpHttpClient.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            IdpHttpClient.authorizationCodeTokenClient(true).getTokenResponse(grantRequest());
+        } finally {
+            logger.detachAppender(appender);
+        }
+
+        String line = appender.list.get(0).getFormattedMessage();
+        assertThat(line)
+                .contains("succeeded")
+                .contains("Content-Encoding=gzip")
+                .doesNotContain("authelia_at_abc");
     }
 
     private void negotiate(HttpExchange exchange) throws IOException {
@@ -79,7 +131,7 @@ class IdpHttpClientTest {
         acceptEncoding = String.valueOf(exchange.getRequestHeaders().getFirst("Accept-Encoding"));
         byte[] body = TOKEN_JSON.getBytes(StandardCharsets.UTF_8);
         sentEncoding = "identity";
-        if (acceptEncoding.contains("br")) {
+        if (ignoreAcceptEncoding || acceptEncoding.contains("br")) {
             body = TOKEN_BR;
             sentEncoding = "br";
         } else if (acceptEncoding.contains("gzip")) {

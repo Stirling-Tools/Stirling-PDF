@@ -8,12 +8,18 @@ import org.apache.hc.client5.http.entity.InputStreamFactory;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.http.converter.FormHttpMessageConverter;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
 import org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient;
 import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AccessTokenResponse;
 import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter;
 import org.springframework.web.client.RestClient;
 
+import lombok.extern.slf4j.Slf4j;
+
 /** Outbound HTTP for identity-provider calls, limited to gzip and deflate responses. */
+@Slf4j
 public final class IdpHttpClient {
 
     private IdpHttpClient() {}
@@ -27,16 +33,20 @@ public final class IdpHttpClient {
         return decoders;
     }
 
-    /** Spring Security's default token client, minus the Brotli-advertising decoders. */
-    public static RestClientAuthorizationCodeTokenResponseClient authorizationCodeTokenClient() {
+    /** Spring Security's default token client, minus Brotli, logging why an exchange failed. */
+    public static OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest>
+            authorizationCodeTokenClient(boolean debugLogging) {
+        TokenResponseDiagnostics diagnostics = new TokenResponseDiagnostics();
         var httpClient =
                 HttpClients.custom()
                         .useSystemProperties()
                         .setContentDecoderRegistry(contentDecoders())
+                        .addResponseInterceptorFirst(diagnostics)
                         .build();
         RestClient restClient =
                 RestClient.builder()
                         .requestFactory(new HttpComponentsClientHttpRequestFactory(httpClient))
+                        .requestInterceptor(diagnostics)
                         .configureMessageConverters(
                                 converters ->
                                         converters
@@ -48,6 +58,46 @@ public final class IdpHttpClient {
         RestClientAuthorizationCodeTokenResponseClient client =
                 new RestClientAuthorizationCodeTokenResponseClient();
         client.setRestClient(restClient);
-        return client;
+        return request -> exchange(client, diagnostics, request, debugLogging);
+    }
+
+    private static OAuth2AccessTokenResponse exchange(
+            RestClientAuthorizationCodeTokenResponseClient client,
+            TokenResponseDiagnostics diagnostics,
+            OAuth2AuthorizationCodeGrantRequest request,
+            boolean debugLogging) {
+        String registrationId = request.getClientRegistration().getRegistrationId();
+        String tokenUri = request.getClientRegistration().getProviderDetails().getTokenUri();
+        try {
+            OAuth2AccessTokenResponse response = client.getTokenResponse(request);
+            if (debugLogging) {
+                log.info(
+                        "OAuth2 token exchange for '{}' at {} succeeded: {}",
+                        registrationId,
+                        tokenUri,
+                        diagnostics.describe());
+            }
+            return response;
+        } catch (RuntimeException e) {
+            log.warn(
+                    "OAuth2 token exchange for '{}' at {} failed ({}): {}",
+                    registrationId,
+                    tokenUri,
+                    rootMessage(e),
+                    diagnostics.describe());
+            throw e;
+        } finally {
+            diagnostics.clear();
+        }
+    }
+
+    private static String rootMessage(Throwable error) {
+        Throwable root = error;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        String message = root.getMessage();
+        String firstLine = message == null ? "" : message.lines().findFirst().orElse("");
+        return root.getClass().getSimpleName() + ": " + firstLine;
     }
 }

@@ -414,7 +414,11 @@ public class SecurityConfiguration {
                                                 tokenEndpoint ->
                                                         tokenEndpoint.accessTokenResponseClient(
                                                                 IdpHttpClient
-                                                                        .authorizationCodeTokenClient()))
+                                                                        .authorizationCodeTokenClient(
+                                                                                Boolean.TRUE.equals(
+                                                                                        securityProperties
+                                                                                                .getOauth2()
+                                                                                                .getDebugLogging()))))
                                         .successHandler(
                                                 new CustomOAuth2AuthenticationSuccessHandler(
                                                         loginAttemptService,
