@@ -26,6 +26,7 @@ import { addPasswordOperationConfig } from "@editor/hooks/tools/addPassword/useA
 import { removePasswordOperationConfig } from "@editor/hooks/tools/removePassword/useRemovePasswordOperation";
 import { sanitizeOperationConfig } from "@editor/hooks/tools/sanitize/useSanitizeOperation";
 import { repairOperationConfig } from "@editor/hooks/tools/repair/useRepairOperation";
+import { archivePdfOperationConfig } from "@editor/hooks/tools/archivePdf/useArchivePdfOperation";
 import { addWatermarkOperationConfig } from "@editor/hooks/tools/addWatermark/useAddWatermarkOperation";
 import { addStampOperationConfig } from "@editor/components/tools/addStamp/useAddStampOperation";
 import { addAttachmentsOperationConfig } from "@editor/hooks/tools/addAttachments/useAddAttachmentsOperation";
@@ -351,7 +352,7 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
         automationSettings: null,
       },
       formFill: {
-        icon: <Icon name="form-input" size="1.5rem" />,
+        icon: <Icon name="clipboard-pen-line" size="1.5rem" />,
         name: t("home.formFill.title", "Form Editor"),
         component: lazy(() => import("@editor/tools/formFill/FormFill")),
         description: t(
@@ -433,7 +434,7 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
       },
       getPdfInfo: {
         icon: <Icon name="clipboard-check" size="1.5rem" />,
-        name: t("home.getPdfInfo.title", "Get ALL Info on PDF"),
+        name: t("home.getPdfInfo.title", "Get all info on PDF"),
         component: lazy(() => import("@editor/tools/GetPdfInfo")),
         description: t(
           "home.getPdfInfo.desc",
@@ -449,11 +450,11 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
       },
       checkAccessibility: {
         icon: <Icon name="universal-access" size="1.5rem" />,
-        name: t("home.checkAccessibility.title", "Check PDF accessibility"),
-        component: lazy(() => import("@editor/tools/CheckAccessibility")),
+        name: t("home.checkAccessibility.title", "PDF accessibility"),
+        component: lazy(() => import("@editor/tools/PdfAccessibility")),
         description: t(
           "home.checkAccessibility.desc",
-          "Score a PDF against PDF/UA and see what blocks screen readers, without changing it",
+          "Check a PDF against PDF/UA, then tag and describe what screen readers miss",
         ),
         categoryId: ToolCategoryId.STANDARD_TOOLS,
         subcategoryId: SubcategoryId.VERIFICATION,
@@ -927,7 +928,7 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
       },
       autoRename: {
         icon: <Icon name="whole-word" size="1.5rem" />,
-        name: t("home.autoRename.title", "Auto Rename PDF File"),
+        name: t("home.autoRename.title", "Auto Rename File"),
         component: lazy(() => import("@editor/tools/AutoRename")),
         maxFiles: -1,
         endpoints: ["auto-rename"],
@@ -977,6 +978,25 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
         operationConfig: asRegistryConfig(repairOperationConfig),
         synonyms: getSynonyms(t, "repair"),
         automationSettings: null,
+      },
+      archivePdf: {
+        icon: <Icon name="archive" size="1.5rem" />,
+        name: t("home.archivePdf.title", "Prepare for Archive (PDF/A)"),
+        component: lazy(() => import("@editor/tools/ArchivePdf")),
+        description: t(
+          "home.archivePdf.desc",
+          "Convert PDFs to the PDF/A archival standard for long-term preservation",
+        ),
+        categoryId: ToolCategoryId.ADVANCED_TOOLS,
+        subcategoryId: SubcategoryId.ADVANCED_FORMATTING,
+        maxFiles: -1,
+        endpoints: ["pdf-to-pdfa"],
+        operationConfig: asRegistryConfig(archivePdfOperationConfig),
+        automationSettings: lazySettings(
+          () =>
+            import("@editor/components/tools/archivePdf/ArchivePdfSettings"),
+        ),
+        synonyms: getSynonyms(t, "archivePdf"),
       },
       scannerImageSplit: {
         icon: <Icon name="table-columns-split" size="1.5rem" />,
