@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { expect, it, vi } from "vitest";
 import DigitalIdList from "@editor/components/tools/certSign/DigitalIdList";
@@ -43,16 +43,39 @@ it("shows issuer, full expiry and storage after a hover pause", async () => {
   const card = screen.getByRole("radio");
   fireEvent.click(card);
   fireEvent.focus(card);
-  expect(screen.queryByText(/Issued by/)).toBeNull();
+  expect(screen.queryByRole("tooltip")).toBeNull();
   fireEvent.mouseEnter(card);
-  expect(
-    await screen.findByText("Issued by Stirling PDF Inc. Root CA", undefined, {
-      timeout: 2000,
-    }),
-  ).toBeTruthy();
+  const tooltip = await screen.findByRole("tooltip", undefined, {
+    timeout: 2000,
+  });
   const expiry = new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(
     new Date(cert.notAfter),
   );
-  expect(screen.getByText(`Expires ${expiry}`)).toBeTruthy();
-  expect(screen.getByText("On a security key or smart card")).toBeTruthy();
+  const inTooltip = within(tooltip);
+  expect(
+    inTooltip.getByText("Issued by Stirling PDF Inc. Root CA"),
+  ).toBeTruthy();
+  expect(inTooltip.getByText(`Expires ${expiry}`)).toBeTruthy();
+  expect(inTooltip.getByText("On a security key or smart card")).toBeTruthy();
+});
+
+it("gives keyboard and touch users the same details as a card description", () => {
+  render(
+    <MantineProvider>
+      <DigitalIdList
+        certs={[cert]}
+        onSelect={vi.fn()}
+        loading={false}
+        disabled={false}
+      />
+    </MantineProvider>,
+  );
+  const card = screen.getByRole("radio");
+  const description = document.getElementById(
+    card.getAttribute("aria-describedby") ?? "",
+  );
+  expect(description?.textContent).toContain(
+    "Issued by Stirling PDF Inc. Root CA",
+  );
+  expect(description?.textContent).toContain("On a security key or smart card");
 });

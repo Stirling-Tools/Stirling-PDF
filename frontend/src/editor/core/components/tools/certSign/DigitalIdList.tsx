@@ -9,6 +9,7 @@ import {
   Stack,
   Text,
   Tooltip,
+  VisuallyHidden,
 } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -155,8 +156,8 @@ const useDigitalIdDetails = () => {
   };
 };
 
-// Full detail on hover or focus, so the card itself can stay at two lines.
-const useDigitalIdTooltip = () => {
+// Full detail lines for the hover tooltip and the card's screen reader description.
+const useDigitalIdFullDetails = () => {
   const { t, i18n } = useTranslation();
   const longDate = (iso: string) => {
     const date = new Date(iso);
@@ -196,20 +197,28 @@ const useDigitalIdTooltip = () => {
     if (cert.onToken != null) {
       lines.push(locationLabel(t, cert.onToken));
     }
-    return (
-      <Stack gap={0}>
-        <Text size="sm" fw={500}>
-          {digitalIdName(cert)}
-        </Text>
-        {lines.map((line) => (
-          <Text key={line} size="sm">
-            {line}
-          </Text>
-        ))}
-      </Stack>
-    );
+    return lines;
   };
 };
+
+const DigitalIdTooltip = ({
+  cert,
+  lines,
+}: {
+  cert: HardwareCertificateInfo;
+  lines: string[];
+}) => (
+  <Stack gap={0}>
+    <Text size="sm" fw={500}>
+      {digitalIdName(cert)}
+    </Text>
+    {lines.map((line) => (
+      <Text key={line} size="sm">
+        {line}
+      </Text>
+    ))}
+  </Stack>
+);
 
 const locationLabel = (t: TFunction, onToken: boolean) =>
   onToken
@@ -277,7 +286,7 @@ const DigitalIdList = ({
 }: DigitalIdListProps) => {
   const { t } = useTranslation();
   const describe = useDigitalIdDetails();
-  const tooltip = useDigitalIdTooltip();
+  const fullDetails = useDigitalIdFullDetails();
   const [showUnusable, setShowUnusable] = useState(false);
 
   const shown = shownDigitalIds(certs);
@@ -293,10 +302,17 @@ const DigitalIdList = ({
 
   const details = (cert: HardwareCertificateInfo) => describe(cert, shown);
 
+  const describedBy = (cert: HardwareCertificateInfo) =>
+    `digital-id-details-${cert.alias}`;
+
+  // Keyboard and touch users never see the tooltip, so the same lines are the card's description.
   const cardBody = (cert: HardwareCertificateInfo) => (
     <Stack gap={0} className={privateContentClassName}>
       <Text className="signature-choice-card-name">{digitalIdName(cert)}</Text>
       <DigitalIdDetails cert={cert} parts={details(cert)} />
+      <VisuallyHidden id={describedBy(cert)}>
+        {fullDetails(cert).join(". ")}
+      </VisuallyHidden>
     </Stack>
   );
 
@@ -304,7 +320,7 @@ const DigitalIdList = ({
   const withDetails = (cert: HardwareCertificateInfo, child: ReactElement) => (
     <Tooltip
       key={cert.alias}
-      label={tooltip(cert)}
+      label={<DigitalIdTooltip cert={cert} lines={fullDetails(cert)} />}
       position="right"
       offset={12}
       withArrow
@@ -325,6 +341,7 @@ const DigitalIdList = ({
         value={cert.alias}
         className="signature-choice-card"
         disabled={disabled}
+        aria-describedby={describedBy(cert)}
       >
         {cardBody(cert)}
       </Radio.Card>,
@@ -334,7 +351,11 @@ const DigitalIdList = ({
   const blockedCard = (cert: HardwareCertificateInfo) =>
     withDetails(
       cert,
-      <div className="signature-choice-card" data-disabled>
+      <div
+        className="signature-choice-card"
+        data-disabled
+        aria-describedby={describedBy(cert)}
+      >
         {cardBody(cert)}
       </div>,
     );
