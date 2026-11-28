@@ -24,6 +24,7 @@ import org.apache.hc.core5.io.CloseMode;
 import org.apache.hc.core5.util.Timeout;
 
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.proprietary.security.oauth2.IdpHttpClient;
 
 /** HTTPS metadata transport whose connection uses the same public IPs checked by its resolver. */
 final class McpMetadataHttp {
@@ -75,6 +76,7 @@ final class McpMetadataHttp {
                         .disableRedirectHandling()
                         .disableAutomaticRetries()
                         .disableCookieManagement()
+                        .setContentDecoderRegistry(IdpHttpClient.contentDecoders())
                         .setDefaultRequestConfig(
                                 RequestConfig.custom()
                                         .setConnectionRequestTimeout(Timeout.ofSeconds(5))
