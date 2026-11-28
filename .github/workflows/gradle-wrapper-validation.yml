@@ -1,0 +1,34 @@
+name: Gradle wrapper validation
+
+on:
+  push:
+    paths:
+      - "gradle/wrapper/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - ".github/workflows/gradle-wrapper-validation.yml"
+  pull_request:
+    paths:
+      - "gradle/wrapper/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - ".github/workflows/gradle-wrapper-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    name: Validate Gradle wrapper
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8379f6a1328ee0e06e2bb424dadb7b159856a326 # v4.4.0
