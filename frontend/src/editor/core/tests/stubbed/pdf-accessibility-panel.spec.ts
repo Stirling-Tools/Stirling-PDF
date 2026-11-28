@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import type { AccessibilityReport } from "@editor/types/checkAccessibility";
+import { expandFully } from "@editor/tests/stubbed/accessibilityReportHelpers";
 
 // The tool panel reads top to bottom: the score, the breakdown, the manual
 // checks, the open review's live view of the document, then the actions.
@@ -106,28 +107,20 @@ test("flags the document as tagged from the report's fix, saved with Save, and u
   await expect.poll(async () => (await store()).marked).toBe(false);
   const report = page.getByTestId("a11y-report");
   const manual = report.getByTestId("a11y-manual-checks");
-  await manual
-    .getByRole("button", { name: "Manual checks", exact: true })
-    .click();
+  await expandFully(
+    manual.getByRole("button", { name: "Manual checks", exact: true }),
+  );
   const readingOrder = manual.getByRole("checkbox", {
     name: "Is the reading order correct?",
   });
   await manual.getByText("Is the reading order correct?").click();
   await expect(readingOrder).toBeChecked();
-  await report
-    .getByRole("button", {
-      name: "Tags & structure",
-      exact: true,
-      expanded: false,
-    })
-    .click();
-  await report
-    .getByRole("button", {
-      name: "Not flagged as tagged",
-      exact: true,
-      expanded: false,
-    })
-    .click();
+  await expandFully(
+    report.getByRole("button", { name: "Tags & structure", exact: true }),
+  );
+  await expandFully(
+    report.getByRole("button", { name: "Not flagged as tagged", exact: true }),
+  );
   // Nothing else fails, so there is no untagged content to warn about.
   await expect(report.getByTestId("a11y-fix-caution")).toHaveCount(0);
   const markFix = page.locator(
@@ -161,13 +154,9 @@ test("flags the document as tagged from the report's fix, saved with Save, and u
   });
 
   // Unticking under the PDF/UA claim withdraws the flag, again as an unsaved edit.
-  await report
-    .getByRole("button", {
-      name: "Metadata & settings",
-      exact: true,
-      expanded: false,
-    })
-    .click();
+  await expandFully(
+    report.getByRole("button", { name: "Metadata & settings", exact: true }),
+  );
   const flag = report.getByTestId("a11y-marked-tagged");
   await expect(flag).toBeChecked();
   await report
