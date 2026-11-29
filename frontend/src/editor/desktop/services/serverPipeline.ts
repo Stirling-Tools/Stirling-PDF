@@ -15,6 +15,7 @@ export async function submitServerPipeline(
   steps: BackendPipelineStep[],
   files: File[],
   assets: { key: string; file: Blob }[] = [],
+  signal?: AbortSignal,
 ): Promise<string> {
   const form = new FormData();
   form.append(
@@ -38,7 +39,7 @@ export async function submitServerPipeline(
   const response = await apiClient.post<{ jobId: string }>(
     `${session.baseUrl}/api/v1/policies/run`,
     form,
-    { automationSession: session.key },
+    { automationSession: session.key, signal },
   );
   return response.data.jobId;
 }
@@ -57,7 +58,7 @@ export async function waitForServerPipeline(
     signal?.throwIfAborted();
     const { data: run } = await apiClient.get<PolicyRunView>(
       `${session.baseUrl}/api/v1/policies/run/${encodeURIComponent(runId)}`,
-      { automationSession: session.key },
+      { automationSession: session.key, signal },
     );
     onProgress?.(run);
     if (run.status === "COMPLETED") return run;

@@ -16,6 +16,7 @@ export function useAutomateOperation() {
 
   const customProcessor = useCallback(
     async (params: AutomateParameters, files: File[]) => {
+      runAbort.current?.abort();
       const run = new AbortController();
       runAbort.current = run;
       const signal = run.signal;

@@ -76,17 +76,16 @@ const Automate = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
 
   const go = (next: AutomationStepData) => {
     // A run's results and Undo survive a trip from its workspace to the builder
-    // and back; any other move drops them.
+    // and back; any other move drops them. A failure does not: the workspace
+    // remounts with fresh steps, so the error would lose the step it belongs to.
     const sameAutomation = next.automation?.id === view.automation?.id;
     const keepsResults =
       sameAutomation &&
       (next.step === AUTOMATION_STEPS.RUN ||
         (next.step === AUTOMATION_STEPS.CREATION &&
           view.step === AUTOMATION_STEPS.RUN));
-    if (!keepsResults) {
-      automateOperation.resetResults();
-      automateOperation.clearError();
-    }
+    if (!keepsResults) automateOperation.resetResults();
+    automateOperation.clearError();
     setView(next);
   };
 

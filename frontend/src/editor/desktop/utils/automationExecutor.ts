@@ -80,18 +80,27 @@ export const executeAutomationSequence: typeof CoreExecuteAutomationSequence =
       },
     );
     let currentStep = -1;
+    // The step a failure is shown on: the signed-PDF check blames the step that
+    // would rewrite the file, then the step the server reports. Upload and
+    // submit failures have no step, so the run view shows them under the list.
+    let blamedStep = -1;
     try {
-      for (const step of steps) {
+      for (const [index, step] of steps.entries()) {
+        blamedStep = index;
         await assertSignedPdfsEditable(files, step.operation, false);
         const produces = toolIOFor(step.operation)?.produces;
         if (produces !== "PDF" && produces !== "PDF_ENCRYPTED") break;
       }
+      blamedStep = -1;
+      // Submitting starts a metered server run; a cancel before then must not.
+      signal?.throwIfAborted();
       const runId = await submitServerPipeline(
         session,
         automation.name,
         steps,
         files,
         assets,
+        signal,
       );
       // No endpoint cancels an ad-hoc server run, so cancelling stops waiting
       // for it and drops its outputs; the server still finishes the run.
@@ -103,6 +112,7 @@ export const executeAutomationSequence: typeof CoreExecuteAutomationSequence =
           while (currentStep < reportedStep) {
             if (currentStep >= 0) onStepComplete?.(currentStep, []);
             currentStep++;
+            blamedStep = currentStep;
             onStepStart?.(
               currentStep,
               automation.operations[currentStep].operation,
@@ -120,10 +130,12 @@ export const executeAutomationSequence: typeof CoreExecuteAutomationSequence =
       return outputs;
     } catch (error) {
       if (signal?.aborted) throw signal.reason;
-      onStepError?.(
-        Math.max(currentStep, 0),
-        error instanceof Error ? error.message : String(error),
-      );
+      if (blamedStep >= 0) {
+        onStepError?.(
+          blamedStep,
+          error instanceof Error ? error.message : String(error),
+        );
+      }
       throw error;
     }
   };

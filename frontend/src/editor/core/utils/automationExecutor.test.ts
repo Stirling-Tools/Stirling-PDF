@@ -225,6 +225,39 @@ describe("executeAutomationSequence (automation execution)", () => {
     });
     expect(onStepError).not.toHaveBeenCalled();
   });
+
+  test("a step that finishes after a cancel is not reported as done", async () => {
+    const toolRegistry = {
+      compress: {
+        operationConfig: {
+          toolType: ToolType.singleFile,
+          endpoint: "/api/v1/misc/compress-pdf",
+          defaultParameters: {},
+          buildFormData: () => new FormData(),
+        },
+      },
+    } as unknown as ToolRegistry;
+    const automation = {
+      id: "one-step",
+      name: "One step",
+      operations: [{ operation: "compress", parameters: {} }],
+    } as unknown as AutomationConfig;
+    const cancel = new AbortController();
+    const onStepComplete = vi.fn();
+
+    await expect(
+      executeAutomationSequence(
+        automation,
+        [new File(["a"], "a.pdf", { type: "application/pdf" })],
+        toolRegistry,
+        () => cancel.abort(),
+        onStepComplete,
+        undefined,
+        cancel.signal,
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(onStepComplete).not.toHaveBeenCalled();
+  });
 });
 
 describe("automation steps on a signed PDF while edits are blocked", () => {

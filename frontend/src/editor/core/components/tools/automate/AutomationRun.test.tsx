@@ -225,6 +225,29 @@ describe("AutomationRun", () => {
     );
   });
 
+  test("a cancelled run settling late does not end the run started after it", async () => {
+    files.selected = [new File(["a"], "a.pdf")];
+    const settle: Array<() => void> = [];
+    const executeOperation = vi.fn(
+      () => new Promise<void>((resolve) => settle.push(resolve)),
+    );
+    renderRun(operation({ executeOperation }));
+
+    fireEvent.click(screen.getByRole("button", { name: /^Run on/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Run on/ }));
+    await screen.findByRole("button", { name: "Cancel" });
+
+    settle[0]();
+    await Promise.resolve();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+
+    settle[1]();
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull(),
+    );
+  });
+
   test("keeps a failed step's Retry and Edit step back until the run settles", () => {
     files.selected = [new File(["a"], "a.pdf")];
     const executeOperation = vi.fn(

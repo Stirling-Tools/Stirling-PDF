@@ -81,6 +81,19 @@ describe("useAutomationForm", () => {
     expect(result.current.saveBlocker).toBeNull();
   });
 
+  test("changing a step's tool and picking the same one again keeps its settings", () => {
+    const { result } = create();
+    act(() => result.current.setStepTool(0, "compress"));
+    act(() => result.current.setStepParameter(0, "compressionLevel", 9));
+    act(() => result.current.clearStepTool(0));
+    act(() => result.current.setStepTool(0, "compress"));
+    expect(result.current.steps[0].parameters).toEqual({ compressionLevel: 9 });
+
+    act(() => result.current.clearStepTool(0));
+    act(() => result.current.setStepTool(0, "rotate"));
+    expect(result.current.steps[0].parameters).toEqual({ angle: 0 });
+  });
+
   test("names a lone cleared step rather than asking for a step", () => {
     const { result } = create();
     act(() => result.current.setAutomationName("Shrink"));

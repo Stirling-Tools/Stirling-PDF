@@ -296,6 +296,9 @@ export const executeAutomationSequence = async (
       console.log(
         `✅ Step ${i + 1} completed: ${resultFiles.length} result files`,
       );
+      // A custom processor step does not take the signal, so a cancel during it
+      // is only seen here.
+      signal?.throwIfAborted();
       currentFiles = resultFiles;
       onStepComplete?.(i, resultFiles);
     } catch (error) {

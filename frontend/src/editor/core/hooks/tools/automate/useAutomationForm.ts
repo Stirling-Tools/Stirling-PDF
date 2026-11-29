@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   AutomationConfig,
   AutomationMode,
@@ -118,6 +118,14 @@ export function useAutomationForm({
   // Steps whose tool "Change tool" cleared. Unlike a fresh slot, which is dropped
   // on save, these block saving until a tool is picked or the step is removed,
   // so a configured step is never lost silently.
+  // The tool and settings a step had before "Change tool", so picking the same
+  // tool again keeps its settings instead of resetting them to defaults.
+  const replacedTools = useRef(
+    new Map<
+      string,
+      { operation: string; parameters: Record<string, unknown> }
+    >(),
+  );
   const [clearedStepIds, setClearedStepIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -144,22 +152,20 @@ export function useAutomationForm({
 
   const setStepTool = useCallback(
     (index: number, operation: string) => {
+      const id = steps[index]?.id;
+      const replaced = id ? replacedTools.current.get(id) : undefined;
+      if (id) replacedTools.current.delete(id);
+      const parameters =
+        replaced?.operation === operation
+          ? replaced.parameters
+          : defaultToolParams(operation as ToolId, toolRegistry);
       setSteps((prev) =>
         prev.map((step, i) =>
-          i === index
-            ? {
-                ...step,
-                operation,
-                parameters: defaultToolParams(
-                  operation as ToolId,
-                  toolRegistry,
-                ),
-              }
-            : step,
+          i === index ? { ...step, operation, parameters } : step,
         ),
       );
     },
-    [toolRegistry],
+    [steps, toolRegistry],
   );
 
   const setStepParameter = useCallback(
@@ -180,7 +186,14 @@ export function useAutomationForm({
 
   const clearStepTool = useCallback(
     (index: number) => {
-      const id = steps[index]?.id;
+      const step = steps[index];
+      const id = step?.id;
+      if (step?.operation) {
+        replacedTools.current.set(step.id, {
+          operation: step.operation,
+          parameters: step.parameters ?? {},
+        });
+      }
       if (id) setClearedStepIds((prev) => new Set(prev).add(id));
       setSteps((prev) =>
         prev.map((step, i) =>

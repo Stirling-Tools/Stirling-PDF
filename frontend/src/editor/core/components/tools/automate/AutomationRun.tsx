@@ -189,8 +189,10 @@ export default function AutomationRun({
   const runButtonRef = useRef<HTMLButtonElement>(null);
   const runErrorRef = useRef<HTMLParagraphElement>(null);
   const focusRunAfterUndo = useRef(false);
-  // Set by Cancel: step callbacks still in flight from the cancelled run are ignored.
-  const cancelled = useRef(false);
+  // Bumped by each run and by Cancel. A cancelled run can still be settling when
+  // the next starts, so its callbacks and its finish are ignored unless it is
+  // still the current run.
+  const currentRun = useRef(0);
   const focusRunAfterCancel = useRef(false);
   const hadResultsRef = useRef(hasResults);
   const hadFailedStepRef = useRef(false);
@@ -226,7 +228,8 @@ export default function AutomationRun({
     automateOperation.clearError();
     setUndoTried(false);
     focusRunAfterUndo.current = false;
-    cancelled.current = false;
+    const run = ++currentRun.current;
+    const isCurrent = () => run === currentRun.current;
     // A failed run can leave files with no Undo record; drop them now, so a
     // start that fails before the operation resets its own state cannot bring
     // them back as results.
@@ -240,7 +243,7 @@ export default function AutomationRun({
         {
           automationConfig: automation,
           onStepStart: (stepIndex) => {
-            if (cancelled.current) return;
+            if (!isCurrent()) return;
             setStepStatus(stepIndex, EXECUTION_STATUS.RUNNING);
             announce(
               t(
@@ -251,7 +254,7 @@ export default function AutomationRun({
             );
           },
           onStepComplete: (stepIndex) => {
-            if (cancelled.current) return;
+            if (!isCurrent()) return;
             setStepStatus(stepIndex, EXECUTION_STATUS.COMPLETED);
             announce(
               t(
@@ -262,7 +265,7 @@ export default function AutomationRun({
             );
           },
           onStepError: (stepIndex, error) => {
-            if (cancelled.current) return;
+            if (!isCurrent()) return;
             setStepStatus(stepIndex, EXECUTION_STATUS.ERROR, error);
           },
         },
@@ -271,14 +274,17 @@ export default function AutomationRun({
     } catch (error: unknown) {
       console.error("Automation execution failed:", error);
     } finally {
-      setIsStarting(false);
+      if (isCurrent()) setIsStarting(false);
     }
   };
 
   /** Stops the run; nothing it produced is kept, so the inputs stay as they were. */
   const cancelRun = () => {
-    cancelled.current = true;
+    currentRun.current++;
     automateOperation.cancelOperation();
+    // Outputs already handed over are dropped now, not when the run notices the
+    // cancel, so the results never flash up after "Run cancelled".
+    automateOperation.resetResults();
     setIsStarting(false);
     setExecutionSteps(initialSteps(automation));
     announce(t("automate.run.cancelled", "Run cancelled"));
@@ -336,9 +342,14 @@ export default function AutomationRun({
 
   const stepCount = automation.operations.length;
 
+  const allStepsDone =
+    executionSteps.length > 0 &&
+    executionSteps.every((step) => step.status === EXECUTION_STATUS.COMPLETED);
   const runLabel = isExecuting
     ? runningIndex < 0
-      ? t("automate.run.starting", "Starting…")
+      ? allStepsDone
+        ? t("automate.run.finishing", "Finishing…")
+        : t("automate.run.starting", "Starting…")
       : t("automate.run.progress", "Running step {{current}} of {{total}}…", {
           current: runningIndex + 1,
           total: stepCount,
