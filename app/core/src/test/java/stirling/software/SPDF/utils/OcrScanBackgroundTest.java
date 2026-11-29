@@ -17,6 +17,7 @@ import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdfparser.PDFStreamParser;
+import org.apache.pdfbox.pdfwriter.compress.CompressParameters;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDFormContentStream;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -79,10 +80,45 @@ class OcrScanBackgroundTest {
         mark(build(Layout.TESSERACT, LETTER.getWidth(), true), 0);
     }
 
+    @Test
+    void invisibleModeWithoutShownTextIsLeftAlone() throws IOException {
+        mark(build(Layout.INVISIBLE_MODE_NO_TEXT, LETTER.getWidth(), false), 0);
+    }
+
+    @Test
+    void invisibleModeRestoredBeforeVisibleTextIsLeftAlone() throws IOException {
+        mark(build(Layout.INVISIBLE_MODE_RESTORED, LETTER.getWidth(), false), 0);
+    }
+
+    @Test
+    void markingRaisesOlderVersionsToPdf17() throws IOException {
+        assertEquals(1.7f, versionAfterMarking(Layout.TESSERACT, 1.4f));
+    }
+
+    @Test
+    void markingKeepsNewerVersions() throws IOException {
+        assertEquals(2.0f, versionAfterMarking(Layout.TESSERACT, 2.0f));
+    }
+
+    @Test
+    void unmarkedDocumentKeepsItsVersion() throws IOException {
+        assertEquals(1.4f, versionAfterMarking(Layout.VISIBLE_TEXT, 1.4f));
+    }
+
     private enum Layout {
         TESSERACT,
         OCRMYPDF,
-        VISIBLE_TEXT
+        VISIBLE_TEXT,
+        INVISIBLE_MODE_NO_TEXT,
+        INVISIBLE_MODE_RESTORED
+    }
+
+    private static float versionAfterMarking(Layout layout, float version) throws IOException {
+        try (PDDocument doc = Loader.loadPDF(build(layout, LETTER.getWidth(), false))) {
+            doc.setVersion(version);
+            OcrScanBackground.markScanBackgrounds(doc);
+            return doc.getVersion();
+        }
     }
 
     private static byte[] mark(byte[] pdf, int expectedPages) throws IOException {
@@ -117,12 +153,24 @@ class OcrScanBackgroundTest {
                 if (imageTagged) {
                     cs.endMarkedContent();
                 }
+                if (layout == Layout.INVISIBLE_MODE_RESTORED) {
+                    cs.saveGraphicsState();
+                    cs.beginText();
+                    cs.setRenderingMode(RenderingMode.NEITHER);
+                    cs.endText();
+                    cs.restoreGraphicsState();
+                }
                 if (layout != Layout.OCRMYPDF) {
                     writeText(cs, font, layout == Layout.TESSERACT);
                 }
+                if (layout == Layout.INVISIBLE_MODE_NO_TEXT) {
+                    cs.beginText();
+                    cs.setRenderingMode(RenderingMode.NEITHER);
+                    cs.endText();
+                }
             }
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            doc.save(out);
+            doc.save(out, CompressParameters.NO_COMPRESSION);
             return out.toByteArray();
         }
     }

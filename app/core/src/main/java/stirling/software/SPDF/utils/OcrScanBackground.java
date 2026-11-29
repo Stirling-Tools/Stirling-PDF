@@ -17,6 +17,7 @@ import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSFloat;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSNumber;
+import org.apache.pdfbox.cos.COSString;
 import org.apache.pdfbox.pdfparser.PDFStreamParser;
 import org.apache.pdfbox.pdfwriter.ContentStreamWriter;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -24,7 +25,6 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.common.PDStream;
-import org.apache.pdfbox.pdmodel.graphics.PDXObject;
 import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.util.Matrix;
@@ -33,6 +33,7 @@ public final class OcrScanBackground {
 
     private static final float MIN_PAGE_COVERAGE = 0.8f;
     private static final int MAX_FORM_DEPTH = 8;
+    private static final float BACKGROUND_ARTIFACT_MIN_VERSION = 1.7f;
     private static final COSName ARTIFACT = COSName.getPDFName("Artifact");
     private static final COSName BACKGROUND = COSName.getPDFName("Background");
 
@@ -45,6 +46,9 @@ public final class OcrScanBackground {
                 marked++;
             }
         }
+        if (marked > 0 && document.getVersion() < BACKGROUND_ARTIFACT_MIN_VERSION) {
+            document.setVersion(BACKGROUND_ARTIFACT_MIN_VERSION);
+        }
         return marked;
     }
 
@@ -55,7 +59,7 @@ public final class OcrScanBackground {
         }
         List<Object> tokens = new PDFStreamParser(page).parse();
         Set<COSBase> visited = Collections.newSetFromMap(new IdentityHashMap<>());
-        if (!hasInvisibleText(tokens, resources, visited, 0)) {
+        if (!hasInvisibleText(tokens, resources, visited, 0, 0)) {
             return false;
         }
 
@@ -126,37 +130,73 @@ public final class OcrScanBackground {
     }
 
     private static boolean hasInvisibleText(
-            List<Object> tokens, PDResources resources, Set<COSBase> visited, int depth)
+            List<Object> tokens,
+            PDResources resources,
+            Set<COSBase> visited,
+            int depth,
+            int initialMode)
             throws IOException {
         List<COSBase> operands = new ArrayList<>();
+        Deque<Integer> modes = new ArrayDeque<>();
+        int mode = initialMode;
         for (Object token : tokens) {
             if (!(token instanceof Operator operator)) {
                 operands.add((COSBase) token);
                 continue;
             }
-            String name = operator.getName();
-            if ("Tr".equals(name)
-                    && operands.size() == 1
-                    && operands.get(0) instanceof COSNumber mode
-                    && (mode.intValue() == 3 || mode.intValue() == 7)) {
-                return true;
-            }
-            if ("Do".equals(name)
-                    && depth < MAX_FORM_DEPTH
-                    && resources != null
-                    && operands.size() == 1
-                    && operands.get(0) instanceof COSName xobjectName) {
-                PDXObject xobject = resources.getXObject(xobjectName);
-                if (xobject instanceof PDFormXObject form && visited.add(form.getCOSObject())) {
-                    List<Object> formTokens = new PDFStreamParser(form).parse();
-                    PDResources formResources =
-                            form.getResources() != null ? form.getResources() : resources;
-                    if (hasInvisibleText(formTokens, formResources, visited, depth + 1)) {
+            switch (operator.getName()) {
+                case "q" -> modes.push(mode);
+                case "Q" -> {
+                    if (!modes.isEmpty()) {
+                        mode = modes.pop();
+                    }
+                }
+                case "Tr" -> {
+                    if (operands.size() == 1 && operands.get(0) instanceof COSNumber value) {
+                        mode = value.intValue();
+                    }
+                }
+                case "Tj", "'", "\"", "TJ" -> {
+                    if ((mode == 3 || mode == 7) && showsText(operands)) {
                         return true;
                     }
                 }
+                case "Do" -> {
+                    if (depth < MAX_FORM_DEPTH
+                            && resources != null
+                            && operands.size() == 1
+                            && operands.get(0) instanceof COSName xobjectName
+                            && resources.getXObject(xobjectName) instanceof PDFormXObject form
+                            && visited.add(form.getCOSObject())) {
+                        List<Object> formTokens = new PDFStreamParser(form).parse();
+                        PDResources formResources =
+                                form.getResources() != null ? form.getResources() : resources;
+                        if (hasInvisibleText(formTokens, formResources, visited, depth + 1, mode)) {
+                            return true;
+                        }
+                    }
+                }
+                default -> {}
             }
             operands.clear();
+        }
+        return false;
+    }
+
+    private static boolean showsText(List<COSBase> operands) {
+        if (operands.isEmpty()) {
+            return false;
+        }
+        COSBase last = operands.get(operands.size() - 1);
+        if (last instanceof COSString string) {
+            return string.getBytes().length > 0;
+        }
+        if (last instanceof COSArray array) {
+            for (COSBase element : array) {
+                if (element instanceof COSString string && string.getBytes().length > 0) {
+                    return true;
+                }
+            }
         }
         return false;
     }
