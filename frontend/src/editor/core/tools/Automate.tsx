@@ -14,6 +14,7 @@ import { useAutomateOperation } from "@editor/hooks/tools/automate/useAutomateOp
 import { BaseToolProps } from "@editor/types/tool";
 import { useToolRegistry } from "@editor/contexts/ToolRegistryContext";
 import { useSavedAutomations } from "@editor/hooks/tools/automate/useSavedAutomations";
+import { useOpenAsPipeline } from "@editor/hooks/tools/automate/useOpenAsPipeline";
 import { useToolPanelSize } from "@editor/hooks/useToolPanelSize";
 import {
   AutomationConfig,
@@ -73,6 +74,7 @@ const Automate = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
     copyFromSuggested,
     importAutomation,
   } = useSavedAutomations();
+  const pipelineOpener = useOpenAsPipeline();
 
   const go = (next: AutomationStepData) => {
     // A run's results and Undo survive a trip from its workspace to the builder
@@ -139,6 +141,29 @@ const Automate = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
     setBuilderSession((n) => n + 1);
     go({ step: AUTOMATION_STEPS.CREATION, mode, automation, focusStepIndex });
   };
+
+  const runOnFolderAction = (
+    automation: AutomationConfig,
+  ): AutomationAction[] => {
+    const open = pipelineOpener(automation);
+    if (!open) return [];
+    return [
+      {
+        key: "runOnFolder",
+        label: t("automate.run.runOnFolderTitle", "Run this on every new file"),
+        icon: "folder-input",
+        onClick: open,
+      },
+    ];
+  };
+
+  // The run view offers it under its results instead of in its header menu.
+  const withRunOnFolder =
+    (actions: (automation: AutomationConfig) => AutomationAction[]) =>
+    (automation: AutomationConfig): AutomationAction[] => {
+      const [primary, ...rest] = actions(automation);
+      return [primary, ...runOnFolderAction(automation), ...rest];
+    };
 
   const savedActions = (automation: AutomationConfig): AutomationAction[] => [
     {
@@ -299,6 +324,7 @@ const Automate = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
                       openBuilder(AutomationMode.SUGGESTED, automation),
                   }
             }
+            onRunOnFolder={pipelineOpener(automation) ?? undefined}
             onRunningChange={setRunInFlight}
             onBack={() => go(LIBRARY)}
             onDone={() => {
@@ -339,8 +365,8 @@ const Automate = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
                 source: "suggested",
               })
             }
-            savedActions={savedActions}
-            suggestedActions={suggestedActions}
+            savedActions={withRunOnFolder(savedActions)}
+            suggestedActions={withRunOnFolder(suggestedActions)}
             onCreateFromActivity={(automation) =>
               openBuilder(AutomationMode.SUGGESTED, automation)
             }
