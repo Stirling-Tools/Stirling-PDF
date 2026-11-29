@@ -10,7 +10,6 @@ import { useTranslation } from "react-i18next";
 import { Loader, Text, VisuallyHidden } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
 import { Icon, type IconName } from "@editor/ui/Icon";
-import { useFilesModalContext } from "@editor/contexts/FilesModalContext";
 import { useConnectedServer } from "@editor/hooks/useConnectedServer";
 import { useViewScopedFiles } from "@editor/hooks/tools/shared/useViewScopedFiles";
 import { useToolRegistry } from "@editor/contexts/ToolRegistryContext";
@@ -62,6 +61,22 @@ const asContent = (_title: string, _props: unknown, content?: ReactNode) => (
   <>{content}</>
 );
 
+const asSection = (
+  title: string,
+  props: { headerAction?: ReactNode },
+  content?: ReactNode,
+) => (
+  <section className={classes.section}>
+    <div className={classes.sectionHeader}>
+      <h3 className={classes.sectionLabel} data-flush>
+        {title}
+      </h3>
+      {props.headerAction}
+    </div>
+    {content}
+  </section>
+);
+
 /**
  * The working area for one automation: what it will do, the files it will run
  * on, the run itself, and the results, all in place. Reuses the shared Files
@@ -84,7 +99,6 @@ export default function AutomationRun({
   const selectedFiles = useViewScopedFiles();
   const { regularTools: toolRegistry } = useToolRegistry();
   const cleanup = useResourceCleanup();
-  const { openFilesModal } = useFilesModalContext();
 
   const [executionSteps, setExecutionSteps] = useState<ExecutionStep[]>(() =>
     initialSteps(automation),
@@ -366,7 +380,9 @@ export default function AutomationRun({
         }
       />
 
-      <div className={classes.stepsHeader}>
+      {!hasResults && createFilesToolStep(asSection, { selectedFiles })}
+
+      <div className={classes.sectionHeader}>
         <h3 className={classes.sectionLabel} data-flush>
           {t("automate.steps.label", "Steps")}
         </h3>
@@ -496,30 +512,6 @@ export default function AutomationRun({
         </>
       ) : (
         <>
-          <section className={classes.section}>
-            <h3 className={classes.sectionLabel} data-flush>
-              {t("files.title", "Files")}
-            </h3>
-            {hasFiles ? (
-              createFilesToolStep(asContent, { selectedFiles })
-            ) : (
-              <div className={classes.needsFiles}>
-                <span className={classes.needsFilesTitle}>
-                  <Icon name="file-up" size={16} />
-                  {t("automate.run.needsFile", "Add a PDF to run this")}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leftSection={<Icon name="upload" size={14} />}
-                  onClick={() => openFilesModal({})}
-                >
-                  {t("automate.run.upload", "Upload")}
-                </Button>
-              </div>
-            )}
-          </section>
-
           <div className={classes.footer}>
             <div className={classes.footerButtons}>
               <Button

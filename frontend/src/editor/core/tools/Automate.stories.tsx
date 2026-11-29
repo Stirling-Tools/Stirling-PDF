@@ -438,7 +438,9 @@ export const RunWithoutFiles: Story = {
   args: { files: [] },
   play: async (context) => {
     const panel = await openRun(context, SUGGESTED);
-    await expect(panel.getByText("Add a PDF to run this")).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: "Computer" }),
+    ).toBeVisible();
     await expect(
       panel.getByRole("button", { name: RUN_BUTTON }),
     ).toBeDisabled();

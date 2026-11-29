@@ -19,15 +19,11 @@ vi.mock("react-i18next", () => ({
 }));
 
 const files = vi.hoisted(() => ({ selected: [] as File[] }));
-const openFilesModal = vi.hoisted(() => vi.fn());
 vi.mock("@editor/hooks/tools/shared/useViewScopedFiles", () => ({
   useViewScopedFiles: () => files.selected,
 }));
 vi.mock("@editor/hooks/useConnectedServer", () => ({
   useConnectedServer: () => true,
-}));
-vi.mock("@editor/contexts/FilesModalContext", () => ({
-  useFilesModalContext: () => ({ openFilesModal }),
 }));
 vi.mock("@editor/utils/resourceManager", () => ({
   useResourceCleanup: () => () => {},
@@ -114,14 +110,12 @@ function renderRun(
 describe("AutomationRun", () => {
   beforeEach(() => {
     files.selected = [];
-    openFilesModal.mockReset();
   });
 
-  test("asks for a PDF before it can run", () => {
+  test("offers the shared file sources and holds the run until a file is picked", () => {
     renderRun(operation());
 
-    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
-    expect(openFilesModal).toHaveBeenCalled();
+    expect(screen.getByText("selected files")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Run automation" }),
     ).toHaveProperty("disabled", true);
