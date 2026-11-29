@@ -223,7 +223,8 @@
 /* Chevron at rest says "opens"; on hover or focus the same slot becomes the
    menu. The slot sits over the row button, so only the menu takes clicks. A
    touch screen cannot hover, so there the menu is always shown in place of the
-   chevron and a tap never lands on a control it cannot see. */
+   chevron and a tap never lands on a control it cannot see. Sized to the menu
+   button so a row without actions keeps its chevron in the same column. */
 .rowTrailing {
   position: absolute;
   top: 50%;
@@ -231,6 +232,7 @@
   transform: translateY(-50%);
   display: grid;
   place-items: center;
+  min-width: 2rem;
   pointer-events: none;
 }
 
@@ -308,15 +310,6 @@
 
 .stepCard[data-status="error"] {
   border-color: var(--c-danger);
-}
-
-.stepCard[data-needs-settings]:not([data-expanded]) {
-  border-color: var(--c-warning);
-}
-
-.stepCard[data-needs-settings] .stepIndex {
-  border-color: var(--c-warning);
-  color: var(--c-warning-text);
 }
 
 .stepCard[data-clickable] .stepHead {

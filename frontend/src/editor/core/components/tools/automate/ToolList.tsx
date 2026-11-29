@@ -197,7 +197,6 @@ export default function ToolList({
         title={toolDisplayName(t, toolRegistry, step.operation)}
         meta={meta}
         expanded={expanded}
-        needsSettings={!ready}
         onHeadClick={
           SettingsComponent ? () => onToggleSettings(step.id) : undefined
         }

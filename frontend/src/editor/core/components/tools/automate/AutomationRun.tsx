@@ -423,7 +423,6 @@ export default function AutomationRun({
                     </span>
                   ) : undefined
                 }
-                needsSettings={stepsNeedingConfiguration.has(index)}
               >
                 {step?.error && (
                   <div className={classes.stepError} role="alert">

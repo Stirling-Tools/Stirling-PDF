@@ -211,11 +211,6 @@ export default function AutomationCreation({
       />
 
       <div className={classes.nameRow}>
-        <IconSelector
-          value={form.automationIcon || "SettingsIcon"}
-          onChange={form.setAutomationIcon}
-          size="md"
-        />
         <TextInput
           label={t("automate.creation.name.label", "Name")}
           placeholder={t("automate.creation.name.placeholder", "My automation")}
@@ -224,6 +219,11 @@ export default function AutomationCreation({
           onChange={(e) => form.setAutomationName(e.currentTarget.value)}
           size="sm"
           style={{ flex: 1 }}
+        />
+        <IconSelector
+          value={form.automationIcon || "SettingsIcon"}
+          onChange={form.setAutomationIcon}
+          size="md"
         />
       </div>
 

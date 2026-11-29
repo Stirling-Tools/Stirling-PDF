@@ -13,8 +13,6 @@ interface AutomationStepCardProps {
   status?: ExecutionStep["status"];
   actions?: ReactNode;
   expanded?: boolean;
-  /** Draws the card and its number in the warning colour until it is opened. */
-  needsSettings?: boolean;
   /** Marks the card so a caller can find it again after a reorder. */
   stepId?: string;
   /**
@@ -64,7 +62,6 @@ export default function AutomationStepCard({
   status = "pending",
   actions,
   expanded = false,
-  needsSettings = false,
   onHeadClick,
   stepId,
   children,
@@ -83,7 +80,6 @@ export default function AutomationStepCard({
     <div
       className={classes.stepCard}
       data-expanded={expanded || undefined}
-      data-needs-settings={needsSettings || undefined}
       data-status={status}
       data-clickable={onHeadClick ? true : undefined}
       data-step-id={stepId}

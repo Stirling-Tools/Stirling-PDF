@@ -44,7 +44,7 @@ export default function IconSelector({
       opened={isDropdownOpen}
       onClose={() => setIsDropdownOpen(false)}
       onDismiss={() => setIsDropdownOpen(false)}
-      position="bottom-start"
+      position="bottom-end"
       withArrow
       trapFocus
       returnFocus
