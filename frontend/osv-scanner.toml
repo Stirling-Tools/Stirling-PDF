@@ -1,0 +1,49 @@
+# Dev-only test and tooling dependencies; none ship in the web, server or desktop builds.
+
+[[IgnoredVulns]]
+id = "GHSA-82fw-gwwq-j7x9"
+reason = "vitest / @vitest/mocker: local test runner only"
+
+[[IgnoredVulns]]
+id = "GHSA-qxg6-89mg-rqv8"
+reason = "@vitest/mocker: local test runner only"
+
+[[IgnoredVulns]]
+id = "GHSA-5gmw-xhrv-c9v3"
+reason = "tinypool: worker pool for vitest and oxfmt, dev only"
+
+[[IgnoredVulns]]
+id = "GHSA-85c8-ppgw-ccpr"
+reason = "tinypool: worker pool for vitest and oxfmt, dev only"
+
+[[IgnoredVulns]]
+id = "GHSA-5pm8-86m8-9m6r"
+reason = "basic-ftp: puppeteer proxy-agent chain, dev only, never connects to FTP"
+
+[[IgnoredVulns]]
+id = "GHSA-c475-qrg2-pj4r"
+reason = "basic-ftp: puppeteer proxy-agent chain, dev only, never connects to FTP"
+
+[[IgnoredVulns]]
+id = "GHSA-r4jh-29pc-gfqr"
+reason = "basic-ftp: puppeteer proxy-agent chain, dev only, never connects to FTP"
+
+[[IgnoredVulns]]
+id = "GHSA-7pqw-9j4j-h8q3"
+reason = "extract-zip: puppeteer browser download, dev only, trusted archives"
+
+[[IgnoredVulns]]
+id = "GHSA-jmr9-qjv8-65gv"
+reason = "extract-zip: puppeteer browser download, dev only, trusted archives"
+
+[[IgnoredVulns]]
+id = "GHSA-mrhx-c7xc-m3w5"
+reason = "zod 3: chromium-bidi under puppeteer, dev only"
+
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+reason = "glob: build and coverage tooling, dev only, no AbortSignal use"
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+reason = "minimatch: build and coverage tooling, dev only, patterns are ours"
