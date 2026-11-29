@@ -157,6 +157,14 @@ const Automate = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
     ];
   };
 
+  // The run view offers it under its results instead of in its header menu.
+  const withRunOnFolder =
+    (actions: (automation: AutomationConfig) => AutomationAction[]) =>
+    (automation: AutomationConfig): AutomationAction[] => {
+      const [primary, ...rest] = actions(automation);
+      return [primary, ...runOnFolderAction(automation), ...rest];
+    };
+
   const savedActions = (automation: AutomationConfig): AutomationAction[] => [
     {
       key: "edit",
@@ -164,7 +172,6 @@ const Automate = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
       icon: "pencil",
       onClick: () => openBuilder(AutomationMode.EDIT, automation),
     },
-    ...runOnFolderAction(automation),
     {
       key: "export",
       label: t("automate.export", "Export"),
@@ -203,7 +210,6 @@ const Automate = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
       icon: "sliders-horizontal",
       onClick: () => openBuilder(AutomationMode.SUGGESTED, automation),
     },
-    ...runOnFolderAction(automation),
     {
       key: "copy",
       label: t("automate.duplicate", "Duplicate"),
@@ -359,8 +365,8 @@ const Automate = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
                 source: "suggested",
               })
             }
-            savedActions={savedActions}
-            suggestedActions={suggestedActions}
+            savedActions={withRunOnFolder(savedActions)}
+            suggestedActions={withRunOnFolder(suggestedActions)}
             onCreateFromActivity={(automation) =>
               openBuilder(AutomationMode.SUGGESTED, automation)
             }
