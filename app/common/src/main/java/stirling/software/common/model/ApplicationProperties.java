@@ -9,6 +9,7 @@ import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -25,6 +26,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.PropertySource;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -1226,7 +1228,8 @@ public class ApplicationProperties {
             // Opt-in public URL for OAuth2 callbacks; blank keeps building them from each request.
             private String redirectBaseUrl;
 
-            // PEM private key (classpath: or file path) for IdPs that encrypt ID tokens as JWE.
+            // PEM private key (inline, classpath: or file path) for IdPs that encrypt ID tokens as
+            // JWE.
             @ToString.Exclude
             @JsonProperty("idTokenDecryptionKey")
             private String idTokenDecryptionKey;
@@ -1244,6 +1247,12 @@ public class ApplicationProperties {
             @JsonIgnore
             public Resource getIdTokenDecryptionKey() {
                 if (ValidationUtils.isStringEmpty(idTokenDecryptionKey)) return null;
+                // Inline PEM gets a fixed description so the key never reaches a log line.
+                if (idTokenDecryptionKey.strip().startsWith("-----BEGIN")) {
+                    return new ByteArrayResource(
+                            idTokenDecryptionKey.strip().getBytes(StandardCharsets.UTF_8),
+                            "inline security.oauth2.idTokenDecryptionKey");
+                }
                 if (idTokenDecryptionKey.startsWith("classpath:")) {
                     return new ClassPathResource(
                             idTokenDecryptionKey.substring("classpath:".length()));
