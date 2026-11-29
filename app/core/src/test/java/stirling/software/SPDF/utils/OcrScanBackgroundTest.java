@@ -65,6 +65,16 @@ class OcrScanBackgroundTest {
     }
 
     @Test
+    void scanWithSmallMarginsIsMarked() throws IOException {
+        mark(build(Layout.TESSERACT, LETTER.getWidth() * 0.85f, false), 1);
+    }
+
+    @Test
+    void imageCoveringThreeQuartersOfThePageIsLeftAlone() throws IOException {
+        mark(build(Layout.TESSERACT, LETTER.getWidth() * 0.75f, false), 0);
+    }
+
+    @Test
     void imageAlreadyInMarkedContentIsLeftAlone() throws IOException {
         mark(build(Layout.TESSERACT, LETTER.getWidth(), true), 0);
     }

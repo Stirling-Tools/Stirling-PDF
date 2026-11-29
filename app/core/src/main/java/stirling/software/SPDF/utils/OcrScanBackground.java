@@ -31,7 +31,7 @@ import org.apache.pdfbox.util.Matrix;
 
 public final class OcrScanBackground {
 
-    private static final float MIN_PAGE_COVERAGE = 0.9f;
+    private static final float MIN_PAGE_COVERAGE = 0.8f;
     private static final int MAX_FORM_DEPTH = 8;
     private static final COSName ARTIFACT = COSName.getPDFName("Artifact");
     private static final COSName BACKGROUND = COSName.getPDFName("Background");
