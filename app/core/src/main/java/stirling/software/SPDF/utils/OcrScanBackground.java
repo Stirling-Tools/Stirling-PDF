@@ -4,9 +4,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Deque;
-import java.util.IdentityHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -37,6 +36,8 @@ public final class OcrScanBackground {
     private static final COSName ARTIFACT = COSName.getPDFName("Artifact");
     private static final COSName BACKGROUND = COSName.getPDFName("Background");
 
+    private record FormVisit(COSBase form, int inheritedMode) {}
+
     private OcrScanBackground() {}
 
     public static int markScanBackgrounds(PDDocument document) throws IOException {
@@ -58,7 +59,7 @@ public final class OcrScanBackground {
             return false;
         }
         List<Object> tokens = new PDFStreamParser(page).parse();
-        Set<COSBase> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<FormVisit> visited = new HashSet<>();
         if (!hasInvisibleText(tokens, resources, visited, 0, 0)) {
             return false;
         }
@@ -132,7 +133,7 @@ public final class OcrScanBackground {
     private static boolean hasInvisibleText(
             List<Object> tokens,
             PDResources resources,
-            Set<COSBase> visited,
+            Set<FormVisit> visited,
             int depth,
             int initialMode)
             throws IOException {
@@ -167,7 +168,7 @@ public final class OcrScanBackground {
                             && operands.size() == 1
                             && operands.get(0) instanceof COSName xobjectName
                             && resources.getXObject(xobjectName) instanceof PDFormXObject form
-                            && visited.add(form.getCOSObject())) {
+                            && visited.add(new FormVisit(form.getCOSObject(), mode))) {
                         List<Object> formTokens = new PDFStreamParser(form).parse();
                         PDResources formResources =
                                 form.getResources() != null ? form.getResources() : resources;

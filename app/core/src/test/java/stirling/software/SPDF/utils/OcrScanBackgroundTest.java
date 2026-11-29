@@ -91,6 +91,16 @@ class OcrScanBackgroundTest {
     }
 
     @Test
+    void formReusedUnderInvisibleModeIsDetected() throws IOException {
+        mark(build(Layout.FORM_REUSED_INVISIBLE, LETTER.getWidth(), false), 1);
+    }
+
+    @Test
+    void formReusedUnderVisibleModeIsLeftAlone() throws IOException {
+        mark(build(Layout.FORM_REUSED_VISIBLE, LETTER.getWidth(), false), 0);
+    }
+
+    @Test
     void markingRaisesOlderVersionsToPdf17() throws IOException {
         assertEquals(1.7f, versionAfterMarking(Layout.TESSERACT, 1.4f));
     }
@@ -110,7 +120,9 @@ class OcrScanBackgroundTest {
         OCRMYPDF,
         VISIBLE_TEXT,
         INVISIBLE_MODE_NO_TEXT,
-        INVISIBLE_MODE_RESTORED
+        INVISIBLE_MODE_RESTORED,
+        FORM_REUSED_INVISIBLE,
+        FORM_REUSED_VISIBLE
     }
 
     private static float versionAfterMarking(Layout layout, float version) throws IOException {
@@ -160,7 +172,17 @@ class OcrScanBackgroundTest {
                     cs.endText();
                     cs.restoreGraphicsState();
                 }
-                if (layout != Layout.OCRMYPDF) {
+                if (layout == Layout.FORM_REUSED_INVISIBLE
+                        || layout == Layout.FORM_REUSED_VISIBLE) {
+                    PDFormXObject shared = inheritedModeText(doc, font);
+                    cs.drawForm(shared);
+                    if (layout == Layout.FORM_REUSED_INVISIBLE) {
+                        cs.beginText();
+                        cs.setRenderingMode(RenderingMode.NEITHER);
+                        cs.endText();
+                    }
+                    cs.drawForm(shared);
+                } else if (layout != Layout.OCRMYPDF) {
                     writeText(cs, font, layout == Layout.TESSERACT);
                 }
                 if (layout == Layout.INVISIBLE_MODE_NO_TEXT) {
@@ -183,6 +205,21 @@ class OcrScanBackgroundTest {
             cs.beginText();
             cs.setFont(font, 12);
             cs.setRenderingMode(RenderingMode.NEITHER);
+            cs.newLineAtOffset(72, 700);
+            cs.showText(LINE);
+            cs.endText();
+        }
+        return form;
+    }
+
+    private static PDFormXObject inheritedModeText(PDDocument doc, PDType1Font font)
+            throws IOException {
+        PDFormXObject form = new PDFormXObject(doc);
+        form.setBBox(LETTER);
+        form.setResources(new PDResources());
+        try (PDFormContentStream cs = new PDFormContentStream(form)) {
+            cs.beginText();
+            cs.setFont(font, 12);
             cs.newLineAtOffset(72, 700);
             cs.showText(LINE);
             cs.endText();
