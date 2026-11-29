@@ -1226,6 +1226,11 @@ public class ApplicationProperties {
             // Opt-in public URL for OAuth2 callbacks; blank keeps building them from each request.
             private String redirectBaseUrl;
 
+            // PEM private key (classpath: or file path) for IdPs that encrypt ID tokens as JWE.
+            @ToString.Exclude
+            @JsonProperty("idTokenDecryptionKey")
+            private String idTokenDecryptionKey;
+
             /**
              * When true, the OAuth2/OIDC login flow logs the full set of ID token and UserInfo
              * claims at INFO level (and again at ERROR level if the username attribute cannot be
@@ -1235,6 +1240,16 @@ public class ApplicationProperties {
              * again afterwards.
              */
             private Boolean debugLogging = false;
+
+            @JsonIgnore
+            public Resource getIdTokenDecryptionKey() {
+                if (ValidationUtils.isStringEmpty(idTokenDecryptionKey)) return null;
+                if (idTokenDecryptionKey.startsWith("classpath:")) {
+                    return new ClassPathResource(
+                            idTokenDecryptionKey.substring("classpath:".length()));
+                }
+                return new FileSystemResource(idTokenDecryptionKey);
+            }
 
             public void setScopes(String scopes) {
                 List<String> scopesList =

@@ -3,6 +3,7 @@ package stirling.software.proprietary.security.saml2;
 import java.io.ByteArrayInputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.security.PrivateKey;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.security.interfaces.RSAPrivateKey;
@@ -32,6 +33,11 @@ public class CertificateUtils {
     }
 
     public static RSAPrivateKey readPrivateKey(Resource privateKeyResource) throws Exception {
+        return (RSAPrivateKey) readAnyPrivateKey(privateKeyResource);
+    }
+
+    // Reads an RSA or EC key in traditional or PKCS#8 PEM form.
+    public static PrivateKey readAnyPrivateKey(Resource privateKeyResource) throws Exception {
         try (PEMParser pemParser =
                 new PEMParser(
                         new InputStreamReader(
@@ -41,11 +47,9 @@ public class CertificateUtils {
             JcaPEMKeyConverter converter = new JcaPEMKeyConverter();
 
             if (object instanceof PEMKeyPair keypair) {
-                // Handle traditional RSA private key format
-                return (RSAPrivateKey) converter.getPrivateKey(keypair.getPrivateKeyInfo());
+                return converter.getPrivateKey(keypair.getPrivateKeyInfo());
             } else if (object instanceof PrivateKeyInfo keyInfo) {
-                // Handle PKCS#8 format
-                return (RSAPrivateKey) converter.getPrivateKey(keyInfo);
+                return converter.getPrivateKey(keyInfo);
             } else {
                 throw new IllegalArgumentException(
                         "Unsupported key format: "
