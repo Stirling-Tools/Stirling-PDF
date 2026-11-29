@@ -546,7 +546,8 @@ jobs:
           # Updater payload signature must match the repacked bytes. The CLI
           # reads the key/password from env - never pass secrets as argv.
           if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
-            (cd frontend && npx tauri signer sign "$AI.new")
+            # bind the app version into the signature, as tauri build does for the original
+            (cd frontend && npx tauri signer sign --app-version "$(jq -r .version src-tauri/tauri.conf.json)" "$AI.new")
             mv "$AI.new.sig" "$AI.sig"
           fi
           mv "$AI.new" "$AI"
