@@ -1243,6 +1243,11 @@ export function LocalEmbedPDF({
     password?: string;
     honorOwnerPasswords?: boolean;
   } | null>(null);
+  // The file behind the open document; a replacement only takes over once it opens
+  const [openedSourceFile, setOpenedSourceFile] = useState<File | Blob>();
+  const stagedSourceRef = useRef<{ fileKey: string; file: File | Blob } | null>(
+    null,
+  );
   const initialDocumentOpenedRef = useRef(false);
   const openedContentKeyRef = useRef<string | null>(null);
   const openedPermissionOverrideRef = useRef(false);
@@ -1294,6 +1299,7 @@ export function LocalEmbedPDF({
       // The live document already shows this save; swapping the bytes would
       // reopen it and lose the scroll position for no visual gain.
       openedContentKeyRef.current = sourceKey;
+      if (file) setOpenedSourceFile(file);
       return;
     }
     let cancelled = false;
@@ -1302,6 +1308,7 @@ export function LocalEmbedPDF({
       buffer: ArrayBuffer,
       name: string,
       contentKey: string | null,
+      source?: File | Blob,
     ) => {
       // A repeat run for the same content (a rename, a FileContext churn) must
       // not reopen the document.
@@ -1309,12 +1316,15 @@ export function LocalEmbedPDF({
         !contentKey ||
         (openedContentKeyRef.current === contentKey &&
           openedPermissionOverrideRef.current === permissionOverride)
-      )
+      ) {
+        if (contentKey && source) setOpenedSourceFile(source);
         return;
+      }
       openedPermissionOverrideRef.current = permissionOverride;
       openedContentKeyRef.current = contentKey;
       if (!initialDocumentOpenedRef.current) {
         initialDocumentOpenedRef.current = true;
+        if (source) setOpenedSourceFile(source);
         setInitialDocument({
           buffer,
           name,
@@ -1325,6 +1335,8 @@ export function LocalEmbedPDF({
         });
         return;
       }
+      if (source)
+        stagedSourceRef.current = { fileKey: contentKey, file: source };
       setPendingDocument({
         buffer,
         name,
@@ -1352,7 +1364,7 @@ export function LocalEmbedPDF({
           objectUrl = URL.createObjectURL(file);
           const previous = publishedObjectUrlRef.current;
           publishedObjectUrlRef.current = objectUrl;
-          openDocument(buf, exportFileName, fileStableKey);
+          openDocument(buf, exportFileName, fileStableKey, file);
           setPdfUrl(objectUrl);
           if (previous && previous !== objectUrl) {
             URL.revokeObjectURL(previous);
@@ -1383,6 +1395,8 @@ export function LocalEmbedPDF({
       openedContentKeyRef.current = null;
       setInitialDocument(null);
       setPendingDocument(null);
+      setOpenedSourceFile(undefined);
+      stagedSourceRef.current = null;
       setPdfUrl(null);
     }
     return () => {
@@ -1436,6 +1450,10 @@ export function LocalEmbedPDF({
   const handleDocumentSwapped = useCallback(
     (documentId: string, fileKey: string) => {
       settleUrlSource(fileKey, true);
+      if (stagedSourceRef.current?.fileKey === fileKey) {
+        setOpenedSourceFile(stagedSourceRef.current.file);
+        stagedSourceRef.current = null;
+      }
       onDocumentReady?.(fileKey);
       onDocumentSwapped?.(documentId);
       setPendingDocument((pending) =>
@@ -1454,6 +1472,9 @@ export function LocalEmbedPDF({
         error,
       );
       settleUrlSource(fileKey, false);
+      if (stagedSourceRef.current?.fileKey === fileKey) {
+        stagedSourceRef.current = null;
+      }
       onDocumentLoadFailed?.(fileKey, error);
       if (fileKey === fileStableKey) onDocumentSwapFailed?.(error);
       setPendingDocument((pending) =>
@@ -1902,7 +1923,7 @@ export function LocalEmbedPDF({
                   ? (file ?? urlSource ?? undefined)
                   : undefined
             }
-            sourceFile={file ?? urlSource ?? undefined}
+            sourceFile={file ? openedSourceFile : (urlSource ?? undefined)}
             disabled={
               pendingDocument !== null ||
               (pdfAccess?.encrypted && !file) ||
