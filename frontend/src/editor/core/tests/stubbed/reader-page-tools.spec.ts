@@ -6,6 +6,10 @@ const SAMPLE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/sample.pdf",
 );
+const LONG_PDF = path.join(
+  import.meta.dirname,
+  "../test-fixtures/big-sample.pdf",
+);
 
 const PAGE_TOOLS = [
   "Search PDF",
@@ -14,13 +18,10 @@ const PAGE_TOOLS = [
   "Toggle Annotations Visibility",
 ];
 
-async function openInReader(page: Page) {
+async function openInReader(page: Page, file = SAMPLE_PDF) {
   await page.goto("/");
-  await page
-    .locator('[data-testid="file-input"]')
-    .first()
-    .setInputFiles(SAMPLE_PDF);
-  await expect(page.getByText(/\/\s*1/).first()).toBeVisible({
+  await page.locator('[data-testid="file-input"]').first().setInputFiles(file);
+  await expect(page.locator(".pdf-viewer-toolbar")).toBeVisible({
     timeout: 30_000,
   });
   await page
@@ -50,6 +51,27 @@ test("reading names the document and rotates from the page bar only", async ({
   await expect(
     page.locator(".pdf-viewer-toolbar").getByRole("button", { name: /Rotate/ }),
   ).toHaveCount(2);
+});
+
+test("the name fades while scrolled into the pages", async ({ page }) => {
+  await openInReader(page, LONG_PDF);
+  const title = page.locator(".reader-document-title");
+  await expect(title).toHaveCSS("opacity", "1");
+
+  const pages = page.locator("[data-page-index]").first();
+  await pages.hover();
+  await page.mouse.wheel(0, 1200);
+  await expect(title).toHaveCSS("opacity", "0");
+
+  // Near the top of the window brings it back, and moving away hides it again.
+  await page.mouse.move(700, 20);
+  await expect(title).toHaveCSS("opacity", "1");
+  await pages.hover();
+  await expect(title).toHaveCSS("opacity", "0");
+
+  // Scrolling back to the top shows it for good.
+  await page.mouse.wheel(0, -5000);
+  await expect(title).toHaveCSS("opacity", "1");
 });
 
 test("the page bar's tools work without leaving reading", async ({ page }) => {

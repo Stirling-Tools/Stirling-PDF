@@ -27,5 +27,22 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(-0.25rem);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+/* Faded out, it lets clicks through to the page underneath. */
+.reader-document-title-dock[data-visible] .reader-document-title {
+  opacity: 1;
+  transform: none;
   pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-document-title {
+    transition: none;
+  }
 }
