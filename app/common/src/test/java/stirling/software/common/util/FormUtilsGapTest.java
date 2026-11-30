@@ -368,7 +368,7 @@ class FormUtilsGapTest {
                 text.setDefaultAppearance("/Helv 12 Tf 0 g");
                 attachWidget(setup, text, new PDRectangle(20, 600, 200, 20));
 
-                FormUtils.setTextValue(text, "hello world");
+                FormUtils.setTextValue(text, "hello world", new FieldFontFallback(doc));
                 assertEquals("hello world", text.getValueAsString());
             }
         }
@@ -382,7 +382,7 @@ class FormUtilsGapTest {
                 text.setDefaultAppearance("/Helv 12 Tf 0 g");
                 attachWidget(setup, text, new PDRectangle(20, 600, 200, 20));
 
-                FormUtils.setTextValue(text, null);
+                FormUtils.setTextValue(text, null, new FieldFontFallback(doc));
                 assertEquals("", text.getValueAsString());
             }
         }

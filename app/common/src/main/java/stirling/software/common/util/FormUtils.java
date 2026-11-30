@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.apache.pdfbox.cos.COSArray;
@@ -31,6 +32,7 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.color.PDColor;
@@ -90,6 +92,8 @@ public class FormUtils {
     private static final Pattern HEX_UUID_PATTERN =
             Pattern.compile("^[0-9a-fA-F]{8}[0-9a-fA-F]{24,}$");
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
+    private static final Pattern DA_FONT =
+            Pattern.compile("/[^\\s/\\[\\]()<>{}%]+(\\s+[-+]?[\\d.]+\\s+Tf)");
 
     /**
      * Returns a normalized logical type string for the supplied PDFBox field instance. Centralized
@@ -695,6 +699,7 @@ public class FormUtils {
                 }
             }
 
+            FieldFontFallback fonts = new FieldFontFallback(document);
             for (Map.Entry<String, ?> entry : values.entrySet()) {
                 String key = entry.getKey();
                 if (key == null || key.isBlank()) {
@@ -712,7 +717,7 @@ public class FormUtils {
 
                 Object rawValue = entry.getValue();
                 String value = rawValue == null ? null : Objects.toString(rawValue, null);
-                applyValueToField(field, value, strict);
+                applyValueToField(field, value, strict, fonts);
                 valuesApplied = true;
             }
 
@@ -1087,7 +1092,8 @@ public class FormUtils {
                         rectangle,
                         uniqueName,
                         definition,
-                        definition.options());
+                        definition.options(),
+                        new FieldFontFallback(document));
                 PDField field = acroForm.getField(uniqueName);
                 if (field != null) {
                     createdFields.add(field);
@@ -1116,10 +1122,12 @@ public class FormUtils {
         return filtered.isEmpty() ? null : filtered.getFirst();
     }
 
-    private void applyValueToField(PDField field, String value, boolean strict) throws IOException {
+    private void applyValueToField(
+            PDField field, String value, boolean strict, FieldFontFallback fonts)
+            throws IOException {
         try {
             switch (field) {
-                case PDTextField textField -> setTextValue(textField, value);
+                case PDTextField textField -> setTextValue(textField, value, fonts);
                 case PDCheckBox checkBox -> {
                     LinkedHashSet<String> candidateStates = collectCheckBoxStates(checkBox);
                     boolean shouldCheck = shouldCheckBoxBeChecked(value, candidateStates);
@@ -1168,15 +1176,26 @@ public class FormUtils {
         }
     }
 
-    void setTextValue(PDTextField textField, String value) throws IOException {
+    void setTextValue(PDTextField textField, String value, FieldFontFallback fonts)
+            throws IOException {
+        String text = value != null ? value : "";
         try {
-            textField.setValue(value != null ? value : "");
+            textField.setValue(text);
             return;
         } catch (IOException | RuntimeException initial) {
             log.debug(
                     "Primary fill failed for text field '{}': {}",
                     textField.getFullyQualifiedName(),
                     initial.getMessage());
+        }
+
+        if (!FieldFontFallback.helveticaEncodes(text)) {
+            Optional<PDType0Font> unicodeFont = fonts.fontCovering(text);
+            if (unicodeFont.isPresent()) {
+                useFieldFont(textField, unicodeFont.get(), fonts);
+                textField.setValue(text);
+                return;
+            }
         }
 
         try {
@@ -1223,7 +1242,36 @@ public class FormUtils {
                     e.getMessage());
         }
 
-        textField.setValue(value != null ? value : "");
+        textField.setValue(text);
+    }
+
+    private void useFieldFont(PDTextField textField, PDType0Font font, FieldFontFallback fonts) {
+        PDAcroForm acroForm = textField.getAcroForm();
+        PDResources dr = acroForm.getDefaultResources();
+        if (dr == null) {
+            dr = new PDResources();
+            acroForm.setDefaultResources(dr);
+        }
+        String resourceName = fonts.addToResources(dr, font);
+        textField.setDefaultAppearance(withFont(textField.getDefaultAppearance(), resourceName));
+        for (PDAnnotationWidget widget : textField.getWidgets()) {
+            COSDictionary widgetDict = widget.getCOSObject();
+            if (widgetDict != textField.getCOSObject()
+                    && widgetDict.getString(COSName.DA) != null) {
+                widgetDict.setString(
+                        COSName.DA, withFont(widgetDict.getString(COSName.DA), resourceName));
+            }
+        }
+    }
+
+    private String withFont(String defaultAppearance, String resourceName) {
+        if (defaultAppearance != null) {
+            Matcher matcher = DA_FONT.matcher(defaultAppearance);
+            if (matcher.find()) {
+                return matcher.replaceFirst(Matcher.quoteReplacement("/" + resourceName) + "$1");
+            }
+        }
+        return "/" + resourceName + " 12 Tf 0 g";
     }
 
     private void applyChoiceValue(PDChoice choiceField, String value) throws IOException {
@@ -1916,7 +1964,8 @@ public class FormUtils {
                         originalRectangle,
                         desiredName,
                         replacementDefinition,
-                        sanitizedOptions); // Don't reuse widget for type changes
+                        sanitizedOptions,
+                        new FieldFontFallback(document)); // Don't reuse widget for type changes
 
                 removeFieldFromDocument(document, acroForm, originalField);
 
@@ -2606,7 +2655,14 @@ public class FormUtils {
                         continue;
                     }
                     createNewField(
-                            handler, acroForm, page, rectangle, uniqueName, definition, options);
+                            handler,
+                            acroForm,
+                            page,
+                            rectangle,
+                            uniqueName,
+                            definition,
+                            options,
+                            new FieldFontFallback(document));
                 }
                 createdButtons.add(Map.entry(uniqueName, definition));
             } catch (Exception e) {
@@ -3289,7 +3345,8 @@ public class FormUtils {
             PDRectangle rectangle,
             String name,
             NewFormFieldDefinition definition,
-            List<String> options)
+            List<String> options,
+            FieldFontFallback fonts)
             throws IOException {
 
         if (handler.doesNotsupportsDefinitionCreation()) {
@@ -3300,7 +3357,7 @@ public class FormUtils {
         PDTerminalField field = handler.createField(acroForm);
         registerNewField(field, acroForm, page, rectangle, name, definition, null);
         List<String> preparedOptions = options != null ? options : List.of();
-        handler.applyNewFieldDefinition(field, definition, preparedOptions);
+        handler.applyNewFieldDefinition(field, definition, preparedOptions, fonts);
     }
 
     private PDRectangle cloneRectangle(PDRectangle rectangle) {
