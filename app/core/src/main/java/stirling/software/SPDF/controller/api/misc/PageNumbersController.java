@@ -6,19 +6,13 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
 
-import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSDictionary;
-import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDMarkInfo;
-import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructureElement;
-import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructureTreeRoot;
 import org.apache.pdfbox.pdmodel.documentinterchange.markedcontent.PDPropertyList;
-import org.apache.pdfbox.pdmodel.documentinterchange.taggedpdf.StandardStructureTypes;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.util.Matrix;
@@ -120,10 +114,12 @@ public class PageNumbersController {
             // Loaded once so the saved file carries a single subset, not one per page
             PDFont currentFont = loadFont(document, fontType);
             PDPropertyList artifactProps = paginationArtifact(((pos - 1) / 3) + 1);
-            // Labels with words (Bates etc.) carry meaning, so tagged docs get them as content
-            boolean numberOnly =
-                    !customText.replace("{n}", "").replace("{total}", "").matches("(?s).*\\p{L}.*");
-            PDStructureElement docElement = numberOnly ? null : documentElement(document);
+            // Worded labels (e.g. Bates) stay unmarked in untagged docs so a later tagging pass
+            // keeps them; tagged docs can't hold unmarked content, so they're artifacts there
+            boolean wordedLabel =
+                    customText.replace("{n}", "").replace("{total}", "").matches("(?s).*\\p{L}.*");
+            boolean asArtifact =
+                    !wordedLabel || document.getDocumentCatalog().getStructureTreeRoot() != null;
 
             for (int i : pagesToNumberList) {
                 PDPage page = document.getPage(i);
@@ -207,13 +203,7 @@ public class PageNumbersController {
                                 PDPageContentStream.AppendMode.APPEND,
                                 true,
                                 true)) {
-                    PDPropertyList contentProps =
-                            docElement == null ? null : tagAsContent(document, docElement, page);
-                    // Untagged docs leave text labels unmarked so a later tagging pass keeps them
-                    boolean marked = contentProps != null || numberOnly || docElement != null;
-                    if (contentProps != null) {
-                        contentStream.beginMarkedContent(COSName.P, contentProps);
-                    } else if (marked) {
+                    if (asArtifact) {
                         // Pagination artifact keeps PDF/UA happy and screen readers skip it
                         contentStream.beginMarkedContent(COSName.ARTIFACT, artifactProps);
                     }
@@ -226,7 +216,7 @@ public class PageNumbersController {
                             Matrix.getRotateInstance(Math.toRadians(rotation), originX, originY));
                     contentStream.showText(text);
                     contentStream.endText();
-                    if (marked) {
+                    if (asArtifact) {
                         contentStream.endMarkedContent();
                     }
                 }
@@ -258,59 +248,6 @@ public class PageNumbersController {
         try (InputStream is = new ClassPathResource(path).getInputStream()) {
             return PDType0Font.load(document, is);
         }
-    }
-
-    // Top-level element of a tagged doc, or null when the doc is untagged
-    private static PDStructureElement documentElement(PDDocument document) {
-        PDMarkInfo markInfo = document.getDocumentCatalog().getMarkInfo();
-        PDStructureTreeRoot root = document.getDocumentCatalog().getStructureTreeRoot();
-        if (markInfo == null || !markInfo.isMarked() || root == null) {
-            return null;
-        }
-        return root.getKids().stream()
-                .filter(PDStructureElement.class::isInstance)
-                .map(PDStructureElement.class::cast)
-                .findFirst()
-                .orElse(null);
-    }
-
-    // Adds a P element for the label; null when the parent tree is nested (artifact fallback)
-    private static PDPropertyList tagAsContent(
-            PDDocument document, PDStructureElement docElement, PDPage page) {
-        PDStructureTreeRoot root = document.getDocumentCatalog().getStructureTreeRoot();
-        COSDictionary tree = root.getCOSObject().getCOSDictionary(COSName.PARENT_TREE);
-        COSArray nums = tree == null ? null : tree.getCOSArray(COSName.NUMS);
-        if (nums == null || tree.containsKey(COSName.KIDS)) {
-            return null;
-        }
-        COSArray mcidParents = null;
-        int key = page.getStructParents();
-        for (int i = 0; key >= 0 && i + 1 < nums.size(); i += 2) {
-            if (nums.getInt(i) == key && nums.getObject(i + 1) instanceof COSArray parents) {
-                mcidParents = parents;
-            }
-        }
-        if (mcidParents == null) {
-            key = 0;
-            for (int i = 0; i + 1 < nums.size(); i += 2) {
-                key = Math.max(key, nums.getInt(i) + 1);
-            }
-            key = Math.max(key, root.getParentTreeNextKey());
-            mcidParents = new COSArray();
-            nums.add(COSInteger.get(key));
-            nums.add(mcidParents);
-            page.setStructParents(key);
-            root.setParentTreeNextKey(key + 1);
-        }
-        int mcid = mcidParents.size();
-        PDStructureElement label = new PDStructureElement(StandardStructureTypes.P, docElement);
-        label.setPage(page);
-        label.getCOSObject().setInt(COSName.K, mcid);
-        docElement.appendKid(label);
-        mcidParents.add(label);
-        COSDictionary props = new COSDictionary();
-        props.setInt(COSName.MCID, mcid);
-        return PDPropertyList.create(props);
     }
 
     private static PDPropertyList paginationArtifact(int row) {
