@@ -472,6 +472,28 @@ test.describe("Form field editor", () => {
     await expect(commit).toBeDisabled();
   });
 
+  test("modify mode: a switch's (i) opens its help without toggling the switch", async ({
+    page,
+  }) => {
+    await stubFormEndpoints(page, STUB_FIELDS);
+    await openFormTool(page);
+
+    await selectMode(page, "Modify");
+    await page.getByTestId("form-modify-row-firstName").click();
+
+    const multiline = page.getByRole("switch", { name: "Multi-line" });
+    await expect(multiline).not.toBeChecked();
+
+    // Real pointer events: hover and click fail if anything covers the (i).
+    const info = page.getByRole("button", { name: "About Multi-line" });
+    await info.hover();
+    await expect(
+      page.getByRole("tooltip").getByText(/more than one line of text/),
+    ).toBeVisible();
+    await info.click();
+    await expect(multiline).not.toBeChecked();
+  });
+
   test("Create and Modify share a draft and Ctrl+S saves both", async ({
     page,
   }) => {

@@ -8,7 +8,11 @@
   white-space: nowrap;
 }
 
+/* Raised over a Switch's hidden input, which Mantine stretches across the whole
+   switch: under it the (i) never sees hover, and a click toggles the switch. */
 .infoButton {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
