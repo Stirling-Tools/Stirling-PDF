@@ -6246,7 +6246,7 @@ title = "PDF Multi Tool"
 [home.ocr]
 desc = "Cleanup scans and detects text from images within a PDF and re-adds it as text."
 tags = "extract,scan,OCR,optical character recognition,text recognition,scan to text,image to text,scanned document,searchable PDF,make searchable,extract text,recognize text,read scanned"
-title = "OCR / Clean Up Scans"
+title = "Recognize Text (OCR)"
 
 [home.overlay-pdfs]
 desc = "Overlay one PDF on top of another"
@@ -6775,7 +6775,7 @@ toolsWrite = "Convert, edit, sign and secure your documents"
 [ocr]
 desc = "Cleanup scans and detects text from images within a PDF and re-adds it as text."
 tags = "recognition,text,image,scan,read,identify,detection,editable"
-title = "OCR / Scan Cleanup"
+title = "Recognize Text (OCR)"
 
 [ocr.advanced]
 title = "Advanced"

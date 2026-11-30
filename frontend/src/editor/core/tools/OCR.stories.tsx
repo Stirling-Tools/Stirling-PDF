@@ -21,7 +21,7 @@ import {
 } from "@editor/components/tools/toolPanelStory/toolPanelStoryPlay";
 
 const meta = {
-  title: "Tools/OCR & Cleanup scans/Panel",
+  title: "Tools/Recognize Text/Panel",
   ...toolPanelMeta("ocr", { files: ["scanned-no-ocr.pdf"] }),
 };
 export default meta;
