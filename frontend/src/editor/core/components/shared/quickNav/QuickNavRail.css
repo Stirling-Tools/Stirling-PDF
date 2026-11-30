@@ -150,9 +150,8 @@
   border-radius: var(--radius-md);
 }
 
-/* The "on" fill, shared with the reader's rail so the rails either side of a
-   document match. On a dark ground full ink is white, so the block mixes back
-   toward the surface. */
+/* Shared with the reader's rail. On a dark ground full ink is white, so mix the
+   block back toward the surface. */
 :root {
   --rail-pressed-bg: var(--c-text);
 }

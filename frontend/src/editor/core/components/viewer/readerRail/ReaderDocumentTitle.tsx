@@ -17,12 +17,9 @@ interface ReaderDocumentTitleProps {
 }
 
 /**
- * The name of the document being read, floated over the top of the pages as
- * the page bar is over the bottom. Reading hides the workbench bar that names
- * it everywhere else, and with several documents open nothing else would.
- *
- * Shown at the top of the document and while the pointer is near the top of
- * the window; scrolled into the pages, it fades so it never sits over the text.
+ * The name of the document being read, floated over the top of the pages:
+ * reading hides the workbench bar that names it everywhere else. Fades once
+ * scrolled into the pages so it never sits over the text.
  */
 export function ReaderDocumentTitle({
   name,

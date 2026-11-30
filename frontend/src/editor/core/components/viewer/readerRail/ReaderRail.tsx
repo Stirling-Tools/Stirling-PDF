@@ -51,10 +51,6 @@ interface RailButtonProps {
   children: React.ReactNode;
 }
 
-/**
- * Drawn as a quick-nav rail item, so the rails on either side of the document
- * share one look rather than two copies of it.
- */
 function RailButton({
   label,
   pressed,

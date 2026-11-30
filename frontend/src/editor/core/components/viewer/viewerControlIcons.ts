@@ -1,9 +1,8 @@
 import type { IconName } from "@editor/ui/Icon";
 
 /**
- * Icons for the viewer controls that more than one surface draws: the
- * workbench bar registers them, and reading mode's rail draws them before the
- * viewer has mounted to register anything. One map keeps the two in step.
+ * Icons for viewer controls drawn by both the workbench bar and reading mode's
+ * rail, which draws them before the viewer has mounted to register anything.
  */
 export const VIEWER_CONTROL_ICONS = {
   "viewer-toggle-bookmarks": "bookmark",
