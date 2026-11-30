@@ -12,7 +12,7 @@ import {
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
-import { Checkbox } from "@editor/ui/Checkbox";
+import { SettingsToggleRow } from "@editor/components/shared/config/SettingsToggleRow";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
@@ -675,17 +675,15 @@ function FontChangePanel({
           t("pdfTextEditor.document.makeItalic", "Make it all italic"),
         )}
       </Group>
-      <Checkbox
-        checked={style.keep}
-        onChange={(e) => {
-          const keep = e.currentTarget.checked;
-          void warnAbout(() => tryOut(family, { ...style, keep }));
-        }}
+      <SettingsToggleRow
         label={t(
           "pdfTextEditor.document.keepStyle",
           "Keep bold and italic text as it is",
         )}
-        data-testid="pdf-editor-font-change-keep"
+        checked={style.keep}
+        onChange={(keep) =>
+          void warnAbout(() => tryOut(family, { ...style, keep }))
+        }
       />
       <PreviewFooter
         canKeep={live.active}
