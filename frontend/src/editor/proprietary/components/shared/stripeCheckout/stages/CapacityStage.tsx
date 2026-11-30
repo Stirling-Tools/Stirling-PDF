@@ -69,7 +69,6 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
   const minBlocks = adjusting
     ? 1
     : blocksForUsers(currentUsers, blockSize, includedUsers);
-  const reducing = adjusting && covered < currentLimit;
   const minUsers = usersForBlocks(minBlocks, blockSize, includedUsers);
   const maxUsers = usersForBlocks(maxBlocks, blockSize, includedUsers);
   const belowMinimumCapacity = serverQuantity < minBlocks;
@@ -135,14 +134,6 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
           </Text>
         )}
 
-        {capacity?.interval && (
-          <Text size="sm" c="dimmed">
-            {t(
-              "payment.capacityStage.periodUnchanged",
-              "Seat changes keep your current billing period.",
-            )}
-          </Text>
-        )}
         {periodPicker && (
           <Stack gap="xs">
             <Text size="sm" fw={600}>
@@ -247,15 +238,6 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
               { users: currentUsers, minimum: minUsers },
             )}
           </Alert>
-        )}
-
-        {reducing && (
-          <Text size="sm" c="dimmed">
-            {t(
-              "payment.capacityStage.reductionNote",
-              "The lower capacity starts at your next renewal. Until then, you can use your current allowance. Existing users stay; new users are blocked if you are over capacity when the change takes effect.",
-            )}
-          </Text>
         )}
       </Stack>
 
