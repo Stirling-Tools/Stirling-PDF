@@ -250,7 +250,8 @@ export const ToolSearchNoResults: Story = {
 export const ToolNotConfigured: Story = {
   play: async (context) => {
     const panel = await openCreation(context);
-    await chooseTool(panel, "Compress");
+    // Its defaults have no password, so they fail validation.
+    await chooseTool(panel, "Add Password");
     await panel.findByText("! Not Configured", undefined, STAGE_TIMEOUT);
     await expect(
       panel.getByRole("button", { name: "Configure tool" }),
