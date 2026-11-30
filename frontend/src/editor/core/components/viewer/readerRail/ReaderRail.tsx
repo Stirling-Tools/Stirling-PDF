@@ -44,7 +44,7 @@ const RAIL_GROUPS: readonly (readonly RailItem[])[] = [
     },
     {
       id: "viewer-toggle-sidebar",
-      icon: <Icon name="rows-2" size={SIZE} />,
+      icon: <Icon name="list" size={SIZE} />,
     },
   ],
   [
