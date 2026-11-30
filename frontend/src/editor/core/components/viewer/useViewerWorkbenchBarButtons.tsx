@@ -139,7 +139,6 @@ export function useViewerWorkbenchBarButtons(
   const isFormFillActive = (selectedTool as string) === "formFill";
   const isTextEditActive = selectedTool === "pdfTextEditor";
   const pageTool = useViewerPageTool();
-  const pageToolActive = pageTool != null;
   // While a page tool with its own find is open, the search button opens that.
   const searchLabel = pageTool?.onToggleFind
     ? t("workbenchBar.findReplace", "Find & replace")
@@ -690,22 +689,6 @@ export function useViewerWorkbenchBarButtons(
         order: 60,
         render: ({ disabled }) => <ViewerDocumentMenu disabled={disabled} />,
       },
-      // Not drawn in the bar, where the page bar holds them; registered for
-      // reading mode's rail, which acts on them by id.
-      ...(
-        [
-          {
-            id: "viewer-rotate-left",
-            disabled: pageToolActive,
-            onClick: () => viewer.rotationActions.rotateBackward(),
-          },
-          {
-            id: "viewer-rotate-right",
-            disabled: pageToolActive,
-            onClick: () => viewer.rotationActions.rotateForward(),
-          },
-        ] satisfies WorkbenchBarButtonWithAction[]
-      ).map((button) => ({ ...button, visible: false })),
     ];
 
     return buttons;
@@ -756,7 +739,6 @@ export function useViewerWorkbenchBarButtons(
     reviewAvailable,
     isTextEditActive,
     pageTool,
-    pageToolActive,
     leaveTextEditThen,
     rulerLabel,
     rulerSettingsLabel,

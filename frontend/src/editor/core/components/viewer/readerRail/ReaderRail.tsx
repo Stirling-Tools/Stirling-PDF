@@ -32,8 +32,8 @@ interface RailItem {
  * viewer: the viewer only mounts once something is open, so a rail built from its
  * registrations would fill in as files arrived.
  *
- * Absent on purpose: page navigation, zoom and the colour filters, which live in the
- * viewer's own toolbar that reading collapses rather than removes; and anything that
+ * Absent on purpose: page navigation, rotation, zoom and the colour filters, which
+ * live in the viewer's page bar that stays on screen while reading; and anything that
  * changes the document rather than the reading of it, which is the editor's business.
  */
 const RAIL_GROUPS: readonly (readonly RailItem[])[] = [
@@ -45,16 +45,6 @@ const RAIL_GROUPS: readonly (readonly RailItem[])[] = [
     {
       id: "viewer-toggle-sidebar",
       icon: <Icon name="rows-2" size={SIZE} />,
-    },
-  ],
-  [
-    {
-      id: "viewer-rotate-left",
-      icon: <Icon name="rotate-ccw" size={SIZE} />,
-    },
-    {
-      id: "viewer-rotate-right",
-      icon: <Icon name="rotate-cw" size={SIZE} />,
     },
   ],
   [
@@ -100,8 +90,6 @@ export function ReaderRail() {
     () => ({
       "viewer-toggle-bookmarks": t("reader.rail.bookmarks", "Bookmarks"),
       "viewer-toggle-sidebar": t("reader.rail.thumbnails", "Pages"),
-      "viewer-rotate-left": t("reader.rail.rotateLeft", "Rotate left"),
-      "viewer-rotate-right": t("reader.rail.rotateRight", "Rotate right"),
       "viewer-toggle-comments": t("reader.rail.comment", "Comments"),
       "viewer-read-aloud": t("reader.rail.readAloud", "Read aloud"),
     }),
