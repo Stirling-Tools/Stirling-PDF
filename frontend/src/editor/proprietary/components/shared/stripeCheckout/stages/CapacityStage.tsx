@@ -123,34 +123,23 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
             </Text>
           </Box>
         )}
-        <Text size="sm" c="dimmed">
-          {adjusting
-            ? t(
-                "payment.capacityStage.subheadingAdd",
-                "Your plan covers {{current}} users today. Choose the new total.",
-                {
-                  current: currentLimit,
-                },
-              )
-            : blockSize === 1
-              ? t(
-                  "payment.capacityStage.individualSeats",
-                  "Choose how many users to cover. Pay only for seats beyond your included allowance.",
-                )
-              : t(
-                  "payment.capacityStage.subheading",
-                  "Covers everyone you invite, in blocks of {{users}} users.",
-                  {
-                    users: USERS_PER_BLOCK,
-                  },
-                )}
-        </Text>
+        {adjusting && (
+          <Text size="sm" c="dimmed">
+            {t(
+              "payment.capacityStage.subheadingAdd",
+              "Your plan covers {{current}} users today. Choose the new total.",
+              {
+                current: currentLimit,
+              },
+            )}
+          </Text>
+        )}
 
         {capacity?.interval && (
           <Text size="sm" c="dimmed">
             {t(
               "payment.capacityStage.periodUnchanged",
-              "Seat changes keep your current billing period. Change monthly/yearly billing separately.",
+              "Seat changes keep your current billing period.",
             )}
           </Text>
         )}
@@ -480,12 +469,12 @@ function CapacitySummary({
           capacity.userBlockSize > 1 &&
           t(
             "payment.capacityStage.conversionNotice",
-            "Confirming this seat change moves your whole subscription to per-user pricing. Your billing period stays the same.",
+            "Confirming switches your subscription to per-user pricing.",
           )}{" "}
         {adjusting
           ? t(
               "payment.capacityStage.adjustmentNote",
-              "Stripe will show the exact charge, any prorations and your next billing date before you confirm. Your saved payment method will be used if available.",
+              "Review charges and prorations in Stripe before confirming.",
             )
           : t(
               "payment.capacityStage.renewalNote",
@@ -494,11 +483,7 @@ function CapacitySummary({
                 total: formatPrice(total, currency, blockSize === 1 ? 2 : 0),
                 period,
               },
-            )}{" "}
-        {t(
-          "payment.capacityStage.currencyAtCheckout",
-          "Stripe confirms the final amount and payment currency at checkout.",
-        )}
+            )}
       </Text>
     </Stack>
   );

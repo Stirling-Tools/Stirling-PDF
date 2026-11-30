@@ -161,7 +161,9 @@ it("shows the new recurring total without inventing the adjustment charge", () =
   expect(screen.getByText("New plan total")).toBeInTheDocument();
   expect(screen.queryByText("Due today")).not.toBeInTheDocument();
   expect(
-    screen.getByText(/Stripe will show the exact charge/),
+    screen.getByText(
+      /Review charges and prorations in Stripe before confirming/,
+    ),
   ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Review change in Stripe" }),
@@ -344,7 +346,7 @@ it("requires a changed quantity before converting an existing block", () => {
   ).toBeDisabled();
   expect(
     screen.getByText(
-      /Confirming this seat change moves your whole subscription/,
+      /Confirming switches your subscription to per-user pricing/,
     ),
   ).toBeInTheDocument();
   expect(document.querySelector(".team-capacity__covered")).toHaveTextContent(
