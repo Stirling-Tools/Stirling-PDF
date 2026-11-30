@@ -715,6 +715,25 @@ class PasswordProtectionControllerTest {
         }
     }
 
+    @Test
+    void aes256RaisesHeaderWhenCatalogVersionIsAlready17() throws Exception {
+        byte[] source;
+        try (var document = new PDDocument();
+                var output = new ByteArrayOutputStream()) {
+            document.addPage(new PDPage());
+            document.getDocument().setVersion(1.6f);
+            document.getDocumentCatalog().setVersion("1.7");
+            document.save(output);
+            source = output.toByteArray();
+        }
+        byte[] bytes;
+        try (var body =
+                controller.addPassword(newProtection(source, 256)).getBody().getInputStream()) {
+            bytes = body.readAllBytes();
+        }
+        assertEquals("%PDF-1.7", new String(bytes, 0, 8, StandardCharsets.ISO_8859_1));
+    }
+
     @ParameterizedTest
     @CsvSource({
         "40,false,false",

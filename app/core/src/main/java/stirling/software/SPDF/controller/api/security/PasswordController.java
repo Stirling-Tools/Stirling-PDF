@@ -381,8 +381,9 @@ public class PasswordController {
     }
 
     private static void raiseVersion(PDDocument document, float version) {
-        if (document.getVersion() < version) {
-            document.setVersion(version);
+        if (document.getVersion() < version) document.setVersion(version);
+        // The header can lag a higher catalog /Version, so raise it on its own.
+        if (document.getDocument().getVersion() < version) {
             document.getDocument().setVersion(version);
         }
     }
