@@ -3,13 +3,17 @@
 use std::collections::HashSet;
 use std::ffi::c_void;
 use std::sync::atomic::Ordering;
-use std::sync::mpsc::{channel, Sender};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
+use windows::core::PCWSTR;
 use windows::Data::Pdf::PdfDocument;
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::Foundation::{HMODULE, HWND, LPARAM, WPARAM};
 use windows::Win32::Graphics::Gdi::{DeleteObject, HBITMAP};
 use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
+use windows::Win32::System::LibraryLoader::{
+    FreeLibraryAndExitThread, GetModuleHandleExW, GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+};
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 
 use crate::{render_page, DLL_REF_COUNT};
@@ -52,32 +56,15 @@ impl RenderWorker {
         let worker_shared = shared.clone();
         let doc = AgileDoc(doc);
         let hwnd_raw = hwnd.0 as isize;
-        // Keep the DLL loaded until the thread has finished
         DLL_REF_COUNT.fetch_add(1, Ordering::SeqCst);
+        // Own a module reference so the DLL stays mapped until the thread exits
+        let module_raw = add_module_ref().map(|m| m.0 as isize);
         std::thread::spawn(move || {
-            let doc = doc;
-            let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-            for key in rx {
-                if !lock(&worker_shared).wanted.contains(&key) {
-                    continue;
-                }
-                let bmp = render_key(&doc.0, key).map_or(0, |b| b.0 as isize);
-                let mut shared = lock(&worker_shared);
-                if shared.closed {
-                    delete_raw(bmp);
-                    break;
-                }
-                shared.done.push((key, bmp));
-                drop(shared);
-                unsafe {
-                    let hwnd = HWND(hwnd_raw as *mut c_void);
-                    let _ = PostMessageW(hwnd, WM_RENDERED, WPARAM(0), LPARAM(0));
-                }
-            }
-            if com.is_ok() {
-                unsafe { CoUninitialize() };
-            }
+            run(doc, rx, worker_shared, hwnd_raw);
             DLL_REF_COUNT.fetch_sub(1, Ordering::SeqCst);
+            if let Some(raw) = module_raw {
+                unsafe { FreeLibraryAndExitThread(HMODULE(raw as *mut c_void), 0) };
+            }
         });
         Self {
             jobs: Some(tx),
@@ -123,6 +110,49 @@ impl Drop for RenderWorker {
             delete_raw(raw);
         }
     }
+}
+
+// All locals, including the document, are dropped before COM is torn down
+fn run(doc: AgileDoc, rx: Receiver<RenderKey>, shared: Arc<Mutex<Shared>>, hwnd_raw: isize) {
+    let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    work(&doc.0, rx, &shared, hwnd_raw);
+    drop(doc);
+    if com.is_ok() {
+        unsafe { CoUninitialize() };
+    }
+}
+
+fn work(doc: &PdfDocument, rx: Receiver<RenderKey>, shared: &Mutex<Shared>, hwnd_raw: isize) {
+    for key in rx {
+        if !lock(shared).wanted.contains(&key) {
+            continue;
+        }
+        let bmp = render_key(doc, key).map_or(0, |b| b.0 as isize);
+        let mut guard = lock(shared);
+        if guard.closed {
+            delete_raw(bmp);
+            return;
+        }
+        guard.done.push((key, bmp));
+        drop(guard);
+        unsafe {
+            let hwnd = HWND(hwnd_raw as *mut c_void);
+            let _ = PostMessageW(hwnd, WM_RENDERED, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+fn add_module_ref() -> Option<HMODULE> {
+    let mut module = HMODULE::default();
+    unsafe {
+        GetModuleHandleExW(
+            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+            PCWSTR(add_module_ref as *const u16),
+            &mut module,
+        )
+    }
+    .ok()
+    .map(|_| module)
 }
 
 fn render_key(doc: &PdfDocument, key: RenderKey) -> windows::core::Result<HBITMAP> {
