@@ -297,6 +297,13 @@ public class OAuth2Configuration {
         if (keyResource == null) {
             return null;
         }
+        // A missing "path" may be pasted key material, so never echo it.
+        if (!keyResource.exists()) {
+            log.error(
+                    "Could not load security.oauth2.idTokenDecryptionKey: not inline PEM or a"
+                            + " readable file or classpath resource");
+            return null;
+        }
         try {
             PrivateKey key = CertificateUtils.readAnyPrivateKey(keyResource);
             log.info("Loaded OIDC ID token decryption key ({})", key.getAlgorithm());
