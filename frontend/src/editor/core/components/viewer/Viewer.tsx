@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import EmbedPdfViewer from "@editor/components/viewer/EmbedPdfViewer";
 import type { EmbedPdfViewerProps } from "@editor/components/viewer/EmbedPdfViewer";
 import {
@@ -48,10 +48,16 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
     activeFile instanceof File ? activeFile : null,
   );
 
+  const hadSession = useRef(false);
   useEffect(() => {
     if (session && !isAttachmentSidebarVisible && !activeMemberName) {
       toggleAttachmentSidebar();
     }
+    // Don't carry the portfolio panel over to the next file.
+    if (!session && hadSession.current && isAttachmentSidebarVisible) {
+      toggleAttachmentSidebar();
+    }
+    hadSession.current = session !== null;
     // Keyed on the portfolio alone: opening a member must not reopen a panel the
     // reader has closed, and switching portfolios should offer it again.
   }, [session?.file]);
