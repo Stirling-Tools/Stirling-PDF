@@ -46,7 +46,7 @@ export const useAdvancedOCRTips = (): SidebarTooltipContent => {
         ),
         description: t(
           "ocr.tooltip.advanced.compatibility.text",
-          "Uses OCR 'sandwich PDF' mode: results in larger files, but more reliable with certain languages and older PDF software. By default we use hOCR for smaller, modern PDFs.",
+          "Works more reliably with older PDF software and some languages, but produces larger files.",
         ),
       },
     ],
