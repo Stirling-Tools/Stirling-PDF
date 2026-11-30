@@ -111,6 +111,28 @@ class FormFillUnicodeTest {
     }
 
     @Test
+    void aCommentInsideTheAppearanceDoesNotHideTheFont() throws IOException {
+        byte[] filled;
+        try (PDDocument document = helveticaForm()) {
+            document.getDocumentCatalog()
+                    .getAcroForm()
+                    .getField("name")
+                    .getCOSObject()
+                    .setString(COSName.DA, "/Helv % selected face\n14 Tf 1 0 0 rg");
+            FormUtils.applyFieldValues(document, Map.of("name", "Иван"), false, true);
+            filled = save(document);
+        }
+
+        try (PDDocument reopened = Loader.loadPDF(filled)) {
+            PDTextField name =
+                    (PDTextField) reopened.getDocumentCatalog().getAcroForm().getField("name");
+            String font = fontName(name.getCOSObject());
+            assertThat(name.getValueAsString()).isEqualTo("Иван");
+            assertThat(name.getDefaultAppearance()).isEqualTo("/" + font + " 14 Tf 1 0 0 rg");
+        }
+    }
+
+    @Test
     void kidWidgetsKeepTheirOwnSizeAndColour() throws IOException {
         byte[] filled;
         try (PDDocument document = helveticaForm()) {

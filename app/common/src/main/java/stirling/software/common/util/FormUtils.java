@@ -1,7 +1,9 @@
 package stirling.software.common.util;
 
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -17,14 +19,18 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.pdfbox.contentstream.operator.Operator;
+import org.apache.pdfbox.contentstream.operator.OperatorName;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSNumber;
 import org.apache.pdfbox.cos.COSString;
+import org.apache.pdfbox.pdfparser.PDFStreamParser;
+import org.apache.pdfbox.pdfwriter.ContentStreamWriter;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -92,8 +98,6 @@ public class FormUtils {
     private static final Pattern HEX_UUID_PATTERN =
             Pattern.compile("^[0-9a-fA-F]{8}[0-9a-fA-F]{24,}$");
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
-    private static final Pattern DA_FONT =
-            Pattern.compile("/[^\\s/\\[\\]()<>{}%]+(\\s+[-+]?[\\d.]+\\s+Tf)");
 
     /**
      * Returns a normalized logical type string for the supplied PDFBox field instance. Centralized
@@ -1246,7 +1250,8 @@ public class FormUtils {
         textField.setValue(text);
     }
 
-    private void useFieldFont(PDTextField textField, PDType0Font font, FieldFontFallback fonts) {
+    private void useFieldFont(PDTextField textField, PDType0Font font, FieldFontFallback fonts)
+            throws IOException {
         PDAcroForm acroForm = textField.getAcroForm();
         PDResources dr = acroForm.getDefaultResources();
         if (dr == null) {
@@ -1268,25 +1273,56 @@ public class FormUtils {
         }
     }
 
-    private String withFont(String defaultAppearance, String resourceName, String selection) {
+    private String withFont(String defaultAppearance, String resourceName, String selection)
+            throws IOException {
         String fallbackSelection = selection != null ? selection : "/" + resourceName + " 12 Tf";
         if (defaultAppearance == null || defaultAppearance.isBlank()) {
             return fallbackSelection + " 0 g";
         }
-        Matcher matcher = DA_FONT.matcher(defaultAppearance);
-        if (matcher.find()) {
-            return matcher.replaceAll(Matcher.quoteReplacement("/" + resourceName) + "$1");
+        List<Object> tokens = appearanceTokens(defaultAppearance);
+        boolean replaced = false;
+        for (int i = 2; i < tokens.size(); i++) {
+            if (isFontOperator(tokens.get(i)) && tokens.get(i - 2) instanceof COSName) {
+                tokens.set(i - 2, COSName.getPDFName(resourceName));
+                replaced = true;
+            }
         }
-        return fallbackSelection + " " + defaultAppearance.strip();
+        if (!replaced) {
+            return fallbackSelection + " " + defaultAppearance.strip();
+        }
+        return writeAppearance(tokens);
     }
 
-    private String lastFontSelection(String defaultAppearance) {
-        Matcher matcher = DA_FONT.matcher(defaultAppearance);
-        String last = null;
-        while (matcher.find()) {
-            last = matcher.group().strip();
+    private String lastFontSelection(String defaultAppearance) throws IOException {
+        List<Object> tokens = appearanceTokens(defaultAppearance);
+        for (int i = tokens.size() - 1; i >= 2; i--) {
+            if (isFontOperator(tokens.get(i))
+                    && tokens.get(i - 2) instanceof COSName
+                    && tokens.get(i - 1) instanceof COSNumber) {
+                return writeAppearance(tokens.subList(i - 2, i + 1));
+            }
         }
-        return last;
+        return null;
+    }
+
+    private String writeAppearance(List<Object> tokens) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        new ContentStreamWriter(out).writeTokens(tokens);
+        return WHITESPACE_PATTERN
+                .matcher(out.toString(StandardCharsets.ISO_8859_1))
+                .replaceAll(" ")
+                .strip();
+    }
+
+    private List<Object> appearanceTokens(String defaultAppearance) throws IOException {
+        return new ArrayList<>(
+                new PDFStreamParser(defaultAppearance.getBytes(StandardCharsets.ISO_8859_1))
+                        .parse());
+    }
+
+    private boolean isFontOperator(Object token) {
+        return token instanceof Operator operator
+                && OperatorName.SET_FONT_AND_SIZE.equals(operator.getName());
     }
 
     private void applyChoiceValue(PDChoice choiceField, String value) throws IOException {
