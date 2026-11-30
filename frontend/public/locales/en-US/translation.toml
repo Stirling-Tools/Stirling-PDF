@@ -10827,10 +10827,6 @@ label = "Compliance"
 description = "Read documents, prepare searchable chunks, and deliver them to a knowledge base or export destination."
 label = "Ingestion"
 
-[portal.policies.categories.retention]
-desc = "Set how long documents are kept, when to archive, and when to delete."
-label = "Retention"
-
 [portal.policies.categories.routing]
 desc = "Auto-route documents to the right team, folder, or system."
 label = "Routing"
@@ -10893,19 +10889,6 @@ label = "Read a Microsoft Purview label"
 [portal.policies.config.purviewRead.fields]
 connection = "Purview tenant"
 connectionHelp = "Reads the label the document already carries, so later steps can act on it."
-
-[portal.policies.config.retention]
-summary = "Enforces how long documents are kept, when to archive, and when to delete."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Archive after"
-immutableHold = "Immutable hold"
-keepFor = "Keep for"
-
-[portal.policies.config.retention.rules]
-0 = "Retention hold"
-1 = "Auto-archive"
-2 = "Deletion block"
 
 [portal.policies.config.routing]
 summary = "Routes documents to the right destination based on type and classification."
