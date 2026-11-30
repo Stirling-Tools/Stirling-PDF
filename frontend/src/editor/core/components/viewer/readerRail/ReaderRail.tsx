@@ -33,10 +33,14 @@ const SIZE = "1.125rem";
  * Absent on purpose: page navigation, rotation, zoom and the colour filters, which
  * live in the viewer's page bar that stays on screen while reading; and anything that
  * changes the document rather than the reading of it, which is the editor's business.
+ *
+ * Ordered as the viewer lays them out: its leading panel toggles, its trailing one,
+ * then the page bar's.
  */
 const RAIL_GROUPS: readonly (readonly ViewerControlId[])[] = [
-  ["viewer-toggle-bookmarks", "viewer-toggle-sidebar"],
-  ["viewer-toggle-comments", "viewer-read-aloud"],
+  ["viewer-toggle-bookmarks", "viewer-toggle-comments"],
+  ["viewer-toggle-sidebar"],
+  ["viewer-read-aloud"],
 ];
 
 interface RailButtonProps {
