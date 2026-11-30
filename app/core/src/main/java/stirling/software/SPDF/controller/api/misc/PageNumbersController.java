@@ -2,21 +2,15 @@ package stirling.software.SPDF.controller.api.misc;
 
 import java.awt.Color;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
 
-import org.apache.pdfbox.cos.COSDictionary;
-import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.documentinterchange.markedcontent.PDPropertyList;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.util.Matrix;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +31,9 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.PdfAccessibleText;
+import stirling.software.common.util.PdfAccessibleText.Face;
+import stirling.software.common.util.PdfAccessibleText.Pagination;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
@@ -112,8 +109,20 @@ public class PageNumbersController {
             // Clamp position to 1..9 (1 = top-left, 9 = bottom-right)
             int pos = Math.max(1, Math.min(9, position));
             // Loaded once so the saved file carries a single subset, not one per page
-            PDFont currentFont = loadFont(document, fontType);
-            PDPropertyList artifactProps = paginationArtifact(((pos - 1) / 3) + 1);
+            PDFont currentFont =
+                    PdfAccessibleText.embedFont(
+                            document,
+                            switch (fontType == null ? "" : fontType.toLowerCase(Locale.ROOT)) {
+                                case "courier" -> Face.MONO;
+                                case "times" -> Face.SERIF;
+                                default -> Face.SANS;
+                            });
+            Pagination artifactType =
+                    switch ((pos - 1) / 3) {
+                        case 0 -> Pagination.HEADER;
+                        case 2 -> Pagination.FOOTER;
+                        default -> Pagination.OTHER;
+                    };
             // Worded labels (e.g. Bates) stay unmarked in untagged docs so a later tagging pass
             // keeps them; tagged docs can't hold unmarked content, so they're artifacts there
             boolean wordedLabel =
@@ -205,7 +214,7 @@ public class PageNumbersController {
                                 true)) {
                     if (asArtifact) {
                         // Pagination artifact keeps PDF/UA happy and screen readers skip it
-                        contentStream.beginMarkedContent(COSName.ARTIFACT, artifactProps);
+                        PdfAccessibleText.beginArtifact(contentStream, artifactType);
                     }
                     contentStream.beginText();
                     contentStream.setFont(currentFont, fontSize);
@@ -235,27 +244,5 @@ public class PageNumbersController {
             return WebResponseUtils.pdfFileToWebResponse(
                     tempOut, GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf"));
         }
-    }
-
-    // Liberation faces are metric-compatible with Helvetica/Times/Courier; load() subsets
-    private static PDFont loadFont(PDDocument document, String fontType) throws IOException {
-        String path =
-                switch (fontType == null ? "" : fontType.toLowerCase(Locale.ROOT)) {
-                    case "courier" -> "static/fonts/LiberationMono-Regular.ttf";
-                    case "times" -> "static/fonts/LiberationSerif-Regular.ttf";
-                    default -> "static/fonts/LiberationSans-Regular.ttf";
-                };
-        try (InputStream is = new ClassPathResource(path).getInputStream()) {
-            return PDType0Font.load(document, is);
-        }
-    }
-
-    private static PDPropertyList paginationArtifact(int row) {
-        COSDictionary props = new COSDictionary();
-        props.setName(COSName.TYPE, "Pagination");
-        if (row != 2) {
-            props.setName(COSName.SUBTYPE, row == 1 ? "Header" : "Footer");
-        }
-        return PDPropertyList.create(props);
     }
 }
