@@ -59,23 +59,25 @@ it("shows issuer, full expiry and storage after a hover pause", async () => {
   expect(inTooltip.getByText("On a security key or smart card")).toBeTruthy();
 });
 
-it("gives keyboard and touch users the same details as a card description", () => {
-  render(
-    <MantineProvider>
-      <DigitalIdList
-        certs={[cert]}
-        onSelect={vi.fn()}
-        loading={false}
-        disabled={false}
-      />
-    </MantineProvider>,
-  );
-  const card = screen.getByRole("radio");
-  const description = document.getElementById(
-    card.getAttribute("aria-describedby") ?? "",
-  );
-  expect(description?.textContent).toContain(
-    "Issued by Stirling PDF Inc. Root CA",
-  );
-  expect(description?.textContent).toContain("On a security key or smart card");
-});
+it.each(["connor", "Signing Certificate"])(
+  "gives keyboard and touch users the same details as a card description (alias %s)",
+  (alias) => {
+    render(
+      <MantineProvider>
+        <DigitalIdList
+          certs={[{ ...cert, alias }]}
+          onSelect={vi.fn()}
+          loading={false}
+          disabled={false}
+        />
+      </MantineProvider>,
+    );
+    const card = screen.getByRole("radio");
+    expect(card).toHaveAccessibleDescription(
+      expect.stringContaining("Issued by Stirling PDF Inc. Root CA"),
+    );
+    expect(card).toHaveAccessibleDescription(
+      expect.stringContaining("On a security key or smart card"),
+    );
+  },
+);

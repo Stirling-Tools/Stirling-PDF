@@ -303,7 +303,7 @@ const DigitalIdList = ({
   const details = (cert: HardwareCertificateInfo) => describe(cert, shown);
 
   const describedBy = (cert: HardwareCertificateInfo) =>
-    `digital-id-details-${cert.alias}`;
+    `digital-id-details-${encodeURIComponent(cert.alias)}`;
 
   // Keyboard and touch users never see the tooltip, so the same lines are the card's description.
   const cardBody = (cert: HardwareCertificateInfo) => (
