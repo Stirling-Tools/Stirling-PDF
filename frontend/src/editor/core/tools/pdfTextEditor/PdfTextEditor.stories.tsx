@@ -247,9 +247,12 @@ export const DocumentSettings: Story = {
   },
 };
 
-/** The Document step's (i): what each of its settings does. */
-export const DocumentTooltip: Story = {
-  play: openTooltip({ step: "Document" }, { after: waitForDocument }),
+/** Text grouping's (i): the sidebar card explaining Auto and Line. */
+export const TextGroupingTooltip: Story = {
+  play: openTooltip(
+    { info: "About Text grouping" },
+    { after: waitForDocumentSettings },
+  ),
 };
 
 export const LineGrouping: Story = {

@@ -1,11 +1,9 @@
-import { useState } from "react";
 import { Badge, Box, Group, ScrollArea, Stack, Text } from "@mantine/core";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon, type IconName } from "@editor/ui/Icon";
-import ToolStep from "@editor/components/tools/shared/ToolStep";
-import type { SidebarTooltipContent } from "@editor/types/tips";
+import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import { useDocumentActions } from "@editor/tools/pdfTextEditor/hooks/useDocumentActions";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import {
@@ -37,7 +35,7 @@ interface Props {
 
 /**
  * The open document's fonts, locks and settings. Nothing here acts on the
- * selection. Laid out as the collapsible steps every other tool uses.
+ * selection. Always open, so its settings are one glance away.
  */
 export function DocumentInspector({
   store,
@@ -50,9 +48,7 @@ export function DocumentInspector({
   onSetShowRulers,
 }: Props) {
   const { t } = useTranslation();
-  const [documentOpen, setDocumentOpen] = useState(true);
   const actions = useDocumentActions(store);
-  const tips = useDocumentTips();
   return (
     <Box
       pt="xs"
@@ -63,15 +59,11 @@ export function DocumentInspector({
         borderTop: "1px solid var(--mantine-color-default-border)",
       }}
     >
-      <ToolStep
-        title={t("pdfTextEditor.inspector.document", "Document")}
-        showNumber={false}
-        isCollapsed={!documentOpen}
-        onCollapsedClick={() => setDocumentOpen((v) => !v)}
-        headerTestId="pdf-editor-document-toggle"
-        tooltip={tips}
-      >
-        <Stack gap="lg">
+      <Box p="0.5rem">
+        <Text fw={500} size="sm" mb="sm">
+          {t("pdfTextEditor.inspector.document", "Document")}
+        </Text>
+        <Stack gap="lg" pl="sm">
           <RulersSetting
             showRulers={showRulers}
             onSetShowRulers={onSetShowRulers}
@@ -85,72 +77,9 @@ export function DocumentInspector({
             onSetWidthMode={onSetWidthMode}
           />
         </Stack>
-      </ToolStep>
+      </Box>
     </Box>
   );
-}
-
-/** What each of the section's settings does, behind the step's (i). */
-function useDocumentTips(): SidebarTooltipContent {
-  const { t } = useTranslation();
-  const tip = "pdfTextEditor.document.tooltip";
-  return {
-    header: { title: t(`${tip}.header`, "Document settings") },
-    tips: [
-      {
-        title: t("pdfTextEditor.sidebar.rulers", "Rulers and guides"),
-        description: t(
-          `${tip}.rulersText`,
-          "Rulers along the page edges, and guides that show when things line up as you move them.",
-        ),
-      },
-      {
-        title: t(`${tip}.lockedTitle`, "Locked items"),
-        description: t(
-          `${tip}.lockedText`,
-          "Locked text and images can't be moved or changed. Unlock all frees every one of them.",
-        ),
-      },
-      {
-        title: t("pdfTextEditor.fonts.title", "Fonts"),
-        description: t(
-          `${tip}.fontsText`,
-          "Every font the document uses, and how often. Standard and embedded fonts match anything you type. A subset holds only some letters, so new letters may look different.",
-        ),
-      },
-      {
-        title: t("pdfTextEditor.sidebar.textGrouping", "Text grouping"),
-        description: t(
-          `${tip}.groupingText`,
-          "How the page's lines become text boxes. Changing this re-reads the document and clears undo history.",
-        ),
-        bullets: [
-          t(
-            `${tip}.groupingAuto`,
-            "Auto: lines spaced evenly become one paragraph",
-          ),
-          t(`${tip}.groupingLine`, "Line: every line is its own text box"),
-        ],
-      },
-      {
-        title: t("pdfTextEditor.sidebar.textBoxWidth", "New text box width"),
-        description: t(
-          `${tip}.widthText`,
-          "How a text box you add sizes itself as you type.",
-        ),
-        bullets: [
-          t(
-            `${tip}.widthGrow`,
-            "Grow: the box widens as you type, up to the page edge",
-          ),
-          t(
-            `${tip}.widthWrap`,
-            "Wrap: the box keeps its width and flows onto new lines",
-          ),
-        ],
-      },
-    ],
-  };
 }
 
 /** An icon button for a document-wide change, named by its tooltip. */
@@ -207,6 +136,15 @@ function FontsBlock({ pages }: { pages: PageSnapshot[] }) {
         >
           {t("pdfTextEditor.fonts.title", "Fonts")} · {fonts.length}
         </Text>
+        <ToolInfoTooltip
+          label={t(
+            "pdfTextEditor.document.tooltip.fontsText",
+            "Every font the document uses, and how often. Standard and embedded fonts match anything you type. A subset holds only some letters, so new letters may look different.",
+          )}
+          ariaLabel={t("common.aboutField", "About {{field}}", {
+            field: t("pdfTextEditor.fonts.title", "Fonts"),
+          })}
+        />
         <CoveragePill fonts={fonts} />
       </Group>
       <ScrollArea.Autosize
@@ -453,6 +391,18 @@ function LockedRow({
             count: locked,
           })}
         </Text>
+        <ToolInfoTooltip
+          label={t(
+            "pdfTextEditor.document.tooltip.lockedText",
+            "Locked text and images can't be moved or changed. Unlock all frees every one of them.",
+          )}
+          ariaLabel={t("common.aboutField", "About {{field}}", {
+            field: t(
+              "pdfTextEditor.document.tooltip.lockedTitle",
+              "Locked items",
+            ),
+          })}
+        />
       </Group>
       <ChangeButton
         icon="lock-open"

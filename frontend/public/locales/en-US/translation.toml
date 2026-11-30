@@ -7757,7 +7757,6 @@ fontsText = "Every font the document uses, and how often. Standard and embedded 
 groupingAuto = "Auto: lines spaced evenly become one paragraph"
 groupingLine = "Line: every line is its own text box"
 groupingText = "How the page's lines become text boxes. Changing this re-reads the document and clears undo history."
-header = "Document settings"
 lockedText = "Locked text and images can't be moved or changed. Unlock all frees every one of them."
 lockedTitle = "Locked items"
 rulersText = "Rulers along the page edges, and guides that show when things line up as you move them."

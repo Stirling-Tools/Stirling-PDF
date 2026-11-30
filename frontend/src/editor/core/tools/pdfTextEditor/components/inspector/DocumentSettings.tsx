@@ -2,6 +2,7 @@ import { Box } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { SettingsToggleRow } from "@editor/components/shared/config/SettingsToggleRow";
 import ButtonSelector from "@editor/components/shared/ButtonSelector";
+import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 import type {
   GroupingMode,
   WidthMode,
@@ -19,16 +20,17 @@ export function RulersSetting({
   return (
     <SettingsToggleRow
       label={t("pdfTextEditor.sidebar.rulers", "Rulers and guides")}
+      info={t(
+        "pdfTextEditor.document.tooltip.rulersText",
+        "Rulers along the page edges, and guides that show when things line up as you move them.",
+      )}
       checked={showRulers}
       onChange={onSetShowRulers}
     />
   );
 }
 
-/**
- * How the document is read and how new text boxes size, explained behind the
- * Document step's (i).
- */
+/** How the document is read, and how new text boxes size. */
 export function ReadingSettings({
   groupingMode,
   widthMode,
@@ -41,11 +43,44 @@ export function ReadingSettings({
   onSetWidthMode: (mode: WidthMode) => void;
 }) {
   const { t } = useTranslation();
+  const groupingLabel = t(
+    "pdfTextEditor.sidebar.textGrouping",
+    "Text grouping",
+  );
+  const groupingText = t(
+    "pdfTextEditor.document.tooltip.groupingText",
+    "How the page's lines become text boxes. Changing this re-reads the document and clears undo history.",
+  );
+  const widthLabel = t(
+    "pdfTextEditor.sidebar.textBoxWidth",
+    "New text box width",
+  );
+  const widthText = t(
+    "pdfTextEditor.document.tooltip.widthText",
+    "How a text box you add sizes itself as you type.",
+  );
   return (
     <>
       <Box data-testid="pdf-editor-grouping-mode-control">
         <ButtonSelector
-          label={t("pdfTextEditor.sidebar.textGrouping", "Text grouping")}
+          {...infoLabelProps(groupingLabel, groupingText, {
+            header: { title: groupingLabel },
+            tips: [
+              {
+                description: groupingText,
+                bullets: [
+                  t(
+                    "pdfTextEditor.document.tooltip.groupingAuto",
+                    "Auto: lines spaced evenly become one paragraph",
+                  ),
+                  t(
+                    "pdfTextEditor.document.tooltip.groupingLine",
+                    "Line: every line is its own text box",
+                  ),
+                ],
+              },
+            ],
+          })}
           value={groupingMode}
           onChange={onSetGroupingMode}
           options={[
@@ -62,7 +97,24 @@ export function ReadingSettings({
       </Box>
       <Box data-testid="pdf-editor-width-mode-control">
         <ButtonSelector
-          label={t("pdfTextEditor.sidebar.textBoxWidth", "New text box width")}
+          {...infoLabelProps(widthLabel, widthText, {
+            header: { title: widthLabel },
+            tips: [
+              {
+                description: widthText,
+                bullets: [
+                  t(
+                    "pdfTextEditor.document.tooltip.widthGrow",
+                    "Grow: the box widens as you type, up to the page edge",
+                  ),
+                  t(
+                    "pdfTextEditor.document.tooltip.widthWrap",
+                    "Wrap: the box keeps its width and flows onto new lines",
+                  ),
+                ],
+              },
+            ],
+          })}
           value={widthMode}
           onChange={onSetWidthMode}
           options={[
