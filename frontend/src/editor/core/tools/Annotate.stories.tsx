@@ -14,9 +14,9 @@ import {
   openTooltip,
   type PlayContext,
   STAGE_TIMEOUT,
+  uploadToPanel,
   waitForPanelText,
 } from "@editor/components/tools/toolPanelStory/toolPanelStoryPlay";
-import { loadFixture } from "@editor/components/tools/toolPanelStory/fixtures";
 
 const meta = {
   title: "Tools/Annotate/Panel",
@@ -41,13 +41,8 @@ export const AddImageStamp: Story = {
 
 export const AddImageStampUploaded: Story = {
   play: async (context) => {
-    const panel = await chooseAddImage(context);
-    const input =
-      context.canvasElement.ownerDocument.querySelector<HTMLInputElement>(
-        '[data-sidebar="tool-panel"] input[type="file"]',
-      );
-    expect(input).not.toBeNull();
-    await userEvent.upload(input!, await loadFixture("sample.png"));
+    await chooseAddImage(context);
+    const panel = await uploadToPanel(context, "sample.png");
     await panel.findByAltText("Stamp preview", undefined, STAGE_TIMEOUT);
   },
 };
