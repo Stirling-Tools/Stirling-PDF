@@ -24,6 +24,17 @@ const OCRSettings: React.FC<OCRSettingsProps> = ({
 }) => {
   const { t } = useTranslation();
 
+  const pageCorrections = [
+    {
+      value: "rotatePages",
+      label: t("ocr.settings.rotatePages", "Automatically rotate pages"),
+    },
+    {
+      value: "deskew",
+      label: t("ocr.settings.deskew", "Straighten tilted pages"),
+    },
+  ];
+
   return (
     <Stack gap="md">
       <Select
@@ -70,22 +81,27 @@ const OCRSettings: React.FC<OCRSettingsProps> = ({
         label={t("ocr.settings.languages.label", "Languages")}
       />
 
-      <Checkbox
-        label={t("ocr.settings.deskew", "Straighten tilted pages")}
-        checked={parameters.additionalOptions.includes("deskew")}
-        onChange={(event) =>
-          onParameterChange(
-            "additionalOptions",
-            setAdditionalOption(
-              parameters.additionalOptions,
-              "deskew",
-              event.currentTarget.checked,
-            ),
-          )
-        }
-        disabled={disabled}
-        size="sm"
-      />
+      <Stack gap="sm">
+        {pageCorrections.map((option) => (
+          <Checkbox
+            key={option.value}
+            label={option.label}
+            checked={parameters.additionalOptions.includes(option.value)}
+            onChange={(event) =>
+              onParameterChange(
+                "additionalOptions",
+                setAdditionalOption(
+                  parameters.additionalOptions,
+                  option.value,
+                  event.currentTarget.checked,
+                ),
+              )
+            }
+            disabled={disabled}
+            size="sm"
+          />
+        ))}
+      </Stack>
     </Stack>
   );
 };

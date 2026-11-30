@@ -69,6 +69,7 @@ export const ocrToApiParams = (parameters: OCRParameters): OCRApiParams => {
     ocrRenderType: parameters.ocrRenderType as OCRApiParams["ocrRenderType"],
     sidecar: options.includes("sidecar"),
     deskew: options.includes("deskew"),
+    rotatePages: options.includes("rotatePages"),
     // A cleanFinal-only step reads as "before OCR and in output" in the settings UI.
     clean: options.includes("clean") || options.includes("cleanFinal"),
     cleanFinal: options.includes("cleanFinal"),
@@ -84,6 +85,7 @@ export const ocrFromApiParams = (
   const additionalOptions: string[] = [];
   if (apiParams.sidecar) additionalOptions.push("sidecar");
   if (apiParams.deskew) additionalOptions.push("deskew");
+  if (apiParams.rotatePages) additionalOptions.push("rotatePages");
   if (apiParams.clean) additionalOptions.push("clean");
   if (apiParams.cleanFinal) additionalOptions.push("cleanFinal");
   if (apiParams.removeImagesAfter) additionalOptions.push("removeImagesAfter");

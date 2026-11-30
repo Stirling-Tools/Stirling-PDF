@@ -42,6 +42,11 @@ const WITHOUT_ENGLISH = toolPanelServer(
   installedLanguages(["deu", "fra", "spa"]),
 );
 
+const PAGE_CORRECTIONS = [
+  "Automatically rotate pages",
+  "Straighten tilted pages",
+];
+
 const ADVANCED_OPTIONS = [
   "Also save as a Plain Text file",
   "Improve compatibility with older PDF readers",
@@ -79,9 +84,10 @@ export const Panel: Story = {
       "Auto (skip text layers)",
     );
     await expect(panel.getByText("Languages")).toBeVisible();
-    await expect(
-      panel.getByRole("checkbox", { name: "Straighten tilted pages" }),
-    ).not.toBeChecked();
+    for (const option of PAGE_CORRECTIONS)
+      await expect(
+        panel.getByRole("checkbox", { name: option }),
+      ).not.toBeChecked();
     await expect(panel.queryByText(ADVANCED_OPTIONS[0])).toBeNull();
   },
 };
@@ -133,11 +139,12 @@ export const StrictMode: Story = {
   },
 };
 
-export const StraightenPages: Story = {
+export const PageCorrectionsChosen: Story = {
   parameters: WITH_ENGLISH,
   play: async (context) => {
     await waitForPanelText(context, "English");
-    await toggle(context, "checkbox", "Straighten tilted pages");
+    for (const option of PAGE_CORRECTIONS)
+      await toggle(context, "checkbox", option);
   },
 };
 

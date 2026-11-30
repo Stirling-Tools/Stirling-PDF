@@ -6796,6 +6796,7 @@ title = "OCR Results"
 
 [ocr.settings]
 deskew = "Straighten tilted pages"
+rotatePages = "Automatically rotate pages"
 title = "Settings"
 
 [ocr.settings.advancedOptions]
@@ -6854,6 +6855,10 @@ bullet2 = "Force re-OCRs every page and replaces all the text."
 bullet3 = "Strict halts if any selectable text is found."
 text = "Optical Character Recognition (OCR) helps you turn scanned or screenshotted pages into text you can search, copy, or highlight."
 title = "OCR Mode"
+
+[ocr.tooltip.rotatePages]
+text = "Detects pages that were scanned sideways or upside down and turns them the right way up."
+title = "Automatically Rotate Pages"
 
 [onboarding]
 activeFiles = "The <strong>Active Files</strong> view shows all of the PDFs you have loaded into the tool."

@@ -38,6 +38,13 @@ export const useOCRTips = (): SidebarTooltipContent => {
         ),
       },
       {
+        title: t("ocr.tooltip.rotatePages.title", "Automatically Rotate Pages"),
+        description: t(
+          "ocr.tooltip.rotatePages.text",
+          "Detects pages that were scanned sideways or upside down and turns them the right way up.",
+        ),
+      },
+      {
         title: t("ocr.tooltip.deskew.title", "Straighten Tilted Pages"),
         description: t(
           "ocr.tooltip.deskew.text",
