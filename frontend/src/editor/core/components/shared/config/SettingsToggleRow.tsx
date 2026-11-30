@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Switch, type SwitchProps } from "@mantine/core";
 import PendingBadge from "@editor/components/shared/config/PendingBadge";
 import { InfoTooltip } from "@editor/ui/InfoTooltip";
@@ -41,16 +41,20 @@ export function SettingsToggleRow({
   warnWhenOn,
   children,
 }: SettingsToggleRowProps) {
+  const labelId = useId();
   return (
     <div className="settings-toggle">
       <div className="settings-toggle__row">
         <span className="settings-toggle__label">
-          <span className="settings-toggle__title">{label}</span>
+          <span className="settings-toggle__title" id={labelId}>
+            {label}
+          </span>
           <PendingBadge show={pending} />
           {info && <InfoTooltip label={info} />}
         </span>
         <Switch
           className="settings-toggle__control"
+          aria-labelledby={labelId}
           checked={checked}
           onChange={(event) => onChange(event.currentTarget.checked)}
           disabled={disabled}

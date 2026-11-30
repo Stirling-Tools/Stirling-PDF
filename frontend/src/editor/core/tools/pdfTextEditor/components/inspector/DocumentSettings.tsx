@@ -1,6 +1,6 @@
 import { Box } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { Checkbox } from "@editor/ui/Checkbox";
+import { SettingsToggleRow } from "@editor/components/shared/config/SettingsToggleRow";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { Field } from "@editor/tools/pdfTextEditor/components/inspector/InspectorPrimitives";
 import type {
@@ -18,11 +18,10 @@ export function RulersSetting({
 }) {
   const { t } = useTranslation();
   return (
-    <Checkbox
-      checked={showRulers}
-      onChange={(e) => onSetShowRulers(e.currentTarget.checked)}
+    <SettingsToggleRow
       label={t("pdfTextEditor.sidebar.rulers", "Rulers and guides")}
-      data-testid="pdf-editor-toggle-rulers"
+      checked={showRulers}
+      onChange={onSetShowRulers}
     />
   );
 }
