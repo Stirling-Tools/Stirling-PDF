@@ -177,6 +177,55 @@ class OCRControllerMoreTest {
         }
 
         @Test
+        @DisplayName("returns the unmarked output when the OCR output cannot be parsed")
+        void unparseableOutputStillSucceeds() throws Exception {
+            availLanguages("eng");
+            when(endpointConfiguration.isGroupEnabled("OCRmyPDF")).thenReturn(true);
+            when(pdfDocumentFactory.load(any(java.io.File.class)))
+                    .thenThrow(new IOException("malformed content stream"));
+            ProcessPdfWithOcrRequest request = baseRequest("in.pdf");
+
+            try (MockedStatic<ProcessExecutor> pe = Mockito.mockStatic(ProcessExecutor.class);
+                    MockedStatic<WebResponseUtils> wr =
+                            Mockito.mockStatic(WebResponseUtils.class)) {
+                ProcessExecutor executor = executorReturning(0, "done");
+                pe.when(() -> ProcessExecutor.getInstance(Processes.OCR_MY_PDF))
+                        .thenReturn(executor);
+                wr.when(() -> WebResponseUtils.pdfFileToWebResponse(any(), anyString()))
+                        .thenReturn(cannedResponse());
+
+                ResponseEntity<Resource> response = ocrController.processPdfWithOCR(request);
+
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+                wr.verify(() -> WebResponseUtils.pdfFileToWebResponse(any(), anyString()));
+            }
+        }
+
+        @Test
+        @DisplayName("returns the unmarked output when marking throws an unchecked exception")
+        void markingRuntimeFailureStillSucceeds() throws Exception {
+            availLanguages("eng");
+            when(endpointConfiguration.isGroupEnabled("OCRmyPDF")).thenReturn(true);
+            when(pdfDocumentFactory.load(any(java.io.File.class)))
+                    .thenThrow(new IllegalStateException("broken page tree"));
+            ProcessPdfWithOcrRequest request = baseRequest("in.pdf");
+
+            try (MockedStatic<ProcessExecutor> pe = Mockito.mockStatic(ProcessExecutor.class);
+                    MockedStatic<WebResponseUtils> wr =
+                            Mockito.mockStatic(WebResponseUtils.class)) {
+                ProcessExecutor executor = executorReturning(0, "done");
+                pe.when(() -> ProcessExecutor.getInstance(Processes.OCR_MY_PDF))
+                        .thenReturn(executor);
+                wr.when(() -> WebResponseUtils.pdfFileToWebResponse(any(), anyString()))
+                        .thenReturn(cannedResponse());
+
+                ResponseEntity<Resource> response = ocrController.processPdfWithOCR(request);
+
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            }
+        }
+
+        @Test
         @DisplayName("builds command with deskew/clean/cleanFinal/force-ocr/sidecar flags")
         void ocrMyPdfCommandFlags() throws Exception {
             availLanguages("eng", "deu");

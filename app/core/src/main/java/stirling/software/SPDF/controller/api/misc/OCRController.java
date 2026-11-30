@@ -253,6 +253,12 @@ public class OCRController {
                     return;
                 }
                 document.save(marked.getFile());
+            } catch (IOException | RuntimeException e) {
+                log.warn(
+                        "Could not mark OCR scan backgrounds as artifacts; returning the unmarked"
+                                + " output",
+                        e);
+                return;
             }
             Files.copy(
                     marked.getPath(),
