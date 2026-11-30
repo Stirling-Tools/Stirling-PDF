@@ -38,25 +38,11 @@ export const useOCRTips = (): SidebarTooltipContent => {
         ),
       },
       {
-        title: t("ocr.tooltip.output.title", "Output"),
+        title: t("ocr.tooltip.deskew.title", "Straighten Tilted Pages"),
         description: t(
-          "ocr.tooltip.output.text",
-          "Decide how you want the text output formatted:",
+          "ocr.tooltip.deskew.text",
+          "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned.",
         ),
-        bullets: [
-          t(
-            "ocr.tooltip.output.bullet1",
-            "Searchable PDF embeds text behind the original image.",
-          ),
-          t(
-            "ocr.tooltip.output.bullet2",
-            "HOCR XML returns a structured machine-readable file.",
-          ),
-          t(
-            "ocr.tooltip.output.bullet3",
-            "Plain-text sidecar creates a separate .txt file with raw content.",
-          ),
-        ],
       },
     ],
   };

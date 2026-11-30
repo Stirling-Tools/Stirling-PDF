@@ -6795,17 +6795,16 @@ submit = "Run OCR"
 title = "OCR Results"
 
 [ocr.settings]
+deskew = "Straighten tilted pages"
 title = "Settings"
 
 [ocr.settings.advancedOptions]
-clean = "Clean input file"
-cleanFinal = "Clean final output"
-deskew = "Deskew pages"
-label = "Processing Options"
-sidecar = "Create a text file"
+clean = "Remove scan noise before OCR"
+cleanFinal = "Remove scan noise from output pages"
+sidecar = "Also save as a Plain Text file"
 
 [ocr.settings.compatibilityMode]
-label = "Compatibility Mode"
+label = "Improve compatibility with older PDF readers"
 
 [ocr.settings.languages]
 label = "Languages"
@@ -6818,27 +6817,27 @@ label = "OCR Mode"
 strict = "Strict (abort if text found)"
 
 [ocr.tooltip.advanced.clean]
-text = "Preprocesses the input by removing noise, enhancing contrast, and optimizing the image for better OCR recognition before processing."
-title = "Clean Input File"
+text = "Removes specks, dark borders and other scanning artifacts from a copy of each page before recognizing text. The pages in the output are unchanged."
+title = "Remove Scan Noise Before OCR"
 
 [ocr.tooltip.advanced.cleanFinal]
-text = "Post-processes the final PDF by removing OCR artifacts and optimizing the text layer for better readability and smaller file size."
-title = "Clean Final Output"
+text = "Applies the same cleanup and keeps the cleaned pages in the output. Can occasionally remove faint marks you wanted to keep."
+title = "Remove Scan Noise From Output Pages"
 
 [ocr.tooltip.advanced.compatibility]
 text = "Uses OCR 'sandwich PDF' mode: results in larger files, but more reliable with certain languages and older PDF software. By default we use hOCR for smaller, modern PDFs."
-title = "Compatibility Mode"
-
-[ocr.tooltip.advanced.deskew]
-text = "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned."
-title = "Deskew Pages"
+title = "Compatibility With Older PDF Readers"
 
 [ocr.tooltip.advanced.header]
 title = "Advanced OCR Processing"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Generates a separate .txt file alongside the PDF containing all extracted text content for easy access and processing."
-title = "Create Text File"
+title = "Save as a Plain Text File"
+
+[ocr.tooltip.deskew]
+text = "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned."
+title = "Straighten Tilted Pages"
 
 [ocr.tooltip.header]
 title = "OCR Settings Overview"
@@ -6853,13 +6852,6 @@ bullet2 = "Force re-OCRs every page and replaces all the text."
 bullet3 = "Strict halts if any selectable text is found."
 text = "Optical Character Recognition (OCR) helps you turn scanned or screenshotted pages into text you can search, copy, or highlight."
 title = "OCR Mode"
-
-[ocr.tooltip.output]
-bullet1 = "Searchable PDF embeds text behind the original image."
-bullet2 = "HOCR XML returns a structured machine-readable file."
-bullet3 = "Plain-text sidecar creates a separate .txt file with raw content."
-text = "Decide how you want the text output formatted:"
-title = "Output"
 
 [onboarding]
 activeFiles = "The <strong>Active Files</strong> view shows all of the PDFs you have loaded into the tool."

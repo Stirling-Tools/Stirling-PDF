@@ -1,21 +1,13 @@
 import React from "react";
-import { Stack, Text, Checkbox } from "@mantine/core";
+import { Stack, Checkbox } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { OCRParameters } from "@editor/hooks/tools/ocr/useOCRParameters";
-
-export interface AdvancedOCRParameters {
-  advancedOptions: string[];
-}
-
-interface AdvancedOption {
-  value: string;
-  label: string;
-  isSpecial: boolean;
-}
+import {
+  OCRParameters,
+  setAdditionalOption,
+} from "@editor/hooks/tools/ocr/useOCRParameters";
 
 interface AdvancedOCRSettingsProps {
-  advancedOptions: string[];
-  ocrRenderType?: string;
+  parameters: OCRParameters;
   onParameterChange: <K extends keyof OCRParameters>(
     key: K,
     value: OCRParameters[K],
@@ -24,94 +16,72 @@ interface AdvancedOCRSettingsProps {
 }
 
 const AdvancedOCRSettings: React.FC<AdvancedOCRSettingsProps> = ({
-  advancedOptions,
-  ocrRenderType = "hocr",
+  parameters,
   onParameterChange,
   disabled = false,
 }) => {
   const { t } = useTranslation();
 
-  // Define the advanced options available
-  const advancedOptionsData: AdvancedOption[] = [
-    {
-      value: "compatibilityMode",
-      label: t("ocr.settings.compatibilityMode.label", "Compatibility Mode"),
-      isSpecial: true,
-    },
+  const additionalOptions = [
     {
       value: "sidecar",
-      label: t("ocr.settings.advancedOptions.sidecar", "Create a text file"),
-      isSpecial: false,
-    },
-    {
-      value: "deskew",
-      label: t("ocr.settings.advancedOptions.deskew", "Deskew pages"),
-      isSpecial: false,
+      label: t(
+        "ocr.settings.advancedOptions.sidecar",
+        "Also save as a Plain Text file",
+      ),
     },
     {
       value: "clean",
-      label: t("ocr.settings.advancedOptions.clean", "Clean input file"),
-      isSpecial: false,
+      label: t(
+        "ocr.settings.advancedOptions.clean",
+        "Remove scan noise before OCR",
+      ),
     },
     {
       value: "cleanFinal",
-      label: t("ocr.settings.advancedOptions.cleanFinal", "Clean final output"),
-      isSpecial: false,
+      label: t(
+        "ocr.settings.advancedOptions.cleanFinal",
+        "Remove scan noise from output pages",
+      ),
     },
   ];
 
-  // Handle individual checkbox changes
-  const handleCheckboxChange = (optionValue: string, checked: boolean) => {
-    const option = advancedOptionsData.find((opt) => opt.value === optionValue);
-
-    if (option?.isSpecial) {
-      // Handle special options (like compatibility mode) differently
-      if (optionValue === "compatibilityMode") {
-        onParameterChange("ocrRenderType", checked ? "sandwich" : "hocr");
-      }
-    } else {
-      // Handle regular advanced options
-      const newOptions = checked
-        ? [...advancedOptions, optionValue]
-        : advancedOptions.filter((option) => option !== optionValue);
-      onParameterChange("additionalOptions", newOptions);
-    }
-  };
-
-  // Check if a special option is selected
-  const isSpecialOptionSelected = (optionValue: string) => {
-    if (optionValue === "compatibilityMode") {
-      return ocrRenderType === "sandwich";
-    }
-    return false;
-  };
-
   return (
-    <Stack gap="md">
-      <div>
-        <Text size="sm" fw={500} mb="md">
-          {t("ocr.settings.advancedOptions.label", "Processing Options")}
-        </Text>
-
-        <Stack gap="sm">
-          {advancedOptionsData.map((option) => (
-            <Checkbox
-              key={option.value}
-              checked={
-                option.isSpecial
-                  ? isSpecialOptionSelected(option.value)
-                  : advancedOptions.includes(option.value)
-              }
-              onChange={(event) =>
-                handleCheckboxChange(option.value, event.currentTarget.checked)
-              }
-              label={option.label}
-              disabled={disabled}
-              size="sm"
-            />
-          ))}
-        </Stack>
-      </div>
+    <Stack gap="sm">
+      {additionalOptions.map((option) => (
+        <Checkbox
+          key={option.value}
+          label={option.label}
+          checked={parameters.additionalOptions.includes(option.value)}
+          onChange={(event) =>
+            onParameterChange(
+              "additionalOptions",
+              setAdditionalOption(
+                parameters.additionalOptions,
+                option.value,
+                event.currentTarget.checked,
+              ),
+            )
+          }
+          disabled={disabled}
+          size="sm"
+        />
+      ))}
+      <Checkbox
+        label={t(
+          "ocr.settings.compatibilityMode.label",
+          "Improve compatibility with older PDF readers",
+        )}
+        checked={parameters.ocrRenderType === "sandwich"}
+        onChange={(event) =>
+          onParameterChange(
+            "ocrRenderType",
+            event.currentTarget.checked ? "sandwich" : "hocr",
+          )
+        }
+        disabled={disabled}
+        size="sm"
+      />
     </Stack>
   );
 };

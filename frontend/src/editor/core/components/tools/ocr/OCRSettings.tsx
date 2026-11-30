@@ -1,8 +1,11 @@
 import React from "react";
-import { Stack, Select, Divider } from "@mantine/core";
+import { Stack, Select, Divider, Checkbox } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import LanguagePicker from "@editor/components/tools/ocr/LanguagePicker";
-import { OCRParameters } from "@editor/hooks/tools/ocr/useOCRParameters";
+import {
+  OCRParameters,
+  setAdditionalOption,
+} from "@editor/hooks/tools/ocr/useOCRParameters";
 import { Z_INDEX_AUTOMATE_DROPDOWN } from "@editor/styles/zIndex";
 
 interface OCRSettingsProps {
@@ -65,6 +68,23 @@ const OCRSettings: React.FC<OCRSettingsProps> = ({
         )}
         disabled={disabled}
         label={t("ocr.settings.languages.label", "Languages")}
+      />
+
+      <Checkbox
+        label={t("ocr.settings.deskew", "Straighten tilted pages")}
+        checked={parameters.additionalOptions.includes("deskew")}
+        onChange={(event) =>
+          onParameterChange(
+            "additionalOptions",
+            setAdditionalOption(
+              parameters.additionalOptions,
+              "deskew",
+              event.currentTarget.checked,
+            ),
+          )
+        }
+        disabled={disabled}
+        size="sm"
       />
     </Stack>
   );

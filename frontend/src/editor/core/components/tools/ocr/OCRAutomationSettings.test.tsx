@@ -27,9 +27,7 @@ describe("OCRAutomationSettings", () => {
   test("offers the OCR tool's processing options", () => {
     const onParameterChange = renderSettings();
 
-    fireEvent.click(
-      screen.getByLabelText("ocr.settings.advancedOptions.deskew"),
-    );
+    fireEvent.click(screen.getByLabelText("ocr.settings.deskew"));
     expect(onParameterChange).toHaveBeenCalledWith("additionalOptions", [
       "deskew",
     ]);

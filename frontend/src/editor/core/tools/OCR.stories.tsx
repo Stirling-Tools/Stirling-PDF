@@ -42,12 +42,11 @@ const WITHOUT_ENGLISH = toolPanelServer(
   installedLanguages(["deu", "fra", "spa"]),
 );
 
-const PROCESSING_OPTIONS = [
-  "Compatibility Mode",
-  "Create a text file",
-  "Deskew pages",
-  "Clean input file",
-  "Clean final output",
+const ADVANCED_OPTIONS = [
+  "Also save as a Plain Text file",
+  "Remove scan noise before OCR",
+  "Remove scan noise from output pages",
+  "Improve compatibility with older PDF readers",
 ];
 
 async function openLanguages(context: PlayContext, current: string) {
@@ -71,7 +70,7 @@ async function searchLanguages(context: PlayContext, term: string) {
 async function openAdvanced(context: PlayContext) {
   await waitForPanelText(context, "English");
   await openStep(context, "Advanced");
-  return waitForPanelText(context, "Processing Options");
+  return waitForPanelText(context, ADVANCED_OPTIONS[0]);
 }
 
 export const Panel: Story = {
@@ -82,7 +81,10 @@ export const Panel: Story = {
       "Auto (skip text layers)",
     );
     await expect(panel.getByText("Languages")).toBeVisible();
-    await expect(panel.queryByText("Processing Options")).toBeNull();
+    await expect(
+      panel.getByRole("checkbox", { name: "Straighten tilted pages" }),
+    ).not.toBeChecked();
+    await expect(panel.queryByText(ADVANCED_OPTIONS[0])).toBeNull();
   },
 };
 
@@ -133,6 +135,14 @@ export const StrictMode: Story = {
   },
 };
 
+export const StraightenPages: Story = {
+  parameters: WITH_ENGLISH,
+  play: async (context) => {
+    await waitForPanelText(context, "English");
+    await toggle(context, "checkbox", "Straighten tilted pages");
+  },
+};
+
 export const LanguageOptions: Story = {
   // The language picker's checkboxes have no label.
   parameters: { ...WITH_ENGLISH, ...knownA11yIssues("label") },
@@ -180,7 +190,7 @@ export const AdvancedStep: Story = {
   parameters: WITH_ENGLISH,
   play: async (context) => {
     const panel = await openAdvanced(context);
-    for (const option of PROCESSING_OPTIONS)
+    for (const option of ADVANCED_OPTIONS)
       await expect(
         panel.getByRole("checkbox", { name: option }),
       ).not.toBeChecked();
@@ -192,7 +202,7 @@ export const AdvancedOptionsChosen: Story = {
   parameters: WITH_ENGLISH,
   play: async (context) => {
     await openAdvanced(context);
-    for (const option of PROCESSING_OPTIONS)
+    for (const option of ADVANCED_OPTIONS)
       await toggle(context, "checkbox", option);
   },
 };
