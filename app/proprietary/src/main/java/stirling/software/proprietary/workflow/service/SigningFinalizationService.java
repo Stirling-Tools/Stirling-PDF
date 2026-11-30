@@ -135,6 +135,18 @@ public class SigningFinalizationService {
                                                     "Participant not found: "
                                                             + participant.getId()));
 
+            if (fresh.getParticipantMetadata() != null
+                    && fresh.getParticipantMetadata().get("certificateSubmission")
+                            instanceof Map<?, ?> raw
+                    && DeviceSigningService.isDevice(raw)) {
+                DeviceSigningService.awaitDevice(session, fresh.getId(), defaultSlot);
+                if (SigningAppearanceService.usesDefaultBox(
+                        signingAppearanceService.stampOf(fresh))) {
+                    defaultSlot++;
+                }
+                continue;
+            }
+
             CertificateSubmission submission = extractCertificateSubmission(fresh);
             if (submission == null) {
                 throw new ResponseStatusException(
@@ -168,9 +180,17 @@ public class SigningFinalizationService {
      * wet signature image data and certificate submission data (keystores + passwords).
      */
     public void clearSensitiveMetadata(WorkflowSession session) {
+        clearSensitiveMetadata(session, java.util.Set.of());
+    }
+
+    /** As above, keeping what the participants in {@code keep} still need to sign. */
+    public void clearSensitiveMetadata(WorkflowSession session, java.util.Collection<Long> keep) {
         log.info("Clearing sensitive metadata for session {}", session.getSessionId());
 
         for (WorkflowParticipant participant : session.getParticipants()) {
+            if (participant.getId() != null && keep.contains(participant.getId())) {
+                continue;
+            }
             Map<String, Object> metadata = participant.getParticipantMetadata();
             if (metadata == null || metadata.isEmpty()) {
                 continue;

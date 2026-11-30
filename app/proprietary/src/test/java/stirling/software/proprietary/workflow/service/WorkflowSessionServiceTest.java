@@ -161,6 +161,19 @@ class WorkflowSessionServiceTest {
     // Helpers
     // -------------------------------------------------------------------------
 
+    @Test
+    void noOneCanSignOrDeclineWhileFinalizationWaitsForADevice() {
+        User user = user("erin");
+        WorkflowSession session = sessionWithParticipant("waiting", pendingParticipant(user));
+        session.setWorkflowMetadata(new java.util.HashMap<>());
+        DeviceSigningService.awaitDevice(session, 99L, 0);
+
+        assertThatThrownBy(() -> service.declineSignRequest("waiting", user))
+                .isInstanceOfSatisfying(
+                        ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+    }
+
     private WorkflowSession sessionWithParticipant(
             String sessionId, WorkflowParticipant participant) {
         WorkflowSession session = new WorkflowSession();

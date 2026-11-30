@@ -13,6 +13,7 @@ import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import CertificateTypeSettings from "@editor/components/tools/certSign/CertificateTypeSettings";
 import CertificateFormatSettings from "@editor/components/tools/certSign/CertificateFormatSettings";
 import CertificateFilesSettings from "@editor/components/tools/certSign/CertificateFilesSettings";
+import HardwareCertificateSettings from "@editor/components/tools/certSign/HardwareCertificateSettings";
 import {
   GraphicChoice,
   SignatureDetails,
@@ -28,6 +29,7 @@ import {
   useCertificateValidation,
   type CertificateValidation,
 } from "@editor/hooks/signing/useCertificateValidation";
+import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 import type { SignRequestDetail } from "@editor/types/signingSession";
 
 interface SignRequestCertificateStepProps {
@@ -37,7 +39,10 @@ interface SignRequestCertificateStepProps {
   parameters: CertSignParameters;
   onParametersChange: Dispatch<SetStateAction<CertSignParameters>>;
   onBack: () => void;
-  onSign: (parameters: CertSignParameters) => Promise<void>;
+  onSign: (
+    parameters: CertSignParameters,
+    device: HardwareCertificateInfo | null,
+  ) => Promise<void>;
 }
 
 /** Certificate, stamp and placement for one signer; the owner's choices stay fixed. */
@@ -57,6 +62,8 @@ export function SignRequestCertificateStep({
     ) => onParametersChange((current) => ({ ...current, [key]: value })),
     [onParametersChange],
   );
+  const [deviceCertificate, setDeviceCertificate] =
+    useState<HardwareCertificateInfo | null>(null);
   const [signing, setSigning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const validation = useCertificateValidation(parameters);
@@ -65,21 +72,26 @@ export function SignRequestCertificateStep({
     parameters,
     onParameterChange: update,
     active: !signing,
-    deviceCertificate: null,
+    deviceCertificate,
     excludeFields: signRequest.claimedFields,
     uploadedHolder:
       validation.status === "valid" ? validation.subjectName : null,
   });
 
+  const deviceReady =
+    parameters.signMode !== "DEVICE" ||
+    (deviceCertificate?.alias === parameters.alias &&
+      Boolean(deviceCertificate?.certificate));
   const ready =
     validateCertSignParameters(parameters) &&
+    deviceReady &&
     (parameters.signMode !== "MANUAL" || validation.status === "valid");
 
   const sign = async () => {
     setError(null);
     setSigning(true);
     try {
-      await onSign(parameters);
+      await onSign(parameters, deviceCertificate);
     } catch (failure) {
       setError(signFailureMessage(failure, t));
     } finally {
@@ -101,7 +113,6 @@ export function SignRequestCertificateStep({
           onParameterChange={update}
           disabled={signing}
           offerPersonal
-          offerDevice={false}
         />
         {parameters.signMode === "MANUAL" && (
           <>
@@ -117,6 +128,22 @@ export function SignRequestCertificateStep({
             />
             <ValidationStatus validation={validation} />
           </>
+        )}
+        {parameters.signMode === "DEVICE" && (
+          <HardwareCertificateSettings
+            parameters={parameters}
+            onParameterChange={update}
+            disabled={signing}
+            onChosenCertificateChange={setDeviceCertificate}
+          />
+        )}
+        {parameters.signMode === "DEVICE" && (
+          <Text size="sm" c="dimmed">
+            {t(
+              "signingDetail.deviceLater",
+              "Once the owner finalizes the other signatures, you sign here with the certificate on your device.",
+            )}
+          </Text>
         )}
       </Stack>
       <Stack gap="sm">

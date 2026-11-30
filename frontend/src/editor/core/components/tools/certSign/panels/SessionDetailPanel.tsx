@@ -104,7 +104,7 @@ export const SessionDetailPanel = ({ data }: SessionDetailPanelProps) => {
   const handleFinalize = async () => {
     setFinalizing(true);
     try {
-      await onFinalize();
+      await onFinalize(Boolean(session.awaitingDeviceSignatures?.length));
     } catch (_error) {
       alert({
         alertType: "error",

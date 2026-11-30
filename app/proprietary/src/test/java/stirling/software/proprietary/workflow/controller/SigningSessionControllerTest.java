@@ -57,7 +57,10 @@ class SigningSessionControllerTest {
                         workflowSessionService,
                         userService,
                         signingSessionFinalizationService,
-                        certificateSubmissionValidator);
+                        certificateSubmissionValidator,
+                        org.mockito.Mockito.mock(
+                                stirling.software.proprietary.workflow.service.DeviceSigningService
+                                        .class));
     }
 
     private Principal principal(String name) {
@@ -402,7 +405,7 @@ class SigningSessionControllerTest {
             when(signingSessionFinalizationService.finalizeSession("s1", owner))
                     .thenReturn(
                             new SigningSessionFinalizationService.FinalizedDocument(
-                                    new byte[] {2, 3}, "signed.pdf"));
+                                    new byte[] {2, 3}, "signed.pdf", 0));
 
             ResponseEntity<byte[]> response = controller.finalizeSession("s1", principal("alice"));
 
