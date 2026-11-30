@@ -247,18 +247,9 @@ export const DocumentSettings: Story = {
   },
 };
 
-export const TextGroupingTooltip: Story = {
-  play: openTooltip(
-    { info: /^Groups equal-spaced lines into paragraphs/ },
-    { after: waitForDocumentSettings },
-  ),
-};
-
-export const TextBoxWidthTooltip: Story = {
-  play: openTooltip(
-    { info: /^Grow widens a box as you type/ },
-    { after: waitForDocumentSettings },
-  ),
+/** The Document step's (i): what each of its settings does. */
+export const DocumentTooltip: Story = {
+  play: openTooltip({ step: "Document" }, { after: waitForDocument }),
 };
 
 export const LineGrouping: Story = {

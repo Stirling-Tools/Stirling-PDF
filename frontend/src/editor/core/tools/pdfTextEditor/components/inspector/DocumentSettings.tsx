@@ -1,8 +1,7 @@
 import { Box } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { SettingsToggleRow } from "@editor/components/shared/config/SettingsToggleRow";
-import { SegmentedControl } from "@editor/ui/SegmentedControl";
-import { Field } from "@editor/tools/pdfTextEditor/components/inspector/InspectorPrimitives";
+import ButtonSelector from "@editor/components/shared/ButtonSelector";
 import type {
   GroupingMode,
   WidthMode,
@@ -27,8 +26,8 @@ export function RulersSetting({
 }
 
 /**
- * How the document is read and how new text boxes size. Switching grouping
- * reloads the document and discards undo history, which its (i) says.
+ * How the document is read and how new text boxes size, explained behind the
+ * Document step's (i).
  */
 export function ReadingSettings({
   groupingMode,
@@ -44,60 +43,40 @@ export function ReadingSettings({
   const { t } = useTranslation();
   return (
     <>
-      <Field
-        label={t("pdfTextEditor.sidebar.textGrouping", "Text grouping")}
-        hint={t(
-          "pdfTextEditor.sidebar.groupingAutoHint",
-          "Groups equal-spaced lines into paragraphs. Changing this re-reads the document and clears undo history.",
-        )}
-        testId="pdf-editor-grouping-mode"
-      >
-        <Box data-testid="pdf-editor-grouping-mode-control">
-          <SegmentedControl
-            size="xs"
-            fullWidth
-            value={groupingMode}
-            onChange={onSetGroupingMode}
-            options={[
-              {
-                label: t("pdfTextEditor.sidebar.groupingAuto", "Auto"),
-                value: "auto",
-              },
-              {
-                label: t("pdfTextEditor.sidebar.groupingLine", "Line"),
-                value: "line",
-              },
-            ]}
-          />
-        </Box>
-      </Field>
-      <Field
-        label={t("pdfTextEditor.sidebar.textBoxWidth", "New text box width")}
-        hint={t(
-          "pdfTextEditor.sidebar.widthGrowHint",
-          "Grow widens a box as you type; Wrap keeps its width and flows onto new lines.",
-        )}
-        testId="pdf-editor-width-mode"
-      >
-        <Box data-testid="pdf-editor-width-mode-control">
-          <SegmentedControl
-            size="xs"
-            fullWidth
-            value={widthMode}
-            onChange={onSetWidthMode}
-            options={[
-              {
-                label: t("pdfTextEditor.sidebar.widthGrow", "Grow"),
-                value: "grow",
-              },
-              {
-                label: t("pdfTextEditor.sidebar.widthWrap", "Wrap"),
-                value: "wrap",
-              },
-            ]}
-          />
-        </Box>
-      </Field>
+      <Box data-testid="pdf-editor-grouping-mode-control">
+        <ButtonSelector
+          label={t("pdfTextEditor.sidebar.textGrouping", "Text grouping")}
+          value={groupingMode}
+          onChange={onSetGroupingMode}
+          options={[
+            {
+              label: t("pdfTextEditor.sidebar.groupingAuto", "Auto"),
+              value: "auto",
+            },
+            {
+              label: t("pdfTextEditor.sidebar.groupingLine", "Line"),
+              value: "line",
+            },
+          ]}
+        />
+      </Box>
+      <Box data-testid="pdf-editor-width-mode-control">
+        <ButtonSelector
+          label={t("pdfTextEditor.sidebar.textBoxWidth", "New text box width")}
+          value={widthMode}
+          onChange={onSetWidthMode}
+          options={[
+            {
+              label: t("pdfTextEditor.sidebar.widthGrow", "Grow"),
+              value: "grow",
+            },
+            {
+              label: t("pdfTextEditor.sidebar.widthWrap", "Wrap"),
+              value: "wrap",
+            },
+          ]}
+        />
+      </Box>
     </>
   );
 }

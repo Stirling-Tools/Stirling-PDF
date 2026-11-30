@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import ToolStep from "@editor/components/tools/shared/ToolStep";
+import type { SidebarTooltipContent } from "@editor/types/tips";
 import { useDocumentActions } from "@editor/tools/pdfTextEditor/hooks/useDocumentActions";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import {
@@ -51,6 +52,7 @@ export function DocumentInspector({
   const { t } = useTranslation();
   const [documentOpen, setDocumentOpen] = useState(true);
   const actions = useDocumentActions(store);
+  const tips = useDocumentTips();
   return (
     <Box
       pt="xs"
@@ -67,22 +69,88 @@ export function DocumentInspector({
         isCollapsed={!documentOpen}
         onCollapsedClick={() => setDocumentOpen((v) => !v)}
         headerTestId="pdf-editor-document-toggle"
+        tooltip={tips}
       >
-        <RulersSetting
-          showRulers={showRulers}
-          onSetShowRulers={onSetShowRulers}
-        />
-        <LockedRow pages={pages} onUnlockAll={actions.unlockAll} />
-        <FontsBlock pages={pages} />
-        <ReadingSettings
-          groupingMode={groupingMode}
-          widthMode={widthMode}
-          onSetGroupingMode={onSetGroupingMode}
-          onSetWidthMode={onSetWidthMode}
-        />
+        <Stack gap="lg">
+          <RulersSetting
+            showRulers={showRulers}
+            onSetShowRulers={onSetShowRulers}
+          />
+          <LockedRow pages={pages} onUnlockAll={actions.unlockAll} />
+          <FontsBlock pages={pages} />
+          <ReadingSettings
+            groupingMode={groupingMode}
+            widthMode={widthMode}
+            onSetGroupingMode={onSetGroupingMode}
+            onSetWidthMode={onSetWidthMode}
+          />
+        </Stack>
       </ToolStep>
     </Box>
   );
+}
+
+/** What each of the section's settings does, behind the step's (i). */
+function useDocumentTips(): SidebarTooltipContent {
+  const { t } = useTranslation();
+  const tip = "pdfTextEditor.document.tooltip";
+  return {
+    header: { title: t(`${tip}.header`, "Document settings") },
+    tips: [
+      {
+        title: t("pdfTextEditor.sidebar.rulers", "Rulers and guides"),
+        description: t(
+          `${tip}.rulersText`,
+          "Rulers along the page edges, and guides that show when things line up as you move them.",
+        ),
+      },
+      {
+        title: t(`${tip}.lockedTitle`, "Locked items"),
+        description: t(
+          `${tip}.lockedText`,
+          "Locked text and images can't be moved or changed. Unlock all frees every one of them.",
+        ),
+      },
+      {
+        title: t("pdfTextEditor.fonts.title", "Fonts"),
+        description: t(
+          `${tip}.fontsText`,
+          "Every font the document uses, and how often. Standard and embedded fonts match anything you type. A subset holds only some letters, so new letters may look different.",
+        ),
+      },
+      {
+        title: t("pdfTextEditor.sidebar.textGrouping", "Text grouping"),
+        description: t(
+          `${tip}.groupingText`,
+          "How the page's lines become text boxes. Changing this re-reads the document and clears undo history.",
+        ),
+        bullets: [
+          t(
+            `${tip}.groupingAuto`,
+            "Auto: lines spaced evenly become one paragraph",
+          ),
+          t(`${tip}.groupingLine`, "Line: every line is its own text box"),
+        ],
+      },
+      {
+        title: t("pdfTextEditor.sidebar.textBoxWidth", "New text box width"),
+        description: t(
+          `${tip}.widthText`,
+          "How a text box you add sizes itself as you type.",
+        ),
+        bullets: [
+          t(
+            `${tip}.widthGrow`,
+            "Grow: the box widens as you type, up to the page edge",
+          ),
+          t(
+            `${tip}.widthWrap`,
+            "Wrap: the box keeps its width and flows onto new lines",
+          ),
+        ],
+      },
+    ],
+  };
 }
 
 /** An icon button for a document-wide change, named by its tooltip. */
@@ -131,7 +199,12 @@ function FontsBlock({ pages }: { pages: PageSnapshot[] }) {
   return (
     <Stack gap="xs" data-testid="pdf-editor-fonts-panel">
       <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
-        <Text size="sm" fw={500} style={{ whiteSpace: "nowrap" }}>
+        <Text
+          size="sm"
+          fw={500}
+          c="var(--c-text-muted)"
+          style={{ whiteSpace: "nowrap" }}
+        >
           {t("pdfTextEditor.fonts.title", "Fonts")} · {fonts.length}
         </Text>
         <CoveragePill fonts={fonts} />
