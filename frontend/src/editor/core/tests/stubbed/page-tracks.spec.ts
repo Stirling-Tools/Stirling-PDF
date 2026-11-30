@@ -909,6 +909,77 @@ test.describe("Page Editor tracks", () => {
     ).toHaveCount(2);
   });
 
+  test("a wrapped track losing its last row does not undo the preview", async ({
+    page,
+  }) => {
+    // Eight pages fill one wrapped row of seven and leave the eighth alone on a
+    // second row, which disappears as soon as that page is shown elsewhere.
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    for (let i = 1; i <= 8; i++) {
+      doc
+        .addPage([595, 842])
+        .drawText(`page ${i}`, { x: 60, y: 700, size: 28, font });
+    }
+    const eightPdf = path.join(os.tmpdir(), `tracks-eight-${process.pid}.pdf`);
+    fs.writeFileSync(eightPdf, await doc.save());
+
+    try {
+      await page.goto("/editor", {
+        waitUntil: "domcontentloaded",
+        timeout: 120_000,
+      });
+      await uploadFiles(page, [eightPdf, SAMPLE_PDF]);
+      await dismissTourTooltip(page);
+      await switchView(page, "Page Editor");
+
+      const eight = track(page, path.basename(eightPdf));
+      const sample = track(page, "sample.pdf");
+      const tiles = eight.locator("[data-page-id]");
+      await expect(tiles).toHaveCount(8, { timeout: 30_000 });
+      await expect(sample.locator("[data-page-id]")).toHaveCount(1, {
+        timeout: 30_000,
+      });
+      await page.getByRole("button", { name: "Wrap pages" }).click();
+
+      const seventh = await tiles.nth(6).boundingBox();
+      const last = await tiles.nth(7).boundingBox();
+      const target = await sample.locator("[data-page-id]").boundingBox();
+      if (!seventh || !last || !target)
+        throw new Error("drag endpoints are not laid out");
+      expect(last.y).toBeGreaterThan(seventh.y);
+      const lastId = await tiles.nth(7).getAttribute("data-page-id");
+
+      // Low on the target tile, where the tracks moving up leave the pointer
+      // over no drop target at all. If that cleared the target, each wiggle
+      // would flip the preview between the two orders.
+      const toX = target.x + target.width * 0.75;
+      const toY = target.y + target.height * 0.85;
+      await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
+      await page.mouse.down();
+      for (const step of [0.2, 0.5, 0.8, 1]) {
+        await page.mouse.move(
+          last.x + last.width / 2 + (toX - last.x - last.width / 2) * step,
+          last.y + last.height / 2 + (toY - last.y - last.height / 2) * step,
+          { steps: 8 },
+        );
+      }
+      for (let i = 0; i < 5; i++) {
+        await page.mouse.move(toX + (i % 2 === 0 ? 3 : -3), toY);
+        await expect(sample.locator("[data-page-id]")).toHaveCount(2, {
+          timeout: 2_000,
+        });
+      }
+      await page.mouse.up();
+
+      await expect(sample.locator("[data-page-id]")).toHaveCount(2);
+      await expect(sample.locator(`[data-page-id="${lastId}"]`)).toHaveCount(1);
+      await expect(tiles).toHaveCount(7);
+    } finally {
+      fs.rmSync(eightPdf, { force: true });
+    }
+  });
+
   test("a long track mounts only a window of its pages", async ({ page }) => {
     // Built here rather than committed as a fixture: the point is the page
     // COUNT, and 300 pages of real PDF is a lot of bytes to carry in the repo.

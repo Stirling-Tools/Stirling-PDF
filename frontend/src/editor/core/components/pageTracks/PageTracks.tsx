@@ -624,7 +624,20 @@ export default function PageTracks() {
       pointerY: number,
       current: DropHint | null,
     ): DropHint | null => {
-      if (!overId) return null;
+      if (!overId) {
+        // A page leaving a wrapped track can take a row with it, which pulls
+        // the tracks below up and out from under the pointer. Dropping the
+        // target then would undo the preview, put the row back and loop, so
+        // the target only clears once the pointer leaves the editor.
+        const bounds = scrollerRef.current?.getBoundingClientRect();
+        const inside =
+          bounds != null &&
+          pointerX >= bounds.left &&
+          pointerX <= bounds.right &&
+          pointerY >= bounds.top &&
+          pointerY <= bounds.bottom;
+        return inside ? current : null;
+      }
 
       // Over a page: insert on whichever side of it the pointer is on.
       if (overId.startsWith(PAGE_PREFIX)) {
@@ -742,7 +755,7 @@ export default function PageTracks() {
 
   // onDragMove, not onDragOver: which side of a tile the pointer is on changes
   // WITHOUT the hovered droppable changing, and onDragOver only fires on the
-  // latter. Recomputing per move is what keeps the marker and the drop in sync.
+  // latter. Recomputing per move is what keeps the preview and the drop in sync.
   const handleDragMove = useCallback(
     (event: DragMoveEvent) => {
       if (draggingTrack) {
