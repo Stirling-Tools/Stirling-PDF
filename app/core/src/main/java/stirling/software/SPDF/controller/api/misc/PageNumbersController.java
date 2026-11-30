@@ -2,16 +2,21 @@ package stirling.software.SPDF.controller.api.misc;
 
 import java.awt.Color;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
 
+import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
-import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.documentinterchange.markedcontent.PDPropertyList;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.util.Matrix;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -106,6 +111,9 @@ public class PageNumbersController {
 
             // Clamp position to 1..9 (1 = top-left, 9 = bottom-right)
             int pos = Math.max(1, Math.min(9, position));
+            // Loaded once so the saved file carries a single subset, not one per page
+            PDFont currentFont = loadFont(document, fontType);
+            PDPropertyList artifactProps = paginationArtifact(((pos - 1) / 3) + 1);
 
             for (int i : pagesToNumberList) {
                 PDPage page = document.getPage(i);
@@ -128,13 +136,6 @@ public class PageNumbersController {
                                         GeneralUtils.removeExtension(
                                                 Filenames.toSimpleFileName(
                                                         file.getOriginalFilename())));
-
-                PDType1Font currentFont =
-                        switch (fontType == null ? "" : fontType.toLowerCase(Locale.ROOT)) {
-                            case "courier" -> new PDType1Font(Standard14Fonts.FontName.COURIER);
-                            case "times" -> new PDType1Font(Standard14Fonts.FontName.TIMES_ROMAN);
-                            default -> new PDType1Font(Standard14Fonts.FontName.HELVETICA);
-                        };
 
                 // Text dimensions and font metrics
                 float textWidth = currentFont.getStringWidth(text) / 1000f * fontSize;
@@ -196,6 +197,8 @@ public class PageNumbersController {
                                 PDPageContentStream.AppendMode.APPEND,
                                 true,
                                 true)) {
+                    // Pagination artifact keeps PDF/UA happy and screen readers skip it
+                    contentStream.beginMarkedContent(COSName.ARTIFACT, artifactProps);
                     contentStream.beginText();
                     contentStream.setFont(currentFont, fontSize);
                     contentStream.setNonStrokingColor(color);
@@ -205,6 +208,7 @@ public class PageNumbersController {
                             Matrix.getRotateInstance(Math.toRadians(rotation), originX, originY));
                     contentStream.showText(text);
                     contentStream.endText();
+                    contentStream.endMarkedContent();
                 }
 
                 pageNumber++;
@@ -221,5 +225,27 @@ public class PageNumbersController {
             return WebResponseUtils.pdfFileToWebResponse(
                     tempOut, GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf"));
         }
+    }
+
+    // Liberation faces are metric-compatible with Helvetica/Times/Courier; load() subsets
+    private static PDFont loadFont(PDDocument document, String fontType) throws IOException {
+        String path =
+                switch (fontType == null ? "" : fontType.toLowerCase(Locale.ROOT)) {
+                    case "courier" -> "static/fonts/LiberationMono-Regular.ttf";
+                    case "times" -> "static/fonts/LiberationSerif-Regular.ttf";
+                    default -> "static/fonts/LiberationSans-Regular.ttf";
+                };
+        try (InputStream is = new ClassPathResource(path).getInputStream()) {
+            return PDType0Font.load(document, is);
+        }
+    }
+
+    private static PDPropertyList paginationArtifact(int row) {
+        COSDictionary props = new COSDictionary();
+        props.setName(COSName.TYPE, "Pagination");
+        if (row != 2) {
+            props.setName(COSName.SUBTYPE, row == 1 ? "Header" : "Footer");
+        }
+        return PDPropertyList.create(props);
     }
 }
