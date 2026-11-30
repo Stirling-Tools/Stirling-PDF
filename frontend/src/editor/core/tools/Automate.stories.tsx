@@ -242,12 +242,15 @@ export const ToolSearchNoResults: Story = {
   },
 };
 
-export const StepSettings: Story = {
+export const AddedStepOpensSettings: Story = {
   play: async (context) => {
     const panel = await openCreation(context);
     await chooseTool(panel, "Compress");
-    await userEvent.click(panel.getByRole("button", { name: "Step settings" }));
     await panel.findByRole("button", { name: "Done" }, STAGE_TIMEOUT);
+    await expect(
+      panel.getByRole("button", { name: "Step settings" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    await expect(panel.queryByText("Configured")).toBeNull();
   },
 };
 
@@ -255,7 +258,9 @@ export const StepSettingsFromRow: Story = {
   play: async (context) => {
     const panel = await openCreation(context);
     await chooseTool(panel, "Compress");
-    await closeOpenSettings(panel);
+    await userEvent.click(
+      await panel.findByRole("button", { name: "Done" }, STAGE_TIMEOUT),
+    );
     const settings = panel.getByRole("button", { name: "Step settings" });
     await waitFor(
       () => expect(settings).toHaveAttribute("aria-expanded", "false"),
@@ -286,11 +291,15 @@ export const StepNeedsSettings: Story = {
   play: async (context) => {
     const panel = await openCreation(context);
     await chooseTool(panel, "Add Watermark");
+    await expect(panel.queryByText("Needs configuration")).toBeNull();
+    await userEvent.click(
+      await panel.findByRole("button", { name: "Done" }, STAGE_TIMEOUT),
+    );
     await panel.findByText("Needs configuration", undefined, STAGE_TIMEOUT);
   },
 };
 
-export const ValidDefaultsNeedNoConfiguring: Story = {
+export const ValidDefaultsConfiguredOnClose: Story = {
   play: async (context) => {
     const panel = await openCreation(context);
     await userEvent.type(
@@ -298,9 +307,11 @@ export const ValidDefaultsNeedNoConfiguring: Story = {
       "Shrink",
     );
     await chooseTool(panel, "Compress");
+    await userEvent.click(
+      await panel.findByRole("button", { name: "Done" }, STAGE_TIMEOUT),
+    );
     await panel.findByText("Configured", undefined, STAGE_TIMEOUT);
     await expect(panel.getByRole("button", { name: "Save" })).toBeEnabled();
-    await expect(panel.queryByRole("button", { name: "Done" })).toBeNull();
   },
 };
 

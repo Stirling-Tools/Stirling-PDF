@@ -182,7 +182,9 @@ export default function ToolList({
     const moveDownLabel = t("automate.steps.moveDown", "Move down");
     const menuLabel = menuLabelAt(index);
 
-    const meta = ready ? (
+    // Open settings are what the user is checking, so a verdict on them waits
+    // until the step closes.
+    const meta = expanded ? null : ready ? (
       t("automate.steps.configured", "Configured")
     ) : (
       <span className={classes.needsConfiguration}>
