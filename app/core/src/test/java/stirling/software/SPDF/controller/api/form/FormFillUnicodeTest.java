@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.pdfbox.Loader;
@@ -85,13 +86,128 @@ class FormFillUnicodeTest {
         }
     }
 
+    @Test
+    void everyFontSelectionInTheAppearanceIsReplaced() throws IOException {
+        byte[] filled;
+        try (PDDocument document = helveticaForm()) {
+            document.getDocumentCatalog()
+                    .getAcroForm()
+                    .getField("name")
+                    .getCOSObject()
+                    .setString(COSName.DA, "/Helv 12 Tf /Helv 14 Tf 0 g");
+            FormUtils.applyFieldValues(document, Map.of("name", "Иван"), false, true);
+            filled = save(document);
+        }
+
+        try (PDDocument reopened = Loader.loadPDF(filled)) {
+            PDTextField name =
+                    (PDTextField) reopened.getDocumentCatalog().getAcroForm().getField("name");
+            String font = fontName(name.getCOSObject());
+            assertThat(name.getValueAsString()).isEqualTo("Иван");
+            assertThat(name.getDefaultAppearance())
+                    .isEqualTo("/" + font + " 12 Tf /" + font + " 14 Tf 0 g");
+        }
+    }
+
+    @Test
+    void kidWidgetsKeepTheirOwnSizeAndColour() throws IOException {
+        byte[] filled;
+        try (PDDocument document = helveticaForm()) {
+            PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
+            PDPage page = document.getPage(0);
+            PDTextField field = new PDTextField(acroForm);
+            field.setPartialName("kid");
+            field.setDefaultAppearance("/Helv 12 Tf 0 g");
+            PDAnnotationWidget widget = new PDAnnotationWidget();
+            widget.setRectangle(new PDRectangle(72, 560, 328, 24));
+            widget.setPage(page);
+            widget.getCOSObject().setString(COSName.DA, "/Helv 18 Tf 1 0 0 rg");
+            field.setWidgets(List.of(widget));
+            page.getAnnotations().add(widget);
+            acroForm.getFields().add(field);
+
+            FormUtils.applyFieldValues(document, Map.of("kid", "Иван"), false, true);
+            filled = save(document);
+        }
+
+        try (PDDocument reopened = Loader.loadPDF(filled)) {
+            PDTextField kid =
+                    (PDTextField) reopened.getDocumentCatalog().getAcroForm().getField("kid");
+            String font = fontName(kid.getCOSObject());
+            assertThat(font).isNotEqualTo("Helv");
+            assertThat(kid.getValueAsString()).isEqualTo("Иван");
+            assertThat(kid.getDefaultAppearance()).isEqualTo("/" + font + " 12 Tf 0 g");
+            assertThat(kid.getWidgets().getFirst().getCOSObject().getString(COSName.DA))
+                    .isEqualTo("/" + font + " 18 Tf 1 0 0 rg");
+        }
+    }
+
+    @Test
+    void fieldsCreatedTogetherShareOneEmbeddedFont() throws IOException {
+        byte[] created;
+        try (PDDocument document = helveticaForm()) {
+            FormUtils.addFields(
+                    document,
+                    List.of(
+                            textDefinition("first", 560, "Иван"),
+                            textDefinition("second", 520, "Москва")));
+            created = save(document);
+        }
+
+        try (PDDocument reopened = Loader.loadPDF(created)) {
+            PDAcroForm acroForm = reopened.getDocumentCatalog().getAcroForm();
+            PDTextField first = (PDTextField) acroForm.getField("first");
+            PDTextField second = (PDTextField) acroForm.getField("second");
+            assertThat(first.getValueAsString()).isEqualTo("Иван");
+            assertThat(second.getValueAsString()).isEqualTo("Москва");
+            String font = fontName(first.getCOSObject());
+            assertThat(font).isNotEqualTo("Helv").isEqualTo(fontName(second.getCOSObject()));
+            long notoFonts = 0;
+            for (COSName name : acroForm.getDefaultResources().getFontNames()) {
+                if (acroForm.getDefaultResources().getFont(name) instanceof PDType0Font) {
+                    notoFonts++;
+                }
+            }
+            assertThat(notoFonts).isEqualTo(1);
+        }
+    }
+
+    private static FormUtils.NewFormFieldDefinition textDefinition(
+            String name, float y, String defaultValue) {
+        return new FormUtils.NewFormFieldDefinition(
+                name,
+                name,
+                "text",
+                0,
+                72f,
+                y,
+                328f,
+                24f,
+                false,
+                false,
+                null,
+                defaultValue,
+                null,
+                null,
+                false,
+                false,
+                null,
+                null,
+                null,
+                null);
+    }
+
     private static byte[] fill(Map<String, String> values) throws IOException {
         try (PDDocument document = helveticaForm()) {
             FormUtils.applyFieldValues(document, values, false, true);
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            document.save(out);
-            return out.toByteArray();
+            return save(document);
         }
+    }
+
+    private static byte[] save(PDDocument document) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        document.save(out);
+        return out.toByteArray();
     }
 
     private static PDDocument helveticaForm() throws IOException {

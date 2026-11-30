@@ -1048,6 +1048,7 @@ public class FormUtils {
         int pageCount = document.getNumberOfPages();
         List<PDField> createdFields = new ArrayList<>();
         List<Map.Entry<String, NewFormFieldDefinition>> createdButtons = new ArrayList<>();
+        FieldFontFallback fonts = new FieldFontFallback(document);
         for (NewFormFieldDefinition definition : definitions) {
             Integer pageIndex = definition.pageIndex();
             if (pageIndex == null
@@ -1093,7 +1094,7 @@ public class FormUtils {
                         uniqueName,
                         definition,
                         definition.options(),
-                        new FieldFontFallback(document));
+                        fonts);
                 PDField field = acroForm.getField(uniqueName);
                 if (field != null) {
                     createdFields.add(field);
@@ -1253,13 +1254,13 @@ public class FormUtils {
             acroForm.setDefaultResources(dr);
         }
         String resourceName = fonts.addToResources(dr, font);
-        textField.setDefaultAppearance(withFont(textField.getDefaultAppearance(), resourceName));
+        COSDictionary fieldDict = textField.getCOSObject();
+        fieldDict.setString(COSName.DA, withFont(textField.getDefaultAppearance(), resourceName));
         for (PDAnnotationWidget widget : textField.getWidgets()) {
             COSDictionary widgetDict = widget.getCOSObject();
-            if (widgetDict != textField.getCOSObject()
-                    && widgetDict.getString(COSName.DA) != null) {
-                widgetDict.setString(
-                        COSName.DA, withFont(widgetDict.getString(COSName.DA), resourceName));
+            String widgetAppearance = widgetDict.getString(COSName.DA);
+            if (widgetDict != fieldDict && widgetAppearance != null) {
+                widgetDict.setString(COSName.DA, withFont(widgetAppearance, resourceName));
             }
         }
     }
@@ -1268,7 +1269,7 @@ public class FormUtils {
         if (defaultAppearance != null) {
             Matcher matcher = DA_FONT.matcher(defaultAppearance);
             if (matcher.find()) {
-                return matcher.replaceFirst(Matcher.quoteReplacement("/" + resourceName) + "$1");
+                return matcher.replaceAll(Matcher.quoteReplacement("/" + resourceName) + "$1");
             }
         }
         return "/" + resourceName + " 12 Tf 0 g";
@@ -1803,6 +1804,7 @@ public class FormUtils {
         }
 
         Set<String> existingNames = collectExistingFieldNames(acroForm);
+        FieldFontFallback fonts = new FieldFontFallback(document);
 
         for (ModifyFormFieldDefinition modification : modifications) {
             if (modification == null) {
@@ -1965,7 +1967,7 @@ public class FormUtils {
                         desiredName,
                         replacementDefinition,
                         sanitizedOptions,
-                        new FieldFontFallback(document)); // Don't reuse widget for type changes
+                        fonts); // Don't reuse widget for type changes
 
                 removeFieldFromDocument(document, acroForm, originalField);
 
@@ -2579,6 +2581,7 @@ public class FormUtils {
         int pageCount = document.getNumberOfPages();
         // Buttons need their appearances built after creation; see applyButtonAppearances.
         List<Map.Entry<String, NewFormFieldDefinition>> createdButtons = new ArrayList<>();
+        FieldFontFallback fonts = new FieldFontFallback(document);
 
         for (NewFormFieldDefinition definition : definitions) {
             if (definition == null) continue;
@@ -2662,7 +2665,7 @@ public class FormUtils {
                             uniqueName,
                             definition,
                             options,
-                            new FieldFontFallback(document));
+                            fonts);
                 }
                 createdButtons.add(Map.entry(uniqueName, definition));
             } catch (Exception e) {
