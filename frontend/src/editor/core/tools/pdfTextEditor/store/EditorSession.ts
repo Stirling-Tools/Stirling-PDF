@@ -16,8 +16,19 @@ function emit(): void {
   for (const listener of Array.from(listeners)) listener();
 }
 
-export function setEditorSession(session: EditorSession | null): void {
+export function setEditorSession(session: EditorSession): void {
   current = session;
+  emit();
+}
+
+/**
+ * Clears `session` if it is still the current one. An editor unmounting after
+ * another has mounted (leaving the text editor for a review) must not clear the
+ * newcomer's session.
+ */
+export function clearEditorSession(session: EditorSession): void {
+  if (current !== session) return;
+  current = null;
   emit();
 }
 

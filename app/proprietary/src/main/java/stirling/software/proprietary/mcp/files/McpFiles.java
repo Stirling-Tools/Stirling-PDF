@@ -2,6 +2,7 @@ package stirling.software.proprietary.mcp.files;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -38,12 +39,16 @@ import stirling.software.proprietary.storage.service.FileStorageService;
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpFiles {
 
+    static final int MAX_NAME_BYTES = 180;
+
     private static final String PUBLIC_LINK_PATH = "/api/v1/storage/share-links/";
     private static final String PRIVATE_LINK_PATH = "/share/";
     private static final String TEMP_NAMES = "mcp-temp-file-name";
 
     /** How chat hosts name a stored file (mentions, pickers); tools take it as a fileId. */
     public static final String FILE_URI_PREFIX = "stirling://files/";
+
+    public static final String RESOURCE_URI_PREFIX = "stirling://file/";
 
     private final FileStorageService storage;
     private final FileStorage tempStore;
@@ -121,6 +126,7 @@ public class McpFiles {
     public Saved save(
             User user, Resource body, String name, String contentType, long size, boolean result)
             throws McpFileException {
+        name = fitName(name);
         boolean stored = usesStoredFiles(user);
         try {
             byte[] inline = null;
@@ -166,7 +172,6 @@ public class McpFiles {
         }
     }
 
-    /** The user's live files, newest first, whose name contains {@code query} (any case). */
     /**
      * Largest file the widget may send inline: base64 grows it by a third, and the JSON-RPC
      * envelope must still fit under mcp.maxRequestBytes.
@@ -177,6 +182,7 @@ public class McpFiles {
                 0, (applicationProperties.getMcp().getMaxRequestBytes() - envelope) / 4 * 3);
     }
 
+    /** The user's live files, newest first, whose name contains {@code query} (any case). */
     public List<Listed> recent(User user, String query, int limit) {
         if (!usesStoredFiles(user)) {
             return List.of();
@@ -221,15 +227,21 @@ public class McpFiles {
         }
     }
 
-    /** A fileId, or the id inside a {@code stirling://files/<id>} URI. */
+    /**
+     * A fileId, or the id inside a {@code stirling://files/<id>} URI or the {@code
+     * stirling://file/<id>} resource link a result carries.
+     */
     public static String idOf(String fileIdOrUri) {
         if (fileIdOrUri == null) {
             return null;
         }
         String trimmed = fileIdOrUri.trim();
-        return trimmed.startsWith(FILE_URI_PREFIX)
-                ? trimmed.substring(FILE_URI_PREFIX.length())
-                : trimmed;
+        for (String prefix : List.of(FILE_URI_PREFIX, RESOURCE_URI_PREFIX)) {
+            if (trimmed.startsWith(prefix)) {
+                return trimmed.substring(prefix.length());
+            }
+        }
+        return trimmed;
     }
 
     /** Loads one tool input with a budget of its own; see {@link #inputBudget()}. */
@@ -246,6 +258,11 @@ public class McpFiles {
         return new InputBudget(
                 mcp.getMaxInputFileBytes() > 0 ? mcp.getMaxInputFileBytes() : Long.MAX_VALUE,
                 mcp.getMaxInputFiles() > 0 ? mcp.getMaxInputFiles() : Integer.MAX_VALUE);
+    }
+
+    /** {@code mcp.maxPipelineCarryBytes}; 0 or less means no limit. */
+    public long maxPipelineCarryBytes() {
+        return applicationProperties.getMcp().getMaxPipelineCarryBytes();
     }
 
     /** Loads a tool input, refused before any content is read if it would overspend the budget. */
@@ -330,11 +347,29 @@ public class McpFiles {
             try (InputStream in = tempStore.retrieveInputStream(fileId)) {
                 return new Loaded(limit.read(in), tempName(fileId));
             }
-        } catch (SecurityException e) {
+        } catch (SecurityException | IllegalArgumentException e) {
             throw new McpFileException(unknown);
         } catch (IOException e) {
             throw new McpFileException("Could not read fileId '" + fileId + "'.");
         }
+    }
+
+    /**
+     * Shortens a name to {@link #MAX_NAME_BYTES} UTF-8 bytes, keeping a short extension: local
+     * storage prefixes it with a UUID, and most filesystems refuse names over 255 bytes.
+     */
+    static String fitName(String name) {
+        if (name == null || name.getBytes(StandardCharsets.UTF_8).length <= MAX_NAME_BYTES) {
+            return name;
+        }
+        int dot = name.lastIndexOf('.');
+        String ext = dot > 0 && name.length() - dot <= 10 ? name.substring(dot) : "";
+        String stem = name.substring(0, name.length() - ext.length());
+        while (!stem.isEmpty()
+                && (stem + ext).getBytes(StandardCharsets.UTF_8).length > MAX_NAME_BYTES) {
+            stem = stem.substring(0, stem.offsetByCodePoints(stem.length(), -1));
+        }
+        return stem + ext;
     }
 
     private void rememberTempName(String fileId, String name) {

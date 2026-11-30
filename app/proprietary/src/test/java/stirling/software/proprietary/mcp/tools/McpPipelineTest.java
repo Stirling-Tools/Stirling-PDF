@@ -47,6 +47,7 @@ import stirling.software.proprietary.policy.controller.PolicyController;
 import stirling.software.proprietary.policy.model.OutputSpec;
 import stirling.software.proprietary.policy.model.PipelineStep;
 import stirling.software.proprietary.policy.model.Policy;
+import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 
 import tools.jackson.databind.JsonNode;
@@ -64,6 +65,7 @@ class McpPipelineTest {
     private final McpFiles files = mock(McpFiles.class);
     private final McpToolCatalog catalog = mock(McpToolCatalog.class);
     private final PolicyController policies = mock(PolicyController.class);
+    private final UserRepository userRepository = mock(UserRepository.class);
     private final ApplicationProperties props = new ApplicationProperties();
     private final McpOperationExecutor executor =
             new McpOperationExecutor(mapper, api, files, mock(McpFileUrlFetcher.class), null, null);
@@ -73,7 +75,7 @@ class McpPipelineTest {
                     props,
                     provider(catalog),
                     provider(policies),
-                    provider(null),
+                    provider(userRepository),
                     provider(null),
                     provider(null),
                     provider(null),
@@ -85,6 +87,8 @@ class McpPipelineTest {
     @BeforeEach
     void setUp() throws Exception {
         when(files.user(any())).thenReturn(alice);
+        alice.setUsername("alice");
+        when(userRepository.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(alice));
         when(files.save(
                         eq(alice),
                         any(Resource.class),
@@ -493,6 +497,58 @@ class McpPipelineTest {
     }
 
     @Test
+    void aChatCannotStartOrRewireAnAutomationWithABlockedStep() {
+        Policy fetcher = policy("p1", "Snapshot site", step("/api/v1/convert/url/pdf"));
+        when(policies.accessiblePolicyForRun("p1")).thenReturn(Optional.of(fetcher));
+        when(policies.listPolicies()).thenReturn(List.of(fetcher));
+        when(catalog.refusedOperationAt("/api/v1/convert/url/pdf"))
+                .thenReturn(Optional.of("url-to-pdf"));
+
+        McpAutomations.AutomationException run =
+                assertThrows(
+                        McpAutomations.AutomationException.class,
+                        () -> automations.trigger("alice", "p1", List.of()));
+        ObjectNode trigger = mapper.createObjectNode().put("type", "schedule");
+        trigger.putObject("options").putObject("schedule").put("type", "daily").put("at", "09:00");
+        McpAutomations.AutomationException save =
+                assertThrows(
+                        McpAutomations.AutomationException.class,
+                        () ->
+                                automations.save(
+                                        "alice",
+                                        new McpAutomations.Draft(
+                                                "p1", null, null, "inbox", trigger, null, true)));
+
+        assertTrue(run.getMessage().contains("url-to-pdf"), run.getMessage());
+        assertTrue(save.getMessage().contains("url-to-pdf"), save.getMessage());
+        verify(policies, never()).trigger(any());
+        verify(policies, never()).savePolicy(any());
+    }
+
+    @Test
+    void aSplitIntoTooManyPartsSaysSoInsteadOfAGenericFailure() throws Exception {
+        when(catalog.findByOperationId("split-pages"))
+                .thenReturn(
+                        Optional.of(
+                                op(
+                                        "split-pages",
+                                        OperationCategory.PAGES,
+                                        "/api/v1/general/split-pages")));
+        String[] parts = new String[2 * (McpZipParts.MAX_PARTS + 1)];
+        for (int i = 0; i < McpZipParts.MAX_PARTS + 1; i++) {
+            parts[2 * i] = "p" + i + ".pdf";
+            parts[2 * i + 1] = "PART";
+        }
+        when(api.post(eq("/api/v1/general/split-pages"), any())).thenReturn(zip(parts));
+
+        ObjectNode result = run(steps("split-pages", "compress-pdf"));
+
+        assertTrue(result.path("isError").asBoolean(false), result.toString());
+        assertTrue(text(result).contains("more than 20 files"), text(result));
+        verify(api, never()).post(eq("/api/v1/misc/compress-pdf"), any());
+    }
+
+    @Test
     void aTestRunOfASavedAutomationUsesItsStoredPasswordNotTheMaskedOne() throws Exception {
         PipelineStep stored =
                 new PipelineStep(
@@ -691,6 +747,40 @@ class McpPipelineTest {
                 .post(eq("/api/v1/misc/compress-pdf"), any(MultiValueMap.class));
         assertEquals(2, result.path("structuredContent").path("files").size());
         assertTrue(text(result).contains("It made 2 files"), text(result));
+    }
+
+    @Test
+    void aStepResultOverTheCarryLimitStopsThePipeline() throws Exception {
+        when(files.maxPipelineCarryBytes()).thenReturn(4L);
+        when(api.post(eq("/api/v1/misc/repair"), any())).thenReturn(pdf("REPAIRED"));
+
+        ObjectNode result = run(steps("repair", "compress-pdf"));
+
+        assertTrue(result.path("isError").asBoolean(false), result.toString());
+        assertTrue(text(result).contains("Step 1 of 2 (repair)"), text(result));
+        assertTrue(text(result).contains("mcp.maxPipelineCarryBytes"), text(result));
+        verify(api, never()).post(eq("/api/v1/misc/compress-pdf"), any());
+    }
+
+    @Test
+    void splitPartsCountTowardTheCarryLimit() throws Exception {
+        when(catalog.findByOperationId("split-pages"))
+                .thenReturn(
+                        Optional.of(
+                                op(
+                                        "split-pages",
+                                        OperationCategory.PAGES,
+                                        "/api/v1/general/split-pages")));
+        when(api.post(eq("/api/v1/general/split-pages"), any()))
+                .thenReturn(zip("a.pdf", "PART-A".repeat(40), "b.pdf", "PART-B".repeat(40)));
+        // The ZIP itself fits, its unpacked parts do not.
+        when(files.maxPipelineCarryBytes()).thenReturn(400L);
+
+        ObjectNode result = run(steps("split-pages", "compress-pdf"));
+
+        assertTrue(result.path("isError").asBoolean(false), result.toString());
+        assertTrue(text(result).contains("mcp.maxPipelineCarryBytes"), text(result));
+        verify(api, never()).post(eq("/api/v1/misc/compress-pdf"), any());
     }
 
     @Test

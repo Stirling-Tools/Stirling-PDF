@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -92,6 +93,26 @@ class McpFilesTest {
         when(storage.getAccessibleFile(owner, 7L)).thenReturn(file);
         assertThrows(McpFiles.McpFileException.class, () -> files.load(owner, "7", 10));
         verify(storage, never()).loadFile(any());
+    }
+
+    @Test
+    void aMalformedTempFileIdIsUnknownRatherThanAnInternalError() throws Exception {
+        props.getStorage().setEnabled(false);
+        when(tempStore.fileExists("not-a-uuid"))
+                .thenThrow(new IllegalArgumentException("Invalid file ID"));
+
+        McpFiles.McpFileException e =
+                assertThrows(
+                        McpFiles.McpFileException.class, () -> files.load(owner, "not-a-uuid", 10));
+
+        assertTrue(e.getMessage().startsWith("Unknown or expired fileId"), e.getMessage());
+    }
+
+    @Test
+    void bothLinkFormsResolveToTheFileId() {
+        assertEquals("7", McpFiles.idOf("stirling://files/7"));
+        assertEquals("7", McpFiles.idOf(" stirling://file/7 "));
+        assertEquals("7", McpFiles.idOf("7"));
     }
 
     @Test
@@ -325,5 +346,16 @@ class McpFilesTest {
         assertNull(saved.downloadUrl());
         assertNull(saved.openUrl());
         verify(storage).storeTemporaryFile(eq(owner), any(), any());
+    }
+
+    @Test
+    void longNamesAreShortenedToFitTheFilesystemAndKeepTheirExtension() {
+        String fitted = McpFiles.fitName("a".repeat(5000) + ".pdf");
+        assertEquals(McpFiles.MAX_NAME_BYTES, fitted.getBytes(StandardCharsets.UTF_8).length);
+        assertTrue(fitted.endsWith(".pdf"));
+        String wide = McpFiles.fitName("\u00e9".repeat(400) + ".pdf");
+        assertTrue(wide.getBytes(StandardCharsets.UTF_8).length <= McpFiles.MAX_NAME_BYTES);
+        assertTrue(wide.endsWith(".pdf"));
+        assertEquals("short.pdf", McpFiles.fitName("short.pdf"));
     }
 }

@@ -4,7 +4,7 @@
 # Stage 1: build
 FROM node:25-alpine@sha256:e80397b81fa93888b5f855e8bef37d9b18d3c5eb38b8731fc23d6d878647340f AS build
 
-WORKDIR /src/frontend
+WORKDIR /app
 
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
@@ -21,21 +21,19 @@ ARG VITE_INCLUDE_PORTAL=true
 ARG VITE_SUPABASE_URL=""
 # pragma: allowlist secret
 ARG VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY=""
-ARG VITE_ACCESSIBILITY_EDITING=""
 
-# Build vite from frontend/, output lands in dist/.
+# Build vite from editor/, output lands in dist/.
 RUN set -eu; \
     export UV_THREADPOOL_SIZE="${UV_THREADPOOL_SIZE:-16}"; \
     export STIRLING_FLAVOR="${STIRLING_FLAVOR}"; \
     if [ -n "${VITE_SUPABASE_URL}" ]; then export VITE_SUPABASE_URL="${VITE_SUPABASE_URL}"; fi; \
     if [ -n "${VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" ]; then export VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY="${VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY}"; fi; \
-    if [ -n "${VITE_ACCESSIBILITY_EDITING}" ]; then export VITE_ACCESSIBILITY_EDITING="${VITE_ACCESSIBILITY_EDITING}"; fi; \
-    npx vite build --mode "${VITE_BUILD_MODE}"
+    npx vite build editor --mode "${VITE_BUILD_MODE}"
 
 # Stage 2: nginx
 FROM nginx:alpine@sha256:b0f7830b6bfaa1258f45d94c240ab668ced1b3651c8a222aefe6683447c7bf55
 
-COPY --from=build /src/frontend/dist /usr/share/nginx/html
+COPY --from=build /app/dist /usr/share/nginx/html
 COPY docker/frontend/nginx.conf /etc/nginx/nginx.conf
 COPY docker/frontend/entrypoint.sh /entrypoint.sh
 
