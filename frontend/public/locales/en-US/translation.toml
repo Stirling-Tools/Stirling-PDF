@@ -2102,19 +2102,11 @@ label = "PDF/A version"
 [archivePdf.results]
 title = "PDF/A Results"
 
-[archivePdf.strict]
-desc = "Fails instead of returning a file that does not fully comply."
-label = "Strict mode"
-
 [archivePdf.tooltip.description]
 text = "PDF/A is the standard for keeping documents readable for decades. Fonts and colours are built into the file so it opens the same way everywhere."
 
 [archivePdf.tooltip.header]
 title = "About PDF/A"
-
-[archivePdf.tooltip.strict]
-text = "Checks the result against the standard and fails instead of returning a file that does not fully comply."
-title = "Strict mode"
 
 [archivePdf.tooltip.version]
 bullet1 = "PDF/A-1b: the oldest version, accepted almost everywhere"
