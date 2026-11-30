@@ -8183,7 +8183,6 @@ label = "Selection"
 outline = "Outline"
 
 [pdfTextEditor.settings]
-advanced = "Advanced"
 find = "Find in document"
 
 [pdfTextEditor.shape]

@@ -17,7 +17,6 @@ import {
   ReadingSettings,
   RulersSetting,
 } from "@editor/tools/pdfTextEditor/components/inspector/DocumentSettings";
-import { Collapsible } from "@editor/ui/Collapsible";
 import type {
   GroupingMode,
   PageSnapshot,
@@ -51,7 +50,6 @@ export function DocumentInspector({
 }: Props) {
   const { t } = useTranslation();
   const [documentOpen, setDocumentOpen] = useState(true);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const actions = useDocumentActions(store);
   return (
     <Box
@@ -75,25 +73,13 @@ export function DocumentInspector({
           onSetShowRulers={onSetShowRulers}
         />
         <LockedRow pages={pages} onUnlockAll={actions.unlockAll} />
-        {/* The fonts in use and how the document is read: rarely needed,
-            so they wait behind one disclosure. */}
-        <div data-testid="pdf-editor-advanced-settings">
-          <Collapsible
-            open={advancedOpen}
-            onToggle={() => setAdvancedOpen((v) => !v)}
-            header={t("pdfTextEditor.settings.advanced", "Advanced")}
-          >
-            <Stack gap="md" pt="xs">
-              <FontsBlock pages={pages} />
-              <ReadingSettings
-                groupingMode={groupingMode}
-                widthMode={widthMode}
-                onSetGroupingMode={onSetGroupingMode}
-                onSetWidthMode={onSetWidthMode}
-              />
-            </Stack>
-          </Collapsible>
-        </div>
+        <FontsBlock pages={pages} />
+        <ReadingSettings
+          groupingMode={groupingMode}
+          widthMode={widthMode}
+          onSetGroupingMode={onSetGroupingMode}
+          onSetWidthMode={onSetWidthMode}
+        />
       </ToolStep>
     </Box>
   );

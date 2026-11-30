@@ -28,9 +28,7 @@ export function RulersSetting({
 
 /**
  * How the document is read and how new text boxes size. Switching grouping
- * reloads the document and discards undo history, so both sit behind
- * Advanced, where nobody flips one by accident, with the consequence behind
- * each control's (i).
+ * reloads the document and discards undo history, which its (i) says.
  */
 export function ReadingSettings({
   groupingMode,

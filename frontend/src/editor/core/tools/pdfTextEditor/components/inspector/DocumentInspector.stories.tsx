@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
 import { Box } from "@mantine/core";
 import { DocumentInspector } from "@editor/tools/pdfTextEditor/components/inspector/DocumentInspector";
 import { storyStore } from "@editor/tools/pdfTextEditor/components/editorStorySupport";
@@ -48,8 +47,8 @@ function storyPages(locked: number): PageSnapshot[] {
 }
 
 /**
- * The text editor panel's document section: rulers, locked items, and
- * behind Advanced the fonts in use and how text is read.
+ * The text editor panel's document section: rulers, locked items, the fonts
+ * in use and how text is read.
  */
 function DocumentPanelDemo({ locked = 0 }: { locked?: number }) {
   const store = useMemo(() => storyStore(), []);
@@ -84,17 +83,8 @@ const meta: Meta<typeof DocumentPanelDemo> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Rulers in plain sight; fonts and how text is read behind Advanced. */
+/** Rulers, each font with its tag and how often it is used, and how text is read. */
 export const Default: Story = {};
-
-/** Advanced: each font with its tag and how often it is used. */
-export const AdvancedOpen: Story = {
-  play: async ({ canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "Advanced" }),
-    );
-  },
-};
 
 /** A count of locked items, and a way to unlock them all. */
 export const LockedItems: Story = { args: { locked: 3 } };

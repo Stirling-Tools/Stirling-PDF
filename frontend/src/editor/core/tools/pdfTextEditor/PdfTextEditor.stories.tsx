@@ -103,9 +103,9 @@ function selectOnPage(...picks: { testId: string; extend?: boolean }[]) {
   };
 }
 
-/** Opens the document's font list from its row. */
+/** Waits for the document's font list. */
 async function openFonts(context: PlayContext) {
-  const panel = await openAdvancedSettings(context);
+  const panel = await waitForDocumentSettings(context);
   await panel.findAllByTestId(
     "pdf-editor-font-missing",
     undefined,
@@ -114,10 +114,9 @@ async function openFonts(context: PlayContext) {
   return panel;
 }
 
-/** Opens Advanced, which holds the fonts and how text is read. */
-async function openAdvancedSettings(context: PlayContext) {
+/** Waits for the document's settings, below its fonts. */
+async function waitForDocumentSettings(context: PlayContext) {
   const panel = await waitForDocument(context);
-  await userEvent.click(await panel.findByRole("button", { name: "Advanced" }));
   await panel.findByText("Text grouping", undefined, STAGE_TIMEOUT);
   return panel;
 }
@@ -240,9 +239,9 @@ export const RulersOn: Story = {
   },
 };
 
-export const DocumentAdvancedSettings: Story = {
+export const DocumentSettings: Story = {
   play: async (context) => {
-    const panel = await openAdvancedSettings(context);
+    const panel = await waitForDocumentSettings(context);
     await expect(panel.getByRole("radio", { name: "Auto" })).toBeChecked();
     await expect(panel.getByRole("radio", { name: "Grow" })).toBeChecked();
   },
@@ -251,27 +250,27 @@ export const DocumentAdvancedSettings: Story = {
 export const TextGroupingTooltip: Story = {
   play: openTooltip(
     { info: /^Groups equal-spaced lines into paragraphs/ },
-    { after: openAdvancedSettings },
+    { after: waitForDocumentSettings },
   ),
 };
 
 export const TextBoxWidthTooltip: Story = {
   play: openTooltip(
     { info: /^Grow widens a box as you type/ },
-    { after: openAdvancedSettings },
+    { after: waitForDocumentSettings },
   ),
 };
 
 export const LineGrouping: Story = {
   play: async (context) => {
-    await openAdvancedSettings(context);
+    await waitForDocumentSettings(context);
     await choose(context, "Line");
   },
 };
 
 export const WrapTextBoxes: Story = {
   play: async (context) => {
-    await openAdvancedSettings(context);
+    await waitForDocumentSettings(context);
     await choose(context, "Wrap");
   },
 };
