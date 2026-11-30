@@ -160,6 +160,70 @@ class PageNumbersControllerTest {
         }
 
         @Test
+        @DisplayName("Text labels in a tagged PDF become P content; untagged stay unmarked")
+        void textLabelTaggedAsContent() throws Exception {
+            Path path = tempDir.resolve("tagged.pdf");
+            try (PDDocument doc = new PDDocument()) {
+                doc.addPage(new PDPage(PDRectangle.LETTER));
+                var root =
+                        new org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure
+                                .PDStructureTreeRoot();
+                root.appendKid(
+                        new org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure
+                                .PDStructureElement("Document", root));
+                var tree = new org.apache.pdfbox.cos.COSDictionary();
+                tree.setItem(COSName.NUMS, new org.apache.pdfbox.cos.COSArray());
+                root.getCOSObject().setItem(COSName.PARENT_TREE, tree);
+                doc.getDocumentCatalog().setStructureTreeRoot(root);
+                var markInfo =
+                        new org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure
+                                .PDMarkInfo();
+                markInfo.setMarked(true);
+                doc.getDocumentCatalog().setMarkInfo(markInfo);
+                doc.save(path.toFile());
+            }
+            for (boolean tagged : new boolean[] {true, false}) {
+                MockMultipartFile file =
+                        tagged
+                                ? new MockMultipartFile(
+                                        "fileInput",
+                                        "t.pdf",
+                                        MediaType.APPLICATION_PDF_VALUE,
+                                        Files.readAllBytes(path))
+                                : createPdf(1, "u.pdf");
+                AddPageNumbersRequest request = baseRequest(file);
+                request.setCustomText("ABC{n}");
+                when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
+
+                try (PDDocument out =
+                        Loader.loadPDF(drainBody(controller.addPageNumbers(request)))) {
+                    PDPage page = out.getPage(0);
+                    String content = new String(page.getContents().readAllBytes());
+                    assertThat(content).doesNotContain("/Artifact");
+                    if (tagged) {
+                        assertThat(content).contains("/P ").contains("BDC");
+                        var docEl =
+                                (org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure
+                                                .PDStructureElement)
+                                        out.getDocumentCatalog()
+                                                .getStructureTreeRoot()
+                                                .getKids()
+                                                .get(0);
+                        var label =
+                                (org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure
+                                                .PDStructureElement)
+                                        docEl.getKids().get(0);
+                        assertThat(label.getStructureType()).isEqualTo("P");
+                        assertThat(label.getCOSObject().getInt(COSName.K)).isZero();
+                        assertThat(page.getStructParents()).isZero();
+                    } else {
+                        assertThat(content).doesNotContain("BDC");
+                    }
+                }
+            }
+        }
+
+        @Test
         @DisplayName("Multi-page PDF with default 'all' pages numbers every page")
         void multiPage_allPages() throws Exception {
             MockMultipartFile file = createPdf(5, "multi.pdf");
