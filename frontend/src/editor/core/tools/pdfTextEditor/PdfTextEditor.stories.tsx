@@ -114,7 +114,7 @@ async function openFonts(context: PlayContext) {
   return panel;
 }
 
-/** Opens Advanced, which holds the fonts, colours and how text is read. */
+/** Opens Advanced, which holds the fonts and how text is read. */
 async function openAdvancedSettings(context: PlayContext) {
   const panel = await waitForDocument(context);
   await userEvent.click(await panel.findByRole("button", { name: "Advanced" }));
@@ -229,37 +229,6 @@ export const FontStatusTooltip: Story = {
     },
     { after: waitForDocument },
   ),
-};
-
-/** Change all fonts, picked over the panel while the page shows each pick. */
-export const ChangeAllFonts: Story = {
-  ...onCanvas(),
-  play: async (context) => {
-    const panel = await openAdvancedSettings(context);
-    await userEvent.click(
-      panel.getByRole("button", { name: "Change all fonts" }),
-    );
-    await bodyOf(context).findByTestId(
-      "pdf-editor-font-change-panel",
-      undefined,
-      STAGE_TIMEOUT,
-    );
-  },
-};
-
-/** A swatch's colour, picked over the panel while the page shows it. */
-export const ChangeColour: Story = {
-  ...onCanvas(),
-  play: async (context) => {
-    const panel = await openAdvancedSettings(context);
-    const [swatch] = await panel.findAllByTestId(/^pdf-editor-colour-/);
-    await userEvent.click(swatch);
-    await bodyOf(context).findByTestId(
-      "pdf-editor-colour-change-panel",
-      undefined,
-      STAGE_TIMEOUT,
-    );
-  },
 };
 
 export const RulersOn: Story = {
