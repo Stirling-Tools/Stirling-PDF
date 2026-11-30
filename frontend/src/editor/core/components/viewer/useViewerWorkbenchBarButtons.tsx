@@ -8,7 +8,11 @@ import {
   useWorkbenchBarButtons,
   WorkbenchBarButtonWithAction,
 } from "@editor/hooks/useWorkbenchBarButtons";
-import { Icon, type IconName } from "@editor/ui/Icon";
+import { Icon } from "@editor/ui/Icon";
+import {
+  VIEWER_CONTROL_ICONS,
+  type ViewerControlId,
+} from "@editor/components/viewer/viewerControlIcons";
 import { useIsPhone } from "@editor/hooks/useIsMobile";
 import { BarButton } from "@editor/components/viewer/ViewerBarControls";
 import { ViewerDocumentMenu } from "@editor/components/viewer/ViewerDocumentMenu";
@@ -254,8 +258,7 @@ export function useViewerWorkbenchBarButtons(
         ? ("left-start" as const)
         : ("top" as const);
     const panelToggle = (
-      id: string,
-      icon: IconName,
+      id: ViewerControlId,
       label: string,
       active: boolean,
       onToggle: () => void,
@@ -275,7 +278,7 @@ export function useViewerWorkbenchBarButtons(
         ? undefined
         : ({ disabled }) => (
             <BarButton
-              icon={icon}
+              icon={VIEWER_CONTROL_ICONS[id]}
               label={label}
               iconOnly
               tooltipPosition={tooltipPosition}
@@ -383,7 +386,9 @@ export function useViewerWorkbenchBarButtons(
         section: railSection,
         order: 16,
         active: isReadingAloud,
-        icon: <Icon name="volume-2" size="1rem" />,
+        icon: (
+          <Icon name={VIEWER_CONTROL_ICONS["viewer-read-aloud"]} size="1rem" />
+        ),
         disabled: typeof window === "undefined" || !window.speechSynthesis,
         onClick: handleReadAloud,
         foldsIntoMenu: foldsIntoMenu && !railOwned,
@@ -399,7 +404,11 @@ export function useViewerWorkbenchBarButtons(
           >
             <Popover.Target>
               <BarButton
-                icon={isReadingAloud ? "square" : "volume-2"}
+                icon={
+                  isReadingAloud
+                    ? "square"
+                    : VIEWER_CONTROL_ICONS["viewer-read-aloud"]
+                }
                 label={readAloudLabel}
                 iconOnly
                 size={pageButtonSize}
@@ -468,7 +477,6 @@ export function useViewerWorkbenchBarButtons(
       // own content panels on the left, page thumbnails beside its menu.
       panelToggle(
         "viewer-toggle-bookmarks",
-        "bookmark",
         bookmarksLabel,
         isBookmarkSidebarVisible,
         viewer.toggleBookmarkSidebar,
@@ -477,7 +485,6 @@ export function useViewerWorkbenchBarButtons(
       ),
       panelToggle(
         "viewer-toggle-comments",
-        "message-square",
         commentsLabel,
         isCommentsSidebarVisible,
         toggleCommentsSidebar,
@@ -486,7 +493,6 @@ export function useViewerWorkbenchBarButtons(
       ),
       panelToggle(
         "viewer-toggle-attachments",
-        "paperclip",
         attachmentsLabel,
         isAttachmentSidebarVisible,
         viewer.toggleAttachmentSidebar,
@@ -497,7 +503,6 @@ export function useViewerWorkbenchBarButtons(
         ? [
             panelToggle(
               "viewer-toggle-layers",
-              "layers",
               layersLabel,
               isLayerSidebarVisible,
               viewer.toggleLayerSidebar,
@@ -508,7 +513,6 @@ export function useViewerWorkbenchBarButtons(
         : []),
       panelToggle(
         "viewer-toggle-sidebar",
-        "list",
         thumbnailsLabel,
         isThumbnailSidebarVisible,
         viewer.toggleThumbnailSidebar,

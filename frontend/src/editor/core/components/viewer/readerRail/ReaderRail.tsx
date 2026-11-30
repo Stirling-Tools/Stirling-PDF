@@ -3,6 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Menu } from "@mantine/core";
 
 import { Icon } from "@editor/ui/Icon";
+import {
+  VIEWER_CONTROL_ICONS,
+  type ViewerControlId,
+} from "@editor/components/viewer/viewerControlIcons";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Tooltip as AppTooltip } from "@editor/components/shared/Tooltip";
 import { useWorkbenchBar } from "@editor/contexts/WorkbenchBarContext";
@@ -21,12 +25,6 @@ import { privateContentClassName } from "@editor/components/shared/privateConten
 /** The quick-nav rail's icon size, so the two rails read as one family. */
 const SIZE = "1.125rem";
 
-interface RailItem {
-  /** The viewer's id for this control, where the viewer has one. */
-  id: string;
-  icon: React.ReactNode;
-}
-
 /**
  * The controls beside a document being read, declared here rather than taken from the
  * viewer: the viewer only mounts once something is open, so a rail built from its
@@ -36,27 +34,9 @@ interface RailItem {
  * live in the viewer's page bar that stays on screen while reading; and anything that
  * changes the document rather than the reading of it, which is the editor's business.
  */
-const RAIL_GROUPS: readonly (readonly RailItem[])[] = [
-  [
-    {
-      id: "viewer-toggle-bookmarks",
-      icon: <Icon name="bookmark" size={SIZE} />,
-    },
-    {
-      id: "viewer-toggle-sidebar",
-      icon: <Icon name="list" size={SIZE} />,
-    },
-  ],
-  [
-    {
-      id: "viewer-toggle-comments",
-      icon: <Icon name="message-square" size={SIZE} />,
-    },
-    {
-      id: "viewer-read-aloud",
-      icon: <Icon name="volume-2" size={SIZE} />,
-    },
-  ],
+const RAIL_GROUPS: readonly (readonly ViewerControlId[])[] = [
+  ["viewer-toggle-bookmarks", "viewer-toggle-sidebar"],
+  ["viewer-toggle-comments", "viewer-read-aloud"],
 ];
 
 export function ReaderRail() {
@@ -198,18 +178,18 @@ export function ReaderRail() {
         <div className="reader-rail__divider" />
       </div>
       {RAIL_GROUPS.map((group, index) => (
-        <div className="reader-rail__group" key={group[0].id}>
+        <div className="reader-rail__group" key={group[0]}>
           {index > 0 && <div className="reader-rail__divider" />}
-          {group.map((item) => {
-            const label = labels[item.id] ?? item.id;
-            const button = registered.get(item.id);
+          {group.map((id) => {
+            const label = labels[id] ?? id;
+            const button = registered.get(id);
             const action = button ? actions[button.id] : undefined;
 
             // A control that brought its own renderer keeps it: that is where the
             // read-aloud controls live.
             if (button?.render) {
               return (
-                <div className="reader-rail__item" key={item.id}>
+                <div className="reader-rail__item" key={id}>
                   {button.render({
                     id: button.id,
                     disabled: Boolean(button.disabled),
@@ -224,7 +204,7 @@ export function ReaderRail() {
 
             return (
               <AppTooltip
-                key={item.id}
+                key={id}
                 content={label}
                 position="left"
                 arrow
@@ -241,7 +221,7 @@ export function ReaderRail() {
                   disabled={!action || Boolean(button?.disabled)}
                   onClick={() => action?.()}
                 >
-                  {item.icon}
+                  <Icon name={VIEWER_CONTROL_ICONS[id]} size={SIZE} />
                 </ActionIcon>
               </AppTooltip>
             );
