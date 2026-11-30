@@ -83,7 +83,6 @@ function renderRun(
 ) {
   const handlers = {
     onBack: vi.fn(),
-    onDone: vi.fn(),
     onEditStep: vi.fn(),
     onFileClick: vi.fn(),
     onUndo: vi.fn(),
@@ -190,7 +189,7 @@ describe("AutomationRun", () => {
       operation({ isLoading: true, files: [new File(["out"], "out.pdf")] }),
     );
 
-    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Results" })).toBeNull();
     expect(screen.getByRole("button", { name: /^Starting/ })).toBeTruthy();
   });
 
@@ -203,7 +202,7 @@ describe("AutomationRun", () => {
       }),
     );
 
-    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Results" })).toBeNull();
     expect(screen.getByRole("alert").textContent).toBe(
       "Could not prepare the download",
     );
@@ -310,7 +309,6 @@ describe("AutomationRun", () => {
           actions={[]}
           editAction={{ label: "Customize", icon: "pencil", onClick: vi.fn() }}
           onBack={vi.fn()}
-          onDone={vi.fn()}
           onEditStep={vi.fn()}
           onFileClick={vi.fn()}
           onUndo={vi.fn()}
@@ -326,7 +324,7 @@ describe("AutomationRun", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Run on/ }));
     await screen.findByRole("button", { name: "Back to automations" });
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Results" })).toBeNull();
     expect(screen.getByRole("button", { name: /^Run on/ })).toBeTruthy();
   });
 
@@ -373,16 +371,14 @@ describe("AutomationRun", () => {
     await screen.findByRole("button", { name: "Back to automations" });
   });
 
-  test("after a run, offers Done and no way to run or save it again", () => {
+  test("after a run, shows the results with no way to run or save it again", () => {
     files.selected = [new File(["a"], "a.pdf")];
-    const handlers = renderRun(
-      operation({ files: [new File(["out"], "out.pdf")] }),
-    );
+    renderRun(operation({ files: [new File(["out"], "out.pdf")] }));
 
+    expect(screen.getByRole("heading", { name: "Results" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Run again" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Run on/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(handlers.onDone).toHaveBeenCalledTimes(1);
   });
 });

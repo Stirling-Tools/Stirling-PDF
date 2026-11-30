@@ -33,7 +33,7 @@ const LIBRARY: AutomationStepData = { step: AUTOMATION_STEPS.SELECTION };
  * (SELECTION), one automation's workspace where it is previewed, run and its
  * results reviewed (RUN), and the builder as a focused mode (CREATION).
  */
-const Automate = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
+const Automate = ({ onPreviewFile, onError }: BaseToolProps) => {
   const { t } = useTranslation();
   const { actions: navigationActions } = useNavigationActions();
   const { registerToolReset } = useToolWorkflow();
@@ -300,10 +300,6 @@ const Automate = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
             }
             onRunningChange={setRunInFlight}
             onBack={() => go(LIBRARY)}
-            onDone={() => {
-              go(LIBRARY);
-              onComplete?.([]);
-            }}
             onEditStep={(index) =>
               openBuilder(
                 isSaved ? AutomationMode.EDIT : AutomationMode.SUGGESTED,

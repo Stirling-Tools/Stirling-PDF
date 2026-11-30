@@ -41,7 +41,6 @@ interface AutomationRunProps {
   /** Told when a run starts and when it settles, including the wait before it begins. */
   onRunningChange?: (running: boolean) => void;
   onBack: () => void;
-  onDone: () => void;
   /** Opens the builder on a step, offered when that step fails. */
   onEditStep: (index: number) => void;
   onFileClick: (file: File) => void;
@@ -90,7 +89,6 @@ export default function AutomationRun({
   editAction,
   onRunningChange,
   onBack,
-  onDone,
   onEditStep,
   onFileClick,
   onUndo,
@@ -184,7 +182,7 @@ export default function AutomationRun({
   // The control that had focus unmounts or is disabled at each turn of a run:
   // the run button when results or a failure arrive, Undo once it has restored
   // the inputs. Focus moves to what replaced it rather than falling to the page.
-  const summaryRef = useRef<HTMLDivElement>(null);
+  const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
   const runButtonRef = useRef<HTMLButtonElement>(null);
   const runErrorRef = useRef<HTMLParagraphElement>(null);
@@ -306,7 +304,12 @@ export default function AutomationRun({
 
   useEffect(() => {
     if (hasResults && !hadResultsRef.current) {
-      summaryRef.current?.focus({ preventScroll: true });
+      announce(
+        t("automate.run.allDone", "All {{count}} steps done", {
+          count: automation.operations.length,
+        }),
+      );
+      resultsHeadingRef.current?.focus({ preventScroll: true });
     } else if (
       !hasResults &&
       hadResultsRef.current &&
@@ -486,30 +489,13 @@ export default function AutomationRun({
 
       {hasResults ? (
         <>
-          <div
-            className={classes.summary}
-            role="status"
-            ref={summaryRef}
-            tabIndex={-1}
-          >
-            <div>
-              {t("automate.run.allDone", "All {{count}} steps done", {
-                count: stepCount,
-              })}
-            </div>
-            <div className={classes.summaryActions}>
-              <Button
-                variant="secondary"
-                accent="neutral"
-                size="sm"
-                onClick={onDone}
-              >
-                {t("automate.run.done", "Done")}
-              </Button>
-            </div>
-          </div>
           <section className={classes.section}>
-            <h3 className={classes.sectionLabel} data-flush>
+            <h3
+              className={classes.sectionLabel}
+              data-flush
+              ref={resultsHeadingRef}
+              tabIndex={-1}
+            >
               {t("automate.run.results", "Results")}
             </h3>
             {createReviewToolStep(asContent, {

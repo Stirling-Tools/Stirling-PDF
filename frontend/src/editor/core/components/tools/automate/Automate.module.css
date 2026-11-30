@@ -482,18 +482,6 @@
   color: var(--c-text-muted);
 }
 
-.summary {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.5rem 0.625rem;
-  border-radius: var(--mantine-radius-md);
-  background: var(--c-success-subtle);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--c-text);
-}
-
 .nameRow {
   display: flex;
   align-items: flex-end;
@@ -547,13 +535,6 @@
 /* Sized to its label, so the progress text keeps the width at the narrow panel. */
 .footerButtons > .cancelRun {
   flex: 0 0 auto;
-}
-
-.summaryActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 .sectionHeader {
