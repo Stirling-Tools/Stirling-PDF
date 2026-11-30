@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { VisuallyHidden } from "@mantine/core";
+import { Menu, VisuallyHidden } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
+import { RichMenuItem } from "@editor/components/createPdf/CreatePdfMenuItems";
 import AutomationEntry from "@editor/components/tools/automate/AutomationEntry";
 import AutomatePanelHeader from "@editor/components/tools/automate/AutomatePanelHeader";
 import AutomationImportModal from "@editor/components/tools/automate/AutomationImportModal";
@@ -135,26 +136,40 @@ export default function AutomationSelection({
         title={t("automate.library.title", "Automations")}
         fixedTitle
         actions={
-          <>
-            <Button
-              variant="tertiary"
-              accent="neutral"
-              size="sm"
-              px="xs"
-              leftSection={<Icon name="file-up" size={14} />}
-              onClick={() => setImportModalOpen(true)}
-            >
-              {t("automate.import", "Import")}
-            </Button>
-            <Button
-              size="sm"
-              px="sm"
-              leftSection={<Icon name="plus" size={14} />}
-              onClick={onCreateNew}
-            >
-              {t("automate.library.new", "New")}
-            </Button>
-          </>
+          <Menu position="bottom-end" withinPortal shadow="md" width={300}>
+            <Menu.Target>
+              <Button
+                size="sm"
+                px="sm"
+                leftSection={<Icon name="plus" size={14} />}
+              >
+                {t("automate.library.new", "New")}
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <RichMenuItem
+                icon={<Icon name="file-plus" size={16} />}
+                label={t("automate.library.fromScratch", "Create from scratch")}
+                description={t(
+                  "automate.library.fromScratchDescription",
+                  "Pick the tools and the order they run in",
+                )}
+                onClick={onCreateNew}
+              />
+              <RichMenuItem
+                icon={<Icon name="file-up" size={16} />}
+                label={t(
+                  "automate.library.importAutomation",
+                  "Import automation",
+                )}
+                description={t(
+                  "automate.library.importDescription",
+                  "Load one exported as JSON",
+                )}
+                onClick={() => setImportModalOpen(true)}
+              />
+            </Menu.Dropdown>
+          </Menu>
         }
       />
 

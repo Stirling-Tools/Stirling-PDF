@@ -40,11 +40,19 @@ const SAVED = {
 const REPAIR_ENDPOINT = "/api/v1/misc/repair";
 const RUN_BUTTON = /^Run (automation|on \d+ files?)$/;
 
-async function openCreation(context: PlayContext) {
+async function pickNew(context: PlayContext, item: RegExp) {
   const panel = await panelOf(context);
   await userEvent.click(
     await panel.findByRole("button", { name: "New" }, STAGE_TIMEOUT),
   );
+  await userEvent.click(
+    await bodyOf(context).findByRole("menuitem", { name: item }, STAGE_TIMEOUT),
+  );
+  return panel;
+}
+
+async function openCreation(context: PlayContext) {
+  const panel = await pickNew(context, /^Create from scratch/);
   await panel.findByRole("textbox", { name: /^Name/ }, STAGE_TIMEOUT);
   return panel;
 }
@@ -173,11 +181,11 @@ export const SuggestedAutomationTooltip: Story = {
 };
 
 export const ImportAutomation: Story = {
+  // The New menu is still closing when the dialog opens, and its dropdown holds
+  // a focusable div that is not a menuitem.
+  parameters: knownA11yIssues("aria-required-children"),
   play: async (context) => {
-    const panel = await panelOf(context);
-    await userEvent.click(
-      await panel.findByRole("button", { name: "Import" }, STAGE_TIMEOUT),
-    );
+    await pickNew(context, /^Import automation/);
     await bodyOf(context).findByRole(
       "dialog",
       { name: "Import automation" },

@@ -2372,7 +2372,6 @@ desc = "Build multi-step workflows by chaining together PDF actions. Ideal for r
 duplicate = "Duplicate"
 export = "Export"
 exportForFolderScanning = "Export for Folder Scanning"
-import = "Import"
 importPartialSuccess_one = "Imported with {{count}} unmapped operation: {{ops}}"
 importPartialSuccess_other = "Imported with {{count}} unmapped operations: {{ops}}"
 importSuccess = "Imported automation: {{name}}"
@@ -2442,6 +2441,10 @@ title = "Import automation"
 unresolved = "Unmapped: {{ops}}"
 
 [automate.library]
+fromScratch = "Create from scratch"
+fromScratchDescription = "Pick the tools and the order they run in"
+importAutomation = "Import automation"
+importDescription = "Load one exported as JSON"
 new = "New"
 title = "Automations"
 

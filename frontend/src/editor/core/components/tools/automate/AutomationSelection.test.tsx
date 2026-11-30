@@ -67,12 +67,22 @@ describe("AutomationSelection", () => {
     expect(screen.queryByText("From your activity")).toBeNull();
   });
 
-  test("offers New and Import as visible header actions", () => {
+  test("New offers creating from scratch", async () => {
     const props = renderSelection();
     fireEvent.click(screen.getByRole("button", { name: "New" }));
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: /^Create from scratch/ }),
+    );
     expect(props.onCreateNew).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole("button", { name: "Import" }));
-    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  test("New offers importing an automation", async () => {
+    renderSelection();
+    fireEvent.click(screen.getByRole("button", { name: "New" }));
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: /^Import automation/ }),
+    );
+    expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 
   test("leaves out the Saved section when nothing is saved", () => {
