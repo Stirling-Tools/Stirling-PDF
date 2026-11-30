@@ -266,6 +266,7 @@ export default function AutomationCreation({
       {/* Tool Configuration Modal */}
       {currentConfigTool && (
         <ToolConfigurationModal
+          key={currentConfigTool.id}
           opened={configModalOpen}
           tool={currentConfigTool}
           onSave={handleToolConfigSave}
