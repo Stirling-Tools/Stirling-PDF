@@ -42,11 +42,9 @@ export interface SignatureSubmissionRequest {
   password?: string;
   p12File?: File;
   jksFile?: File;
-  showSignature?: boolean;
   pageNumber?: number;
   location?: string;
   reason?: string;
-  showLogo?: boolean;
   wetSignatureData?: string;
 }
 
@@ -87,14 +85,10 @@ class WorkflowService {
     if (request.password) formData.append("password", request.password);
     if (request.p12File) formData.append("p12File", request.p12File);
     if (request.jksFile) formData.append("jksFile", request.jksFile);
-    if (request.showSignature !== undefined)
-      formData.append("showSignature", request.showSignature.toString());
     if (request.pageNumber)
       formData.append("pageNumber", request.pageNumber.toString());
     if (request.location) formData.append("location", request.location);
     if (request.reason) formData.append("reason", request.reason);
-    if (request.showLogo !== undefined)
-      formData.append("showLogo", request.showLogo.toString());
     if (request.wetSignatureData)
       formData.append("wetSignatureData", request.wetSignatureData);
 

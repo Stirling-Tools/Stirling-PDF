@@ -67,6 +67,7 @@ public class SigningFinalizationService {
     private final ObjectMapper objectMapper;
     private final PdfSigningService pdfSigningService;
     private final MetadataEncryptionService metadataEncryptionService;
+    private final SigningAppearanceService signingAppearanceService;
 
     @Autowired(required = false)
     private final ServerCertificateServiceInterface serverCertificateService;
@@ -95,8 +96,8 @@ public class SigningFinalizationService {
         // one or more participant signatures.
         pdf = applyWetSignatures(pdf, session);
 
-        // Extract session-level settings
-        SessionSignatureSettings settings = extractSessionSettings(session);
+        SigningAppearanceService.SessionStamp settings =
+                SigningAppearanceService.SessionStamp.of(session);
 
         // Step 1.5: Add summary page BEFORE digital signing (if enabled)
         // CRITICAL: Must be done before signing to avoid invalidating signatures
@@ -107,17 +108,11 @@ public class SigningFinalizationService {
             pdf = appendSignatureSummaryPage(pdf, session);
         }
 
-        // Suppress digital certificate visual block when summary page is enabled
-        // (wet signatures already applied in Step 1 and will still appear)
-        Boolean showVisualSignature =
-                Boolean.TRUE.equals(settings.includeSummaryPage())
-                        ? false
-                        : settings.showSignature();
-
         log.info(
                 "Finalization settings: includeSummaryPage={}, showVisualSignature={}",
                 settings.includeSummaryPage(),
-                showVisualSignature);
+                settings.stampsShown());
+        int defaultSlot = 0;
 
         // Step 2: Apply digital certificates per SIGNED participant
         for (WorkflowParticipant participant : session.getParticipants()) {
@@ -156,16 +151,13 @@ public class SigningFinalizationService {
                     sigMeta.reason(),
                     sigMeta.location());
 
-            pdf =
-                    applyDigitalSignature(
-                            pdf,
-                            fresh,
-                            submission,
-                            showVisualSignature,
-                            settings.pageNumber(),
-                            sigMeta.reason(),
-                            sigMeta.location(),
-                            settings.showLogo());
+            PdfSigningService.Appearance appearance =
+                    signingAppearanceService.appearanceFor(
+                            settings, fresh, sigMeta.reason(), sigMeta.location(), defaultSlot);
+            if (SigningAppearanceService.usesDefaultBox(signingAppearanceService.stampOf(fresh))) {
+                defaultSlot++;
+            }
+            pdf = applyDigitalSignature(pdf, fresh, submission, appearance);
         }
 
         return pdf;
@@ -191,6 +183,10 @@ public class SigningFinalizationService {
             }
             if (metadata.containsKey("certificateSubmission")) {
                 metadata.remove("certificateSubmission");
+                modified = true;
+            }
+            if (metadata.containsKey(SigningAppearanceService.METADATA_KEY)) {
+                SigningAppearanceService.clear(metadata);
                 modified = true;
             }
             if (modified) {
@@ -793,37 +789,26 @@ public class SigningFinalizationService {
             byte[] pdfBytes,
             WorkflowParticipant participant,
             CertificateSubmission submission,
-            Boolean showSignature,
-            Integer pageNumber,
-            String reason,
-            String location,
-            Boolean showLogo)
+            PdfSigningService.Appearance appearance)
             throws Exception {
 
         log.info(
-                "Applying digital signature for participant {} - showSignature={}, pageNumber={}, reason='{}', location='{}', showLogo={}",
+                "Applying digital signature for participant {} - showSignature={}, page={}, field={}",
                 participant.getEmail(),
-                showSignature,
-                pageNumber,
-                reason,
-                location,
-                showLogo);
+                appearance.showSignature(),
+                appearance.pageIndex(),
+                appearance.fieldName());
 
         KeyStore keystore = buildKeystore(submission, participant);
         validateCertificateNotExpired(keystore, participant.getEmail());
         String password = getKeystorePassword(submission, participant);
 
         byte[] signed =
-                pdfSigningService.signWithKeystore(
+                pdfSigningService.sign(
                         pdfBytes,
                         keystore,
                         password != null ? password.toCharArray() : new char[0],
-                        showSignature != null ? showSignature : false,
-                        pageNumber != null ? pageNumber - 1 : null,
-                        participant.getName(),
-                        location != null ? location : "",
-                        reason != null ? reason : "Document Signing",
-                        showLogo != null ? showLogo : false);
+                        appearance);
 
         log.info(
                 "Digital signature applied for {} using cert type {}",
@@ -965,37 +950,6 @@ public class SigningFinalizationService {
     }
 
     // ===== METADATA EXTRACTION =====
-
-    private SessionSignatureSettings extractSessionSettings(WorkflowSession session) {
-        Map<String, Object> workflowMetadata = session.getWorkflowMetadata();
-
-        Boolean showSignature = false;
-        Integer pageNumber = null;
-        Boolean showLogo = false;
-        Boolean includeSummaryPage = false;
-
-        if (workflowMetadata != null && !workflowMetadata.isEmpty()) {
-            showSignature =
-                    workflowMetadata.containsKey("showSignature")
-                            ? (Boolean) workflowMetadata.get("showSignature")
-                            : false;
-            pageNumber =
-                    workflowMetadata.containsKey("pageNumber")
-                            ? ((Number) workflowMetadata.get("pageNumber")).intValue()
-                            : null;
-            showLogo =
-                    workflowMetadata.containsKey("showLogo")
-                            ? (Boolean) workflowMetadata.get("showLogo")
-                            : false;
-            includeSummaryPage =
-                    workflowMetadata.containsKey("includeSummaryPage")
-                            ? (Boolean) workflowMetadata.get("includeSummaryPage")
-                            : false;
-        }
-
-        return new SessionSignatureSettings(
-                showSignature, pageNumber, showLogo, includeSummaryPage);
-    }
 
     /**
      * Resolves reason and location for a participant's digital signature. Reason: participant
@@ -1270,12 +1224,6 @@ public class SigningFinalizationService {
     }
 
     // ===== PRIVATE INNER TYPES =====
-
-    private record SessionSignatureSettings(
-            Boolean showSignature,
-            Integer pageNumber,
-            Boolean showLogo,
-            Boolean includeSummaryPage) {}
 
     private record ParticipantSignatureMetadata(String reason, String location) {}
 

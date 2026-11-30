@@ -60,7 +60,7 @@ export const certSignToApiParams = (
 
 // Name, reason and location go into the signature dictionary, so they are sent
 // for invisible signatures too; placement and logo only affect the visible stamp.
-const withSignatureAppearance = (
+export const withSignatureAppearance = (
   apiParams: CertSignApiParams,
   parameters: CertSignParameters,
 ): CertSignApiParams => {
@@ -91,14 +91,18 @@ const withSignatureAppearance = (
 
 // Select the keystore File uploads for the chosen certificate type. AUTO mode
 // (server certificate) uploads no keystore.
-const certSignFiles = (parameters: CertSignParameters): FormDataFiles => ({
+export const certSignFiles = (
+  parameters: CertSignParameters,
+): FormDataFiles => ({
   ...keystoreFiles(parameters),
   ...(parameters.showSignature && parameters.stampGraphic === "IMAGE"
     ? { signatureImage: parameters.signatureImage }
     : {}),
 });
 
-const keystoreFiles = (parameters: CertSignParameters): FormDataFiles => {
+export const keystoreFiles = (
+  parameters: CertSignParameters,
+): FormDataFiles => {
   if (parameters.signMode === "AUTO") return {};
 
   switch (parameters.certType) {
@@ -201,7 +205,7 @@ export const stampLabels = (t: TFunction = i18n.t): StampLabels => ({
 
 // The stamp's words are fixed when signing, in the signer's language and time zone, so they
 // are added here rather than stored with the step: a saved automation signs in whoever runs it.
-const withStampLanguage = (
+export const withStampLanguage = (
   apiParams: CertSignApiParams,
   parameters: CertSignParameters,
 ): CertSignApiParams =>
