@@ -44,8 +44,6 @@ const WITHOUT_ENGLISH = toolPanelServer(
 
 const ADVANCED_OPTIONS = [
   "Also save as a Plain Text file",
-  "Remove scan noise before OCR",
-  "Remove scan noise from output pages",
   "Improve compatibility with older PDF readers",
 ];
 
@@ -190,6 +188,9 @@ export const AdvancedStep: Story = {
   parameters: WITH_ENGLISH,
   play: async (context) => {
     const panel = await openAdvanced(context);
+    await expect(
+      panel.getByRole("textbox", { name: "Remove scan noise" }),
+    ).toHaveValue("Off");
     for (const option of ADVANCED_OPTIONS)
       await expect(
         panel.getByRole("checkbox", { name: option }),
@@ -202,8 +203,23 @@ export const AdvancedOptionsChosen: Story = {
   parameters: WITH_ENGLISH,
   play: async (context) => {
     await openAdvanced(context);
+    await selectOption(
+      context,
+      "Remove scan noise",
+      "Before OCR and in output",
+    );
     for (const option of ADVANCED_OPTIONS)
       await toggle(context, "checkbox", option);
+  },
+};
+
+export const ScanNoiseOptions: Story = {
+  parameters: WITH_ENGLISH,
+  play: async (context) => {
+    await openAdvanced(context);
+    const options = await openSelect(context, "Remove scan noise");
+    for (const option of ["Off", "Before OCR only", "Before OCR and in output"])
+      await expect(options.getByRole("option", { name: option })).toBeVisible();
   },
 };
 

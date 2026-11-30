@@ -1,10 +1,37 @@
 import React from "react";
-import { Stack, Checkbox } from "@mantine/core";
+import { Stack, Checkbox, Select } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import {
   OCRParameters,
   setAdditionalOption,
 } from "@editor/hooks/tools/ocr/useOCRParameters";
+import { Z_INDEX_AUTOMATE_DROPDOWN } from "@editor/styles/zIndex";
+
+type ScanNoiseRemoval = "off" | "ocr" | "ocrAndOutput";
+
+// OCRmyPDF's --clean only cleans the image Tesseract reads and --clean-final only
+// the visible page, so cleaning the output alone would OCR the noisy page.
+const SCAN_NOISE_FLAGS: Record<ScanNoiseRemoval, string[]> = {
+  off: [],
+  ocr: ["clean"],
+  ocrAndOutput: ["clean", "cleanFinal"],
+};
+
+function scanNoiseRemovalOf(options: string[]): ScanNoiseRemoval {
+  if (options.includes("cleanFinal")) return "ocrAndOutput";
+  if (options.includes("clean")) return "ocr";
+  return "off";
+}
+
+function withScanNoiseRemoval(
+  options: string[],
+  removal: ScanNoiseRemoval,
+): string[] {
+  const others = options.filter(
+    (option) => option !== "clean" && option !== "cleanFinal",
+  );
+  return [...others, ...SCAN_NOISE_FLAGS[removal]];
+}
 
 interface AdvancedOCRSettingsProps {
   parameters: OCRParameters;
@@ -22,43 +49,58 @@ const AdvancedOCRSettings: React.FC<AdvancedOCRSettingsProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const additionalOptions = [
+  const scanNoiseOptions: { value: ScanNoiseRemoval; label: string }[] = [
+    { value: "off", label: t("ocr.settings.scanNoise.off", "Off") },
     {
-      value: "sidecar",
-      label: t(
-        "ocr.settings.advancedOptions.sidecar",
-        "Also save as a Plain Text file",
-      ),
+      value: "ocr",
+      label: t("ocr.settings.scanNoise.ocr", "Before OCR only"),
     },
     {
-      value: "clean",
+      value: "ocrAndOutput",
       label: t(
-        "ocr.settings.advancedOptions.clean",
-        "Remove scan noise before OCR",
-      ),
-    },
-    {
-      value: "cleanFinal",
-      label: t(
-        "ocr.settings.advancedOptions.cleanFinal",
-        "Remove scan noise from output pages",
+        "ocr.settings.scanNoise.ocrAndOutput",
+        "Before OCR and in output",
       ),
     },
   ];
 
   return (
-    <Stack gap="sm">
-      {additionalOptions.map((option) => (
+    <Stack gap="md">
+      <Select
+        label={t("ocr.settings.scanNoise.label", "Remove scan noise")}
+        value={scanNoiseRemovalOf(parameters.additionalOptions)}
+        onChange={(value) => {
+          const removal = scanNoiseOptions.find(
+            (option) => option.value === value,
+          );
+          if (!removal) return;
+          onParameterChange(
+            "additionalOptions",
+            withScanNoiseRemoval(parameters.additionalOptions, removal.value),
+          );
+        }}
+        data={scanNoiseOptions}
+        allowDeselect={false}
+        disabled={disabled}
+        comboboxProps={{
+          withinPortal: true,
+          zIndex: Z_INDEX_AUTOMATE_DROPDOWN,
+        }}
+      />
+
+      <Stack gap="sm">
         <Checkbox
-          key={option.value}
-          label={option.label}
-          checked={parameters.additionalOptions.includes(option.value)}
+          label={t(
+            "ocr.settings.advancedOptions.sidecar",
+            "Also save as a Plain Text file",
+          )}
+          checked={parameters.additionalOptions.includes("sidecar")}
           onChange={(event) =>
             onParameterChange(
               "additionalOptions",
               setAdditionalOption(
                 parameters.additionalOptions,
-                option.value,
+                "sidecar",
                 event.currentTarget.checked,
               ),
             )
@@ -66,22 +108,22 @@ const AdvancedOCRSettings: React.FC<AdvancedOCRSettingsProps> = ({
           disabled={disabled}
           size="sm"
         />
-      ))}
-      <Checkbox
-        label={t(
-          "ocr.settings.compatibilityMode.label",
-          "Improve compatibility with older PDF readers",
-        )}
-        checked={parameters.ocrRenderType === "sandwich"}
-        onChange={(event) =>
-          onParameterChange(
-            "ocrRenderType",
-            event.currentTarget.checked ? "sandwich" : "hocr",
-          )
-        }
-        disabled={disabled}
-        size="sm"
-      />
+        <Checkbox
+          label={t(
+            "ocr.settings.compatibilityMode.label",
+            "Improve compatibility with older PDF readers",
+          )}
+          checked={parameters.ocrRenderType === "sandwich"}
+          onChange={(event) =>
+            onParameterChange(
+              "ocrRenderType",
+              event.currentTarget.checked ? "sandwich" : "hocr",
+            )
+          }
+          disabled={disabled}
+          size="sm"
+        />
+      </Stack>
     </Stack>
   );
 };

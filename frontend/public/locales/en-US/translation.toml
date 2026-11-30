@@ -6799,8 +6799,6 @@ deskew = "Straighten tilted pages"
 title = "Settings"
 
 [ocr.settings.advancedOptions]
-clean = "Remove scan noise before OCR"
-cleanFinal = "Remove scan noise from output pages"
 sidecar = "Also save as a Plain Text file"
 
 [ocr.settings.compatibilityMode]
@@ -6816,13 +6814,11 @@ force = "Force (re-OCR all, replace text)"
 label = "OCR Mode"
 strict = "Strict (abort if text found)"
 
-[ocr.tooltip.advanced.clean]
-text = "Removes specks, dark borders and other scanning artifacts from a copy of each page before recognizing text. The pages in the output are unchanged."
-title = "Remove Scan Noise Before OCR"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Applies the same cleanup and keeps the cleaned pages in the output. Can occasionally remove faint marks you wanted to keep."
-title = "Remove Scan Noise From Output Pages"
+[ocr.settings.scanNoise]
+label = "Remove scan noise"
+ocr = "Before OCR only"
+ocrAndOutput = "Before OCR and in output"
+off = "Off"
 
 [ocr.tooltip.advanced.compatibility]
 text = "Works more reliably with older PDF software and some languages, but produces larger files."
@@ -6830,6 +6826,12 @@ title = "Compatibility With Older PDF Readers"
 
 [ocr.tooltip.advanced.header]
 title = "Advanced OCR Processing"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "Before OCR only cleans the copy used to read the text. The pages in the output are unchanged."
+bullet2 = "Before OCR and in output also puts the cleaned pages in the output. This can occasionally remove faint marks you wanted to keep."
+text = "Removes specks, dark borders and other scanning artifacts so text is recognized more accurately."
+title = "Remove Scan Noise"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Generates a separate .txt file alongside the PDF containing all extracted text content for easy access and processing."
