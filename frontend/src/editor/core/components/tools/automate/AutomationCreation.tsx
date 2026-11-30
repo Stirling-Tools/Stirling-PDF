@@ -220,10 +220,7 @@ export default function AutomationCreation({
       </div>
 
       <Textarea
-        label={t(
-          "automate.creation.description.label",
-          "Description (optional)",
-        )}
+        label={t("automate.creation.description.label", "Description")}
         placeholder={t(
           "automate.creation.description.placeholder",
           "What does this automation do?",

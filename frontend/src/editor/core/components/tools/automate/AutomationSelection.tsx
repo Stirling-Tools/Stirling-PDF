@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Menu, VisuallyHidden } from "@mantine/core";
+import { Menu } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { RichMenuItem } from "@editor/components/createPdf/CreatePdfMenuItems";
@@ -96,6 +96,7 @@ export default function AutomationSelection({
   };
 
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const newLabel = t("automate.library.newAutomation", "New automation");
 
   const handleImportSubmit = async (
     automation: ImportableAutomation,
@@ -147,6 +148,7 @@ export default function AutomationSelection({
               </Button>
             </Menu.Target>
             <Menu.Dropdown>
+              <Menu.Label>{newLabel}</Menu.Label>
               <RichMenuItem
                 icon={<Icon name="file-plus" size={16} />}
                 label={t("automate.library.fromScratch", "Create from scratch")}
@@ -177,10 +179,6 @@ export default function AutomationSelection({
         <section className={classes.section}>
           <h3 className={classes.sectionLabel}>
             {t("automate.selection.saved.title", "Saved")}
-            <VisuallyHidden>, </VisuallyHidden>
-            <span className={classes.sectionCount}>
-              {savedAutomations.length}
-            </span>
           </h3>
           {savedAutomations.map((automation) => (
             <AutomationEntry

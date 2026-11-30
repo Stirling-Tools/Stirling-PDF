@@ -166,7 +166,7 @@ export default function ToolList({
               }}
               excludeTools={["automate"]}
               toolRegistry={toolRegistry}
-              placeholder={t("automate.steps.searchTools", "Search tools…")}
+              placeholder={t("automate.steps.searchTools", "Search tools...")}
               defaultOpen={step.id === pickerStepId}
             />
           </div>
@@ -182,15 +182,14 @@ export default function ToolList({
     const moveDownLabel = t("automate.steps.moveDown", "Move down");
     const menuLabel = menuLabelAt(index);
 
-    // Open settings are what the user is checking, so a verdict on them waits
-    // until the step closes.
-    const meta = expanded ? null : ready ? (
-      t("automate.steps.configured", "Configured")
-    ) : (
-      <span className={classes.needsConfiguration}>
-        {t("automate.steps.needsConfiguration", "Needs configuration")}
-      </span>
-    );
+    // Only a problem is called out, and only once the step closes: open
+    // settings are what the user is still checking.
+    const meta =
+      expanded || ready ? null : (
+        <span className={classes.needsConfiguration}>
+          {t("automate.steps.needsConfiguration", "Needs configuration")}
+        </span>
+      );
 
     return (
       <AutomationStepCard

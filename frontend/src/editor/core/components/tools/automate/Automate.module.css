@@ -550,9 +550,3 @@
   flex-wrap: wrap;
   gap: 0.375rem;
 }
-
-.sectionCount {
-  margin-inline-start: 0.375rem;
-  font-weight: 500;
-  color: var(--c-text-muted);
-}

@@ -122,7 +122,7 @@ function ToolResults({
       }}
     >
       <ScrollArea.Autosize mah={DROPDOWN_MAX_HEIGHT}>
-        <Stack gap="sm" p="sm">
+        <Stack gap="xs" p="sm">
           {displayGroups.length === 0 ? (
             <Text size="sm" c="dimmed" ta="center" p="md">
               {isSearching

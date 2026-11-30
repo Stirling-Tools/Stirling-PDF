@@ -2395,7 +2395,7 @@ stepNeedsConfiguration = "Step {{n}} needs configuration before you can save."
 stepNoTool = "Choose a tool for step {{n}}, or remove it."
 
 [automate.creation.description]
-label = "Description (optional)"
+label = "Description"
 placeholder = "What does this automation do?"
 
 [automate.creation.icon]
@@ -2446,6 +2446,7 @@ fromScratchDescription = "Pick the tools and the order they run in"
 importAutomation = "Import automation"
 importDescription = "Load one exported as JSON"
 new = "New"
+newAutomation = "New automation"
 title = "Automations"
 
 [automate.run]
@@ -2486,7 +2487,6 @@ unnamed = "Unnamed automation"
 add = "Add step"
 changeTool = "Change tool"
 chooseTool = "Choose a tool"
-configured = "Configured"
 done = "Done"
 label = "Steps"
 menu = "More for step {{n}}"
@@ -2495,7 +2495,7 @@ moveUp = "Move up"
 needsConfiguration = "Needs configuration"
 position = "Step {{n}}:"
 remove = "Remove step"
-searchTools = "Search tools…"
+searchTools = "Search tools..."
 settings = "Step settings"
 
 [automate.steps.status]

@@ -77,7 +77,7 @@ async function pickMenuItem(menu: HTMLElement, name: string) {
 
 async function searchTools(panel: PanelQueries, query: string) {
   const input = await panel.findByPlaceholderText(
-    "Search tools…",
+    "Search tools...",
     undefined,
     STAGE_TIMEOUT,
   );
@@ -87,7 +87,7 @@ async function searchTools(panel: PanelQueries, query: string) {
 
 /** Picks a tool for the open step picker, adding a step first when none is open. */
 async function chooseTool(panel: PanelQueries, toolName: string) {
-  if (!panel.queryByPlaceholderText("Search tools…"))
+  if (!panel.queryByPlaceholderText("Search tools..."))
     await userEvent.click(panel.getByRole("button", { name: "Add step" }));
   await searchTools(panel, toolName);
   await userEvent.click(
@@ -98,7 +98,7 @@ async function chooseTool(panel: PanelQueries, toolName: string) {
     ),
   );
   await waitFor(
-    () => expect(panel.queryByPlaceholderText("Search tools…")).toBeNull(),
+    () => expect(panel.queryByPlaceholderText("Search tools...")).toBeNull(),
     STAGE_TIMEOUT,
   );
 }
@@ -307,7 +307,7 @@ export const StepNeedsSettings: Story = {
   },
 };
 
-export const ValidDefaultsConfiguredOnClose: Story = {
+export const ValidDefaultsShowNoStatus: Story = {
   play: async (context) => {
     const panel = await openCreation(context);
     await userEvent.type(
@@ -318,8 +318,10 @@ export const ValidDefaultsConfiguredOnClose: Story = {
     await userEvent.click(
       await panel.findByRole("button", { name: "Done" }, STAGE_TIMEOUT),
     );
-    await panel.findByText("Configured", undefined, STAGE_TIMEOUT);
-    await expect(panel.getByRole("button", { name: "Save" })).toBeEnabled();
+    const save = panel.getByRole("button", { name: "Save" });
+    await waitFor(() => expect(save).toBeEnabled(), STAGE_TIMEOUT);
+    await expect(panel.queryByText("Needs configuration")).toBeNull();
+    await expect(panel.queryByText("Configured")).toBeNull();
   },
 };
 
