@@ -174,6 +174,20 @@ class PageNumbersControllerTest {
         }
 
         @Test
+        @DisplayName("A numeric filename label is still tagged as a pagination artifact")
+        void numericFilenameLabelIsArtifact() throws Exception {
+            MockMultipartFile file = createPdf(1, "2026.pdf");
+            AddPageNumbersRequest request = baseRequest(file);
+            request.setCustomText("{filename}-{n}");
+            when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
+
+            try (PDDocument out = Loader.loadPDF(drainBody(controller.addPageNumbers(request)))) {
+                String content = new String(out.getPage(0).getContents().readAllBytes());
+                assertThat(content).contains("/Artifact").contains("BDC");
+            }
+        }
+
+        @Test
         @DisplayName("Multi-page PDF with default 'all' pages numbers every page")
         void multiPage_allPages() throws Exception {
             MockMultipartFile file = createPdf(5, "multi.pdf");

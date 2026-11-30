@@ -125,8 +125,15 @@ public class PageNumbersController {
                     };
             // Worded labels (e.g. Bates) stay unmarked in untagged docs so a later tagging pass
             // keeps them; tagged docs can't hold unmarked content, so they're artifacts there
+            String filename =
+                    GeneralUtils.removeExtension(
+                            Filenames.toSimpleFileName(file.getOriginalFilename()));
             boolean wordedLabel =
-                    customText.replace("{n}", "").replace("{total}", "").matches("(?s).*\\p{L}.*");
+                    customText
+                            .replace("{n}", "")
+                            .replace("{total}", "")
+                            .replace("{filename}", filename)
+                            .matches("(?s).*\\p{L}.*");
             boolean asArtifact =
                     !wordedLabel || document.getDocumentCatalog().getStructureTreeRoot() != null;
 
@@ -146,11 +153,7 @@ public class PageNumbersController {
                         customText
                                 .replace("{n}", nFormatted)
                                 .replace("{total}", String.valueOf(document.getNumberOfPages()))
-                                .replace(
-                                        "{filename}",
-                                        GeneralUtils.removeExtension(
-                                                Filenames.toSimpleFileName(
-                                                        file.getOriginalFilename())));
+                                .replace("{filename}", filename);
 
                 // Text dimensions and font metrics
                 float textWidth = currentFont.getStringWidth(text) / 1000f * fontSize;
