@@ -34,10 +34,6 @@ export interface TrackPageTileProps {
   offsetY: number;
   selected: boolean;
   dragging: boolean;
-  /** Draw the insertion line on this tile's leading edge. */
-  dropBefore: boolean;
-  /** Draw it on the trailing edge (last tile, appending to the track). */
-  dropAfterLast: boolean;
   thumbnails: TrackThumbnailStore;
   onSelect: (
     fileId: FileId,
@@ -101,8 +97,6 @@ function TrackPageTileImpl({
   offsetY,
   selected,
   dragging,
-  dropBefore,
-  dropAfterLast,
   thumbnails,
   onSelect,
   onViewPage,
@@ -204,8 +198,6 @@ function TrackPageTileImpl({
         styles.tile,
         selected ? styles.tileSelected : "",
         dragging ? styles.tileDragging : "",
-        dropBefore ? styles.dropBefore : "",
-        dropAfterLast ? styles.dropAfterLast : "",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -214,8 +206,6 @@ function TrackPageTileImpl({
       {...listeners}
       data-page-id={page.id}
       data-selected={selected}
-      data-drop-before={dropBefore || undefined}
-      data-drop-after-last={dropAfterLast || undefined}
       role="button"
       tabIndex={0}
       aria-pressed={selected}

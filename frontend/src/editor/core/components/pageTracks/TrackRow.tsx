@@ -31,12 +31,6 @@ export const trackDroppableId = (fileId: FileId) => `track:${fileId}`;
 export const trackZoneId = (fileId: FileId) => `zone:${fileId}`;
 export const trackHandleId = (fileId: FileId) => `trackhandle:${fileId}`;
 
-export interface DropHint {
-  fileId: FileId;
-  /** Insert before this page, or append to the track when null. */
-  beforePageId: string | null;
-}
-
 /**
  * The controls in the gap before a page, or after the last one. The gaps at
  * either end of a track only insert: there is nothing there to split.
@@ -105,7 +99,6 @@ export interface TrackRowProps {
   versionNumber: number | undefined;
   selectedIds: Set<string>;
   draggingIds: Set<string>;
-  dropHint: DropHint | null;
   /** Pages wrap onto multiple rows instead of one horizontally scrolling row. */
   wrap: boolean;
   /** Scales the page tiles (and their gaps) without resizing the rest of the UI. */
@@ -150,7 +143,6 @@ function TrackRowImpl({
   versionNumber,
   selectedIds,
   draggingIds,
-  dropHint,
   wrap,
   zoom,
   scrollerRef,
@@ -379,7 +371,6 @@ function TrackRowImpl({
     [onInsertBlank, track.fileId],
   );
 
-  const hintActive = dropHint?.fileId === track.fileId;
   const collapseLabel = collapsed
     ? t("pageTracks.track.expand", "Expand")
     : t("pageTracks.track.collapse", "Collapse");
@@ -531,13 +522,10 @@ function TrackRowImpl({
             <div
               ref={laneInnerRef}
               className={styles.laneInner}
-              style={
-                {
-                  "--pt-col-gap": `${wrapColStride - geometry.tileWidthPx}px`,
-                  width: wrap ? "100%" : virtualizer.getTotalSize(),
-                  height: wrap ? virtualizer.getTotalSize() : undefined,
-                } as React.CSSProperties
-              }
+              style={{
+                width: wrap ? "100%" : virtualizer.getTotalSize(),
+                height: wrap ? virtualizer.getTotalSize() : undefined,
+              }}
             >
               {virtualizer.getVirtualItems().map((item) => {
                 // Single row: each virtual item is a page, placed along the lane.
@@ -555,14 +543,6 @@ function TrackRowImpl({
                         offsetY={0}
                         selected={selectedIds.has(page.id)}
                         dragging={draggingIds.has(page.id)}
-                        dropBefore={
-                          hintActive && dropHint?.beforePageId === page.id
-                        }
-                        dropAfterLast={
-                          hintActive &&
-                          dropHint?.beforePageId == null &&
-                          item.index === pageCount - 1
-                        }
                         thumbnails={thumbnails}
                         onSelect={onSelectPage}
                         onViewPage={handleViewPage}
@@ -624,14 +604,6 @@ function TrackRowImpl({
                         offsetY={rowTop}
                         selected={selectedIds.has(page.id)}
                         dragging={draggingIds.has(page.id)}
-                        dropBefore={
-                          hintActive && dropHint?.beforePageId === page.id
-                        }
-                        dropAfterLast={
-                          hintActive &&
-                          dropHint?.beforePageId == null &&
-                          pageIndex === pageCount - 1
-                        }
                         thumbnails={thumbnails}
                         onSelect={onSelectPage}
                         onViewPage={handleViewPage}
