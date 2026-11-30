@@ -31,8 +31,9 @@ export function EditorTopBar({
 
   return (
     <div className="pdf-editor-topbar" data-testid="pdf-editor-toolbar">
-      {/* The viewer's own bar names the file; this only flags unsaved edits. */}
-      {dirty && (
+      {/* The viewer's own bar names the file; this only flags unsaved edits. A
+          trail holding Save shows the flag beside it instead. */}
+      {dirty && !trail && (
         <div className="pdf-editor-topbar__lead">
           <span
             className="pdf-editor-topbar__dirty"
