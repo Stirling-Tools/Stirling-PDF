@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AutomationConfig,
   AutomationMode,
@@ -7,9 +9,11 @@ import {
 } from "@editor/types/automation";
 import { ToolRegistry } from "@editor/data/toolsTaxonomy";
 import type { ToolId } from "@editor/types/toolId";
+import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import {
   defaultToolParams,
   paramsOverDefaults,
+  resolveToolDefaults,
   toolParamsNeedConfiguring,
 } from "@editor/hooks/tools/shared/toolAutomation";
 
@@ -106,6 +110,9 @@ export function useAutomationForm({
   existingAutomation,
   toolRegistry,
 }: UseAutomationFormProps) {
+  const { i18n } = useTranslation();
+  const { config: appConfig } = useAppConfig();
+  const queryClient = useQueryClient();
   const [initial] = useState(() =>
     buildInitialSnapshot(mode, existingAutomation, toolRegistry),
   );
@@ -155,17 +162,37 @@ export function useAutomationForm({
       const id = steps[index]?.id;
       const replaced = id ? replacedTools.current.get(id) : undefined;
       if (id) replacedTools.current.delete(id);
-      const parameters =
-        replaced?.operation === operation
-          ? replaced.parameters
-          : defaultToolParams(operation as ToolId, toolRegistry);
+      const keepsSettings = replaced?.operation === operation;
+      const parameters = keepsSettings
+        ? replaced.parameters
+        : defaultToolParams(operation as ToolId, toolRegistry);
       setSteps((prev) =>
         prev.map((step, i) =>
           i === index ? { ...step, operation, parameters } : step,
         ),
       );
+      if (keepsSettings || !id) return;
+      // Fill in defaults the tool resolves from the server or browser, so it
+      // reads as configured without its settings being opened.
+      void resolveToolDefaults(operation as ToolId, toolRegistry, {
+        appConfig,
+        language: i18n.language,
+        queryClient,
+      }).then((resolved) => {
+        if (Object.keys(resolved).length === 0) return;
+        // Only a step still holding the exact object it was picked with: an
+        // edit or another pick since then is the user's choice and outranks a
+        // late lookup.
+        setSteps((prev) =>
+          prev.map((step) =>
+            step.id === id && step.parameters === parameters
+              ? { ...step, parameters: { ...parameters, ...resolved } }
+              : step,
+          ),
+        );
+      });
     },
-    [steps, toolRegistry],
+    [steps, toolRegistry, appConfig, i18n.language, queryClient],
   );
 
   const setStepParameter = useCallback(

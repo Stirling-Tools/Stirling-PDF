@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAutomationForm } from "@editor/hooks/tools/automate/useAutomationForm";
 import {
   AutomationMode,
@@ -38,8 +40,17 @@ const existing: AutomationConfig = {
   updatedAt: "2026-01-01",
 };
 
+// The form resolves server-provided defaults through the query client.
+function renderForm<T>(hook: () => T) {
+  const queryClient = new QueryClient();
+  return renderHook(hook, {
+    wrapper: ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children),
+  });
+}
+
 function create() {
-  return renderHook(() =>
+  return renderForm(() =>
     useAutomationForm({ mode: AutomationMode.CREATE, toolRegistry: registry }),
   );
 }
@@ -125,7 +136,7 @@ describe("useAutomationForm", () => {
       operations: [{ operation: "rotate", parameters: { angle: 45 } }],
     };
     for (const mode of [AutomationMode.SUGGESTED, AutomationMode.EDIT]) {
-      const { result } = renderHook(() =>
+      const { result } = renderForm(() =>
         useAutomationForm({
           mode,
           existingAutomation: invalid,
@@ -150,7 +161,7 @@ describe("useAutomationForm", () => {
         },
       },
     } as unknown as Partial<ToolRegistry>;
-    const { result } = renderHook(() =>
+    const { result } = renderForm(() =>
       useAutomationForm({
         mode: AutomationMode.EDIT,
         existingAutomation: {
@@ -180,7 +191,7 @@ describe("useAutomationForm", () => {
   });
 
   test("any step can be removed, including the first", () => {
-    const { result } = renderHook(() =>
+    const { result } = renderForm(() =>
       useAutomationForm({
         mode: AutomationMode.EDIT,
         existingAutomation: existing,
@@ -194,7 +205,7 @@ describe("useAutomationForm", () => {
   });
 
   test("steps can be reordered", () => {
-    const { result } = renderHook(() =>
+    const { result } = renderForm(() =>
       useAutomationForm({
         mode: AutomationMode.EDIT,
         existingAutomation: existing,
@@ -214,7 +225,7 @@ describe("useAutomationForm", () => {
   });
 
   test("is dirty only once something differs from what was loaded", () => {
-    const { result } = renderHook(() =>
+    const { result } = renderForm(() =>
       useAutomationForm({
         mode: AutomationMode.EDIT,
         existingAutomation: existing,
@@ -226,5 +237,63 @@ describe("useAutomationForm", () => {
     expect(result.current.isDirty).toBe(true);
     act(() => result.current.setAutomationName("Invoice cleanup"));
     expect(result.current.isDirty).toBe(false);
+  });
+});
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+function ocrLikeRegistry(resolved: Promise<{ languages: string[] }>) {
+  return {
+    ocr: {
+      name: "OCR",
+      operationConfig: {
+        defaultParameters: { languages: [] },
+        validateParams: (p: { languages: string[] }) => p.languages.length > 0,
+        resolveDefaultParameters: () => resolved,
+      },
+    },
+  } as unknown as Partial<ToolRegistry>;
+}
+
+function createWith(toolRegistry: Partial<ToolRegistry>) {
+  return renderForm(() =>
+    useAutomationForm({ mode: AutomationMode.CREATE, toolRegistry }),
+  );
+}
+
+describe("useAutomationForm resolved defaults", () => {
+  test("fills in a tool's resolved defaults without its settings being opened", async () => {
+    const lookup = deferred<{ languages: string[] }>();
+    const { result } = createWith(ocrLikeRegistry(lookup.promise));
+
+    act(() => result.current.setStepTool(0, "ocr"));
+    expect(result.current.stepReady(result.current.steps[0])).toBe(false);
+
+    await act(async () => lookup.resolve({ languages: ["eng"] }));
+    await waitFor(() =>
+      expect(result.current.steps[0].parameters).toEqual({
+        languages: ["eng"],
+      }),
+    );
+    expect(result.current.stepReady(result.current.steps[0])).toBe(true);
+  });
+
+  test("a setting changed before the lookup returns is kept", async () => {
+    const lookup = deferred<{ languages: string[] }>();
+    const { result } = createWith(ocrLikeRegistry(lookup.promise));
+
+    act(() => result.current.setStepTool(0, "ocr"));
+    act(() => result.current.setStepParameter(0, "languages", ["fra"]));
+    await act(async () => lookup.resolve({ languages: ["eng"] }));
+
+    expect(result.current.steps[0].parameters).toEqual({
+      languages: ["fra"],
+    });
   });
 });

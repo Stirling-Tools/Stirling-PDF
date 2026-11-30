@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AutomationCreation from "@editor/components/tools/automate/AutomationCreation";
 import {
   AutomationMode,
@@ -11,6 +12,7 @@ import type { ToolRegistry } from "@editor/data/toolsTaxonomy";
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (_key: string, fallback?: string) => fallback ?? _key,
+    i18n: { language: "en-US" },
   }),
 }));
 
@@ -42,17 +44,19 @@ const existing: AutomationConfig = {
 function renderBuilder(mode: AutomationMode, onBack = vi.fn()) {
   const onComplete = vi.fn();
   render(
-    <MantineProvider>
-      <AutomationCreation
-        mode={mode}
-        existingAutomation={
-          mode === AutomationMode.CREATE ? undefined : existing
-        }
-        onBack={onBack}
-        onComplete={onComplete}
-        toolRegistry={registry}
-      />
-    </MantineProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MantineProvider>
+        <AutomationCreation
+          mode={mode}
+          existingAutomation={
+            mode === AutomationMode.CREATE ? undefined : existing
+          }
+          onBack={onBack}
+          onComplete={onComplete}
+          toolRegistry={registry}
+        />
+      </MantineProvider>
+    </QueryClientProvider>,
   );
   return { onBack, onComplete };
 }
