@@ -30,6 +30,12 @@
   display: inline-flex;
 }
 
+/* The quick-nav rail's rounded square, so a pressed control on either edge
+   reads the same. */
+.reader-rail .mantine-ActionIcon-root {
+  --ai-radius: var(--radius-md);
+}
+
 .reader-rail__divider {
   width: 1.25rem;
   height: 1px;

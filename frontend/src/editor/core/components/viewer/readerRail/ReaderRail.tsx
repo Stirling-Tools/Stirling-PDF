@@ -103,7 +103,6 @@ export function ReaderRail() {
           <ActionIcon
             variant="tertiary"
             size="md"
-            shape="circle"
             aria-label={closeLabel}
             onClick={closeDocument}
           >
@@ -134,7 +133,6 @@ export function ReaderRail() {
                 <ActionIcon
                   variant="tertiary"
                   size="md"
-                  shape="circle"
                   // The name is in the dropdown; the trigger says what it opens.
                   aria-label={t(
                     "reader.rail.switchDocument",
@@ -214,7 +212,6 @@ export function ReaderRail() {
                 <ActionIcon
                   variant={button?.active ? "primary" : "tertiary"}
                   size="md"
-                  shape="circle"
                   aria-label={label}
                   aria-pressed={button?.active}
                   // Nothing open means nothing to act on, but the rail keeps its shape.
