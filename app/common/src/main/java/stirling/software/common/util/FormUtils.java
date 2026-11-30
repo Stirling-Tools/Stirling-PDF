@@ -27,7 +27,6 @@ import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
-import org.apache.pdfbox.cos.COSNumber;
 import org.apache.pdfbox.cos.COSString;
 import org.apache.pdfbox.pdfparser.PDFStreamParser;
 import org.apache.pdfbox.pdfwriter.ContentStreamWriter;
@@ -703,7 +702,7 @@ public class FormUtils {
                 }
             }
 
-            FieldFontFallback fonts = new FieldFontFallback(document);
+            UnicodeFonts fonts = new UnicodeFonts(document);
             for (Map.Entry<String, ?> entry : values.entrySet()) {
                 String key = entry.getKey();
                 if (key == null || key.isBlank()) {
@@ -1052,7 +1051,6 @@ public class FormUtils {
         int pageCount = document.getNumberOfPages();
         List<PDField> createdFields = new ArrayList<>();
         List<Map.Entry<String, NewFormFieldDefinition>> createdButtons = new ArrayList<>();
-        FieldFontFallback fonts = new FieldFontFallback(document);
         for (NewFormFieldDefinition definition : definitions) {
             Integer pageIndex = definition.pageIndex();
             if (pageIndex == null
@@ -1097,8 +1095,7 @@ public class FormUtils {
                         rectangle,
                         uniqueName,
                         definition,
-                        definition.options(),
-                        fonts);
+                        definition.options());
                 PDField field = acroForm.getField(uniqueName);
                 if (field != null) {
                     createdFields.add(field);
@@ -1127,8 +1124,7 @@ public class FormUtils {
         return filtered.isEmpty() ? null : filtered.getFirst();
     }
 
-    private void applyValueToField(
-            PDField field, String value, boolean strict, FieldFontFallback fonts)
+    private void applyValueToField(PDField field, String value, boolean strict, UnicodeFonts fonts)
             throws IOException {
         try {
             switch (field) {
@@ -1181,11 +1177,13 @@ public class FormUtils {
         }
     }
 
-    void setTextValue(PDTextField textField, String value, FieldFontFallback fonts)
-            throws IOException {
-        String text = value != null ? value : "";
+    void setTextValue(PDTextField textField, String value) throws IOException {
+        setTextValue(textField, value, null);
+    }
+
+    void setTextValue(PDTextField textField, String value, UnicodeFonts fonts) throws IOException {
         try {
-            textField.setValue(text);
+            textField.setValue(value != null ? value : "");
             return;
         } catch (IOException | RuntimeException initial) {
             log.debug(
@@ -1194,13 +1192,14 @@ public class FormUtils {
                     initial.getMessage());
         }
 
-        if (!FieldFontFallback.helveticaEncodes(text)) {
-            Optional<PDType0Font> unicodeFont = fonts.fontCovering(text);
-            if (unicodeFont.isPresent()) {
-                useFieldFont(textField, unicodeFont.get(), fonts);
-                textField.setValue(text);
-                return;
-            }
+        Optional<PDType0Font> unicodeFont =
+                fonts == null || value == null || helveticaEncodes(value)
+                        ? Optional.empty()
+                        : fonts.covering(printable(value));
+        if (unicodeFont.isPresent()) {
+            useFieldFont(textField, unicodeFont.get(), fonts);
+            textField.setValue(value);
+            return;
         }
 
         try {
@@ -1247,10 +1246,25 @@ public class FormUtils {
                     e.getMessage());
         }
 
-        textField.setValue(text);
+        textField.setValue(value != null ? value : "");
     }
 
-    private void useFieldFont(PDTextField textField, PDType0Font font, FieldFontFallback fonts)
+    private boolean helveticaEncodes(String text) {
+        try {
+            new PDType1Font(Standard14Fonts.FontName.HELVETICA).encode(printable(text));
+            return true;
+        } catch (IllegalArgumentException | IOException e) {
+            return false;
+        }
+    }
+
+    private String printable(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        text.codePoints().filter(cp -> !Character.isISOControl(cp)).forEach(out::appendCodePoint);
+        return out.toString();
+    }
+
+    private void useFieldFont(PDTextField textField, PDType0Font font, UnicodeFonts fonts)
             throws IOException {
         PDAcroForm acroForm = textField.getAcroForm();
         PDResources dr = acroForm.getDefaultResources();
@@ -1258,71 +1272,40 @@ public class FormUtils {
             dr = new PDResources();
             acroForm.setDefaultResources(dr);
         }
-        String resourceName = fonts.addToResources(dr, font);
+        String name = fonts.addToResources(dr, font);
         COSDictionary fieldDict = textField.getCOSObject();
-        String fieldAppearance = withFont(textField.getDefaultAppearance(), resourceName, null);
-        fieldDict.setString(COSName.DA, fieldAppearance);
-        String fieldSelection = lastFontSelection(fieldAppearance);
+        fieldDict.setString(COSName.DA, withFont(textField.getDefaultAppearance(), name));
         for (PDAnnotationWidget widget : textField.getWidgets()) {
             COSDictionary widgetDict = widget.getCOSObject();
-            String widgetAppearance = widgetDict.getString(COSName.DA);
-            if (widgetDict != fieldDict && widgetAppearance != null) {
-                widgetDict.setString(
-                        COSName.DA, withFont(widgetAppearance, resourceName, fieldSelection));
+            if (widgetDict != fieldDict && widgetDict.containsKey(COSName.DA)) {
+                widgetDict.setString(COSName.DA, withFont(widgetDict.getString(COSName.DA), name));
             }
         }
     }
 
-    private String withFont(String defaultAppearance, String resourceName, String selection)
-            throws IOException {
-        String fallbackSelection = selection != null ? selection : "/" + resourceName + " 12 Tf";
+    private String withFont(String defaultAppearance, String fontName) throws IOException {
         if (defaultAppearance == null || defaultAppearance.isBlank()) {
-            return fallbackSelection + " 0 g";
+            return "/" + fontName + " 0 Tf 0 g";
         }
-        List<Object> tokens = appearanceTokens(defaultAppearance);
+        List<Object> tokens =
+                new ArrayList<>(
+                        new PDFStreamParser(defaultAppearance.getBytes(StandardCharsets.ISO_8859_1))
+                                .parse());
         boolean replaced = false;
         for (int i = 2; i < tokens.size(); i++) {
-            if (isFontOperator(tokens.get(i)) && tokens.get(i - 2) instanceof COSName) {
-                tokens.set(i - 2, COSName.getPDFName(resourceName));
+            if (tokens.get(i) instanceof Operator operator
+                    && OperatorName.SET_FONT_AND_SIZE.equals(operator.getName())
+                    && tokens.get(i - 2) instanceof COSName) {
+                tokens.set(i - 2, COSName.getPDFName(fontName));
                 replaced = true;
             }
         }
         if (!replaced) {
-            return fallbackSelection + " " + defaultAppearance.strip();
+            return "/" + fontName + " 0 Tf " + defaultAppearance.strip();
         }
-        return writeAppearance(tokens);
-    }
-
-    private String lastFontSelection(String defaultAppearance) throws IOException {
-        List<Object> tokens = appearanceTokens(defaultAppearance);
-        for (int i = tokens.size() - 1; i >= 2; i--) {
-            if (isFontOperator(tokens.get(i))
-                    && tokens.get(i - 2) instanceof COSName
-                    && tokens.get(i - 1) instanceof COSNumber) {
-                return writeAppearance(tokens.subList(i - 2, i + 1));
-            }
-        }
-        return null;
-    }
-
-    private String writeAppearance(List<Object> tokens) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         new ContentStreamWriter(out).writeTokens(tokens);
-        return WHITESPACE_PATTERN
-                .matcher(out.toString(StandardCharsets.ISO_8859_1))
-                .replaceAll(" ")
-                .strip();
-    }
-
-    private List<Object> appearanceTokens(String defaultAppearance) throws IOException {
-        return new ArrayList<>(
-                new PDFStreamParser(defaultAppearance.getBytes(StandardCharsets.ISO_8859_1))
-                        .parse());
-    }
-
-    private boolean isFontOperator(Object token) {
-        return token instanceof Operator operator
-                && OperatorName.SET_FONT_AND_SIZE.equals(operator.getName());
+        return out.toString(StandardCharsets.ISO_8859_1).replaceAll("\\s+", " ").strip();
     }
 
     private void applyChoiceValue(PDChoice choiceField, String value) throws IOException {
@@ -1854,7 +1837,6 @@ public class FormUtils {
         }
 
         Set<String> existingNames = collectExistingFieldNames(acroForm);
-        FieldFontFallback fonts = new FieldFontFallback(document);
 
         for (ModifyFormFieldDefinition modification : modifications) {
             if (modification == null) {
@@ -1947,7 +1929,7 @@ public class FormUtils {
             if (!typeChanging) {
                 try {
                     modifyFieldPropertiesInPlace(
-                            document, originalField, modification, desiredName, skipped, fonts);
+                            document, originalField, modification, desiredName, skipped);
                     log.debug("Successfully modified field '{}' in-place", lookupName);
                     continue; // Skip the remove-and-recreate process
                 } catch (Exception e) {
@@ -2016,8 +1998,7 @@ public class FormUtils {
                         originalRectangle,
                         desiredName,
                         replacementDefinition,
-                        sanitizedOptions,
-                        fonts); // Don't reuse widget for type changes
+                        sanitizedOptions); // Don't reuse widget for type changes
 
                 removeFieldFromDocument(document, acroForm, originalField);
 
@@ -2070,8 +2051,7 @@ public class FormUtils {
             PDField field,
             ModifyFormFieldDefinition modification,
             String newName,
-            List<SkippedFieldEdit> skipped,
-            FieldFontFallback fonts)
+            List<SkippedFieldEdit> skipped)
             throws IOException {
         if (newName != null && !newName.equals(field.getPartialName())) {
             field.setPartialName(newName);
@@ -2090,12 +2070,10 @@ public class FormUtils {
         }
 
         if (modification.defaultValue() != null) {
-            if (modification.defaultValue().isBlank()) {
-                field.setValue(null);
-            } else if (field instanceof PDTextField textField) {
-                setTextValue(textField, modification.defaultValue(), fonts);
-            } else {
+            if (!modification.defaultValue().isBlank()) {
                 field.setValue(modification.defaultValue());
+            } else {
+                field.setValue(null);
             }
         }
 
@@ -2634,7 +2612,6 @@ public class FormUtils {
         int pageCount = document.getNumberOfPages();
         // Buttons need their appearances built after creation; see applyButtonAppearances.
         List<Map.Entry<String, NewFormFieldDefinition>> createdButtons = new ArrayList<>();
-        FieldFontFallback fonts = new FieldFontFallback(document);
 
         for (NewFormFieldDefinition definition : definitions) {
             if (definition == null) continue;
@@ -2711,14 +2688,7 @@ public class FormUtils {
                         continue;
                     }
                     createNewField(
-                            handler,
-                            acroForm,
-                            page,
-                            rectangle,
-                            uniqueName,
-                            definition,
-                            options,
-                            fonts);
+                            handler, acroForm, page, rectangle, uniqueName, definition, options);
                 }
                 createdButtons.add(Map.entry(uniqueName, definition));
             } catch (Exception e) {
@@ -3401,8 +3371,7 @@ public class FormUtils {
             PDRectangle rectangle,
             String name,
             NewFormFieldDefinition definition,
-            List<String> options,
-            FieldFontFallback fonts)
+            List<String> options)
             throws IOException {
 
         if (handler.doesNotsupportsDefinitionCreation()) {
@@ -3413,7 +3382,7 @@ public class FormUtils {
         PDTerminalField field = handler.createField(acroForm);
         registerNewField(field, acroForm, page, rectangle, name, definition, null);
         List<String> preparedOptions = options != null ? options : List.of();
-        handler.applyNewFieldDefinition(field, definition, preparedOptions, fonts);
+        handler.applyNewFieldDefinition(field, definition, preparedOptions);
     }
 
     private PDRectangle cloneRectangle(PDRectangle rectangle) {

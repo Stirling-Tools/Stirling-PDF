@@ -62,8 +62,7 @@ public enum FormFieldTypeSupport {
         void applyNewFieldDefinition(
                 PDTerminalField field,
                 FormUtils.NewFormFieldDefinition definition,
-                List<String> options,
-                FieldFontFallback fonts)
+                List<String> options)
                 throws IOException {
             PDTextField textField = (PDTextField) field;
             if (definition.fontSize() != null && definition.fontSize() > 0) {
@@ -86,7 +85,7 @@ public enum FormFieldTypeSupport {
             }
             String defaultValue = Optional.ofNullable(definition.defaultValue()).orElse("");
             if (!defaultValue.isBlank()) {
-                FormUtils.setTextValue(textField, defaultValue, fonts);
+                FormUtils.setTextValue(textField, defaultValue);
             }
         }
     },
@@ -116,8 +115,7 @@ public enum FormFieldTypeSupport {
         void applyNewFieldDefinition(
                 PDTerminalField field,
                 FormUtils.NewFormFieldDefinition definition,
-                List<String> options,
-                FieldFontFallback fonts)
+                List<String> options)
                 throws IOException {
             PDCheckBox checkBox = (PDCheckBox) field;
 
@@ -212,8 +210,7 @@ public enum FormFieldTypeSupport {
         void applyNewFieldDefinition(
                 PDTerminalField field,
                 FormUtils.NewFormFieldDefinition definition,
-                List<String> options,
-                FieldFontFallback fonts)
+                List<String> options)
                 throws IOException {
             PDComboBox comboBox = (PDComboBox) field;
             if (!options.isEmpty()) {
@@ -262,8 +259,7 @@ public enum FormFieldTypeSupport {
         void applyNewFieldDefinition(
                 PDTerminalField field,
                 FormUtils.NewFormFieldDefinition definition,
-                List<String> options,
-                FieldFontFallback fonts)
+                List<String> options)
                 throws IOException {
             PDListBox listBox = (PDListBox) field;
             listBox.setMultiSelect(Boolean.TRUE.equals(definition.multiSelect()));
@@ -322,8 +318,7 @@ public enum FormFieldTypeSupport {
         void applyNewFieldDefinition(
                 PDTerminalField field,
                 FormUtils.NewFormFieldDefinition definition,
-                List<String> options,
-                FieldFontFallback fonts)
+                List<String> options)
                 throws IOException {
             if (field.getWidgets().isEmpty()) {
                 return;
@@ -484,8 +479,7 @@ public enum FormFieldTypeSupport {
     void applyNewFieldDefinition(
             PDTerminalField field,
             FormUtils.NewFormFieldDefinition definition,
-            List<String> options,
-            FieldFontFallback fonts)
+            List<String> options)
             throws IOException {
         // default no-op
     }
