@@ -83,16 +83,35 @@ function viewerActiveFile(page: import("@playwright/test").Page) {
   return page.locator(".file-sidebar-file-item.viewed .file-sidebar-file-name");
 }
 
-/** The tile the insertion line is currently drawn against. */
-function dropTarget(page: import("@playwright/test").Page) {
-  return page.locator("[data-page-id][data-drop-before]");
+/**
+ * Waits until the track holding `anchorId` shows `pageId` right beside it. The
+ * pages reorder while the drag is still held, so this reads the live preview.
+ */
+async function expectShownBeside(
+  page: import("@playwright/test").Page,
+  pageId: string | null,
+  anchorId: string | null,
+  side: "before" | "after",
+) {
+  await expect
+    .poll(() =>
+      page.locator(`[data-page-id="${anchorId}"]`).evaluate((tile, side) => {
+        const ids = Array.from(
+          tile
+            .closest("[data-track-lane]")
+            ?.querySelectorAll("[data-page-id]") ?? [],
+          (t) => t.getAttribute("data-page-id"),
+        );
+        const at = ids.indexOf(tile.getAttribute("data-page-id"));
+        return ids[side === "before" ? at - 1 : at + 1] ?? null;
+      }, side),
+    )
+    .toBe(pageId);
 }
 
 /**
- * Releases once the insertion line shows the drop landing beside `to`: the drop
- * resolves against dnd-kit's hovered target, which can trail the last pointer
- * move, so releasing at once can land a slot short. Past the midpoint, `to` must
- * be the last page of its track.
+ * Releases once the preview shows the page beside `to`: the hovered target can
+ * trail the last pointer move, so releasing at once can land a slot short.
  */
 async function dragPageOnto(
   page: import("@playwright/test").Page,
@@ -100,10 +119,15 @@ async function dragPageOnto(
   to: import("@playwright/test").Locator,
   fractionAcross = 0.25,
 ) {
+  // Positional locators re-resolve as the pages make room, so pin the ids.
+  const fromId = await from.getAttribute("data-page-id");
+  const toId = await to.getAttribute("data-page-id");
   await dragPageOver(page, from, to, fractionAcross);
-  await expect(to).toHaveAttribute(
-    fractionAcross < 0.5 ? "data-drop-before" : "data-drop-after-last",
-    "true",
+  await expectShownBeside(
+    page,
+    fromId,
+    toId,
+    fractionAcross < 0.5 ? "before" : "after",
   );
   await page.mouse.up();
 }
@@ -120,6 +144,8 @@ async function dragPageIntoGap(
   const right = await rightTile.boundingBox();
   if (!source || !left || !right)
     throw new Error("drag endpoints are not laid out");
+  const fromId = await from.getAttribute("data-page-id");
+  const leftId = await leftTile.getAttribute("data-page-id");
   const gapX = (left.x + left.width + right.x) / 2;
   const gapY = left.y + left.height / 2;
   await page.mouse.move(
@@ -134,7 +160,7 @@ async function dragPageIntoGap(
       { steps: 8 },
     );
   }
-  await expect(rightTile).toHaveAttribute("data-drop-before", "true");
+  await expectShownBeside(page, fromId, leftId, "after");
   await page.mouse.up();
 }
 
@@ -710,49 +736,38 @@ test.describe("Page Editor tracks", () => {
     await expect(tiles.last().locator("[data-blank-page]")).toBeVisible();
   });
 
-  test("the insertion line marks where a right-to-left drag actually lands", async ({
+  test("the other pages make room while a page is dragged, and the drop keeps that order", async ({
     page,
   }) => {
     await openPageEditor(page);
     const rotated = track(page, "rotated-pages.pdf");
     expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
 
+    // Drag page 4 leftwards onto page 2's left half. Before the release the
+    // track already shows it ahead of 90.
     const tiles = rotated.locator("[data-page-id]");
-    const second = tiles.nth(1);
-    const secondId = await second.getAttribute("data-page-id");
-
-    // Drag page 4 leftwards, crossing page 2's right half before settling on
-    // its left half. The line must follow the pointer across the midpoint, not
-    // stay where the tile was first entered.
-    await dragPageOver(page, tiles.nth(3), second, 0.25);
-    await expect(dropTarget(page)).toHaveAttribute(
-      "data-page-id",
-      secondId as string,
-    );
+    await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.25);
+    await expect
+      .poll(() => readRotations(rotated, 4))
+      .toEqual([0, 180, 90, 270]);
 
     await page.mouse.up();
-
-    // And the drop lands exactly where the line was: 180 ahead of 90.
     expect(await readRotations(rotated, 4)).toEqual([0, 180, 90, 270]);
   });
 
-  test("the insertion line follows the pointer past a tile's midpoint", async ({
+  test("the preview follows the pointer past a tile's midpoint", async ({
     page,
   }) => {
     await openPageEditor(page);
     const rotated = track(page, "rotated-pages.pdf");
     expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
 
+    // Settling on page 2's right half puts the page after it, not before.
     const tiles = rotated.locator("[data-page-id]");
-    const thirdId = await tiles.nth(2).getAttribute("data-page-id");
-
-    // Settling on page 2's RIGHT half must mark page 3 instead, since the page
-    // is inserted after page 2.
     await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.75);
-    await expect(dropTarget(page)).toHaveAttribute(
-      "data-page-id",
-      thirdId as string,
-    );
+    await expect
+      .poll(() => readRotations(rotated, 4))
+      .toEqual([0, 90, 180, 270]);
 
     await page.mouse.up();
     expect(await readRotations(rotated, 4)).toEqual([0, 90, 180, 270]);
