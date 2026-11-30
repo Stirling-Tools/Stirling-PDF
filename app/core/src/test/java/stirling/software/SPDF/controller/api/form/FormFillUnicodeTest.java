@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -170,6 +171,138 @@ class FormFillUnicodeTest {
             }
             assertThat(notoFonts).isEqualTo(1);
         }
+    }
+
+    @Test
+    void widgetAppearanceWithoutAFontKeepsItsColour() throws IOException {
+        byte[] filled;
+        try (PDDocument document = helveticaForm()) {
+            PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
+            PDPage page = document.getPage(0);
+            PDTextField field = new PDTextField(acroForm);
+            field.setPartialName("tinted");
+            field.setDefaultAppearance("/Helv 14 Tf 0 g");
+            PDAnnotationWidget widget = new PDAnnotationWidget();
+            widget.setRectangle(new PDRectangle(72, 560, 328, 24));
+            widget.setPage(page);
+            widget.getCOSObject().setString(COSName.DA, "1 0 0 rg");
+            field.setWidgets(List.of(widget));
+            page.getAnnotations().add(widget);
+            acroForm.getFields().add(field);
+
+            FormUtils.applyFieldValues(document, Map.of("tinted", "Иван"), false, true);
+            filled = save(document);
+        }
+
+        try (PDDocument reopened = Loader.loadPDF(filled)) {
+            PDTextField tinted =
+                    (PDTextField) reopened.getDocumentCatalog().getAcroForm().getField("tinted");
+            String font = fontName(tinted.getCOSObject());
+            assertThat(tinted.getValueAsString()).isEqualTo("Иван");
+            assertThat(tinted.getWidgets().getFirst().getCOSObject().getString(COSName.DA))
+                    .isEqualTo("/" + font + " 14 Tf 1 0 0 rg");
+        }
+    }
+
+    @Test
+    void editingADefaultValueInPlaceKeepsEveryWidget() throws IOException {
+        byte[] edited;
+        try (PDDocument document = helveticaForm()) {
+            PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
+            PDPage second = new PDPage(PDRectangle.LETTER);
+            document.addPage(second);
+            PDTextField field = new PDTextField(acroForm);
+            field.setPartialName("signer");
+            field.setDefaultAppearance("/Helv 12 Tf 0 g");
+            PDAnnotationWidget onFirst = new PDAnnotationWidget();
+            onFirst.setRectangle(new PDRectangle(72, 560, 328, 24));
+            onFirst.setPage(document.getPage(0));
+            PDAnnotationWidget onSecond = new PDAnnotationWidget();
+            onSecond.setRectangle(new PDRectangle(72, 300, 328, 24));
+            onSecond.setPage(second);
+            field.setWidgets(List.of(onFirst, onSecond));
+            document.getPage(0).getAnnotations().add(onFirst);
+            second.getAnnotations().add(onSecond);
+            acroForm.getFields().add(field);
+
+            FormUtils.modifyFormFields(
+                    document, List.of(modification("signer", "text", "Иван")), new ArrayList<>());
+            edited = save(document);
+        }
+
+        try (PDDocument reopened = Loader.loadPDF(edited)) {
+            PDTextField signer =
+                    (PDTextField) reopened.getDocumentCatalog().getAcroForm().getField("signer");
+            assertThat(signer.getValueAsString()).isEqualTo("Иван");
+            assertThat(signer.getWidgets()).hasSize(2);
+            assertThat(reopened.getPage(1).getAnnotations()).hasSize(1);
+        }
+    }
+
+    @Test
+    void changingATypeUnderTheSameNameKeepsTheReplacementListed() throws IOException {
+        byte[] edited;
+        try (PDDocument document = helveticaForm()) {
+            FormUtils.addFields(
+                    document,
+                    List.of(
+                            new FormUtils.NewFormFieldDefinition(
+                                    "agree",
+                                    "agree",
+                                    "checkbox",
+                                    0,
+                                    72f,
+                                    560f,
+                                    20f,
+                                    20f,
+                                    false,
+                                    false,
+                                    null,
+                                    null,
+                                    null,
+                                    null,
+                                    false,
+                                    false,
+                                    null,
+                                    null,
+                                    null,
+                                    null)));
+            FormUtils.modifyFormFields(
+                    document, List.of(modification("agree", "text", "Иван")), new ArrayList<>());
+            edited = save(document);
+        }
+
+        try (PDDocument reopened = Loader.loadPDF(edited)) {
+            PDAcroForm acroForm = reopened.getDocumentCatalog().getAcroForm();
+            assertThat(acroForm.getField("agree")).isInstanceOf(PDTextField.class);
+            assertThat(acroForm.getField("agree").getValueAsString()).isEqualTo("Иван");
+        }
+    }
+
+    private static FormUtils.ModifyFormFieldDefinition modification(
+            String target, String type, String defaultValue) {
+        return new FormUtils.ModifyFormFieldDefinition(
+                target,
+                target,
+                null,
+                type,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                defaultValue,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
     }
 
     private static FormUtils.NewFormFieldDefinition textDefinition(

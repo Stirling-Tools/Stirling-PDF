@@ -1255,24 +1255,38 @@ public class FormUtils {
         }
         String resourceName = fonts.addToResources(dr, font);
         COSDictionary fieldDict = textField.getCOSObject();
-        fieldDict.setString(COSName.DA, withFont(textField.getDefaultAppearance(), resourceName));
+        String fieldAppearance = withFont(textField.getDefaultAppearance(), resourceName, null);
+        fieldDict.setString(COSName.DA, fieldAppearance);
+        String fieldSelection = lastFontSelection(fieldAppearance);
         for (PDAnnotationWidget widget : textField.getWidgets()) {
             COSDictionary widgetDict = widget.getCOSObject();
             String widgetAppearance = widgetDict.getString(COSName.DA);
             if (widgetDict != fieldDict && widgetAppearance != null) {
-                widgetDict.setString(COSName.DA, withFont(widgetAppearance, resourceName));
+                widgetDict.setString(
+                        COSName.DA, withFont(widgetAppearance, resourceName, fieldSelection));
             }
         }
     }
 
-    private String withFont(String defaultAppearance, String resourceName) {
-        if (defaultAppearance != null) {
-            Matcher matcher = DA_FONT.matcher(defaultAppearance);
-            if (matcher.find()) {
-                return matcher.replaceAll(Matcher.quoteReplacement("/" + resourceName) + "$1");
-            }
+    private String withFont(String defaultAppearance, String resourceName, String selection) {
+        String fallbackSelection = selection != null ? selection : "/" + resourceName + " 12 Tf";
+        if (defaultAppearance == null || defaultAppearance.isBlank()) {
+            return fallbackSelection + " 0 g";
         }
-        return "/" + resourceName + " 12 Tf 0 g";
+        Matcher matcher = DA_FONT.matcher(defaultAppearance);
+        if (matcher.find()) {
+            return matcher.replaceAll(Matcher.quoteReplacement("/" + resourceName) + "$1");
+        }
+        return fallbackSelection + " " + defaultAppearance.strip();
+    }
+
+    private String lastFontSelection(String defaultAppearance) {
+        Matcher matcher = DA_FONT.matcher(defaultAppearance);
+        String last = null;
+        while (matcher.find()) {
+            last = matcher.group().strip();
+        }
+        return last;
     }
 
     private void applyChoiceValue(PDChoice choiceField, String value) throws IOException {
@@ -1897,7 +1911,7 @@ public class FormUtils {
             if (!typeChanging) {
                 try {
                     modifyFieldPropertiesInPlace(
-                            document, originalField, modification, desiredName, skipped);
+                            document, originalField, modification, desiredName, skipped, fonts);
                     log.debug("Successfully modified field '{}' in-place", lookupName);
                     continue; // Skip the remove-and-recreate process
                 } catch (Exception e) {
@@ -2020,7 +2034,8 @@ public class FormUtils {
             PDField field,
             ModifyFormFieldDefinition modification,
             String newName,
-            List<SkippedFieldEdit> skipped)
+            List<SkippedFieldEdit> skipped,
+            FieldFontFallback fonts)
             throws IOException {
         if (newName != null && !newName.equals(field.getPartialName())) {
             field.setPartialName(newName);
@@ -2039,10 +2054,12 @@ public class FormUtils {
         }
 
         if (modification.defaultValue() != null) {
-            if (!modification.defaultValue().isBlank()) {
-                field.setValue(modification.defaultValue());
-            } else {
+            if (modification.defaultValue().isBlank()) {
                 field.setValue(null);
+            } else if (field instanceof PDTextField textField) {
+                setTextValue(textField, modification.defaultValue(), fonts);
+            } else {
+                field.setValue(modification.defaultValue());
             }
         }
 
