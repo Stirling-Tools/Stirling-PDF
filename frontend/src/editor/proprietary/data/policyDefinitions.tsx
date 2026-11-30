@@ -47,11 +47,4 @@ export const POLICY_CATEGORIES: PolicyCategory[] = [
     desc: "Auto-route documents to the right team, folder, or system.",
     comingSoon: true,
   },
-  {
-    id: "retention",
-    label: "Retention",
-    icon: policyCategoryIcon("retention", ICON_SIZE),
-    desc: "Set how long documents are kept, when to archive, and when to delete.",
-    comingSoon: true,
-  },
 ];
