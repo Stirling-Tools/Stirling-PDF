@@ -1277,7 +1277,7 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
         endpoints: ["ocr-pdf"],
         operationConfig: asRegistryConfig(ocrOperationConfig),
         automationSettings: lazySettings(
-          () => import("@editor/components/tools/ocr/OCRSettings"),
+          () => import("@editor/components/tools/ocr/OCRAutomationSettings"),
         ),
         synonyms: getSynonyms(t, "ocr"),
       },
