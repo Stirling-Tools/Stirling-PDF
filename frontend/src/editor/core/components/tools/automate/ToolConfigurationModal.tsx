@@ -1,4 +1,4 @@
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Modal,
@@ -47,21 +47,18 @@ export default function ToolConfigurationModal({
 }: ToolConfigurationModalProps) {
   const { t } = useTranslation();
 
-  const [parameters, setParameters] = useState<ErasedToolParams>({});
-
   const toolId = tool.operation as ToolId;
+  // Seeded once per mount, not synced: the step's parameters can change while the dialog is open
+  // (a default lookup finishing), and that must not discard the user's edits.
+  const [parameters, setParameters] = useState<ErasedToolParams>(() =>
+    paramsOverDefaults(toolId, tool.parameters ?? {}, toolRegistry),
+  );
   const SettingsComponent = toolRegistry[toolId]?.automationSettings;
   const needsConfiguring = toolParamsNeedConfiguring(
     toolId,
     parameters,
     toolRegistry,
   );
-
-  useEffect(() => {
-    setParameters(
-      paramsOverDefaults(toolId, tool.parameters ?? {}, toolRegistry),
-    );
-  }, [tool.parameters, toolId, toolRegistry]);
 
   // Render the settings component
   const renderToolSettings = () => {
