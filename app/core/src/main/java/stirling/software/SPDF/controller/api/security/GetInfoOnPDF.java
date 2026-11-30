@@ -10,9 +10,12 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSInputStream;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSString;
 import org.apache.pdfbox.pdmodel.*;
 import org.apache.pdfbox.pdmodel.common.PDMetadata;
@@ -38,6 +41,7 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineNode;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
+import org.apache.pdfbox.pdmodel.interactive.form.PDChoice;
 import org.apache.pdfbox.pdmodel.interactive.form.PDField;
 import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -563,11 +567,7 @@ public class GetInfoOnPDF {
             PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
             if (acroForm != null) {
                 for (PDField field : acroForm.getFieldTree()) {
-                    // Choice fields format their value as a list, so only text fields decode /V.
-                    String value =
-                            field instanceof PDTextField
-                                    ? PdfTextStrings.decode(field.getCOSObject(), COSName.V)
-                                    : null;
+                    String value = decodedFieldValue(field);
                     formFieldsNode.put(
                             field.getFullyQualifiedName(),
                             value != null ? value : field.getValueAsString());
@@ -578,6 +578,44 @@ public class GetInfoOnPDF {
         }
 
         return formFieldsNode;
+    }
+
+    // Mirrors PDFBox's text and choice /V formatting, decoding UTF-8 strings it misreads.
+    private static String decodedFieldValue(PDField field) {
+        if (!(field instanceof PDTextField) && !(field instanceof PDChoice)) {
+            return null;
+        }
+        COSBase raw = inheritedValue(field.getCOSObject());
+        if (field instanceof PDTextField) {
+            return raw instanceof COSString text ? PdfTextStrings.decode(text) : null;
+        }
+        List<String> choices = new ArrayList<>();
+        if (raw instanceof COSString text) {
+            choices.add(PdfTextStrings.decode(text));
+        } else if (raw instanceof COSArray array) {
+            for (COSBase item : array) {
+                if (item instanceof COSObject ref) {
+                    item = ref.getObject();
+                }
+                if (item instanceof COSString text) {
+                    choices.add(PdfTextStrings.decode(text));
+                }
+            }
+        }
+        return choices.toString();
+    }
+
+    private static COSBase inheritedValue(COSDictionary dictionary) {
+        Set<COSDictionary> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (COSDictionary node = dictionary;
+                node != null && seen.add(node);
+                node = node.getCOSDictionary(COSName.PARENT)) {
+            COSBase value = node.getDictionaryObject(COSName.V);
+            if (value != null) {
+                return value;
+            }
+        }
+        return null;
     }
 
     private static ObjectNode extractOtherInfo(PDDocument document) {
