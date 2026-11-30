@@ -5,6 +5,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -246,24 +247,24 @@ public class OCRController {
         }
     }
 
-    private void markScanBackgroundsAsArtifacts(TempFile ocrOutput) throws IOException {
+    private void markScanBackgroundsAsArtifacts(TempFile ocrOutput) {
         try (TempFile marked = new TempFile(tempFileManager, ".pdf")) {
             try (PDDocument document = pdfDocumentFactory.load(ocrOutput.getFile())) {
                 if (OcrScanBackground.markScanBackgrounds(document) == 0) {
                     return;
                 }
                 document.save(marked.getFile());
-            } catch (IOException | RuntimeException e) {
-                log.warn(
-                        "Could not mark OCR scan backgrounds as artifacts; returning the unmarked"
-                                + " output",
-                        e);
-                return;
             }
-            Files.copy(
+            Files.move(
                     marked.getPath(),
                     ocrOutput.getPath(),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException | RuntimeException e) {
+            log.warn(
+                    "Could not mark OCR scan backgrounds as artifacts; returning the unmarked"
+                            + " output",
+                    e);
         }
     }
 
