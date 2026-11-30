@@ -4,8 +4,8 @@ import type { Page } from "@playwright/test";
 /**
  * Stubbed coverage for the Automate tool's import / export flows.
  *
- * Imports go through the "Import" button in the library header, which
- * opens a modal. The modal accepts either a dropped JSON file or pasted
+ * Imports go through "Import automation" in the library header's New menu,
+ * which opens a modal. The modal accepts either a dropped JSON file or pasted
  * text, auto-detects the format (Automate vs Folder Scanning), and only
  * enables the Import button once the input parses cleanly.
  *
@@ -105,10 +105,8 @@ function makeFolderScanJson(name: string): string {
 }
 
 async function openImportModal(page: Page): Promise<void> {
-  await page
-    .getByRole("button", { name: /^Import$/ })
-    .first()
-    .click();
+  await page.getByRole("button", { name: /^New$/ }).click();
+  await page.getByRole("menuitem", { name: /^Import automation/ }).click();
   await expect(
     page.getByRole("dialog", { name: /Import automation/i }),
   ).toBeVisible({ timeout: 5_000 });
@@ -120,14 +118,15 @@ test.describe("12. Automation Page — Import / Export", () => {
     await ensureOnSelection(page);
   });
 
-  test.describe("12.1 Library header — Import beside New", () => {
-    test("Import is a visible header action, not hidden in a row menu", async ({
+  test.describe("12.1 Library header — Import in the New menu", () => {
+    test("New offers Import automation, not hidden in a row menu", async ({
       page,
     }) => {
-      await expect(page.getByRole("button", { name: /^Import$/ })).toBeVisible({
-        timeout: 5_000,
-      });
-      await expect(page.getByRole("button", { name: /^New$/ })).toBeVisible();
+      await page.getByRole("button", { name: /^New$/ }).click();
+      await expect(
+        page.getByRole("menuitem", { name: /^Import automation/ }),
+      ).toBeVisible({ timeout: 5_000 });
+      await page.keyboard.press("Escape");
 
       await openImportModal(page);
       // Saved-only options belong to saved rows, not to the import entry.

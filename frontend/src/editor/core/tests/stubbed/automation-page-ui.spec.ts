@@ -31,6 +31,11 @@ async function gotoAutomate(page: Page): Promise<void> {
   await page.waitForLoadState("domcontentloaded");
 }
 
+async function openBuilder(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^New$/ }).click();
+  await page.getByRole("menuitem", { name: /^Create from scratch/ }).click();
+}
+
 /**
  * Land on the library. The auto-goto fixture sometimes parks us on the
  * builder if a previous test left state behind; the back arrow snaps back to a
@@ -116,7 +121,7 @@ test.describe("11. Automation Page", () => {
     }) => {
       await ensureOnSelection(page);
 
-      await page.getByRole("button", { name: /^New$/ }).click();
+      await openBuilder(page);
 
       await expect(page.getByText(/New automation/i).first()).toBeVisible({
         timeout: 5_000,
@@ -136,7 +141,7 @@ test.describe("11. Automation Page", () => {
       page,
     }) => {
       await ensureOnSelection(page);
-      await page.getByRole("button", { name: /^New$/ }).click();
+      await openBuilder(page);
 
       const saveBtn = page.getByRole("button", { name: /^Save$/ }).first();
       await expect(saveBtn).toBeVisible({ timeout: 5_000 });
@@ -151,7 +156,7 @@ test.describe("11. Automation Page", () => {
       page,
     }) => {
       await ensureOnSelection(page);
-      await page.getByRole("button", { name: /^New$/ }).click();
+      await openBuilder(page);
 
       const exportMenu = page.getByRole("button", { name: /^Export$/ });
       await expect(exportMenu).toBeVisible({ timeout: 5_000 });
