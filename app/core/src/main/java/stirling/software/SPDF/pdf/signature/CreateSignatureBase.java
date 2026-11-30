@@ -145,6 +145,11 @@ public abstract class CreateSignatureBase implements SignatureInterface {
         }
     }
 
+    /** For a stamp drawn now and signed elsewhere: the chain only, no private key. */
+    protected CreateSignatureBase(Certificate[] certificateChain) {
+        this.certificateChain = certificateChain;
+    }
+
     /**
      * Resolve the certificate chain for an alias. PKCS#11 tokens and the Windows store frequently
      * expose only the leaf certificate (a null chain), so fall back to the single certificate.

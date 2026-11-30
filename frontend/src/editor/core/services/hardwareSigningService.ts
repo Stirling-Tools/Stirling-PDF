@@ -19,6 +19,8 @@ export interface HardwareCertificateInfo {
   onToken?: boolean | null;
   /** SHA-256 fingerprint, lowercase hex; sent back so signing refuses any other certificate. */
   sha256?: string;
+  /** Base64 DER, so a signing request can prepare a signature for this certificate. */
+  certificate?: string;
 }
 
 export interface Pkcs11LibraryInfo {

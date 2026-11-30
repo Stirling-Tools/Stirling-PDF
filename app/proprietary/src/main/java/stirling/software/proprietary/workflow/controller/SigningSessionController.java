@@ -45,6 +45,7 @@ import stirling.software.proprietary.workflow.dto.SignRequestSummaryDTO;
 import stirling.software.proprietary.workflow.dto.WorkflowCreationRequest;
 import stirling.software.proprietary.workflow.model.WorkflowSession;
 import stirling.software.proprietary.workflow.service.CertificateSubmissionValidator;
+import stirling.software.proprietary.workflow.service.DeviceSigningService;
 import stirling.software.proprietary.workflow.service.SigningSessionFinalizationService;
 import stirling.software.proprietary.workflow.service.WorkflowSessionService;
 
@@ -64,6 +65,7 @@ public class SigningSessionController {
     private final UserService userService;
     private final SigningSessionFinalizationService signingSessionFinalizationService;
     private final CertificateSubmissionValidator certificateSubmissionValidator;
+    private final DeviceSigningService deviceSigningService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Operation(summary = "List all signing sessions for current user")
@@ -136,9 +138,11 @@ public class SigningSessionController {
             User owner = getCurrentUser(principal);
             WorkflowSession session = workflowSessionService.getSessionForOwner(sessionId, owner);
             // Include wet signatures in response for owner preview
-            return ResponseEntity.ok(
+            var response =
                     stirling.software.proprietary.workflow.util.WorkflowMapper.toResponse(
-                            session, objectMapper));
+                            session, objectMapper);
+            response.setAwaitingDeviceSignatures(DeviceSigningService.pendingIds(session));
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
             log.error("Error fetching session {}", sessionId, e);
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
@@ -224,8 +228,11 @@ public class SigningSessionController {
         }
         try {
             User owner = getCurrentUser(principal);
-            workflowSessionService.getSessionForOwner(sessionId, owner);
-            byte[] pdfBytes = workflowSessionService.getOriginalFile(sessionId);
+            WorkflowSession session = workflowSessionService.getSessionForOwner(sessionId, owner);
+            byte[] pdfBytes =
+                    DeviceSigningService.awaiting(session)
+                            ? workflowSessionService.readProcessedFile(session)
+                            : workflowSessionService.getOriginalFile(sessionId);
             return WebResponseUtils.bytesToWebResponse(pdfBytes, "document.pdf");
         } catch (Exception e) {
             log.error("Error fetching PDF for session {}", sessionId, e);
@@ -251,13 +258,86 @@ public class SigningSessionController {
         try {
             User owner = getCurrentUser(principal);
             var document = signingSessionFinalizationService.finalizeSession(sessionId, owner);
-            return WebResponseUtils.bytesToWebResponse(document.bytes(), document.filename());
+            ResponseEntity<byte[]> response =
+                    WebResponseUtils.bytesToWebResponse(document.bytes(), document.filename());
+            return ResponseEntity.status(response.getStatusCode())
+                    .headers(response.getHeaders())
+                    .header(AWAITING_DEVICES_HEADER, String.valueOf(document.awaitingDevices()))
+                    .body(response.getBody());
         } catch (ResponseStatusException e) {
             throw e;
         } catch (Exception e) {
             log.error("Error finalizing session {}", sessionId, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
+    }
+
+    static final String AWAITING_DEVICES_HEADER = "X-Awaiting-Device-Signatures";
+
+    @PostMapping(value = "/cert-sign/sessions/{sessionId}/finish-without-devices")
+    @Operation(
+            summary = "Finalize without outstanding device signatures",
+            description =
+                    "Closes a session that is waiting for signatures from participants' own"
+                            + " devices, keeping the signatures already in the document.")
+    @StandardPdfResponse
+    public ResponseEntity<byte[]> finishWithoutDevices(
+            @PathVariable("sessionId") @NotBlank String sessionId, Principal principal)
+            throws Exception {
+        workflowSessionService.ensureSigningEnabled();
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        User owner = getCurrentUser(principal);
+        byte[] pdf = deviceSigningService.finishWithout(sessionId, owner);
+        WorkflowSession session = workflowSessionService.getSessionForOwner(sessionId, owner);
+        return WebResponseUtils.bytesToWebResponse(
+                pdf, GeneralUtils.generateFilename(session.getDocumentName(), ".pdf"));
+    }
+
+    @PostMapping(value = "/cert-sign/sign-requests/{sessionId}/device/prepare")
+    @Operation(
+            summary = "Prepare a device signature",
+            description =
+                    "Stamps the participant's signature on the current document with its value"
+                            + " left empty, for their device to sign.")
+    @StandardPdfResponse
+    public ResponseEntity<byte[]> prepareDeviceSignature(
+            @PathVariable("sessionId") @NotBlank String sessionId, Principal principal)
+            throws Exception {
+        workflowSessionService.ensureSigningEnabled();
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return WebResponseUtils.bytesToWebResponse(
+                deviceSigningService.prepare(sessionId, getCurrentUser(principal)), "prepared.pdf");
+    }
+
+    @PostMapping(
+            value = "/cert-sign/sign-requests/{sessionId}/device/complete",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(
+            summary = "Complete a device signature",
+            description =
+                    "Writes the CMS a device made over the prepared document's byte range, after"
+                            + " checking it verifies with the participant's certificate.")
+    public ResponseEntity<java.util.Map<String, Boolean>> completeDeviceSignature(
+            @PathVariable("sessionId") @NotBlank String sessionId,
+            @RequestParam("fileInput") MultipartFile prepared,
+            @RequestParam("signature") MultipartFile signature,
+            Principal principal)
+            throws Exception {
+        workflowSessionService.ensureSigningEnabled();
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        boolean finalized =
+                deviceSigningService.complete(
+                        sessionId,
+                        getCurrentUser(principal),
+                        prepared.getBytes(),
+                        signature.getBytes());
+        return ResponseEntity.ok(java.util.Map.of("finalized", finalized));
     }
 
     @Operation(summary = "Get signed PDF from finalized session")
