@@ -29,8 +29,8 @@ export interface NewElement {
   lang: string | null;
   /**
    * The MCID of the content the element reads after: it goes after the
-   * block holding that, or before the block holding the page's first tagged
-   * content when null or unowned (see StructureNodes.placementSibling).
+   * block holding that, or where `placement` puts the page's first content
+   * when null or unowned.
    */
   after: number | null;
   /**
@@ -86,7 +86,15 @@ export async function addElements(
       continue;
     }
 
-    const place = placement(pdf, body, treeRoot, nodes, slots, element.after);
+    const place = placement(
+      pdf,
+      body,
+      treeRoot,
+      nodes,
+      pageNum,
+      (num) => parentTree.slots(num),
+      element.after,
+    );
     const parent = body(place.parent);
     const num = unusedObjectNumber(pdf, bodies);
     const joined = parent ? withKid(pdf, parent, place, num) : null;
@@ -113,36 +121,104 @@ export function textEntry(key: string, value: string | null): string {
   return value === null ? "" : ` /${key} ${encodeTextString(value)}`;
 }
 
+/** A page's ParentTree slots by the page's object number; null when it has no array. */
+export type PageSlotsOf = (pageNum: number) => readonly string[] | null;
+
+type Beside = (owner: number | null, before: boolean) => Placement | null;
+
 /**
  * After the block holding MCID `after`; else before the block holding the
- * page's first tagged content; else last in the document's top element, for a
- * page with no tagged content.
+ * page's first tagged content; else, for a page with none, after the last
+ * block of the closest page before it that has some, or before the first
+ * block of the closest page after it; else last in the document's top
+ * element.
  */
 export function placement(
   pdf: RawPdf,
   body: (num: number) => string | null,
   treeRoot: number,
   nodes: StructureNodes,
-  slots: readonly string[],
+  pageNum: number,
+  slotsOf: PageSlotsOf,
   after: number | null,
 ): Placement {
   // Text read after a paragraph that ends in a link is not part of the link,
   // nor of the paragraph.
-  const beside = (owner: number | null, before: boolean): Placement | null => {
+  const beside: Beside = (owner, before) => {
     const sibling = owner === null ? null : nodes.placementSibling(owner);
     const parent =
       sibling === null ? null : pdf.dictRef(body(sibling) ?? "", "P");
     return parent === null ? null : { parent, sibling, before };
   };
+  const slots = slotsOf(pageNum) ?? [];
   const anchor = after === null ? null : referencedObject(slots[after] ?? "");
   const first = slots
     .map((slot) => referencedObject(slot))
     .find((num) => num !== null);
-  const found = beside(anchor, false) ?? beside(first ?? null, true);
+  const found =
+    beside(anchor, false) ??
+    beside(first ?? null, true) ??
+    besideNearestPage(pdf, body, treeRoot, nodes, pageNum, slotsOf, beside);
   if (found) return found;
   const top = elementKids(pdf, body(treeRoot) ?? "");
   const only = top?.length === 1 ? referencedObject(top[0]) : null;
   return { parent: only ?? treeRoot, sibling: null, before: false };
+}
+
+// A save adds pages' elements in the order the editor read the pages, so a
+// page placed last in the document would read wherever that order put it.
+function besideNearestPage(
+  pdf: RawPdf,
+  body: (num: number) => string | null,
+  treeRoot: number,
+  nodes: StructureNodes,
+  pageNum: number,
+  slotsOf: PageSlotsOf,
+  beside: Beside,
+): Placement | null {
+  const pages = pdf.pageNumbers();
+  const at = pages.indexOf(pageNum);
+  if (at < 0) return null;
+  let order: Map<number, number> | null = null;
+  const blocksInReadingOrder = (num: number): number[] => {
+    const blocks = (slotsOf(num) ?? []).flatMap((slot) => {
+      const owner = referencedObject(slot);
+      return owner === null ? [] : [nodes.placementSibling(owner)];
+    });
+    if (blocks.length === 0) return [];
+    const position = (order ??= treeOrder(pdf, body, treeRoot));
+    return blocks
+      .filter((block) => position.has(block))
+      .sort((a, b) => position.get(a)! - position.get(b)!);
+  };
+  for (let i = at - 1; i >= 0; i--) {
+    const blocks = blocksInReadingOrder(pages[i]);
+    if (blocks.length > 0) return beside(blocks[blocks.length - 1], false);
+  }
+  for (let i = at + 1; i < pages.length; i++) {
+    const blocks = blocksInReadingOrder(pages[i]);
+    if (blocks.length > 0) return beside(blocks[0], true);
+  }
+  return null;
+}
+
+/** Each object the tree reaches, by number, at its place in the depth-first /K order a reader follows. */
+function treeOrder(
+  pdf: RawPdf,
+  body: (num: number) => string | null,
+  treeRoot: number,
+): Map<number, number> {
+  const order = new Map<number, number>();
+  const visit = (num: number) => {
+    if (order.has(num)) return;
+    order.set(num, order.size);
+    for (const kid of elementKids(pdf, body(num) ?? "") ?? []) {
+      const ref = referencedObject(kid);
+      if (ref !== null) visit(ref);
+    }
+  };
+  visit(treeRoot);
+  return order;
 }
 
 /** The parent's body with `num` among its /K as `place` puts it; at the end when the sibling is not there. */

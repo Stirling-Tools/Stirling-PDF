@@ -289,9 +289,20 @@ describe("TagPageContentCommand", () => {
   });
 });
 
-/** A store holding `bytes` as its document, its pages listed but none read. */
-async function storeFor(bytes: Uint8Array): Promise<EditorStore> {
+/**
+ * A store holding `bytes` as its document, its pages listed but none read
+ * except `shownFirst`, read and their tags looked up in that order, as the
+ * review does for the pages on screen.
+ */
+async function storeFor(
+  bytes: Uint8Array,
+  shownFirst: readonly number[] = [],
+): Promise<EditorStore> {
   const doc = await EditorDocument.open(bytes);
+  for (const pageIndex of shownFirst) {
+    PdfiumTextReader.populate(doc, doc.page(pageIndex));
+    doc.structure(pageIndex);
+  }
   const store = new EditorStore();
   await store.setDocument(doc);
   store.publishPages(
@@ -1178,6 +1189,21 @@ describe("text OCR draws over a scan in a form XObject", () => {
       );
     },
   );
+});
+
+describe("tagAllPages and reading order across pages", () => {
+  test("saves the pages' elements in page order when later pages were shown first", async () => {
+    const store = await storeFor(furnishedPdf(3), [2, 1]);
+    const doc = store.document!;
+    await tagAllPages(store);
+
+    const structure = await readFileStructure(await savedBytes(doc));
+    const pages = structure!.blocks
+      .filter((block) => block.type !== "Document")
+      .map((block) => block.pageIndex);
+    expect(pages).toEqual([0, 1, 2]);
+    store.dispose();
+  });
 });
 
 describe("tagAllPages and the tagged flag", () => {
