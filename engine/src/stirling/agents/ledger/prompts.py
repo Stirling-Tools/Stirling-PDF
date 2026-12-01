@@ -116,16 +116,22 @@ Return:
 - verification: the type — "percentage_change", "comparison", \
   "ratio", "trend", "average", or "other"
 - values_referenced: the specific numbers used in your check
+- explanation: show your working, one line
 - expected_result: what the calculation actually yields
 - actual_claim: what the text claims
-- is_valid: true if the claim is correct within 1% tolerance
-- explanation: show your working, one line
+- is_valid: true if the claim is correct within the tolerances below
 
 Rules:
+- Printed totals are claims too. A line such as "TOTAL DUE 1,164.00", \
+"Subtotal 955.00" or "Total current assets 17.9" asserts that it equals \
+the figures it sums (the items listed above it, or subtotal plus tax): \
+recompute it. Where quantity, unit price and amount are all given, check \
+the amount. Where a statement shows two totals that must agree (total \
+assets and total liabilities plus equity), check that they do.
 - Only check claims that can be verified from data on this page.
 - If a claim references data not on the page, skip it.
 - "Decreased month on month" means EVERY consecutive pair decreased.
-- Percentage claims allow 1% absolute tolerance (14.8% ≈ 15%).
+- Percentage claims allow half a percentage point (14.8% ≈ 15%).
 - Return an empty list if there are no verifiable claims.
 - Do not fabricate claims that are not in the text.
 """

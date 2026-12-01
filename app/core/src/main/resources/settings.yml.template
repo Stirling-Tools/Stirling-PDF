@@ -406,8 +406,8 @@ aiEngine:
   cloudDocumentIndexing: false # CLOUD only: let Stirling Cloud keep document text so document questions work
   models:
     provider: anthropic # Model provider: 'anthropic', 'openai', 'ollama', or 'custom' (OpenAI-compatible)
-    smartModel: claude-haiku-4-5 # High-quality tier model name (no provider prefix)
-    fastModel: claude-haiku-4-5 # Cheap/fast tier model name (no provider prefix)
+    smartModel: claude-haiku-5-5 # High-quality tier model name (no provider prefix)
+    fastModel: claude-haiku-5-5 # Cheap/fast tier model name (no provider prefix)
     smartMaxTokens: 8192 # Max output tokens for the smart tier
     fastMaxTokens: 2048 # Max output tokens for the fast tier
     apiKey: "" # API key for the selected provider (secret). Empty = engine uses its native env credentials (e.g. ANTHROPIC_API_KEY)

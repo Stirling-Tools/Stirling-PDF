@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import Coroutine
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -96,10 +97,43 @@ class StatementCheck(BaseModel):
     claim: str = Field(description="The exact text of the claim")
     verification: str = Field(description="Type: percentage_change, comparison, ratio, trend, average, other")
     values_referenced: list[str] = Field(default_factory=list, description="Numbers used in the check")
+    # Working precedes the verdict: the model writes fields in order, and deciding is_valid
+    # before doing the sum is how a matching total ends up marked invalid.
+    explanation: str = Field(description="One-line working showing the calculation")
     expected_result: str = Field(description="What the calculation actually yields")
     actual_claim: str = Field(description="What the text claims")
     is_valid: bool = Field(description="True if the claim is correct within tolerance")
-    explanation: str = Field(description="One-line working showing the calculation")
+
+
+_NUMBER = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
+_PERCENT_TOLERANCE = Decimal("0.5")
+
+
+def _single_number(text: str) -> tuple[Decimal, bool] | None:
+    """The only number in ``text`` and whether it is a percentage, or None when there is not exactly one."""
+    matches = _NUMBER.findall(text)
+    if len(matches) != 1:
+        return None
+    try:
+        return Decimal(matches[0].replace(",", "")), "%" in text
+    except InvalidOperation:
+        return None
+
+
+def statement_holds(check: StatementCheck, tolerance: Decimal) -> bool:
+    """Whether a checked claim is correct.
+
+    When the expected and claimed values are each a single number of the same kind, they are
+    compared here (percentages within half a point, as the prompt allows; other numbers within
+    ``tolerance``) instead of trusting ``is_valid``: the model's boolean contradicts its own
+    figures often enough to mark matching totals invalid. Otherwise ``is_valid`` stands.
+    """
+    expected = _single_number(check.expected_result)
+    stated = _single_number(check.actual_claim)
+    if expected is None or stated is None or expected[1] != stated[1]:
+        return check.is_valid
+    allowed = _PERCENT_TOLERANCE if expected[1] else tolerance
+    return abs(expected[0] - stated[0]) <= allowed
 
 
 class StatementsResult(BaseModel):
@@ -330,7 +364,7 @@ class MathAuditorAgent:
             assert isinstance(result, StatementsResult)
             stmts = result
             for sc in stmts.statements:
-                if not sc.is_valid:
+                if not statement_holds(sc, tolerance):
                     all_discrepancies.append(
                         Discrepancy(
                             page=folio.page,

@@ -6,16 +6,18 @@ import logging
 import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, assert_never
 
 import httpx
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.models import Model, ModelRequestParameters, StreamedResponse, infer_model
-from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.wrapper import WrapperModel
+from pydantic_ai.profiles import ModelProfile
+from pydantic_ai.profiles.anthropic import AnthropicModelProfile
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.settings import ModelSettings
@@ -75,6 +77,33 @@ def _anthropic_provider(explicit_key: str | None = None) -> AnthropicProvider:
             "(admin AI settings / config push)."
         )
     return AnthropicProvider(api_key=_UNCONFIGURED_ANTHROPIC_KEY, http_client=http_client)
+
+
+# pydantic-ai 1.x has no profile for these models, so it reports them as lacking structured
+# output (startup validation then rejects them) and forwards `temperature`, which they answer
+# with a 400. Declaring what they support lets pydantic-ai drop sampling settings itself, so
+# agents can keep the temperatures other providers still use.
+_ANTHROPIC_MODELS_UNKNOWN_TO_PYDANTIC_AI = ("claude-haiku-5-5",)
+
+
+def anthropic_profile(model_name: str) -> ModelProfile | None:
+    """Profile for ``model_name``; None means pydantic-ai's own profile already describes it."""
+    if not model_name.startswith(_ANTHROPIC_MODELS_UNKNOWN_TO_PYDANTIC_AI):
+        return None
+    known = AnthropicModelProfile.from_profile(AnthropicProvider.model_profile(model_name))
+    return replace(
+        known,
+        supports_json_schema_output=True,
+        anthropic_supports_adaptive_thinking=True,
+        anthropic_supports_effort=True,
+        anthropic_supports_xhigh_effort=True,
+        anthropic_disallows_budget_thinking=True,
+        anthropic_disallows_sampling_settings=True,
+    )
+
+
+def _anthropic_model(model_name: str, provider: AnthropicProvider) -> AnthropicModel:
+    return AnthropicModel(model_name, provider=provider, profile=anthropic_profile(model_name))
 
 
 class _NullContentCoercingTransport(httpx.AsyncHTTPTransport):
@@ -157,6 +186,20 @@ class AppRuntime:
     @property
     def smart_model_settings(self) -> ModelSettings:
         return build_model_settings(self.settings.smart_model_max_tokens)
+
+    @property
+    def smart_model_settings_without_thinking(self) -> ModelSettings:
+        """Smart-tier settings with Anthropic extended thinking turned off; other providers ignore the key.
+
+        For agents that emit a large strict schema in one shot: with thinking on, Claude Haiku 5.5
+        leaves required parameters null and emits out-of-range numbers. Every other Anthropic model
+        the engine can run already defaults to thinking off, so this only changes Haiku 5.5.
+        """
+        settings: AnthropicModelSettings = {
+            **self.smart_model_settings,
+            "anthropic_thinking": {"type": "disabled"},
+        }
+        return settings
 
 
 def build_model_settings(max_tokens: int | None) -> ModelSettings:
@@ -250,13 +293,13 @@ def _build_model(
     if not provider and not api_key and not base_url:
         if model_name.startswith("anthropic:"):
             bare_name = model_name.removeprefix("anthropic:")
-            return AnthropicModel(bare_name, provider=_anthropic_provider())
+            return _anthropic_model(bare_name, _anthropic_provider())
         return infer_model(model_name)
 
     provider_name = (provider or "").lower()
     key = api_key or None
     if provider_name == "anthropic":
-        return AnthropicModel(model_name, provider=_anthropic_provider(key))
+        return _anthropic_model(model_name, _anthropic_provider(key))
     if provider_name == "openai":
         openai_provider = OpenAIProvider(api_key=key) if key else OpenAIProvider()
         return OpenAIChatModel(model_name, provider=openai_provider)

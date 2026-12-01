@@ -99,7 +99,7 @@ class PdfEditSelectionAgent:
             model=runtime.smart_model,
             output_type=NativeOutput(output_types),
             system_prompt=system_prompt,
-            model_settings=runtime.smart_model_settings,
+            model_settings=runtime.smart_model_settings_without_thinking,
         )
 
     async def select(self, prompt: str) -> PdfEditPlanOutput:
@@ -131,7 +131,7 @@ class PdfEditParameterSelector:
                 "When extracted page text is provided, use it to compute precise parameters "
                 "(e.g. exact page ranges that match a described pattern)."
             ),
-            model_settings=runtime.smart_model_settings,
+            model_settings=runtime.smart_model_settings_without_thinking,
         )
 
     async def select(
