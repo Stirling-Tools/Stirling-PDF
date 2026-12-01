@@ -57,7 +57,6 @@ public class ToolKeyRegistry {
                     "removeCertSign",
                     "unlockPDFForms",
                     "compress",
-                    "archivePdf",
                     "classify",
                     "extractPages",
                     "reorganizePages",
