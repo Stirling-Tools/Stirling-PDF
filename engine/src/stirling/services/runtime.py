@@ -152,7 +152,14 @@ class AppRuntime:
 
     @property
     def fast_model_settings(self) -> ModelSettings:
-        return build_model_settings(self.settings.fast_model_max_tokens)
+        """Fast-tier settings, with thinking off on Anthropic models.
+
+        Fast-tier agents get a small output cap, and on models that think by default (Claude
+        Haiku 5.5) the hidden thinking counts against it: comment generation used most of 2048
+        tokens thinking and ran out mid-JSON.
+        """
+        settings = build_model_settings(self.settings.fast_model_max_tokens)
+        return _without_anthropic_thinking(self.fast_model, settings)
 
     @property
     def smart_model_settings(self) -> ModelSettings:
@@ -160,17 +167,25 @@ class AppRuntime:
 
     @property
     def smart_model_settings_without_thinking(self) -> ModelSettings:
-        """Smart-tier settings with thinking off on Anthropic models; other providers keep their default reasoning.
+        """Smart-tier settings with thinking off on Anthropic models.
 
         For agents that emit a large strict schema in one shot: with thinking on, Claude Haiku 5.5
-        leaves required parameters null and emits out-of-range numbers. Uses the unified ``thinking``
-        setting rather than ``anthropic_thinking`` because Claude models differ in how thinking is
-        turned off: Sonnet 5.5 rejects ``disabled`` and needs ``between_tools``, and Opus 5.5 cannot
-        turn it off, so pydantic-ai runs it at its lowest effort instead of sending a request it 400s.
+        leaves required parameters null and emits out-of-range numbers.
         """
-        if self.smart_model.system != "anthropic":
-            return self.smart_model_settings
-        return {**self.smart_model_settings, "thinking": False}
+        return _without_anthropic_thinking(self.smart_model, self.smart_model_settings)
+
+
+def _without_anthropic_thinking(model: Model, settings: ModelSettings) -> ModelSettings:
+    """``settings`` with thinking off when ``model`` is Anthropic; other providers keep their default reasoning.
+
+    Uses the unified ``thinking`` setting rather than ``anthropic_thinking`` because Claude models
+    differ in how thinking is turned off: Sonnet 5.5 rejects ``disabled`` and needs ``between_tools``,
+    and Opus 5.5 cannot turn it off, so pydantic-ai runs it at its lowest effort instead of sending a
+    request it 400s.
+    """
+    if model.system != "anthropic":
+        return settings
+    return {**settings, "thinking": False}
 
 
 def build_model_settings(max_tokens: int | None) -> ModelSettings:

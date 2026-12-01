@@ -65,5 +65,13 @@ def test_planner_turns_thinking_off_in_the_form_each_claude_model_accepts(
     assert settings.get("max_tokens") == runtime.smart_model_settings.get("max_tokens")
 
 
-def test_planner_leaves_other_providers_reasoning_alone(runtime: AppRuntime) -> None:
+def test_fast_tier_turns_thinking_off_on_claude_and_keeps_its_token_cap(app_settings: AppSettings) -> None:
+    runtime = build_runtime(app_settings.model_copy(update={"fast_model_name": "anthropic:claude-haiku-5-5"}))
+
+    assert runtime.fast_model_settings.get("thinking") is False
+    assert runtime.fast_model_settings.get("max_tokens") == app_settings.fast_model_max_tokens
+
+
+def test_other_providers_keep_their_reasoning_on_both_tiers(runtime: AppRuntime) -> None:
     assert runtime.smart_model_settings_without_thinking == runtime.smart_model_settings
+    assert "thinking" not in runtime.fast_model_settings
