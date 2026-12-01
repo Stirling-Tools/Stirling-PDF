@@ -19,6 +19,8 @@ interface SignatureImagePickerProps {
   saved: SignatureImageChoice[];
   value: File | undefined;
   onChange: (file: File | undefined) => void;
+  /** Called as an image tile is clicked. A saved signature reaches `onChange` only once it decodes. */
+  onPickStart?: () => void;
   onAdd: () => void;
   disabled?: boolean;
   addLabel?: string;
@@ -72,6 +74,7 @@ export function SignatureImagePicker({
   saved,
   value,
   onChange,
+  onPickStart,
   onAdd,
   disabled = false,
   addLabel,
@@ -94,6 +97,7 @@ export function SignatureImagePicker({
   );
 
   const choose = (choice: SignatureImageChoice) => {
+    onPickStart?.();
     setFailed(false);
     signatureImageFile(choice)
       .then(onChange)
@@ -142,7 +146,10 @@ export function SignatureImagePicker({
             selected={selectionShown}
             disabled={disabled}
             actions={[]}
-            onClick={() => onChange(unsaved)}
+            onClick={() => {
+              onPickStart?.();
+              onChange(unsaved);
+            }}
           />
         )}
         <NewSignatureTile

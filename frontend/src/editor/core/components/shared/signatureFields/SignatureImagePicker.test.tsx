@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { SignatureImagePicker } from "@editor/components/shared/signatureFields/SignatureImagePicker";
 
@@ -10,6 +10,7 @@ const saved = [
 
 function renderPicker(value?: File) {
   const onChange = vi.fn();
+  const onPickStart = vi.fn();
   const onAdd = vi.fn();
   render(
     <MantineProvider>
@@ -17,11 +18,12 @@ function renderPicker(value?: File) {
         saved={saved}
         value={value}
         onChange={onChange}
+        onPickStart={onPickStart}
         onAdd={onAdd}
       />
     </MantineProvider>,
   );
-  return { onChange, onAdd };
+  return { onChange, onPickStart, onAdd };
 }
 
 describe("SignatureImagePicker", () => {
@@ -62,5 +64,19 @@ describe("SignatureImagePicker", () => {
         .getByRole("button", { name: "Drawn signature" })
         .getAttribute("aria-pressed"),
     ).toBe("false");
+  });
+
+  test("reports a saved pick at the click, before its image decodes", async () => {
+    const { onChange, onPickStart } = renderPicker();
+
+    fireEvent.click(screen.getByRole("button", { name: "Drawn signature" }));
+
+    expect(onPickStart).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        onChange.mock.calls.length + screen.queryAllByRole("alert").length,
+      ).toBe(1),
+    );
   });
 });

@@ -221,13 +221,23 @@ export function useCertSignStampPlacement({
   useEffect(() => {
     if (!layout || offeredFieldFor.current === layout) return;
     offeredFieldFor.current = layout;
+    const pageCount = layout.cropBoxes.length;
+    if (pageCount > 0 && parameters.pageNumber > pageCount) {
+      onParameterChange("pageNumber", pageCount);
+    }
     const names = layout.emptyFields.map((field) => field.name);
     if (parameters.fieldName && !names.includes(parameters.fieldName)) {
       onParameterChange("fieldName", undefined);
     } else if (!parameters.fieldName && !placed && names.length > 0) {
       onParameterChange("fieldName", names[0]);
     }
-  }, [layout, parameters.fieldName, placed, onParameterChange]);
+  }, [
+    layout,
+    parameters.fieldName,
+    parameters.pageNumber,
+    placed,
+    onParameterChange,
+  ]);
 
   const remove = useCallback(() => {
     setPlacing(false);
