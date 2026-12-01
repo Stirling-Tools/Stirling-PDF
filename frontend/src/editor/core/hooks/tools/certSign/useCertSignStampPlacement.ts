@@ -21,11 +21,8 @@ import {
   stampDetails,
 } from "@editor/services/signatureStampPreview";
 import {
-  pdfBoxToViewerRect,
   readSignatureLayout,
-  stampBoxAt,
   viewerRectToPdfBox,
-  type StampPosition,
   type SignatureLayout,
 } from "@editor/services/signatureFieldLayout";
 import type { StirlingFile } from "@editor/types/fileContext";
@@ -49,8 +46,6 @@ export interface CertSignStampPlacement {
   placing: boolean;
   placedPage: number | null;
   place: () => void;
-  /** Puts the box at a grid position on a page (1-based), as the server sizes its default box. */
-  placeAt: (position: StampPosition, pageNumber: number) => void;
   remove: () => void;
   preview: string | null;
 }
@@ -69,8 +64,7 @@ function useSignatureLayout(file: StirlingFile | null) {
       })
       .catch((error) => {
         console.warn("Could not read signature fields:", error);
-        if (!cancelled)
-          setLayout({ emptyFields: [], cropBoxes: [], rotations: [] });
+        if (!cancelled) setLayout({ emptyFields: [], cropBoxes: [] });
       });
     return () => {
       cancelled = true;
@@ -260,21 +254,6 @@ export function useCertSignStampPlacement({
     [layout, onParameterChange],
   );
 
-  const placeAt = useCallback(
-    (position: StampPosition, pageNumber: number) => {
-      const pageIndex = pageNumber - 1;
-      const cropBox = layout?.cropBoxes[pageIndex];
-      if (!cropBox) return;
-      const box = stampBoxAt(
-        cropBox,
-        layout.rotations[pageIndex] ?? 0,
-        position,
-      );
-      moveTo(pageIndex, pdfBoxToViewerRect(box, cropBox));
-    },
-    [layout, moveTo],
-  );
-
   const guideSize = placed?.rect ?? DEFAULT_STAMP_SIZE;
   const guidePreview = useMemo(
     () => renderStamp(guideSize.width, guideSize.height),
@@ -385,7 +364,6 @@ export function useCertSignStampPlacement({
     placing,
     placedPage: stampPage === undefined ? null : stampPage + 1,
     place,
-    placeAt,
     remove,
     preview,
   };

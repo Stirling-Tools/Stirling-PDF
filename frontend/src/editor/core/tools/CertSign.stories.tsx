@@ -387,17 +387,8 @@ export const CustomPosition: Story = {
         STAGE_TIMEOUT,
       ),
     );
-    const bottomRight = await panel.findByRole("button", {
-      name: "Bottom right",
-    });
-    await expect(bottomRight).toHaveAttribute("aria-pressed", "true");
-    const topLeft = panel.getByRole("button", { name: "Top left" });
-    await waitFor(() => expect(topLeft).toBeEnabled(), STAGE_TIMEOUT);
-    await userEvent.click(topLeft);
-    await expect(topLeft).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      panel.getByRole("radio", { name: "Choose location" }),
-    ).toBeChecked();
+    await panel.findByRole("button", { name: "Place on the page" });
+    await expect(panel.getByRole("textbox", { name: "Page" })).toHaveValue("1");
   },
 };
 
