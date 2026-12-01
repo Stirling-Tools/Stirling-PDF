@@ -249,7 +249,10 @@ class StampControllerMoreTest {
             "roman,Confidential",
             "unknown,Confidential",
             "arabic,ابج", // Arabic letters present in NotoSansArabic
-            "thai,กขค" // Thai letters present in NotoSansThai
+            "thai,กขค", // Thai letters present in NotoSansThai
+            "japanese,日本語", // CJK letters present in DroidSansFallbackFull
+            "korean,한국어",
+            "chinese,中文"
         })
         @DisplayName("loads the matching embedded font for supported alphabets")
         void supportedAlphabets(String alphabet, String stampText) throws Exception {
