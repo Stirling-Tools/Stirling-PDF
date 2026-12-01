@@ -49,8 +49,8 @@ export const SignedPdfLocked: Story = {
 
 export const CreateMode: Story = {
   play: async (context) => {
-    await choose(context, "Create");
-    await waitForPanelText(context, "No fields drawn yet.");
+    const panel = await choose(context, "Create");
+    await panel.findByTestId("form-create-type-text", undefined, STAGE_TIMEOUT);
   },
 };
 
@@ -212,8 +212,11 @@ export const FieldsFailedToLoad: Story = {
 export const NoFieldsOpensCreate: Story = {
   ...formOnViewer([http.post(FIELDS_ENDPOINT, () => HttpResponse.json([]))]),
   play: async (context) => {
-    const panel = await waitForPanelText(context, "No fields drawn yet.");
-    await expect(panel.getByRole("radio", { name: "Create" })).toBeChecked();
+    const panel = await panelOf(context);
+    await waitFor(
+      () => expect(panel.getByRole("radio", { name: "Create" })).toBeChecked(),
+      STAGE_TIMEOUT,
+    );
   },
 };
 

@@ -29,6 +29,7 @@ export function FormActionFooter({
       <div className={styles.footerActions}>
         <Button
           size="md"
+          fontSize="sm"
           fullWidth
           onClick={onSave}
           loading={saving}

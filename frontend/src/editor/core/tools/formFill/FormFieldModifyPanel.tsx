@@ -359,13 +359,8 @@ function PageSection({
 }
 
 export function FormFieldModifyPanel() {
-  const {
-    state,
-    selectedFieldName,
-    setSelectedField,
-    pendingFields,
-    dragActiveRef,
-  } = useFormFill();
+  const { state, selectedFieldName, setSelectedField, dragActiveRef } =
+    useFormFill();
 
   const selectedRowRef = useRef<HTMLDivElement>(null);
 
@@ -417,7 +412,7 @@ export function FormFieldModifyPanel() {
 
   return (
     <div className={styles.root}>
-      {pendingFields.length > 0 && <PendingFields />}
+      <PendingFields />
       <ScrollArea className={styles.fieldList}>
         <div className={styles.fieldListInner}>
           <SkippedEditsAlert />

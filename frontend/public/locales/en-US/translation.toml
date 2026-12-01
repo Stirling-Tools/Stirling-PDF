@@ -5778,7 +5778,6 @@ skippedEdits_other = "{{count}} changes could not be applied:"
 skippedEditsTruncated = "{{count}} more not listed."
 
 [formFill.create]
-empty = "No fields drawn yet."
 goToField = "Go to this field"
 placing = "Draw a {{type}} field on the page."
 preview = "Hold to preview"
