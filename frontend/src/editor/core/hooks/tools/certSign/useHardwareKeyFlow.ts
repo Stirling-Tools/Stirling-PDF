@@ -223,7 +223,7 @@ export function useHardwareKeyFlow({
     setPinForState(binding);
   };
   // Bumped to re-render when validity changes under an open list, or a choice is refused for it.
-  const [, setExpiryCheck] = useState(0);
+  const [expiryCheck, setExpiryCheck] = useState(0);
 
   const paramsRef = useRef(parameters);
   paramsRef.current = parameters;
@@ -462,7 +462,8 @@ export function useHardwareKeyFlow({
     const delay = Math.min(validityChangeAt - Date.now() + 1000, 2_147_483_647); // setTimeout's int32 limit
     const timer = window.setTimeout(() => setExpiryCheck((n) => n + 1), delay);
     return () => window.clearTimeout(timer);
-  }, [validityChangeAt]);
+    // expiryCheck re-arms the wait when the int32 clamp fired it before the boundary.
+  }, [validityChangeAt, expiryCheck]);
   const capsReady = caps !== null;
   const storeReady = !osStoreKind || storeCerts !== null || storeError;
   const noDriver = pkcs11Supported && libraries.length === 0;
