@@ -257,7 +257,7 @@ export const FillModeFlatten: Story = {
   play: async (context) => {
     const panel = await fieldsLoaded(context);
     await userEvent.click(
-      panel.getByRole("switch", { name: "Flatten after filling" }),
+      panel.getByRole("checkbox", { name: "Flatten after filling" }),
     );
     await panel.findByText("Unsaved changes");
   },
@@ -329,7 +329,7 @@ export const FieldMarkedForDeletion: Story = {
   ...withFieldChips,
   play: async (context) => {
     await deleteFirstField(context);
-    await waitForPanelText(context, "Save 1 change(s)");
+    await waitForPanelText(context, "Save 1 change");
   },
 };
 
@@ -344,9 +344,7 @@ export const RestoreFieldTooltip: Story = {
 async function saveDeletion(context: PlayContext) {
   await deleteFirstField(context);
   const panel = await panelOf(context);
-  await userEvent.click(
-    panel.getByRole("button", { name: "Save 1 change(s)" }),
-  );
+  await userEvent.click(panel.getByRole("button", { name: "Save 1 change" }));
 }
 
 export const SaveFailed: Story = {
@@ -420,7 +418,7 @@ export const ModifyTextFieldEdited: Story = {
     await waitFor(
       () =>
         expect(
-          panel.getByRole("button", { name: "Save 1 change(s)" }),
+          panel.getByRole("button", { name: "Save 1 change" }),
         ).toBeEnabled(),
       STAGE_TIMEOUT,
     );

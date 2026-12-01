@@ -19,10 +19,7 @@ import type {
   FormField,
   ModifyFieldDefinition,
 } from "@editor/tools/formFill/types";
-import {
-  FIELD_TYPE_ICON,
-  FIELD_TYPE_COLOR,
-} from "@editor/tools/formFill/fieldMeta";
+import { FIELD_TYPE_ICON } from "@editor/tools/formFill/fieldMeta";
 import {
   FormFieldPropertyEditor,
   type EditableFieldProps,
@@ -238,19 +235,19 @@ function FieldGeometryInputs({
     <Group gap={6} mt="xs" grow align="flex-start">
       <NumberInput
         size="xs"
-        label="X"
+        label={t("formFill.modify.x", "X")}
         value={Math.round(coords.x)}
         onChange={(v) => typeof v === "number" && stageGeometry({ x: v })}
       />
       <NumberInput
         size="xs"
-        label="Y"
+        label={t("formFill.modify.y", "Y")}
         value={Math.round(coords.y)}
         onChange={(v) => typeof v === "number" && stageGeometry({ y: v })}
       />
       <NumberInput
         size="xs"
-        label="W"
+        label={t("formFill.modify.width", "W")}
         value={Math.round(coords.width)}
         min={1}
         disabled={multiWidget}
@@ -263,7 +260,7 @@ function FieldGeometryInputs({
       />
       <NumberInput
         size="xs"
-        label="H"
+        label={t("formFill.modify.height", "H")}
         value={Math.round(coords.height)}
         min={1}
         disabled={multiWidget}
@@ -322,7 +319,7 @@ function FieldRow({ field, pageIdx, selectedRowRef }: FieldRowProps) {
       radius="sm"
       style={{
         cursor: "pointer",
-        borderColor: selected ? "var(--mantine-color-blue-5)" : undefined,
+        borderColor: selected ? "var(--c-primary)" : undefined,
         opacity: deleted ? 0.55 : 1,
       }}
       onClick={() => setSelectedField(selected ? null : field.name)}
@@ -330,12 +327,7 @@ function FieldRow({ field, pageIdx, selectedRowRef }: FieldRowProps) {
     >
       <Group gap={6} wrap="nowrap" justify="space-between">
         <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
-          <span
-            style={{
-              color: `var(--mantine-color-${FIELD_TYPE_COLOR[field.type]}-6)`,
-              display: "flex",
-            }}
-          >
+          <span style={{ color: "var(--c-text-muted)", display: "flex" }}>
             <Icon name={FIELD_TYPE_ICON[field.type]} size={16} />
           </span>
           <Text
@@ -502,8 +494,9 @@ export function FormFieldModifyPanel({
           disabled={!currentFile || !hasUncommittedChanges}
           data-testid="form-modify-commit"
         >
-          {t("formFill.modify.commit", "Save {{count}} change(s)", {
+          {t("formFill.modify.commit", {
             count: changeCount,
+            defaultValue: "Save {{count}} changes",
           })}
         </Button>
       </div>

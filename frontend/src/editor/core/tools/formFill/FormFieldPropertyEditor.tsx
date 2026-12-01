@@ -6,7 +6,7 @@ import {
   TextInput,
   NumberInput,
   Select,
-  Switch,
+  Checkbox,
   Group,
   Text,
   Alert,
@@ -409,7 +409,7 @@ export function FormFieldPropertyEditor({
 
       {isText && (
         <>
-          <Switch
+          <Checkbox
             size="xs"
             {...infoLabelProps(
               t("formFill.editor.multiline", "Multi-line"),
@@ -442,7 +442,7 @@ export function FormFieldPropertyEditor({
       )}
 
       {value.type === "listbox" && (
-        <Switch
+        <Checkbox
           size="xs"
           label={t("formFill.editor.multiSelect", "Allow multiple selection")}
           checked={!!value.multiSelect}
@@ -451,7 +451,7 @@ export function FormFieldPropertyEditor({
       )}
 
       {isFillable && (
-        <Switch
+        <Checkbox
           size="xs"
           {...infoLabelProps(
             t("formFill.editor.required", "Required"),
@@ -467,7 +467,7 @@ export function FormFieldPropertyEditor({
 
       {/* Read-only belongs to an existing field; one being drawn has nothing to protect yet. */}
       {isFillable && allowTypeChange && (
-        <Switch
+        <Checkbox
           size="xs"
           {...infoLabelProps(
             t("formFill.editor.readOnly", "Read-only"),

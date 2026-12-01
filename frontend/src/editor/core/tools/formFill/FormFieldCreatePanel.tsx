@@ -126,8 +126,9 @@ export function FormFieldCreatePanel({
           disabled={!currentFile || changeCount === 0}
           data-testid="form-create-commit"
         >
-          {t("formFill.modify.commit", "Save {{count}} change(s)", {
+          {t("formFill.modify.commit", {
             count: changeCount,
+            defaultValue: "Save {{count}} changes",
           })}
         </Button>
       </div>

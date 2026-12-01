@@ -11,7 +11,7 @@ import React, {
 import {
   Text,
   Alert,
-  Switch,
+  Checkbox,
   Loader,
   ScrollArea,
   Progress,
@@ -41,10 +41,7 @@ import { isStirlingFile, getFormFillFileId } from "@editor/types/fileContext";
 import type { BaseToolProps } from "@editor/types/tool";
 import type { FormField } from "@editor/tools/formFill/types";
 import { FieldInput } from "@editor/tools/formFill/FieldInput";
-import {
-  FIELD_TYPE_ICON,
-  FIELD_TYPE_COLOR,
-} from "@editor/tools/formFill/fieldMeta";
+import { FIELD_TYPE_ICON } from "@editor/tools/formFill/fieldMeta";
 import { Icon } from "@editor/ui/Icon";
 import {
   extractFormFieldsCsv,
@@ -58,20 +55,6 @@ import { dispatchFormApply } from "@editor/tools/formFill/formFillEvents";
 import { useFormAutoMode } from "@editor/tools/formFill/useFormAutoMode";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import styles from "@editor/tools/formFill/FormFill.module.css";
-
-// ---------------------------------------------------------------------------
-// Mode tabs — extensible for future form tools
-// ---------------------------------------------------------------------------
-
-interface ModeTabDef {
-  id: FormMode;
-  label: string;
-  icon: React.ReactNode;
-}
-
-// ---------------------------------------------------------------------------
-// Main FormFill component
-// ---------------------------------------------------------------------------
 
 async function applyFormChanges(blob: Blob): Promise<void> {
   assertFilesNotBlocked();
@@ -113,27 +96,11 @@ const FormFill = (_props: BaseToolProps) => {
     setPreviewing,
   } = useFormFill();
 
-  const MODE_TABS: ModeTabDef[] = useMemo(
+  const modeOptions: { value: FormMode; label: string }[] = useMemo(
     () => [
-      {
-        id: "fill",
-        label: t("formFill.mode.fill", "Fill"),
-        icon: (
-          <Icon name="file-pen" size="1rem" className={styles.modeTabIcon} />
-        ),
-      },
-      {
-        id: "create",
-        label: t("formFill.mode.create", "Create"),
-        icon: (
-          <Icon name="file-plus" size="1rem" className={styles.modeTabIcon} />
-        ),
-      },
-      {
-        id: "modify",
-        label: t("formFill.mode.modify", "Modify"),
-        icon: <Icon name="wrench" size="1rem" className={styles.modeTabIcon} />,
-      },
+      { value: "fill", label: t("formFill.mode.fill", "Fill") },
+      { value: "create", label: t("formFill.mode.create", "Create") },
+      { value: "modify", label: t("formFill.mode.modify", "Modify") },
     ],
     [t],
   );
@@ -309,7 +276,10 @@ const FormFill = (_props: BaseToolProps) => {
       setSaveError(
         (await serverMessage(err)) ||
           (status === 413
-            ? "File too large. Try reducing the PDF size first."
+            ? t(
+                "formFill.fileTooLarge",
+                "File too large. Try reducing the PDF size first.",
+              )
             : undefined) ||
           (err instanceof Error ? err.message : undefined) ||
           t("formFill.applyFailed", "Could not apply the changes"),
@@ -539,23 +509,12 @@ const FormFill = (_props: BaseToolProps) => {
         onSave={applyAndSwitch}
       />
 
-      {/* ---- Mode selection ---- */}
       <div className={styles.modeTabs}>
         <SegmentedControl
           value={mode}
           onChange={(val) => requestMode(val)}
-          options={MODE_TABS.map((tab) => ({
-            value: tab.id,
-            label: (
-              // title carries the full label for locales where it has to ellipsise.
-              <div className={styles.segmentedLabel} title={tab.label}>
-                {tab.icon}
-                <span className={styles.segmentedInnerLabel}>{tab.label}</span>
-              </div>
-            ),
-          }))}
+          options={modeOptions}
           fullWidth
-          size="xs"
           ariaLabel={t("formFill.mode.label", "Form editor mode")}
         />
       </div>
@@ -650,24 +609,21 @@ const FormFill = (_props: BaseToolProps) => {
                     size={6}
                     radius="xl"
                     color={
-                      filledRequiredCount === requiredCount ? "teal" : "blue"
+                      filledRequiredCount === requiredCount
+                        ? "var(--c-success)"
+                        : "var(--c-primary)"
                     }
                     mt={4}
                   />
                 </div>
 
-                {/* Flatten toggle */}
-                <Switch
+                <Checkbox
                   label={t(
                     "formFill.flattenAfterFilling",
                     "Flatten after filling",
                   )}
                   checked={flatten}
                   onChange={(e) => setFlatten(e.currentTarget.checked)}
-                  size="xs"
-                  styles={{
-                    label: { fontSize: "0.75rem", cursor: "pointer" },
-                  }}
                 />
 
                 {/* Action buttons */}
@@ -798,12 +754,7 @@ const FormFill = (_props: BaseToolProps) => {
                           }
                         >
                           <div className={styles.fieldHeader}>
-                            <span
-                              className={styles.fieldTypeIcon}
-                              style={{
-                                color: `var(--mantine-color-${FIELD_TYPE_COLOR[field.type]}-6)`,
-                              }}
-                            >
+                            <span className={styles.fieldTypeIcon}>
                               <Icon
                                 name={FIELD_TYPE_ICON[field.type]}
                                 size={14}

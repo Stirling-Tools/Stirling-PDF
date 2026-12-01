@@ -10,10 +10,7 @@ import {
   pendingIdFrom,
 } from "@editor/tools/formFill/pendingSelection";
 import { useFormFill } from "@editor/tools/formFill/FormFillContext";
-import {
-  FIELD_TYPE_ICON,
-  FIELD_TYPE_COLOR,
-} from "@editor/tools/formFill/fieldMeta";
+import { FIELD_TYPE_ICON } from "@editor/tools/formFill/fieldMeta";
 import { FormFieldPropertyEditor } from "@editor/tools/formFill/FormFieldPropertyEditor";
 import type { NewFieldDefinition } from "@editor/tools/formFill/types";
 import styles from "@editor/tools/formFill/FormFill.module.css";
@@ -84,10 +81,7 @@ export function PendingFields() {
                 <Group gap={6} wrap="nowrap" justify="space-between">
                   <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
                     <span
-                      style={{
-                        color: `var(--mantine-color-${FIELD_TYPE_COLOR[pf.type]}-6)`,
-                        display: "flex",
-                      }}
+                      style={{ color: "var(--c-text-muted)", display: "flex" }}
                     >
                       <Icon name={FIELD_TYPE_ICON[pf.type]} size={16} />
                     </span>
@@ -99,7 +93,9 @@ export function PendingFields() {
                       {pf.name}
                     </Text>
                     <Text size="xs" c="dimmed">
-                      p{pf.pageIndex + 1}
+                      {t("formFill.create.pageShort", "p{{page}}", {
+                        page: pf.pageIndex + 1,
+                      })}
                     </Text>
                   </Group>
                   <Group gap={2} wrap="nowrap">

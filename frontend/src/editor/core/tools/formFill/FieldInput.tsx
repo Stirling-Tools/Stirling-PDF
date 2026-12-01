@@ -1,9 +1,6 @@
 /**
- * FieldInput: Shared, self-subscribing form field input widget.
- *
- * Used by both FormFill (left panel) and FormFieldSidebar (right panel).
- * Each instance subscribes to its own field value via useFieldValue(),
- * so only the active widget re-renders when its value changes.
+ * Self-subscribing form field input: each instance reads its own value via
+ * useFieldValue(), so only the edited widget re-renders on a keystroke.
  */
 import React, { useCallback, memo } from "react";
 import {
@@ -53,7 +50,6 @@ function FieldInputInner({
             autosize
             minRows={2}
             maxRows={5}
-            styles={{ input: { fontSize: "0.8125rem" } }}
           />
         );
       }
@@ -67,7 +63,6 @@ function FieldInputInner({
             `${t("formFill.placeholderEnter", "Enter")} ${field.label}`
           }
           disabled={field.readOnly}
-          styles={{ input: { fontSize: "0.8125rem" } }}
         />
       );
 
@@ -106,7 +101,6 @@ function FieldInputInner({
           aria-label={field.label || field.name}
           aria-required={field.required}
           comboboxProps={PRIVATE_DROPDOWN}
-          styles={{ input: { fontSize: "0.8125rem" } }}
         />
       );
     }
@@ -130,7 +124,6 @@ function FieldInputInner({
             aria-label={field.label || field.name}
             aria-required={field.required}
             comboboxProps={PRIVATE_DROPDOWN}
-            styles={{ input: { fontSize: "0.8125rem" } }}
           />
         );
       }
@@ -147,7 +140,6 @@ function FieldInputInner({
           aria-label={field.label || field.name}
           aria-required={field.required}
           comboboxProps={PRIVATE_DROPDOWN}
-          styles={{ input: { fontSize: "0.8125rem" } }}
         />
       );
     }
@@ -194,7 +186,6 @@ function FieldInputInner({
           disabled={field.readOnly}
           aria-label={field.label || field.name}
           aria-required={field.required}
-          styles={{ input: { fontSize: "0.8125rem" } }}
         />
       );
   }

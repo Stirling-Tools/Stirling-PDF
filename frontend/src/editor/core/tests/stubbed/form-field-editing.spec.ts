@@ -472,7 +472,7 @@ test.describe("Form field editor", () => {
     await expect(commit).toBeDisabled();
   });
 
-  test("modify mode: a switch's (i) opens its help without toggling the switch", async ({
+  test("modify mode: an option's (i) opens its help without toggling the option", async ({
     page,
   }) => {
     await stubFormEndpoints(page, STUB_FIELDS);
@@ -481,15 +481,20 @@ test.describe("Form field editor", () => {
     await selectMode(page, "Modify");
     await page.getByTestId("form-modify-row-firstName").click();
 
-    const multiline = page.getByRole("switch", { name: "Multi-line" });
+    const multiline = page.getByRole("checkbox", { name: "Multi-line" });
     await expect(multiline).not.toBeChecked();
 
     // Real pointer events: hover and click fail if anything covers the (i).
     const info = page.getByRole("button", { name: "About Multi-line" });
-    await info.hover();
-    await expect(
-      page.getByRole("tooltip").getByText(/more than one line of text/),
-    ).toBeVisible();
+    const help = page
+      .getByRole("tooltip")
+      .getByText(/more than one line of text/);
+    // Selecting the row scrolls it into view smoothly, which can carry the (i)
+    // out from under the pointer and close the tooltip, so hover until it holds.
+    await expect(async () => {
+      await info.hover();
+      await expect(help).toBeVisible({ timeout: 1000 });
+    }).toPass();
     await info.click();
     await expect(multiline).not.toBeChecked();
   });
@@ -621,7 +626,9 @@ test.describe("Form field editor", () => {
     } finally {
       release();
     }
-    await expect(page.getByTestId("form-modify-commit")).toContainText("0");
+    await expect(page.getByTestId("form-modify-commit")).toHaveText(
+      "Save changes",
+    );
     await expect(page.getByTestId("form-modify-row-firstName")).toContainText(
       "Fresh label",
     );
@@ -648,7 +655,9 @@ test.describe("Form field editor", () => {
     expect((await readEditBatch(page)).modify).toEqual([
       { targetName: "firstName", label: "Second document" },
     ]);
-    await expect(page.getByTestId("form-modify-commit")).toContainText("0");
+    await expect(page.getByTestId("form-modify-commit")).toHaveText(
+      "Save changes",
+    );
     await selectMode(page, "Fill");
     await page
       .getByRole("textbox", { name: "First name", exact: true })

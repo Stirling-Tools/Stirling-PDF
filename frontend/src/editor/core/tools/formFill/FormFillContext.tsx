@@ -16,7 +16,7 @@
  * subscribe to their specific field via useFieldValue() + useSyncExternalStore,
  * so only the active widget re-renders when its value changes.
  *
- * The UI components (FormFieldOverlay, FormFill, FormFieldSidebar) consume
+ * The UI components (FormFieldOverlay, FormFill) consume
  * this context regardless of which provider is active.
  */
 import React, {
