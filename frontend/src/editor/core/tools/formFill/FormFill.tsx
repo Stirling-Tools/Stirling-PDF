@@ -10,19 +10,18 @@ import React, {
 } from "react";
 import {
   Text,
-  Alert,
   Checkbox,
   Loader,
+  Menu,
   ScrollArea,
   Progress,
-  Tooltip,
   Stack,
 } from "@mantine/core";
 import { createToolSteps } from "@editor/components/tools/shared/ToolStep";
 import { UnsavedChangesDialog } from "@editor/components/shared/UnsavedChangesDialog";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
-import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
+import { Banner } from "@editor/ui/Banner";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import {
@@ -48,13 +47,70 @@ import {
   extractFormFieldsXlsx,
 } from "@editor/tools/formFill/formApi";
 import type { FormMode } from "@editor/tools/formFill/types";
-import { FormFieldCreatePanel } from "@editor/tools/formFill/FormFieldCreatePanel";
+import {
+  FormFieldCreatePanel,
+  HoldToPreviewButton,
+} from "@editor/tools/formFill/FormFieldCreatePanel";
+import { FormActionFooter } from "@editor/tools/formFill/FormActionFooter";
 import { FormFieldModifyPanel } from "@editor/tools/formFill/FormFieldModifyPanel";
 import { assertFilesNotBlocked } from "@editor/services/policyFileGuard";
 import { dispatchFormApply } from "@editor/tools/formFill/formFillEvents";
 import { useFormAutoMode } from "@editor/tools/formFill/useFormAutoMode";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import styles from "@editor/tools/formFill/FormFill.module.css";
+
+interface FillMoreActionsProps {
+  busy: boolean;
+  onRescan: () => void;
+  onExportJson: () => void;
+  onExportCsv: () => void;
+  onExportXlsx: () => void;
+}
+
+function FillMoreActions({
+  busy,
+  onRescan,
+  onExportJson,
+  onExportCsv,
+  onExportXlsx,
+}: FillMoreActionsProps) {
+  const { t } = useTranslation();
+  const label = t("formFill.moreActions", "More actions");
+  const download = <Icon name="download" size={16} />;
+  return (
+    <Menu position="top-end" withArrow>
+      <Menu.Target>
+        <ActionIcon
+          variant="secondary"
+          size="md"
+          loading={busy}
+          aria-label={label}
+        >
+          <Icon name="ellipsis" size={20} />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item
+          leftSection={<Icon name="refresh-cw" size={16} />}
+          onClick={onRescan}
+        >
+          {t("formFill.rescanFields", "Re-scan fields")}
+        </Menu.Item>
+        <Menu.Divider />
+        <Menu.Label>{t("formFill.exportData", "Export form data")}</Menu.Label>
+        <Menu.Item leftSection={download} onClick={onExportJson}>
+          JSON
+        </Menu.Item>
+        <Menu.Item leftSection={download} onClick={onExportCsv}>
+          CSV
+        </Menu.Item>
+        <Menu.Item leftSection={download} onClick={onExportXlsx}>
+          XLSX
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
 
 async function applyFormChanges(blob: Blob): Promise<void> {
   assertFilesNotBlocked();
@@ -495,7 +551,6 @@ const FormFill = (_props: BaseToolProps) => {
     Object.keys(modifiedFields).filter(
       (name) => !deletedFieldNames.includes(name),
     ).length;
-  const designProps = { currentFile, onSave: handleSave, saving, changeCount };
 
   return (
     <div className={styles.root} inert={saving}>
@@ -519,27 +574,23 @@ const FormFill = (_props: BaseToolProps) => {
         />
       </div>
 
-      {saveError && (
-        <Alert color="red" variant="light" p="xs" radius="sm">
-          <Text size="xs">{saveError}</Text>
-        </Alert>
-      )}
       {mode !== "fill" && formState.loading && (
         <Text size="xs">
           {t("formFill.analyzingFields", "Analysing form fields...")}
         </Text>
       )}
       {mode !== "fill" && formState.error && (
-        <Alert color="red">{formState.error}</Alert>
+        <Banner
+          tone="danger"
+          icon={<Icon name="triangle-alert" size={16} />}
+          description={formState.error}
+        />
       )}
 
-      {/* ---- Create mode ---- */}
-      {mode === "create" && <FormFieldCreatePanel {...designProps} />}
+      {mode === "create" && <FormFieldCreatePanel />}
 
-      {/* ---- Modify mode ---- */}
-      {mode === "modify" && <FormFieldModifyPanel {...designProps} />}
+      {mode === "modify" && <FormFieldModifyPanel />}
 
-      {/* ---- Fill Form content ---- */}
       {mode === "fill" && (
         <>
           {/* Header / controls */}
@@ -564,17 +615,12 @@ const FormFill = (_props: BaseToolProps) => {
               </>
             )}
 
-            {/* Error state */}
             {formState.error && (
-              <Alert
+              <Banner
+                tone="danger"
                 icon={<Icon name="triangle-alert" size={16} />}
-                color="red"
-                variant="light"
-                p="xs"
-                radius="sm"
-              >
-                <Text size="xs">{formState.error}</Text>
-              </Alert>
+                description={formState.error}
+              />
             )}
 
             {/* Ready state with fields */}
@@ -625,76 +671,6 @@ const FormFill = (_props: BaseToolProps) => {
                   checked={flatten}
                   onChange={(e) => setFlatten(e.currentTarget.checked)}
                 />
-
-                {/* Action buttons */}
-                <div className={styles.actionBar}>
-                  <div className={styles.primaryActions}>
-                    <Button
-                      leftSection={<Icon name="save" size={14} />}
-                      size="sm"
-                      onClick={handleSave}
-                      loading={saving}
-                      disabled={
-                        formState.loading ||
-                        (!formState.isDirty && !flattenChanged)
-                      }
-                    >
-                      {t("formFill.save", "Save")}
-                    </Button>
-
-                    <Tooltip
-                      label={t("formFill.rescanFields", "Re-scan fields")}
-                      withArrow
-                      position="bottom"
-                    >
-                      <ActionIcon
-                        variant="secondary"
-                        size="md"
-                        onClick={handleRefresh}
-                        aria-label={t(
-                          "formFill.rescanFormFields",
-                          "Re-scan form fields",
-                        )}
-                      >
-                        <Icon name="refresh-cw" size={16} />
-                      </ActionIcon>
-                    </Tooltip>
-                  </div>
-
-                  <div className={styles.secondaryActions}>
-                    <Button
-                      variant="secondary"
-                      leftSection={<Icon name="download" size={14} />}
-                      loading={extracting}
-                      onClick={handleExtractJson}
-                      size="sm"
-                    >
-                      JSON
-                    </Button>
-
-                    <Button
-                      variant="secondary"
-                      leftSection={<Icon name="download" size={14} />}
-                      loading={extracting}
-                      onClick={handleExtractCsv}
-                      size="sm"
-                    >
-                      CSV
-                    </Button>
-
-                    <Button
-                      variant="secondary"
-                      leftSection={<Icon name="download" size={14} />}
-                      loading={extracting}
-                      onClick={handleExtractXlsx}
-                      size="sm"
-                    >
-                      XLSX
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Error message */}
               </>
             )}
 
@@ -799,24 +775,41 @@ const FormFill = (_props: BaseToolProps) => {
               </div>
             </ScrollArea>
           )}
-
-          {/* ---- Status bar ---- */}
-          {!formState.loading && formState.fields.length > 0 && (
-            <div className={styles.statusBar}>
-              <span>
-                {(formState.isDirty || flattenChanged) && (
-                  <span className={styles.unsavedDot} />
-                )}
-                {saving
-                  ? t("formFill.saving", "Saving...")
-                  : formState.isDirty || flattenChanged
-                    ? t("formFill.unsavedChanges", "Unsaved changes")
-                    : t("formFill.allSaved", "All saved")}
-              </span>
-              <span>{t("formFill.saveShortcut", "Ctrl+S to save")}</span>
-            </div>
-          )}
         </>
+      )}
+
+      {mode === "fill" && !formState.loading && formState.fields.length > 0 && (
+        <FormActionFooter
+          label={t("formFill.save", "Save")}
+          onSave={() => void handleSave()}
+          saving={saving}
+          disabled={!formState.isDirty && !flattenChanged}
+          error={saveError}
+        >
+          <FillMoreActions
+            busy={extracting}
+            onRescan={handleRefresh}
+            onExportJson={handleExtractJson}
+            onExportCsv={handleExtractCsv}
+            onExportXlsx={handleExtractXlsx}
+          />
+        </FormActionFooter>
+      )}
+
+      {mode !== "fill" && (
+        <FormActionFooter
+          label={t("formFill.modify.commit", {
+            count: changeCount,
+            defaultValue: "Save {{count}} changes",
+          })}
+          onSave={() => void handleSave()}
+          saving={saving}
+          disabled={!currentFile || changeCount === 0}
+          error={saveError}
+          testId={`form-${mode}-commit`}
+        >
+          {mode === "create" && <HoldToPreviewButton />}
+        </FormActionFooter>
       )}
     </div>
   );

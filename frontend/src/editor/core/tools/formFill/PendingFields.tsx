@@ -1,6 +1,7 @@
 /** Shared pending-field editor so newly drawn fields remain editable in either design tab. */
 import { useEffect, useRef, useState } from "react";
-import { Stack, Text, Group, Collapse, Paper, Tooltip } from "@mantine/core";
+import { Stack, Text, Group, Collapse, Paper } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
@@ -100,8 +101,12 @@ export function PendingFields() {
                   </Group>
                   <Group gap={2} wrap="nowrap">
                     <Tooltip
-                      label={t("formFill.create.goToField", "Go to this field")}
-                      withArrow
+                      content={t(
+                        "formFill.create.goToField",
+                        "Go to this field",
+                      )}
+                      position="top"
+                      arrow
                     >
                       <ActionIcon
                         size="sm"
@@ -122,8 +127,9 @@ export function PendingFields() {
                       </ActionIcon>
                     </Tooltip>
                     <Tooltip
-                      label={t("formFill.create.removeField", "Remove field")}
-                      withArrow
+                      content={t("formFill.create.removeField", "Remove field")}
+                      position="top"
+                      arrow
                     >
                       <ActionIcon
                         size="sm"

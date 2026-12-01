@@ -1,6 +1,6 @@
 import type { StoryObj } from "@storybook/react-vite";
 import { delay, http, HttpResponse, type RequestHandler } from "msw";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   appConfig,
   fixtureResponse,
@@ -12,6 +12,7 @@ import {
   bodyOf,
   choose,
   dragOnPage,
+  openMenu,
   openSelect,
   openTooltip,
   panelOf,
@@ -57,10 +58,7 @@ export const CreateModeArmed: Story = {
   play: async (context) => {
     const panel = await choose(context, "Create");
     await userEvent.click(panel.getByRole("button", { name: "Text" }));
-    await waitForPanelText(
-      context,
-      "Draw a Text field on the page. Press Esc to stop.",
-    );
+    await waitForPanelText(context, "Draw a Text field on the page.");
   },
 };
 
@@ -259,13 +257,25 @@ export const FillModeFlatten: Story = {
     await userEvent.click(
       panel.getByRole("checkbox", { name: "Flatten after filling" }),
     );
-    await panel.findByText("Unsaved changes");
+    await waitFor(
+      () => expect(panel.getByRole("button", { name: "Save" })).toBeEnabled(),
+      STAGE_TIMEOUT,
+    );
   },
 };
 
-export const ReScanFieldsTooltip: Story = {
-  ...inFillModeWithFields,
-  play: openTooltip({ info: "Re-scan form fields" }, { after: fieldsLoaded }),
+export const FillMoreActionsMenu: Story = {
+  // The open menu holds a focusable div that is not a menuitem.
+  ...formOnViewer(
+    [serveFormFields],
+    "aria-progressbar-name",
+    "aria-required-children",
+  ),
+  play: async (context) => {
+    await fieldsLoaded(context);
+    const menu = await openMenu(context, "More actions");
+    await within(menu).findByRole("menuitem", { name: "Re-scan fields" });
+  },
 };
 
 export const UnsavedChangesOnModeSwitch: Story = {
@@ -648,5 +658,5 @@ export const PendingFieldRemoveTooltip: Story = {
 
 export const HoldToPreviewTooltip: Story = {
   ...withFieldChips,
-  play: openTooltip({ text: "Hold to preview" }, { after: drawTextField }),
+  play: openTooltip({ info: "Hold to preview" }, { after: drawTextField }),
 };

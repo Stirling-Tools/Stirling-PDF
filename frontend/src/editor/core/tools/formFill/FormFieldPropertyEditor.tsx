@@ -9,8 +9,8 @@ import {
   Checkbox,
   Group,
   Text,
-  Alert,
 } from "@mantine/core";
+import { Banner } from "@editor/ui/Banner";
 import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useTranslation } from "react-i18next";
@@ -128,20 +128,14 @@ export function FormFieldPropertyEditor({
   return (
     <Stack gap="xs">
       {isSignature && (
-        <Alert
-          color="blue"
-          variant="light"
-          p="xs"
-          radius="sm"
+        <Banner
+          tone="info"
           icon={<Icon name="info" size={16} />}
-        >
-          <Text size="xs">
-            {t(
-              "formFill.editor.signatureNote",
-              "Placeholder only - you don't sign here. It marks where a signature belongs so a PDF signer (Adobe Acrobat, a signing service, etc.) places the signature in this spot when the document is signed.",
-            )}
-          </Text>
-        </Alert>
+          description={t(
+            "formFill.editor.signatureNote",
+            "Placeholder only - you don't sign here. It marks where a signature belongs so a PDF signer (Adobe Acrobat, a signing service, etc.) places the signature in this spot when the document is signed.",
+          )}
+        />
       )}
 
       {showName && (

@@ -7,9 +7,8 @@ import {
   Paper,
   NumberInput,
   ScrollArea,
-  Tooltip,
 } from "@mantine/core";
-import { Button } from "@editor/ui/Button";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
@@ -29,13 +28,6 @@ import { PendingFields } from "@editor/tools/formFill/PendingFields";
 import { SkippedEditsAlert } from "@editor/tools/formFill/SkippedEditsAlert";
 import styles from "@editor/tools/formFill/FormFill.module.css";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
-
-interface FormFieldModifyPanelProps {
-  currentFile: File | Blob | null;
-  onSave: () => Promise<boolean>;
-  saving: boolean;
-  changeCount: number;
-}
 
 interface FieldGeometry {
   x: number;
@@ -120,7 +112,7 @@ function GoToPageButton({ pageIdx }: { pageIdx: number }) {
   const { scrollActions } = useViewer();
   const label = t("formFill.goToPage", "Go to this page");
   return (
-    <Tooltip label={label} withArrow>
+    <Tooltip content={label} position="top" arrow>
       <ActionIcon
         size="sm"
         variant="tertiary"
@@ -198,7 +190,7 @@ function DeleteToggleButton({
     ? t("formFill.modify.restore", "Restore")
     : t("formFill.modify.delete", "Delete");
   return (
-    <Tooltip label={label} withArrow>
+    <Tooltip content={label} position="top" arrow>
       <ActionIcon
         size="sm"
         variant="tertiary"
@@ -390,18 +382,12 @@ function PageSection({
   );
 }
 
-export function FormFieldModifyPanel({
-  currentFile,
-  onSave,
-  saving,
-  changeCount,
-}: FormFieldModifyPanelProps) {
+export function FormFieldModifyPanel() {
   const { t } = useTranslation();
   const {
     state,
     selectedFieldName,
     setSelectedField,
-    hasUncommittedChanges,
     pendingFields,
     dragActiveRef,
   } = useFormFill();
@@ -485,21 +471,6 @@ export function FormFieldModifyPanel({
           ))}
         </div>
       </ScrollArea>
-
-      <div className={styles.footer}>
-        <Button
-          size="sm"
-          onClick={onSave}
-          loading={saving}
-          disabled={!currentFile || !hasUncommittedChanges}
-          data-testid="form-modify-commit"
-        >
-          {t("formFill.modify.commit", {
-            count: changeCount,
-            defaultValue: "Save {{count}} changes",
-          })}
-        </Button>
-      </div>
     </div>
   );
 }

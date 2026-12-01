@@ -1,6 +1,9 @@
 /** Left panel for "create" mode; drawing happens in FormFieldCreationOverlay. */
-import { Text, Group, Alert, Tooltip } from "@mantine/core";
+import { Text, Group } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { Button } from "@editor/ui/Button";
+import { ActionIcon } from "@editor/ui/ActionIcon";
+import { Banner } from "@editor/ui/Banner";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { useFormFill } from "@editor/tools/formFill/FormFillContext";
@@ -12,13 +15,6 @@ import { FIELD_TYPE_ICON } from "@editor/tools/formFill/fieldMeta";
 import { PendingFields } from "@editor/tools/formFill/PendingFields";
 import { SkippedEditsAlert } from "@editor/tools/formFill/SkippedEditsAlert";
 import styles from "@editor/tools/formFill/FormFill.module.css";
-
-interface FormFieldCreatePanelProps {
-  currentFile: File | Blob | null;
-  onSave: () => Promise<boolean>;
-  saving: boolean;
-  changeCount: number;
-}
 
 const TYPE_LABEL: Record<
   CreatableFieldType,
@@ -33,17 +29,46 @@ const TYPE_LABEL: Record<
   signature: { key: "formFill.fieldTypes.signature", fallback: "Signature" },
 };
 
-export function FormFieldCreatePanel({
-  currentFile,
-  onSave,
-  saving,
-  changeCount,
-}: FormFieldCreatePanelProps) {
+/** Shows the drawn fields without their editing outlines while held. */
+export function HoldToPreviewButton() {
+  const { t } = useTranslation();
+  const { pendingFields, setPreviewing } = useFormFill();
+  return (
+    <Tooltip
+      content={t(
+        "formFill.create.previewHelp",
+        "Hold to see the fields as they will look once added, without the editing outlines.",
+      )}
+      delay={250}
+      maxWidth={260}
+      position="top"
+      arrow
+    >
+      <ActionIcon
+        variant="secondary"
+        size="md"
+        disabled={pendingFields.length === 0}
+        aria-label={t("formFill.create.preview", "Hold to preview")}
+        data-testid="form-create-preview"
+        // Held, not toggled: releasing always restores the editing view, so preview
+        // cannot be left switched on by accident.
+        onPointerDown={() => setPreviewing(true)}
+        onPointerUp={() => setPreviewing(false)}
+        onPointerLeave={() => setPreviewing(false)}
+        onPointerCancel={() => setPreviewing(false)}
+        onBlur={() => setPreviewing(false)}
+      >
+        <Icon name="eye" size={20} />
+      </ActionIcon>
+    </Tooltip>
+  );
+}
+
+export function FormFieldCreatePanel() {
   const { t } = useTranslation();
   const typeLabel = (type: CreatableFieldType) =>
     t(TYPE_LABEL[type].key, TYPE_LABEL[type].fallback);
-  const { creationType, setCreationType, pendingFields, setPreviewing } =
-    useFormFill();
+  const { creationType, setCreationType } = useFormFill();
 
   return (
     <div className={styles.root}>
@@ -55,7 +80,6 @@ export function FormFieldCreatePanel({
           )}
         </Text>
 
-        {/* Type palette */}
         <Group gap={6} wrap="wrap">
           {CREATABLE_FIELD_TYPES.map((type) => {
             const armed = creationType === type;
@@ -75,63 +99,30 @@ export function FormFieldCreatePanel({
         </Group>
 
         {creationType && (
-          <Alert color="blue" variant="light" p="xs" radius="sm">
-            <Text size="xs">
-              {t(
-                "formFill.create.placing",
-                "Draw a {{type}} field on the page. Press Esc to stop.",
-                { type: typeLabel(creationType) },
-              )}
-            </Text>
-          </Alert>
+          <Banner
+            tone="info"
+            icon={<Icon name="locate-fixed" size={16} />}
+            description={t(
+              "formFill.create.placing",
+              "Draw a {{type}} field on the page.",
+              { type: typeLabel(creationType) },
+            )}
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setCreationType(null)}
+              >
+                {t("formFill.create.stop", "Stop")}
+              </Button>
+            }
+          />
         )}
 
         <SkippedEditsAlert />
       </div>
 
       <PendingFields />
-
-      <div className={styles.footer}>
-        <Tooltip
-          label={t(
-            "formFill.create.previewHelp",
-            "Hold to see the fields as they will look once added, without the editing outlines.",
-          )}
-          openDelay={250}
-          withArrow
-        >
-          <Button
-            size="sm"
-            variant="secondary"
-            accent="neutral"
-            fullWidth
-            disabled={pendingFields.length === 0}
-            data-testid="form-create-preview"
-            // Held, not toggled: releasing always restores the editing view, so preview
-            // cannot be left switched on by accident.
-            onPointerDown={() => setPreviewing(true)}
-            onPointerUp={() => setPreviewing(false)}
-            onPointerLeave={() => setPreviewing(false)}
-            onPointerCancel={() => setPreviewing(false)}
-            onBlur={() => setPreviewing(false)}
-            leftSection={<Icon name="eye" size={20} />}
-          >
-            {t("formFill.create.preview", "Hold to preview")}
-          </Button>
-        </Tooltip>
-        <Button
-          size="sm"
-          onClick={onSave}
-          loading={saving}
-          disabled={!currentFile || changeCount === 0}
-          data-testid="form-create-commit"
-        >
-          {t("formFill.modify.commit", {
-            count: changeCount,
-            defaultValue: "Save {{count}} changes",
-          })}
-        </Button>
-      </div>
     </div>
   );
 }
