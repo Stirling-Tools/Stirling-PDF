@@ -614,8 +614,8 @@ export default function PageTracks() {
   /**
    * Resolves the pointer position to "insert before this page" in the order as
    * shown. The anchor is never a dragged page, because those sit in different
-   * places in the shown and the committed order. Over a dragged page the
-   * target stays as it is: that page is already shown where it would land.
+   * places in the shown and the committed order. Over a dragged page a running
+   * preview stays as it is: that page is already shown where it would land.
    */
   const resolveHint = useCallback(
     (
@@ -642,7 +642,7 @@ export default function PageTracks() {
       // Over a page: insert on whichever side of it the pointer is on.
       if (overId.startsWith(PAGE_PREFIX)) {
         const overPageId = overId.slice(PAGE_PREFIX.length);
-        if (draggingIds.has(overPageId)) return current;
+        if (current && draggingIds.has(overPageId)) return current;
         const fileId = trackByPageId.get(overPageId);
         if (!fileId) return null;
         const pages = shownWorkspace.tracks[fileId]?.pages ?? [];
@@ -696,7 +696,7 @@ export default function PageTracks() {
           null,
         );
       if (nearest == null) return { fileId, beforePageId: null };
-      if (draggingIds.has(nearest.id)) return current;
+      if (current && draggingIds.has(nearest.id)) return current;
       const overIndex = track.pages.findIndex((p) => p.id === nearest.id);
       if (overIndex === -1) return { fileId, beforePageId: null };
       const dropAfter = pointerX > nearest.rect.left + nearest.rect.width / 2;
@@ -756,18 +756,20 @@ export default function PageTracks() {
   // onDragMove, not onDragOver: which side of a tile the pointer is on changes
   // WITHOUT the hovered droppable changing, and onDragOver only fires on the
   // latter. Recomputing per move is what keeps the preview and the drop in sync.
+  // The hit comes from the collisions rather than event.over: dnd-kit updates
+  // over in an effect after the move that changed it, so on that move it still
+  // names the previous target, and a release right after would commit that.
   const handleDragMove = useCallback(
     (event: DragMoveEvent) => {
+      const hit = event.collisions?.[0]?.id;
+      const overId = hit == null ? null : String(hit);
       if (draggingTrack) {
-        const target = resolveTrackHint(
-          event.over ? String(event.over.id) : null,
-          pointerYOf(event),
-        );
+        const target = resolveTrackHint(overId, pointerYOf(event));
         setTrackDropTarget(target === undefined ? undefined : target);
         return;
       }
       const next = resolveHint(
-        event.over ? String(event.over.id) : null,
+        overId,
         pointerXOf(event),
         pointerYOf(event),
         dropHint,
