@@ -247,7 +247,7 @@ export function FormFieldPropertyEditor({
           icon={<Icon name="info" size={16} />}
           description={t(
             "formFill.editor.signatureNote",
-            "Placeholder only - you don't sign here. It marks where a signature belongs so a PDF signer (Adobe Acrobat, a signing service, etc.) places the signature in this spot when the document is signed.",
+            "This adds a placeholder for where a signature goes.",
           )}
         />
       )}

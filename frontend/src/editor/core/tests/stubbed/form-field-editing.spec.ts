@@ -404,8 +404,9 @@ test.describe("Form field editor", () => {
     await page.getByTestId("form-create-type-signature").click();
     await drawField(page);
 
-    // The editor makes clear you don't sign here - it's a placeholder a signer fills.
-    await expect(page.getByText(/Placeholder only/i)).toBeVisible();
+    await expect(
+      page.getByText("This adds a placeholder for where a signature goes."),
+    ).toBeVisible();
   });
 
   test("modify mode: lists fields and deletes one via /edit-fields", async ({

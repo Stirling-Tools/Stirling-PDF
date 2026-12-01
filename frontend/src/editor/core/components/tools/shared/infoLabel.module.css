@@ -24,6 +24,17 @@
   display: inline;
 }
 
+/* Sized and baselined like the label beside it, so the (i) centres on the label's
+   line; vertical-align alone uses the wrapper's font, which is not the label's. */
+:global(.mantine-InputWrapper-root) > .infoButton {
+  font-size: var(--input-label-size, var(--mantine-font-size-sm));
+  vertical-align: baseline;
+}
+
+:global(.mantine-InputWrapper-root) > .infoButton::before {
+  content: "\200b";
+}
+
 :global([class*="-labelWrapper"]):has(> .infoButton) {
   flex-direction: row;
   align-items: center;
