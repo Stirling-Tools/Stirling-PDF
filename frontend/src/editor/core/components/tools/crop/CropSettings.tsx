@@ -20,7 +20,10 @@ import {
   PDFBounds,
   Rectangle,
 } from "@editor/utils/cropCoordinates";
-import { selectOverlayPages } from "@editor/utils/cropPageOverlay";
+import {
+  MAX_OVERLAY_PAGES,
+  selectOverlayPages,
+} from "@editor/utils/cropPageOverlay";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import DocumentThumbnail from "@editor/components/shared/filePreview/DocumentThumbnail";
 import { useReadablePdf } from "@editor/hooks/useReadablePdf";
@@ -32,6 +35,16 @@ interface CropSettingsProps {
 }
 
 const CONTAINER_SIZE = 250; // Fit within actual pane width
+
+/** Bounds depend only on the page size, so keep the current object when the size is
+ *  unchanged: a crop edit then does not restart the page overlay. */
+const keepEqualBounds =
+  (next: PDFBounds) =>
+  (current: PDFBounds | null): PDFBounds =>
+    current?.actualWidth === next.actualWidth &&
+    current.actualHeight === next.actualHeight
+      ? current
+      : next;
 
 const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   const { t } = useTranslation();
@@ -47,6 +60,7 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   const [overlayAllPages, setOverlayAllPages] = useState(false);
 
   useEffect(() => {
+    // A later run (another file, or a crop edit) supersedes this one.
     let cancelled = false;
     const loadPDFDimensions = async () => {
       if (!selectedStub || !selectedFile) {
@@ -72,9 +86,6 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
 
         const firstPage = await pdf.getPage(1);
         const viewport = firstPage.getViewport({ scale: 1 });
-        // Cleanup PDF
-        pdfWorkerManager.destroyDocument(pdf);
-        if (cancelled) return;
 
         const pdfWidth = viewport.width;
         const pdfHeight = viewport.height;
@@ -85,8 +96,14 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
           CONTAINER_SIZE,
           CONTAINER_SIZE,
         );
-        setPdfBounds(bounds);
-        setTotalPages(pdf.numPages);
+        const numPages = pdf.numPages;
+
+        // Cleanup PDF
+        pdfWorkerManager.destroyDocument(pdf);
+        if (cancelled) return;
+
+        setPdfBounds(keepEqualBounds(bounds));
+        setTotalPages(numPages);
 
         // Initialize crop area to full PDF if parameters are still default
         if (parameters.parameters.cropArea === DEFAULT_CROP_AREA) {
@@ -102,7 +119,7 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
           CONTAINER_SIZE,
           CONTAINER_SIZE,
         );
-        setPdfBounds(bounds);
+        setPdfBounds(keepEqualBounds(bounds));
         setTotalPages(0);
 
         if (
@@ -139,7 +156,8 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
     () => selectOverlayPages(pageSelection, totalPages),
     [pageSelection, totalPages],
   );
-  const showOverlay = overlayAllPages && overlayPages.length > 1;
+  // Even a single selected page replaces the first-page thumbnail.
+  const showOverlay = overlayAllPages && overlayPages.length > 0;
 
   // Current crop area
   const cropArea = parameters.getCropArea();
@@ -233,7 +251,8 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
                 t("crop.overlayPages.label", "Overlay all pages"),
                 t(
                   "crop.overlayPages.description",
-                  "Blend the pages to crop into one preview, so content that sits elsewhere on later pages stays visible.",
+                  "Blend the pages to crop into one preview, so content that sits elsewhere on later pages stays visible. Long documents are sampled: at most {{max}} pages are blended.",
+                  { max: MAX_OVERLAY_PAGES },
                 ),
               )}
               checked={overlayAllPages}

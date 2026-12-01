@@ -1,5 +1,11 @@
 import { describe, expect, test, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import CropSettings from "@editor/components/tools/crop/CropSettings";
 import { useCropParameters } from "@editor/hooks/tools/crop/useCropParameters";
@@ -32,11 +38,26 @@ vi.mock("@editor/hooks/tools/shared/useViewScopedFiles", () => {
 vi.mock("@editor/components/shared/filePreview/DocumentThumbnail", () => ({
   default: () => <div data-testid="first-page-thumbnail" />,
 }));
+const overlayBounds = vi.hoisted(() => new Set<unknown>());
 vi.mock("@editor/components/tools/crop/CropPageOverlay", () => ({
-  default: ({ pageNumbers }: { pageNumbers: number[] }) => (
-    <div data-testid="page-overlay">{pageNumbers.join(",")}</div>
-  ),
+  default: ({
+    pageNumbers,
+    pdfBounds,
+  }: {
+    pageNumbers: number[];
+    pdfBounds: unknown;
+  }) => {
+    overlayBounds.add(pdfBounds);
+    return <div data-testid="page-overlay">{pageNumbers.join(",")}</div>;
+  },
 }));
+
+const loadedDocument = (numPages: number) => ({
+  numPages,
+  getPage: async () => ({
+    getViewport: () => ({ width: 595.28, height: 841.89 }),
+  }),
+});
 
 const Harness = () => {
   const parameters = useCropParameters();
@@ -50,12 +71,10 @@ const Harness = () => {
 describe("CropSettings page overlay", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    pdfWorker.createDocument.mockImplementation(async () => ({
-      numPages: pdfWorker.numPages,
-      getPage: async () => ({
-        getViewport: () => ({ width: 595.28, height: 841.89 }),
-      }),
-    }));
+    overlayBounds.clear();
+    pdfWorker.createDocument.mockImplementation(async () =>
+      loadedDocument(pdfWorker.numPages),
+    );
   });
 
   test("offers no overlay for a single-page document", async () => {
@@ -77,5 +96,67 @@ describe("CropSettings page overlay", () => {
 
     expect(screen.getByTestId("page-overlay").textContent).toBe("1,2,3");
     expect(screen.queryByTestId("first-page-thumbnail")).toBeNull();
+  });
+
+  test("shows a single selected page instead of the first one", async () => {
+    pdfWorker.numPages = 3;
+    render(<Harness />);
+    fireEvent.click(await screen.findByLabelText("Overlay all pages"));
+
+    fireEvent.change(screen.getByPlaceholderText("e.g. 1, 3, 5-8 or all"), {
+      target: { value: "3" },
+    });
+
+    expect(screen.getByTestId("page-overlay").textContent).toBe("3");
+  });
+
+  test("ignores the page count of a superseded load", async () => {
+    pdfWorker.numPages = 3;
+    const { rerender } = render(<Harness />);
+    await screen.findByLabelText("Overlay all pages");
+
+    let finishStaleLoad: ((pdf: unknown) => void) | undefined;
+    pdfWorker.createDocument.mockImplementationOnce(
+      () => new Promise((resolve) => (finishStaleLoad = resolve)),
+    );
+    rerender(<Harness />);
+    await waitFor(() => expect(finishStaleLoad).toBeDefined());
+    const settledLoads = pdfWorker.destroyDocument.mock.calls.length;
+    rerender(<Harness />);
+    await waitFor(() =>
+      expect(pdfWorker.destroyDocument.mock.calls.length).toBeGreaterThan(
+        settledLoads,
+      ),
+    );
+    const staleDocument = loadedDocument(2);
+    await act(async () => finishStaleLoad?.(staleDocument));
+    await waitFor(() =>
+      expect(pdfWorker.destroyDocument).toHaveBeenCalledWith(staleDocument),
+    );
+    fireEvent.click(screen.getByLabelText("Overlay all pages"));
+
+    expect(screen.getByTestId("page-overlay").textContent).toBe("1,2,3");
+  });
+
+  test("keeps the overlay's bounds while the crop area moves", async () => {
+    pdfWorker.numPages = 3;
+    render(<Harness />);
+    fireEvent.click(await screen.findByLabelText("Overlay all pages"));
+    const loads = pdfWorker.destroyDocument.mock.calls.length;
+
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent("tour:setCropArea", {
+          detail: { x: 10, y: 10, width: 100, height: 100 },
+        }),
+      );
+    });
+
+    await waitFor(() =>
+      expect(pdfWorker.destroyDocument.mock.calls.length).toBeGreaterThan(
+        loads,
+      ),
+    );
+    expect(overlayBounds.size).toBe(1);
   });
 });
