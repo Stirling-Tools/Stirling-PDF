@@ -1034,6 +1034,134 @@ describe("a page whose ParentTree entry the walk could miss", () => {
   });
 });
 
+const OCR_TEXT = [
+  "BT 3 Tr /F1 24 Tf 72 720 Td (Lab results) Tj ET",
+  "BT 3 Tr /F1 11 Tf 72 680 Td (Glucose is within the reference range.) Tj ET",
+  "BT 3 Tr /F1 11 Tf 72 666 Td (Cholesterol is slightly above it.) Tj ET",
+  "BT 3 Tr /F1 11 Tf 72 652 Td (Repeat the test in six months.) Tj ET",
+].join("\n");
+
+/** A scan marked an artifact, under OCR's invisible text in a form XObject, as OCRmyPDF grafts it. */
+function ocrPagePdf(
+  drawForm = "q /Fm1 Do Q",
+  formContent = OCR_TEXT,
+): Uint8Array {
+  return buildClassicPdf(
+    [
+      { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
+          "/Resources << /Font << /F1 5 0 R >> /XObject << /Im1 6 0 R /Fm1 7 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          `/Artifact BMC q 612 0 0 792 0 0 cm /Im1 Do Q EMC\n${drawForm}\n`,
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 6,
+        body: streamBody(
+          "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8",
+          "\xf0",
+        ),
+      },
+      {
+        num: 7,
+        body: streamBody(
+          "/Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >>",
+          formContent,
+        ),
+      },
+    ],
+    1,
+  );
+}
+
+const FPDF_PAGEOBJ_FORM = 5;
+
+describe("text OCR draws over a scan in a form XObject", () => {
+  test("is tagged once its form is lifted onto the page, leaving the scan an artifact", async () => {
+    const doc = await open(ocrPagePdf());
+    expect(hasUntaggedContent(doc, 0)).toBe(true);
+    new HistoryStack().execute(
+      new TagPageContentCommand({ pageIndex: 0 }),
+      doc,
+    );
+    expect(hasUntaggedContent(doc, 0)).toBe(false);
+
+    const bytes = await savedBytes(doc);
+    expect(await savedReading(bytes)).toEqual([
+      "P: Lab results",
+      "P: Glucose is within the reference range. Cholesterol is slightly above it. Repeat the test in six months.",
+    ]);
+    const reopened = await open(bytes);
+    expect(marksByType(reopened).get(3)).toEqual([["Artifact"]]);
+    expect(marksByType(reopened).has(FPDF_PAGEOBJ_FORM)).toBe(false);
+  });
+
+  test("stays on the page, untagged, when the tagging is undone", async () => {
+    const doc = await open(ocrPagePdf());
+    const history = new HistoryStack();
+    history.execute(new TagPageContentCommand({ pageIndex: 0 }), doc);
+    history.undo(doc);
+
+    expect(doc.structureEdits()).toEqual([]);
+    const runs = doc.page(0).runs;
+    expect(runs.length).toBeGreaterThan(0);
+    for (const run of runs) {
+      expect(textTag(doc, run.snapshot()).kind).toBe("untagged");
+    }
+    expect(hasUntaggedContent(doc, 0)).toBe(true);
+  });
+
+  test("gets headings from tagAllPages", async () => {
+    const store = await storeFor(ocrPagePdf());
+    await tagAllPages(store);
+    expect(await savedReading(await savedBytes(store.document!))).toEqual([
+      "H1: Lab results",
+      "P: Glucose is within the reference range. Cholesterol is slightly above it. Repeat the test in six months.",
+    ]);
+    store.dispose();
+  });
+
+  test.each([
+    ["drawn as an artifact", "/Artifact BMC q /Fm1 Do Q EMC", OCR_TEXT],
+    [
+      "holding MCIDs of its own",
+      "q /Fm1 Do Q",
+      `/P <</MCID 0>> BDC\n${OCR_TEXT}\nEMC`,
+    ],
+    [
+      "holding only artifacts",
+      "q /Fm1 Do Q",
+      `/Artifact BMC\n${OCR_TEXT}\nEMC`,
+    ],
+  ])(
+    "is left in its form when the form is %s",
+    async (_, drawForm, content) => {
+      const doc = await open(ocrPagePdf(drawForm, content));
+      expect(hasUntaggedContent(doc, 0)).toBe(false);
+      new HistoryStack().execute(
+        new TagPageContentCommand({ pageIndex: 0 }),
+        doc,
+      );
+      expect(marksByType(doc).has(FPDF_PAGEOBJ_FORM)).toBe(true);
+      expect(doc.page(0).runs.every((run) => run.containerPtr !== 0)).toBe(
+        true,
+      );
+    },
+  );
+});
+
 describe("tagAllPages and the tagged flag", () => {
   test("marks the document fully tagged in the same undo step", async () => {
     const store = await storeFor(pagePdf(COLUMNS));
