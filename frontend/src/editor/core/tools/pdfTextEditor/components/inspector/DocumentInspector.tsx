@@ -139,7 +139,7 @@ function FontsBlock({ pages }: { pages: PageSnapshot[] }) {
         <ToolInfoTooltip
           label={t(
             "pdfTextEditor.document.tooltip.fontsText",
-            "Every font the document uses, and how often. Standard and embedded fonts match anything you type. A subset holds only some letters, so new letters may look different.",
+            "Every font the document uses, and how often. Standard fonts match anything you type. Embedded fonts match too, unless they are missing a letter. A subset holds only some letters, so new letters may look different.",
           )}
           ariaLabel={t("common.aboutField", "About {{field}}", {
             field: t("pdfTextEditor.fonts.title", "Fonts"),
@@ -241,7 +241,7 @@ const FONT_STATUS: Record<
   },
   embedded: {
     label: "Embedded",
-    hint: "Included in this PDF. Anything you type will match.",
+    hint: "Included in this PDF. Letters it is missing will look different when typed.",
     color: "blue",
   },
   subset: {

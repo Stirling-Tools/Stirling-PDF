@@ -435,16 +435,16 @@ function ContextMenuBody({
   }
   if (objects && hasRunSelection) {
     // Merging and splitting paragraphs have no control of their own on the page.
-    const selectedRuns = selection.runIds;
+    // Locked text stays as it is, so it neither counts nor offers either.
+    const selectedIds = new Set(selection.runIds);
+    const unlocked = state.pages.flatMap((page) =>
+      page.runs.filter((run) => selectedIds.has(run.id) && !run.locked),
+    );
     const ungroupable =
-      selectedRuns.length === 1 &&
-      state.pages.some((page) =>
-        page.runs.some(
-          (run) =>
-            run.id === selectedRuns[0] && (run.paragraphLineCount ?? 0) > 1,
-        ),
-      );
-    if (selectedRuns.length >= 2)
+      selection.runIds.length === 1 &&
+      unlocked.length === 1 &&
+      (unlocked[0].paragraphLineCount ?? 0) > 1;
+    if (unlocked.length >= 2)
       particular.push(
         item(
           "merge",

@@ -10,6 +10,10 @@ import {
   selectionBarMenuProps,
 } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
 
+// These targets are focusable spans that only explain; keyboard users need the
+// text on focus, which Mantine's tooltip leaves off by default.
+const FOCUS_TOOLTIP = { hover: true, focus: true, touch: false };
+
 /** Position and size behind one button, for a single selected text box or image. */
 export function GeometryMenu({
   geometry,
@@ -31,7 +35,7 @@ export function GeometryMenu({
     // A disabled button takes no hover or focus, so the wrapper carries the
     // reason to both.
     return (
-      <Tooltip label={why}>
+      <Tooltip label={why} events={FOCUS_TOOLTIP}>
         <span tabIndex={0} aria-label={why} style={NO_SHRINK}>
           <Button
             variant="tertiary"
@@ -100,7 +104,7 @@ export function SelectionNotices({
   return (
     <>
       {note && (
-        <Tooltip label={note} multiline w={240}>
+        <Tooltip label={note} multiline w={240} events={FOCUS_TOOLTIP}>
           <span
             role="img"
             aria-label={note}

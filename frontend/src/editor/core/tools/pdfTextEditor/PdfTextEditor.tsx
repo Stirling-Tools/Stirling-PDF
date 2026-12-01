@@ -638,7 +638,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     const targets: Array<{ pageIndex: number; runId: string }> = [];
     for (const pageIdx of doc.loadedPages().map((p) => p.index)) {
       for (const r of doc.page(pageIdx).runs) {
-        if (!ids.includes(r.id)) continue;
+        if (!ids.includes(r.id) || r.locked) continue;
         if (r.paragraphMemberPtrs.length < 2) continue;
         targets.push({ pageIndex: pageIdx, runId: r.id });
       }
@@ -663,7 +663,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     const byPage = new Map<number, string[]>();
     for (const page of doc.loadedPages()) {
       for (const r of page.runs) {
-        if (!selectedIds.has(r.id)) continue;
+        if (!selectedIds.has(r.id) || r.locked) continue;
         const list = byPage.get(r.pageIndex) ?? [];
         list.push(r.id);
         byPage.set(r.pageIndex, list);

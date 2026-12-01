@@ -7862,7 +7862,7 @@ usedTimes_one = "Used once"
 usedTimes_other = "Used {{uses}} times"
 
 [pdfTextEditor.document.tooltip]
-fontsText = "Every font the document uses, and how often. Standard and embedded fonts match anything you type. A subset holds only some letters, so new letters may look different."
+fontsText = "Every font the document uses, and how often. Standard fonts match anything you type. Embedded fonts match too, unless they are missing a letter. A subset holds only some letters, so new letters may look different."
 groupingAuto = "Auto: lines spaced evenly become one paragraph"
 groupingLine = "Line: every line is its own text box"
 groupingText = "How the page's lines become text boxes. Changing this re-reads the document and clears undo history."
@@ -7961,7 +7961,7 @@ ok = "All glyphs"
 warn = "{{count}} with gaps"
 
 [pdfTextEditor.fonts.status.embedded]
-hint = "Included in this PDF. Anything you type will match."
+hint = "Included in this PDF. Letters it is missing will look different when typed."
 label = "Embedded"
 
 [pdfTextEditor.fonts.status.standard]
