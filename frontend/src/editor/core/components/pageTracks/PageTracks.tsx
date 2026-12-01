@@ -176,6 +176,16 @@ function pointerXOf(event: DragMoveEvent | DragEndEvent): number {
 }
 
 /**
+ * The droppable under the pointer. dnd-kit sets event.over in an effect after
+ * the move that changed it, so over can still name the previous target, while
+ * the collisions belong to this very position.
+ */
+function hitOf(event: DragMoveEvent | DragEndEvent): string | null {
+  const hit = event.collisions?.[0]?.id;
+  return hit == null ? null : String(hit);
+}
+
+/**
  * dnd-kit measures the drop targets when a drag starts, but the live preview
  * moves the tiles while it runs. Without a fresh measurement each time the
  * shown order changes, a hit lands on whichever page sat there at drag start.
@@ -274,6 +284,12 @@ export default function PageTracks() {
     () => new Set<string>(),
   );
   const [dropHint, setDropHint] = useState<DropHint | null>(null);
+  // The drag offset the last page move resolved, and its target. dropHint
+  // holds the same target but reaches the handlers only a render later.
+  const lastMove = useRef<{
+    delta: DragMoveEvent["delta"];
+    hint: DropHint | null;
+  }>({ delta: { x: 0, y: 0 }, hint: null });
   const [draggingTrack, setDraggingTrack] = useState<FileId | null>(null);
   // undefined = no target, null = append to the end.
   const [trackDropTarget, setTrackDropTarget] = useState<
@@ -737,6 +753,12 @@ export default function PageTracks() {
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
+      // A drag starts at offset zero with no target. dnd-kit can run
+      // onDragMove once more after the previous drop, and the target that
+      // leaves behind must not carry into this drag.
+      lastMove.current = { delta: { x: 0, y: 0 }, hint: null };
+      setDropHint(null);
+      setTrackDropTarget(undefined);
       const activeId = String(event.active.id);
       if (activeId.startsWith(HANDLE_PREFIX)) {
         setDraggingTrack(activeId.slice(HANDLE_PREFIX.length) as FileId);
@@ -756,38 +778,33 @@ export default function PageTracks() {
   // onDragMove, not onDragOver: which side of a tile the pointer is on changes
   // WITHOUT the hovered droppable changing, and onDragOver only fires on the
   // latter. Recomputing per move is what keeps the preview and the drop in sync.
-  // The hit comes from the collisions rather than event.over: dnd-kit updates
-  // over in an effect after the move that changed it, so on that move it still
-  // names the previous target, and a release right after would commit that.
   const handleDragMove = useCallback(
     (event: DragMoveEvent) => {
-      const hit = event.collisions?.[0]?.id;
-      const overId = hit == null ? null : String(hit);
+      const overId = hitOf(event);
       if (draggingTrack) {
         const target = resolveTrackHint(overId, pointerYOf(event));
         setTrackDropTarget(target === undefined ? undefined : target);
         return;
       }
+      const current = lastMove.current.hint;
       const next = resolveHint(
         overId,
         pointerXOf(event),
         pointerYOf(event),
-        dropHint,
+        current,
       );
+      lastMove.current = { delta: event.delta, hint: next };
       // Most moves land on the same side of the same tile, so only a real
       // change re-renders the tracks.
-      if (!sameHint(dropHint, next)) setDropHint(next);
+      if (!sameHint(current, next)) setDropHint(next);
     },
-    [draggingTrack, dropHint, resolveHint, resolveTrackHint],
+    [draggingTrack, resolveHint, resolveTrackHint],
   );
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       if (draggingTrack) {
-        const target = resolveTrackHint(
-          event.over ? String(event.over.id) : null,
-          pointerYOf(event),
-        );
+        const target = resolveTrackHint(hitOf(event), pointerYOf(event));
         const source = draggingTrack;
         setDraggingTrack(null);
         setTrackDropTarget(undefined);
@@ -795,23 +812,37 @@ export default function PageTracks() {
         return;
       }
 
-      // The drop commits the order already on screen.
+      // dnd-kit can report a release before it has run onDragMove for that
+      // offset, on the first move of a drag as on any later one, so an offset
+      // no move has resolved is resolved here. The offset the last move
+      // resolved keeps its target, even when the tracks have shifted under
+      // the still pointer since.
+      const last = lastMove.current;
+      let hint = last.hint;
+      if (event.delta.x !== last.delta.x || event.delta.y !== last.delta.y) {
+        hint = resolveHint(
+          hitOf(event),
+          pointerXOf(event),
+          pointerYOf(event),
+          hint,
+        );
+      }
       setDraggingIds(new Set());
       setDropHint(null);
-      if (!dropHint || draggingIds.size === 0) return;
+      if (!hint || draggingIds.size === 0) return;
       dispatch({
         type: "move",
         pageIds: Array.from(draggingIds),
-        targetFileId: dropHint.fileId,
-        beforePageId: dropHint.beforePageId,
+        targetFileId: hint.fileId,
+        beforePageId: hint.beforePageId,
       });
     },
     [
       dispatch,
       draggingIds,
       draggingTrack,
-      dropHint,
       reorderTracks,
+      resolveHint,
       resolveTrackHint,
     ],
   );
