@@ -909,6 +909,118 @@ test.describe("Page Editor tracks", () => {
     ).toHaveCount(2);
   });
 
+  test("a selection can be dropped onto a track whose pages are all selected", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const sample = track(page, "sample.pdf");
+    const tiles = rotated.locator("[data-page-id]");
+    await expect(tiles).toHaveCount(4, { timeout: 30_000 });
+
+    await tiles.nth(0).click();
+    await sample.locator("[data-page-id]").first().click();
+    await expect(
+      page.locator('[data-page-id][data-selected="true"]'),
+    ).toHaveCount(2);
+
+    await dragPageOver(
+      page,
+      tiles.nth(0),
+      sample.locator("[data-page-id]").first(),
+      0.75,
+    );
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2, {
+      timeout: 5_000,
+    });
+    await page.mouse.up();
+
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2);
+    await expect(rotated.locator("[data-page-id]")).toHaveCount(3);
+  });
+
+  test("a release right after the pointer crosses into another track lands there", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const sample = track(page, "sample.pdf");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    const tiles = rotated.locator("[data-page-id]");
+    const target = await sample.locator("[data-page-id]").boundingBox();
+    if (!target) throw new Error("drag endpoints are not laid out");
+    await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.25);
+    await expect
+      .poll(() => readRotations(rotated, 4))
+      .toEqual([0, 180, 90, 270]);
+
+    // One move takes the pointer from one track's page to the other's, and
+    // nothing moves again before the release.
+    await page.mouse.move(
+      target.x + target.width * 0.25,
+      target.y + target.height / 2,
+    );
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2, {
+      timeout: 5_000,
+    });
+    await page.mouse.up();
+
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2);
+    expect(await readRotations(rotated, 3)).toEqual([0, 90, 270]);
+  });
+
+  test("a page dropped back onto itself leaves the track unedited", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    const box = await rotated.locator("[data-page-id]").nth(1).boundingBox();
+    if (!box) throw new Error("tile is not laid out");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (const dx of [10, 25, -25, 10]) {
+      await page.mouse.move(x + dx, y, { steps: 4 });
+    }
+    await page.mouse.up();
+
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+    await expect(rotated).not.toContainText("edited");
+    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  });
+
+  test("escape during a drag puts the pages back where they were", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const sample = track(page, "sample.pdf");
+    const tiles = rotated.locator("[data-page-id]");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    await tiles.nth(0).click();
+    await tiles.nth(2).click();
+    await dragPageOver(
+      page,
+      tiles.nth(0),
+      sample.locator("[data-page-id]").first(),
+      0.75,
+    );
+    await expect(sample.locator("[data-page-id]")).toHaveCount(3, {
+      timeout: 5_000,
+    });
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+    await expect(sample.locator("[data-page-id]")).toHaveCount(1);
+    await expect(rotated).not.toContainText("edited");
+  });
+
   test("a wrapped track losing its last row does not undo the preview", async ({
     page,
   }) => {
