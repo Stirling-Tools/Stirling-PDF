@@ -1,5 +1,5 @@
-import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useArgs } from "storybook/preview-api";
 import { fn } from "storybook/test";
 import TokenAdvanced from "@editor/components/tools/certSign/TokenAdvanced";
 import {
@@ -22,17 +22,21 @@ const meta = {
     onSlotChange: fn(),
     disabled: false,
   },
+  // Controlled through the story's args, so typing and the Controls panel stay in step.
   render: function Render(args) {
-    const [path, setPath] = useState(args.libraryPath);
-    const [slot, setSlot] = useState(args.slot);
+    const [, updateArgs] = useArgs<typeof args>();
     return (
       <div style={{ maxWidth: 320 }}>
         <TokenAdvanced
           {...args}
-          libraryPath={path}
-          slot={slot}
-          onLibraryChange={setPath}
-          onSlotChange={setSlot}
+          onLibraryChange={(libraryPath) => {
+            args.onLibraryChange(libraryPath);
+            updateArgs({ libraryPath });
+          }}
+          onSlotChange={(slot) => {
+            args.onSlotChange(slot);
+            updateArgs({ slot });
+          }}
         />
       </div>
     );

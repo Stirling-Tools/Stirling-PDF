@@ -75,7 +75,8 @@ const SignerPicker = ({
   const main = entries.filter((e) => !e.listedLast);
   const last = entries.filter((e) => e.listedLast);
   const noneUsable = entries.length > 0 && !entries.some((e) => e.usable);
-  const searchable = entries.length > SEARCH_AFTER;
+  // Stays while a query filters, so a refresh that drops below the threshold cannot strand it.
+  const searchable = entries.length > SEARCH_AFTER || query !== "";
   const needle = query.trim().toLowerCase();
   const matches = (entry: PickerEntry) => {
     if (!needle) return true;
@@ -85,8 +86,24 @@ const SignerPicker = ({
       .includes(needle);
   };
 
+  // Same name, detail line and expiry: only the serial number tells the rows apart.
+  const lookOf = (entry: PickerEntry) => {
+    const identity = identityFromCert(entry.cert);
+    return `${identity.name}|${detailLine(identity)}|${entry.cert.notAfter}`;
+  };
+  const looks = new Map<string, number>();
+  for (const entry of entries) {
+    looks.set(lookOf(entry), (looks.get(lookOf(entry)) ?? 0) + 1);
+  }
+
   const row = (entry: PickerEntry) => {
-    const identity: SignerIdentity = identityFromCert(entry.cert);
+    const identity: SignerIdentity = {
+      ...identityFromCert(entry.cert),
+      tag:
+        (looks.get(lookOf(entry)) ?? 0) > 1
+          ? `#${entry.cert.serialNumber.slice(-6)}`
+          : undefined,
+    };
     const badge =
       entry.system && entry.usable ? (
         <span className="signer-badge" data-tone="neutral">

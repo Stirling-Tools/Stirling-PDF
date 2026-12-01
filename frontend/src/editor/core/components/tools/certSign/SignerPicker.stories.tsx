@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import PinForm from "@editor/components/tools/certSign/PinForm";
@@ -37,7 +38,7 @@ const meta = {
   args: {
     entries: entriesFor(CERTS),
     lockedTokens: [],
-    renderUnlock: () => null,
+    renderUnlock: (): ReactNode => null,
     openLockedPath: null,
     onOpenLocked: fn(),
     onChoose: fn(),

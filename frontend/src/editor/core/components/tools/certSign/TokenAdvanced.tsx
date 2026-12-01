@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Group,
   NumberInput,
@@ -41,6 +41,12 @@ const TokenAdvanced = ({
   const [custom, setCustom] = useState(
     locate || (Boolean(libraryPath) && !detectedPaths.includes(libraryPath)),
   );
+  // Picked "Other location…" by hand: kept even when detection later supplies a path.
+  const pickedOther = useRef(false);
+  const detected = Boolean(libraryPath) && detectedPaths.includes(libraryPath);
+  useEffect(() => {
+    if (detected && !pickedOther.current) setCustom(false);
+  }, [detected]);
   const options = [
     ...libraries
       .filter((l) => detectedPaths.includes(l.path))
@@ -61,9 +67,11 @@ const TokenAdvanced = ({
           value={custom ? CUSTOM_LIBRARY_VALUE : libraryPath || null}
           onChange={(value) => {
             if (value === CUSTOM_LIBRARY_VALUE) {
+              pickedOther.current = true;
               setCustom(true);
               onLibraryChange("");
             } else if (value) {
+              pickedOther.current = false;
               setCustom(false);
               onLibraryChange(value);
             }

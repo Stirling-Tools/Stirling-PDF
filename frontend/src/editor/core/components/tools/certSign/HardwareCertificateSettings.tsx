@@ -306,9 +306,14 @@ const HardwareCertificateSettings = ({
       );
       break;
     case "readError":
-      main = errorNote(
-        t("certSign.signer.listError", "Couldn't read your IDs."),
-        flow.refresh,
+      main = (
+        <Stack gap="sm">
+          {errorNote(
+            t("certSign.signer.listError", "Couldn't read your IDs."),
+            flow.refresh,
+          )}
+          {keyNotListed}
+        </Stack>
       );
       break;
     case "card":

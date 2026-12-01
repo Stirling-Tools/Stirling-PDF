@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { PasswordInput } from "@mantine/core";
+import { PasswordInput, VisuallyHidden } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
@@ -61,6 +61,12 @@ const PinForm = ({
           // Read-only rather than disabled while checking, so focus stays for a retry.
           readOnly={submitting}
           disabled={disabled}
+          // Mantine leaves the reveal toggle out of the tab order and hidden from assistive tech.
+          visibilityToggleButtonProps={{
+            tabIndex: 0,
+            "aria-hidden": false,
+            "aria-label": t("certSign.signer.showPin", "Show or hide PIN"),
+          }}
           data-testid="signer-pin"
         />
         <ActionIcon
@@ -77,6 +83,10 @@ const PinForm = ({
           <Icon name="arrow-right" size={16} />
         </ActionIcon>
       </div>
+      {/* Mounted before any error, so a rejected PIN is announced; Mantine's error node is new each time. */}
+      <VisuallyHidden role="status" aria-live="polite">
+        {error ?? ""}
+      </VisuallyHidden>
     </form>
   );
 };

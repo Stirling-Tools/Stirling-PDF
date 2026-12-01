@@ -86,6 +86,11 @@ export interface UnlockState {
   error: "unknown" | null;
 }
 
+interface PinBinding {
+  path: string;
+  slot?: number;
+}
+
 export interface SignerCardModel {
   target: RecentSigner;
   cert: HardwareCertificateInfo | null;
@@ -208,8 +213,21 @@ export function useHardwareKeyFlow({
   const [stillWaiting, setStillWaiting] = useState(false);
   const [pollEpoch, setPollEpoch] = useState(0);
 
+  // The card software and slot that accepted the PIN in `parameters.password`; null until one
+  // did. Mirrored in a ref: a choice made right after a PIN read runs before the re-render.
+  const [pinFor, setPinForState] = useState<PinBinding | null>(null);
+  const pinForRef = useRef<PinBinding | null>(null);
+  const setPinFor = (binding: PinBinding | null) => {
+    pinForRef.current = binding;
+    setPinForState(binding);
+  };
+  // Bumped to re-render when a choice is refused because the ID expired after it was listed.
+  const [, setExpiryCheck] = useState(0);
+
   const paramsRef = useRef(parameters);
   paramsRef.current = parameters;
+  // Each PIN read's number: a reply to a superseded read, or for a slot since changed, is dropped.
+  const unlockRequest = useRef(0);
   const storeInFlight = useRef<AbortController | null>(null);
 
   const osStoreKind: OsStoreKind | null = caps?.windowsStoreSupported
@@ -409,10 +427,14 @@ export function useHardwareKeyFlow({
       else status = "ready";
     } else if (expired) {
       status = "expired";
-    } else if (found.cert) {
-      status = "ready";
-    } else {
+    } else if (!found.cert) {
       status = unlocked[targetPath] ? "absent" : "locked";
+    } else {
+      const pinFits =
+        pinFor?.path === targetPath &&
+        pinFor.slot === parameters.pkcs11Slot &&
+        Boolean(parameters.password);
+      status = pinFits ? "ready" : "locked";
     }
   }
 
@@ -434,7 +456,7 @@ export function useHardwareKeyFlow({
   let phase: StepPhase;
   if (capsFailed) phase = "capsFailed";
   else if (!capsReady) phase = target ? "card" : "checking";
-  else if (storeError && storeCerts === null && targetInStore)
+  else if (storeError && storeCerts === null && targetInStore && !tokensShown)
     phase = "readError";
   else if (!target && !storeReady) phase = "checking";
   else if (card && !pickerOpen) phase = "card";
@@ -449,10 +471,12 @@ export function useHardwareKeyFlow({
   const chosen = status === "ready" ? found.cert : null;
   const wantedAlias = chosen?.alias;
   useEffect(() => {
+    // Until the device answers, a configured alias (a saved automation's) stays as it is.
+    if (status === "checking") return;
     if (parameters.alias !== wantedAlias) {
       onParameterChange("alias", wantedAlias);
     }
-  }, [wantedAlias, parameters.alias, onParameterChange]);
+  }, [status, wantedAlias, parameters.alias, onParameterChange]);
 
   useEffect(() => {
     onChosenCertificateChange?.(chosen);
@@ -462,15 +486,18 @@ export function useHardwareKeyFlow({
   // that is no longer on their security key.
   const chosenSha256 = chosen?.sha256;
   const chosenOnToken = chosen ? isRemovable(chosen) : false;
-  const tokenRequiredFor = useRef(parameters.alias);
+  const targetKey = target
+    ? `${target.source}|${target.sha256 ?? target.alias}`
+    : null;
+  const tokenRequiredFor = useRef(targetKey);
   useEffect(() => {
     if (parameters.expectedCertificateSha256 !== chosenSha256) {
       onParameterChange("expectedCertificateSha256", chosenSha256);
     }
     // A refresh after the key is unplugged can list the login-keychain copy under the same
-    // alias; the token requirement stays with the selection until the user picks something else.
-    const sameSelection = tokenRequiredFor.current === parameters.alias;
-    tokenRequiredFor.current = parameters.alias;
+    // alias; the token requirement stays with the chosen ID until the user picks another.
+    const sameSelection = tokenRequiredFor.current === targetKey;
+    tokenRequiredFor.current = targetKey;
     const required =
       (chosenOnToken && chosen?.source !== "PKCS11") ||
       (sameSelection && Boolean(parameters.requireToken));
@@ -481,7 +508,7 @@ export function useHardwareKeyFlow({
     chosen,
     chosenSha256,
     chosenOnToken,
-    parameters.alias,
+    targetKey,
     parameters.expectedCertificateSha256,
     parameters.requireToken,
     onParameterChange,
@@ -502,14 +529,21 @@ export function useHardwareKeyFlow({
       if (paramsRef.current.pkcs11LibraryPath !== path) {
         onParameterChange("pkcs11LibraryPath", path);
       }
+      const request = ++unlockRequest.current;
+      const slot = paramsRef.current.pkcs11Slot;
+      const stale = () =>
+        request !== unlockRequest.current ||
+        paramsRef.current.pkcs11Slot !== slot;
       setUnlock((prev) => ({ ...prev, path, submitting: true, error: null }));
       try {
         const certs = await listPkcs11Certificates({
           libraryPath: path,
-          slot: paramsRef.current.pkcs11Slot,
+          slot,
           pin,
         });
+        if (stale()) return null;
         setUnlocked((prev) => ({ ...prev, [path]: certs }));
+        setPinFor({ path, slot });
         setUnlock((prev) => ({ ...prev, submitting: false, problem: null }));
         if (!caps?.detectedLibraries.some((l) => l.path === path)) {
           rememberDriverPath(path);
@@ -518,6 +552,7 @@ export function useHardwareKeyFlow({
         return certs;
       } catch (error) {
         const code = await hardwareErrorCode(error);
+        if (stale()) return null;
         if (isPinProblem(code)) {
           onParameterChange("password", "");
           setUnlock((prev) => ({
@@ -543,6 +578,10 @@ export function useHardwareKeyFlow({
   const choose = (entry: PickerEntry, how: "user" | "auto" = "user") => {
     const { cert, driverPath } = entry;
     if (cert.source === "SERVER") return;
+    if (!canSign(cert)) {
+      setExpiryCheck((n) => n + 1);
+      return;
+    }
     const signer = signerFromCert(cert, digitalIdName(cert), {
       pkcs11LibraryPath: driverPath,
       pkcs11Slot: paramsRef.current.pkcs11Slot,
@@ -555,7 +594,17 @@ export function useHardwareKeyFlow({
       if (driverPath && driverPath !== paramsRef.current.pkcs11LibraryPath) {
         onParameterChange("pkcs11LibraryPath", driverPath);
       }
-      if (!unlocked[driverPath ?? ""]) setPinFocusPending(true);
+      // A PIN another card software or slot accepted must never reach this one's token.
+      const binding = pinForRef.current;
+      const pinFits =
+        binding !== null &&
+        binding.path === driverPath &&
+        binding.slot === paramsRef.current.pkcs11Slot;
+      if (!pinFits) {
+        setPinFor(null);
+        if (paramsRef.current.password) onParameterChange("password", "");
+      }
+      if (!unlocked[driverPath ?? ""] || !pinFits) setPinFocusPending(true);
     } else if (paramsRef.current.password) {
       onParameterChange("password", "");
     }
@@ -583,12 +632,16 @@ export function useHardwareKeyFlow({
     if (onlyUsable) choose(onlyUsable, "auto");
   }, [onlyUsable?.key]);
 
+  // Read after the PIN reply lands: the user may have chosen an ID, or the store re-listed, meanwhile.
+  const latest = useRef({ target, storeEntries });
+  latest.current = { target, storeEntries };
+
   const unlockFromPicker = async (path: string) => {
     const before = new Set(merged.map((e) => e.key));
     const certs = await doUnlock(path);
-    if (!certs || target) return;
+    if (!certs || latest.current.target) return;
     const fresh = mergeSources(
-      storeEntries,
+      latest.current.storeEntries,
       certs.map((cert) => ({
         cert,
         key: listedKey(cert, path),
@@ -727,15 +780,24 @@ export function useHardwareKeyFlow({
     },
     setPin: (pin: string) => {
       setUnlock((prev) => ({ ...prev, problem: null, error: null }));
+      setPinFor(null);
       onParameterChange("password", pin);
     },
     setDriver: (path: string) => {
       onParameterChange("pkcs11LibraryPath", path);
       setOpenLockedPath(path || null);
+      if (pinForRef.current?.path !== path) {
+        setPinFor(null);
+        if (paramsRef.current.password) onParameterChange("password", "");
+      }
     },
     setSlot: (slot: number | undefined) => {
       onParameterChange("pkcs11Slot", slot);
+      unlockRequest.current += 1;
+      setUnlock((prev) => ({ ...prev, submitting: false }));
       setUnlocked({});
+      setPinFor(null);
+      if (paramsRef.current.password) onParameterChange("password", "");
     },
     forget: (entry: PickerEntry) => {
       forgetSigner(entry.cert);

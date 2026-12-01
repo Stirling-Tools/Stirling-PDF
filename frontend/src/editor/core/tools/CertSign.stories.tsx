@@ -276,7 +276,7 @@ const pinRejected = (pin: string, message: RegExp): Story => ({
   play: async (context) => {
     const card = await cardIs(context, "locked");
     const field = await submitPin(card, pin);
-    await card.findByText(message, undefined, STAGE_TIMEOUT);
+    await card.findAllByText(message, undefined, STAGE_TIMEOUT);
     await waitFor(() => expect(field).toHaveValue(""));
     await expect(field).toHaveAttribute("aria-invalid", "true");
   },
@@ -822,7 +822,11 @@ export const TokenReadError: Story = {
   play: async (context) => {
     const card = await cardIs(context, "locked");
     await submitPin(card, PIN_OK);
-    await card.findByText(/^Couldn't read your key/, undefined, STAGE_TIMEOUT);
+    await card.findAllByText(
+      /^Couldn't read your key/,
+      undefined,
+      STAGE_TIMEOUT,
+    );
   },
 };
 
@@ -876,7 +880,7 @@ export const CardSoftwareWrongPin: Story = {
       ),
       "000000",
     );
-    await step.findByText(
+    await step.findAllByText(
       /Too many tries lock the key/,
       undefined,
       STAGE_TIMEOUT,

@@ -78,8 +78,14 @@ export function expiryOf(
   };
 }
 
-export const canSign = (cert: HardwareCertificateInfo) =>
-  !cert.expired && !cert.notYetValid;
+/** Valid right now: the listed flags can lag behind `notAfter` passing while the list is open. */
+export const canSign = (
+  cert: HardwareCertificateInfo,
+  now: Date = new Date(),
+) => {
+  const { state } = expiryOf(cert, now);
+  return state !== "expired" && state !== "notYetValid";
+};
 
 /** Machine-issued IDs (Entra/Intune device certificates) that only have a GUID for a name. */
 export const isSystemCertificate = (cert: HardwareCertificateInfo) =>
