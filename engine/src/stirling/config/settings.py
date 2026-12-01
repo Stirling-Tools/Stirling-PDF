@@ -113,7 +113,7 @@ class AppSettings(BaseSettings):
 
     log_level: str = Field(default="INFO", validation_alias="STIRLING_LOG_LEVEL")
     log_file: str = Field(default="", validation_alias="STIRLING_LOG_FILE")
-    # When true, raises httpx + httpcore logger levels so every outgoing
+    # When true, raises httpx2 + httpcore2 logger levels so every outgoing
     # model SDK call is logged with timing. Use to diagnose worker stalls:
     # a hung request shows the "Request: POST ..." line with no matching
     # response line, confirming the hang is transport-layer (not in our
@@ -179,17 +179,17 @@ def _configure_logging(level_name: str, log_file: str, http_debug: bool) -> None
 
 
 def _enable_http_debug(formatter: logging.Formatter) -> None:
-    """Surface every httpx/httpcore call against the Anthropic API.
+    """Surface every httpx2/httpcore2 call against the Anthropic API.
 
-    httpx emits one INFO line per request with the URL and final status,
+    httpx2 emits one INFO line per request with the URL and final status,
     which is the most useful signal for diagnosing hung worker calls: a
     successful call shows "Request" then "Response" within a second or two;
     a hung one shows "Request" with no matching response until it's
-    cancelled. httpcore at DEBUG drills down to TCP / HTTP/2 stream events
+    cancelled. httpcore2 at DEBUG drills down to TCP / HTTP/2 stream events
     if the user wants to see exactly where bytes stop flowing.
 
     The ``stirling`` console handler is scoped to its own logger tree, so
-    we attach a dedicated stream handler here. Without it, httpx records
+    we attach a dedicated stream handler here. Without it, httpx2 records
     propagate to the root logger which has no handler in our setup and the
     output is silently dropped.
     """
@@ -197,7 +197,7 @@ def _enable_http_debug(formatter: logging.Formatter) -> None:
     handler.setFormatter(formatter)
     handler.setLevel(logging.DEBUG)
 
-    for name, level in (("httpx", logging.INFO), ("httpcore", logging.DEBUG)):
+    for name, level in (("httpx2", logging.INFO), ("httpcore2", logging.DEBUG)):
         lg = logging.getLogger(name)
         lg.setLevel(level)
         # Idempotent: avoid stacking handlers on settings reload.

@@ -313,21 +313,21 @@ class PdfCreateAgent:
     def __init__(self, runtime: AppRuntime) -> None:
         self.runtime = runtime
 
-        self._meta_planner: Agent[None, DocumentMeta] = Agent(
+        self._meta_planner: Agent[object, DocumentMeta] = Agent(
             model=runtime.smart_model,
             output_type=NativeOutput(DocumentMeta),
             system_prompt=_META_PLANNER_SYSTEM_PROMPT,
             model_settings={**runtime.smart_model_settings, "temperature": 0.1},
         )
 
-        self._sections_planner: Agent[None, DocumentSections] = Agent(
+        self._sections_planner: Agent[object, DocumentSections] = Agent(
             model=runtime.smart_model,
             output_type=NativeOutput(DocumentSections),
             system_prompt=_SECTIONS_PLANNER_SYSTEM_PROMPT,
             model_settings={**runtime.smart_model_settings, "temperature": 0.1},
         )
 
-        self._writer: Agent[None, WrittenSections] = Agent(
+        self._writer: Agent[object, WrittenSections] = Agent(
             model=runtime.smart_model,
             output_type=NativeOutput(WrittenSections),
             system_prompt=_WRITER_SYSTEM_PROMPT,

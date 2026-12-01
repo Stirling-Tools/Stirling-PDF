@@ -6,18 +6,16 @@ import logging
 import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any, assert_never
 
-import httpx
+import httpx2
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.models import Model, ModelRequestParameters, StreamedResponse, infer_model
 from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.wrapper import WrapperModel
-from pydantic_ai.profiles import ModelProfile
-from pydantic_ai.profiles.anthropic import AnthropicModelProfile
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.settings import ModelSettings
@@ -35,8 +33,8 @@ from stirling.services.operation_shortlist import OperationShortlist
 logger = logging.getLogger(__name__)
 
 
-def _build_anthropic_http_client() -> httpx.AsyncClient:
-    """Build the httpx client used for Anthropic API calls.
+def _build_anthropic_http_client() -> httpx2.AsyncClient:
+    """Build the httpx2 client used for Anthropic API calls.
 
     We disable connection-pool keepalive so every request opens a fresh
     TCP+TLS connection. The default HTTP/1.1 pool reuses connections that
@@ -50,9 +48,9 @@ def _build_anthropic_http_client() -> httpx.AsyncClient:
     have died in the pool. See ``STIRLING_HTTP_DEBUG`` traces of slice 6
     on 2026-05-06 for the concrete failure mode this addresses.
     """
-    return httpx.AsyncClient(
-        limits=httpx.Limits(max_keepalive_connections=0),
-        timeout=httpx.Timeout(connect=30.0, read=300.0, write=30.0, pool=5.0),
+    return httpx2.AsyncClient(
+        limits=httpx2.Limits(max_keepalive_connections=0),
+        timeout=httpx2.Timeout(connect=30.0, read=300.0, write=30.0, pool=5.0),
     )
 
 
@@ -79,37 +77,10 @@ def _anthropic_provider(explicit_key: str | None = None) -> AnthropicProvider:
     return AnthropicProvider(api_key=_UNCONFIGURED_ANTHROPIC_KEY, http_client=http_client)
 
 
-# pydantic-ai 1.x has no profile for these models, so it reports them as lacking structured
-# output (startup validation then rejects them) and forwards `temperature`, which they answer
-# with a 400. Declaring what they support lets pydantic-ai drop sampling settings itself, so
-# agents can keep the temperatures other providers still use.
-_ANTHROPIC_MODELS_UNKNOWN_TO_PYDANTIC_AI = ("claude-haiku-5-5",)
-
-
-def anthropic_profile(model_name: str) -> ModelProfile | None:
-    """Profile for ``model_name``; None means pydantic-ai's own profile already describes it."""
-    if not model_name.startswith(_ANTHROPIC_MODELS_UNKNOWN_TO_PYDANTIC_AI):
-        return None
-    known = AnthropicModelProfile.from_profile(AnthropicProvider.model_profile(model_name))
-    return replace(
-        known,
-        supports_json_schema_output=True,
-        anthropic_supports_adaptive_thinking=True,
-        anthropic_supports_effort=True,
-        anthropic_supports_xhigh_effort=True,
-        anthropic_disallows_budget_thinking=True,
-        anthropic_disallows_sampling_settings=True,
-    )
-
-
-def _anthropic_model(model_name: str, provider: AnthropicProvider) -> AnthropicModel:
-    return AnthropicModel(model_name, provider=provider, profile=anthropic_profile(model_name))
-
-
-class _NullContentCoercingTransport(httpx.AsyncHTTPTransport):
+class _NullContentCoercingTransport(httpx2.AsyncHTTPTransport):
     """Coerce assistant ``content: null`` to ``""`` in outgoing OpenAI requests, which Ollama otherwise rejects."""
 
-    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
         if request.headers.get("content-type", "").startswith("application/json") and request.content:
             try:
                 body = json.loads(request.content)
@@ -125,7 +96,7 @@ class _NullContentCoercingTransport(httpx.AsyncHTTPTransport):
                 if changed:
                     new_body = json.dumps(body).encode("utf-8")
                     headers = [(k, v) for k, v in request.headers.raw if k.lower() != b"content-length"]
-                    request = httpx.Request(
+                    request = httpx2.Request(
                         method=request.method,
                         url=request.url,
                         headers=headers,
@@ -135,9 +106,9 @@ class _NullContentCoercingTransport(httpx.AsyncHTTPTransport):
         return await super().handle_async_request(request)
 
 
-def _openai_compat_http_client() -> httpx.AsyncClient:
-    """httpx client for Ollama/custom OpenAI-compatible endpoints (null-content fix)."""
-    return httpx.AsyncClient(transport=_NullContentCoercingTransport())
+def _openai_compat_http_client() -> httpx2.AsyncClient:
+    """httpx2 client for Ollama/custom OpenAI-compatible endpoints (null-content fix)."""
+    return httpx2.AsyncClient(transport=_NullContentCoercingTransport())
 
 
 class ConcurrencyLimitedModel(WrapperModel):
@@ -214,7 +185,7 @@ def validate_structured_output_support(model: Model, model_name: str) -> None:
     # but we still use it in unit tests as a non-production stand-in.
     if model_name == "test":
         return
-    if not model.profile.supports_json_schema_output:
+    if not model.profile.get("supports_json_schema_output", False):
         raise ValueError(f"Unsupported model {model_name}. This model does not support structured outputs.")
 
 
@@ -293,13 +264,17 @@ def _build_model(
     if not provider and not api_key and not base_url:
         if model_name.startswith("anthropic:"):
             bare_name = model_name.removeprefix("anthropic:")
-            return _anthropic_model(bare_name, _anthropic_provider())
+            return AnthropicModel(bare_name, provider=_anthropic_provider())
+        if model_name.startswith("openai:"):
+            # pydantic-ai maps `openai:` to the Responses API; the config-push path below runs
+            # OpenAI on Chat Completions, and both paths should send the same requests.
+            return infer_model("openai-chat:" + model_name.removeprefix("openai:"))
         return infer_model(model_name)
 
     provider_name = (provider or "").lower()
     key = api_key or None
     if provider_name == "anthropic":
-        return _anthropic_model(model_name, _anthropic_provider(key))
+        return AnthropicModel(model_name, provider=_anthropic_provider(key))
     if provider_name == "openai":
         openai_provider = OpenAIProvider(api_key=key) if key else OpenAIProvider()
         return OpenAIChatModel(model_name, provider=openai_provider)

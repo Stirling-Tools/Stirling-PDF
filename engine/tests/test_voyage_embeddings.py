@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from pydantic_ai import Embedder
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -36,7 +36,7 @@ class SentRequest:
 
 def _recording_model(sent: list[SentRequest]) -> VoyageEmbeddingModel:
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         sent.append(
             SentRequest(
                 url=str(request.url),
@@ -44,9 +44,9 @@ def _recording_model(sent: list[SentRequest]) -> VoyageEmbeddingModel:
                 body=json.loads(request.content),
             )
         )
-        return httpx.Response(200, json=VOYAGE_RESPONSE)
+        return httpx2.Response(200, json=VOYAGE_RESPONSE)
 
-    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
     provider = OpenAIProvider(base_url=VOYAGE_BASE_URL, api_key="pa-test-key", http_client=client)
     return VoyageEmbeddingModel("voyage-4", provider=provider)
 

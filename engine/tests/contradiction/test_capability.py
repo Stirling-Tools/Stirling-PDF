@@ -94,7 +94,7 @@ async def test_budget_gate_hides_tool_after_first_audit(runtime: AppRuntime) -> 
     # ``RunContext`` is never read inside the prepare body, but the type
     # signature requires a non-None value; cast a sentinel for clarity.
     tool_def = ToolDefinition(name="find_contradictions")
-    ctx = cast(RunContext[None], object())
+    ctx = cast(RunContext[object], object())
 
     # Budget intact → prepare returns the tool definition.
     assert await capability._prepare_find_contradictions(ctx, tool_def) is tool_def

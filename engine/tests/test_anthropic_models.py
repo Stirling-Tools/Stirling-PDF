@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import pytest
 from pydantic_ai.models import ModelRequestParameters
+from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.settings import ModelSettings
 
-from stirling.services.runtime import AppRuntime, _build_model, anthropic_profile, validate_structured_output_support
+from stirling.services.runtime import AppRuntime, _build_model, validate_structured_output_support
 
 
 def test_haiku_5_5_passes_structured_output_validation() -> None:
@@ -23,14 +25,10 @@ def test_haiku_5_5_drops_temperature_before_the_request() -> None:
     assert prepared.get("max_tokens") == 64
 
 
-def test_models_pydantic_ai_knows_keep_its_profile_and_temperature() -> None:
-    assert anthropic_profile("claude-haiku-4-5") is None
-    model = _build_model("anthropic:claude-haiku-4-5")
+def test_openai_model_strings_use_chat_completions(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
 
-    prepared, _ = model.prepare_request({"temperature": 0.1}, ModelRequestParameters())
-
-    assert prepared is not None
-    assert prepared.get("temperature") == 0.1
+    assert isinstance(_build_model("openai:gpt-4o"), OpenAIChatModel)
 
 
 def test_planner_settings_turn_thinking_off_and_keep_the_token_cap(runtime: AppRuntime) -> None:
