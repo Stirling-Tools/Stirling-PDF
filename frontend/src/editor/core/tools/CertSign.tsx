@@ -217,7 +217,6 @@ const CertSign = (props: BaseToolProps) => {
             onParameterChange={base.params.updateParameter}
             disabled={base.endpointLoading}
             placement={singleFile ? stampPlacement : undefined}
-            file={singleFile}
           />
         ),
       },

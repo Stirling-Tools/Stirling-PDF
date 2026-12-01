@@ -24,8 +24,6 @@ export interface EmptySignatureField {
 export interface SignatureLayout {
   emptyFields: EmptySignatureField[];
   cropBoxes: PdfBox[];
-  /** Each page's /Rotate, normalised to 0, 90, 180 or 270. */
-  rotations: number[];
 }
 
 /**
@@ -43,9 +41,6 @@ export async function readSignatureLayout(
   });
   const pages = doc.getPages();
   const cropBoxes = pages.map((page) => page.getCropBox());
-  const rotations = pages.map(
-    (page) => ((page.getRotation().angle % 360) + 360) % 360,
-  );
 
   const pageOfAnnotation = new Map<PDFRef, number>();
   pages.forEach((page, index) => {
@@ -89,7 +84,7 @@ export async function readSignatureLayout(
       b.box.y + b.box.height - (a.box.y + a.box.height) ||
       a.box.x - b.box.x,
   );
-  return { emptyFields, cropBoxes, rotations };
+  return { emptyFields, cropBoxes };
 }
 
 function normalised(rect: PdfBox): PdfBox {
@@ -117,117 +112,5 @@ export function viewerRectToPdfBox(rect: PdfBox, cropBox: PdfBox): PdfBox {
     y: cropBox.y + cropBox.height - rect.y - rect.height,
     width: rect.width,
     height: rect.height,
-  };
-}
-
-/** Where on the page, as seen after rotation, a grid-placed signature box sits. */
-export type StampPosition =
-  | "top-left"
-  | "top-center"
-  | "top-right"
-  | "middle-left"
-  | "center"
-  | "middle-right"
-  | "bottom-left"
-  | "bottom-center"
-  | "bottom-right";
-
-// Must match SignatureStampPlacement.java's DEFAULT_WIDTH, DEFAULT_HEIGHT and
-// DEFAULT_MARGIN, so "bottom-right" is exactly the box the server picks by itself.
-const STAMP_WIDTH = 200;
-const STAMP_HEIGHT = 50;
-const STAMP_MARGIN = 36;
-
-/**
- * Where the box for `position` sits on the page as displayed (after /Rotate, origin at the visible
- * bottom-left), sized and inset as the server's default box (SignatureStampPlacement
- * .defaultRectangle).
- */
-export function visibleStampRect(
-  pageWidth: number,
-  pageHeight: number,
-  position: StampPosition,
-): PdfBox {
-  const width = Math.min(STAMP_WIDTH, pageWidth);
-  const height = Math.min(STAMP_HEIGHT, pageHeight);
-  const marginX = Math.min(STAMP_MARGIN, (pageWidth - width) / 2);
-  const marginY = Math.min(STAMP_MARGIN, (pageHeight - height) / 2);
-  const [row, column] = position.split("-") as [string, string?];
-  const horizontal = position === "center" ? "center" : column;
-  const vertical = position === "center" ? "middle" : row;
-  const x =
-    horizontal === "left"
-      ? marginX
-      : horizontal === "right"
-        ? pageWidth - marginX - width
-        : (pageWidth - width) / 2;
-  const y =
-    vertical === "bottom"
-      ? marginY
-      : vertical === "top"
-        ? pageHeight - marginY - height
-        : (pageHeight - height) / 2;
-  return { x, y, width, height };
-}
-
-/** The page's size as displayed: width and height swap on a quarter turn. */
-export function visiblePageSize(
-  cropBox: PdfBox,
-  rotation: number,
-): { width: number; height: number } {
-  const quarterTurned = rotation === 90 || rotation === 270;
-  return quarterTurned
-    ? { width: cropBox.height, height: cropBox.width }
-    : { width: cropBox.width, height: cropBox.height };
-}
-
-/** The user-space box for a signature at `position` on a page, turned with the page's /Rotate. */
-export function stampBoxAt(
-  cropBox: PdfBox,
-  rotation: number,
-  position: StampPosition,
-): PdfBox {
-  const page = visiblePageSize(cropBox, rotation);
-  const box = visibleStampRect(page.width, page.height, position);
-  return toUserSpace(cropBox, rotation, box.x, box.y, box.width, box.height);
-}
-
-/** SignatureStampPlacement.toUserSpace: a box on the page as displayed into user space. */
-function toUserSpace(
-  cropBox: PdfBox,
-  rotation: number,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-): PdfBox {
-  const left = cropBox.x;
-  const bottom = cropBox.y;
-  const right = cropBox.x + cropBox.width;
-  const top = cropBox.y + cropBox.height;
-  switch (rotation) {
-    case 90:
-      return {
-        x: right - y - height,
-        y: bottom + x,
-        width: height,
-        height: width,
-      };
-    case 180:
-      return { x: right - x - width, y: top - y - height, width, height };
-    case 270:
-      return { x: left + y, y: top - x - width, width: height, height: width };
-    default:
-      return { x: left + x, y: bottom + y, width, height };
-  }
-}
-
-/** The inverse of viewerRectToPdfBox. */
-export function pdfBoxToViewerRect(box: PdfBox, cropBox: PdfBox): PdfBox {
-  return {
-    x: box.x - cropBox.x,
-    y: cropBox.y + cropBox.height - box.y - box.height,
-    width: box.width,
-    height: box.height,
   };
 }
