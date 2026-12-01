@@ -114,7 +114,7 @@ async function openFonts(context: PlayContext) {
   return panel;
 }
 
-/** Waits for the document's settings, below its fonts. */
+/** Waits for the document's settings, below its fonts and colours. */
 async function waitForDocumentSettings(context: PlayContext) {
   const panel = await waitForDocument(context);
   await panel.findByText("Text grouping", undefined, STAGE_TIMEOUT);
@@ -228,6 +228,37 @@ export const FontStatusTooltip: Story = {
     },
     { after: waitForDocument },
   ),
+};
+
+/** Change all fonts, picked over the panel while the page shows each pick. */
+export const ChangeAllFonts: Story = {
+  ...onCanvas(),
+  play: async (context) => {
+    const panel = await waitForDocumentSettings(context);
+    await userEvent.click(
+      panel.getByRole("button", { name: "Change all fonts" }),
+    );
+    await bodyOf(context).findByTestId(
+      "pdf-editor-font-change-panel",
+      undefined,
+      STAGE_TIMEOUT,
+    );
+  },
+};
+
+/** A swatch's colour, picked over the panel while the page shows it. */
+export const ChangeColour: Story = {
+  ...onCanvas(),
+  play: async (context) => {
+    const panel = await waitForDocumentSettings(context);
+    const [swatch] = await panel.findAllByTestId(/^pdf-editor-colour-/);
+    await userEvent.click(swatch);
+    await bodyOf(context).findByTestId(
+      "pdf-editor-colour-change-panel",
+      undefined,
+      STAGE_TIMEOUT,
+    );
+  },
 };
 
 export const RulersOn: Story = {
