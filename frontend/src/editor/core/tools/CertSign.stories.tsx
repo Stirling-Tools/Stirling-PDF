@@ -345,6 +345,22 @@ export const VisibleSignatureDetails: Story = {
   },
 };
 
+export const InfoUsesAppTooltip: Story = {
+  play: async (context) => {
+    const panel = await showVisibleSignature(context);
+    await userEvent.click(panel.getByRole("button", { name: "More options" }));
+    await userEvent.hover(
+      panel.getByRole("button", { name: "About Certificate details" }),
+    );
+    const document = context.canvasElement.ownerDocument;
+    await waitFor(
+      () => expect(document.querySelector('[role="tooltip"]')).toBeVisible(),
+      STAGE_TIMEOUT,
+    );
+    await expect(document.querySelector(".mantine-Tooltip-tooltip")).toBeNull();
+  },
+};
+
 export const SignatureChoices: Story = {
   play: async (context) => {
     const panel = await showVisibleSignature(context);
@@ -388,7 +404,11 @@ export const CustomPosition: Story = {
       ),
     );
     await panel.findByRole("button", { name: "Place on the page" });
-    await expect(panel.getByRole("textbox", { name: "Page" })).toHaveValue("1");
+    const page = panel.getByRole("textbox", { name: "Fallback page" });
+    await expect(page).toHaveValue("1");
+    await expect(page).toHaveAccessibleDescription(
+      "Defaults to the bottom-right corner of this page.",
+    );
   },
 };
 

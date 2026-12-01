@@ -8,6 +8,7 @@ import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { SignatureFieldList } from "@editor/components/shared/signatureFields/SignatureFieldList";
+import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 
 interface SignaturePlacementSettingsProps {
   parameters: CertSignParameters;
@@ -185,7 +186,8 @@ const PlaceOnPage = ({
         {t("certSign.appearance.placement.place", "Place on the page")}
       </Button>
       <CornerPage
-        description={t(
+        label={t("certSign.appearance.placement.fallbackPage", "Fallback page")}
+        info={t(
           "certSign.appearance.placement.cornerHintUnplaced",
           "Defaults to the bottom-right corner of this page.",
         )}
@@ -200,23 +202,24 @@ const PlaceOnPage = ({
 
 /** The page for the default box, which the backend always puts in the bottom-right corner. */
 const CornerPage = ({
-  description,
+  label,
+  info,
   pageCount,
   parameters,
   onParameterChange,
   disabled,
-}: SectionProps & { description?: string; pageCount?: number }) => {
+}: SectionProps & { label?: string; info?: string; pageCount?: number }) => {
   const { t } = useTranslation();
   return (
     <NumberInput
-      label={t("certSign.appearance.placement.page", "Page")}
-      description={
-        description ??
-        t(
-          "certSign.appearance.placement.cornerHint",
-          "The signature goes in the bottom-right corner of this page.",
-        )
-      }
+      {...infoLabelProps(
+        label ?? t("certSign.appearance.placement.page", "Page"),
+        info ??
+          t(
+            "certSign.appearance.placement.cornerHint",
+            "The signature goes in the bottom-right corner of this page.",
+          ),
+      )}
       size="sm"
       value={parameters.pageNumber}
       onChange={(value) =>

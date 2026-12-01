@@ -5,7 +5,7 @@ import type { TFunction } from "i18next";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
-import { Checkbox } from "@editor/ui/Checkbox";
+import { ToolCheckbox } from "@editor/components/tools/shared/ToolCheckbox";
 import { Collapsible } from "@editor/ui/Collapsible";
 import { IconSignatureTile } from "@editor/components/tools/sign/wallet/SignatureTile";
 import {
@@ -53,7 +53,7 @@ const SignatureAppearanceSettings = ({
 
   return (
     <Stack gap="md">
-      <Checkbox
+      <ToolCheckbox
         label={t("certSign.appearance.showOnPage", "Show signature on page")}
         checked={parameters.showSignature}
         onChange={(event) => {
@@ -75,7 +75,7 @@ const SignatureAppearanceSettings = ({
               )}
             />
           )}
-          <Checkbox
+          <ToolCheckbox
             label={t(
               "certSign.appearance.graphic.include",
               "Add your signature",
@@ -223,7 +223,7 @@ const MoreOptions = ({
       <Stack gap="sm" pt="xs">
         {parameters.showSignature && (
           <>
-            <Checkbox
+            <ToolCheckbox
               label={t(
                 "certSign.appearance.graphic.watermark",
                 "Logo behind signature",
@@ -238,7 +238,7 @@ const MoreOptions = ({
               }
               disabled={disabled}
             />
-            <Checkbox
+            <ToolCheckbox
               label={t(
                 "certSign.appearance.graphic.certificateDetails",
                 "Certificate details",
