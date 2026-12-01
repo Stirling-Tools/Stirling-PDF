@@ -30,6 +30,7 @@ import {
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
 import { DeleteObjectCommand } from "@editor/tools/pdfTextEditor/commands/DeleteObjectCommand";
+import { scanEditOf } from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import { setTextTagCommand } from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
 import { matchingRuns } from "@editor/tools/pdfTextEditor/util/pageFurniture";
@@ -1106,6 +1107,23 @@ describe("text OCR draws over a scan in a form XObject", () => {
     const reopened = await open(bytes);
     expect(marksByType(reopened).get(3)).toEqual([["Artifact"]]);
     expect(marksByType(reopened).has(FPDF_PAGEOBJ_FORM)).toBe(false);
+  });
+
+  test("is tagged after the viewer has laid it out, and lays out again from the page", async () => {
+    const doc = await open(ocrPagePdf());
+    const runs = doc.page(0).runs;
+    for (const run of runs) expect(scanEditOf(doc, run)).not.toBeNull();
+
+    expect(hasUntaggedContent(doc, 0)).toBe(true);
+    new HistoryStack().execute(
+      new TagPageContentCommand({ pageIndex: 0 }),
+      doc,
+    );
+    expect(hasUntaggedContent(doc, 0)).toBe(false);
+    for (const run of runs) {
+      const words = scanEditOf(doc, run)!.lines.flatMap((line) => line.words);
+      expect(words.every((word) => word.container === 0)).toBe(true);
+    }
   });
 
   test("stays on the page, untagged, when the tagging is undone", async () => {

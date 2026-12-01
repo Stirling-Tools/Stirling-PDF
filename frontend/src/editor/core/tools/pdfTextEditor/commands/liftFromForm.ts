@@ -379,6 +379,12 @@ function dissolve(page: Page, m: WrappedPdfiumModule, form: number): boolean {
 function forgetForm(page: Page, form: number): void {
   const onPage = (container: number) => (container === form ? 0 : container);
   for (const run of page.runs) {
+    // Captured with each word's container; recaptured from the page on next use.
+    if (
+      run.scanEdit &&
+      [...collectContainersByPtr(run).values()].includes(form)
+    )
+      run.scanEdit = null;
     run.containerPtr = onPage(run.containerPtr);
     run.topLevelContainerPtr = onPage(run.topLevelContainerPtr);
     if (run.paragraphMemberContainers.includes(form))
@@ -400,7 +406,8 @@ function forgetForm(page: Page, form: number): void {
 function drawsEditedScan(page: Page, forms: number[]): boolean {
   return page.runs.some(
     (run) =>
-      run.scanEdit !== null &&
+      // Laying a scanned run out on screen captures its state; only an edit redraws it.
+      run.scanEdit?.edited === true &&
       [...collectContainersByPtr(run).values()].some((container) =>
         forms.includes(container),
       ),
