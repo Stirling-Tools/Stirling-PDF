@@ -11,6 +11,7 @@ import {
   choose,
   findEnabled,
   openSelect,
+  openStep,
   openTooltip,
   panelOf,
   type PlayContext,
@@ -136,7 +137,7 @@ async function uploadP12(context: PlayContext) {
   const panel = await uploadToPanel(context, "valid-test.p12");
   await panel.findByLabelText("Certificate Password", undefined, STAGE_TIMEOUT);
   await panel.findByRole(
-    "switch",
+    "checkbox",
     { name: "Show signature on page" },
     STAGE_TIMEOUT,
   );
@@ -146,9 +147,9 @@ async function uploadP12(context: PlayContext) {
 async function showVisibleSignature(context: PlayContext) {
   const panel = await uploadP12(context);
   await userEvent.click(
-    panel.getByRole("switch", { name: "Show signature on page" }),
+    panel.getByRole("checkbox", { name: "Show signature on page" }),
   );
-  await panel.findByText("Where to sign", undefined, STAGE_TIMEOUT);
+  await panel.findByText("Signature placement", undefined, STAGE_TIMEOUT);
   return panel;
 }
 
@@ -287,12 +288,24 @@ export const Pkcs12Uploaded: Story = {
 };
 
 export const SignatureAppearanceTooltip: Story = {
-  play: openTooltip({ step: "Signature Appearance" }, { after: uploadP12 }),
+  play: openTooltip({ step: "Signature appearance" }, { after: uploadP12 }),
 };
 
 export const VisibleSignature: Story = {
   play: async (context) => {
     await showVisibleSignature(context);
+  },
+};
+
+export const CertificateStepReopens: Story = {
+  play: async (context) => {
+    const panel = await showVisibleSignature(context);
+    await waitFor(() =>
+      expect(panel.queryByLabelText("Certificate Password")).toBeNull(),
+    );
+    await (
+      await openStep(context, "Certificate")
+    ).findByLabelText("Certificate Password", undefined, STAGE_TIMEOUT);
   },
 };
 
@@ -311,7 +324,7 @@ export const VisibleSignatureDetails: Story = {
         value,
       );
     }
-    const logo = panel.getByRole("switch", { name: "Logo behind signature" });
+    const logo = panel.getByRole("checkbox", { name: "Logo behind signature" });
     await userEvent.click(logo);
     await waitFor(() => expect(logo).not.toBeChecked());
     await expect(panel.getByRole("textbox", { name: "Reason" })).toHaveValue(
@@ -320,15 +333,29 @@ export const VisibleSignatureDetails: Story = {
   },
 };
 
+export const SignatureChoices: Story = {
+  play: async (context) => {
+    const panel = await showVisibleSignature(context);
+    const include = panel.getByRole("checkbox", {
+      name: "Add your signature",
+    });
+    await expect(include).toBeChecked();
+    await expect(
+      panel.getByRole("button", { name: "Your name" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await panel.findByRole("button", { name: "New" });
+    await userEvent.click(include);
+    await waitFor(() =>
+      expect(panel.queryByRole("button", { name: "Your name" })).toBeNull(),
+    );
+  },
+};
+
 export const SignIntoField: Story = {
   args: { files: ["signature-visible-empty-field.pdf"] },
   play: async (context) => {
     const panel = await showVisibleSignature(context);
-    await panel.findByRole(
-      "radio",
-      { name: "Signature field" },
-      STAGE_TIMEOUT,
-    );
+    await panel.findByRole("radio", { name: "Signature field" }, STAGE_TIMEOUT);
     await waitFor(() =>
       expect(
         panel.getByRole("radio", { name: "Signature field" }),
@@ -381,7 +408,7 @@ export const ServerCertificate: Story = {
       expect(panel.queryByRole("radio", { name: "PKCS12" })).toBeNull(),
     );
     await panel.findByRole(
-      "switch",
+      "checkbox",
       { name: "Show signature on page" },
       STAGE_TIMEOUT,
     );
@@ -535,7 +562,7 @@ export const UsbTokenCertificateChosen: Story = {
       ),
     );
     await panel.findByRole(
-      "switch",
+      "checkbox",
       { name: "Show signature on page" },
       STAGE_TIMEOUT,
     );
