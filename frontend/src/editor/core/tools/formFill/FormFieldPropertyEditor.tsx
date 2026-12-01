@@ -17,7 +17,6 @@ import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Collapsible } from "@editor/ui/Collapsible";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
-import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import NumberInputWithUnit from "@editor/components/tools/shared/NumberInputWithUnit";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
@@ -56,7 +55,7 @@ const TYPE_LABEL: Record<string, { key: string; fallback: string }> = {
   checkbox: { key: "formFill.fieldTypes.checkbox", fallback: "Checkbox" },
   combobox: { key: "formFill.fieldTypes.combobox", fallback: "Dropdown" },
   listbox: { key: "formFill.fieldTypes.listbox", fallback: "List box" },
-  radio: { key: "formFill.fieldTypes.radioGroup", fallback: "Radio group" },
+  radio: { key: "formFill.fieldTypes.radio", fallback: "Radio" },
   button: { key: "formFill.fieldTypes.button", fallback: "Button" },
   signature: { key: "formFill.fieldTypes.signature", fallback: "Signature" },
 };
@@ -109,17 +108,9 @@ function OptionsEditor({ options, onChange }: OptionsEditorProps) {
     onChange(options.map((opt, i) => (i === index ? next : opt)));
   return (
     <Stack gap="xs">
-      <Group gap={4} wrap="nowrap">
-        <Text size="sm" fw={500}>
-          {t("formFill.editor.options", "Options")}
-        </Text>
-        <ToolInfoTooltip
-          label={t(
-            "formFill.editor.optionsHelp",
-            "The choices offered in the list. Each one is stored as typed, so keep them short and distinct.",
-          )}
-        />
-      </Group>
+      <Text size="sm" fw={500}>
+        {t("formFill.editor.options", "Options")}
+      </Text>
       {options.length === 0 && (
         <Text size="sm" c="dimmed">
           {t("formFill.editor.optionsEmpty", "Add at least one option.")}
@@ -266,13 +257,7 @@ export function FormFieldPropertyEditor({
       {/* Above every control the type decides, so a change never moves what is above it. */}
       {allowTypeChange && (
         <Select
-          {...infoLabelProps(
-            t("formFill.editor.type", "Type"),
-            t(
-              "formFill.editor.typeHelp",
-              "What kind of field this is. Changing it rebuilds the field, so its current value is not carried over.",
-            ),
-          )}
+          label={t("formFill.editor.type", "Type")}
           value={canRetype ? value.type : null}
           data={TYPE_CHANGE_OPTIONS.map((tp) => ({
             value: tp,
@@ -352,7 +337,7 @@ export function FormFieldPropertyEditor({
                 t("formFill.editor.name", "Field name"),
                 t(
                   "formFill.editor.nameHelp",
-                  "The field's internal name. Used when exporting data or filling the form from another system, so keep it unique and free of spaces.",
+                  "Identifies the field in exported data. Must be unique.",
                 ),
               )}
               value={value.name ?? ""}
@@ -424,7 +409,7 @@ export function FormFieldPropertyEditor({
                   t("formFill.editor.optionSize", "Option size"),
                   t(
                     "formFill.editor.optionSizeHelp",
-                    "Width and height of each button, in points. Leave blank to fit them to the box you drew.",
+                    "Width and height of each button.",
                   ),
                 )}
                 value={value.optionSize ?? ""}
@@ -437,10 +422,7 @@ export function FormFieldPropertyEditor({
               <NumberInputWithUnit
                 {...infoLabelProps(
                   t("formFill.editor.optionGap", "Option spacing"),
-                  t(
-                    "formFill.editor.optionGapHelp",
-                    "Gap between buttons, in points. Leave blank to spread them evenly down the box.",
-                  ),
+                  t("formFill.editor.optionGapHelp", "Space between buttons."),
                 )}
                 value={value.optionGap ?? ""}
                 unit={points}

@@ -93,11 +93,6 @@ export function PendingFields() {
                     >
                       {pf.name}
                     </Text>
-                    <Text size="xs" c="dimmed">
-                      {t("formFill.create.pageShort", "p{{page}}", {
-                        page: pf.pageIndex + 1,
-                      })}
-                    </Text>
                   </Group>
                   <Group gap={2} wrap="nowrap">
                     <Tooltip

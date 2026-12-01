@@ -194,7 +194,7 @@ export const FieldsLoading: Story = {
       return new HttpResponse(null);
     }),
   ]),
-  play: untilPanelShows("Analysing form fields..."),
+  play: untilPanelShows("Analyzing form fields..."),
 };
 
 export const FieldsFailedToLoad: Story = {
@@ -540,11 +540,7 @@ function fieldInfoTooltip(fieldName: string, info: string | RegExp): Story {
 
 export const FieldNameTooltip = fieldInfoTooltip(
   "fullName",
-  /^The field's internal name/,
-);
-export const TypeTooltip = fieldInfoTooltip(
-  "fullName",
-  /^What kind of field this is/,
+  "Identifies the field in exported data. Must be unique.",
 );
 export const FieldTooltipTooltip = fieldInfoTooltip(
   "fullName",
@@ -566,17 +562,13 @@ export const ReadOnlyTooltip = fieldInfoTooltip(
   "fullName",
   "Shows a value but stops anyone editing it.",
 );
-export const OptionsTooltip = fieldInfoTooltip(
-  "interests",
-  /^The choices offered in the list/,
-);
 export const OptionSizeTooltip = fieldInfoTooltip(
   "contactMethod",
   /^Width and height of each button/,
 );
 export const OptionSpacingTooltip = fieldInfoTooltip(
   "contactMethod",
-  /^Gap between buttons/,
+  "Space between buttons.",
 );
 export const GroupSizeNote: Story = {
   ...withFieldChips,

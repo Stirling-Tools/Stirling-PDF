@@ -447,7 +447,7 @@ function WidgetInputInner({
           >
             {!field.multiSelect && (
               <option value="">
-                {t("formFill.selectOptionPlaceholder", "— select —")}
+                {t("formFill.selectOptionPlaceholder", "Select...")}
               </option>
             )}
             {(field.options || []).map((opt, idx) => (

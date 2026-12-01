@@ -255,7 +255,7 @@ const FormFill = (_props: BaseToolProps) => {
       setTimeout(() => URL.revokeObjectURL(url), 250);
     } catch (err) {
       console.error("[FormFill] CSV extraction failed:", err);
-      setSaveError(t("formFill.extractCsvError", "Failed to extract CSV"));
+      setSaveError(t("formFill.extractCsvError", "Couldn't export CSV"));
     } finally {
       setExtracting(false);
     }
@@ -274,7 +274,7 @@ const FormFill = (_props: BaseToolProps) => {
       setTimeout(() => URL.revokeObjectURL(url), 250);
     } catch (err) {
       console.error("[FormFill] XLSX extraction failed:", err);
-      setSaveError(t("formFill.extractXlsxError", "Failed to extract XLSX"));
+      setSaveError(t("formFill.extractXlsxError", "Couldn't export XLSX"));
     } finally {
       setExtracting(false);
     }
@@ -338,7 +338,7 @@ const FormFill = (_props: BaseToolProps) => {
               )
             : undefined) ||
           (err instanceof Error ? err.message : undefined) ||
-          t("formFill.applyFailed", "Could not apply the changes"),
+          t("formFill.applyFailed", "Couldn't save the changes"),
       );
       return false;
     } finally {
@@ -576,7 +576,7 @@ const FormFill = (_props: BaseToolProps) => {
 
       {mode !== "fill" && formState.loading && (
         <Text size="xs">
-          {t("formFill.analyzingFields", "Analysing form fields...")}
+          {t("formFill.analyzingFields", "Analyzing form fields...")}
         </Text>
       )}
       {mode !== "fill" && formState.error && (
@@ -607,7 +607,7 @@ const FormFill = (_props: BaseToolProps) => {
                 >
                   <Loader size={14} />
                   <Text size="xs" c="dimmed">
-                    {t("formFill.analyzingFields", "Analysing form fields...")}
+                    {t("formFill.analyzingFields", "Analyzing form fields...")}
                   </Text>
                 </div>
                 <Skeleton height={48} radius="sm" />
