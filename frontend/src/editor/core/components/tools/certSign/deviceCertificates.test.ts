@@ -72,6 +72,18 @@ describe("expiryOf", () => {
   });
 });
 
+describe("expiryOf notBefore", () => {
+  it("turns valid once notBefore passes, whatever the listed flag says", () => {
+    const later = cert({
+      notBefore: "2026-11-28T00:00:00Z",
+      notYetValid: true,
+    });
+    expect(expiryOf(later, NOW).state).not.toBe("notYetValid");
+    const future = cert({ notBefore: "2026-12-05T00:00:00Z" });
+    expect(expiryOf(future, NOW).state).toBe("notYetValid");
+  });
+});
+
 describe("isSystemCertificate", () => {
   it("matches certificates named only by a GUID", () => {
     const guid = "3f2a9c1e-8b7d-4e6f-a1b2-c3d4e5f6a7b8";

@@ -53,12 +53,14 @@ export function expiryOf(
     const date = new Date(iso);
     return Number.isNaN(date.getTime()) ? null : date;
   };
-  if (cert.notYetValid) {
-    return {
-      state: "notYetValid",
-      date: parse(cert.notBefore),
-      daysLeft: null,
-    };
+  // The date decides when there is one: the listed flag is a snapshot that goes stale once
+  // notBefore passes while the list stays open.
+  const notBefore = parse(cert.notBefore);
+  const notYetValid = notBefore
+    ? notBefore.getTime() > now.getTime()
+    : cert.notYetValid;
+  if (notYetValid) {
+    return { state: "notYetValid", date: notBefore, daysLeft: null };
   }
   const notAfter = parse(cert.notAfter);
   if (cert.expired || (notAfter && notAfter.getTime() <= now.getTime())) {
