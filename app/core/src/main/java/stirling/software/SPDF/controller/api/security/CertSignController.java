@@ -99,6 +99,7 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.common.service.SignatureLogoStore;
 import stirling.software.common.util.ExceptionUtils;
@@ -229,6 +230,68 @@ public class CertSignController {
             String reason,
             Boolean showLogo)
             throws IOException {
+        sign(
+                pdfDocumentFactory,
+                input,
+                output,
+                instance,
+                showSignature,
+                pageNumber,
+                box,
+                fieldName,
+                0,
+                name,
+                location,
+                reason,
+                showLogo);
+    }
+
+    /** Styles {@code instance} from {@code appearance}, then signs as the overloads above do. */
+    public static void sign(
+            CustomPDFDocumentFactory pdfDocumentFactory,
+            MultipartFile input,
+            OutputStream output,
+            CreateSignature instance,
+            PdfSigningService.Appearance appearance,
+            SignatureLogoStore signatureLogoStore)
+            throws IOException {
+        instance.setStampStyle(
+                StampStyle.from(
+                        appearance,
+                        appearance.showWatermark() ? signatureLogoStore.effective() : null));
+        instance.setShowCertificateDetails(appearance.showCertificateDetails());
+        SignatureStampPlacement.Box box = SignatureStampPlacement.boxOf(appearance);
+        sign(
+                pdfDocumentFactory,
+                input,
+                output,
+                instance,
+                appearance.showSignature(),
+                appearance.pageIndex(),
+                box,
+                appearance.fieldName(),
+                appearance.defaultSlot(),
+                appearance.name(),
+                appearance.location(),
+                appearance.reason(),
+                appearance.showWatermark());
+    }
+
+    private static void sign(
+            CustomPDFDocumentFactory pdfDocumentFactory,
+            MultipartFile input,
+            OutputStream output,
+            CreateSignature instance,
+            Boolean showSignature,
+            Integer pageNumber,
+            SignatureStampPlacement.Box box,
+            String fieldName,
+            int defaultSlot,
+            String name,
+            String location,
+            String reason,
+            Boolean showLogo)
+            throws IOException {
         try (PDDocument doc = pdfDocumentFactory.load(input)) {
             PDSignature signature = new PDSignature();
             signature.setFilter(PDSignature.FILTER_ADOBE_PPKLITE);
@@ -242,7 +305,8 @@ public class CertSignController {
                         signatureReservation(instance.getCertificateChain()));
                 if (Boolean.TRUE.equals(showSignature)) {
                     SignatureStampPlacement placement =
-                            SignatureStampPlacement.resolve(doc, pageNumber, box, fieldName);
+                            SignatureStampPlacement.resolve(
+                                    doc, pageNumber, box, fieldName, defaultSlot);
                     if (placement.field() != null) {
                         // addSignature signs into the existing field whose /V is this signature.
                         placement.field().getCOSObject().setItem(COSName.V, signature);
@@ -505,18 +569,29 @@ public class CertSignController {
                 signatureImage == null || signatureImage.isEmpty()
                         ? null
                         : SignatureLogoStore.toPng(signatureImage.getBytes(), "signatureImage");
-        SignatureStampPlacement.Box box =
-                SignatureStampPlacement.Box.of(
-                        request.getX(), request.getY(), request.getWidth(), request.getHeight());
-        String fieldName = request.getFieldName();
-        if (!Boolean.TRUE.equals(showSignature)
-                && (box != null || StringUtils.isNotBlank(fieldName))) {
-            throw ExceptionUtils.createIllegalArgumentException(
-                    "error.invalidArgument",
-                    "Invalid argument: {0}",
-                    "showSignature - x, y, width, height and fieldName place the visible"
-                            + " signature, so they need showSignature=true");
-        }
+        PdfSigningService.Appearance appearance =
+                new PdfSigningService.Appearance(
+                        Boolean.TRUE.equals(showSignature),
+                        pageNumber,
+                        request.getX(),
+                        request.getY(),
+                        request.getWidth(),
+                        request.getHeight(),
+                        request.getFieldName(),
+                        0,
+                        name,
+                        location,
+                        reason,
+                        request.getStampGraphic(),
+                        graphicImage,
+                        Boolean.TRUE.equals(showWatermark),
+                        Boolean.TRUE.equals(request.getShowCertificateDetails()),
+                        request.getTimeZone(),
+                        request.getSignedByLabel(),
+                        request.getDateLabel(),
+                        request.getReasonLabel(),
+                        request.getLocationLabel());
+        SignatureStampPlacement.boxOf(appearance);
 
         if (StringUtils.isBlank(certType)) {
             throw ExceptionUtils.createIllegalArgumentException(
@@ -635,35 +710,9 @@ public class CertSignController {
                             : request.getAlias();
             CreateSignature createSignature = new CreateSignature(ks, pin, alias, signingProvider);
             requireExpectedCertificate(createSignature, request.getExpectedCertificateSha256());
-            createSignature.setStampStyle(
-                    StampStyle.of(
-                            Boolean.TRUE.equals(showSignature) && Boolean.TRUE.equals(showWatermark)
-                                    ? signatureLogoStore.effective()
-                                    : null,
-                            request.getStampGraphic(),
-                            graphicImage,
-                            request.getTimeZone(),
-                            request.getSignedByLabel(),
-                            request.getDateLabel(),
-                            request.getReasonLabel(),
-                            request.getLocationLabel()));
-            createSignature.setShowCertificateDetails(
-                    Boolean.TRUE.equals(request.getShowCertificateDetails()));
             signedOut = tempFileManager.createManagedTempFile(".pdf");
             try (OutputStream os = new FileOutputStream(signedOut.getFile())) {
-                sign(
-                        pdfDocumentFactory,
-                        pdf,
-                        os,
-                        createSignature,
-                        showSignature,
-                        pageNumber,
-                        box,
-                        fieldName,
-                        name,
-                        location,
-                        reason,
-                        showWatermark);
+                sign(pdfDocumentFactory, pdf, os, createSignature, appearance, signatureLogoStore);
             } catch (IOException | RuntimeException e) {
                 signedOut.close();
                 throw e;

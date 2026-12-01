@@ -40,7 +40,8 @@ class SigningPlacementTest {
                         0.2,
                         0.3,
                         0.1);
-        var service = new SigningFinalizationService(null, null, null, null, null, null, null);
+        var service =
+                new SigningFinalizationService(null, null, null, null, null, null, null, null);
         try (var document = new PDDocument()) {
             var page = new PDPage(new PDRectangle(600, 800));
             page.setCropBox(new PDRectangle(40, 50, 400, 600));

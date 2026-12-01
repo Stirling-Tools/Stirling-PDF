@@ -8,9 +8,8 @@ import { Icon } from "@editor/ui/Icon";
 import { Tooltip } from "@editor/ui/Tooltip";
 import { SigningParticipantPicker } from "@editor/components/shared/signing/SigningParticipantPicker";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
-import SignatureSettingsInput, {
-  type SignatureSettings,
-} from "@editor/components/tools/certSign/SignatureSettingsInput";
+import { SessionStampSettingsInput } from "@editor/components/shared/signing/SessionStampSettingsInput";
+import type { SessionStampSettings } from "@editor/types/signingSession";
 import type { FileState } from "@editor/types/file";
 import "@editor/components/shared/signing/signing.css";
 
@@ -22,7 +21,7 @@ interface CreateSessionFlowProps {
   dueDate: string;
   onDueDateChange: (date: string) => void;
   creating: boolean;
-  onSubmit: (signatureSettings: SignatureSettings) => void;
+  onSubmit: (signatureSettings: SessionStampSettings) => void;
 }
 
 export function CreateSessionFlow({
@@ -40,12 +39,13 @@ export function CreateSessionFlow({
   const [step, setStep] = useState(0);
   const stepsRef = useRef<HTMLElement>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [settings, setSettings] = useState<SignatureSettings>({
+  const [settings, setSettings] = useState<SessionStampSettings>({
     showSignature: false,
     pageNumber: 1,
     reason: "",
     location: "",
-    showLogo: false,
+    showWatermark: false,
+    showCertificateDetails: false,
     includeSummaryPage: false,
   });
   const file = selectedFiles.length === 1 ? selectedFiles[0] : null;
@@ -212,7 +212,7 @@ export function CreateSessionFlow({
             {t("signMenu.settings", "Appearance and summary page (optional)")}
           </Button>
           <Collapse in={showSettings}>
-            <SignatureSettingsInput
+            <SessionStampSettingsInput
               value={settings}
               onChange={setSettings}
               disabled={creating}

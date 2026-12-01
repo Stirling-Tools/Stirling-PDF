@@ -18,7 +18,7 @@ import { runPdfiumScan } from "@editor/services/pdfiumScanQueue";
 import React, { useEffect, useMemo, useRef, useState, memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useSignatureFieldPicker } from "@editor/contexts/SignatureFieldPickerContext";
-import { isStirlingFile } from "@editor/types/fileContext";
+import { pdfSourceKey } from "@editor/utils/pdfSourceKey";
 import "@editor/components/viewer/SignatureFieldOverlay.css";
 import {
   renderSignatureFieldAppearances,
@@ -139,8 +139,7 @@ function SignatureFieldOverlayInner({
   const { t } = useTranslation();
   const staleNames = useStaleBakedFieldNames();
   const { pick } = useSignatureFieldPicker();
-  const sourceFileId =
-    pdfSource && isStirlingFile(pdfSource) ? pdfSource.fileId : null;
+  const sourceFileId = pdfSourceKey(pdfSource);
   const [fields, setFields] = useState<ResolvedSignatureField[]>([]);
 
   useEffect(() => {
