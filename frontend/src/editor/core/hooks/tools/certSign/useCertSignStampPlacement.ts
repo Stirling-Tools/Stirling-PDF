@@ -21,8 +21,11 @@ import {
   stampDetails,
 } from "@editor/services/signatureStampPreview";
 import {
+  pdfBoxToViewerRect,
   readSignatureLayout,
+  stampBoxAt,
   viewerRectToPdfBox,
+  type StampPosition,
   type SignatureLayout,
 } from "@editor/services/signatureFieldLayout";
 import type { StirlingFile } from "@editor/types/fileContext";
@@ -46,6 +49,8 @@ export interface CertSignStampPlacement {
   placing: boolean;
   placedPage: number | null;
   place: () => void;
+  /** Puts the box at a grid position on a page (1-based), as the server sizes its default box. */
+  placeAt: (position: StampPosition, pageNumber: number) => void;
   remove: () => void;
   preview: string | null;
 }
@@ -64,7 +69,8 @@ function useSignatureLayout(file: StirlingFile | null) {
       })
       .catch((error) => {
         console.warn("Could not read signature fields:", error);
-        if (!cancelled) setLayout({ emptyFields: [], cropBoxes: [] });
+        if (!cancelled)
+          setLayout({ emptyFields: [], cropBoxes: [], rotations: [] });
       });
     return () => {
       cancelled = true;
@@ -121,15 +127,24 @@ function useStampRenderer(
       ? signerOf(deviceCertificate)
       : null;
   const certificate = server ?? device;
+  const knownHolder = certificate?.name || null;
+  const typedName = parameters.name.trim();
+  const namePlaceholder = !typedName && !knownHolder;
+  const signer =
+    typedName ||
+    knownHolder ||
+    t("certSign.appearance.placement.yourName", "Name from your certificate");
   const holder =
-    certificate?.name ||
-    t("certSign.appearance.placement.yourName", "Your name");
-  const signer = parameters.name.trim() || holder;
+    knownHolder ??
+    t(
+      "certSign.appearance.placement.holderPlaceholder",
+      "(name from your certificate)",
+    );
   const subject = parameters.showCertificateDetails
     ? (certificate?.subject ??
       t(
         "certSign.appearance.placement.yourSubject",
-        "CN=Your name, O=Your organisation",
+        "(details from your certificate)",
       ))
     : null;
   const { stampGraphic, showWatermark } = parameters;
@@ -149,12 +164,14 @@ function useStampRenderer(
       graphic: stampGraphic,
       image,
       watermark: showWatermark ? (logo?.image ?? null) : null,
+      namePlaceholder,
     };
     return (width: number, height: number) =>
       renderStampPreview(content, width, height);
   }, [
     t,
     signer,
+    namePlaceholder,
     holder,
     subject,
     reason,
@@ -241,6 +258,21 @@ export function useCertSignStampPlacement({
       onParameterChange("pageNumber", pageIndex + 1);
     },
     [layout, onParameterChange],
+  );
+
+  const placeAt = useCallback(
+    (position: StampPosition, pageNumber: number) => {
+      const pageIndex = pageNumber - 1;
+      const cropBox = layout?.cropBoxes[pageIndex];
+      if (!cropBox) return;
+      const box = stampBoxAt(
+        cropBox,
+        layout.rotations[pageIndex] ?? 0,
+        position,
+      );
+      moveTo(pageIndex, pdfBoxToViewerRect(box, cropBox));
+    },
+    [layout, moveTo],
   );
 
   const guideSize = placed?.rect ?? DEFAULT_STAMP_SIZE;
@@ -353,6 +385,7 @@ export function useCertSignStampPlacement({
     placing,
     placedPage: stampPage === undefined ? null : stampPage + 1,
     place,
+    placeAt,
     remove,
     preview,
   };

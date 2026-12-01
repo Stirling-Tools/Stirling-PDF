@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  degrees,
   PDFDocument,
   PDFName,
   PDFPage,
@@ -7,7 +8,9 @@ import {
   PDFString,
 } from "@cantoo/pdf-lib";
 import {
+  pdfBoxToViewerRect,
   readSignatureLayout,
+  stampBoxAt,
   viewerRectToPdfBox,
 } from "@editor/services/signatureFieldLayout";
 
@@ -155,6 +158,81 @@ describe("readSignatureLayout", () => {
       { x: 0, y: 0, width: 612, height: 792 },
       { x: 20, y: 30, width: 500, height: 600 },
     ]);
+  });
+
+  test("reports each page's rotation as 0, 90, 180 or 270", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage([612, 792]);
+    doc.addPage([612, 792]).setRotation(degrees(90));
+    doc.addPage([612, 792]).setRotation(degrees(-90));
+
+    const layout = await readSignatureLayout(await doc.save());
+
+    expect(layout.rotations).toEqual([0, 90, 270]);
+  });
+});
+
+const LETTER = { x: 0, y: 0, width: 612, height: 792 };
+
+describe("stampBoxAt", () => {
+  // The same boxes as SignatureStampPlacementTest's default-box cases.
+  test.each([
+    [0, { x: 376, y: 36, width: 200, height: 50 }],
+    [90, { x: 526, y: 556, width: 50, height: 200 }],
+    [180, { x: 36, y: 706, width: 200, height: 50 }],
+    [270, { x: 36, y: 36, width: 50, height: 200 }],
+  ])(
+    "puts bottom-right where the server's default box goes at rotation %i",
+    (rotation, expected) => {
+      expect(stampBoxAt(LETTER, rotation, "bottom-right")).toEqual(expected);
+    },
+  );
+
+  test("follows the crop box offset", () => {
+    expect(
+      stampBoxAt(
+        { x: 100, y: 200, width: 400, height: 300 },
+        0,
+        "bottom-right",
+      ),
+    ).toEqual({ x: 264, y: 236, width: 200, height: 50 });
+  });
+
+  test("insets the other corners and centres the middle row and column", () => {
+    expect(stampBoxAt(LETTER, 0, "top-left")).toEqual({
+      x: 36,
+      y: 792 - 36 - 50,
+      width: 200,
+      height: 50,
+    });
+    expect(stampBoxAt(LETTER, 0, "center")).toEqual({
+      x: (612 - 200) / 2,
+      y: (792 - 50) / 2,
+      width: 200,
+      height: 50,
+    });
+    expect(stampBoxAt(LETTER, 0, "bottom-center")).toEqual({
+      x: (612 - 200) / 2,
+      y: 36,
+      width: 200,
+      height: 50,
+    });
+  });
+
+  test("shrinks to fit a page smaller than the box", () => {
+    expect(
+      stampBoxAt({ x: 0, y: 0, width: 100, height: 40 }, 0, "top-right"),
+    ).toEqual({ x: 0, y: 0, width: 100, height: 40 });
+  });
+});
+
+describe("pdfBoxToViewerRect", () => {
+  test("undoes viewerRectToPdfBox", () => {
+    const cropBox = { x: 20, y: 30, width: 500, height: 600 };
+    const rect = { x: 40, y: 100, width: 200, height: 50 };
+    expect(
+      pdfBoxToViewerRect(viewerRectToPdfBox(rect, cropBox), cropBox),
+    ).toEqual(rect);
   });
 });
 

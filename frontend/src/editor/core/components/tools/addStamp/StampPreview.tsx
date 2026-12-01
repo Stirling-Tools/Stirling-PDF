@@ -17,7 +17,7 @@ import {
 import styles from "@editor/components/tools/addStamp/StampPreview.module.css";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
-import { Button } from "@editor/ui/Button";
+import { QuickPositionGrid } from "@editor/components/shared/QuickPositionGrid";
 import { useTranslation } from "react-i18next";
 
 type Props = {
@@ -470,33 +470,21 @@ export default function StampPreview({
             </div>
           )}
 
-        {/* Quick position overlay grid */}
         {showQuickGrid && (
-          <div className={styles.quickGrid}>
-            {Array.from({ length: 9 }).map((_, i) => {
-              const idx = (i + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
-              const selected =
-                parameters.position === idx &&
-                (parameters.overrideX < 0 || parameters.overrideY < 0);
-              return (
-                <Button
-                  variant="tertiary"
-                  key={idx}
-                  className={`${styles.gridTile} ${selected || hoverTile === idx ? styles.gridTileSelected : ""} ${hoverTile === idx ? styles.gridTileHovered : ""}`}
-                  onClick={() => {
-                    // Clear overrides to use grid positioning and set position
-                    onParameterChange("overrideX", -1);
-                    onParameterChange("overrideY", -1);
-                    onParameterChange("position", idx);
-                  }}
-                  onMouseEnter={() => setHoverTile(idx)}
-                  onMouseLeave={() => setHoverTile(null)}
-                >
-                  {idx}
-                </Button>
-              );
-            })}
-          </div>
+          <QuickPositionGrid
+            selected={
+              parameters.overrideX < 0 || parameters.overrideY < 0
+                ? parameters.position
+                : null
+            }
+            onSelect={(position) => {
+              // Clear overrides to use grid positioning and set position
+              onParameterChange("overrideX", -1);
+              onParameterChange("overrideY", -1);
+              onParameterChange("position", position);
+            }}
+            onHover={setHoverTile}
+          />
         )}
       </div>
       <div className={styles.previewDisclaimer}>
