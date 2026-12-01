@@ -144,9 +144,9 @@ const CertSign = (props: BaseToolProps) => {
               isCollapsed: base.settingsCollapsed || !certificateStepOpen,
               onCollapsedClick: base.settingsCollapsed
                 ? base.handleSettingsReset
-                : certificateStepOpen
-                  ? undefined
-                  : () => setCertificateStepOpen(true),
+                : certificateReady
+                  ? () => setCertificateStepOpen((open) => !open)
+                  : undefined,
               tooltip: certTypeTips,
               content: (
                 <Stack gap="md">
