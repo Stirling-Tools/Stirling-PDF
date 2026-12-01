@@ -297,7 +297,7 @@ export const VisibleSignature: Story = {
   },
 };
 
-export const CertificateStepReopens: Story = {
+export const CertificateStepToggles: Story = {
   play: async (context) => {
     const panel = await showVisibleSignature(context);
     await waitFor(() =>
@@ -306,6 +306,14 @@ export const CertificateStepReopens: Story = {
     await (
       await openStep(context, "Certificate")
     ).findByLabelText("Certificate Password", undefined, STAGE_TIMEOUT);
+    // An open step's title opens its tooltip, so close it from the header row.
+    const title = panel.getByText("Certificate", { exact: true });
+    const header = title.closest('[style*="cursor: pointer"]');
+    await expect(header).not.toBeNull();
+    await userEvent.click(header);
+    await waitFor(() =>
+      expect(panel.queryByLabelText("Certificate Password")).toBeNull(),
+    );
   },
 };
 
