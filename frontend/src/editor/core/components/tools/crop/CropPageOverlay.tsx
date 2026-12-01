@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Box, Loader } from "@mantine/core";
+import { Box, Loader, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { PDFBounds } from "@editor/utils/cropCoordinates";
 import { overlayPagePlacement } from "@editor/utils/cropPageOverlay";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
+import { PrivateContent } from "@editor/components/shared/PrivateContent";
 
 interface CropPageOverlayProps {
   file: File;
@@ -28,6 +29,7 @@ const CropPageOverlay: React.FC<CropPageOverlayProps> = ({
   const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [rendering, setRendering] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -41,6 +43,7 @@ const CropPageOverlay: React.FC<CropPageOverlayProps> = ({
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.globalCompositeOperation = "multiply";
     setRendering(true);
+    setFailed(false);
 
     const render = async () => {
       const pdf = await pdfWorkerManager.createDocument(
@@ -87,9 +90,11 @@ const CropPageOverlay: React.FC<CropPageOverlayProps> = ({
 
     render()
       .catch((error) => {
-        if (!signal.cancelled) {
-          console.error("Failed to render crop page overlay:", error);
-        }
+        if (signal.cancelled) return;
+        console.error("Failed to render crop page overlay:", error);
+        // A partial blend would pass for the whole document, so show none of it.
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        setFailed(true);
       })
       .finally(() => {
         if (!signal.cancelled) setRendering(false);
@@ -102,21 +107,44 @@ const CropPageOverlay: React.FC<CropPageOverlayProps> = ({
 
   return (
     <Box style={style} aria-busy={rendering}>
-      <canvas
-        ref={canvasRef}
-        data-testid="crop-page-overlay"
-        aria-label={t(
-          "crop.overlayPages.canvasLabel",
-          "All selected pages blended together",
-        )}
-        role="img"
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "block",
-          backgroundColor: "white",
-        }}
-      />
+      <PrivateContent>
+        <canvas
+          ref={canvasRef}
+          data-testid="crop-page-overlay"
+          aria-label={t(
+            "crop.overlayPages.canvasLabel",
+            "Selected pages blended together",
+          )}
+          role="img"
+          style={{
+            width: "100%",
+            height: "100%",
+            display: "block",
+            backgroundColor: "white",
+          }}
+        />
+      </PrivateContent>
+      {failed && (
+        <Text
+          size="xs"
+          c="dimmed"
+          ta="center"
+          role="alert"
+          p="xs"
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {t(
+            "crop.overlayPages.renderFailed",
+            "Some pages could not be rendered, so the overlay is not shown.",
+          )}
+        </Text>
+      )}
       {rendering && (
         <Loader
           size="sm"
