@@ -179,46 +179,61 @@ function besideNearestPage(
   const pages = pdf.pageNumbers();
   const at = pages.indexOf(pageNum);
   if (at < 0) return null;
-  let order: Map<number, number> | null = null;
-  const blocksInReadingOrder = (num: number): number[] => {
-    const blocks = (slotsOf(num) ?? []).flatMap((slot) => {
-      const owner = referencedObject(slot);
-      return owner === null ? [] : [nodes.placementSibling(owner)];
-    });
-    if (blocks.length === 0) return [];
-    const position = (order ??= treeOrder(pdf, body, treeRoot));
-    return blocks
-      .filter((block) => position.has(block))
-      .sort((a, b) => position.get(a)! - position.get(b)!);
-  };
+  const blocksOn = (num: number): Set<number> =>
+    new Set(
+      (slotsOf(num) ?? []).flatMap((slot) => {
+        const owner = referencedObject(slot);
+        return owner === null ? [] : [nodes.placementSibling(owner)];
+      }),
+    );
   for (let i = at - 1; i >= 0; i--) {
-    const blocks = blocksInReadingOrder(pages[i]);
-    if (blocks.length > 0) return beside(blocks[blocks.length - 1], false);
+    const last = endmostInTree(pdf, body, treeRoot, blocksOn(pages[i]), "last");
+    if (last !== null) return beside(last, false);
   }
   for (let i = at + 1; i < pages.length; i++) {
-    const blocks = blocksInReadingOrder(pages[i]);
-    if (blocks.length > 0) return beside(blocks[0], true);
+    const first = endmostInTree(
+      pdf,
+      body,
+      treeRoot,
+      blocksOn(pages[i]),
+      "first",
+    );
+    if (first !== null) return beside(first, true);
   }
   return null;
 }
 
-/** Each object the tree reaches, by number, at its place in the depth-first /K order a reader follows. */
-function treeOrder(
+/**
+ * The first or last of `targets` in the depth-first /K order a reader
+ * follows; null when the tree reaches none. Walks in from that end and stops
+ * at the first found: a bulk save places each page beside the one just placed,
+ * near the end, so a walk of the whole tree per page would be quadratic.
+ */
+function endmostInTree(
   pdf: RawPdf,
   body: (num: number) => string | null,
   treeRoot: number,
-): Map<number, number> {
-  const order = new Map<number, number>();
-  const visit = (num: number) => {
-    if (order.has(num)) return;
-    order.set(num, order.size);
-    for (const kid of elementKids(pdf, body(num) ?? "") ?? []) {
+  targets: ReadonlySet<number>,
+  end: "first" | "last",
+): number | null {
+  if (targets.size === 0) return null;
+  const seen = new Set<number>();
+  const visit = (num: number): number | null => {
+    if (seen.has(num)) return null;
+    seen.add(num);
+    if (end === "first" && targets.has(num)) return num;
+    const kids = (elementKids(pdf, body(num) ?? "") ?? []).flatMap((kid) => {
       const ref = referencedObject(kid);
-      if (ref !== null) visit(ref);
+      return ref === null ? [] : [ref];
+    });
+    if (end === "last") kids.reverse();
+    for (const kid of kids) {
+      const found = visit(kid);
+      if (found !== null) return found;
     }
+    return end === "last" && targets.has(num) ? num : null;
   };
-  visit(treeRoot);
-  return order;
+  return visit(treeRoot);
 }
 
 /** The parent's body with `num` among its /K as `place` puts it; at the end when the sibling is not there. */
