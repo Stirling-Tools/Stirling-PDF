@@ -1,5 +1,8 @@
 import type { IconName } from "@editor/ui/Icon";
-import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
+import type {
+  HardwareCertificateInfo,
+  HardwareKeyDevice,
+} from "@editor/services/hardwareSigningService";
 
 /** A certificate as the picker lists it, with the card software that read it. */
 export interface ListedCertificate {
@@ -163,32 +166,97 @@ export function distinguishingSuffixes(serials: string[]): string[] {
 export const driverDisplayName = (path: string) =>
   path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
-/** What a location line can honestly say about where a key lives. */
+/** What a location line or an "insert" prompt can honestly say about where a key lives. */
 export type KeyLocation =
+  | { kind: "labelled"; label: string }
+  | { kind: "smartCardIn"; reader: string }
+  | { kind: "builtIn" }
   | { kind: "saved" }
+  | { kind: "securityKey" }
   | { kind: "tokenOrCard" }
   | { kind: "none" };
 
 export interface KeyHolder {
   source?: HardwareCertificateInfo["source"];
   onToken?: boolean | null;
+  device?: HardwareKeyDevice;
 }
 
-/** Icon for where a key lives. PKCS#11 keys and onToken ones sit on a card or key. */
+const HELLO = /hello|touch id/i;
+
+/** Icon for where a key lives. Without device metadata, onToken still separates a key from this computer. */
 export function keyIcon(holder: KeyHolder): IconName {
+  const device = holder.device;
+  if (device) {
+    switch (device.kind) {
+      case "usb-token":
+        return "usb";
+      case "smart-card":
+        return "id-card";
+      case "platform":
+        return HELLO.test(device.label) ? "fingerprint" : "cpu";
+      case "remote":
+        return "cloud";
+      case "software":
+        return "file-key";
+      default:
+        return "key";
+    }
+  }
   if (holder.source === "SERVER") return "server";
-  if (isRemovable(holder)) return "key-round";
+  if (holder.source === "PKCS11" || holder.onToken === true) {
+    return "key-round";
+  }
   if (holder.onToken === false) return "laptop";
   return "key";
 }
 
 export function keyLocation(holder: KeyHolder): KeyLocation {
-  if (isRemovable(holder)) return { kind: "tokenOrCard" };
+  const device = holder.device;
+  if (device) {
+    const label = device.label?.trim();
+    switch (device.kind) {
+      case "usb-token":
+        return label ? { kind: "labelled", label } : { kind: "securityKey" };
+      case "smart-card":
+        return label
+          ? { kind: "smartCardIn", reader: label }
+          : { kind: "tokenOrCard" };
+      case "platform":
+        return label ? { kind: "labelled", label } : { kind: "builtIn" };
+      case "software":
+        return { kind: "saved" };
+      default:
+        return label ? { kind: "labelled", label } : { kind: "none" };
+    }
+  }
+  if (holder.source === "PKCS11" || holder.onToken === true) {
+    return { kind: "tokenOrCard" };
+  }
   if (holder.onToken === false) return { kind: "saved" };
   return { kind: "none" };
 }
 
 /** Lives on something the user can unplug, so it can be absent and must stay plugged in to sign. */
 export function isRemovable(holder: KeyHolder): boolean {
+  const device = holder.device;
+  if (device?.removable != null) return device.removable;
+  if (device)
+    return device.kind === "usb-token" || device.kind === "smart-card";
   return holder.source === "PKCS11" || holder.onToken === true;
+}
+
+/** What to ask the user to insert. A product name only when the device itself reported it. */
+export type InsertPrompt =
+  | { kind: "named"; device: string }
+  | { kind: "smartCard" }
+  | { kind: "securityKey" };
+
+export function insertPrompt(holder: KeyHolder): InsertPrompt {
+  const device = holder.device;
+  if (device?.kind === "smart-card") return { kind: "smartCard" };
+  if (device?.kind === "usb-token" && device.label?.trim()) {
+    return { kind: "named", device: device.label.trim() };
+  }
+  return { kind: "securityKey" };
 }

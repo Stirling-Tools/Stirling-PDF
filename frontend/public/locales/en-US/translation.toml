@@ -3128,7 +3128,10 @@ signInRequired = "Sign in to request signatures from other people."
 you = "{{name}} (You)"
 
 [certSign.device.where]
+builtIn = "Built into this computer"
 saved = "Saved on this computer"
+securityKey = "Security key"
+smartCardIn = "Smart card in {{reader}}"
 tokenOrCard = "Security key or smart card"
 
 [certSign.error]
@@ -3160,7 +3163,9 @@ expired = "Expired"
 expiredOn = "Expired {{date}}"
 expiresOn = "Expires {{date}}"
 forget = "Forget this ID"
+insertCard = "Insert your smart card"
 insertKey = "Insert your security key"
+insertNamed = "Insert your {{device}}"
 keepPluggedMac = "Keep it plugged in. Your Mac asks for its PIN when you sign."
 keepPluggedWindows = "Keep it plugged in. Windows asks for its PIN when you sign."
 keyNotListed = "Key not listed?"

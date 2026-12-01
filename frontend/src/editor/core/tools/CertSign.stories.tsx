@@ -34,6 +34,7 @@ import {
   keychainList,
   MAC_CAPS,
   MAC_TOKEN_ONLY_CAPS,
+  type MockBackend,
   type MockCert,
   type MockReply,
   NITRO_A,
@@ -47,6 +48,7 @@ import {
   storeList,
   storeListOf,
   tokenCerts,
+  toInfo,
   WINDOWS_CAPS,
   YUBIKEY,
 } from "@editor/components/tools/certSign/signerFixtures";
@@ -147,6 +149,7 @@ const HARDWARE = "*/api/v1/security/cert-sign/hardware";
 type Reply = MockReply | "hang";
 
 interface DeviceScene {
+  backend?: MockBackend;
   capabilities?: Reply;
   /** Read on every request, so a story can plug a key in while it runs. */
   store?: () => Reply;
@@ -173,15 +176,16 @@ function withDevice(scene: DeviceScene = {}, ...extra: RequestHandler[]) {
 
 /** The hardware endpoints alone, so the flavor's own app-config decides whether they are offered. */
 function deviceHandlers(scene: DeviceScene): RequestHandler[] {
+  const backend = scene.backend ?? "next";
   return [
     http.get(`${HARDWARE}/capabilities`, () =>
       answer(scene.capabilities ?? { json: WINDOWS_CAPS }),
     ),
     http.get(`${HARDWARE}/windows-certificates`, () =>
-      answer(scene.store?.() ?? { json: storeList() }),
+      answer(scene.store?.() ?? { json: storeList(backend) }),
     ),
     http.get(`${HARDWARE}/macos-certificates`, () =>
-      answer(scene.keychain ?? { json: keychainList() }),
+      answer(scene.keychain ?? { json: keychainList(backend) }),
     ),
     http.post(`${HARDWARE}/pkcs11-certificates`, async ({ request }) => {
       const { pin, libraryPath } = (await request.json()) as {
@@ -203,6 +207,12 @@ const signedBefore = (signer: RecentSigner) => () => {
 
 const tokenSigner = (cert: MockCert) =>
   remembered(cert, "PKCS11", { pkcs11LibraryPath: OPENSC.path });
+
+/** Today's backend never named a device, so nothing it remembered has one. */
+const withoutDevice = (signer: RecentSigner): RecentSigner => ({
+  ...signer,
+  device: undefined,
+});
 
 async function signerStep(context: PlayContext) {
   const panel = await panelOf(context);
@@ -644,7 +654,7 @@ export const ExpiringSoonChosen: Story = {
 export const SearchManyIds: Story = {
   parameters: withDevice({
     store: () => ({
-      json: storeList([
+      json: storeList("next", [
         ...CERTS,
         ...Array.from({ length: 6 }, (_, i) => ({
           ...ENTRA,
@@ -679,7 +689,7 @@ export const WaitingForKey: Story = {
 
 export const AllExpired: Story = {
   parameters: withDevice({
-    store: () => ({ json: storeList([OLD_CORP]) }),
+    store: () => ({ json: storeList("next", [OLD_CORP]) }),
   }),
   play: async (context) => {
     const step = await chooseDevice(context);
@@ -709,12 +719,17 @@ export const ReturningReady: Story = {
 
 export const ReturningUnplugged: Story = {
   parameters: withDevice({
-    store: () => ({ json: storeList([ENTRA, GUID]) }),
+    store: () => ({
+      json: [
+        toInfo(YUBIKEY, "WINDOWS_STORE", { withDevice: true, present: false }),
+        ...storeList("next", [ENTRA, GUID]),
+      ],
+    }),
   }),
   beforeEach: signedBefore(remembered(YUBIKEY, "WINDOWS_STORE")),
   play: async (context) => {
     const card = await cardIs(context, "absent");
-    await card.findByText("Insert your security key");
+    await card.findByText("Insert your YubiKey 5 NFC");
   },
 };
 
@@ -724,7 +739,7 @@ const keyInsertion = { inserted: false };
 export const KeyPluggedIn: Story = {
   parameters: withDevice({
     store: () => ({
-      json: storeList(keyInsertion.inserted ? CERTS : [ENTRA, GUID]),
+      json: storeList("next", keyInsertion.inserted ? CERTS : [ENTRA, GUID]),
     }),
   }),
   beforeEach: () => {
@@ -883,6 +898,25 @@ export const MacKeychain: Story = {
   play: async (context) => {
     const step = await yourIds(context);
     await step.findByText(/^Using OpenSC/);
+  },
+};
+
+export const OlderBackendIds: Story = {
+  parameters: withDevice({ backend: "today" }),
+  play: async (context) => {
+    await yourIds(context);
+  },
+};
+
+export const OlderBackendReturningUnplugged: Story = {
+  parameters: withDevice({
+    backend: "today",
+    store: () => ({ json: storeList("today", [ENTRA, GUID]) }),
+  }),
+  beforeEach: signedBefore(withoutDevice(remembered(YUBIKEY, "WINDOWS_STORE"))),
+  play: async (context) => {
+    const card = await cardIs(context, "absent");
+    await card.findByText("Insert your security key");
   },
 };
 

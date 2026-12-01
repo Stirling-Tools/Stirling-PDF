@@ -97,7 +97,7 @@ export interface SignerCardModel {
   target: RecentSigner;
   cert: HardwareCertificateInfo | null;
   status: SignerStatus;
-  /** Who the PIN field is for: the card software that reads the key. */
+  /** Who the PIN field is for: the token label when known, else the card software. */
   pinDevice: string;
 }
 
@@ -426,6 +426,7 @@ export function useHardwareKeyFlow({
       if (storeCerts === null) status = "checking";
       else if (!found.cert) status = expired ? "expired" : "absent";
       else if (expired) status = "expired";
+      else if (found.cert.device?.present === false) status = "absent";
       else status = "ready";
     } else if (expired) {
       status = "expired";
@@ -445,7 +446,9 @@ export function useHardwareKeyFlow({
         target,
         cert: found.cert,
         status,
-        pinDevice: target.source === "PKCS11" ? driverName(targetPath) : "",
+        pinDevice:
+          target.device?.label ??
+          (target.source === "PKCS11" ? driverName(targetPath) : ""),
       }
     : null;
 

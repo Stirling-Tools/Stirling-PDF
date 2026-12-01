@@ -6,6 +6,7 @@ import {
 import {
   CERTS,
   GOV_ID,
+  NITRO_A,
   toInfo,
   YUBIKEY,
 } from "@editor/components/tools/certSign/signerFixtures";
@@ -16,7 +17,9 @@ const meta = {
   component: SignerIdentityRow,
   parameters: { layout: "padded" },
   args: {
-    identity: identityFromCert(toInfo(YUBIKEY, "WINDOWS_STORE")),
+    identity: identityFromCert(
+      toInfo(YUBIKEY, "WINDOWS_STORE", { withDevice: true }),
+    ),
   },
 } satisfies Meta<typeof SignerIdentityRow>;
 export default meta;
@@ -32,20 +35,26 @@ const Rows = ({ certs }: { certs: HardwareCertificateInfo[] }) => (
 
 export const Row: Story = {};
 
-/** Every listed ID, including an expired and an expiring one. */
-export const EveryId: Story = {
-  render: () => <Rows certs={CERTS.map((c) => toInfo(c, "WINDOWS_STORE"))} />,
+/** One row per kind of device the backend can name, plus an expired and an expiring ID. */
+export const EveryDeviceKind: Story = {
+  render: () => (
+    <Rows
+      certs={[...CERTS, NITRO_A].map((c) =>
+        toInfo(c, "WINDOWS_STORE", { withDevice: true }),
+      )}
+    />
+  ),
 };
 
-/** The icon says only whether the key is on a token, read by card software or saved here. */
-export const WhereKeysLive: Story = {
+/** A backend that does not name the device: the icon says only whether the key is on a token. */
+export const WithoutDeviceInfo: Story = {
   render: () => (
     <Rows
       certs={[
-        toInfo(YUBIKEY, "WINDOWS_STORE"),
-        toInfo(GOV_ID, "PKCS11"),
+        toInfo(YUBIKEY, "WINDOWS_STORE", { withDevice: false }),
+        toInfo(GOV_ID, "PKCS11", { withDevice: false }),
         {
-          ...toInfo(YUBIKEY, "WINDOWS_STORE"),
+          ...toInfo(YUBIKEY, "WINDOWS_STORE", { withDevice: false }),
           alias: "Software ID",
           onToken: false,
         },

@@ -4,6 +4,7 @@ import {
   digitalIdName,
   distinguishingSuffixes,
   expiryOf,
+  insertPrompt,
   isRemovable,
   isSystemCertificate,
   keyIcon,
@@ -176,7 +177,38 @@ describe("isSystemCertificate", () => {
 });
 
 describe("keyIcon and keyLocation", () => {
-  it("reads where a key lives from onToken", () => {
+  it("prefers backend device metadata", () => {
+    const yubikey = cert({
+      device: { kind: "usb-token", label: "YubiKey 5 NFC" },
+    });
+    expect(keyIcon(yubikey)).toBe("usb");
+    expect(keyLocation(yubikey)).toEqual({
+      kind: "labelled",
+      label: "YubiKey 5 NFC",
+    });
+  });
+
+  it("names the reader for a smart card and never guesses a product", () => {
+    const card = cert({
+      device: { kind: "smart-card", label: "Identiv uTrust 3700 F" },
+    });
+    expect(keyLocation(card)).toEqual({
+      kind: "smartCardIn",
+      reader: "Identiv uTrust 3700 F",
+    });
+    expect(insertPrompt(card)).toEqual({ kind: "smartCard" });
+  });
+
+  it("uses a fingerprint only for Windows Hello or Touch ID", () => {
+    expect(
+      keyIcon(cert({ device: { kind: "platform", label: "Windows Hello" } })),
+    ).toBe("fingerprint");
+    expect(
+      keyIcon(cert({ device: { kind: "platform", label: "TPM 2.0" } })),
+    ).toBe("cpu");
+  });
+
+  it("falls back to onToken without device metadata", () => {
     expect(keyIcon(cert({ onToken: true }))).toBe("key-round");
     expect(keyLocation(cert({ onToken: true }))).toEqual({
       kind: "tokenOrCard",
@@ -187,10 +219,25 @@ describe("keyIcon and keyLocation", () => {
     expect(keyLocation(cert({ onToken: null }))).toEqual({ kind: "none" });
   });
 
-  it("treats card software keys and onToken ones as removable", () => {
+  it("asks for a named key only when the device reported the name", () => {
+    expect(
+      insertPrompt(cert({ device: { kind: "usb-token", label: "YubiKey" } })),
+    ).toEqual({ kind: "named", device: "YubiKey" });
+    expect(insertPrompt(cert({ onToken: true }))).toEqual({
+      kind: "securityKey",
+    });
+  });
+
+  it("treats tokens as removable and platform keys as fixed", () => {
     expect(isRemovable(cert({ onToken: true }))).toBe(true);
-    expect(isRemovable(cert({ source: "PKCS11", onToken: null }))).toBe(true);
-    expect(isRemovable(cert({ onToken: false }))).toBe(false);
+    expect(
+      isRemovable(cert({ device: { kind: "platform", label: "TPM" } })),
+    ).toBe(false);
+    expect(
+      isRemovable(
+        cert({ device: { kind: "unknown", label: "X", removable: true } }),
+      ),
+    ).toBe(true);
   });
 });
 

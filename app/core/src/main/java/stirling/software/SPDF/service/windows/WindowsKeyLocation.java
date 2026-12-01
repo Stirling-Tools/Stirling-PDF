@@ -4,15 +4,21 @@ import java.security.MessageDigest;
 import java.security.cert.X509Certificate;
 import java.util.OptionalInt;
 
-/** Whether a Windows certificate store key is held on a removable token or on this device. */
-public final class WindowsKeyLocation {
+import stirling.software.SPDF.model.api.security.HardwareKeyDevice;
+import stirling.software.SPDF.service.keysource.KeySources;
 
-    static final int IMPL_HARDWARE = 0x1;
-    static final int IMPL_SOFTWARE = 0x2;
-    static final int IMPL_REMOVABLE = 0x8;
+/**
+ * Where a Windows certificate store key is held: on a removable token or on this device, and which
+ * provider holds it.
+ */
+public final class WindowsKeyLocation {
 
     interface ImplTypeLookup {
         OptionalInt implType(byte[] sha1Thumbprint) throws Throwable;
+    }
+
+    interface ProviderLookup {
+        WindowsCrypto.KeyProvider keyProvider(byte[] sha1Thumbprint) throws Throwable;
     }
 
     private WindowsKeyLocation() {}
@@ -26,13 +32,41 @@ public final class WindowsKeyLocation {
         return onToken(cert, WindowsCrypto.get());
     }
 
+    /**
+     * The holder of the certificate's key, named from its key storage provider without opening the
+     * key, so it answers for a smart card that is not inserted. {@code present} is left null for
+     * the caller, which knows whether the key could be reached. Null when not on Windows, the
+     * certificate is not in the current user's personal store, or it names no private key.
+     */
+    public static HardwareKeyDevice device(X509Certificate cert) {
+        WindowsCrypto crypto = WindowsCrypto.get();
+        return crypto == null ? null : device(cert, crypto::keyProvider);
+    }
+
+    static HardwareKeyDevice device(X509Certificate cert, ProviderLookup lookup) {
+        if (cert == null) {
+            return null;
+        }
+        try {
+            WindowsCrypto.KeyProvider provider = lookup.keyProvider(sha1(cert));
+            return provider == null
+                    ? null
+                    : KeySources.windowsDevice(provider.name(), provider.implType());
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static byte[] sha1(X509Certificate cert) throws Exception {
+        return MessageDigest.getInstance("SHA-1").digest(cert.getEncoded());
+    }
+
     static Boolean onToken(X509Certificate cert, ImplTypeLookup lookup) {
         if (cert == null || lookup == null) {
             return null;
         }
         try {
-            byte[] thumbprint = MessageDigest.getInstance("SHA-1").digest(cert.getEncoded());
-            OptionalInt implType = lookup.implType(thumbprint);
+            OptionalInt implType = lookup.implType(sha1(cert));
             return implType.isPresent() ? fromImplType(implType.getAsInt()) : null;
         } catch (Throwable t) {
             return null;
@@ -45,10 +79,10 @@ public final class WindowsKeyLocation {
      * stays unknown rather than being read as on this device.
      */
     static Boolean fromImplType(int implType) {
-        if ((implType & IMPL_REMOVABLE) != 0) {
+        if ((implType & KeySources.IMPL_REMOVABLE) != 0) {
             return true;
         }
-        if ((implType & (IMPL_HARDWARE | IMPL_SOFTWARE)) != 0) {
+        if ((implType & (KeySources.IMPL_HARDWARE | KeySources.IMPL_SOFTWARE)) != 0) {
             return false;
         }
         return null;

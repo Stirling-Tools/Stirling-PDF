@@ -18,13 +18,15 @@ import java.util.OptionalInt;
 /**
  * Bindings to crypt32, ncrypt and advapi32 that read where the private key of a certificate in the
  * current user's personal store is held. Every call is silent: nothing here opens a PIN prompt or
- * touches key material.
+ * touches key material, and {@link #keyProvider} never opens a key at all, so it answers with the
+ * card out.
  */
 final class WindowsCrypto implements WindowsKeyLocation.ImplTypeLookup {
 
     private static final int ENCODING_X509_AND_PKCS7 = 0x00010001;
     private static final int CERT_FIND_SHA1_HASH = 0x00010000;
     private static final int CERT_KEY_PROV_INFO_PROP_ID = 2;
+    private static final int CRYPT_VERIFYCONTEXT = 0xF0000000;
     private static final int CERT_NCRYPT_KEY_SPEC = 0xFFFFFFFF;
     private static final int CRYPT_MACHINE_KEYSET = 0x20;
     private static final int CRYPT_SILENT = 0x40;
@@ -186,22 +188,107 @@ final class WindowsCrypto implements WindowsKeyLocation.ImplTypeLookup {
         }
     }
 
-    private OptionalInt implTypeInStore(Arena arena, MemorySegment store, byte[] sha1)
+    /**
+     * The key storage provider named on the certificate with this SHA-1 thumbprint, read from its
+     * {@code CERT_KEY_PROV_INFO_PROP_ID} property, plus that provider's own implementation flags.
+     * Null when the certificate is not in the store or names no private key.
+     */
+    KeyProvider keyProvider(byte[] sha1Thumbprint) throws Throwable {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment store =
+                    (MemorySegment) certOpenSystemStore.invokeExact(0L, wide(arena, "MY"));
+            if (store.equals(MemorySegment.NULL)) {
+                return null;
+            }
+            try {
+                MemorySegment certContext = findBySha1(arena, store, sha1Thumbprint);
+                if (certContext.equals(MemorySegment.NULL)) {
+                    return null;
+                }
+                try {
+                    MemorySegment provInfo = keyProvInfo(arena, certContext);
+                    if (provInfo == null) {
+                        return null;
+                    }
+                    MemorySegment provider = provInfo.get(ADDRESS, PROV_INFO_PROV_NAME);
+                    if (provider.equals(MemorySegment.NULL)) {
+                        return null;
+                    }
+                    int provType = provInfo.get(JAVA_INT, PROV_INFO_PROV_TYPE);
+                    return new KeyProvider(
+                            readWide(provider),
+                            provType,
+                            providerImplType(arena, provider, provType));
+                } finally {
+                    int ignored = (int) certFreeCertificateContext.invokeExact(certContext);
+                }
+            } finally {
+                int ignored = (int) certCloseStore.invokeExact(store, 0);
+            }
+        }
+    }
+
+    record KeyProvider(String name, int providerType, OptionalInt implType) {}
+
+    private OptionalInt providerImplType(Arena arena, MemorySegment provider, int provType)
+            throws Throwable {
+        if (provType == 0) {
+            MemorySegment providerHandle = arena.allocate(JAVA_LONG);
+            int status = (int) nCryptOpenStorageProvider.invokeExact(providerHandle, provider, 0);
+            if (status != 0) {
+                return OptionalInt.empty();
+            }
+            long hProvider = providerHandle.get(JAVA_LONG, 0);
+            try {
+                return nCryptImplType(arena, hProvider);
+            } finally {
+                int ignored = (int) nCryptFreeObject.invokeExact(hProvider);
+            }
+        }
+        // CRYPT_VERIFYCONTEXT asks the provider about itself without naming a key container.
+        MemorySegment contextHandle = arena.allocate(JAVA_LONG);
+        int ok =
+                (int)
+                        cryptAcquireContext.invokeExact(
+                                contextHandle,
+                                MemorySegment.NULL,
+                                provider,
+                                provType,
+                                CRYPT_VERIFYCONTEXT | CRYPT_SILENT);
+        if (ok == 0) {
+            return OptionalInt.empty();
+        }
+        long hProv = contextHandle.get(JAVA_LONG, 0);
+        try {
+            return capiProvParamImplType(arena, hProv);
+        } finally {
+            int ignored = (int) cryptReleaseContext.invokeExact(hProv, 0);
+        }
+    }
+
+    private MemorySegment findBySha1(Arena arena, MemorySegment store, byte[] sha1)
             throws Throwable {
         MemorySegment hashBytes = arena.allocateFrom(JAVA_BYTE, sha1);
         MemorySegment hashBlob = arena.allocate(16, 8);
         hashBlob.set(JAVA_INT, 0, sha1.length);
         hashBlob.set(ADDRESS, 8, hashBytes);
+        return (MemorySegment)
+                certFindCertificateInStore.invokeExact(
+                        store,
+                        ENCODING_X509_AND_PKCS7,
+                        0,
+                        CERT_FIND_SHA1_HASH,
+                        hashBlob,
+                        MemorySegment.NULL);
+    }
 
-        MemorySegment certContext =
-                (MemorySegment)
-                        certFindCertificateInStore.invokeExact(
-                                store,
-                                ENCODING_X509_AND_PKCS7,
-                                0,
-                                CERT_FIND_SHA1_HASH,
-                                hashBlob,
-                                MemorySegment.NULL);
+    private static String readWide(MemorySegment pointer) {
+        return pointer.reinterpret(Long.MAX_VALUE).getString(0, StandardCharsets.UTF_16LE);
+    }
+
+    private OptionalInt implTypeInStore(Arena arena, MemorySegment store, byte[] sha1)
+            throws Throwable {
+        MemorySegment certContext = findBySha1(arena, store, sha1);
         if (certContext.equals(MemorySegment.NULL)) {
             return OptionalInt.empty();
         }
@@ -326,17 +413,21 @@ final class WindowsCrypto implements WindowsKeyLocation.ImplTypeLookup {
         }
         long hProv = contextHandle.get(JAVA_LONG, 0);
         try {
-            MemorySegment value = arena.allocate(JAVA_INT);
-            MemorySegment length = arena.allocate(JAVA_INT);
-            length.set(JAVA_INT, 0, (int) JAVA_INT.byteSize());
-            ok = (int) cryptGetProvParam.invokeExact(hProv, PP_IMPTYPE, value, length, 0);
-            if (ok == 0 || length.get(JAVA_INT, 0) != JAVA_INT.byteSize()) {
-                return OptionalInt.empty();
-            }
-            return OptionalInt.of(value.get(JAVA_INT, 0));
+            return capiProvParamImplType(arena, hProv);
         } finally {
             int ignored = (int) cryptReleaseContext.invokeExact(hProv, 0);
         }
+    }
+
+    private OptionalInt capiProvParamImplType(Arena arena, long hProv) throws Throwable {
+        MemorySegment value = arena.allocate(JAVA_INT);
+        MemorySegment length = arena.allocate(JAVA_INT);
+        length.set(JAVA_INT, 0, (int) JAVA_INT.byteSize());
+        int ok = (int) cryptGetProvParam.invokeExact(hProv, PP_IMPTYPE, value, length, 0);
+        if (ok == 0 || length.get(JAVA_INT, 0) != JAVA_INT.byteSize()) {
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of(value.get(JAVA_INT, 0));
     }
 
     private static MemorySegment wide(Arena arena, String value) {

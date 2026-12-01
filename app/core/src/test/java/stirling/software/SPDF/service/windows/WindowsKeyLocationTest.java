@@ -101,4 +101,36 @@ class WindowsKeyLocationTest {
         assertNull(WindowsCrypto.get());
         assertNull(WindowsKeyLocation.isOnToken(cert()));
     }
+
+    @Test
+    void deviceComesFromTheProviderNamedOnTheCertificate() throws Exception {
+        AtomicReference<byte[]> asked = new AtomicReference<>();
+        stirling.software.SPDF.model.api.security.HardwareKeyDevice device =
+                WindowsKeyLocation.device(
+                        cert(),
+                        sha1 -> {
+                            asked.set(sha1);
+                            return new WindowsCrypto.KeyProvider(
+                                    "Microsoft Smart Card Key Storage Provider",
+                                    0,
+                                    OptionalInt.empty());
+                        });
+        assertArrayEquals(MessageDigest.getInstance("SHA-1").digest(DER), asked.get());
+        assertEquals(
+                stirling.software.SPDF.model.api.security.HardwareKeyKind.SMART_CARD,
+                device.kind());
+        assertTrue(device.removable());
+    }
+
+    @Test
+    void deviceIsNullWithoutAKeyOrOnFailure() throws Exception {
+        assertNull(WindowsKeyLocation.device(cert(), sha1 -> null));
+        assertNull(
+                WindowsKeyLocation.device(
+                        cert(),
+                        sha1 -> {
+                            throw new UnsatisfiedLinkError("crypt32.dll");
+                        }));
+        assertNull(WindowsKeyLocation.device(null, sha1 -> null));
+    }
 }

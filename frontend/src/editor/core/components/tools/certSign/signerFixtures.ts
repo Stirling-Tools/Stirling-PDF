@@ -4,6 +4,7 @@
  */
 import type {
   HardwareCertificateInfo,
+  HardwareKeyKind,
   HardwareSigningCapabilities,
   Pkcs11LibraryInfo,
 } from "@editor/services/hardwareSigningService";
@@ -20,8 +21,7 @@ export interface MockCert {
   notAfter: string;
   expired?: boolean;
   serial: string;
-  /** On a security key or smart card rather than saved on the computer. */
-  onToken: boolean;
+  device: { kind: HardwareKeyKind; label: string; manufacturer?: string };
 }
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -34,7 +34,7 @@ export const YUBIKEY: MockCert = {
   issuer: "Stirling Signing CA",
   notAfter: "2028-03-01T00:00:00Z",
   serial: "1a2b3c4d5e6f7081",
-  onToken: true,
+  device: { kind: "usb-token", label: "YubiKey 5 NFC", manufacturer: "Yubico" },
 };
 export const GOV_ID: MockCert = {
   alias: "John Doe (Gov ID)",
@@ -42,7 +42,7 @@ export const GOV_ID: MockCert = {
   issuer: "Gov ID CA 3",
   notAfter: SOON,
   serial: "99aa88bb77cc66dd",
-  onToken: true,
+  device: { kind: "smart-card", label: "Identiv uTrust 3700 F" },
 };
 export const ENTRA: MockCert = {
   alias: "John Doe (Entra)",
@@ -50,7 +50,7 @@ export const ENTRA: MockCert = {
   issuer: "Microsoft Entra ID",
   notAfter: "2027-06-30T00:00:00Z",
   serial: "0f1e2d3c4b5a6978",
-  onToken: false,
+  device: { kind: "platform", label: "Windows Hello (TPM)" },
 };
 export const GUID: MockCert = {
   alias: "3f2a9c1e-8b7d-4e6f-a1b2-c3d4e5f6a7b8",
@@ -58,7 +58,7 @@ export const GUID: MockCert = {
   issuer: "MS-Organization-Access",
   notAfter: "2035-01-01T00:00:00Z",
   serial: "deadbeefcafe0001",
-  onToken: false,
+  device: { kind: "software", label: "This computer" },
 };
 export const OLD_CORP: MockCert = {
   alias: "John Doe (Old Corp)",
@@ -67,7 +67,7 @@ export const OLD_CORP: MockCert = {
   notAfter: "2024-11-01T00:00:00Z",
   expired: true,
   serial: "0123456789abcdef",
-  onToken: true,
+  device: { kind: "usb-token", label: "SafeNet eToken 5110" },
 };
 /** Every ID in the Windows store, in the order the backend lists them. */
 export const CERTS = [YUBIKEY, GOV_ID, ENTRA, GUID, OLD_CORP];
@@ -79,7 +79,7 @@ export const NITRO_A: MockCert = {
   issuer: "EU Qualified CA",
   notAfter: "2029-05-01T00:00:00Z",
   serial: "77aa77aa77aa77aa",
-  onToken: true,
+  device: { kind: "usb-token", label: "Nitrokey HSM 2" },
 };
 export const NITRO_B: MockCert = {
   alias: "John Doe (Advanced)",
@@ -87,7 +87,7 @@ export const NITRO_B: MockCert = {
   issuer: "EU Advanced CA",
   notAfter: "2029-05-01T00:00:00Z",
   serial: "88bb88bb88bb88bb",
-  onToken: true,
+  device: { kind: "usb-token", label: "Nitrokey HSM 2" },
 };
 
 export const OPENSC: Pkcs11LibraryInfo = {
@@ -124,13 +124,23 @@ export const MAC_TOKEN_ONLY_CAPS: HardwareSigningCapabilities = {
   macKeychainSupported: false,
 };
 
+const TOKEN_KINDS: HardwareKeyKind[] = ["usb-token", "smart-card"];
+const isRemovableKind = (c: MockCert) => TOKEN_KINDS.includes(c.device.kind);
 const sha256Of = (c: MockCert) => c.serial.padEnd(64, "0");
+
+export interface CertificateInfoOptions {
+  /** False mimics today's backend, which does not name the device. */
+  withDevice: boolean;
+  present?: boolean;
+}
 
 /** The backend's certificate record for `c` as listed by `source`. */
 export function toInfo(
   c: MockCert,
   source: HardwareSource,
+  { withDevice, present = true }: CertificateInfoOptions,
 ): HardwareCertificateInfo {
+  const removable = isRemovableKind(c);
   return {
     alias: c.alias,
     source,
@@ -145,18 +155,31 @@ export function toInfo(
     notAfter: c.notAfter,
     expired: Boolean(c.expired),
     notYetValid: false,
-    onToken: source === "PKCS11" ? null : c.onToken,
+    onToken: source === "PKCS11" ? null : removable,
     sha256: sha256Of(c),
+    ...(withDevice
+      ? { device: { ...c.device, removable, present } }
+      : undefined),
   };
 }
 
-export const storeList = (certs: MockCert[] = CERTS) =>
-  certs.map((c) => toInfo(c, "WINDOWS_STORE"));
-export const keychainList = () =>
-  [YUBIKEY, GOV_ID, OLD_CORP].map((c) => toInfo(c, "MACOS_KEYCHAIN"));
-/** What card software lists after the PIN. */
+/**
+ * "next" names the device that holds each key and says whether it is connected. "today" does
+ * neither.
+ */
+export type MockBackend = "next" | "today";
+
+const listedBy =
+  (source: HardwareSource) => (backend: MockBackend, certs: MockCert[]) =>
+    certs.map((c) => toInfo(c, source, { withDevice: backend === "next" }));
+
+export const storeList = (backend: MockBackend, certs: MockCert[] = CERTS) =>
+  listedBy("WINDOWS_STORE")(backend, certs);
+export const keychainList = (backend: MockBackend) =>
+  listedBy("MACOS_KEYCHAIN")(backend, [YUBIKEY, GOV_ID, OLD_CORP]);
+/** What card software lists after the PIN. No backend names the device it was read from. */
 export const tokenCerts = (certs: MockCert[] = [YUBIKEY, GOV_ID, OLD_CORP]) =>
-  certs.map((c) => toInfo(c, "PKCS11"));
+  certs.map((c) => toInfo(c, "PKCS11", { withDevice: false }));
 
 /** What the store keeps after `c` signed a day ago, built by the store's own constructor. */
 export function remembered(
@@ -165,7 +188,8 @@ export function remembered(
   extra: Partial<RecentSigner> = {},
 ): RecentSigner {
   const signer = signerFromCert(
-    toInfo(c, source),
+    // Card software never names the device it read a key from.
+    toInfo(c, source, { withDevice: source !== "PKCS11" }),
     c.cn,
     { pkcs11LibraryPath: extra.pkcs11LibraryPath },
     Date.now() - DAY_MS,
@@ -200,7 +224,7 @@ export const PERSONAL: MockCert = {
   issuer: "Sectigo Personal CA",
   notAfter: "2027-09-15T00:00:00Z",
   serial: "5c5c5c5c5c5c5c5c",
-  onToken: false,
+  device: { kind: "software", label: "This computer" },
 };
 export const NATIONAL_EID: MockCert = {
   alias: "John Doe (eID)",
@@ -208,7 +232,7 @@ export const NATIONAL_EID: MockCert = {
   issuer: "National eID CA",
   notAfter: "2030-02-28T00:00:00Z",
   serial: "e1d0e1d0e1d0e1d0",
-  onToken: true,
+  device: { kind: "smart-card", label: "HID OMNIKEY 3121" },
 };
 export const CODE_SIGNING: MockCert = {
   alias: "John Doe (Code signing)",
@@ -216,7 +240,11 @@ export const CODE_SIGNING: MockCert = {
   issuer: "DigiCert Code Signing CA",
   notAfter: "2027-12-20T00:00:00Z",
   serial: "c0dec0dec0dec0de",
-  onToken: true,
+  device: {
+    kind: "usb-token",
+    label: "Feitian ePass2003",
+    manufacturer: "Feitian",
+  },
 };
 
 /**
@@ -288,7 +316,7 @@ const keysReadBy = (
 
 /** The Windows store's listing with only `ids` plugged in. */
 export const storeListOf = (ids: readonly DeviceKeyId[]) =>
-  storeList(keysReadBy(ids, "store"));
+  storeList("next", keysReadBy(ids, "store"));
 
 /** What OpenSC lists after the PIN with only `ids` plugged in. */
 export const cardSoftwareCertsOf = (ids: readonly DeviceKeyId[]) =>

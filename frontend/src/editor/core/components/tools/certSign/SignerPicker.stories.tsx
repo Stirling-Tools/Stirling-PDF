@@ -20,7 +20,7 @@ import type { RecentSigner } from "@editor/services/recentSignerStore";
 /** The picker's rows for these Windows store IDs, built the way the tool builds them. */
 const entriesFor = (certs: MockCert[], recent: RecentSigner[] = []) =>
   toPickerEntries(
-    storeList(certs).map((cert) => ({ cert, key: listedKey(cert) })),
+    storeList("next", certs).map((cert) => ({ cert, key: listedKey(cert) })),
     recent,
   );
 

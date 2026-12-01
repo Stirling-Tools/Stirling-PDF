@@ -42,6 +42,7 @@ export const identityFromCert = (
   notYetValid: cert.notYetValid,
   source: cert.source,
   onToken: cert.onToken,
+  device: cert.device,
 });
 
 export const identityFromRecent = (signer: RecentSigner): SignerIdentity => ({
@@ -51,6 +52,7 @@ export const identityFromRecent = (signer: RecentSigner): SignerIdentity => ({
   notAfter: signer.notAfter,
   source: signer.source,
   onToken: signer.onToken,
+  device: signer.device,
 });
 
 /** Short "where this key lives" text, or undefined when nothing honest can be said. */
@@ -58,8 +60,22 @@ export const useLocationText = () => {
   const { t } = useTranslation();
   return (location: KeyLocation): string | undefined => {
     switch (location.kind) {
+      case "labelled":
+        return location.label;
+      case "smartCardIn":
+        return t(
+          "certSign.device.where.smartCardIn",
+          "Smart card in {{reader}}",
+          {
+            reader: location.reader,
+          },
+        );
+      case "builtIn":
+        return t("certSign.device.where.builtIn", "Built into this computer");
       case "saved":
         return t("certSign.device.where.saved", "Saved on this computer");
+      case "securityKey":
+        return t("certSign.device.where.securityKey", "Security key");
       case "tokenOrCard":
         return t(
           "certSign.device.where.tokenOrCard",
@@ -91,7 +107,10 @@ export const SignerAvatar = ({
   settle = 0,
 }: SignerAvatarProps) => {
   const locationText = useLocationText();
-  const title = identity.where ?? locationText(keyLocation(identity));
+  const where = identity.where ?? locationText(keyLocation(identity));
+  const title = [where, identity.device?.manufacturer]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <span
       key={shake}

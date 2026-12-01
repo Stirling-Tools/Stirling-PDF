@@ -42,10 +42,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.model.api.security.HardwareCertificateInfo;
+import stirling.software.SPDF.model.api.security.HardwareKeyDevice;
+import stirling.software.SPDF.model.api.security.HardwareKeyKind;
 import stirling.software.SPDF.model.api.security.HardwareSigningCapabilities;
 import stirling.software.SPDF.model.api.security.HardwareSigningCapabilities.Pkcs11LibraryInfo;
 import stirling.software.SPDF.pdf.signature.DistinguishedNames;
+import stirling.software.SPDF.service.keysource.KeySources;
 import stirling.software.SPDF.service.macos.MacKeychainProvider;
+import stirling.software.SPDF.service.windows.SmartCardReaders;
 import stirling.software.SPDF.service.windows.WindowsKeyLocation;
 import stirling.software.common.util.ExceptionUtils;
 
@@ -410,8 +414,53 @@ public class HardwareKeyStoreService {
         return Security.getProvider(MSCAPI_PROVIDER);
     }
 
+    /**
+     * Signing certificates in the current user's store. A smart card certificate whose card is out
+     * stays listed with {@code device.present=false}: SunMSCAPI cannot reach its key then, and
+     * lists it as a bare certificate entry.
+     */
     public List<HardwareCertificateInfo> listWindowsCertificates() throws Exception {
-        return listSigningCertificates(loadWindowsKeyStore(), SOURCE_WINDOWS_STORE);
+        KeyStore ks = loadWindowsKeyStore();
+        List<String> readersWithCard = readersWithCard();
+        List<HardwareCertificateInfo> certs = new ArrayList<>();
+        for (String alias : Collections.list(ks.aliases())) {
+            if (!(ks.getCertificate(alias) instanceof X509Certificate x509) || !canSign(x509)) {
+                continue;
+            }
+            boolean keyReachable = ks.isKeyEntry(alias);
+            HardwareKeyDevice device = WindowsKeyLocation.device(x509);
+            if (!keyReachable && (device == null || !device.kind().isRemovableClass())) {
+                continue;
+            }
+            Boolean onToken =
+                    device != null && device.removable() != null
+                            ? device.removable()
+                            : WindowsKeyLocation.isOnToken(x509);
+            HardwareKeyDevice located =
+                    device == null
+                            ? null
+                            : KeySources.inOnlyReader(
+                                    device.withPresent(keyReachable),
+                                    keyReachable,
+                                    readersWithCard);
+            certs.add(toInfo(alias, x509, SOURCE_WINDOWS_STORE, onToken).withDevice(located));
+        }
+        return certs;
+    }
+
+    private static List<String> readersWithCard() {
+        SmartCardReaders pcsc = SmartCardReaders.get();
+        if (pcsc == null) {
+            return List.of();
+        }
+        try {
+            return pcsc.readers().stream()
+                    .filter(SmartCardReaders.Reader::cardPresent)
+                    .map(SmartCardReaders.Reader::name)
+                    .toList();
+        } catch (Throwable t) {
+            return List.of();
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -583,23 +632,25 @@ public class HardwareKeyStoreService {
             throws Exception {
         List<HardwareCertificateInfo> certs = new ArrayList<>();
         for (String alias : signingAliases(ks, source)) {
-            certs.add(
-                    toInfo(
-                            alias,
-                            (X509Certificate) ks.getCertificate(alias),
-                            source,
-                            onToken(ks, alias, source)));
+            X509Certificate cert = (X509Certificate) ks.getCertificate(alias);
+            if (SOURCE_MACOS_KEYCHAIN.equals(source)) {
+                boolean onToken = MacKeychainProvider.isOnToken(ks.getKey(alias, null));
+                certs.add(toInfo(alias, cert, source, onToken).withDevice(keychainDevice(onToken)));
+            } else {
+                certs.add(toInfo(alias, cert, source, null));
+            }
         }
         return certs;
     }
 
-    private static Boolean onToken(KeyStore ks, String alias, String source) throws Exception {
-        return switch (source) {
-            case SOURCE_MACOS_KEYCHAIN -> MacKeychainProvider.isOnToken(ks.getKey(alias, null));
-            case SOURCE_WINDOWS_STORE ->
-                    WindowsKeyLocation.isOnToken((X509Certificate) ks.getCertificate(alias));
-            default -> null;
-        };
+    /**
+     * A keychain identity is on a CryptoTokenKit token or in a keychain. Which token is not read
+     * here, so a token identity is the generic smart card with no reader name.
+     */
+    static HardwareKeyDevice keychainDevice(boolean onToken) {
+        return onToken
+                ? new HardwareKeyDevice(HardwareKeyKind.SMART_CARD, "", null, true, true, null)
+                : new HardwareKeyDevice(HardwareKeyKind.SOFTWARE, "", null, false, true, null);
     }
 
     private static List<String> signingAliases(KeyStore ks, String source)
@@ -773,7 +824,8 @@ public class HardwareKeyStoreService {
                 now.before(cert.getNotBefore()),
                 onToken,
                 sha256(cert),
-                isLoginCertificate(cert));
+                isLoginCertificate(cert),
+                null);
     }
 
     /** Lowercase hex SHA-256 of the certificate's encoding. */

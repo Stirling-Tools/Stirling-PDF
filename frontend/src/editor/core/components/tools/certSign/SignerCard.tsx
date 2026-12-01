@@ -9,7 +9,10 @@ import {
   SignerIdentityRow,
   type SignerIdentity,
 } from "@editor/components/tools/certSign/SignerIdentity";
-import { keyIcon } from "@editor/components/tools/certSign/deviceCertificates";
+import {
+  insertPrompt,
+  keyIcon,
+} from "@editor/components/tools/certSign/deviceCertificates";
 import type { SignerStatus } from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
 import "@editor/components/tools/certSign/SignerCard.css";
 
@@ -48,7 +51,15 @@ const SignerCard = ({
   disabled = false,
 }: SignerCardProps) => {
   const { t } = useTranslation();
-  const insertText = t("certSign.signer.insertKey", "Insert your security key");
+  const prompt = insertPrompt(identity);
+  const insertText =
+    prompt.kind === "named"
+      ? t("certSign.signer.insertNamed", "Insert your {{device}}", {
+          device: prompt.device,
+        })
+      : prompt.kind === "smartCard"
+        ? t("certSign.signer.insertCard", "Insert your smart card")
+        : t("certSign.signer.insertKey", "Insert your security key");
 
   // An expired ID cannot sign, so changing it is the next step, not a side link.
   const expired = status === "expired";

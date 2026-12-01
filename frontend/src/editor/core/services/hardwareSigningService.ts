@@ -1,6 +1,32 @@
 import apiClient from "@editor/services/apiClient";
 import { normalizeAxiosErrorData } from "@editor/services/errorUtils";
 
+/**
+ * What holds a key. `usb-token` and `smart-card` come only from reader-name or module tables;
+ * removable hardware without that evidence is `smart-card`, and no evidence at all is `unknown`.
+ */
+export type HardwareKeyKind =
+  | "usb-token"
+  | "smart-card"
+  | "platform"
+  | "remote"
+  | "software"
+  | "unknown";
+
+/** The physical holder of a key, when the backend can name it. Every field past `label` is a hint. */
+export interface HardwareKeyDevice {
+  kind: HardwareKeyKind;
+  /** Reader name, token label, "Windows Hello", ...: shown as-is, never guessed by the UI. */
+  label: string;
+  /** Tooltip text only; never a logo. */
+  manufacturer?: string | null;
+  removable?: boolean | null;
+  /** False: the certificate is known but its device is not connected. Never a reason to hide it. */
+  present?: boolean | null;
+  /** Raw evidence (KSP name, module file, tokenID prefix), for diagnostics. */
+  provider?: string | null;
+}
+
 /** A signing certificate: one held on a hardware source, or the server's own. */
 export interface HardwareCertificateInfo {
   alias: string;
@@ -22,6 +48,8 @@ export interface HardwareCertificateInfo {
   sha256?: string;
   /** A login (authentication) certificate rather than the card's document-signing one. */
   loginOnly?: boolean;
+  /** Optional: older backends do not name the device, and the UI falls back to onToken. */
+  device?: HardwareKeyDevice;
 }
 
 export interface Pkcs11LibraryInfo {
