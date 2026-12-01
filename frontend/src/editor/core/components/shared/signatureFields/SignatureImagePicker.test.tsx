@@ -1,5 +1,11 @@
-import { describe, expect, test, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { SignatureImagePicker } from "@editor/components/shared/signatureFields/SignatureImagePicker";
 
@@ -25,6 +31,10 @@ function renderPicker(value?: File) {
   );
   return { onChange, onPickStart, onAdd };
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("SignatureImagePicker", () => {
   test("offers every saved signature beside the add tile", () => {
@@ -78,5 +88,46 @@ describe("SignatureImagePicker", () => {
         onChange.mock.calls.length + screen.queryAllByRole("alert").length,
       ).toBe(1),
     );
+  });
+
+  test("drops an earlier pick that decodes after a later one", async () => {
+    const decodes: (() => void)[] = [];
+    // jsdom has no Image.decode, so a deferred one lets the test order the decodes.
+    Object.defineProperty(HTMLImageElement.prototype, "decode", {
+      configurable: true,
+      value: () => new Promise<void>((resolve) => decodes.push(resolve)),
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
+      (callback) => callback(new Blob(["x"], { type: "image/png" })),
+    );
+    let latest = 0;
+    const onChange = vi.fn();
+    render(
+      <MantineProvider>
+        <SignatureImagePicker
+          saved={saved}
+          value={undefined}
+          onChange={onChange}
+          onPickStart={() => {
+            const token = ++latest;
+            return () => token === latest;
+          }}
+          onAdd={() => {}}
+        />
+      </MantineProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Drawn signature" }));
+    fireEvent.click(screen.getByRole("button", { name: "Initials" }));
+    await act(async () => decodes[1]());
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+    await act(async () => decodes[0]());
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0].name).toBe("Initials.png");
   });
 });

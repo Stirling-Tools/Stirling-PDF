@@ -138,9 +138,9 @@ const SignatureChoice = ({
   );
   const graphic = parameters.stampGraphic;
 
-  // An image arrives after it decodes; a choice made in the meantime wins.
+  // An image arrives after it decodes, so each pick holds a token: any later
+  // choice, including another image, makes an earlier pick's result stale.
   const latestChoice = useRef(0);
-  const imageChoice = useRef(0);
   useEffect(
     () => () => {
       latestChoice.current += 1;
@@ -148,8 +148,8 @@ const SignatureChoice = ({
     [],
   );
   const startImage = () => {
-    latestChoice.current += 1;
-    imageChoice.current = latestChoice.current;
+    const token = ++latestChoice.current;
+    return () => token === latestChoice.current;
   };
   const chooseName = () => {
     latestChoice.current += 1;
@@ -157,23 +157,21 @@ const SignatureChoice = ({
   };
 
   const pickImage = (file: File | undefined) => {
-    if (imageChoice.current !== latestChoice.current) return;
     onParameterChange("signatureImage", file);
     onParameterChange("stampGraphic", "IMAGE");
   };
 
   const add = async (created: CreatedSignature, choice: SaveChoice | null) => {
-    startImage();
+    const stillCurrent = startImage();
     const entry = choice ? await library.save(created, choice) : null;
-    pickImage(
-      await signatureImageFile({
-        id: entry?.key,
-        label:
-          entry?.label ??
-          uniqueName(defaultSignatureName(t, created.source), library.labels),
-        dataUrl: created.dataUrl,
-      }),
-    );
+    const file = await signatureImageFile({
+      id: entry?.key,
+      label:
+        entry?.label ??
+        uniqueName(defaultSignatureName(t, created.source), library.labels),
+      dataUrl: created.dataUrl,
+    });
+    if (stillCurrent()) pickImage(file);
     setCreating(false);
   };
 
