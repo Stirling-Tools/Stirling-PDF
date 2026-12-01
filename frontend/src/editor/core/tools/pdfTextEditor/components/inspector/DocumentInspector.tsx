@@ -137,6 +137,7 @@ function FontsBlock({ pages }: { pages: PageSnapshot[] }) {
           {t("pdfTextEditor.fonts.title", "Fonts")} · {fonts.length}
         </Text>
         <ToolInfoTooltip
+          title={t("pdfTextEditor.fonts.title", "Fonts")}
           label={t(
             "pdfTextEditor.document.tooltip.fontsText",
             "Every font the document uses, and how often. Standard fonts match anything you type. Embedded fonts match too, unless they are missing a letter. A subset holds only some letters, so new letters may look different.",
@@ -392,6 +393,10 @@ function LockedRow({
           })}
         </Text>
         <ToolInfoTooltip
+          title={t(
+            "pdfTextEditor.document.tooltip.lockedTitle",
+            "Locked items",
+          )}
           label={t(
             "pdfTextEditor.document.tooltip.lockedText",
             "Locked text and images can't be moved or changed. Unlock all frees every one of them.",

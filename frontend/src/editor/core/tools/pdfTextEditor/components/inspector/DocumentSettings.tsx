@@ -16,15 +16,17 @@ export function RulersSetting({
   onSetShowRulers: (show: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const rulersLabel = t("pdfTextEditor.sidebar.rulers", "Rulers and guides");
+  const rulersText = t(
+    "pdfTextEditor.document.tooltip.rulersText",
+    "Rulers along the page edges, and guides that show when things line up as you move them.",
+  );
   return (
     <Switch
-      {...infoLabelProps(
-        t("pdfTextEditor.sidebar.rulers", "Rulers and guides"),
-        t(
-          "pdfTextEditor.document.tooltip.rulersText",
-          "Rulers along the page edges, and guides that show when things line up as you move them.",
-        ),
-      )}
+      {...infoLabelProps(rulersLabel, rulersText, {
+        header: { title: rulersLabel },
+        tips: [{ description: rulersText }],
+      })}
       checked={showRulers}
       onChange={(event) => onSetShowRulers(event.currentTarget.checked)}
       // Mantine stretches the hidden input over the label too, where it would
