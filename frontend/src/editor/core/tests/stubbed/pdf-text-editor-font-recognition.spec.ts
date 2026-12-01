@@ -132,6 +132,14 @@ test.describe("PDF text editor - document font recognition", () => {
     expect(run).toBeTruthy();
     await page.locator(`[data-testid="pdf-editor-run-${run!.id}"]`).click();
 
+    // The lookalike is found in the background. Until then the subset's gaps
+    // raise the bar's font warning, and typing would fall back to Helvetica.
+    await expect(page.getByTestId("pdf-editor-selection-bar")).toBeVisible();
+    await expect(
+      page.getByTestId("pdf-editor-inspector-font-note"),
+      "no lookalike was found for the embedded subset",
+    ).toBeHidden({ timeout: 30_000 });
+
     const before = await pageFontNames(page);
 
     await page.keyboard.press("ControlOrMeta+ArrowRight");
