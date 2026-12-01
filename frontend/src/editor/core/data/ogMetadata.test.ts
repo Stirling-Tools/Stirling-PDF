@@ -118,9 +118,6 @@ describe("injectOg (build-time prerender)", () => {
     expect(subpath).toContain(
       '<meta property="og:image" content="https://stirling.com/app/og_images/compress.png" />',
     );
-    expect(subpath).toContain(
-      '<meta name="twitter:image" content="https://stirling.com/app/og_images/compress.png" />',
-    );
 
     const originRoot = buildOgTags(entry, {
       ogBase: "https://abc123.stirling-pdf.pages.dev",
@@ -147,9 +144,6 @@ describe("injectOg (build-time prerender)", () => {
     );
     expect(out).toContain(
       '<meta property="og:title" content="Edit any PDF. Govern every PDF." />',
-    );
-    expect(out).toContain(
-      '<meta name="twitter:title" content="Edit any PDF. Govern every PDF." />',
     );
   });
 });
@@ -731,13 +725,6 @@ describe("shipped OG manifests", () => {
       "A free, private PDF editor you can run on any infrastructure.",
     );
     const html = injectOg(TEMPLATE, manifest.default, { isHome: true });
-    expect(html).toContain(
-      '<meta name="twitter:title" content="Stirling PDF - 30M+ Downloads" />',
-    );
-    expect(html).toContain(
-      '<meta name="twitter:description" content="A free, private ' +
-        'PDF editor you can run on any infrastructure." />',
-    );
   });
 
   it.each(["og-metadata.json", "og-metadata.saas.json"])(

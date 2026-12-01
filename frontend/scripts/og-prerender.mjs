@@ -93,9 +93,6 @@ export function buildOgTags(entry, { ogBase = "", pageUrlPath = null } = {}) {
     '<meta property="og:image:height" content="630" />',
     `<meta property="og:image:alt" content="${title}" />`,
     '<meta name="twitter:card" content="summary_large_image" />',
-    `<meta name="twitter:title" content="${title}" />`,
-    `<meta name="twitter:description" content="${description}" />`,
-    `<meta name="twitter:image" content="${image}" />`,
     "<!-- og:end -->",
   ].filter(Boolean);
   return lines.join("\n    ");
