@@ -28,7 +28,6 @@ import {
   type GrowEdge,
 } from "@editor/tools/pdfTextEditor/util/growEdge";
 import { TableOverlay } from "@editor/tools/pdfTextEditor/components/TableOverlay";
-import { ACCESSIBILITY_EDITING } from "@editor/constants/featureFlags";
 import {
   pageAttention,
   type PageAttention,
@@ -192,7 +191,7 @@ export const PageView = memo(function PageView({
   // Accessibility belongs to the review: editing shows no attention badges.
   const attention = useMemo(
     (): PageAttention =>
-      ACCESSIBILITY_EDITING && reviewing
+      reviewing
         ? pageAttention(document, page)
         : { images: new Map(), runs: new Map() },
     [document, page, reviewing],
@@ -536,10 +535,7 @@ export const PageView = memo(function PageView({
             scale={cssScale}
             selected={annotation.id === selectedFormFieldId}
             onSelect={
-              ACCESSIBILITY_EDITING &&
-              reviewing &&
-              annotation.kind === "widget" &&
-              onSelectFormField
+              reviewing && annotation.kind === "widget" && onSelectFormField
                 ? () => onSelectFormField(annotation.id)
                 : undefined
             }
@@ -584,7 +580,7 @@ export const PageView = memo(function PageView({
             />
             {onUnlock && !reviewing && image.locked && (
               <LockBadge
-                rect={image.bounds}
+                rect={visibleImageBounds(image)}
                 pageHeight={page.height}
                 transform={transform}
                 scale={cssScale}
@@ -610,55 +606,67 @@ export const PageView = memo(function PageView({
             before all runs, so a grip never takes a click aimed at any run. */}
         <div ref={setGripLayer} style={{ display: "contents" }} />
         {page.runs.map((run) => (
-          <TextRunOverlay
-            key={run.id}
-            run={run}
-            pageHeight={page.height}
-            pageWidth={page.width}
-            transform={transform}
-            scale={cssScale}
-            widthMode={widthMode}
-            growEdge={runGrowEdges.get(run.id) ?? null}
-            pageRevision={paintedRevision}
-            gripLayer={reviewing ? null : gripLayer}
-            selected={selectedRunIds.includes(run.id)}
-            findRange={findMatch?.runId === run.id ? findMatch.range : null}
-            readOnly={reviewing}
-            onSelect={(shiftKey) => onSelectRun(run.id, shiftKey)}
-            onEdit={(nextText) => onEditRun(page.pageIndex, run.id, nextText)}
-            onTextRangeChange={(range) => onSelectRunText?.(run.id, range)}
-            textRange={
-              selectedRunIds.length === 1 && selectedRunIds[0] === run.id
-                ? selectedTextRange
-                : null
-            }
-            onMove={
-              reviewing
-                ? undefined
-                : (dx, dy) => onMoveRun?.(page.pageIndex, run.id, dx, dy)
-            }
-            onWrap={
-              reviewing
-                ? undefined
-                : (maxWidthPt, keepClearBelow) =>
-                    onWrapRun?.(
-                      page.pageIndex,
-                      run.id,
-                      maxWidthPt,
-                      keepClearBelow,
-                    )
-            }
-            onMeasure={
-              onMeasureRun
-                ? () => onMeasureRun(page.pageIndex, run.id)
-                : undefined
-            }
-            onResize={
-              onResizeRun && !reviewing && canResizeRun(run)
-                ? (widthPt) => onResizeRun(page.pageIndex, run.id, widthPt)
-                : undefined
-            }
-          />
+          <Fragment key={run.id}>
+            <TextRunOverlay
+              run={run}
+              pageHeight={page.height}
+              pageWidth={page.width}
+              transform={transform}
+              scale={cssScale}
+              widthMode={widthMode}
+              growEdge={runGrowEdges.get(run.id) ?? null}
+              pageRevision={paintedRevision}
+              gripLayer={reviewing ? null : gripLayer}
+              selected={selectedRunIds.includes(run.id)}
+              findRange={findMatch?.runId === run.id ? findMatch.range : null}
+              readOnly={reviewing}
+              onSelect={(shiftKey) => onSelectRun(run.id, shiftKey)}
+              onEdit={(nextText) => onEditRun(page.pageIndex, run.id, nextText)}
+              onTextRangeChange={(range) => onSelectRunText?.(run.id, range)}
+              textRange={
+                selectedRunIds.length === 1 && selectedRunIds[0] === run.id
+                  ? selectedTextRange
+                  : null
+              }
+              onMove={
+                reviewing
+                  ? undefined
+                  : (dx, dy) => onMoveRun?.(page.pageIndex, run.id, dx, dy)
+              }
+              onWrap={
+                reviewing
+                  ? undefined
+                  : (maxWidthPt, keepClearBelow) =>
+                      onWrapRun?.(
+                        page.pageIndex,
+                        run.id,
+                        maxWidthPt,
+                        keepClearBelow,
+                      )
+              }
+              onMeasure={
+                onMeasureRun
+                  ? () => onMeasureRun(page.pageIndex, run.id)
+                  : undefined
+              }
+              onResize={
+                onResizeRun && !reviewing && canResizeRun(run)
+                  ? (widthPt) => onResizeRun(page.pageIndex, run.id, widthPt)
+                  : undefined
+              }
+            />
+            {onUnlock && !reviewing && run.locked && (
+              <LockBadge
+                rect={run.bounds}
+                pageHeight={page.height}
+                transform={transform}
+                scale={cssScale}
+                onUnlock={() => onUnlock(page.pageIndex, { runId: run.id })}
+                testId={`pdf-editor-unlock-${run.id}`}
+                underContent
+              />
+            )}
+          </Fragment>
         ))}
         {page.runs
           .filter((run) => attention.runs.has(run.id))
@@ -670,21 +678,6 @@ export const PageView = memo(function PageView({
               style={besideRun(run, transform, page.height, cssScale)}
             />
           ))}
-        {onUnlock &&
-          !reviewing &&
-          page.runs
-            .filter((run) => run.locked)
-            .map((run) => (
-              <LockBadge
-                key={`lock-${run.id}`}
-                rect={run.bounds}
-                pageHeight={page.height}
-                transform={transform}
-                scale={cssScale}
-                onUnlock={() => onUnlock(page.pageIndex, { runId: run.id })}
-                testId={`pdf-editor-unlock-${run.id}`}
-              />
-            ))}
         {showRulers && (
           <PageGuides
             pageIndex={page.pageIndex}

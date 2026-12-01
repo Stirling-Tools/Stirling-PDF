@@ -33,7 +33,6 @@ function EditorPanelDemo({
     const session: EditorSession = {
       fileName: "report.pdf",
       save: noop,
-      autosave: noop,
       download: noop,
       pickImage: noop,
       revealPage: noop,

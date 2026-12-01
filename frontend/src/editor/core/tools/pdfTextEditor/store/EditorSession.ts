@@ -4,11 +4,6 @@ import type { PagePoint } from "@editor/tools/pdfTextEditor/store/contextMenu";
 export interface EditorSession {
   fileName: string | null;
   save: () => void;
-  /**
-   * Saves now for a document-wide setting, unsaved edits and all; a change made while
-   * a save runs is saved once it ends, where save would skip it.
-   */
-  autosave: () => void;
   download: () => void;
   /** Picks an image to insert: centred on `at` when given, else on the page in view. */
   pickImage: (at?: PagePoint) => void;

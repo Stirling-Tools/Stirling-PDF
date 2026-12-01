@@ -2,6 +2,7 @@ import path from "path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import type { AccessibilityReport } from "@editor/types/checkAccessibility";
+import { expandFully } from "@editor/tests/stubbed/accessibilityReportHelpers";
 
 // While the review has the checked file open, declaring PDF/UA from the report
 // is one of the review's unsaved edits, written by its Save.
@@ -87,17 +88,21 @@ test("declares PDF/UA from the report as an unsaved edit in the review", async (
     .toEqual({ part: null, dirty: false });
 
   const report = page.getByTestId("a11y-report");
-  await report
-    .getByRole("button", {
+  await expandFully(
+    report.getByRole("button", {
       name: "Metadata & settings",
       exact: true,
-      expanded: false,
-    })
-    .click();
+    }),
+  );
   const checkbox = page.getByTestId("a11y-conformance-claim");
   await expect(checkbox).not.toBeChecked();
 
-  await report.getByText("Doesn't declare PDF/UA", { exact: true }).click();
+  await expandFully(
+    report.getByRole("button", {
+      name: "Doesn't declare PDF/UA",
+      exact: true,
+    }),
+  );
   await page.getByTestId("a11y-declare-conformance").click();
 
   await expect

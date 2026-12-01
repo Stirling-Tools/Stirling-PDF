@@ -65,11 +65,7 @@ export async function openInTextEditor(
     timeout: 30_000,
   });
   await page.evaluate(() => {
-    const w = window as unknown as {
-      __editor_store?: { document: unknown };
-      __openedBefore?: unknown;
-    };
-    w.__openedBefore = w.__editor_store?.document ?? null;
+    window.__openedBefore = window.__editor_store?.document ?? null;
   });
 
   const name = typeof file === "string" ? path.basename(file) : file.name;
@@ -88,18 +84,11 @@ export async function openInTextEditor(
         // A reload can bring back the file viewed before it, so the document
         // must be this file's, not just a new one.
         const opened = await page.evaluate((fileName) => {
-          const w = window as unknown as {
-            __editor_store?: {
-              document: unknown;
-              source: { fileName: string | null };
-            };
-            __openedBefore?: unknown;
-          };
-          const doc = w.__editor_store?.document ?? null;
+          const doc = window.__editor_store?.document ?? null;
           return (
             doc != null &&
-            doc !== w.__openedBefore &&
-            w.__editor_store?.source.fileName === fileName
+            doc !== window.__openedBefore &&
+            window.__editor_store?.source.fileName === fileName
           );
         }, name);
         if (opened || !row) return opened;
@@ -240,13 +229,7 @@ export async function openFormatMenu(
  * click aimed at the text beneath them.
  */
 export async function clearEditorSelection(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    (
-      window as unknown as {
-        __editor_store: { selection: { clear(): void } };
-      }
-    ).__editor_store.selection.clear(),
-  );
+  await page.evaluate(() => window.__editor_store?.selection.clear());
 }
 
 /** Waits for the side panel's document settings, such as text grouping. */
