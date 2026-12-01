@@ -2889,8 +2889,8 @@ signerName = "Signer name"
 
 [certSign.appearance.placement]
 adjust = "Drag the box to move it, or drag a corner to resize it."
-clickPage = "Click the page where the signature should go."
 chosenField = "Signs into the field “{{field}}”"
+clickPage = "Click the page where the signature should go."
 cornerHint = "The signature goes in the bottom-right corner of this page."
 cornerHintUnplaced = "Defaults to the bottom-right corner of this page if you don't manually place the signature."
 fallbackPage = "Fallback page"
