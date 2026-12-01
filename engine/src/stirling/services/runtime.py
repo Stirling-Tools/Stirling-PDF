@@ -13,7 +13,7 @@ import httpx2
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.models import Model, ModelRequestParameters, StreamedResponse, infer_model
-from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
+from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
@@ -160,17 +160,17 @@ class AppRuntime:
 
     @property
     def smart_model_settings_without_thinking(self) -> ModelSettings:
-        """Smart-tier settings with Anthropic extended thinking turned off; other providers ignore the key.
+        """Smart-tier settings with thinking off on Anthropic models; other providers keep their default reasoning.
 
         For agents that emit a large strict schema in one shot: with thinking on, Claude Haiku 5.5
-        leaves required parameters null and emits out-of-range numbers. Every other Anthropic model
-        the engine can run already defaults to thinking off, so this only changes Haiku 5.5.
+        leaves required parameters null and emits out-of-range numbers. Uses the unified ``thinking``
+        setting rather than ``anthropic_thinking`` because Claude models differ in how thinking is
+        turned off: Sonnet 5.5 rejects ``disabled`` and needs ``between_tools``, and Opus 5.5 cannot
+        turn it off, so pydantic-ai runs it at its lowest effort instead of sending a request it 400s.
         """
-        settings: AnthropicModelSettings = {
-            **self.smart_model_settings,
-            "anthropic_thinking": {"type": "disabled"},
-        }
-        return settings
+        if self.smart_model.system != "anthropic":
+            return self.smart_model_settings
+        return {**self.smart_model_settings, "thinking": False}
 
 
 def build_model_settings(max_tokens: int | None) -> ModelSettings:
