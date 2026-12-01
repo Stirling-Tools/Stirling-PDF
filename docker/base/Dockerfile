@@ -106,7 +106,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       fonts-liberation2 \
       fonts-crosextra-caladea fonts-crosextra-carlito \
       fonts-noto-core fonts-noto-mono fonts-noto-extra \
-      fonts-noto-cjk poppler-data \
+      poppler-data \
       fonts-freefont-ttf fonts-terminus \
       # Python runtime
       python3 python3-packaging \
@@ -245,6 +245,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     \
     # Misc caches
     rm -rf /var/cache/fontconfig/* /tmp/*
+
+# Compact CJK fallback replaces fonts-noto-cjk; aliases cover common PDF families.
+COPY fonts/DroidSansFallbackFull.ttf /usr/share/fonts/truetype/stirling/
+COPY fonts/DroidSansFallbackFull-LICENSE.txt /usr/share/doc/fonts-stirling/
+COPY fontconfig/99-stirling-cjk.conf /etc/fonts/conf.d/
+RUN fc-cache -f && \
+    test "$(fc-match -f '%{family}' 'Noto Sans CJK SC')" = "Droid Sans Fallback Full" && \
+    test "$(fc-match -f '%{family}' 'sans-serif:lang=zh-tw')" = "Droid Sans Fallback Full"
 
 # External tool layers, all use --link for independent layer caching and parallel pulls.
 COPY --link --from=pdf-tools-build /usr/local/bin/qpdf    /usr/bin/qpdf
