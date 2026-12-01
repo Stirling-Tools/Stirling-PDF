@@ -2102,19 +2102,11 @@ label = "PDF/A version"
 [archivePdf.results]
 title = "PDF/A Results"
 
-[archivePdf.strict]
-desc = "Fails instead of returning a file that does not fully comply."
-label = "Strict mode"
-
 [archivePdf.tooltip.description]
 text = "PDF/A is the standard for keeping documents readable for decades. Fonts and colours are built into the file so it opens the same way everywhere."
 
 [archivePdf.tooltip.header]
 title = "About PDF/A"
-
-[archivePdf.tooltip.strict]
-text = "Checks the result against the standard and fails instead of returning a file that does not fully comply."
-title = "Strict mode"
 
 [archivePdf.tooltip.version]
 bullet1 = "PDF/A-1b: the oldest version, accepted almost everywhere"
@@ -2363,62 +2355,62 @@ title_one = "{{count}} fillable field added"
 title_other = "{{count}} fillable fields added"
 
 [automate]
-copyToSaved = "Copy to Saved"
+about = "About this automation"
+back = "Back to automations"
+backTo = "Back to {{name}}"
+copyName = "{{name}} (copy)"
+customize = "Customize"
 desc = "Build multi-step workflows by chaining together PDF actions. Ideal for recurring tasks."
+duplicate = "Duplicate"
 export = "Export"
 exportForFolderScanning = "Export for Folder Scanning"
-import = "Import"
 importPartialSuccess_one = "Imported with {{count}} unmapped operation: {{ops}}"
 importPartialSuccess_other = "Imported with {{count}} unmapped operations: {{ops}}"
 importSuccess = "Imported automation: {{name}}"
-invalidStep = "Invalid step"
-reviewTitle = "Automation Results"
 tags = "workflow,sequence,automation,automate,batch,batch processing,pipeline,chain,multi-step,recurring,scheduled,automatic,process multiple,bulk operations"
 title = "Automate"
 
-[automate.config]
-cancel = "Cancel"
-description = "Configure the settings for this tool. These settings will be applied when the automation runs."
-noSettings = "This tool does not have configurable settings."
-save = "Save Configuration"
-title = "Configure {{toolName}}"
-
 [automate.creation]
-createTitle = "Create Automation"
-editTitle = "Edit Automation"
+cancel = "Cancel"
+createTitle = "New automation"
+editTitle = "Edit automation"
 export = "Export"
-exportForFolderScanning = "Export for Folder Scanning"
-intro = "Automations run tools sequentially. To get started, add tools in the order you want them to run."
-save = "Save Automation"
+exportAutomate = "Automate JSON"
+exportFolderScanning = "Folder Scanning JSON"
+save = "Save"
+saveFailed = "Couldn't save this automation."
+
+[automate.creation.blocker]
+name = "Name the automation to save it."
+noSteps = "Add a step to save."
+stepNeedsConfiguration = "Step {{n}} needs configuration before you can save."
+stepNoTool = "Choose a tool for step {{n}}, or remove it."
 
 [automate.creation.description]
 label = "Description"
-placeholder = "Describe what this automation does..."
+placeholder = "What does this automation do?"
 
 [automate.creation.icon]
-label = "Icon"
+choose = "Choose icon"
 
 [automate.creation.name]
-label = "Automation Name"
-placeholder = "My Automation"
+label = "Name"
+placeholder = "My automation"
 
 [automate.creation.tools]
 add = "Add a tool..."
-addTool = "Add Tool"
-configure = "Configure tool"
-notConfigured = "! Not Configured"
-remove = "Remove tool"
-selected = "Selected Tools"
-selectTool = "Select a tool..."
-
-[automate.creation.tooltip.header]
-title = "About Automations"
 
 [automate.creation.unsavedChanges]
+cancel = "Keep editing"
+confirm = "Discard"
+message = "Your changes to this automation haven't been saved."
+title = "Discard changes?"
+
+[automate.delete]
 cancel = "Cancel"
-confirm = "Go Back"
-message = "You have unsaved changes. Are you sure you want to go back? All changes will be lost."
-title = "Unsaved Changes"
+confirm = "Delete"
+message = "“{{name}}” will be removed from your saved automations. This can't be undone."
+title = "Delete automation?"
 
 [automate.entryMenu]
 label = "Open menu for {{title}}"
@@ -2440,19 +2432,34 @@ pastePlaceholder = "Paste your automation JSON here…"
 title = "Import automation"
 unresolved = "Unmapped: {{ops}}"
 
-[automate.run]
-progress = "Progress: {{current}}/{{total}}"
-title = "Run Automation"
+[automate.library]
+fromScratch = "Create from scratch"
+fromScratchDescription = "Pick the tools and the order they run in"
+importAutomation = "Import automation"
+importDescription = "Load one exported as JSON"
+new = "New"
+newAutomation = "New automation"
+title = "Automations"
 
-[automate.selection]
-title = "Automation Selection"
+[automate.run]
+allDone_one = "{{count}} step done"
+allDone_other = "All {{count}} steps done"
+cancel = "Cancel"
+cancelled = "Run cancelled"
+editStep = "Edit step"
+finishing = "Finishing…"
+progress = "Running step {{current}} of {{total}}…"
+progressStep = "Running step {{current}} of {{total}}: {{tool}}"
+results = "Results"
+retry = "Retry"
+runOn_one = "Run on {{count}} file"
+runOn_other = "Run on {{count}} files"
+starting = "Starting…"
+stepDone = "Step {{current}} of {{total}} done: {{tool}}"
 
 [automate.selection.activity]
 description = "Save it as an automation and run it with one click."
 title = "Frequent workflows"
-
-[automate.selection.createNew]
-title = "Create New Automation"
 
 [automate.selection.saved]
 title = "Saved"
@@ -2461,14 +2468,32 @@ title = "Saved"
 title = "Suggested"
 
 [automate.sequence]
-finish = "Finish"
 needsConfiguring = "Edit this automation to finish configuring its steps."
-run = "Run Automation"
-running = "Running Automation..."
+run = "Run automation"
 signInToRun = "Sign in to run automations."
 steps_one = "{{count}} step"
 steps_other = "{{count}} steps"
-unnamed = "Unnamed Automation"
+unnamed = "Unnamed automation"
+
+[automate.steps]
+add = "Add step"
+changeTool = "Change tool"
+chooseTool = "Choose a tool"
+done = "Done"
+label = "Steps"
+menu = "More for step {{n}}"
+moveDown = "Move down"
+moveUp = "Move up"
+needsConfiguration = "Needs configuration"
+position = "Step {{n}}:"
+remove = "Remove step"
+searchTools = "Search tools..."
+settings = "Step settings"
+
+[automate.steps.status]
+completed = "Done"
+error = "Failed"
+running = "Running"
 
 [automation.suggested]
 emailPreparation = "Email Preparation"
@@ -6254,7 +6279,7 @@ title = "PDF Multi Tool"
 [home.ocr]
 desc = "Cleanup scans and detects text from images within a PDF and re-adds it as text."
 tags = "extract,scan,OCR,optical character recognition,text recognition,scan to text,image to text,scanned document,searchable PDF,make searchable,extract text,recognize text,read scanned"
-title = "OCR / Clean Up Scans"
+title = "Recognize Text (OCR)"
 
 [home.overlay-pdfs]
 desc = "Overlay one PDF on top of another"
@@ -6783,7 +6808,7 @@ toolsWrite = "Convert, edit, sign and secure your documents"
 [ocr]
 desc = "Cleanup scans and detects text from images within a PDF and re-adds it as text."
 tags = "recognition,text,image,scan,read,identify,detection,editable"
-title = "OCR / Scan Cleanup"
+title = "Recognize Text (OCR)"
 
 [ocr.advanced]
 title = "Advanced"
@@ -6803,17 +6828,15 @@ submit = "Run OCR"
 title = "OCR Results"
 
 [ocr.settings]
+deskew = "Straighten tilted pages"
+rotatePages = "Automatically rotate pages"
 title = "Settings"
 
 [ocr.settings.advancedOptions]
-clean = "Clean input file"
-cleanFinal = "Clean final output"
-deskew = "Deskew pages"
-label = "Processing Options"
-sidecar = "Create a text file"
+sidecar = "Also save as a Plain Text file"
 
 [ocr.settings.compatibilityMode]
-label = "Compatibility Mode"
+label = "Improve compatibility with older PDF readers"
 
 [ocr.settings.languages]
 label = "Languages"
@@ -6825,28 +6848,32 @@ force = "Force (re-OCR all, replace text)"
 label = "OCR Mode"
 strict = "Strict (abort if text found)"
 
-[ocr.tooltip.advanced.clean]
-text = "Preprocesses the input by removing noise, enhancing contrast, and optimizing the image for better OCR recognition before processing."
-title = "Clean Input File"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Post-processes the final PDF by removing OCR artifacts and optimizing the text layer for better readability and smaller file size."
-title = "Clean Final Output"
+[ocr.settings.scanNoise]
+label = "Remove scan noise"
+ocr = "Before OCR only"
+ocrAndOutput = "Before OCR and in output"
+off = "Off"
 
 [ocr.tooltip.advanced.compatibility]
-text = "Uses OCR 'sandwich PDF' mode: results in larger files, but more reliable with certain languages and older PDF software. By default we use hOCR for smaller, modern PDFs."
-title = "Compatibility Mode"
-
-[ocr.tooltip.advanced.deskew]
-text = "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned."
-title = "Deskew Pages"
+text = "Works more reliably with older PDF software and some languages, but produces larger files."
+title = "Compatibility With Older PDF Readers"
 
 [ocr.tooltip.advanced.header]
 title = "Advanced OCR Processing"
 
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "Before OCR only cleans the copy used to read the text. The pages in the output are unchanged."
+bullet2 = "Before OCR and in output also puts the cleaned pages in the output. This can occasionally remove faint marks you wanted to keep."
+text = "Removes specks, dark borders and other scanning artifacts so text is recognized more accurately."
+title = "Remove Scan Noise"
+
 [ocr.tooltip.advanced.sidecar]
 text = "Generates a separate .txt file alongside the PDF containing all extracted text content for easy access and processing."
-title = "Create Text File"
+title = "Save as a Plain Text File"
+
+[ocr.tooltip.deskew]
+text = "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned."
+title = "Straighten Tilted Pages"
 
 [ocr.tooltip.header]
 title = "OCR Settings Overview"
@@ -6862,12 +6889,9 @@ bullet3 = "Strict halts if any selectable text is found."
 text = "Optical Character Recognition (OCR) helps you turn scanned or screenshotted pages into text you can search, copy, or highlight."
 title = "OCR Mode"
 
-[ocr.tooltip.output]
-bullet1 = "Searchable PDF embeds text behind the original image."
-bullet2 = "HOCR XML returns a structured machine-readable file."
-bullet3 = "Plain-text sidecar creates a separate .txt file with raw content."
-text = "Decide how you want the text output formatted:"
-title = "Output"
+[ocr.tooltip.rotatePages]
+text = "Detects pages that were scanned sideways or upside down and turns them the right way up."
+title = "Automatically Rotate Pages"
 
 [onboarding]
 activeFiles = "The <strong>Active Files</strong> view shows all of the PDFs you have loaded into the tool."
@@ -10848,10 +10872,6 @@ label = "Compliance"
 description = "Read documents, prepare searchable chunks, and deliver them to a knowledge base or export destination."
 label = "Ingestion"
 
-[portal.policies.categories.retention]
-desc = "Set how long documents are kept, when to archive, and when to delete."
-label = "Retention"
-
 [portal.policies.categories.routing]
 desc = "Auto-route documents to the right team, folder, or system."
 label = "Routing"
@@ -10914,19 +10934,6 @@ label = "Read a Microsoft Purview label"
 [portal.policies.config.purviewRead.fields]
 connection = "Purview tenant"
 connectionHelp = "Reads the label the document already carries, so later steps can act on it."
-
-[portal.policies.config.retention]
-summary = "Enforces how long documents are kept, when to archive, and when to delete."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Archive after"
-immutableHold = "Immutable hold"
-keepFor = "Keep for"
-
-[portal.policies.config.retention.rules]
-0 = "Retention hold"
-1 = "Auto-archive"
-2 = "Deletion block"
 
 [portal.policies.config.routing]
 summary = "Routes documents to the right destination based on type and classification."
@@ -12320,8 +12327,6 @@ close = "Close document"
 comment = "Comments"
 label = "Reading tools"
 readAloud = "Read aloud"
-rotateLeft = "Rotate left"
-rotateRight = "Rotate right"
 switchDocument = "Switch document"
 thumbnails = "Pages"
 
@@ -12358,7 +12363,6 @@ applyWarning = "⚠️ Permanent application, cannot be undone and the data unde
 colorLabel = "Redaction Color"
 controlsTitle = "Manual Redaction Controls"
 instructions = "Select text or draw areas on the PDF to mark content for redaction."
-notImplemented = "Manual redaction interface will be available here when implemented."
 title = "Redaction Tools"
 
 [redact.modeSelector]

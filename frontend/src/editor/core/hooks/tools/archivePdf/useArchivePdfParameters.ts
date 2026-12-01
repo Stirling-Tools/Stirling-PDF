@@ -21,12 +21,10 @@ export const isPdfaOutputFormat = (value: unknown): value is PdfaOutputFormat =>
 
 export interface ArchivePdfParameters extends BaseParameters {
   outputFormat: PdfaOutputFormat;
-  strict: boolean;
 }
 
 export const defaultParameters: ArchivePdfParameters = {
   outputFormat: "pdfa-2b",
-  strict: false,
 };
 
 export type ArchivePdfParametersHook = BaseParametersHook<ArchivePdfParameters>;
