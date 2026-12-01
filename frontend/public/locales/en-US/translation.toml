@@ -12306,8 +12306,6 @@ close = "Close document"
 comment = "Comments"
 label = "Reading tools"
 readAloud = "Read aloud"
-rotateLeft = "Rotate left"
-rotateRight = "Rotate right"
 switchDocument = "Switch document"
 thumbnails = "Pages"
 
