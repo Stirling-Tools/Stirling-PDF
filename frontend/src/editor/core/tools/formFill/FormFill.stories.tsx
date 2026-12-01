@@ -407,7 +407,26 @@ function editingField(name: string) {
   return async (context: PlayContext) => {
     const panel = await fieldsLoadedIn("Modify")(context);
     await userEvent.click(await panel.findByTestId(`form-modify-row-${name}`));
-    await panel.findByRole("textbox", { name: "Field name" }, STAGE_TIMEOUT);
+    await panel.findByRole(
+      "textbox",
+      { name: /^(Label|Button caption)$/ },
+      STAGE_TIMEOUT,
+    );
+    return panel;
+  };
+}
+
+function editingFieldMoreOptions(name: string) {
+  return async (context: PlayContext) => {
+    const panel = await editingField(name)(context);
+    await userEvent.click(panel.getByRole("button", { name: "More options" }));
+    await waitFor(
+      () =>
+        expect(
+          panel.getByRole("button", { name: "More options" }),
+        ).toHaveAttribute("aria-expanded", "true"),
+      STAGE_TIMEOUT,
+    );
     return panel;
   };
 }
@@ -415,6 +434,11 @@ function editingField(name: string) {
 export const ModifyTextField: Story = {
   ...withFieldChips,
   play: editingField("fullName"),
+};
+
+export const ModifyTextFieldMoreOptions: Story = {
+  ...withFieldChips,
+  play: editingFieldMoreOptions("fullName"),
 };
 
 export const ModifyTextFieldEdited: Story = {
@@ -483,7 +507,7 @@ export const ModifyListNoOptions: Story = {
 export const ModifyRadioGroup: Story = {
   ...withFieldChips,
   play: async (context) => {
-    const panel = await editingField("contactMethod")(context);
+    const panel = await editingFieldMoreOptions("contactMethod")(context);
     await expect(panel.getByRole("textbox", { name: /^W/ })).toBeDisabled();
   },
 };
@@ -510,7 +534,7 @@ export const ModifySignatureField: Story = {
 function fieldInfoTooltip(fieldName: string, info: string | RegExp): Story {
   return {
     ...withFieldChips,
-    play: openTooltip({ info }, { after: editingField(fieldName) }),
+    play: openTooltip({ info }, { after: editingFieldMoreOptions(fieldName) }),
   };
 }
 
@@ -518,25 +542,13 @@ export const FieldNameTooltip = fieldInfoTooltip(
   "fullName",
   /^The field's internal name/,
 );
-export const LabelTooltip = fieldInfoTooltip(
-  "fullName",
-  /^The wording shown to whoever fills the form/,
-);
 export const TypeTooltip = fieldInfoTooltip(
   "fullName",
   /^What kind of field this is/,
 );
-export const DefaultValueTooltip = fieldInfoTooltip(
-  "fullName",
-  /^What the field contains before anyone fills it in/,
-);
 export const FieldTooltipTooltip = fieldInfoTooltip(
   "fullName",
   "The hint shown when someone hovers the field in a PDF reader.",
-);
-export const FontSizeTooltip = fieldInfoTooltip(
-  "fullName",
-  /^Text size inside the field/,
 );
 export const MaxLengthTooltip = fieldInfoTooltip(
   "fullName",
@@ -569,21 +581,13 @@ export const OptionSpacingTooltip = fieldInfoTooltip(
 export const GroupSizeNote: Story = {
   ...withFieldChips,
   play: async (context) => {
-    const panel = await editingField("contactMethod")(context);
+    const panel = await editingFieldMoreOptions("contactMethod")(context);
     await expect(panel.getByText("Use Option size")).toBeVisible();
     await expect(
-      panel.getByRole("textbox", { name: "W" }),
+      panel.getByRole("group", { name: "Position and size" }),
     ).toHaveAccessibleDescription("Use Option size");
   },
 };
-export const ButtonCaptionTooltip = fieldInfoTooltip(
-  "submit",
-  "The text printed on the button face.",
-);
-export const ButtonUrlTooltip = fieldInfoTooltip(
-  "submit",
-  "The address the button opens or submits to.",
-);
 
 function drawField(type: string) {
   return async (context: PlayContext) => {

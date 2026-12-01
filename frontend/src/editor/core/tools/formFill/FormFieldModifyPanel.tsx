@@ -1,5 +1,12 @@
 /** Left panel for "modify" mode; page highlighting lives in FormFieldEditOverlay. */
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   Text,
   Group,
@@ -7,6 +14,7 @@ import {
   Paper,
   NumberInput,
   ScrollArea,
+  Stack,
 } from "@mantine/core";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -216,6 +224,8 @@ function FieldGeometryInputs({
   pageIdx: number;
 }) {
   const { t } = useTranslation();
+  const labelId = useId();
+  const groupNoteId = useId();
   const { modifiedFields, stageModification } = useFormFill();
   const coords = currentCoords(field, modifiedFields[field.name]);
   if (!coords) return null;
@@ -224,41 +234,51 @@ function FieldGeometryInputs({
   const stageGeometry = (patch: Partial<FieldGeometry>) =>
     stageModification(field.name, { pageIndex: pageIdx, ...coords, ...patch });
   return (
-    <Group gap={6} mt="xs" grow align="flex-start">
-      <NumberInput
-        size="xs"
-        label={t("formFill.modify.x", "X")}
-        value={Math.round(coords.x)}
-        onChange={(v) => typeof v === "number" && stageGeometry({ x: v })}
-      />
-      <NumberInput
-        size="xs"
-        label={t("formFill.modify.y", "Y")}
-        value={Math.round(coords.y)}
-        onChange={(v) => typeof v === "number" && stageGeometry({ y: v })}
-      />
-      <NumberInput
-        size="xs"
-        label={t("formFill.modify.width", "W")}
-        value={Math.round(coords.width)}
-        min={1}
-        disabled={multiWidget}
-        description={
-          multiWidget
-            ? t("formFill.modify.groupSizeHint", "Use Option size")
-            : undefined
-        }
-        onChange={(v) => typeof v === "number" && stageGeometry({ width: v })}
-      />
-      <NumberInput
-        size="xs"
-        label={t("formFill.modify.height", "H")}
-        value={Math.round(coords.height)}
-        min={1}
-        disabled={multiWidget}
-        onChange={(v) => typeof v === "number" && stageGeometry({ height: v })}
-      />
-    </Group>
+    <Stack
+      gap="xs"
+      role="group"
+      aria-labelledby={labelId}
+      aria-describedby={multiWidget ? groupNoteId : undefined}
+    >
+      <Text id={labelId} size="sm" fw={500}>
+        {t("formFill.modify.geometry", "Position and size")}
+      </Text>
+      <Group grow gap="xs" align="flex-start">
+        <NumberInput
+          label={t("formFill.modify.x", "X position")}
+          value={Math.round(coords.x)}
+          onChange={(v) => typeof v === "number" && stageGeometry({ x: v })}
+        />
+        <NumberInput
+          label={t("formFill.modify.y", "Y position")}
+          value={Math.round(coords.y)}
+          onChange={(v) => typeof v === "number" && stageGeometry({ y: v })}
+        />
+      </Group>
+      <Group grow gap="xs" align="flex-start">
+        <NumberInput
+          label={t("formFill.modify.width", "Width")}
+          value={Math.round(coords.width)}
+          min={1}
+          disabled={multiWidget}
+          onChange={(v) => typeof v === "number" && stageGeometry({ width: v })}
+        />
+        <NumberInput
+          label={t("formFill.modify.height", "Height")}
+          value={Math.round(coords.height)}
+          min={1}
+          disabled={multiWidget}
+          onChange={(v) =>
+            typeof v === "number" && stageGeometry({ height: v })
+          }
+        />
+      </Group>
+      {multiWidget && (
+        <Text id={groupNoteId} size="xs" c="dimmed">
+          {t("formFill.modify.groupSizeHint", "Use Option size")}
+        </Text>
+      )}
+    </Stack>
   );
 }
 
@@ -284,9 +304,8 @@ function FieldEditor({
         }
         showName
         allowTypeChange
+        moreOptions={<FieldGeometryInputs field={field} pageIdx={pageIdx} />}
       />
-
-      <FieldGeometryInputs field={field} pageIdx={pageIdx} />
     </div>
   );
 }

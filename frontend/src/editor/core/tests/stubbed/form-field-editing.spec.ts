@@ -481,22 +481,21 @@ test.describe("Form field editor", () => {
     await selectMode(page, "Modify");
     await page.getByTestId("form-modify-row-firstName").click();
 
-    const multiline = page.getByRole("checkbox", { name: "Multi-line" });
-    await expect(multiline).not.toBeChecked();
+    await page.getByRole("button", { name: "More options" }).click();
+    const readOnly = page.getByRole("checkbox", { name: "Read-only" });
+    await expect(readOnly).not.toBeChecked();
 
     // Real pointer events: hover and click fail if anything covers the (i).
-    const info = page.getByRole("button", { name: "About Multi-line" });
-    const help = page
-      .getByRole("tooltip")
-      .getByText(/more than one line of text/);
-    // Selecting the row scrolls it into view smoothly, which can carry the (i)
-    // out from under the pointer and close the tooltip, so hover until it holds.
+    const info = page.getByRole("button", { name: "About Read-only" });
+    const help = page.getByRole("tooltip").getByText(/stops anyone editing it/);
+    // Selecting the row and opening the section both move the (i), which can carry
+    // it out from under the pointer and close the tooltip, so hover until it holds.
     await expect(async () => {
       await info.hover();
       await expect(help).toBeVisible({ timeout: 1000 });
     }).toPass();
     await info.click();
-    await expect(multiline).not.toBeChecked();
+    await expect(readOnly).not.toBeChecked();
   });
 
   test("Create and Modify share a draft and Ctrl+S saves both", async ({
