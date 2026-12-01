@@ -261,7 +261,12 @@ export default function PageNumberPreview({
           <span
             className={`${styles.pageNumberLabel} ${pageThumbnail ? styles.pageNumberLabelOnPage : ""}`}
             data-testid="page-number-preview-label"
-            style={labelStyle}
+            style={
+              // Off the page thumbnail the label sits on the app surface, where a dark pick would vanish in dark mode.
+              pageThumbnail
+                ? { ...labelStyle, color: parameters.fontColor }
+                : labelStyle
+            }
           >
             {label}
           </span>

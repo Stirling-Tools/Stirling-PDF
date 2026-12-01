@@ -181,3 +181,22 @@ describe("numbering across files", () => {
     ).rejects.toThrow("a.pdf");
   });
 });
+
+describe("page number color", () => {
+  it("sends the chosen color as fontColor", () => {
+    expect(
+      addPageNumbersToApiParams({ ...bates, fontColor: "#C00000" }).fontColor,
+    ).toBe("#C00000");
+  });
+
+  it("defaults to black", () => {
+    expect(addPageNumbersToApiParams(defaultParameters).fontColor).toBe(
+      "#000000",
+    );
+  });
+
+  it("reads black back from a stored step that has no color", () => {
+    const { fontColor: _omitted, ...stored } = addPageNumbersToApiParams(bates);
+    expect(addPageNumbersFromApiParams(stored).fontColor).toBe("#000000");
+  });
+});

@@ -15,6 +15,7 @@ import {
   AddPageNumbersParameters,
   BACKEND_INT_MAX,
   BATES_MAX_DIGITS,
+  DEFAULT_PAGE_NUMBER_COLOR,
   defaultParameters,
   pageNumberPadding,
   pageNumberText,
@@ -53,6 +54,7 @@ export const addPageNumbersToApiParams = (
   position: parameters.position,
   fontSize: parameters.fontSize,
   fontType: FONT_TYPE_TO_API[parameters.fontType],
+  fontColor: parameters.fontColor,
   startingNumber: parameters.startingNumber,
   pagesToNumber:
     parameters.numberingStyle === "bates" ? "" : parameters.pagesToNumber,
@@ -100,6 +102,7 @@ export const addPageNumbersFromApiParams = (
   position: apiParams.position,
   fontSize: apiParams.fontSize,
   fontType: FONT_TYPE_FROM_API[apiParams.fontType],
+  fontColor: apiParams.fontColor ?? DEFAULT_PAGE_NUMBER_COLOR,
   startingNumber: apiParams.startingNumber,
   pagesToNumber: apiParams.pagesToNumber,
   customText: apiParams.customText,

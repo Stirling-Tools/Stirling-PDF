@@ -7,6 +7,7 @@
 import { useRef } from "react";
 import {
   Box,
+  ColorInput,
   Group,
   NumberInput,
   Select,
@@ -19,6 +20,8 @@ import {
   BACKEND_INT_MAX,
   BATES_DEFAULT_DIGITS,
   BATES_MAX_DIGITS,
+  DEFAULT_PAGE_NUMBER_COLOR,
+  PAGE_NUMBER_COLOR_SWATCHES,
   type PageNumberingStyle,
 } from "@editor/components/tools/addPageNumbers/useAddPageNumbersParameters";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
@@ -226,6 +229,28 @@ const AddPageNumbersSettings = ({
         ]}
         disabled={disabled}
         comboboxProps={comboboxProps}
+      />
+
+      <ColorInput
+        {...infoLabelProps(
+          t("addPageNumbers.fontColor", "Font Color"),
+          t(
+            "addPageNumbers.fontColorInfo",
+            "Color the numbers are stamped in. Pick a swatch or enter a hex code.",
+          ),
+        )}
+        value={parameters.fontColor}
+        onChange={(v) => onParameterChange("fontColor", v)}
+        onBlur={(e) => {
+          if (!/^#[0-9a-f]{6}$/i.test(e.currentTarget.value)) {
+            onParameterChange("fontColor", DEFAULT_PAGE_NUMBER_COLOR);
+          }
+        }}
+        format="hex"
+        swatches={PAGE_NUMBER_COLOR_SWATCHES}
+        swatchesPerRow={PAGE_NUMBER_COLOR_SWATCHES.length}
+        disabled={disabled}
+        popoverProps={comboboxProps}
       />
 
       <Group grow align="flex-end" wrap="nowrap">

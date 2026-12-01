@@ -15,6 +15,10 @@ export const BATES_DEFAULT_DIGITS = 6;
 export const BACKEND_INT_MAX = 2_147_483_647;
 export const BATES_MAX_DIGITS = 15;
 
+/** Hex colors offered as one-click swatches; these values are stamped into the PDF, not theme colors. */
+export const PAGE_NUMBER_COLOR_SWATCHES = ["#000000", "#C00000", "#0033CC"]; // theme-allow-color stamped into the PDF, not app chrome
+export const DEFAULT_PAGE_NUMBER_COLOR = PAGE_NUMBER_COLOR_SWATCHES[0];
+
 export interface AddPageNumbersParameters extends BaseParameters {
   numberingStyle: PageNumberingStyle;
   batesPrefix: string;
@@ -25,6 +29,7 @@ export interface AddPageNumbersParameters extends BaseParameters {
   position: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   fontSize: number;
   fontType: "Times" | "Helvetica" | "Courier";
+  fontColor: string;
   startingNumber: number;
   pagesToNumber: string;
   customText: string;
@@ -41,6 +46,7 @@ export const defaultParameters: AddPageNumbersParameters = {
   position: 8, // Default to bottom center like the original HTML
   fontSize: 12,
   fontType: "Times",
+  fontColor: DEFAULT_PAGE_NUMBER_COLOR,
   startingNumber: 1,
   pagesToNumber: "",
   customText: "",
