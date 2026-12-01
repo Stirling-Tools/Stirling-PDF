@@ -717,14 +717,7 @@ const FormFill = (_props: BaseToolProps) => {
                         >
                           <FieldInput
                             field={field}
-                            error={
-                              validationErrors[field.name]
-                                ? t(
-                                    "formFill.fieldRequiredError",
-                                    "This field is required.",
-                                  )
-                                : undefined
-                            }
+                            error={validationErrors[field.name]}
                             onValueChange={handleValueChange}
                           />
                         </div>
