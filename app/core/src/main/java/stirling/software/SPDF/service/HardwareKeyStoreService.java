@@ -286,7 +286,13 @@ public class HardwareKeyStoreService {
                             "/usr/lib/ePass2003-Linux-x64/x86_64/redist/libcastle.so.1.0.0",
                             "/usr/local/lib/libcastle.so.1.0.0"));
             candidates.put("Portugal Citizen Card", List.of("/usr/local/lib/libpteidpkcs11.so"));
-            candidates.put("Belgium eID", List.of("/usr/local/lib/libbeidpkcs11.so"));
+            candidates.put(
+                    "Belgium eID",
+                    List.of(
+                            "/usr/lib/x86_64-linux-gnu/libbeidpkcs11.so.0*",
+                            "/usr/lib/aarch64-linux-gnu/libbeidpkcs11.so.0*",
+                            "/usr/lib64/libbeidpkcs11.so.0*",
+                            "/usr/local/lib/libbeidpkcs11.so"));
             candidates.put(
                     "Estonia eID (IDEMIA)", List.of("/usr/local/AWP/lib/libOcsPKCS11Wrapper.so"));
             candidates.put(
