@@ -112,6 +112,19 @@ export function mergeSources(
   return merged;
 }
 
+/**
+ * The shortest serial-number suffixes, at least six characters, that tell these serials apart;
+ * a serial no suffix can separate from another keeps its whole value.
+ */
+export function distinguishingSuffixes(serials: string[]): string[] {
+  const longest = Math.max(0, ...serials.map((s) => s.length));
+  for (let length = 6; length < longest; length++) {
+    const suffixes = serials.map((s) => s.slice(-length));
+    if (new Set(suffixes).size === serials.length) return suffixes;
+  }
+  return serials;
+}
+
 /** Basename of a library path, for drivers the user added by path. */
 export const driverDisplayName = (path: string) =>
   path.split(/[\\/]/).filter(Boolean).pop() ?? path;

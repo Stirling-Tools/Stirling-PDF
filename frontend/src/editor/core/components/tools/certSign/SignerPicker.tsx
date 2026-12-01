@@ -10,6 +10,7 @@ import {
   useDetailLine,
   type SignerIdentity,
 } from "@editor/components/tools/certSign/SignerIdentity";
+import { distinguishingSuffixes } from "@editor/components/tools/certSign/deviceCertificates";
 import type {
   LockedToken,
   PickerEntry,
@@ -35,6 +36,36 @@ interface SignerPickerProps {
 }
 
 const SEARCH_AFTER = 6;
+
+/**
+ * Each row's identity. Rows that share a name, detail line and expiry get a serial tag, so the
+ * one the user picks is the one that signs; rendering and search both read it from here.
+ */
+function displayIdentities(
+  entries: PickerEntry[],
+  detailLine: (identity: SignerIdentity) => string,
+): Map<string, SignerIdentity> {
+  const groups = new Map<string, PickerEntry[]>();
+  for (const entry of entries) {
+    const identity = identityFromCert(entry.cert);
+    const look = `${identity.name}|${detailLine(identity)}|${entry.cert.notAfter}`;
+    groups.set(look, [...(groups.get(look) ?? []), entry]);
+  }
+  const identities = new Map<string, SignerIdentity>();
+  for (const group of groups.values()) {
+    const tags =
+      group.length > 1
+        ? distinguishingSuffixes(group.map((e) => e.cert.serialNumber))
+        : [];
+    group.forEach((entry, i) => {
+      identities.set(entry.key, {
+        ...identityFromCert(entry.cert),
+        tag: tags[i] ? `#${tags[i]}` : undefined,
+      });
+    });
+  }
+  return identities;
+}
 
 const optionsIn = (container: HTMLElement) =>
   Array.from(
@@ -77,33 +108,20 @@ const SignerPicker = ({
   const noneUsable = entries.length > 0 && !entries.some((e) => e.usable);
   // Stays while a query filters, so a refresh that drops below the threshold cannot strand it.
   const searchable = entries.length > SEARCH_AFTER || query !== "";
+  const identities = displayIdentities(entries, detailLine);
+  const identityOf = (entry: PickerEntry) =>
+    identities.get(entry.key) ?? identityFromCert(entry.cert);
   const needle = query.trim().toLowerCase();
   const matches = (entry: PickerEntry) => {
     if (!needle) return true;
-    const identity = identityFromCert(entry.cert);
+    const identity = identityOf(entry);
     return `${identity.name} ${detailLine(identity)}`
       .toLowerCase()
       .includes(needle);
   };
 
-  // Same name, detail line and expiry: only the serial number tells the rows apart.
-  const lookOf = (entry: PickerEntry) => {
-    const identity = identityFromCert(entry.cert);
-    return `${identity.name}|${detailLine(identity)}|${entry.cert.notAfter}`;
-  };
-  const looks = new Map<string, number>();
-  for (const entry of entries) {
-    looks.set(lookOf(entry), (looks.get(lookOf(entry)) ?? 0) + 1);
-  }
-
   const row = (entry: PickerEntry) => {
-    const identity: SignerIdentity = {
-      ...identityFromCert(entry.cert),
-      tag:
-        (looks.get(lookOf(entry)) ?? 0) > 1
-          ? `#${entry.cert.serialNumber.slice(-6)}`
-          : undefined,
-    };
+    const identity = identityOf(entry);
     const badge =
       entry.system && entry.usable ? (
         <span className="signer-badge" data-tone="neutral">

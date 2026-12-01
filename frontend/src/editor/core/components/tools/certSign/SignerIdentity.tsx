@@ -24,7 +24,7 @@ export interface SignerIdentity extends KeyHolder {
   notYetValid?: boolean;
   /** Overrides the location line, e.g. the card software that reads a locked key. */
   where?: string;
-  /** Ends the detail line, e.g. a serial suffix that tells two otherwise identical IDs apart. */
+  /** Starts the detail line, so truncation never hides it: a serial suffix that tells two otherwise identical IDs apart. */
   tag?: string;
 }
 
@@ -189,8 +189,8 @@ export const useDetailLine = () => {
     const where = identity.where ?? locationText(keyLocation(identity));
     return (
       issuerFirst
-        ? [identity.issuer, where, identity.tag]
-        : [where, identity.issuer, identity.tag]
+        ? [identity.tag, identity.issuer, where]
+        : [identity.tag, where, identity.issuer]
     )
       .filter((part): part is string => Boolean(part))
       .join(" · ");

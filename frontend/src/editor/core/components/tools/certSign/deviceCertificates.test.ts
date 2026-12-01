@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 import {
+  distinguishingSuffixes,
   expiryOf,
   isRemovable,
   isSystemCertificate,
@@ -97,6 +98,26 @@ describe("keyIcon and keyLocation", () => {
     expect(isRemovable(cert({ onToken: true }))).toBe(true);
     expect(isRemovable(cert({ source: "PKCS11", onToken: null }))).toBe(true);
     expect(isRemovable(cert({ onToken: false }))).toBe(false);
+  });
+});
+
+describe("distinguishingSuffixes", () => {
+  it("uses six characters when they already differ", () => {
+    expect(distinguishingSuffixes(["aa111111", "bb222222"])).toEqual([
+      "111111",
+      "222222",
+    ]);
+  });
+
+  it("lengthens until serials that share their last six characters differ", () => {
+    expect(distinguishingSuffixes(["1abcdef0", "2abcdef0"])).toEqual([
+      "1abcdef0",
+      "2abcdef0",
+    ]);
+    expect(distinguishingSuffixes(["x91abcdef", "x82abcdef"])).toEqual([
+      "1abcdef",
+      "2abcdef",
+    ]);
   });
 });
 

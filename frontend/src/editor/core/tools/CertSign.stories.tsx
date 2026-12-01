@@ -853,6 +853,31 @@ export const StoreReadError: Story = {
   },
 };
 
+/** A remembered ID whose store cannot be read: card software stays reachable, with the error kept. */
+export const StoreReadErrorReturning: Story = {
+  parameters: withDevice({
+    store: () => ({ status: 500, json: { detail: "Store unavailable" } }),
+  }),
+  beforeEach: signedBefore(remembered(YUBIKEY, "WINDOWS_STORE")),
+  play: async (context) => {
+    const step = await phaseIs(context, "readError");
+    await userEvent.click(
+      await step.findByTestId(
+        "signer-key-not-listed",
+        undefined,
+        STAGE_TIMEOUT,
+      ),
+    );
+    const picker = await phaseIs(context, "picker");
+    await picker.findAllByTestId(
+      "signer-locked-token",
+      undefined,
+      STAGE_TIMEOUT,
+    );
+    await picker.findByText("Couldn't read your IDs.");
+  },
+};
+
 export const MacKeychain: Story = {
   parameters: withDevice({ capabilities: { json: MAC_CAPS } }),
   play: async (context) => {

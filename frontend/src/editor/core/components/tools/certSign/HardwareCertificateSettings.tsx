@@ -334,6 +334,11 @@ const HardwareCertificateSettings = ({
     default:
       main = (
         <Stack gap="sm">
+          {flow.storeError &&
+            errorNote(
+              t("certSign.signer.listError", "Couldn't read your IDs."),
+              flow.refresh,
+            )}
           {picker}
           {flow.tokensShown && flow.noDriver && noSoftware}
         </Stack>
