@@ -184,9 +184,21 @@ export interface KeyHolder {
 
 const HELLO = /hello|touch id/i;
 
+/**
+ * The device, unless it says nothing about the key: an unknown kind with no removable flag
+ * defers to onToken, which Windows reads from the key itself when the provider is unclassified.
+ */
+const informativeDevice = (holder: KeyHolder) => {
+  const device = holder.device;
+  if (!device) return undefined;
+  return device.kind === "unknown" && device.removable == null
+    ? undefined
+    : device;
+};
+
 /** Icon for where a key lives. Without device metadata, onToken still separates a key from this computer. */
 export function keyIcon(holder: KeyHolder): IconName {
-  const device = holder.device;
+  const device = informativeDevice(holder);
   if (device) {
     switch (device.kind) {
       case "usb-token":
@@ -212,9 +224,12 @@ export function keyIcon(holder: KeyHolder): IconName {
 }
 
 export function keyLocation(holder: KeyHolder): KeyLocation {
-  const device = holder.device;
+  const label = holder.device?.label?.trim();
+  const device = informativeDevice(holder);
+  if (!device && label && holder.device?.kind === "unknown") {
+    return { kind: "labelled", label };
+  }
   if (device) {
-    const label = device.label?.trim();
     switch (device.kind) {
       case "usb-token":
         return label ? { kind: "labelled", label } : { kind: "securityKey" };
@@ -239,7 +254,7 @@ export function keyLocation(holder: KeyHolder): KeyLocation {
 
 /** Lives on something the user can unplug, so it can be absent and must stay plugged in to sign. */
 export function isRemovable(holder: KeyHolder): boolean {
-  const device = holder.device;
+  const device = informativeDevice(holder);
   if (device?.removable != null) return device.removable;
   if (device)
     return device.kind === "usb-token" || device.kind === "smart-card";
