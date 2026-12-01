@@ -21,13 +21,13 @@ interface SignatureImagePickerProps {
   onChange: (file: File | undefined) => void;
   onAdd: () => void;
   disabled?: boolean;
-  title?: string;
-  hint?: string;
   addLabel?: string;
   /** False while a choice outside the picker is active, so no image tile shows as chosen. */
   selectionShown?: boolean;
-  /** Further choices drawn after the images and before the add tile. */
-  extraTiles?: ReactNode;
+  /** Further choices drawn before the saved images. */
+  leadingTiles?: ReactNode;
+  /** Drops the visible heading where the surrounding control already names the choice. */
+  headingHidden?: boolean;
 }
 
 const pickedFrom = new WeakMap<File, string>();
@@ -74,19 +74,20 @@ export function SignatureImagePicker({
   onChange,
   onAdd,
   disabled = false,
-  title,
-  hint,
   addLabel,
   selectionShown = true,
-  extraTiles,
+  leadingTiles,
+  headingHidden = false,
 }: SignatureImagePickerProps) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const selectedId = value ? pickedFrom.get(value) : undefined;
   const unsaved = value && selectedId === undefined ? value : undefined;
   const unsavedUrl = useObjectUrl(unsaved);
-  const heading =
-    title ?? t("certSign.appearance.graphic.imageTitle", "Signature image");
+  const heading = t(
+    "certSign.appearance.graphic.imageTitle",
+    "Signature image",
+  );
   const tiles = useMemo(
     () => saved.filter((choice) => choice.dataUrl),
     [saved],
@@ -101,24 +102,28 @@ export function SignatureImagePicker({
 
   return (
     <div className="signature-image-picker">
-      <Group gap={4} wrap="nowrap">
-        <Text size="sm" fw={500}>
-          {heading}
-        </Text>
-        <ToolInfoTooltip
-          label={
-            hint ??
-            t(
+      {!headingHidden && (
+        <Group gap={4} wrap="nowrap">
+          <Text size="sm" fw={500}>
+            {heading}
+          </Text>
+          <ToolInfoTooltip
+            label={t(
               "certSign.appearance.graphic.imageHint",
               "A handwritten signature or seal, PNG or JPEG",
-            )
-          }
-          ariaLabel={t("common.aboutField", "About {{field}}", {
-            field: heading,
-          })}
-        />
-      </Group>
-      <div className="signature-image-picker__grid">
+            )}
+            ariaLabel={t("common.aboutField", "About {{field}}", {
+              field: heading,
+            })}
+          />
+        </Group>
+      )}
+      <div
+        className="signature-image-picker__grid"
+        role="group"
+        aria-label={heading}
+      >
+        {leadingTiles}
         {tiles.map((choice) => (
           <SignatureTile
             key={choice.id}
@@ -140,7 +145,6 @@ export function SignatureImagePicker({
             onClick={() => onChange(unsaved)}
           />
         )}
-        {extraTiles}
         <NewSignatureTile
           label={addLabel ?? t("certSign.appearance.graphic.add", "Add")}
           disabled={disabled}

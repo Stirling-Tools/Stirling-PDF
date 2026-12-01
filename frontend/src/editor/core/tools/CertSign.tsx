@@ -8,6 +8,7 @@ import CertificateFormatSettings from "@editor/components/tools/certSign/Certifi
 import CertificateFilesSettings from "@editor/components/tools/certSign/CertificateFilesSettings";
 import HardwareCertificateSettings from "@editor/components/tools/certSign/HardwareCertificateSettings";
 import SignatureAppearanceSettings from "@editor/components/tools/certSign/SignatureAppearanceSettings";
+import SignaturePlacementSettings from "@editor/components/tools/certSign/SignaturePlacementSettings";
 import { useCertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import { useCertSignOperation } from "@editor/hooks/tools/certSign/useCertSignOperation";
 import { useCertSignStampPlacement } from "@editor/hooks/tools/certSign/useCertSignStampPlacement";
@@ -102,6 +103,17 @@ const CertSign = (props: BaseToolProps) => {
     }
   };
 
+  const certificateReady = areCertFilesConfigured();
+  const appearanceCollapsed = base.settingsCollapsed || !certificateReady;
+  // Stays open after the upload so the optional password can follow it, and
+  // closes once the user moves on to the appearance step.
+  const [certificateStepOpen, setCertificateStepOpen] = useState(true);
+  const [wasReady, setWasReady] = useState(certificateReady);
+  if (wasReady !== certificateReady) {
+    setWasReady(certificateReady);
+    if (!certificateReady) setCertificateStepOpen(true);
+  }
+
   return createToolFlow({
     forceStepNumbers: true,
     files: {
@@ -129,10 +141,12 @@ const CertSign = (props: BaseToolProps) => {
         ? [
             {
               title: t("certSign.certTypeStep.stepTitle", "Certificate"),
-              isCollapsed: base.settingsCollapsed,
+              isCollapsed: base.settingsCollapsed || !certificateStepOpen,
               onCollapsedClick: base.settingsCollapsed
                 ? base.handleSettingsReset
-                : undefined,
+                : certificateStepOpen
+                  ? undefined
+                  : () => setCertificateStepOpen(true),
               tooltip: certTypeTips,
               content: (
                 <Stack gap="md">
@@ -171,20 +185,38 @@ const CertSign = (props: BaseToolProps) => {
           ]
         : []),
       {
-        title: t("certSign.appearance.stepTitle", "Signature Appearance"),
-        isCollapsed: base.settingsCollapsed || !areCertFilesConfigured(),
-        onCollapsedClick:
-          base.settingsCollapsed || !areCertFilesConfigured()
-            ? base.handleSettingsReset
-            : undefined,
+        title: t("certSign.appearance.stepTitle", "Signature appearance"),
+        isCollapsed: appearanceCollapsed,
+        onCollapsedClick: appearanceCollapsed
+          ? base.handleSettingsReset
+          : undefined,
         tooltip: appearanceTips,
         content: (
           <SignatureAppearanceSettings
             parameters={base.params.parameters}
             onParameterChange={base.params.updateParameter}
             disabled={base.endpointLoading}
-            placement={singleFile ? stampPlacement : undefined}
             preview={stampPlacement.preview}
+            onStarted={() => setCertificateStepOpen(false)}
+          />
+        ),
+      },
+      {
+        title: t(
+          "certSign.appearance.placement.stepTitle",
+          "Signature placement",
+        ),
+        isVisible: base.params.parameters.showSignature,
+        isCollapsed: appearanceCollapsed,
+        onCollapsedClick: appearanceCollapsed
+          ? base.handleSettingsReset
+          : undefined,
+        content: (
+          <SignaturePlacementSettings
+            parameters={base.params.parameters}
+            onParameterChange={base.params.updateParameter}
+            disabled={base.endpointLoading}
+            placement={singleFile ? stampPlacement : undefined}
           />
         ),
       },
