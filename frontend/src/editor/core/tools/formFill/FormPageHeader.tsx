@@ -28,35 +28,45 @@ export function FormPageHeader({
 }: FormPageHeaderProps) {
   const { t } = useTranslation();
   const collapsible = onToggle !== undefined && collapsed !== undefined;
-  return (
-    <div
-      className={styles.pageDivider}
-      style={{
-        ...(first ? { marginTop: 0 } : {}),
-        ...(collapsible ? { cursor: "pointer" } : {}),
-      }}
-      onClick={onToggle}
-      data-testid={testId}
-    >
-      {collapsible && (
-        <Icon
-          name="chevron-down"
-          size={16}
-          style={{
-            transform: collapsed ? "rotate(-90deg)" : undefined,
-            transition: "transform 120ms",
-          }}
-        />
-      )}
-      <Text className={styles.pageDividerLabel}>
+  const title = (
+    <>
+      <Text component="span" className={styles.pageDividerLabel}>
         {t("formFill.pageLabel", "Page {{page}}", { page: pageIdx + 1 })}
       </Text>
-      <Text size="xs" c="dimmed">
+      <Text component="span" size="xs" c="dimmed">
         {t("formFill.fieldCount", {
           count: fieldCount,
           defaultValue: "{{count}} fields",
         })}
       </Text>
+    </>
+  );
+  return (
+    <div
+      className={styles.pageDivider}
+      style={first ? { marginTop: 0 } : undefined}
+    >
+      {collapsible ? (
+        <button
+          type="button"
+          className={styles.pageToggle}
+          onClick={onToggle}
+          aria-expanded={!collapsed}
+          data-testid={testId}
+        >
+          <Icon
+            name="chevron-down"
+            size={16}
+            style={{
+              transform: collapsed ? "rotate(-90deg)" : undefined,
+              transition: "transform 120ms",
+            }}
+          />
+          {title}
+        </button>
+      ) : (
+        title
+      )}
       {children}
     </div>
   );

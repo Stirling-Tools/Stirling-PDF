@@ -105,6 +105,24 @@
   background: var(--c-border);
 }
 
+.pageToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pageToggle:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
 .pageDividerLabel {
   font-size: var(--mantine-font-size-xs);
   font-weight: var(--font-weight-semibold);

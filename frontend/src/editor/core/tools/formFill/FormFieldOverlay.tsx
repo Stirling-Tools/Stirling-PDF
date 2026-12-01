@@ -481,6 +481,9 @@ function WidgetInputInner({
       if (widgetIndex < 0) return null;
       const widgetIndexStr = String(widgetIndex);
       const isSelected = value === widgetIndexStr;
+      const dotSize = Math.min(width, height) * 0.8;
+      // Thinner inside a small dot (less its 1.5px border), or a 2px ring covers the whole fill.
+      const ringWidth = Math.max(0, Math.min(2, (dotSize - 3) * 0.3));
       const optionLabel =
         field.options?.[widgetIndex] ?? widget.exportValue ?? "";
       return (
@@ -513,8 +516,8 @@ function WidgetInputInner({
         >
           <span
             style={{
-              width: Math.min(width, height) * 0.8,
-              height: Math.min(width, height) * 0.8,
+              width: dotSize,
+              height: dotSize,
               borderRadius: "50%",
               border: `1.5px solid ${isSelected || isActive ? FORM_COLORS.accent : FORM_COLORS.neutralBorder}`,
               // The border must sit inside the width, or the dot outgrows its widget.
@@ -524,7 +527,7 @@ function WidgetInputInner({
               alignItems: "center",
               justifyContent: "center",
               boxShadow: isSelected
-                ? `inset 0 0 0 2px ${FORM_COLORS.paper}`
+                ? `inset 0 0 0 ${ringWidth}px ${FORM_COLORS.paper}`
                 : "none",
               transition: "background 0.15s, border-color 0.15s",
               flex: "0 0 auto",

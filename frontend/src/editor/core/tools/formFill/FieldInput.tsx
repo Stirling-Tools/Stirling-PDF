@@ -163,6 +163,7 @@ function FieldInputInner({
               <Radio
                 key={opt.value}
                 value={opt.value}
+                required={field.required}
                 label={opt.label}
                 disabled={field.readOnly}
               />
