@@ -1174,6 +1174,11 @@ describe("text OCR draws over a scan in a form XObject", () => {
       "q /Fm1 Do Q",
       `/Artifact BMC\n${OCR_TEXT}\nEMC`,
     ],
+    [
+      "drawn in an /ActualText span",
+      "/Span <</ActualText (Lab results)>> BDC q /Fm1 Do Q EMC",
+      OCR_TEXT,
+    ],
   ])(
     "is left in its form when the form is %s",
     async (_, drawForm, content) => {

@@ -512,6 +512,9 @@ function holdsUntaggedContent(
 ): boolean {
   const m = doc.module;
   const own = readTagMarks(m, form);
+  // A lift drops the form's own marks, and readTagMarks leaves out the spans
+  // that carry /ActualText, /Alt or /Lang.
+  if (markNamesOf(m, form).length !== own.length) return false;
   const mcid = innermostMcid(own);
   if (
     isArtifact(own) ||
