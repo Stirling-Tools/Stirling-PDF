@@ -89,6 +89,12 @@ const SignaturePlacementSettings = ({
           }
           disabled={disabled}
         />
+      ) : parameters.fieldName ? (
+        <ChosenField
+          fieldName={parameters.fieldName}
+          onUseCustom={() => onParameterChange("fieldName", undefined)}
+          disabled={disabled}
+        />
       ) : placement ? (
         <PlaceOnPage
           placement={placement}
@@ -197,6 +203,46 @@ const PlaceOnPage = ({
         disabled={disabled}
       />
     </Stack>
+  );
+};
+
+/**
+ * A field chosen where its list cannot be shown, as from a saved automation. The
+ * request signs into the field and ignores the page, so the page is not offered.
+ */
+const ChosenField = ({
+  fieldName,
+  onUseCustom,
+  disabled,
+}: {
+  fieldName: string;
+  onUseCustom: () => void;
+  disabled: boolean;
+}) => {
+  const { t } = useTranslation();
+  return (
+    <Banner
+      tone="neutral"
+      icon={<Icon name="signature" size={16} />}
+      title={t(
+        "certSign.appearance.placement.chosenField",
+        "Signs into the field “{{field}}”",
+        { field: fieldName },
+      )}
+      action={
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onUseCustom}
+          disabled={disabled}
+        >
+          {t(
+            "certSign.appearance.placement.useCustomPosition",
+            "Use custom position",
+          )}
+        </Button>
+      }
+    />
   );
 };
 

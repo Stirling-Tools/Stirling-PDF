@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Stack, TextInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -138,12 +138,32 @@ const SignatureChoice = ({
   );
   const graphic = parameters.stampGraphic;
 
+  // An image arrives after it decodes; a choice made in the meantime wins.
+  const latestChoice = useRef(0);
+  const imageChoice = useRef(0);
+  useEffect(
+    () => () => {
+      latestChoice.current += 1;
+    },
+    [],
+  );
+  const startImage = () => {
+    latestChoice.current += 1;
+    imageChoice.current = latestChoice.current;
+  };
+  const chooseName = () => {
+    latestChoice.current += 1;
+    onParameterChange("stampGraphic", "NAME");
+  };
+
   const pickImage = (file: File | undefined) => {
+    if (imageChoice.current !== latestChoice.current) return;
     onParameterChange("signatureImage", file);
     onParameterChange("stampGraphic", "IMAGE");
   };
 
   const add = async (created: CreatedSignature, choice: SaveChoice | null) => {
+    startImage();
     const entry = choice ? await library.save(created, choice) : null;
     pickImage(
       await signatureImageFile({
@@ -165,6 +185,7 @@ const SignatureChoice = ({
         saved={saved}
         value={parameters.signatureImage}
         onChange={pickImage}
+        onPickStart={startImage}
         onAdd={() => setCreating(true)}
         selectionShown={graphic === "IMAGE"}
         disabled={disabled}
@@ -174,7 +195,7 @@ const SignatureChoice = ({
             icon="type"
             selected={graphic === "NAME"}
             disabled={disabled}
-            onClick={() => onParameterChange("stampGraphic", "NAME")}
+            onClick={chooseName}
           />
         }
       />
