@@ -289,8 +289,7 @@ public class HardwareKeyStoreService {
             candidates.put(
                     "Belgium eID",
                     List.of(
-                            "/usr/lib/x86_64-linux-gnu/libbeidpkcs11.so.0*",
-                            "/usr/lib/aarch64-linux-gnu/libbeidpkcs11.so.0*",
+                            "/usr/lib/" + linuxMultiarch() + "/libbeidpkcs11.so.0*",
                             "/usr/lib64/libbeidpkcs11.so.0*",
                             "/usr/local/lib/libbeidpkcs11.so"));
             candidates.put(
@@ -332,6 +331,13 @@ public class HardwareKeyStoreService {
      * The existing file for a candidate path. A {@code *} in the file name matches a vendor's
      * versioned builds (e.g. {@code _v34}) in that one folder only; the highest-sorting match wins.
      */
+    // Only this JVM's architecture can load a native driver.
+    static String linuxMultiarch() {
+        return "aarch64".equals(System.getProperty("os.arch"))
+                ? "aarch64-linux-gnu"
+                : "x86_64-linux-gnu";
+    }
+
     static Optional<String> resolveCandidate(String candidate) {
         if (!candidate.contains("*")) {
             return Files.isRegularFile(Path.of(candidate))
