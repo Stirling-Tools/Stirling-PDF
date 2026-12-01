@@ -339,9 +339,9 @@ export const VisibleSignatureDetails: Story = {
     await userEvent.click(
       panel.getByRole("checkbox", { name: "Add your signature" }),
     );
-    await waitFor(() =>
-      expect(panel.queryByRole("textbox", { name: "Signer name" })).toBeNull(),
-    );
+    await expect(
+      panel.getByRole("textbox", { name: "Signer name" }),
+    ).toHaveValue("Jane Signer");
   },
 };
 

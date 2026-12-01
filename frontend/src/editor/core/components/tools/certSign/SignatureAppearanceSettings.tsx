@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Stack, TextInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
@@ -300,20 +301,12 @@ const SignatureDetails = ({
             'Where you signed, such as "London Office". Saved in the signature\'s properties.',
           ),
     },
-  ];
-  // Readers name the signer from the certificate and fall back to the Name entry
-  // only when it has none (ISO 32000-1, 12.8.1), so the field matters only
-  // where the stamp prints it.
-  if (parameters.showSignature && parameters.stampGraphic === "NAME") {
-    details.push({
+    {
       key: "name",
       label: t("certSign.appearance.options.signerName", "Signer name"),
-      info: t(
-        "certSign.appearance.details.nameShown",
-        'Replaces the large name on the signature. Leave empty to show the name on the certificate. "Digitally signed by" always names the certificate\'s holder.',
-      ),
-    });
-  }
+      info: signerNameInfo(t, parameters),
+    },
+  ];
 
   return (
     <Stack gap="xs">
@@ -332,5 +325,36 @@ const SignatureDetails = ({
     </Stack>
   );
 };
+
+/**
+ * The name is always saved in the signature's Name entry, but only the "Your
+ * name" graphic prints it, and readers name the signer from the certificate
+ * when it has a name (ISO 32000-1, 12.8.1).
+ */
+function signerNameInfo(t: TFunction, parameters: CertSignParameters): string {
+  if (!parameters.showSignature) {
+    return t(
+      "certSign.appearance.details.nameSaved",
+      "Saved in the signature's Name entry. PDF readers normally show the certificate's name as the signer.",
+    );
+  }
+  switch (parameters.stampGraphic) {
+    case "NAME":
+      return t(
+        "certSign.appearance.details.nameShown",
+        'Printed as the large name on the signature and saved in its Name entry. Leave empty to print the name on the certificate. "Digitally signed by" always names the certificate\'s holder, and PDF readers normally show that name as the signer.',
+      );
+    case "IMAGE":
+      return t(
+        "certSign.appearance.details.nameWithImage",
+        "Saved in the signature's Name entry. Not printed on the page, which shows your signature instead. PDF readers normally show the certificate's name as the signer.",
+      );
+    case "NONE":
+      return t(
+        "certSign.appearance.details.nameWithoutSignature",
+        "Saved in the signature's Name entry. Not printed on the page while Add your signature is off. PDF readers normally show the certificate's name as the signer.",
+      );
+  }
+}
 
 export default SignatureAppearanceSettings;
