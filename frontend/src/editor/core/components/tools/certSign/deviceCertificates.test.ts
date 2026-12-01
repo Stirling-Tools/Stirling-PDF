@@ -285,6 +285,23 @@ describe("distinguishingSuffixes", () => {
 });
 
 describe("mergeSources", () => {
+  it("keeps a readable token copy over a store copy whose device is out", () => {
+    const sha256 = "ab".repeat(32);
+    const store: ListedCertificate = {
+      cert: cert({
+        sha256,
+        device: { kind: "smart-card", label: "Reader", present: false },
+      }),
+      key: "store",
+    };
+    const token: ListedCertificate = {
+      cert: cert({ source: "PKCS11", sha256 }),
+      key: "token",
+      driverPath: "/opensc",
+    };
+    expect(mergeSources([store], [token]).map((e) => e.key)).toEqual(["token"]);
+  });
+
   it("keeps the OS-store copy of a certificate a token also lists", () => {
     const store = [entry(cert({ sha256: "aa" }))];
     const token = [
