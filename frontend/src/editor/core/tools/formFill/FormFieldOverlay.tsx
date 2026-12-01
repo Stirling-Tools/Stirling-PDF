@@ -546,7 +546,10 @@ function WidgetInputInner({
       // Transparent hit-target only — visual appearance is rendered by ButtonAppearanceOverlay
       // (which paints the PDF's native /AP bitmap onto a canvas behind this div).
       const buttonLabel =
-        field.buttonLabel || field.value || field.label || "Button";
+        field.buttonLabel ||
+        field.value ||
+        field.label ||
+        t("formFill.fieldTypes.button", "Button");
       const isClickable = !field.readOnly;
 
       let actionHint = "";
@@ -556,22 +559,31 @@ function WidgetInputInner({
             actionHint = field.buttonAction.namedAction ?? "";
             break;
           case "resetForm":
-            actionHint = "Reset Form";
+            actionHint = t("formFill.editor.actionReset", "Reset form");
             break;
           case "submitForm":
-            actionHint = `Submit to: ${field.buttonAction.url ?? ""}`.trim();
+            actionHint = field.buttonAction.url
+              ? t("formFill.buttonSubmitTo", "Submit to {{url}}", {
+                  url: field.buttonAction.url,
+                })
+              : t("formFill.buttonSubmit", "Submit form");
             break;
           case "uri":
             actionHint = field.buttonAction.url ?? "";
             break;
           case "javascript":
-            actionHint = "Script";
+            actionHint = t("formFill.buttonScript", "Runs a script");
             break;
         }
       }
       const titleText =
         field.tooltip ||
-        (actionHint ? `${buttonLabel} (${actionHint})` : buttonLabel);
+        (actionHint
+          ? t("formFill.buttonHint", "{{label}} ({{action}})", {
+              label: buttonLabel,
+              action: actionHint,
+            })
+          : buttonLabel);
 
       return (
         <div

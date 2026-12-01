@@ -24,6 +24,7 @@ import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Banner } from "@editor/ui/Banner";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
+import type { TFunction } from "i18next";
 import {
   useFormFill,
   useAllFormValues,
@@ -54,7 +55,10 @@ import { FormActionFooter } from "@editor/tools/formFill/FormActionFooter";
 import { FormEmptyState } from "@editor/tools/formFill/FormEmptyState";
 import { FormPageHeader } from "@editor/tools/formFill/FormPageHeader";
 import { FormFieldModifyPanel } from "@editor/tools/formFill/FormFieldModifyPanel";
-import { assertFilesNotBlocked } from "@editor/services/policyFileGuard";
+import {
+  assertFilesNotBlocked,
+  PolicyBlockedError,
+} from "@editor/services/policyFileGuard";
 import { dispatchFormApply } from "@editor/tools/formFill/formFillEvents";
 import { useFormAutoMode } from "@editor/tools/formFill/useFormAutoMode";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
@@ -111,6 +115,21 @@ function FillMoreActions({
       </Menu.Dropdown>
     </Menu>
   );
+}
+
+async function saveErrorMessage(err: unknown, t: TFunction): Promise<string> {
+  if (err instanceof PolicyBlockedError) return err.message;
+  const fromServer = await serverMessage(err);
+  if (fromServer) return fromServer;
+  if (isAxiosError(err) && err.response?.status === 413) {
+    return t(
+      "formFill.fileTooLarge",
+      "File too large. Try reducing the PDF size first.",
+    );
+  }
+  // Any other message is internal (a corrupt bundle, an engine failure) and means
+  // nothing to the person saving.
+  return t("formFill.applyFailed", "Couldn't save the changes");
 }
 
 async function applyFormChanges(blob: Blob): Promise<void> {
@@ -329,18 +348,7 @@ const FormFill = (_props: BaseToolProps) => {
       }
       return true;
     } catch (err) {
-      const status = isAxiosError(err) ? err.response?.status : undefined;
-      setSaveError(
-        (await serverMessage(err)) ||
-          (status === 413
-            ? t(
-                "formFill.fileTooLarge",
-                "File too large. Try reducing the PDF size first.",
-              )
-            : undefined) ||
-          (err instanceof Error ? err.message : undefined) ||
-          t("formFill.applyFailed", "Couldn't save the changes"),
-      );
+      setSaveError(await saveErrorMessage(err, t));
       return false;
     } finally {
       savingRef.current = false;
