@@ -4,6 +4,7 @@ import {
   type EncryptedFixtureName,
 } from "@editor/components/tools/toolPanelStory/fixtures";
 import { PAGE_POINTER_LAYER_CLASS } from "@editor/components/viewer/ViewerPointerProviders";
+import { FILE_SOURCE_INPUT_TEST_ID } from "@editor/components/shared/useFileSources";
 import {
   loadFixture,
   type FixtureName,
@@ -151,10 +152,11 @@ export async function openStep(
 }
 
 /**
- * Puts files into one of the panel's own file inputs, the way a file picked in
+ * Puts files into one of the tool's own file inputs, the way a file picked in
  * the dialog arrives, so the tool reads them through its real handler. Takes
  * fixture names, or Files a story builds itself. `nth` picks among several
- * inputs in panel order.
+ * inputs in panel order. The Files step's picker is skipped: it adds workbench
+ * files, not the tool's input.
  */
 export async function uploadToPanel(
   context: PlayContext,
@@ -163,10 +165,9 @@ export async function uploadToPanel(
 ): Promise<PanelQueries> {
   const panelElement = await waitForToolPanel(context);
   const input = await waitFor(() => {
-    const found =
-      panelElement.querySelectorAll<HTMLInputElement>('input[type="file"]')[
-        nth
-      ];
+    const found = panelElement.querySelectorAll<HTMLInputElement>(
+      `input[type="file"]:not([data-testid="${FILE_SOURCE_INPUT_TEST_ID}"])`,
+    )[nth];
     expect(found).toBeDefined();
     return found;
   }, STAGE_TIMEOUT);
