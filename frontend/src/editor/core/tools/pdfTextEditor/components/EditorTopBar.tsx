@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon } from "@editor/ui/Icon";
-import { Tooltip } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import {
@@ -47,7 +47,8 @@ export function EditorTopBar({
 
       <div className="pdf-editor-topbar__band">
         <Tooltip
-          label={t("pdfTextEditor.toolbar.undoTooltip", {
+          position="top"
+          content={t("pdfTextEditor.toolbar.undoTooltip", {
             defaultValue: "Undo ({{shortcut}})",
             shortcut: modShortcut("Z"),
           })}
@@ -65,7 +66,8 @@ export function EditorTopBar({
           />
         </Tooltip>
         <Tooltip
-          label={t("pdfTextEditor.toolbar.redoTooltip", {
+          position="top"
+          content={t("pdfTextEditor.toolbar.redoTooltip", {
             defaultValue: "Redo ({{shortcut}})",
             shortcut: modShortcut("Y"),
           })}

@@ -1,4 +1,5 @@
-import { Popover, Stack, Text, Tooltip } from "@mantine/core";
+import { Popover, Stack, Text } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
@@ -9,10 +10,6 @@ import {
   NO_SHRINK,
   selectionBarMenuProps,
 } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
-
-// These targets are focusable spans that only explain; keyboard users need the
-// text on focus, which Mantine's tooltip leaves off by default.
-const FOCUS_TOOLTIP = { hover: true, focus: true, touch: false };
 
 /** Position and size behind one button, for a single selected text box or image. */
 export function GeometryMenu({
@@ -35,7 +32,7 @@ export function GeometryMenu({
     // A disabled button takes no hover or focus, so the wrapper carries the
     // reason to both.
     return (
-      <Tooltip label={why} events={FOCUS_TOOLTIP}>
+      <Tooltip position="top" content={why}>
         <span tabIndex={0} aria-label={why} style={NO_SHRINK}>
           <Button
             variant="tertiary"
@@ -53,7 +50,7 @@ export function GeometryMenu({
   }
   return (
     <Popover position={dropdownPosition} withinPortal shadow="md" trapFocus>
-      <Tooltip label={title}>
+      <Tooltip position="top" content={title}>
         <Popover.Target>
           <Button
             variant="tertiary"
@@ -104,7 +101,7 @@ export function SelectionNotices({
   return (
     <>
       {note && (
-        <Tooltip label={note} multiline w={240} events={FOCUS_TOOLTIP}>
+        <Tooltip position="top" content={note} maxWidth={240}>
           <span
             role="img"
             aria-label={note}
@@ -124,7 +121,7 @@ export function SelectionNotices({
         </Tooltip>
       )}
       {scanFontMatch?.canShow && (
-        <Tooltip label={scanLabel} multiline w={240}>
+        <Tooltip position="top" content={scanLabel} maxWidth={240}>
           <Button
             variant="tertiary"
             accent={scanFontMatch.approximate ? "warning" : "neutral"}

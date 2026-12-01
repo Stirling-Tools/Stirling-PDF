@@ -1,6 +1,5 @@
-import { Box } from "@mantine/core";
+import { Box, Switch } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { SettingsToggleRow } from "@editor/components/shared/config/SettingsToggleRow";
 import ButtonSelector from "@editor/components/shared/ButtonSelector";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 import type {
@@ -18,14 +17,21 @@ export function RulersSetting({
 }) {
   const { t } = useTranslation();
   return (
-    <SettingsToggleRow
-      label={t("pdfTextEditor.sidebar.rulers", "Rulers and guides")}
-      info={t(
-        "pdfTextEditor.document.tooltip.rulersText",
-        "Rulers along the page edges, and guides that show when things line up as you move them.",
+    <Switch
+      {...infoLabelProps(
+        t("pdfTextEditor.sidebar.rulers", "Rulers and guides"),
+        t(
+          "pdfTextEditor.document.tooltip.rulersText",
+          "Rulers along the page edges, and guides that show when things line up as you move them.",
+        ),
       )}
       checked={showRulers}
-      onChange={onSetShowRulers}
+      onChange={(event) => onSetShowRulers(event.currentTarget.checked)}
+      // Mantine stretches the hidden input over the label too, where it would
+      // swallow the (i)'s hover; keep it to the track.
+      styles={{
+        input: { width: "var(--switch-width)", height: "var(--switch-height)" },
+      }}
     />
   );
 }

@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { Tooltip } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
@@ -12,7 +12,10 @@ export function EditorHeaderHelp({ onShowHelp }: { onShowHelp: () => void }) {
   if (!slot) return null;
   const label = t("pdfTextEditor.help.ariaLabel", "Keyboard shortcuts");
   return createPortal(
-    <Tooltip label={t("pdfTextEditor.help.tooltip", "Keyboard shortcuts (?)")}>
+    <Tooltip
+      position="bottom"
+      content={t("pdfTextEditor.help.tooltip", "Keyboard shortcuts (?)")}
+    >
       <ActionIcon
         variant="tertiary"
         accent="neutral"

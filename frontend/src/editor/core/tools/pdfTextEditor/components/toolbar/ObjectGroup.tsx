@@ -1,4 +1,6 @@
-import { Menu, Tooltip } from "@mantine/core";
+import { useState } from "react";
+import { Menu } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { Icon } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
@@ -18,6 +20,7 @@ export function ObjectGroup({
   dropdownPosition?: "top" | "bottom";
 }) {
   const { t } = useTranslation();
+  const [arrangeOpen, setArrangeOpen] = useState(false);
   const {
     selectionAllLocked,
     onToggleLock,
@@ -37,7 +40,8 @@ export function ObjectGroup({
     <>
       {duplicable && (
         <Tooltip
-          label={t("pdfTextEditor.toolbar.duplicateTooltip", {
+          position="top"
+          content={t("pdfTextEditor.toolbar.duplicateTooltip", {
             defaultValue: "Duplicate ({{shortcut}})",
             shortcut: modShortcut("D"),
           })}
@@ -55,7 +59,8 @@ export function ObjectGroup({
         </Tooltip>
       )}
       <Tooltip
-        label={
+        position="top"
+        content={
           selectionAllLocked
             ? t(
                 "pdfTextEditor.toolbar.unlockTooltip",
@@ -90,7 +95,8 @@ export function ObjectGroup({
         />
       </Tooltip>
       <Tooltip
-        label={t(
+        position="top"
+        content={t(
           "pdfTextEditor.toolbar.deleteTooltip",
           "Delete (Del or Backspace)",
         )}
@@ -106,30 +112,39 @@ export function ObjectGroup({
           leftSection={<Icon name="trash" size={20} />}
         />
       </Tooltip>
-      <Menu
-        shadow="md"
-        position={`${dropdownPosition}-start`}
-        withinPortal
-        closeOnItemClick
+      <Tooltip
+        position="top"
+        content={t("pdfTextEditor.toolbar.arrange", "Arrange")}
+        disabled={arrangeOpen}
       >
-        <Tooltip label={t("pdfTextEditor.toolbar.arrange", "Arrange")}>
-          <Menu.Target>
-            <Button
-              size="sm"
-              disabled={!arrangeable}
-              variant="tertiary"
-              accent="neutral"
-              aria-label={t("pdfTextEditor.toolbar.arrange", "Arrange")}
-              leftSection={<Icon name="layers" size={20} />}
-              data-testid="pdf-editor-arrange-menu"
-              style={NO_SHRINK}
-            />
-          </Menu.Target>
-        </Tooltip>
-        <Menu.Dropdown {...selectionBarMenuProps}>
-          <ArrangeMenuItems controller={controller} />
-        </Menu.Dropdown>
-      </Menu>
+        {/* Menu.Target is the button: wrapped directly, the tooltip's click
+            would replace the menu's toggle. */}
+        <span style={NO_SHRINK}>
+          <Menu
+            shadow="md"
+            position={`${dropdownPosition}-start`}
+            withinPortal
+            closeOnItemClick
+            onChange={setArrangeOpen}
+          >
+            <Menu.Target>
+              <Button
+                size="sm"
+                disabled={!arrangeable}
+                variant="tertiary"
+                accent="neutral"
+                aria-label={t("pdfTextEditor.toolbar.arrange", "Arrange")}
+                leftSection={<Icon name="layers" size={20} />}
+                data-testid="pdf-editor-arrange-menu"
+                style={NO_SHRINK}
+              />
+            </Menu.Target>
+            <Menu.Dropdown {...selectionBarMenuProps}>
+              <ArrangeMenuItems controller={controller} />
+            </Menu.Dropdown>
+          </Menu>
+        </span>
+      </Tooltip>
     </>
   );
 }

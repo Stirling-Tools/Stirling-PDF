@@ -1,4 +1,4 @@
-import { Tooltip } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
@@ -27,7 +27,8 @@ export function EditorTrailControls({ state }: { state: EditorViewState }) {
         />
       )}
       <Tooltip
-        label={t("pdfTextEditor.trail.saveTooltip", {
+        position="top"
+        content={t("pdfTextEditor.trail.saveTooltip", {
           defaultValue: "Save to your workspace ({{shortcut}})",
           shortcut: modShortcut("S"),
         })}

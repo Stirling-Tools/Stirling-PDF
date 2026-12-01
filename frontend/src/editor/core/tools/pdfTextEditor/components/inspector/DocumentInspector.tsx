@@ -271,7 +271,7 @@ function FontRow({ font, uses }: { font: PageFont; uses: number }) {
       : font.name;
   return (
     <Stack role="listitem" gap={2} style={{ minWidth: 0 }}>
-      <Tooltip content={name} arrow position="top">
+      <Tooltip content={name} arrow position="left">
         <Text
           size="sm"
           style={{
