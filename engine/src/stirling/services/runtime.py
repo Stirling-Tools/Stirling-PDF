@@ -188,6 +188,17 @@ def _without_anthropic_thinking(model: Model, settings: ModelSettings) -> ModelS
     return {**settings, "thinking": False}
 
 
+def with_temperature(model: Model, settings: ModelSettings, temperature: float) -> ModelSettings:
+    """``settings`` plus ``temperature``, except on Anthropic models, which get ``settings`` unchanged.
+
+    The Anthropic SDK sends API version 2026-10-21, which rejects sampling settings on every Claude
+    model; pydantic-ai would drop the temperature anyway and warn.
+    """
+    if model.system == "anthropic":
+        return settings
+    return {**settings, "temperature": temperature}
+
+
 def build_model_settings(max_tokens: int | None) -> ModelSettings:
     model_settings: ModelSettings = {}
     if max_tokens is not None:

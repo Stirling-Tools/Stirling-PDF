@@ -8,7 +8,7 @@ from .progress import (
     reset_progress_emitter,
     set_progress_emitter,
 )
-from .runtime import AppRuntime, build_model_settings, build_runtime
+from .runtime import AppRuntime, build_model_settings, build_runtime, with_temperature
 from .tool_io_compat import ToolChainStep, ToolDiagnostic, blocking, validate_tool_chain
 from .tracking import current_user_id, require_current_user_id, setup_posthog_tracking
 
@@ -32,4 +32,5 @@ __all__ = [
     "set_reply_locale",
     "setup_posthog_tracking",
     "validate_tool_chain",
+    "with_temperature",
 ]
