@@ -9,13 +9,16 @@ import java.util.TreeSet;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.util.StringUtils;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -41,6 +44,27 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
         this.oauth2Properties = oauth2Properties;
         this.userService = userService;
         this.loginAttemptService = loginAttemptService;
+        delegate.setRetrieveUserInfo(CustomOAuth2UserService::shouldRetrieveUserInfo);
+    }
+
+    /**
+     * Skips /userinfo when the ID token already holds the username claim. Spring validates that
+     * claim against the /userinfo response alone, and AD FS returns only {@code sub} there.
+     */
+    static boolean shouldRetrieveUserInfo(OidcUserRequest userRequest) {
+        ClientRegistration registration = userRequest.getClientRegistration();
+        ClientRegistration.ProviderDetails.UserInfoEndpoint userInfoEndpoint =
+                registration.getProviderDetails().getUserInfoEndpoint();
+        if (!StringUtils.hasLength(userInfoEndpoint.getUri())
+                || !AuthorizationGrantType.AUTHORIZATION_CODE.equals(
+                        registration.getAuthorizationGrantType())) {
+            return false;
+        }
+        String usernameClaim = userInfoEndpoint.getUserNameAttributeName();
+        OidcIdToken idToken = userRequest.getIdToken();
+        return !StringUtils.hasText(usernameClaim)
+                || idToken == null
+                || !idToken.hasClaim(usernameClaim);
     }
 
     @Override
