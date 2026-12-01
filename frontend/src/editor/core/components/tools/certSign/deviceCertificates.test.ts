@@ -9,6 +9,7 @@ import {
   keyLocation,
   listedKey,
   mergeSources,
+  nextValidityChange,
   type ListedCertificate,
 } from "@editor/components/tools/certSign/deviceCertificates";
 
@@ -81,6 +82,38 @@ describe("expiryOf notBefore", () => {
     expect(expiryOf(later, NOW).state).not.toBe("notYetValid");
     const future = cert({ notBefore: "2026-12-05T00:00:00Z" });
     expect(expiryOf(future, NOW).state).toBe("notYetValid");
+  });
+});
+
+describe("nextValidityChange", () => {
+  it("finds the soonest notBefore or notAfter still ahead", () => {
+    const certs = [
+      cert({
+        notBefore: "2026-12-05T00:00:00Z",
+        notAfter: "2028-01-01T00:00:00Z",
+      }),
+      cert({
+        notBefore: "2024-01-01T00:00:00Z",
+        notAfter: "2026-12-20T00:00:00Z",
+      }),
+    ];
+    expect(nextValidityChange(certs, NOW)).toBe(
+      new Date("2026-12-05T00:00:00Z").getTime(),
+    );
+  });
+
+  it("is null when every date has passed", () => {
+    expect(
+      nextValidityChange(
+        [
+          cert({
+            notBefore: "2024-01-01T00:00:00Z",
+            notAfter: "2025-01-01T00:00:00Z",
+          }),
+        ],
+        NOW,
+      ),
+    ).toBeNull();
   });
 });
 

@@ -80,6 +80,21 @@ export function expiryOf(
   };
 }
 
+/**
+ * When the soonest `notBefore` or `notAfter` still ahead arrives (epoch ms), or null when none
+ * is. Validity is read at render time, so this is when a list must render again to stay true.
+ */
+export function nextValidityChange(
+  certs: Pick<HardwareCertificateInfo, "notBefore" | "notAfter">[],
+  now: Date = new Date(),
+): number | null {
+  const ahead = certs
+    .flatMap((c) => [c.notBefore, c.notAfter])
+    .map((iso) => (iso ? new Date(iso).getTime() : Number.NaN))
+    .filter((t) => !Number.isNaN(t) && t > now.getTime());
+  return ahead.length ? Math.min(...ahead) : null;
+}
+
 /** Valid right now: the listed flags can lag behind `notAfter` passing while the list is open. */
 export const canSign = (
   cert: HardwareCertificateInfo,

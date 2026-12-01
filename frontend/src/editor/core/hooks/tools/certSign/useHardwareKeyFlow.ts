@@ -29,6 +29,7 @@ import {
   isSystemCertificate,
   listedKey,
   mergeSources,
+  nextValidityChange,
   type ListedCertificate,
 } from "@editor/components/tools/certSign/deviceCertificates";
 
@@ -221,7 +222,7 @@ export function useHardwareKeyFlow({
     pinForRef.current = binding;
     setPinForState(binding);
   };
-  // Bumped to re-render when a choice is refused because the ID expired after it was listed.
+  // Bumped to re-render when validity changes under an open list, or a choice is refused for it.
   const [, setExpiryCheck] = useState(0);
 
   const paramsRef = useRef(parameters);
@@ -448,6 +449,20 @@ export function useHardwareKeyFlow({
     : null;
 
   const usableEntries = entries.filter((e) => !e.listedLast);
+
+  // Validity is read at render time: re-render when a listed ID becomes valid or expires, even
+  // if nothing else changes (a poll on an unchanged revision renders nothing).
+  const validityChangeAt = nextValidityChange(
+    found.cert
+      ? [...entries.map((e) => e.cert), found.cert]
+      : entries.map((e) => e.cert),
+  );
+  useEffect(() => {
+    if (validityChangeAt === null) return;
+    const delay = Math.min(validityChangeAt - Date.now() + 1000, 2_147_483_647); // setTimeout's int32 limit
+    const timer = window.setTimeout(() => setExpiryCheck((n) => n + 1), delay);
+    return () => window.clearTimeout(timer);
+  }, [validityChangeAt]);
   const capsReady = caps !== null;
   const storeReady = !osStoreKind || storeCerts !== null || storeError;
   const noDriver = pkcs11Supported && libraries.length === 0;
