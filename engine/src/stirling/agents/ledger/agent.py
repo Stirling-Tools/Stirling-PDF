@@ -96,10 +96,12 @@ class StatementCheck(BaseModel):
     claim: str = Field(description="The exact text of the claim")
     verification: str = Field(description="Type: percentage_change, comparison, ratio, trend, average, other")
     values_referenced: list[str] = Field(default_factory=list, description="Numbers used in the check")
+    # Working precedes the verdict: the model writes fields in schema order, and deciding is_valid
+    # before doing the sum is how a matching total ends up marked invalid.
+    explanation: str = Field(description="One-line working showing the calculation")
     expected_result: str = Field(description="What the calculation actually yields")
     actual_claim: str = Field(description="What the text claims")
     is_valid: bool = Field(description="True if the claim is correct within tolerance")
-    explanation: str = Field(description="One-line working showing the calculation")
 
 
 class StatementsResult(BaseModel):
