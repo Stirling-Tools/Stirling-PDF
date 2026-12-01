@@ -407,7 +407,7 @@ export const CustomPosition: Story = {
     const page = panel.getByRole("textbox", { name: "Fallback page" });
     await expect(page).toHaveValue("1");
     await expect(page).toHaveAccessibleDescription(
-      "Defaults to the bottom-right corner of this page.",
+      "Defaults to the bottom-right corner of this page if you don't manually place the signature.",
     );
   },
 };

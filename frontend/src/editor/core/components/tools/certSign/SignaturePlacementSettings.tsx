@@ -189,7 +189,7 @@ const PlaceOnPage = ({
         label={t("certSign.appearance.placement.fallbackPage", "Fallback page")}
         info={t(
           "certSign.appearance.placement.cornerHintUnplaced",
-          "Defaults to the bottom-right corner of this page.",
+          "Defaults to the bottom-right corner of this page if you don't manually place the signature.",
         )}
         pageCount={placement.layout?.cropBoxes.length}
         parameters={parameters}
