@@ -18,6 +18,14 @@ import { useSignModeTips } from "@editor/components/tooltips/useSignModeTips";
 import { useBaseTool } from "@editor/hooks/tools/shared/useBaseTool";
 import { BaseToolProps, ToolComponent } from "@editor/types/tool";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
+import {
+  loadLastSignMode,
+  loadRecentSigners,
+  rememberSigner,
+  rememberSignMode,
+  signerFromCert,
+} from "@editor/services/recentSignerStore";
+import { digitalIdName } from "@editor/components/tools/certSign/deviceCertificates";
 
 type SettingsStep =
   | "source"
@@ -36,7 +44,7 @@ const CertSign = (props: BaseToolProps) => {
     props,
   );
 
-  const { config } = useAppConfig();
+  const { config, configFromServer, loading: configLoading } = useAppConfig();
   // "Upload" is always available; the source chooser is only meaningful when a
   // server certificate or a hardware token gives the user an actual alternative.
   const hasCertSourceChoice =
@@ -68,8 +76,68 @@ const CertSign = (props: BaseToolProps) => {
     if (stampBox) base.params.updateParameter("stampBox", undefined);
   }, [signingFileId, base.hasResults, base.params]);
 
+  // Reopen on the source last signed with, so a returning device signer lands on their card.
+  // Applied once files arrive: useBaseTool resets every parameter on the first file.
+  const startingSourceApplied = useRef(false);
+  const hardwareAvailable = config?.hardwareSigningAvailable ?? false;
+  const hasSelectedFiles = base.selectedFiles.length > 0;
+  useEffect(() => {
+    if (!hasSelectedFiles) {
+      startingSourceApplied.current = false;
+      return;
+    }
+    // A stand-in config says hardware is unavailable; deciding on it would lose the user's source.
+    if (startingSourceApplied.current || configLoading || !configFromServer) {
+      return;
+    }
+    startingSourceApplied.current = true;
+    const { signMode, certType } = base.params.parameters;
+    const lastSigner = loadRecentSigners()[0];
+    if (
+      hardwareAvailable &&
+      lastSigner &&
+      loadLastSignMode() === "DEVICE" &&
+      signMode === "MANUAL" &&
+      certType === ""
+    ) {
+      base.params.updateParameter("signMode", "DEVICE");
+      base.params.updateParameter("certType", lastSigner.source);
+    }
+  }, [
+    hasSelectedFiles,
+    configLoading,
+    configFromServer,
+    hardwareAvailable,
+    base.params,
+  ]);
+
   const [deviceCertificate, setDeviceCertificate] =
     useState<HardwareCertificateInfo | null>(null);
+
+  // Remembered only after a signature succeeds, so an ID that never signed is never offered
+  // back. The PIN is never part of it.
+  const recordedResult = useRef(false);
+  useEffect(() => {
+    if (!base.hasResults) {
+      recordedResult.current = false;
+      return;
+    }
+    if (recordedResult.current) return;
+    recordedResult.current = true;
+    const params = base.params.parameters;
+    rememberSignMode(params.signMode);
+    if (params.signMode === "DEVICE" && deviceCertificate) {
+      const signer = signerFromCert(
+        deviceCertificate,
+        digitalIdName(deviceCertificate),
+        {
+          pkcs11LibraryPath: params.pkcs11LibraryPath,
+          pkcs11Slot: params.pkcs11Slot,
+        },
+      );
+      if (signer) rememberSigner(signer);
+    }
+  }, [base.hasResults, base.params.parameters, deviceCertificate]);
   const stampPlacement = useCertSignStampPlacement({
     file: singleFile,
     parameters: base.params.parameters,
@@ -186,7 +254,7 @@ const CertSign = (props: BaseToolProps) => {
       ...(base.params.parameters.signMode === "DEVICE"
         ? [
             {
-              title: t("certSign.device.stepTitle", "This device"),
+              title: t("certSign.signer.stepTitle", "Sign as"),
               ...stepCollapse("device"),
               content: (
                 <HardwareCertificateSettings

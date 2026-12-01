@@ -10,7 +10,7 @@ import {
   getServerSigningCertificate,
   HardwareCertificateInfo,
 } from "@editor/services/hardwareSigningService";
-import { DigitalIdSummary } from "@editor/components/tools/certSign/DigitalIdList";
+import { DigitalIdSummary } from "@editor/components/tools/certSign/SignerIdentity";
 
 interface CertificateTypeSettingsProps {
   parameters: CertSignParameters;

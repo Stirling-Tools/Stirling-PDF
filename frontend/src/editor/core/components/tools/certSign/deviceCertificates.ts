@@ -1,0 +1,141 @@
+import type { IconName } from "@editor/ui/Icon";
+import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
+
+/** A certificate as the picker lists it, with the card software that read it. */
+export interface ListedCertificate {
+  cert: HardwareCertificateInfo;
+  /** Stable across refreshes of the same source. */
+  key: string;
+  /** PKCS#11 library that listed it; absent for OS-store certificates. */
+  driverPath?: string;
+}
+
+export type ExpiryState = "ok" | "soon" | "expired" | "notYetValid";
+
+export interface Expiry {
+  state: ExpiryState;
+  /** notBefore for notYetValid, notAfter otherwise; null when unparseable. */
+  date: Date | null;
+  daysLeft: number | null;
+}
+
+export const EXPIRING_SOON_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isGuidish = (s?: string | null) => !s || GUID.test(s.trim());
+
+// A GUID-only subject (Microsoft device certs) is unreadable; the Windows friendly name beats it.
+export const digitalIdName = (cert: HardwareCertificateInfo): string => {
+  if (cert.subjectCommonName && !isGuidish(cert.subjectCommonName)) {
+    return cert.subjectCommonName;
+  }
+  if (cert.alias && !isGuidish(cert.alias)) {
+    return cert.alias;
+  }
+  return cert.subjectCommonName || cert.alias;
+};
+
+export const listedKey = (
+  cert: HardwareCertificateInfo,
+  driverPath?: string,
+): string => `${cert.source}|${driverPath ?? ""}|${cert.alias}`;
+
+export function expiryOf(
+  cert: Pick<
+    HardwareCertificateInfo,
+    "notBefore" | "notAfter" | "expired" | "notYetValid"
+  >,
+  now: Date = new Date(),
+): Expiry {
+  const parse = (iso?: string) => {
+    if (!iso) return null;
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? null : date;
+  };
+  if (cert.notYetValid) {
+    return {
+      state: "notYetValid",
+      date: parse(cert.notBefore),
+      daysLeft: null,
+    };
+  }
+  const notAfter = parse(cert.notAfter);
+  if (cert.expired || (notAfter && notAfter.getTime() <= now.getTime())) {
+    return { state: "expired", date: notAfter, daysLeft: null };
+  }
+  if (!notAfter) {
+    return { state: "ok", date: null, daysLeft: null };
+  }
+  const daysLeft = Math.max(
+    0,
+    Math.ceil((notAfter.getTime() - now.getTime()) / DAY_MS),
+  );
+  return {
+    state: daysLeft <= EXPIRING_SOON_DAYS ? "soon" : "ok",
+    date: notAfter,
+    daysLeft,
+  };
+}
+
+export const canSign = (cert: HardwareCertificateInfo) =>
+  !cert.expired && !cert.notYetValid;
+
+/** Machine-issued IDs (Entra/Intune device certificates) that only have a GUID for a name. */
+export const isSystemCertificate = (cert: HardwareCertificateInfo) =>
+  isGuidish(cert.subjectCommonName) && isGuidish(cert.alias);
+
+/**
+ * Drops token certificates the OS store already lists: the store copy signs with
+ * the OS's own PIN prompt, so it is the one to keep.
+ */
+export function mergeSources(
+  osStore: ListedCertificate[],
+  tokens: ListedCertificate[],
+): ListedCertificate[] {
+  const seen = new Set(
+    osStore.map((e) => e.cert.sha256).filter((s): s is string => Boolean(s)),
+  );
+  const merged = [...osStore];
+  for (const entry of tokens) {
+    const sha = entry.cert.sha256;
+    if (sha && seen.has(sha)) continue;
+    if (sha) seen.add(sha);
+    merged.push(entry);
+  }
+  return merged;
+}
+
+/** Basename of a library path, for drivers the user added by path. */
+export const driverDisplayName = (path: string) =>
+  path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+
+/** What a location line can honestly say about where a key lives. */
+export type KeyLocation =
+  | { kind: "saved" }
+  | { kind: "tokenOrCard" }
+  | { kind: "none" };
+
+export interface KeyHolder {
+  source?: HardwareCertificateInfo["source"];
+  onToken?: boolean | null;
+}
+
+/** Icon for where a key lives. PKCS#11 keys and onToken ones sit on a card or key. */
+export function keyIcon(holder: KeyHolder): IconName {
+  if (holder.source === "SERVER") return "server";
+  if (isRemovable(holder)) return "key-round";
+  if (holder.onToken === false) return "laptop";
+  return "key";
+}
+
+export function keyLocation(holder: KeyHolder): KeyLocation {
+  if (isRemovable(holder)) return { kind: "tokenOrCard" };
+  if (holder.onToken === false) return { kind: "saved" };
+  return { kind: "none" };
+}
+
+/** Lives on something the user can unplug, so it can be absent and must stay plugged in to sign. */
+export function isRemovable(holder: KeyHolder): boolean {
+  return holder.source === "PKCS11" || holder.onToken === true;
+}

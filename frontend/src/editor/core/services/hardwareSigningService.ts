@@ -1,4 +1,5 @@
 import apiClient from "@editor/services/apiClient";
+import { normalizeAxiosErrorData } from "@editor/services/errorUtils";
 
 /** A signing certificate: one held on a hardware source, or the server's own. */
 export interface HardwareCertificateInfo {
@@ -37,6 +38,9 @@ export interface HardwareSigningCapabilities {
   detectedLibraries: Pkcs11LibraryInfo[];
 }
 
+/** Why a token login failed: a rejected PIN, or anything else. */
+export type HardwareErrorCode = "PIN_INCORRECT" | "UNKNOWN";
+
 const BASE = "/api/v1/security/cert-sign/hardware";
 // Routes discovery like signing itself: to the bundled backend that holds the keys. Callers
 // show failures inline, so the global error toast would only repeat them.
@@ -50,26 +54,27 @@ export async function getHardwareSigningCapabilities(): Promise<HardwareSigningC
   return response.data;
 }
 
-export async function listWindowsCertificates(): Promise<
-  HardwareCertificateInfo[]
-> {
+export async function listWindowsCertificates(
+  signal?: AbortSignal,
+): Promise<HardwareCertificateInfo[]> {
   const response = await apiClient.get<HardwareCertificateInfo[]>(
     `${BASE}/windows-certificates`,
-    ROUTING,
+    { ...ROUTING, signal },
   );
   return response.data;
 }
 
-export async function listMacKeychainCertificates(): Promise<
-  HardwareCertificateInfo[]
-> {
+export async function listMacKeychainCertificates(
+  signal?: AbortSignal,
+): Promise<HardwareCertificateInfo[]> {
   const response = await apiClient.get<HardwareCertificateInfo[]>(
     `${BASE}/macos-certificates`,
-    ROUTING,
+    { ...ROUTING, signal },
   );
   return response.data;
 }
 
+/** Logs in with the PIN and lists the token's certificates. */
 export async function listPkcs11Certificates(params: {
   libraryPath: string;
   slot?: number;
@@ -85,6 +90,27 @@ export async function listPkcs11Certificates(params: {
     ROUTING,
   );
   return response.data;
+}
+
+/**
+ * Classifies a failed token login. Must stay in sync with HardwareKeyStoreService.pinRejected():
+ * its message containing the word "PIN" is the only signal.
+ */
+export async function hardwareErrorCode(
+  error: unknown,
+): Promise<HardwareErrorCode> {
+  const data = await normalizeAxiosErrorData(
+    (error as { response?: { data?: unknown } })?.response?.data,
+  );
+  if (data && typeof data === "object") {
+    const { detail, message } = data as {
+      detail?: unknown;
+      message?: unknown;
+    };
+    const reason = typeof detail === "string" ? detail : String(message ?? "");
+    if (/\bPIN\b/.test(reason)) return "PIN_INCORRECT";
+  }
+  return "UNKNOWN";
 }
 
 /** The certificate server-side signing uses, or null when the server has none to offer. */

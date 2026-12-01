@@ -10,13 +10,8 @@ import {
   loadFixture,
   type FixtureName,
 } from "@editor/components/tools/toolPanelStory/fixtures";
+import { SERVER_APP_CONFIG } from "@editor/components/tools/toolPanelStory/serverAppConfig";
 import type { ToolId } from "@editor/types/toolId";
-
-/**
- * A started server's app-config: the AI engine on, and the backend's
- * dependencies ready, which the desktop build waits for before it runs a tool.
- */
-const SERVER_APP_CONFIG = { aiEngineEnabled: true, dependenciesReady: true };
 
 /**
  * A server that has every tool endpoint on and the AI engine enabled. Without

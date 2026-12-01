@@ -147,14 +147,12 @@ test.describe("CertSign tool - hardware on mac/Linux (no Windows store)", () => 
       .locator(".mantine-SegmentedControl-label", { hasText: /this device/i })
       .click();
 
-    // No OS store -> no digital ID picker and no way back to one.
-    await expect(
-      page.getByRole("button", { name: /back to digital ids/i }),
-    ).toHaveCount(0);
-    // The card software (PKCS#11) picker is shown instead.
-    await expect(page.getByText(/PKCS#11/i).first()).toBeVisible({
-      timeout: 10_000,
-    });
+    // No OS store: the detected card software's token is offered up front, PIN field open,
+    // and there is no link to reveal it.
+    const lockedToken = page.getByTestId("signer-locked-token");
+    await expect(lockedToken).toContainText("OpenSC", { timeout: 10_000 });
+    await expect(lockedToken.getByTestId("signer-pin")).toBeVisible();
+    await expect(page.getByTestId("signer-key-not-listed")).toHaveCount(0);
   });
 });
 
@@ -217,17 +215,25 @@ test.describe("CertSign tool - hardware signing (desktop)", () => {
       .locator(".mantine-SegmentedControl-label", { hasText: /this device/i })
       .click();
 
-    // The single enumerated cert is listed and auto-selected.
-    await expect(
-      page.getByRole("radio", { name: /Anthony Stirling/ }),
-    ).toBeChecked({ timeout: 10_000 });
+    // The single enumerated cert is chosen for the user and ready to sign.
+    const card = page.getByTestId("signer-card");
+    await expect(card).toHaveAttribute("data-status", "ready", {
+      timeout: 10_000,
+    });
+    await expect(card).toContainText("Anthony Stirling");
+    await expect(page.locator('[data-tour="run-button"]')).toBeEnabled();
 
-    // The PKCS#11 route sits behind a link and can be backed out of.
-    await page.getByRole("button", { name: /read the card directly/i }).click();
-    await expect(page.getByText(/PKCS#11/i).first()).toBeVisible();
-    await page.getByRole("button", { name: /back to digital ids/i }).click();
-    await expect(
-      page.getByRole("radio", { name: /Anthony Stirling/ }),
-    ).toBeVisible();
+    // The card software route sits behind a link in the picker and can be backed out of.
+    await page.getByTestId("signer-change").click();
+    await expect(page.getByTestId("signer-step")).toHaveAttribute(
+      "data-phase",
+      "picker",
+    );
+    await page.getByTestId("signer-key-not-listed").click();
+    await expect(page.getByTestId("signer-locked-token")).toContainText(
+      "OpenSC",
+    );
+    await page.getByRole("button", { name: /^cancel$/i }).click();
+    await expect(card).toHaveAttribute("data-status", "ready");
   });
 });

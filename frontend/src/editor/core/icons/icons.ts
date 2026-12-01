@@ -171,6 +171,7 @@ import InfinityIcon from "lucide-static/icons/infinity.svg?react";
 import Info from "lucide-static/icons/info.svg?react";
 import Italic from "lucide-static/icons/italic.svg?react";
 import Key from "lucide-static/icons/key.svg?react";
+import KeyRound from "lucide-static/icons/key-round.svg?react";
 import Keyboard from "lucide-static/icons/keyboard.svg?react";
 import Landmark from "lucide-static/icons/landmark.svg?react";
 import Laptop from "lucide-static/icons/laptop.svg?react";
@@ -621,6 +622,7 @@ export const ICONS = {
   info: { Component: Info, kind: "lucide" },
   italic: { Component: Italic, kind: "lucide" },
   key: { Component: Key, kind: "lucide" },
+  "key-round": { Component: KeyRound, kind: "lucide" },
   keyboard: { Component: Keyboard, kind: "lucide" },
   landmark: { Component: Landmark, kind: "lucide" },
   laptop: { Component: Laptop, kind: "lucide" },
