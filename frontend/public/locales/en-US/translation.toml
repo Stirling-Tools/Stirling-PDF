@@ -8419,10 +8419,6 @@ title = "Preview Variance"
 text = "This workspace focuses on editing text and repositioning embedded images. Complex page artwork, form widgets, and layered graphics are preserved for export but are not fully editable here."
 title = "Text and Image Focus"
 
-[pdfTextEditor.trail]
-save = "Save"
-saveTooltip = "Save to your workspace ({{shortcut}})"
-
 [PDFToCSV]
 header = "PDF to CSV"
 title = "PDF to CSV"
