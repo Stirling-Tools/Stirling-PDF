@@ -148,7 +148,7 @@ async function showVisibleSignature(context: PlayContext) {
   await userEvent.click(
     panel.getByRole("switch", { name: "Show signature on page" }),
   );
-  await panel.findByText("Beside the details", undefined, STAGE_TIMEOUT);
+  await panel.findByText("Where to sign", undefined, STAGE_TIMEOUT);
   return panel;
 }
 
@@ -299,6 +299,7 @@ export const VisibleSignature: Story = {
 export const VisibleSignatureDetails: Story = {
   play: async (context) => {
     const panel = await showVisibleSignature(context);
+    await userEvent.click(panel.getByRole("button", { name: "More options" }));
     for (const [detail, value] of [
       ["Reason", "Approval"],
       ["Location", "London"],
@@ -316,6 +317,38 @@ export const VisibleSignatureDetails: Story = {
     await expect(panel.getByRole("textbox", { name: "Reason" })).toHaveValue(
       "Approval",
     );
+  },
+};
+
+export const SignIntoField: Story = {
+  args: { files: ["signature-visible-empty-field.pdf"] },
+  play: async (context) => {
+    const panel = await showVisibleSignature(context);
+    await panel.findByRole(
+      "radio",
+      { name: "Signature field" },
+      STAGE_TIMEOUT,
+    );
+    await waitFor(() =>
+      expect(
+        panel.getByRole("radio", { name: "Signature field" }),
+      ).toBeChecked(),
+    );
+  },
+};
+
+export const CustomPosition: Story = {
+  args: { files: ["signature-visible-empty-field.pdf"] },
+  play: async (context) => {
+    const panel = await showVisibleSignature(context);
+    await userEvent.click(
+      await panel.findByRole(
+        "radio",
+        { name: "Custom position" },
+        STAGE_TIMEOUT,
+      ),
+    );
+    await panel.findByRole("button", { name: "Place on the page" });
   },
 };
 

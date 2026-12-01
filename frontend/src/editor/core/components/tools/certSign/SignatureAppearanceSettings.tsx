@@ -1,10 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Group, Stack, Text, TextInput, NumberInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import type {
-  CertSignParameters,
-  StampGraphic,
-} from "@editor/hooks/tools/certSign/useCertSignParameters";
+import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import type { CertSignStampPlacement } from "@editor/hooks/tools/certSign/useCertSignStampPlacement";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
@@ -13,7 +10,9 @@ import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { ActionIcon } from "@editor/ui/ActionIcon";
-import { ToggleSwitch } from "@editor/ui/ToggleSwitch";
+import { Collapsible } from "@editor/ui/Collapsible";
+import { SettingsToggleRow } from "@editor/components/shared/config/SettingsToggleRow";
+import { IconSignatureTile } from "@editor/components/tools/sign/wallet/SignatureTile";
 import {
   SignatureImagePicker,
   signatureImageFile,
@@ -51,25 +50,17 @@ const SignatureAppearanceSettings = ({
 }: SignatureAppearanceSettingsProps) => {
   const { t } = useTranslation();
 
-  const details = (
-    <SignatureDetails
-      parameters={parameters}
-      onParameterChange={onParameterChange}
-      disabled={disabled}
-    />
-  );
-
   return (
     <Stack gap="md">
-      <ToggleSwitch
+      <SettingsToggleRow
+        label={t("certSign.appearance.showOnPage", "Show signature on page")}
         checked={parameters.showSignature}
         onChange={(checked) => onParameterChange("showSignature", checked)}
-        label={t("certSign.appearance.showOnPage", "Show signature on page")}
         disabled={disabled}
       />
 
-      {parameters.showSignature ? (
-        <Stack gap="sm">
+      {parameters.showSignature && (
+        <>
           {preview && (
             <StampPreviewFrame
               src={preview}
@@ -79,59 +70,25 @@ const SignatureAppearanceSettings = ({
               )}
             />
           )}
+          <WhereToSign
+            placement={placement}
+            parameters={parameters}
+            onParameterChange={onParameterChange}
+            disabled={disabled}
+          />
           <GraphicChoice
             parameters={parameters}
             onParameterChange={onParameterChange}
             disabled={disabled}
           />
-          <ToggleSwitch
-            checked={parameters.showWatermark}
-            onChange={(checked) => onParameterChange("showWatermark", checked)}
-            label={t(
-              "certSign.appearance.graphic.watermark",
-              "Logo behind signature",
-            )}
-            disabled={disabled}
-          />
-          <ToggleSwitch
-            checked={parameters.showCertificateDetails}
-            onChange={(checked) =>
-              onParameterChange("showCertificateDetails", checked)
-            }
-            label={t(
-              "certSign.appearance.graphic.certificateDetails",
-              "Certificate details",
-            )}
-            disabled={disabled}
-          />
-          {details}
-          {placement && (
-            <FieldChoice
-              placement={placement}
-              parameters={parameters}
-              onParameterChange={onParameterChange}
-              disabled={disabled}
-            />
-          )}
-          {!parameters.fieldName &&
-            (placement ? (
-              <PlaceOnPage
-                placement={placement}
-                parameters={parameters}
-                onParameterChange={onParameterChange}
-                disabled={disabled}
-              />
-            ) : (
-              <PageNumberInput
-                parameters={parameters}
-                onParameterChange={onParameterChange}
-                disabled={disabled}
-              />
-            ))}
-        </Stack>
-      ) : (
-        details
+        </>
       )}
+
+      <MoreOptions
+        parameters={parameters}
+        onParameterChange={onParameterChange}
+        disabled={disabled}
+      />
     </Stack>
   );
 };
@@ -142,6 +99,59 @@ type SectionProps = Pick<
 > & { disabled: boolean };
 
 type DetailKey = "reason" | "location" | "name";
+
+const MoreOptions = ({
+  parameters,
+  onParameterChange,
+  disabled,
+}: SectionProps) => {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(
+    () => !!(parameters.reason || parameters.location || parameters.name),
+  );
+
+  return (
+    <Collapsible
+      open={open}
+      onToggle={() => setOpen((wasOpen) => !wasOpen)}
+      header={t("certSign.appearance.moreOptions", "More options")}
+    >
+      <Stack gap="sm" pt="xs">
+        {parameters.showSignature && (
+          <>
+            <SettingsToggleRow
+              label={t(
+                "certSign.appearance.graphic.watermark",
+                "Logo behind signature",
+              )}
+              checked={parameters.showWatermark}
+              onChange={(checked) =>
+                onParameterChange("showWatermark", checked)
+              }
+              disabled={disabled}
+            />
+            <SettingsToggleRow
+              label={t(
+                "certSign.appearance.graphic.certificateDetails",
+                "Certificate details",
+              )}
+              checked={parameters.showCertificateDetails}
+              onChange={(checked) =>
+                onParameterChange("showCertificateDetails", checked)
+              }
+              disabled={disabled}
+            />
+          </>
+        )}
+        <SignatureDetails
+          parameters={parameters}
+          onParameterChange={onParameterChange}
+          disabled={disabled}
+        />
+      </Stack>
+    </Collapsible>
+  );
+};
 
 const SignatureDetails = ({
   parameters,
@@ -267,54 +277,6 @@ const GraphicChoice = ({
   disabled,
 }: SectionProps) => {
   const { t } = useTranslation();
-
-  return (
-    <Stack gap="xs">
-      <Text size="sm" fw={500}>
-        {t("certSign.appearance.graphic.title", "Beside the details")}
-      </Text>
-      <SegmentedControl<StampGraphic>
-        fullWidth
-        value={parameters.stampGraphic}
-        onChange={(next) => onParameterChange("stampGraphic", next)}
-        disabled={disabled}
-        ariaLabel={t("certSign.appearance.graphic.title", "Beside the details")}
-        options={[
-          {
-            value: "NAME",
-            label: t("certSign.appearance.graphic.name", "Name"),
-          },
-          {
-            value: "IMAGE",
-            label: t("certSign.appearance.graphic.image", "Image"),
-          },
-          {
-            value: "NONE",
-            label: t("certSign.appearance.graphic.none", "None"),
-          },
-        ]}
-      />
-      {parameters.stampGraphic === "IMAGE" && (
-        <SavedOrNewImage
-          value={parameters.signatureImage}
-          onChange={(file) => onParameterChange("signatureImage", file)}
-          disabled={disabled}
-        />
-      )}
-    </Stack>
-  );
-};
-
-const SavedOrNewImage = ({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: File | undefined;
-  onChange: (file: File | undefined) => void;
-  disabled: boolean;
-}) => {
-  const { t } = useTranslation();
   const library = useSignatureLibrary();
   const [adding, setAdding] = useState(false);
   const saved = useMemo(
@@ -326,10 +288,15 @@ const SavedOrNewImage = ({
       })),
     [library.mine, library.shared],
   );
+  const graphic = parameters.stampGraphic;
+  const pickImage = (file: File | undefined) => {
+    onParameterChange("signatureImage", file);
+    onParameterChange("stampGraphic", "IMAGE");
+  };
 
   const add = async (created: CreatedSignature, choice: SaveChoice | null) => {
     const entry = choice ? await library.save(created, choice) : null;
-    onChange(
+    pickImage(
       await signatureImageFile({
         id: entry?.key,
         label:
@@ -344,11 +311,36 @@ const SavedOrNewImage = ({
   return (
     <>
       <SignatureImagePicker
+        title={t("certSign.appearance.graphic.chooseTitle", "Signature")}
+        hint={t(
+          "certSign.appearance.graphic.chooseHint",
+          "Drawn beside the signing details: your handwritten signature or seal, your name, or nothing.",
+        )}
+        addLabel={t("certSign.appearance.graphic.addHandwritten", "Draw")}
         saved={saved}
-        value={value}
-        onChange={onChange}
+        value={parameters.signatureImage}
+        onChange={pickImage}
         onAdd={() => setAdding(true)}
+        selectionShown={graphic === "IMAGE"}
         disabled={disabled}
+        extraTiles={
+          <>
+            <IconSignatureTile
+              label={t("certSign.appearance.graphic.name", "Name")}
+              icon="type"
+              selected={graphic === "NAME"}
+              disabled={disabled}
+              onClick={() => onParameterChange("stampGraphic", "NAME")}
+            />
+            <IconSignatureTile
+              label={t("certSign.appearance.graphic.none", "None")}
+              icon="square-dashed"
+              selected={graphic === "NONE"}
+              disabled={disabled}
+              onClick={() => onParameterChange("stampGraphic", "NONE")}
+            />
+          </>
+        }
       />
       {adding && (
         <CreateSignatureModal
@@ -370,27 +362,86 @@ const SavedOrNewImage = ({
   );
 };
 
-const FieldChoice = ({
+type Position = "field" | "custom";
+
+const WhereToSign = ({
   placement,
   parameters,
   onParameterChange,
   disabled,
-}: SectionProps & { placement: CertSignStampPlacement }) => {
+}: SectionProps & { placement?: CertSignStampPlacement }) => {
   const { t } = useTranslation();
-  const fields = placement.layout?.emptyFields ?? [];
-  if (fields.length === 0) return null;
+  const titleId = useId();
+  const title = t("certSign.appearance.placement.where", "Where to sign");
+  const fields = placement?.layout?.emptyFields ?? [];
+  const [lastField, setLastField] = useState<string | null>(null);
+  const position: Position =
+    fields.length > 0 && parameters.fieldName ? "field" : "custom";
+
+  const choosePosition = (next: Position) => {
+    if (next === "custom") {
+      setLastField(parameters.fieldName ?? null);
+      onParameterChange("fieldName", undefined);
+      return;
+    }
+    const remembered = fields.find((field) => field.name === lastField);
+    onParameterChange("fieldName", (remembered ?? fields[0]).name);
+  };
 
   return (
-    <SignatureFieldList
-      title={t("certSign.appearance.placement.where", "Where to sign")}
-      fields={fields}
-      selected={parameters.fieldName ?? null}
-      onChange={(fieldName) =>
-        onParameterChange("fieldName", fieldName ?? undefined)
-      }
-      allowCustomPosition
-      disabled={disabled}
-    />
+    <Stack gap="xs">
+      <Text id={titleId} size="sm" fw={500}>
+        {title}
+      </Text>
+      {fields.length > 0 && (
+        <SegmentedControl<Position>
+          fullWidth
+          size="sm"
+          value={position}
+          onChange={choosePosition}
+          disabled={disabled}
+          ariaLabelledBy={titleId}
+          options={[
+            {
+              value: "field",
+              label: t(
+                "certSign.appearance.placement.signatureField",
+                "Signature field",
+              ),
+            },
+            {
+              value: "custom",
+              label: t("signatureFields.customPosition", "Custom position"),
+            },
+          ]}
+        />
+      )}
+      {position === "field" ? (
+        <SignatureFieldList
+          title={title}
+          titleHidden
+          fields={fields}
+          selected={parameters.fieldName ?? null}
+          onChange={(fieldName) =>
+            onParameterChange("fieldName", fieldName ?? undefined)
+          }
+          disabled={disabled}
+        />
+      ) : placement ? (
+        <PlaceOnPage
+          placement={placement}
+          parameters={parameters}
+          onParameterChange={onParameterChange}
+          disabled={disabled}
+        />
+      ) : (
+        <CornerPage
+          parameters={parameters}
+          onParameterChange={onParameterChange}
+          disabled={disabled}
+        />
+      )}
+    </Stack>
   );
 };
 
@@ -405,27 +456,25 @@ const PlaceOnPage = ({
 
   if (placement.placing) {
     return (
-      <Stack gap="xs">
-        <Banner
-          tone="info"
-          icon={icon}
-          description={t(
-            "certSign.appearance.placement.clickPage",
-            "Click the page where the signature should go.",
-          )}
-        />
-        <Group gap="xs">
-          <Button variant="secondary" size="sm" onClick={placement.remove}>
+      <Banner
+        tone="info"
+        icon={icon}
+        description={t(
+          "certSign.appearance.placement.clickPage",
+          "Click the page where the signature should go.",
+        )}
+        action={
+          <Button variant="tertiary" size="sm" onClick={placement.remove}>
             {t("certSign.appearance.placement.cancel", "Cancel")}
           </Button>
-        </Group>
-      </Stack>
+        }
+      />
     );
   }
 
   if (placement.placedPage !== null) {
     return (
-      <Stack gap="xs">
+      <Stack gap={6}>
         <Banner
           tone="neutral"
           icon={icon}
@@ -441,7 +490,7 @@ const PlaceOnPage = ({
         />
         <Group gap="xs">
           <Button
-            variant="secondary"
+            variant="tertiary"
             size="sm"
             onClick={placement.place}
             disabled={disabled}
@@ -449,7 +498,7 @@ const PlaceOnPage = ({
             {t("certSign.appearance.placement.placeAgain", "Place again")}
           </Button>
           <Button
-            variant="secondary"
+            variant="tertiary"
             size="sm"
             onClick={placement.remove}
             disabled={disabled}
@@ -462,7 +511,7 @@ const PlaceOnPage = ({
   }
 
   return (
-    <Stack gap="xs">
+    <Stack gap={6}>
       <Button
         variant="secondary"
         leftSection={icon}
@@ -471,36 +520,42 @@ const PlaceOnPage = ({
       >
         {t("certSign.appearance.placement.place", "Place on the page")}
       </Button>
-      <PageNumberInput
+      <CornerPage
         parameters={parameters}
         onParameterChange={onParameterChange}
         disabled={disabled}
-        label={t(
-          "certSign.appearance.placement.cornerPage",
-          "Or the bottom-right corner of page",
-        )}
       />
     </Stack>
   );
 };
 
-const PageNumberInput = ({
+const CornerPage = ({
   parameters,
   onParameterChange,
   disabled,
-  label,
-}: SectionProps & { label?: string }) => {
+}: SectionProps) => {
   const { t } = useTranslation();
+  const label = t(
+    "certSign.appearance.placement.cornerPage",
+    "Or the bottom-right corner of page",
+  );
   return (
-    <NumberInput
-      label={label ?? t("certSign.pageNumber", "Page Number")}
-      value={parameters.pageNumber}
-      onChange={(value) =>
-        onParameterChange("pageNumber", typeof value === "number" ? value : 1)
-      }
-      min={1}
-      disabled={disabled}
-    />
+    <Group gap="xs" wrap="nowrap" justify="space-between">
+      <Text size="xs" c="dimmed">
+        {label}
+      </Text>
+      <NumberInput
+        aria-label={label}
+        size="xs"
+        w={72}
+        value={parameters.pageNumber}
+        onChange={(value) =>
+          onParameterChange("pageNumber", typeof value === "number" ? value : 1)
+        }
+        min={1}
+        disabled={disabled}
+      />
+    </Group>
   );
 };
 
