@@ -129,6 +129,10 @@ async function openFormTool(page: Page) {
 }
 
 /** The Mantine SegmentedControl hides the radio input; the label is the target. */
+function toolPanel(page: Page) {
+  return page.locator('[data-sidebar="tool-panel"]');
+}
+
 function modeTab(page: Page, name: string) {
   return page
     .locator(".mantine-SegmentedControl-label")
@@ -566,7 +570,7 @@ test.describe("Form field editor", () => {
   }) => {
     await stubFormEndpoints(page, STUB_FIELDS);
     await openFormTool(page);
-    await page
+    await toolPanel(page)
       .getByRole("textbox", { name: "First name", exact: true })
       .fill("Unsaved answer");
     await selectMode(page, "Create");
@@ -575,13 +579,13 @@ test.describe("Form field editor", () => {
       .getByRole("button", { name: "Keep Working", exact: true })
       .click();
     await expect(
-      page.getByRole("textbox", { name: "First name", exact: true }),
+      toolPanel(page).getByRole("textbox", { name: "First name", exact: true }),
     ).toHaveValue("Unsaved answer");
     await selectMode(page, "Modify");
     await page.getByTestId("unsaved-discard").click();
     await selectMode(page, "Fill");
     await expect(
-      page.getByRole("textbox", { name: "First name", exact: true }),
+      toolPanel(page).getByRole("textbox", { name: "First name", exact: true }),
     ).toHaveValue("");
     await expect(
       page.getByRole("button", { name: "Save", exact: true }),
@@ -659,7 +663,7 @@ test.describe("Form field editor", () => {
       "Save changes",
     );
     await selectMode(page, "Fill");
-    await page
+    await toolPanel(page)
       .getByRole("textbox", { name: "First name", exact: true })
       .fill("Still editable");
     await expect(

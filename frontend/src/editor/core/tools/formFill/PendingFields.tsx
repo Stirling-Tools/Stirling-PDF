@@ -13,6 +13,7 @@ import {
 import { useFormFill } from "@editor/tools/formFill/FormFillContext";
 import { FIELD_TYPE_ICON } from "@editor/tools/formFill/fieldMeta";
 import { FormFieldPropertyEditor } from "@editor/tools/formFill/FormFieldPropertyEditor";
+import { FormEmptyState } from "@editor/tools/formFill/FormEmptyState";
 import type { NewFieldDefinition } from "@editor/tools/formFill/types";
 import styles from "@editor/tools/formFill/FormFill.module.css";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
@@ -59,9 +60,9 @@ export function PendingFields() {
   return (
     <div className={styles.fieldListInner}>
       {pendingFields.length === 0 ? (
-        <Text size="xs" c="dimmed" ta="center" py="md">
-          {t("formFill.create.empty", "No fields drawn yet.")}
-        </Text>
+        <FormEmptyState
+          title={t("formFill.create.empty", "No fields drawn yet.")}
+        />
       ) : (
         <Stack gap={6}>
           {pendingFields.map((pf) => {

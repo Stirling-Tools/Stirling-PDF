@@ -34,6 +34,8 @@ import {
 import { isTextEntryTarget } from "@editor/tools/formFill/usePageScale";
 import { PendingFields } from "@editor/tools/formFill/PendingFields";
 import { SkippedEditsAlert } from "@editor/tools/formFill/SkippedEditsAlert";
+import { FormEmptyState } from "@editor/tools/formFill/FormEmptyState";
+import { FormPageHeader } from "@editor/tools/formFill/FormPageHeader";
 import styles from "@editor/tools/formFill/FormFill.module.css";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
@@ -109,9 +111,9 @@ function NoFieldsMessage() {
   if (state.fields.length > 0 || pendingFields.length > 0 || state.loading)
     return null;
   return (
-    <Text size="xs" c="dimmed" ta="center" py="md">
-      {t("formFill.modify.empty", "This PDF has no form fields yet.")}
-    </Text>
+    <FormEmptyState
+      title={t("formFill.modify.empty", "This PDF has no form fields yet.")}
+    />
   );
 }
 
@@ -134,54 +136,6 @@ function GoToPageButton({ pageIdx }: { pageIdx: number }) {
         <Icon name="locate-fixed" size={15} />
       </ActionIcon>
     </Tooltip>
-  );
-}
-
-interface PageHeaderProps {
-  pageIdx: number;
-  first: boolean;
-  collapsed: boolean;
-  fieldCount: number;
-  onToggle: () => void;
-}
-
-function PageHeader({
-  pageIdx,
-  first,
-  collapsed,
-  fieldCount,
-  onToggle,
-}: PageHeaderProps) {
-  const { t } = useTranslation();
-  return (
-    <div
-      className={styles.pageDivider}
-      style={{
-        ...(first ? { marginTop: 0 } : {}),
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        gap: 4,
-      }}
-      onClick={onToggle}
-      data-testid={`form-page-header-${pageIdx}`}
-    >
-      <Icon
-        name="chevron-down"
-        size={16}
-        style={{
-          transform: collapsed ? "rotate(-90deg)" : undefined,
-          transition: "transform 120ms",
-        }}
-      />
-      <Text className={styles.pageDividerLabel}>
-        {t("formFill.page", "Page")} {pageIdx + 1}
-      </Text>
-      <Text size="xs" c="dimmed">
-        {fieldCount}
-      </Text>
-      <GoToPageButton pageIdx={pageIdx} />
-    </div>
   );
 }
 
@@ -379,13 +333,16 @@ function PageSection({
 }: PageSectionProps) {
   return (
     <>
-      <PageHeader
+      <FormPageHeader
         pageIdx={pageIdx}
+        fieldCount={fields.length}
         first={first}
         collapsed={collapsed}
-        fieldCount={fields.length}
         onToggle={onToggle}
-      />
+        testId={`form-page-header-${pageIdx}`}
+      >
+        <GoToPageButton pageIdx={pageIdx} />
+      </FormPageHeader>
 
       <Collapse in={!collapsed}>
         {fields.map((field) => (
@@ -402,7 +359,6 @@ function PageSection({
 }
 
 export function FormFieldModifyPanel() {
-  const { t } = useTranslation();
   const {
     state,
     selectedFieldName,
@@ -461,22 +417,11 @@ export function FormFieldModifyPanel() {
 
   return (
     <div className={styles.root}>
-      <div className={styles.header}>
-        <Text size="xs" c="dimmed">
-          {t(
-            "formFill.modify.hint",
-            "Select a field to edit its properties, drag it on the page, or delete it.",
-          )}
-        </Text>
-
-        <SkippedEditsAlert />
-
-        <NoFieldsMessage />
-      </div>
-
       {pendingFields.length > 0 && <PendingFields />}
       <ScrollArea className={styles.fieldList}>
         <div className={styles.fieldListInner}>
+          <SkippedEditsAlert />
+          <NoFieldsMessage />
           {sortedPages.map((pageIdx, i) => (
             <PageSection
               key={pageIdx}

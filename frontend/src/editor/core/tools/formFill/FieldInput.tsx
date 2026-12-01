@@ -2,7 +2,7 @@
  * Self-subscribing form field input: each instance reads its own value via
  * useFieldValue(), so only the edited widget re-renders on a keystroke.
  */
-import React, { useCallback, memo } from "react";
+import { useCallback, memo, type ReactNode } from "react";
 import {
   TextInput,
   Textarea,
@@ -12,41 +12,54 @@ import {
   MultiSelect,
   Stack,
 } from "@mantine/core";
-import { useTranslation } from "react-i18next";
 import { useFieldValue } from "@editor/tools/formFill/FormFillContext";
 import type { FormField } from "@editor/tools/formFill/types";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
+import styles from "@editor/tools/formFill/FormFill.module.css";
 
 // Dropdowns portal out of the field container, and their options are the PDF's.
 const PRIVATE_DROPDOWN = { classNames: { dropdown: privateContentClassName } };
 
+function choiceData(field: FormField) {
+  return (field.options || []).map((opt, idx) => ({
+    value: opt,
+    label: (field.displayOptions && field.displayOptions[idx]) || opt,
+  }));
+}
+
 function FieldInputInner({
   field,
   value,
+  error,
   onValueChange,
 }: {
   field: FormField;
   value: string;
+  error?: string;
   onValueChange: (fieldName: string, value: string) => void;
 }) {
   const onChange = useCallback(
     (v: string) => onValueChange(field.name, v),
     [onValueChange, field.name],
   );
-  const { t } = useTranslation();
+  const label = field.label || field.name;
+  const shared = {
+    label,
+    description: field.tooltip || undefined,
+    withAsterisk: field.required,
+    "aria-required": field.required,
+    error,
+    disabled: field.readOnly,
+  };
+
   switch (field.type) {
     case "text":
       if (field.multiline) {
         return (
           <Textarea
-            size="xs"
+            {...shared}
             value={value}
             onChange={(e) => onChange(e.currentTarget.value)}
-            placeholder={
-              field.tooltip ||
-              `${t("formFill.placeholderEnter", "Enter")} ${field.label}`
-            }
-            disabled={field.readOnly}
             autosize
             minRows={2}
             maxRows={5}
@@ -55,14 +68,9 @@ function FieldInputInner({
       }
       return (
         <TextInput
-          size="xs"
+          {...shared}
           value={value}
           onChange={(e) => onChange(e.currentTarget.value)}
-          placeholder={
-            field.tooltip ||
-            `${t("formFill.placeholderEnter", "Enter")} ${field.label}`
-          }
-          disabled={field.readOnly}
         />
       );
 
@@ -72,101 +80,88 @@ function FieldInputInner({
         ? value === exportVal || value === "Yes"
         : !!value && value !== "Off";
       const onValue = exportVal || "Yes";
+      const checkboxLabel: ReactNode = field.required ? (
+        <>
+          {label}
+          <span className={styles.requiredMark} aria-hidden>
+            {" *"}
+          </span>
+        </>
+      ) : (
+        label
+      );
       return (
         <Checkbox
-          size="xs"
+          label={checkboxLabel}
+          description={shared.description}
+          error={error}
+          aria-required={field.required}
           checked={isChecked}
           onChange={(e) => onChange(e.currentTarget.checked ? onValue : "Off")}
-          label={field.label}
           disabled={field.readOnly}
         />
       );
     }
 
-    case "combobox": {
-      const comboData = (field.options || []).map((opt, idx) => ({
-        value: opt,
-        label: (field.displayOptions && field.displayOptions[idx]) || opt,
-      }));
+    case "combobox":
       return (
         <Select
-          size="xs"
-          data={comboData}
+          {...shared}
+          data={choiceData(field)}
           value={value || null}
           onChange={(v) => onChange(v || "")}
-          placeholder={`${t("formFill.placeholderSelect", "Select")} ${field.label}`}
           clearable
           searchable
-          disabled={field.readOnly}
-          aria-label={field.label || field.name}
-          aria-required={field.required}
           comboboxProps={PRIVATE_DROPDOWN}
         />
       );
-    }
 
     case "listbox": {
-      const listData = (field.options || []).map((opt, idx) => ({
-        value: opt,
-        label: (field.displayOptions && field.displayOptions[idx]) || opt,
-      }));
       if (field.multiSelect) {
         const selectedValues = value ? value.split(",").filter(Boolean) : [];
         return (
           <MultiSelect
-            size="xs"
-            data={listData}
+            {...shared}
+            data={choiceData(field)}
             value={selectedValues}
             onChange={(vals) => onChange(vals.join(","))}
-            placeholder={`${t("formFill.placeholderSelect", "Select")} ${field.label}`}
             searchable
-            disabled={field.readOnly}
-            aria-label={field.label || field.name}
-            aria-required={field.required}
             comboboxProps={PRIVATE_DROPDOWN}
           />
         );
       }
       return (
         <Select
-          size="xs"
-          data={listData}
+          {...shared}
+          data={choiceData(field)}
           value={value || null}
           onChange={(v) => onChange(v || "")}
-          placeholder={`${t("formFill.placeholderSelect", "Select")} ${field.label}`}
           clearable
           searchable
-          disabled={field.readOnly}
-          aria-label={field.label || field.name}
-          aria-required={field.required}
           comboboxProps={PRIVATE_DROPDOWN}
         />
       );
     }
 
     case "radio": {
-      const radioOptions: { value: string; label: string }[] = [];
-      if (field.widgets && field.widgets.length > 0) {
-        for (let i = 0; i < field.widgets.length; i++) {
-          const w = field.widgets[i];
-          // Use widget index as value; display option label, export value, or index
-          const label =
-            (field.options && field.options[i]) || w.exportValue || String(i);
-          radioOptions.push({ value: String(i), label });
-        }
-      }
+      const radioOptions = (field.widgets ?? []).map((w, i) => ({
+        value: String(i),
+        label:
+          (field.options && field.options[i]) || w.exportValue || String(i),
+      }));
       return (
         <Radio.Group
+          label={label}
+          description={shared.description}
+          withAsterisk={field.required}
+          error={error}
           value={value}
           onChange={onChange}
-          aria-label={field.label || field.name}
-          aria-required={field.required}
         >
-          <Stack gap={4} mt={4}>
+          <Stack gap="xs" mt="xs">
             {radioOptions.map((opt) => (
               <Radio
                 key={opt.value}
-                size="xs"
                 value={opt.value}
                 label={opt.label}
                 disabled={field.readOnly}
@@ -180,12 +175,9 @@ function FieldInputInner({
     default:
       return (
         <TextInput
-          size="xs"
+          {...shared}
           value={value}
           onChange={(e) => onChange(e.currentTarget.value)}
-          disabled={field.readOnly}
-          aria-label={field.label || field.name}
-          aria-required={field.required}
         />
       );
   }
@@ -193,20 +185,24 @@ function FieldInputInner({
 
 const FieldInputBase = memo(FieldInputInner);
 
-/**
- * Self-subscribing FieldInput — reads its own value via useFieldValue.
- * Only re-renders when this specific field's value changes.
- */
+/** Only re-renders when this field's value or error changes. */
 export function FieldInput({
   field,
+  error,
   onValueChange,
 }: {
   field: FormField;
+  error?: string;
   onValueChange: (fieldName: string, value: string) => void;
 }) {
   const value = useFieldValue(field.name);
   return (
-    <FieldInputBase field={field} value={value} onValueChange={onValueChange} />
+    <FieldInputBase
+      field={field}
+      value={value}
+      error={error}
+      onValueChange={onValueChange}
+    />
   );
 }
 

@@ -212,10 +212,7 @@ export const FieldsFailedToLoad: Story = {
 export const NoFieldsOpensCreate: Story = {
   ...formOnViewer([http.post(FIELDS_ENDPOINT, () => HttpResponse.json([]))]),
   play: async (context) => {
-    const panel = await waitForPanelText(
-      context,
-      "Pick a field type, then draw it on the page.",
-    );
+    const panel = await waitForPanelText(context, "No fields drawn yet.");
     await expect(panel.getByRole("radio", { name: "Create" })).toBeChecked();
   },
 };
@@ -230,11 +227,15 @@ export const FillModeRequiredFilled: Story = {
   play: async (context) => {
     const panel = await fieldsLoaded(context);
     await userEvent.type(
-      panel.getByPlaceholderText("As it appears on your passport"),
+      panel.getByRole("textbox", { name: "Full name" }),
       "Ada Lovelace",
     );
-    await userEvent.type(panel.getByPlaceholderText("Enter Email"), "a@b.co");
-    await panel.findByText("(2/2 req.)", { exact: false });
+    await userEvent.type(
+      panel.getByRole("textbox", { name: "Email" }),
+      "a@b.co",
+    );
+    await panel.findByText("2 of 6 filled");
+    await expect(panel.queryByText(/required left/)).toBeNull();
   },
 };
 
@@ -242,7 +243,10 @@ export const FillModeRequiredMissing: Story = {
   ...inFillModeWithFields,
   play: async (context) => {
     const panel = await fieldsLoaded(context);
-    await userEvent.type(panel.getByPlaceholderText("Enter Email"), "a@b.co");
+    await userEvent.type(
+      panel.getByRole("textbox", { name: "Email" }),
+      "a@b.co",
+    );
     const save = panel.getByRole("button", { name: "Save" });
     await waitFor(() => expect(save).toBeEnabled(), STAGE_TIMEOUT);
     await userEvent.click(save);
@@ -282,7 +286,10 @@ export const UnsavedChangesOnModeSwitch: Story = {
   ...inFillModeWithFields,
   play: async (context) => {
     const panel = await fieldsLoaded(context);
-    await userEvent.type(panel.getByPlaceholderText("Enter Email"), "a@b.co");
+    await userEvent.type(
+      panel.getByRole("textbox", { name: "Email" }),
+      "a@b.co",
+    );
     await userEvent.click(panel.getByRole("radio", { name: "Modify" }));
     await bodyOf(context).findByText(
       "You have unsaved changes to your PDF. Are you sure you want to leave?",

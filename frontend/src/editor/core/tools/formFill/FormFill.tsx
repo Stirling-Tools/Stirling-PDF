@@ -40,7 +40,6 @@ import { isStirlingFile, getFormFillFileId } from "@editor/types/fileContext";
 import type { BaseToolProps } from "@editor/types/tool";
 import type { FormField } from "@editor/tools/formFill/types";
 import { FieldInput } from "@editor/tools/formFill/FieldInput";
-import { FIELD_TYPE_ICON } from "@editor/tools/formFill/fieldMeta";
 import { Icon } from "@editor/ui/Icon";
 import {
   extractFormFieldsCsv,
@@ -52,6 +51,8 @@ import {
   HoldToPreviewButton,
 } from "@editor/tools/formFill/FormFieldCreatePanel";
 import { FormActionFooter } from "@editor/tools/formFill/FormActionFooter";
+import { FormEmptyState } from "@editor/tools/formFill/FormEmptyState";
+import { FormPageHeader } from "@editor/tools/formFill/FormPageHeader";
 import { FormFieldModifyPanel } from "@editor/tools/formFill/FormFieldModifyPanel";
 import { assertFilesNotBlocked } from "@editor/services/policyFileGuard";
 import { dispatchFormApply } from "@editor/tools/formFill/formFillEvents";
@@ -518,12 +519,10 @@ const FormFill = (_props: BaseToolProps) => {
     return fillableFields.filter((f) => f.required);
   }, [fillableFields]);
 
-  const requiredCount = requiredFields.length;
-
-  const filledRequiredCount = useMemo(() => {
+  const requiredLeft = useMemo(() => {
     return requiredFields.filter((f) => {
       const v = allValues[f.name];
-      return v && v !== "Off" && v.trim() !== "";
+      return !v || v === "Off" || v.trim() === "";
     }).length;
   }, [requiredFields, allValues]);
 
@@ -626,25 +625,26 @@ const FormFill = (_props: BaseToolProps) => {
             {/* Ready state with fields */}
             {!formState.loading && formState.fields.length > 0 && (
               <>
-                {/* Progress bar */}
                 <div>
                   <div className={styles.progressRow}>
                     <span className={styles.progressLabel}>
-                      {filledCount} / {fillableCount}{" "}
-                      {t("formFill.filled", "filled")}
-                      {requiredCount > 0 && (
-                        <span style={{ marginLeft: "0.5rem", opacity: 0.7 }}>
-                          ({filledRequiredCount}/{requiredCount}{" "}
-                          {t("formFill.requiredAbbreviation", "req")}.)
-                        </span>
+                      {t(
+                        "formFill.progress",
+                        "{{filled}} of {{total}} filled",
+                        {
+                          filled: filledCount,
+                          total: fillableCount,
+                        },
                       )}
                     </span>
-                    <span className={styles.progressLabel}>
-                      {fillableCount > 0
-                        ? Math.round((filledCount / fillableCount) * 100)
-                        : 0}
-                      %
-                    </span>
+                    {requiredLeft > 0 && (
+                      <span className={styles.progressLabel}>
+                        {t("formFill.requiredLeft", {
+                          count: requiredLeft,
+                          defaultValue: "{{count}} required left",
+                        })}
+                      </span>
+                    )}
                   </div>
                   <Progress
                     value={
@@ -655,7 +655,7 @@ const FormFill = (_props: BaseToolProps) => {
                     size={6}
                     radius="xl"
                     color={
-                      filledRequiredCount === requiredCount
+                      requiredLeft === 0
                         ? "var(--c-success)"
                         : "var(--c-primary)"
                     }
@@ -674,23 +674,15 @@ const FormFill = (_props: BaseToolProps) => {
               </>
             )}
 
-            {/* Empty state */}
             {!formState.loading &&
               formState.fields.length === 0 &&
               !formState.error && (
-                <div className={styles.emptyState}>
-                  <Icon
-                    name="file-text"
-                    size="2.5rem"
-                    className={styles.emptyStateIcon}
-                  />
-                  <span className={styles.emptyStateText}>
-                    {t(
-                      "formFill.noFields",
-                      "No fillable form fields found in this PDF.",
-                    )}
-                  </span>
-                </div>
+                <FormEmptyState
+                  title={t(
+                    "formFill.noFields",
+                    "No fillable form fields found in this PDF.",
+                  )}
+                />
               )}
           </div>
 
@@ -700,73 +692,41 @@ const FormFill = (_props: BaseToolProps) => {
               <div className={styles.fieldListInner}>
                 {sortedPages.map((pageIdx, i) => (
                   <React.Fragment key={pageIdx}>
-                    <div
-                      className={styles.pageDivider}
-                      style={i === 0 ? { marginTop: 0 } : undefined}
-                    >
-                      <Text className={styles.pageDividerLabel}>
-                        {t("page", "Page")} {pageIdx + 1}
-                      </Text>
-                    </div>
+                    <FormPageHeader
+                      pageIdx={pageIdx}
+                      fieldCount={fieldsByPage.get(pageIdx)!.length}
+                      first={i === 0}
+                    />
 
                     {fieldsByPage.get(pageIdx)!.map((field) => {
                       const isFieldActive =
                         formState.activeFieldName === field.name;
-                      const hasError = !!validationErrors[field.name];
-                      const pageIndex =
-                        field.widgets && field.widgets.length > 0
-                          ? field.widgets[0].pageIndex
-                          : undefined;
-
                       return (
                         <div
                           key={field.name}
                           ref={isFieldActive ? activeFieldRef : undefined}
-                          className={`${styles.fieldCard} ${
-                            isFieldActive ? styles.fieldCardActive : ""
-                          } ${hasError ? styles.fieldCardError : ""} ${privateContentClassName}`}
+                          className={`${styles.fieldItem} ${
+                            isFieldActive ? styles.fieldItemActive : ""
+                          } ${privateContentClassName}`}
                           onClick={() =>
-                            handleFieldClick(field.name, pageIndex)
+                            handleFieldClick(
+                              field.name,
+                              field.widgets?.[0]?.pageIndex,
+                            )
                           }
                         >
-                          <div className={styles.fieldHeader}>
-                            <span className={styles.fieldTypeIcon}>
-                              <Icon
-                                name={FIELD_TYPE_ICON[field.type]}
-                                size={14}
-                              />
-                            </span>
-                            <span className={styles.fieldName}>
-                              {field.label || field.name}
-                            </span>
-                            {field.required && (
-                              <span className={styles.fieldRequired}>
-                                {t("formFill.requiredAbbreviation", "req")}
-                              </span>
-                            )}
-                          </div>
-
-                          {field.type !== "button" &&
-                            field.type !== "signature" && (
-                              <div className={styles.fieldInputWrap}>
-                                <FieldInput
-                                  field={field}
-                                  onValueChange={handleValueChange}
-                                />
-                              </div>
-                            )}
-
-                          {hasError && (
-                            <div className={styles.fieldError}>
-                              {validationErrors[field.name]}
-                            </div>
-                          )}
-
-                          {field.tooltip && (
-                            <div className={styles.fieldHint}>
-                              {field.tooltip}
-                            </div>
-                          )}
+                          <FieldInput
+                            field={field}
+                            error={
+                              validationErrors[field.name]
+                                ? t(
+                                    "formFill.fieldRequiredError",
+                                    "This field is required.",
+                                  )
+                                : undefined
+                            }
+                            onValueChange={handleValueChange}
+                          />
                         </div>
                       );
                     })}

@@ -1,5 +1,5 @@
 /** Left panel for "create" mode; drawing happens in FormFieldCreationOverlay. */
-import { Text, Group } from "@mantine/core";
+import { SimpleGrid } from "@mantine/core";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -73,20 +73,14 @@ export function FormFieldCreatePanel() {
   return (
     <div className={styles.root}>
       <div className={styles.header}>
-        <Text size="xs" c="dimmed">
-          {t(
-            "formFill.create.hint",
-            "Pick a field type, then draw it on the page.",
-          )}
-        </Text>
-
-        <Group gap={6} wrap="wrap">
+        <SimpleGrid cols={2} spacing="xs" verticalSpacing="xs">
           {CREATABLE_FIELD_TYPES.map((type) => {
             const armed = creationType === type;
             return (
               <Button
                 key={type}
                 size="sm"
+                fullWidth
                 variant={armed ? "primary" : "secondary"}
                 leftSection={<Icon name={FIELD_TYPE_ICON[type]} size={16} />}
                 onClick={() => setCreationType(armed ? null : type)}
@@ -96,7 +90,7 @@ export function FormFieldCreatePanel() {
               </Button>
             );
           })}
-        </Group>
+        </SimpleGrid>
 
         {creationType && (
           <Banner
