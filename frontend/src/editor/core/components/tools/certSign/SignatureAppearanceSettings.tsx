@@ -1,13 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Group, Stack, TextInput } from "@mantine/core";
+import { useMemo, useState } from "react";
+import { Stack, TextInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
-import { Button } from "@editor/ui/Button";
-import { Icon } from "@editor/ui/Icon";
 import { Checkbox } from "@editor/ui/Checkbox";
-import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Collapsible } from "@editor/ui/Collapsible";
 import { IconSignatureTile } from "@editor/components/tools/sign/wallet/SignatureTile";
 import {
@@ -276,114 +273,62 @@ const SignatureDetails = ({
   disabled,
 }: SectionProps) => {
   const { t } = useTranslation();
-  const [opened, setOpened] = useState<DetailKey[]>([]);
-  const [justOpened, setJustOpened] = useState<DetailKey | null>(null);
-  const inputs = useRef(new Map<DetailKey, HTMLInputElement>());
-  useEffect(() => {
-    if (!justOpened) return;
-    const input = inputs.current.get(justOpened);
-    input?.scrollIntoView({ block: "center", behavior: "smooth" });
-    input?.focus({ preventScroll: true });
-    setJustOpened(null);
-  }, [justOpened]);
-  const details: {
-    key: DetailKey;
-    label: string;
-    info: string;
-    placeholder?: string;
-  }[] = [
+  const details: { key: DetailKey; label: string; info: string }[] = [
     {
       key: "reason",
       label: t("certSign.reason", "Reason"),
-      info: t(
-        "certSign.reasonInfo",
-        'Why you are signing, such as "Approval". Stored in the signature\'s details.',
-      ),
+      info: parameters.showSignature
+        ? t(
+            "certSign.appearance.details.reasonShown",
+            'Why you are signing, such as "Approval". Printed in the signature\'s details on the page and saved in its properties.',
+          )
+        : t(
+            "certSign.appearance.details.reasonSaved",
+            'Why you are signing, such as "Approval". Saved in the signature\'s properties.',
+          ),
     },
     {
       key: "location",
       label: t("certSign.location", "Location"),
-      info: t(
-        "certSign.locationInfo",
-        'Where you signed, such as "London Office". Stored in the signature\'s details; it does not move the signature on the page.',
-      ),
+      info: parameters.showSignature
+        ? t(
+            "certSign.appearance.details.locationShown",
+            'Where you signed, such as "London Office". Printed in the signature\'s details on the page and saved in its properties. It does not move the signature.',
+          )
+        : t(
+            "certSign.appearance.details.locationSaved",
+            'Where you signed, such as "London Office". Saved in the signature\'s properties.',
+          ),
     },
-    {
+  ];
+  // Readers name the signer from the certificate and fall back to the Name entry
+  // only when it has none (ISO 32000-1, 12.8.1), so the field matters only
+  // where the stamp prints it.
+  if (parameters.showSignature && parameters.stampGraphic === "NAME") {
+    details.push({
       key: "name",
       label: t("certSign.appearance.options.signerName", "Signer name"),
       info: t(
-        "certSign.appearance.options.signerNameInfo",
-        'Shown as the large name on the signature. "Digitally signed by" always names the certificate\'s holder.',
+        "certSign.appearance.details.nameShown",
+        'Replaces the large name on the signature. Leave empty to show the name on the certificate. "Digitally signed by" always names the certificate\'s holder.',
       ),
-      placeholder: t(
-        "certSign.appearance.options.signerNamePlaceholder",
-        "Uses the name on the certificate",
-      ),
-    },
-  ];
-  const shown = details.filter(
-    (detail) => parameters[detail.key] || opened.includes(detail.key),
-  );
-  const hidden = details.filter((detail) => !shown.includes(detail));
-  const close = (key: DetailKey) => {
-    setOpened((keys) => keys.filter((open) => open !== key));
-    onParameterChange(key, "");
-  };
+    });
+  }
 
   return (
     <Stack gap="xs">
-      {shown.map((detail) => (
+      {details.map((detail) => (
         <TextInput
           key={detail.key}
           {...infoLabelProps(detail.label, detail.info)}
-          placeholder={detail.placeholder}
           value={parameters[detail.key]}
           className={privateContentClassName}
-          ref={(input) => {
-            if (input) inputs.current.set(detail.key, input);
-            else inputs.current.delete(detail.key);
-          }}
           onChange={(event) =>
             onParameterChange(detail.key, event.currentTarget.value)
           }
           disabled={disabled}
-          rightSection={
-            <ActionIcon
-              variant="tertiary"
-              accent="neutral"
-              size="sm"
-              onClick={() => close(detail.key)}
-              disabled={disabled}
-              aria-label={t(
-                "certSign.appearance.details.remove",
-                "Remove {{detail}}",
-                { detail: detail.label },
-              )}
-            >
-              <Icon name="x" size={14} />
-            </ActionIcon>
-          }
         />
       ))}
-      {hidden.length > 0 && (
-        <Group gap="xs">
-          {hidden.map((detail) => (
-            <Button
-              key={detail.key}
-              variant="tertiary"
-              size="sm"
-              leftSection={<Icon name="plus" size={14} />}
-              onClick={() => {
-                setOpened((keys) => [...keys, detail.key]);
-                setJustOpened(detail.key);
-              }}
-              disabled={disabled}
-            >
-              {detail.label}
-            </Button>
-          ))}
-        </Group>
-      )}
     </Stack>
   );
 };

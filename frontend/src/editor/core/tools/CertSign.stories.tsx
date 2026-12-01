@@ -326,17 +326,21 @@ export const VisibleSignatureDetails: Story = {
       ["Location", "London"],
       ["Signer name", "Jane Signer"],
     ]) {
-      await userEvent.click(panel.getByRole("button", { name: detail }));
-      await userEvent.type(
-        await panel.findByRole("textbox", { name: detail }),
-        value,
-      );
+      const field = await panel.findByRole("textbox", { name: detail });
+      await expect(field).not.toHaveAttribute("placeholder");
+      await userEvent.type(field, value);
     }
     const logo = panel.getByRole("checkbox", { name: "Logo behind signature" });
     await userEvent.click(logo);
     await waitFor(() => expect(logo).not.toBeChecked());
     await expect(panel.getByRole("textbox", { name: "Reason" })).toHaveValue(
       "Approval",
+    );
+    await userEvent.click(
+      panel.getByRole("checkbox", { name: "Add your signature" }),
+    );
+    await waitFor(() =>
+      expect(panel.queryByRole("textbox", { name: "Signer name" })).toBeNull(),
     );
   },
 };
@@ -383,7 +387,17 @@ export const CustomPosition: Story = {
         STAGE_TIMEOUT,
       ),
     );
-    await panel.findByRole("button", { name: "Place on the page" });
+    const bottomRight = await panel.findByRole("button", {
+      name: "Bottom right",
+    });
+    await expect(bottomRight).toHaveAttribute("aria-pressed", "true");
+    const topLeft = panel.getByRole("button", { name: "Top left" });
+    await waitFor(() => expect(topLeft).toBeEnabled(), STAGE_TIMEOUT);
+    await userEvent.click(topLeft);
+    await expect(topLeft).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      panel.getByRole("radio", { name: "Choose location" }),
+    ).toBeChecked();
   },
 };
 

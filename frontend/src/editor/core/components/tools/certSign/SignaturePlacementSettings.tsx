@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Group, Stack, Text, NumberInput } from "@mantine/core";
+import { Group, Stack, NumberInput, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import type { CertSignStampPlacement } from "@editor/hooks/tools/certSign/useCertSignStampPlacement";
@@ -8,6 +8,8 @@ import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { SignatureFieldList } from "@editor/components/shared/signatureFields/SignatureFieldList";
+import { SignaturePositionPreview } from "@editor/components/tools/certSign/SignaturePositionPreview";
+import type { StampPosition } from "@editor/services/signatureFieldLayout";
 
 interface SignaturePlacementSettingsProps {
   parameters: CertSignParameters;
@@ -18,11 +20,13 @@ interface SignaturePlacementSettingsProps {
   disabled?: boolean;
   /** Field choice and on-page placement; absent where no single document is open. */
   placement?: CertSignStampPlacement;
+  /** The document being signed, for the page preview behind the position grid. */
+  file?: File | null;
 }
 
 type SectionProps = Omit<
   SignaturePlacementSettingsProps,
-  "disabled" | "placement"
+  "disabled" | "placement" | "file"
 > & { disabled: boolean };
 
 type Position = "field" | "custom";
@@ -32,6 +36,7 @@ const SignaturePlacementSettings = ({
   onParameterChange,
   disabled = false,
   placement,
+  file,
 }: SignaturePlacementSettingsProps) => {
   const { t } = useTranslation();
   const fields = placement?.layout?.emptyFields ?? [];
@@ -89,18 +94,15 @@ const SignaturePlacementSettings = ({
           disabled={disabled}
         />
       ) : placement ? (
-        <PlaceOnPage
+        <CustomPosition
           placement={placement}
+          file={file ?? null}
           parameters={parameters}
           onParameterChange={onParameterChange}
           disabled={disabled}
         />
       ) : (
         <CornerPage
-          label={t(
-            "certSign.appearance.placement.cornerPageOnly",
-            "Bottom-right corner of page",
-          )}
           parameters={parameters}
           onParameterChange={onParameterChange}
           disabled={disabled}
@@ -110,12 +112,110 @@ const SignaturePlacementSettings = ({
   );
 };
 
-const PlaceOnPage = ({
+type CustomMode = "place" | "choose";
+
+const CustomPosition = ({
   placement,
+  file,
   parameters,
   onParameterChange,
   disabled,
-}: SectionProps & { placement: CertSignStampPlacement }) => {
+}: SectionProps & {
+  placement: CertSignStampPlacement;
+  file: File | null;
+}) => {
+  const { t } = useTranslation();
+  const [mode, setMode] = useState<CustomMode>(
+    placement.placedPage !== null ? "place" : "choose",
+  );
+  const [spot, setSpot] = useState<StampPosition>("bottom-right");
+  const pageCount = placement.layout?.cropBoxes.length;
+  const pageIndex = parameters.pageNumber - 1;
+  const cropBox = placement.layout?.cropBoxes[pageIndex];
+
+  const changeMode = (next: CustomMode) => {
+    setMode(next);
+    setSpot("bottom-right");
+    placement.remove();
+    if (next === "place") placement.place();
+  };
+
+  const changePage = (page: number) => {
+    onParameterChange("pageNumber", page);
+    if (placement.placedPage !== null) placement.placeAt(spot, page);
+  };
+
+  return (
+    <Stack gap="sm">
+      <SegmentedControl<CustomMode>
+        fullWidth
+        size="sm"
+        value={mode}
+        onChange={changeMode}
+        disabled={disabled}
+        ariaLabel={t(
+          "certSign.appearance.position.how",
+          "How to position the signature",
+        )}
+        options={[
+          {
+            value: "place",
+            label: t("certSign.appearance.position.place", "Place signature"),
+          },
+          {
+            value: "choose",
+            label: t("certSign.appearance.position.choose", "Choose location"),
+          },
+        ]}
+      />
+      {mode === "place" ? (
+        <PlaceOnPage
+          placement={placement}
+          parameters={parameters}
+          disabled={disabled}
+        />
+      ) : (
+        <Stack gap="sm">
+          <NumberInput
+            label={t("certSign.appearance.placement.page", "Page")}
+            size="sm"
+            value={parameters.pageNumber}
+            onChange={(value) => {
+              if (typeof value === "number") changePage(value);
+            }}
+            min={1}
+            max={pageCount}
+            clampBehavior="strict"
+            disabled={disabled}
+          />
+          {file && cropBox && (
+            <SignaturePositionPreview
+              file={file}
+              pageNumber={parameters.pageNumber}
+              cropBox={cropBox}
+              rotation={placement.layout?.rotations[pageIndex] ?? 0}
+              value={spot}
+              onChange={(next) => {
+                setSpot(next);
+                placement.placeAt(next, parameters.pageNumber);
+              }}
+              stampPreview={placement.preview}
+              disabled={disabled}
+            />
+          )}
+        </Stack>
+      )}
+    </Stack>
+  );
+};
+
+const PlaceOnPage = ({
+  placement,
+  parameters,
+  disabled,
+}: Omit<SectionProps, "onParameterChange"> & {
+  placement: CertSignStampPlacement;
+}) => {
   const { t } = useTranslation();
   const icon = <Icon name="locate-fixed" size={16} />;
 
@@ -168,7 +268,10 @@ const PlaceOnPage = ({
             onClick={placement.remove}
             disabled={disabled}
           >
-            {t("certSign.appearance.placement.useCorner", "Use default corner")}
+            {t(
+              "certSign.appearance.placement.useCorner",
+              "Back to the bottom-right corner",
+            )}
           </Button>
         </Group>
       </Stack>
@@ -185,42 +288,39 @@ const PlaceOnPage = ({
       >
         {t("certSign.appearance.placement.place", "Place on the page")}
       </Button>
-      <CornerPage
-        label={t(
-          "certSign.appearance.placement.cornerPage",
-          "Otherwise, the bottom-right corner of page",
+      <Text size="xs" c="dimmed">
+        {t(
+          "certSign.appearance.placement.untilPlaced",
+          "Until you place it, the signature goes in the bottom-right corner of page {{page}}.",
+          { page: parameters.pageNumber },
         )}
-        parameters={parameters}
-        onParameterChange={onParameterChange}
-        disabled={disabled}
-      />
+      </Text>
     </Stack>
   );
 };
 
+/** The page for the default box, which the backend always puts in the bottom-right corner. */
 const CornerPage = ({
-  label,
   parameters,
   onParameterChange,
   disabled,
-}: SectionProps & { label: string }) => {
+}: SectionProps) => {
+  const { t } = useTranslation();
   return (
-    <Group gap="xs" wrap="nowrap" justify="space-between">
-      <Text size="xs" c="dimmed">
-        {label}
-      </Text>
-      <NumberInput
-        aria-label={label}
-        size="xs"
-        w={72}
-        value={parameters.pageNumber}
-        onChange={(value) =>
-          onParameterChange("pageNumber", typeof value === "number" ? value : 1)
-        }
-        min={1}
-        disabled={disabled}
-      />
-    </Group>
+    <NumberInput
+      label={t("certSign.appearance.placement.page", "Page")}
+      description={t(
+        "certSign.appearance.placement.cornerHint",
+        "The signature goes in the bottom-right corner of this page.",
+      )}
+      size="sm"
+      value={parameters.pageNumber}
+      onChange={(value) =>
+        onParameterChange("pageNumber", typeof value === "number" ? value : 1)
+      }
+      min={1}
+      disabled={disabled}
+    />
   );
 };
 
