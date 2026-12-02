@@ -16,10 +16,9 @@ export interface ViewerRect {
  * The run holding the start of text selected in the viewer, and the span of
  * it that run holds. The viewer and the editor split a page's text into
  * different pieces, so the match is the longest start of the selection that
- * one run contains; a paragraph run holds a selection across its lines.
- * Whitespace compares loosely, as the viewer and the run break lines with
- * different characters. Where that text appears more than once, in one run
- * or several, the copy nearest the viewer's selection wins.
+ * one run contains. Whitespace compares loosely, as the viewer and a
+ * paragraph run break lines with different characters. Of repeated copies,
+ * the one nearest the viewer's selection wins.
  */
 export function locateViewerText(
   page: PageSnapshot,
@@ -58,7 +57,7 @@ export function locateViewerText(
 type Run = PageSnapshot["runs"][number];
 type Point = { x: number; y: number };
 
-/** Text with each stretch of whitespace as one space; `offsets[i]` is where its character `i` sits in the original. */
+/** Whitespace collapsed to single spaces; `offsets[i]` is character `i`'s index in the original. */
 interface Collapsed {
   text: string;
   offsets: number[];
@@ -100,10 +99,7 @@ function pointInPdf(page: PageSnapshot, near: ViewerRect): Point | null {
   );
 }
 
-/**
- * Placement across lines is known far better than placement along one, which
- * assumes even character widths, so a line off counts this many times more.
- */
+/** Line estimates are far more reliable than column ones, which assume even character widths. */
 const LINE_WEIGHT = 4;
 
 function distanceTo(a: Point, b: Point): number {
@@ -117,10 +113,9 @@ function copyCentre(run: Run, range: TextRange): Point {
 }
 
 /**
- * Estimated page position of `offset` in the run. A run keeps no
- * per-character positions, so its lines are taken as evenly spaced and its
- * characters as even in width; a run without line breaks is taken as filling
- * its `paragraphLineCount` lines evenly.
+ * Estimated page position of `offset`. Runs keep no per-character
+ * positions, so lines are taken as evenly spaced and characters as even in
+ * width; a run without line breaks fills its `paragraphLineCount` lines.
  */
 function placeOffset(run: Run, offset: number): Point {
   const { text, bounds: b } = run;

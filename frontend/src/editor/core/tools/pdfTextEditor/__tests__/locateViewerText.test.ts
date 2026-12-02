@@ -96,7 +96,7 @@ describe("locateViewerText", () => {
   });
 
   it("picks the copy nearest the selection over the run whose centre is nearest", () => {
-    // 10pt characters; "the" sits near the left of the long line.
+    // 10pt characters: the short run's centre is nearer the selection than the long run's.
     const long = {
       ...run("long", "and the rest of a long line of text", 0, 700),
       bounds: { x: 0, y: 700, width: 350, height: 10 },
