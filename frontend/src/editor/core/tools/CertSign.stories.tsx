@@ -13,6 +13,7 @@ import {
   openSelect,
   openStep,
   openTooltip,
+  type PanelQueries,
   panelOf,
   type PlayContext,
   runToResults,
@@ -306,14 +307,36 @@ export const CertificateStepToggles: Story = {
     await (
       await openStep(context, "Certificate")
     ).findByLabelText("Certificate Password", undefined, STAGE_TIMEOUT);
-    // An open step's title opens its tooltip, so close it from the header row.
-    const title = panel.getByText("Certificate", { exact: true });
-    const header = title.closest('[style*="cursor: pointer"]');
-    await expect(header).not.toBeNull();
-    await userEvent.click(header);
+    await clickStepHeader(panel, "Certificate");
     await waitFor(() =>
       expect(panel.queryByLabelText("Certificate Password")).toBeNull(),
     );
+  },
+};
+
+/** Clicks an open step's header row; its title alone opens the step's tooltip. */
+async function clickStepHeader(panel: PanelQueries, title: string) {
+  const header = panel
+    .getByText(title, { exact: true })
+    .closest('[style*="cursor: pointer"]');
+  if (!header) throw new Error(`The ${title} step has no clickable header`);
+  await userEvent.click(header);
+}
+
+export const OpenStepsCollapse: Story = {
+  play: async (context) => {
+    const panel = await showVisibleSignature(context);
+    for (const [step, role, name] of [
+      ["Signature appearance", "checkbox", "Show signature on page"],
+      ["Signature placement", "textbox", "Fallback page"],
+    ] as const) {
+      const visible = () => panel.queryByRole(role, { name });
+      await waitFor(() => expect(visible()).not.toBeNull(), STAGE_TIMEOUT);
+      await clickStepHeader(panel, step);
+      await waitFor(() => expect(visible()).toBeNull());
+      await clickStepHeader(panel, step);
+      await waitFor(() => expect(visible()).not.toBeNull());
+    }
   },
 };
 
