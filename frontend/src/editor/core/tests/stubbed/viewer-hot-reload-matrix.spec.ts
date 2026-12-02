@@ -89,6 +89,10 @@ async function saveChanges(page: import("@playwright/test").Page) {
   await expect(save).toBeEnabled({ timeout: 15_000 });
   await save.click();
   await expect(save).toBeDisabled({ timeout: 20_000 });
+  // The button is disabled while the save is still loading too. Leaving the tool
+  // before it lands raises the unsaved-changes prompt and swallows the next
+  // tool switch.
+  await expect(save).not.toHaveAttribute("data-loading", { timeout: 20_000 });
 }
 
 async function mockCompress(
