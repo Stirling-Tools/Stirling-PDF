@@ -435,7 +435,7 @@ function ContextMenuBody({
   }
   if (objects && hasRunSelection) {
     // Merging and splitting paragraphs have no control of their own on the page.
-    // Locked text stays as it is, so it neither counts nor offers either.
+    // Locked runs can be neither merged nor split, so they are left out.
     const selectedIds = new Set(selection.runIds);
     const unlocked = state.pages.flatMap((page) =>
       page.runs.filter((run) => selectedIds.has(run.id) && !run.locked),

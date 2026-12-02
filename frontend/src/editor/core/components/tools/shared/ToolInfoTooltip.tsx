@@ -9,15 +9,14 @@ export interface ToolInfoTooltipProps {
   /** Defaults to the label when it is a string. */
   ariaLabel?: string;
   position?: "top" | "bottom" | "left" | "right";
-  /** Opens the header card beside the tool panel that tool steps use, under this title. */
+  /** The heading of the header card tool steps use; without one, a plain tooltip. */
   title?: string;
 }
 
 /**
  * The (i) behind a tool field or control. Tool panels use the app Tooltip rather
  * than Mantine's so every tooltip in a tool reads the same as the step tooltips.
- * Plain and anchored by default; with a `title` it opens the header card the
- * steps use, for a panel whose every (i) reads that way.
+ * With a `title` it opens the steps' header card beside the tool panel instead.
  */
 export function ToolInfoTooltip({
   label,

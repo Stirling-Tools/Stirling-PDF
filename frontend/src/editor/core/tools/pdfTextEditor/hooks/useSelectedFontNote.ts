@@ -92,7 +92,7 @@ function selectedScanNote(
   selection: SelectionState,
 ): ScanNote {
   const doc = store.document;
-  if (!doc) return null;
+  if (!doc || selection.runIds.length === 0) return null;
   const picked = new Set(selection.runIds);
   const runs = state.pages.flatMap((page) =>
     page.runs.flatMap((r) => {

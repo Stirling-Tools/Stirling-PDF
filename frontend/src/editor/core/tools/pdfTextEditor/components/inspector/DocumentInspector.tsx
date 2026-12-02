@@ -123,8 +123,13 @@ function FontsBlock({ pages }: { pages: PageSnapshot[] }) {
   // Pure: the font list AND coverage both come from snapshot data + the cmap
   // cache the loader primed during its serialized read.
   const fonts = analyzePageFonts(pages);
-  const runs = pages.flatMap((p) => p.runs);
   if (fonts.length === 0) return null;
+  const uses = new Map<string, number>();
+  for (const page of pages)
+    for (const run of page.runs) {
+      const key = pageFontKey(run.fontId, run.fontSubset);
+      uses.set(key, (uses.get(key) ?? 0) + 1);
+    }
   return (
     <Stack gap="xs" data-testid="pdf-editor-fonts-panel">
       <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
@@ -164,11 +169,7 @@ function FontsBlock({ pages }: { pages: PageSnapshot[] }) {
             <FontRow
               key={font.key}
               font={font}
-              uses={
-                runs.filter(
-                  (r) => pageFontKey(r.fontId, r.fontSubset) === font.key,
-                ).length
-              }
+              uses={uses.get(font.key) ?? 0}
             />
           ))}
         </Stack>
