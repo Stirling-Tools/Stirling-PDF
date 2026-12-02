@@ -132,7 +132,7 @@ const PlaceOnPage = ({
           "Click the page where the signature should go.",
         )}
         action={
-          <Button variant="secondary" size="sm" onClick={placement.remove}>
+          <Button variant="secondary" size="sm" onClick={placement.stopPlacing}>
             {t("certSign.appearance.placement.stop", "Stop")}
           </Button>
         }
@@ -164,17 +164,6 @@ const PlaceOnPage = ({
             disabled={disabled}
           >
             {t("certSign.appearance.placement.placeAgain", "Place again")}
-          </Button>
-          <Button
-            variant="tertiary"
-            size="sm"
-            onClick={placement.remove}
-            disabled={disabled}
-          >
-            {t(
-              "certSign.appearance.placement.useCorner",
-              "Back to the bottom-right corner",
-            )}
           </Button>
         </Group>
       </Stack>

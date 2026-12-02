@@ -123,6 +123,13 @@ async function showVisibleSignature(context: PlayContext) {
   return panel;
 }
 
+/** Picks the Your name tile, which opens the placement step. */
+async function showVisibleName(context: PlayContext) {
+  const panel = await showVisibleSignature(context);
+  await userEvent.click(panel.getByRole("button", { name: "Your name" }));
+  return panel;
+}
+
 async function pickPem(context: PlayContext) {
   const panel = await choose(context, "PEM");
   await panel.findByRole(
@@ -475,7 +482,7 @@ async function clickStepHeader(panel: PanelQueries, title: string) {
 
 export const OpenStepsCollapse: Story = {
   play: async (context) => {
-    const panel = await showVisibleSignature(context);
+    const panel = await showVisibleName(context);
     for (const [step, role, name] of [
       ["Signature appearance", "checkbox", "Show signature on page"],
       ["Signature placement", "textbox", "Fallback page"],
@@ -541,10 +548,24 @@ export const SignatureChoices: Story = {
       name: "Add your signature",
     });
     await expect(include).toBeChecked();
+    const yourName = panel.getByRole("button", { name: "Your name" });
+    await expect(yourName).toHaveAttribute("aria-pressed", "false");
     await expect(
-      panel.getByRole("button", { name: "Your name" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      panel.getByRole("button", { name: "Sign PDF" }),
+    ).toBeDisabled();
+    await expect(
+      panel.queryByRole("textbox", { name: "Fallback page" }),
+    ).toBeNull();
     await panel.findByRole("button", { name: "New signature" });
+
+    await userEvent.click(yourName);
+    await expect(yourName).toHaveAttribute("aria-pressed", "true");
+    await panel.findByRole("textbox", { name: "Fallback page" });
+    await expect(panel.getByText("More options")).toBeVisible();
+    await waitFor(() =>
+      expect(panel.getByRole("button", { name: "Sign PDF" })).toBeEnabled(),
+    );
+
     await userEvent.click(include);
     await waitFor(() =>
       expect(panel.queryByRole("button", { name: "Your name" })).toBeNull(),
@@ -555,7 +576,7 @@ export const SignatureChoices: Story = {
 export const SignIntoField: Story = {
   args: { files: ["signature-visible-empty-field.pdf"] },
   play: async (context) => {
-    const panel = await showVisibleSignature(context);
+    const panel = await showVisibleName(context);
     await panel.findByRole("radio", { name: "Signature field" }, STAGE_TIMEOUT);
     await waitFor(() =>
       expect(
@@ -568,7 +589,7 @@ export const SignIntoField: Story = {
 export const CustomPosition: Story = {
   args: { files: ["signature-visible-empty-field.pdf"] },
   play: async (context) => {
-    const panel = await showVisibleSignature(context);
+    const panel = await showVisibleName(context);
     await userEvent.click(
       await panel.findByRole(
         "radio",
