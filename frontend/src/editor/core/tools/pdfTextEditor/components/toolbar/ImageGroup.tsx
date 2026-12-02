@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Group, Tooltip } from "@mantine/core";
+import { Group } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
@@ -63,7 +64,7 @@ export function ImageGroup({ controller }: { controller: Controller }) {
   return (
     <Group gap={4} wrap="nowrap" data-testid="pdf-editor-imgop-menu">
       {imageTransforms(t).map((tr) => (
-        <Tooltip key={tr.mode} label={tr.label}>
+        <Tooltip position="top" key={tr.mode} content={tr.label}>
           <Button
             size="sm"
             variant="tertiary"
@@ -76,7 +77,7 @@ export function ImageGroup({ controller }: { controller: Controller }) {
           />
         </Tooltip>
       ))}
-      <Tooltip label={replaceLabel}>
+      <Tooltip position="top" content={replaceLabel}>
         <Button
           size="sm"
           variant="tertiary"

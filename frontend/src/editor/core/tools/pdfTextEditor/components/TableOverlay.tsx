@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Tooltip } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import type { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
@@ -276,7 +276,8 @@ function RecognizedTable({
         data-testid={`pdf-editor-recognized-table-chip-${table.id}`}
       >
         <Tooltip
-          label={t(
+          position="top"
+          content={t(
             "pdfTextEditor.table.editHint",
             "Edit as a table - type in cells, add or remove rows and columns",
           )}
@@ -292,7 +293,8 @@ function RecognizedTable({
         </Tooltip>
         <span className="pdf-editor-table-chip-divider" />
         <Tooltip
-          label={t(
+          position="top"
+          content={t(
             "pdfTextEditor.table.recognizedHint",
             "Recognized table - click to select all its text",
           )}
@@ -840,7 +842,7 @@ function TableControl({
   onClick: () => void;
 }) {
   return (
-    <Tooltip label={label}>
+    <Tooltip position="top" content={label}>
       <button
         type="button"
         disabled={disabled}
