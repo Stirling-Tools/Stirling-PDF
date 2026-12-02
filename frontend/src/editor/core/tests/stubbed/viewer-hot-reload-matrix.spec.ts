@@ -492,7 +492,7 @@ test("a form apply keeps a fit-page zoom", async ({ page }) => {
   // edit is done, right before the apply.
   const widthBefore = await stable(pageWidth);
   const topBefore = await stable(pageTop);
-  await page.getByRole("button", { name: "Apply Changes" }).first().click();
+  await page.getByRole("button", { name: "Apply changes" }).first().click();
 
   // A replacement used to open at the plugin's fit-width default while the
   // preference was fit page, which read as the zoom changing after apply.
@@ -573,7 +573,7 @@ test("a form apply reloads the new value and keeps the position", async ({
   // edit is done, right before the apply.
   const zoomBefore = await page.getByTestId("viewer-zoom-input").inputValue();
   const pageTopBefore = await pageTopOf(page, 0);
-  const apply = page.getByRole("button", { name: "Apply Changes" }).first();
+  const apply = page.getByRole("button", { name: "Apply changes" }).first();
   await apply.click();
   await expect(apply).toBeHidden({ timeout: 20_000 });
 
