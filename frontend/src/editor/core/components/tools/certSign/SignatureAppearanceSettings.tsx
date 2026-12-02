@@ -34,6 +34,13 @@ interface SignatureAppearanceSettingsProps {
   preview?: string | null;
   /** Called when the user ticks Show signature on page or opens More options. */
   onStarted?: () => void;
+  /**
+   * False until the user picks a tile, so none shows as chosen whatever the graphic.
+   * Absent, the current graphic counts as picked.
+   */
+  signaturePicked?: boolean;
+  /** Called on each pick of a tile, once its graphic is set. */
+  onSignaturePicked?: () => void;
 }
 
 type SectionProps = Pick<
@@ -47,6 +54,8 @@ const SignatureAppearanceSettings = ({
   disabled = false,
   preview,
   onStarted,
+  signaturePicked = true,
+  onSignaturePicked,
 }: SignatureAppearanceSettingsProps) => {
   const { t } = useTranslation();
   const signatureAdded = parameters.stampGraphic !== "NONE";
@@ -102,6 +111,8 @@ const SignatureAppearanceSettings = ({
               parameters={parameters}
               onParameterChange={onParameterChange}
               disabled={disabled}
+              picked={signaturePicked}
+              onPicked={onSignaturePicked}
             />
           )}
         </>
@@ -121,7 +132,9 @@ const SignatureChoice = ({
   parameters,
   onParameterChange,
   disabled,
-}: SectionProps) => {
+  picked,
+  onPicked,
+}: SectionProps & { picked: boolean; onPicked?: () => void }) => {
   const { t } = useTranslation();
   const library = useSignatureLibrary();
   const [creating, setCreating] = useState(false);
@@ -136,7 +149,7 @@ const SignatureChoice = ({
       ),
     [library.mine, library.shared],
   );
-  const graphic = parameters.stampGraphic;
+  const graphic = picked ? parameters.stampGraphic : null;
 
   // An image arrives after it decodes, so each pick holds a token: any later
   // choice, including another image, makes an earlier pick's result stale.
@@ -154,11 +167,13 @@ const SignatureChoice = ({
   const chooseName = () => {
     latestChoice.current += 1;
     onParameterChange("stampGraphic", "NAME");
+    onPicked?.();
   };
 
   const pickImage = (file: File | undefined) => {
     onParameterChange("signatureImage", file);
     onParameterChange("stampGraphic", "IMAGE");
+    onPicked?.();
   };
 
   const add = async (created: CreatedSignature, choice: SaveChoice | null) => {
