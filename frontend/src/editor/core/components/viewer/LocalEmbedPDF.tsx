@@ -1250,6 +1250,8 @@ export function LocalEmbedPDF({
   );
   const initialDocumentOpenedRef = useRef(false);
   const openedContentKeyRef = useRef<string | null>(null);
+  // Key of the document actually open, restored when a replacement fails
+  const activeContentKeyRef = useRef<string | null>(null);
   const openedPermissionOverrideRef = useRef(false);
   // Anchors survive deselection per annotation id, so a delete that happens
   // while no menu is open (keyboard, sidebar) still has somewhere to appear.
@@ -1299,6 +1301,7 @@ export function LocalEmbedPDF({
       // The live document already shows this save; swapping the bytes would
       // reopen it and lose the scroll position for no visual gain.
       openedContentKeyRef.current = sourceKey;
+      activeContentKeyRef.current = sourceKey;
       if (file) setOpenedSourceFile(file);
       return;
     }
@@ -1324,6 +1327,7 @@ export function LocalEmbedPDF({
       openedContentKeyRef.current = contentKey;
       if (!initialDocumentOpenedRef.current) {
         initialDocumentOpenedRef.current = true;
+        activeContentKeyRef.current = contentKey;
         if (source) setOpenedSourceFile(source);
         setInitialDocument({
           buffer,
@@ -1393,6 +1397,7 @@ export function LocalEmbedPDF({
     } else {
       initialDocumentOpenedRef.current = false;
       openedContentKeyRef.current = null;
+      activeContentKeyRef.current = null;
       setInitialDocument(null);
       setPendingDocument(null);
       setOpenedSourceFile(undefined);
@@ -1450,6 +1455,7 @@ export function LocalEmbedPDF({
   const handleDocumentSwapped = useCallback(
     (documentId: string, fileKey: string) => {
       settleUrlSource(fileKey, true);
+      activeContentKeyRef.current = fileKey;
       if (stagedSourceRef.current?.fileKey === fileKey) {
         setOpenedSourceFile(stagedSourceRef.current.file);
         stagedSourceRef.current = null;
@@ -1474,6 +1480,9 @@ export function LocalEmbedPDF({
       settleUrlSource(fileKey, false);
       if (stagedSourceRef.current?.fileKey === fileKey) {
         stagedSourceRef.current = null;
+      }
+      if (openedContentKeyRef.current === fileKey) {
+        openedContentKeyRef.current = activeContentKeyRef.current;
       }
       onDocumentLoadFailed?.(fileKey, error);
       if (fileKey === fileStableKey) onDocumentSwapFailed?.(error);
