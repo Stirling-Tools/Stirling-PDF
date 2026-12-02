@@ -211,6 +211,6 @@ Licensed under the Apache License, Version 2.0:
    See the License for the specific language governing permissions and
    limitations under the License.
 
-The merged font also includes 316 glyphs from Noto Sans CJK (SIL Open Font
-License 1.1) to fill the codepoints DroidSansFallbackFull does not cover.
-See NotoSansCJK-OFL.txt in this directory for that license.
+The merged font also includes 3,722 glyphs from Noto Sans CJK and Noto Serif
+CJK (SIL Open Font License 1.1) to fill the codepoints DroidSansFallbackFull
+does not cover. See NotoSansCJK-OFL.txt in this directory for that license.

@@ -253,7 +253,9 @@ COPY fontconfig/99-stirling-cjk.conf /etc/fonts/conf.d/
 RUN fc-cache -f && \
     test "$(fc-match -f '%{family}' 'Noto Sans CJK SC')" = "Droid Sans Fallback Full" && \
     test "$(fc-match -f '%{family}' 'sans-serif:lang=zh-tw')" = "Droid Sans Fallback Full" && \
-    test "$(fc-match -f '%{file}' ':charset=9fa6')" = "/usr/share/fonts/truetype/stirling/DroidSansFallbackFull.ttf"
+    test "$(fc-match -f '%{file}' ':charset=9fa6')" = "/usr/share/fonts/truetype/stirling/DroidSansFallbackFull.ttf" && \
+    test "$(fc-match -f '%{file}' ':charset=1100')" = "/usr/share/fonts/truetype/stirling/DroidSansFallbackFull.ttf" && \
+    test "$(fc-match -f '%{file}' ':charset=2000b')" = "/usr/share/fonts/truetype/stirling/DroidSansFallbackFull.ttf"
 
 # External tool layers, all use --link for independent layer caching and parallel pulls.
 COPY --link --from=pdf-tools-build /usr/local/bin/qpdf    /usr/bin/qpdf
