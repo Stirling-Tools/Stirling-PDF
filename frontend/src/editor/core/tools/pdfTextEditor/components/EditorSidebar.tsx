@@ -302,7 +302,7 @@ export function EditorAwaySidebar({
   );
 }
 
-/** Thumbnail, title and an optional status line: the shared top row of the sidebar's document cards. */
+/** Thumbnail with the title and an optional status line beneath: the shared top of the sidebar's document cards. */
 function DocumentHead({
   fileId,
   busy = false,
@@ -357,10 +357,10 @@ function Thumbnail({ src, busy }: { src?: string; busy: boolean }) {
       className={`pdf-editor-sidebar-card__thumb ${privateContentClassName}`}
       aria-hidden
     >
-      {src ? <img src={src} alt="" /> : <Icon name="file-text" size={18} />}
+      {src ? <img src={src} alt="" /> : <Icon name="file-text" size={28} />}
       {busy && (
         <span className="pdf-editor-sidebar-card__thumb-busy">
-          <Spinner size="sm" />
+          <Spinner size="lg" />
         </span>
       )}
     </span>
@@ -404,15 +404,15 @@ function OpeningCard({
             aria-label={label}
           />
         )}
-        <span className="pdf-editor-sidebar-card__caption">
-          {pages
-            ? t(
-                "pdfTextEditor.sidebar.pagesRead",
-                "{{current}} of {{total}} pages read",
-                { current: pages.current, total: pages.total },
-              )
-            : t("pdfTextEditor.sidebar.readingFile", "Reading the file")}
-        </span>
+        {pages && (
+          <span className="pdf-editor-sidebar-card__caption">
+            {t(
+              "pdfTextEditor.sidebar.pagesRead",
+              "{{current}} of {{total}} pages read",
+              { current: pages.current, total: pages.total },
+            )}
+          </span>
+        )}
       </div>
     </div>
   );

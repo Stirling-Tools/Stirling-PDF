@@ -6,8 +6,9 @@
 
 .pdf-editor-sidebar-card__head {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -18,8 +19,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 3.25rem;
+  width: 6rem;
+  height: 7.75rem;
   overflow: hidden;
   border: 1px solid var(--c-border);
   border-radius: var(--radius-sm);
@@ -47,7 +48,8 @@
 .pdf-editor-sidebar-card__heading {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
   gap: 0.125rem;
   min-width: 0;
 }
@@ -73,6 +75,7 @@
 
 .pdf-editor-sidebar-card__copy {
   margin: 0;
+  text-align: center;
   font-size: 0.8125rem;
   line-height: 1.5;
   color: var(--c-text-muted);
@@ -125,6 +128,7 @@
 }
 
 .pdf-editor-sidebar-card__caption {
+  text-align: center;
   font-size: 0.75rem;
   color: var(--c-text-muted);
   font-variant-numeric: tabular-nums;

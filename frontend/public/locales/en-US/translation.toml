@@ -8315,7 +8315,6 @@ noFileHint = "Pick a PDF from the Files panel on the left, or drop one in. The e
 opening = "Opening document..."
 pagesRead = "{{current}} of {{total}} pages read"
 paragraph = "Paragraph"
-readingFile = "Reading the file"
 rulers = "Rulers and guides"
 table = "Table"
 text = "Text"
