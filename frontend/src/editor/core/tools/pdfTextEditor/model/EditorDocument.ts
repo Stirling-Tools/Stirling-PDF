@@ -68,8 +68,8 @@ import { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTrans
 import { FontRef } from "@editor/tools/pdfTextEditor/model/FontRef";
 import { prepareForEditing } from "@editor/tools/pdfTextEditor/pdfdoc/prepareForEditing";
 import {
-  releaseScratch,
   SCRATCH,
+  releaseScratch,
   scratchPtr,
 } from "@editor/tools/pdfTextEditor/util/wasmScratch";
 
@@ -224,8 +224,25 @@ export class EditorDocument {
       .map((p) => p.index);
   }
 
+  /**
+   * PDFium's page count, cut short at the first page it cannot find. A page
+   * tree that loops, or whose /Count overstates it, lists pages that are not
+   * there, and one the editor cannot load would fail the whole open. Cutting
+   * rather than skipping keeps every index PDFium's own, and the pages past
+   * the cut stay in the file untouched.
+   */
   get pageCount(): number {
-    return this.module.FPDF_GetPageCount(this.docPtr);
+    const m = this.module;
+    const total = m.FPDF_GetPageCount(this.docPtr);
+    const size = scratchPtr(m, SCRATCH.documentPageSize, 8);
+    let found = 0;
+    while (
+      found < total &&
+      m.FPDF_GetPageSizeByIndexF(this.docPtr, found, size)
+    ) {
+      found++;
+    }
+    return found;
   }
 
   get disposed(): boolean {
@@ -274,7 +291,7 @@ export class EditorDocument {
   pageSize(index: number): { width: number; height: number } {
     const cached = this.pageCache.get(index);
     if (cached) return { width: cached.width, height: cached.height };
-    const out = scratchPtr(this.module, SCRATCH.pageSize, 8);
+    const out = scratchPtr(this.module, SCRATCH.documentPageSize, 8);
     if (!this.module.FPDF_GetPageSizeByIndexF(this.docPtr, index, out)) {
       const page = this.page(index);
       return { width: page.width, height: page.height };

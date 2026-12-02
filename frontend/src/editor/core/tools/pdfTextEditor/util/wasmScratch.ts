@@ -36,7 +36,6 @@ function key(): ScratchKey {
 
 /** Every scratch buffer in the editor, one slot per purpose. */
 export const SCRATCH = {
-  pageSize: key(),
   readerCharRect: key(),
   readerCharX: key(),
   readerCharY: key(),
@@ -103,6 +102,7 @@ export const SCRATCH = {
   kernOriginY: key(),
   kernFontSize: key(),
   kernGlyphWidth: key(),
+  documentPageSize: key(),
 } as const;
 
 /** Structural minimum: any wrapper that exposes PDFium's wasm allocator. */
