@@ -243,7 +243,7 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
                 t("crop.overlayPages.label", "Overlay all pages"),
                 t(
                   "crop.overlayPages.description",
-                  "Blend the pages to crop into one preview, so content that sits elsewhere on later pages stays visible. Long documents are sampled: at most {{max}} pages are blended.",
+                  "Draws the pages chosen in Pages to Crop on top of each other, so you can check that the crop area keeps what matters on every page. Up to {{max}} pages; longer documents are sampled evenly.",
                   { max: MAX_OVERLAY_PAGES },
                 ),
               )}
