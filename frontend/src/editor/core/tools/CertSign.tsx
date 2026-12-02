@@ -27,6 +27,14 @@ type SettingsStep =
   | "appearance"
   | "placement";
 
+function scrollingAncestor(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+  }
+  return null;
+}
+
 const CertSign = (props: BaseToolProps) => {
   const { t } = useTranslation();
 
@@ -144,16 +152,41 @@ const CertSign = (props: BaseToolProps) => {
     setWasReady(certificateReady);
     if (!certificateReady) setStepClosed("certificate", false);
   }
-  // Each pick opens the placement step and brings it into view below the
-  // appearance step, which stays open so More options shows above it.
-  const placementTop = useRef<HTMLDivElement>(null);
+  // Each pick opens the placement step and scrolls the settings to their end,
+  // with the appearance step left open so More options shows above it.
+  const placementStep = useRef<HTMLDivElement>(null);
   const [placementRequest, setPlacementRequest] = useState(0);
   useEffect(() => {
-    if (placementRequest === 0) return;
-    placementTop.current?.scrollIntoView({
-      block: "nearest",
-      behavior: "smooth",
-    });
+    const placement = placementStep.current;
+    if (placementRequest === 0 || !placement) return;
+    const list = scrollingAncestor(placement);
+    if (!list) return;
+    let following = true;
+    // The end of the list rather than of the step: the Sign button floats over
+    // the bottom of the list, and the list's own end leaves room for it.
+    const toEnd = () => {
+      if (following)
+        list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+    };
+    const stopFollowing = () => {
+      following = false;
+    };
+    // The step's content arrives over several renders (the page layout loads,
+    // then its fields), so the scroll follows each growth until the user takes
+    // over the scrolling themselves.
+    const growth = new ResizeObserver(toEnd);
+    growth.observe(placement);
+    const userScrolls = ["wheel", "touchmove", "keydown"] as const;
+    for (const event of userScrolls) {
+      window.addEventListener(event, stopFollowing, { passive: true });
+    }
+    toEnd();
+    return () => {
+      growth.disconnect();
+      for (const event of userScrolls) {
+        window.removeEventListener(event, stopFollowing);
+      }
+    };
   }, [placementRequest]);
   const onSignaturePicked = () => {
     setSignaturePicked(true);
@@ -254,7 +287,7 @@ const CertSign = (props: BaseToolProps) => {
         isVisible: base.params.parameters.showSignature,
         ...stepCollapse("placement", certificateReady),
         content: (
-          <div ref={placementTop} style={{ scrollMarginBottom: "1rem" }}>
+          <div ref={placementStep}>
             <SignaturePlacementSettings
               parameters={base.params.parameters}
               onParameterChange={base.params.updateParameter}
