@@ -1,9 +1,11 @@
 use crate::commands::files::add_opened_file;
 use crate::utils::add_log;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri_plugin_store::StoreExt;
 
 // The primary window created from tauri.conf.json.
 pub const MAIN_WINDOW_LABEL: &str = "main";
@@ -33,6 +35,66 @@ fn queue_file_ids(label: &str, ids: Vec<String>) {
 #[cfg(target_os = "macos")]
 const TRAFFIC_LIGHT_INSET: (f64, f64) = (13.0, 18.0);
 
+const WINDOW_STORE_FILE: &str = "window.json";
+const THEME_MODE_KEY: &str = "theme_mode";
+
+/// The app's theme preference. Must match ThemeMode in core/constants/theme.ts.
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeMode {
+    Light,
+    Dark,
+    System,
+}
+
+/// Remembers the theme preference so windows built before the page loads can
+/// match it.
+#[tauri::command]
+pub async fn remember_theme_mode(app: AppHandle, mode: ThemeMode) -> Result<(), String> {
+    let store = app.store(WINDOW_STORE_FILE).map_err(|e| e.to_string())?;
+    store.set(
+        THEME_MODE_KEY,
+        serde_json::to_value(mode).map_err(|e| e.to_string())?,
+    );
+    store.save().map_err(|e| e.to_string())
+}
+
+// Painted under the webview until the page draws, so a cold start shows the app's
+// canvas instead of a white window. Follows the OS theme until the app has
+// remembered a preference, and while that preference is "system".
+#[cfg(target_os = "windows")]
+fn loading_background(app: &AppHandle) -> tauri::window::Color {
+    // --c-bg; must match --p-paper and --p-c-141416 in primitives.css.
+    const LIGHT: tauri::window::Color = tauri::window::Color(0xf5, 0xf4, 0xf1, 0xff);
+    const DARK: tauri::window::Color = tauri::window::Color(0x14, 0x14, 0x16, 0xff);
+    let dark = match remembered_theme_mode(app) {
+        Some(ThemeMode::Light) => false,
+        Some(ThemeMode::Dark) => true,
+        Some(ThemeMode::System) | None => os_uses_dark_theme(),
+    };
+    if dark {
+        DARK
+    } else {
+        LIGHT
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn remembered_theme_mode(app: &AppHandle) -> Option<ThemeMode> {
+    let value = app.store(WINDOW_STORE_FILE).ok()?.get(THEME_MODE_KEY)?;
+    serde_json::from_value(value).ok()
+}
+
+// The setting WebView2's prefers-color-scheme follows. Absent where Windows has no
+// app dark mode, so a failed read means light.
+#[cfg(target_os = "windows")]
+fn os_uses_dark_theme() -> bool {
+    windows_registry::CURRENT_USER
+        .open(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+        .and_then(|key| key.get_u32("AppsUseLightTheme"))
+        .is_ok_and(|light| light == 0)
+}
+
 // The main window, built here rather than declared in tauri.conf.json so its
 // chrome (decorations, the macOS overlay title bar, the traffic-light inset)
 // sits beside the spawned-window chrome instead of split across a config file.
@@ -50,7 +112,8 @@ pub fn build_main_window(app: &AppHandle) -> Result<WebviewWindow, String> {
     #[cfg(target_os = "windows")]
     let builder = builder
         .additional_browser_args("--enable-features=CertVerifierBuiltinFeature")
-        .decorations(false);
+        .decorations(false)
+        .background_color(loading_background(app));
 
     #[cfg(target_os = "macos")]
     let builder = builder
@@ -92,7 +155,8 @@ fn build_window(app: &AppHandle, label: &str, url: &str) -> Result<WebviewWindow
         .additional_browser_args("--enable-features=CertVerifierBuiltinFeature")
         // Windows: no native title bar; the frontend draws its own controls in
         // the title-bar strip (TitleBarStrip). macOS uses the overlay style below.
-        .decorations(false);
+        .decorations(false)
+        .background_color(loading_background(app));
 
     // macOS: keep the native frame but make the title bar an overlay so the
     // frontend strip spans under the traffic lights, positioned to sit centred in
