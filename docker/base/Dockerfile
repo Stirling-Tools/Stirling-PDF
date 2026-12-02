@@ -80,6 +80,19 @@ RUN find /opt/venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || tr
     find /opt/venv -name '*.so' -exec strip --strip-unneeded {} + 2>/dev/null || true
 
 
+# Static unpaper on a minimal FFmpeg; Ubuntu's unpaper pulls the full codec stack.
+FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS unpaper-build
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential nasm pkg-config meson ninja-build curl ca-certificates xz-utils python3 python3-sphinx zlib1g-dev >/dev/null
+RUN curl -fsSL https://ffmpeg.org/releases/ffmpeg-7.1.2.tar.xz | tar xJ -C /tmp && cd /tmp/ffmpeg-7.1.2 && \
+    ./configure --prefix=/opt/ff --enable-static --disable-shared --disable-programs --disable-doc --disable-network \
+      --disable-autodetect --disable-everything --disable-avdevice --disable-avfilter --disable-swscale --disable-swresample --disable-postproc \
+      --enable-protocol=file --enable-demuxer=image2 --enable-muxer=image2 \
+      --enable-zlib --enable-decoder=png,pbm,pgm,pgmyuv,ppm,pam --enable-parser=png --enable-encoder=pbm,pgm,pgmyuv,ppm,pam >/dev/null && \
+    make -j"$(nproc)" >/dev/null && make install >/dev/null
+RUN curl -fsSL https://github.com/unpaper/unpaper/archive/refs/tags/unpaper-7.0.0.tar.gz | tar xz -C /tmp && cd /tmp/unpaper-unpaper-7.0.0 && \
+    PKG_CONFIG_PATH=/opt/ff/lib/pkgconfig meson setup build --buildtype=release -Dprefer_static=true >/dev/null && ninja -C build >/dev/null && \
+    install -m755 build/unpaper /usr/local/bin/unpaper
+
 # Final runtime image - the actual base image
 FROM eclipse-temurin:25-jre-noble@sha256:a98128a57de944a72bd31fbc79b898edd5a5864d3652071d5bbd2160ab7d7dce AS runtime
 
@@ -100,7 +113,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       # ffmpeg disabled due to raised CVEs
       # ffmpeg \
       poppler-utils \
-      unpaper pngquant \
+      pngquant \
       # Fonts: full coverage for standard + fat variants
       fonts-dejavu \
       fonts-liberation2 \
@@ -248,6 +261,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 # External tool layers, all use --link for independent layer caching and parallel pulls.
 COPY --link --from=pdf-tools-build /usr/local/bin/qpdf    /usr/bin/qpdf
+COPY --link --from=unpaper-build   /usr/local/bin/unpaper /usr/local/bin/unpaper
 COPY --link --from=gs-build        /usr/local/bin/gs                /usr/local/bin/gs
 COPY --link --from=gs-build        /usr/local/share/ghostscript     /usr/local/share/ghostscript
 # Python venv pre-built (no pip install at runtime, no build tools needed)
@@ -255,7 +269,7 @@ COPY --link --from=python-venv-build /opt/venv /opt/venv
 
 # Removing a package can silently drop a shared library another tool links; fail the build instead.
 RUN ldconfig /usr/local/lib && \
-    for bin in /usr/local/bin/gs /usr/bin/qpdf /usr/bin/tesseract /usr/bin/unpaper \
+    for bin in /usr/local/bin/gs /usr/bin/qpdf /usr/bin/tesseract /usr/local/bin/unpaper \
                /usr/bin/pngquant /usr/bin/pdftoppm; do \
       if ldd "$bin" | grep 'not found'; then echo "missing library for $bin" >&2; exit 1; fi; \
     done && \
