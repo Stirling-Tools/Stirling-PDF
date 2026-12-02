@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Stack } from "@mantine/core";
 import { createToolFlow } from "@editor/components/tools/shared/createToolFlow";
@@ -26,6 +26,7 @@ import {
   signerFromCert,
 } from "@editor/services/recentSignerStore";
 import { digitalIdName } from "@editor/components/tools/certSign/deviceCertificates";
+import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 
 type SettingsStep =
   | "source"
@@ -33,6 +34,14 @@ type SettingsStep =
   | "device"
   | "appearance"
   | "placement";
+
+function scrollingAncestor(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+  }
+  return null;
+}
 
 const CertSign = (props: BaseToolProps) => {
   const { t } = useTranslation();
@@ -138,9 +147,22 @@ const CertSign = (props: BaseToolProps) => {
       if (signer) rememberSigner(signer);
     }
   }, [base.hasResults, base.params.parameters, deviceCertificate]);
+  // No signature tile starts chosen: until one is picked the stamp is drawn with
+  // its details only and Sign stays disabled, so nothing unchosen is signed.
+  const [signaturePicked, setSignaturePicked] = useState(false);
+  const { parameters } = base.params;
+  const stampParameters = useMemo<CertSignParameters>(
+    () =>
+      signaturePicked ? parameters : { ...parameters, stampGraphic: "NONE" },
+    [signaturePicked, parameters],
+  );
+  const signatureChosen =
+    !parameters.showSignature ||
+    parameters.stampGraphic === "NONE" ||
+    signaturePicked;
   const stampPlacement = useCertSignStampPlacement({
     file: singleFile,
-    parameters: base.params.parameters,
+    parameters: stampParameters,
     onParameterChange: base.params.updateParameter,
     active: !base.hasResults,
     deviceCertificate,
@@ -180,7 +202,7 @@ const CertSign = (props: BaseToolProps) => {
 
   const certificateReady = areCertFilesConfigured();
   const [closedSteps, setClosedSteps] = useState<ReadonlySet<SettingsStep>>(
-    () => new Set(),
+    () => new Set(["placement"]),
   );
   const setStepClosed = (step: SettingsStep, closed: boolean) =>
     setClosedSteps((current) => {
@@ -198,6 +220,48 @@ const CertSign = (props: BaseToolProps) => {
     setWasReady(certificateReady);
     if (!certificateReady) setStepClosed("certificate", false);
   }
+  // Each pick opens the placement step and scrolls the settings to their end,
+  // with the appearance step left open so More options shows above it.
+  const placementStep = useRef<HTMLDivElement>(null);
+  const [placementRequest, setPlacementRequest] = useState(0);
+  useEffect(() => {
+    const placement = placementStep.current;
+    if (placementRequest === 0 || !placement) return;
+    const list = scrollingAncestor(placement);
+    if (!list) return;
+    let following = true;
+    // The end of the list rather than of the step: the Sign button floats over
+    // the bottom of the list, and the list's own end leaves room for it.
+    const toEnd = () => {
+      if (following)
+        list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+    };
+    const stopFollowing = () => {
+      following = false;
+    };
+    // The step's content arrives over several renders (the page layout loads,
+    // then its fields), so the scroll follows each growth until the user takes
+    // over the scrolling themselves.
+    const growth = new ResizeObserver(toEnd);
+    growth.observe(placement);
+    const userScrolls = ["wheel", "touchmove", "keydown"] as const;
+    for (const event of userScrolls) {
+      window.addEventListener(event, stopFollowing, { passive: true });
+    }
+    toEnd();
+    return () => {
+      growth.disconnect();
+      for (const event of userScrolls) {
+        window.removeEventListener(event, stopFollowing);
+      }
+    };
+  }, [placementRequest]);
+  const onSignaturePicked = () => {
+    setSignaturePicked(true);
+    setStepClosed("placement", false);
+    setPlacementRequest((request) => request + 1);
+  };
+
   /** Header behaviour for a settings step: once results exist, any click starts over. */
   const stepCollapse = (step: SettingsStep, openable = true) => ({
     isCollapsed: base.settingsCollapsed || !openable || closedSteps.has(step),
@@ -278,6 +342,8 @@ const CertSign = (props: BaseToolProps) => {
             disabled={base.endpointLoading}
             preview={stampPlacement.preview}
             onStarted={() => setStepClosed("certificate", true)}
+            signaturePicked={signaturePicked}
+            onSignaturePicked={onSignaturePicked}
           />
         ),
       },
@@ -289,12 +355,14 @@ const CertSign = (props: BaseToolProps) => {
         isVisible: base.params.parameters.showSignature,
         ...stepCollapse("placement", certificateReady),
         content: (
-          <SignaturePlacementSettings
-            parameters={base.params.parameters}
-            onParameterChange={base.params.updateParameter}
-            disabled={base.endpointLoading}
-            placement={singleFile ? stampPlacement : undefined}
-          />
+          <div ref={placementStep}>
+            <SignaturePlacementSettings
+              parameters={base.params.parameters}
+              onParameterChange={base.params.updateParameter}
+              disabled={base.endpointLoading}
+              placement={singleFile ? stampPlacement : undefined}
+            />
+          </div>
         ),
       },
     ],
@@ -306,6 +374,7 @@ const CertSign = (props: BaseToolProps) => {
       endpointEnabled: base.endpointEnabled,
       paramsValid:
         base.params.validateParameters() &&
+        signatureChosen &&
         (base.params.parameters.signMode !== "AUTO" ||
           !!base.params.parameters.expectedCertificateSha256),
     },

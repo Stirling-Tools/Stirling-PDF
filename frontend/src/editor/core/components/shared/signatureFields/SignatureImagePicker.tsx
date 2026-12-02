@@ -1,6 +1,8 @@
 import {
+  Children,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -13,6 +15,7 @@ import {
   SignatureTile,
 } from "@editor/components/tools/sign/wallet/SignatureTile";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
+import { Button } from "@editor/ui/Button";
 import { rememberDecodedImage } from "@editor/utils/decodedImages";
 import "@editor/components/shared/signatureFields/SignatureImagePicker.css";
 
@@ -44,6 +47,27 @@ interface SignatureImagePickerProps {
 }
 
 const pickedFrom = new WeakMap<File, string>();
+
+// Must match grid-template-columns in SignatureImagePicker.css.
+const COLUMNS = 3;
+const COLLAPSED_ROWS = 2;
+// A half row cut off at the bottom shows the list scrolls.
+const EXPANDED_ROWS = 3.5;
+
+/**
+ * The saved signatures that fit in `room` tiles, newest first. A chosen one that
+ * would not fit takes the last place, so the choice stays in view.
+ */
+function collapsedChoices(
+  choices: SignatureImageChoice[],
+  room: number,
+  chosenId: string | undefined,
+): SignatureImageChoice[] {
+  const shown = choices.slice(0, room);
+  const chosen = choices.find((choice) => choice.id === chosenId);
+  if (!chosen || shown.includes(chosen) || room === 0) return shown;
+  return [...shown.slice(0, room - 1), chosen];
+}
 
 interface PreparedFile {
   dataUrl: string;
@@ -144,6 +168,30 @@ export function SignatureImagePicker({
       });
   };
 
+  const [expanded, setExpanded] = useState(false);
+  const unsavedShown = !!(unsaved && unsavedUrl);
+  const otherTiles = Children.count(leadingTiles) + (unsavedShown ? 1 : 0) + 1; // + new signature
+  const room = Math.max(COLLAPSED_ROWS * COLUMNS - otherTiles, 0);
+  const overflows = tiles.length > room;
+  const shownTiles =
+    overflows && !expanded
+      ? collapsedChoices(tiles, room, selectionShown ? selectedId : undefined)
+      : tiles;
+
+  const grid = useRef<HTMLDivElement>(null);
+  const [expandedHeight, setExpandedHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const cells = grid.current?.children;
+    if (!expanded || !cells || cells.length <= COLUMNS) {
+      setExpandedHeight(null);
+      return;
+    }
+    const first = cells[0] as HTMLElement;
+    const nextRow = cells[COLUMNS] as HTMLElement;
+    const pitch = nextRow.offsetTop - first.offsetTop;
+    setExpandedHeight(pitch > 0 ? pitch * EXPANDED_ROWS : null);
+  }, [expanded, shownTiles.length]);
+
   return (
     <div className="signature-image-picker">
       {!headingHidden && (
@@ -163,12 +211,19 @@ export function SignatureImagePicker({
         </Group>
       )}
       <div
+        ref={grid}
         className="signature-image-picker__grid"
+        data-expanded={expanded || undefined}
+        style={
+          expanded && expandedHeight !== null
+            ? { maxHeight: expandedHeight }
+            : undefined
+        }
         role="group"
         aria-label={heading}
       >
         {leadingTiles}
-        {tiles.map((choice) => (
+        {shownTiles.map((choice) => (
           <SignatureTile
             key={choice.id}
             label={choice.label}
@@ -198,6 +253,19 @@ export function SignatureImagePicker({
           onClick={onAdd}
         />
       </div>
+      {overflows && (
+        <Button
+          className="signature-image-picker__more"
+          variant="tertiary"
+          size="sm"
+          onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
+        >
+          {expanded
+            ? t("certSign.appearance.graphic.showLess", "Show less")
+            : t("certSign.appearance.graphic.showMore", "Show more")}
+        </Button>
+      )}
       {failed && (
         <Text size="xs" c="var(--c-danger)" role="alert">
           {t(
