@@ -19,6 +19,7 @@ const meta = {
     libraryPath: OPENSC.path,
     locate: false,
     onLibraryChange: fn(),
+    onLibraryCommit: fn(),
     onSlotChange: fn(),
     disabled: false,
   },
@@ -29,8 +30,8 @@ const meta = {
       <div style={{ maxWidth: 320 }}>
         <TokenAdvanced
           {...args}
-          onLibraryChange={(libraryPath) => {
-            args.onLibraryChange(libraryPath);
+          onLibraryChange={(libraryPath, typed) => {
+            args.onLibraryChange(libraryPath, typed);
             updateArgs({ libraryPath });
           }}
           onSlotChange={(slot) => {

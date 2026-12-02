@@ -252,6 +252,24 @@ class GlobalExceptionHandlerTest {
         assertTrue(resp.getBody().getDetail().contains("bad arg"));
     }
 
+    @Test
+    void handleIllegalArgument_carriesTheHardwareTokenCode() {
+        ResponseEntity<ProblemDetail> resp =
+                handler.handleIllegalArgument(
+                        new HardwareTokenException(
+                                HardwareTokenException.Code.PIN_FINAL_TRY, "wrong PIN"),
+                        request);
+        assertEquals(HttpStatus.BAD_REQUEST, resp.getStatusCode());
+        assertEquals("PIN_FINAL_TRY", resp.getBody().getProperties().get("code"));
+    }
+
+    @Test
+    void handleIllegalArgument_plainFailureHasNoCode() {
+        ResponseEntity<ProblemDetail> resp =
+                handler.handleIllegalArgument(new IllegalArgumentException("bad arg"), request);
+        assertFalse(resp.getBody().getProperties().containsKey("code"));
+    }
+
     // ---- IOException ----
 
     @Test

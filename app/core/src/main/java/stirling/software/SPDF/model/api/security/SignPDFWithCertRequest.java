@@ -90,9 +90,10 @@ public class SignPDFWithCertRequest extends PDFFile {
 
     @Schema(
             description =
-                    "Optional PKCS#11 slot index. When omitted the first slot with a token is"
-                            + " used.")
-    private Integer pkcs11Slot;
+                    "Optional PKCS#11 slot ID, as /hardware/pkcs11-tokens reports it. When"
+                            + " omitted the only slot holding a token is used, else the module's"
+                            + " first slot.")
+    private Long pkcs11Slot;
 
     @Schema(
             description =

@@ -8,11 +8,17 @@ import java.security.InvalidKeyException;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.Signature;
+import java.security.cert.X509Certificate;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
+
+import stirling.software.SPDF.service.HardwareKeyStoreService;
 
 class MacKeychainProviderTest {
 
@@ -79,5 +85,29 @@ class MacKeychainProviderTest {
                 KeyStore.getInstance(MacKeychainProvider.KEYSTORE_TYPE, MacKeychainProvider.get());
         ks.load(null, null);
         assertThat(ks.size()).isGreaterThanOrEqualTo(0);
+    }
+
+    @Test
+    @DisabledOnOs(OS.MAC)
+    void pollsNothingOffMacOs() {
+        assertThat(MacKeychainProvider.identityFingerprints(true)).isEmpty();
+        assertThat(MacKeychainProvider.identityFingerprints(false)).isEmpty();
+    }
+
+    @Test
+    @EnabledOnOs(OS.MAC)
+    void pollsEveryIdentityTheKeystoreLists() throws Exception {
+        Set<String> polled = new HashSet<>(MacKeychainProvider.identityFingerprints(true).get());
+        polled.addAll(MacKeychainProvider.identityFingerprints(false).get());
+        KeyStore ks =
+                KeyStore.getInstance(MacKeychainProvider.KEYSTORE_TYPE, MacKeychainProvider.get());
+        ks.load(null, null);
+        for (String alias : Collections.list(ks.aliases())) {
+            assertThat(polled)
+                    .as(alias)
+                    .contains(
+                            HardwareKeyStoreService.sha256(
+                                    (X509Certificate) ks.getCertificate(alias)));
+        }
     }
 }
