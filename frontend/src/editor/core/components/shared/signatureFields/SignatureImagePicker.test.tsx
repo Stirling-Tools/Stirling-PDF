@@ -160,4 +160,57 @@ describe("SignatureImagePicker", () => {
     expect(decodedImage(first)).toBeInstanceOf(HTMLImageElement);
     expect(toBlob).toHaveBeenCalledTimes(saved.length);
   });
+
+  test("shows two rows of tiles until Show more", () => {
+    const many = Array.from({ length: 6 }, (_, index) => ({
+      id: `s${index}`,
+      label: `Signature ${index}`,
+      dataUrl: `data:image/png;base64,S${index}`,
+    }));
+    render(
+      <MantineProvider>
+        <SignatureImagePicker
+          saved={many}
+          value={undefined}
+          onChange={() => {}}
+          onAdd={() => {}}
+          leadingTiles={<button type="button">Your name</button>}
+        />
+      </MantineProvider>,
+    );
+    const shown = () =>
+      screen
+        .getAllByRole("button", { name: /^Signature / })
+        .map((tile) => tile.getAttribute("aria-label"));
+
+    expect(shown()).toEqual([
+      "Signature 0",
+      "Signature 1",
+      "Signature 2",
+      "Signature 3",
+    ]);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "certSign.appearance.graphic.showMore",
+      }),
+    );
+    expect(shown()).toHaveLength(6);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "certSign.appearance.graphic.showLess",
+      }),
+    );
+    expect(shown()).toHaveLength(4);
+  });
+
+  test("offers no Show more while everything fits", () => {
+    renderPicker();
+    expect(
+      screen.queryByRole("button", {
+        name: "certSign.appearance.graphic.showMore",
+      }),
+    ).toBeNull();
+  });
 });
