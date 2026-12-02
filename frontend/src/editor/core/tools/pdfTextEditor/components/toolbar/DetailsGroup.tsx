@@ -9,6 +9,7 @@ import type { ScanFontMatch } from "@editor/tools/pdfTextEditor/hooks/useScanFon
 import {
   NO_SHRINK,
   selectionBarMenuProps,
+  usePopoverTooltip,
 } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
 
 /** Position and size behind one button, for a single selected text box or image. */
@@ -23,6 +24,7 @@ export function GeometryMenu({
 }) {
   const { t } = useTranslation();
   const title = t("pdfTextEditor.inspector.geometry", "Position & size");
+  const popover = usePopoverTooltip();
   const single = geometry.single;
   if (!single) {
     const why = t(
@@ -49,8 +51,18 @@ export function GeometryMenu({
     );
   }
   return (
-    <Popover position={dropdownPosition} withinPortal shadow="md" trapFocus>
-      <Tooltip position="top" content={title}>
+    <Popover
+      position={dropdownPosition}
+      withinPortal
+      shadow="md"
+      trapFocus
+      {...popover.popoverProps}
+    >
+      <Tooltip
+        position="top"
+        content={title}
+        disabled={popover.tooltipDisabled}
+      >
         <Popover.Target>
           <Button
             variant="tertiary"

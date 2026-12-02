@@ -25,6 +25,7 @@ import { useFontChangeWarning } from "@editor/tools/pdfTextEditor/components/fon
 import {
   NO_SHRINK,
   selectionBarMenuProps,
+  usePopoverTooltip,
   type Controller,
 } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
 
@@ -124,6 +125,9 @@ export function FormatGroup({
   const warnAbout = useFontChangeWarning();
   const [fillPickerOpen, setFillPickerOpen] = useState(false);
   const [caseMenuOpen, setCaseMenuOpen] = useState(false);
+  const fontPopover = usePopoverTooltip();
+  const colourPopover = usePopoverTooltip();
+  const outlinePopover = usePopoverTooltip();
   // What the colour field holds while it has focus. The toolbar can redraw a
   // pick after the model has it, and that late value would replace the text
   // the user is selecting or typing over.
@@ -475,9 +479,16 @@ export function FormatGroup({
     const swatch = fillPending ?? fillHex;
     return (
       <>
-        <Popover position={dropdownPosition} withinPortal shadow="md" trapFocus>
+        <Popover
+          position={dropdownPosition}
+          withinPortal
+          shadow="md"
+          trapFocus
+          {...fontPopover.popoverProps}
+        >
           <Tooltip
             position="top"
+            disabled={fontPopover.tooltipDisabled}
             content={
               readOnlyNote ??
               (fontName
@@ -516,9 +527,16 @@ export function FormatGroup({
         >
           {sizeInput}
         </Tooltip>
-        <Popover position={dropdownPosition} withinPortal shadow="md" trapFocus>
+        <Popover
+          position={dropdownPosition}
+          withinPortal
+          shadow="md"
+          trapFocus
+          {...colourPopover.popoverProps}
+        >
           <Tooltip
             position="top"
+            disabled={colourPopover.tooltipDisabled}
             content={
               readOnlyNote ??
               t("pdfTextEditor.toolbar.fontColour", "Font colour")
@@ -597,9 +615,15 @@ export function FormatGroup({
       {weightSelect}
       {sizeInput}
       {fillInput}
-      <Popover position="bottom-start" withinPortal={!inPopover} shadow="md">
+      <Popover
+        position="bottom-start"
+        withinPortal={!inPopover}
+        shadow="md"
+        {...outlinePopover.popoverProps}
+      >
         <Tooltip
           position="top"
+          disabled={outlinePopover.tooltipDisabled}
           content={
             readOnlyNote ??
             t(
