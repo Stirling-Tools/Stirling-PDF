@@ -394,7 +394,7 @@ export const SignatureChoices: Story = {
     await expect(
       panel.getByRole("button", { name: "Your name" }),
     ).toHaveAttribute("aria-pressed", "true");
-    await panel.findByRole("button", { name: "New" });
+    await panel.findByRole("button", { name: "New signature" });
     await userEvent.click(include);
     await waitFor(() =>
       expect(panel.queryByRole("button", { name: "Your name" })).toBeNull(),

@@ -179,7 +179,7 @@ const SignatureChoice = ({
     <>
       <SignatureImagePicker
         headingHidden
-        addLabel={t("certSign.appearance.graphic.addNew", "New")}
+        addLabel={t("sign.wallet.new", "New signature")}
         saved={saved}
         value={parameters.signatureImage}
         onChange={pickImage}

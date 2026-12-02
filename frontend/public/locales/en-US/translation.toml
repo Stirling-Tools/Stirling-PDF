@@ -2871,7 +2871,6 @@ reasonShown = "Why you are signing, such as \"Approval\". Printed in the signatu
 
 [certSign.appearance.graphic]
 add = "Add"
-addNew = "New"
 certificateDetails = "Certificate details"
 certificateDetailsInfo = "Adds a line with the certificate's full name, such as CN=Ada Lovelace, O=Example Ltd."
 image = "Image"
