@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { useToolbarController } from "@editor/tools/pdfTextEditor/hooks/useToolbarController";
 
 export type Controller = ReturnType<typeof useToolbarController>;
@@ -14,6 +15,21 @@ export function toggleLook(on: boolean, mixed: boolean) {
   return on
     ? ({ variant: "primary", accent: "default" } as const)
     : ({ variant: "tertiary", accent: "neutral" } as const);
+}
+
+/**
+ * Keeps a button's tooltip shut while its popover is open: the pointer still
+ * rests on the button, and the tooltip would cover the popover's first control.
+ */
+export function usePopoverTooltip() {
+  const [open, setOpen] = useState(false);
+  return {
+    popoverProps: {
+      onOpen: () => setOpen(true),
+      onClose: () => setOpen(false),
+    },
+    tooltipDisabled: open,
+  };
 }
 
 export function ToolbarSeparator() {

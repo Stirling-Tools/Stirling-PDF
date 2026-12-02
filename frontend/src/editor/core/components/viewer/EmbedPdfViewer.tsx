@@ -40,6 +40,8 @@ import { defaultZoomLevel } from "@editor/components/viewer/defaultZoom";
 import { BookmarkSidebar } from "@editor/components/viewer/BookmarkSidebar";
 import { AttachmentSidebar } from "@editor/components/viewer/AttachmentSidebar";
 import { LayerSidebar } from "@editor/components/viewer/LayerSidebar";
+import { ReaderDocumentTitle } from "@editor/components/viewer/readerRail/ReaderDocumentTitle";
+import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import {
   useNavigationGuard,
   useNavigationState,
@@ -88,6 +90,7 @@ import {
   usePagesPastInset,
 } from "@editor/components/viewer/usePagesPastInset";
 import { shouldRefitOnResize } from "@editor/components/viewer/refitOnResize";
+import { registerFeedbackTagObstacle } from "@editor/components/feedback/feedbackTagObstacle";
 import "@editor/components/viewer/viewerPages.css";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -571,6 +574,7 @@ const EmbedPdfViewerContent = ({
   } = useNavigationGuard();
 
   const { selectedTool } = useNavigationState();
+  const { readerMode } = useToolWorkflow();
 
   useEffect(() => {
     if (selectedTool !== "redact") {
@@ -2217,6 +2221,14 @@ const EmbedPdfViewerContent = ({
         </>
       )}
 
+      {readerMode && currentFile && !previewFile && (
+        <ReaderDocumentTitle
+          name={currentFile.name}
+          rightMarginRem={totalRightMargin}
+          scrollbarWidth={scrollbarWidth}
+        />
+      )}
+
       {/* Bottom Toolbar Overlay */}
       {effectiveFile && !pageTool?.BottomBar && (
         <div
@@ -2241,7 +2253,10 @@ const EmbedPdfViewerContent = ({
             background: "transparent",
           }}
         >
-          <div style={{ pointerEvents: "auto" }}>
+          <div
+            ref={registerFeedbackTagObstacle}
+            style={{ pointerEvents: "auto" }}
+          >
             <PdfViewerToolbar
               currentPage={scrollState.currentPage}
               totalPages={scrollState.totalPages}

@@ -126,6 +126,9 @@ export const useToolOperation = <TParams>(
   const { processFiles, cancelOperation: cancelApiCalls } =
     useToolApiCalls<TParams>();
   const inspectionCancellation = useRef<AbortController | null>(null);
+  // Aborted by cancelOperation and by the next run, never by unmount: a tool
+  // that unmounts mid-run still applies its results, as it always has.
+  const runCancellation = useRef<AbortController | null>(null);
   const {
     generateThumbnails,
     createDownloadInfo,
@@ -263,6 +266,16 @@ export const useToolOperation = <TParams>(
       const cancellation = new AbortController();
       inspectionCancellation.current?.abort();
       inspectionCancellation.current = cancellation;
+      const userCancel = new AbortController();
+      runCancellation.current?.abort();
+      runCancellation.current = userCancel;
+      const isLatestRun = () => runCancellation.current === userCancel;
+      // Called once the run's outputs exist but before they replace the inputs.
+      const dropIfCancelled = () => {
+        if (!userCancel.signal.aborted) return false;
+        if (isLatestRun()) actions.resetResults();
+        return true;
+      };
       try {
         assertFilesNotBlocked(policyIds);
       } catch (error) {
@@ -324,6 +337,9 @@ export const useToolOperation = <TParams>(
         );
         return;
       }
+
+      // Cancelled while the checks above were awaited.
+      if (userCancel.signal.aborted) return;
 
       // Reset state
       actions.setLoading(true);
@@ -585,6 +601,8 @@ export const useToolOperation = <TParams>(
           }
         }
 
+        if (dropIfCancelled()) return;
+
         if (processedFiles.length > 0) {
           assertFilesNotBlocked(policyIds);
           trackEditorOperation(
@@ -600,6 +618,7 @@ export const useToolOperation = <TParams>(
             createDownloadInfo(processedFiles, config.operationType),
           ]);
           actions.setGeneratingThumbnails(false);
+          if (dropIfCancelled()) return;
 
           actions.setThumbnails(thumbnails);
           assertFilesNotBlocked(policyIds);
@@ -626,6 +645,7 @@ export const useToolOperation = <TParams>(
           const processedFileMetadataArray = await Promise.all(
             processedFiles.map((file) => generateProcessedFileMetadata(file)),
           );
+          if (dropIfCancelled()) return;
 
           const { inputFileIds, inputStirlingFileStubs } = buildInputTracking(
             validFiles,
@@ -862,8 +882,13 @@ export const useToolOperation = <TParams>(
         if (inspectionCancellation.current === cancellation)
           inspectionCancellation.current = null;
         window.removeEventListener(FILE_EVENTS.markError, errorListener);
-        actions.setLoading(false);
-        actions.setProgress(null);
+        // Once a newer run has started it owns the loading state; a cancelled
+        // run settling late must not mark that run finished.
+        if (isLatestRun()) {
+          runCancellation.current = null;
+          actions.setLoading(false);
+          actions.setProgress(null);
+        }
       }
     },
     [
@@ -892,6 +917,7 @@ export const useToolOperation = <TParams>(
 
   const cancelOperation = useCallback(() => {
     inspectionCancellation.current?.abort();
+    runCancellation.current?.abort();
     cancelApiCalls();
     actions.setLoading(false);
     actions.setProgress(null);

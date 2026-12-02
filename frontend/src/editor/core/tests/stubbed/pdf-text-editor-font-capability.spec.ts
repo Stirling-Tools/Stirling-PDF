@@ -166,7 +166,7 @@ test.describe("PDF text editor - font capability gating", () => {
       .poll(
         () =>
           page.evaluate(() =>
-            [...document.querySelectorAll(".mantine-Tooltip-tooltip")]
+            [...document.querySelectorAll('[role="tooltip"]')]
               .map((n) => (n as HTMLElement).innerText)
               .join(" | "),
           ),

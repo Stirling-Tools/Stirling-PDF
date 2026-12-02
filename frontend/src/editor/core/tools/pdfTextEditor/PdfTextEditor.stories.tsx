@@ -9,7 +9,6 @@ import {
 import {
   bodyOf,
   choose,
-  openSelect,
   openTooltip,
   panelOf,
   type PlayContext,
@@ -24,10 +23,6 @@ import {
   LENGTH_STEP,
   lengthUnitFor,
 } from "@editor/tools/pdfTextEditor/components/inspector/InspectorPrimitives";
-import {
-  SPELLCHECK_AUTO,
-  setSpellcheckPreference,
-} from "@editor/tools/pdfTextEditor/util/spellcheck";
 import type { FixtureName } from "@editor/components/tools/toolPanelStory/fixtures";
 
 const meta = {
@@ -35,11 +30,8 @@ const meta = {
   ...toolPanelMeta("pdfTextEditor"),
   // The editor keeps its document for a grace period after unmounting, so
   // without a fresh store each story would open on the previous story's file.
-  // The spell-check preference is kept in browser storage, so a story that
-  // turns it off would otherwise open every later story with it off.
   beforeEach: () => {
     __resetEditorStoreForTests();
-    setSpellcheckPreference({ enabled: true, lang: SPELLCHECK_AUTO });
   },
   play: async (context: PlayContext) => {
     await waitForDocument(context);
@@ -116,10 +108,9 @@ function selectOnPage(...picks: { testId: string; extend?: boolean }[]) {
   };
 }
 
-/** Opens the document's font list from its row. */
+/** Waits for the document's font list. */
 async function openFonts(context: PlayContext) {
-  const panel = await waitForDocument(context);
-  await userEvent.click(await panel.findByTestId("pdf-editor-fonts-toggle"));
+  const panel = await waitForDocumentSettings(context);
   await panel.findAllByTestId(
     "pdf-editor-font-missing",
     undefined,
@@ -128,9 +119,9 @@ async function openFonts(context: PlayContext) {
   return panel;
 }
 
-async function openAdvancedSettings(context: PlayContext) {
+/** Waits for the document's settings, below its fonts. */
+async function waitForDocumentSettings(context: PlayContext) {
   const panel = await waitForDocument(context);
-  await userEvent.click(await panel.findByTestId("pdf-editor-advanced-toggle"));
   await panel.findByText("Text grouping", undefined, STAGE_TIMEOUT);
   return panel;
 }
@@ -228,15 +219,13 @@ export const NoFile: Story = {
 };
 
 export const FontList: Story = {
-  // The list's "Missing:" font text fails contrast.
-  parameters: knownA11yIssues("color-contrast"),
   play: async (context) => {
     const panel = await openFonts(context);
     await expect(
       panel.getAllByTestId("pdf-editor-font-missing")[0],
     ).toBeVisible();
     await expect(
-      panel.getByRole("checkbox", { name: "Rulers and guides" }),
+      panel.getByRole("switch", { name: "Rulers and guides" }),
     ).not.toBeChecked();
   },
 };
@@ -251,106 +240,41 @@ export const FontStatusTooltip: Story = {
   ),
 };
 
-/** Change all fonts, picked over the panel while the page shows each pick. */
-export const ChangeAllFonts: Story = {
-  ...onCanvas(),
-  play: async (context) => {
-    const panel = await waitForDocument(context);
-    await userEvent.click(
-      panel.getByRole("button", { name: "Change all fonts" }),
-    );
-    await bodyOf(context).findByTestId(
-      "pdf-editor-font-change-panel",
-      undefined,
-      STAGE_TIMEOUT,
-    );
-  },
-};
-
-/** A swatch's colour, picked over the panel while the page shows it. */
-export const ChangeColour: Story = {
-  ...onCanvas(),
-  play: async (context) => {
-    const panel = await waitForDocument(context);
-    const [swatch] = await panel.findAllByTestId(/^pdf-editor-colour-/);
-    await userEvent.click(swatch);
-    await bodyOf(context).findByTestId(
-      "pdf-editor-colour-change-panel",
-      undefined,
-      STAGE_TIMEOUT,
-    );
-  },
-};
-
 export const RulersOn: Story = {
   play: async (context) => {
     const panel = await waitForDocument(context);
-    const rulers = panel.getByRole("checkbox", { name: "Rulers and guides" });
+    const rulers = panel.getByRole("switch", { name: "Rulers and guides" });
     await userEvent.click(rulers);
     await waitFor(() => expect(rulers).toBeChecked());
   },
 };
 
-export const SpellcheckOff: Story = {
+export const DocumentSettings: Story = {
   play: async (context) => {
-    const panel = await waitForDocument(context);
-    const spellcheck = panel.getByRole("checkbox", {
-      name: "Check spelling as you type",
-    });
-    await expect(spellcheck).toBeChecked();
-    await userEvent.click(spellcheck);
-    await waitFor(() => expect(spellcheck).not.toBeChecked());
-    // The dictionary picker only shows while spelling is checked.
-    await expect(
-      panel.queryByRole("textbox", { name: "Dictionary language" }),
-    ).toBeNull();
-  },
-};
-
-export const DictionaryLanguages: Story = {
-  // The language listbox scrolls but cannot take keyboard focus.
-  parameters: knownA11yIssues("scrollable-region-focusable"),
-  play: async (context) => {
-    const panel = await waitForDocument(context);
-    await expect(
-      panel.getByRole("textbox", { name: "Dictionary language" }),
-    ).toHaveValue("Automatic");
-    await openSelect(context, "Dictionary language");
-  },
-};
-
-export const DocumentAdvancedSettings: Story = {
-  play: async (context) => {
-    const panel = await openAdvancedSettings(context);
+    const panel = await waitForDocumentSettings(context);
     await expect(panel.getByRole("radio", { name: "Auto" })).toBeChecked();
     await expect(panel.getByRole("radio", { name: "Grow" })).toBeChecked();
   },
 };
 
+/** Text grouping's (i): the sidebar card explaining Auto and Line. */
 export const TextGroupingTooltip: Story = {
   play: openTooltip(
-    { info: /^Groups equal-spaced lines into paragraphs/ },
-    { after: openAdvancedSettings },
-  ),
-};
-
-export const TextBoxWidthTooltip: Story = {
-  play: openTooltip(
-    { info: /^Grow widens a box as you type/ },
-    { after: openAdvancedSettings },
+    { info: "About Text grouping" },
+    { after: waitForDocumentSettings },
   ),
 };
 
 export const LineGrouping: Story = {
   play: async (context) => {
-    await openAdvancedSettings(context);
+    await waitForDocumentSettings(context);
     await choose(context, "Line");
   },
 };
 
 export const WrapTextBoxes: Story = {
   play: async (context) => {
-    await openAdvancedSettings(context);
+    await waitForDocumentSettings(context);
     await choose(context, "Wrap");
   },
 };

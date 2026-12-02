@@ -11,8 +11,8 @@ import {
   Select,
   Stack,
   Text,
-  Tooltip,
 } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import {
@@ -33,6 +33,7 @@ import {
   selectionBarMenuProps,
   toggleLook,
   ToolbarSeparator,
+  usePopoverTooltip,
   type Controller,
 } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
 
@@ -123,6 +124,10 @@ export function FormatGroup({
   } = controller;
   const warnAbout = useFontChangeWarning();
   const [fillPickerOpen, setFillPickerOpen] = useState(false);
+  const [caseMenuOpen, setCaseMenuOpen] = useState(false);
+  const fontPopover = usePopoverTooltip();
+  const colourPopover = usePopoverTooltip();
+  const outlinePopover = usePopoverTooltip();
   // What the colour field holds while it has focus. The toolbar can redraw a
   // pick after the model has it, and that late value would replace the text
   // the user is selecting or typing over.
@@ -366,7 +371,8 @@ export function FormatGroup({
   const toggles = (
     <>
       <Tooltip
-        label={toggleTooltip(
+        position="top"
+        content={toggleTooltip(
           BOLD_TEXTS,
           state.canBold,
           state.boldNeedsBoldItalic,
@@ -386,7 +392,8 @@ export function FormatGroup({
         />
       </Tooltip>
       <Tooltip
-        label={toggleTooltip(
+        position="top"
+        content={toggleTooltip(
           ITALIC_TEXTS,
           state.canItalic,
           state.italicNeedsBoldItalic,
@@ -406,7 +413,8 @@ export function FormatGroup({
         />
       </Tooltip>
       <Tooltip
-        label={
+        position="top"
+        content={
           readOnlyNote ??
           (controller.paragraph.canFormat
             ? t("pdfTextEditor.toolbar.underline", "Underline")
@@ -425,56 +433,70 @@ export function FormatGroup({
           leftSection={<Icon name="underline" size={20} />}
         />
       </Tooltip>
-      <Menu shadow="md" position={menuPosition} withinPortal={!inPopover}>
-        <Tooltip
-          label={
-            readOnlyNote ??
-            t(
-              "pdfTextEditor.toolbar.changeCaseTooltip",
-              "Change case (text runs only)",
-            )
-          }
-        >
-          <Menu.Target>
-            <Button
-              variant="tertiary"
-              accent="neutral"
-              size={buttonSize}
-              disabled={selectionTextReadOnly}
-              aria-label={t("pdfTextEditor.toolbar.changeCase", "Change case")}
-              data-testid="pdf-editor-change-case"
-              style={NO_SHRINK}
-              leftSection={<Icon name="type" size={20} />}
-            />
-          </Menu.Target>
-        </Tooltip>
-        <Menu.Dropdown {...selectionBarMenuProps}>
-          <Menu.Item
-            data-testid="pdf-editor-change-case-upper"
-            onClick={() => onChangeCase("upper")}
+      <Tooltip
+        position="top"
+        content={
+          readOnlyNote ??
+          t(
+            "pdfTextEditor.toolbar.changeCaseTooltip",
+            "Change case (text runs only)",
+          )
+        }
+        disabled={caseMenuOpen}
+      >
+        {/* Menu.Target is the button: wrapped directly, the tooltip's click
+            would replace the menu's toggle. */}
+        <span style={NO_SHRINK}>
+          <Menu
+            shadow="md"
+            position={menuPosition}
+            withinPortal={!inPopover}
+            onChange={setCaseMenuOpen}
           >
-            {t("pdfTextEditor.toolbar.caseUpper", "UPPERCASE")}
-          </Menu.Item>
-          <Menu.Item
-            data-testid="pdf-editor-change-case-lower"
-            onClick={() => onChangeCase("lower")}
-          >
-            {t("pdfTextEditor.toolbar.caseLower", "lowercase")}
-          </Menu.Item>
-          <Menu.Item
-            data-testid="pdf-editor-change-case-title"
-            onClick={() => onChangeCase("title")}
-          >
-            {t("pdfTextEditor.toolbar.caseTitle", "Title Case")}
-          </Menu.Item>
-          <Menu.Item
-            data-testid="pdf-editor-change-case-sentence"
-            onClick={() => onChangeCase("sentence")}
-          >
-            {t("pdfTextEditor.toolbar.caseSentence", "Sentence case")}
-          </Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
+            <Menu.Target>
+              <Button
+                variant="tertiary"
+                accent="neutral"
+                size={buttonSize}
+                disabled={selectionTextReadOnly}
+                aria-label={t(
+                  "pdfTextEditor.toolbar.changeCase",
+                  "Change case",
+                )}
+                data-testid="pdf-editor-change-case"
+                style={NO_SHRINK}
+                leftSection={<Icon name="type" size={20} />}
+              />
+            </Menu.Target>
+            <Menu.Dropdown {...selectionBarMenuProps}>
+              <Menu.Item
+                data-testid="pdf-editor-change-case-upper"
+                onClick={() => onChangeCase("upper")}
+              >
+                {t("pdfTextEditor.toolbar.caseUpper", "UPPERCASE")}
+              </Menu.Item>
+              <Menu.Item
+                data-testid="pdf-editor-change-case-lower"
+                onClick={() => onChangeCase("lower")}
+              >
+                {t("pdfTextEditor.toolbar.caseLower", "lowercase")}
+              </Menu.Item>
+              <Menu.Item
+                data-testid="pdf-editor-change-case-title"
+                onClick={() => onChangeCase("title")}
+              >
+                {t("pdfTextEditor.toolbar.caseTitle", "Title Case")}
+              </Menu.Item>
+              <Menu.Item
+                data-testid="pdf-editor-change-case-sentence"
+                onClick={() => onChangeCase("sentence")}
+              >
+                {t("pdfTextEditor.toolbar.caseSentence", "Sentence case")}
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </span>
+      </Tooltip>
     </>
   );
 
@@ -485,9 +507,17 @@ export function FormatGroup({
     const swatch = fillPending ?? fillHex;
     return (
       <>
-        <Popover position={dropdownPosition} withinPortal shadow="md" trapFocus>
+        <Popover
+          position={dropdownPosition}
+          withinPortal
+          shadow="md"
+          trapFocus
+          {...fontPopover.popoverProps}
+        >
           <Tooltip
-            label={
+            position="top"
+            disabled={fontPopover.tooltipDisabled}
+            content={
               readOnlyNote ??
               (fontName
                 ? t("pdfTextEditor.selectionBar.fontNamed", {
@@ -518,15 +548,24 @@ export function FormatGroup({
           </Popover.Dropdown>
         </Popover>
         <Tooltip
-          label={
+          position="top"
+          content={
             readOnlyNote ?? t("pdfTextEditor.toolbar.fontSize", "Font size")
           }
         >
           {sizeInput}
         </Tooltip>
-        <Popover position={dropdownPosition} withinPortal shadow="md" trapFocus>
+        <Popover
+          position={dropdownPosition}
+          withinPortal
+          shadow="md"
+          trapFocus
+          {...colourPopover.popoverProps}
+        >
           <Tooltip
-            label={
+            position="top"
+            disabled={colourPopover.tooltipDisabled}
+            content={
               readOnlyNote ??
               t("pdfTextEditor.toolbar.fontColour", "Font colour")
             }
@@ -612,9 +651,16 @@ export function FormatGroup({
       {weightSelect}
       {sizeInput}
       {fillInput}
-      <Popover position="bottom-start" withinPortal={!inPopover} shadow="md">
+      <Popover
+        position="bottom-start"
+        withinPortal={!inPopover}
+        shadow="md"
+        {...outlinePopover.popoverProps}
+      >
         <Tooltip
-          label={
+          position="top"
+          disabled={outlinePopover.tooltipDisabled}
+          content={
             readOnlyNote ??
             t(
               "pdfTextEditor.toolbar.advancedColourTooltip",

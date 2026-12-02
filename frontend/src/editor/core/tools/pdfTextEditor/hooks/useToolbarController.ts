@@ -63,7 +63,6 @@ import {
 import { readImageObjectPixels } from "@editor/tools/pdfTextEditor/util/imagePixels";
 import { flowingSelection } from "@editor/tools/pdfTextEditor/util/pageFlow";
 import type { FontPickFailure } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
-import { ACCESSIBILITY_EDITING } from "@editor/constants/featureFlags";
 import {
   formatsUpright,
   SetParagraphFormatCommand,
@@ -588,7 +587,7 @@ export function useToolbarController(
     (name: TextStyleName) => {
       const style = TEXT_STYLES[name];
       const setTag = textA11y.setTag;
-      const tagged = ACCESSIBILITY_EDITING && !!textA11y.tag;
+      const tagged = !!textA11y.tag;
       let failure: FontPickFailure | null = null;
       return flowingStep(store, async () => {
         const selection = store.selection.value;
@@ -679,7 +678,6 @@ export function useToolbarController(
     onChangeFill: sel.changeFill,
     onChangeOutline: sel.changeOutline,
     onChangeFontFamily: sel.changeFontFamily,
-    onChangeFontFamilyEverywhere: sel.changeFontFamilyEverywhere,
     onToggleBold: sel.toggleBold,
     onToggleItalic: sel.toggleItalic,
     onChangeFontWeight: sel.changeFontWeight,
@@ -696,11 +694,14 @@ export function useToolbarController(
     externalEditSupported: isExternalImageEditSupported(),
     imageAccessibility: imageA11y.accessibility,
     onSetImageDescription: imageA11y.setDescription,
+    onSetImageType: imageA11y.setType,
     onSetImageDecorative: imageA11y.setDecorative,
     accessibilityReview: a11yReview.review,
     textTag: textA11y.tag,
     onSetTextTag: textA11y.setTag,
     textDescription: textA11y.description,
+    textLanguage: textA11y.language,
+    textInner: textA11y.inner,
     textUntaggedLinks: textA11y.untaggedLinks,
     textUndescribedLinks: textA11y.undescribedLinks,
     selectionAllLocked,

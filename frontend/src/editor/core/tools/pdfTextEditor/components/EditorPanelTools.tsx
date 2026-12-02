@@ -60,15 +60,10 @@ export function EditorPanelTools({ store, state }: Props) {
           {
             armed: addTextArmed,
             disabled: noDocument,
-            tooltip: addTextArmed
-              ? t(
-                  "pdfTextEditor.sidebar.clickPageToAddText",
-                  "Click page to add text",
-                )
-              : t(
-                  "pdfTextEditor.toolbar.addTextTooltip",
-                  "Add a text box - then click the page",
-                ),
+            tooltip: t(
+              "pdfTextEditor.sidebar.clickPageToAddText",
+              "Click page to add text, or drag to set its width",
+            ),
           },
         )}
         {insertButton(
@@ -79,12 +74,10 @@ export function EditorPanelTools({ store, state }: Props) {
           {
             armed: addTableArmed,
             disabled: noDocument,
-            tooltip: addTableArmed
-              ? t(
-                  "pdfTextEditor.sidebar.clickPageToAddTable",
-                  "Click page to add a table",
-                )
-              : t("pdfTextEditor.sidebar.addTable", "Add table"),
+            tooltip: t(
+              "pdfTextEditor.sidebar.clickPageToAddTable",
+              "Click page to add a table",
+            ),
           },
         )}
         {insertButton(

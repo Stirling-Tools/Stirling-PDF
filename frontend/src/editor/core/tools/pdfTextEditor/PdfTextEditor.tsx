@@ -49,6 +49,8 @@ import { HelpOverlay } from "@editor/tools/pdfTextEditor/components/HelpOverlay"
 import { PasswordPromptModal } from "@editor/tools/pdfTextEditor/components/PasswordPromptModal";
 import { PermissionsPasswordButton } from "@editor/tools/pdfTextEditor/components/PermissionsPasswordButton";
 import { useReviewConformanceClaimBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewConformanceClaimBridge";
+import { ReopenLostDocumentButton } from "@editor/tools/pdfTextEditor/components/ReopenLostDocumentButton";
+import { useReviewMarkedTaggedBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewMarkedTaggedBridge";
 import { useReviewLanguageBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewLanguageBridge";
 import { ReviewErrorPortal } from "@editor/tools/pdfTextEditor/components/review/ReviewErrorPortal";
 import { EditorPanelActions } from "@editor/tools/pdfTextEditor/components/EditorPanelActions";
@@ -215,8 +217,10 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     savingRef.current = false;
     for (const resume of afterSavingRef.current.splice(0)) resume();
   }, []);
-  /** Settles when the save savingRef marks ends, however it ends. */
-  const saveSettledRef = useRef<Promise<void>>(Promise.resolve());
+  const waitForSave = useCallback(async () => {
+    while (savingRef.current)
+      await new Promise<void>((resume) => afterSavingRef.current.push(resume));
+  }, []);
   // Pending save-risk warning (signatures/XFA) shown before the actual save.
   const [saveRisks, setSaveRisks] = useState<SaveRisks | null>(null);
   // docPtr the user already acknowledged risks for, so we don't re-nag.
@@ -321,10 +325,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       const doc = store.document;
       if (!doc || savingRef.current || store.getState().loading) return;
       savingRef.current = true;
-      let settle: () => void = () => {};
-      saveSettledRef.current = new Promise<void>((resolve) => {
-        settle = resolve;
-      });
       store.setError(null);
       const sourceId = sourceFileIdRef.current;
       // A file switch confirmed while the export runs must not get these bytes.
@@ -365,7 +365,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         store.setError(err instanceof Error ? err.message : String(err));
       } finally {
         doneSaving();
-        settle();
       }
     },
     [store, openedFileName, applyToWorkbench, doneSaving],
@@ -381,10 +380,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   const runSave = useCallback(
     async (download: boolean) => {
       const lineage = store.lineage;
-      while (savingRef.current)
-        await new Promise<void>((resume) =>
-          afterSavingRef.current.push(resume),
-        );
+      await waitForSave();
       const doc = store.document;
       if (!doc || store.getState().loading || store.lineage !== lineage) return;
       const risks = unackedRisks(doc);
@@ -395,7 +391,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       }
       await doSaveRef.current(download);
     },
-    [store, unackedRisks],
+    [store, unackedRisks, waitForSave],
   );
 
   // Answers a risk warning raised from the app's unsaved-changes prompt.
@@ -423,15 +419,15 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   );
 
   const saveBeforeLeaving = useCallback(async () => {
-    while (savingRef.current) await saveSettledRef.current;
+    await waitForSave();
     const doc = store.document;
     if (doc && !(await confirmRisks(doc)))
       throw new Error("Save cancelled at the risk warning");
-    while (savingRef.current) await saveSettledRef.current;
+    await waitForSave();
     await doSave(false);
     // doSave reports its failures in the editor; the prompt must stay open.
     if (store.getState().dirty) throw new Error("Edits not saved");
-  }, [store, doSave, confirmRisks]);
+  }, [store, doSave, confirmRisks, waitForSave]);
 
   const handleCancelSaveRisk = useCallback(() => {
     setSaveRisks(null);
@@ -447,6 +443,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   useReviewStart({ store, startAt, sourceFileId, setActiveFileId });
   useReviewLanguageBridge(store, state, sourceFileId, reviewing);
   useReviewConformanceClaimBridge(store, state, sourceFileId, reviewing);
+  useReviewMarkedTaggedBridge(store, state, sourceFileId, reviewing);
 
   const pageLayout = useMemo(() => editorPageLayout(store), [store]);
   useRegisterViewerPageTool(
@@ -536,17 +533,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   );
 
   const handleSave = useCallback(() => void runSave(false), [runSave]);
-  const autosaveQueued = useRef(false);
-  const handleAutosave = useCallback(async () => {
-    // One queued save covers every change made while the current one runs.
-    if (autosaveQueued.current) return;
-    autosaveQueued.current = true;
-    // Whatever started the running save (Save, a download, the leave prompt), it
-    // exported before this change, so wait it out and save again.
-    while (savingRef.current) await saveSettledRef.current;
-    autosaveQueued.current = false;
-    await runSave(false);
-  }, [runSave]);
   const handleDownload = useCallback(() => void runSave(true), [runSave]);
 
   const handleConfirmSaveRisk = useCallback(() => {
@@ -742,7 +728,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     const targets: Array<{ pageIndex: number; runId: string }> = [];
     for (const pageIdx of doc.loadedPages().map((p) => p.index)) {
       for (const r of doc.page(pageIdx).runs) {
-        if (!ids.includes(r.id)) continue;
+        if (!ids.includes(r.id) || r.locked) continue;
         if (r.paragraphMemberPtrs.length < 2) continue;
         targets.push({ pageIndex: pageIdx, runId: r.id });
       }
@@ -767,7 +753,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     const byPage = new Map<number, string[]>();
     for (const page of doc.loadedPages()) {
       for (const r of page.runs) {
-        if (!selectedIds.has(r.id)) continue;
+        if (!selectedIds.has(r.id) || r.locked) continue;
         const list = byPage.get(r.pageIndex) ?? [];
         list.push(r.id);
         byPage.set(r.pageIndex, list);
@@ -945,7 +931,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     const session = {
       fileName: openedFileName,
       save: handleSave,
-      autosave: () => void handleAutosave(),
       download: handleDownload,
       pickImage: openImagePicker,
       mergeSelection: handleMergeSelection,
@@ -968,7 +953,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     revealPage,
     openedFileName,
     handleSave,
-    handleAutosave,
     handleDownload,
     openImagePicker,
     handleMergeSelection,
@@ -1000,6 +984,11 @@ export default function PdfTextEditor(_props: BaseToolProps) {
               <PermissionsPasswordButton
                 file={sourceFileId ? selectors.getFile(sourceFileId) : null}
                 onVerified={(file) => void load(file)}
+              />
+              <ReopenLostDocumentButton
+                lost={state.documentLost}
+                file={sourceFileId ? selectors.getFile(sourceFileId) : null}
+                onReopen={(file) => void load(file)}
               />
             </Stack>
           </Alert>

@@ -9,7 +9,6 @@ import type {
 } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import type { SelectionState } from "@editor/tools/pdfTextEditor/types";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
-import { EditorTopBar } from "@editor/tools/pdfTextEditor/components/EditorTopBar";
 import { MobileEditorTopBar } from "@editor/tools/pdfTextEditor/components/MobileEditorTopBar";
 import { MobileActionBar } from "@editor/tools/pdfTextEditor/components/MobileActionBar";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
@@ -19,7 +18,7 @@ import { EditorContextMenu } from "@editor/tools/pdfTextEditor/components/Editor
 import { PageSetupHost } from "@editor/tools/pdfTextEditor/components/toolbar/PageMenu";
 import { MarqueeSelector } from "@editor/tools/pdfTextEditor/components/MarqueeSelector";
 import { QuickTagCard } from "@editor/tools/pdfTextEditor/components/review/QuickTagCard";
-import { EditorTrailControls } from "@editor/tools/pdfTextEditor/components/EditorTrailControls";
+import { ReviewPanelActions } from "@editor/tools/pdfTextEditor/components/review/ReviewPanelActions";
 import { ReviewXray } from "@editor/tools/pdfTextEditor/components/review/ReviewXray";
 import { ReviewDocumentPanel } from "@editor/tools/pdfTextEditor/components/review/ReviewDocumentPanel";
 import { useAccessibilityProgress } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityProgress";
@@ -32,7 +31,7 @@ import {
 const CONTROLS =
   "button, input, select, textarea, a, [role='button'], [role='slider']";
 
-/** The text editor's bars over the viewer: selection bar, find bar, and the phone or review bar. */
+/** The text editor's bars over the viewer: selection bar, find bar, and the phone's top bar. */
 export function ViewerEditToolbar() {
   const { store, state } = useEditorStoreView();
   const selection = useEditorSelection(store);
@@ -65,12 +64,11 @@ export function ViewerEditToolbar() {
 
   return (
     <>
-      {(isMobile || reviewing) && (
-        <TopBar
+      {isMobile && !reviewing && (
+        <MobileTopBar
           store={store}
           state={bars.state}
           selection={bars.selection}
-          mobile={isMobile}
         />
       )}
       {state.findOpen && state.hasDocument && !reviewing && (
@@ -138,6 +136,7 @@ function ReviewOverlay({
         controller={controller}
         review={review}
       />
+      <ReviewPanelActions controller={controller} state={state} />
     </>
   );
 }
@@ -148,27 +147,17 @@ interface BarProps {
   selection: SelectionState;
 }
 
-const TopBar = memo(function TopBar({
+const MobileTopBar = memo(function MobileTopBar({
   store,
   state,
   selection,
-  mobile,
-}: BarProps & { mobile: boolean }) {
+}: BarProps) {
   const controller = useToolbarController(store, state, selection);
-  if (mobile)
-    return (
-      <MobileEditorTopBar
-        controller={controller}
-        hasDocument={state.hasDocument}
-        dirty={state.dirty}
-      />
-    );
   return (
-    <EditorTopBar
+    <MobileEditorTopBar
       controller={controller}
       hasDocument={state.hasDocument}
       dirty={state.dirty}
-      trail={<EditorTrailControls state={state} />}
     />
   );
 });

@@ -106,10 +106,10 @@ test("rulers and guides can be switched on from the sidebar", async ({
   test.setTimeout(140_000);
   await openEditor(page);
 
-  // The checkbox's own input is hidden under its drawn box; its label takes the click.
-  const toggle = page.getByText("Rulers and guides", { exact: true });
+  const toggle = page.getByRole("switch", { name: "Rulers and guides" });
   await expect(toggle).toBeVisible();
-  await toggle.click();
+  // The switch's drawn track sits over its input and takes the click.
+  await toggle.check({ force: true });
 
   const rulers = page.getByTestId("pdf-editor-rulers-0");
   await expect(rulers).toBeVisible();
@@ -117,7 +117,7 @@ test("rulers and guides can be switched on from the sidebar", async ({
   await expect(page.getByTestId("pdf-editor-ruler-left-0")).toBeVisible();
   await page.screenshot({ path: path.join(SHOTS, "03-rulers.png") });
 
-  await toggle.click();
+  await toggle.uncheck({ force: true });
   await expect(rulers).toHaveCount(0);
 });
 
@@ -136,23 +136,6 @@ test("find offers the new matching options", async ({
     page.getByTestId("pdf-editor-find-ignore-accents"),
   ).toBeVisible();
   await page.screenshot({ path: path.join(SHOTS, "04-find.png") });
-});
-
-test("the sidebar exposes the spellcheck control", async ({
-  page,
-}: {
-  page: Page;
-}) => {
-  test.setTimeout(140_000);
-  await openEditor(page);
-  const control = page.getByTestId("pdf-editor-spellcheck");
-  await expect(control).toBeVisible();
-  // The dictionary picker only shows while spellcheck is on.
-  await page.getByText("Check spelling as you type", { exact: true }).click();
-  await expect(
-    page.getByTestId("pdf-editor-spellcheck-language"),
-  ).toBeVisible();
-  await page.screenshot({ path: path.join(SHOTS, "05-sidebar.png") });
 });
 
 test("a save still produces a readable PDF after the new passes run", async ({

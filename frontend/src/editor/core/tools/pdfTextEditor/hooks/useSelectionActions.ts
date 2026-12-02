@@ -99,8 +99,6 @@ import {
 import { EditTextCommand } from "@editor/tools/pdfTextEditor/commands/EditTextCommand";
 import { SetLineSpacingCommand } from "@editor/tools/pdfTextEditor/commands/SetLineSpacingCommand";
 import { softStartsOf } from "@editor/tools/pdfTextEditor/pdfium/lineBreaks";
-import { ensureAllPagesRead } from "@editor/tools/pdfTextEditor/hooks/useDocumentLoader";
-import { pageFontKey } from "@editor/tools/pdfTextEditor/util/pageFonts";
 
 function styleWithFauxFaces(fontId: string, run: TextRun): FaceStyle {
   const style = faceStyleOf(fontId);
@@ -147,36 +145,7 @@ function fauxStyleCommands(
   });
 }
 
-/**
- * Bold and italic for a document-wide font change. With `keep`, text keeps
- * its own and a pressed `bold` or `italic` only adds to it; without, every
- * text is set to exactly what is pressed.
- */
-export interface DocumentFontStyle {
-  keep: boolean;
-  bold: boolean;
-  italic: boolean;
-}
-
-const REGULAR_WEIGHT = 400;
-
-function styleWanted(current: FaceStyle, style: DocumentFontStyle): FaceStyle {
-  if (!style.keep)
-    return {
-      weight: style.bold ? BOLD_WEIGHT : REGULAR_WEIGHT,
-      italic: style.italic,
-    };
-  return {
-    weight: style.bold ? Math.max(current.weight, BOLD_WEIGHT) : current.weight,
-    italic: style.italic || current.italic,
-  };
-}
-
-/**
- * Which font change last claimed each run. Kept per editor, not per hook, so
- * a pick from the selection bar and a document-wide change from the panel
- * cannot overwrite each other out of order.
- */
+// Per editor, not per hook: the selection bar and the editor each hold one, and a later pick from either must win.
 const fontRequestsByStore = new WeakMap<
   EditorStore,
   { last: number; latestByRun: Map<string, number> }
@@ -754,18 +723,33 @@ export function useSelectionActions(store: EditorStore) {
     [store],
   );
 
-  /**
-   * Sets `targets` in `family`, in the face nearest the style `styleFor` asks
-   * of each one's current style: by default the same weight and slant.
-   */
-  const changeFamilyOf = useCallback(
-    async (
-      targets: SelectedRun[],
-      fit: ScanFitTarget[],
-      family: string,
-      styleFor: (current: FaceStyle) => FaceStyle = (current) => current,
-    ): Promise<FontPickFailure | null> => {
+  const changeFontFamily = useCallback(
+    async (family: string): Promise<FontPickFailure | null> => {
       const doc = store.document;
+      const part = selectedPartOfRun(doc, store.selection.value);
+      if (part) {
+        const refused = refusePart(store, part);
+        if (refused !== undefined) return refused;
+        const text = part.run.text.slice(part.range.start, part.range.end);
+        if (!isDocumentFontId(family)) {
+          const failure = await prepareFamily(store, doc, family, [text]);
+          if (failure) return failure;
+          if (store.document !== doc) return null;
+        }
+        const picked = listedFamily(doc, family);
+        return restyleSelectedPart(
+          part,
+          () => (fontId) =>
+            picked ? faceKeepingStyle(picked, faceStyleOf(fontId)) : family,
+          family,
+        );
+      }
+      const targets: SelectedRun[] = [];
+      const fit: ScanFitTarget[] = [];
+      forEachSelectedRun((run, page) => {
+        targets.push(run);
+        fit.push({ page, run: run as TextRun });
+      }, true);
       const stillApplies = claimFontChange(targets);
       const picked = listedFamily(doc, family);
       const changes = targets.map((run) => ({
@@ -773,7 +757,7 @@ export function useSelectionActions(store: EditorStore) {
         runId: run.id,
         family:
           picked && !isScanRun(run)
-            ? faceKeepingStyle(picked, styleFor(faceStyleOf(run.fontId)))
+            ? faceKeepingStyle(picked, faceStyleOf(run.fontId))
             : family,
         text: run.text,
       }));
@@ -835,78 +819,13 @@ export function useSelectionActions(store: EditorStore) {
       if (notRestored > 0) return "documentFontCannotDraw";
       return wouldLoseText > 0 ? "missingGlyphs" : "noGlyphs";
     },
-    [store, claimFontChange, dispatchFamilyChanges],
-  );
-
-  const changeFontFamily = useCallback(
-    async (family: string): Promise<FontPickFailure | null> => {
-      const doc = store.document;
-      const part = selectedPartOfRun(doc, store.selection.value);
-      if (part) {
-        const refused = refusePart(store, part);
-        if (refused !== undefined) return refused;
-        const text = part.run.text.slice(part.range.start, part.range.end);
-        if (!isDocumentFontId(family)) {
-          const failure = await prepareFamily(store, doc, family, [text]);
-          if (failure) return failure;
-          if (store.document !== doc) return null;
-        }
-        const picked = listedFamily(doc, family);
-        return restyleSelectedPart(
-          part,
-          () => (fontId) =>
-            picked ? faceKeepingStyle(picked, faceStyleOf(fontId)) : family,
-          family,
-        );
-      }
-      const targets: SelectedRun[] = [];
-      const fit: ScanFitTarget[] = [];
-      forEachSelectedRun((run, page) => {
-        targets.push(run);
-        fit.push({ page, run: run as TextRun });
-      }, true);
-      return changeFamilyOf(targets, fit, family);
-    },
-    [store, forEachSelectedRun, changeFamilyOf, restyleSelectedPart],
-  );
-
-  /**
-   * Sets every unlocked run the editor can redraw in `family`: those listed
-   * under the font list's `fontKey`, or with none, the whole document. One
-   * undo step.
-   */
-  const changeFontFamilyEverywhere = useCallback(
-    async (
-      family: string,
-      fontKey: string | null,
-      style?: DocumentFontStyle,
-    ): Promise<FontPickFailure | null> => {
-      const doc = store.document;
-      if (!doc) return null;
-      // Pages past the eager read hold no runs until read.
-      ensureAllPagesRead(store);
-      const targets: SelectedRun[] = [];
-      const fit: ScanFitTarget[] = [];
-      for (const page of doc.loadedPages()) {
-        for (const run of page.runs) {
-          if (run.locked || run.textReadOnly) continue;
-          if (
-            fontKey !== null &&
-            pageFontKey(run.fontId, run.fontSubset) !== fontKey
-          )
-            continue;
-          targets.push(run);
-          fit.push({ page, run });
-        }
-      }
-      return changeFamilyOf(
-        targets,
-        fit,
-        family,
-        style && ((current) => styleWanted(current, style)),
-      );
-    },
-    [store, changeFamilyOf],
+    [
+      store,
+      forEachSelectedRun,
+      claimFontChange,
+      dispatchFamilyChanges,
+      restyleSelectedPart,
+    ],
   );
 
   const restyle = useCallback(
@@ -1295,7 +1214,6 @@ export function useSelectionActions(store: EditorStore) {
     changeFill,
     changeOutline,
     changeFontFamily,
-    changeFontFamilyEverywhere,
     toggleBold,
     setBold,
     toggleItalic,

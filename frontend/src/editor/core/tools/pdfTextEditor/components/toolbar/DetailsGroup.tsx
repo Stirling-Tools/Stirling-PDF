@@ -1,4 +1,5 @@
-import { Popover, Stack, Text, Tooltip } from "@mantine/core";
+import { Popover, Stack, Text } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
@@ -8,6 +9,7 @@ import type { ScanFontMatch } from "@editor/tools/pdfTextEditor/hooks/useScanFon
 import {
   NO_SHRINK,
   selectionBarMenuProps,
+  usePopoverTooltip,
 } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
 
 /** Position and size behind one button, for a single selected text box or image. */
@@ -22,6 +24,7 @@ export function GeometryMenu({
 }) {
   const { t } = useTranslation();
   const title = t("pdfTextEditor.inspector.geometry", "Position & size");
+  const popover = usePopoverTooltip();
   const single = geometry.single;
   if (!single) {
     const why = t(
@@ -31,7 +34,7 @@ export function GeometryMenu({
     // A disabled button takes no hover or focus, so the wrapper carries the
     // reason to both.
     return (
-      <Tooltip label={why}>
+      <Tooltip position="top" content={why}>
         <span tabIndex={0} aria-label={why} style={NO_SHRINK}>
           <Button
             variant="tertiary"
@@ -48,8 +51,18 @@ export function GeometryMenu({
     );
   }
   return (
-    <Popover position={dropdownPosition} withinPortal shadow="md" trapFocus>
-      <Tooltip label={title}>
+    <Popover
+      position={dropdownPosition}
+      withinPortal
+      shadow="md"
+      trapFocus
+      {...popover.popoverProps}
+    >
+      <Tooltip
+        position="top"
+        content={title}
+        disabled={popover.tooltipDisabled}
+      >
         <Popover.Target>
           <Button
             variant="tertiary"
@@ -100,7 +113,7 @@ export function SelectionNotices({
   return (
     <>
       {note && (
-        <Tooltip label={note} multiline w={240}>
+        <Tooltip position="top" content={note} maxWidth={240}>
           <span
             role="img"
             aria-label={note}
@@ -120,7 +133,7 @@ export function SelectionNotices({
         </Tooltip>
       )}
       {scanFontMatch?.canShow && (
-        <Tooltip label={scanLabel} multiline w={240}>
+        <Tooltip position="top" content={scanLabel} maxWidth={240}>
           <Button
             variant="tertiary"
             accent={scanFontMatch.approximate ? "warning" : "neutral"}

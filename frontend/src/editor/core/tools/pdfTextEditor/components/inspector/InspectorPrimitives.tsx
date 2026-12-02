@@ -80,7 +80,7 @@ export function Field({
         <Text size="xs" c="dimmed" fw={500}>
           {label}
         </Text>
-        {hint && <ToolInfoTooltip label={hint} />}
+        {hint && <ToolInfoTooltip label={hint} title={label} />}
       </Group>
       {children}
     </Stack>
