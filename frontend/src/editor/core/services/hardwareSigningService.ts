@@ -94,8 +94,8 @@ export interface HardwarePresence {
 }
 
 /**
- * Why a token read or login failed. The backend sends `code` on newer builds; older ones only
- * word the reason, so `pinErrorCode` falls back to matching it.
+ * Why a token read or login failed, from the backend's `code`. Must stay in sync with
+ * HardwareTokenException.Code.
  */
 export type HardwareErrorCode =
   | "PIN_INCORRECT"
@@ -210,8 +210,8 @@ const KNOWN_CODES: readonly HardwareErrorCode[] = [
 ];
 
 /**
- * Classifies a failed token read. Must stay in sync with HardwareKeyStoreService.pinRejected():
- * until the backend sends `code`, its message containing the word "PIN" is the only signal.
+ * Classifies a failed token read by the `code` the backend sends. Never reads the message: it is
+ * localized, and the bundled backend always ships with this frontend, so a code is always there.
  */
 export async function hardwareErrorCode(
   error: unknown,
@@ -220,15 +220,9 @@ export async function hardwareErrorCode(
     (error as { response?: { data?: unknown } })?.response?.data,
   );
   if (data && typeof data === "object") {
-    const { code, detail, message } = data as {
-      code?: unknown;
-      detail?: unknown;
-      message?: unknown;
-    };
+    const { code } = data as { code?: unknown };
     const known = KNOWN_CODES.find((c) => c === code);
     if (known) return known;
-    const reason = typeof detail === "string" ? detail : String(message ?? "");
-    if (/\bPIN\b/.test(reason)) return "PIN_INCORRECT";
   }
   return "UNKNOWN";
 }

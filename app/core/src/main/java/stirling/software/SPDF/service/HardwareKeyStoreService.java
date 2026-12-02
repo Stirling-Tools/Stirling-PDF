@@ -594,17 +594,31 @@ public class HardwareKeyStoreService {
     }
 
     private void throwIfTokenProblem(Exception failure, String libraryPath, Long slot) {
-        Optional<Code> code =
-                PinFailures.classify(
+        Optional<HardwareTokenException> problem =
+                tokenProblem(
                         failure, slotState(libraryPath, slot).map(Pkcs11Tokens.SlotState::flags));
-        if (code.isEmpty()) {
-            return;
+        if (problem.isPresent()) {
+            throw problem.get();
         }
-        throw switch (code.get()) {
-            case TOKEN_ABSENT -> tokenAbsent();
-            case PIN_LOCKED -> pinLocked();
-            default -> pinRejected(code.get());
-        };
+    }
+
+    /**
+     * The coded exception for a failed token login, or empty when it is neither a PIN problem nor a
+     * missing token.
+     *
+     * @param tokenFlags the token's {@code CK_TOKEN_INFO.flags} read after the failure, empty when
+     *     the token could not be read
+     */
+    static Optional<HardwareTokenException> tokenProblem(
+            Throwable failure, Optional<Long> tokenFlags) {
+        return PinFailures.classify(failure, tokenFlags)
+                .map(
+                        code ->
+                                switch (code) {
+                                    case TOKEN_ABSENT -> tokenAbsent();
+                                    case PIN_LOCKED -> pinLocked();
+                                    default -> pinRejected(code);
+                                });
     }
 
     /**
@@ -626,8 +640,6 @@ public class HardwareKeyStoreService {
         }
     }
 
-    // Must keep the word "PIN" in every translation: older frontends tell a rejected PIN from
-    // other failures by matching it when the response carries no code.
     private static HardwareTokenException pinRejected(Code code) {
         return new HardwareTokenException(
                 code,

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
@@ -20,6 +21,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+import javax.security.auth.login.FailedLoginException;
+
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.DEROctetString;
 import org.bouncycastle.asn1.x509.CertificatePolicies;
@@ -29,6 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import stirling.software.SPDF.exception.HardwareTokenException;
 import stirling.software.SPDF.exception.HardwareTokenException.Code;
 import stirling.software.SPDF.model.api.security.HardwareSigningCapabilities;
 import stirling.software.SPDF.service.keysource.PinFailures;
@@ -484,7 +488,35 @@ class HardwareKeyStoreServiceTest {
         IllegalArgumentException failure =
                 HardwareKeyStoreService.providerConfigFailure(
                         new ProviderException(
-                                "Initialization failed", new java.io.IOException("dlopen failed")));
+                                "Initialization failed", new IOException("dlopen failed")));
         assertEquals(Optional.empty(), PinFailures.classify(failure, Optional.empty()));
+    }
+
+    @Test
+    void aRejectedLoginBecomesACodedPinFailure() {
+        HardwareTokenException rejected =
+                HardwareKeyStoreService.tokenProblem(
+                                new IOException("load failed", new FailedLoginException()),
+                                Optional.of(0L))
+                        .orElseThrow();
+        assertEquals(Code.PIN_INCORRECT, rejected.code());
+    }
+
+    @Test
+    void aRejectedLoginOnItsFinalTrySaysSo() {
+        HardwareTokenException rejected =
+                HardwareKeyStoreService.tokenProblem(
+                                new ProviderException("CKR_PIN_INCORRECT"),
+                                Optional.of(PinFailures.CKF_USER_PIN_FINAL_TRY))
+                        .orElseThrow();
+        assertEquals(Code.PIN_FINAL_TRY, rejected.code());
+    }
+
+    @Test
+    void aFailureUnrelatedToThePinCarriesNoCode() {
+        assertTrue(
+                HardwareKeyStoreService.tokenProblem(
+                                new ProviderException("CKR_GENERAL_ERROR"), Optional.of(0L))
+                        .isEmpty());
     }
 }

@@ -1143,25 +1143,6 @@ export const OlderBackendLockedTokens: Story = {
   },
 };
 
-export const OlderBackendWrongPin: Story = {
-  parameters: withDevice({ backend: "today" }),
-  play: async (context) => {
-    const step = await showCardSoftware(context);
-    await submitPin(
-      within(
-        await step.findByTestId("signer-picker", undefined, STAGE_TIMEOUT),
-      ),
-      "000000",
-    );
-    await step.findAllByText(
-      /Too many tries lock the key/,
-      undefined,
-      STAGE_TIMEOUT,
-    );
-    await expect(step.queryByText(/token rejected/)).toBeNull();
-  },
-};
-
 export const OlderBackendTokenUnlocked: Story = {
   parameters: withDevice({
     backend: "today",

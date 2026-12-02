@@ -219,7 +219,7 @@ export function remembered(
 }
 
 export const PIN_OK = "123456";
-/** Today's backend wording for a rejected PIN; the frontend classifies it by the word "PIN". */
+/** The backend's message for a rejected PIN. The frontend never reads it, only `code`. */
 export const PIN_TEXT =
   "The token rejected the PIN. Check it before trying again: repeated wrong PINs lock the token.";
 /** Each wrong PIN that makes the newer backend answer with a typed code. */
@@ -240,7 +240,7 @@ export interface MockReply {
 
 /**
  * `/pkcs11-certificates` for a PIN: the certificates for PIN_OK, else a rejection. `typedCodes`
- * adds the newer backend's `code`; without it only the wording says why.
+ * adds the newer backend's `code`; without it the frontend shows a generic unlock error.
  */
 export function pinReply(
   pin: string | null,
