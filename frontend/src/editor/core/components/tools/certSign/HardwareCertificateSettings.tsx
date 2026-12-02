@@ -3,10 +3,7 @@ import { Alert, Skeleton, Stack } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
-import {
-  useHardwareKeyFlow,
-  type PinProblem,
-} from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
+import { useHardwareKeyFlow } from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 import KeyWaitIndicator from "@editor/components/tools/certSign/KeyWaitIndicator";
 import PinForm from "@editor/components/tools/certSign/PinForm";
@@ -46,29 +43,13 @@ const HardwareCertificateSettings = ({
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [locate, setLocate] = useState(false);
 
-  const pinProblemText = (problem: PinProblem | null) => {
-    switch (problem) {
-      case "PIN_INCORRECT":
-        return t(
-          "certSign.signer.wrongPin",
-          "Wrong PIN. Too many tries lock the key.",
-        );
-      default:
-        return undefined;
-    }
-  };
-  const unlockError = (path: string | null) => {
-    if (flow.unlock.path !== path) return undefined;
-    return (
-      pinProblemText(flow.unlock.problem) ??
-      (flow.tokenError === path
-        ? t(
-            "certSign.signer.tokenError",
-            "Couldn't read your key. Check it's inserted, then try again.",
-          )
-        : undefined)
-    );
-  };
+  const unlockError = (path: string | null) =>
+    flow.unlock.path === path && flow.tokenError === path
+      ? t(
+          "certSign.signer.tokenError",
+          "Couldn't unlock your key. Check the PIN and that the key is inserted, then try again.",
+        )
+      : undefined;
 
   const yourKey = t("certSign.signer.yourKey", "your key");
   const pinForm = (device: string, path: string, onSubmit: () => void) => (
@@ -283,7 +264,6 @@ const HardwareCertificateSettings = ({
         stillWaiting={flow.stillWaiting}
         manualOnly={isToken && flow.tokenError !== null}
         footer={footer}
-        shake={flow.unlock.attempt}
         settle={flow.settle}
         disabled={disabled}
       />

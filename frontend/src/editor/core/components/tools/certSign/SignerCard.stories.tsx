@@ -81,14 +81,6 @@ export const Locked: Story = {
   args: { status: "locked", footer: pinFooter() },
 };
 
-export const WrongPin: Story = {
-  args: {
-    status: "locked",
-    footer: pinFooter("Wrong PIN. Too many tries lock the key."),
-    shake: 1,
-  },
-};
-
 export const Expired: Story = {
   args: { status: "expired", identity: identityOf(OLD_CORP) },
 };

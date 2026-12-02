@@ -77,8 +77,6 @@ interface SignerAvatarProps {
   identity: SignerIdentity;
   state?: SignerAvatarState;
   muted?: boolean;
-  /** Bumped on each rejected PIN; a new value replays the shake once. */
-  shake?: number;
   /** Bumped when the key turns up; a new value plays the settle ring once. */
   settle?: number;
 }
@@ -87,18 +85,15 @@ export const SignerAvatar = ({
   identity,
   state = "idle",
   muted = false,
-  shake = 0,
   settle = 0,
 }: SignerAvatarProps) => {
   const locationText = useLocationText();
   const title = identity.where ?? locationText(keyLocation(identity));
   return (
     <span
-      key={shake}
       className="signer-avatar"
       data-state={state}
       data-muted={muted || undefined}
-      data-shake={shake > 0 || undefined}
       title={title || undefined}
     >
       <Icon name={keyIcon(identity)} size={16} />

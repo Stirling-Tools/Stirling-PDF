@@ -2,12 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import {
   getHardwareSigningCapabilities,
-  hardwareErrorCode,
   listMacKeychainCertificates,
   listPkcs11Certificates,
   listWindowsCertificates,
   type HardwareCertificateInfo,
-  type HardwareErrorCode,
   type HardwareSigningCapabilities,
   type Pkcs11LibraryInfo,
 } from "@editor/services/hardwareSigningService";
@@ -58,8 +56,6 @@ export type SignerStatus =
   | "locked"
   | "expired";
 
-export type PinProblem = Extract<HardwareErrorCode, "PIN_INCORRECT">;
-
 export type OsStoreKind = "WINDOWS_STORE" | "MACOS_KEYCHAIN";
 
 export interface PickerEntry extends ListedCertificate {
@@ -82,9 +78,6 @@ export interface LockedToken {
 export interface UnlockState {
   path: string | null;
   submitting: boolean;
-  problem: PinProblem | null;
-  /** Bumped on each rejected PIN so the shake replays. */
-  attempt: number;
   error: "unknown" | null;
 }
 
@@ -108,9 +101,6 @@ const isOsStoreKind = (
   certType: CertSignParameters["certType"],
 ): certType is OsStoreKind =>
   certType === "WINDOWS_STORE" || certType === "MACOS_KEYCHAIN";
-
-const isPinProblem = (code: HardwareErrorCode): code is PinProblem =>
-  code === "PIN_INCORRECT";
 
 /** A saved automation's choice outranks history: the card stands for what was configured. */
 function configuredSigner(params: CertSignParameters): RecentSigner | null {
@@ -194,8 +184,6 @@ export function useHardwareKeyFlow({
   const [unlock, setUnlock] = useState<UnlockState>({
     path: null,
     submitting: false,
-    problem: null,
-    attempt: 0,
     error: null,
   });
 
@@ -562,31 +550,15 @@ export function useHardwareKeyFlow({
         if (stale()) return null;
         setUnlocked((prev) => ({ ...prev, [path]: certs }));
         setPinFor({ path, slot });
-        setUnlock((prev) => ({ ...prev, submitting: false, problem: null }));
+        setUnlock((prev) => ({ ...prev, submitting: false }));
         if (!caps?.detectedLibraries.some((l) => l.path === path)) {
           rememberDriverPath(path);
         }
         setOpenLockedPath(null);
         return certs;
-      } catch (error) {
-        const code = await hardwareErrorCode(error);
+      } catch {
         if (stale()) return null;
-        if (isPinProblem(code)) {
-          onParameterChange("password", "");
-          setUnlock((prev) => ({
-            ...prev,
-            submitting: false,
-            problem: code,
-            attempt: prev.attempt + 1,
-          }));
-        } else {
-          setUnlock((prev) => ({
-            ...prev,
-            submitting: false,
-            problem: null,
-            error: "unknown",
-          }));
-        }
+        setUnlock((prev) => ({ ...prev, submitting: false, error: "unknown" }));
         return null;
       }
     },
@@ -626,7 +598,7 @@ export function useHardwareKeyFlow({
     } else if (paramsRef.current.password) {
       onParameterChange("password", "");
     }
-    setUnlock((prev) => ({ ...prev, problem: null, error: null }));
+    setUnlock((prev) => ({ ...prev, error: null }));
     setTarget(signer);
     setPickerOpen(false);
     setAutoChosen(how === "auto");
@@ -797,7 +769,7 @@ export function useHardwareKeyFlow({
     openLockedToken: (path: string) => {
       cancelPendingUnlock();
       setOpenLockedPath(path);
-      setUnlock((prev) => ({ ...prev, problem: null, error: null }));
+      setUnlock((prev) => ({ ...prev, error: null }));
       if (paramsRef.current.password) onParameterChange("password", "");
       setPinFocusPending(true);
     },
@@ -806,7 +778,7 @@ export function useHardwareKeyFlow({
       if (target?.source === "PKCS11") void doUnlock(targetPath);
     },
     setPin: (pin: string) => {
-      setUnlock((prev) => ({ ...prev, problem: null, error: null }));
+      setUnlock((prev) => ({ ...prev, error: null }));
       setPinFor(null);
       onParameterChange("password", pin);
     },

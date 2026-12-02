@@ -286,19 +286,6 @@ async function submitPin(card: PanelQueries, pin: string) {
   return field;
 }
 
-/** A remembered token ID whose key rejects `pin`. */
-const pinRejected = (pin: string, message: RegExp): Story => ({
-  parameters: withDevice(),
-  beforeEach: signedBefore(tokenSigner(YUBIKEY)),
-  play: async (context) => {
-    const card = await cardIs(context, "locked");
-    const field = await submitPin(card, pin);
-    await card.findAllByText(message, undefined, STAGE_TIMEOUT);
-    await waitFor(() => expect(field).toHaveValue(""));
-    await expect(field).toHaveAttribute("aria-invalid", "true");
-  },
-});
-
 /** The Panel story's plugged-in keys, read on every request so a control change reaches the mocks. */
 let pluggedIn: readonly DeviceKeyId[] = DEVICE_KEY_IDS;
 
@@ -870,8 +857,6 @@ export const LocateCardSoftware: Story = {
   },
 };
 
-export const WrongPin = pinRejected("000000", /Too many tries lock the key/);
-
 export const TokenReadError: Story = {
   parameters: withDevice({
     pkcs11: () => ({ status: 400, json: { detail: NO_TOKEN } }),
@@ -881,7 +866,7 @@ export const TokenReadError: Story = {
     const card = await cardIs(context, "locked");
     await submitPin(card, PIN_OK);
     await card.findAllByText(
-      /^Couldn't read your key/,
+      /^Couldn't unlock your key/,
       undefined,
       STAGE_TIMEOUT,
     );
@@ -950,25 +935,6 @@ export const CardSoftwareLocked: Story = {
     const step = await showCardSoftware(context);
     await step.findAllByTestId("signer-locked-token", undefined, STAGE_TIMEOUT);
     await waitFor(() => expect(step.getByTestId("signer-pin")).toHaveFocus());
-  },
-};
-
-export const CardSoftwareWrongPin: Story = {
-  parameters: withDevice(),
-  play: async (context) => {
-    const step = await showCardSoftware(context);
-    await submitPin(
-      within(
-        await step.findByTestId("signer-picker", undefined, STAGE_TIMEOUT),
-      ),
-      "000000",
-    );
-    await step.findAllByText(
-      /Too many tries lock the key/,
-      undefined,
-      STAGE_TIMEOUT,
-    );
-    await expect(step.queryByText(/token rejected/)).toBeNull();
   },
 };
 

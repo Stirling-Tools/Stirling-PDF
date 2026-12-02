@@ -82,10 +82,6 @@
   animation: signer-spin 0.9s linear infinite;
 }
 
-.signer-avatar[data-shake] {
-  animation: signer-shake 380ms ease-out;
-}
-
 .signer-settle {
   position: absolute;
   inset: 0;
@@ -110,25 +106,6 @@
   100% {
     transform: scale(1.9);
     opacity: 0;
-  }
-}
-
-@keyframes signer-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  20% {
-    transform: translateX(-4px);
-  }
-  40% {
-    transform: translateX(3px);
-  }
-  60% {
-    transform: translateX(-2px);
-  }
-  80% {
-    transform: translateX(1px);
   }
 }
 

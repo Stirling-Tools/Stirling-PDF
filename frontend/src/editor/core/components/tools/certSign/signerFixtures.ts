@@ -175,7 +175,7 @@ export function remembered(
 }
 
 export const PIN_OK = "123456";
-/** The backend's wording for a rejected PIN; the frontend classifies it by the word "PIN". */
+/** The backend's reply to a rejected PIN. */
 export const PIN_TEXT =
   "The token rejected the PIN. Check it before trying again: repeated wrong PINs lock the token.";
 /** The raw PKCS#11 failure when no token is inserted. */

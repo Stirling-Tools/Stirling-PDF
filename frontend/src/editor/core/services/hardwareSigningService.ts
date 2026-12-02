@@ -1,5 +1,4 @@
 import apiClient from "@editor/services/apiClient";
-import { normalizeAxiosErrorData } from "@editor/services/errorUtils";
 
 /** A signing certificate: one held on a hardware source, or the server's own. */
 export interface HardwareCertificateInfo {
@@ -37,9 +36,6 @@ export interface HardwareSigningCapabilities {
   pkcs11Supported: boolean;
   detectedLibraries: Pkcs11LibraryInfo[];
 }
-
-/** Why a token login failed: a rejected PIN, or anything else. */
-export type HardwareErrorCode = "PIN_INCORRECT" | "UNKNOWN";
 
 const BASE = "/api/v1/security/cert-sign/hardware";
 // Routes discovery like signing itself: to the bundled backend that holds the keys. Callers
@@ -90,27 +86,6 @@ export async function listPkcs11Certificates(params: {
     ROUTING,
   );
   return response.data;
-}
-
-/**
- * Classifies a failed token login. Must stay in sync with HardwareKeyStoreService.pinRejected():
- * its message containing the word "PIN" is the only signal.
- */
-export async function hardwareErrorCode(
-  error: unknown,
-): Promise<HardwareErrorCode> {
-  const data = await normalizeAxiosErrorData(
-    (error as { response?: { data?: unknown } })?.response?.data,
-  );
-  if (data && typeof data === "object") {
-    const { detail, message } = data as {
-      detail?: unknown;
-      message?: unknown;
-    };
-    const reason = typeof detail === "string" ? detail : String(message ?? "");
-    if (/\bPIN\b/.test(reason)) return "PIN_INCORRECT";
-  }
-  return "UNKNOWN";
 }
 
 /** The certificate server-side signing uses, or null when the server has none to offer. */
