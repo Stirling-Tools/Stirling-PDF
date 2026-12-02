@@ -1,5 +1,12 @@
 /** Left panel for "modify" mode; page highlighting lives in FormFieldEditOverlay. */
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   Text,
   Group,
@@ -7,9 +14,9 @@ import {
   Paper,
   NumberInput,
   ScrollArea,
-  Tooltip,
+  Stack,
 } from "@mantine/core";
-import { Button } from "@editor/ui/Button";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
@@ -19,10 +26,7 @@ import type {
   FormField,
   ModifyFieldDefinition,
 } from "@editor/tools/formFill/types";
-import {
-  FIELD_TYPE_ICON,
-  FIELD_TYPE_COLOR,
-} from "@editor/tools/formFill/fieldMeta";
+import { FIELD_TYPE_ICON } from "@editor/tools/formFill/fieldMeta";
 import {
   FormFieldPropertyEditor,
   type EditableFieldProps,
@@ -30,15 +34,10 @@ import {
 import { isTextEntryTarget } from "@editor/tools/formFill/usePageScale";
 import { PendingFields } from "@editor/tools/formFill/PendingFields";
 import { SkippedEditsAlert } from "@editor/tools/formFill/SkippedEditsAlert";
+import { FormEmptyState } from "@editor/tools/formFill/FormEmptyState";
+import { FormPageHeader } from "@editor/tools/formFill/FormPageHeader";
 import styles from "@editor/tools/formFill/FormFill.module.css";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
-
-interface FormFieldModifyPanelProps {
-  currentFile: File | Blob | null;
-  onSave: () => Promise<boolean>;
-  saving: boolean;
-  changeCount: number;
-}
 
 interface FieldGeometry {
   x: number;
@@ -112,9 +111,9 @@ function NoFieldsMessage() {
   if (state.fields.length > 0 || pendingFields.length > 0 || state.loading)
     return null;
   return (
-    <Text size="xs" c="dimmed" ta="center" py="md">
-      {t("formFill.modify.empty", "This PDF has no form fields yet.")}
-    </Text>
+    <FormEmptyState
+      title={t("formFill.modify.empty", "This PDF has no form fields yet.")}
+    />
   );
 }
 
@@ -123,7 +122,7 @@ function GoToPageButton({ pageIdx }: { pageIdx: number }) {
   const { scrollActions } = useViewer();
   const label = t("formFill.goToPage", "Go to this page");
   return (
-    <Tooltip label={label} withArrow>
+    <Tooltip content={label} position="top" arrow>
       <ActionIcon
         size="sm"
         variant="tertiary"
@@ -140,54 +139,6 @@ function GoToPageButton({ pageIdx }: { pageIdx: number }) {
   );
 }
 
-interface PageHeaderProps {
-  pageIdx: number;
-  first: boolean;
-  collapsed: boolean;
-  fieldCount: number;
-  onToggle: () => void;
-}
-
-function PageHeader({
-  pageIdx,
-  first,
-  collapsed,
-  fieldCount,
-  onToggle,
-}: PageHeaderProps) {
-  const { t } = useTranslation();
-  return (
-    <div
-      className={styles.pageDivider}
-      style={{
-        ...(first ? { marginTop: 0 } : {}),
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        gap: 4,
-      }}
-      onClick={onToggle}
-      data-testid={`form-page-header-${pageIdx}`}
-    >
-      <Icon
-        name="chevron-down"
-        size={16}
-        style={{
-          transform: collapsed ? "rotate(-90deg)" : undefined,
-          transition: "transform 120ms",
-        }}
-      />
-      <Text className={styles.pageDividerLabel}>
-        {t("formFill.page", "Page")} {pageIdx + 1}
-      </Text>
-      <Text size="xs" c="dimmed">
-        {fieldCount}
-      </Text>
-      <GoToPageButton pageIdx={pageIdx} />
-    </div>
-  );
-}
-
 function DeleteToggleButton({
   fieldName,
   deleted,
@@ -201,7 +152,7 @@ function DeleteToggleButton({
     ? t("formFill.modify.restore", "Restore")
     : t("formFill.modify.delete", "Delete");
   return (
-    <Tooltip label={label} withArrow>
+    <Tooltip content={label} position="top" arrow>
       <ActionIcon
         size="sm"
         variant="tertiary"
@@ -227,6 +178,8 @@ function FieldGeometryInputs({
   pageIdx: number;
 }) {
   const { t } = useTranslation();
+  const labelId = useId();
+  const groupNoteId = useId();
   const { modifiedFields, stageModification } = useFormFill();
   const coords = currentCoords(field, modifiedFields[field.name]);
   if (!coords) return null;
@@ -235,41 +188,51 @@ function FieldGeometryInputs({
   const stageGeometry = (patch: Partial<FieldGeometry>) =>
     stageModification(field.name, { pageIndex: pageIdx, ...coords, ...patch });
   return (
-    <Group gap={6} mt="xs" grow align="flex-start">
-      <NumberInput
-        size="xs"
-        label="X"
-        value={Math.round(coords.x)}
-        onChange={(v) => typeof v === "number" && stageGeometry({ x: v })}
-      />
-      <NumberInput
-        size="xs"
-        label="Y"
-        value={Math.round(coords.y)}
-        onChange={(v) => typeof v === "number" && stageGeometry({ y: v })}
-      />
-      <NumberInput
-        size="xs"
-        label="W"
-        value={Math.round(coords.width)}
-        min={1}
-        disabled={multiWidget}
-        description={
-          multiWidget
-            ? t("formFill.modify.groupSizeHint", "Use Option size")
-            : undefined
-        }
-        onChange={(v) => typeof v === "number" && stageGeometry({ width: v })}
-      />
-      <NumberInput
-        size="xs"
-        label="H"
-        value={Math.round(coords.height)}
-        min={1}
-        disabled={multiWidget}
-        onChange={(v) => typeof v === "number" && stageGeometry({ height: v })}
-      />
-    </Group>
+    <Stack
+      gap="xs"
+      role="group"
+      aria-labelledby={labelId}
+      aria-describedby={multiWidget ? groupNoteId : undefined}
+    >
+      <Text id={labelId} size="sm" fw={500}>
+        {t("formFill.modify.geometry", "Position and size")}
+      </Text>
+      <Group grow gap="xs" align="flex-start">
+        <NumberInput
+          label={t("formFill.modify.x", "X position")}
+          value={Math.round(coords.x)}
+          onChange={(v) => typeof v === "number" && stageGeometry({ x: v })}
+        />
+        <NumberInput
+          label={t("formFill.modify.y", "Y position")}
+          value={Math.round(coords.y)}
+          onChange={(v) => typeof v === "number" && stageGeometry({ y: v })}
+        />
+      </Group>
+      <Group grow gap="xs" align="flex-start">
+        <NumberInput
+          label={t("formFill.modify.width", "Width")}
+          value={Math.round(coords.width)}
+          min={1}
+          disabled={multiWidget}
+          onChange={(v) => typeof v === "number" && stageGeometry({ width: v })}
+        />
+        <NumberInput
+          label={t("formFill.modify.height", "Height")}
+          value={Math.round(coords.height)}
+          min={1}
+          disabled={multiWidget}
+          onChange={(v) =>
+            typeof v === "number" && stageGeometry({ height: v })
+          }
+        />
+      </Group>
+      {multiWidget && (
+        <Text id={groupNoteId} size="xs" c="dimmed">
+          {t("formFill.modify.groupSizeHint", "Use Option size")}
+        </Text>
+      )}
+    </Stack>
   );
 }
 
@@ -295,9 +258,8 @@ function FieldEditor({
         }
         showName
         allowTypeChange
+        moreOptions={<FieldGeometryInputs field={field} pageIdx={pageIdx} />}
       />
-
-      <FieldGeometryInputs field={field} pageIdx={pageIdx} />
     </div>
   );
 }
@@ -322,7 +284,7 @@ function FieldRow({ field, pageIdx, selectedRowRef }: FieldRowProps) {
       radius="sm"
       style={{
         cursor: "pointer",
-        borderColor: selected ? "var(--mantine-color-blue-5)" : undefined,
+        borderColor: selected ? "var(--c-primary)" : undefined,
         opacity: deleted ? 0.55 : 1,
       }}
       onClick={() => setSelectedField(selected ? null : field.name)}
@@ -330,12 +292,7 @@ function FieldRow({ field, pageIdx, selectedRowRef }: FieldRowProps) {
     >
       <Group gap={6} wrap="nowrap" justify="space-between">
         <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
-          <span
-            style={{
-              color: `var(--mantine-color-${FIELD_TYPE_COLOR[field.type]}-6)`,
-              display: "flex",
-            }}
-          >
+          <span style={{ color: "var(--c-text-muted)", display: "flex" }}>
             <Icon name={FIELD_TYPE_ICON[field.type]} size={16} />
           </span>
           <Text
@@ -376,13 +333,16 @@ function PageSection({
 }: PageSectionProps) {
   return (
     <>
-      <PageHeader
+      <FormPageHeader
         pageIdx={pageIdx}
+        fieldCount={fields.length}
         first={first}
         collapsed={collapsed}
-        fieldCount={fields.length}
         onToggle={onToggle}
-      />
+        testId={`form-page-header-${pageIdx}`}
+      >
+        <GoToPageButton pageIdx={pageIdx} />
+      </FormPageHeader>
 
       <Collapse in={!collapsed}>
         {fields.map((field) => (
@@ -398,21 +358,9 @@ function PageSection({
   );
 }
 
-export function FormFieldModifyPanel({
-  currentFile,
-  onSave,
-  saving,
-  changeCount,
-}: FormFieldModifyPanelProps) {
-  const { t } = useTranslation();
-  const {
-    state,
-    selectedFieldName,
-    setSelectedField,
-    hasUncommittedChanges,
-    pendingFields,
-    dragActiveRef,
-  } = useFormFill();
+export function FormFieldModifyPanel() {
+  const { state, selectedFieldName, setSelectedField, dragActiveRef } =
+    useFormFill();
 
   const selectedRowRef = useRef<HTMLDivElement>(null);
 
@@ -464,22 +412,11 @@ export function FormFieldModifyPanel({
 
   return (
     <div className={styles.root}>
-      <div className={styles.header}>
-        <Text size="xs" c="dimmed">
-          {t(
-            "formFill.modify.hint",
-            "Select a field to edit its properties, drag it on the page, or delete it.",
-          )}
-        </Text>
-
-        <SkippedEditsAlert />
-
-        <NoFieldsMessage />
-      </div>
-
-      {pendingFields.length > 0 && <PendingFields />}
+      <PendingFields />
       <ScrollArea className={styles.fieldList}>
         <div className={styles.fieldListInner}>
+          <SkippedEditsAlert />
+          <NoFieldsMessage />
           {sortedPages.map((pageIdx, i) => (
             <PageSection
               key={pageIdx}
@@ -493,20 +430,6 @@ export function FormFieldModifyPanel({
           ))}
         </div>
       </ScrollArea>
-
-      <div className={styles.footer}>
-        <Button
-          size="sm"
-          onClick={onSave}
-          loading={saving}
-          disabled={!currentFile || !hasUncommittedChanges}
-          data-testid="form-modify-commit"
-        >
-          {t("formFill.modify.commit", "Save {{count}} change(s)", {
-            count: changeCount,
-          })}
-        </Button>
-      </div>
     </div>
   );
 }
