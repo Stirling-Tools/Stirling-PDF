@@ -23,8 +23,16 @@ import { familyOf } from "@editor/tools/pdfTextEditor/util/fontFamily";
 import { FontFamilySelect } from "@editor/tools/pdfTextEditor/components/FontFamilySelect";
 import { useFontChangeWarning } from "@editor/tools/pdfTextEditor/components/fontPickFailure";
 import {
+  cannotFormat,
+  ParagraphControls,
+  ParagraphPopover,
+  TextStyleMenu,
+} from "@editor/tools/pdfTextEditor/components/toolbar/ParagraphGroup";
+import {
   NO_SHRINK,
   selectionBarMenuProps,
+  toggleLook,
+  ToolbarSeparator,
   usePopoverTooltip,
   type Controller,
 } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
@@ -76,14 +84,6 @@ const NO_BOLD_ITALIC: TranslatedText = [
   "pdfTextEditor.toolbar.noBoldItalic",
   "No bold italic version of this font",
 ];
-
-/** A style toggle's look: filled when the whole selection has the style, outlined when only some of it does. */
-function toggleLook(on: boolean, mixed: boolean) {
-  if (mixed) return { variant: "secondary", accent: "default" } as const;
-  return on
-    ? ({ variant: "primary", accent: "default" } as const)
-    : ({ variant: "tertiary", accent: "neutral" } as const);
-}
 
 interface FormatGroupProps {
   controller: Controller;
@@ -183,6 +183,13 @@ export function FormatGroup({
             ? texts.only
             : texts.unavailable),
     );
+
+  const paragraphProps = {
+    controller,
+    buttonSize,
+    inPopover,
+    disabled: selectionTextReadOnly,
+  } as const;
 
   const fontPicker = (
     <FontFamilySelect
@@ -409,6 +416,27 @@ export function FormatGroup({
         position="top"
         content={
           readOnlyNote ??
+          (controller.paragraph.canFormat
+            ? t("pdfTextEditor.toolbar.underline", "Underline")
+            : cannotFormat(t))
+        }
+      >
+        <Button
+          {...toggleLook(controller.paragraph.underline, false)}
+          size={buttonSize}
+          onClick={controller.onToggleUnderline}
+          disabled={!controller.paragraph.canFormat || selectionTextReadOnly}
+          aria-label={t("pdfTextEditor.toolbar.underline", "Underline")}
+          aria-pressed={controller.paragraph.underline}
+          data-testid="pdf-editor-underline"
+          style={NO_SHRINK}
+          leftSection={<Icon name="underline" size={20} />}
+        />
+      </Tooltip>
+      <Tooltip
+        position="top"
+        content={
+          readOnlyNote ??
           t(
             "pdfTextEditor.toolbar.changeCaseTooltip",
             "Change case (text runs only)",
@@ -605,12 +633,20 @@ export function FormatGroup({
           </Popover.Dropdown>
         </Popover>
         {toggles}
+        <ToolbarSeparator />
+        <TextStyleMenu {...paragraphProps} position={menuPosition} />
+        <ParagraphPopover
+          controller={controller}
+          disabled={selectionTextReadOnly}
+          dropdownPosition={dropdownPosition}
+        />
       </>
     );
   }
 
   return (
     <>
+      <TextStyleMenu {...paragraphProps} />
       {fontPicker}
       {weightSelect}
       {sizeInput}
@@ -651,6 +687,7 @@ export function FormatGroup({
         <Popover.Dropdown>{outlineControls}</Popover.Dropdown>
       </Popover>
       {toggles}
+      <ParagraphControls {...paragraphProps} />
     </>
   );
 }
