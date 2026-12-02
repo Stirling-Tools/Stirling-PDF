@@ -358,7 +358,11 @@ public class CustomPDFDocumentFactory {
 
     public PDDocument createNewDocumentBasedOnOldDocument(
             PDDocument oldDocument, boolean copyAttachments) throws IOException {
-        PDDocument document = createNewDocument();
+        // Copied attachments can be large, so let the target spill to disk.
+        PDDocument document =
+                copyAttachments
+                        ? createNewDocument(MemoryUsageSetting.setupMixed(MIXED_MODE_MEMORY_LIMIT))
+                        : createNewDocument();
         try {
             pdfMetadataService.setMetadataToPdf(
                     document, pdfMetadataService.extractMetadataFromPdf(oldDocument), true);
@@ -444,20 +448,25 @@ public class CustomPDFDocumentFactory {
             boolean declaration =
                     XMLConstants.XMLNS_ATTRIBUTE_NS_URI.equals(attribute.getNamespaceURI())
                             && CONFORMANCE_NAMESPACES.contains(attribute.getNodeValue());
-            if (declaration || CONFORMANCE_NAMESPACES.contains(attribute.getNamespaceURI())) {
+            if (declaration || isConformanceNamespace(attribute.getNamespaceURI())) {
                 element.removeAttributeNode((Attr) attribute);
             }
         }
         NodeList children = element.getChildNodes();
         for (int i = children.getLength() - 1; i >= 0; i--) {
             if (children.item(i) instanceof Element child) {
-                if (CONFORMANCE_NAMESPACES.contains(child.getNamespaceURI())) {
+                if (isConformanceNamespace(child.getNamespaceURI())) {
                     element.removeChild(child);
                 } else {
                     removeConformanceClaims(child);
                 }
             }
         }
+    }
+
+    // Set.of rejects null lookups, and unqualified nodes have no namespace.
+    private static boolean isConformanceNamespace(String namespace) {
+        return namespace != null && CONFORMANCE_NAMESPACES.contains(namespace);
     }
 
     private static Document parseXmlSecurely(byte[] xml)

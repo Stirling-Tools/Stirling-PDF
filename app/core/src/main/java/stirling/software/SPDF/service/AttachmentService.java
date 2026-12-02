@@ -115,7 +115,7 @@ public class AttachmentService implements AttachmentServiceInterface {
             fileSpecification.getCOSObject().setName(COSName.AF_RELATIONSHIP, "Unspecified");
 
             PDComplexFileSpecification replaced = existingNames.put(filename, fileSpecification);
-            addToAssociatedFiles(document, fileSpecification, replaced);
+            addToAssociatedFiles(document, fileSpecification, replaced, existingNames);
 
             log.info("Added attachment: {} ({} bytes)", filename, attachment.getSize());
         }
@@ -126,28 +126,38 @@ public class AttachmentService implements AttachmentServiceInterface {
         return document;
     }
 
+    // Names can alias one file spec, so keep it in /AF while any surviving name uses it.
     private static void removeFromAssociatedFiles(
-            PDDocument document, PDComplexFileSpecification spec) {
+            PDDocument document,
+            PDComplexFileSpecification spec,
+            Map<String, PDComplexFileSpecification> remaining) {
         COSArray associatedFiles =
                 document.getDocumentCatalog().getCOSObject().getCOSArray(COSName.AF);
-        if (associatedFiles != null) {
-            associatedFiles.removeObject(spec.getCOSObject());
+        if (associatedFiles == null) {
+            return;
         }
+        for (PDComplexFileSpecification value : remaining.values()) {
+            if (value != null && value.getCOSObject() == spec.getCOSObject()) {
+                return;
+            }
+        }
+        associatedFiles.removeObject(spec.getCOSObject());
     }
 
     // PDF 2.0 and PDF/A-3 find attachments through the catalog /AF array.
     private static void addToAssociatedFiles(
             PDDocument document,
             PDComplexFileSpecification added,
-            PDComplexFileSpecification replaced) {
+            PDComplexFileSpecification replaced,
+            Map<String, PDComplexFileSpecification> remaining) {
+        if (replaced != null) {
+            removeFromAssociatedFiles(document, replaced, remaining);
+        }
         COSDictionary catalog = document.getDocumentCatalog().getCOSObject();
         COSArray associatedFiles = catalog.getCOSArray(COSName.AF);
         if (associatedFiles == null) {
             associatedFiles = new COSArray();
             catalog.setItem(COSName.AF, associatedFiles);
-        }
-        if (replaced != null) {
-            associatedFiles.removeObject(replaced.getCOSObject());
         }
         associatedFiles.add(added);
     }
@@ -368,7 +378,7 @@ public class AttachmentService implements AttachmentServiceInterface {
         allEmbeddedFiles.remove(keyToRename);
         PDComplexFileSpecification displaced = allEmbeddedFiles.put(newName, fileToRename);
         if (displaced != null && displaced != fileToRename) {
-            removeFromAssociatedFiles(document, displaced);
+            removeFromAssociatedFiles(document, displaced, allEmbeddedFiles);
         }
 
         embeddedFilesTree.setKids(null);
@@ -401,7 +411,7 @@ public class AttachmentService implements AttachmentServiceInterface {
 
         PDComplexFileSpecification removed = allEmbeddedFiles.remove(keyToRemove);
         if (removed != null) {
-            removeFromAssociatedFiles(document, removed);
+            removeFromAssociatedFiles(document, removed, allEmbeddedFiles);
         }
 
         embeddedFilesTree.setKids(null);
