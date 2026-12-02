@@ -80,14 +80,30 @@ RUN find /opt/venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || tr
     find /opt/venv -name '*.so' -exec strip --strip-unneeded {} + 2>/dev/null || true
 
 
+# Minimal JRE: the full Temurin JRE ships every module plus four CDS archives.
+# Java SE, legacy charsets, locale data and the crypto providers cover the app.
+FROM eclipse-temurin:25-jdk-noble@sha256:92587adbac1fd834b99eec8f7730ea84cd31e950f298655c43097f156a5583ca AS jre-build
+
+RUN jlink \
+      --add-modules java.se,jdk.charsets,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.localedata,jdk.management,jdk.management.agent,jdk.management.jfr,jdk.naming.dns,jdk.naming.rmi,jdk.net,jdk.sctp,jdk.security.auth,jdk.security.jgss,jdk.unsupported,jdk.xml.dom,jdk.zipfs,jdk.jfr,jdk.httpserver,jdk.incubator.vector \
+      --strip-debug --no-man-pages --no-header-files --compress=zip-6 \
+      --output /opt/jlinked
+
 # Final runtime image - the actual base image
-FROM eclipse-temurin:25-jre-noble@sha256:a98128a57de944a72bd31fbc79b898edd5a5864d3652071d5bbd2160ab7d7dce AS runtime
+FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS runtime
+
+COPY --from=jre-build /opt/jlinked /opt/java/openjdk
+COPY --from=jre-build /__cacert_entrypoint.sh /__cacert_entrypoint.sh
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
+    LANGUAGE=en_US:en \
     LC_ALL=C.UTF-8 \
+    JAVA_HOME=/opt/java/openjdk \
+    JAVA_VERSION=jdk-25.0.5.1+2 \
+    PATH=/opt/java/openjdk/bin:$PATH \
     TESS_BASE_PATH=/usr/share/tesseract-ocr/5/tessdata
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -96,7 +112,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get upgrade -y --no-install-recommends; \
     apt-get install -y --no-install-recommends \
       # Core tools
-      ca-certificates tzdata tini bash fontconfig curl \
+      ca-certificates tzdata tini bash fontconfig curl p11-kit \
       # ffmpeg disabled due to raised CVEs
       # ffmpeg \
       poppler-utils \
@@ -308,3 +324,6 @@ LABEL org.opencontainers.image.title="Stirling-PDF Base" \
       org.opencontainers.image.documentation="https://docs.stirlingpdf.com" \
       maintainer="Stirling-Tools" \
       org.opencontainers.image.authors="Stirling-Tools"
+
+ENTRYPOINT ["/__cacert_entrypoint.sh"]
+CMD ["bash"]
