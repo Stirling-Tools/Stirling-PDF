@@ -31,12 +31,20 @@ describe("locateViewerText", () => {
     expect(found).toEqual({ runId: "b", range: { start: 6, end: 11 } });
   });
 
-  it("takes the selection's first line, trimmed", () => {
+  it("takes the part of a selection one run holds, trimmed", () => {
     const found = locateViewerText(
       page([run("a", "First line"), run("b", "Second line")]),
       "  First line \nSecond line",
     );
     expect(found).toEqual({ runId: "a", range: { start: 0, end: 10 } });
+  });
+
+  it("selects across the lines of a paragraph run", () => {
+    const found = locateViewerText(
+      page([run("a", "Intro"), run("b", "One two\nthree  four\nfive")]),
+      "two\r\nthree four\r\nfi",
+    );
+    expect(found).toEqual({ runId: "b", range: { start: 4, end: 22 } });
   });
 
   it("falls back to the run holding the most of a line split across runs", () => {
@@ -85,6 +93,62 @@ describe("locateViewerText", () => {
       height: 10,
     });
     expect(found?.range).toEqual({ start: 24, end: 28 });
+  });
+
+  describe("a word near the start of a long line, repeated on a short line below", () => {
+    // Two lines of 6pt-wide monospace characters, as a plain-text ebook sets them.
+    const long = {
+      ...run("long", "*** START OF THE PROJECT EBOOK THE COUNT ***"),
+      bounds: { x: 60, y: 458, width: 264, height: 8 },
+    };
+    const short = {
+      ...run("short", "THE COUNT"),
+      bounds: { x: 60, y: 446, width: 54, height: 8 },
+    };
+    const p = page([long, short]);
+    /** The viewer's box around `chars` characters from column `col` of a line whose bottom is `bottom`. */
+    const box = (col: number, chars: number, bottom: number) => ({
+      x: 60 + col * 6,
+      y: HEIGHT - bottom - 8,
+      width: chars * 6,
+      height: 8,
+    });
+
+    it("takes the long line's first copy", () => {
+      expect(locateViewerText(p, "THE", box(13, 3, 458))).toEqual({
+        runId: "long",
+        range: { start: 13, end: 16 },
+      });
+    });
+
+    it("takes the long line's second copy", () => {
+      expect(locateViewerText(p, "THE", box(31, 3, 458))).toEqual({
+        runId: "long",
+        range: { start: 31, end: 34 },
+      });
+    });
+
+    it("takes the short line's copy", () => {
+      expect(locateViewerText(p, "THE COUNT", box(0, 9, 446))).toEqual({
+        runId: "short",
+        range: { start: 0, end: 9 },
+      });
+    });
+  });
+
+  it("picks the copy on the line of a paragraph run the selection is on", () => {
+    const para = {
+      ...run("a", "the end of one\nthe start of the next", 0, 680),
+      bounds: { x: 0, y: 680, width: 105, height: 20 },
+    };
+    // "the" at column 13 of the second line, in its lower half.
+    const found = locateViewerText(page([para]), "the", {
+      x: 13 * 5,
+      y: HEIGHT - 690,
+      width: 15,
+      height: 10,
+    });
+    expect(found?.range).toEqual({ start: 28, end: 31 });
   });
 
   it("keeps the first repeat on a rotated page", () => {
