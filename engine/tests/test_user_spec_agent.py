@@ -7,10 +7,12 @@ from stirling.agents import UserSpecAgent
 from stirling.contracts import (
     AgentDraft,
     AgentDraftRequest,
+    AgentDraftResponse,
     AgentRevisionRequest,
     ConversationMessage,
     EditClarificationRequest,
     EditPlanResponse,
+    OrchestratorRequest,
     ToolOperationStep,
 )
 from stirling.models.tool_models import Angle, FlattenParams, RotatePdfParams, ToolEndpoint
@@ -20,6 +22,7 @@ from stirling.services.runtime import AppRuntime
 class StubUserSpecAgent(UserSpecAgent):
     def __init__(self, runtime: AppRuntime, draft_result: AgentDraft, revision_result: AgentDraft) -> None:
         super().__init__(runtime)
+        self.planned_with_endpoints: list[ToolEndpoint] | None = None
         self.draft_result = draft_result
         self.revision_result = revision_result
         self.edit_plan = EditPlanResponse(
@@ -33,8 +36,12 @@ class StubUserSpecAgent(UserSpecAgent):
         )
 
     async def _build_edit_plan(
-        self, user_message: str, conversation_history: list[ConversationMessage]
+        self,
+        user_message: str,
+        conversation_history: list[ConversationMessage],
+        enabled_endpoints: list[ToolEndpoint],
     ) -> EditPlanResponse:
+        self.planned_with_endpoints = enabled_endpoints
         return self.edit_plan
 
     async def _run_draft_agent(self, request: AgentDraftRequest, edit_plan: EditPlanResponse) -> AgentDraft:
@@ -49,7 +56,10 @@ class ClarifyingUserSpecAgent(UserSpecAgent):
         super().__init__(runtime)
 
     async def _build_edit_plan(
-        self, user_message: str, conversation_history: list[ConversationMessage]
+        self,
+        user_message: str,
+        conversation_history: list[ConversationMessage],
+        enabled_endpoints: list[ToolEndpoint],
     ) -> EditClarificationRequest:
         return EditClarificationRequest(
             question="Which pages should be changed?",
@@ -154,3 +164,42 @@ async def test_user_spec_agent_propagates_edit_clarification(runtime: AppRuntime
     response = await agent.draft(AgentDraftRequest(user_message="Build an agent to rotate some pages."))
 
     assert isinstance(response, EditClarificationRequest)
+
+
+def _rotate_draft() -> AgentDraft:
+    return AgentDraft(
+        name="Rotate",
+        description="Rotate pages.",
+        objective="Rotate every page.",
+        steps=[ToolOperationStep(tool=ToolEndpoint.ROTATE_PDF, parameters=RotatePdfParams(angle=Angle(90)))],
+    )
+
+
+@pytest.mark.anyio
+async def test_orchestrated_draft_plans_from_enabled_endpoints(runtime: AppRuntime) -> None:
+    agent = StubUserSpecAgent(runtime, draft_result=_rotate_draft(), revision_result=_rotate_draft())
+
+    await agent.orchestrate(
+        OrchestratorRequest(
+            user_message="Make an automation that rotates every page.",
+            enabled_endpoints=[ToolEndpoint.ROTATE_PDF.value, "/api/v1/unknown/endpoint"],
+        )
+    )
+
+    assert agent.planned_with_endpoints == [ToolEndpoint.ROTATE_PDF]
+
+
+@pytest.mark.anyio
+async def test_draft_with_no_enabled_endpoints_cannot_be_planned(runtime: AppRuntime) -> None:
+    response = await UserSpecAgent(runtime).draft(AgentDraftRequest(user_message="Make an automation."))
+
+    assert response.outcome == "cannot_do"
+
+
+def test_draft_response_serialises_steps_as_endpoint_and_api_parameters() -> None:
+    payload = AgentDraftResponse(draft=_rotate_draft()).model_dump(mode="json", by_alias=True)
+
+    assert payload["outcome"] == "draft"
+    assert payload["draft"]["steps"] == [
+        {"kind": "tool", "tool": "/api/v1/general/rotate-pdf", "parameters": {"angle": 90}}
+    ]

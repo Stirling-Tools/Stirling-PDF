@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 
-from stirling.models import ApiModel
+from stirling.models import ApiModel, ToolEndpoint
 
 from .agent_specs import AgentSpecStep
-from .common import ConversationMessage, StepKind, WorkflowOutcome
+from .common import ConversationMessage, StepKind, WorkflowOutcome, drop_unknown_tool_endpoints
 from .pdf_edit import EditCannotDoResponse, EditClarificationRequest
 
 
@@ -27,6 +27,10 @@ class AgentDraft(ApiModel):
 class AgentDraftRequest(ApiModel):
     user_message: str
     conversation_history: list[ConversationMessage] = Field(default_factory=list)
+    # See `PdfEditRequest.enabled_endpoints`: the draft's steps are planned from this set.
+    enabled_endpoints: Annotated[list[ToolEndpoint], BeforeValidator(drop_unknown_tool_endpoints)] = Field(
+        default_factory=list
+    )
 
 
 class AgentDraftResponse(ApiModel):
@@ -38,6 +42,10 @@ class AgentRevisionRequest(ApiModel):
     user_message: str
     conversation_history: list[ConversationMessage] = Field(default_factory=list)
     current_draft: AgentDraft
+    # See `PdfEditRequest.enabled_endpoints`.
+    enabled_endpoints: Annotated[list[ToolEndpoint], BeforeValidator(drop_unknown_tool_endpoints)] = Field(
+        default_factory=list
+    )
 
 
 class AgentRevisionResponse(ApiModel):

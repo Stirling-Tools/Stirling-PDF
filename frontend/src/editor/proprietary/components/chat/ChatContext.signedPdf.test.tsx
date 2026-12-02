@@ -41,6 +41,15 @@ vi.mock("@editor/services/pdfAccessService", async (importOriginal) => ({
   ensureLocalPdfAccess: vi.fn(),
 }));
 vi.mock("@editor/services/apiClient", () => ({ default: { get: vi.fn() } }));
+vi.mock("@editor/contexts/ToolRegistryContext", () => ({
+  useToolRegistry: () => ({ regularTools: {} }),
+}));
+vi.mock("@editor/contexts/ToolWorkflowContext", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@editor/contexts/ToolWorkflowContext")
+  >()),
+  useToolWorkflowActions: () => ({ handleToolSelect: vi.fn() }),
+}));
 vi.mock("@editor/contexts/file/fileActions", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("@editor/contexts/file/fileActions")

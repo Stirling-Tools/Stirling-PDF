@@ -10,6 +10,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -17,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -162,6 +164,33 @@ class AiWorkflowServiceMoreTest {
             AiWorkflowResponse result =
                     service.orchestrate(requestFor(pdf("a.pdf", "x"), "missing"));
             assertThat(result.getOutcome()).isEqualTo(AiWorkflowOutcome.NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("DRAFT is terminal and carries the drafted automation, with no files needed")
+        void draftOutcome() throws IOException {
+            stubOrchestrator(
+                    """
+                    {"outcome":"draft","draft":{"name":"Shrink and mark","description":"d",
+                     "objective":"o","steps":[
+                       {"kind":"tool","tool":"/api/v1/misc/compress-pdf",
+                        "parameters":{"optimizeLevel":5}},
+                       {"kind":"tool","tool":"/api/v1/security/add-watermark",
+                        "parameters":{"watermarkType":"text","watermarkText":"CONFIDENTIAL"}}]}}
+                    """);
+            AiWorkflowRequest request = new AiWorkflowRequest();
+            request.setUserMessage("make an automation");
+
+            AiWorkflowResponse result = service.orchestrate(request);
+
+            assertThat(result.getOutcome()).isEqualTo(AiWorkflowOutcome.DRAFT);
+            assertThat(result.getDraft().getName()).isEqualTo("Shrink and mark");
+            assertThat(result.getDraft().getSteps())
+                    .extracting(step -> step.get("tool"))
+                    .containsExactly("/api/v1/misc/compress-pdf", "/api/v1/security/add-watermark");
+            assertThat(result.getDraft().getSteps().get(1).get("parameters"))
+                    .isEqualTo(Map.of("watermarkType", "text", "watermarkText", "CONFIDENTIAL"));
+            verifyNoInteractions(internalApiClient);
         }
     }
 
