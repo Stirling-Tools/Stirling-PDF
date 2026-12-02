@@ -263,6 +263,10 @@ export function EditorAwaySidebar({
   onReturn: () => void;
 }) {
   const { t } = useTranslation();
+  const backLabel = t(
+    "pdfTextEditor.sidebar.backToDocument",
+    "Back to document",
+  );
   return (
     <Box p="md" style={{ flex: 1, overflow: "auto" }}>
       <div
@@ -271,6 +275,7 @@ export function EditorAwaySidebar({
       >
         <DocumentHead
           fileId={fileId}
+          open={{ label: backLabel, onClick: onReturn }}
           title={
             fileName ?? t("pdfTextEditor.sidebar.awayUntitled", "Your document")
           }
@@ -291,11 +296,10 @@ export function EditorAwaySidebar({
         <Button
           variant="primary"
           fullWidth
-          leftSection={<Icon name="arrow-left" size="1rem" />}
           onClick={onReturn}
           data-testid="pdf-editor-back-to-document"
         >
-          {t("pdfTextEditor.sidebar.backToDocument", "Back to document")}
+          {backLabel}
         </Button>
       </div>
     </Box>
@@ -306,20 +310,36 @@ export function EditorAwaySidebar({
 function DocumentHead({
   fileId,
   busy = false,
+  open,
   title,
   meta,
 }: {
   fileId: FileId | null;
   busy?: boolean;
+  /** Makes the thumbnail a button, for when the document can be returned to. */
+  open?: { label: string; onClick: () => void };
   title: string;
   meta: ReactNode;
 }) {
+  const thumbnail = fileId ? (
+    <WorkbenchThumbnail fileId={fileId} busy={busy} />
+  ) : (
+    <Thumbnail busy={busy} />
+  );
   return (
     <div className="pdf-editor-sidebar-card__head">
-      {fileId ? (
-        <WorkbenchThumbnail fileId={fileId} busy={busy} />
+      {open ? (
+        <button
+          type="button"
+          className="pdf-editor-sidebar-card__thumb-button"
+          aria-label={open.label}
+          onClick={open.onClick}
+          data-testid="pdf-editor-thumbnail-back"
+        >
+          {thumbnail}
+        </button>
       ) : (
-        <Thumbnail busy={busy} />
+        thumbnail
       )}
       <div className="pdf-editor-sidebar-card__heading">
         <span
