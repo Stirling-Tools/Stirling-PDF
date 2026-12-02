@@ -222,6 +222,8 @@ function CoveragePill({ fonts }: { fonts: PageFont[] }) {
         size="xs"
         color={summary.color}
         variant="light"
+        // Focusable so keyboard users can reach its explanation.
+        tabIndex={0}
         style={{ cursor: "help" }}
         data-testid="pdf-editor-font-compat"
         data-compat={tone}
@@ -356,6 +358,7 @@ function FontStatusTag({ font, name }: { font: PageFont; name: string }) {
         size="xs"
         color={status.color}
         variant="light"
+        tabIndex={0}
         style={{ cursor: "help", flexShrink: 0 }}
         data-testid={`pdf-editor-font-${font.status}`}
       >
