@@ -3,6 +3,7 @@ import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { ImageObject } from "@editor/tools/pdfTextEditor/model/ImageObject";
 import type { PageRect } from "@editor/tools/pdfTextEditor/types";
 import { isScanRun } from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
+import { visibleImageBounds } from "@editor/tools/pdfTextEditor/util/imageClip";
 import {
   SCRATCH,
   scratchPtr,
@@ -43,14 +44,15 @@ function isScanBehindText(page: Page, image: ImageObject): boolean {
     width: cropWidth,
     height: cropHeight,
   };
-  if (overlapArea(image.bounds, crop) / pageArea < SCAN_PAGE_COVERAGE) {
+  const shown = visibleImageBounds(image);
+  if (overlapArea(shown, crop) / pageArea < SCAN_PAGE_COVERAGE) {
     return false;
   }
   return page.runs.some(
     (run) =>
       isScanRun(run) &&
       run.text.trim() !== "" &&
-      overlapArea(run.bounds, image.bounds) > 0,
+      overlapArea(run.bounds, shown) > 0,
   );
 }
 

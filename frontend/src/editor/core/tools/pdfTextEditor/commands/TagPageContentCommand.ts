@@ -403,6 +403,24 @@ function planTagging(
     });
   }
 
+  const onPage = page.images.filter((image) => image.containerPtr === 0);
+  const backdrops = new Set(
+    onPage.filter((image) => isBackdropImage(m, page, image)),
+  );
+  const picturedLists = new Set(
+    onPage.flatMap((image) => {
+      const key = backdrops.has(image)
+        ? null
+        : markListKey(m, image.pdfiumObjPtr);
+      return key === null ? [] : [key];
+    }),
+  );
+  const isBackdrop = (image: (typeof onPage)[number]) => {
+    if (!backdrops.has(image)) return false;
+    const key = markListKey(m, image.pdfiumObjPtr);
+    return key === null || !picturedLists.has(key);
+  };
+
   for (const image of page.images) {
     const dropped =
       image.containerPtr === 0 ? untagged(image.pdfiumObjPtr) : null;
@@ -423,7 +441,7 @@ function planTagging(
     const kind = furniture.get(image.id);
     const artifactTag: TagMark | null = kind
       ? furnitureTag(kind)
-      : isBackdropImage(m, page, image)
+      : isBackdrop(image)
         ? { name: ARTIFACT_TAG, mcid: null }
         : null;
     claim([object], {

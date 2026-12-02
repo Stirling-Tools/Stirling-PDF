@@ -1196,10 +1196,22 @@ describe("text OCR draws over a scan in a form XObject", () => {
   );
 });
 
+function grayImage(num: number, pixels: { width: number; height: number }) {
+  return {
+    num,
+    body: streamBody(
+      `/Type /XObject /Subtype /Image /Width ${pixels.width} /Height ${pixels.height} /ColorSpace /DeviceGray /BitsPerComponent 8`,
+      "\x80".repeat(pixels.width * pixels.height),
+    ),
+  };
+}
+
 function imagePagePdf(
   content: string,
   pixels: { width: number; height: number },
+  secondPixels?: { width: number; height: number },
 ): Uint8Array {
+  const second = secondPixels ? " /Im2 7 0 R" : "";
   return buildClassicPdf(
     [
       { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
@@ -1208,20 +1220,15 @@ function imagePagePdf(
         num: 3,
         body:
           "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
-          "/Resources << /Font << /F1 5 0 R >> /XObject << /Im1 6 0 R >> >> >>",
+          `/Resources << /Font << /F1 5 0 R >> /XObject << /Im1 6 0 R${second} >> >> >>`,
       },
       { num: 4, body: streamBody("", content) },
       {
         num: 5,
         body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
       },
-      {
-        num: 6,
-        body: streamBody(
-          `/Type /XObject /Subtype /Image /Width ${pixels.width} /Height ${pixels.height} /ColorSpace /DeviceGray /BitsPerComponent 8`,
-          "\x80".repeat(pixels.width * pixels.height),
-        ),
-      },
+      grayImage(6, pixels),
+      ...(secondPixels ? [grayImage(7, secondPixels)] : []),
     ],
     1,
   );
@@ -1278,8 +1285,36 @@ describe("images auto-tag makes artifacts, not figures", () => {
     expect(await savedReading(await savedBytes(doc))).toEqual(["P: Totals"]);
   });
 
+  test("keeps a picture a Figure when a fill shares its marked content", async () => {
+    const doc = await open(
+      imagePagePdf(
+        "/Span <</MCID 4>> BDC\n" +
+          "q 200 0 0 40 72 600 cm /Im1 Do Q\n" +
+          "q 200 0 0 150 72 400 cm /Im2 Do Q\n" +
+          "EMC",
+        { width: 1, height: 1 },
+        SCAN_PIXELS,
+      ),
+    );
+    new HistoryStack().execute(
+      new TagPageContentCommand({ pageIndex: 0 }),
+      doc,
+    );
+    expect(doc.page(0).images.map((image) => image.artifact)).toEqual([
+      false,
+      false,
+    ]);
+    expect(
+      (await savedReading(await savedBytes(doc))).includes("Figure:"),
+    ).toBe(true);
+  });
+
   test.each([
     ["visible text on it", `${FULL_PAGE_SCAN}\n${VISIBLE_TEXT}`],
+    [
+      "a clip showing only a corner of the page, away from the text",
+      `q 72 72 150 150 re W n ${FULL_PAGE_SCAN} Q\n${OCR_TEXT}`,
+    ],
     [
       "invisible text beside it",
       `q 300 0 0 300 72 72 cm /Im1 Do Q\n${OCR_TEXT}`,
