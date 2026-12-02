@@ -19,6 +19,13 @@ import { useBaseTool } from "@editor/hooks/tools/shared/useBaseTool";
 import { BaseToolProps, ToolComponent } from "@editor/types/tool";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 
+type SettingsStep =
+  | "source"
+  | "certificate"
+  | "device"
+  | "appearance"
+  | "placement";
+
 const CertSign = (props: BaseToolProps) => {
   const { t } = useTranslation();
 
@@ -104,15 +111,34 @@ const CertSign = (props: BaseToolProps) => {
   };
 
   const certificateReady = areCertFilesConfigured();
-  const appearanceCollapsed = base.settingsCollapsed || !certificateReady;
-  // Stays open after the upload so the optional password can follow it, and
-  // closes once the user moves on to the appearance step.
-  const [certificateStepOpen, setCertificateStepOpen] = useState(true);
+  const [closedSteps, setClosedSteps] = useState<ReadonlySet<SettingsStep>>(
+    () => new Set(),
+  );
+  const setStepClosed = (step: SettingsStep, closed: boolean) =>
+    setClosedSteps((current) => {
+      if (current.has(step) === closed) return current;
+      const next = new Set(current);
+      if (closed) next.add(step);
+      else next.delete(step);
+      return next;
+    });
+  // The certificate step stays open after the upload so the optional password
+  // can follow it, closes once the user moves on to the appearance step, and
+  // reopens if the certificate stops being usable.
   const [wasReady, setWasReady] = useState(certificateReady);
   if (wasReady !== certificateReady) {
     setWasReady(certificateReady);
-    if (!certificateReady) setCertificateStepOpen(true);
+    if (!certificateReady) setStepClosed("certificate", false);
   }
+  /** Header behaviour for a settings step: once results exist, any click starts over. */
+  const stepCollapse = (step: SettingsStep, openable = true) => ({
+    isCollapsed: base.settingsCollapsed || !openable || closedSteps.has(step),
+    onCollapsedClick: base.settingsCollapsed
+      ? base.handleSettingsReset
+      : openable
+        ? () => setStepClosed(step, !closedSteps.has(step))
+        : undefined,
+  });
 
   return createToolFlow({
     forceStepNumbers: true,
@@ -124,10 +150,7 @@ const CertSign = (props: BaseToolProps) => {
       {
         title: t("certSign.source.stepTitle", "Certificate source"),
         isVisible: hasCertSourceChoice,
-        isCollapsed: base.settingsCollapsed,
-        onCollapsedClick: base.settingsCollapsed
-          ? base.handleSettingsReset
-          : undefined,
+        ...stepCollapse("source"),
         tooltip: signModeTips,
         content: (
           <CertificateTypeSettings
@@ -141,12 +164,7 @@ const CertSign = (props: BaseToolProps) => {
         ? [
             {
               title: t("certSign.certTypeStep.stepTitle", "Certificate"),
-              isCollapsed: base.settingsCollapsed || !certificateStepOpen,
-              onCollapsedClick: base.settingsCollapsed
-                ? base.handleSettingsReset
-                : certificateReady
-                  ? () => setCertificateStepOpen((open) => !open)
-                  : undefined,
+              ...stepCollapse("certificate"),
               tooltip: certTypeTips,
               content: (
                 <Stack gap="md">
@@ -169,10 +187,7 @@ const CertSign = (props: BaseToolProps) => {
         ? [
             {
               title: t("certSign.device.stepTitle", "This device"),
-              isCollapsed: base.settingsCollapsed,
-              onCollapsedClick: base.settingsCollapsed
-                ? base.handleSettingsReset
-                : undefined,
+              ...stepCollapse("device"),
               content: (
                 <HardwareCertificateSettings
                   parameters={base.params.parameters}
@@ -186,10 +201,7 @@ const CertSign = (props: BaseToolProps) => {
         : []),
       {
         title: t("certSign.appearance.stepTitle", "Signature appearance"),
-        isCollapsed: appearanceCollapsed,
-        onCollapsedClick: appearanceCollapsed
-          ? base.handleSettingsReset
-          : undefined,
+        ...stepCollapse("appearance", certificateReady),
         tooltip: appearanceTips,
         content: (
           <SignatureAppearanceSettings
@@ -197,7 +209,7 @@ const CertSign = (props: BaseToolProps) => {
             onParameterChange={base.params.updateParameter}
             disabled={base.endpointLoading}
             preview={stampPlacement.preview}
-            onStarted={() => setCertificateStepOpen(false)}
+            onStarted={() => setStepClosed("certificate", true)}
           />
         ),
       },
@@ -207,10 +219,7 @@ const CertSign = (props: BaseToolProps) => {
           "Signature placement",
         ),
         isVisible: base.params.parameters.showSignature,
-        isCollapsed: appearanceCollapsed,
-        onCollapsedClick: appearanceCollapsed
-          ? base.handleSettingsReset
-          : undefined,
+        ...stepCollapse("placement", certificateReady),
         content: (
           <SignaturePlacementSettings
             parameters={base.params.parameters}
