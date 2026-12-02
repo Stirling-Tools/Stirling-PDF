@@ -16,6 +16,7 @@ import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
 import DigitalIdList, {
   isUsableDigitalId,
+  shownDigitalIds,
 } from "@editor/components/tools/certSign/DigitalIdList";
 import { useTranslation } from "react-i18next";
 import { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
@@ -93,7 +94,7 @@ const HardwareCertificateSettings = ({
   const applyCerts = useCallback(
     (loaded: HardwareCertificateInfo[]) => {
       setCerts(loaded);
-      const usable = loaded.filter(isUsableDigitalId);
+      const usable = shownDigitalIds(loaded).filter(isUsableDigitalId);
       const stillThere = usable.some((c) => c.alias === parameters.alias);
       if (usable.length === 1 && !stillThere) {
         onParameterChange("alias", usable[0].alias);
