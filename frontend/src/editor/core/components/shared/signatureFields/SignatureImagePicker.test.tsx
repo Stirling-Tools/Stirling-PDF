@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { SignatureImagePicker } from "@editor/components/shared/signatureFields/SignatureImagePicker";
+import { decodedImage } from "@editor/utils/decodedImages";
 
 const saved = [
   { id: "a", label: "Drawn signature", dataUrl: "data:image/png;base64,AAAA" },
@@ -129,5 +130,34 @@ describe("SignatureImagePicker", () => {
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0][0].name).toBe("Initials.png");
+  });
+
+  test("hands back the same file, image ready, when a signature is picked again", async () => {
+    Object.defineProperty(HTMLImageElement.prototype, "decode", {
+      configurable: true,
+      value: () => Promise.resolve(),
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const toBlob = vi
+      .spyOn(HTMLCanvasElement.prototype, "toBlob")
+      .mockImplementation((callback) =>
+        callback(new Blob(["x"], { type: "image/png" })),
+      );
+    const { onChange } = renderPicker();
+    await waitFor(() => expect(toBlob).toHaveBeenCalledTimes(saved.length));
+
+    for (const name of ["Drawn signature", "Initials", "Drawn signature"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+    }
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(3));
+    const [first, , again] = onChange.mock.calls.map(([file]) => file);
+    expect(again).toBe(first);
+    expect(decodedImage(first)).toBeInstanceOf(HTMLImageElement);
+    expect(toBlob).toHaveBeenCalledTimes(saved.length);
   });
 });
