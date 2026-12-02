@@ -1,7 +1,17 @@
 import { memo, useEffect, useState } from "react";
-import { Box, Center, Group, Stack, Tabs, Text } from "@mantine/core";
+import {
+  Box,
+  Center,
+  Group,
+  Loader,
+  Progress,
+  Stack,
+  Tabs,
+  Text,
+} from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
+import { Button } from "@editor/ui/Button";
 import { CreateNewPdfButton } from "@editor/components/createPdf/CreateNewPdfButton";
 import { useToolbarController } from "@editor/tools/pdfTextEditor/hooks/useToolbarController";
 import { useSelectionGeometry } from "@editor/tools/pdfTextEditor/hooks/useSelectionGeometry";
@@ -227,6 +237,48 @@ function selectedScanNote(
   return null;
 }
 
+/**
+ * Stands in for the inspector while another view (Active Files, say) covers
+ * the pages: selection and document details would describe something the
+ * user cannot see. The document and its edits stay loaded.
+ */
+export function EditorAwaySidebar({
+  fileName,
+  onReturn,
+}: {
+  fileName: string | null;
+  onReturn: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Box p="md" style={{ flex: 1, overflow: "auto" }}>
+      <Stack gap="xs" data-testid="pdf-editor-sidebar-away">
+        <Group gap="xs" wrap="nowrap">
+          <Icon name="file-pen" size={18} style={{ flexShrink: 0 }} />
+          <Text size="sm" fw={500} truncate="end">
+            {fileName ??
+              t("pdfTextEditor.sidebar.awayUntitled", "Your document")}
+          </Text>
+        </Group>
+        <Text size="xs" c="dimmed">
+          {t(
+            "pdfTextEditor.sidebar.awayHint",
+            "Still open in the editor, with your changes kept. Go back to the document to carry on editing.",
+          )}
+        </Text>
+        <Button
+          variant="secondary"
+          leftSection={<Icon name="arrow-left" size="1rem" />}
+          onClick={onReturn}
+          data-testid="pdf-editor-back-to-document"
+        >
+          {t("pdfTextEditor.sidebar.backToDocument", "Back to document")}
+        </Button>
+      </Stack>
+    </Box>
+  );
+}
+
 function EmptySidebar({
   loading,
   progress,
@@ -235,6 +287,32 @@ function EmptySidebar({
   progress: LoadProgress | null;
 }) {
   const { t } = useTranslation();
+  // A file is on its way in (often handed over from the viewer), so telling
+  // the user to pick one would read as if the handover failed.
+  if (loading) {
+    return (
+      <Stack gap="xs" data-testid="pdf-editor-loading" aria-live="polite">
+        <Group gap="xs" wrap="nowrap">
+          <Loader size="xs" />
+          <Text size="sm" fw={500}>
+            {t("pdfTextEditor.sidebar.opening", "Opening document...")}
+          </Text>
+        </Group>
+        {progress?.stage && (
+          <Text size="xs" c="dimmed" truncate="end">
+            {progress.stage}
+          </Text>
+        )}
+        {progress && progress.total > 0 && (
+          <Progress
+            size="sm"
+            value={(progress.current / progress.total) * 100}
+            aria-label={progress.stage}
+          />
+        )}
+      </Stack>
+    );
+  }
   return (
     <Stack gap="xs" data-testid="pdf-editor-sidebar-empty">
       <Text size="sm" fw={500}>
@@ -246,20 +324,7 @@ function EmptySidebar({
           "Pick a PDF from the Files panel on the left, or drop one in. The editor will open it automatically.",
         )}
       </Text>
-      {!loading && <CreateNewPdfButton />}
-      {loading && (
-        <Stack gap={4} data-testid="pdf-editor-loading">
-          <Text size="xs" c="dimmed">
-            {progress?.stage ??
-              t("pdfTextEditor.sidebar.opening", "Opening document...")}
-          </Text>
-          {progress && progress.total > 0 && (
-            <Text size="xs" c="dimmed">
-              {progress.current} / {progress.total}
-            </Text>
-          )}
-        </Stack>
-      )}
+      <CreateNewPdfButton />
     </Stack>
   );
 }

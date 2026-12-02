@@ -8298,6 +8298,9 @@ groupedTitle = "Part of a group in this PDF: it can be deleted but not moved."
 
 [pdfTextEditor.sidebar]
 addImage = "Add image"
+awayHint = "Still open in the editor, with your changes kept. Go back to the document to carry on editing."
+awayUntitled = "Your document"
+backToDocument = "Back to document"
 clickPageToAddTable = "Click page to add a table"
 clickPageToAddText = "Click page to add text"
 group = "Group"
