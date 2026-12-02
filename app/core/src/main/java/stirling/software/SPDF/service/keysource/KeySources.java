@@ -12,11 +12,12 @@ import stirling.software.SPDF.model.api.security.HardwareKeyKind;
 
 /**
  * Names what holds a key from evidence the platform reports without opening it: a Windows key
- * storage provider name and its implementation flags, a smart-card reader name. Pure: no I/O, so
- * every rule is unit-tested off Windows.
+ * storage provider name and its implementation flags, a PKCS#11 module file and its slot and token
+ * info, a smart-card reader name. Pure: no I/O, so every rule is unit-tested off Windows.
  *
- * <p>{@code usb-token} comes only from {@link #USB_TOKEN_NAMES}; anything else removable is {@code
- * smart-card}. This table ages: a missing entry only costs the generic kind, never a wrong one.
+ * <p>{@code usb-token} comes only from {@link #USB_TOKEN_NAMES} or {@link #MODULE_KINDS}; anything
+ * else removable is {@code smart-card}. These tables age: a missing entry only costs the generic
+ * kind, never a wrong one.
  */
 public final class KeySources {
 
@@ -25,6 +26,11 @@ public final class KeySources {
     public static final int IMPL_HARDWARE = 0x1;
     public static final int IMPL_SOFTWARE = 0x2;
     public static final int IMPL_REMOVABLE = 0x8;
+
+    // CK_SLOT_INFO flags, OASIS PKCS#11 v3.1 section 3.2.
+    public static final long CKF_TOKEN_PRESENT = 0x1L;
+    public static final long CKF_REMOVABLE_DEVICE = 0x2L;
+    public static final long CKF_HW_SLOT = 0x4L;
 
     /** The label Windows' own UI uses for keys held by the Passport key storage provider. */
     static final String WINDOWS_HELLO = "Windows Hello";
@@ -69,6 +75,16 @@ public final class KeySources {
      */
     static final List<String> USB_TOKEN_NAMES =
             List.of("yubikey", "nitrokey", "etoken", "epass", "usb shell token", "token jc");
+
+    /** Module file names (lower case, no extension) whose every slot is one kind of holder. */
+    private static final Map<String, HardwareKeyKind> MODULE_KINDS =
+            Map.of(
+                    "libykcs11", HardwareKeyKind.USB_TOKEN,
+                    "ykcs11", HardwareKeyKind.USB_TOKEN,
+                    "libsofthsm2", HardwareKeyKind.SOFTWARE,
+                    "softhsm2", HardwareKeyKind.SOFTWARE,
+                    "softhsm2-x64", HardwareKeyKind.SOFTWARE,
+                    "libtpm2_pkcs11", HardwareKeyKind.PLATFORM);
 
     // PC/SC appends an instance number so two readers of one model can be told apart: "... CCID 0"
     // on Windows, "... CCID 00 00" from pcsc-lite. Product names can end in a digit too, so only
@@ -161,6 +177,62 @@ public final class KeySources {
     }
 
     /**
+     * The holder behind a PKCS#11 slot. The module table decides first, then the reader and token
+     * names, then the slot flags: a slot without {@code CKF_HW_SLOT} or {@code
+     * CKF_REMOVABLE_DEVICE} is a software token.
+     *
+     * @param token null for an empty slot
+     */
+    public static HardwareKeyDevice pkcs11Device(
+            String moduleFile,
+            String slotDescription,
+            long slotFlags,
+            Pkcs11TokenText token,
+            boolean present) {
+        String reader = slotDescription == null ? "" : slotDescription.trim();
+        Optional<String> product =
+                token == null
+                        ? usbTokenLabel(null, null, reader)
+                        : usbTokenLabel(token.label(), token.model(), reader);
+        HardwareKeyKind kind = moduleKind(moduleFile);
+        if (kind == null) {
+            kind = product.isPresent() ? HardwareKeyKind.USB_TOKEN : pkcs11KindByFlags(slotFlags);
+        }
+        String label =
+                switch (kind) {
+                    case USB_TOKEN ->
+                            product.orElse(token == null ? "" : blankToEmpty(token.label()));
+                    case SMART_CARD -> readerLabel(reader);
+                    case SOFTWARE -> token == null ? "" : blankToEmpty(token.label());
+                    default -> "";
+                };
+        boolean removable = kind.isRemovableClass() || (slotFlags & CKF_REMOVABLE_DEVICE) != 0;
+        String manufacturer = token == null ? null : blankToNull(token.manufacturer());
+        return new HardwareKeyDevice(
+                kind, label, manufacturer, removable, present, fileName(moduleFile));
+    }
+
+    private static HardwareKeyKind pkcs11KindByFlags(long slotFlags) {
+        if ((slotFlags & CKF_REMOVABLE_DEVICE) != 0) {
+            return HardwareKeyKind.SMART_CARD;
+        }
+        if ((slotFlags & CKF_HW_SLOT) == 0) {
+            return HardwareKeyKind.SOFTWARE;
+        }
+        return HardwareKeyKind.UNKNOWN;
+    }
+
+    static HardwareKeyKind moduleKind(String modulePath) {
+        String file = fileName(modulePath);
+        if (file == null) {
+            return null;
+        }
+        String lower = file.toLowerCase(Locale.ROOT);
+        int dot = lower.indexOf('.');
+        return MODULE_KINDS.get(dot < 0 ? lower : lower.substring(0, dot));
+    }
+
+    /**
      * The first name a USB security key reported, in order token label, token model, reader. Empty
      * when none matches {@link #USB_TOKEN_NAMES}.
      */
@@ -184,5 +256,21 @@ public final class KeySources {
             return "";
         }
         return READER_INSTANCE_SUFFIX.matcher(reader.trim()).replaceFirst("");
+    }
+
+    private static String fileName(String path) {
+        if (path == null || path.isBlank()) {
+            return null;
+        }
+        int cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+        return path.substring(cut + 1);
+    }
+
+    private static String blankToEmpty(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

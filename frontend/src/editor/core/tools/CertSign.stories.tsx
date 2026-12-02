@@ -23,8 +23,9 @@ import {
   type ToolPanelStoryProps,
 } from "@editor/components/tools/toolPanelStory/ToolPanelStory";
 import {
-  cardSoftwareCertsOf,
+  cardSoftwareTokensOf,
   CERTS,
+  defaultTokens,
   DEVICE_KEY_IDS,
   DEVICE_KEYS,
   type DeviceKeyId,
@@ -39,6 +40,8 @@ import {
   type MockReply,
   NITRO_A,
   NITRO_B,
+  nitroTokens,
+  privateIdTokens,
   NO_TOKEN,
   OLD_CORP,
   OPENSC,
@@ -48,6 +51,7 @@ import {
   storeList,
   storeListOf,
   tokenCerts,
+  tokenOf,
   toInfo,
   WINDOWS_CAPS,
   YUBIKEY,
@@ -56,6 +60,7 @@ import type {
   SignerStatus,
   StepPhase,
 } from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
+import type { Pkcs11TokenInfo } from "@editor/services/hardwareSigningService";
 import {
   forgetSigningHistory,
   loadRecentSigners,
@@ -154,7 +159,13 @@ interface DeviceScene {
   /** Read on every request, so a story can plug a key in while it runs. */
   store?: () => Reply;
   keychain?: Reply;
-  pkcs11?: (pin: string | null, libraryPath: string) => Reply;
+  /** PIN-less token listing per card software path; the "next" backend only. */
+  tokens?: (libraryPath: string) => Pkcs11TokenInfo[];
+  pkcs11?: (
+    pin: string | null,
+    libraryPath: string,
+    slot: number | null,
+  ) => Reply;
 }
 
 async function answer(reply: Reply) {
@@ -164,6 +175,8 @@ async function answer(reply: Reply) {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+const notFound = () => HttpResponse.json({}, { status: 404 });
 
 /** A desktop backend that holds the scene's keys; unset parts answer like a Windows 11 laptop. */
 function withDevice(scene: DeviceScene = {}, ...extra: RequestHandler[]) {
@@ -187,13 +200,22 @@ function deviceHandlers(scene: DeviceScene): RequestHandler[] {
     http.get(`${HARDWARE}/macos-certificates`, () =>
       answer(scene.keychain ?? { json: keychainList(backend) }),
     ),
+    http.post(`${HARDWARE}/pkcs11-tokens`, async ({ request }) => {
+      if (backend !== "next") return notFound();
+      const { libraryPath } = (await request.json()) as { libraryPath: string };
+      return HttpResponse.json(
+        scene.tokens?.(libraryPath) ?? defaultTokens(libraryPath),
+      );
+    }),
     http.post(`${HARDWARE}/pkcs11-certificates`, async ({ request }) => {
-      const { pin, libraryPath } = (await request.json()) as {
+      const { pin, libraryPath, slot } = (await request.json()) as {
         pin: string | null;
         libraryPath: string;
+        slot: number | null;
       };
       return answer(
-        scene.pkcs11?.(pin, libraryPath) ?? pinReply(pin, tokenCerts()),
+        scene.pkcs11?.(pin, libraryPath, slot) ??
+          pinReply(pin, tokenCerts(backend), backend === "next"),
       );
     }),
   ];
@@ -279,7 +301,7 @@ async function submitPin(card: PanelQueries, pin: string) {
   return field;
 }
 
-/** A remembered token ID whose key rejects `pin`. */
+/** A remembered token ID whose key answers `pin` with a typed rejection. */
 const pinRejected = (pin: string, message: RegExp): Story => ({
   parameters: withDevice(),
   beforeEach: signedBefore(tokenSigner(YUBIKEY)),
@@ -294,6 +316,9 @@ const pinRejected = (pin: string, message: RegExp): Story => ({
 
 /** The Panel story's plugged-in keys, read on every request so a control change reaches the mocks. */
 let pluggedIn: readonly DeviceKeyId[] = DEVICE_KEY_IDS;
+
+const pluggedInTokens = (libraryPath: string) =>
+  cardSoftwareTokensOf(pluggedIn, libraryPath);
 
 type PanelArgs = ToolPanelStoryProps & { pluggedIn: DeviceKeyId[] };
 
@@ -315,10 +340,12 @@ export const Panel: StoryObj<PanelArgs> = {
   parameters: toolPanelServer(
     ...deviceHandlers({
       store: () => ({ json: storeListOf(pluggedIn) }),
+      tokens: pluggedInTokens,
       pkcs11: (pin, libraryPath) =>
         pinReply(
           pin,
-          libraryPath === OPENSC.path ? cardSoftwareCertsOf(pluggedIn) : [],
+          pluggedInTokens(libraryPath).flatMap((t) => t.certificates),
+          true,
         ),
     }),
   ),
@@ -791,8 +818,17 @@ export const SignedWithDevice: Story = {
   },
 };
 
+export const CardSoftwareIds: Story = {
+  parameters: withDevice({ tokens: nitroTokens }),
+  play: async (context) => {
+    const step = await showCardSoftware(context);
+    await idIssuedBy(step, NITRO_A.issuer);
+    await step.findByText(/^Using OpenSC/);
+  },
+};
+
 export const CardSoftwareChange: Story = {
-  parameters: withDevice(),
+  parameters: withDevice({ tokens: nitroTokens }),
   play: async (context) => {
     const step = await showCardSoftware(context);
     await userEvent.click(
@@ -827,7 +863,113 @@ export const LocateCardSoftware: Story = {
   },
 };
 
+export const TokenLocked: Story = {
+  parameters: withDevice({ tokens: nitroTokens }),
+  play: async (context) => {
+    const step = await showCardSoftware(context);
+    await userEvent.click(await idIssuedBy(step, NITRO_A.issuer));
+    const card = await cardIs(context, "locked");
+    await waitFor(() => expect(card.getByTestId("signer-pin")).toHaveFocus());
+    await card.findByLabelText("PIN for Nitrokey HSM 2");
+  },
+};
+
+export const TokenIdsAfterPin: Story = {
+  parameters: withDevice({ tokens: privateIdTokens }),
+  play: async (context) => {
+    const step = await showCardSoftware(context);
+    await step.findAllByTestId("signer-locked-token", undefined, STAGE_TIMEOUT);
+  },
+};
+
 export const WrongPin = pinRejected("000000", /Too many tries lock the key/);
+export const PinCountLow = pinRejected("111111", /Few tries left/);
+export const PinFinalTry = pinRejected("222222", /One more locks the key/);
+export const KeyLocked = pinRejected("333333", /This key is locked/);
+
+export const PinPadReader: Story = {
+  parameters: withDevice({
+    tokens: () => [
+      tokenOf("Gov ID card", [GOV_ID], {
+        protectedAuthPath: true,
+        certificates: tokenCerts("next", [GOV_ID]).map((cert) => ({
+          ...cert,
+          device: {
+            kind: "smart-card",
+            label: "Cherry ST-2100 PIN pad",
+            present: true,
+          },
+        })),
+      }),
+    ],
+  }),
+  beforeEach: signedBefore(tokenSigner(GOV_ID)),
+  play: async (context) => {
+    const card = await cardIs(context, "ready");
+    await card.findByText("Enter the PIN on your card reader");
+    await expect(card.queryByTestId("signer-pin")).toBeNull();
+  },
+};
+
+/** A PIN-pad reader whose IDs stay private until login: the picker unlocks it from the reader. */
+export const PinPadReaderInPicker: Story = {
+  parameters: withDevice({
+    tokens: () => [
+      tokenOf("Gov ID card", [], {
+        protectedAuthPath: true,
+      }),
+    ],
+    pkcs11: (pin) =>
+      pin === null
+        ? { json: tokenCerts("next", [GOV_ID]) }
+        : { status: 400, json: { detail: "A PIN-pad reader takes no PIN" } },
+  }),
+  play: async (context) => {
+    const step = await showCardSoftware(context);
+    // The picker opens the first card software's row, here the PIN-pad reader's.
+    await step.findByText(
+      "Enter the PIN on your card reader",
+      undefined,
+      STAGE_TIMEOUT,
+    );
+    await expect(step.queryByTestId("signer-pin")).toBeNull();
+    await userEvent.click(step.getByRole("button", { name: "Unlock" }));
+    await idIssuedBy(step, GOV_ID.issuer);
+  },
+};
+
+/** One module, two tokens with private IDs: each gets a row, and unlocking one logs into its slot. */
+export const TwoTokensOneModule: Story = {
+  parameters: withDevice({
+    tokens: (libraryPath) =>
+      libraryPath === OPENSC.path
+        ? [
+            tokenOf("Gov ID card", [], { slot: 3, protectedAuthPath: true }),
+            tokenOf("Nitrokey HSM 2", [], { slot: 7 }),
+          ]
+        : [],
+    pkcs11: (pin, _libraryPath, slot) =>
+      slot === 3 && pin === null
+        ? { json: tokenCerts("next", [GOV_ID]) }
+        : { status: 400, json: { detail: "Wrong slot or PIN" } },
+  }),
+  play: async (context) => {
+    const step = await showCardSoftware(context);
+    await userEvent.click(
+      await step.findByRole("button", { name: /Gov ID card/ }, STAGE_TIMEOUT),
+    );
+    await step.findByText(
+      "Enter the PIN on your card reader",
+      undefined,
+      STAGE_TIMEOUT,
+    );
+    await step.findByRole("button", { name: /Nitrokey HSM 2/ });
+    await userEvent.click(step.getByRole("button", { name: "Unlock" }));
+    await idIssuedBy(step, GOV_ID.issuer);
+    // The other token keeps its row: only the unlocked token's IDs replaced it.
+    await step.findByRole("button", { name: /Nitrokey HSM 2/ }, STAGE_TIMEOUT);
+  },
+};
 
 export const TokenReadError: Story = {
   parameters: withDevice({
@@ -884,11 +1026,7 @@ export const StoreReadErrorReturning: Story = {
       ),
     );
     const picker = await phaseIs(context, "picker");
-    await picker.findAllByTestId(
-      "signer-locked-token",
-      undefined,
-      STAGE_TIMEOUT,
-    );
+    await picker.findByTestId("signer-picker", undefined, STAGE_TIMEOUT);
     await picker.findByText("Couldn't read your IDs.");
   },
 };
@@ -898,6 +1036,16 @@ export const MacKeychain: Story = {
   play: async (context) => {
     const step = await yourIds(context);
     await step.findByText(/^Using OpenSC/);
+  },
+};
+
+/** Card software only, and one ID on the key that can sign: it is chosen and asks for the PIN. */
+export const MacCardSoftwareOnly: Story = {
+  parameters: withDevice({ capabilities: { json: MAC_TOKEN_ONLY_CAPS } }),
+  play: async (context) => {
+    await chooseDevice(context);
+    const card = await cardIs(context, "locked");
+    await card.findByLabelText("PIN for YubiKey 5 NFC");
   },
 };
 
@@ -920,8 +1068,8 @@ export const OlderBackendReturningUnplugged: Story = {
   },
 };
 
-export const CardSoftwareLocked: Story = {
-  parameters: withDevice(),
+export const OlderBackendLockedTokens: Story = {
+  parameters: withDevice({ backend: "today" }),
   play: async (context) => {
     const step = await showCardSoftware(context);
     await step.findAllByTestId("signer-locked-token", undefined, STAGE_TIMEOUT);
@@ -929,8 +1077,8 @@ export const CardSoftwareLocked: Story = {
   },
 };
 
-export const CardSoftwareWrongPin: Story = {
-  parameters: withDevice(),
+export const OlderBackendWrongPin: Story = {
+  parameters: withDevice({ backend: "today" }),
   play: async (context) => {
     const step = await showCardSoftware(context);
     await submitPin(
@@ -948,9 +1096,11 @@ export const CardSoftwareWrongPin: Story = {
   },
 };
 
-export const CardSoftwareIds: Story = {
+export const OlderBackendTokenUnlocked: Story = {
   parameters: withDevice({
-    pkcs11: (pin) => pinReply(pin, tokenCerts([NITRO_A, NITRO_B])),
+    backend: "today",
+    pkcs11: (pin) =>
+      pinReply(pin, tokenCerts("today", [NITRO_A, NITRO_B]), false),
   }),
   play: async (context) => {
     const step = await showCardSoftware(context);
@@ -959,8 +1109,8 @@ export const CardSoftwareIds: Story = {
   },
 };
 
-export const CardSoftwareAlreadyListed: Story = {
-  parameters: withDevice(),
+export const OlderBackendAlreadyListed: Story = {
+  parameters: withDevice({ backend: "today" }),
   play: async (context) => {
     const step = await showCardSoftware(context);
     await submitPin(step, PIN_OK);
@@ -968,8 +1118,9 @@ export const CardSoftwareAlreadyListed: Story = {
   },
 };
 
-export const MacCardSoftwareOnly: Story = {
+export const OlderBackendMacCardSoftwareOnly: Story = {
   parameters: withDevice({
+    backend: "today",
     capabilities: { json: MAC_TOKEN_ONLY_CAPS },
   }),
   play: async (context) => {
@@ -978,9 +1129,9 @@ export const MacCardSoftwareOnly: Story = {
   },
 };
 
-export const ReturningToken: Story = {
-  parameters: withDevice(),
-  beforeEach: signedBefore(tokenSigner(YUBIKEY)),
+export const OlderBackendReturningToken: Story = {
+  parameters: withDevice({ backend: "today" }),
+  beforeEach: signedBefore(withoutDevice(tokenSigner(YUBIKEY))),
   play: async (context) => {
     const card = await cardIs(context, "locked");
     await waitFor(() => expect(card.getByTestId("signer-pin")).toHaveFocus());

@@ -325,7 +325,9 @@ subprojects {
 
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
-        jvmArgs '--enable-native-access=ALL-UNNAMED'
+        jvmArgs '--enable-native-access=ALL-UNNAMED',
+                // Must match Add-Exports in app/core/build.gradle's boot jar manifest.
+                '--add-exports=jdk.crypto.cryptoki/sun.security.pkcs11.wrapper=ALL-UNNAMED'
         systemProperty 'java.awt.headless', 'true'
         systemProperty 'apple.awt.UIElement', 'true'
 
@@ -522,7 +524,8 @@ subprojects {
                 "-XX:+ExplicitGCInvokesConcurrent",
                 "-XX:+UseStringDeduplication",
                 "-XX:+UseCompactObjectHeaders",
-                "--enable-native-access=ALL-UNNAMED"
+                "--enable-native-access=ALL-UNNAMED",
+                "--add-exports=jdk.crypto.cryptoki/sun.security.pkcs11.wrapper=ALL-UNNAMED"
             ]
 
             // Optional JaCoCo agent for e2e/cucumber backend coverage.

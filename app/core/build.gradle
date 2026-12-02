@@ -152,7 +152,10 @@ bootJar {
         attributes(
             'Implementation-Title': 'Stirling-PDF',
             'Implementation-Version': project.version,
-            'Enable-Native-Access': 'ALL-UNNAMED'
+            'Enable-Native-Access': 'ALL-UNNAMED',
+            // Lets HardwareKeyStoreService read PKCS#11 tokens before login through the JDK's own
+            // wrapper (JdkPkcs11Module). Must match the --add-exports in build.gradle.
+            'Add-Exports': 'jdk.crypto.cryptoki/sun.security.pkcs11.wrapper'
         )
     }
 }

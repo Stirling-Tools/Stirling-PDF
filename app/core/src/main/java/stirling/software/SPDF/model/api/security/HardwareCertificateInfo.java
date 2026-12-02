@@ -10,8 +10,7 @@ package stirling.software.SPDF.model.api.security;
  * back as {@code expectedCertificateSha256}. {@code displaySubject} is the subject as a visible
  * signature's certificate details line writes it. {@code loginOnly} marks a login (authentication)
  * certificate, so the picker can tell it from the signing one on the same card. {@code device}
- * names what holds the key, null where the source cannot read it (the server certificate, a PKCS#11
- * token).
+ * names what holds the key, null where the source cannot read it (the server certificate).
  */
 public record HardwareCertificateInfo(
         String alias,

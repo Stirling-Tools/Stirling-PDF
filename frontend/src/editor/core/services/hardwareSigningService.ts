@@ -66,8 +66,39 @@ export interface HardwareSigningCapabilities {
   detectedLibraries: Pkcs11LibraryInfo[];
 }
 
-/** Why a token login failed: a rejected PIN, or anything else. */
-export type HardwareErrorCode = "PIN_INCORRECT" | "UNKNOWN";
+/** A token a PKCS#11 module reports, read without logging in. */
+export interface Pkcs11TokenInfo {
+  /** The PKCS#11 slot ID, which a sign request's `pkcs11Slot` takes. */
+  slot: number;
+  label: string;
+  manufacturer?: string | null;
+  model?: string | null;
+  /** The token's own serial: tells two tokens with one label apart. */
+  serial?: string | null;
+  kind?: HardwareKeyKind;
+  present: boolean;
+  /** The reader has its own PIN pad: the app must not ask for or send a PIN. */
+  protectedAuthPath?: boolean;
+  /**
+   * The token needs its PIN before it signs. With no `certificates`, its IDs are private
+   * objects that only appear after login, so the token still asks for the PIN.
+   */
+  loginRequired?: boolean;
+  /** Public certificate objects, listed before any PIN. */
+  certificates: HardwareCertificateInfo[];
+}
+
+/**
+ * Why a token read or login failed. The backend sends `code` on newer builds; older ones only
+ * word the reason, so `pinErrorCode` falls back to matching it.
+ */
+export type HardwareErrorCode =
+  | "PIN_INCORRECT"
+  | "PIN_COUNT_LOW"
+  | "PIN_FINAL_TRY"
+  | "PIN_LOCKED"
+  | "TOKEN_ABSENT"
+  | "UNKNOWN";
 
 const BASE = "/api/v1/security/cert-sign/hardware";
 // Routes discovery like signing itself: to the bundled backend that holds the keys. Callers
@@ -102,27 +133,60 @@ export async function listMacKeychainCertificates(
   return response.data;
 }
 
-/** Logs in with the PIN and lists the token's certificates. */
+/** Logs in with the PIN and lists the token's certificates. A PIN-pad reader takes no PIN. */
 export async function listPkcs11Certificates(params: {
   libraryPath: string;
   slot?: number;
-  pin: string;
+  pin?: string;
 }): Promise<HardwareCertificateInfo[]> {
   const response = await apiClient.post<HardwareCertificateInfo[]>(
     `${BASE}/pkcs11-certificates`,
     {
       libraryPath: params.libraryPath,
       slot: params.slot ?? null,
-      pin: params.pin,
+      pin: params.pin ?? null,
     },
     ROUTING,
   );
   return response.data;
 }
 
+const isAbort = (error: unknown) =>
+  (error as { name?: string; code?: string })?.name === "CanceledError" ||
+  (error as { code?: string })?.code === "ERR_CANCELED";
+
 /**
- * Classifies a failed token login. Must stay in sync with HardwareKeyStoreService.pinRejected():
- * its message containing the word "PIN" is the only signal.
+ * Tokens and their public certificates without a PIN. Null when the backend cannot list them
+ * (it predates the endpoint, or the module refused), so callers ask for the PIN first instead.
+ */
+export async function listPkcs11Tokens(
+  params: { libraryPath: string; slot?: number },
+  signal?: AbortSignal,
+): Promise<Pkcs11TokenInfo[] | null> {
+  try {
+    const response = await apiClient.post<Pkcs11TokenInfo[]>(
+      `${BASE}/pkcs11-tokens`,
+      { libraryPath: params.libraryPath, slot: params.slot ?? null },
+      { ...ROUTING, signal },
+    );
+    return Array.isArray(response.data) ? response.data : null;
+  } catch (error) {
+    if (isAbort(error)) throw error;
+    return null;
+  }
+}
+
+const KNOWN_CODES: readonly HardwareErrorCode[] = [
+  "PIN_INCORRECT",
+  "PIN_COUNT_LOW",
+  "PIN_FINAL_TRY",
+  "PIN_LOCKED",
+  "TOKEN_ABSENT",
+];
+
+/**
+ * Classifies a failed token read. Must stay in sync with HardwareKeyStoreService.pinRejected():
+ * until the backend sends `code`, its message containing the word "PIN" is the only signal.
  */
 export async function hardwareErrorCode(
   error: unknown,
@@ -131,10 +195,13 @@ export async function hardwareErrorCode(
     (error as { response?: { data?: unknown } })?.response?.data,
   );
   if (data && typeof data === "object") {
-    const { detail, message } = data as {
+    const { code, detail, message } = data as {
+      code?: unknown;
       detail?: unknown;
       message?: unknown;
     };
+    const known = KNOWN_CODES.find((c) => c === code);
+    if (known) return known;
     const reason = typeof detail === "string" ? detail : String(message ?? "");
     if (/\bPIN\b/.test(reason)) return "PIN_INCORRECT";
   }

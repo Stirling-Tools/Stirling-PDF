@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Skeleton, Stack } from "@mantine/core";
+import { Alert, Skeleton, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
@@ -53,6 +53,21 @@ const HardwareCertificateSettings = ({
           "certSign.signer.wrongPin",
           "Wrong PIN. Too many tries lock the key.",
         );
+      case "PIN_COUNT_LOW":
+        return t(
+          "certSign.signer.pinCountLow",
+          "Wrong PIN. Few tries left before the key locks.",
+        );
+      case "PIN_FINAL_TRY":
+        return t(
+          "certSign.signer.pinFinalTry",
+          "Wrong PIN. One more locks the key.",
+        );
+      case "PIN_LOCKED":
+        return t(
+          "certSign.signer.pinLocked",
+          "This key is locked. Unlock it with its admin tool, then try again.",
+        );
       default:
         return undefined;
     }
@@ -84,6 +99,29 @@ const HardwareCertificateSettings = ({
       onFocused={flow.pinFocused}
       disabled={disabled}
     />
+  );
+
+  /** For a PIN-pad reader: no field here, the reader asks; a rejected or failed unlock still shows. */
+  const readerUnlock = (path: string, onUnlock: () => void) => (
+    <Stack gap="xs" align="flex-start">
+      <p className="signer-note">
+        {t("certSign.signer.pinPad", "Enter the PIN on your card reader")}
+      </p>
+      {unlockError(path) && (
+        <Text size="xs" c="var(--c-danger)" role="alert">
+          {unlockError(path)}
+        </Text>
+      )}
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={onUnlock}
+        loading={flow.unlock.submitting && flow.unlock.path === path}
+        disabled={disabled}
+      >
+        {t("certSign.signer.unlock", "Unlock")}
+      </Button>
+    </Stack>
   );
 
   const errorNote = (message: string, onRetry: () => void) => (
@@ -155,10 +193,12 @@ const HardwareCertificateSettings = ({
     <SignerPicker
       entries={flow.entries}
       lockedTokens={flow.lockedTokens}
-      openLockedPath={flow.openLockedPath}
+      openLockedKey={flow.openLockedPath}
       onOpenLocked={flow.openLockedToken}
       renderUnlock={(token) =>
-        pinForm(yourKey, token.path, () => flow.unlockToken(token.path))
+        token.pinPad
+          ? readerUnlock(token.path, () => flow.unlockToken(token.key))
+          : pinForm(yourKey, token.path, () => flow.unlockToken(token.key))
       }
       onChoose={flow.choose}
       onForget={flow.forget}
@@ -253,11 +293,20 @@ const HardwareCertificateSettings = ({
       : identityFromRecent(card.target);
     const isToken = card.target.source === "PKCS11";
     let footer = null;
-    if (card.status === "locked" && isToken) {
+    if (card.status === "locked" && isToken && card.pinPad) {
+      // Its IDs stay private until login, and the reader takes the PIN: open it from the reader.
+      footer = readerUnlock(flow.activePath, flow.unlockCard);
+    } else if (card.status === "locked" && isToken) {
       footer = pinForm(
         card.pinDevice || yourKey,
         flow.activePath,
         flow.unlockCard,
+      );
+    } else if (card.status === "ready" && card.pinPad) {
+      footer = (
+        <p className="signer-note">
+          {t("certSign.signer.pinPad", "Enter the PIN on your card reader")}
+        </p>
       );
     } else if (card.status === "ready" && flow.firstUseHint) {
       footer = (
@@ -360,6 +409,7 @@ const HardwareCertificateSettings = ({
           slot={parameters.pkcs11Slot}
           locate={locate}
           onLibraryChange={flow.setDriver}
+          onLibraryCommit={flow.commitDriver}
           onSlotChange={flow.setSlot}
           disabled={disabled}
         />

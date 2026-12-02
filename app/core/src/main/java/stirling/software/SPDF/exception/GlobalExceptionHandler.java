@@ -1143,6 +1143,9 @@ public class GlobalExceptionHandler {
                         "Consult the API docs for accepted ranges and formats.",
                         "Ensure required parameters are present."));
         problemDetail.setProperty("actionRequired", "Correct the invalid argument and retry.");
+        if (ex instanceof HardwareTokenException tokenFailure) {
+            problemDetail.setProperty("code", tokenFailure.code().name());
+        }
 
         return ResponseEntity.badRequest().contentType(PROBLEM_JSON).body(problemDetail);
     }

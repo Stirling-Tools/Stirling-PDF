@@ -11,6 +11,8 @@ export interface ListedCertificate {
   key: string;
   /** PKCS#11 library that listed it; absent for OS-store certificates. */
   driverPath?: string;
+  /** PKCS#11 slot ID of the token that holds it, when the listing said. */
+  slot?: number;
 }
 
 export type ExpiryState = "ok" | "soon" | "expired" | "notYetValid";

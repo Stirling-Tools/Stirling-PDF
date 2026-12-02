@@ -39,7 +39,7 @@ const meta = {
     entries: entriesFor(CERTS),
     lockedTokens: [],
     renderUnlock: (): ReactNode => null,
-    openLockedPath: null,
+    openLockedKey: null,
     onOpenLocked: fn(),
     onChoose: fn(),
     onForget: fn(),
@@ -84,19 +84,23 @@ export const LockedCardSoftware: Story = {
   args: {
     lockedTokens: [
       {
+        key: OPENSC.path,
         path: OPENSC.path,
         name: OPENSC.name,
         alreadyListed: false,
         empty: false,
+        pinPad: false,
       },
       {
+        key: YUBIKEY_PIV.path,
         path: YUBIKEY_PIV.path,
         name: YUBIKEY_PIV.name,
         alreadyListed: false,
         empty: false,
+        pinPad: false,
       },
     ],
-    openLockedPath: OPENSC.path,
+    openLockedKey: OPENSC.path,
     renderUnlock: () => (
       <PinForm
         label="PIN for your key"

@@ -11,7 +11,8 @@ package stirling.software.SPDF.model.api.security;
  * @param removable null when the source cannot tell
  * @param present false when the certificate is known but its device is not connected; null when the
  *     source cannot tell
- * @param provider raw evidence for diagnostics: the Windows key storage provider name
+ * @param provider raw evidence for diagnostics: the Windows key storage provider name or the
+ *     PKCS#11 module file name
  */
 public record HardwareKeyDevice(
         HardwareKeyKind kind,

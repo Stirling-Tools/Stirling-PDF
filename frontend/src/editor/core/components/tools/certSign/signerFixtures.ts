@@ -4,9 +4,11 @@
  */
 import type {
   HardwareCertificateInfo,
+  HardwareErrorCode,
   HardwareKeyKind,
   HardwareSigningCapabilities,
   Pkcs11LibraryInfo,
+  Pkcs11TokenInfo,
 } from "@editor/services/hardwareSigningService";
 import {
   signerFromCert,
@@ -164,8 +166,8 @@ export function toInfo(
 }
 
 /**
- * "next" names the device that holds each key and says whether it is connected. "today" does
- * neither.
+ * "next" is the backend the design assumes: device names and presence, token listing without a
+ * PIN, typed PIN errors. "today" has none of them.
  */
 export type MockBackend = "next" | "today";
 
@@ -177,9 +179,28 @@ export const storeList = (backend: MockBackend, certs: MockCert[] = CERTS) =>
   listedBy("WINDOWS_STORE")(backend, certs);
 export const keychainList = (backend: MockBackend) =>
   listedBy("MACOS_KEYCHAIN")(backend, [YUBIKEY, GOV_ID, OLD_CORP]);
-/** What card software lists after the PIN. No backend names the device it was read from. */
-export const tokenCerts = (certs: MockCert[] = [YUBIKEY, GOV_ID, OLD_CORP]) =>
-  certs.map((c) => toInfo(c, "PKCS11", { withDevice: false }));
+export const tokenCerts = (
+  backend: MockBackend,
+  certs: MockCert[] = [YUBIKEY, GOV_ID, OLD_CORP],
+) => listedBy("PKCS11")(backend, certs);
+
+/** A token as `/pkcs11-tokens` reports it: read without a PIN, certificates included. */
+export function tokenOf(
+  label: string,
+  certs: MockCert[],
+  extra: Partial<Pkcs11TokenInfo> = {},
+): Pkcs11TokenInfo {
+  return {
+    slot: 0,
+    label,
+    kind: certs[0]?.device.kind ?? "usb-token",
+    manufacturer: certs[0]?.device.manufacturer,
+    present: true,
+    loginRequired: true,
+    certificates: certs.map((c) => toInfo(c, "PKCS11", { withDevice: true })),
+    ...extra,
+  };
+}
 
 /** What the store keeps after `c` signed a day ago, built by the store's own constructor. */
 export function remembered(
@@ -188,8 +209,7 @@ export function remembered(
   extra: Partial<RecentSigner> = {},
 ): RecentSigner {
   const signer = signerFromCert(
-    // Card software never names the device it read a key from.
-    toInfo(c, source, { withDevice: source !== "PKCS11" }),
+    toInfo(c, source, { withDevice: true }),
     c.cn,
     { pkcs11LibraryPath: extra.pkcs11LibraryPath },
     Date.now() - DAY_MS,
@@ -199,9 +219,16 @@ export function remembered(
 }
 
 export const PIN_OK = "123456";
-/** The backend's wording for a rejected PIN; the frontend classifies it by the word "PIN". */
+/** Today's backend wording for a rejected PIN; the frontend classifies it by the word "PIN". */
 export const PIN_TEXT =
   "The token rejected the PIN. Check it before trying again: repeated wrong PINs lock the token.";
+/** Each wrong PIN that makes the newer backend answer with a typed code. */
+export const PIN_CODES: Record<string, HardwareErrorCode> = {
+  "000000": "PIN_INCORRECT",
+  "111111": "PIN_COUNT_LOW",
+  "222222": "PIN_FINAL_TRY",
+  "333333": "PIN_LOCKED",
+};
 /** The raw PKCS#11 failure when no token is inserted. */
 export const NO_TOKEN =
   "Failed to initialise the PKCS#11 driver: slotListIndex is 0 but token only has 0 slots";
@@ -211,12 +238,37 @@ export interface MockReply {
   status?: number;
 }
 
-/** `/pkcs11-certificates` for a PIN: the certificates for PIN_OK, else a rejection. */
-export function pinReply(pin: string | null, certs: unknown[]): MockReply {
-  return pin === PIN_OK
-    ? { json: certs }
+/**
+ * `/pkcs11-certificates` for a PIN: the certificates for PIN_OK, else a rejection. `typedCodes`
+ * adds the newer backend's `code`; without it only the wording says why.
+ */
+export function pinReply(
+  pin: string | null,
+  certs: unknown[],
+  typedCodes: boolean,
+): MockReply {
+  if (pin === PIN_OK) return { json: certs };
+  const code = pin ? PIN_CODES[pin] : undefined;
+  return typedCodes && code
+    ? { status: 400, json: { detail: PIN_TEXT, code } }
     : { status: 400, json: { detail: PIN_TEXT } };
 }
+
+/** What each detected card software reads without a PIN: the YubiKey through OpenSC, nothing through the PIV tool. */
+export function defaultTokens(libraryPath: string): Pkcs11TokenInfo[] {
+  if (libraryPath === YUBIKEY_PIV.path) return [];
+  return [tokenOf("YubiKey 5 NFC", [YUBIKEY, OLD_CORP])];
+}
+
+/** A token whose IDs are private objects: present, but nothing to list until its PIN. */
+export const privateIdTokens = (): Pkcs11TokenInfo[] => [
+  tokenOf("Nitrokey HSM 2", []),
+];
+
+/** A key with no Windows minidriver: only the card software lists its IDs. */
+export const nitroTokens = (): Pkcs11TokenInfo[] => [
+  tokenOf("Nitrokey HSM 2", [NITRO_A, NITRO_B]),
+];
 
 export const PERSONAL: MockCert = {
   alias: "John Doe (Personal)",
@@ -318,6 +370,20 @@ const keysReadBy = (
 export const storeListOf = (ids: readonly DeviceKeyId[]) =>
   storeList("next", keysReadBy(ids, "store"));
 
-/** What OpenSC lists after the PIN with only `ids` plugged in. */
-export const cardSoftwareCertsOf = (ids: readonly DeviceKeyId[]) =>
-  tokenCerts(keysReadBy(ids, "cardSoftware"));
+/** OpenSC's tokens with only `ids` plugged in, one token per device. */
+export function cardSoftwareTokensOf(
+  ids: readonly DeviceKeyId[],
+  libraryPath: string,
+): Pkcs11TokenInfo[] {
+  if (libraryPath !== OPENSC.path) return [];
+  const byDevice = new Map<string, MockCert[]>();
+  for (const cert of keysReadBy(ids, "cardSoftware")) {
+    byDevice.set(cert.device.label, [
+      ...(byDevice.get(cert.device.label) ?? []),
+      cert,
+    ]);
+  }
+  return [...byDevice].map(([label, certs], slot) =>
+    tokenOf(label, certs, { slot }),
+  );
+}

@@ -41,14 +41,20 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.SPDF.exception.HardwareTokenException;
+import stirling.software.SPDF.exception.HardwareTokenException.Code;
 import stirling.software.SPDF.model.api.security.HardwareCertificateInfo;
 import stirling.software.SPDF.model.api.security.HardwareKeyDevice;
 import stirling.software.SPDF.model.api.security.HardwareKeyKind;
 import stirling.software.SPDF.model.api.security.HardwareSigningCapabilities;
 import stirling.software.SPDF.model.api.security.HardwareSigningCapabilities.Pkcs11LibraryInfo;
+import stirling.software.SPDF.model.api.security.Pkcs11TokenInfo;
 import stirling.software.SPDF.pdf.signature.DistinguishedNames;
 import stirling.software.SPDF.service.keysource.KeySources;
+import stirling.software.SPDF.service.keysource.PinFailures;
 import stirling.software.SPDF.service.macos.MacKeychainProvider;
+import stirling.software.SPDF.service.pkcs11.Pkcs11Module;
+import stirling.software.SPDF.service.pkcs11.Pkcs11Tokens;
 import stirling.software.SPDF.service.windows.SmartCardReaders;
 import stirling.software.SPDF.service.windows.WindowsKeyLocation;
 import stirling.software.common.util.ExceptionUtils;
@@ -82,10 +88,17 @@ public class HardwareKeyStoreService {
     private static final String PKCS11_LIBRARIES_PROP = "stirling.pkcs11.libraries";
 
     private final String machineType;
+    private final Pkcs11Tokens pkcs11Tokens;
 
+    @Autowired
     public HardwareKeyStoreService(
             @Autowired(required = false) @Qualifier("machineType") String machineType) {
+        this(machineType, Pkcs11Tokens.jdk());
+    }
+
+    HardwareKeyStoreService(String machineType, Pkcs11Tokens pkcs11Tokens) {
         this.machineType = machineType;
+        this.pkcs11Tokens = pkcs11Tokens;
     }
 
     // ---------------------------------------------------------------------
@@ -496,8 +509,11 @@ public class HardwareKeyStoreService {
      * logs the session out so the PIN-authenticated session does not outlive the request. The
      * provider stays cached (logout is C_Logout, not C_Finalize) so the next call reuses the same
      * C_Initialize. Single-user desktop model - logout is best-effort.
+     *
+     * @param slot the slot ID logged into, null when it could not be read without a PIN
      */
-    public record Pkcs11Session(KeyStore keyStore, Provider provider) implements AutoCloseable {
+    public record Pkcs11Session(KeyStore keyStore, Provider provider, Long slot)
+            implements AutoCloseable {
         @Override
         public void close() {
             if (provider instanceof java.security.AuthProvider authProvider) {
@@ -517,68 +533,129 @@ public class HardwareKeyStoreService {
     private final java.util.concurrent.ConcurrentHashMap<String, Provider> pkcs11Providers =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    public Pkcs11Session openPkcs11(String libraryPath, Integer slot, char[] pin) throws Exception {
+    /**
+     * Logs into the token in {@code slot}, or with none the only slot holding a token. A token
+     * whose reader has a PIN pad takes no PIN: SunPKCS11 refuses one there, so a {@code pin} sent
+     * anyway is dropped and the reader asks for it.
+     *
+     * @throws HardwareTokenException when the PIN is wrong or locked, or no token is in the slot
+     */
+    public Pkcs11Session openPkcs11(String libraryPath, Long slot, char[] pin) throws Exception {
         validateLibraryAllowed(libraryPath);
         if (!pkcs11Supported()) {
             throw ExceptionUtils.createIllegalArgumentException(
                     "error.pkcs11Unavailable", "PKCS#11 support is not available in this runtime");
         }
+        Optional<Pkcs11Tokens.SlotState> before = slotState(libraryPath, slot);
+        if (before.isPresent() && before.get().token() == null) {
+            throw tokenAbsent();
+        }
+        Long loginSlot = before.map(Pkcs11Tokens.SlotState::id).orElse(slot);
+        boolean pinPad =
+                before.map(s -> (s.flags() & PinFailures.CKF_PROTECTED_AUTHENTICATION_PATH) != 0)
+                        .orElse(false);
+        char[] loginPin = pinPad ? null : pin;
 
-        String cacheKey = libraryPath + "|" + slot;
-        Provider provider =
-                pkcs11Providers.computeIfAbsent(
-                        cacheKey, k -> buildPkcs11Provider(libraryPath, slot));
+        String cacheKey = libraryPath + "|" + loginSlot;
+        Provider provider = cachedPkcs11Provider(cacheKey, libraryPath, loginSlot);
         try {
             KeyStore ks = KeyStore.getInstance("PKCS11", provider);
-            ks.load(null, pin);
-            return new Pkcs11Session(ks, provider);
+            ks.load(null, loginPin);
+            return new Pkcs11Session(ks, provider, loginSlot);
         } catch (Exception e) {
             // A wrong PIN must not be retried: a second C_Login would burn the token's retry
             // counter twice per attempt and can lock the token. Only rebuild on provider/init
             // failures (e.g. token removed/re-inserted leaving a stale provider).
-            if (isAuthFailure(e)) {
-                throw pinRejected();
-            }
+            throwIfTokenProblem(e, libraryPath, loginSlot);
             pkcs11Providers.remove(cacheKey, provider);
-            Provider fresh =
-                    pkcs11Providers.computeIfAbsent(
-                            cacheKey, k -> buildPkcs11Provider(libraryPath, slot));
+            Provider fresh = cachedPkcs11Provider(cacheKey, libraryPath, loginSlot);
             KeyStore ks = KeyStore.getInstance("PKCS11", fresh);
             try {
-                ks.load(null, pin);
+                ks.load(null, loginPin);
             } catch (Exception retryFailure) {
-                if (isAuthFailure(retryFailure)) {
-                    throw pinRejected();
-                }
+                throwIfTokenProblem(retryFailure, libraryPath, loginSlot);
                 throw retryFailure;
             }
-            return new Pkcs11Session(ks, fresh);
+            return new Pkcs11Session(ks, fresh, loginSlot);
         }
     }
 
-    private static IllegalArgumentException pinRejected() {
-        return ExceptionUtils.createIllegalArgumentException(
-                "error.pkcs11PinRejected",
-                "The token rejected the PIN. Check it before trying again: repeated wrong PINs"
-                        + " lock the token.");
-    }
-
-    /** True when the failure is a bad/locked PIN rather than a provider/init/device problem. */
-    private static boolean isAuthFailure(Throwable t) {
-        while (t != null) {
-            if (t instanceof javax.security.auth.login.FailedLoginException) {
-                return true;
-            }
-            String msg = t.getMessage();
-            if (msg != null && msg.toUpperCase(Locale.ROOT).contains("CKR_PIN")) {
-                return true; // CKR_PIN_INCORRECT / CKR_PIN_LOCKED / CKR_PIN_INVALID / ...
-            }
-            t = t.getCause();
+    private Provider cachedPkcs11Provider(String cacheKey, String libraryPath, Long slot) {
+        try {
+            return pkcs11Providers.computeIfAbsent(
+                    cacheKey, k -> buildPkcs11Provider(libraryPath, slot));
+        } catch (IllegalArgumentException e) {
+            // SunPKCS11 configures against the slot list, so an empty reader fails here.
+            throwIfTokenProblem(e, libraryPath, slot);
+            throw e;
         }
-        return false;
     }
 
-    private Provider buildPkcs11Provider(String libraryPath, Integer slot) {
+    private void throwIfTokenProblem(Exception failure, String libraryPath, Long slot) {
+        Optional<Code> code =
+                PinFailures.classify(
+                        failure, slotState(libraryPath, slot).map(Pkcs11Tokens.SlotState::flags));
+        if (code.isEmpty()) {
+            return;
+        }
+        throw switch (code.get()) {
+            case TOKEN_ABSENT -> tokenAbsent();
+            case PIN_LOCKED -> pinLocked();
+            default -> pinRejected(code.get());
+        };
+    }
+
+    /**
+     * The slot SunPKCS11 would log into, read without a PIN. Empty when the JDK's wrapper is not
+     * reachable or the module does not answer, so callers keep their PIN-first behaviour.
+     */
+    private Optional<Pkcs11Tokens.SlotState> slotState(String allowlistedPath, Long slot) {
+        if (!pkcs11Tokens.available()) {
+            return Optional.empty();
+        }
+        try {
+            return pkcs11Tokens.slotState(allowlistedPath, slot);
+        } catch (Exception | LinkageError e) {
+            log.debug(
+                    "Could not read PKCS#11 token info for {}: {}",
+                    allowlistedPath,
+                    e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    // Must keep the word "PIN" in every translation: older frontends tell a rejected PIN from
+    // other failures by matching it when the response carries no code.
+    private static HardwareTokenException pinRejected(Code code) {
+        return new HardwareTokenException(
+                code,
+                ExceptionUtils.createIllegalArgumentException(
+                                "error.pkcs11PinRejected",
+                                "The token rejected the PIN. Check it before trying again:"
+                                        + " repeated wrong PINs lock the token.")
+                        .getMessage());
+    }
+
+    private static HardwareTokenException pinLocked() {
+        return new HardwareTokenException(
+                Code.PIN_LOCKED,
+                ExceptionUtils.createIllegalArgumentException(
+                                "error.pkcs11PinLocked",
+                                "The token's PIN is locked after too many wrong tries. Unlock it"
+                                        + " with the token's own admin tool.")
+                        .getMessage());
+    }
+
+    private static HardwareTokenException tokenAbsent() {
+        return new HardwareTokenException(
+                Code.TOKEN_ABSENT,
+                ExceptionUtils.createIllegalArgumentException(
+                                "error.hardwareTokenMissing",
+                                "The smart card or security key holding this ID is not connected")
+                        .getMessage());
+    }
+
+    private Provider buildPkcs11Provider(String libraryPath, Long slot) {
         StringBuilder config = new StringBuilder();
         config.append("--name=").append(providerName(libraryPath)).append('\n');
         config.append("library=").append(libraryPath).append('\n');
@@ -588,18 +665,100 @@ public class HardwareKeyStoreService {
         try {
             return Security.getProvider(PKCS11_BASE_PROVIDER).configure(config.toString());
         } catch (Exception e) {
-            throw ExceptionUtils.createIllegalArgumentException(
-                    "error.pkcs11ConfigFailed",
-                    "Failed to initialise the PKCS#11 driver: {0}",
-                    e.getMessage());
+            throw providerConfigFailure(e);
         }
     }
 
+    // Keeps the cause: SunPKCS11's own message is only "Initialization failed", and the CKR_* that
+    // PinFailures reads to tell a missing token from a broken driver is in the cause.
+    static IllegalArgumentException providerConfigFailure(Exception configureFailure) {
+        IllegalArgumentException failure =
+                ExceptionUtils.createIllegalArgumentException(
+                        "error.pkcs11ConfigFailed",
+                        "Failed to initialise the PKCS#11 driver: {0}",
+                        configureFailure.getMessage());
+        failure.initCause(configureFailure);
+        return failure;
+    }
+
     public List<HardwareCertificateInfo> listPkcs11Certificates(
-            String libraryPath, Integer slot, char[] pin) throws Exception {
+            String libraryPath, Long slot, char[] pin) throws Exception {
         try (Pkcs11Session session = openPkcs11(libraryPath, slot, pin)) {
-            return listSigningCertificates(session.keyStore(), SOURCE_PKCS11);
+            // With no slot given, resolving again could pick a token plugged in since login.
+            HardwareKeyDevice device =
+                    session.slot() == null ? null : slotDevice(libraryPath, session.slot());
+            return listSigningCertificates(session.keyStore(), SOURCE_PKCS11).stream()
+                    .map(info -> info.withDevice(device))
+                    .toList();
         }
+    }
+
+    private HardwareKeyDevice slotDevice(String libraryPath, long slot) {
+        return slotState(libraryPath, slot)
+                .map(state -> pkcs11Device(libraryPath, state.info(), state.token()))
+                .orElse(null);
+    }
+
+    /**
+     * The tokens of an allowlisted module and their public signing certificates, read without a
+     * PIN. A token that keeps its certificates private lists none until login: see {@link
+     * Pkcs11TokenInfo#loginRequired()}.
+     *
+     * @throws IllegalArgumentException when the module is not allowlisted, or this runtime cannot
+     *     read tokens without logging in
+     */
+    public List<Pkcs11TokenInfo> listPkcs11Tokens(String libraryPath, Long slot) throws Exception {
+        validateLibraryAllowed(libraryPath);
+        if (!pkcs11Supported() || !pkcs11Tokens.available()) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.pkcs11Unavailable", "PKCS#11 support is not available in this runtime");
+        }
+        List<Pkcs11TokenInfo> tokens = new ArrayList<>();
+        for (Pkcs11Tokens.Slot found :
+                pkcs11Tokens.slots(libraryPath, slot, HardwareKeyStoreService::canSign)) {
+            tokens.add(tokenInfo(libraryPath, found));
+        }
+        return tokens;
+    }
+
+    static Pkcs11TokenInfo tokenInfo(String libraryPath, Pkcs11Tokens.Slot found) {
+        Pkcs11Module.TokenInfo token = found.token();
+        HardwareKeyDevice device = pkcs11Device(libraryPath, found.info(), token);
+        long flags = token == null ? 0L : token.flags();
+        String label =
+                !device.label().isEmpty()
+                        ? device.label()
+                        : token != null ? token.text().label() : found.info().description();
+        return new Pkcs11TokenInfo(
+                found.id(),
+                label,
+                device.manufacturer(),
+                token == null ? null : emptyToNull(token.text().model()),
+                token == null ? null : emptyToNull(token.text().serial()),
+                device.kind(),
+                token != null,
+                (flags & PinFailures.CKF_PROTECTED_AUTHENTICATION_PATH) != 0,
+                (flags & PinFailures.CKF_LOGIN_REQUIRED) != 0,
+                found.certificates().stream()
+                        .map(
+                                c ->
+                                        toInfo(c.alias(), c.certificate(), SOURCE_PKCS11, null)
+                                                .withDevice(device))
+                        .toList());
+    }
+
+    private static HardwareKeyDevice pkcs11Device(
+            String libraryPath, Pkcs11Module.SlotInfo info, Pkcs11Module.TokenInfo token) {
+        return KeySources.pkcs11Device(
+                libraryPath,
+                info.description(),
+                info.flags(),
+                token == null ? null : token.text(),
+                token != null);
+    }
+
+    private static String emptyToNull(String value) {
+        return value == null || value.isEmpty() ? null : value;
     }
 
     /**
@@ -690,12 +849,30 @@ public class HardwareKeyStoreService {
      * keychain identity must still be on the smart card or security key the user picked: the same
      * certificate in the login keychain answers to the same alias once the token is removed.
      *
+     * <p>On a PKCS#11 token, {@code expectedSha256} wins over the alias when a signing entry has
+     * that fingerprint: an alias read before login can name nothing once logged in, because a
+     * certificate visible only after login that shares its label lengthens it to {@code
+     * label/issuer/serial}.
+     *
+     * @param expectedSha256 hex SHA-256 of the certificate the user picked, or null
      * @throws IllegalArgumentException when no alias can be chosen, it names no usable entry, or a
      *     required token is not present
      */
     public String resolveSigningAlias(
-            KeyStore ks, String requestedAlias, String source, boolean requireToken)
+            KeyStore ks,
+            String requestedAlias,
+            String source,
+            boolean requireToken,
+            String expectedSha256)
             throws GeneralSecurityException {
+        if (SOURCE_PKCS11.equals(source) && expectedSha256 != null && !expectedSha256.isBlank()) {
+            for (String alias : signingAliases(ks, source)) {
+                if (sha256((X509Certificate) ks.getCertificate(alias))
+                        .equalsIgnoreCase(expectedSha256.strip())) {
+                    return alias;
+                }
+            }
+        }
         if (requestedAlias == null || requestedAlias.isBlank()) {
             if (SOURCE_PKCS11.equals(source)) {
                 List<String> candidates = signingAliases(ks, source);

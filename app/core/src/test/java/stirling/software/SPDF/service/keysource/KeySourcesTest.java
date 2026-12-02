@@ -19,6 +19,9 @@ import stirling.software.SPDF.model.api.security.HardwareKeyKind;
 
 class KeySourcesTest {
 
+    private static final long REMOVABLE_HW =
+            KeySources.CKF_REMOVABLE_DEVICE | KeySources.CKF_HW_SLOT;
+
     @ParameterizedTest
     @CsvSource({
         "Microsoft Software Key Storage Provider, SOFTWARE, false",
@@ -125,6 +128,114 @@ class KeySourcesTest {
     }
 
     @Test
+    void pkcs11ModuleTableDecidesFirst() {
+        HardwareKeyDevice yk =
+                KeySources.pkcs11Device(
+                        "/usr/local/lib/libykcs11.dylib",
+                        "Yubico YubiKey OTP+FIDO+CCID 00 00",
+                        REMOVABLE_HW,
+                        token("YubiKey PIV #12345678", "Yubico", "YubiKey YK5"),
+                        true);
+        assertEquals(HardwareKeyKind.USB_TOKEN, yk.kind());
+        assertEquals("YubiKey PIV #12345678", yk.label());
+        assertEquals("Yubico", yk.manufacturer());
+        assertEquals("libykcs11.dylib", yk.provider());
+
+        HardwareKeyDevice soft =
+                KeySources.pkcs11Device(
+                        "C:\\SoftHSM2\\lib\\softhsm2-x64.dll",
+                        "SoftHSM slot ID 0x1",
+                        0x1,
+                        token("signing", "SoftHSM project", "SoftHSM v2"),
+                        true);
+        assertEquals(HardwareKeyKind.SOFTWARE, soft.kind());
+        assertEquals("softhsm2-x64.dll", soft.provider());
+        assertFalse(soft.removable());
+
+        assertEquals(
+                HardwareKeyKind.PLATFORM,
+                KeySources.pkcs11Device(
+                                "/usr/lib/x86_64-linux-gnu/pkcs11/libtpm2_pkcs11.so",
+                                "",
+                                KeySources.CKF_HW_SLOT,
+                                token("tpm", "", ""),
+                                true)
+                        .kind());
+    }
+
+    @Test
+    void pkcs11ReaderNameMarksAUsbTokenBehindAGenericModule() {
+        HardwareKeyDevice device =
+                KeySources.pkcs11Device(
+                        "/Library/OpenSC/lib/opensc-pkcs11.so",
+                        "Yubico YubiKey OTP+FIDO+CCID 00 00",
+                        REMOVABLE_HW,
+                        token("PIV_II", "piv_II", "PKCS#15 emulated"),
+                        true);
+        assertEquals(HardwareKeyKind.USB_TOKEN, device.kind());
+        assertEquals("Yubico YubiKey OTP+FIDO+CCID", device.label());
+        assertTrue(device.removable());
+    }
+
+    @Test
+    void pkcs11TokenModelNameKeepsItsTrailingDigit() {
+        HardwareKeyDevice device =
+                KeySources.pkcs11Device(
+                        "/usr/lib/opensc-pkcs11.so",
+                        "Nitrokey Nitrokey HSM (DENK01234567) 00 00",
+                        REMOVABLE_HW,
+                        token("SmartCard-HSM", "www.CardContact.de", "Nitrokey HSM 2"),
+                        true);
+        assertEquals(HardwareKeyKind.USB_TOKEN, device.kind());
+        assertEquals("Nitrokey HSM 2", device.label());
+    }
+
+    @Test
+    void pkcs11RemovableWithoutANameIsAGenericSmartCardNamedByItsReader() {
+        HardwareKeyDevice device =
+                KeySources.pkcs11Device(
+                        "/usr/lib/opensc-pkcs11.so",
+                        "Identiv uTrust 3700 F CL Reader [uTrust 3700 F CL Reader] 00 00",
+                        REMOVABLE_HW,
+                        token("Gov ID", "Gov", "PKCS#15"),
+                        true);
+        assertEquals(HardwareKeyKind.SMART_CARD, device.kind());
+        assertEquals("Identiv uTrust 3700 F CL Reader [uTrust 3700 F CL Reader]", device.label());
+    }
+
+    @Test
+    void pkcs11FixedHardwareSlotIsUnknownAndSoftwareSlotIsSoftware() {
+        assertEquals(
+                HardwareKeyKind.UNKNOWN,
+                KeySources.pkcs11Device(
+                                "/opt/hsm/libcloudhsm.so",
+                                "HSM",
+                                KeySources.CKF_HW_SLOT,
+                                token("partition", "", ""),
+                                true)
+                        .kind());
+        assertEquals(
+                HardwareKeyKind.SOFTWARE,
+                KeySources.pkcs11Device("/opt/x/libsoft.so", "Soft", 0, token("t", "", ""), true)
+                        .kind());
+    }
+
+    @Test
+    void pkcs11EmptyReaderSlotStillCarriesItsReader() {
+        HardwareKeyDevice empty =
+                KeySources.pkcs11Device(
+                        "/usr/lib/opensc-pkcs11.so",
+                        "Generic Smart Card Reader 00 00",
+                        REMOVABLE_HW,
+                        null,
+                        false);
+        assertEquals(HardwareKeyKind.SMART_CARD, empty.kind());
+        assertEquals("Generic Smart Card Reader", empty.label());
+        assertFalse(empty.present());
+        assertNull(empty.manufacturer());
+    }
+
+    @Test
     void readerLabelCutsOnlyThePcscInstanceNumber() {
         assertEquals(
                 "Yubico YubiKey OTP+FIDO+CCID",
@@ -148,5 +259,9 @@ class KeySourcesTest {
                 Optional.of("SafeNet eToken 5110"),
                 KeySources.usbTokenLabel("My token", "SafeNet eToken 5110", "AKS ifdh 0"));
         assertEquals(Optional.empty(), KeySources.usbTokenLabel("PIV_II", "PKCS#15", "Reader 0"));
+    }
+
+    private static Pkcs11TokenText token(String label, String manufacturer, String model) {
+        return new Pkcs11TokenText(label, manufacturer, model, "0001");
     }
 }

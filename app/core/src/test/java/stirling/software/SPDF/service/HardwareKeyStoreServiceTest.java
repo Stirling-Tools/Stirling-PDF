@@ -13,10 +13,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
 import java.security.PrivateKey;
+import java.security.ProviderException;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.DEROctetString;
@@ -27,7 +29,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import stirling.software.SPDF.exception.HardwareTokenException.Code;
 import stirling.software.SPDF.model.api.security.HardwareSigningCapabilities;
+import stirling.software.SPDF.service.keysource.PinFailures;
 
 /** Unit tests for the gating / allowlist logic that protects the hardware signing paths. */
 class HardwareKeyStoreServiceTest {
@@ -287,7 +291,7 @@ class HardwareKeyStoreServiceTest {
                         HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN)) {
             assertThrows(
                     IllegalArgumentException.class,
-                    () -> service(null).resolveSigningAlias(ks, " ", source, false));
+                    () -> service(null).resolveSigningAlias(ks, " ", source, false, null));
         }
     }
 
@@ -301,7 +305,7 @@ class HardwareKeyStoreServiceTest {
                 "sign",
                 service(null)
                         .resolveSigningAlias(
-                                ks, null, HardwareKeyStoreService.SOURCE_PKCS11, false));
+                                ks, null, HardwareKeyStoreService.SOURCE_PKCS11, false, null));
     }
 
     @Test
@@ -313,7 +317,11 @@ class HardwareKeyStoreServiceTest {
                 () ->
                         service(null)
                                 .resolveSigningAlias(
-                                        ks, null, HardwareKeyStoreService.SOURCE_PKCS11, false));
+                                        ks,
+                                        null,
+                                        HardwareKeyStoreService.SOURCE_PKCS11,
+                                        false,
+                                        null));
     }
 
     @Test
@@ -330,7 +338,8 @@ class HardwareKeyStoreServiceTest {
                                         ks,
                                         "encrypt",
                                         HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN,
-                                        false));
+                                        false,
+                                        null));
         assertThrows(
                 IllegalArgumentException.class,
                 () ->
@@ -339,12 +348,17 @@ class HardwareKeyStoreServiceTest {
                                         ks,
                                         "missing",
                                         HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN,
-                                        false));
+                                        false,
+                                        null));
         assertEquals(
                 "sign",
                 service(null)
                         .resolveSigningAlias(
-                                ks, "sign", HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN, false));
+                                ks,
+                                "sign",
+                                HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN,
+                                false,
+                                null));
     }
 
     @Test
@@ -365,17 +379,22 @@ class HardwareKeyStoreServiceTest {
                                         ks,
                                         "dsa",
                                         HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN,
-                                        false));
+                                        false,
+                                        null));
         assertEquals(
                 "ec",
                 service(null)
                         .resolveSigningAlias(
-                                ks, "ec", HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN, false));
+                                ks,
+                                "ec",
+                                HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN,
+                                false,
+                                null));
         assertEquals(
                 "dsa",
                 service(null)
                         .resolveSigningAlias(
-                                ks, "dsa", HardwareKeyStoreService.SOURCE_PKCS11, false));
+                                ks, "dsa", HardwareKeyStoreService.SOURCE_PKCS11, false, null));
     }
 
     @Test
@@ -391,13 +410,51 @@ class HardwareKeyStoreServiceTest {
                                                 ks,
                                                 "id",
                                                 HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN,
-                                                true));
+                                                true,
+                                                null));
         assertTrue(error.getMessage().contains("not connected"), error.getMessage());
         assertEquals(
                 "id",
                 service(null)
                         .resolveSigningAlias(
-                                ks, "id", HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN, false));
+                                ks,
+                                "id",
+                                HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN,
+                                false,
+                                null));
+    }
+
+    @Test
+    void tokenSigningFindsThePickedCertificateByFingerprintWhenItsAliasChangedAtLogin()
+            throws Exception {
+        X509Certificate picked = withEncoding(new byte[] {1});
+        X509Certificate other = withEncoding(new byte[] {2});
+        KeyStore ks = keyStore(List.of("id/CN=CA/1", "id/CN=CA/2"), List.of(other, picked));
+        assertEquals(
+                "id/CN=CA/2",
+                service(null)
+                        .resolveSigningAlias(
+                                ks,
+                                "id",
+                                HardwareKeyStoreService.SOURCE_PKCS11,
+                                false,
+                                HardwareKeyStoreService.sha256(picked).toUpperCase()));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        service(null)
+                                .resolveSigningAlias(
+                                        ks,
+                                        "id",
+                                        HardwareKeyStoreService.SOURCE_PKCS11,
+                                        false,
+                                        "00".repeat(32)));
+    }
+
+    private static X509Certificate withEncoding(byte[] der) throws Exception {
+        X509Certificate cert = withKeyUsage(null);
+        when(cert.getEncoded()).thenReturn(der);
+        return cert;
     }
 
     private static KeyStore keyStore(List<String> aliases, List<X509Certificate> certs)
@@ -409,5 +466,25 @@ class HardwareKeyStoreServiceTest {
             when(ks.getCertificate(aliases.get(i))).thenReturn(certs.get(i));
         }
         return ks;
+    }
+
+    @Test
+    void aSlotThatVanishedBeforeProviderConfigurationIsTokenAbsent() {
+        // SunPKCS11 reports C_GetSlotInfo's CKR_* only as the cause of "Initialization failed".
+        IllegalArgumentException failure =
+                HardwareKeyStoreService.providerConfigFailure(
+                        new ProviderException(
+                                "Initialization failed", new Exception("CKR_SLOT_ID_INVALID")));
+        assertEquals(
+                Optional.of(Code.TOKEN_ABSENT), PinFailures.classify(failure, Optional.empty()));
+    }
+
+    @Test
+    void anUnrelatedProviderConfigurationFailureStaysUnclassified() {
+        IllegalArgumentException failure =
+                HardwareKeyStoreService.providerConfigFailure(
+                        new ProviderException(
+                                "Initialization failed", new java.io.IOException("dlopen failed")));
+        assertEquals(Optional.empty(), PinFailures.classify(failure, Optional.empty()));
     }
 }
