@@ -5,6 +5,7 @@ import {
 } from "@editor/components/tools/certSign/SignerIdentity";
 import {
   CERTS,
+  ENTRA,
   GOV_ID,
   toInfo,
   YUBIKEY,
@@ -37,7 +38,7 @@ export const EveryId: Story = {
   render: () => <Rows certs={CERTS.map((c) => toInfo(c, "WINDOWS_STORE"))} />,
 };
 
-/** The icon says only whether the key is on a token, read by card software or saved here. */
+/** One row per icon: on a token, read by card software, saved here, location unknown, and the server's own. */
 export const WhereKeysLive: Story = {
   render: () => (
     <Rows
@@ -49,6 +50,12 @@ export const WhereKeysLive: Story = {
           alias: "Software ID",
           onToken: false,
         },
+        {
+          ...toInfo(ENTRA, "WINDOWS_STORE"),
+          alias: "Unknown location",
+          onToken: null,
+        },
+        { ...toInfo(GOV_ID, "WINDOWS_STORE"), source: "SERVER", onToken: null },
       ]}
     />
   ),
