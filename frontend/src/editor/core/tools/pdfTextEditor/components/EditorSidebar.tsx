@@ -4,10 +4,12 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { Button } from "@editor/ui/Button";
 import { Chip } from "@editor/ui/Chip";
-import { IconBadge } from "@editor/ui/IconBadge";
 import { ProgressBar } from "@editor/ui/ProgressBar";
 import { Spinner } from "@editor/ui/Spinner";
-import { Surface } from "@editor/ui/Surface";
+import { useStirlingFileStub } from "@editor/contexts/FileContext";
+import { useLazyThumbnail } from "@editor/hooks/useLazyThumbnail";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
+import type { FileId } from "@editor/types/file";
 import { CreateNewPdfButton } from "@editor/components/createPdf/CreateNewPdfButton";
 import { useToolbarController } from "@editor/tools/pdfTextEditor/hooks/useToolbarController";
 import { useSelectionGeometry } from "@editor/tools/pdfTextEditor/hooks/useSelectionGeometry";
@@ -56,7 +58,8 @@ export interface SidebarProps extends Omit<ScanHintProps, "pages"> {
   initialTab?: SidebarTab;
   /** Desktop: the panel's head shows the insert tools, and the selection bar carries the image tools. */
   desktop?: boolean;
-  /** The file being opened or edited, named while it loads. */
+  /** The workbench file being opened or edited, shown while it loads. */
+  fileId?: FileId | null;
   fileName?: string | null;
 }
 
@@ -80,6 +83,7 @@ export const EditorSidebar = memo(function EditorSidebar({
   onRemovePassword,
   initialTab = "selected",
   desktop = false,
+  fileId = null,
   fileName = null,
 }: SidebarProps) {
   const { t } = useTranslation();
@@ -109,6 +113,7 @@ export const EditorSidebar = memo(function EditorSidebar({
     return (
       <Box p="md" style={{ flex: 1, overflow: "auto" }}>
         <EmptySidebar
+          fileId={fileId}
           fileName={fileName}
           progress={state.progress}
           loading={state.loading}
@@ -247,10 +252,12 @@ function selectedScanNote(
  * user cannot see. The document and its edits stay loaded.
  */
 export function EditorAwaySidebar({
+  fileId,
   fileName,
   dirty,
   onReturn,
 }: {
+  fileId: FileId | null;
   fileName: string | null;
   dirty: boolean;
   onReturn: () => void;
@@ -258,12 +265,12 @@ export function EditorAwaySidebar({
   const { t } = useTranslation();
   return (
     <Box p="md" style={{ flex: 1, overflow: "auto" }}>
-      <Surface
+      <div
         className="pdf-editor-sidebar-card"
         data-testid="pdf-editor-sidebar-away"
       >
         <DocumentHead
-          icon={<Icon name="file-pen" size={16} />}
+          fileId={fileId}
           title={
             fileName ?? t("pdfTextEditor.sidebar.awayUntitled", "Your document")
           }
@@ -272,9 +279,7 @@ export function EditorAwaySidebar({
               <Chip accent="warning" size="xs">
                 {t("pdfTextEditor.sidebar.unsaved", "Unsaved changes")}
               </Chip>
-            ) : (
-              t("pdfTextEditor.sidebar.awayStatus", "Open in the editor")
-            )
+            ) : null
           }
         />
         <p className="pdf-editor-sidebar-card__copy">
@@ -292,26 +297,34 @@ export function EditorAwaySidebar({
         >
           {t("pdfTextEditor.sidebar.backToDocument", "Back to document")}
         </Button>
-      </Surface>
+      </div>
     </Box>
   );
 }
 
-/** Badge, title and one line of status: the shared top row of the sidebar's document cards. */
+/** Thumbnail, title and an optional status line: the shared top row of the sidebar's document cards. */
 function DocumentHead({
-  icon,
+  fileId,
+  busy = false,
   title,
   meta,
 }: {
-  icon: ReactNode;
+  fileId: FileId | null;
+  busy?: boolean;
   title: string;
   meta: ReactNode;
 }) {
   return (
     <div className="pdf-editor-sidebar-card__head">
-      <IconBadge>{icon}</IconBadge>
+      {fileId ? (
+        <WorkbenchThumbnail fileId={fileId} busy={busy} />
+      ) : (
+        <Thumbnail busy={busy} />
+      )}
       <div className="pdf-editor-sidebar-card__heading">
-        <span className="pdf-editor-sidebar-card__title" title={title}>
+        <span
+          className={`pdf-editor-sidebar-card__title ${privateContentClassName}`}
+        >
           {title}
         </span>
         <span className="pdf-editor-sidebar-card__meta">{meta}</span>
@@ -320,10 +333,46 @@ function DocumentHead({
   );
 }
 
+/** The workbench file's first-page thumbnail, the same one the file list shows. */
+function WorkbenchThumbnail({
+  fileId,
+  busy,
+}: {
+  fileId: FileId;
+  busy: boolean;
+}) {
+  const { record } = useStirlingFileStub(fileId);
+  const src = useLazyThumbnail(
+    fileId,
+    record?.size ?? 0,
+    record?.thumbnailUrl,
+    record?.processedFile?.isEncrypted,
+  );
+  return <Thumbnail src={src} busy={busy} />;
+}
+
+function Thumbnail({ src, busy }: { src?: string; busy: boolean }) {
+  return (
+    <span
+      className={`pdf-editor-sidebar-card__thumb ${privateContentClassName}`}
+      aria-hidden
+    >
+      {src ? <img src={src} alt="" /> : <Icon name="file-text" size={18} />}
+      {busy && (
+        <span className="pdf-editor-sidebar-card__thumb-busy">
+          <Spinner size="sm" />
+        </span>
+      )}
+    </span>
+  );
+}
+
 function OpeningCard({
+  fileId,
   fileName,
   progress,
 }: {
+  fileId: FileId | null;
   fileName: string | null;
   progress: LoadProgress | null;
 }) {
@@ -333,14 +382,15 @@ function OpeningCard({
   const pages = progress && progress.total > 0 ? progress : null;
   const label = t("pdfTextEditor.sidebar.opening", "Opening document...");
   return (
-    <Surface
+    <div
       className="pdf-editor-sidebar-card"
       data-testid="pdf-editor-loading"
       aria-live="polite"
       aria-busy="true"
     >
       <DocumentHead
-        icon={<Spinner size="sm" />}
+        fileId={fileId}
+        busy
         title={fileName ?? label}
         meta={fileName ? label : null}
       />
@@ -364,15 +414,17 @@ function OpeningCard({
             : t("pdfTextEditor.sidebar.readingFile", "Reading the file")}
         </span>
       </div>
-    </Surface>
+    </div>
   );
 }
 
 function EmptySidebar({
+  fileId,
   fileName,
   loading,
   progress,
 }: {
+  fileId: FileId | null;
   fileName: string | null;
   loading: boolean;
   progress: LoadProgress | null;
@@ -380,7 +432,10 @@ function EmptySidebar({
   const { t } = useTranslation();
   // A file is on its way in (often handed over from the viewer), so telling
   // the user to pick one would read as if the handover failed.
-  if (loading) return <OpeningCard fileName={fileName} progress={progress} />;
+  if (loading)
+    return (
+      <OpeningCard fileId={fileId} fileName={fileName} progress={progress} />
+    );
   return (
     <Stack gap="xs" data-testid="pdf-editor-sidebar-empty">
       <Text size="sm" fw={500}>

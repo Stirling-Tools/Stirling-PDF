@@ -858,6 +858,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     store,
     state: panel.state,
     selection: panel.selection,
+    fileId: sourceFileId,
     fileName: openedFileName,
     ...inspector,
   };
@@ -935,6 +936,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
             <EditorHeaderHelp onShowHelp={onShowHelp} />
             {state.hasDocument && workbench !== "viewer" ? (
               <EditorAwaySidebar
+                fileId={sourceFileId}
                 fileName={openedFileName}
                 dirty={state.dirty}
                 onReturn={pinWorkbench}

@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
 }
 
 .pdf-editor-sidebar-card__head {
@@ -10,6 +9,39 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+}
+
+/* Page-shaped, matching the file list's thumbnails. */
+.pdf-editor-sidebar-card__thumb {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 3.25rem;
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text-subtle);
+}
+
+.pdf-editor-sidebar-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.pdf-editor-sidebar-card__thumb-busy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--c-surface) 65%, transparent);
+  color: var(--c-primary);
 }
 
 .pdf-editor-sidebar-card__heading {
@@ -22,12 +54,12 @@
 
 .pdf-editor-sidebar-card__title {
   max-width: 100%;
-  overflow: hidden;
   font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--c-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* File names often have no spaces, so break anywhere rather than overflow. */
+  overflow-wrap: anywhere;
 }
 
 .pdf-editor-sidebar-card__meta {
