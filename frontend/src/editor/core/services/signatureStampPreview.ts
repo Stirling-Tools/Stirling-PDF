@@ -12,6 +12,11 @@ const FONT = "'Noto Sans', 'Helvetica Neue', Arial, sans-serif";
 
 /** The server's box when the user has not sized one, in PDF points. */
 export const DEFAULT_STAMP_SIZE = { width: 200, height: 50 };
+/**
+ * How far the server's default box sits in from the bottom-right corner, in PDF points. Must
+ * match DEFAULT_MARGIN in SignatureStampPlacement.java.
+ */
+export const DEFAULT_STAMP_MARGIN = 36;
 
 export interface StampPreviewContent {
   name: string;
