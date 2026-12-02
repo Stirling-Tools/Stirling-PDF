@@ -18,7 +18,9 @@ describe("useImageFile", () => {
     rememberDecodedImage(second, secondImage);
 
     const initialProps: { blob: Blob | null } = { blob: first };
-    const { result, rerender } = renderHook(({ blob }) => useImageFile(blob), { initialProps });
+    const { result, rerender } = renderHook(({ blob }) => useImageFile(blob), {
+      initialProps,
+    });
     expect(result.current).toBe(firstImage);
 
     rerender({ blob: second });
@@ -32,7 +34,9 @@ describe("useImageFile", () => {
   test("is null for an unknown blob until it loads", () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:pending");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-    const { result } = renderHook(() => useImageFile(new Blob(["c"], { type: "image/png" })));
+    const { result } = renderHook(() =>
+      useImageFile(new Blob(["c"], { type: "image/png" })),
+    );
     expect(result.current).toBeNull();
   });
 });
