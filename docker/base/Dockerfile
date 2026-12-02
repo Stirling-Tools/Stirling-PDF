@@ -248,11 +248,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 # Compact CJK fallback replaces fonts-noto-cjk; aliases cover common PDF families.
 COPY fonts/DroidSansFallbackFull.ttf /usr/share/fonts/truetype/stirling/
-COPY fonts/DroidSansFallbackFull-LICENSE.txt /usr/share/doc/fonts-stirling/
+COPY fonts/DroidSansFallbackFull-LICENSE.txt fonts/NotoSansCJK-OFL.txt /usr/share/doc/fonts-stirling/
 COPY fontconfig/99-stirling-cjk.conf /etc/fonts/conf.d/
 RUN fc-cache -f && \
     test "$(fc-match -f '%{family}' 'Noto Sans CJK SC')" = "Droid Sans Fallback Full" && \
-    test "$(fc-match -f '%{family}' 'sans-serif:lang=zh-tw')" = "Droid Sans Fallback Full"
+    test "$(fc-match -f '%{family}' 'sans-serif:lang=zh-tw')" = "Droid Sans Fallback Full" && \
+    test "$(fc-match -f '%{file}' ':charset=9fa6')" = "/usr/share/fonts/truetype/stirling/DroidSansFallbackFull.ttf"
 
 # External tool layers, all use --link for independent layer caching and parallel pulls.
 COPY --link --from=pdf-tools-build /usr/local/bin/qpdf    /usr/bin/qpdf
