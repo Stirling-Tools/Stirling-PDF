@@ -1,17 +1,13 @@
-import { memo, useEffect, useState } from "react";
-import {
-  Box,
-  Center,
-  Group,
-  Loader,
-  Progress,
-  Stack,
-  Tabs,
-  Text,
-} from "@mantine/core";
+import { memo, useEffect, useState, type ReactNode } from "react";
+import { Box, Center, Group, Stack, Tabs, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { Button } from "@editor/ui/Button";
+import { Chip } from "@editor/ui/Chip";
+import { IconBadge } from "@editor/ui/IconBadge";
+import { ProgressBar } from "@editor/ui/ProgressBar";
+import { Spinner } from "@editor/ui/Spinner";
+import { Surface } from "@editor/ui/Surface";
 import { CreateNewPdfButton } from "@editor/components/createPdf/CreateNewPdfButton";
 import { useToolbarController } from "@editor/tools/pdfTextEditor/hooks/useToolbarController";
 import { useSelectionGeometry } from "@editor/tools/pdfTextEditor/hooks/useSelectionGeometry";
@@ -28,6 +24,7 @@ import {
   type ScanHintProps,
 } from "@editor/tools/pdfTextEditor/components/ScanHint";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
+import "@editor/tools/pdfTextEditor/components/EditorSidebar.css";
 import { useScanFontMatch } from "@editor/tools/pdfTextEditor/hooks/useScanFontMatch";
 import {
   scanBlockMisaligned,
@@ -59,6 +56,8 @@ export interface SidebarProps extends Omit<ScanHintProps, "pages"> {
   initialTab?: SidebarTab;
   /** Desktop: the panel's head shows the insert tools, and the selection bar carries the image tools. */
   desktop?: boolean;
+  /** The file being opened or edited, named while it loads. */
+  fileName?: string | null;
 }
 
 export type SidebarTab = "selected" | "document";
@@ -81,6 +80,7 @@ export const EditorSidebar = memo(function EditorSidebar({
   onRemovePassword,
   initialTab = "selected",
   desktop = false,
+  fileName = null,
 }: SidebarProps) {
   const { t } = useTranslation();
   const controller = useToolbarController(store, state, selection);
@@ -108,7 +108,11 @@ export const EditorSidebar = memo(function EditorSidebar({
   if (!state.hasDocument) {
     return (
       <Box p="md" style={{ flex: 1, overflow: "auto" }}>
-        <EmptySidebar progress={state.progress} loading={state.loading} />
+        <EmptySidebar
+          fileName={fileName}
+          progress={state.progress}
+          loading={state.loading}
+        />
       </Box>
     );
   }
@@ -244,75 +248,139 @@ function selectedScanNote(
  */
 export function EditorAwaySidebar({
   fileName,
+  dirty,
   onReturn,
 }: {
   fileName: string | null;
+  dirty: boolean;
   onReturn: () => void;
 }) {
   const { t } = useTranslation();
   return (
     <Box p="md" style={{ flex: 1, overflow: "auto" }}>
-      <Stack gap="xs" data-testid="pdf-editor-sidebar-away">
-        <Group gap="xs" wrap="nowrap">
-          <Icon name="file-pen" size={18} style={{ flexShrink: 0 }} />
-          <Text size="sm" fw={500} truncate="end">
-            {fileName ??
-              t("pdfTextEditor.sidebar.awayUntitled", "Your document")}
-          </Text>
-        </Group>
-        <Text size="xs" c="dimmed">
+      <Surface
+        className="pdf-editor-sidebar-card"
+        data-testid="pdf-editor-sidebar-away"
+      >
+        <DocumentHead
+          icon={<Icon name="file-pen" size={16} />}
+          title={
+            fileName ?? t("pdfTextEditor.sidebar.awayUntitled", "Your document")
+          }
+          meta={
+            dirty ? (
+              <Chip accent="warning" size="xs">
+                {t("pdfTextEditor.sidebar.unsaved", "Unsaved changes")}
+              </Chip>
+            ) : (
+              t("pdfTextEditor.sidebar.awayStatus", "Open in the editor")
+            )
+          }
+        />
+        <p className="pdf-editor-sidebar-card__copy">
           {t(
             "pdfTextEditor.sidebar.awayHint",
-            "Still open in the editor, with your changes kept. Go back to the document to carry on editing.",
+            "Editing pauses while another view is open. Your changes are kept.",
           )}
-        </Text>
+        </p>
         <Button
-          variant="secondary"
+          variant="primary"
+          fullWidth
           leftSection={<Icon name="arrow-left" size="1rem" />}
           onClick={onReturn}
           data-testid="pdf-editor-back-to-document"
         >
           {t("pdfTextEditor.sidebar.backToDocument", "Back to document")}
         </Button>
-      </Stack>
+      </Surface>
     </Box>
   );
 }
 
+/** Badge, title and one line of status: the shared top row of the sidebar's document cards. */
+function DocumentHead({
+  icon,
+  title,
+  meta,
+}: {
+  icon: ReactNode;
+  title: string;
+  meta: ReactNode;
+}) {
+  return (
+    <div className="pdf-editor-sidebar-card__head">
+      <IconBadge>{icon}</IconBadge>
+      <div className="pdf-editor-sidebar-card__heading">
+        <span className="pdf-editor-sidebar-card__title" title={title}>
+          {title}
+        </span>
+        <span className="pdf-editor-sidebar-card__meta">{meta}</span>
+      </div>
+    </div>
+  );
+}
+
+function OpeningCard({
+  fileName,
+  progress,
+}: {
+  fileName: string | null;
+  progress: LoadProgress | null;
+}) {
+  const { t } = useTranslation();
+  // Page counts arrive only after the file is parsed; until then the bar
+  // runs indeterminate rather than sitting at a misleading 0%.
+  const pages = progress && progress.total > 0 ? progress : null;
+  const label = t("pdfTextEditor.sidebar.opening", "Opening document...");
+  return (
+    <Surface
+      className="pdf-editor-sidebar-card"
+      data-testid="pdf-editor-loading"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <DocumentHead
+        icon={<Spinner size="sm" />}
+        title={fileName ?? label}
+        meta={fileName ? label : null}
+      />
+      <div className="pdf-editor-sidebar-card__progress">
+        {pages ? (
+          <ProgressBar value={pages.current / pages.total} label={label} />
+        ) : (
+          <div
+            className="pdf-editor-sidebar-card__indeterminate"
+            role="progressbar"
+            aria-label={label}
+          />
+        )}
+        <span className="pdf-editor-sidebar-card__caption">
+          {pages
+            ? t(
+                "pdfTextEditor.sidebar.pagesRead",
+                "{{current}} of {{total}} pages read",
+                { current: pages.current, total: pages.total },
+              )
+            : t("pdfTextEditor.sidebar.readingFile", "Reading the file")}
+        </span>
+      </div>
+    </Surface>
+  );
+}
+
 function EmptySidebar({
+  fileName,
   loading,
   progress,
 }: {
+  fileName: string | null;
   loading: boolean;
   progress: LoadProgress | null;
 }) {
   const { t } = useTranslation();
   // A file is on its way in (often handed over from the viewer), so telling
   // the user to pick one would read as if the handover failed.
-  if (loading) {
-    return (
-      <Stack gap="xs" data-testid="pdf-editor-loading" aria-live="polite">
-        <Group gap="xs" wrap="nowrap">
-          <Loader size="xs" />
-          <Text size="sm" fw={500}>
-            {t("pdfTextEditor.sidebar.opening", "Opening document...")}
-          </Text>
-        </Group>
-        {progress?.stage && (
-          <Text size="xs" c="dimmed" truncate="end">
-            {progress.stage}
-          </Text>
-        )}
-        {progress && progress.total > 0 && (
-          <Progress
-            size="sm"
-            value={(progress.current / progress.total) * 100}
-            aria-label={progress.stage}
-          />
-        )}
-      </Stack>
-    );
-  }
+  if (loading) return <OpeningCard fileName={fileName} progress={progress} />;
   return (
     <Stack gap="xs" data-testid="pdf-editor-sidebar-empty">
       <Text size="sm" fw={500}>
