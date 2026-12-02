@@ -16,6 +16,7 @@ import {
   type HardwareCertificateInfo,
 } from "@editor/services/hardwareSigningService";
 import {
+  DEFAULT_STAMP_MARGIN,
   DEFAULT_STAMP_SIZE,
   renderStampPreview,
   stampDetails,
@@ -47,7 +48,61 @@ export interface CertSignStampPlacement {
   placedPage: number | null;
   place: () => void;
   stopPlacing: () => void;
+  /**
+   * Puts the signature on `page`, clamped to the document's pages, and scrolls the viewer to it.
+   * A box the user has moved keeps its spot on the new page; the default box stays in the
+   * bottom-right corner.
+   */
+  moveToPage: (page: number) => void;
   preview: string | null;
+}
+
+interface PageSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * The box the server draws when the request has none, on an unrotated page. Mirrors
+ * SignatureStampPlacement.defaultRectangle.
+ */
+function defaultStampRect(page: PageSize): StampGuideRect {
+  const width = Math.min(DEFAULT_STAMP_SIZE.width, page.width);
+  const height = Math.min(DEFAULT_STAMP_SIZE.height, page.height);
+  const marginX = Math.min(DEFAULT_STAMP_MARGIN, (page.width - width) / 2);
+  const marginY = Math.min(DEFAULT_STAMP_MARGIN, (page.height - height) / 2);
+  return {
+    width,
+    height,
+    x: page.width - marginX - width,
+    y: page.height - marginY - height,
+  };
+}
+
+function fitOnPage(rect: StampGuideRect, page: PageSize): StampGuideRect {
+  const width = Math.min(rect.width, page.width);
+  const height = Math.min(rect.height, page.height);
+  return {
+    width,
+    height,
+    x: Math.min(Math.max(rect.x, 0), page.width - width),
+    y: Math.min(Math.max(rect.y, 0), page.height - height),
+  };
+}
+
+interface Placed {
+  pageIndex: number;
+  rect: StampGuideRect;
+  /**
+   * False while the box is the server's default. The request then leaves the box out and the
+   * server draws it, so a signature nobody moved signs exactly as it would without this guide.
+   */
+  chosen: boolean;
+}
+
+interface ScrollTarget {
+  pageIndex: number;
+  rect: StampGuideRect;
 }
 
 function useSignatureLayout(file: StirlingFile | null) {
@@ -201,19 +256,17 @@ export function useCertSignStampPlacement({
   active,
   deviceCertificate,
 }: StampPlacementOptions): CertSignStampPlacement {
-  const { setWorkbench } = useNavigation();
-  const { activeFileId, setActiveFileId } = useViewer();
+  const { workbench, setWorkbench } = useNavigation();
+  const { activeFileId, setActiveFileId, scrollActions } = useViewer();
   const { setGuide } = useSignatureFieldPicker();
   const layout = useSignatureLayout(
     active && parameters.showSignature ? file : null,
   );
 
   const [placing, setPlacing] = useState(false);
-  const [placed, setPlaced] = useState<{
-    pageIndex: number;
-    rect: StampGuideRect;
-  } | null>(null);
+  const [placed, setPlaced] = useState<Placed | null>(null);
   const offeredFieldFor = useRef<SignatureLayout | null>(null);
+  const fieldJustOffered = useRef(false);
 
   const placingActive = parameters.showSignature && !parameters.fieldName;
   const renderStamp = useStampRenderer(parameters, deviceCertificate);
@@ -229,6 +282,7 @@ export function useCertSignStampPlacement({
     if (parameters.fieldName && !names.includes(parameters.fieldName)) {
       onParameterChange("fieldName", undefined);
     } else if (!parameters.fieldName && !placed && names.length > 0) {
+      fieldJustOffered.current = true;
       onParameterChange("fieldName", names[0]);
     }
   }, [
@@ -244,20 +298,117 @@ export function useCertSignStampPlacement({
   const place = useCallback(() => {
     if (file && activeFileId !== file.fileId) setActiveFileId(file.fileId);
     setWorkbench("viewer");
-    setPlaced(null);
     setPlacing(true);
   }, [file, activeFileId, setActiveFileId, setWorkbench]);
 
   const moveTo = useCallback(
     (pageIndex: number, rect: StampGuideRect) => {
       setPlacing(false);
-      setPlaced({ pageIndex, rect });
+      setPlaced({ pageIndex, rect, chosen: true });
       const cropBox = layout?.cropBoxes[pageIndex];
       if (!cropBox) return;
       onParameterChange("stampBox", viewerRectToPdfBox(rect, cropBox));
       onParameterChange("pageNumber", pageIndex + 1);
     },
     [layout, onParameterChange],
+  );
+
+  const scrollTarget = useRef<ScrollTarget | null>(null);
+  const showingFile =
+    !!file && workbench === "viewer" && activeFileId === file.fileId;
+  const scrollToTarget = useCallback(() => {
+    const target = scrollTarget.current;
+    if (!target) return;
+    scrollTarget.current = null;
+    const { pageIndex, rect } = target;
+    scrollActions.centrePagePoint(pageIndex + 1, {
+      x: rect.x + rect.width / 2,
+      y: rect.y + rect.height / 2,
+    });
+  }, [scrollActions]);
+  // A page chosen while another view is showing is scrolled to once the viewer shows this file.
+  useEffect(() => {
+    if (showingFile) scrollToTarget();
+  }, [showingFile, scrollToTarget]);
+
+  const showDefaultBox = useCallback(
+    (pageIndex: number, page: PageSize) => {
+      const rect = defaultStampRect(page);
+      setPlaced({ pageIndex, rect, chosen: false });
+      onParameterChange("pageNumber", pageIndex + 1);
+      return rect;
+    },
+    [onParameterChange],
+  );
+
+  // The box is on the page from the moment the signature is shown, so it can be dragged
+  // straight away; until it is, it sits where the server would put it.
+  useEffect(() => {
+    if (!active || !placingActive || !file || !layout || placed || placing)
+      return;
+    // The field just offered reaches the parameters on the next render.
+    if (fieldJustOffered.current) {
+      fieldJustOffered.current = false;
+      return;
+    }
+    const pageCount = layout.cropBoxes.length;
+    if (pageCount === 0) return;
+    const pageIndex =
+      Math.min(Math.max(parameters.pageNumber, 1), pageCount) - 1;
+    const rect = showDefaultBox(pageIndex, layout.cropBoxes[pageIndex]);
+    scrollTarget.current = { pageIndex, rect };
+    if (showingFile) scrollToTarget();
+  }, [
+    active,
+    placingActive,
+    file,
+    layout,
+    placed,
+    placing,
+    parameters.pageNumber,
+    showDefaultBox,
+    showingFile,
+    scrollToTarget,
+  ]);
+
+  const moveToPage = useCallback(
+    (page: number) => {
+      const pageSizes = layout?.cropBoxes ?? [];
+      if (pageSizes.length === 0) {
+        onParameterChange("pageNumber", Math.max(Math.round(page), 1));
+        return;
+      }
+      const pageIndex =
+        Math.min(Math.max(Math.round(page), 1), pageSizes.length) - 1;
+      const pageSize = pageSizes[pageIndex];
+      let rect: StampGuideRect;
+      if (placed?.chosen) {
+        rect = fitOnPage(placed.rect, pageSize);
+        moveTo(pageIndex, rect);
+      } else {
+        rect = showDefaultBox(pageIndex, pageSize);
+      }
+      scrollTarget.current = { pageIndex, rect };
+      if (showingFile) {
+        scrollToTarget();
+        return;
+      }
+      if (file && activeFileId !== file.fileId) setActiveFileId(file.fileId);
+      setWorkbench("viewer");
+    },
+    [
+      layout,
+      placed,
+      moveTo,
+      showDefaultBox,
+      onParameterChange,
+      showingFile,
+      scrollToTarget,
+      file,
+      activeFileId,
+      setActiveFileId,
+      setWorkbench,
+    ],
   );
 
   const guideSize = placed?.rect ?? DEFAULT_STAMP_SIZE;
@@ -325,7 +476,7 @@ export function useCertSignStampPlacement({
   }, [active, placingActive]);
 
   useEffect(() => {
-    if (active && !placed && parameters.stampBox) {
+    if (active && !placed?.chosen && parameters.stampBox) {
       onParameterChange("stampBox", undefined);
     }
   }, [active, placed, parameters.stampBox, onParameterChange]);
@@ -371,6 +522,7 @@ export function useCertSignStampPlacement({
     placedPage: stampPage === undefined ? null : stampPage + 1,
     place,
     stopPlacing,
+    moveToPage,
     preview,
   };
 }
