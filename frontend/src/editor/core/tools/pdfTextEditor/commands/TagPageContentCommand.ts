@@ -26,6 +26,7 @@ import {
 } from "@editor/tools/pdfTextEditor/commands/TagLinkCommand";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
+import { isBackdropImage } from "@editor/tools/pdfTextEditor/util/backdropImage";
 import type { PageStructure } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import type {
   HeadingType,
@@ -82,7 +83,7 @@ type Step =
     }
   | { kind: "image"; imageId: string; mcid: number; object: ObjectRetag }
   | {
-      kind: "furnitureImage";
+      kind: "artifactImage";
       imageId: string;
       tag: TagMark;
       object: ObjectRetag;
@@ -103,7 +104,8 @@ interface Plan {
 /**
  * Tag the untagged content drawn directly by a page, as a starting point the
  * user then corrects: each text block the heading `headings` names it as (by
- * run id) or else a P, each image a Figure, or an artifact of the kind
+ * run id) or else a P, each image a Figure unless isBackdropImage makes it a
+ * plain artifact, or an artifact of the kind
  * `furniture` names it as (by run or image id), every other object an
  * artifact, the new elements read in content order. Content already
  * tagged or marked an artifact is left alone. Content marked with an MCID no
@@ -419,15 +421,15 @@ function planTagging(
       continue;
     }
     const kind = furniture.get(image.id);
+    const artifactTag: TagMark | null = kind
+      ? furnitureTag(kind)
+      : isBackdropImage(m, page, image)
+        ? { name: ARTIFACT_TAG, mcid: null }
+        : null;
     claim([object], {
       at: order.get(image.pdfiumObjPtr) ?? Infinity,
-      step: kind
-        ? {
-            kind: "furnitureImage",
-            imageId: image.id,
-            tag: furnitureTag(kind),
-            object,
-          }
+      step: artifactTag
+        ? { kind: "artifactImage", imageId: image.id, tag: artifactTag, object }
         : { kind: "image", imageId: image.id, mcid: nextMcid++, object },
     });
   }
@@ -537,7 +539,7 @@ function applyStep(
       setStepImages(page, step.images, step.tag);
       return;
     }
-    case "furnitureImage": {
+    case "artifactImage": {
       const image = page.findImage(step.imageId);
       if (!image) throw new Error(`no image ${step.imageId}`);
       retagObject(doc, step.object, step.tag);
@@ -619,7 +621,7 @@ function revertStep(
       restoreStepImages(page, step.images);
       return;
     }
-    case "furnitureImage": {
+    case "artifactImage": {
       restoreObject(doc, step.object, ARTIFACT_TAG);
       const image = page.findImage(step.imageId);
       if (image) image.artifact = false;
