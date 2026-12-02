@@ -62,6 +62,7 @@ class WorkflowOutcome(StrEnum):
     CANNOT_CONTINUE = "cannot_continue"
     UNSUPPORTED_CAPABILITY = "unsupported_capability"
     GENERATE_FILE = "generate_file"
+    UI_ACTIONS = "ui_actions"
 
 
 class ArtifactKind(StrEnum):

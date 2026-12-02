@@ -9,6 +9,8 @@ import {
   type ReactNode,
   type RefCallback,
 } from "react";
+import { UiActionChips } from "@editor/components/chat/uiActions/UiActionChips";
+import type { UiActionReport } from "@editor/components/chat/uiActions/uiActionTypes";
 import { useMergedRef } from "@mantine/hooks";
 import {
   preloadMarkdownRenderer,
@@ -327,6 +329,7 @@ function ChatMessageBubble({
   timestamp,
   progressLog,
   durationMs,
+  uiActions,
   resolveToolName,
   resolveToolIcon,
   t,
@@ -336,6 +339,7 @@ function ChatMessageBubble({
   timestamp: number;
   progressLog?: AiWorkflowProgress[];
   durationMs?: number;
+  uiActions?: UiActionReport[];
   resolveToolName: ToolNameResolver;
   resolveToolIcon: ToolIconResolver;
   t: TranslateFn;
@@ -408,6 +412,9 @@ function ChatMessageBubble({
         <Text size="sm" component="div" className={privateContentClassName}>
           {renderMarkdown(content)}
         </Text>
+        {uiActions && uiActions.length > 0 && (
+          <UiActionChips reports={uiActions} />
+        )}
         {actions}
       </div>
     </div>
@@ -534,6 +541,7 @@ export function ChatPanel({
                 timestamp={msg.timestamp}
                 progressLog={msg.progressLog}
                 durationMs={msg.durationMs}
+                uiActions={msg.uiActions}
                 resolveToolName={resolveToolName}
                 resolveToolIcon={resolveToolIcon}
                 t={t}
@@ -566,7 +574,7 @@ export function ChatPanel({
         )}
       </div>
 
-      <div className="chat-panel-input">
+      <div className="chat-panel-input" data-ai-origin>
         <Textarea
           placeholder={t("chat.dock.placeholder", "Ask Stirling Agent")}
           aria-label={t("chat.dock.placeholder", "Ask Stirling Agent")}

@@ -10,6 +10,7 @@ from pydantic_ai.output import NativeOutput, ToolOutput
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import RunContext
 
+from stirling.agents.app_navigator import AppNavigatorAgent, describe_workbench
 from stirling.agents.output_mode import output_retries, uses_tool_output
 from stirling.agents.pdf_create import PdfCreateAgent
 from stirling.agents.pdf_edit import PdfEditAgent
@@ -25,6 +26,7 @@ from stirling.contracts import (
     PdfQuestionOrchestrateResponse,
     PdfReviewOrchestrateResponse,
     SupportedCapability,
+    UiActionsResponse,
     UnsupportedCapabilityResponse,
     format_conversation_history,
     format_file_names,
@@ -44,7 +46,9 @@ class OrchestratorDeps:
 
 # Enum routing for Ollama/custom local models: they pass the user message as args to the
 # zero-arg tool delegates below, which reject it, so pick a capability by name and dispatch in Python.
-_RouteCapability = Literal["pdf_edit", "pdf_question", "user_spec", "pdf_review", "pdf_create", "unsupported"]
+_RouteCapability = Literal[
+    "pdf_edit", "pdf_question", "user_spec", "pdf_review", "pdf_create", "app_navigation", "unsupported"
+]
 
 
 class _RouteDecision(ApiModel):
@@ -64,6 +68,8 @@ _ROUTER_SYSTEM_PROMPT = (
     "- user_spec: create or define an agent spec.\n"
     "- pdf_review: return the PDF with review comments/annotations attached.\n"
     "- pdf_create: generate a NEW document from scratch (invoice, report, letter) - no input file.\n"
+    "- app_navigation: open a tool, screen, file or page in the app for the user, or set a tool up "
+    "for them to finish by hand (sign, draw, type on the page, compare).\n"
     "- unsupported: none of the above fit, or the user asks about the assistant itself; put a "
     "helpful message in 'message'.\n"
     "Respond with the capability and (only for unsupported) a message.\n"
@@ -75,6 +81,9 @@ _ROUTER_SYSTEM_PROMPT = (
     '  "Put a note on every paragraph that needs work" -> pdf_review\n'
     '  "Build me a purchase order from scratch" -> pdf_create\n'
     '  "Make a rule that stamps every upload" -> user_spec\n'
+    '  "Open the compress tool for this" -> app_navigation\n'
+    '  "Show me page 4" -> app_navigation\n'
+    '  "I need to sign this" -> app_navigation\n'
     '  "Which version of the app is this?" -> unsupported'
 )
 
@@ -126,6 +135,16 @@ class OrchestratorAgent:
                     ),
                 ),
                 ToolOutput(
+                    self.delegate_app_navigation,
+                    name="delegate_app_navigation",
+                    description=(
+                        "Delegate requests to act in the app: open a tool, view, file or page for the"
+                        " user, or set up a tool they finish by hand (e.g. 'open compress', 'show me"
+                        " page 3', 'take me to the page editor', 'I need to sign this', 'set up OCR"
+                        " for this scan'). The user still presses Run."
+                    ),
+                ),
+                ToolOutput(
                     self.unsupported_capability,
                     name="unsupported_capability",
                     description="Return this when none of the delegate outputs fit the request.",
@@ -145,6 +164,8 @@ class OrchestratorAgent:
                 " 'leave feedback on the PDF'. "
                 "Use delegate_pdf_create when the user wants to generate a new document from"
                 " scratch with no input file — invoices, reports, letters, contracts, etc. "
+                "Use delegate_app_navigation when the user wants something opened or shown in the"
+                " app, or set up for them to finish by hand, rather than a changed file back. "
                 "Use unsupported_capability when the user asks about the assistant itself "
                 "or when none of the other outputs fit; supply a helpful message."
             ),
@@ -204,6 +225,8 @@ class OrchestratorAgent:
                 return await self._run_pdf_review(request)
             case "pdf_create":
                 return await self._run_pdf_create(request)
+            case "app_navigation":
+                return await self._run_app_navigation(request)
             case "unsupported":
                 return UnsupportedCapabilityResponse(
                     capability="orchestrate",
@@ -270,6 +293,12 @@ class OrchestratorAgent:
     async def _run_pdf_create(self, request: OrchestratorRequest) -> PdfCreateOrchestrateResponse:
         return await PdfCreateAgent(self.runtime).orchestrate(request)
 
+    async def delegate_app_navigation(self, ctx: RunContext[OrchestratorDeps]) -> UiActionsResponse:
+        return await self._run_app_navigation(ctx.deps.request)
+
+    async def _run_app_navigation(self, request: OrchestratorRequest) -> UiActionsResponse:
+        return await AppNavigatorAgent(self.runtime).orchestrate(request)
+
     async def unsupported_capability(
         self,
         ctx: RunContext[OrchestratorDeps],
@@ -285,6 +314,7 @@ class OrchestratorAgent:
             f"Conversation history:\n{history}\n"
             f"User message: {request.user_message}\n"
             f"Files: {format_file_names(request.files)}\n"
+            f"On screen:\n{describe_workbench(request.workbench)}\n"
             f"Available artifacts:\n{artifact_summary}"
             f"\n{language_directive()}"
         )

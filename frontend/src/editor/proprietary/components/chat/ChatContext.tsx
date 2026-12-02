@@ -36,6 +36,15 @@ import {
   signedPdfEditsBlockedMessage,
 } from "@editor/services/pdfSessionUnlock";
 import { uploadSafeFormData } from "@editor/utils/inMemoryUpload";
+import {
+  UiActionHost,
+  type UiActionBridge,
+} from "@editor/components/chat/uiActions/UiActionHost";
+import type {
+  UiAction,
+  UiActionReport,
+  WorkbenchDescription,
+} from "@editor/components/chat/uiActions/uiActionTypes";
 
 export enum ChatRole {
   USER = "user",
@@ -62,6 +71,8 @@ export interface ChatMessage {
   progressLog?: AiWorkflowProgress[];
   /** Wall-clock duration of the AI turn in milliseconds. Only set on assistant messages. */
   durationMs?: number;
+  /** What the assistant did on screen this turn, in order. Only set for ui_actions replies. */
+  uiActions?: UiActionReport[];
 }
 
 export enum AiWorkflowPhase {
@@ -170,7 +181,8 @@ type AiWorkflowOutcome =
   | "tool_call"
   | "completed"
   | "unsupported_capability"
-  | "cannot_continue";
+  | "cannot_continue"
+  | "ui_actions";
 
 interface AiWorkflowResultFile {
   /** Stirling file ID — download with /api/v1/general/files/{fileId}. */
@@ -195,6 +207,8 @@ interface AiWorkflowResponse {
   message?: string;
   evidence?: Array<{ pageNumber: number; text: string }>;
   steps?: Array<Record<string, unknown>>;
+  /** Steps to run on screen, for ui_actions outcomes. */
+  actions?: UiAction[];
   /** Every file produced by the workflow (empty if the outcome has no files). */
   resultFiles?: AiWorkflowResultFile[];
   // Legacy single-file fields — mirror the first entry of resultFiles.
@@ -237,6 +251,7 @@ export const PROGRESS_LOG_MAX = 4;
 
 type ChatAction =
   | { type: "ADD_MESSAGE"; message: ChatMessage }
+  | { type: "SET_UI_ACTIONS"; messageId: string; uiActions: UiActionReport[] }
   | { type: "SET_LOADING"; loading: boolean }
   | { type: "SET_PROGRESS"; progress: AiWorkflowProgress | null }
   | { type: "APPEND_PROGRESS"; progress: AiWorkflowProgress }
@@ -246,6 +261,15 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case "ADD_MESSAGE":
       return { ...state, messages: [...state.messages, action.message] };
+    case "SET_UI_ACTIONS":
+      return {
+        ...state,
+        messages: state.messages.map((message) =>
+          message.id === action.messageId
+            ? { ...message, uiActions: action.uiActions }
+            : message,
+        ),
+      };
     case "SET_LOADING":
       // Reset the log on both start (true) and end (false) of a request.
       return {
@@ -290,6 +314,8 @@ function formatWorkflowResponse(
     case "answer":
     case "completed":
       return data.answer ?? data.summary ?? t("chat.responses.done");
+    case "ui_actions":
+      return data.message ?? t("chat.responses.done");
     case "need_clarification":
       return data.question ?? t("chat.responses.need_clarification");
     case "cannot_do":
@@ -449,6 +475,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   activeFilesRef.current = activeFiles;
   const activeFileStubsRef = useRef(activeFileStubs);
   activeFileStubsRef.current = activeFileStubs;
+  const uiActionBridge = useRef<UiActionBridge | null>(null);
 
   // Download a File from the Stirling files endpoint.
   const downloadFile = useCallback(
@@ -609,6 +636,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           formData.append(`conversationHistory[${i}].role`, message.role);
           formData.append(`conversationHistory[${i}].content`, message.content);
         });
+        const workbench = uiActionBridge.current?.describeWorkbench();
+        if (workbench) appendWorkbench(formData, workbench);
         const response = await fetch(
           `${await getAiBaseUrl()}/api/v1/ai/orchestrate/stream`,
           {
@@ -704,19 +733,37 @@ export function ChatProvider({ children }: { children: ReactNode }) {
                 "You've reached your usage limit. Check your plan options to keep going.",
               )
             : formatWorkflowResponse(data, t);
+          const replyId = generateId();
+          const uiActions = isLimit ? [] : (data.actions ?? []);
           dispatch({
             type: "ADD_MESSAGE",
             message: {
-              id: generateId(),
+              id: replyId,
               role: ChatRole.ASSISTANT,
               content: replyContent,
               timestamp: Date.now(),
+              uiActions:
+                uiActions.length > 0
+                  ? uiActions.map(() => ({
+                      label: t("chat.uiActions.working", "Working on it"),
+                      status: "running",
+                    }))
+                  : undefined,
               toolsUsed: toolsUsed.length > 0 ? toolsUsed : undefined,
               progressLog:
                 progressLogLocal.length > 0 ? [...progressLogLocal] : undefined,
               durationMs: Date.now() - startTime,
             },
           });
+          if (uiActions.length > 0 && uiActionBridge.current) {
+            void uiActionBridge.current.run(uiActions).then((reports) =>
+              dispatch({
+                type: "SET_UI_ACTIONS",
+                messageId: replyId,
+                uiActions: reports,
+              }),
+            );
+          }
           if (data.fileId || data.resultFiles?.length) {
             importResultFile(data, sourceStubs).catch((err) => {
               console.error("Failed to import AI result file", err);
@@ -851,7 +898,38 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
+  return (
+    <ChatContext.Provider value={value}>
+      {children}
+      <UiActionHost bridge={uiActionBridge} thinking={state.isLoading} />
+    </ChatContext.Provider>
+  );
+}
+
+/** Field names follow Spring's form binding into the Java `AiWorkbenchState`. */
+function appendWorkbench(
+  formData: FormData,
+  workbench: WorkbenchDescription,
+): void {
+  formData.append("workbench.view", workbench.view);
+  if (workbench.tool) formData.append("workbench.tool", workbench.tool);
+  if (workbench.viewerFileId) {
+    formData.append("workbench.viewerFileId", workbench.viewerFileId);
+  }
+  if (workbench.viewerPage != null) {
+    formData.append("workbench.viewerPage", String(workbench.viewerPage));
+  }
+  workbench.files.forEach((file, i) => {
+    formData.append(`workbench.files[${i}].id`, file.id);
+    formData.append(`workbench.files[${i}].name`, file.name);
+    formData.append(`workbench.files[${i}].selected`, String(file.selected));
+    if (file.pageCount != null) {
+      formData.append(
+        `workbench.files[${i}].pageCount`,
+        String(file.pageCount),
+      );
+    }
+  });
 }
 
 export function useChat(): ChatContextValue {

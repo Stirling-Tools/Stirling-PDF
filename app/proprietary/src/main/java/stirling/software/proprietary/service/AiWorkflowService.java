@@ -41,6 +41,7 @@ import stirling.software.proprietary.model.api.ai.AiDocumentIngestRequest;
 import stirling.software.proprietary.model.api.ai.AiEngineProgressDetail;
 import stirling.software.proprietary.model.api.ai.AiFile;
 import stirling.software.proprietary.model.api.ai.AiPageText;
+import stirling.software.proprietary.model.api.ai.AiWorkbenchState;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileInput;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileRequest;
 import stirling.software.proprietary.model.api.ai.AiWorkflowOutcome;
@@ -186,6 +187,7 @@ public class AiWorkflowService {
                     new ArrayList<>(request.getConversationHistory()));
             initialRequest.setEnabledEndpoints(endpointResolver.getEnabledEndpointUrls());
             initialRequest.setLocale(request.getLocale());
+            initialRequest.setWorkbench(request.getWorkbench());
             listener.onProgress(AiWorkflowProgressEvent.of(AiWorkflowPhase.ANALYZING));
 
             WorkflowState state = new WorkflowState.Pending(initialRequest);
@@ -216,7 +218,8 @@ public class AiWorkflowService {
                     DRAFT,
                     COMPLETED,
                     UNSUPPORTED_CAPABILITY,
-                    CANNOT_CONTINUE ->
+                    CANNOT_CONTINUE,
+                    UI_ACTIONS ->
                     new WorkflowState.Terminal(response);
         };
     }
@@ -841,5 +844,6 @@ public class AiWorkflowService {
         private String resumeWith;
         private List<String> enabledEndpoints = new ArrayList<>();
         private String locale;
+        private AiWorkbenchState workbench;
     }
 }

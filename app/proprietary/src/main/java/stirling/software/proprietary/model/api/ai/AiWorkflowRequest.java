@@ -28,4 +28,7 @@ public class AiWorkflowRequest {
 
     @Schema(description = "IETF language tag the reply should be written in", example = "fr-FR")
     private String locale;
+
+    @Schema(description = "What the user has on screen; lets the AI act in the app")
+    private AiWorkbenchState workbench;
 }

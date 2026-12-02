@@ -56,12 +56,16 @@ import stirling.software.common.service.InternalApiTimeoutException;
 import stirling.software.common.service.ToolMetadataService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.proprietary.model.api.ai.AiUiAction;
+import stirling.software.proprietary.model.api.ai.AiWorkbenchFile;
+import stirling.software.proprietary.model.api.ai.AiWorkbenchState;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileInput;
 import stirling.software.proprietary.model.api.ai.AiWorkflowOutcome;
 import stirling.software.proprietary.model.api.ai.AiWorkflowRequest;
 import stirling.software.proprietary.model.api.ai.AiWorkflowResponse;
 import stirling.software.proprietary.policy.engine.PolicyExecutor;
 
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -490,6 +494,52 @@ class AiWorkflowServiceTest {
         // The first step actually executed; the failure happened on the second.
         verify(internalApiClient, times(1)).post(eq(ROTATE_ENDPOINT), any());
         verify(internalApiClient, times(1)).post(eq(COMPRESS_ENDPOINT), any());
+    }
+
+    @Test
+    void uiActionsPassThroughUntouchedAndTheWorkbenchReachesTheEngine() throws IOException {
+        MockMultipartFile input = pdf("invoice.pdf", "bytes");
+        stubOrchestrator(
+                """
+                {
+                  "outcome":"ui_actions",
+                  "message":"Opened Compress on invoice.pdf.",
+                  "actions":[{
+                    "type":"open_tool",
+                    "operation":"/api/v1/misc/compress-pdf",
+                    "fileIds":["f-invoice"],
+                    "parameters":{"expectedOutputSize":"10MB"}
+                  }]
+                }
+                """);
+        AiWorkbenchFile file = new AiWorkbenchFile();
+        file.setId("f-invoice");
+        file.setName("invoice.pdf");
+        file.setSelected(true);
+        AiWorkbenchState workbench = new AiWorkbenchState();
+        workbench.setView("viewer");
+        workbench.setFiles(List.of(file));
+        AiWorkflowRequest request = requestFor(input, "open compress for this");
+        request.setWorkbench(workbench);
+
+        AiWorkflowResponse result = service.orchestrate(request);
+
+        assertEquals(AiWorkflowOutcome.UI_ACTIONS, result.getOutcome());
+        assertEquals("Opened Compress on invoice.pdf.", result.getMessage());
+        AiUiAction action = result.getActions().get(0);
+        assertEquals("open_tool", action.getType());
+        assertEquals(List.of("f-invoice"), action.getFileIds());
+        assertEquals("10MB", action.getParameters().get("expectedOutputSize"));
+        verify(internalApiClient, never()).post(anyString(), any());
+
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        verify(aiEngineClient)
+                .streamPost(
+                        eq("/api/v1/orchestrator"), body.capture(), nullable(String.class), any());
+        JsonNode sentWorkbench = objectMapper.readTree(body.getValue()).path("workbench");
+        assertEquals("viewer", sentWorkbench.path("view").asString());
+        assertEquals("f-invoice", sentWorkbench.path("files").get(0).path("id").asString());
+        assertTrue(sentWorkbench.path("files").get(0).path("selected").asBoolean());
     }
 
     @Test

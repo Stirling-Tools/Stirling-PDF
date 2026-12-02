@@ -23,6 +23,7 @@ from .common import (
 from .execution import NextExecutionAction
 from .pdf_edit import PdfEditTerminalResponse
 from .pdf_questions import PdfQuestionTerminalResponse
+from .ui_actions import UiActionsResponse, WorkbenchState
 
 
 class ExtractedTextArtifact(ApiModel):
@@ -48,6 +49,7 @@ class OrchestratorRequest(ApiModel):
     enabled_endpoints: Annotated[list[ToolEndpoint], BeforeValidator(drop_unknown_tool_endpoints)] = Field(
         default_factory=list
     )
+    workbench: WorkbenchState | None = None
 
 
 class UnsupportedCapabilityResponse(ApiModel):
@@ -64,6 +66,7 @@ type OrchestratorResponse = Annotated[
     | NeedIngestResponse
     | AgentDraftResponse
     | NextExecutionAction
-    | UnsupportedCapabilityResponse,
+    | UnsupportedCapabilityResponse
+    | UiActionsResponse,
     Field(discriminator="outcome"),
 ]

@@ -3416,6 +3416,30 @@ processing = "Processing ({{outcome}})..."
 unsupported_capability = "Unsupported capability: {{capability}}"
 usage_limit_reached = "You've reached your usage limit. Check your plan options to keep going."
 
+[chat.uiActions]
+failed = "Couldn't finish that step"
+filling = "Filling in the settings"
+missingFile = "That file is no longer open"
+noTool = "No tool here runs that operation"
+opened = "Opened {{name}}"
+openedFilled = "Opened {{name}} with settings filled in"
+openedView = "Opened {{label}}"
+opening = "Opening {{name}}"
+overToYou = "Over to you"
+selected = "Selected {{count}} file(s)"
+selecting = "Selecting files"
+showedPage = "Showed page {{page}}"
+switching = "Switching to {{label}}"
+turning = "Turning to page {{page}}"
+working = "Working on it"
+yourTurn = "Your turn: check and press Run"
+
+[chat.uiActions.views]
+fileEditor = "your files"
+myFiles = "the file library"
+pageEditor = "the page editor"
+viewer = "the viewer"
+
 [checkAccessibility]
 aboutRow = "About {{label}}"
 clauseRef = "{{profile}} §{{clauses}}"

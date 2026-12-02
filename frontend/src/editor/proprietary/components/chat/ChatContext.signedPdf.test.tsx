@@ -53,6 +53,10 @@ vi.mock("@editor/services/aiBaseUrl", () => ({
 vi.mock("@editor/services/apiClientSetup", () => ({
   getAuthHeaders: async () => ({}),
 }));
+// The on-screen action runner needs the whole app's contexts; these tests never return actions.
+vi.mock("@editor/components/chat/uiActions/UiActionHost", () => ({
+  UiActionHost: () => null,
+}));
 
 function stream(...frames: Array<[string, unknown]>): Response {
   const body = frames
