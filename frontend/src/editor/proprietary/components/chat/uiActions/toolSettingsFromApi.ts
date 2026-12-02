@@ -6,53 +6,32 @@ type ToolSettings = Record<string, unknown>;
 const FILE_SIZE = /^(\d+(?:\.\d+)?)\s*(KB|MB)$/i;
 
 function compressSettings(api: ApiParameters): ToolSettings {
-  const settings: ToolSettings = {};
   const size =
     typeof api.expectedOutputSize === "string"
       ? FILE_SIZE.exec(api.expectedOutputSize.trim())
       : null;
   if (size) {
-    settings.compressionMethod = "filesize";
-    settings.fileSizeValue = size[1];
-    settings.fileSizeUnit = size[2].toUpperCase();
-  } else if (typeof api.optimizeLevel === "number") {
-    settings.compressionMethod = "quality";
-    settings.compressionLevel = api.optimizeLevel;
+    return {
+      compressionMethod: "filesize",
+      fileSizeValue: size[1],
+      fileSizeUnit: size[2].toUpperCase(),
+    };
   }
-  for (const flag of ["grayscale", "lineArt", "linearize"] as const) {
-    if (typeof api[flag] === "boolean") settings[flag] = api[flag];
+  if (typeof api.optimizeLevel === "number") {
+    return {
+      compressionMethod: "quality",
+      compressionLevel: api.optimizeLevel,
+    };
   }
-  return settings;
-}
-
-function rotateSettings(api: ApiParameters): ToolSettings {
-  return typeof api.angle === "number" ? { angle: api.angle } : {};
-}
-
-function removePagesSettings(api: ApiParameters): ToolSettings {
-  return typeof api.pageNumbers === "string"
-    ? { pageNumbers: api.pageNumbers }
-    : {};
-}
-
-function ocrSettings(api: ApiParameters): ToolSettings {
-  const settings: ToolSettings = {};
-  if (Array.isArray(api.languages)) settings.languages = api.languages;
-  if (typeof api.ocrType === "string") settings.ocrType = api.ocrType;
-  if (typeof api.ocrRenderType === "string")
-    settings.ocrRenderType = api.ocrRenderType;
-  return settings;
+  return {};
 }
 
 /**
- * The reverse of each tool's `operationConfig`: turns the API parameters the AI chose into the
- * tool's own settings. A tool missing here still opens on the right file, with its defaults.
+ * Settings a tool names differently from its API parameters, translated from what the AI chose.
+ * Settings with the same name and type need no entry: tools take those as they are.
  */
 const MAPPERS: Partial<Record<ToolId, (api: ApiParameters) => ToolSettings>> = {
   compress: compressSettings,
-  rotate: rotateSettings,
-  removePages: removePagesSettings,
-  ocr: ocrSettings,
 };
 
 export function toolSettingsFromApi(

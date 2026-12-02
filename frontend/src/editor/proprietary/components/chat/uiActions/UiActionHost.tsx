@@ -39,6 +39,7 @@ const KNOWN_ACTIONS = new Set<string>([
 ]);
 
 const VIEW_SWITCH_SETTLE_MS = 350;
+const SETTINGS_CLAIM_MS = 1500;
 
 function settle(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -110,7 +111,7 @@ export function UiActionHost({
     fileIdsForTool: string[],
     settings: Record<string, unknown>,
     settingsKey: string | null,
-  ) => {
+  ): Promise<{ name: string; filled: number }> => {
     const handOver = settingsKey === null;
     await selectIfGiven(fileIdsForTool);
     const name = toolName(toolId);
@@ -121,13 +122,19 @@ export function UiActionHost({
       ),
       t("chat.uiActions.opening", "Opening {{name}}", { name }),
     );
-    if (settingsKey && Object.keys(settings).length > 0) {
-      offerToolSettings(settingsKey, settings);
-    }
+    const accepted =
+      settingsKey && Object.keys(settings).length > 0
+        ? offerToolSettings(settingsKey, settings)
+        : Promise.resolve([]);
     handleToolSelect(toolId);
+    // A tool that never opens (or keys its settings differently) never claims the offer.
+    const filled = await Promise.race([
+      accepted,
+      settle(SETTINGS_CLAIM_MS).then(() => [] as string[]),
+    ]);
     await settle(VIEW_SWITCH_SETTLE_MS);
     const panel = findVisible('[data-tour="tool-panel"]');
-    if (Object.keys(settings).length > 0) {
+    if (filled.length > 0) {
       await aiPresence.reach(
         panel,
         t("chat.uiActions.filling", "Filling in the settings"),
@@ -140,7 +147,7 @@ export function UiActionHost({
         ? t("chat.uiActions.overToYou", "Over to you")
         : t("chat.uiActions.yourTurn", "Your turn: check and press Run"),
     );
-    return name;
+    return { name, filled: filled.length };
   };
 
   const runOne = async (action: UiAction): Promise<string> => {
@@ -168,18 +175,22 @@ export function UiActionHost({
             t("chat.uiActions.noTool", "No tool here runs that operation"),
           );
         }
-        const settings = toolSettingsFromApi(toolId, action.parameters);
-        const name = await openTool(
+        // Same-named settings go straight across; a mapper covers the ones a tool names differently.
+        const settings = {
+          ...action.parameters,
+          ...toolSettingsFromApi(toolId, action.parameters),
+        };
+        const { name, filled } = await openTool(
           toolId,
           action.fileIds,
           settings,
           endpointName(action.operation),
         );
-        return Object.keys(settings).length > 0
+        return filled > 0
           ? t(
               "chat.uiActions.openedFilled",
               "Opened {{name}} with {{count}} settings filled in",
-              { name, count: Object.keys(settings).length },
+              { name, count: filled },
             )
           : t("chat.uiActions.opened", "Opened {{name}}", { name });
       }
@@ -189,7 +200,7 @@ export function UiActionHost({
             t("chat.uiActions.noTool", "No tool here runs that operation"),
           );
         }
-        const name = await openTool(action.tool, action.fileIds, {}, null);
+        const { name } = await openTool(action.tool, action.fileIds, {}, null);
         return t("chat.uiActions.opened", "Opened {{name}}", { name });
       }
       case "go_to_page": {

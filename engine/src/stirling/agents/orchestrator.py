@@ -84,6 +84,11 @@ _ROUTER_SYSTEM_PROMPT = (
     '  "Open the compress tool for this" -> app_navigation\n'
     '  "Show me page 4" -> app_navigation\n'
     '  "I need to sign this" -> app_navigation\n'
+    '  "Set up a CONFIDENTIAL watermark" -> app_navigation\n'
+    '  "Add a CONFIDENTIAL watermark" -> pdf_edit\n'
+    "'Set up', 'prepare', 'get ready', 'fill in', 'configure', 'open' or 'show me' asks for the tool on "
+    "screen with its settings in, so the user can check and run it: app_navigation, even when the "
+    "request names every setting.\n"
     '  "Which version of the app is this?" -> unsupported'
 )
 
@@ -165,7 +170,10 @@ class OrchestratorAgent:
                 "Use delegate_pdf_create when the user wants to generate a new document from"
                 " scratch with no input file — invoices, reports, letters, contracts, etc. "
                 "Use delegate_app_navigation when the user wants something opened or shown in the"
-                " app, or set up for them to finish by hand, rather than a changed file back. "
+                " app, or set up for them to check and run, rather than a changed file back: 'set up',"
+                " 'prepare', 'get ready', 'fill in', 'configure', 'open' and 'show me' mean"
+                " delegate_app_navigation even when every setting is named ('set up a CONFIDENTIAL"
+                " watermark at 30% opacity'); 'add a watermark' means delegate_pdf_edit. "
                 "Use unsupported_capability when the user asks about the assistant itself "
                 "or when none of the other outputs fit; supply a helpful message."
             ),

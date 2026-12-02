@@ -9,8 +9,13 @@
   inset: 0;
   pointer-events: none;
   z-index: var(--z-toast);
-  --ai-glow: var(--c-accent-fg, var(--c-primary));
-  --ai-glow-soft: color-mix(in srgb, var(--ai-glow) 35%, transparent);
+  /* Stirling red in both themes: this is the brand's presence, not the user's accent. */
+  --ai-red: var(--c-brand);
+  --ai-red-deep: var(--c-brand-mark);
+  --ai-red-soft: var(--c-brand-mark-soft);
+  --ai-red-bright: color-mix(in srgb, white 38%, var(--c-brand));
+  --ai-glow: var(--ai-red-bright);
+  --ai-glow-soft: color-mix(in srgb, var(--c-brand) 45%, transparent);
 }
 
 /* A ring of light around the window, its colours turning slowly: the app is being worked on. */
@@ -23,15 +28,12 @@
   transition: opacity 400ms ease;
   background: conic-gradient(
     from var(--ai-aura-angle),
-    var(--c-primary),
-    color-mix(
-      in srgb,
-      var(--c-primary) 40%,
-      var(--c-accent-fg, var(--c-primary))
-    ),
-    var(--c-accent-fg, var(--c-primary)),
-    color-mix(in srgb, var(--c-primary) 20%, transparent),
-    var(--c-primary)
+    var(--ai-red),
+    var(--ai-red-bright),
+    var(--ai-red-soft),
+    color-mix(in srgb, var(--ai-red-deep) 25%, transparent),
+    var(--ai-red-deep),
+    var(--ai-red)
   );
   mask:
     linear-gradient(black 0 0) content-box,
@@ -74,14 +76,15 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-pill);
-  color: var(--c-text-on-primary);
+  color: white;
   background: radial-gradient(
     circle at 35% 30%,
-    color-mix(in srgb, white 45%, var(--c-primary)),
-    var(--c-primary) 70%
+    var(--ai-red-bright),
+    var(--ai-red) 60%,
+    var(--ai-red-deep)
   );
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--c-primary) 25%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--ai-red) 28%, transparent),
     0 0 18px 4px var(--ai-glow-soft);
   animation: ai-orb-breathe 1.6s ease-in-out infinite;
 }
@@ -89,7 +92,7 @@
 @keyframes ai-orb-breathe {
   50% {
     box-shadow:
-      0 0 0 6px color-mix(in srgb, var(--c-primary) 12%, transparent),
+      0 0 0 6px color-mix(in srgb, var(--ai-red) 14%, transparent),
       0 0 26px 8px var(--ai-glow-soft);
   }
 }
@@ -129,8 +132,8 @@
   text-overflow: ellipsis;
   font-size: 12px;
   font-weight: 600;
-  color: var(--c-text-on-primary);
-  background: var(--c-primary);
+  color: white;
+  background: linear-gradient(120deg, var(--ai-red), var(--ai-red-deep));
   box-shadow: 0 6px 20px color-mix(in srgb, black 25%, transparent);
   animation: ai-caption-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -193,12 +196,12 @@
 
 @keyframes ai-touch-glow {
   0% {
-    box-shadow: 0 0 0 0 var(--c-accent-fg, var(--c-primary));
+    box-shadow: 0 0 0 0 var(--c-brand);
   }
   25% {
     box-shadow:
-      0 0 0 2px var(--c-accent-fg, var(--c-primary)),
-      0 0 22px 6px color-mix(in srgb, var(--c-primary) 35%, transparent);
+      0 0 0 2px var(--c-brand),
+      0 0 22px 6px color-mix(in srgb, var(--c-brand) 40%, transparent);
   }
   100% {
     box-shadow: 0 0 0 0 transparent;

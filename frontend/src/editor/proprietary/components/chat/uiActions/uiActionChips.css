@@ -22,13 +22,13 @@
 }
 
 .ui-action-chip--running {
-  color: var(--c-accent-fg, var(--c-primary));
-  border-color: color-mix(in srgb, var(--c-primary) 40%, transparent);
+  color: var(--c-brand-mark-soft);
+  border-color: color-mix(in srgb, var(--c-brand) 45%, transparent);
   background:
     linear-gradient(
         100deg,
         transparent 20%,
-        color-mix(in srgb, var(--c-primary) 18%, transparent) 50%,
+        color-mix(in srgb, var(--c-brand) 22%, transparent) 50%,
         transparent 80%
       )
       0 0 / 250% 100%,

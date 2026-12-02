@@ -6,6 +6,7 @@ import {
   SetStateAction,
 } from "react";
 import {
+  acceptedSettings,
   claimToolSettings,
   subscribeToToolSettings,
 } from "@editor/hooks/tools/shared/toolParameterPresets";
@@ -36,12 +37,18 @@ export function useBaseParameters<T>(
       : config.endpointName(config.defaultParameters);
   useEffect(() => {
     const applyOffered = () => {
-      const offered = claimToolSettings(settingsKey);
-      if (offered) setParameters((prev) => ({ ...prev, ...offered }));
+      const offer = claimToolSettings(settingsKey);
+      if (!offer) return;
+      const accepted = acceptedSettings(
+        config.defaultParameters as object,
+        offer.settings,
+      );
+      setParameters((prev) => ({ ...prev, ...accepted }));
+      offer.settle(Object.keys(accepted));
     };
     applyOffered();
     return subscribeToToolSettings(applyOffered);
-  }, [settingsKey]);
+  }, [settingsKey, config.defaultParameters]);
 
   const updateParameter = useCallback(
     <K extends keyof T>(parameter: K, value: T[K]) => {
