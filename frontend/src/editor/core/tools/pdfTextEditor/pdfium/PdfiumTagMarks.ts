@@ -147,6 +147,18 @@ export function addTagMark(
   );
 }
 
+/**
+ * Mark what an edit draws only to change the page's look, such as a box over
+ * replaced words, as an artifact: the text that replaces them carries the tags.
+ */
+export function markArtifact(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  objPtr: number,
+): boolean {
+  return addTagMark(m, docPtr, objPtr, { name: ARTIFACT_TAG, mcid: null });
+}
+
 /** Remove the object's innermost tag named `name`. False when it has none. */
 export function removeTagMark(
   m: WrappedPdfiumModule,
