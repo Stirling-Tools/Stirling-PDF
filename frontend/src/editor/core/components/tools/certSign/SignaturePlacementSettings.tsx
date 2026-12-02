@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Group, Stack, NumberInput } from "@mantine/core";
+import { Stack, NumberInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import type { CertSignStampPlacement } from "@editor/hooks/tools/certSign/useCertSignStampPlacement";
@@ -156,16 +156,17 @@ const PlaceOnPage = ({
             "Drag the box to move it, or drag a corner to resize it.",
           )}
         />
-        <Group gap="xs">
-          <Button
-            variant="tertiary"
-            size="sm"
-            onClick={placement.place}
-            disabled={disabled}
-          >
-            {t("certSign.appearance.placement.placeAgain", "Place again")}
-          </Button>
-        </Group>
+        <Button
+          variant="secondary"
+          leftSection={icon}
+          onClick={placement.place}
+          disabled={disabled}
+        >
+          {t(
+            "certSign.appearance.placement.moveToPage",
+            "Move to a different page",
+          )}
+        </Button>
       </Stack>
     );
   }
