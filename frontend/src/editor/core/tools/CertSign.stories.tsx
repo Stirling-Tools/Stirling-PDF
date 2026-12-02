@@ -20,6 +20,7 @@ import {
   STAGE_TIMEOUT,
   uploadToPanel,
 } from "@editor/components/tools/toolPanelStory/toolPanelStoryPlay";
+import { loadFixture } from "@editor/components/tools/toolPanelStory/fixtures";
 import type {
   HardwareCertificateInfo,
   HardwareSigningCapabilities,
@@ -126,6 +127,15 @@ const neverAnswers = async () => {
 
 const signsSample = toolPanelServer(
   fixtureResponse("/api/v1/security/cert-sign", "signed-sample.pdf"),
+);
+
+const signRequests: FormData[] = [];
+const recordsSignRequests = toolPanelServer(
+  http.post("*/api/v1/security/cert-sign", async ({ request }) => {
+    signRequests.push(await request.formData());
+    const file = await loadFixture("signed-sample.pdf");
+    return new HttpResponse(file, { headers: { "Content-Type": file.type } });
+  }),
 );
 
 async function press(context: PlayContext, name: string) {
@@ -335,7 +345,7 @@ export const OpenStepsCollapse: Story = {
     const panel = await showVisibleName(context);
     for (const [step, role, name] of [
       ["Signature appearance", "checkbox", "Show signature on page"],
-      ["Signature placement", "textbox", "Fallback page"],
+      ["Signature placement", "textbox", "Signature page"],
     ] as const) {
       const visible = () => panel.queryByRole(role, { name });
       await waitFor(() => expect(visible()).not.toBeNull(), STAGE_TIMEOUT);
@@ -404,13 +414,13 @@ export const SignatureChoices: Story = {
       panel.getByRole("button", { name: "Sign PDF" }),
     ).toBeDisabled();
     await expect(
-      panel.queryByRole("textbox", { name: "Fallback page" }),
+      panel.queryByRole("textbox", { name: "Signature page" }),
     ).toBeNull();
     await panel.findByRole("button", { name: "New signature" });
 
     await userEvent.click(yourName);
     await expect(yourName).toHaveAttribute("aria-pressed", "true");
-    await panel.findByRole("textbox", { name: "Fallback page" });
+    await panel.findByRole("textbox", { name: "Signature page" });
     await expect(panel.getByText("More options")).toBeVisible();
     await waitFor(() =>
       expect(panel.getByRole("button", { name: "Sign PDF" })).toBeEnabled(),
@@ -447,12 +457,39 @@ export const CustomPosition: Story = {
         STAGE_TIMEOUT,
       ),
     );
-    await panel.findByRole("button", { name: "Place on the page" });
-    const page = panel.getByRole("textbox", { name: "Fallback page" });
+    await panel.findByRole("button", { name: "Re-place the signature" });
+    const page = panel.getByRole("textbox", { name: "Signature page" });
     await expect(page).toHaveValue("1");
     await expect(page).toHaveAccessibleDescription(
-      "Defaults to the bottom-right corner of this page if you don't manually place the signature.",
+      "The page the signature is on. Change it to move the signature to that page.",
     );
+    await userEvent.type(page, "9"); // 19, on a 4-page file
+    await waitFor(() => expect(page).toHaveValue("4"));
+  },
+};
+
+export const UntouchedBoxLeftToServer: Story = {
+  args: { files: ["signature-visible-empty-field.pdf"] },
+  parameters: recordsSignRequests,
+  play: async (context) => {
+    signRequests.length = 0;
+    const panel = await showVisibleName(context);
+    await userEvent.click(
+      await panel.findByRole(
+        "radio",
+        { name: "Custom position" },
+        STAGE_TIMEOUT,
+      ),
+    );
+    await panel.findByRole("button", { name: "Re-place the signature" });
+    await runToResults(context);
+    await waitFor(() => expect(signRequests).toHaveLength(1));
+    const request = signRequests[0];
+    await expect(request.get("showSignature")).toBe("true");
+    await expect(request.get("pageNumber")).toBe("1");
+    for (const key of ["x", "y", "width", "height"]) {
+      await expect(request.has(key)).toBe(false);
+    }
   },
 };
 
