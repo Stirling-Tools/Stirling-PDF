@@ -10,6 +10,7 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
 COPY frontend .
+COPY app/core/src/main/resources/static/fonts ./core/src/main/resources/static/fonts
 
 # Defaults match prior behaviour. Supabase values are client-publishable build args.
 ARG STIRLING_FLAVOR=proprietary
@@ -27,7 +28,10 @@ RUN set -eu; \
     export STIRLING_FLAVOR="${STIRLING_FLAVOR}"; \
     if [ -n "${VITE_SUPABASE_URL}" ]; then export VITE_SUPABASE_URL="${VITE_SUPABASE_URL}"; fi; \
     if [ -n "${VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" ]; then export VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY="${VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY}"; fi; \
-    npx vite build editor --mode "${VITE_BUILD_MODE}"
+    npx vite build --mode "${VITE_BUILD_MODE}"
+
+# The nginx image compresses on the fly; precompressed siblings would only add bytes.
+RUN find /app/dist -type f \( -name '*.br' -o -name '*.gz' \) -delete
 
 # Stage 2: nginx
 FROM nginx:alpine@sha256:b0f7830b6bfaa1258f45d94c240ab668ced1b3651c8a222aefe6683447c7bf55
