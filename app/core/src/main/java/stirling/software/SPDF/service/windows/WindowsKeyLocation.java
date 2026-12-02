@@ -2,6 +2,9 @@ package stirling.software.SPDF.service.windows;
 
 import java.security.MessageDigest;
 import java.security.cert.X509Certificate;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalInt;
 
 import stirling.software.SPDF.model.api.security.HardwareKeyDevice;
@@ -19,6 +22,10 @@ public final class WindowsKeyLocation {
 
     interface ProviderLookup {
         WindowsCrypto.KeyProvider keyProvider(byte[] sha1Thumbprint) throws Throwable;
+    }
+
+    interface StoreLookup {
+        List<WindowsCrypto.StoreCertificate> storeCertificates() throws Throwable;
     }
 
     private WindowsKeyLocation() {}
@@ -55,6 +62,51 @@ public final class WindowsKeyLocation {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /**
+     * One presence fact per certificate in the personal store: its lower-case hex SHA-1 thumbprint
+     * and the key its {@code CERT_KEY_PROV_INFO_PROP_ID} names, so a key newly associated with a
+     * certificate already in the store changes the fact. Read without loading the store as a
+     * keystore (SunMSCAPI's load re-acquires keys without the silent flag and can open dialogs) and
+     * without opening any key. Empty when the bindings are unavailable or the store cannot be read.
+     */
+    public static Optional<List<String>> storeFacts() {
+        WindowsCrypto crypto = WindowsCrypto.get();
+        return crypto == null ? Optional.empty() : storeFacts(crypto::storeCertificates);
+    }
+
+    static Optional<List<String>> storeFacts(StoreLookup lookup) {
+        try {
+            return Optional.of(
+                    lookup.storeCertificates().stream()
+                            .map(WindowsKeyLocation::storeFact)
+                            .toList());
+        } catch (Throwable t) {
+            return Optional.empty();
+        }
+    }
+
+    static String storeFact(WindowsCrypto.StoreCertificate certificate) {
+        WindowsCrypto.KeyLink key = certificate.key();
+        if (key == null) {
+            return certificate.thumbprint() + ":no-key";
+        }
+        String provider = Objects.toString(key.provider(), "");
+        // The provider's length keeps a ':' in either name from moving the boundary between them.
+        return certificate.thumbprint()
+                + ":key:"
+                + key.providerType()
+                + ":"
+                + key.keySpec()
+                + ":"
+                + key.flags()
+                + ":"
+                + provider.length()
+                + ":"
+                + provider
+                + ":"
+                + Objects.toString(key.container(), "");
     }
 
     private static byte[] sha1(X509Certificate cert) throws Exception {

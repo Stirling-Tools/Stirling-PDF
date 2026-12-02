@@ -23,7 +23,8 @@ import java.util.Locale;
  */
 public final class SmartCardReaders {
 
-    public record Reader(String name, boolean cardPresent) {}
+    /** One reader. {@code events} counts insertions and removals, so a quick swap still shows. */
+    public record Reader(String name, boolean cardPresent, int events) {}
 
     private static final int SCARD_SCOPE_USER = 0;
     private static final int SCARD_STATE_PRESENT = 0x20;
@@ -150,7 +151,7 @@ public final class SmartCardReaders {
         List<Reader> readers = new ArrayList<>();
         for (int i = 0; i < names.size(); i++) {
             int eventState = states.get(JAVA_INT, i * STATE_SIZE + STATE_EVENT);
-            readers.add(new Reader(names.get(i), cardPresent(eventState)));
+            readers.add(new Reader(names.get(i), cardPresent(eventState), eventCount(eventState)));
         }
         return readers;
     }
@@ -168,6 +169,13 @@ public final class SmartCardReaders {
 
     static boolean cardPresent(int eventState) {
         return (eventState & SCARD_STATE_PRESENT) != 0;
+    }
+
+    /**
+     * The high word of {@code dwEventState}: the reader's count of card events (Microsoft Learn).
+     */
+    static int eventCount(int eventState) {
+        return eventState >>> 16;
     }
 
     static boolean meansNoReaders(int status) {

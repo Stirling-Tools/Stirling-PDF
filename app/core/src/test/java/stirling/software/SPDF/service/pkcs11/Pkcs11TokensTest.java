@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.security.cert.X509Certificate;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.bouncycastle.asn1.x509.KeyUsage;
 import org.junit.jupiter.api.Test;
@@ -143,6 +144,54 @@ class Pkcs11TokensTest {
     void slotStateIsEmptyForAModuleWithoutSlots() throws Exception {
         assertTrue(
                 new Pkcs11Tokens(path -> new FakePkcs11Module()).slotState(PATH, null).isEmpty());
+    }
+
+    @Test
+    void presenceReadsOnlyModulesAlreadyOpenedAndOpensEachOnce() throws Exception {
+        AtomicInteger opens = new AtomicInteger();
+        FakePkcs11Module module =
+                new FakePkcs11Module()
+                        .slot(
+                                0,
+                                new SlotInfo("Reader", "", READER | 0x1),
+                                FakePkcs11Module.token("Card", "S1", INITIALIZED),
+                                List.of());
+        Pkcs11Tokens tokens =
+                new Pkcs11Tokens(
+                        path -> {
+                            opens.incrementAndGet();
+                            return module;
+                        });
+
+        assertTrue(tokens.presenceFacts().isEmpty());
+        assertEquals(0, opens.get());
+
+        tokens.slots(PATH, null, c -> true);
+        tokens.slotState(PATH, null);
+        assertEquals(1, opens.get());
+        List<String> present = tokens.presenceFacts();
+        assertEquals(List.of("p11:" + PATH + ":0:S1:Card"), present);
+
+        module.remove(0);
+        assertTrue(tokens.presenceFacts().isEmpty());
+        assertEquals(1, opens.get());
+    }
+
+    @Test
+    void aModuleThatStopsAnsweringIsAFactNotAFailure() throws Exception {
+        Pkcs11Module broken =
+                new FakePkcs11Module() {
+                    @Override
+                    public long[] slots(boolean withTokenOnly) {
+                        if (withTokenOnly) {
+                            throw new IllegalStateException("CKR_DEVICE_ERROR");
+                        }
+                        return new long[0];
+                    }
+                };
+        Pkcs11Tokens tokens = new Pkcs11Tokens(path -> broken);
+        tokens.slots(PATH, null, c -> true);
+        assertEquals(List.of("p11:" + PATH + ":unreadable"), tokens.presenceFacts());
     }
 
     @Test

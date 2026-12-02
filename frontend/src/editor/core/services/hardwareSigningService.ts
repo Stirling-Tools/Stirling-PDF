@@ -88,6 +88,11 @@ export interface Pkcs11TokenInfo {
   certificates: HardwareCertificateInfo[];
 }
 
+/** One poll of what is plugged in. `revision` changes whenever any of it does. */
+export interface HardwarePresence {
+  revision: string;
+}
+
 /**
  * Why a token read or login failed. The backend sends `code` on newer builds; older ones only
  * word the reason, so `pinErrorCode` falls back to matching it.
@@ -170,6 +175,26 @@ export async function listPkcs11Tokens(
       { ...ROUTING, signal },
     );
     return Array.isArray(response.data) ? response.data : null;
+  } catch (error) {
+    if (isAbort(error)) throw error;
+    return null;
+  }
+}
+
+/**
+ * A cheap fingerprint of the connected readers, tokens and store contents, safe to poll: it
+ * never opens a key store or loads an unlisted module. Null when the backend cannot answer,
+ * so callers fall back to re-listing the OS store.
+ */
+export async function getHardwarePresence(
+  signal?: AbortSignal,
+): Promise<HardwarePresence | null> {
+  try {
+    const response = await apiClient.get<HardwarePresence>(`${BASE}/presence`, {
+      ...ROUTING,
+      signal,
+    });
+    return typeof response.data?.revision === "string" ? response.data : null;
   } catch (error) {
     if (isAbort(error)) throw error;
     return null;

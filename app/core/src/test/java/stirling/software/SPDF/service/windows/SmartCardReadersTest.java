@@ -20,9 +20,13 @@ class SmartCardReadersTest {
     }
 
     @Test
-    void eventStateCarriesPresence() {
-        assertTrue(SmartCardReaders.cardPresent(0x20 | 0x2 | (3 << 16)));
-        assertFalse(SmartCardReaders.cardPresent(0x10 | 0x2 | (4 << 16)));
+    void eventStateCarriesPresenceAndTheEventCount() {
+        int present = 0x20 | 0x2 | (3 << 16);
+        assertTrue(SmartCardReaders.cardPresent(present));
+        assertEquals(3, SmartCardReaders.eventCount(present));
+        int empty = 0x10 | 0x2 | (4 << 16);
+        assertFalse(SmartCardReaders.cardPresent(empty));
+        assertEquals(4, SmartCardReaders.eventCount(empty));
     }
 
     @Test

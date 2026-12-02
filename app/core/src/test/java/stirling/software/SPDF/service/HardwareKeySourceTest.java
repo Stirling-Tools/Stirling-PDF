@@ -29,6 +29,7 @@ import stirling.software.SPDF.service.pkcs11.Pkcs11Module.CertificateObject;
 import stirling.software.SPDF.service.pkcs11.Pkcs11Module.SlotInfo;
 import stirling.software.SPDF.service.pkcs11.Pkcs11Tokens;
 import stirling.software.SPDF.service.pkcs11.TestCertificates;
+import stirling.software.SPDF.service.windows.SmartCardReaders;
 
 /** The device, token and PIN-pad paths of the hardware signing service, over a fake module. */
 class HardwareKeySourceTest {
@@ -152,6 +153,16 @@ class HardwareKeySourceTest {
                                 service(module, new AtomicInteger())
                                         .openPkcs11(driver, null, "123456".toCharArray()));
         assertEquals(HardwareTokenException.Code.TOKEN_ABSENT, absent.code());
+    }
+
+    @Test
+    void readerFactsCarryPresenceAndEvents() {
+        assertEquals(
+                List.of("reader:Yubico 0:card:3", "reader:Identiv 0:empty:0"),
+                HardwareKeyStoreService.readerFacts(
+                        List.of(
+                                new SmartCardReaders.Reader("Yubico 0", true, 3),
+                                new SmartCardReaders.Reader("Identiv 0", false, 0))));
     }
 
     @Test

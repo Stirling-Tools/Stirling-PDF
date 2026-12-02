@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import {
+  getHardwarePresence,
   getHardwareSigningCapabilities,
   hardwareErrorCode,
   listMacKeychainCertificates,
@@ -9,6 +10,7 @@ import {
   listWindowsCertificates,
   type HardwareCertificateInfo,
   type HardwareErrorCode,
+  type HardwarePresence,
   type HardwareSigningCapabilities,
   type Pkcs11LibraryInfo,
   type Pkcs11TokenInfo,
@@ -118,7 +120,12 @@ export interface SignerCardModel {
   pinDevice: string;
 }
 
-const POLL_MS = 3000;
+const PRESENCE_POLL_MS = 1500;
+const STORE_POLL_MS = 3000;
+const RELIST_AT_LEAST_EVERY_MS = 15_000;
+/** Failed presence reads in a row before polling falls back to re-listing on every tick. */
+const PRESENCE_MISSES_BEFORE_FALLBACK = 3;
+const POLLS_BEFORE_PRESENCE_RETRY = 10;
 const MAX_WAIT_MS = 2 * 60 * 1000;
 
 const isOsStoreKind = (
@@ -304,6 +311,7 @@ export function useHardwareKeyFlow({
 
   const paramsRef = useRef(parameters);
   paramsRef.current = parameters;
+  const presenceSupported = useRef<boolean | null>(null);
   // Each PIN read's number: a reply to a superseded read, or for a slot since changed, is dropped.
   const unlockRequest = useRef(0);
   const storeInFlight = useRef<AbortController | null>(null);
@@ -328,8 +336,13 @@ export function useHardwareKeyFlow({
     libraries.find((l) => l.path === path)?.name ?? driverDisplayName(path);
 
   const loadStore = useCallback(
-    async (silent: boolean, kind: OsStoreKind | null = osStoreKind) => {
-      if (!kind || storeInFlight.current) return;
+    /** True once the store has been read; false when the read failed or another was in flight. */
+    async (
+      silent: boolean,
+      kind: OsStoreKind | null = osStoreKind,
+    ): Promise<boolean> => {
+      if (!kind) return true;
+      if (storeInFlight.current) return false;
       const controller = new AbortController();
       storeInFlight.current = controller;
       if (!silent) {
@@ -343,9 +356,11 @@ export function useHardwareKeyFlow({
             : listWindowsCertificates;
         setStoreCerts(await list(controller.signal));
         setStoreError(false);
+        return true;
       } catch {
         // A failed poll keeps what is on screen; only a requested read reports it.
         if (!silent) setStoreError(true);
+        return false;
       } finally {
         storeInFlight.current = null;
         if (!silent) setStoreLoading(false);
@@ -406,8 +421,12 @@ export function useHardwareKeyFlow({
   const tokenReads = useRef<Record<string, number>>({});
   const loadTokenInfo = useCallback(
     /** `quiet`: a poll's re-read, which must not turn the card to "checking" and so end the poll. */
-    async (path: string, signal?: AbortSignal, quiet = false) => {
-      if (!path) return;
+    async (
+      path: string,
+      signal?: AbortSignal,
+      quiet = false,
+    ): Promise<boolean> => {
+      if (!path) return true;
       if (!quiet) setTokenInfoLoading((prev) => ({ ...prev, [path]: true }));
       // Only the newest read of a module may write: an older one finishing late is stale.
       const read = (tokenReads.current[path] ?? 0) + 1;
@@ -416,7 +435,7 @@ export function useHardwareKeyFlow({
       try {
         // Every slot, never the signing slot: choosing one ID must not hide the others.
         const tokens = await listPkcs11Tokens({ libraryPath: path }, signal);
-        if (superseded()) return;
+        if (superseded()) return false;
         // A failed re-read keeps the last good listing; null only marks a module never listed.
         const previous = tokenInfoRef.current[path];
         const listing = tokens ?? (Array.isArray(previous) ? previous : null);
@@ -437,9 +456,11 @@ export function useHardwareKeyFlow({
               : prev,
           );
         }
+        return tokens !== null;
       } catch {
-        if (superseded()) return;
+        if (superseded()) return false;
         setTokenInfo((prev) => ({ ...prev, [path]: prev[path] ?? null }));
+        return false;
       } finally {
         if (!quiet) {
           setTokenInfoLoading((prev) => ({ ...prev, [path]: false }));
@@ -1042,8 +1063,9 @@ export function useHardwareKeyFlow({
   };
 
   const relist = useCallback(
-    async (signal: AbortSignal) => {
-      await loadStore(true);
+    /** True when every read succeeded, so a presence revision can be taken as seen. */
+    async (signal: AbortSignal): Promise<boolean> => {
+      let complete = await loadStore(true);
       const paths = tokensShown
         ? libraries.map((l) => l.path)
         : target?.source === "PKCS11"
@@ -1052,9 +1074,10 @@ export function useHardwareKeyFlow({
       for (const path of paths) {
         // Only re-read what can be read without a PIN.
         if (Array.isArray(tokenInfo[path])) {
-          await loadTokenInfo(path, signal, true);
+          complete = (await loadTokenInfo(path, signal, true)) && complete;
         }
       }
+      return complete;
     },
     [
       loadStore,
@@ -1082,19 +1105,69 @@ export function useHardwareKeyFlow({
     setStillWaiting(false);
     const started = Date.now();
     const controller = new AbortController();
+    let lastRevision: string | null = null;
+    let lastRelistAt = 0;
+    let presenceMisses = 0;
+    let fallbackPolls = 0;
     let busy = false;
+    // A forced re-list asked for while a check runs: done once that check ends, not dropped.
+    let forcePending = false;
     let stopped = false;
     let timer: number | undefined;
 
-    const check = async () => {
-      if (busy || document.hidden) return;
+    /** `force`: re-list even on an unchanged revision, as returning to the window does. */
+    const check = async (force = false): Promise<void> => {
+      if (busy) {
+        forcePending ||= force;
+        return;
+      }
+      if (document.hidden) return;
       busy = true;
+      const relist = async () => {
+        lastRelistAt = Date.now();
+        return relistRef.current(controller.signal);
+      };
       try {
-        await relistRef.current(controller.signal);
+        let presence: HardwarePresence | null = null;
+        if (presenceSupported.current !== false) {
+          presence = await getHardwarePresence(controller.signal);
+          if (presence) {
+            presenceSupported.current = true;
+            presenceMisses = 0;
+          } else if (++presenceMisses >= PRESENCE_MISSES_BEFORE_FALLBACK) {
+            presenceSupported.current = false;
+          }
+        } else if (++fallbackPolls % POLLS_BEFORE_PRESENCE_RETRY === 0) {
+          // A platform that could not be watched may be watchable now (a reader plugged in).
+          presenceSupported.current = null;
+          presenceMisses = 0;
+        }
+        if (presence) {
+          // The first answer also re-lists: a key may have arrived since the last listing.
+          // A revision counts as seen only once its re-list succeeded, so a failed read retries.
+          // Still re-listed now and then: a key pulled and put back between two reads can leave
+          // the revision unchanged over a listing that missed it.
+          const due =
+            force ||
+            presence.revision !== lastRevision ||
+            Date.now() - lastRelistAt >= RELIST_AT_LEAST_EVERY_MS;
+          if (due && (await relist())) {
+            const after = await getHardwarePresence(controller.signal);
+            if (after?.revision === presence.revision) {
+              lastRevision = presence.revision;
+            }
+          }
+        } else {
+          await relist();
+        }
       } catch {
         // The next tick tries again; a poll never reports errors.
       } finally {
         busy = false;
+      }
+      if (forcePending && !stopped) {
+        forcePending = false;
+        await check(true);
       }
     };
 
@@ -1105,14 +1178,16 @@ export function useHardwareKeyFlow({
         setStillWaiting(true);
         return;
       }
+      const delay =
+        presenceSupported.current === false ? STORE_POLL_MS : PRESENCE_POLL_MS;
       timer = window.setTimeout(async () => {
         await check();
         schedule();
-      }, POLL_MS);
+      }, delay);
     };
 
     const onFocus = () => {
-      void check();
+      void check(true);
     };
     window.addEventListener("focus", onFocus);
     schedule();

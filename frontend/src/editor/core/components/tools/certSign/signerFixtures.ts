@@ -166,8 +166,8 @@ export function toInfo(
 }
 
 /**
- * "next" is the backend the design assumes: device names and presence, token listing without a
- * PIN, typed PIN errors. "today" has none of them.
+ * "next" is the backend the design assumes: device names and presence, `/presence`, token
+ * listing without a PIN, typed PIN errors. "today" has none of them.
  */
 export type MockBackend = "next" | "today";
 

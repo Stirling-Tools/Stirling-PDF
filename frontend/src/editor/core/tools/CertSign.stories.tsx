@@ -166,6 +166,7 @@ interface DeviceScene {
     libraryPath: string,
     slot: number | null,
   ) => Reply;
+  revision?: () => string;
 }
 
 async function answer(reply: Reply) {
@@ -199,6 +200,11 @@ function deviceHandlers(scene: DeviceScene): RequestHandler[] {
     ),
     http.get(`${HARDWARE}/macos-certificates`, () =>
       answer(scene.keychain ?? { json: keychainList(backend) }),
+    ),
+    http.get(`${HARDWARE}/presence`, () =>
+      backend === "next"
+        ? HttpResponse.json({ revision: scene.revision?.() ?? "r1" })
+        : notFound(),
     ),
     http.post(`${HARDWARE}/pkcs11-tokens`, async ({ request }) => {
       if (backend !== "next") return notFound();
@@ -347,6 +353,7 @@ export const Panel: StoryObj<PanelArgs> = {
           pluggedInTokens(libraryPath).flatMap((t) => t.certificates),
           true,
         ),
+      revision: () => pluggedIn.join("|"),
     }),
   ),
   render: ({ pluggedIn: keys, ...args }) => {
@@ -768,6 +775,7 @@ export const KeyPluggedIn: Story = {
     store: () => ({
       json: storeList("next", keyInsertion.inserted ? CERTS : [ENTRA, GUID]),
     }),
+    revision: () => (keyInsertion.inserted ? "r2" : "r1"),
   }),
   beforeEach: () => {
     keyInsertion.inserted = false;

@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api.security;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.model.api.security.HardwareCertificateInfo;
+import stirling.software.SPDF.model.api.security.HardwarePresence;
 import stirling.software.SPDF.model.api.security.HardwareSigningCapabilities;
 import stirling.software.SPDF.model.api.security.Pkcs11CertificatesRequest;
 import stirling.software.SPDF.model.api.security.Pkcs11TokenInfo;
@@ -88,6 +90,22 @@ public class HardwareSigningController {
         hardwareKeyStoreService.assertLocalDesktop(request);
         return ResponseEntity.ok(
                 hardwareKeyStoreService.listPkcs11Tokens(body.libraryPath(), body.slot()));
+    }
+
+    @GetMapping("/presence")
+    @Operation(
+            summary = "Revision of connected keys",
+            description =
+                    "An opaque revision that changes when a card reader, card, token or OS store"
+                            + " certificate comes or goes. Cheap enough to poll: never opens a key"
+                            + " store or loads a driver. 503 when this platform's store cannot be"
+                            + " watched, so clients re-list instead. Desktop-only, loopback-only.")
+    public ResponseEntity<HardwarePresence> getPresence(HttpServletRequest request) {
+        hardwareKeyStoreService.assertLocalDesktop(request);
+        return hardwareKeyStoreService
+                .presence()
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build());
     }
 
     @PostMapping("/pkcs11-certificates")

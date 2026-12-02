@@ -20,6 +20,11 @@ public class FakePkcs11Module implements Pkcs11Module {
         return this;
     }
 
+    public FakePkcs11Module remove(long id) {
+        slots.remove(id);
+        return this;
+    }
+
     public static TokenInfo token(String label, String serial, long flags) {
         return new TokenInfo(new Pkcs11TokenText(label, "Maker", "Model", serial), flags);
     }

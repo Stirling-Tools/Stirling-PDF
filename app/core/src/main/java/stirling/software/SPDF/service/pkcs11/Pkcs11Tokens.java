@@ -18,10 +18,12 @@ import stirling.software.SPDF.service.pkcs11.Pkcs11Module.SlotInfo;
 import stirling.software.SPDF.service.pkcs11.Pkcs11Module.TokenInfo;
 
 /**
- * Reads PKCS#11 slots, tokens and public certificates without a PIN.
+ * Reads PKCS#11 slots, tokens and public certificates without a PIN, and folds the tokens of
+ * modules it has already opened into presence facts.
  *
  * <p>Opening a module runs its native code inside this JVM, so only {@link #slots} and {@link
- * #slotState} open one, and their callers check the path against the allowlist first.
+ * #slotState} open one, and their callers check the path against the allowlist first. {@link
+ * #presenceFacts} only reads modules opened before: a poll never loads a module.
  */
 @Slf4j
 public class Pkcs11Tokens {
@@ -152,6 +154,35 @@ public class Pkcs11Tokens {
         TokenInfo token =
                 (info.flags() & KeySources.CKF_TOKEN_PRESENT) == 0 ? null : module.tokenInfo(id);
         return Optional.of(new SlotState(id, info, token));
+    }
+
+    /**
+     * One fact per token present in a module opened earlier: path, slot, serial and label, so a
+     * token swapped for another in the same reader changes the facts. A module that fails to answer
+     * adds a fact saying so rather than failing the poll.
+     */
+    public List<String> presenceFacts() {
+        List<String> facts = new ArrayList<>();
+        opened.forEach(
+                (path, module) -> {
+                    try {
+                        for (long id : module.slots(true)) {
+                            TokenInfo token = module.tokenInfo(id);
+                            facts.add(
+                                    "p11:"
+                                            + path
+                                            + ":"
+                                            + id
+                                            + ":"
+                                            + token.text().serial()
+                                            + ":"
+                                            + token.text().label());
+                        }
+                    } catch (Exception e) {
+                        facts.add("p11:" + path + ":unreadable");
+                    }
+                });
+        return facts;
     }
 
     private Pkcs11Module module(String path) throws Exception {
