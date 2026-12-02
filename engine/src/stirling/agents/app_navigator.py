@@ -61,8 +61,9 @@ _PLANNER_PROMPT = (
     "Actions:\n"
     "- open_view: switch the main view. viewer = read a PDF, pageEditor = see and rearrange pages, "
     "fileEditor = all open files as cards, myFiles = the stored file library.\n"
-    "- open_tool: open a server tool by its operation, on the given files. Its settings are filled in "
-    "afterwards from the request, so only pick the operation.\n"
+    "- open_tool: open a server tool by its operation, on the given files. Every setting in its "
+    "panel (levels, sizes, on/off checkboxes) is then filled in from the request and your message, "
+    "so only pick the operation. To change the settings of the tool already open, open_tool it again.\n"
     "- open_hand_over_tool: open a tool the user has to finish by hand (signing, drawing, typing "
     "into the page, comparing).\n"
     "- select_files: select files in the workbench.\n"
@@ -71,12 +72,20 @@ _PLANNER_PROMPT = (
     "- Use only file ids from the workbench list. 'This file' means the selected files, or the file "
     "in the viewer when none are selected.\n"
     "- Prefer one well-chosen action over several. Open a tool rather than describing where it is.\n"
-    "- The message says what you opened and what the user should check or do next."
+    "- You cannot press Run or process a document. When asked to run, apply or process something, "
+    "set it up and say plainly that the user presses Run. Never say you are running it.\n"
+    "- The message says what you opened, what you aimed the settings at (e.g. 'maximum compression, "
+    "every option on'), and what the user should check or do next. Do not name individual settings: "
+    "the app lists the ones it actually set."
 )
 
 _PARAMETERS_PROMPT = (
-    "Fill in the settings for the tool the user is about to run. Set only what the request asks for "
-    "or clearly implies, and leave everything else at its default. Never invent passwords."
+    "Fill in the settings for the tool the user is about to run. They see each setting as a control "
+    "in the tool's panel: a true/false field is a checkbox. Set what the request asks for or clearly "
+    "implies, and everything the assistant told the user it would set. 'Tick all the boxes' or "
+    "'turn everything on' sets every true/false field to true. 'Maximum' or 'strongest' sets each "
+    "setting to its strongest value and turns on every option that strengthens the effect. Leave "
+    "everything else at its default. Never invent passwords."
 )
 
 
@@ -102,24 +111,29 @@ class AppNavigatorAgent:
         plan = (await self.planner.run(self._build_plan_prompt(request), deps=request)).output
         logger.info("[app-navigator] planned %s", [action.type.value for action in plan.actions])
         logger.debug("[app-navigator] plan %s", plan.model_dump_json(by_alias=True))
-        actions = await asyncio.gather(*(self._finish(action, request) for action in plan.actions))
+        actions = await asyncio.gather(*(self._finish(action, request, plan.message) for action in plan.actions))
         return UiActionsResponse(message=plan.message, actions=list(actions))
 
-    async def _finish(self, action: _PlannedAction, request: OrchestratorRequest) -> UiAction:
+    async def _finish(self, action: _PlannedAction, request: OrchestratorRequest, message: str) -> UiAction:
         if not isinstance(action, _PlannedOpenTool):
             return action
-        parameters = await self._choose_parameters(action.operation, request)
+        parameters = await self._choose_parameters(action.operation, request, promised=message)
         return OpenToolAction(
             operation=action.operation,
             file_ids=action.file_ids,
             parameters=_chosen_settings(parameters),
         )
 
-    async def _choose_parameters(self, operation: ToolEndpoint, request: OrchestratorRequest) -> ParamToolModel:
+    async def _choose_parameters(
+        self, operation: ToolEndpoint, request: OrchestratorRequest, promised: str
+    ) -> ParamToolModel:
+        # The planner's message is what the user reads, so the settings must deliver what it names.
         result = await self.parameters.run(
             f"Tool: {operation.name}\n"
             f"Conversation history:\n{format_conversation_history(request.conversation_history)}\n"
-            f"User message: {request.user_message}",
+            f"User message: {request.user_message}\n"
+            f"The assistant told the user: {promised}\n"
+            f"Checkboxes in this tool: {', '.join(_checkbox_fields(operation)) or 'none'}",
             output_type=NativeOutput(OPERATIONS[operation]),
         )
         return result.output
@@ -163,6 +177,13 @@ def _describe_operations(operations: list[ToolEndpoint]) -> str:
         first_sentence = description.split(". ")[0]
         lines.append(f"- {operation.value}: {first_sentence}" if first_sentence else f"- {operation.value}")
     return "\n".join(lines)
+
+
+def _checkbox_fields(operation: ToolEndpoint) -> list[str]:
+    model = OPERATIONS[operation]
+    return [
+        field.alias or name for name, field in model.model_fields.items() if field.annotation in (bool, bool | None)
+    ]
 
 
 def _chosen_settings(parameters: ParamToolModel) -> dict[str, JsonValue]:

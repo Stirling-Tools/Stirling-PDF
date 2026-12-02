@@ -10,6 +10,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from stirling.agents.app_navigator import (
     AppNavigatorAgent,
+    _checkbox_fields,
     _chosen_settings,
     _PlannedAction,
     _PlannedOpenTool,
@@ -72,6 +73,10 @@ def test_only_the_settings_the_model_chose_are_sent_and_never_a_secret() -> None
     assert _chosen_settings(compress) == {"expectedOutputSize": "10MB"}
     assert _chosen_settings(password) == {"preventPrinting": True}
     assert isinstance(password.password, SecretStr)
+
+
+def test_the_settings_step_is_told_which_settings_are_checkboxes() -> None:
+    assert _checkbox_fields(ToolEndpoint.COMPRESS_PDF) == ["grayscale", "lineArt", "linearize", "normalize"]
 
 
 def _planner(plans: Sequence[object]) -> FunctionModel:

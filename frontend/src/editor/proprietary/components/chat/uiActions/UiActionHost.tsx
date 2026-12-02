@@ -178,8 +178,8 @@ export function UiActionHost({
         return Object.keys(settings).length > 0
           ? t(
               "chat.uiActions.openedFilled",
-              "Opened {{name}} with settings filled in",
-              { name },
+              "Opened {{name}} with {{count}} settings filled in",
+              { name, count: Object.keys(settings).length },
             )
           : t("chat.uiActions.opened", "Opened {{name}}", { name });
       }
