@@ -135,6 +135,8 @@ RUN set -eux; \
     ln -s /storage /app/storage; \
     chown -h stirlingpdfuser:stirlingpdfgroup /app/logs /app/configs /app/customFiles /app/pipeline /app/storage; \
     chown stirlingpdfuser:stirlingpdfgroup /app; \
+    mkdir -p /app/policy-webhook-spool; \
+    chown stirlingpdfuser:stirlingpdfgroup /app/policy-webhook-spool; \
     chmod 750 /tmp/stirling-pdf; \
     chmod 750 /tmp/stirling-pdf/heap_dumps; \
     fc-cache -f
