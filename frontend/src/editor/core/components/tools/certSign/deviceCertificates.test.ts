@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 import {
+  digitalIdName,
   distinguishingSuffixes,
   expiryOf,
   isRemovable,
@@ -10,6 +11,7 @@ import {
   listedKey,
   mergeSources,
   nextValidityChange,
+  withoutLoginCertificates,
   type ListedCertificate,
 } from "@editor/components/tools/certSign/deviceCertificates";
 
@@ -114,6 +116,52 @@ describe("nextValidityChange", () => {
         NOW,
       ),
     ).toBeNull();
+  });
+});
+
+describe("digitalIdName", () => {
+  it("hides an ICP-Brasil CPF or CNPJ suffix", () => {
+    expect(
+      digitalIdName(cert({ subjectCommonName: "JOAO DA SILVA:12345678901" })),
+    ).toBe("JOAO DA SILVA");
+    expect(
+      digitalIdName(cert({ subjectCommonName: "EMPRESA LTDA:12345678000199" })),
+    ).toBe("EMPRESA LTDA");
+  });
+
+  it("leaves other names alone", () => {
+    expect(digitalIdName(cert({ subjectCommonName: "Ticket:123" }))).toBe(
+      "Ticket:123",
+    );
+  });
+
+  it("hides the tax ID in a Windows friendly name too", () => {
+    const guidNamed = cert({
+      subjectCommonName: "1f2e3d4c-5b6a-4789-8abc-def012345678",
+      alias: "JOAO DA SILVA:12345678901",
+    });
+    expect(digitalIdName(guidNamed)).toBe("JOAO DA SILVA");
+  });
+});
+
+describe("withoutLoginCertificates", () => {
+  const signing = { cert: cert({ alias: "sign" }) };
+  const login = { cert: cert({ alias: "auth", loginOnly: true }) };
+
+  it("hides a login cert when a signing cert is available", () => {
+    expect(withoutLoginCertificates([login, signing], NOW)).toEqual([signing]);
+  });
+
+  it("keeps login certs when they are all there is", () => {
+    expect(withoutLoginCertificates([login], NOW)).toEqual([login]);
+  });
+
+  it("keeps a valid login cert when the signing cert has expired", () => {
+    const expired = { cert: cert({ alias: "sign", expired: true }) };
+    expect(withoutLoginCertificates([login, expired], NOW)).toEqual([
+      login,
+      expired,
+    ]);
   });
 });
 

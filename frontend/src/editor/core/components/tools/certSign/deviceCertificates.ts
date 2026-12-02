@@ -25,13 +25,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isGuidish = (s?: string | null) => !s || GUID.test(s.trim());
 
+// ICP-Brasil names end in ":" plus the holder's CPF (11 digits) or CNPJ (14); keep the tax ID off screen.
+const withoutTaxId = (name: string) => name.replace(/:(\d{11}|\d{14})$/, "");
+
 // A GUID-only subject (Microsoft device certs) is unreadable; the Windows friendly name beats it.
 export const digitalIdName = (cert: HardwareCertificateInfo): string => {
   if (cert.subjectCommonName && !isGuidish(cert.subjectCommonName)) {
-    return cert.subjectCommonName;
+    return withoutTaxId(cert.subjectCommonName);
   }
   if (cert.alias && !isGuidish(cert.alias)) {
-    return cert.alias;
+    return withoutTaxId(cert.alias);
   }
   return cert.subjectCommonName || cert.alias;
 };
@@ -103,6 +106,20 @@ export const canSign = (
   const { state } = expiryOf(cert, now);
   return state !== "expired" && state !== "notYetValid";
 };
+
+/**
+ * Drops login certificates when anything else can sign: a PIV, CAC or eID card's login cert
+ * shares the signing cert's name, so listing both invites the wrong pick.
+ */
+export const withoutLoginCertificates = <
+  T extends { cert: HardwareCertificateInfo },
+>(
+  listed: T[],
+  now: Date = new Date(),
+): T[] =>
+  listed.some((e) => !e.cert.loginOnly && canSign(e.cert, now))
+    ? listed.filter((e) => !e.cert.loginOnly)
+    : listed;
 
 /** Machine-issued IDs (Entra/Intune device certificates) that only have a GUID for a name. */
 export const isSystemCertificate = (cert: HardwareCertificateInfo) =>

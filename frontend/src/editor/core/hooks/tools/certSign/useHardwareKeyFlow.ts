@@ -30,6 +30,7 @@ import {
   listedKey,
   mergeSources,
   nextValidityChange,
+  withoutLoginCertificates,
   type ListedCertificate,
 } from "@editor/components/tools/certSign/deviceCertificates";
 
@@ -141,7 +142,7 @@ export function toPickerEntries(
     const index = recent.findIndex((s) => isSameSigner(s, cert));
     return index === -1 ? recent.length : index;
   };
-  return listed
+  return withoutLoginCertificates(listed)
     .map((entry) => {
       const usable = canSign(entry.cert);
       const system = isSystemCertificate(entry.cert);
