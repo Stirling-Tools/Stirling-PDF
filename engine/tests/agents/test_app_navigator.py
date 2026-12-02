@@ -4,79 +4,86 @@ import json
 from collections.abc import Sequence
 
 import pytest
-from pydantic import SecretStr
-from pydantic_ai.messages import ModelMessage, ModelResponse, RetryPromptPart, TextPart
+from pydantic_ai.messages import ModelMessage, ModelResponse, RetryPromptPart, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from stirling.agents import OrchestratorAgent
 from stirling.agents.app_navigator import (
     AppNavigatorAgent,
-    _checkbox_fields,
-    _chosen_settings,
-    _PlannedAction,
-    _PlannedOpenTool,
+    FileCriteria,
+    PlannedAction,
+    matching_files,
     plan_problems,
 )
 from stirling.contracts import (
-    GoToPageAction,
+    AppTool,
+    LibraryFile,
+    LoadFilesAction,
     OpenToolAction,
     OrchestratorRequest,
-    SelectFilesAction,
-    WorkbenchFile,
+    UiActionsResponse,
     WorkbenchState,
 )
-from stirling.models import ToolEndpoint
-from stirling.models.tool_models import AddPasswordParams, CompressPdfParams
 from stirling.services.runtime import AppRuntime
 
+LIBRARY = [
+    LibraryFile(
+        id="inv-1", name="kestrel-invoice.pdf", labels=["Invoice"], categories=["Financial"], added="2026-11-28"
+    ),
+    LibraryFile(id="inv-2", name="acme-invoice.pdf", labels=["Invoice"], categories=["Financial"], added="2026-10-02"),
+    LibraryFile(id="nda-1", name="acme-nda.pdf", labels=["Contract", "NDA"], categories=["Legal"], added="2026-11-30"),
+    LibraryFile(id="memo", name="hr-memo.pdf", labels=["Memo"], categories=["Correspondence"], added="2026-11-29"),
+    LibraryFile(id="misc", name="notes.pdf", added="2026-11-29"),
+]
 
-def _request(message: str = "open compress for this") -> OrchestratorRequest:
+
+def _request(message: str = "load all my invoices") -> OrchestratorRequest:
     return OrchestratorRequest(
         user_message=message,
-        enabled_endpoints=[ToolEndpoint.COMPRESS_PDF, ToolEndpoint.ROTATE_PDF],
         workbench=WorkbenchState(
             view="viewer",
-            files=[
-                WorkbenchFile(id="f-invoice", name="invoice.pdf", selected=True, page_count=3),
-                WorkbenchFile(id="f-report", name="report.pdf", page_count=12),
-            ],
+            library=LIBRARY,
+            tools=[AppTool(id="sign", name="Sign"), AppTool(id="compress", name="Compress")],
         ),
     )
 
 
-def test_a_plan_naming_only_open_files_and_available_tools_has_no_problems() -> None:
-    actions: list[_PlannedAction] = [
-        _PlannedOpenTool(operation=ToolEndpoint.COMPRESS_PDF, file_ids=["f-invoice"]),
-        GoToPageAction(file_id="f-report", page=12),
+def _ids(files: list[LibraryFile]) -> list[str]:
+    return [file.id for file in files]
+
+
+def test_a_label_brings_every_file_carrying_it_whatever_the_case() -> None:
+    assert _ids(matching_files(LIBRARY, FileCriteria(labels=["invoice"]))) == ["inv-1", "inv-2"]
+
+
+def test_a_category_brings_every_file_in_it_and_combines_with_labels_as_either() -> None:
+    assert _ids(matching_files(LIBRARY, FileCriteria(categories=["correspondence"]))) == ["memo"]
+    assert _ids(matching_files(LIBRARY, FileCriteria(categories=["Correspondence"], labels=["NDA"]))) == [
+        "nda-1",
+        "memo",
     ]
 
-    assert plan_problems(_request(), actions) == []
+
+def test_every_criterion_set_must_hold() -> None:
+    criteria = FileCriteria(labels=["Invoice", "NDA"], name_contains="ACME", added_since="2026-11-01")
+
+    assert _ids(matching_files(LIBRARY, criteria)) == ["nda-1"]
 
 
-def test_unknown_files_pages_past_the_end_and_disabled_tools_are_reported() -> None:
-    actions: list[_PlannedAction] = [
-        _PlannedOpenTool(operation=ToolEndpoint.OCR_PDF, file_ids=["f-invoice"]),
-        SelectFilesAction(file_ids=["f-missing"]),
-        GoToPageAction(file_id="f-invoice", page=4),
+def test_a_plan_naming_a_missing_tool_or_label_or_matching_nothing_is_sent_back() -> None:
+    actions: list[PlannedAction] = [
+        OpenToolAction(tool="kickMember"),
+        FileCriteria(labels=["Receipt"]),
+        FileCriteria(name_contains="payroll"),
+        FileCriteria(),
     ]
 
     assert plan_problems(_request(), actions) == [
-        f"action 1: {ToolEndpoint.OCR_PDF.value} is not available",
-        "action 2: no open file has id f-missing",
-        "action 3: page 4 is past the end (3 pages)",
+        "action 1: there is no tool with id 'kickMember'",
+        "action 2: no file has the label or category Receipt; use the names exactly as listed",
+        "action 3: no library file matches; drop it and tell the user",
+        "action 4: give at least one criterion",
     ]
-
-
-def test_only_the_settings_the_model_chose_are_sent_and_never_a_secret() -> None:
-    compress = CompressPdfParams.model_validate({"expectedOutputSize": "10MB"})
-    password = AddPasswordParams.model_validate({"password": "hunter2", "preventPrinting": True})
-
-    assert _chosen_settings(compress) == {"expectedOutputSize": "10MB"}
-    assert _chosen_settings(password) == {"preventPrinting": True}
-    assert isinstance(password.password, SecretStr)
-
-
-def test_the_settings_step_is_told_which_settings_are_checkboxes() -> None:
-    assert _checkbox_fields(ToolEndpoint.COMPRESS_PDF) == ["grayscale", "lineArt", "linearize", "normalize"]
 
 
 def _planner(plans: Sequence[object]) -> FunctionModel:
@@ -87,43 +94,57 @@ def _planner(plans: Sequence[object]) -> FunctionModel:
     return FunctionModel(respond)
 
 
-def _parameters(settings: dict[str, object]) -> FunctionModel:
-    return FunctionModel(lambda _messages, _info: ModelResponse(parts=[TextPart(json.dumps(settings))]))
-
-
 @pytest.mark.anyio
-async def test_open_tool_comes_back_with_the_file_and_the_chosen_settings(runtime: AppRuntime) -> None:
+async def test_criteria_come_back_as_the_exact_files_and_tools_pass_through(runtime: AppRuntime) -> None:
     navigator = AppNavigatorAgent(runtime)
     plan = {
-        "message": "Opened Compress on invoice.pdf with a 10 MB target.",
-        "actions": [{"type": "open_tool", "operation": ToolEndpoint.COMPRESS_PDF.value, "fileIds": ["f-invoice"]}],
+        "message": "Loaded your invoices and opened Sign.",
+        "actions": [{"type": "load_files", "labels": ["Invoice"]}, {"type": "open_tool", "tool": "sign"}],
     }
 
-    with (
-        navigator.planner.override(model=_planner([plan])),
-        navigator.parameters.override(model=_parameters({"expectedOutputSize": "10MB"})),
-    ):
-        response = await navigator.orchestrate(_request("compress this for email"))
+    with navigator.planner.override(model=_planner([plan])):
+        response = await navigator.orchestrate(_request("load my invoices and open sign"))
 
     assert response.message == plan["message"]
-    assert response.actions == [
-        OpenToolAction(
-            operation=ToolEndpoint.COMPRESS_PDF,
-            file_ids=["f-invoice"],
-            parameters={"expectedOutputSize": "10MB"},
-        )
-    ]
+    assert response.actions == [LoadFilesAction(file_ids=["inv-1", "inv-2"]), OpenToolAction(tool="sign")]
 
 
 @pytest.mark.anyio
-async def test_a_made_up_file_id_is_sent_back_to_the_model_before_anything_reaches_the_screen(
+async def test_a_made_up_label_goes_back_to_the_model_before_anything_reaches_the_screen(
     runtime: AppRuntime,
 ) -> None:
     navigator = AppNavigatorAgent(runtime)
-    wrong = {"message": "Showing page 2.", "actions": [{"type": "go_to_page", "fileId": "invoice.pdf", "page": 2}]}
-    right = {"message": "Showing page 2.", "actions": [{"type": "go_to_page", "fileId": "f-invoice", "page": 2}]}
+    wrong = {"message": "Loading receipts.", "actions": [{"type": "load_files", "labels": ["Receipts"]}]}
+    no_actions: list[object] = []
+    right = {"message": "You have no receipts in your library.", "actions": no_actions}
 
     with navigator.planner.override(model=_planner([wrong, right])):
-        response = await navigator.orchestrate(_request("show me page 2"))
+        response = await navigator.orchestrate(_request("load my receipts"))
 
-    assert response.actions == [GoToPageAction(file_id="f-invoice", page=2)]
+    assert response.actions == []
+    assert response.message == right["message"]
+
+
+@pytest.mark.anyio
+async def test_the_router_answers_in_one_model_call_with_files_resolved(runtime: AppRuntime) -> None:
+    orchestrator = OrchestratorAgent(runtime)
+    calls: list[int] = []
+
+    def act(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        calls.append(1)
+        assert "act_in_app" in [tool.name for tool in info.output_tools]
+        return ModelResponse(
+            parts=[
+                ToolCallPart(
+                    "act_in_app",
+                    {"message": "Loaded your invoices.", "actions": [{"type": "load_files", "labels": ["Invoice"]}]},
+                )
+            ]
+        )
+
+    with orchestrator.agent.override(model=FunctionModel(act)):
+        response = await orchestrator.handle(_request())
+
+    assert calls == [1]
+    assert isinstance(response, UiActionsResponse)
+    assert response.actions == [LoadFilesAction(file_ids=["inv-1", "inv-2"])]

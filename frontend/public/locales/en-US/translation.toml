@@ -3418,27 +3418,15 @@ usage_limit_reached = "You've reached your usage limit. Check your plan options 
 
 [chat.uiActions]
 failed = "Couldn't finish that step"
-filling = "Filling in the settings"
-missingFile = "That file is no longer open"
-noTool = "No tool here runs that operation"
+gathering = "Gathering {{name}} ({{index}} of {{count}})"
+loaded = "Loaded {{count}} file(s)"
+loading = "Loading {{count}} file(s) into the workbench"
+missingFile = "Those files are no longer in your library"
+noTool = "That tool isn't available here"
 opened = "Opened {{name}}"
-openedFilled = "Opened {{name}} with {{count}} settings filled in"
-openedView = "Opened {{label}}"
 opening = "Opening {{name}}"
 overToYou = "Over to you"
-selected = "Selected {{count}} file(s)"
-selecting = "Selecting files"
-showedPage = "Showed page {{page}}"
-switching = "Switching to {{label}}"
-turning = "Turning to page {{page}}"
-working = "Working on it"
-yourTurn = "Your turn: check and press Run"
-
-[chat.uiActions.views]
-fileEditor = "your files"
-myFiles = "the file library"
-pageEditor = "the page editor"
-viewer = "the viewer"
+readingScreen = "Looking at your workbench and library"
 
 [checkAccessibility]
 aboutRow = "About {{label}}"

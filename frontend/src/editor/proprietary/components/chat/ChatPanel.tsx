@@ -120,6 +120,9 @@ function formatProgress(
   if (progress.phase === AiWorkflowPhase.ENGINE_PROGRESS) {
     return formatEngineProgress(progress.engineDetail, t);
   }
+  if (progress.phase === AiWorkflowPhase.UI_ACTION && progress.label) {
+    return progress.label;
+  }
   return t(`chat.progress.${progress.phase}`);
 }
 
@@ -169,6 +172,9 @@ function progressStepIcon(
     progress.phase === AiWorkflowPhase.ENGINE_PROGRESS
   ) {
     return <Icon name="file-text" size={17} />;
+  }
+  if (progress.phase === AiWorkflowPhase.UI_ACTION) {
+    return <Icon name="sparkles" size={17} />;
   }
   return <Icon name="cloud" size={17} />;
 }

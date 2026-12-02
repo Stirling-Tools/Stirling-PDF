@@ -10,7 +10,14 @@ from pydantic_ai.output import NativeOutput, ToolOutput
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import RunContext
 
-from stirling.agents.app_navigator import AppNavigatorAgent, describe_workbench
+from stirling.agents.app_navigator import (
+    AppNavigatorAgent,
+    PlannedAction,
+    check_plan,
+    describe_workbench,
+    navigation_context,
+    resolve_plan,
+)
 from stirling.agents.output_mode import output_retries, uses_tool_output
 from stirling.agents.pdf_create import PdfCreateAgent
 from stirling.agents.pdf_edit import PdfEditAgent
@@ -68,8 +75,8 @@ _ROUTER_SYSTEM_PROMPT = (
     "- user_spec: create or define an agent spec.\n"
     "- pdf_review: return the PDF with review comments/annotations attached.\n"
     "- pdf_create: generate a NEW document from scratch (invoice, report, letter) - no input file.\n"
-    "- app_navigation: open a tool, screen, file or page in the app for the user, or set a tool up "
-    "for them to finish by hand (sign, draw, type on the page, compare).\n"
+    "- app_navigation: open a tool in the app for the user, or load files from their library into "
+    "the workbench (e.g. all their invoices).\n"
     "- unsupported: none of the above fit, or the user asks about the assistant itself; put a "
     "helpful message in 'message'.\n"
     "Respond with the capability and (only for unsupported) a message.\n"
@@ -81,14 +88,9 @@ _ROUTER_SYSTEM_PROMPT = (
     '  "Put a note on every paragraph that needs work" -> pdf_review\n'
     '  "Build me a purchase order from scratch" -> pdf_create\n'
     '  "Make a rule that stamps every upload" -> user_spec\n'
-    '  "Open the compress tool for this" -> app_navigation\n'
-    '  "Show me page 4" -> app_navigation\n'
-    '  "I need to sign this" -> app_navigation\n'
-    '  "Set up a CONFIDENTIAL watermark" -> app_navigation\n'
+    '  "Open the sign PDF tool" -> app_navigation\n'
+    '  "Load all my invoices into the workbench" -> app_navigation\n'
     '  "Add a CONFIDENTIAL watermark" -> pdf_edit\n'
-    "'Set up', 'prepare', 'get ready', 'fill in', 'configure', 'open' or 'show me' asks for the tool on "
-    "screen with its settings in, so the user can check and run it: app_navigation, even when the "
-    "request names every setting.\n"
     '  "Which version of the app is this?" -> unsupported'
 )
 
@@ -140,13 +142,19 @@ class OrchestratorAgent:
                     ),
                 ),
                 ToolOutput(
-                    self.delegate_app_navigation,
-                    name="delegate_app_navigation",
+                    self.act_in_app,
+                    name="act_in_app",
                     description=(
-                        "Delegate requests to act in the app: open a tool, view, file or page for the"
-                        " user, or set up a tool they finish by hand (e.g. 'open compress', 'show me"
-                        " page 3', 'take me to the page editor', 'I need to sign this', 'set up OCR"
-                        " for this scan'). The user still presses Run."
+                        "Open a tool in the app ('open the sign PDF tool') or load files from the"
+                        " user's library into the workbench by what they are ('load all my"
+                        " invoices'). `message`: one or two sentences telling the user what you"
+                        " opened or loaded. `actions`: open_tool with a tool id from the tools that"
+                        " can be opened, or load_files with criteria (library categories or labels"
+                        " exactly as listed, text in the name, added since a date); 'my"
+                        " correspondence' is a category, 'my invoices' a label. Never list files one"
+                        " by one. With"
+                        " nothing to do, give no actions and say why. You cannot change settings or"
+                        " run tools: if asked, open the tool and say the user sets it up and runs it."
                     ),
                 ),
                 ToolOutput(
@@ -169,11 +177,8 @@ class OrchestratorAgent:
                 " 'leave feedback on the PDF'. "
                 "Use delegate_pdf_create when the user wants to generate a new document from"
                 " scratch with no input file — invoices, reports, letters, contracts, etc. "
-                "Use delegate_app_navigation when the user wants something opened or shown in the"
-                " app, or set up for them to check and run, rather than a changed file back: 'set up',"
-                " 'prepare', 'get ready', 'fill in', 'configure', 'open' and 'show me' mean"
-                " delegate_app_navigation even when every setting is named ('set up a CONFIDENTIAL"
-                " watermark at 30% opacity'); 'add a watermark' means delegate_pdf_edit. "
+                "Use act_in_app when the user wants a tool opened, or files from their library"
+                " loaded into the workbench, rather than a changed file back. "
                 "Use unsupported_capability when the user asks about the assistant itself "
                 "or when none of the other outputs fit; supply a helpful message."
             ),
@@ -301,8 +306,12 @@ class OrchestratorAgent:
     async def _run_pdf_create(self, request: OrchestratorRequest) -> PdfCreateOrchestrateResponse:
         return await PdfCreateAgent(self.runtime).orchestrate(request)
 
-    async def delegate_app_navigation(self, ctx: RunContext[OrchestratorDeps]) -> UiActionsResponse:
-        return await self._run_app_navigation(ctx.deps.request)
+    async def act_in_app(
+        self, ctx: RunContext[OrchestratorDeps], message: str, actions: list[PlannedAction]
+    ) -> UiActionsResponse:
+        # Planned here rather than by a delegate agent: one model call instead of two.
+        check_plan(ctx.deps.request, actions)
+        return resolve_plan(ctx.deps.request, message, actions)
 
     async def _run_app_navigation(self, request: OrchestratorRequest) -> UiActionsResponse:
         return await AppNavigatorAgent(self.runtime).orchestrate(request)
@@ -323,6 +332,7 @@ class OrchestratorAgent:
             f"User message: {request.user_message}\n"
             f"Files: {format_file_names(request.files)}\n"
             f"On screen:\n{describe_workbench(request.workbench)}\n"
+            f"In the app:\n{navigation_context(request.workbench)}\n"
             f"Available artifacts:\n{artifact_summary}"
             f"\n{language_directive()}"
         )

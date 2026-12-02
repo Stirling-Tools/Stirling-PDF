@@ -1,9 +1,3 @@
-@property --ai-aura-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 .ai-presence {
   position: fixed;
   inset: 0;
@@ -16,41 +10,6 @@
   --ai-red-bright: color-mix(in srgb, white 38%, var(--c-brand));
   --ai-glow: var(--ai-red-bright);
   --ai-glow-soft: color-mix(in srgb, var(--c-brand) 45%, transparent);
-}
-
-/* A ring of light around the window, its colours turning slowly: the app is being worked on. */
-.ai-presence__aura {
-  position: absolute;
-  inset: 0;
-  padding: 3px;
-  border-radius: 10px;
-  opacity: 0;
-  transition: opacity 400ms ease;
-  background: conic-gradient(
-    from var(--ai-aura-angle),
-    var(--ai-red),
-    var(--ai-red-bright),
-    var(--ai-red-soft),
-    color-mix(in srgb, var(--ai-red-deep) 25%, transparent),
-    var(--ai-red-deep),
-    var(--ai-red)
-  );
-  mask:
-    linear-gradient(black 0 0) content-box,
-    linear-gradient(black 0 0);
-  mask-composite: exclude;
-  filter: blur(1.5px) drop-shadow(0 0 10px var(--ai-glow-soft));
-  animation: ai-aura-turn 4s linear infinite;
-}
-
-.ai-presence__aura--on {
-  opacity: 1;
-}
-
-@keyframes ai-aura-turn {
-  to {
-    --ai-aura-angle: 360deg;
-  }
 }
 
 .ai-presence__cursor {
@@ -150,44 +109,6 @@
   right: 18px;
 }
 
-/* A band of light sweeping across settings the assistant just filled in. */
-.ai-presence__sheen {
-  position: absolute;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 0 0 1px var(--ai-glow-soft);
-  animation: ai-sheen-fade 1300ms ease forwards;
-}
-
-.ai-presence__sheen::before {
-  content: "";
-  position: absolute;
-  inset: -20% auto -20% -40%;
-  width: 40%;
-  background: linear-gradient(
-    100deg,
-    transparent,
-    color-mix(in srgb, var(--ai-glow) 28%, transparent),
-    transparent
-  );
-  animation: ai-sheen-sweep 1100ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-@keyframes ai-sheen-sweep {
-  to {
-    transform: translateX(350%);
-  }
-}
-
-@keyframes ai-sheen-fade {
-  80% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
 /* Whatever the assistant's cursor lands on glows briefly. Set by aiPresence.reach(). */
 [data-ai-touch] {
   animation: ai-touch-glow 1400ms ease-out;
@@ -209,10 +130,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ai-presence__aura,
   .ai-presence__orb,
   .ai-presence__ripple,
-  .ai-presence__sheen::before,
   [data-ai-touch] {
     animation: none;
   }

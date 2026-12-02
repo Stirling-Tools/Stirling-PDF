@@ -187,7 +187,7 @@ public class AiWorkflowService {
                     new ArrayList<>(request.getConversationHistory()));
             initialRequest.setEnabledEndpoints(endpointResolver.getEnabledEndpointUrls());
             initialRequest.setLocale(request.getLocale());
-            initialRequest.setWorkbench(request.getWorkbench());
+            initialRequest.setWorkbench(parseWorkbench(request.getWorkbench()));
             listener.onProgress(AiWorkflowProgressEvent.of(AiWorkflowPhase.ANALYZING));
 
             WorkflowState state = new WorkflowState.Pending(initialRequest);
@@ -737,6 +737,17 @@ public class AiWorkflowService {
             completed.setContentType(first.getContentType());
         }
         return completed;
+    }
+
+    private AiWorkbenchState parseWorkbench(String workbenchJson) {
+        if (workbenchJson == null || workbenchJson.isBlank()) {
+            return null;
+        }
+        try {
+            return objectMapper.readValue(workbenchJson, AiWorkbenchState.class);
+        } catch (JacksonException e) {
+            throw new IllegalArgumentException("workbench is not a valid AiWorkbenchState", e);
+        }
     }
 
     private void validateRequest(AiWorkflowRequest request) {

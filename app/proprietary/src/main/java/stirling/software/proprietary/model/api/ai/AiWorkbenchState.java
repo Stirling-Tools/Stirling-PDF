@@ -8,11 +8,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
- * What the user had on screen when they sent the message. Passed to the AI engine unchanged so it
- * can resolve "this file" or "this page" and name files in UI actions. Holds no document content.
+ * What the user had on screen and in their file library when they sent the message, and the tools
+ * the frontend can open. Passed to the AI engine unchanged so it can open tools and load library
+ * files by what they are. Holds names and labels only, no document content.
  */
 @Data
-@Schema(description = "What the user has on screen: view, open tool, files and viewer page")
+@Schema(description = "The user's screen, file library and available tools")
 public class AiWorkbenchState {
 
     @Schema(description = "Current workbench view", example = "viewer")
@@ -23,9 +24,7 @@ public class AiWorkbenchState {
 
     private List<AiWorkbenchFile> files = new ArrayList<>();
 
-    @Schema(description = "Frontend id of the file shown in the viewer")
-    private String viewerFileId;
+    private List<AiLibraryFile> library = new ArrayList<>();
 
-    @Schema(description = "1-based page shown in the viewer")
-    private Integer viewerPage;
+    private List<AiAppTool> tools = new ArrayList<>();
 }

@@ -21,23 +21,6 @@
   animation: ui-action-chip-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.ui-action-chip--running {
-  color: var(--c-brand-mark-soft);
-  border-color: color-mix(in srgb, var(--c-brand) 45%, transparent);
-  background:
-    linear-gradient(
-        100deg,
-        transparent 20%,
-        color-mix(in srgb, var(--c-brand) 22%, transparent) 50%,
-        transparent 80%
-      )
-      0 0 / 250% 100%,
-    var(--c-surface-raised);
-  animation:
-    ui-action-chip-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both,
-    ui-action-chip-shimmer 1.4s linear infinite;
-}
-
 .ui-action-chip--done {
   color: var(--c-success);
 }
@@ -63,15 +46,8 @@
   }
 }
 
-@keyframes ui-action-chip-shimmer {
-  to {
-    background-position: -250% 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ui-action-chip,
-  .ui-action-chip--running {
+  .ui-action-chip {
     animation: none;
   }
 }

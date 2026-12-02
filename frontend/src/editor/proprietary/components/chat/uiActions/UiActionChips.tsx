@@ -6,7 +6,6 @@ import type {
 import "@editor/components/chat/uiActions/uiActionChips.css";
 
 const STATUS_ICON: Record<UiActionStatus, IconName> = {
-  running: "sparkles",
   done: "check",
   failed: "x",
   skipped: "minus",

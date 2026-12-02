@@ -57,8 +57,6 @@ import stirling.software.common.service.ToolMetadataService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
 import stirling.software.proprietary.model.api.ai.AiUiAction;
-import stirling.software.proprietary.model.api.ai.AiWorkbenchFile;
-import stirling.software.proprietary.model.api.ai.AiWorkbenchState;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileInput;
 import stirling.software.proprietary.model.api.ai.AiWorkflowOutcome;
 import stirling.software.proprietary.model.api.ai.AiWorkflowRequest;
@@ -503,33 +501,28 @@ class AiWorkflowServiceTest {
                 """
                 {
                   "outcome":"ui_actions",
-                  "message":"Opened Compress on invoice.pdf.",
-                  "actions":[{
-                    "type":"open_tool",
-                    "operation":"/api/v1/misc/compress-pdf",
-                    "fileIds":["f-invoice"],
-                    "parameters":{"expectedOutputSize":"10MB"}
-                  }]
+                  "message":"Loaded your two invoices.",
+                  "actions":[{"type":"load_files","fileIds":["inv-1","inv-2"]}]
                 }
                 """);
-        AiWorkbenchFile file = new AiWorkbenchFile();
-        file.setId("f-invoice");
-        file.setName("invoice.pdf");
-        file.setSelected(true);
-        AiWorkbenchState workbench = new AiWorkbenchState();
-        workbench.setView("viewer");
-        workbench.setFiles(List.of(file));
-        AiWorkflowRequest request = requestFor(input, "open compress for this");
-        request.setWorkbench(workbench);
+        AiWorkflowRequest request = requestFor(input, "load all my invoices");
+        request.setWorkbench(
+                """
+                {
+                  "view":"viewer",
+                  "files":[{"id":"f-open","name":"invoice.pdf","selected":true}],
+                  "library":[{"id":"inv-1","name":"a.pdf","labels":["Invoice"],"added":"2026-11-28"}],
+                  "tools":[{"id":"sign","name":"Sign"}]
+                }
+                """);
 
         AiWorkflowResponse result = service.orchestrate(request);
 
         assertEquals(AiWorkflowOutcome.UI_ACTIONS, result.getOutcome());
-        assertEquals("Opened Compress on invoice.pdf.", result.getMessage());
+        assertEquals("Loaded your two invoices.", result.getMessage());
         AiUiAction action = result.getActions().get(0);
-        assertEquals("open_tool", action.getType());
-        assertEquals(List.of("f-invoice"), action.getFileIds());
-        assertEquals("10MB", action.getParameters().get("expectedOutputSize"));
+        assertEquals("load_files", action.getType());
+        assertEquals(List.of("inv-1", "inv-2"), action.getFileIds());
         verify(internalApiClient, never()).post(anyString(), any());
 
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
@@ -538,8 +531,10 @@ class AiWorkflowServiceTest {
                         eq("/api/v1/orchestrator"), body.capture(), nullable(String.class), any());
         JsonNode sentWorkbench = objectMapper.readTree(body.getValue()).path("workbench");
         assertEquals("viewer", sentWorkbench.path("view").asString());
-        assertEquals("f-invoice", sentWorkbench.path("files").get(0).path("id").asString());
         assertTrue(sentWorkbench.path("files").get(0).path("selected").asBoolean());
+        assertEquals(
+                "Invoice", sentWorkbench.path("library").get(0).path("labels").get(0).asString());
+        assertEquals("sign", sentWorkbench.path("tools").get(0).path("id").asString());
     }
 
     @Test

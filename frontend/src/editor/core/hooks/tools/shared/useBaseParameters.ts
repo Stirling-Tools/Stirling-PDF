@@ -1,15 +1,4 @@
-import {
-  useState,
-  useCallback,
-  useEffect,
-  Dispatch,
-  SetStateAction,
-} from "react";
-import {
-  acceptedSettings,
-  claimToolSettings,
-  subscribeToToolSettings,
-} from "@editor/hooks/tools/shared/toolParameterPresets";
+import { useState, useCallback, Dispatch, SetStateAction } from "react";
 
 export interface BaseParametersHook<T> {
   parameters: T;
@@ -30,25 +19,6 @@ export function useBaseParameters<T>(
   config: BaseParametersConfig<T>,
 ): BaseParametersHook<T> {
   const [parameters, setParameters] = useState<T>(config.defaultParameters);
-
-  const settingsKey =
-    typeof config.endpointName === "string"
-      ? config.endpointName
-      : config.endpointName(config.defaultParameters);
-  useEffect(() => {
-    const applyOffered = () => {
-      const offer = claimToolSettings(settingsKey);
-      if (!offer) return;
-      const accepted = acceptedSettings(
-        config.defaultParameters as object,
-        offer.settings,
-      );
-      setParameters((prev) => ({ ...prev, ...accepted }));
-      offer.settle(Object.keys(accepted));
-    };
-    applyOffered();
-    return subscribeToToolSettings(applyOffered);
-  }, [settingsKey, config.defaultParameters]);
 
   const updateParameter = useCallback(
     <K extends keyof T>(parameter: K, value: T[K]) => {

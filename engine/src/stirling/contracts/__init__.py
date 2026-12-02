@@ -126,18 +126,15 @@ from .progress import (
     WholeDocSliceDone,
 )
 from .ui_actions import (
-    GoToPageAction,
-    HandOverTool,
-    OpenHandOverToolAction,
+    AppTool,
+    LibraryFile,
+    LoadFilesAction,
     OpenToolAction,
-    OpenViewAction,
-    SelectFilesAction,
     UiAction,
     UiActionsResponse,
     UiActionType,
     WorkbenchFile,
     WorkbenchState,
-    WorkbenchView,
 )
 
 __all__ = [
@@ -242,16 +239,13 @@ __all__ = [
     "WholeDocSliceDone",
     "WorkflowArtifact",
     "WorkflowOutcome",
-    "GoToPageAction",
-    "HandOverTool",
-    "OpenHandOverToolAction",
     "OpenToolAction",
-    "OpenViewAction",
-    "SelectFilesAction",
     "UiAction",
     "UiActionType",
     "UiActionsResponse",
     "WorkbenchFile",
     "WorkbenchState",
-    "WorkbenchView",
+    "AppTool",
+    "LibraryFile",
+    "LoadFilesAction",
 ]

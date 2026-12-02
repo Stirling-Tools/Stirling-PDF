@@ -1,6 +1,6 @@
 /**
  * The assistant's visible presence while it works the UI: a cursor that travels to each control
- * it touches, a caption saying what it is doing, and a sheen over what it just filled in. State
+ * it touches, and a caption saying what it is doing. State
  * lives outside React so the action runner can await each move without re-rendering the chat.
  */
 
@@ -11,11 +11,6 @@ export interface PresenceRect {
   height: number;
 }
 
-export interface PresenceSheen {
-  id: number;
-  rect: PresenceRect;
-}
-
 export interface PresenceState {
   cursorVisible: boolean;
   cursorX: number;
@@ -23,12 +18,14 @@ export interface PresenceState {
   caption: string | null;
   /** Bumped on every arrival so the ripple animation restarts. */
   arrival: number;
-  sheens: PresenceSheen[];
+  travelMs: number;
 }
 
-const TRAVEL_MS = 560;
+const TRAVEL_MS = 460;
+const QUICK_TRAVEL_MS = 260;
+const APPEAR_TIMEOUT_MS = 1200;
+const MAX_SETTLE_FRAMES = 20;
 const TOUCH_MS = 1400;
-const SHEEN_MS = 1300;
 
 let state: PresenceState = {
   cursorVisible: false,
@@ -36,10 +33,9 @@ let state: PresenceState = {
   cursorY: 0,
   caption: null,
   arrival: 0,
-  sheens: [],
+  travelMs: TRAVEL_MS,
 };
 const listeners = new Set<() => void>();
-let nextSheenId = 1;
 
 function update(patch: Partial<PresenceState>): void {
   state = { ...state, ...patch };
@@ -62,9 +58,56 @@ function rectOf(element: Element): PresenceRect {
   return { top, left, width, height };
 }
 
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+function sameRect(a: PresenceRect, b: PresenceRect): boolean {
+  return (
+    Math.abs(a.top - b.top) < 1 &&
+    Math.abs(a.left - b.left) < 1 &&
+    Math.abs(a.width - b.width) < 1 &&
+    Math.abs(a.height - b.height) < 1
+  );
+}
+
+/** The element's box once it has stopped moving (panels animate in), or after ~20 frames. */
+async function settledRect(element: Element): Promise<PresenceRect> {
+  let previous = rectOf(element);
+  for (let frame = 0; frame < MAX_SETTLE_FRAMES; frame++) {
+    await nextFrame();
+    const current = rectOf(element);
+    if (sameRect(previous, current)) return current;
+    previous = current;
+  }
+  return previous;
+}
+
+function centreOf(rect: PresenceRect): { cursorX: number; cursorY: number } {
+  return {
+    cursorX: rect.left + rect.width / 2,
+    cursorY: rect.top + rect.height / 2,
+  };
+}
+
 function isOnScreen(element: Element): boolean {
   const { width, height } = element.getBoundingClientRect();
   return width > 0 && height > 0;
+}
+
+/**
+ * The first on-screen element matching `selector`, waiting frame by frame for it to appear (a
+ * panel that has just been asked to open), or null after about a second.
+ */
+export async function waitForVisible(
+  selector: string,
+): Promise<Element | null> {
+  const deadline = performance.now() + APPEAR_TIMEOUT_MS;
+  for (;;) {
+    const found = findVisible(selector);
+    if (found || performance.now() > deadline) return found;
+    await nextFrame();
+  }
 }
 
 /** First element matching any selector, in order, that is actually laid out on screen. */
@@ -102,40 +145,34 @@ export const aiPresence = {
   },
 
   /**
-   * Moves the cursor onto `target` with a caption, waits for it to land, and marks the target
-   * so it glows. Resolves straight away when motion is reduced or there is no target.
+   * Moves the cursor onto the centre of `target` with a caption, once the target has stopped
+   * moving, and marks it so it glows. With no target the cursor stays put and only the caption
+   * changes: it never stands in for a missing control by pointing somewhere near it.
    */
-  async reach(target: Element | null, caption: string): Promise<void> {
+  async reach(
+    target: Element | null,
+    caption: string,
+    { quick = false }: { quick?: boolean } = {},
+  ): Promise<void> {
     if (!target) {
       update({ caption });
       return;
     }
     target.scrollIntoView({ block: "nearest", inline: "nearest" });
-    const rect = rectOf(target);
+    const travelMs = quick ? QUICK_TRAVEL_MS : TRAVEL_MS;
+    update({ ...centreOf(await settledRect(target)), caption, travelMs });
+    if (!prefersReducedMotion()) await wait(travelMs);
+    // The target can move during the flight (a panel still opening); finish on where it is now.
     update({
-      cursorX: rect.left + rect.width / 2,
-      cursorY: rect.top + rect.height / 2,
-      caption,
+      ...centreOf(await settledRect(target)),
+      arrival: state.arrival + 1,
     });
-    if (!prefersReducedMotion()) await wait(TRAVEL_MS);
-    update({ arrival: state.arrival + 1 });
     target.setAttribute("data-ai-touch", "");
     setTimeout(() => target.removeAttribute("data-ai-touch"), TOUCH_MS);
   },
 
-  /** A light sweep across `target`, for settings the assistant just filled in. */
-  shine(target: Element | null): void {
-    if (!target) return;
-    const sheen = { id: nextSheenId++, rect: rectOf(target) };
-    update({ sheens: [...state.sheens, sheen] });
-    setTimeout(
-      () => update({ sheens: state.sheens.filter((s) => s.id !== sheen.id) }),
-      SHEEN_MS,
-    );
-  },
-
   async rest(): Promise<void> {
-    if (!prefersReducedMotion()) await wait(900);
+    if (!prefersReducedMotion()) await wait(600);
     update({ cursorVisible: false, caption: null });
   },
 };

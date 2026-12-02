@@ -1,64 +1,42 @@
 /**
  * Wire shapes for the AI's on-screen actions and the workbench description sent with each
  * message. Must stay in sync with `engine/src/stirling/contracts/ui_actions.py` and the Java
- * `AiUiAction` / `AiWorkbenchState` models; every id here is a FileContext id.
+ * `AiUiAction` / `AiWorkbenchState` models; every id here is a frontend id.
  */
-
-export interface WorkbenchFileDescription {
-  id: string;
-  name: string;
-  selected: boolean;
-  pageCount?: number;
-}
 
 export interface WorkbenchDescription {
   view: string;
   tool: string | null;
-  files: WorkbenchFileDescription[];
-  viewerFileId: string | null;
-  viewerPage: number | null;
-}
-
-export interface OpenViewAction {
-  type: "open_view";
-  view: "viewer" | "pageEditor" | "fileEditor" | "myFiles";
+  files: Array<{ id: string; name: string; selected: boolean }>;
+  library: Array<{
+    id: string;
+    name: string;
+    /** Classification label display names, e.g. "Invoice". */
+    labels: string[];
+    /** Library sidebar categories the labels fall into, e.g. "Correspondence". */
+    categories: string[];
+    /** ISO 8601 date the file was added. */
+    added?: string;
+    inWorkbench: boolean;
+  }>;
+  tools: Array<{ id: string; name: string }>;
 }
 
 export interface OpenToolAction {
   type: "open_tool";
-  /** Backend operation path, e.g. `/api/v1/misc/compress-pdf`. */
-  operation: string;
-  fileIds: string[];
-  /** Only the settings the AI chose, keyed by the operation's API parameter names. */
-  parameters?: Record<string, unknown>;
-}
-
-export interface OpenHandOverToolAction {
-  type: "open_hand_over_tool";
-  /** Frontend tool id of a tool the user finishes by hand. */
+  /** Frontend tool id. */
   tool: string;
+}
+
+export interface LoadFilesAction {
+  type: "load_files";
+  /** Library file ids, resolved by the engine from the user's description. */
   fileIds: string[];
 }
 
-export interface SelectFilesAction {
-  type: "select_files";
-  fileIds: string[];
-}
+export type UiAction = OpenToolAction | LoadFilesAction;
 
-export interface GoToPageAction {
-  type: "go_to_page";
-  fileId: string;
-  page: number;
-}
-
-export type UiAction =
-  | OpenViewAction
-  | OpenToolAction
-  | OpenHandOverToolAction
-  | SelectFilesAction
-  | GoToPageAction;
-
-export type UiActionStatus = "running" | "done" | "failed" | "skipped";
+export type UiActionStatus = "done" | "failed" | "skipped";
 
 /** What one action did, for the chat to show under the reply. */
 export interface UiActionReport {

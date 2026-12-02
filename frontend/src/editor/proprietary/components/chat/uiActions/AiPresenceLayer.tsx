@@ -1,16 +1,17 @@
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@editor/ui/Icon";
+import { AiAura } from "@editor/components/chat/uiActions/AiAura";
 import { aiPresence } from "@editor/components/chat/uiActions/aiPresence";
 import "@editor/components/chat/uiActions/aiPresence.css";
 
 const CAPTION_ROOM = 300; // px: the caption's max width plus its offset from the cursor
 
 /**
- * Draws the assistant's presence over the whole app: an aura around the window while it thinks,
- * and its cursor, caption and sheens while it works the UI. Never takes pointer events.
+ * Draws the assistant's presence over the whole app while it works the UI: an aura around the
+ * window, and its cursor and caption. Never takes pointer events.
  */
-export function AiPresenceLayer({ thinking }: { thinking: boolean }) {
+export function AiPresenceLayer() {
   const presence = useSyncExternalStore(
     aiPresence.subscribe,
     aiPresence.getState,
@@ -18,25 +19,12 @@ export function AiPresenceLayer({ thinking }: { thinking: boolean }) {
 
   return createPortal(
     <div className="ai-presence" aria-hidden="true">
-      <div
-        className={`ai-presence__aura${thinking || presence.cursorVisible ? " ai-presence__aura--on" : ""}`}
-      />
-      {presence.sheens.map((sheen) => (
-        <div
-          key={sheen.id}
-          className="ai-presence__sheen"
-          style={{
-            top: sheen.rect.top,
-            left: sheen.rect.left,
-            width: sheen.rect.width,
-            height: sheen.rect.height,
-          }}
-        />
-      ))}
+      <AiAura active={presence.cursorVisible} />
       <div
         className={`ai-presence__cursor${presence.cursorVisible ? " ai-presence__cursor--on" : ""}`}
         style={{
           transform: `translate(${presence.cursorX}px, ${presence.cursorY}px)`,
+          transitionDuration: `${presence.travelMs}ms, 300ms`,
         }}
       >
         <span key={presence.arrival} className="ai-presence__ripple" />

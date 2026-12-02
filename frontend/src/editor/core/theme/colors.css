@@ -97,6 +97,10 @@ html[data-app-theme="light"] {
      Named here so components reference a --c-* token, never a raw --p-*. */
   --c-brand-mark: var(--p-brand-red-650);
   --c-brand-mark-soft: var(--p-brand-red-400); /* Stirling logo mark fill */
+  /* AI assistant glow: the Stirling reds, from deep to light. */
+  --c-ai-glow: var(--p-brand-red);
+  --c-ai-glow-deep: var(--p-brand-red-700);
+  --c-ai-glow-light: var(--p-brand-red-300);
   --c-accent-stripe: var(--p-periwinkle-500); /* Stripe "connect" CTA */
 
   /* Feature-accent hues (fixed) used as stops in multi-hue gradients. */
