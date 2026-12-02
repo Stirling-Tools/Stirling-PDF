@@ -3,6 +3,7 @@ import { PasswordInput, VisuallyHidden } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
+import "@editor/components/tools/certSign/PinForm.css";
 
 interface PinFormProps {
   /** Visible label, e.g. "PIN for YubiKey 5 NFC". */
