@@ -48,15 +48,38 @@ pub enum ThemeMode {
 }
 
 /// Remembers the theme preference so windows built before the page loads can
-/// match it.
+/// match it. On macOS it also applies the preference to the app's appearance
+/// immediately.
 #[tauri::command]
 pub async fn remember_theme_mode(app: AppHandle, mode: ThemeMode) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    app.set_theme(appearance_for(mode));
     let store = app.store(WINDOW_STORE_FILE).map_err(|e| e.to_string())?;
     store.set(
         THEME_MODE_KEY,
         serde_json::to_value(mode).map_err(|e| e.to_string())?,
     );
     store.save().map_err(|e| e.to_string())
+}
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+fn remembered_theme_mode(app: &AppHandle) -> Option<ThemeMode> {
+    let value = app.store(WINDOW_STORE_FILE).ok()?.get(THEME_MODE_KEY)?;
+    serde_json::from_value(value).ok()
+}
+
+// WKWebView paints its pre-load background from the appearance (white under Aqua),
+// so a cold start only matches a dark app if the appearance is pinned to the
+// preference. The appearance is app-wide (NSApp) and also drives the page's
+// prefers-color-scheme, which is why it has to follow every change live: left
+// pinned, "system" would resolve to the old preference instead of the OS.
+#[cfg(target_os = "macos")]
+fn appearance_for(mode: ThemeMode) -> Option<tauri::Theme> {
+    match mode {
+        ThemeMode::Light => Some(tauri::Theme::Light),
+        ThemeMode::Dark => Some(tauri::Theme::Dark),
+        ThemeMode::System => None,
+    }
 }
 
 // Painted under the webview until the page draws, so a cold start shows the app's
@@ -77,12 +100,6 @@ fn loading_background(app: &AppHandle) -> tauri::window::Color {
     } else {
         LIGHT
     }
-}
-
-#[cfg(target_os = "windows")]
-fn remembered_theme_mode(app: &AppHandle) -> Option<ThemeMode> {
-    let value = app.store(WINDOW_STORE_FILE).ok()?.get(THEME_MODE_KEY)?;
-    serde_json::from_value(value).ok()
 }
 
 // The setting WebView2's prefers-color-scheme follows. Absent where Windows has no
@@ -122,7 +139,8 @@ pub fn build_main_window(app: &AppHandle) -> Result<WebviewWindow, String> {
         .traffic_light_position(tauri::LogicalPosition::new(
             TRAFFIC_LIGHT_INSET.0,
             TRAFFIC_LIGHT_INSET.1,
-        ));
+        ))
+        .theme(remembered_theme_mode(app).and_then(appearance_for));
 
     builder.build().map_err(|e| e.to_string())
 }
