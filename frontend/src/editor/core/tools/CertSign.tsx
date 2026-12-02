@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Stack } from "@mantine/core";
 import { createToolFlow } from "@editor/components/tools/shared/createToolFlow";
@@ -18,6 +18,7 @@ import { useSignModeTips } from "@editor/components/tooltips/useSignModeTips";
 import { useBaseTool } from "@editor/hooks/tools/shared/useBaseTool";
 import { BaseToolProps, ToolComponent } from "@editor/types/tool";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
+import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 
 type SettingsStep =
   | "source"
@@ -70,9 +71,22 @@ const CertSign = (props: BaseToolProps) => {
 
   const [deviceCertificate, setDeviceCertificate] =
     useState<HardwareCertificateInfo | null>(null);
+  // No signature tile starts chosen: until one is picked the stamp is drawn with
+  // its details only and Sign stays disabled, so nothing unchosen is signed.
+  const [signaturePicked, setSignaturePicked] = useState(false);
+  const { parameters } = base.params;
+  const stampParameters = useMemo<CertSignParameters>(
+    () =>
+      signaturePicked ? parameters : { ...parameters, stampGraphic: "NONE" },
+    [signaturePicked, parameters],
+  );
+  const signatureChosen =
+    !parameters.showSignature ||
+    parameters.stampGraphic === "NONE" ||
+    signaturePicked;
   const stampPlacement = useCertSignStampPlacement({
     file: singleFile,
-    parameters: base.params.parameters,
+    parameters: stampParameters,
     onParameterChange: base.params.updateParameter,
     active: !base.hasResults,
     deviceCertificate,
@@ -112,7 +126,7 @@ const CertSign = (props: BaseToolProps) => {
 
   const certificateReady = areCertFilesConfigured();
   const [closedSteps, setClosedSteps] = useState<ReadonlySet<SettingsStep>>(
-    () => new Set(),
+    () => new Set(["placement"]),
   );
   const setStepClosed = (step: SettingsStep, closed: boolean) =>
     setClosedSteps((current) => {
@@ -130,6 +144,23 @@ const CertSign = (props: BaseToolProps) => {
     setWasReady(certificateReady);
     if (!certificateReady) setStepClosed("certificate", false);
   }
+  // Each pick opens the placement step and brings it into view below the
+  // appearance step, which stays open so More options shows above it.
+  const placementTop = useRef<HTMLDivElement>(null);
+  const [placementRequest, setPlacementRequest] = useState(0);
+  useEffect(() => {
+    if (placementRequest === 0) return;
+    placementTop.current?.scrollIntoView({
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }, [placementRequest]);
+  const onSignaturePicked = () => {
+    setSignaturePicked(true);
+    setStepClosed("placement", false);
+    setPlacementRequest((request) => request + 1);
+  };
+
   /** Header behaviour for a settings step: once results exist, any click starts over. */
   const stepCollapse = (step: SettingsStep, openable = true) => ({
     isCollapsed: base.settingsCollapsed || !openable || closedSteps.has(step),
@@ -210,6 +241,8 @@ const CertSign = (props: BaseToolProps) => {
             disabled={base.endpointLoading}
             preview={stampPlacement.preview}
             onStarted={() => setStepClosed("certificate", true)}
+            signaturePicked={signaturePicked}
+            onSignaturePicked={onSignaturePicked}
           />
         ),
       },
@@ -221,12 +254,14 @@ const CertSign = (props: BaseToolProps) => {
         isVisible: base.params.parameters.showSignature,
         ...stepCollapse("placement", certificateReady),
         content: (
-          <SignaturePlacementSettings
-            parameters={base.params.parameters}
-            onParameterChange={base.params.updateParameter}
-            disabled={base.endpointLoading}
-            placement={singleFile ? stampPlacement : undefined}
-          />
+          <div ref={placementTop} style={{ scrollMarginBottom: "1rem" }}>
+            <SignaturePlacementSettings
+              parameters={base.params.parameters}
+              onParameterChange={base.params.updateParameter}
+              disabled={base.endpointLoading}
+              placement={singleFile ? stampPlacement : undefined}
+            />
+          </div>
         ),
       },
     ],
@@ -238,6 +273,7 @@ const CertSign = (props: BaseToolProps) => {
       endpointEnabled: base.endpointEnabled,
       paramsValid:
         base.params.validateParameters() &&
+        signatureChosen &&
         (base.params.parameters.signMode !== "AUTO" ||
           !!base.params.parameters.expectedCertificateSha256),
     },
