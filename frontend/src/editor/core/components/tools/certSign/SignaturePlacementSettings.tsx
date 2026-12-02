@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Group, Stack, NumberInput } from "@mantine/core";
+import { Stack, NumberInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import type { CertSignStampPlacement } from "@editor/hooks/tools/certSign/useCertSignStampPlacement";
@@ -98,8 +98,7 @@ const SignaturePlacementSettings = ({
       ) : placement ? (
         <PlaceOnPage
           placement={placement}
-          parameters={parameters}
-          onParameterChange={onParameterChange}
+          page={parameters.pageNumber}
           disabled={disabled}
         />
       ) : (
@@ -115,10 +114,13 @@ const SignaturePlacementSettings = ({
 
 const PlaceOnPage = ({
   placement,
-  parameters,
-  onParameterChange,
+  page,
   disabled,
-}: SectionProps & { placement: CertSignStampPlacement }) => {
+}: {
+  placement: CertSignStampPlacement;
+  page: number;
+  disabled: boolean;
+}) => {
   const { t } = useTranslation();
   const icon = <Icon name="locate-fixed" size={16} />;
 
@@ -140,58 +142,99 @@ const PlaceOnPage = ({
     );
   }
 
-  if (placement.placedPage !== null) {
-    return (
-      <Stack gap={6}>
+  const placed = placement.placedPage !== null;
+  return (
+    <Stack gap="sm">
+      {placed && (
         <Banner
           tone="neutral"
           icon={icon}
-          title={t(
-            "certSign.appearance.placement.placedOnPage",
-            "Placed on page {{page}}",
-            { page: placement.placedPage },
-          )}
           description={t(
             "certSign.appearance.placement.adjust",
             "Drag the box to move it, or drag a corner to resize it.",
           )}
         />
-        <Group gap="xs">
-          <Button
-            variant="tertiary"
-            size="sm"
-            onClick={placement.place}
-            disabled={disabled}
-          >
-            {t("certSign.appearance.placement.placeAgain", "Place again")}
-          </Button>
-        </Group>
-      </Stack>
-    );
-  }
-
-  return (
-    <Stack gap="sm">
+      )}
       <Button
         variant="secondary"
         leftSection={icon}
         onClick={placement.place}
         disabled={disabled}
       >
-        {t("certSign.appearance.placement.place", "Place on the page")}
+        {placed
+          ? t("certSign.appearance.placement.rePlace", "Re-place the signature")
+          : t("certSign.appearance.placement.place", "Place on the page")}
       </Button>
-      <CornerPage
-        label={t("certSign.appearance.placement.fallbackPage", "Fallback page")}
-        info={t(
-          "certSign.appearance.placement.cornerHintUnplaced",
-          "Defaults to the bottom-right corner of this page if you don't manually place the signature.",
-        )}
+      <SignaturePage
+        page={page}
         pageCount={placement.layout?.cropBoxes.length}
-        parameters={parameters}
-        onParameterChange={onParameterChange}
+        info={
+          placed
+            ? t(
+                "certSign.appearance.placement.signaturePageHint",
+                "The page the signature is on. Change it to move the signature to that page.",
+              )
+            : t(
+                "certSign.appearance.placement.cornerHintUnplaced",
+                "Defaults to the bottom-right corner of this page if you don't manually place the signature.",
+              )
+        }
+        onChange={placement.moveToPage}
         disabled={disabled}
       />
     </Stack>
+  );
+};
+
+/**
+ * The page the signature goes on, clamped to the document as it is typed. A cleared field keeps
+ * the last page rather than jumping to page 1, and goes back to showing it when it loses focus.
+ */
+const SignaturePage = ({
+  page,
+  pageCount,
+  info,
+  onChange,
+  disabled,
+}: {
+  page: number;
+  pageCount: number | undefined;
+  info: string;
+  onChange: (page: number) => void;
+  disabled: boolean;
+}) => {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<number | string>(page);
+  const [shownPage, setShownPage] = useState(page);
+  if (shownPage !== page) {
+    setShownPage(page);
+    setDraft(page);
+  }
+  return (
+    <NumberInput
+      {...infoLabelProps(
+        t("certSign.appearance.placement.signaturePage", "Signature page"),
+        info,
+      )}
+      size="sm"
+      value={draft}
+      onChange={(value) => {
+        if (typeof value !== "number") {
+          setDraft(value);
+          return;
+        }
+        const clamped = Math.min(Math.max(value, 1), pageCount ?? value);
+        setDraft(clamped);
+        onChange(clamped);
+      }}
+      onBlur={() => setDraft(page)}
+      min={1}
+      max={pageCount}
+      clampBehavior="none"
+      allowDecimal={false}
+      allowNegative={false}
+      disabled={disabled}
+    />
   );
 };
 
@@ -237,23 +280,19 @@ const ChosenField = ({
 
 /** The page for the default box, which the backend always puts in the bottom-right corner. */
 const CornerPage = ({
-  label,
-  info,
-  pageCount,
   parameters,
   onParameterChange,
   disabled,
-}: SectionProps & { label?: string; info?: string; pageCount?: number }) => {
+}: SectionProps) => {
   const { t } = useTranslation();
   return (
     <NumberInput
       {...infoLabelProps(
-        label ?? t("certSign.appearance.placement.page", "Page"),
-        info ??
-          t(
-            "certSign.appearance.placement.cornerHint",
-            "The signature goes in the bottom-right corner of this page.",
-          ),
+        t("certSign.appearance.placement.page", "Page"),
+        t(
+          "certSign.appearance.placement.cornerHint",
+          "The signature goes in the bottom-right corner of this page.",
+        ),
       )}
       size="sm"
       value={parameters.pageNumber}
@@ -261,7 +300,6 @@ const CornerPage = ({
         onParameterChange("pageNumber", typeof value === "number" ? value : 1)
       }
       min={1}
-      max={pageCount}
       disabled={disabled}
     />
   );
