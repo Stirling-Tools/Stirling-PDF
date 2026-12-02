@@ -180,6 +180,7 @@ tasks:
   jlink:windows-launcher:
     desc: "Add the named Windows backend launcher that firewall prompts and Task Manager show"
     platforms: [windows]
+    deps: [":frontend:install"]
     cmds:
       - node scripts/stage-windows-launcher.mjs src-tauri/runtime/jre src-tauri/icons/windows/app.ico
 
