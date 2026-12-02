@@ -8,7 +8,8 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
-import { TextInput, Tooltip } from "@mantine/core";
+import { TextInput } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { Button } from "@editor/ui/Button";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
@@ -365,7 +366,7 @@ export function FindBar({ store, pages, onClose }: FindBarProps) {
       style={placement ?? { visibility: "hidden", left: 0, top: 0 }}
     >
       <div className="pdf-editor-findbar__grid">
-        <Tooltip label={replaceToggleLabel}>
+        <Tooltip position="top" content={replaceToggleLabel}>
           <Button
             size="sm"
             variant="tertiary"
@@ -405,7 +406,11 @@ export function FindBar({ store, pages, onClose }: FindBarProps) {
                 {countLabel}
               </span>
               {toggles.map((toggle) => (
-                <Tooltip key={toggle.testId} label={toggle.label}>
+                <Tooltip
+                  position="top"
+                  key={toggle.testId}
+                  content={toggle.label}
+                >
                   <button
                     type="button"
                     className={
@@ -435,7 +440,10 @@ export function FindBar({ store, pages, onClose }: FindBarProps) {
             }
           }}
         />
-        <Tooltip label={t("pdfTextEditor.find.previous", "Previous match")}>
+        <Tooltip
+          position="top"
+          content={t("pdfTextEditor.find.previous", "Previous match")}
+        >
           <Button
             size="sm"
             variant="tertiary"
@@ -447,7 +455,10 @@ export function FindBar({ store, pages, onClose }: FindBarProps) {
             leftSection={<Icon name="chevron-up" size={18} />}
           />
         </Tooltip>
-        <Tooltip label={t("pdfTextEditor.find.next", "Next match")}>
+        <Tooltip
+          position="top"
+          content={t("pdfTextEditor.find.next", "Next match")}
+        >
           <Button
             size="sm"
             variant="tertiary"
@@ -459,7 +470,10 @@ export function FindBar({ store, pages, onClose }: FindBarProps) {
             leftSection={<Icon name="chevron-down" size={18} />}
           />
         </Tooltip>
-        <Tooltip label={t("pdfTextEditor.find.close", "Close find bar")}>
+        <Tooltip
+          position="top"
+          content={t("pdfTextEditor.find.close", "Close find bar")}
+        >
           <Button
             variant="tertiary"
             accent="neutral"
@@ -510,7 +524,10 @@ export function FindBar({ store, pages, onClose }: FindBarProps) {
                 }
               }}
             />
-            <Tooltip label={t("pdfTextEditor.find.replace", "Replace")}>
+            <Tooltip
+              position="top"
+              content={t("pdfTextEditor.find.replace", "Replace")}
+            >
               <Button
                 size="sm"
                 variant="tertiary"
@@ -522,7 +539,10 @@ export function FindBar({ store, pages, onClose }: FindBarProps) {
                 leftSection={<Icon name="replace" size={18} />}
               />
             </Tooltip>
-            <Tooltip label={t("pdfTextEditor.find.replaceAll", "Replace all")}>
+            <Tooltip
+              position="top"
+              content={t("pdfTextEditor.find.replaceAll", "Replace all")}
+            >
               <Button
                 size="sm"
                 variant="tertiary"

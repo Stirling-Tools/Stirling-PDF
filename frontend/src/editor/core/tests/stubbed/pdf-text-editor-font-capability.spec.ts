@@ -118,7 +118,7 @@ test.describe("PDF text editor - font capability gating", () => {
     await page.waitForTimeout(1000);
 
     const tips = await page.evaluate(() =>
-      [...document.querySelectorAll(".mantine-Tooltip-tooltip")]
+      [...document.querySelectorAll('[role="tooltip"]')]
         .map((n) => (n as HTMLElement).innerText)
         .join(" | "),
     );
