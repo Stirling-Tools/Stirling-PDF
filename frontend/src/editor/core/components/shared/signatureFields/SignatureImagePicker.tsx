@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Group, Text } from "@mantine/core";
 import {
@@ -6,6 +13,7 @@ import {
   SignatureTile,
 } from "@editor/components/tools/sign/wallet/SignatureTile";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
+import { rememberDecodedImage } from "@editor/utils/decodedImages";
 import "@editor/components/shared/signatureFields/SignatureImagePicker.css";
 
 export interface SignatureImageChoice {
@@ -37,6 +45,11 @@ interface SignatureImagePickerProps {
 
 const pickedFrom = new WeakMap<File, string>();
 
+interface PreparedFile {
+  dataUrl: string;
+  file: Promise<File>;
+}
+
 export async function signatureImageFile(
   choice: Omit<SignatureImageChoice, "id"> & { id?: string },
 ): Promise<File> {
@@ -55,6 +68,7 @@ export async function signatureImageFile(
     type: "image/png",
   });
   if (choice.id) pickedFrom.set(file, choice.id);
+  rememberDecodedImage(file, image);
   return file;
 }
 
@@ -99,10 +113,29 @@ export function SignatureImagePicker({
     [saved],
   );
 
+  // Each saved signature is made into its file once, as the picker shows it, so a
+  // click can hand over the same file within the frame instead of re-encoding it.
+  const files = useRef(new Map<string, PreparedFile>());
+  const fileFor = useCallback((choice: SignatureImageChoice) => {
+    const prepared = files.current.get(choice.id);
+    if (prepared?.dataUrl === choice.dataUrl) return prepared.file;
+    const file = signatureImageFile(choice);
+    const entry = { dataUrl: choice.dataUrl, file };
+    files.current.set(choice.id, entry);
+    file.catch(() => {
+      if (files.current.get(choice.id) === entry)
+        files.current.delete(choice.id);
+    });
+    return file;
+  }, []);
+  useEffect(() => {
+    for (const choice of tiles) fileFor(choice).catch(() => {});
+  }, [tiles, fileFor]);
+
   const choose = (choice: SignatureImageChoice) => {
     const stillCurrent = onPickStart?.() ?? (() => true);
     setFailed(false);
-    signatureImageFile(choice)
+    fileFor(choice)
       .then((file) => {
         if (stillCurrent()) onChange(file);
       })
