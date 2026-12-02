@@ -280,7 +280,7 @@ export function EditorAwaySidebar({
         <p className="pdf-editor-sidebar-card__copy">
           {t(
             "pdfTextEditor.sidebar.awayHint",
-            "Editing pauses while another view is open. Your changes are kept.",
+            "Editing paused while another view is open. Your changes are kept.",
           )}
         </p>
         <Button
