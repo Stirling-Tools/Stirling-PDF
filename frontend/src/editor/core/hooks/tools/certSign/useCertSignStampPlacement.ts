@@ -46,7 +46,7 @@ export interface CertSignStampPlacement {
   placing: boolean;
   placedPage: number | null;
   place: () => void;
-  remove: () => void;
+  stopPlacing: () => void;
   preview: string | null;
 }
 
@@ -239,11 +239,7 @@ export function useCertSignStampPlacement({
     onParameterChange,
   ]);
 
-  const remove = useCallback(() => {
-    setPlacing(false);
-    setPlaced(null);
-    if (active) onParameterChange("stampBox", undefined);
-  }, [active, onParameterChange]);
+  const stopPlacing = useCallback(() => setPlacing(false), []);
 
   const place = useCallback(() => {
     if (file && activeFileId !== file.fileId) setActiveFileId(file.fileId);
@@ -374,7 +370,7 @@ export function useCertSignStampPlacement({
     placing,
     placedPage: stampPage === undefined ? null : stampPage + 1,
     place,
-    remove,
+    stopPlacing,
     preview,
   };
 }
