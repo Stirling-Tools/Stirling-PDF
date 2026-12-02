@@ -30,8 +30,12 @@ type SignatureOverlayPassThrough = Pick<
 
 const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
   const { files: activeFiles } = useAllFiles();
-  const { activeFileId, isAttachmentSidebarVisible, toggleAttachmentSidebar } =
-    useViewer();
+  const {
+    activeFileId,
+    isAttachmentSidebarVisible,
+    toggleAttachmentSidebar,
+    closeAttachmentSidebar,
+  } = useViewer();
 
   // Determine the active file — previewFile takes priority, then look up by stable ID
   const activeFile = useMemo(() => {
@@ -61,6 +65,18 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
     // Keyed on the portfolio alone: opening a member must not reopen a panel the
     // reader has closed, and switching portfolios should offer it again.
   }, [session?.file]);
+
+  // Closing the preview unmounts Viewer mid-portfolio, before the effect above sees it end.
+  const sessionActive = useRef(false);
+  useEffect(() => {
+    sessionActive.current = session !== null;
+  });
+  useEffect(
+    () => () => {
+      if (sessionActive.current) closeAttachmentSidebar();
+    },
+    [closeAttachmentSidebar],
+  );
 
   const portfolio = useMemo(
     () => (session ? { ...session, activeMemberName } : null),
