@@ -5,6 +5,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -38,6 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.misc.ProcessPdfWithOcrRequest;
+import stirling.software.SPDF.utils.OcrScanBackground;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.MiscApi;
 import stirling.software.common.configuration.RuntimePathConfig;
@@ -136,9 +138,7 @@ public class OCRController {
             throw ExceptionUtils.createOcrLanguageRequiredException();
         }
 
-        if (!"hocr".equals(ocrRenderType) && !"sandwich".equals(ocrRenderType)) {
-            throw ExceptionUtils.createOcrInvalidRenderTypeException();
-        }
+        String renderer = allowedRenderer(ocrRenderType);
 
         // Get available Tesseract languages
         List<String> availableLanguages = getAvailableTesseractLanguages();
@@ -170,7 +170,7 @@ public class OCRController {
                         clean,
                         cleanFinal,
                         ocrType,
-                        ocrRenderType,
+                        renderer,
                         removeImagesAfter,
                         tempInputFile.getPath(),
                         tempOutputFile.getPath(),
@@ -189,18 +189,20 @@ public class OCRController {
                 throw ExceptionUtils.createOcrToolsUnavailableException();
             }
 
+            markScanBackgroundsAsArtifacts(tempOutputFile);
+
             // Return the OCR processed PDF as a response
             String outputFilename =
                     GeneralUtils.removeExtension(
                                     Filenames.toSimpleFileName(inputFile.getOriginalFilename()))
-                            + "_OCR.pdf";
+                            + ".pdf";
 
             if (sidecar && sidecarTextFile != null) {
                 // Create a zip file containing both the PDF and the text file
                 String outputZipFilename =
                         GeneralUtils.removeExtension(
                                         Filenames.toSimpleFileName(inputFile.getOriginalFilename()))
-                                + "_OCR.zip";
+                                + ".zip";
 
                 tempZipFile = new TempFile(tempFileManager, ".zip");
                 try (ZipOutputStream zipOut =
@@ -243,6 +245,35 @@ public class OCRController {
                 tempZipFile.close();
             }
         }
+    }
+
+    private void markScanBackgroundsAsArtifacts(TempFile ocrOutput) {
+        try (TempFile marked = new TempFile(tempFileManager, ".pdf")) {
+            try (PDDocument document = pdfDocumentFactory.load(ocrOutput.getFile())) {
+                if (OcrScanBackground.markScanBackgrounds(document) == 0) {
+                    return;
+                }
+                document.save(marked.getFile());
+            }
+            Files.move(
+                    marked.getPath(),
+                    ocrOutput.getPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException | RuntimeException e) {
+            log.warn(
+                    "Could not mark OCR scan backgrounds as artifacts; returning the unmarked"
+                            + " output",
+                    e);
+        }
+    }
+
+    private static String allowedRenderer(String requested) {
+        return switch (requested == null ? "" : requested) {
+            case "hocr" -> "hocr";
+            case "sandwich" -> "sandwich";
+            default -> throw ExceptionUtils.createOcrInvalidRenderTypeException();
+        };
     }
 
     private void processWithOcrMyPdf(
