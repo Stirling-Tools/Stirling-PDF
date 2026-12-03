@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureLocalPdfAccess } from "@editor/services/pdfAccessService";
 import {
+  addPageNumbersFromApiParams,
   addPageNumbersParamsPerFile,
   addPageNumbersToApiParams,
 } from "@editor/components/tools/addPageNumbers/useAddPageNumbersOperation";
@@ -103,5 +104,24 @@ describe("numbering across files", () => {
     await expect(
       addPageNumbersParamsPerFile(bates, [pdf("a.pdf"), pdf("b.pdf")]),
     ).rejects.toThrow("a.pdf");
+  });
+});
+
+describe("page number color", () => {
+  it("sends the chosen color as fontColor", () => {
+    expect(
+      addPageNumbersToApiParams({ ...bates, fontColor: "#C00000" }).fontColor,
+    ).toBe("#C00000");
+  });
+
+  it("defaults to black", () => {
+    expect(addPageNumbersToApiParams(defaultParameters).fontColor).toBe(
+      "#000000",
+    );
+  });
+
+  it("reads black back from a stored step that has no color", () => {
+    const { fontColor: _omitted, ...stored } = addPageNumbersToApiParams(bates);
+    expect(addPageNumbersFromApiParams(stored).fontColor).toBe("#000000");
   });
 });
