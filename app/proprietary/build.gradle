@@ -11,6 +11,7 @@ bootRun {
 dependencies {
     implementation project(':common')
     implementation libs.stirling.office.convert.lineart
+    implementation 'org.apache.httpcomponents.client5:httpclient5'
     api libs.guava
 
     api 'org.springframework:spring-jdbc'
