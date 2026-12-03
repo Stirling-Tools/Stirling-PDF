@@ -66,7 +66,16 @@ const CardReadModal = ({
         open
         onClose={onClose}
         width="sm"
-        title={t("certSign.signer.whichKey", "Which key is it?")}
+        title={
+          locating
+            ? t("certSign.signer.whereSoftware", "Where is your card software?")
+            : t("certSign.signer.whichKey", "Which key is it?")
+        }
+        onBack={
+          locating && libraries.length > 0
+            ? () => setLocating(false)
+            : undefined
+        }
       >
         <Stack gap="sm" data-testid="card-read-software">
           {!locating && (

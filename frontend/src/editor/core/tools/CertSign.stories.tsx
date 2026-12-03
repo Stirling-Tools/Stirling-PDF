@@ -788,6 +788,20 @@ export const CardSoftwareChoice: Story = {
   },
 };
 
+/** "Other location…" asks where the software is, and the back arrow returns to the choice. */
+export const CardSoftwareOtherLocation: Story = {
+  parameters: withDevice(),
+  play: async (context) => {
+    await showCardSoftware(context);
+    const dialog = await cardReadDialog();
+    await userEvent.click(await dialog.findByTestId("card-read-other"));
+    await dialog.findByText("Where is your card software?");
+    await userEvent.click(dialog.getByRole("button", { name: "Back" }));
+    await dialog.findByText("Which key is it?");
+    await dialog.findByRole("button", { name: "Smart card (OpenSC)" });
+  },
+};
+
 export const NoCardSoftware: Story = {
   parameters: withDevice({
     capabilities: { json: { ...WINDOWS_CAPS, detectedLibraries: [] } },
@@ -808,6 +822,7 @@ export const LocateCardSoftware: Story = {
       await step.findByTestId("signer-locate", undefined, STAGE_TIMEOUT),
     );
     const dialog = await cardReadDialog();
+    await dialog.findByText("Where is your card software?");
     await waitFor(() =>
       expect(dialog.getByTestId("signer-driver-path")).toHaveFocus(),
     );
