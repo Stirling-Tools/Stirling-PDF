@@ -21,8 +21,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.jpdfium.panama.NativeGuard;
 import stirling.software.jpdfium.panama.NativeLoader;
+import stirling.software.jpdfium.panama.PdfiumRuntime;
 import stirling.software.jpdfium.panama.Symbols;
 
 /**
@@ -31,8 +31,8 @@ import stirling.software.jpdfium.panama.Symbols;
  *
  * <p>A library has no PDFium of its own: on load, {@code stirling_tools_bind} resolves every PDFium
  * function by name from the copy jpdfium already loaded, so documents opened through jpdfium can be
- * handed straight to it. {@link #run} makes calls under jpdfium's {@link NativeGuard} lock, because
- * PDFium is not thread-safe.
+ * handed straight to it. {@link #run} makes calls inside jpdfium's {@link PdfiumRuntime} domain,
+ * because PDFium is not thread-safe.
  *
  * <p>Every library follows one convention: a call returns 0, leaving any result as JSON for {@code
  * stirling_last_result}, or fails, leaving a message for {@code stirling_last_error}. Both are per
@@ -95,7 +95,7 @@ public final class RustToolsLibrary {
      * @throws IllegalStateException with the library's message if {@code call} fails
      */
     public String run(NativeCall call) {
-        return NativeGuard.call(
+        return PdfiumRuntime.execute(
                 () -> {
                     if (invoke(call) != 0) {
                         throw new IllegalStateException(read(lastError));

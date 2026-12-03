@@ -16,7 +16,10 @@ import {
   openRawDocumentSafe,
   saveRawDocument,
 } from "@editor/services/pdfiumService";
-import { getToolsCore, type ColorAdjustments } from "@editor/services/toolsCore";
+import {
+  getToolsCore,
+  type ColorAdjustments,
+} from "@editor/services/toolsCore";
 import {
   addServerTime,
   emitTiming,

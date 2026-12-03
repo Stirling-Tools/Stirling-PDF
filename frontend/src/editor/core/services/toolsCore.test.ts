@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { getToolsCore, type ColorAdjustments } from "@editor/services/toolsCore";
+import {
+  getToolsCore,
+  type ColorAdjustments,
+} from "@editor/services/toolsCore";
 import {
   stubWasmFetch,
   toolsCoreWasmBuilt,
