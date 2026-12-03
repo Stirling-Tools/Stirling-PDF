@@ -29,11 +29,14 @@ import type { HeuristicResult } from "@editor/services/heuristic/types";
 import {
   emitComparison,
   type ClassifierTimings,
+  type ServerTiming,
 } from "@editor/services/classifyComparison";
 import { addServerTime, parseServerTiming } from "@editor/services/toolTiming";
 
 export const CLASSIFY_RUST_ENDPOINT =
   "/api/v1/misc/classify-rust" satisfies ToolEndpoint;
+/** The same classification running the browser's wasm module on the server's JVM. */
+export const CLASSIFY_RUST_WASM_ENDPOINT = "/api/v1/misc/classify-rust-wasm";
 
 interface BrowserRun {
   /** The input with the verdict stored in its metadata. */
@@ -85,12 +88,15 @@ interface ServerRun {
   withSavingMs: number | null;
 }
 
-async function classifyOnServer(file: File): Promise<ServerRun> {
+async function classifyOnServer(
+  file: File,
+  endpoint: string,
+): Promise<ServerRun> {
   const formData = new FormData();
   formData.append("fileInput", file);
   const started = performance.now();
   const response = await apiClient.post<Blob>(
-    CLASSIFY_RUST_ENDPOINT,
+    endpoint,
     formData,
     // A failure shows as the server's missing verdicts, not a toast.
     { responseType: "blob", suppressErrorToast: true },
@@ -155,7 +161,11 @@ async function runRustInBrowser(files: File[]) {
   return { verdicts, timing };
 }
 
-async function runRustOnServer(files: File[]) {
+async function runRustOnServer(
+  files: File[],
+  endpoint: string,
+  classifier: string,
+) {
   const verdicts: (RulesVerdict | null)[] = [];
   let answered = false;
   let roundTrip = 0;
@@ -164,21 +174,21 @@ async function runRustOnServer(files: File[]) {
   for (const file of files) {
     const started = performance.now();
     try {
-      const run = await classifyOnServer(file);
+      const run = await classifyOnServer(file, endpoint);
       answered = true;
       verdicts.push(run.verdict);
       roundTrip += run.roundTripMs;
       classify = addServerTime(classify, run.classifyMs);
       withSaving = addServerTime(withSaving, run.withSavingMs);
     } catch (error) {
-      warnFailed("Rust on the server", file, error);
+      warnFailed(classifier, file, error);
       verdicts.push(null);
       roundTrip += performance.now() - started;
       classify = null;
       withSaving = null;
     }
   }
-  const timing: ClassifierTimings["rustServer"] = answered
+  const timing: ServerTiming | null = answered
     ? { roundTrip, classify, withSaving }
     : null;
   return { verdicts, timing };
@@ -186,9 +196,9 @@ async function runRustOnServer(files: File[]) {
 
 /**
  * Classifies `files` with the TypeScript heuristic, the Rust wasm in the
- * browser and the Rust library on the server, timing each, and emits the
- * comparison. Produces no files, so it can be run again for a steady-state
- * time.
+ * browser, the Rust library on the server and the same wasm on the server's
+ * JVM, timing each, and emits the comparison. Produces no files, so it can be
+ * run again for a steady-state time.
  */
 async function processFiles(
   _params: ClassifyRustParameters,
@@ -196,21 +206,34 @@ async function processFiles(
 ): Promise<CustomProcessorResult> {
   const typescript = await runTypescript(files);
   const rustBrowser = await runRustInBrowser(files);
-  const rustServer = await runRustOnServer(files);
+  const rustServer = await runRustOnServer(
+    files,
+    CLASSIFY_RUST_ENDPOINT,
+    "Rust natively on the server",
+  );
+  const rustServerWasm = await runRustOnServer(
+    files,
+    CLASSIFY_RUST_WASM_ENDPOINT,
+    "Rust as wasm on the server",
+  );
   emitComparison({
     files: files.map((file, index) => ({
       fileName: file.name,
       typescript: typescript.verdicts[index],
       rustBrowser: rustBrowser.verdicts[index],
       rustServer: rustServer.verdicts[index],
+      rustServerWasm: rustServerWasm.verdicts[index],
     })),
     timings: {
       typescript: typescript.timing,
       rustBrowser: rustBrowser.timing,
       rustServer: rustServer.timing,
+      rustServerWasm: rustServerWasm.timing,
     },
   });
-  return { files: [] };
+  // Every input was classified: without this, inputs with no output file are
+  // marked as failed.
+  return { files: [], consumedAllInputs: true };
 }
 
 export const classifyRustOperationConfig =

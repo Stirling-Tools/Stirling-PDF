@@ -9,6 +9,7 @@ import type { RulesVerdict } from "@editor/services/rulesClassifier";
 
 /** Evidence lines shown for a verdict's winning label. */
 const EVIDENCE_LINES = 4;
+const TITLE_WIDTH = 150;
 
 interface Props {
   files: FileVerdicts[];
@@ -64,10 +65,16 @@ function FileResult({ file }: { file: FileVerdicts }) {
         verdict={file.rustBrowser}
       />
       <Verdict
-        title={t("classifyRust.results.rustServer", "Rust (server)")}
+        title={t("classifyRust.results.rustServer", "Rust (server, native)")}
         verdict={file.rustServer}
       />
-      <Evidence verdict={file.rustBrowser ?? file.rustServer} />
+      <Verdict
+        title={t("classifyRust.results.rustServerWasm", "Rust (server, wasm)")}
+        verdict={file.rustServerWasm}
+      />
+      <Evidence
+        verdict={file.rustBrowser ?? file.rustServer ?? file.rustServerWasm}
+      />
     </Stack>
   );
 }
@@ -103,7 +110,7 @@ function Verdict({ title, verdict }: VerdictProps) {
         });
   return (
     <Group gap="xs" wrap="wrap">
-      <Text size="sm" w={120}>
+      <Text size="sm" w={TITLE_WIDTH}>
         {title}
       </Text>
       {(verdict?.labels ?? []).map((label) => (
@@ -134,7 +141,7 @@ function Evidence({ verdict }: { verdict: RulesVerdict | null }) {
   const top = verdict?.candidates[0];
   if (!top) return null;
   return (
-    <Stack gap={0} pl={128}>
+    <Stack gap={0} pl={TITLE_WIDTH + 8}>
       {top.evidence.slice(0, EVIDENCE_LINES).map((line, index) => (
         <Text key={`${index}-${line}`} size="xs" c="dimmed">
           {line}

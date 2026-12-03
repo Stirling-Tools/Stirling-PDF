@@ -26,6 +26,7 @@ function file(verdicts: Partial<FileVerdicts>): FileVerdicts {
     typescript: null,
     rustBrowser: null,
     rustServer: null,
+    rustServerWasm: null,
     ...verdicts,
   };
 }
@@ -38,6 +39,7 @@ describe("sameLabels", () => {
           typescript: heuristic(["invoice", "receipt"]),
           rustBrowser: rules(["invoice", "receipt"]),
           rustServer: rules(["invoice", "receipt"]),
+          rustServerWasm: rules(["invoice", "receipt"]),
         }),
       ),
     ).toBe(true);

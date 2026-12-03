@@ -7,6 +7,15 @@
 
 import org.apache.tools.ant.taskdefs.condition.Os
 
+// By absolute path: a Gradle daemon starts processes with the PATH it was launched with, which
+// may lack cargo even when the invoking shell's PATH has it.
+def findCargo() {
+    def name = Os.isFamily(Os.FAMILY_WINDOWS) ? 'cargo.exe' : 'cargo'
+    return System.getenv('PATH')?.split(File.pathSeparator)
+            ?.collect { new File(it, name) }
+            ?.find { it.canExecute() }
+}
+
 ext.toolsCoreNative = { String cargoPackage ->
     def toolsCoreDir = rootProject.file('tools-core')
     def libraryName = System.mapLibraryName(cargoPackage.replace('-', '_'))
@@ -22,15 +31,13 @@ ext.toolsCoreNative = { String cargoPackage ->
         if (osName.contains('mac')) return "darwin-${arch}"
         return "linux-${arch}"
     }()
-    def cargoOnPath = System.getenv('PATH')?.split(File.pathSeparator)?.any { dir ->
-        new File(dir, Os.isFamily(Os.FAMILY_WINDOWS) ? 'cargo.exe' : 'cargo').canExecute()
-    }
+    def cargo = findCargo()
 
     def build = project.tasks.register('buildToolsCoreNative', Exec) {
         group = 'build'
         description = "Build the ${cargoPackage} Rust library for this machine"
         workingDir toolsCoreDir
-        commandLine 'cargo', 'build', '--release', '-p', cargoPackage
+        commandLine cargo?.absolutePath ?: 'cargo', 'build', '--release', '-p', cargoPackage
         inputs.files(project.fileTree(toolsCoreDir) {
             include 'Cargo.toml', 'Cargo.lock', '**/Cargo.toml', '**/build.rs', '**/src/**/*.rs'
             exclude 'target/**'
@@ -40,10 +47,10 @@ ext.toolsCoreNative = { String cargoPackage ->
         outputs.dir(bundleDir)
         ignoreExitValue = true
         onlyIf {
-            if (!cargoOnPath) {
+            if (cargo == null) {
                 logger.warn("cargo not found: the ${cargoPackage} Rust library is not bundled")
             }
-            cargoOnPath
+            cargo != null
         }
         doLast {
             def bundle = bundleDir.get().dir(platform).asFile
@@ -64,6 +71,61 @@ ext.toolsCoreNative = { String cargoPackage ->
         dependsOn build
         from(bundleDir) {
             into 'tools-core/natives'
+        }
+    }
+}
+
+// Builds a tools-core/ Rust library as wasm and bundles it beside the native one, where
+// WasmToolsModule loads it from, to run the browser's exact module on the JVM. Like the native
+// build, a missing toolchain or target only warns.
+//
+// Call toolsCoreWasm('<cargo package>') after toolsCoreNative.
+
+ext.toolsCoreWasm = { String cargoPackage ->
+    def toolsCoreDir = rootProject.file('tools-core')
+    def wasmTarget = 'wasm32-unknown-unknown'
+    def moduleName = "${cargoPackage.replace('-', '_')}.wasm"
+    def bundleDir = project.layout.buildDirectory.dir("tools-core-wasm/${cargoPackage}")
+    def cargo = findCargo()
+
+    def build = project.tasks.register('buildToolsCoreWasm', Exec) {
+        group = 'build'
+        description = "Build the ${cargoPackage} Rust library as wasm"
+        workingDir toolsCoreDir
+        commandLine cargo?.absolutePath ?: 'cargo', 'build', '--release', '--target', wasmTarget,
+                '-p', cargoPackage
+        inputs.files(project.fileTree(toolsCoreDir) {
+            include 'Cargo.toml', 'Cargo.lock', '**/Cargo.toml', '**/build.rs', '**/src/**/*.rs'
+            exclude 'target/**'
+        })
+        inputs.files(rootProject.fileTree('frontend/src/editor/proprietary/services/heuristic/rules'))
+        outputs.dir(bundleDir)
+        ignoreExitValue = true
+        onlyIf {
+            if (cargo == null) {
+                logger.warn("cargo not found: the ${cargoPackage} wasm module is not bundled")
+            }
+            cargo != null
+        }
+        doLast {
+            def bundle = bundleDir.get().asFile
+            bundle.deleteDir()
+            if (executionResult.get().exitValue != 0) {
+                logger.warn("cargo build failed: the ${cargoPackage} wasm module is not bundled " +
+                        "(is the ${wasmTarget} target installed?)")
+                return
+            }
+            bundle.mkdirs()
+            java.nio.file.Files.copy(
+                    new File(toolsCoreDir, "target/${wasmTarget}/release/${moduleName}").toPath(),
+                    new File(bundle, moduleName).toPath())
+        }
+    }
+
+    project.tasks.named('processResources') {
+        dependsOn build
+        from(bundleDir) {
+            into 'tools-core/wasm'
         }
     }
 }

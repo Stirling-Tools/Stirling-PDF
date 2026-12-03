@@ -12,6 +12,7 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 
@@ -33,6 +34,13 @@ class RulesClassifierTest {
         return RulesClassifierTest.class.getClassLoader().getResource(resource) != null;
     }
 
+    static boolean wasmBundled() {
+        return RulesClassifierTest.class
+                        .getClassLoader()
+                        .getResource("tools-core/wasm/stirling_tools_proprietary.wasm")
+                != null;
+    }
+
     @Test
     void labelsAnInvoiceAndRecordsItInTheMetadata() throws IOException {
         RulesClassifier.Classified classified =
@@ -51,6 +59,42 @@ class RulesClassifierTest {
                             result.getDocumentInformation()
                                     .getCustomMetadataValue(PdfMetadataService.CLASSIFICATION_KEY))
                     .contains("\"labels\":[\"invoice\"");
+        }
+    }
+
+    @Test
+    @Tag("wasm")
+    @EnabledIf("wasmBundled")
+    void theWasmModuleOnTheJvmGivesTheNativeVerdictAndRecordsIt() throws IOException {
+        byte[] pdf =
+                pdf(
+                        "Invoice",
+                        "Invoice number: INV-2024-014",
+                        "Bill to: Harbour Cafe Ltd",
+                        "Total due: $1,200.00");
+
+        RulesClassifier.Classified wasm = classifier.classifyWithWasm(pdf, "invoice.pdf");
+
+        assertThat(wasm.verdictJson())
+                .isEqualTo(classifier.classify(pdf, "invoice.pdf").verdictJson());
+        try (PDDocument result = Loader.loadPDF(wasm.pdf())) {
+            assertThat(
+                            result.getDocumentInformation()
+                                    .getCustomMetadataValue(PdfMetadataService.CLASSIFICATION_KEY))
+                    .contains("\"labels\":[\"invoice\"");
+        }
+    }
+
+    @Test
+    @Tag("wasm")
+    @EnabledIf("wasmBundled")
+    void theWasmModuleStaysUsableAcrossCalls() throws IOException {
+        for (int run = 0; run < 3; run++) {
+            assertThat(
+                            classifier
+                                    .classifyWithWasm(pdf("Lorem ipsum dolor sit amet"), "scan.pdf")
+                                    .verdictJson())
+                    .contains("\"labels\":[]");
         }
     }
 

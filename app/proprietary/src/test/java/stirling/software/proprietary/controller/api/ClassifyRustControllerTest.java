@@ -81,6 +81,34 @@ class ClassifyRustControllerTest {
         verify(classifier, never()).classify(any(), any());
     }
 
+    @Test
+    void runsTheWasmModuleOnItsOwnEndpoint() throws IOException {
+        when(classifier.isWasmAvailable()).thenReturn(true);
+        when(classifier.classifyWithWasm(any(), any()))
+                .thenReturn(new RulesClassifier.Classified(OUTPUT, VERDICT, CLASSIFYING));
+
+        ResponseEntity<byte[]> response = controller.classifyWithWasm(request("invoice.pdf"));
+
+        verify(classifier).classifyWithWasm(INPUT, "invoice.pdf");
+        verify(classifier, never()).classify(any(), any());
+        assertThat(response.getBody()).isEqualTo(OUTPUT);
+        assertThat(response.getHeaders().getFirst(ClassifyRustController.SERVER_TIMING_HEADER))
+                .matches("classify;dur=3\\.0, process;dur=\\d+\\.\\d");
+    }
+
+    @Test
+    void answersServiceUnavailableWithoutTheWasmModule() {
+        when(classifier.isWasmAvailable()).thenReturn(false);
+
+        assertThatThrownBy(() -> controller.classifyWithWasm(request("invoice.pdf")))
+                .isInstanceOfSatisfying(
+                        ResponseStatusException.class,
+                        e ->
+                                assertThat(e.getStatusCode())
+                                        .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        verify(classifier, never()).classifyWithWasm(any(), any());
+    }
+
     private static PDFFile request(String fileName) {
         PDFFile request = new PDFFile();
         request.setFileInput(

@@ -6,8 +6,13 @@ export interface FileVerdicts {
   fileName: string;
   typescript: HeuristicResult | null;
   rustBrowser: RulesVerdict | null;
-  /** Also null when the server's verdict header was not readable (a cross-origin backend). */
+  /**
+   * The native library on the server; also null when the server's verdict
+   * header was not readable (a cross-origin backend).
+   */
   rustServer: RulesVerdict | null;
+  /** The browser's wasm module, run on the server's JVM; null as for `rustServer`. */
+  rustServerWasm: RulesVerdict | null;
 }
 
 /**
@@ -18,13 +23,16 @@ export interface FileVerdicts {
 export interface ClassifierTimings {
   typescript: number | null;
   rustBrowser: { classify: number; withSaving: number } | null;
-  rustServer: {
-    /** Includes uploading and downloading the file. */
-    roundTrip: number;
-    /** From the responses' Server-Timing; null when one was not readable (a cross-origin backend). */
-    classify: number | null;
-    withSaving: number | null;
-  } | null;
+  rustServer: ServerTiming | null;
+  rustServerWasm: ServerTiming | null;
+}
+
+export interface ServerTiming {
+  /** Includes uploading and downloading the file. */
+  roundTrip: number;
+  /** From the responses' Server-Timing; null when one was not readable (a cross-origin backend). */
+  classify: number | null;
+  withSaving: number | null;
 }
 
 export interface ClassifyComparison {
@@ -41,7 +49,12 @@ function equalLabels(a: string[], b: string[]): boolean {
  * same order; null when fewer than two gave one.
  */
 export function sameLabels(file: FileVerdicts): boolean | null {
-  const labels = [file.typescript, file.rustBrowser, file.rustServer]
+  const labels = [
+    file.typescript,
+    file.rustBrowser,
+    file.rustServer,
+    file.rustServerWasm,
+  ]
     .filter((verdict) => verdict !== null)
     .map((verdict) => verdict.labels);
   if (labels.length < 2) return null;

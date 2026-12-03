@@ -12,10 +12,12 @@ import java.lang.invoke.MethodHandle;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.function.Function;
 
 import org.springframework.stereotype.Service;
 
 import stirling.software.common.toolscore.RustToolsLibrary;
+import stirling.software.common.toolscore.WasmToolsModule;
 import stirling.software.jpdfium.PdfDocument;
 
 /**
@@ -42,6 +44,11 @@ public class RulesClassifier {
         return library().isPresent();
     }
 
+    /** Whether {@link #classifyWithWasm} can run: the wasm module is bundled and loads. */
+    public boolean isWasmAvailable() {
+        return WasmToolsModule.named(LIBRARY).isPresent();
+    }
+
     /**
      * Classifies {@code pdf}, whose {@code fileName} the file-name rules read, and stores the
      * verdict in its {@code StirlingPDFClassification} metadata as the AI classify step does.
@@ -53,20 +60,53 @@ public class RulesClassifier {
                 library().orElseThrow(() -> new IllegalStateException("Rust tools not available"));
         MethodHandle classify = library.function("stirling_classify", CLASSIFY_SIGNATURE);
         byte[] name = fileName.getBytes(StandardCharsets.UTF_8);
+        return classifyOpened(
+                pdf,
+                document -> {
+                    try (Arena arena = Arena.ofConfined()) {
+                        MemorySegment nameSegment = arena.allocate(Math.max(name.length, 1));
+                        MemorySegment.copy(name, 0, nameSegment, JAVA_BYTE, 0, name.length);
+                        return library.run(
+                                () ->
+                                        (int)
+                                                classify.invokeExact(
+                                                        document.rawHandle(),
+                                                        nameSegment,
+                                                        (long) name.length,
+                                                        RECORD_IN_METADATA));
+                    }
+                });
+    }
+
+    /**
+     * {@link #classify}, running the editor's wasm module on the JVM instead of the native library,
+     * to measure what wasm costs on the server.
+     *
+     * @throws IllegalStateException if the module is not available, or reports a failure
+     */
+    public Classified classifyWithWasm(byte[] pdf, String fileName) {
+        WasmToolsModule module =
+                WasmToolsModule.named(LIBRARY)
+                        .orElseThrow(
+                                () -> new IllegalStateException("Rust tools wasm not available"));
+        byte[] name = fileName.getBytes(StandardCharsets.UTF_8);
+        return classifyOpened(
+                pdf,
+                document ->
+                        module.run(
+                                call ->
+                                        call.invoke(
+                                                "stirling_classify",
+                                                call.document(document.rawHandle()),
+                                                call.bytes(name),
+                                                name.length,
+                                                RECORD_IN_METADATA)));
+    }
+
+    private static Classified classifyOpened(byte[] pdf, Function<PdfDocument, String> classifier) {
         long started = System.nanoTime();
-        try (PdfDocument document = PdfDocument.open(pdf);
-                Arena arena = Arena.ofConfined()) {
-            MemorySegment nameSegment = arena.allocate(Math.max(name.length, 1));
-            MemorySegment.copy(name, 0, nameSegment, JAVA_BYTE, 0, name.length);
-            String verdict =
-                    library.run(
-                            () ->
-                                    (int)
-                                            classify.invokeExact(
-                                                    document.rawHandle(),
-                                                    nameSegment,
-                                                    (long) name.length,
-                                                    RECORD_IN_METADATA));
+        try (PdfDocument document = PdfDocument.open(pdf)) {
+            String verdict = classifier.apply(document);
             Duration classifying = Duration.ofNanos(System.nanoTime() - started);
             return new Classified(document.saveBytes(), verdict, classifying);
         }
