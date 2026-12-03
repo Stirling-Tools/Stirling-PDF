@@ -1,0 +1,142 @@
+import path from "node:path";
+import { expect, type Locator, type Page } from "@playwright/test";
+
+/**
+ * Viewer helpers that read only what the user sees: page elements, the page
+ * bar and screen pixels. They never reach into the PDF engine's own DOM or
+ * state, so the same specs hold across engine upgrades.
+ */
+
+export const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
+
+/** Six pages, a nested outline and two attachments: generate-viewer-navigation-sample.mjs. */
+export const NAVIGATION_PDF = path.join(FIXTURES, "viewer-navigation-sample.pdf");
+
+/** One page, a red and a blue box, each in its own layer: generate-viewer-navigation-sample.mjs. */
+export const LAYERS_PDF = path.join(FIXTURES, "layers-sample.pdf");
+
+/** The colour filling the top half of each page of NAVIGATION_PDF. */
+export const PAGE_COLOURS: readonly Rgb[] = [
+  [220, 40, 40],
+  [240, 150, 20],
+  [40, 170, 60],
+  [20, 160, 170],
+  [40, 70, 220],
+  [150, 50, 190],
+];
+
+export type Rgb = readonly [number, number, number];
+
+/** A part of an element, as fractions of its width and height. */
+export interface Fraction {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+const TOP_HALF: Fraction = { x: 0.1, y: 0.1, width: 0.8, height: 0.3 };
+
+/** Loads a PDF through the file input and waits for its first page. */
+export async function openInViewer(page: Page, file: string): Promise<void> {
+  // Not /read: reading collapses the workbench bar the panels are toggled from.
+  await page.goto("/");
+  await page.locator('[data-testid="file-input"]').first().setInputFiles(file);
+  await expect(viewerPage(page, 0)).toBeVisible({ timeout: 30_000 });
+}
+
+/** A page of the open document, counted from 0. */
+export function viewerPage(page: Page, index: number): Locator {
+  return page.locator(`[data-page-index="${index}"]`).first();
+}
+
+/** The page bar's page number box. */
+export function pageNumberInput(page: Page): Locator {
+  return page.getByRole("textbox", { name: "Page number" }).first();
+}
+
+export async function expectCurrentPage(page: Page, pageNumber: number): Promise<void> {
+  await expect(pageNumberInput(page)).toHaveValue(String(pageNumber), {
+    timeout: 10_000,
+  });
+}
+
+/** The average colour of part of an element, as the screen shows it. */
+export async function averageColour(
+  page: Page,
+  target: Locator,
+  part: Fraction = { x: 0, y: 0, width: 1, height: 1 },
+): Promise<Rgb> {
+  const box = await target.boundingBox();
+  if (!box) throw new Error("Element has no bounding box");
+  const clip = {
+    x: box.x + box.width * part.x,
+    y: box.y + box.height * part.y,
+    width: Math.max(1, box.width * part.width),
+    height: Math.max(1, box.height * part.height),
+  };
+  const png = (await page.screenshot({ clip })).toString("base64");
+  return page.evaluate(async (data) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    // Not OffscreenCanvas: Playwright's WebKit build on Windows lacks it.
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(bitmap, 0, 0);
+    const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    const sum = [0, 0, 0];
+    for (let i = 0; i < pixels.length; i += 4) {
+      sum[0] += pixels[i];
+      sum[1] += pixels[i + 1];
+      sum[2] += pixels[i + 2];
+    }
+    const count = pixels.length / 4;
+    return sum.map((value) => Math.round(value / count)) as [number, number, number];
+  }, png);
+}
+
+/** Largest channel difference between two colours. */
+export function colourDistance(a: Rgb, b: Rgb): number {
+  return Math.max(...a.map((value, i) => Math.abs(value - b[i])));
+}
+
+/**
+ * Waits until part of an element shows `colour`. The tolerance covers
+ * anti-aliasing and colour management, not a different colour: the fixture
+ * colours sit far further apart than this.
+ */
+export async function expectColour(
+  page: Page,
+  target: Locator,
+  colour: Rgb,
+  part: Fraction = TOP_HALF,
+  tolerance = 30,
+): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        // Off screen, or swapped out mid-scroll: not drawn yet, so poll again.
+        if (!(await isMostlyInView(target).catch(() => false))) return Number.POSITIVE_INFINITY;
+        const seen = await averageColour(page, target, part).catch(() => null);
+        return seen ? colourDistance(seen, colour) : Number.POSITIVE_INFINITY;
+      },
+      { timeout: 20_000, message: `expected colour ${colour.join(",")}` },
+    )
+    .toBeLessThanOrEqual(tolerance);
+}
+
+/** Waits until a NAVIGATION_PDF page has drawn its own colour band. */
+export async function expectNavigationPageDrawn(page: Page, index: number): Promise<void> {
+  await expectColour(page, viewerPage(page, index), PAGE_COLOURS[index]);
+}
+
+/** Whether most of an element's area is inside the window. */
+export async function isMostlyInView(target: Locator): Promise<boolean> {
+  return target.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const visible = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+    return rect.height > 0 && visible / rect.height > 0.5;
+  });
+}
