@@ -6,12 +6,14 @@
 // labelled large-pr-approved are exempt. This file owns too-large and no other label.
 
 import {
+  allPages,
   CLOSE_AFTER_WARNING_DAYS,
   type CanPush,
   type Core,
   type GitHubClient,
   type IssueRef,
   LABELS,
+  PER_PAGE,
   pullRequestsAtHead,
   pushAccessChecker,
   type Repo,
@@ -23,8 +25,6 @@ export const MAX_LINES = 1000;
 
 // Translations arrive from the community in bulk, and lockfiles are generated.
 const UNCOUNTED = [/\/locales\//, /(^|\/)messages_[\w-]+\.properties$/, /(^|\/)package-lock\.json$/, /\.lock$/, /\.lockfile$/];
-
-const PER_PAGE = 100;
 
 // Identifies the check's own comment, so each PR gets one that is edited, not a new one per push.
 const COMMENT_MARKER = "<!-- pr-size-limit -->";
@@ -85,15 +85,6 @@ export function oversizedComment(login: string, lines: number) {
 const LIFTED = `${COMMENT_MARKER}\nThis PR is no longer marked as too large`;
 
 export const liftedComment = (reason: string) => `${LIFTED}, because ${reason}.`;
-
-async function allPages<T>(fetchPage: (page: number) => Promise<{ data: T[] }>) {
-  const items: T[] = [];
-  for (let page = 1; ; page += 1) {
-    const { data } = await fetchPage(page);
-    items.push(...data);
-    if (data.length < PER_PAGE) return items;
-  }
-}
 
 async function findOwnComment(github: GitHubClient, issue: IssueRef) {
   const comments = await allPages((page) => github.rest.issues.listComments({ ...issue, per_page: PER_PAGE, page }));

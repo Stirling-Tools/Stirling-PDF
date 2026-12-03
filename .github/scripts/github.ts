@@ -52,7 +52,7 @@ export interface GitHubClient {
       update(params: Repo & { pull_number: number; state: "closed" }): Promise<unknown>;
       listFiles(
         params: Repo & { pull_number: number; per_page: number; page: number },
-      ): Promise<{ data: { filename: string; additions: number; deletions: number }[] }>;
+      ): Promise<{ data: { filename: string; previous_filename?: string; additions: number; deletions: number }[] }>;
     };
   };
 }
@@ -73,6 +73,18 @@ export interface Core {
   error(message: string): void;
   setFailed(message: string): void;
   summary: Summary;
+}
+
+export const PER_PAGE = 100;
+
+/** Every item of a paged REST list, fetched `PER_PAGE` at a time. */
+export async function allPages<T>(fetchPage: (page: number) => Promise<{ data: T[] }>) {
+  const items: T[] = [];
+  for (let page = 1; ; page += 1) {
+    const { data } = await fetchPage(page);
+    items.push(...data);
+    if (data.length < PER_PAGE) return items;
+  }
 }
 
 export const isNotFound = (error: unknown) =>

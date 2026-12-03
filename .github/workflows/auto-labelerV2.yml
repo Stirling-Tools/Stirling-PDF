@@ -1,20 +1,23 @@
 name: "Auto Pull Request Labeler V2"
+
+# Labels PRs for the release notes; the rules live in .github/scripts/pr-labels.ts.
+# workflow_run so a fork's PR is labelled by the default branch's code with a write token.
+
 on:
-  pull_request_target:
-    types: [opened, synchronize]
-    branches:
-      - main
-      - V3
+  workflow_run:
+    workflows: ["Auto Pull Request Labeler V2 trigger"]
+    types: [completed]
 
 permissions:
   contents: read
 
 jobs:
   labeler:
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
-      contents: read # checkout + labeler fetching its config from the repo
-      pull-requests: write # read changed files, apply labels to the PR
+      contents: read # actions/checkout
+      pull-requests: write # find the PR, list its files, apply labels
       issues: write # labels are applied through the issues API
     steps:
       - name: Harden Runner
@@ -22,12 +25,16 @@ jobs:
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: srvaroa/labeler@bf262763a8a8e191f5847873aecc0f29df84f957 # v1.14.0
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          config_path: .github/labeler-config-srvaroa.yml
-          use_local_config: false
-          fail_on_error: true
-        env:
-          GITHUB_TOKEN: "${{ github.token }}"
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Label the PR
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const { labelPullRequestsAtHead } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/pr-labels.ts`);
+            await labelPullRequestsAtHead({ github, context, core });
