@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Base64;
 
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ class ClassifyRustControllerTest {
     private static final byte[] INPUT = "%PDF-1.7 input".getBytes();
     private static final byte[] OUTPUT = "%PDF-1.7 labelled".getBytes();
     private static final String VERDICT = "{\"labels\":[\"facture\"],\"evidence\":\"請求書\"}";
+    private static final Duration CLASSIFYING = Duration.ofMillis(3);
 
     @Mock private RulesClassifier classifier;
     @InjectMocks private ClassifyRustController controller;
@@ -39,7 +41,7 @@ class ClassifyRustControllerTest {
     void returnsTheLabelledPdfWithItsVerdictAndTiming() throws IOException {
         when(classifier.isAvailable()).thenReturn(true);
         when(classifier.classify(any(), any()))
-                .thenReturn(new RulesClassifier.Classified(OUTPUT, VERDICT));
+                .thenReturn(new RulesClassifier.Classified(OUTPUT, VERDICT, CLASSIFYING));
 
         ResponseEntity<byte[]> response = controller.classify(request("invoice.pdf"));
 
@@ -52,14 +54,14 @@ class ClassifyRustControllerTest {
         assertThat(new String(Base64.getDecoder().decode(verdict), StandardCharsets.UTF_8))
                 .isEqualTo(VERDICT);
         assertThat(response.getHeaders().getFirst(ClassifyRustController.SERVER_TIMING_HEADER))
-                .matches("process;dur=\\d+\\.\\d");
+                .matches("classify;dur=3\\.0, process;dur=\\d+\\.\\d");
     }
 
     @Test
     void namesAnUnnamedUploadSafely() throws IOException {
         when(classifier.isAvailable()).thenReturn(true);
         when(classifier.classify(any(), any()))
-                .thenReturn(new RulesClassifier.Classified(OUTPUT, VERDICT));
+                .thenReturn(new RulesClassifier.Classified(OUTPUT, VERDICT, CLASSIFYING));
 
         controller.classify(request(""));
 

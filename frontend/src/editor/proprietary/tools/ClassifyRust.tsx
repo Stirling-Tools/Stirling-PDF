@@ -5,20 +5,18 @@ import { BaseToolProps, ToolComponent } from "@editor/types/tool";
 import { useBaseTool } from "@editor/hooks/tools/shared/useBaseTool";
 import { useClassifyRustParameters } from "@editor/hooks/tools/classifyRust/useClassifyRustParameters";
 import { useClassifyRustOperation } from "@editor/hooks/tools/classifyRust/useClassifyRustOperation";
-import ProcessOnServerSetting from "@editor/components/tools/shared/ProcessOnServerSetting";
-import ToolTimingPanel from "@editor/components/tools/shared/ToolTimingPanel";
 import ClassifyRustResultsPanel from "@editor/components/tools/classifyRust/ClassifyRustResultsPanel";
-import { onTiming, type ToolTiming } from "@editor/services/toolTiming";
+import ClassifyRustTimingPanel from "@editor/components/tools/classifyRust/ClassifyRustTimingPanel";
 import {
-  onResults,
-  type ClassifyRustResult,
-} from "@editor/services/classifyRustResults";
+  onComparison,
+  type ClassifyComparison,
+} from "@editor/services/classifyComparison";
 
 /**
- * The rule-based Rust classifier, in the browser or on the server. Each file's
- * verdict is shown beside the current TypeScript heuristic's for comparison,
- * and the output files carry the Rust verdict in their metadata, as the
- * pipeline step's do.
+ * Compares the rule-based Rust classifier, in the browser and on the server,
+ * with the current TypeScript heuristic: each file's verdicts side by side and
+ * each classifier's time. Leaves the files unchanged; a pipeline runs the
+ * server step, which labels them.
  */
 const ClassifyRust = (props: BaseToolProps) => {
   const { t } = useTranslation();
@@ -30,64 +28,48 @@ const ClassifyRust = (props: BaseToolProps) => {
     props,
   );
 
-  const [timing, setTiming] = useState<ToolTiming | null>(null);
-  const [results, setResults] = useState<ClassifyRustResult[] | null>(null);
-  useEffect(() => onTiming("classify", "rust", setTiming), []);
-  useEffect(() => onResults(setResults), []);
-  useEffect(() => {
-    if (!base.hasResults) {
-      setTiming(null);
-      setResults(null);
-    }
-  }, [base.hasResults]);
+  const [comparison, setComparison] = useState<ClassifyComparison | null>(null);
+  useEffect(() => onComparison(setComparison), []);
+
+  const selection = base.selectedFiles.map((file) => file.fileId).join(",");
+  useEffect(() => setComparison(null), [selection]);
 
   return createToolFlow({
     files: {
       selectedFiles: base.selectedFiles,
-      isCollapsed: base.hasResults,
+      isCollapsed: false,
     },
     steps: [
       {
-        title: t("rustTools.processing", "Processing"),
-        isCollapsed: base.hasResults,
-        content: (
-          <ProcessOnServerSetting
-            processOnServer={base.params.parameters.processOnServer}
-            onChange={(value) =>
-              base.params.updateParameter("processOnServer", value)
-            }
-            disabled={base.endpointLoading}
-          />
-        ),
-      },
-      {
         title: t("classifyRust.results.title", "Classification"),
-        isVisible: base.hasResults && results !== null,
+        isVisible: comparison !== null,
         isCollapsed: false,
-        content: results ? (
-          <ClassifyRustResultsPanel results={results} />
+        content: comparison ? (
+          <ClassifyRustResultsPanel files={comparison.files} />
         ) : null,
       },
       {
         title: t("toolTiming.title", "Timing"),
-        isVisible: base.hasResults && timing !== null,
+        isVisible: comparison !== null,
         isCollapsed: false,
-        content: timing ? <ToolTimingPanel timing={timing} /> : null,
+        content: comparison ? (
+          <ClassifyRustTimingPanel
+            timings={comparison.timings}
+            files={comparison.files.length}
+          />
+        ) : null,
       },
     ],
     executeButton: {
       text: t("classifyRust.submit", "Classify"),
-      isVisible: !base.hasResults,
       loadingText: t("loading"),
       onClick: base.handleExecute,
       paramsValid: true,
     },
     review: {
-      isVisible: base.hasResults,
+      isVisible: false,
       operation: base.operation,
-      title: t("classifyRust.review.title", "Labelled PDFs"),
-      onFileClick: base.handleThumbnailClick,
-      onUndo: base.handleUndo,
+      title: t("classifyRust.results.title", "Classification"),
     },
   });
 };

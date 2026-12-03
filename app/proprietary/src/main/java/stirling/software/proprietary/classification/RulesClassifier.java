@@ -10,6 +10,7 @@ import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandle;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -32,9 +33,10 @@ public class RulesClassifier {
     /**
      * {@code pdf} with the verdict stored in its metadata, and the verdict as JSON: {@code labels}
      * (ids, best first), {@code confidence}, {@code probability}, {@code score} and {@code
-     * candidates} with the evidence for each.
+     * candidates} with the evidence for each. {@code classifying} is the time to open and classify
+     * the document, without saving it.
      */
-    public record Classified(byte[] pdf, String verdictJson) {}
+    public record Classified(byte[] pdf, String verdictJson, Duration classifying) {}
 
     public boolean isAvailable() {
         return library().isPresent();
@@ -51,6 +53,7 @@ public class RulesClassifier {
                 library().orElseThrow(() -> new IllegalStateException("Rust tools not available"));
         MethodHandle classify = library.function("stirling_classify", CLASSIFY_SIGNATURE);
         byte[] name = fileName.getBytes(StandardCharsets.UTF_8);
+        long started = System.nanoTime();
         try (PdfDocument document = PdfDocument.open(pdf);
                 Arena arena = Arena.ofConfined()) {
             MemorySegment nameSegment = arena.allocate(Math.max(name.length, 1));
@@ -64,7 +67,8 @@ public class RulesClassifier {
                                                     nameSegment,
                                                     (long) name.length,
                                                     RECORD_IN_METADATA));
-            return new Classified(document.saveBytes(), verdict);
+            Duration classifying = Duration.ofNanos(System.nanoTime() - started);
+            return new Classified(document.saveBytes(), verdict, classifying);
         }
     }
 

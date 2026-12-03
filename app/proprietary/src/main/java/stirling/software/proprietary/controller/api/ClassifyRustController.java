@@ -38,7 +38,10 @@ public class ClassifyRustController {
      */
     static final String VERDICT_HEADER = "X-Stirling-Classification";
 
-    /** Opening, classifying and saving, per the W3C Server Timing spec. */
+    /**
+     * Per the W3C Server Timing spec: {@code classify} is opening and classifying, {@code process}
+     * adds saving.
+     */
     static final String SERVER_TIMING_HEADER = "Server-Timing";
 
     private final RulesClassifier classifier;
@@ -70,6 +73,7 @@ public class ClassifyRustController {
         long started = System.nanoTime();
         RulesClassifier.Classified classified = classifier.classify(input, fileName);
         double processingMs = (System.nanoTime() - started) / 1_000_000.0;
+        double classifyingMs = classified.classifying().toNanos() / 1_000_000.0;
 
         ResponseEntity<byte[]> response =
                 WebResponseUtils.bytesToWebResponse(classified.pdf(), fileName);
@@ -82,7 +86,11 @@ public class ClassifyRustController {
                                         classified.verdictJson().getBytes(StandardCharsets.UTF_8)))
                 .header(
                         SERVER_TIMING_HEADER,
-                        String.format(Locale.ROOT, "process;dur=%.1f", processingMs))
+                        String.format(
+                                Locale.ROOT,
+                                "classify;dur=%.1f, process;dur=%.1f",
+                                classifyingMs,
+                                processingMs))
                 .body(response.getBody());
     }
 

@@ -1,21 +1,12 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import {
-  classifyInBrowser,
-  classifyRustOperationConfig,
-} from "@editor/hooks/tools/classifyRust/useClassifyRustOperation";
-import { defaultParameters } from "@editor/hooks/tools/classifyRust/useClassifyRustParameters";
+import { classifyInBrowser } from "@editor/hooks/tools/classifyRust/useClassifyRustOperation";
 import {
   closeDocAndFreeBuffer,
   getPdfiumModule,
   openRawDocumentSafe,
 } from "@editor/services/pdfiumService";
-import {
-  onResults,
-  type ClassifyRustResult,
-} from "@editor/services/classifyRustResults";
-import { onTiming, type ToolTiming } from "@editor/services/toolTiming";
 import {
   proprietaryToolsWasmBuilt,
   stubWasmFetch,
@@ -104,32 +95,11 @@ describe.skipIf(!proprietaryToolsWasmBuilt)(
       expect(file.name).toBe("classified_invoice.pdf");
     });
 
-    test("reports each file's verdict and the run's time", async () => {
-      const timings: ToolTiming[] = [];
-      const results: ClassifyRustResult[][] = [];
-      const stopTiming = onTiming("classify", "rust", (t) => timings.push(t));
-      const stopResults = onResults((r) => results.push(r));
-      try {
-        await classifyRustOperationConfig.customProcessor(defaultParameters, [
-          await fixture("classified_nda.pdf"),
-        ]);
-      } finally {
-        stopTiming();
-        stopResults();
-      }
+    test("times classifying separately from saving", async () => {
+      const run = await classifyInBrowser(await fixture("classified_nda.pdf"));
 
-      expect(timings).toEqual([
-        expect.objectContaining({
-          location: "browser",
-          files: 1,
-          serverProcessingMs: null,
-        }),
-      ]);
-      expect(results[0]).toHaveLength(1);
-      expect(results[0][0]).toMatchObject({
-        fileName: "classified_nda.pdf",
-        rust: { labels: ["nda"] },
-      });
+      expect(run.classifyMs).toBeGreaterThan(0);
+      expect(run.withSavingMs).toBeGreaterThan(run.classifyMs);
     });
   },
 );

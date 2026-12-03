@@ -22,7 +22,7 @@ export function useProprietaryToolRegistry(): ProprietaryToolRegistry {
         component: lazy(() => import("@editor/tools/ClassifyRust")),
         description: t(
           "home.classifyRust.desc",
-          "Label what kind of document each PDF is with the rule-based Rust classifier, in your browser or on the server",
+          "Label what kind of document each PDF is with the rule-based Rust classifier, compared in your browser and on the server with the current TypeScript heuristic",
         ),
         categoryId: ToolCategoryId.ADVANCED_TOOLS,
         subcategoryId: SubcategoryId.AUTOMATION,

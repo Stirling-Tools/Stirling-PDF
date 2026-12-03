@@ -25,38 +25,43 @@ import {
   type RulesVerdict,
 } from "@editor/services/rulesClassifier";
 import { classifyFileHeuristically } from "@editor/services/heuristic/heuristicClassification";
+import type { HeuristicResult } from "@editor/services/heuristic/types";
 import {
-  emitResults,
-  type ClassifyRustResult,
-} from "@editor/services/classifyRustResults";
-import {
-  addServerTime,
-  emitTiming,
-  parseServerTiming,
-} from "@editor/services/toolTiming";
+  emitComparison,
+  type ClassifierTimings,
+} from "@editor/services/classifyComparison";
+import { addServerTime, parseServerTiming } from "@editor/services/toolTiming";
 
 export const CLASSIFY_RUST_ENDPOINT =
   "/api/v1/misc/classify-rust" satisfies ToolEndpoint;
 
-interface Classified {
+interface BrowserRun {
+  /** The input with the verdict stored in its metadata. */
   file: File;
-  verdict: RulesVerdict | null;
-}
-
-function asPdf(bytes: BlobPart, source: File): File {
-  return new File([bytes], source.name, { type: "application/pdf" });
+  verdict: RulesVerdict;
+  classifyMs: number;
+  withSavingMs: number;
 }
 
 /**
  * Classifies `file` with the Rust wasm against the editor's own PDFium, and
- * returns it with the verdict stored in its metadata.
+ * returns it with the verdict stored in its metadata, as the pipeline step's
+ * output is.
  */
-export async function classifyInBrowser(file: File): Promise<Classified> {
+export async function classifyInBrowser(file: File): Promise<BrowserRun> {
+  const started = performance.now();
   const pdfium = await getPdfiumModule();
   const document = await openRawDocumentSafe(await file.arrayBuffer());
   try {
     const verdict = await classifyDocument(document, file.name, true);
-    return { file: asPdf(await saveRawDocument(document), file), verdict };
+    const classified = performance.now();
+    const saved = await saveRawDocument(document);
+    return {
+      file: new File([saved], file.name, { type: "application/pdf" }),
+      verdict,
+      classifyMs: classified - started,
+      withSavingMs: performance.now() - started,
+    };
   } finally {
     closeDocAndFreeBuffer(pdfium, document);
   }
@@ -73,71 +78,145 @@ export function decodeVerdict(header: unknown): RulesVerdict | null {
   }
 }
 
-async function classifyOnServer(
-  file: File,
-): Promise<Classified & { processingMs: number | null }> {
+interface ServerRun {
+  verdict: RulesVerdict | null;
+  roundTripMs: number;
+  classifyMs: number | null;
+  withSavingMs: number | null;
+}
+
+async function classifyOnServer(file: File): Promise<ServerRun> {
   const formData = new FormData();
   formData.append("fileInput", file);
+  const started = performance.now();
   const response = await apiClient.post<Blob>(
     CLASSIFY_RUST_ENDPOINT,
     formData,
-    { responseType: "blob" },
+    // A failure shows as the server's missing verdicts, not a toast.
+    { responseType: "blob", suppressErrorToast: true },
   );
+  const timing = response.headers?.["server-timing"];
   return {
-    file: asPdf(response.data, file),
     verdict: decodeVerdict(response.headers?.["x-stirling-classification"]),
-    processingMs: parseServerTiming(response.headers?.["server-timing"]),
+    roundTripMs: performance.now() - started,
+    classifyMs: parseServerTiming(timing, "classify"),
+    withSavingMs: parseServerTiming(timing, "process"),
   };
 }
 
-async function processFiles(
-  params: ClassifyRustParameters,
-  files: File[],
-): Promise<CustomProcessorResult> {
+function warnFailed(classifier: string, file: File, error: unknown): void {
+  console.warn(`[classifyRust] ${classifier} failed on ${file.name}`, error);
+}
+
+// Every runner goes one file at a time, so their totals compare.
+
+async function runTypescript(files: File[]) {
+  const verdicts: (HeuristicResult | null)[] = [];
   const started = performance.now();
-  let serverProcessingMs: number | null = params.processOnServer ? 0 : null;
-  // One at a time: the browser path shares a single PDFium instance.
-  const classified: Classified[] = [];
   for (const file of files) {
-    if (params.processOnServer) {
-      const result = await classifyOnServer(file);
-      classified.push(result);
-      serverProcessingMs = addServerTime(
-        serverProcessingMs,
-        result.processingMs,
-      );
-    } else {
-      classified.push(await classifyInBrowser(file));
+    verdicts.push(
+      await classifyFileHeuristically(file).catch((error: unknown) => {
+        warnFailed("TypeScript", file, error);
+        return null;
+      }),
+    );
+  }
+  const ms = performance.now() - started;
+  return {
+    verdicts,
+    timing: verdicts.some((verdict) => verdict !== null) ? ms : null,
+  };
+}
+
+async function runRustInBrowser(files: File[]) {
+  const verdicts: (RulesVerdict | null)[] = [];
+  let classify = 0;
+  let withSaving = 0;
+  for (const file of files) {
+    const started = performance.now();
+    try {
+      const run = await classifyInBrowser(file);
+      verdicts.push(run.verdict);
+      classify += run.classifyMs;
+      withSaving += run.withSavingMs;
+    } catch (error) {
+      warnFailed("Rust in the browser", file, error);
+      verdicts.push(null);
+      const elapsed = performance.now() - started;
+      classify += elapsed;
+      withSaving += elapsed;
     }
   }
-  emitTiming({
-    tool: "classify",
-    implementation: "rust",
-    location: params.processOnServer ? "server" : "browser",
-    files: files.length,
-    totalMs: performance.now() - started,
-    serverProcessingMs,
-  });
+  const timing: ClassifierTimings["rustBrowser"] = verdicts.some(
+    (verdict) => verdict !== null,
+  )
+    ? { classify, withSaving }
+    : null;
+  return { verdicts, timing };
+}
 
-  // After the timed run, so comparing does not count against the Rust time.
-  const results: ClassifyRustResult[] = [];
-  for (const [index, file] of files.entries()) {
-    results.push({
-      fileName: file.name,
-      rust: classified[index].verdict,
-      typescript: await classifyFileHeuristically(file).catch(() => null),
-    });
+async function runRustOnServer(files: File[]) {
+  const verdicts: (RulesVerdict | null)[] = [];
+  let answered = false;
+  let roundTrip = 0;
+  let classify: number | null = 0;
+  let withSaving: number | null = 0;
+  for (const file of files) {
+    const started = performance.now();
+    try {
+      const run = await classifyOnServer(file);
+      answered = true;
+      verdicts.push(run.verdict);
+      roundTrip += run.roundTripMs;
+      classify = addServerTime(classify, run.classifyMs);
+      withSaving = addServerTime(withSaving, run.withSavingMs);
+    } catch (error) {
+      warnFailed("Rust on the server", file, error);
+      verdicts.push(null);
+      roundTrip += performance.now() - started;
+      classify = null;
+      withSaving = null;
+    }
   }
-  emitResults(results);
-  return { files: classified.map((result) => result.file) };
+  const timing: ClassifierTimings["rustServer"] = answered
+    ? { roundTrip, classify, withSaving }
+    : null;
+  return { verdicts, timing };
+}
+
+/**
+ * Classifies `files` with the TypeScript heuristic, the Rust wasm in the
+ * browser and the Rust library on the server, timing each, and emits the
+ * comparison. Produces no files, so it can be run again for a steady-state
+ * time.
+ */
+async function processFiles(
+  _params: ClassifyRustParameters,
+  files: File[],
+): Promise<CustomProcessorResult> {
+  const typescript = await runTypescript(files);
+  const rustBrowser = await runRustInBrowser(files);
+  const rustServer = await runRustOnServer(files);
+  emitComparison({
+    files: files.map((file, index) => ({
+      fileName: file.name,
+      typescript: typescript.verdicts[index],
+      rustBrowser: rustBrowser.verdicts[index],
+      rustServer: rustServer.verdicts[index],
+    })),
+    timings: {
+      typescript: typescript.timing,
+      rustBrowser: rustBrowser.timing,
+      rustServer: rustServer.timing,
+    },
+  });
+  return { files: [] };
 }
 
 export const classifyRustOperationConfig =
   defineCustomTool<ClassifyRustParameters>({
     customProcessor: processFiles,
     operationType: "classifyRust",
-    endpoint: (params) =>
-      params.processOnServer ? CLASSIFY_RUST_ENDPOINT : undefined,
     // What a pipeline runs: the step always executes on the server.
     endpoints: [CLASSIFY_RUST_ENDPOINT],
     ...fileOnlyMapping(),

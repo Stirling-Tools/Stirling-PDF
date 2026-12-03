@@ -17,6 +17,12 @@ describe("parseServerTiming", () => {
     ).toBe(12.5);
   });
 
+  it("reads another metric by name", () => {
+    expect(
+      parseServerTiming("classify;dur=3.5, process;dur=7.5", "classify"),
+    ).toBe(3.5);
+  });
+
   it("ignores a metric whose name only starts with process", () => {
     expect(parseServerTiming("processing;dur=9")).toBeNull();
   });

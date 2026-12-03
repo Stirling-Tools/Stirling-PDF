@@ -41,14 +41,17 @@ export function onTiming(
   return () => window.removeEventListener(TIMING_EVENT, handler);
 }
 
-/** The `process` metric's duration from a Server-Timing header, in ms. */
-export function parseServerTiming(header: unknown): number | null {
+/** A metric's duration from a Server-Timing header, in ms. */
+export function parseServerTiming(
+  header: unknown,
+  metric = "process",
+): number | null {
   if (typeof header !== "string") return null;
-  const metric = header
+  const entry = header
     .split(",")
-    .map((entry) => entry.trim())
-    .find((entry) => entry.split(";")[0].trim() === "process");
-  const duration = metric?.match(/;\s*dur=([\d.]+)/)?.[1];
+    .map((each) => each.trim())
+    .find((each) => each.split(";")[0].trim() === metric);
+  const duration = entry?.match(/;\s*dur=([\d.]+)/)?.[1];
   return duration === undefined ? null : Number(duration);
 }
 
