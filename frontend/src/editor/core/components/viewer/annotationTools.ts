@@ -31,6 +31,7 @@ type LooseAnnotationTool = {
 /** Adds the viewer's annotation tools to the plugin, skipping any it already has. */
 export function registerAnnotationTools(
   annotationApi: Pick<AnnotationCapability, "getTool" | "addTool">,
+  getViewTurns: () => number = () => 0,
 ): void {
   const ensureTool = (tool: LooseAnnotationTool) => {
     const existing = annotationApi.getTool?.(tool.id);
@@ -438,7 +439,10 @@ export function registerAnnotationTools(
     annotationApi.addTool({
       ...stamp,
       behavior: { ...stamp.behavior, insertUpright: false },
-      pointerHandler: uprightImageStampHandler(stamp.pointerHandler),
+      pointerHandler: uprightImageStampHandler(
+        stamp.pointerHandler,
+        getViewTurns,
+      ),
     });
   }
 }

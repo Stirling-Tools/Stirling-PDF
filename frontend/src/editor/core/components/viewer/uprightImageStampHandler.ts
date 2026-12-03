@@ -51,17 +51,23 @@ export function turnRect(rect: Rect, page: Size): Rect {
  * rect, so on a page turned a quarter the stamp comes out squashed and off its
  * box, usually invisible. A pre-turned image in a plain rect renders the same
  * in every viewer. The tool using this must not also set `insertUpright`.
+ * `getViewTurns` gives the view rotation in quarter turns.
  */
 export function uprightImageStampHandler<
   A extends PdfAnnotationObject,
   TId extends string,
->(base: HandlerFactory<A, TId>): HandlerFactory<A, TId> {
+>(
+  base: HandlerFactory<A, TId>,
+  getViewTurns: () => number,
+): HandlerFactory<A, TId> {
   if (wrapped.has(base)) return base;
   const factory: HandlerFactory<A, TId> = {
     annotationType: base.annotationType,
     create(context) {
-      // Turning the image back by the page's turn leaves it upright on screen.
-      const turns = (4 - (context.pageRotation % 4)) % 4;
+      // EmbedPDF's pageRotation includes the view rotation. Only the page's own /Rotate is
+      // undone, so a turned view leaves the stamp square to the page like its other content.
+      const pageTurns = (((context.pageRotation - getViewTurns()) % 4) + 4) % 4;
+      const turns = (4 - pageTurns) % 4;
       if (turns === 0) return base.create(context);
       return base.create({
         ...context,
