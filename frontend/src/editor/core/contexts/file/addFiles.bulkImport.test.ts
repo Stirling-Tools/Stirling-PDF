@@ -14,7 +14,12 @@ const getStirlingFile = vi.hoisted(() => vi.fn());
 const generateThumbnailPairWithMetadata = vi.hoisted(() => vi.fn());
 const isPDFEncrypted = vi.hoisted(() => vi.fn());
 vi.mock("@editor/services/fileStorage", () => ({
-  fileStorage: { storeStirlingFile, getStirlingFile, updateThumbnail: vi.fn() },
+  fileStorage: {
+    storeStirlingFile,
+    getStirlingFile,
+    updateThumbnail: vi.fn(),
+    updateFileMetadata: vi.fn().mockResolvedValue(true),
+  },
 }));
 vi.mock("@editor/utils/thumbnailUtils", () => ({
   generateThumbnailPairWithMetadata,

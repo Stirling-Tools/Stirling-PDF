@@ -9,6 +9,7 @@ import AlignEndVertical from "lucide-static/icons/align-end-vertical.svg?react";
 import AlignStartHorizontal from "lucide-static/icons/align-start-horizontal.svg?react";
 import AlignStartVertical from "lucide-static/icons/align-start-vertical.svg?react";
 import AppWindow from "lucide-static/icons/app-window.svg?react";
+import Archive from "lucide-static/icons/archive.svg?react";
 import ArchiveRestore from "lucide-static/icons/archive-restore.svg?react";
 import ArrowDown from "lucide-static/icons/arrow-down.svg?react";
 import ArrowLeft from "lucide-static/icons/arrow-left.svg?react";
@@ -23,7 +24,12 @@ import BadgeCheck from "lucide-static/icons/badge-check.svg?react";
 import BadgeDollarSign from "lucide-static/icons/badge-dollar-sign.svg?react";
 import Banknote from "lucide-static/icons/banknote.svg?react";
 import Bell from "lucide-static/icons/bell.svg?react";
+import BetweenHorizontalEnd from "lucide-static/icons/between-horizontal-end.svg?react";
+import BetweenHorizontalStart from "lucide-static/icons/between-horizontal-start.svg?react";
+import BetweenVerticalEnd from "lucide-static/icons/between-vertical-end.svg?react";
+import BetweenVerticalStart from "lucide-static/icons/between-vertical-start.svg?react";
 import Blocks from "lucide-static/icons/blocks.svg?react";
+import Bold from "lucide-static/icons/bold.svg?react";
 import Bolt from "lucide-static/icons/bolt.svg?react";
 import Book from "lucide-static/icons/book.svg?react";
 import BookOpen from "lucide-static/icons/book-open.svg?react";
@@ -78,6 +84,7 @@ import Clipboard from "lucide-static/icons/clipboard.svg?react";
 import ClipboardCheck from "lucide-static/icons/clipboard-check.svg?react";
 import ClipboardClock from "lucide-static/icons/clipboard-clock.svg?react";
 import ClipboardList from "lucide-static/icons/clipboard-list.svg?react";
+import ClipboardPenLine from "lucide-static/icons/clipboard-pen-line.svg?react";
 import ClipboardPlus from "lucide-static/icons/clipboard-plus.svg?react";
 import Clock from "lucide-static/icons/clock.svg?react";
 import Cloud from "lucide-static/icons/cloud.svg?react";
@@ -114,6 +121,7 @@ import Factory from "lucide-static/icons/factory.svg?react";
 import File from "lucide-static/icons/file.svg?react";
 import FileDigit from "lucide-static/icons/file-digit.svg?react";
 import FileLock from "lucide-static/icons/file-lock.svg?react";
+import FileOutput from "lucide-static/icons/file-output.svg?react";
 import FilePen from "lucide-static/icons/file-pen.svg?react";
 import FilePlus from "lucide-static/icons/file-plus.svg?react";
 import FileSearch from "lucide-static/icons/file-search.svg?react";
@@ -214,6 +222,7 @@ import PaintBucket from "lucide-static/icons/paint-bucket.svg?react";
 import Palette from "lucide-static/icons/palette.svg?react";
 import PanelLeft from "lucide-static/icons/panel-left.svg?react";
 import PanelRight from "lucide-static/icons/panel-right.svg?react";
+import PanelsTopLeft from "lucide-static/icons/panels-top-left.svg?react";
 import Paperclip from "lucide-static/icons/paperclip.svg?react";
 import PartyPopper from "lucide-static/icons/party-popper.svg?react";
 import Pause from "lucide-static/icons/pause.svg?react";
@@ -242,6 +251,8 @@ import Recycle from "lucide-static/icons/recycle.svg?react";
 import Redo2 from "lucide-static/icons/redo-2.svg?react";
 import RefreshCw from "lucide-static/icons/refresh-cw.svg?react";
 import RefreshCwOff from "lucide-static/icons/refresh-cw-off.svg?react";
+import Replace from "lucide-static/icons/replace.svg?react";
+import ReplaceAll from "lucide-static/icons/replace-all.svg?react";
 import Rocket from "lucide-static/icons/rocket.svg?react";
 import RotateCcw from "lucide-static/icons/rotate-ccw.svg?react";
 import RotateCcwClock from "lucide-static/icons/rotate-ccw-clock.svg?react";
@@ -326,6 +337,7 @@ import Underline from "lucide-static/icons/underline.svg?react";
 import Undo2 from "lucide-static/icons/undo-2.svg?react";
 import Unlink from "lucide-static/icons/unlink.svg?react";
 import Upload from "lucide-static/icons/upload.svg?react";
+import Usb from "lucide-static/icons/usb.svg?react";
 import User from "lucide-static/icons/user.svg?react";
 import UserCheck from "lucide-static/icons/user-check.svg?react";
 import UserCog from "lucide-static/icons/user-cog.svg?react";
@@ -368,6 +380,7 @@ import Ftp from "@editor/icons/svg/stirling/ftp.svg?react";
 import ImageCompare from "@editor/icons/svg/stirling/image-compare.svg?react";
 import LineWeight from "@editor/icons/svg/stirling/line-weight.svg?react";
 import LockOpenPassword from "@editor/icons/svg/stirling/lock-open-password.svg?react";
+import LockPassword from "@editor/icons/svg/stirling/lock-password.svg?react";
 import MoveItemDown from "@editor/icons/svg/stirling/move-item-down.svg?react";
 import OverlayPages from "@editor/icons/svg/stirling/overlay-pages.svg?react";
 import Password from "@editor/icons/svg/stirling/password.svg?react";
@@ -383,6 +396,7 @@ import SinglePage from "@editor/icons/svg/stirling/single-page.svg?react";
 import StirlingMark from "@editor/icons/svg/stirling/stirling-mark.svg?react";
 import StirlingMarkThinking from "@editor/icons/svg/stirling/stirling-mark-thinking.svg?react";
 import StirlingTile from "@editor/icons/svg/stirling/stirling-tile.svg?react";
+import UniversalAccess from "@editor/icons/svg/stirling/universal-access.svg?react";
 import UsersPlus from "@editor/icons/svg/stirling/users-plus.svg?react";
 import Watermark from "@editor/icons/svg/stirling/watermark.svg?react";
 
@@ -442,6 +456,7 @@ export const ICONS = {
   "align-start-horizontal": { Component: AlignStartHorizontal, kind: "lucide" },
   "align-start-vertical": { Component: AlignStartVertical, kind: "lucide" },
   "app-window": { Component: AppWindow, kind: "lucide" },
+  archive: { Component: Archive, kind: "lucide" },
   "archive-restore": { Component: ArchiveRestore, kind: "lucide" },
   "arrow-down": { Component: ArrowDown, kind: "lucide" },
   "arrow-left": { Component: ArrowLeft, kind: "lucide" },
@@ -456,7 +471,15 @@ export const ICONS = {
   "badge-dollar-sign": { Component: BadgeDollarSign, kind: "lucide" },
   banknote: { Component: Banknote, kind: "lucide" },
   bell: { Component: Bell, kind: "lucide" },
+  "between-horizontal-end": { Component: BetweenHorizontalEnd, kind: "lucide" },
+  "between-horizontal-start": {
+    Component: BetweenHorizontalStart,
+    kind: "lucide",
+  },
+  "between-vertical-end": { Component: BetweenVerticalEnd, kind: "lucide" },
+  "between-vertical-start": { Component: BetweenVerticalStart, kind: "lucide" },
   blocks: { Component: Blocks, kind: "lucide" },
+  bold: { Component: Bold, kind: "lucide" },
   bolt: { Component: Bolt, kind: "lucide" },
   book: { Component: Book, kind: "lucide" },
   "book-open": { Component: BookOpen, kind: "lucide" },
@@ -511,6 +534,7 @@ export const ICONS = {
   "clipboard-check": { Component: ClipboardCheck, kind: "lucide" },
   "clipboard-clock": { Component: ClipboardClock, kind: "lucide" },
   "clipboard-list": { Component: ClipboardList, kind: "lucide" },
+  "clipboard-pen-line": { Component: ClipboardPenLine, kind: "lucide" },
   "clipboard-plus": { Component: ClipboardPlus, kind: "lucide" },
   clock: { Component: Clock, kind: "lucide" },
   cloud: { Component: Cloud, kind: "lucide" },
@@ -547,6 +571,7 @@ export const ICONS = {
   file: { Component: File, kind: "lucide" },
   "file-digit": { Component: FileDigit, kind: "lucide" },
   "file-lock": { Component: FileLock, kind: "lucide" },
+  "file-output": { Component: FileOutput, kind: "lucide" },
   "file-pen": { Component: FilePen, kind: "lucide" },
   "file-plus": { Component: FilePlus, kind: "lucide" },
   "file-search": { Component: FileSearch, kind: "lucide" },
@@ -647,6 +672,7 @@ export const ICONS = {
   palette: { Component: Palette, kind: "lucide" },
   "panel-left": { Component: PanelLeft, kind: "lucide" },
   "panel-right": { Component: PanelRight, kind: "lucide" },
+  "panels-top-left": { Component: PanelsTopLeft, kind: "lucide" },
   paperclip: { Component: Paperclip, kind: "lucide" },
   "party-popper": { Component: PartyPopper, kind: "lucide" },
   pause: { Component: Pause, kind: "lucide" },
@@ -675,6 +701,8 @@ export const ICONS = {
   "redo-2": { Component: Redo2, kind: "lucide" },
   "refresh-cw": { Component: RefreshCw, kind: "lucide" },
   "refresh-cw-off": { Component: RefreshCwOff, kind: "lucide" },
+  replace: { Component: Replace, kind: "lucide" },
+  "replace-all": { Component: ReplaceAll, kind: "lucide" },
   rocket: { Component: Rocket, kind: "lucide" },
   "rotate-ccw": { Component: RotateCcw, kind: "lucide" },
   "rotate-ccw-clock": { Component: RotateCcwClock, kind: "lucide" },
@@ -759,6 +787,7 @@ export const ICONS = {
   "undo-2": { Component: Undo2, kind: "lucide" },
   unlink: { Component: Unlink, kind: "lucide" },
   upload: { Component: Upload, kind: "lucide" },
+  usb: { Component: Usb, kind: "lucide" },
   user: { Component: User, kind: "lucide" },
   "user-check": { Component: UserCheck, kind: "lucide" },
   "user-cog": { Component: UserCog, kind: "lucide" },
@@ -800,6 +829,7 @@ export const ICONS = {
   "image-compare": { Component: ImageCompare, kind: "stirling" },
   "line-weight": { Component: LineWeight, kind: "stirling" },
   "lock-open-password": { Component: LockOpenPassword, kind: "stirling" },
+  "lock-password": { Component: LockPassword, kind: "stirling" },
   "move-item-down": { Component: MoveItemDown, kind: "stirling" },
   "overlay-pages": { Component: OverlayPages, kind: "stirling" },
   password: { Component: Password, kind: "stirling" },
@@ -816,6 +846,7 @@ export const ICONS = {
   "stirling-mark": { Component: StirlingMark, kind: "brand" },
   "stirling-mark-thinking": { Component: StirlingMarkThinking, kind: "brand" },
   "stirling-tile": { Component: StirlingTile, kind: "brand" },
+  "universal-access": { Component: UniversalAccess, kind: "stirling" },
   "users-plus": { Component: UsersPlus, kind: "stirling" },
   watermark: { Component: Watermark, kind: "stirling" },
   apple: { Component: Apple, kind: "brand" },
