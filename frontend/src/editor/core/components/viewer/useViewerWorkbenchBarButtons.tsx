@@ -44,6 +44,12 @@ import {
   useReviewAvailable,
 } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 
+function panelPopoverPosition(isPhone: boolean, railOwned: boolean) {
+  if (isPhone) return "bottom-end" as const;
+  if (railOwned) return "left-start" as const;
+  return "top" as const;
+}
+
 export function useViewerWorkbenchBarButtons(
   isRulerActive?: boolean,
   setIsRulerActive?: (v: boolean) => void,
@@ -252,11 +258,12 @@ export function useViewerWorkbenchBarButtons(
           viewer.panActions.disablePan();
         }
       });
-    const popoverPosition = isPhone
-      ? ("bottom-end" as const)
-      : railOwned
-        ? ("left-start" as const)
-        : ("top" as const);
+    const toggleTextEdit = () => {
+      if (isTextEditActive) handleBackToTools();
+      else if (reviewing) startEditing();
+      else handleToolSelect("pdfTextEditor");
+    };
+    const popoverPosition = panelPopoverPosition(isPhone, railOwned);
     const panelToggle = (
       id: ViewerControlId,
       label: string,
@@ -579,13 +586,7 @@ export function useViewerWorkbenchBarButtons(
             tooltipPosition={tooltipPosition}
             active={isTextEditActive}
             disabled={disabled}
-            onClick={() =>
-              isTextEditActive
-                ? handleBackToTools()
-                : reviewing
-                  ? startEditing()
-                  : handleToolSelect("pdfTextEditor")
-            }
+            onClick={toggleTextEdit}
             onPointerEnter={preloadTextEditor}
             onFocus={preloadTextEditor}
             testId="viewer-edit-text"
