@@ -1,0 +1,47 @@
+/* Read as the field's description, not shown: the (i) shows it on demand. */
+.infoText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Raised over a Switch's hidden input, which Mantine stretches across the whole
+   switch: under it the (i) never sees hover, and a click toggles the switch. */
+.infoButton {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-inline-start: 0.25rem;
+}
+
+/* The description holds only hidden text, so it takes no room beside the label. */
+:global(.mantine-InputWrapper-description):has(> .infoText) {
+  display: inline;
+}
+
+/* Sized and baselined like the label beside it, so the (i) centres on the label's
+   line; vertical-align alone uses the wrapper's font, which is not the label's. */
+:global(.mantine-InputWrapper-root) > .infoButton {
+  font-size: var(--input-label-size, var(--mantine-font-size-sm));
+  vertical-align: baseline;
+}
+
+:global(.mantine-InputWrapper-root) > .infoButton::before {
+  content: "\200b";
+}
+
+:global([class*="-labelWrapper"]):has(> .infoButton) {
+  flex-direction: row;
+  align-items: center;
+}
+
+:global([class*="-labelWrapper"])
+  > :global([class*="-description"]):has(> .infoText) {
+  margin: 0;
+  padding: 0;
+}
