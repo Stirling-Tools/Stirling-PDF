@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useMemo } from "react";
 import { Text, Stack, Flex, Divider } from "@mantine/core";
 import { Icon } from "@editor/ui/Icon";
+import "@editor/ui/InfoTooltip.css";
 import { Tooltip } from "@editor/components/shared/Tooltip";
-import { TooltipTip } from "@editor/types/tips";
+import type { SidebarTooltipContent } from "@editor/types/tips";
 import styles from "@editor/components/tools/shared/createToolFlow.module.css";
 import {
   createFilesToolStep,
@@ -25,6 +26,8 @@ export interface ToolStepProps {
   isVisible?: boolean;
   isCollapsed?: boolean;
   onCollapsedClick?: () => void;
+  /** A control shown beside the chevron while the step is open. */
+  headerAction?: React.ReactNode;
   children?: React.ReactNode;
   helpText?: string;
   showNumber?: boolean;
@@ -32,14 +35,9 @@ export interface ToolStepProps {
   _excludeFromCount?: boolean; // Internal prop to exclude from visible count calculation
   _noPadding?: boolean; // Internal prop to exclude from default left padding
   alwaysShowTooltip?: boolean; // Force tooltip to show even when collapsed
-  tooltip?: {
-    content?: React.ReactNode;
-    tips?: TooltipTip[];
-    header?: {
-      title: string;
-      logo?: React.ReactNode;
-    };
-  };
+  tooltip?: SidebarTooltipContent;
+  /** Test id for the clickable header row. */
+  headerTestId?: string;
 }
 
 const renderTooltipTitle = (
@@ -85,6 +83,7 @@ const ToolStep = ({
   isVisible = true,
   isCollapsed = false,
   onCollapsedClick,
+  headerAction,
   children,
   helpText,
   showNumber,
@@ -92,14 +91,14 @@ const ToolStep = ({
   _noPadding,
   alwaysShowTooltip = false,
   tooltip,
+  headerTestId,
 }: ToolStepProps) => {
   const parent = useContext(ToolStepContext);
 
-  // Auto-detect if we should show numbers based on sibling count or force option
   const shouldShowNumber = useMemo(() => {
-    if (showNumber !== undefined) return showNumber; // Individual step override
-    if (parent?.forceStepNumbers) return true; // Flow-level force
-    return parent ? parent.visibleStepCount >= 3 : false; // Auto-detect
+    if (showNumber !== undefined) return showNumber;
+    if (parent?.forceStepNumbers) return true;
+    return parent ? parent.visibleStepCount >= 2 : false;
   }, [showNumber, parent]);
 
   if (!isVisible) return null;

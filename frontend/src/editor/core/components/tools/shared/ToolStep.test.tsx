@@ -52,7 +52,7 @@ describe("ToolStep collapsible header", () => {
     renderStep({
       isCollapsed: false,
       onCollapsedClick,
-      tooltip: { content: "Help" },
+      tooltip: { header: { title: "Settings" }, content: "Help" },
     });
 
     await userEvent.setup().click(screen.getByText("Settings"));
