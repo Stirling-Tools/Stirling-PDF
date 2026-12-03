@@ -21,6 +21,8 @@ function makeDoc(): EditorDocument {
     pageCount: 0,
     loadedPages: () => [],
     documentLanguage: () => null,
+    conformanceClaim: () => null,
+    markedTagged: () => false,
     languagesInUse: () => [],
     onArtifactKinds: () => () => {},
     dispose: () => {},
