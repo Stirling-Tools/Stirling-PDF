@@ -1,7 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PDFDocument } from "@cantoo/pdf-lib";
-import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 
 /**
  * Viewer helpers that read only what the user sees: page elements, the page
@@ -12,7 +17,10 @@ import { expect, type Locator, type Page, type TestInfo } from "@playwright/test
 export const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
 
 /** Six pages, a nested outline and two attachments: generate-viewer-navigation-sample.mjs. */
-export const NAVIGATION_PDF = path.join(FIXTURES, "viewer-navigation-sample.pdf");
+export const NAVIGATION_PDF = path.join(
+  FIXTURES,
+  "viewer-navigation-sample.pdf",
+);
 
 /** One page, a red and a blue box, each in its own layer: generate-viewer-navigation-sample.mjs. */
 export const LAYERS_PDF = path.join(FIXTURES, "layers-sample.pdf");
@@ -57,7 +65,10 @@ export function pageNumberInput(page: Page): Locator {
   return page.getByRole("textbox", { name: "Page number" }).first();
 }
 
-export async function expectCurrentPage(page: Page, pageNumber: number): Promise<void> {
+export async function expectCurrentPage(
+  page: Page,
+  pageNumber: number,
+): Promise<void> {
   await expect(pageNumberInput(page)).toHaveValue(String(pageNumber), {
     timeout: 10_000,
   });
@@ -86,7 +97,12 @@ async function clipOf(target: Locator, part: Fraction): Promise<Clip | null> {
 function isInsideWindow(page: Page, clip: Clip): boolean {
   const size = page.viewportSize();
   if (!size) return true;
-  return clip.x >= 0 && clip.y >= 0 && clip.x + clip.width <= size.width && clip.y + clip.height <= size.height;
+  return (
+    clip.x >= 0 &&
+    clip.y >= 0 &&
+    clip.x + clip.width <= size.width &&
+    clip.y + clip.height <= size.height
+  );
 }
 
 /** The average colour of part of an element, as the screen shows it. */
@@ -104,7 +120,9 @@ async function colourOfClip(page: Page, clip: Clip): Promise<Rgb> {
   const png = (await page.screenshot({ clip })).toString("base64");
   return page.evaluate(async (data) => {
     const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const bitmap = await createImageBitmap(
+      new Blob([bytes], { type: "image/png" }),
+    );
     // Not OffscreenCanvas: Playwright's WebKit build on Windows lacks it.
     const canvas = document.createElement("canvas");
     canvas.width = bitmap.width;
@@ -119,7 +137,11 @@ async function colourOfClip(page: Page, clip: Clip): Promise<Rgb> {
       sum[2] += pixels[i + 2];
     }
     const count = pixels.length / 4;
-    return sum.map((value) => Math.round(value / count)) as [number, number, number];
+    return sum.map((value) => Math.round(value / count)) as [
+      number,
+      number,
+      number,
+    ];
   }, png);
 }
 
@@ -145,7 +167,8 @@ export async function expectColour(
       async () => {
         // Not laid out yet, or still scrolling into view: poll again.
         const clip = await clipOf(target, part);
-        if (!clip || !isInsideWindow(page, clip)) return Number.POSITIVE_INFINITY;
+        if (!clip || !isInsideWindow(page, clip))
+          return Number.POSITIVE_INFINITY;
         return colourDistance(await colourOfClip(page, clip), colour);
       },
       { timeout: 20_000, message: `expected colour ${colour.join(",")}` },
@@ -154,7 +177,10 @@ export async function expectColour(
 }
 
 /** Waits until a NAVIGATION_PDF page has drawn its own colour band. */
-export async function expectNavigationPageDrawn(page: Page, index: number): Promise<void> {
+export async function expectNavigationPageDrawn(
+  page: Page,
+  index: number,
+): Promise<void> {
   await expectColour(page, viewerPage(page, index), PAGE_COLOURS[index]);
 }
 
@@ -162,7 +188,11 @@ export async function expectNavigationPageDrawn(page: Page, index: number): Prom
  * Downloads the open document from the workbench bar and parses it, so a
  * spec can check what the viewer actually wrote rather than what it shows.
  */
-export async function downloadViewerPdf(page: Page, testInfo: TestInfo, name = "viewer-download.pdf"): Promise<PDFDocument> {
+export async function downloadViewerPdf(
+  page: Page,
+  testInfo: TestInfo,
+  name = "viewer-download.pdf",
+): Promise<PDFDocument> {
   const downloading = page.waitForEvent("download", { timeout: 30_000 });
   await page.getByRole("button", { name: "Download", exact: true }).click();
   const target = testInfo.outputPath(name);
@@ -174,7 +204,8 @@ export async function downloadViewerPdf(page: Page, testInfo: TestInfo, name = "
 export async function isMostlyInView(target: Locator): Promise<boolean> {
   return target.evaluate((element) => {
     const rect = element.getBoundingClientRect();
-    const visible = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+    const visible =
+      Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
     return rect.height > 0 && visible / rect.height > 0.5;
   });
 }

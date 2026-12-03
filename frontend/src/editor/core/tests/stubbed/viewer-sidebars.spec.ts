@@ -1,5 +1,12 @@
 import fs from "node:fs";
-import { PDFArray, PDFDict, PDFName, type PDFDocument, type PDFHexString, type PDFString } from "@cantoo/pdf-lib";
+import {
+  PDFArray,
+  PDFDict,
+  PDFName,
+  type PDFDocument,
+  type PDFHexString,
+  type PDFString,
+} from "@cantoo/pdf-lib";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { toggleViewerPanel } from "@editor/tests/helpers/ui-helpers";
 import {
@@ -30,16 +37,24 @@ const BLUE_BOX = { x: 0.2, y: 0.65, width: 0.6, height: 0.2 };
 /** Names of the layers a saved PDF hides by default. */
 function hiddenLayerNames(doc: PDFDocument): string[] {
   const properties = doc.catalog.lookup(PDFName.of("OCProperties"), PDFDict);
-  const off = properties.lookup(PDFName.of("D"), PDFDict).lookupMaybe(PDFName.of("OFF"), PDFArray);
+  const off = properties
+    .lookup(PDFName.of("D"), PDFDict)
+    .lookupMaybe(PDFName.of("OFF"), PDFArray);
   return (off?.asArray() ?? []).map((ref) =>
-    (doc.context.lookup(ref, PDFDict).lookup(PDFName.of("Name")) as PDFString | PDFHexString).decodeText(),
+    (
+      doc.context.lookup(ref, PDFDict).lookup(PDFName.of("Name")) as
+        | PDFString
+        | PDFHexString
+    ).decodeText(),
   );
 }
 
 test.describe("Viewer side panels", () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test("Pages panel draws each page and jumps to the one clicked", async ({ page }) => {
+  test("Pages panel draws each page and jumps to the one clicked", async ({
+    page,
+  }) => {
     await openInViewer(page, NAVIGATION_PDF);
     await expectNavigationPageDrawn(page, 0);
 
@@ -76,13 +91,27 @@ test.describe("Viewer side panels", () => {
     await expect(thumbnail(1)).not.toHaveAttribute("aria-current", "page");
   });
 
-  test("Bookmarks panel lists the outline and jumps to its pages", async ({ page }) => {
+  test("Bookmarks panel lists the outline and jumps to its pages", async ({
+    page,
+  }) => {
     await openInViewer(page, NAVIGATION_PDF);
     await toggleViewerPanel(page, "Bookmarks");
 
     const titles = page.locator(".bookmark-item__title");
-    await expect(titles).toHaveText(["Chapter 1", "Section 1.1", "Section 1.2", "Chapter 2", "Section 2.1"]);
-    await expect(page.locator(".bookmark-item__page")).toHaveText(["Page 1", "Page 2", "Page 3", "Page 4", "Page 6"]);
+    await expect(titles).toHaveText([
+      "Chapter 1",
+      "Section 1.1",
+      "Section 1.2",
+      "Chapter 2",
+      "Section 2.1",
+    ]);
+    await expect(page.locator(".bookmark-item__page")).toHaveText([
+      "Page 1",
+      "Page 2",
+      "Page 3",
+      "Page 4",
+      "Page 6",
+    ]);
 
     await page.getByRole("button", { name: /Section 2\.1/ }).click();
     await expectCurrentPage(page, 6);
@@ -94,11 +123,16 @@ test.describe("Viewer side panels", () => {
     await expectNavigationPageDrawn(page, 2);
 
     // Collapsing a chapter hides its sections and leaves the other chapter alone.
-    await page.locator(".bookmark-item", { hasText: "Chapter 1" }).getByRole("button", { name: "Collapse" }).click();
+    await page
+      .locator(".bookmark-item", { hasText: "Chapter 1" })
+      .getByRole("button", { name: "Collapse" })
+      .click();
     await expect(titles).toHaveText(["Chapter 1", "Chapter 2", "Section 2.1"]);
   });
 
-  test("Attachments panel lists embedded files and downloads their bytes", async ({ page }, testInfo) => {
+  test("Attachments panel lists embedded files and downloads their bytes", async ({
+    page,
+  }, testInfo) => {
     await openInViewer(page, NAVIGATION_PDF);
     await toggleViewerPanel(page, "Attachments");
 
@@ -114,10 +148,14 @@ test.describe("Viewer side panels", () => {
     expect(download.suggestedFilename()).toBe("notes.txt");
     const saved = testInfo.outputPath("notes.txt");
     await download.saveAs(saved);
-    expect(fs.readFileSync(saved, "utf8")).toBe("Attached notes for the viewer spec.\n");
+    expect(fs.readFileSync(saved, "utf8")).toBe(
+      "Attached notes for the viewer spec.\n",
+    );
   });
 
-  test("Panels say so when the document has no outline or attachments", async ({ page }) => {
+  test("Panels say so when the document has no outline or attachments", async ({
+    page,
+  }) => {
     await openInViewer(page, LAYERS_PDF);
 
     await toggleViewerPanel(page, "Bookmarks");
@@ -126,16 +164,22 @@ test.describe("Viewer side panels", () => {
     });
 
     await toggleViewerPanel(page, "Attachments");
-    await expect(page.getByText("No attachments in this document")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("No attachments in this document")).toBeVisible(
+      { timeout: 15_000 },
+    );
   });
 
-  test("Layers toggle shows only for a document with layers", async ({ page }) => {
+  test("Layers toggle shows only for a document with layers", async ({
+    page,
+  }) => {
     await openInViewer(page, NAVIGATION_PDF);
     await expectNavigationPageDrawn(page, 0);
     await expect(page.getByTestId("viewer-toggle-layers")).toHaveCount(0);
   });
 
-  test("Layers panel hides and shows a layer's content on the page", async ({ page }, testInfo) => {
+  test("Layers panel hides and shows a layer's content on the page", async ({
+    page,
+  }, testInfo) => {
     await openInViewer(page, LAYERS_PDF);
     const firstPage = viewerPage(page, 0);
     await expectColour(page, firstPage, RED, RED_BOX);
@@ -150,10 +194,17 @@ test.describe("Viewer side panels", () => {
     await redLayer.getByRole("checkbox").click();
     await expectColour(page, viewerPage(page, 0), WHITE, RED_BOX);
     await expectColour(page, viewerPage(page, 0), BLUE, BLUE_BOX);
-    await expect(page.locator(".layer-item", { hasText: "Red box" }).getByRole("checkbox")).not.toBeChecked();
-    expect(hiddenLayerNames(await downloadViewerPdf(page, testInfo))).toEqual(["Red box"]);
+    await expect(
+      page.locator(".layer-item", { hasText: "Red box" }).getByRole("checkbox"),
+    ).not.toBeChecked();
+    expect(hiddenLayerNames(await downloadViewerPdf(page, testInfo))).toEqual([
+      "Red box",
+    ]);
 
-    await page.locator(".layer-item", { hasText: "Red box" }).getByRole("checkbox").click();
+    await page
+      .locator(".layer-item", { hasText: "Red box" })
+      .getByRole("checkbox")
+      .click();
     await expectColour(page, viewerPage(page, 0), RED, RED_BOX);
   });
 });

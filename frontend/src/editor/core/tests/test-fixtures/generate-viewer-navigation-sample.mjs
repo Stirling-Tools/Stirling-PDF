@@ -9,7 +9,13 @@
 // its own optional content group, both visible by default.
 //
 // Run with: node generate-viewer-navigation-sample.mjs
-import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from "@cantoo/pdf-lib";
+import {
+  PDFDocument,
+  PDFName,
+  PDFString,
+  StandardFonts,
+  rgb,
+} from "@cantoo/pdf-lib";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -55,7 +61,12 @@ function addOutlineLevel(doc, pages, parentRef, items) {
     if (index > 0) dict.Prev = refs[index - 1];
     if (index < items.length - 1) dict.Next = refs[index + 1];
     if (item.children?.length) {
-      const [first, last, childCount] = addOutlineLevel(doc, pages, refs[index], item.children);
+      const [first, last, childCount] = addOutlineLevel(
+        doc,
+        pages,
+        refs[index],
+        item.children,
+      );
       dict.First = first;
       dict.Last = last;
       dict.Count = childCount;
@@ -85,18 +96,39 @@ async function navigationSample() {
   });
 
   const outlinesRef = doc.context.nextRef();
-  const [first, last, count] = addOutlineLevel(doc, pages, outlinesRef, OUTLINE);
-  doc.context.assign(outlinesRef, doc.context.obj({ Type: "Outlines", First: first, Last: last, Count: count }));
+  const [first, last, count] = addOutlineLevel(
+    doc,
+    pages,
+    outlinesRef,
+    OUTLINE,
+  );
+  doc.context.assign(
+    outlinesRef,
+    doc.context.obj({
+      Type: "Outlines",
+      First: first,
+      Last: last,
+      Count: count,
+    }),
+  );
   doc.catalog.set(PDFName.of("Outlines"), outlinesRef);
 
-  await doc.attach(new TextEncoder().encode("Attached notes for the viewer spec.\n"), "notes.txt", {
-    mimeType: "text/plain",
-    description: "Plain text notes",
-  });
-  await doc.attach(new TextEncoder().encode("name,value\nalpha,1\nbeta,2\n"), "data.csv", {
-    mimeType: "text/csv",
-    description: "A small table",
-  });
+  await doc.attach(
+    new TextEncoder().encode("Attached notes for the viewer spec.\n"),
+    "notes.txt",
+    {
+      mimeType: "text/plain",
+      description: "Plain text notes",
+    },
+  );
+  await doc.attach(
+    new TextEncoder().encode("name,value\nalpha,1\nbeta,2\n"),
+    "data.csv",
+    {
+      mimeType: "text/csv",
+      description: "A small table",
+    },
+  );
 
   const bytes = await doc.save();
   writeFileSync(join(__dirname, "viewer-navigation-sample.pdf"), bytes);
@@ -107,8 +139,12 @@ async function layersSample() {
   const doc = await PDFDocument.create();
   const page = doc.addPage([595, 842]);
 
-  const red = doc.context.register(doc.context.obj({ Type: "OCG", Name: PDFString.of("Red box") }));
-  const blue = doc.context.register(doc.context.obj({ Type: "OCG", Name: PDFString.of("Blue box") }));
+  const red = doc.context.register(
+    doc.context.obj({ Type: "OCG", Name: PDFString.of("Red box") }),
+  );
+  const blue = doc.context.register(
+    doc.context.obj({ Type: "OCG", Name: PDFString.of("Blue box") }),
+  );
   doc.catalog.set(
     PDFName.of("OCProperties"),
     doc.context.obj({
@@ -117,7 +153,10 @@ async function layersSample() {
     }),
   );
 
-  page.node.set(PDFName.of("Resources"), doc.context.obj({ Properties: { OCRed: red, OCBlue: blue } }));
+  page.node.set(
+    PDFName.of("Resources"),
+    doc.context.obj({ Properties: { OCRed: red, OCBlue: blue } }),
+  );
   // Each box sits in its own marked-content section tied to its group.
   const content = [
     "/OC /OCRed BDC",
@@ -127,7 +166,10 @@ async function layersSample() {
     "0.16 0.27 0.86 rg 60 80 475 300 re f",
     "EMC",
   ].join("\n");
-  page.node.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream(content)));
+  page.node.set(
+    PDFName.of("Contents"),
+    doc.context.register(doc.context.flateStream(content)),
+  );
 
   const bytes = await doc.save();
   writeFileSync(join(__dirname, "layers-sample.pdf"), bytes);
