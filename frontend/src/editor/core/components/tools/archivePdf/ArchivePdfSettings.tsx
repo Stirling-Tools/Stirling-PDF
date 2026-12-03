@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useEndpointEnabled } from "@editor/hooks/useEndpointConfig";
 import { Z_INDEX_AUTOMATE_DROPDOWN } from "@editor/styles/zIndex";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
+import { ToggleSwitch } from "@editor/ui/ToggleSwitch";
 import {
   type ArchivePdfParameters,
   type PdfaOutputFormat,
@@ -73,6 +74,18 @@ const ArchivePdfSettings = ({
           withinPortal: true,
           zIndex: Z_INDEX_AUTOMATE_DROPDOWN,
         }}
+      />
+
+      <ToggleSwitch
+        checked={parameters.strict}
+        onChange={(checked) => onParameterChange("strict", checked)}
+        label={t("convert.strictMode", "Strict Mode")}
+        description={t(
+          "convert.strictModeDesc",
+          "Enforces 100% VeraPDF compliance and rejects non-conforming outputs",
+        )}
+        disabled={disabled}
+        data-testid="archive-pdf-strict-mode-toggle"
       />
     </Stack>
   );

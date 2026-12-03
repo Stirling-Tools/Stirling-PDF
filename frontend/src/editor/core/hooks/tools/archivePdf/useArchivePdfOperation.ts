@@ -39,13 +39,14 @@ export const archivePdfToApiParams = (
   parameters: ArchivePdfParameters,
 ): PdfaApiParams => ({
   outputFormat: parameters.outputFormat,
-  strict: true,
+  strict: parameters.strict,
 });
 
 export const archivePdfFromApiParams = (
   apiParams: PdfaApiParams,
 ): Partial<ArchivePdfParameters> => ({
   outputFormat: toOutputFormat(apiParams.outputFormat),
+  strict: apiParams.strict ?? defaultParameters.strict,
 });
 
 export const buildArchivePdfFormData = (
