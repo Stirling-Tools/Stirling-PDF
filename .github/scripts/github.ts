@@ -105,6 +105,41 @@ export function pushAccessChecker(github: GitHubClient, repo: Repo): CanPush {
   };
 }
 
+/** The parts of a github-script `context.payload.workflow_run` that identify its commit. */
+export interface TriggeringRun {
+  head_sha: string;
+  head_branch: string;
+}
+
+// Forks share branch names ("main", "patch-1"), so headRefOid picks out the PR, and
+// newest first keeps the PR that just changed inside the page.
+const PULL_REQUESTS_ON_BRANCH = `
+  query($owner: String!, $repo: String!, $branch: String!, $states: [PullRequestState!]) {
+    repository(owner: $owner, name: $repo) {
+      pullRequests(headRefName: $branch, states: $states, first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) {
+        nodes { number headRefOid }
+      }
+    }
+  }`;
+
+/**
+ * The numbers of the PRs in `states` whose head is a pull_request run's commit, for the
+ * workflow_run that follows it. Read from the API: a workflow_run payload lists no PRs
+ * for a fork's run, and a fork's PR controls everything its run produces.
+ */
+export async function pullRequestsAtHead(
+  github: GitHubClient,
+  repo: Repo,
+  run: TriggeringRun,
+  states: ("OPEN" | "CLOSED" | "MERGED")[],
+) {
+  const { repository } = await github.graphql<{ repository: { pullRequests: { nodes: { number: number; headRefOid: string }[] } } }>(
+    PULL_REQUESTS_ON_BRANCH,
+    { ...repo, branch: run.head_branch, states },
+  );
+  return repository.pullRequests.nodes.filter((pr) => pr.headRefOid === run.head_sha).map((pr) => pr.number);
+}
+
 /** Removes a label, treating one that is already gone as removed. */
 export async function removeLabel(github: GitHubClient, issue: IssueRef, name: string) {
   await github.rest.issues.removeLabel({ ...issue, name }).catch((error: unknown) => {

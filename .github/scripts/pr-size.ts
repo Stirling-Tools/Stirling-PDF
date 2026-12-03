@@ -12,9 +12,11 @@ import {
   type GitHubClient,
   type IssueRef,
   LABELS,
+  pullRequestsAtHead,
   pushAccessChecker,
   type Repo,
   removeLabel,
+  type TriggeringRun,
 } from "./github.ts";
 
 export const MAX_LINES = 1000;
@@ -155,39 +157,33 @@ export async function enforceSizeLimit(
   };
 }
 
-/** The parts of a github-script `context.payload.workflow_run` the check reads. */
-export interface TriggeringRun {
-  head_sha: string;
-  head_branch: string;
-}
-
-interface PullRequestAtHead {
+interface PullRequestSizeNode {
   number: number;
-  headRefOid: string;
   additions: number;
   deletions: number;
   author: { login: string; __typename: string } | null;
   labels: { nodes: { name: string }[] };
 }
 
-// Forks share branch names ("main", "patch-1"), so headRefOid picks out the PR, and
-// newest first keeps the PR that just changed inside the page.
-const OPEN_PULL_REQUESTS_ON_BRANCH = `
-  query($owner: String!, $repo: String!, $branch: String!) {
+const PULL_REQUEST_SIZE = `
+  query($owner: String!, $repo: String!, $number: Int!) {
     repository(owner: $owner, name: $repo) {
-      pullRequests(headRefName: $branch, states: OPEN, first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) {
-        nodes { number headRefOid additions deletions author { login __typename } labels(first: 100) { nodes { name } } }
-      }
+      pullRequest(number: $number) { number additions deletions author { login __typename } labels(first: 100) { nodes { name } } }
     }
   }`;
 
-const sizedPullRequest = (pr: PullRequestAtHead): SizedPullRequest => ({
+const sizedPullRequest = (pr: PullRequestSizeNode): SizedPullRequest => ({
   number: pr.number,
   additions: pr.additions,
   deletions: pr.deletions,
   user: { login: pr.author?.login ?? "ghost", type: pr.author?.__typename === "Bot" ? "Bot" : "User" },
   labels: pr.labels.nodes,
 });
+
+async function fetchSizedPullRequest(github: GitHubClient, repo: Repo, number: number): Promise<SizedPullRequest> {
+  const { repository } = await github.graphql<{ repository: { pullRequest: PullRequestSizeNode } }>(PULL_REQUEST_SIZE, { ...repo, number });
+  return sizedPullRequest(repository.pullRequest);
+}
 
 function sizeStatus(held: boolean, live: boolean): { state: "success" | "failure"; description: string } {
   if (!held) return { state: "success", description: "Within the size limit" };
@@ -213,20 +209,17 @@ export async function checkPullRequestsAtHead({
   live: boolean;
 }) {
   const run = context.payload.workflow_run;
-  const { repository } = await github.graphql<{ repository: { pullRequests: { nodes: PullRequestAtHead[] } } }>(
-    OPEN_PULL_REQUESTS_ON_BRANCH,
-    { ...context.repo, branch: run.head_branch },
-  );
-  const prs = repository.pullRequests.nodes.filter((pr) => pr.headRefOid === run.head_sha);
-  if (prs.length === 0) {
+  const numbers = await pullRequestsAtHead(github, context.repo, run, ["OPEN"]);
+  if (numbers.length === 0) {
     core.info(`No open PR has ${run.head_sha} at its head.`);
     return;
   }
 
   const canPush = pushAccessChecker(github, context.repo);
   let held = false;
-  for (const pr of prs) {
-    const verdict = await enforceSizeLimit(github, context.repo, sizedPullRequest(pr), live, canPush);
+  for (const number of numbers) {
+    const pr = await fetchSizedPullRequest(github, context.repo, number);
+    const verdict = await enforceSizeLimit(github, context.repo, pr, live, canPush);
     held ||= verdict.held;
     if (verdict.held && !live) core.warning(`Not enforced yet on #${pr.number}: ${verdict.summary}`);
     else core.info(`#${pr.number}: ${verdict.summary}`);

@@ -54,14 +54,25 @@ interface Status {
   target_url: string;
 }
 
-const pullRequestNode = ({ pr, head }: OpenPullRequest) => ({
+const sizeNode = (pr: SizedPullRequest) => ({
   number: pr.number,
-  headRefOid: head,
   additions: pr.additions,
   deletions: pr.deletions,
   author: { login: pr.user.login, __typename: pr.user.type },
   labels: { nodes: pr.labels },
 });
+
+function fakeGraphQL(open: OpenPullRequest[]) {
+  return async <T>(query: string, variables: Record<string, unknown>) => {
+    if (query.includes("pullRequests(")) {
+      assert.deepEqual(variables.states, ["OPEN"]);
+      return { repository: { pullRequests: { nodes: open.map(({ pr, head }) => ({ number: pr.number, headRefOid: head })) } } } as T;
+    }
+    const match = open.find(({ pr }) => pr.number === variables.number);
+    assert.ok(match);
+    return { repository: { pullRequest: sizeNode(match.pr) } } as T;
+  };
+}
 
 function fakeGitHub(open: OpenPullRequest[], files: ChangedFile[], comments: Comment[], writers: string[]) {
   const calls: string[] = [];
@@ -69,7 +80,7 @@ function fakeGitHub(open: OpenPullRequest[], files: ChangedFile[], comments: Com
   const lookups: string[] = [];
   const statuses: Status[] = [];
   const github: GitHubClient = {
-    graphql: async <T>() => ({ repository: { pullRequests: { nodes: open.map(pullRequestNode) } } }) as T,
+    graphql: fakeGraphQL(open),
     rest: {
       repos: {
         getCollaboratorPermissionLevel: async ({ username }) => {
