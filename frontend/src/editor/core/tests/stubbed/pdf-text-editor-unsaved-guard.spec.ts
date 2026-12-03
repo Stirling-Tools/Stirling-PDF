@@ -2,7 +2,7 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import type { Page } from "@playwright/test";
 import path from "path";
 import { uploadFiles } from "@editor/tests/helpers/ui-helpers";
-import { fileRows } from "@editor/tests/helpers/pdf-text-editor";
+import { fileRows, viewFileRow } from "@editor/tests/helpers/pdf-text-editor";
 
 const SAMPLE_PDF = path.join(
   import.meta.dirname,
@@ -20,9 +20,7 @@ function openFile(page: Page) {
 
 /** Shows `name` in the viewer from its file-list row; the editor follows. */
 async function viewFile(page: Page, name: string): Promise<void> {
-  const row = fileRows(page, name).first();
-  await row.hover();
-  await row.locator(".file-sidebar-eye-btn").click();
+  await viewFileRow(fileRows(page, name).first());
 }
 
 async function openEditorWithTwoFiles(page: Page): Promise<void> {
@@ -55,7 +53,7 @@ async function makeAnEdit(page: Page): Promise<void> {
     selection.addRange(range);
     document.execCommand("insertText", false, "GUARDED");
   });
-  await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeVisible({
+  await expect(page.getByTestId("pdf-editor-save")).toBeEnabled({
     timeout: 15_000,
   });
 }
@@ -96,7 +94,7 @@ test.describe("PDF text editor - unsaved-changes guard", () => {
     await expect(page.getByTestId("unsaved-discard")).toBeHidden();
     await expect(page.getByTestId("pdf-editor-discard-modal")).toBeHidden();
     await expect(openFile(page)).toContainText(opened);
-    await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeVisible();
+    await expect(page.getByTestId("pdf-editor-save")).toBeEnabled();
     const stillThere = await page.evaluate(() =>
       (
         window as unknown as {
@@ -128,7 +126,7 @@ test.describe("PDF text editor - unsaved-changes guard", () => {
     });
     // The app's prompt settled it: the editor must not ask a second time.
     await expect(page.getByTestId("pdf-editor-discard-modal")).toBeHidden();
-    await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeHidden();
+    await expect(page.getByTestId("pdf-editor-save")).toBeDisabled();
     await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
       timeout: 60_000,
     });
@@ -169,7 +167,7 @@ test.describe("PDF text editor - unsaved-changes guard", () => {
     await page.getByRole("button", { name: "Keep Working" }).click();
 
     await expect(page.getByTestId("unsaved-discard")).toBeHidden();
-    await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeVisible();
+    await expect(page.getByTestId("pdf-editor-save")).toBeEnabled();
     expect(
       await page.evaluate(
         () =>
