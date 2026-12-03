@@ -45,7 +45,7 @@ from stirling.contracts.pdf_create import (
     WrittenSections,
 )
 from stirling.models.agent_tool_models import AgentToolId, CreatePdfFromHtmlAgentParams
-from stirling.services import AppRuntime, language_directive, with_temperature
+from stirling.services import AppRuntime, language_directive
 
 logger = logging.getLogger(__name__)
 
@@ -317,21 +317,21 @@ class PdfCreateAgent:
             model=runtime.smart_model,
             output_type=NativeOutput(DocumentMeta),
             system_prompt=_META_PLANNER_SYSTEM_PROMPT,
-            model_settings=with_temperature(runtime.smart_model, runtime.smart_model_settings, 0.1),
+            model_settings={**runtime.smart_model_settings, "temperature": 0.1},
         )
 
         self._sections_planner: Agent[object, DocumentSections] = Agent(
             model=runtime.smart_model,
             output_type=NativeOutput(DocumentSections),
             system_prompt=_SECTIONS_PLANNER_SYSTEM_PROMPT,
-            model_settings=with_temperature(runtime.smart_model, runtime.smart_model_settings, 0.1),
+            model_settings={**runtime.smart_model_settings, "temperature": 0.1},
         )
 
         self._writer: Agent[object, WrittenSections] = Agent(
             model=runtime.smart_model,
             output_type=NativeOutput(WrittenSections),
             system_prompt=_WRITER_SYSTEM_PROMPT,
-            model_settings=with_temperature(runtime.smart_model, runtime.smart_model_settings, 0.3),
+            model_settings={**runtime.smart_model_settings, "temperature": 0.3},
         )
 
     async def orchestrate(self, request: OrchestratorRequest) -> PdfCreateOrchestrateResponse:

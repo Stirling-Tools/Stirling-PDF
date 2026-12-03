@@ -152,14 +152,13 @@ class AppRuntime:
 
     @property
     def fast_model_settings(self) -> ModelSettings:
-        """Fast-tier settings, with thinking off on Anthropic models.
+        """Fast-tier settings, with thinking off.
 
-        Fast-tier agents get a small output cap, and on models that think by default (Claude
-        Haiku 5.5) the hidden thinking counts against it: comment generation used most of 2048
-        tokens thinking and ran out mid-JSON.
+        Fast-tier agents get a small output cap, and on models that think by default the hidden
+        thinking counts against it: on Claude Haiku 5.5, comment generation used most of 2048 tokens
+        thinking and ran out mid-JSON. Models without a thinking setting ignore it.
         """
-        settings = build_model_settings(self.settings.fast_model_max_tokens)
-        return _without_anthropic_thinking(self.fast_model, settings)
+        return {**build_model_settings(self.settings.fast_model_max_tokens), "thinking": False}
 
     @property
     def smart_model_settings(self) -> ModelSettings:
@@ -167,36 +166,12 @@ class AppRuntime:
 
     @property
     def smart_model_settings_without_thinking(self) -> ModelSettings:
-        """Smart-tier settings with thinking off on Anthropic models.
+        """Smart-tier settings with thinking off.
 
         For agents that emit a large strict schema in one shot: with thinking on, Claude Haiku 5.5
         leaves required parameters null and emits out-of-range numbers.
         """
-        return _without_anthropic_thinking(self.smart_model, self.smart_model_settings)
-
-
-def _without_anthropic_thinking(model: Model, settings: ModelSettings) -> ModelSettings:
-    """``settings`` with thinking off when ``model`` is Anthropic; other providers keep their default reasoning.
-
-    Uses the unified ``thinking`` setting rather than ``anthropic_thinking`` because Claude models
-    differ in how thinking is turned off: Sonnet 5.5 rejects ``disabled`` and needs ``between_tools``,
-    and Opus 5.5 cannot turn it off, so pydantic-ai runs it at its lowest effort instead of sending a
-    request it 400s.
-    """
-    if model.system != "anthropic":
-        return settings
-    return {**settings, "thinking": False}
-
-
-def with_temperature(model: Model, settings: ModelSettings, temperature: float) -> ModelSettings:
-    """``settings`` plus ``temperature``, except on Anthropic models, which get ``settings`` unchanged.
-
-    The Anthropic SDK sends API version 2026-10-21, which rejects sampling settings on every Claude
-    model; pydantic-ai would drop the temperature anyway and warn.
-    """
-    if model.system == "anthropic":
-        return settings
-    return {**settings, "temperature": temperature}
+        return {**self.smart_model_settings, "thinking": False}
 
 
 def build_model_settings(max_tokens: int | None) -> ModelSettings:

@@ -31,7 +31,7 @@ from stirling.contracts import (
 )
 from stirling.contracts.pdf_create import PdfCreateOrchestrateResponse
 from stirling.models import ApiModel
-from stirling.services import AppRuntime, language_directive, set_reply_locale, with_temperature
+from stirling.services import AppRuntime, language_directive, set_reply_locale
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +80,7 @@ _ROUTER_SYSTEM_PROMPT = (
 
 
 def _router_model_settings(runtime: AppRuntime) -> ModelSettings:
-    return with_temperature(runtime.fast_model, runtime.fast_model_settings, 0.0)
+    return {**runtime.fast_model_settings, "temperature": 0.0}
 
 
 class OrchestratorAgent:

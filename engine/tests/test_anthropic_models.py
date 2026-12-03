@@ -10,6 +10,7 @@ from pydantic_ai import Agent
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
+from pydantic_ai.providers.openai import OpenAIProvider
 
 from stirling.config.settings import AppSettings
 from stirling.services.runtime import (
@@ -17,7 +18,6 @@ from stirling.services.runtime import (
     _build_model,
     build_runtime,
     validate_structured_output_support,
-    with_temperature,
 )
 
 
@@ -31,13 +31,6 @@ def test_openai_model_strings_use_chat_completions(monkeypatch: pytest.MonkeyPat
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
 
     assert isinstance(_build_model("openai:gpt-4o"), OpenAIChatModel)
-
-
-def test_temperature_is_left_out_on_claude_and_kept_elsewhere(runtime: AppRuntime) -> None:
-    claude = _build_model("anthropic:claude-haiku-4-5")
-
-    assert with_temperature(claude, {"max_tokens": 64}, 0.0) == {"max_tokens": 64}
-    assert with_temperature(runtime.fast_model, {"max_tokens": 64}, 0.0) == {"max_tokens": 64, "temperature": 0.0}
 
 
 def _anthropic_model(model_name: str, client: httpx2.AsyncClient) -> AnthropicModel:
@@ -94,6 +87,45 @@ async def test_planner_and_fast_tier_turn_thinking_off_in_the_form_each_claude_m
     assert fast["max_tokens"] == app_settings.fast_model_max_tokens
 
 
-def test_other_providers_keep_their_reasoning_on_both_tiers(runtime: AppRuntime) -> None:
-    assert runtime.smart_model_settings_without_thinking == runtime.smart_model_settings
-    assert "thinking" not in runtime.fast_model_settings
+def test_thinking_is_off_on_the_fast_tier_and_planner_and_left_to_the_model_on_the_smart_tier(
+    runtime: AppRuntime,
+) -> None:
+    assert runtime.fast_model_settings["thinking"] is False
+    assert runtime.smart_model_settings_without_thinking["thinking"] is False
+    assert "thinking" not in runtime.smart_model_settings
+
+
+@dataclass
+class _RecordingOpenAiCompatibleServer:
+    sent: list[dict[str, Any]] = field(default_factory=list)
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        self.sent.append(json.loads(request.content))
+        return httpx2.Response(
+            200,
+            json={
+                "id": "chatcmpl-test",
+                "object": "chat.completion",
+                "created": 0,
+                "model": "llama-3.3-70b",
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+            },
+        )
+
+
+@pytest.mark.anyio
+async def test_a_self_hosted_model_gets_the_fast_tier_request_it_got_before(app_settings: AppSettings) -> None:
+    server = _RecordingOpenAiCompatibleServer()
+    async with httpx2.AsyncClient(transport=httpx2.MockTransport(server)) as client:
+        model = OpenAIChatModel(
+            "llama-3.3-70b",
+            provider=OpenAIProvider(base_url="https://llm.internal/v1", api_key="test", http_client=client),
+        )
+        runtime = build_runtime(app_settings, fast_model=model, smart_model=model)
+
+        await Agent(runtime.fast_model, model_settings={**runtime.fast_model_settings, "temperature": 0.0}).run("hi")
+
+    (request,) = server.sent
+    assert request["temperature"] == 0.0
+    assert "reasoning_effort" not in request
