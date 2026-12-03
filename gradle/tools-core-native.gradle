@@ -32,6 +32,11 @@ ext.toolsCoreNative = { String cargoPackage ->
         return "linux-${arch}"
     }()
     def cargo = findCargo()
+    // Set by CI once the Developer ID certificate is in the keychain. Notarization rejects a
+    // dylib nested anywhere in the app, a jar included, without a Developer ID signature and a
+    // secure timestamp, which is how jpdfium's natives arrive.
+    def signingIdentity = Os.isFamily(Os.FAMILY_MAC) ? System.getenv('APPLE_SIGNING_IDENTITY') : null
+    def providers = project.providers
 
     def build = project.tasks.register('buildToolsCoreNative', Exec) {
         group = 'build'
@@ -44,6 +49,7 @@ ext.toolsCoreNative = { String cargoPackage ->
         })
         // The classifier embeds these rules at build time.
         inputs.files(rootProject.fileTree('frontend/src/editor/proprietary/services/heuristic/rules'))
+        inputs.property('signingIdentity', signingIdentity ?: '')
         outputs.dir(bundleDir)
         ignoreExitValue = true
         onlyIf {
@@ -61,9 +67,21 @@ ext.toolsCoreNative = { String cargoPackage ->
                 return
             }
             bundle.mkdirs()
+            def bundled = new File(bundle, libraryName)
             java.nio.file.Files.copy(
                     new File(toolsCoreDir, "target/release/${libraryName}").toPath(),
-                    new File(bundle, libraryName).toPath())
+                    bundled.toPath())
+            if (signingIdentity) {
+                def signed = providers.exec {
+                    commandLine '/usr/bin/codesign', '--force', '--timestamp', '--options', 'runtime',
+                            '--sign', signingIdentity, bundled.absolutePath
+                    ignoreExitValue = true
+                }
+                if (signed.result.get().exitValue != 0) {
+                    throw new GradleException("codesign failed for ${libraryName}: " +
+                            signed.standardError.asText.get())
+                }
+            }
         }
     }
 
