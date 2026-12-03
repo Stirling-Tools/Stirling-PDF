@@ -257,8 +257,11 @@ pub fn target_window_label(app: &AppHandle) -> Option<String> {
 // Used by drag-drop, the macOS open event, and the second-instance callback
 // (when --new-window is NOT set). The emit is targeted at `label` so only that
 // window pops the queue - other windows ignore it and keep their own files.
+// Grants the webview access to every path, so it must only ever receive paths
+// from the OS, never from a command the page can call.
 pub fn forward_files_to_window(app: &AppHandle, label: &str, paths: Vec<String>) {
     for path in &paths {
+        crate::fs_grants::grant_path(app, std::path::Path::new(path));
         add_opened_file(path.clone());
     }
     if let Some(window) = app.get_webview_window(label) {

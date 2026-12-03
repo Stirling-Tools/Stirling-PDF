@@ -43,39 +43,39 @@
     "http:allow-fetch-send",
     {
       "identifier": "fs:allow-read-file",
-      "allow": [{ "path": "**" }]
+      "allow": [{ "path": "$DOWNLOAD/**" }]
     },
     {
       "identifier": "fs:allow-read-dir",
-      "allow": [{ "path": "**" }]
+      "allow": [{ "path": "$DOWNLOAD" }, { "path": "$DOWNLOAD/**" }]
     },
     {
       "identifier": "fs:allow-stat",
-      "allow": [{ "path": "**" }]
+      "allow": [{ "path": "$DOWNLOAD" }, { "path": "$DOWNLOAD/**" }]
     },
     {
       "identifier": "fs:allow-lstat",
-      "allow": [{ "path": "**" }]
+      "allow": [{ "path": "$DOWNLOAD" }, { "path": "$DOWNLOAD/**" }]
     },
     {
       "identifier": "fs:allow-mkdir",
-      "allow": [{ "path": "**" }]
+      "allow": [{ "path": "$DOWNLOAD/**" }]
     },
     {
       "identifier": "fs:allow-write-file",
-      "allow": [{ "path": "**" }]
+      "allow": [{ "path": "$DOWNLOAD/**" }]
     },
     {
       "identifier": "fs:allow-exists",
-      "allow": [{ "path": "**" }]
+      "allow": [{ "path": "$DOWNLOAD" }, { "path": "$DOWNLOAD/**" }]
     },
     {
       "identifier": "fs:allow-rename",
-      "allow": [{ "path": "**" }]
+      "allow": [{ "path": "$DOWNLOAD/**" }]
     },
     {
       "identifier": "fs:allow-remove",
-      "allow": [{ "path": "**" }]
+      "allow": [{ "path": "$DOWNLOAD/**" }]
     },
     "dialog:default",
     "dialog:allow-message",

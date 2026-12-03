@@ -15,7 +15,12 @@ export const canPickDirectory = isTauri();
 
 export async function pickDirectory(): Promise<PickedDirectory | null> {
   if (!canPickDirectory) return null;
-  const picked = await open({ directory: true, multiple: false });
+  // Recursive, so the grant covers the subfolders a mounted or processing folder writes into.
+  const picked = await open({
+    directory: true,
+    multiple: false,
+    recursive: true,
+  });
   if (typeof picked !== "string" || picked.length === 0) return null;
   // The path's last segment, tolerant of either separator and a trailing one.
   const name =
