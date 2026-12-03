@@ -32,7 +32,12 @@ export function Banner({
   return (
     <div
       role="status"
-      className={["sui-banner", `sui-banner--${tone}`, className ?? ""]
+      className={[
+        "sui-banner",
+        `sui-banner--${tone}`,
+        action && !title ? "sui-banner--centred" : "",
+        className ?? "",
+      ]
         .filter(Boolean)
         .join(" ")}
     >
