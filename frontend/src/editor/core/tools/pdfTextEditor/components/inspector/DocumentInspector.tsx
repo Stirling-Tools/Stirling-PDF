@@ -1,18 +1,21 @@
-import { useState } from "react";
-import { Badge, Collapse, Group, Stack, Text, Tooltip } from "@mantine/core";
+import { Badge, Box, Group, ScrollArea, Stack, Text } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
-import { Button } from "@editor/ui/Button";
-import { Icon } from "@editor/ui/Icon";
-import {
-  Section,
-  SectionLabel,
-  StatRow,
-} from "@editor/tools/pdfTextEditor/components/inspector/InspectorPrimitives";
+import { ActionIcon } from "@editor/ui/ActionIcon";
+import { Icon, type IconName } from "@editor/ui/Icon";
+import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
+import { useDocumentActions } from "@editor/tools/pdfTextEditor/hooks/useDocumentActions";
+import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import {
   analyzePageFonts,
+  pageFontKey,
+  UNNAMED_FONT,
   type PageFont,
 } from "@editor/tools/pdfTextEditor/util/pageFonts";
-import { DocumentSettings } from "@editor/tools/pdfTextEditor/components/inspector/DocumentSettings";
+import {
+  ReadingSettings,
+  RulersSetting,
+} from "@editor/tools/pdfTextEditor/components/inspector/DocumentSettings";
 import type {
   GroupingMode,
   PageSnapshot,
@@ -20,6 +23,7 @@ import type {
 } from "@editor/tools/pdfTextEditor/types";
 
 interface Props {
+  store: EditorStore;
   pages: PageSnapshot[];
   groupingMode: GroupingMode;
   widthMode: WidthMode;
@@ -29,65 +33,160 @@ interface Props {
   onSetShowRulers: (show: boolean) => void;
 }
 
-/** Facts about the open document. Nothing here acts on a selection. */
-export function DocumentInspector({ pages, ...settings }: Props) {
+/**
+ * The open document's fonts, locks and settings. Nothing here acts on the
+ * selection. Always open, so its settings are one glance away.
+ */
+export function DocumentInspector({
+  store,
+  pages,
+  groupingMode,
+  widthMode,
+  onSetGroupingMode,
+  onSetWidthMode,
+  showRulers,
+  onSetShowRulers,
+}: Props) {
   const { t } = useTranslation();
-  const runs = pages.reduce((n, p) => n + p.runs.length, 0);
-  const images = pages.reduce((n, p) => n + p.images.length, 0);
+  const actions = useDocumentActions(store);
   return (
-    <Stack gap={0} data-testid="pdf-editor-document-panel">
-      <Section first>
-        <SectionLabel>
+    <Box
+      pt="xs"
+      data-testid="pdf-editor-document-panel"
+      style={{
+        // With the step's own 0.5rem, headings line up with the sections above.
+        paddingInline: "0.5rem",
+        borderTop: "1px solid var(--mantine-color-default-border)",
+      }}
+    >
+      <Box p="0.5rem">
+        <Text fw={500} size="sm" mb="sm">
           {t("pdfTextEditor.inspector.document", "Document")}
-        </SectionLabel>
-        <Stack gap={4}>
-          <StatRow
-            label={t("pdfTextEditor.inspector.pages", "Pages")}
-            value={pages.length}
+        </Text>
+        <Stack gap="lg" pl="sm">
+          <RulersSetting
+            showRulers={showRulers}
+            onSetShowRulers={onSetShowRulers}
           />
-          <StatRow
-            label={t("pdfTextEditor.inspector.textBoxes", "Text boxes")}
-            value={runs}
-          />
-          <StatRow
-            label={t("pdfTextEditor.inspector.images", "Images")}
-            value={images}
+          <LockedRow pages={pages} onUnlockAll={actions.unlockAll} />
+          <FontsBlock pages={pages} />
+          <ReadingSettings
+            groupingMode={groupingMode}
+            widthMode={widthMode}
+            onSetGroupingMode={onSetGroupingMode}
+            onSetWidthMode={onSetWidthMode}
           />
         </Stack>
-      </Section>
-      <FontsSection pages={pages} />
-      <DocumentSettings {...settings} />
-    </Stack>
+      </Box>
+    </Box>
   );
 }
 
-const FONT_STATUS_COLOR = {
-  standard: "green",
-  embedded: "blue",
-  subset: "yellow",
-} as const;
+/** An icon button for a document-wide change, named by its tooltip. */
+function ChangeButton({
+  icon,
+  label,
+  onClick,
+  testId,
+}: {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+  testId: string;
+}) {
+  return (
+    <Tooltip position="left" content={label} arrow>
+      <ActionIcon
+        size="sm"
+        variant="secondary"
+        accent="neutral"
+        onClick={onClick}
+        aria-label={label}
+        data-testid={testId}
+        style={{ flexShrink: 0 }}
+      >
+        <Icon name={icon} size={16} />
+      </ActionIcon>
+    </Tooltip>
+  );
+}
 
-/**
- * Font coverage, collapsed to a single status row.
- *
- * The old panel banner fired on every document to say nothing was wrong. Here
- * the headline is one pill; the per-font detail is one click away, and the row
- * only opens itself when a font is actually missing glyphs.
- */
-function FontsSection({ pages }: { pages: PageSnapshot[] }) {
+/** About four fonts; more scroll inside the list, so the panel itself never has to. */
+const FONT_LIST_MAX_HEIGHT = "12rem";
+
+/** Thin enough to fit in the panel's side margin. */
+const FONT_LIST_SCROLLBAR = 6;
+
+/** Every font in use, its status and how often it is used. */
+function FontsBlock({ pages }: { pages: PageSnapshot[] }) {
   const { t } = useTranslation();
   // Pure: the font list AND coverage both come from snapshot data + the cmap
   // cache the loader primed during its serialized read.
   const fonts = analyzePageFonts(pages);
+  if (fonts.length === 0) return null;
+  const uses = new Map<string, number>();
+  for (const page of pages)
+    for (const run of page.runs) {
+      const key = pageFontKey(run.fontId, run.fontSubset);
+      uses.set(key, (uses.get(key) ?? 0) + 1);
+    }
+  return (
+    <Stack gap="xs" data-testid="pdf-editor-fonts-panel">
+      <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+        <Text
+          size="sm"
+          fw={500}
+          c="var(--c-text-muted)"
+          style={{ whiteSpace: "nowrap" }}
+        >
+          {t("pdfTextEditor.fonts.title", "Fonts")} · {fonts.length}
+        </Text>
+        <ToolInfoTooltip
+          title={t("pdfTextEditor.fonts.title", "Fonts")}
+          label={t(
+            "pdfTextEditor.document.tooltip.fontsText",
+            "Every font the document uses, and how often. Standard fonts match anything you type. Embedded fonts match too, unless they are missing a letter. A subset holds only some letters, so new letters may look different.",
+          )}
+          ariaLabel={t("common.aboutField", "About {{field}}", {
+            field: t("pdfTextEditor.fonts.title", "Fonts"),
+          })}
+        />
+        <CoveragePill fonts={fonts} />
+      </Group>
+      <ScrollArea.Autosize
+        mah={FONT_LIST_MAX_HEIGHT}
+        type="auto"
+        offsetScrollbars
+        scrollbarSize={FONT_LIST_SCROLLBAR}
+        // The scrollbar sits in the panel's margin, so the rows keep the
+        // heading's width.
+        style={{ marginRight: -FONT_LIST_SCROLLBAR }}
+        // Nothing in the list takes focus, so the list does, to scroll by key.
+        viewportProps={{ tabIndex: 0 }}
+      >
+        <Stack role="list" gap="sm">
+          {fonts.map((font) => (
+            <FontRow
+              key={font.key}
+              font={font}
+              uses={uses.get(font.key) ?? 0}
+            />
+          ))}
+        </Stack>
+      </ScrollArea.Autosize>
+    </Stack>
+  );
+}
+
+/** One pill for how well the fonts cover new typing, its detail on hover. */
+function CoveragePill({ fonts }: { fonts: PageFont[] }) {
+  const { t } = useTranslation();
   const withGaps = fonts.filter(
     (f) => f.coverage.known && f.coverage.missing.length > 0,
   );
-  const [open, setOpen] = useState(false);
-  if (fonts.length === 0) return null;
-
-  const allConfirmedFull =
-    fonts.length > 0 &&
-    fonts.every((f) => f.coverage.known && f.coverage.missing.length === 0);
+  const allConfirmedFull = fonts.every(
+    (f) => f.coverage.known && f.coverage.missing.length === 0,
+  );
   const tone = withGaps.length > 0 ? "warn" : allConfirmedFull ? "ok" : "info";
   const summary = {
     ok: {
@@ -95,7 +194,7 @@ function FontsSection({ pages }: { pages: PageSnapshot[] }) {
       label: t("pdfTextEditor.fonts.pill.ok", "All glyphs"),
       hint: t(
         "pdfTextEditor.fonts.compat.ok",
-        "Every font includes the full alphabet and digits - type freely.",
+        "You can type any letter or number in these fonts.",
       ),
     },
     info: {
@@ -103,7 +202,7 @@ function FontsSection({ pages }: { pages: PageSnapshot[] }) {
       label: t("pdfTextEditor.fonts.pill.info", "Embedded"),
       hint: t(
         "pdfTextEditor.fonts.compat.info",
-        "Existing text edits perfectly. A new character an embedded font doesn't include falls back to a standard font.",
+        "New letters you type may look slightly different.",
       ),
     },
     warn: {
@@ -113,72 +212,48 @@ function FontsSection({ pages }: { pages: PageSnapshot[] }) {
       }),
       hint: t(
         "pdfTextEditor.fonts.compat.warnOther",
-        "{{count}} fonts missing some letters or numbers - typing those uses a standard fallback font.",
-        { count: withGaps.length },
+        "Some fonts are missing letters. Those will look slightly different when typed.",
       ),
     },
   }[tone];
-
-  const expanded = open || tone === "warn";
   return (
-    <Section testId="pdf-editor-fonts-panel">
-      <Button
-        variant="tertiary"
-        accent="neutral"
-        size="sm"
-        fullWidth
-        justify="between"
-        px="none"
-        onClick={() => setOpen((v) => !v)}
-        data-testid="pdf-editor-fonts-toggle"
-        rightSection={
-          expanded ? (
-            <Icon name="chevron-down" size={20} />
-          ) : (
-            <Icon name="chevron-right" size={20} />
-          )
-        }
+    <Tooltip content={summary.hint} maxWidth={230} arrow position="left">
+      <Badge
+        size="xs"
+        color={summary.color}
+        variant="light"
+        // Focusable so keyboard users can reach its explanation.
+        tabIndex={0}
+        style={{ cursor: "help" }}
+        data-testid="pdf-editor-font-compat"
+        data-compat={tone}
       >
-        <Group gap="xs" wrap="nowrap">
-          <Text
-            size="xs"
-            fw={600}
-            c="dimmed"
-            tt="uppercase"
-            style={{ letterSpacing: "0.5px" }}
-          >
-            {t("pdfTextEditor.fonts.title", "Fonts")} · {fonts.length}
-          </Text>
-          <Tooltip
-            label={summary.hint}
-            multiline
-            w={230}
-            withArrow
-            position="left"
-          >
-            <Badge
-              size="xs"
-              color={summary.color}
-              variant="light"
-              style={{ cursor: "help" }}
-              data-testid="pdf-editor-font-compat"
-              data-compat={tone}
-            >
-              {summary.label}
-            </Badge>
-          </Tooltip>
-        </Group>
-      </Button>
-      <Collapse in={expanded}>
-        <Stack gap="xs" mt="xs">
-          {fonts.map((f) => (
-            <FontRow key={f.key} font={f} />
-          ))}
-        </Stack>
-      </Collapse>
-    </Section>
+        {summary.label}
+      </Badge>
+    </Tooltip>
   );
 }
+
+const FONT_STATUS: Record<
+  PageFont["status"],
+  { label: string; hint: string; color: string }
+> = {
+  standard: {
+    label: "Standard",
+    hint: "A common font. Anything you type will match.",
+    color: "green",
+  },
+  embedded: {
+    label: "Embedded",
+    hint: "Included in this PDF. Letters it is missing will look different when typed.",
+    color: "blue",
+  },
+  subset: {
+    label: "Subset",
+    hint: "Only part of this font is included. Some letters you type may look different.",
+    color: "yellow",
+  },
+};
 
 /** Compact list of missing a-zA-Z0-9, e.g. "q W 7" (capped for width). */
 function formatMissing(missing: string[]): string {
@@ -186,56 +261,164 @@ function formatMissing(missing: string[]): string {
   return missing.length > 12 ? `${shown} +${missing.length - 12}` : shown;
 }
 
-function FontRow({ font }: { font: PageFont }) {
-  const { t } = useTranslation();
+/** 1234 as "1.2K": a font used across a long document still fits its row. */
+function compactCount(count: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { notation: "compact" }).format(count);
+}
+
+function FontRow({ font, uses }: { font: PageFont; uses: number }) {
+  const { t, i18n } = useTranslation();
   const { known, missing } = font.coverage;
-  const hasGap = known && missing.length > 0;
+  const name =
+    font.name === UNNAMED_FONT
+      ? t("pdfTextEditor.document.unnamedFont", "Embedded font")
+      : font.name;
   return (
-    <Stack gap={2}>
-      <Group justify="space-between" wrap="nowrap" gap="xs">
+    <Stack role="listitem" gap={2} style={{ minWidth: 0 }}>
+      <Tooltip content={name} arrow position="left">
         <Text
-          size="xs"
+          size="sm"
           style={{
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
           }}
-          title={font.name}
         >
-          {font.name}
+          {name}
         </Text>
-        <Badge
+      </Tooltip>
+      <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+        <FontStatusTag font={font} name={name} />
+        <Text
           size="xs"
-          color={FONT_STATUS_COLOR[font.status]}
-          variant="light"
-          style={{ flexShrink: 0 }}
-          data-testid={`pdf-editor-font-${font.status}`}
+          c="dimmed"
+          style={{
+            minWidth: 0,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
         >
-          {t(
-            `pdfTextEditor.fonts.status.${font.status}.label`,
-            font.status === "standard"
-              ? "Standard"
-              : font.status === "embedded"
-                ? "Embedded"
-                : "Subset",
-          )}
-        </Badge>
+          {t("pdfTextEditor.document.usedTimes", {
+            defaultValue_one: "Used once",
+            defaultValue_other: "Used {{uses}} times",
+            count: uses,
+            uses: compactCount(uses, i18n.language),
+          })}
+        </Text>
       </Group>
-      {known &&
-        (hasGap ? (
-          <Text size="xs" c="yellow.8" data-testid="pdf-editor-font-missing">
-            {t("pdfTextEditor.fonts.missing", "Missing: {{glyphs}}", {
-              glyphs: formatMissing(missing),
-            })}
-          </Text>
-        ) : (
-          <Text size="xs" c="dimmed" data-testid="pdf-editor-font-full">
-            {t(
-              "pdfTextEditor.fonts.allPresent",
-              "All letters & numbers present",
-            )}
-          </Text>
-        ))}
+      {known && missing.length > 0 && (
+        <Text
+          size="xs"
+          c="var(--c-warning-text)"
+          data-testid="pdf-editor-font-missing"
+        >
+          {t("pdfTextEditor.fonts.missing", "Missing: {{glyphs}}", {
+            glyphs: formatMissing(missing),
+          })}
+        </Text>
+      )}
     </Stack>
+  );
+}
+
+/** The font's status as a tag, with everything known about the font on hover. */
+function FontStatusTag({ font, name }: { font: PageFont; name: string }) {
+  const { t } = useTranslation();
+  const status = FONT_STATUS[font.status];
+  const { known, missing } = font.coverage;
+  const coverage = !known
+    ? t(
+        "pdfTextEditor.fonts.coverageUnknown",
+        "Couldn't check which letters it has.",
+      )
+    : missing.length > 0
+      ? t("pdfTextEditor.fonts.missing", "Missing: {{glyphs}}", {
+          glyphs: formatMissing(missing),
+        })
+      : t("pdfTextEditor.fonts.allPresent", "Has every letter and number.");
+  return (
+    <Tooltip
+      maxWidth={240}
+      arrow
+      position="left"
+      content={
+        <Stack gap={4}>
+          <Text size="xs" fw={600}>
+            {name}
+          </Text>
+          <Text size="xs">
+            {t(`pdfTextEditor.fonts.status.${font.status}.hint`, status.hint)}
+          </Text>
+          <Text size="xs">{coverage}</Text>
+        </Stack>
+      }
+    >
+      <Badge
+        size="xs"
+        color={status.color}
+        variant="light"
+        tabIndex={0}
+        style={{ cursor: "help", flexShrink: 0 }}
+        data-testid={`pdf-editor-font-${font.status}`}
+      >
+        {t(`pdfTextEditor.fonts.status.${font.status}.label`, status.label)}
+      </Badge>
+    </Tooltip>
+  );
+}
+
+/** How many items are locked, and a way to free them all. Absent when none are. */
+function LockedRow({
+  pages,
+  onUnlockAll,
+}: {
+  pages: PageSnapshot[];
+  onUnlockAll: () => void;
+}) {
+  const { t } = useTranslation();
+  const locked =
+    pages.flatMap((p) => p.runs).filter((r) => r.locked).length +
+    pages.flatMap((p) => p.images).filter((i) => i.locked).length;
+  if (locked === 0) return null;
+  return (
+    <Group
+      justify="space-between"
+      wrap="nowrap"
+      gap="sm"
+      data-testid="pdf-editor-document-locked"
+    >
+      <Group gap={8} wrap="nowrap">
+        <Icon name="lock" size={16} style={{ color: "var(--c-text-muted)" }} />
+        <Text size="sm">
+          {t("pdfTextEditor.document.locked", {
+            defaultValue: "{{count}} locked",
+            count: locked,
+          })}
+        </Text>
+        <ToolInfoTooltip
+          title={t(
+            "pdfTextEditor.document.tooltip.lockedTitle",
+            "Locked items",
+          )}
+          label={t(
+            "pdfTextEditor.document.tooltip.lockedText",
+            "Locked text and images can't be moved or changed. Unlock all frees every one of them.",
+          )}
+          ariaLabel={t("common.aboutField", "About {{field}}", {
+            field: t(
+              "pdfTextEditor.document.tooltip.lockedTitle",
+              "Locked items",
+            ),
+          })}
+        />
+      </Group>
+      <ChangeButton
+        icon="lock-open"
+        label={t("pdfTextEditor.document.unlockAll", "Unlock all")}
+        onClick={onUnlockAll}
+        testId="pdf-editor-unlock-all"
+      />
+    </Group>
   );
 }
