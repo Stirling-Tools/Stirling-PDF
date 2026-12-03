@@ -66,7 +66,7 @@ const CAN_UNDO = 1;
 const CAN_REDO = 2;
 
 // Read from the store, not the deferred state the bars render: a stale enabled redo gets clicked past the end of history.
-function useHistoryFlags(store: EditorStore): {
+export function useHistoryFlags(store: EditorStore): {
   canUndo: boolean;
   canRedo: boolean;
 } {
@@ -594,6 +594,7 @@ export function useToolbarController(
     onToggleItalic: sel.toggleItalic,
     onChangeFontWeight: sel.changeFontWeight,
     onDelete: sel.deleteSelection,
+    onDuplicate: sel.duplicateFirstSelected,
     onToggleLock,
     onChangeCase,
     onChangeZOrder,
@@ -605,11 +606,14 @@ export function useToolbarController(
     externalEditSupported: isExternalImageEditSupported(),
     imageAccessibility: imageA11y.accessibility,
     onSetImageDescription: imageA11y.setDescription,
+    onSetImageType: imageA11y.setType,
     onSetImageDecorative: imageA11y.setDecorative,
     accessibilityReview: a11yReview.review,
     textTag: textA11y.tag,
     onSetTextTag: textA11y.setTag,
     textDescription: textA11y.description,
+    textLanguage: textA11y.language,
+    textInner: textA11y.inner,
     textUntaggedLinks: textA11y.untaggedLinks,
     textUndescribedLinks: textA11y.undescribedLinks,
     selectionAllLocked,
