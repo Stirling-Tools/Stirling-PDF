@@ -36,6 +36,7 @@ function fakeGitHub(items: TurnItem[] = [], { alreadyRemoved = false, pageSize =
     rest: {
       repos: {
         getCollaboratorPermissionLevel: async () => assert.fail("no permission lookups"),
+        createCommitStatus: async () => assert.fail("no statuses"),
       },
       issues: {
         createComment: async () => assert.fail("no comments"),

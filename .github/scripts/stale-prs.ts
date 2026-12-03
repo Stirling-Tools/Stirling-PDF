@@ -359,7 +359,6 @@ const authorLogin = (pr: PullRequest) => pr.author?.login ?? "ghost";
 
 const sizedPullRequest = (pr: PullRequest): SizedPullRequest => ({
   number: pr.number,
-  state: "open",
   additions: pr.additions,
   deletions: pr.deletions,
   user: { login: authorLogin(pr), type: pr.author?.__typename === "Bot" ? "Bot" : "User" },

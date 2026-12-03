@@ -1,9 +1,9 @@
-// Holds a PR from someone outside the team to MAX_LINES. pr-size-limit.yml runs it as
-// the PR changes, and the daily triage runs it on every open PR, then closes one that
-// has been too-large for CLOSE_AFTER_WARNING_DAYS. An oversized PR fails the check, is
-// labelled too-large and gets one comment saying why, kept up to date as the PR changes;
-// the label's age is the warning's. Anyone who can push, bots and PRs labelled
-// large-pr-approved are exempt. This file owns too-large and no other label.
+// Holds a PR from someone outside the team to MAX_LINES. pr-size-limit-enforce.yml runs
+// it as the PR changes, and the daily triage runs it on every open PR, then closes one
+// that has been too-large for CLOSE_AFTER_WARNING_DAYS. An oversized PR fails the PR size
+// status, is labelled too-large and gets one comment saying why, kept up to date as the
+// PR changes; the label's age is the warning's. Anyone who can push, bots and PRs
+// labelled large-pr-approved are exempt. This file owns too-large and no other label.
 
 import {
   CLOSE_AFTER_WARNING_DAYS,
@@ -33,10 +33,12 @@ export interface ChangedFile {
   deletions: number;
 }
 
-/** The parts of a github-script `context.payload.pull_request` the check reads. */
+/** The commit status the check posts on a PR's head. */
+export const STATUS_CONTEXT = "PR size";
+
+/** The parts of an open pull request the check reads. */
 export interface SizedPullRequest {
   number: number;
-  state: string;
   additions: number;
   deletions: number;
   user: { login: string; type: string };
@@ -153,28 +155,87 @@ export async function enforceSizeLimit(
   };
 }
 
+/** The parts of a github-script `context.payload.workflow_run` the check reads. */
+export interface TriggeringRun {
+  head_sha: string;
+  head_branch: string;
+}
+
+interface PullRequestAtHead {
+  number: number;
+  headRefOid: string;
+  additions: number;
+  deletions: number;
+  author: { login: string; __typename: string } | null;
+  labels: { nodes: { name: string }[] };
+}
+
+// Forks share branch names ("main", "patch-1"), so headRefOid picks out the PR, and
+// newest first keeps the PR that just changed inside the page.
+const OPEN_PULL_REQUESTS_ON_BRANCH = `
+  query($owner: String!, $repo: String!, $branch: String!) {
+    repository(owner: $owner, name: $repo) {
+      pullRequests(headRefName: $branch, states: OPEN, first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) {
+        nodes { number headRefOid additions deletions author { login __typename } labels(first: 100) { nodes { name } } }
+      }
+    }
+  }`;
+
+const sizedPullRequest = (pr: PullRequestAtHead): SizedPullRequest => ({
+  number: pr.number,
+  additions: pr.additions,
+  deletions: pr.deletions,
+  user: { login: pr.author?.login ?? "ghost", type: pr.author?.__typename === "Bot" ? "Bot" : "User" },
+  labels: pr.labels.nodes,
+});
+
+function sizeStatus(held: boolean, live: boolean): { state: "success" | "failure"; description: string } {
+  if (!held) return { state: "success", description: "Within the size limit" };
+  if (!live) return { state: "success", description: `Over the ${MAX_LINES}-line limit, which is not enforced yet` };
+  return { state: "failure", description: `Over the ${MAX_LINES}-line limit for contributors outside the team` };
+}
+
 /**
- * pr-size-limit.yml's entry point: fails the check while the PR is over the limit. Until
- * `live`, it only warns, so the check can run before the limit is enforced.
+ * pr-size-limit-enforce.yml's entry point. Checks every open PR whose head is the
+ * triggering run's commit and posts the verdict on that commit as the PR size status,
+ * failing it only when `live`. Reads each PR from the API, never from the run, which a
+ * fork's PR controls.
  */
-export async function checkPullRequestSize({
+export async function checkPullRequestsAtHead({
   github,
   context,
   core,
   live,
 }: {
   github: GitHubClient;
-  context: { repo: Repo; payload: { pull_request: SizedPullRequest } };
-  core: Pick<Core, "info" | "warning" | "setFailed">;
+  context: { repo: Repo; serverUrl: string; runId: number; payload: { workflow_run: TriggeringRun } };
+  core: Pick<Core, "info" | "warning">;
   live: boolean;
 }) {
-  const pr = context.payload.pull_request;
-  if (pr.state !== "open") {
-    core.info("The PR is closed.");
+  const run = context.payload.workflow_run;
+  const { repository } = await github.graphql<{ repository: { pullRequests: { nodes: PullRequestAtHead[] } } }>(
+    OPEN_PULL_REQUESTS_ON_BRANCH,
+    { ...context.repo, branch: run.head_branch },
+  );
+  const prs = repository.pullRequests.nodes.filter((pr) => pr.headRefOid === run.head_sha);
+  if (prs.length === 0) {
+    core.info(`No open PR has ${run.head_sha} at its head.`);
     return;
   }
-  const verdict = await enforceSizeLimit(github, context.repo, pr, live, pushAccessChecker(github, context.repo));
-  if (!verdict.held) core.info(verdict.summary);
-  else if (live) core.setFailed(verdict.summary);
-  else core.warning(`Not enforced yet: ${verdict.summary}`);
+
+  const canPush = pushAccessChecker(github, context.repo);
+  let held = false;
+  for (const pr of prs) {
+    const verdict = await enforceSizeLimit(github, context.repo, sizedPullRequest(pr), live, canPush);
+    held ||= verdict.held;
+    if (verdict.held && !live) core.warning(`Not enforced yet on #${pr.number}: ${verdict.summary}`);
+    else core.info(`#${pr.number}: ${verdict.summary}`);
+  }
+  await github.rest.repos.createCommitStatus({
+    ...context.repo,
+    sha: run.head_sha,
+    context: STATUS_CONTEXT,
+    target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+    ...sizeStatus(held, live),
+  });
 }
