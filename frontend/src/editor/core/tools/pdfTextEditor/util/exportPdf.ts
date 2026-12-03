@@ -25,6 +25,8 @@ import { repairStructure } from "@editor/tools/pdfTextEditor/pdfdoc/passes/repai
 import { setDocumentLanguage } from "@editor/tools/pdfTextEditor/pdfdoc/passes/setDocumentLanguage";
 import { preserveShadings } from "@editor/tools/pdfTextEditor/pdfdoc/passes/preserveShadings";
 import { subsetEmbeddedFonts } from "@editor/tools/pdfTextEditor/pdfdoc/passes/subsetEmbeddedFonts";
+import { completeXrefStream } from "@editor/tools/pdfTextEditor/pdfdoc/xrefStream";
+import { countPdfiumSignatures } from "@editor/utils/pdfiumSignatures";
 import { readMatrix } from "@editor/tools/pdfTextEditor/commands/textPieces";
 import {
   readObjFill,
@@ -165,6 +167,10 @@ async function serializeEdits(
   // so reading first always yielded an empty list and silently skipped the
   // shading repair on the first save after an edit.
   let bytes = PdfiumSave.serialize(doc, { incremental });
+  if (incremental) {
+    // Before any pass appends a revision after it, which this would shift.
+    bytes = completeXrefStream(bytes, doc.openedBytes.length);
+  }
   // First, on PDFium's exact bytes; skipped for incremental saves, whose bytes a signature covers.
   if (!incremental) {
     bytes = await subsetEmbeddedFonts(
@@ -239,7 +245,7 @@ function documentIsPristine(doc: EditorDocument): boolean {
 
 function documentIsSigned(doc: EditorDocument): boolean {
   try {
-    return doc.module.FPDF_GetSignatureCount(doc.docPtr) > 0;
+    return countPdfiumSignatures(doc.module, doc.docPtr) > 0;
   } catch {
     return false;
   }

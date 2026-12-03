@@ -90,6 +90,8 @@ function fakeSession(): EditorSession {
     download: vi.fn(),
     pickImage: vi.fn(),
     revealPage: vi.fn(),
+    mergeSelection: vi.fn(),
+    ungroupSelection: vi.fn(),
   };
 }
 
