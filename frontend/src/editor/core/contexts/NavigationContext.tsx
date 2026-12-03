@@ -114,7 +114,7 @@ export interface NavigationContextActions {
   ) => void;
   setHasUnsavedChanges: (hasChanges: boolean) => void;
   registerUnsavedChangesChecker: (checker: () => boolean) => void;
-  unregisterUnsavedChangesChecker: () => void;
+  unregisterUnsavedChangesChecker: (checker: () => boolean) => void;
   showNavigationWarning: (show: boolean) => void;
   requestNavigation: (navigationFn: () => void) => void;
   confirmNavigation: () => void;
@@ -172,7 +172,11 @@ export const NavigationProvider: React.FC<{
 }> = ({ children }) => {
   const [state, dispatch] = useReducer(navigationReducer, initialState);
   const { allTools: toolRegistry } = useToolRegistry();
-  const unsavedChangesCheckerRef = React.useRef<(() => boolean) | null>(null);
+  const unsavedChangesCheckersRef = useRef(new Set<() => boolean>());
+  const checkersReportChanges = useCallback(
+    () => [...unsavedChangesCheckersRef.current].some((checker) => checker()),
+    [],
+  );
   const viewDerivedFromPathRef = useRef<string | null>(null);
   const navigationWarningHandlersRef = useRef<NavigationWarningHandlers | null>(
     null,
@@ -188,13 +192,13 @@ export const NavigationProvider: React.FC<{
   // Memoize individual callbacks
   const setWorkbench = useCallback((workbench: WorkbenchType) => {
     const currentState = stateRef.current;
-    // Check for unsaved changes using registered checker or state
+    // Check for unsaved changes using registered checkers or state
     const hasUnsavedChanges =
-      unsavedChangesCheckerRef.current?.() || currentState.hasUnsavedChanges;
+      checkersReportChanges() || currentState.hasUnsavedChanges;
     console.log("[NavigationContext] setWorkbench:", {
       from: currentState.workbench,
       to: workbench,
-      hasChecker: !!unsavedChangesCheckerRef.current,
+      hasChecker: unsavedChangesCheckersRef.current.size > 0,
       hasUnsavedChanges,
     });
 
@@ -254,7 +258,7 @@ export const NavigationProvider: React.FC<{
     } else {
       dispatch({ type: "SET_WORKBENCH", payload: { workbench } });
     }
-  }, []);
+  }, [checkersReportChanges]);
 
   const restoreWorkbench = useCallback((workbench: WorkbenchType) => {
     dispatch({ type: "SET_WORKBENCH", payload: { workbench } });
@@ -267,9 +271,9 @@ export const NavigationProvider: React.FC<{
   const setToolAndWorkbench = useCallback(
     (toolId: ToolId | null, workbench: WorkbenchType) => {
       const currentState = stateRef.current;
-      // Check for unsaved changes using registered checker or state
+      // Check for unsaved changes using registered checkers or state
       const hasUnsavedChanges =
-        unsavedChangesCheckerRef.current?.() || currentState.hasUnsavedChanges;
+        checkersReportChanges() || currentState.hasUnsavedChanges;
 
       // If we're leaving pageEditor, viewer, or custom workbench and have unsaved changes, request navigation
       const leavingWorkbenchWithChanges =
@@ -304,7 +308,7 @@ export const NavigationProvider: React.FC<{
         });
       }
     },
-    [],
+    [checkersReportChanges],
   );
 
   const setHasUnsavedChanges = useCallback((hasChanges: boolean) => {
@@ -317,23 +321,24 @@ export const NavigationProvider: React.FC<{
   React.useEffect(
     () =>
       registerUnsavedWorkChecker(
-        () =>
-          unsavedChangesCheckerRef.current?.() === true ||
-          stateRef.current.hasUnsavedChanges,
+        () => checkersReportChanges() || stateRef.current.hasUnsavedChanges,
       ),
-    [],
+    [checkersReportChanges],
   );
 
   const registerUnsavedChangesChecker = useCallback(
     (checker: () => boolean) => {
-      unsavedChangesCheckerRef.current = checker;
+      unsavedChangesCheckersRef.current.add(checker);
     },
     [],
   );
 
-  const unregisterUnsavedChangesChecker = useCallback(() => {
-    unsavedChangesCheckerRef.current = null;
-  }, []);
+  const unregisterUnsavedChangesChecker = useCallback(
+    (checker: () => boolean) => {
+      unsavedChangesCheckersRef.current.delete(checker);
+    },
+    [],
+  );
 
   const registerNavigationWarningHandlers = useCallback(
     (handlers: NavigationWarningHandlers) => {
@@ -352,8 +357,7 @@ export const NavigationProvider: React.FC<{
 
   const requestNavigation = useCallback((navigationFn: () => void) => {
     const hasUnsavedChanges =
-      unsavedChangesCheckerRef.current?.() ||
-      stateRef.current.hasUnsavedChanges;
+      checkersReportChanges() || stateRef.current.hasUnsavedChanges;
     if (!hasUnsavedChanges) {
       navigationFn();
       return;
@@ -362,7 +366,7 @@ export const NavigationProvider: React.FC<{
     dispatch({ type: "SET_UNSAVED_CHANGES", payload: { hasChanges: true } });
     dispatch({ type: "SET_PENDING_NAVIGATION", payload: { navigationFn } });
     dispatch({ type: "SHOW_NAVIGATION_WARNING", payload: { show: true } });
-  }, []);
+  }, [checkersReportChanges]);
 
   const confirmNavigation = useCallback(() => {
     const currentState = stateRef.current;
@@ -433,9 +437,9 @@ export const NavigationProvider: React.FC<{
         });
       };
 
-      // Check for unsaved changes using registered checker or state
+      // Check for unsaved changes using registered checkers or state
       const hasUnsavedChanges =
-        unsavedChangesCheckerRef.current?.() || currentState.hasUnsavedChanges;
+        checkersReportChanges() || currentState.hasUnsavedChanges;
 
       // If switching away from current tool and have unsaved changes, show warning
       if (
@@ -452,7 +456,7 @@ export const NavigationProvider: React.FC<{
         performToolSelect();
       }
     },
-    [toolRegistry],
+    [checkersReportChanges, toolRegistry],
   );
 
   // Memoize the actions object to prevent unnecessary context updates

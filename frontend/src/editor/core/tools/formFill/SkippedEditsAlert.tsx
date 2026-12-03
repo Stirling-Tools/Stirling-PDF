@@ -2,7 +2,8 @@
  * Reports edits the backend could not apply. The mutating endpoints return the
  * PDF itself, so partial failures arrive in a response header, not the body.
  */
-import { Alert, List, Text } from "@mantine/core";
+import { List, Text } from "@mantine/core";
+import { Banner } from "@editor/ui/Banner";
 import { Icon } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
 import { useFormFill } from "@editor/tools/formFill/FormFillContext";
@@ -14,22 +15,15 @@ export function SkippedEditsAlert() {
   if (skippedEdits.length === 0) return null;
 
   return (
-    <Alert
+    <Banner
+      tone="warning"
       icon={<Icon name="triangle-alert" size={16} />}
-      color="yellow"
-      variant="light"
-      p="xs"
-      radius="sm"
-      withCloseButton
-      onClose={clearSkippedEdits}
-      data-testid="form-skipped-edits"
+      onDismiss={clearSkippedEdits}
+      title={t("formFill.skippedEdits", {
+        count: Math.max(skippedTotal, skippedEdits.length),
+        defaultValue: "{{count}} changes could not be applied:",
+      })}
     >
-      <Text size="xs" fw={600}>
-        {t("formFill.skippedEdits", {
-          count: Math.max(skippedTotal, skippedEdits.length),
-          defaultValue: "{{count}} changes could not be applied:",
-        })}
-      </Text>
       <List size="xs" spacing={2} mt={4}>
         {skippedEdits.map((skip, index) => (
           <List.Item key={`${skip.operation}-${skip.target ?? index}`}>
@@ -47,7 +41,7 @@ export function SkippedEditsAlert() {
           })}
         </Text>
       )}
-    </Alert>
+    </Banner>
   );
 }
 
