@@ -8,24 +8,43 @@ import type {
   EditorViewState,
 } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import type { SelectionState } from "@editor/tools/pdfTextEditor/types";
-import { EditorTopBar } from "@editor/tools/pdfTextEditor/components/EditorTopBar";
+import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { MobileEditorTopBar } from "@editor/tools/pdfTextEditor/components/MobileEditorTopBar";
 import { MobileActionBar } from "@editor/tools/pdfTextEditor/components/MobileActionBar";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { FindBar } from "@editor/tools/pdfTextEditor/components/FindBar";
+import { SelectionBar } from "@editor/tools/pdfTextEditor/components/SelectionBar";
+import { EditorContextMenu } from "@editor/tools/pdfTextEditor/components/EditorContextMenu";
 import { MarqueeSelector } from "@editor/tools/pdfTextEditor/components/MarqueeSelector";
+import { QuickTagCard } from "@editor/tools/pdfTextEditor/components/review/QuickTagCard";
+import { ReviewPanelActions } from "@editor/tools/pdfTextEditor/components/review/ReviewPanelActions";
+import { ReviewXray } from "@editor/tools/pdfTextEditor/components/review/ReviewXray";
+import { ReviewDocumentPanel } from "@editor/tools/pdfTextEditor/components/review/ReviewDocumentPanel";
+import { useAccessibilityProgress } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityProgress";
+import {
+  useReviewMode,
+  useReviewing,
+} from "@editor/tools/pdfTextEditor/store/reviewMode";
 
 /** The viewer's own controls float over the page area; pressing one is not a deselect. */
 const CONTROLS =
   "button, input, select, textarea, a, [role='button'], [role='slider']";
 
-/** The text editor's strip and find bar, docked above the viewer while editing. */
+/** The text editor's bars over the viewer: selection bar, find bar, and the phone's top bar. */
 export function ViewerEditToolbar() {
   const { store, state } = useEditorStoreView();
   const selection = useEditorSelection(store);
   // Deferred so the typed letter is drawn before the bars, which a burst of typing outdates.
   const bars = useDeferredPanelView(state, selection);
   const isMobile = useIsMobile();
+  const reviewing = useReviewing();
+
+  // A review only tags: an armed insert or an open find-and-replace would edit.
+  useEffect(() => {
+    if (!reviewing) return;
+    if (store.getState().mode !== "select") store.setMode("select");
+    if (store.getState().findOpen) store.setFindOpen(false);
+  }, [reviewing, store]);
 
   // A plain press on the bare viewer around the pages clears the selection,
   // as one on bare page does. Shift extends, and Ctrl/Cmd+Shift starts the
@@ -44,20 +63,78 @@ export function ViewerEditToolbar() {
 
   return (
     <>
-      <TopBar
-        store={store}
-        state={bars.state}
-        selection={bars.selection}
-        mobile={isMobile}
-      />
-      {state.findOpen && state.hasDocument && (
+      {isMobile && !reviewing && (
+        <MobileTopBar
+          store={store}
+          state={bars.state}
+          selection={bars.selection}
+        />
+      )}
+      {state.findOpen && state.hasDocument && !reviewing && (
         <FindBar
           store={store}
           pages={state.pages}
           onClose={() => store.setFindOpen(false)}
         />
       )}
+      {/* Small screens format from their own action bar's sheets. */}
+      {!isMobile && !reviewing && (
+        <>
+          <SelectionBar
+            store={store}
+            state={bars.state}
+            selection={bars.selection}
+          />
+          <EditorContextMenu
+            store={store}
+            state={bars.state}
+            selection={bars.selection}
+          />
+        </>
+      )}
+      {reviewing && store.document && (
+        <ReviewOverlay
+          store={store}
+          doc={store.document}
+          state={state}
+          selection={selection}
+        />
+      )}
       <MarqueeSelector store={store} />
+    </>
+  );
+}
+
+/**
+ * Mounted only while reviewing: the controller and progress read the live state,
+ * so built outside a review they would redo that work on every letter typed.
+ */
+function ReviewOverlay({
+  store,
+  doc,
+  state,
+  selection,
+}: BarProps & { doc: EditorDocument }) {
+  const { showAllTags } = useReviewMode();
+  const controller = useToolbarController(store, state, selection);
+  const review = useAccessibilityProgress(store, state, selection);
+  return (
+    <>
+      <ReviewXray
+        doc={doc}
+        pages={state.pages}
+        items={review.items}
+        showAll={showAllTags}
+        selectedId={review.current?.id ?? null}
+      />
+      <QuickTagCard store={store} controller={controller} review={review} />
+      <ReviewDocumentPanel
+        store={store}
+        state={state}
+        controller={controller}
+        review={review}
+      />
+      <ReviewPanelActions controller={controller} state={state} />
     </>
   );
 }
@@ -68,33 +145,17 @@ interface BarProps {
   selection: SelectionState;
 }
 
-const TopBar = memo(function TopBar({
+const MobileTopBar = memo(function MobileTopBar({
   store,
   state,
   selection,
-  mobile,
-}: BarProps & { mobile: boolean }) {
+}: BarProps) {
   const controller = useToolbarController(store, state, selection);
-  if (mobile)
-    return (
-      <MobileEditorTopBar
-        controller={controller}
-        hasDocument={state.hasDocument}
-        dirty={state.dirty}
-      />
-    );
   return (
-    <EditorTopBar
+    <MobileEditorTopBar
       controller={controller}
       hasDocument={state.hasDocument}
       dirty={state.dirty}
-      addTextArmed={state.mode === "addText"}
-      addTableArmed={state.mode === "addTable"}
-      onToggleAddTable={() => store.toggleMode("addTable")}
-      onToggleAddText={() => store.toggleMode("addText")}
-      findOpen={state.findOpen}
-      onToggleFind={() => store.toggleFindOpen()}
-      onShowHelp={() => store.setHelpOpen(true)}
     />
   );
 });
@@ -104,7 +165,8 @@ export function ViewerEditActionBar() {
   const { store, state } = useEditorStoreView();
   const selection = useEditorSelection(store);
   const bars = useDeferredPanelView(state, selection);
-  if (!state.hasDocument) return null;
+  const reviewing = useReviewing();
+  if (!state.hasDocument || reviewing) return null;
   return (
     <ActionBar store={store} state={bars.state} selection={bars.selection} />
   );

@@ -13,7 +13,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 // oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { iconSvgr } from "./scripts/icons/svgrOptions.mts";
 // oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
-import { embedpdfFontFallbackPlugin } from "./scripts/embedpdfFontFallbackPatch.mts";
+import { embedpdfEnginesPlugin } from "./scripts/embedpdfEnginesPatch.mts";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 
 const gzipPromise = promisify(gzip);
@@ -598,7 +598,7 @@ export default defineConfig(async ({ mode, command }) => {
       __DEV_WORKTREE_LABEL__: JSON.stringify(devWorktreeLabel),
     },
     plugins: [
-      embedpdfFontFallbackPlugin(),
+      embedpdfEnginesPlugin(),
       iconSvgr(),
       react(),
       ...(runSubpath ? [subpathBareRedirectPlugin(runSubpath)] : []),
@@ -660,17 +660,15 @@ export default defineConfig(async ({ mode, command }) => {
             src: "src/editor/core/assets/brand/modern-logo/*",
             dest: "modern-logo",
           },
-          // The compression pass writes the .br/.gz siblings the backend JAR
-          // serves from classpath:/static/fonts/; desktop is embedded and gets
-          // them from the bundled backend instead.
-          ...(effectiveMode === "desktop"
-            ? []
-            : [
-                {
-                  src: "../app/core/src/main/resources/static/fonts/*.ttf",
-                  dest: "fonts",
-                },
-              ]),
+          // The web compression pass writes the .br/.gz siblings the backend
+          // JAR serves from classpath:/static/fonts/. Desktop keeps the whole
+          // set in its bundle: PDFium loads these with a blocking request from
+          // every new viewer worker, and fetching them from the bundled
+          // backend held text back for seconds on each opened file.
+          {
+            src: "../app/core/src/main/resources/static/fonts/*.ttf",
+            dest: "fonts",
+          },
         ],
       }),
       ...(effectiveMode === "desktop" ? [] : [compressStaticCopyPlugin()]),
@@ -815,9 +813,14 @@ export default defineConfig(async ({ mode, command }) => {
     // an absolute base so deep-route asset paths resolve to /assets/...
     // Trailing slash required: it becomes `<base href>`, and browsers resolve
     // relative URLs (manifest.json, favicon) against the base's *directory*.
+    // Desktop always serves dist at the webview root, and its windows reload
+    // nested routes (/processor/..., /settings/...), so it takes the absolute
+    // base too: with "./" those reloads fetch assets and locales from under the
+    // route and render blank.
     base: runSubpath
       ? `/${runSubpath}/`
-      : process.env.VITE_BUILD_FOR_PREVIEW === "1"
+      : process.env.VITE_BUILD_FOR_PREVIEW === "1" ||
+          effectiveMode === "desktop"
         ? "/"
         : "./",
   };
