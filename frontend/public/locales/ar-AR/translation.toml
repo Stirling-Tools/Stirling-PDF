@@ -12,9 +12,11 @@ comingSoon = "قريبًا"
 confirm = "تأكيد"
 confirmClose = "تأكيد الإغلاق"
 confirmCloseCancel = "إلغاء"
+confirmCloseCheckFailed = "Stirling PDF could not check your open files for unsaved changes."
 confirmCloseConfirm = "إغلاق الملف"
 confirmCloseDiscard = "تجاهل التغييرات والإغلاق"
 confirmCloseMessage = "هل أنت متأكد أنك تريد إغلاق هذا الملف؟"
+confirmCloseOpenEditor = "Open in the editor"
 confirmCloseSave = "حفظ وإغلاق"
 confirmCloseSaveFailed_one = "تم الحفظ مع أخطاء. تعذّر حفظ {{count}} ملف."
 confirmCloseSaveFailed_other = "تم الحفظ مع وجود أخطاء. تعذّر حفظ {{count}} ملفات."
@@ -44,7 +46,6 @@ fileSavedToDisk = "تم حفظ الملف على القرص"
 filesSelected = "{{count}} ملفات"
 font = "الخط"
 fontSizeTooltip = "حجم نص رقم الصفحة بالنقاط. الأرقام الأكبر تنتج نصًا أكبر."
-fontTypeTooltip = "عائلة الخط لأرقام الصفحات. اختر بناءً على نمط مستندك."
 green = "أخضر"
 help = "مساعدة"
 incorrectPasswordMessage = "كلمة المرور الحالية غير صحيحة."
@@ -249,9 +250,7 @@ image = "رفع"
 text = "نص"
 
 [addImage.step]
-createDesc = "ارفع الصورة التي تريد إضافتها"
 place = "وضع الصورة"
-placeDesc = "انقر على ملف PDF لإضافة صورتك"
 
 [addImage.steps]
 configure = "تهيئة الصورة"
@@ -276,7 +275,7 @@ fontName = "اسم الخط"
 fontSize = "حجم الخط"
 numberPagesDesc = "مثال: 1,3,5-8 أو اتركه فارغًا لكل الصفحات"
 pagePreviewAlt = "معاينة الصفحة"
-pagesAndStarting = "الصفحات والرقم الابتدائي"
+pagesToNumberInfo = "Comma-separated page numbers or ranges, such as 1,3,5-8, or a function such as 2n+1. Leave blank to number every page."
 positionAndPages = "الموضع والصفحات"
 preview = "اختيار الموضع"
 previewDisclaimer = "المعاينة تقديرية. قد يختلف الناتج النهائي بسبب مقاييس خطوط PDF."
@@ -300,6 +299,7 @@ title = "نتائج ترقيم الصفحات"
 
 [addPassword]
 desc = "قم بتشفير مستند PDF بكلمة مرور."
+submit = "Add Password"
 tags = "تشفير,كلمة مرور,قفل,آمن,حماية,أمان,تشفير,حماية إضافية,سري,خاص,تقييد الوصول"
 title = "إضافة كلمة مرور"
 
@@ -342,15 +342,14 @@ stampPreviewAlt = "معاينة الختم"
 tags = "ختم,علامة,ختم رسمي,موافق عليه,مرفوض,سري,أداة ختم,ختم مطاطي,ختم تاريخ,ختم موافقة,مستلم,لاغٍ,نسخة,أصل"
 
 [AddStampRequest]
+adjustSetting = "Setting to adjust"
 alphabet = "الأبجدية"
-clickToExpand = "انقر للتوسيع"
 customColor = "لون نص مخصص"
 customDateDesc = "تنسيق مخصص"
 customPosition = "اسحب الختم إلى الموضع المطلوب في نافذة المعاينة."
 dateDesc = "التاريخ الحالي"
 datetimeDesc = "التاريخ والوقت معًا"
 dateTimeVars = "التاريخ والوقت"
-dynamicVariables = "المتغيرات الديناميكية"
 examples = "أمثلة"
 filenameDesc = "اسم الملف بدون الامتداد"
 filenameFullDesc = "اسم الملف مع الامتداد"
@@ -365,6 +364,8 @@ noStampSelected = "لم يتم اختيار ختم. ارجع إلى الخطوة
 opacity = "الشفافية"
 otherVars = "أخرى"
 pageNumberDesc = "رقم الصفحة الحالية"
+pagesToStamp = "Pages to Stamp"
+pagesToStampInfo = "Comma-separated page numbers or ranges, such as 1,3,5-8, or a function such as 2n+1."
 pageVars = "معلومات الصفحة"
 position = "الموقع"
 positionAndFormatting = "الموضع والتنسيق"
@@ -378,9 +379,10 @@ quickPosition = "اختر موضعًا على الصفحة لوضع الختم."
 rotation = "دوران"
 selectedImageAlt = "صورة الختم المحددة"
 selectTemplate = "اختر قالبًا..."
+size = "Size"
 stampSetup = "إعداد الختم"
 stampText = "نص الختم"
-stampTextDescription = "استخدم المتغيرات الديناميكية أدناه. استخدم @@ لكتابة @ حرفيًا. استخدم \\n للأسطر الجديدة."
+stampTextInfo = "Printed on every stamped page. Words starting with @, such as <code>@page_number</code>, are filled in when the stamp is applied. Type <code>\\n</code> for a new line and <code>@@</code> for a literal @."
 stampType = "نوع الختم"
 submit = "إضافة ختم"
 tags = "ختم, إضافة صورة, صورة وسط, علامة مائية, PDF, تضمين, تخصيص"
@@ -389,7 +391,6 @@ title = "ختم PDF"
 totalPagesDesc = "إجمالي عدد الصفحات"
 useTemplate = "استخدام قالب"
 uuidDesc = "معرّف فريد قصير (8 أحرف)"
-variablesHelp = "انقر على أي متغير لإدراجه في نص الختم. استخدم @@ لكتابة @ حرفيًا."
 yearMonthDayDesc = "أجزاء التاريخ الفردية"
 
 [AddStampRequest.error]
@@ -397,6 +398,12 @@ failed = "حدث خطأ أثناء إضافة الختم إلى ملف PDF."
 
 [AddStampRequest.results]
 title = "نتائج إضافة الختم"
+
+[AddStampRequest.stampTextTips]
+description = "This text is printed on every stamped page. Words that start with @ are variables, filled in when the stamp is applied."
+literalAt = "Type <code>@@</code> for a literal @"
+newLine = "Type <code>\\n</code> to start a new line"
+title = "What gets printed"
 
 [AddStampRequest.template]
 custom = "مخصص"
@@ -410,6 +417,11 @@ legal-footer = "تذييل قانوني"
 page-numbers = "أرقام الصفحات"
 pageNumberFooter = "تذييل رقم الصفحة"
 timestamp = "الطابع الزمني"
+
+[AddStampRequest.variablePicker]
+examplesHint = "Replaces the stamp text"
+help = "What each variable means"
+open = "Dynamic variables"
 
 [addText]
 applySignatures = "تطبيق النص"
@@ -462,9 +474,7 @@ image = "رفع"
 text = "نص"
 
 [addText.step]
-createDesc = "أدخل النص الذي تريد إضافته"
 place = "ضع النص"
-placeDesc = "انقر على ملف PDF لإضافة نصك"
 
 [addText.steps]
 configure = "إعداد النص"
@@ -1233,6 +1243,18 @@ label = "إعادة الإنشاء عند بدء التشغيل"
 description = "عدد الأيام التي ستكون فيها الشهادة صالحة"
 label = "صلاحية الشهادة (أيام)"
 
+[admin.settings.features.signatureLogo]
+current = "Current signature logo"
+customInUse = "Your organisation's logo"
+defaultInUse = "Stirling PDF logo (default)"
+description = "Drawn faded behind visible certificate signatures. The Stirling PDF logo is used until you upload your organisation's. PNG or JPEG, up to 2 MB."
+failed = "Could not update the signature logo"
+label = "Signature logo"
+reset = "Use the Stirling PDF logo"
+resetDone = "Back to the Stirling PDF logo"
+saved = "Signature logo saved"
+upload = "Upload logo"
+
 [admin.settings.folderAccess]
 description = "الأدلة التي يُسمح لمصادر المجلدات ومخرجات المجلدات بالقراءة منها والكتابة إليها. هذا حد أمني: لا يمكن أبدًا توجيه الأتمتة إلى مسار خادم خارج هذه القائمة."
 securityNote = "اترك هذا فارغًا لتعطيل مصادر المجلدات ومخرجاتها بالكامل. دليل تكوين Stirling الخاص يكون دائمًا محظورًا."
@@ -1456,7 +1478,9 @@ label = "اسم مستخدم SMTP"
 
 [admin.settings.mcp]
 apikeyNote = "يرسل العملاء مفتاح Stirling API في ترويسة X-API-KEY (أو Authorization: Bearer <key>). يرتبط المفتاح بمستخدم Stirling المالك له - لا يدخل إلا الحسابات المجهزة، ويتم تدقيق الإجراءات باسم ذلك المستخدم. أدِر المفاتيح من الحساب > مفاتيح API."
+connectorUrl = "Connector URL for ChatGPT and Claude"
 description = "إتاحة أدوات PDF ووكلاء AI في Stirling لعملاء MCP عبر نقطة نهاية محمية بـ OAuth."
+endpointUrl = "MCP endpoint URL"
 title = "خادم MCP"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1495,45 @@ label = "الأدوات المسموح بها"
 description = "معرّفات العمليات المراد إخفاؤها عن MCP (مفصولة بفواصل أو مسافات)، مثال: add-password remove-password. اتركه فارغًا لعرض كل الأدوات الممكّنة."
 label = "الأدوات المحظورة"
 
+[admin.settings.mcp.builtin.cimd]
+description = "Lets a client such as ChatGPT identify itself with an https client_id URL. Stirling fetches that document (public hosts only) instead of requiring registration."
+label = "Allow client metadata URLs"
+
+[admin.settings.mcp.builtin.dcr]
+description = "Lets clients that cannot be pre-registered, such as Claude, register themselves (RFC 7591)."
+label = "Allow dynamic client registration"
+
+[admin.settings.mcp.downloadLinks]
+description = "Download links on tool results. Private links need the user to sign in; public links work for anyone holding them until they expire."
+label = "Result links"
+off = "Off"
+private = "Private (sign-in required)"
+public = "Public (anyone with the link)"
+
 [admin.settings.mcp.enabled]
 description = "عند الإيقاف (افتراضيًا)، لا يتم تحميل نقطة نهاية /mcp ولا البيانات الوصفية ولا MCP beans."
 label = "تمكين خادم MCP"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "HTTPS hosts chat apps may pass file download URLs from (comma or space separated). Suffix match, * within one label, or * alone for any public host. Private addresses are always blocked. Empty turns attachments off."
+label = "Attachment hosts"
+
 [admin.settings.mcp.guide]
 step1 = "أدخل مُصدر OAuth + Resource ID أعلاه، ثم احفظ وأعد التشغيل."
 step1ApiKey = "أنشئ مفتاح API من الحساب > مفاتيح API (كل مستخدم يستخدم مفتاحه الخاص)."
+step1Builtin = "Set the Resource ID to this server's public /mcp URL, Save, and restart."
 step2 = "في عميل MCP لديك أضف"
 step2b = "خادمًا يشير إلى:"
+step2Builtin = "In ChatGPT or claude.ai, add a custom connector with the connector URL:"
 step3 = "يكتشف العميل OAuth تلقائيًا من:"
 step3ApiKey = "أرسل المفتاح في ترويسة"
 step3ApiKeyb = "(أو Authorization: Bearer <key>). لا يتم استخدام OAuth أو اكتشاف البيانات الوصفية."
+step3Builtin = "Sign in with your Stirling account and approve access. Each user can revoke apps under Settings > MCP Server."
 step4 = "وافق على تسجيل الدخول؛ سيعيد العميل المحاولة باستخدام رمز. تظهر الأدوات مجمعة: تحويل، صفحات، متفرقات، أمان، ai."
 step4ApiKey = "تظهر الأدوات مجمعة: تحويل، صفحات، متفرقات، أمان، ai - ويتم تدقيق كل استدعاء باسم مالك المفتاح."
 tip = "نصيحة: سجّل Resource ID كجمهور مسموح به في IdP لديك. تم اختباره مع MCP Inspector وClaude Desktop."
 tipApiKey = "نصيحة: وضع مفتاح API لا يحتاج إلى IdP خارجي - الأبسط للاستضافة الذاتية. يرتبط المفتاح بمستخدم Stirling المالك له."
+tipBuiltin = "Tip: built-in mode needs no external IdP and works with OAuth-only clients. Use Test connection to check what they will see."
 title = "توصيل عميل MCP"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1547,7 @@ placeholder = "يتم اكتشافه تلقائيًا من المُصدر"
 
 [admin.settings.mcp.mode]
 apikey = "مفتاح API (مفتاح Stirling لكل مستخدم)"
+builtin = "Built-in OAuth 2.1"
 description = "يتطلب OAuth موفر IdP خارجيًا. يستخدم مفتاح API مفتاح Stirling API لكل مستخدم (X-API-KEY) - الأبسط للاستضافة الذاتية."
 label = "وضع المصادقة"
 oauth = "OAuth 2.1 (IdP خارجي)"
@@ -1515,6 +1563,18 @@ label = "معرّف المورد"
 [admin.settings.mcp.scopes]
 description = "يتطلب mcp.tools.read لعمليات القراءة وmcp.tools.write لعمليات الكتابة/AI."
 label = "فرض نطاقات OAuth"
+
+[admin.settings.mcp.status]
+off = "Disabled"
+on = "Enabled"
+
+[admin.settings.mcp.test]
+error = "Could not run the test. Save and restart if you have just changed these settings."
+notReady = "Not ready - fix the items marked below"
+ready = "Clients can connect"
+run = "Test connection"
+running = "Testing..."
+turnedOff = "Turn on the MCP server and save before testing the connection."
 
 [admin.settings.mcp.usernameClaim]
 description = "مطالبة JWT تتم مطابقتها مع اسم مستخدم Stirling (مثل sub أو email أو preferred_username)."
@@ -1943,9 +2003,6 @@ title = "هل تريد المساعدة في جعل Stirling PDF أفضل؟"
 tags = "تعليق توضيحي,تمييز,رسم,ترميز,تعليق,ملاحظات,مراجعة,خط أحمر,ملاحظات,أدوات ترميز,ملاحظات لاصقة,أشكال,أسهم,مربع نص,رسم حر"
 
 [annotation]
-alignCenter = "محاذاة للوسط"
-alignLeft = "محاذاة لليسار"
-alignRight = "محاذاة لليمين"
 annotationStyle = "نمط التعليق التوضيحي"
 backgroundColor = "لون الخلفية"
 borderOff = "الحد: معطّل"
@@ -2016,18 +2073,53 @@ underline = "تسطير"
 undoDelete = "تراجع"
 width = "العرض"
 
+[annotation.align]
+center = "Center"
+left = "Left"
+right = "Right"
+
 [app]
 description = "محرر PDF مجاني وخاص يمكنك تشغيله على أي بنية تحتية."
 
 [appBanner]
 dismiss = "إغلاق"
 
+[archivePdf]
+accessibleFormat = "{{format}} (accessible)"
+signatureWarning = "This PDF is digitally signed. Converting it to PDF/A removes the signature."
+submit = "Convert to PDF/A"
+
+[archivePdf.error]
+failed = "An error occurred while converting the PDF to PDF/A."
+
+[archivePdf.options]
+stepTitle = "Settings"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b suits most archives."
+label = "PDF/A version"
+
+[archivePdf.results]
+title = "PDF/A Results"
+
+[archivePdf.tooltip.description]
+text = "PDF/A is the standard for keeping documents readable for decades. Fonts and colours are built into the file so it opens the same way everywhere."
+
+[archivePdf.tooltip.header]
+title = "About PDF/A"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: the oldest version, accepted almost everywhere"
+bullet2 = "PDF/A-2b: suits most archives"
+bullet3 = "PDF/A-3b: can also carry attached files, such as the data behind an e-invoice"
+bullet4 = "Accessible versions: also tag the document so screen readers can follow it"
+text = "Use the version your archive asks for. If it does not say, PDF/A-2b is the usual choice."
+title = "PDF/A version"
+
 [attachments]
 addAttachments = "إضافة مرفقات..."
 convertToPdfA3b = "تحويل إلى PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b هو صيغة أرشفة تضمن الحفظ على المدى الطويل. يسمح بتضمين صيغ ملفات عشوائية كمرفقات. يتطلب التحويل استخدام Ghostscript وقد يستغرق وقتًا أطول للملفات الكبيرة."
-convertToPdfA3bTooltipHeader = "حول تحويل PDF/A-3b"
-convertToPdfA3bTooltipTitle = "ما الذي يفعله"
 discardChanges = "تجاهل"
 downloadSingle = "تنزيل المرفق"
 duplicateName = "يوجد مرفق باسم '{{name}}' بالفعل."
@@ -2208,7 +2300,6 @@ guest = "ضيف"
 user = "مستخدم"
 
 [auto-rename]
-description = "يجد تلقائيًا العنوان من محتوى PDF ويستخدمه كاسم الملف."
 submit = "إعادة تسمية تلقائية"
 tags = "كشف تلقائي,مبني على الرأس,تنظيم,إعادة تسمية"
 title = "إعادة تسمية تلقائية"
@@ -2218,21 +2309,6 @@ failed = "حدث خطأ أثناء إعادة تسمية PDF تلقائيًا."
 
 [auto-rename.results]
 title = "نتائج إعادة التسمية التلقائية"
-
-[auto-rename.settings]
-title = "حول"
-
-[auto-rename.tooltip.description]
-title = "ما الذي يقدمه"
-
-[auto-rename.tooltip.header]
-title = "كيف تعمل إعادة التسمية التلقائية"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "يبحث عن نص يبدو كعنوان أو ترويسة"
-bullet2 = "ينشئ اسم ملف نظيفًا وصالحًا من العنوان المُكتشف"
-bullet3 = "يبقي الاسم الأصلي إذا لم يُعثر على عنوان مناسب"
-title = "إعادة تسمية ذكية"
 
 [autoFormDetection]
 loading = "جارٍ اكتشاف حقول النموذج..."
@@ -2279,40 +2355,43 @@ title_one = "تمت إضافة {{count}} حقل قابل للتعبئة"
 title_other = "تمت إضافة {{count}} حقول قابلة للتعبئة"
 
 [automate]
-copyToSaved = "نسخ إلى المحفوظ"
+about = "About this automation"
+back = "Back to automations"
+backTo = "Back to {{name}}"
+copyName = "{{name}} (copy)"
+customize = "Customize"
 desc = "ابنِ مهامًا متعددة الخطوات عبر ربط إجراءات PDF. مثالي للمهام المتكررة."
+duplicate = "Duplicate"
 export = "تصدير"
 exportForFolderScanning = "تصدير لمسح المجلد"
-import = "استيراد"
 importPartialSuccess_one = "تم الاستيراد مع عملية واحدة غير معيّنة: {{ops}}"
 importPartialSuccess_other = "تم الاستيراد مع {{count}} عمليات غير معيّنة: {{ops}}"
 importSuccess = "تم استيراد الأتمتة: {{name}}"
-invalidStep = "خطوة غير صالحة"
-reviewTitle = "نتائج الأتمتة"
 tags = "سير عمل,تسلسل,أتمتة,أتمتة,دفعة,معالجة دفعية,pipeline,سلسلة,متعدد الخطوات,متكرر,مجدول,تلقائي,معالجة متعددة,عمليات جماعية"
 title = "أتمتة"
 
-[automate.config]
-cancel = "إلغاء"
-description = "اضبط الإعدادات لهذه الأداة. ستُطبَّق عند تشغيل الأتمتة."
-noSettings = "لا تحتوي هذه الأداة على إعدادات قابلة للضبط."
-save = "حفظ الإعدادات"
-title = "تهيئة {{toolName}}"
-
 [automate.creation]
+cancel = "Cancel"
 createTitle = "إنشاء أتمتة"
 editTitle = "تحرير الأتمتة"
 export = "تصدير"
-exportForFolderScanning = "تصدير لمسح المجلد"
-intro = "تشغّل الأتمتات الأدوات بالتتابع. للبدء، أضف الأدوات بالترتيب الذي تريد تشغيلها."
+exportAutomate = "Automate JSON"
+exportFolderScanning = "Folder Scanning JSON"
 save = "حفظ الأتمتة"
+saveFailed = "Couldn't save this automation."
+
+[automate.creation.blocker]
+name = "Name the automation to save it."
+noSteps = "Add a step to save."
+stepNeedsConfiguration = "Step {{n}} needs configuration before you can save."
+stepNoTool = "Choose a tool for step {{n}}, or remove it."
 
 [automate.creation.description]
 label = "الوصف (اختياري)"
 placeholder = "صِف ما تفعله هذه الأتمتة..."
 
 [automate.creation.icon]
-label = "الأيقونة"
+choose = "Choose icon"
 
 [automate.creation.name]
 label = "اسم الأتمتة"
@@ -2320,18 +2399,18 @@ placeholder = "أتمتتي"
 
 [automate.creation.tools]
 add = "أضف أداة..."
-addTool = "إضافة أداة"
-configure = "تهيئة الأداة"
-notConfigured = "! غير مُهيأ"
-remove = "إزالة الأداة"
-selected = "الأدوات المحددة"
-selectTool = "اختر أداة..."
 
 [automate.creation.unsavedChanges]
 cancel = "إلغاء"
 confirm = "عودة"
 message = "لديك تغييرات غير محفوظة. هل أنت متأكد أنك تريد الرجوع؟ ستُفقد كل التغييرات."
 title = "تغييرات غير محفوظة"
+
+[automate.delete]
+cancel = "Cancel"
+confirm = "Delete"
+message = "“{{name}}” will be removed from your saved automations. This can't be undone."
+title = "Delete automation?"
 
 [automate.entryMenu]
 label = "افتح القائمة لـ {{title}}"
@@ -2353,15 +2432,34 @@ pastePlaceholder = "الصق JSON الخاص بالأتمتة هنا…"
 title = "استيراد الأتمتة"
 unresolved = "غير مُعيَّنة: {{ops}}"
 
+[automate.library]
+fromScratch = "Create from scratch"
+fromScratchDescription = "Pick the tools and the order they run in"
+importAutomation = "Import automation"
+importDescription = "Load one exported as JSON"
+new = "New"
+newAutomation = "New automation"
+title = "Automations"
+
 [automate.run]
+allDone_one = "{{count}} step done"
+allDone_other = "All {{count}} steps done"
+cancel = "Cancel"
+cancelled = "Run cancelled"
+editStep = "Edit step"
+finishing = "Finishing…"
 progress = "التقدم: {{current}}/{{total}}"
-title = "تشغيل الأتمتة"
+progressStep = "Running step {{current}} of {{total}}: {{tool}}"
+results = "Results"
+retry = "Retry"
+runOn_one = "Run on {{count}} file"
+runOn_other = "Run on {{count}} files"
+starting = "Starting…"
+stepDone = "Step {{current}} of {{total}} done: {{tool}}"
 
-[automate.selection]
-title = "اختيار الأتمتة"
-
-[automate.selection.createNew]
-title = "إنشاء أتمتة جديدة"
+[automate.selection.activity]
+description = "Save it as an automation and run it with one click."
+title = "Frequent workflows"
 
 [automate.selection.saved]
 title = "المحفوظ"
@@ -2370,13 +2468,32 @@ title = "المحفوظ"
 title = "المقترح"
 
 [automate.sequence]
-finish = "إنهاء"
+needsConfiguring = "Edit this automation to finish configuring its steps."
 run = "تشغيل الأتمتة"
-running = "جارٍ تشغيل الأتمتة..."
 signInToRun = "سجّل الدخول لتشغيل الأتمتة."
 steps_one = "خطوة واحدة"
 steps_other = "{{count}} خطوة"
 unnamed = "أتمتة بدون اسم"
+
+[automate.steps]
+add = "Add step"
+changeTool = "Change tool"
+chooseTool = "Choose a tool"
+done = "Done"
+label = "Steps"
+menu = "More for step {{n}}"
+moveDown = "Move down"
+moveUp = "Move up"
+needsConfiguration = "Needs configuration"
+position = "Step {{n}}:"
+remove = "Remove step"
+searchTools = "Search tools..."
+settings = "Step settings"
+
+[automate.steps.status]
+completed = "Done"
+error = "Failed"
+running = "Running"
 
 [automation.suggested]
 emailPreparation = "تحضير البريد الإلكتروني"
@@ -2391,7 +2508,6 @@ secureWorkflow = "سير عمل الأمان"
 secureWorkflowDesc = "يؤمّن مستندات PDF بإزالة المحتوى المحتمل الضرر مثل JavaScript والملفات المضمّنة، ثم يضيف حماية بكلمة مرور لمنع الوصول غير المصرح به. كلمة المرور الافتراضية 'password'."
 
 [autoRename]
-description = "هذه الأداة ستعيد تسمية ملفات PDF تلقائيًا بناءً على محتواها. تقوم بتحليل المستند للعثور على العنوان الأنسب من النص."
 tags = "اكتشاف تلقائي,مبني على الرأس,تنظيم,إعادة تسمية,إعادة تسمية تلقائية,إعادة تسمية ذكية,إعادة تسمية حسب المحتوى,اسم الملف,تسمية الملفات,اكتشاف العنوان"
 
 [autoRotate]
@@ -2467,6 +2583,7 @@ tags = "pdf,تقسيم,مستند,تنظيم"
 [autoSplitPDF]
 dividerDownload2 = "تنزيل 'فاصل التقسيم التلقائي (مع التعليمات).pdf'"
 duplexMode = "وضع الطباعة على الوجهين (المسح الضوئي للوجه الأمامي والخلفي)"
+duplexModeDesc = "Turn on when the pages were scanned front and back."
 tags = "مبني على QR,فصل,تقسيم المسح الضوئي,تنظيم"
 title = "تقسيم PDF تلقائيًا"
 
@@ -2528,9 +2645,6 @@ tooltip = "يضيف حدودًا حول كل مقطع صفحة للمساعدة 
 [bookletImposition.addGutter]
 label = "إضافة هامش تجليد"
 tooltip = "يضيف مساحة داخلية للتجليد"
-
-[bookletImposition.advanced]
-toggle = "خيارات متقدمة"
 
 [bookletImposition.doubleSided]
 label = "طباعة على الوجهين"
@@ -2714,14 +2828,15 @@ chooseJksFile = "اختر ملف JKS"
 chooseP12File = "اختر ملف PKCS12"
 choosePfxFile = "اختر ملف PFX"
 choosePrivateKey = "اختر ملف المفتاح الخاص"
+companyLogoHidden = "Not shown"
+companyLogoShown = "Shown"
 declined = "مرفوض"
 fetchFailed = "فشل في تحميل بيانات التوقيع"
 finalized = "تم الإنهاء"
 location = "الموقع"
-logoTitle = "الشعار"
-name = "الاسم"
-noLogo = "لا يوجد شعار"
+locationInfo = "Where you signed, such as \"London Office\". Stored in the signature's details; it does not move the signature on the page."
 pageNumber = "رقم الصفحة"
+pageNumberInfo = "The page the visible signature is drawn on. The first page is 1."
 password = "كلمة مرور الشهادة"
 passwordOptional = "اتركه فارغًا إذا لم تكن هناك كلمة مرور"
 pemCertificateLabel = "الشهادة (.pem / .crt)"
@@ -2729,8 +2844,8 @@ pemPrivateKeyLabel = "المفتاح الخاص (.pem / .key)"
 pending = "قيد الانتظار"
 readyToFinalize = "جاهز للإنهاء"
 reason = "السبب"
+reasonInfo = "Why you are signing, such as \"Approval\". Stored in the signature's details."
 serverCertMessage = "باستخدام شهادة الخادم - لا حاجة إلى ملفات أو كلمة مرور"
-showLogo = "إظهار الشعار"
 signatureProgress = "{{signedCount}}/{{totalCount}} توقيعات"
 tags = "مصادقة,PEM,P12,رسمي,تشفير,توقيع,شهادة,PKCS12,JKS,خادم,يدوي,تلقائي"
 title = "توقيع الشهادة"
@@ -2738,12 +2853,63 @@ viewed = "تمت المشاهدة"
 
 [certSign.appearance]
 invisible = "غير مرئي"
+moreOptions = "More options"
+showOnPage = "Show signature on page"
 stepTitle = "مظهر التوقيع"
 visibility = "الظهور"
 visible = "مرئي"
 
+[certSign.appearance.details]
+locationSaved = "Where you signed, such as \"London Office\". Saved in the signature's properties."
+locationShown = "Where you signed, such as \"London Office\". Printed in the signature's details on the page and saved in its properties. It does not move the signature."
+nameSaved = "Saved in the signature's Name entry. PDF readers normally show the certificate's name as the signer."
+nameShown = "Printed as the large name on the signature and saved in its Name entry. Leave empty to print the name on the certificate. \"Digitally signed by\" always names the certificate's holder, and PDF readers normally show that name as the signer."
+nameWithImage = "Saved in the signature's Name entry. Not printed on the page, which shows your signature instead. PDF readers normally show the certificate's name as the signer."
+nameWithoutSignature = "Saved in the signature's Name entry. Not printed on the page while Add your signature is off. PDF readers normally show the certificate's name as the signer."
+reasonSaved = "Why you are signing, such as \"Approval\". Saved in the signature's properties."
+reasonShown = "Why you are signing, such as \"Approval\". Printed in the signature's details on the page and saved in its properties."
+
+[certSign.appearance.graphic]
+add = "Add"
+certificateDetails = "Certificate details"
+certificateDetailsInfo = "Adds a line with the certificate's full name, such as CN=Ada Lovelace, O=Example Ltd."
+image = "Image"
+imageHint = "A handwritten signature or seal, PNG or JPEG"
+imageTitle = "Signature image"
+include = "Add your signature"
+includeInfo = "Shown beside the signing details: your name, or a signature you draw, type or upload."
+savedFailed = "That signature could not be used. Try another or add a new one."
+showLess = "Show less"
+showMore = "Show more"
+watermark = "Logo behind signature"
+watermarkInfo = "Your organisation's logo if an admin has uploaded one, otherwise the Stirling PDF logo, faded behind the signature."
+yourName = "Your name"
+
 [certSign.appearance.options]
-title = "تفاصيل التوقيع"
+signerName = "Signer name"
+
+[certSign.appearance.placement]
+adjust = "Drag the box to move it, or drag a corner to resize it."
+chosenField = "Signs into the field “{{field}}”"
+clickPage = "Click the page where the signature should go."
+cornerHint = "The signature goes in the bottom-right corner of this page."
+cornerHintUnplaced = "Defaults to the bottom-right corner of this page if you don't manually place the signature."
+fieldsTitle = "Empty signature fields"
+guide = "Signature position: drag to move, drag the corner to resize"
+holderPlaceholder = "(name from your certificate)"
+page = "Page"
+place = "Place on the page"
+rePlace = "Re-place the signature"
+signatureField = "Signature field"
+signaturePage = "Signature page"
+signaturePageHint = "The page the signature is on. Change it to move the signature to that page."
+stampPreview = "How the signature will look"
+stepTitle = "Signature placement"
+stop = "Stop"
+useCustomPosition = "Use custom position"
+where = "Where to sign"
+yourName = "Name from your certificate"
+yourSubject = "(details from your certificate)"
 
 [certSign.appearance.tooltip.header]
 title = "حول مظهر التوقيع"
@@ -2762,9 +2928,6 @@ bullet3 = "اختر الصفحة التي يوضع فيها التوقيع"
 bullet4 = "يمكن تضمين شعار اختياري"
 text = "يعرض كتلة توقيع على PDF باسمك وتاريخك وتفاصيل اختيارية. مفيد لإيضاح أن المستند موقّع."
 title = "تواقيع مرئية"
-
-[certSign.certFiles]
-stepTitle = "ملفات الشهادة"
 
 [certSign.certType.tooltip.convert]
 text = "حوّل ملفك إلى مخزن مفاتيح Java (.jks) باستخدام keytool، ثم اختر JKS."
@@ -2786,6 +2949,7 @@ text = "اختر التنسيق الذي يطابق ملف شهادتك:"
 title = "أي خيار أستخدم؟"
 
 [certSign.certTypeStep]
+formatLabel = "Format"
 stepTitle = "تنسيق الشهادة"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3134,40 @@ stepTitle = "هذا الجهاز"
 [certSign.error]
 failed = "حدث خطأ أثناء معالجة التواقيع."
 
-[certSign.format]
-pkcs11 = "رمز USB"
-windowsStore = "مخزن شهادات Windows"
-
 [certSign.hardware]
-certificate = "الشهادة"
+allExpired = "None of the digital IDs here can sign today."
+backToDigitalIds = "Back to digital IDs"
+capabilitiesError = "Could not check which digital IDs this device can use."
 customLibrary = "مسار برنامج التشغيل المخصص…"
+digitalId = "Digital ID"
 driver = "برنامج تشغيل PKCS#11"
 driverPath = "مسار مكتبة برنامج التشغيل"
 driverPathPlaceholder = "المسار الكامل لبرنامج تشغيل PKCS#11 لديك (.dll أو .so أو .dylib)"
-expired = "منتهية الصلاحية"
-expires = "تنتهي"
+driverSetup = "Read card directly"
+expiredOn = "Expired {{date}}"
+expiresOn = "Expires {{date}}"
+expiresSoon = "Expires soon {{date}}"
+hideExpired = "Hide expired"
+issuedBy = "Issued by {{issuer}}"
 listCerts = "عرض الشهادات"
-loading = "جارٍ قراءة الشهادات…"
+macLoadError = "Could not read the macOS keychain"
 noCerts = "لم يتم العثور على شهادات توقيع"
 noDriver = "لم يتم اكتشاف برنامج تشغيل PKCS#11. ثبّت برنامج تشغيل الرمز لديك (مثل OpenSC)، ثم أعد فتح هذا - أو أدخل مسار برنامج التشغيل يدويًا أدناه."
-notYetValid = "غير صالحة بعد"
+notListed = "Don't see your ID?"
+onDevice = "Stored on this device"
+onToken = "On a security key or smart card"
+osStoreHint = "Insert your smart card or security key, then choose your digital ID."
 pin = "PIN للرمز"
 pkcs11Hint = "اختر برنامج تشغيل PKCS#11 الخاص برمزك، وأدخل رقم PIN، ثم اعرض الشهادات على الرمز."
 pkcs11LoadError = "تعذّر قراءة الشهادات من الرمز. تحقّق من رقم PIN وبرنامج التشغيل."
-refresh = "تحديث"
-selectCert = "حدد الشهادة"
+refreshList = "Refresh list"
+retry = "Try again"
 selectDriver = "حدد برنامج التشغيل"
+serial = "Serial …{{serial}}"
+showExpired = "Show {{count}} expired"
 slot = "الفتحة (اختياري)"
-windowsHint = "اختر شهادة من مخزن شهادات Windows لديك. يستخدم التوقيع المفتاح الموجود على بطاقتك/رمزك - سيطالبك Windows بإدخال رقم PIN."
+useDriver = "Read the card directly"
+validFrom = "Valid from {{date}}"
 windowsLoadError = "تعذّر قراءة مخزن شهادات Windows"
 
 [certSign.sessions]
@@ -3034,8 +3207,16 @@ title = "قاعدة عامة"
 device = "هذا الجهاز"
 noOtherSources = "لا تتوفر مصادر شهادات أخرى."
 server = "الخادم"
+serverCertUnavailable = "The server's signing certificate isn't available."
+signsAs = "Signs as"
 stepTitle = "مصدر الشهادة"
 upload = "رفع"
+
+[certSign.stamp]
+date = "Date:"
+location = "Location:"
+reason = "Reason:"
+signedBy = "Digitally signed by {{name}}"
 
 [changeCreds]
 changeUsername = "حدّث اسم المستخدم. سيتم تسجيل خروجك بعد التحديث."
@@ -3069,7 +3250,6 @@ placeholder = "منشئ المستند"
 
 [changeMetadata.customFields]
 add = "إضافة حقل"
-description = "أضف حقول بيانات وصفية مخصّصة للمستند"
 key = "المفتاح"
 keyPlaceholder = "مفتاح مخصّص"
 remove = "إزالة"
@@ -3135,10 +3315,6 @@ bullet1 = "تاريخ الإنشاء: وقت إنشاء المستند الأص�
 bullet2 = "تاريخ التعديل: وقت آخر تعديل"
 text = "متى تم إنشاء المستند وتعديله."
 title = "حقول التاريخ"
-
-[changeMetadata.tooltip.deleteAll]
-text = "حذف كامل للبيانات الوصفية لضمان الخصوصية."
-title = "إزالة البيانات الوصفية الحالية"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "العنوان: اسم المستند أو ترويسته"
@@ -3260,12 +3436,12 @@ usage_limit_reached = "لقد وصلت إلى حد الاستخدام. تحقق 
 
 [checkAccessibility]
 aboutRow = "حول {{label}}"
-checking = "جارٍ التحقق..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "تنزيل تقرير إمكانية الوصول"
 fileFailed = "فشل"
+noFiles = "Select a PDF to check it."
 pickFile = "عرض النتائج لـ"
-submit = "تحقق من إمكانية الوصول"
+retry = "Check again"
 
 [checkAccessibility.category]
 altText = "نص بديل"
@@ -3286,10 +3462,17 @@ structure = "تُخبر الوسوم قارئات الشاشة بماهية كل
 [checkAccessibility.checks]
 label = "تم اجتياز {{passed}} من أصل {{total}} فحصًا"
 
+[checkAccessibility.claim]
+declared = "Declared as PDF/UA-{{part}} compliant"
+hint = "Records in the file's metadata that it meets PDF/UA-{{part}}. Accessibility checkers look for this. Tick it once the file meets the standard."
+label = "Declare file as PDF/UA-{{part}} compliant"
+
 [checkAccessibility.error]
+conformanceClaim = "The PDF/UA claim couldn't be saved."
 download = "تعذّر إنشاء تقرير إمكانية الوصول. حاول مرة أخرى."
 fileTitle = "تعذّر فحص هذا الملف"
 partial = "تعذّر فحص بعض الملفات."
+unreachable = "The server didn't answer. Check it's running, then check again."
 
 [checkAccessibility.facts]
 declares = "يُصرّح بـ PDF/UA"
@@ -3312,6 +3495,23 @@ title = "للملف عنوان في بياناته الوصفية."
 [checkAccessibility.figures]
 summary_one = "{{count}} صورة تحتاج إلى وصف (الصفحة {{pages}})"
 summary_other = "{{count}} صور تحتاج إلى وصف (الصفحات {{pages}})"
+
+[checkAccessibility.fix]
+heading = "Fix the headings"
+headingOnPage = "Fix the heading on page {{page}}"
+hide = "Hide tagging tool"
+image = "Describe the images"
+imageOnPage = "Describe the image on page {{page}}"
+link = "Tag the links"
+linkOnPage = "Tag the link on page {{page}}"
+markedTagged = "Mark the document as tagged"
+markedTaggedDone = "Marked as tagged"
+markedTaggedUntagged = "Some content isn't tagged yet. Once the document is marked, screen readers may skip it."
+show = "Show tagging tool"
+tagEverything = "Auto-tag"
+tagging = "Tagging... {{percent}}%"
+untagged = "Tag the content"
+untaggedOnPage = "Tag content on page {{page}}"
 
 [checkAccessibility.issue]
 appliesTo = "ينطبق على"
@@ -3337,6 +3537,10 @@ inProgress = "قيد التنفيذ"
 markAllDone = "اعتبار الكل منجزًا"
 tip = "أمور لا يمكن إلا لشخص تقييمها، مثل ترتيب القراءة وما إذا كانت أوصاف الصور منطقية. علّم كل واحد بعد التحقق منه، وستُدرج علاماتك في التقرير المُنزَّل."
 title = "فحوصات يدوية"
+
+[checkAccessibility.markedTagged]
+hint = "Records in the file that its tags are complete. Screen readers that see it read the tags alone, so tick it once everything is tagged."
+label = "Mark the document as tagged"
 
 [checkAccessibility.objects]
 annotation = "تعليق توضيحي"
@@ -3465,19 +3669,7 @@ checking = "جارٍ التحقق من {{current}} من {{total}}..."
 complete = "اكتمل الفحص"
 
 [checkAccessibility.steps]
-results = "النتائج"
 standard = "المعيار"
-
-[checkAccessibility.tooltip.header]
-title = "أي معيار يتم فحصه"
-
-[checkAccessibility.tooltip.ua1]
-text = "الإصدار الأول من PDF/UA، نُشر عام 2012 كـ ISO 14289-1، لملفات PDF 1.7."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "الإصدار الأحدث، نُشر عام 2024 كـ ISO 14289-2، لملفات PDF 2.0. يفشل ملف PDF 1.7 المُفحوص ضده القواعد التي تنطبق على PDF 2.0 فقط."
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "تعليق توضيحي {{n}}"
@@ -3868,6 +4060,7 @@ title = "اختر اللون"
 transparent = "شفاف"
 
 [common]
+aboutField = "About {{field}}"
 actions = "الإجراءات"
 back = "رجوع"
 cancel = "إلغاء"
@@ -4206,7 +4399,9 @@ title = "تحديث مفاتيح API"
 warning = "⚠️ تحذير: سيؤدي هذا الإجراء إلى إنشاء مفاتيح API جديدة وجعل المفاتيح السابقة غير صالحة."
 
 [config.mcp]
+apiKeyModeNotice = "This server uses API-key mode. Clients that can send a header - Claude Desktop, Claude Code, VS Code - work with the snippets below. ChatGPT and the claude.ai connector only support OAuth, so an administrator must switch the MCP auth mode to built-in for them."
 description = "يتيح Model Context Protocol (MCP) لمساعدي AI مثل Claude استخدام أدوات Stirling PDF لديك مباشرة. وصّل عميلًا مرة واحدة ويمكن لمساعدك تحويل المستندات وتحريرها وتأمينها ومعالجتها نيابةً عنك."
+disabled = "The MCP server is turned off on this instance. An administrator can enable it under Settings > Integrations."
 guestInfo = "لا يمكن للمستخدمين الضيوف توصيل عملاء MCP. أنشئ حسابًا لاستخدام خادم MCP والسماح لمساعد AI بتشغيل أدوات Stirling PDF نيابةً عنك."
 navLabel = "خادم MCP"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4416,26 @@ tooltip = "نسخ {{label}}"
 tooltipCopied = "تم نسخ {{label}}"
 
 [config.mcp.endpoint]
+connectorHint = "In ChatGPT or claude.ai, add a custom connector with this URL. You'll sign in with your Stirling account and approve access."
 label = "نقطة نهاية MCP الخاصة بك"
+
+[config.mcp.grants]
+empty = "No apps connected yet. Once you approve one, it appears here and you can revoke it at any time."
+lastUsed = "Last used {{when}}"
+loadFailed = "Could not load connected apps."
+loading = "Loading connected apps..."
+neverUsed = "Not used yet"
+revoke = "Revoke"
+revokeConfirm = "{{app}} loses access to your Stirling PDF account and has to ask for your approval again to reconnect."
+revokeFailed = "Could not revoke this app. Try again."
+revokeTitle = "Revoke this app?"
+revoking = "Revoking..."
+title = "Connected apps"
 
 [config.mcp.setup]
 addTo = "إضافة إلى"
 hint = "اختر عميلك، والصق المقتطف في الملف المعروض، ثم أعد تشغيله. ستسجل الدخول بحساب Stirling الخاص بك عند أول استخدام - لا توجد مفاتيح لنسخها."
+hintApiKey = "Create an API key under API Keys, paste the snippet into the file shown, replace YOUR_API_KEY, then restart the client."
 title = "توصيل مساعد AI الخاص بك"
 
 [config.overview]
@@ -4350,12 +4560,8 @@ maintainAspectRatio = "الحفاظ على نسبة العرض إلى الارت
 maxAttachmentSize = "الحد الأقصى لحجم المرفق (MB)"
 multiple = "متعدد"
 optimizeForEbook = "تحسين PDF لقارئات الكتب الإلكترونية (يستخدم Ghostscript)"
+optimizeForEbookInfo = "Uses Ghostscript to reduce file size and improve rendering on ebook readers."
 output = "الناتج"
-outputFormat = "صيغة الناتج"
-pdfaAccessibleFormat = "{{format}} (يمكن الوصول إليه)"
-pdfaDigitalSignatureWarning = "يحتوي PDF على توقيع رقمي. سيتم إزالة هذا في الخطوة التالية."
-pdfaNote = "PDF/A-1b أكثر توافقًا، وPDF/A-2b يدعم مزيدًا من الميزات، وPDF/A-3b يدعم الملفات المضمنة."
-pdfaOptions = "خيارات PDF/A"
 pdfOptions = "خيارات PDF"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4589,6 @@ settings = "إعدادات"
 signInToUse = "سجّل الدخول لاستخدامه"
 single = "مفرد"
 sourceFormatPlaceholder = "صيغة المصدر"
-strictMode = "الوضع الصارم"
-strictModeDesc = "خطأ إذا لم تكن عملية التحويل مثالية (يستخدم تحقق VeraPDF)"
 svgPdfOptions = "خيارات SVG إلى PDF"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "يتم عرض ملفات SVG كرسومات متجهية للحصول على إخراج واضح بأي دقة. تحدد الأبعاد من SVG حجم صفحة PDF."
@@ -4396,9 +4600,7 @@ zoomLevel = "مستوى التكبير"
 
 [convert.ebookOptions]
 includePageNumbers = "تضمين أرقام الصفحات"
-includePageNumbersDesc = "إضافة أرقام صفحات إلى ملف PDF المُنشأ"
 includeTableOfContents = "تضمين جدول المحتويات"
-includeTableOfContentsDesc = "إضافة جدول محتويات مُنشأ إلى ملف PDF الناتج"
 optimizeForEbookPdf = "تحسين لقارئات الكتب الإلكترونية"
 optimizeForEbookPdfDesc = "تحسين PDF لقراءة الكتب الإلكترونية (حجم ملف أصغر، عرض أفضل على أجهزة e-Ink)"
 
@@ -4407,7 +4609,6 @@ detectChapters = "اكتشاف الفصول"
 detectChaptersDesc = "اكتشاف العناوين التي تبدو كفصول وإدراج فواصل صفحات EPUB"
 kindleEink = "Kindle e-Ink (تحسين للنص)"
 outputFormat = "صيغة الإخراج"
-outputFormatDesc = "اختر صيغة إخراج الكتاب الإلكتروني"
 tabletPhone = "جهاز لوحي/هاتف (مع صور)"
 targetDevice = "الجهاز المستهدف"
 targetDeviceDesc = "اختر ملف إخراج مُحسّن لجهاز القراءة"
@@ -4469,8 +4670,24 @@ description = "ملفات تعريف الارتباط هذه ضرورية لكي
 posthog = "PostHog Analytics"
 scarf = "Scarf Pixel"
 
+[createPdf]
+blank = "Blank page"
+blankDesc = "Start writing on an empty page"
+button = "Create PDF"
+convertFailed = "This file couldn't be converted to PDF."
+convertFailedTitle = "Couldn't convert {{name}}"
+converting = "Converting..."
+creating = "Creating..."
+failed = "Couldn't create the PDF"
+newPdf = "Create new PDF"
+openFailed = "The new PDF couldn't be opened."
+source = "From another file"
+sourceDesc = "Convert Word, Excel, images and more"
+sourceFilter = "Documents and images"
+
 [createPortfolio]
 coverTitle = "عنوان صفحة الغلاف"
+coverTitleInfo = "The heading on the cover page that readers without portfolio support open to."
 coverTitlePlaceholder = "حافظة PDF"
 description = "يتم الاحتفاظ بكل ملف محدد كاملًا داخل PDF الجديد، أيًا كان نوعه. تعرض القارئات التي لا تدعم الحافظات صفحة غلاف مع الملفات مرفقة."
 goToFileEditor = "الانتقال إلى محرر الملفات"
@@ -4488,6 +4705,9 @@ title = "ما الذي يفعله"
 
 [createPortfolio.tooltip.header]
 title = "حول حافظات PDF"
+
+[createPortfolio.tooltip.olderReaders]
+title = "Older readers"
 
 [crop]
 autoCrop = "اقتصاص تلقائي للمساحات البيضاء"
@@ -4674,12 +4894,13 @@ clipboardUnavailable = "وصول الحافظة غير متاح في هذا ال
 export = "تصدير الإشارات المرجعية"
 exportClipboard = "نسخ JSON إلى الحافظة"
 exportJson = "تنزيل JSON"
+exportMenu = "Export"
 importClipboard = "لصق JSON من الحافظة"
 importJson = "استيراد JSON"
+importMenu = "Import"
 loadFromPdf = "التحميل من ملف PDF المحدد"
 noFile = "اختر ملف PDF لاستخراج الإشارات المرجعية الحالية."
 selectedFile = "تم التحميل من {{file}}"
-source = "تحميل الإشارات المرجعية"
 
 [editTableOfContents.editor]
 addTopLevel = "إضافة إشارة مرجعية علوية"
@@ -4740,6 +4961,9 @@ replaceExisting = "استبدال الإشارات المرجعية الحالي
 replaceExistingHint = "عند التعطيل، يتم إلحاق المخطط الجديد بعد الإشارات المرجعية الحالية."
 title = "الإشارات المرجعية والمخطط"
 
+[editTableOfContents.tooltip.header]
+title = "About Bookmarks"
+
 [editTableOfContents.workbench]
 changeFile = "تغيير ملف PDF"
 filePrompt = "اختر ملف PDF من مكتبتك أو ارفع ملفاً جديداً للبدء."
@@ -4753,7 +4977,6 @@ title = "افتح الأداة لبدء التحرير"
 [encryptedPdfUnlock]
 actionIgnored = "تم تجاهل قيد {{action}}"
 actionUnlocked = "تم إلغاء قفل {{action}} لهذه الجلسة"
-advanced = "متقدم"
 allowed = "مسموح"
 annotations = "التعليقات التوضيحية"
 authoriseAction = "يتطلب هذا PDF إذنًا لاستخدام {{action}}."
@@ -4801,7 +5024,6 @@ restricted = "مقيّد"
 restrictedActions = "الإجراءات المقيّدة"
 restrictedOperation = "يتطلب هذا الإجراء كلمة مرور الأذونات."
 retainOwnerVerification = "تحقق من كلمة مرور الأذونات للإبقاء عليها دون تغيير أثناء إزالة كلمة مرور الفتح. لن يؤدي ذلك إلى إزالتها."
-saveProtection = "حفظ الحماية"
 securityChangeFailed = "تعذّر تغيير الحماية. تحقق من كلمة مرور الأذونات وإعدادات الأمان الجديدة."
 sessionDetails = "مفتوح لهذه الجلسة. يبقى PDF محميًا."
 sessionDetailsLabel = "حول إلغاء القفل للجلسة"
@@ -4871,7 +5093,6 @@ title = "حدث خطأ ما"
 tryAgain = "حاول مرة أخرى"
 
 [extractImages]
-allowDuplicates = "حفظ الصور المكررة"
 selectText = "حدد تنسيق الصورة لتحويل الصور المستخرجة إليه"
 submit = "استخراج"
 tags = "صورة,صورة فوتوغرافية,حفظ,أرشيف,ملف مضغوط,التقاط,انتزاع"
@@ -4927,12 +5148,15 @@ closeFile = "إغلاق الملف"
 
 [fileEditor]
 closedFile = "تم إغلاق {{name}}"
+filesAdded_one = "Added {{count}} file"
+filesAdded_other = "Added {{count}} files"
 filesReordered_one = "تمت إعادة ترتيب الملف"
 filesReordered_other = "تمت إعادة ترتيب {{count}} ملفات"
 loadedFromStorage_one = "تم تحميل {{count}} ملف من التخزين"
 loadedFromStorage_other = "تم تحميل {{count}} ملفات من التخزين"
 loadFromStorageFailed = "فشل تحميل بعض الملفات من التخزين"
 pinnedFile = "تم تثبيت {{name}}"
+processFilesFailed = "Failed to process files"
 savedAndClosed = "تم حفظ وإغلاق {{name}}"
 saveFailed = "فشل الحفظ"
 unpinnedFile = "تم إلغاء تثبيت {{name}}"
@@ -5019,11 +5243,20 @@ locked = "مقفل"
 previewOf = "معاينة {{name}}"
 
 [files]
+addAtLeast = "Add at least {{count}} files"
 addFiles = "إضافة ملفات"
 created = "تاريخ الإنشاء"
 notIncludedInToolRun = "غير مضمن في تشغيل هذه الأداة"
 size = "حجم الملف"
 title = "الملفات"
+
+[files.source]
+computer = "Computer"
+fromComputer = "From computer"
+fromLibrary = "From library"
+fromPhone = "From phone"
+library = "Library"
+phone = "Phone"
 
 [fileSelectorPicker]
 empty = "لا تتوفر أي ملفات"
@@ -5104,6 +5337,7 @@ subtitle = "إظهار أو إخفاء الفئات في الشريط الجان
 title = "فئات الشريط الجانبي"
 
 [fileSidebar.rename]
+action = "Rename {{name}}"
 cancel = "إلغاء"
 error = "تعذّر إعادة تسمية الملف."
 illegalCharacters = "لا يمكن أن يحتوي اسم الملف على \\ / : * ? \" < > |"
@@ -5571,75 +5805,74 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "تم حفظ الكل"
 analyzingFields = "جارٍ تحليل حقول النموذج..."
 applyFailed = "تعذّر تطبيق التغييرات"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "Runs a script"
+buttonSubmit = "Submit form"
+buttonSubmitTo = "Submit to {{url}}"
+exportData = "Export form data"
 extractCsvError = "فشل استخراج CSV"
 extractXlsxError = "فشل استخراج XLSX"
-filled = "معبأ"
+fieldCount_one = "{{count}} field"
+fieldCount_other = "{{count}} fields"
+fieldRequiredError = "This field is required."
+fileTooLarge = "File too large. Try reducing the PDF size first."
 flattenAfterFilling = "تسطيح بعد التعبئة"
 goToPage = "الانتقال إلى هذه الصفحة"
+moreActions = "More actions"
 noFields = "لم يتم العثور على حقول نموذج قابلة للتعبئة في PDF هذا."
-page = "الصفحة"
-placeholderEnter = "أدخل"
-placeholderSelect = "تحديد"
-requiredAbbreviation = "مطلوب"
+pageLabel = "Page {{page}}"
+progress = "{{filled}} of {{total}} filled"
 requiredFieldsError = "يُرجى ملء جميع الحقول المطلوبة"
+requiredLeft_one = "{{count}} required left"
+requiredLeft_other = "{{count}} required left"
 rescanFields = "إعادة فحص الحقول"
-rescanFormFields = "إعادة فحص حقول النموذج"
 save = "حفظ"
-saveShortcut = "Ctrl+S للحفظ"
-saving = "جارٍ الحفظ..."
 selectOptionPlaceholder = "— اختر —"
 skippedEdits_one = "تعذّر تطبيق تغيير واحد:"
 skippedEdits_other = "تعذّر تطبيق {{count}} تغييرات:"
 skippedEditsTruncated = "{{count}} إضافية غير مدرجة."
-unsavedChanges = "تغييرات غير محفوظة"
 
 [formFill.create]
-empty = "لم يتم رسم أي حقول بعد."
 goToField = "الانتقال إلى هذا الحقل"
-hint = "اختر نوع الحقل، ثم ارسمه على الصفحة."
 placing = "ارسم حقل {{type}} على الصفحة. اضغط على Esc للتوقف."
 preview = "اضغط مطولًا للمعاينة"
 previewHelp = "اضغط مطولًا لرؤية الحقول كما ستبدو بعد إضافتها، دون حدود التحرير."
 removeField = "إزالة الحقل"
+stop = "Stop"
 
 [formFill.editor]
 action = "إجراء الزر"
-actionHelp = "ما يفعله الزر عند النقر عليه."
 actionNone = "لا شيء"
 actionPrint = "طباعة"
 actionReset = "إعادة تعيين النموذج"
 actionSubmit = "إرسال إلى URL"
 actionUri = "فتح URL"
 actionUrl = "URL"
-actionUrlHelp = "العنوان الذي يفتحه الزر أو يرسل إليه."
 addOption = "إضافة خيار"
+auto = "Auto"
 caption = "نص الزر"
-captionHelp = "النص المطبوع على واجهة الزر."
 defaultValue = "القيمة الافتراضية"
-defaultValueHelp = "ما يحتويه الحقل قبل أن يملأه أي شخص. اتركه فارغًا لحقل فارغ."
 fontSize = "حجم الخط"
-fontSizeHelp = "حجم النص داخل الحقل. اتركه فارغًا للسماح للقارئ بتغيير حجمه ليناسب المساحة."
 label = "التسمية"
-labelHelp = "النص المعروض لمن يملأ النموذج. اتركه فارغًا للرجوع إلى اسم الحقل."
 maxLength = "الحد الأقصى للطول (comb)"
 maxLengthHelp = "يحدد عدد الأحرف التي يمكن احتواؤها، مع رسمها كمربعات متباعدة بالتساوي."
+moreOptions = "More options"
 multiline = "متعدد الأسطر"
 multilineHelp = "يسمح بأكثر من سطر واحد من النص ويلتف عند حافة الحقل."
 multiSelect = "السماح بتحديد متعدد"
-multiSelectHelp = "يسمح باختيار أكثر من خيار واحد في الوقت نفسه."
 name = "اسم الحقل"
 nameHelp = "الاسم الداخلي للحقل. يُستخدم عند تصدير البيانات أو ملء النموذج من نظام آخر، لذا اجعله فريدًا وخاليًا من المسافات."
+noLimit = "No limit"
 optionGap = "تباعد الخيارات"
 optionGapHelp = "المسافة بين الأزرار، بالنقاط. اتركها فارغة لتوزيعها بالتساوي على طول المربع."
 optionPlaceholder = "الخيار {{n}}"
 options = "الخيارات"
 optionsEmpty = "أضف خيارًا واحدًا على الأقل."
-optionsHelp = "الاختيارات المعروضة في القائمة. يتم تخزين كل اختيار كما كُتب، لذا اجعلها قصيرة ومميزة."
 optionSize = "حجم الخيار"
 optionSizeHelp = "عرض وارتفاع كل زر، بالنقاط. اتركه فارغًا لملاءمتها مع المربع الذي رسمته."
+pointsUnit = "pt"
 readOnly = "للقراءة فقط"
 readOnlyHelp = "يعرض قيمة لكنه يمنع أي شخص من تعديلها."
 removeOption = "إزالة الخيار"
@@ -5649,7 +5882,6 @@ signatureNote = "عنصر نائب فقط - لا توقّع هنا. إنه يح�
 tooltip = "تلميح"
 tooltipHelp = "التلميح المعروض عندما يمرر شخص المؤشر فوق الحقل في قارئ PDF."
 type = "النوع"
-typeHelp = "نوع هذا الحقل. يؤدي تغييره إلى إعادة إنشاء الحقل، لذا لن يتم نقل قيمته الحالية."
 
 [formFill.fieldTypes]
 button = "زر"
@@ -5657,7 +5889,6 @@ checkbox = "مربع اختيار"
 combobox = "قائمة منسدلة"
 listbox = "مربع قائمة"
 radio = "زر اختيار"
-radioGroup = "مجموعة أزرار اختيار"
 signature = "توقيع"
 text = "نص"
 
@@ -5668,19 +5899,18 @@ label = "وضع محرر النماذج"
 modify = "تعديل"
 
 [formFill.modify]
-commit = "حفظ {{count}} من التغييرات"
+commit_one = "Save {{count}} change"
+commit_other = "Save {{count}} changes"
+commit_zero = "Save changes"
 delete = "حذف"
 empty = "لا يحتوي ملف PDF هذا على أي حقول نموذج بعد."
+geometry = "Position and size"
 groupSizeHint = "استخدم حجم الخيار"
-hint = "حدد حقلًا لتعديل خصائصه، أو اسحبه على الصفحة، أو احذفه."
+height = "Height"
 restore = "استعادة"
-
-[formFill.sidebar]
-close = "إغلاق الشريط الجانبي"
-empty = "لم يتم العثور على حقول نموذج في هذا PDF"
-loading = "جارٍ تحميل حقول النموذج..."
-pageNumber = "الصفحة {{page}}"
-title = "حقول النموذج"
+width = "Width"
+x = "X position"
+y = "Y position"
 
 [getPdfInfo]
 downloadJson = "تحميل JSON"
@@ -5902,6 +6132,11 @@ title = "ضبط ألوان/التباين"
 desc = "قم بتمييز ورسم وإضافة ملاحظات وأشكال في العارض"
 tags = "تعليق توضيحي,تمييز,رسم,ترميز,تعليق,ملاحظات,مراجعة,تعليم بالأحمر,ملاحظات,أدوات الترميز,ملاحظات لاصقة,أشكال,أسهم,مربع نص,رسم حر"
 title = "تعليق"
+
+[home.archivePdf]
+desc = "Convert PDFs to the PDF/A archival standard for long-term preservation"
+tags = "pdf/a,pdfa,archive,archival,long-term,preservation,records,retention,iso 19005,compliance,standard"
+title = "Prepare for Archive (PDF/A)"
 
 [home.autoFormDetection]
 desc = "اكتشف حقول النماذج تلقائيًا باستخدام AI واجعل PDF الخاص بك قابلاً للتعبئة."
@@ -6405,6 +6640,9 @@ sort = "فرز"
 [merge.sortFiles]
 title = "فرز الملفات"
 
+[merge.sortFiles.tooltip.header]
+title = "File Order"
+
 [merge.tooltip.header]
 title = "نظرة عامة على إعدادات الدمج"
 
@@ -6548,6 +6786,9 @@ title = "فشلت المصادقة"
 message = "يمكنك إغلاق هذه النافذة والعودة إلى Stirling PDF."
 title = "تمت المصادقة بنجاح"
 
+[oauthAuthorize]
+failed = "This connection request could not be started. Try connecting again from your app."
+
 [oauthConsent]
 approve = "السماح بالوصول"
 approving = "جارٍ السماح..."
@@ -6558,6 +6799,7 @@ loadFailed = "This authorisation request is invalid or has expired. Close this t
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "جارٍ إعادتك إلى التطبيق..."
+redirectsElsewhere = "Access goes to {{host}}, not {{domain}}, so only continue if you trust that site."
 requesting = "يريد {{app}} الوصول إلى حسابك في Stirling PDF"
 scopesIntro = "سيسمح هذا لـ {{app}} بما يلي:"
 signedInAs = "تم تسجيل الدخول باسم {{name}}"
@@ -6565,6 +6807,8 @@ signInButton = "سجّل الدخول للمتابعة"
 signInPrompt = "سجّل الدخول إلى حسابك في Stirling PDF لمتابعة ربط التطبيق."
 title = "Authorise access"
 unknownApp = "تطبيق تابع لجهة خارجية"
+unverifiedApp = "Unverified app name. Access goes to {{host}}, so only continue if you trust that site."
+verifiedDomain = "Published by {{domain}}"
 
 [oauthConsent.access]
 actAsYou = "التصرف نيابةً عنك - كل ما يفعله {{app}} يتم تحت حسابك ويُحتسب ضمن استخدامك"
@@ -6572,9 +6816,12 @@ tools = "استخدام أدوات Stirling PDF نيابةً عنك - تحويل
 
 [oauthConsent.scope]
 email = "عرض عنوان بريدك الإلكتروني"
+offlineAccess = "Stay connected without asking you to sign in again"
 openid = "تأكيد هويتك"
 phone = "عرض رقم هاتفك"
 profile = "عرض معلومات ملفك الشخصي الأساسية"
+toolsRead = "Read your documents and run read-only tools"
+toolsWrite = "Convert, edit, sign and secure your documents"
 
 [ocr]
 desc = "يقوم برنامج التنظيف بمسح واكتشاف النص من الصور داخل ملف PDF ويعيد إضافته كنص"
@@ -6599,13 +6846,11 @@ submit = "معالجة OCR ومراجعة"
 title = "نتائج OCR"
 
 [ocr.settings]
+deskew = "Straighten tilted pages"
+rotatePages = "Automatically rotate pages"
 title = "إعدادات"
 
 [ocr.settings.advancedOptions]
-clean = "تنظيف ملف الإدخال"
-cleanFinal = "تنظيف الناتج النهائي"
-deskew = "تصحيح ميل الصفحات"
-label = "خيارات المعالجة"
 sidecar = "إنشاء ملف نصي"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6866,32 @@ force = "إجباري (إعادة OCR لكل الصفحات واستبدال ا�
 label = "وضع التعرف الضوئي على الحروف"
 strict = "صارم (إلغاء إذا وُجد نص)"
 
-[ocr.tooltip.advanced.clean]
-text = "يقوم بتهيئة الإدخال بإزالة الضوضاء وتعزيز التباين وتحسين الصورة للتعرّف الأفضل بواسطة OCR قبل المعالجة."
-title = "تنظيف ملف الإدخال"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "يعالج ملف PDF النهائي بإزالة شوائب OCR وتحسين طبقة النص لقراءة أفضل وحجم أصغر."
-title = "تنظيف الناتج النهائي"
+[ocr.settings.scanNoise]
+label = "Remove scan noise"
+ocr = "Before OCR only"
+ocrAndOutput = "Before OCR and in output"
+off = "Off"
 
 [ocr.tooltip.advanced.compatibility]
 text = "يستخدم وضع OCR 'sandwich PDF': ينتج ملفات أكبر، لكنه أكثر موثوقية مع بعض اللغات وبرامج PDF القديمة. افتراضيًا نستخدم hOCR لملفات PDF أصغر وحديثة."
 title = "وضع التوافق"
 
-[ocr.tooltip.advanced.deskew]
-text = "يصحّح الصفحات المائلة تلقائيًا لتحسين دقة OCR. مفيد للمستندات الممسوحة غير المحاذاة تمامًا."
-title = "تصحيح الميل"
-
 [ocr.tooltip.advanced.header]
 title = "معالجة OCR المتقدمة"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "Before OCR only cleans the copy used to read the text. The pages in the output are unchanged."
+bullet2 = "Before OCR and in output also puts the cleaned pages in the output. This can occasionally remove faint marks you wanted to keep."
+text = "Removes specks, dark borders and other scanning artifacts so text is recognized more accurately."
+title = "Remove Scan Noise"
 
 [ocr.tooltip.advanced.sidecar]
 text = "ينشئ ملف .txt منفصلًا بجانب PDF يحتوي على كل النص المستخرج للوصول والمعالجة بسهولة."
 title = "إنشاء ملف نصي"
+
+[ocr.tooltip.deskew]
+text = "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned."
+title = "Straighten Tilted Pages"
 
 [ocr.tooltip.header]
 title = "نظرة عامة على إعدادات OCR"
@@ -6658,12 +6907,9 @@ bullet3 = "الصارم يوقف التنفيذ إذا عُثر على أي نص
 text = "التعرّف البصري على الحروف (OCR) يساعدك على تحويل الصفحات الممسوحة أو المصوّرة إلى نص يمكنك البحث فيه أو نسخه أو تمييزه."
 title = "وضع التعرف الضوئي على الحروف"
 
-[ocr.tooltip.output]
-bullet1 = "PDF قابل للبحث يضمّن النص خلف الصورة الأصلية."
-bullet2 = "HOCR XML يُرجع ملفًا مُنظّمًا قابلًا للقراءة آليًا."
-bullet3 = "الملف النصي العادي ينشئ ملف .txt منفصلًا بالمحتوى الخام."
-text = "قرّر كيف تريد تنسيق ناتج النص:"
-title = "الناتج"
+[ocr.tooltip.rotatePages]
+text = "Detects pages that were scanned sideways or upside down and turns them the right way up."
+title = "Automatically Rotate Pages"
 
 [onboarding]
 activeFiles = "يعرض عرض <strong>الملفات النشطة</strong> جميع ملفات PDF التي حمّلتها في الأداة."
@@ -6956,6 +7202,10 @@ yourCloudAccess = "ستصبح عضوًا في الفريق وستفقد وصول
 [pageEdit]
 deselectAll = "لا شيء"
 selectAll = "تحديد الكل"
+
+[pageEditor.toolbar]
+redo = "Redo"
+undo = "Undo"
 
 [pageExtracter]
 title = "استخراج الصفحات"
@@ -7577,6 +7827,8 @@ stamp = "تعليق ختم - ليس نص الصفحة، لذلك لا يمكن �
 widget = "حقل نموذج - ليس نص الصفحة، لذلك لا يمكن تحريره هنا"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "This file's PDF/UA claim can't be changed."
+declareConformanceClaim = "Declare PDF/UA-{{part}}"
 edit = "تحرير"
 markTagged = "اعتباره موسومًا بالكامل"
 matchScanFont = "مطابقة النص الممسوح ضوئيًا مع {{face}}"
@@ -7590,7 +7842,24 @@ tagPageContent = "وسم الصفحة تلقائيًا"
 typeInto = "الكتابة داخل {{run}}"
 ungroupParagraph = "فك تجميع الفقرة {{run}}"
 unmarkTagged = "اعتباره غير موسوم بالكامل"
+withdrawConformanceClaim = "Withdraw the PDF/UA claim"
 wrap = "التفاف {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "Add image here"
+addTableHere = "Add table here"
+addTextHere = "Add text here"
+clipboardBlocked = "The browser did not allow access to the clipboard."
+copy = "Copy"
+cut = "Cut"
+insertColumnLeft = "Insert column left"
+insertColumnRight = "Insert column right"
+insertRowAbove = "Insert row above"
+insertRowBelow = "Insert row below"
+paste = "Paste"
+saveImage = "Save image"
+table = "Table"
+unlock = "Unlock"
 
 [pdfTextEditor.discard]
 body = "سيؤدي فتح {{name}} إلى إغلاق المستند الذي تحرره. ستفقد تغييراتك غير المحفوظة."
@@ -7599,12 +7868,33 @@ confirm = "تجاهل وفتح"
 hint = "ألغِ، ثم احفظ PDF للاحتفاظ بها في مساحة عملك أولًا."
 title = "تجاهل التغييرات غير المحفوظة؟"
 
+[pdfTextEditor.document]
+locked = "{{count}} locked"
+unlockAll = "Unlock all"
+unnamedFont = "Embedded font"
+usedTimes_one = "Used once"
+usedTimes_other = "Used {{uses}} times"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "Every font the document uses, and how often. Standard fonts match anything you type. Embedded fonts match too, unless they are missing a letter. A subset holds only some letters, so new letters may look different."
+groupingAuto = "Auto: lines spaced evenly become one paragraph"
+groupingLine = "Line: every line is its own text box"
+groupingText = "How the page's lines become text boxes. Changing this re-reads the document and clears undo history."
+lockedText = "Locked text and images can't be moved or changed. Unlock all frees every one of them."
+lockedTitle = "Locked items"
+rulersText = "Rulers along the page edges, and guides that show when things line up as you move them."
+widthGrow = "Grow: the box widens as you type, up to the page edge"
+widthText = "How a text box you add sizes itself as you type."
+widthWrap = "Wrap: the box keeps its width and flows onto new lines"
+
 [pdfTextEditor.error]
 decodeImage = "تعذر فك ترميز الصورة المحددة."
+documentLost = "The PDF engine stopped working, so this document was closed and its unsaved changes were lost. The file itself hasn't changed. Very large documents can cause this."
 duplicateDropsLetters = "لا يمكن تكرار هذا النص: لا يوجد خط متاح يرسم كل حروفه."
 formLiftChangesDrawing = "لا يمكن تحرير هذا: فهو مرسوم كجزء من مجموعة لا يستطيع المحرر الاحتفاظ بإعدادات القص أو الرسومات الخاصة بها عند تغييره."
 insertImage = "تعذر إدراج الصورة المحددة."
 needsShaping = "لا يستطيع المحرر حتى الآن رسم الحروف المتصلة وعلامات الحركات لهذا النظام الكتابي بشكل صحيح، لذا لم يُنفَّذ هذا التغيير."
+reopenLost = "Open again"
 replaceClippedImage = "لا يمكن استبدال هذه الصورة: فهي مقصوصة، وسيُظهر الاستبدال الأجزاء التي يخفيها القص."
 scanOffInk = "لا يمكن تحرير هذا النص: الكلمات المُتعرَّف عليها لا تصطف مع المسح. شغّل OCR مرة أخرى."
 unsafeRtlEdit = "لا يمكن إجراء هذا التعديل: لا يستطيع المحرر إعادة رسم نص هذا السطر من اليمين إلى اليسار دون تغييره."
@@ -7616,6 +7906,7 @@ pngFileType = "صورة PNG"
 close = "إغلاق شريط البحث"
 count = "{{current}} من {{total}}"
 findPlaceholder = "بحث"
+hideReplace = "Hide replace"
 ignoreAccents = "تجاهل علامات التشكيل"
 matchCase = "مطابقة حالة الأحرف"
 next = "المطابقة التالية"
@@ -7625,6 +7916,7 @@ replace = "استبدال"
 replaceAll = "استبدال الكل"
 replaced = "تم استبدال {{count}}"
 replacePlaceholder = "استبدال بـ"
+showReplace = "Show replace"
 wholeWord = "كلمة كاملة"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7960,7 @@ weightThin = "رفيع"
 
 [pdfTextEditor.fonts]
 allPresent = "كل الحروف والأرقام موجودة"
+coverageUnknown = "Couldn't check which letters it has."
 missing = "مفقود: {{glyphs}}"
 title = "الخطوط"
 
@@ -7682,12 +7975,15 @@ ok = "كل الحروف الرسومية"
 warn = "{{count}} بها فجوات"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "Included in this PDF. Letters it is missing will look different when typed."
 label = "مضمن"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "A common font. Anything you type will match."
 label = "قياسي"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "Only part of this font is included. Some letters you type may look different."
 label = "مجموعة فرعية"
 
 [pdfTextEditor.help]
@@ -7712,6 +8008,7 @@ saveDesc = "حفظ إلى مساحة عملك"
 boldItalicDesc = "عريض / مائل، للكلمات المحددة أو للمربع كاملًا"
 deleteDesc = "إزالة المحدد"
 duplicateDesc = "تكرار المحدد"
+focusSelectionBarDesc = "Move to the formatting bar of the selection"
 groupDesc = "تجميع تدفقات النص المحددة في فقرة واحدة"
 heading = "التحرير"
 marqueeDesc = "اسحب على مساحة فارغة لتحديد عدة كائنات (Shift يضيف)"
@@ -7733,21 +8030,12 @@ zoomDesc = "تكبير / تصغير"
 
 [pdfTextEditor.inspector]
 document = "المستند"
-fontCompletedClosest = "خط مضمن · الأحرف التي يفتقدها تُرسم بخط {{name}}، أقرب تطابق متاح."
-fontCompletedOriginal = "خط مضمن · الأحرف التي يفتقدها تُرسم بخط {{name}}، الخط نفسه."
-fontEmbedded = "خط مضمن · أي حرف يفتقده يستخدم Helvetica بديلًا."
 fontGap = "{{name}} · مفقود {{glyphs}} - كتابة هذه الأحرف تستخدم Helvetica بديلًا."
-fontUnknownCoverage = "{{name}} · يتم الرجوع عند فقدان محرف إلى {{fallback}}."
-formField = "حقل نموذج"
 geometry = "الموضع والحجم"
 height = "الارتفاع"
 heightHint = "يتبع ارتفاع مربع النص حجم نوعه وعدد الأسطر."
+heightShort = "H"
 image = "صورة"
-images = "الصور"
-manyImages = "{{count}} صور"
-manyShapes = "{{count}} أشكال"
-manyText = "نص · {{count}} مربعات"
-mixed = "{{count}} كائنات"
 multiGeometry = "حدد كائنًا واحدًا لتحرير موضعه وحجمه."
 nothingSelected = "لا شيء محدد"
 nothingSelectedHint = "انقر أي نص أو صورة أو شكل على الصفحة لتحريره هنا."
@@ -7757,25 +8045,18 @@ ocrNoLanguages = "لا توجد لغات OCR مثبتة على الخادم."
 ocrProtected = "لا يمكن لـ OCR بعد الحفاظ على حماية هذا PDF. يبقى الأصل المحمي متاحًا للعرض."
 ocrRunning = "جارٍ التعرف على النص..."
 ocrUnavailable = "OCR غير متاح على هذا الخادم."
-oneImage = "صورة"
-oneShape = "شكل"
-oneText = "نص"
 outlinedTextHint_one = "نص هذه الصفحة مرسوم كأشكال، لذا لا يوجد نص لتحريره. شغّل OCR أولًا لجعله قابلاً للتحرير."
 outlinedTextHint_other = "{{count}} صفحات نصوصها مرسومة كأشكال، لذا لا يوجد نص لتحريره. شغّل OCR أولًا لجعله قابلاً للتحرير."
-pages = "الصفحات"
 runOcr = "تشغيل OCR"
 scanHint_one = "هذه الصفحة صورة ممسوحة ضوئيًا ولا تحتوي على نص لتحريره. شغّل OCR أولًا لجعل نصها قابلًا للتحرير."
 scanHint_other = "{{count}} صفحات هي صور ممسوحة ضوئيًا ولا تحتوي على نص لتحريره. شغّل OCR أولًا لجعل نصها قابلًا للتحرير."
-scannedText = "نص ممسوح ضوئيًا · الكلمات المعدلة مغطاة ويُعاد رسمها بخط مطابق."
 scannedTextMisaligned = "نص ممسوح ضوئيًا · الكلمات المُتعرَّف عليها لا تصطف مع المسح، لذا لا يمكن تحرير هذا المربع أو حذفه."
 scannedTextNoFont = "نص ممسوح ضوئيًا · لا يمكن رسم الكلمات المكتوبة بهذا المحرف بعد، لذا لا تُحفَظ. لا يزال حذف الكلمات ممكنًا."
 scannedTextOffInk = "نص ممسوح ضوئيًا · الكلمات المُتعرَّف عليها لا تتوافق مع الكلمات الممسوحة، لذا لا يمكن تحرير هذا المربع. شغّل OCR مرة أخرى."
-tabDocument = "المستند"
-tabSelected = "المحدد"
-textBoxes = "مربعات النص"
 unreadPagesHint = "لا يوجد نص لتحريره في {{count}} صفحات: بعضها صور ممسوحة ضوئيًا وبعضها يرسم نصه كأشكال. شغّل OCR أولًا لجعلها قابلة للتحرير."
 width = "العرض"
 widthHint = "يعاد التفاف النص ليلائم العرض."
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -7795,25 +8076,18 @@ cannotTagLink = "لا يمكن وسم هذا الرابط."
 cannotTagPage = "لا يمكن وسم محتوى هذه الصفحة."
 contentGroup = "المحتوى"
 customTag = "{{role}} (وسم مخصص)"
-decorativeInfo = "تتجاوز قارئات الشاشة الصور الزخرفية. استخدمها للحدود والخلفيات والصور الأخرى التي لا تحمل أي معلومات."
-decorativeLabel = "صورة زخرفية"
-description = "وصف الصورة"
-descriptionInfo = "تقرأ قارئات الشاشة هذا الوصف بدلًا من الصورة."
+describeLinks_one = "Describe link"
+describeLinks_other = "Describe {{count}} links"
 encrypted = "لا يمكن تحرير الوسوم في ملف مشفّر"
 figureDescription = "وصف الشكل"
 figureDescriptionInfo = "تقرأ برامج قراءة الشاشة هذا بدلًا من الشكل."
-formFieldDescription = "وصف الحقل"
 formulaDescription = "وصف المعادلة"
 formulaDescriptionInfo = "تقرأ برامج قراءة الشاشة هذا بدلًا من المعادلة. انطقها كما لو كنت تقولها بصوت عالٍ، مثل \"x تربيع زائد واحد\"."
 heading = "إمكانية الوصول"
 innerTagLabel = "الوسم {{number}}"
 innerTags = "الوسوم في هذا النص"
 linkDescription = "وصف الرابط"
-markedTagged = "المستند موسوم بالكامل"
-markedTaggedHint = "يخبر قارئات PDF باستخدام وسوم إمكانية الوصول. علّمه بعد وسم كل شيء."
-markedWithUntagged = "بعض المحتوى بلا وسوم، وقد تتخطّاه قارئات الشاشة."
 missingDescriptions = "أوصاف مفقودة"
-mixedContent = "يتضمن الشكل محتوى آخر"
 mixedTags = "مختلط"
 needsDescriptionBadge = "لا يوجد وصف"
 nextToReview = "التالي للمراجعة"
@@ -7821,22 +8095,18 @@ notFigure = "موسوم كجزء من النص"
 removeTag = "إزالة الوسم"
 saveFailed = "تعذّر حفظ تغييرات إمكانية الوصول، لذا لم يتم حفظ الملف. تراجع عنها وحاول مرة أخرى."
 selectedText = "النص المحدد"
-tagFormField = "وسم حقل النموذج"
 tagging = "وسم الصفحات"
 tagLabel = "الوسم"
 tagLinks_one = "وسم الرابط"
 tagLinks_other = "وسم {{count}} روابط"
-tagUntagged = "وسم المستند تلقائيًا"
 tagUntaggedHint = "يضيف وسوم إمكانية الوصول تلقائيًا في أنحاء المستند. النتيجة تقريبية: راجع العناوين والقوائم وترتيب القراءة بعد ذلك."
 unknownTag = "لا يمكن قراءته هنا"
-unmarkedWithTags = "قد تستخدم بعض عارضي PDF الوسوم على أي حال وقد تتخطى المحتوى بدونها."
 unreadable = "لا يمكن تحرير وسوم هذا الملف"
 untaggableImages = "لا يمكن وسمها هنا"
 untaggedBadge = "غير موسوم"
 untaggedDocument = "لا يحتوي المستند على وسوم"
 untaggedImage = "لا يمكن وسمها هنا"
 untaggedImages = "صور غير موسومة"
-untaggedPages = "الصفحات المطلوب وسمها"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "تذييل"
@@ -7851,7 +8121,7 @@ heading = "العناوين"
 mixedNumbering = "يمزج بين العناوين المرقمة وغير المرقمة"
 none = "لا توجد عناوين"
 onPage = "عنوان في الصفحة {{page}}"
-problems = "مشكلات العناوين"
+problemCount = "{{count}} to fix"
 skippedLevel = "يتخطى مستوى بعد العنوان {{previous}}"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8176,19 @@ title = "عنوان"
 allLanguages = "كل اللغات"
 cannotSetDocument = "لا يمكن تغيير لغة هذا المستند."
 cannotSetText = "لا يمكن تغيير لغة هذا النص."
-documentHint = "اللغة التي تستخدمها قارئات الشاشة ما لم يحدد جزء من النص لغته الخاصة."
 documentLabel = "اللغة"
 documentLocked = "لا يمكن تغيير لغة مستند مُشفّر هنا."
 inDocument = "في هذا المستند"
 innerLabel = "لغة الوسم {{number}}"
 label = "اللغة"
-missing = "لا توجد لغة محددة. ستخمن قارئات الشاشة وقد تقرأ المستند كله بصوت غير صحيح."
 mixed = "مختلطة"
 noMatch = "لا توجد لغة مطابقة. اكتب رمزها بدلًا من ذلك، مثل mt أو en-IE."
 placeholder = "اختر اللغة"
 selectedText = "لغة النص المحدد"
 textHint = "تبدّل قارئات الشاشة الصوت والنطق إلى هذه اللغة."
+
+[pdfTextEditor.lock]
+unlockTip = "Locked. Click to unlock"
 
 [pdfTextEditor.mobile]
 actions = "إجراءات المحرر"
@@ -7943,6 +8214,49 @@ renderFailed = "فشل عرض الصفحة"
 [pdfTextEditor.password]
 incorrect = "كلمة المرور غير صحيحة - حاول مرة أخرى."
 label = "كلمة المرور"
+
+[pdfTextEditor.review]
+allDone = "All text and images are tagged"
+counting = "still counting"
+left = "{{count}} left to tag"
+next = "Next untagged (N)"
+previous = "Previous untagged (Shift+N)"
+untaggedCount = "{{count}} untagged"
+untaggedPosition = "{{index}} of {{count}} untagged"
+
+[pdfTextEditor.review.badge]
+described = "Described"
+noDescription = "Needs a description"
+untagged = "Needs a tag"
+
+[pdfTextEditor.review.card]
+autoAdvance = "Go to the next item after tagging"
+description = "Description"
+formulaPlaceholder = "For example: x squared plus one"
+ignored = "Ignored by screen readers"
+imagePlaceholder = "Describe the image"
+imageType = "Image type"
+label = "Accessibility review"
+pickHint = "Click a block or an image on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once."
+readAloudAs = "Read aloud as"
+saveDescription = "Save description"
+selectedCount_one = "{{count}} block selected"
+selectedCount_other = "{{count}} blocks selected"
+showAllTags = "Show tags on every block"
+textType = "Text type"
+
+[pdfTextEditor.review.closePrompt]
+body = "Your tags are not in your workspace yet. Closing accessibility settings without saving loses them."
+discard = "Discard"
+keep = "Keep tagging"
+save = "Save and close"
+title = "Save your tags?"
+
+[pdfTextEditor.review.summary]
+progress = "Tagging progress"
+tagged = "{{done}} of {{total}} tagged"
+title = "Tagging"
+untaggedPages = "Pages with untagged content"
 
 [pdfTextEditor.rulers]
 guide = "دليل محاذاة عند {{value}} {{unit}} - اسحب إلى مسطرة للإزالة"
@@ -7992,24 +8306,28 @@ score = "{{match}}% متشابه"
 title = "طابق الخط الممسوح"
 unmeasurable = "هذا المسح باهت أو صغير جدًا بحيث لا يمكن مطابقته مع خط."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "Font: {{name}}"
+label = "Selection"
+outline = "Outline"
+
 [pdfTextEditor.settings]
-advanced = "متقدم"
 find = "بحث في المستند"
-findTooltip = "بحث ({{shortcut}})"
-view = "عرض"
 
 [pdfTextEditor.shape]
 groupedTitle = "جزء من مجموعة في PDF هذا: يمكن حذفه لكن لا يمكن نقله."
 
 [pdfTextEditor.sidebar]
 addImage = "إضافة صورة"
-addTable = "إضافة جدول"
-addText = "إضافة نص"
+addToPage = "Add to page"
+awayHint = "Editing paused while another view is open."
+awayHintUnsaved = "Editing paused while another view is open. Your changes are kept until you save or discard them."
+awayUntitled = "Your document"
+backToDocument = "Back to document"
 clickPageToAddTable = "انقر على الصفحة لإضافة جدول"
 clickPageToAddText = "انقر على الصفحة لإضافة نص"
 group = "تجميع"
 groupingAuto = "تلقائي"
-groupingAutoHint = "يجمع الأسطر المتساوية التباعد في فقرات. تغيير هذا يعيد قراءة المستند ويمسح سجل التراجع."
 groupingLine = "سطر"
 groupTooltip = "دمج التدفقات المحددة في فقرة واحدة ({{shortcut}})"
 groupTooltipDisabled = "حدد 2+ تدفقات للدمج"
@@ -8017,6 +8335,7 @@ image = "صورة"
 noFile = "لم يتم تحميل أي ملف"
 noFileHint = "اختر PDF من لوحة الملفات على اليسار، أو أفلت واحدًا هنا. سيفتحه المحرر تلقائيًا."
 opening = "جارٍ فتح المستند..."
+pagesRead = "{{current}} of {{total}} pages read"
 paragraph = "فقرة"
 rulers = "المساطر والأدلة"
 table = "جدول"
@@ -8026,14 +8345,9 @@ textGrouping = "تجميع النص"
 ungroup = "إلغاء التجميع"
 ungroupTooltip = "تقسيم هذه الفقرة إلى تدفق واحد لكل سطر"
 ungroupTooltipDisabled = "حدد فقرة متعددة الأسطر لإلغاء التجميع"
+unsaved = "Unsaved changes"
 widthGrow = "توسيع"
-widthGrowHint = "التوسيع يزيد عرض المربع أثناء الكتابة؛ والالتفاف يحافظ على عرضه وينتقل إلى أسطر جديدة."
 widthWrap = "التفاف"
-
-[pdfTextEditor.spellcheck]
-auto = "تلقائي"
-enable = "تدقيق الإملاء أثناء الكتابة"
-language = "لغة القاموس"
 
 [pdfTextEditor.table]
 addColumn = "إضافة عمود"
@@ -8055,7 +8369,6 @@ resizeTable = "اسحب لتغيير حجم الجدول بالكامل"
 row = "صف"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "إضافة مربع نص - ثم انقر على الصفحة"
 advancedColour = "لون متقدم"
 advancedColourTooltip = "لون متقدم (مخطط الحرف الرسومي)"
 alignBottom = "محاذاة للأسفل"
@@ -8082,18 +8395,18 @@ deleteTooltip = "حذف (Del أو Backspace)"
 distributeHorizontally = "توزيع أفقيًا"
 distributeLabel = "توزيع · يتطلب 3+ كائنات"
 distributeVertically = "توزيع عموديًا"
+duplicate = "Duplicate"
+duplicateTooltip = "Duplicate ({{shortcut}})"
 editImageExternally = "تحرير في تطبيق آخر"
 flipHorizontal = "قلب أفقي"
 flipVertical = "قلب عمودي"
 fontColour = "لون الخط"
 fontSize = "حجم الخط"
-formatting = "تنسيق النص"
 italic = "مائل"
 italicOnly = "يحتوي هذا الخط على إصدار مائل فقط"
 italicUnavailable = "لا يحتوي هذا الخط على إصدار مائل. حمّل خطوط جهازك أو اختر عائلة خط أخرى."
 lock = "قفل التحديد"
 lockTooltip = "قفل التحديد - يمنع التعديلات العرضية"
-more = "المزيد من الإجراءات"
 noBoldItalic = "لا يتوفر إصدار عريض مائل من هذا الخط"
 order = "الترتيب"
 outlineColour = "لون المخطط"
@@ -8383,17 +8696,6 @@ hideCategory = "إخفاء الفئة"
 labelCount = "تسميات"
 sharedNote = "هذه التسميات مدمجة ومشتركة عبر فريقك بأكمله."
 showCategory = "إظهار الفئة"
-
-[policies.pii]
-account = "أرقام الحسابات (موسومة)"
-card = "بطاقات الائتمان/الخصم"
-email = "عناوين البريد الإلكتروني"
-fieldLabel = "PII المراد تنقيحها"
-iban = "أرقام IBAN"
-phone = "أرقام الهاتف"
-placeholder = "حدد أنواع PII"
-routing = "أرقام التوجيه الأمريكية (ABA)"
-ssn = "أرقام الضمان الاجتماعي"
 
 [policy]
 badgeEnforcing = "جارٍ فرض {{name}}..."
@@ -10317,6 +10619,10 @@ title = "مسارات العمل"
 [portal.pipelines.actions]
 newCustomPipeline = "مسار معالجة مخصص جديد"
 
+[portal.pipelines.activity]
+build = "Build pipeline"
+title = "Frequent workflows"
+
 [portal.pipelines.all]
 title = "كل مسارات المعالجة"
 
@@ -10573,10 +10879,6 @@ label = "الامتثال"
 description = "اقرأ المستندات، وحضّر أجزاء قابلة للبحث، وسلمها إلى قاعدة معرفة أو وجهة تصدير."
 label = "الاستيعاب"
 
-[portal.policies.categories.retention]
-desc = "حدد مدة الاحتفاظ بالمستندات، ومتى تُؤرشف، ومتى تُحذف."
-label = "الاحتفاظ"
-
 [portal.policies.categories.routing]
 desc = "توجيه المستندات تلقائيًا إلى الفريق أو المجلد أو النظام المناسب."
 label = "التوجيه"
@@ -10639,19 +10941,6 @@ label = "قراءة تسمية Microsoft Purview"
 [portal.policies.config.purviewRead.fields]
 connection = "مستأجر Purview"
 connectionHelp = "يقرأ التسمية التي يحملها المستند بالفعل، لتتمكن الخطوات اللاحقة من التصرف بناءً عليها."
-
-[portal.policies.config.retention]
-summary = "يفرض مدة الاحتفاظ بالمستندات، ومتى تُؤرشف، ومتى تُحذف."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "الأرشفة بعد"
-immutableHold = "حجز غير قابل للتغيير"
-keepFor = "الاحتفاظ لمدة"
-
-[portal.policies.config.retention.rules]
-0 = "حجز الاحتفاظ"
-1 = "أرشفة تلقائية"
-2 = "حظر الحذف"
 
 [portal.policies.config.routing]
 summary = "يوجّه المستندات إلى الوجهة المناسبة بناءً على النوع والتصنيف."
@@ -12045,9 +12334,6 @@ close = "إغلاق المستند"
 comment = "التعليقات"
 label = "أدوات القراءة"
 readAloud = "القراءة بصوت عالٍ"
-rotateLeft = "تدوير لليسار"
-rotateRight = "تدوير لليمين"
-search = "البحث في المستند"
 switchDocument = "تبديل المستند"
 thumbnails = "الصفحات"
 
@@ -12062,6 +12348,7 @@ colorLabel = "لون الصندوق"
 convertPDFToImageLabel = "تحويل PDF إلى PDF-Image"
 customPaddingLabel = "حشو إضافي مخصّص"
 useRegexLabel = "استخدام Regex"
+useRegexLockedTooltip = "Common types are regular expressions, so Use Regex stays on while any are selected."
 wholeWordSearchLabel = "بحث عن كلمة كاملة"
 
 [redact.auto.settings]
@@ -12070,7 +12357,7 @@ title = "إعدادات التنقيح"
 
 [redact.auto.wordsToRedact]
 add = "إضافة"
-examples = "أمثلة: Confidential, Top-Secret"
+info = "Each word or phrase is found and redacted on its own, for example Confidential or Top-Secret."
 placeholder = "أدخل كلمة"
 title = "كلمات للتنقيح"
 
@@ -12083,7 +12370,6 @@ applyWarning = "⚠️ تطبيق دائم، لا يمكن التراجع عنه
 colorLabel = "لون التنقيح"
 controlsTitle = "عناصر التحكم في التنقيح اليدوي"
 instructions = "حدّد نصًا أو ارسم مناطق على ملف PDF لتمييز المحتوى للتنقيح."
-notImplemented = "ستتوفر واجهة التنقيح اليدوي هنا عند تنفيذها."
 title = "أدوات التنقيح"
 
 [redact.modeSelector]
@@ -12092,6 +12378,16 @@ automaticDisabledTooltip = "حدد ملفات في مدير الملفات لت�
 manual = "يدوي"
 mode = "الوضع"
 title = "طريقة التنقيح"
+
+[redact.presets]
+account = "Labelled account numbers"
+card = "Credit / debit cards"
+email = "Email addresses"
+iban = "IBANs"
+phone = "Phone numbers"
+routing = "US routing numbers"
+ssn = "Social Security numbers"
+title = "Common types"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "طابق النص بنفس حالة الأحرف فقط. لن تتم مطابقة 'Secret' مع 'SECRET' عند التمكين، و[A-Z] في regex يطابق الأحرف الكبيرة فقط."
@@ -12147,19 +12443,6 @@ title = "طريقة التنقيح"
 text = "انقر واسحب لتحديد مناطق معينة يدويًا لتنقيحها. يمنحك تحكمًا دقيقًا فيما يتم تنقيحه. (قريبًا)"
 title = "تنقيح يدوي"
 
-[redact.tooltip.words]
-bullet1 = "أضف كلمة واحدة كل مرة"
-bullet2 = "اضغط Enter أو انقر «أضف أخرى» للإضافة"
-bullet3 = "انقر × لإزالة الكلمات"
-
-[redact.tooltip.words.description]
-text = "أدخل كلمات أو عبارات للعثور عليها وتنقيحها في مستندك. سيتم البحث عن كل كلمة بشكل منفصل."
-title = "مطابقة النص"
-
-[redact.tooltip.words.examples]
-text = "تشمل الكلمات المعتادة لتنقيحها: بيانات بنكية، عناوين بريد إلكتروني، أو أسماء محددة."
-title = "أمثلة شائعة"
-
 [redact.tooltip.words.header]
 title = "كلمات للتنقيح"
 
@@ -12176,15 +12459,6 @@ failed = "حدث خطأ أثناء إزالة التعليقات من PDF."
 
 [removeAnnotations.info]
 description = "ستزيل هذه الأداة جميع التعليقات (تعليقات، تمييزات، ملاحظات، إلخ) من ملفات PDF."
-
-[removeAnnotations.settings]
-title = "الإعدادات"
-
-[removeAnnotations.tooltip.description]
-title = "ما الذي يقدمه"
-
-[removeAnnotations.tooltip.header]
-title = "حول إزالة التعليقات التوضيحية"
 
 [removeBlanks]
 submit = "إزالة الصفحات الفارغة"
@@ -12325,6 +12599,9 @@ tags = "إعادة ترتيب,ترتيب,تنظيم,إعادة تنظيم,نقل
 [reorganizePages.error]
 failed = "فشل إعادة تنظيم الصفحات"
 
+[reorganizePages.pageOrder]
+info = "A comma-separated list of page numbers, ranges such as 4-8, or functions such as 2n+1. For Duplicate all pages, enter how many copies of each page to make."
+
 [reorganizePages.results]
 title = "تمت إعادة تنظيم الصفحات"
 
@@ -12406,6 +12683,7 @@ title = "عكس كل الألوان"
 rotateLeft = "تدوير عكس عقارب الساعة"
 rotateRight = "تدوير مع عقارب الساعة"
 selectRotation = "اختر زاوية الدوران (باتجاه عقارب الساعة)"
+selectRotationDirection = "Pages are rotated clockwise by the selected angle."
 submit = "تطبيق التدوير"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "تدوير PDF"
@@ -12516,8 +12794,7 @@ title = "تنقية"
 failed = "حدث خطأ أثناء تنقية PDF."
 
 [sanitize.options]
-note = "اختر العناصر التي تريد إزالتها من PDF. يجب اختيار خيار واحد على الأقل."
-title = "خيارات التنقية"
+noneSelected = "Select at least one element to remove."
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "إزالة أي ملفات مضمّنة داخل PDF"
@@ -12649,6 +12926,7 @@ title = "بحث PDF"
 hideTools = "إخفاء الأدوات غير المتاحة ▴"
 messageNoFallback = "الأدوات غير متاحة حتى يعود خادمك إلى الاتصال."
 messageWithFallback = "تتطلب بعض الأدوات اتصالاً بالخادم."
+serverSigning = "Your Stirling-PDF server is offline. Signing with the server's certificate needs it, so reconnect and try again."
 showTools = "عرض الأدوات غير المتاحة ▾"
 title = "خادم Stirling-PDF الخاص بك غير قابل للوصول"
 toolNotAvailableLocally = "خادم Stirling-PDF الخاص بك غير متصل و\"{{endpoint}}\" غير متاح في الواجهة الخلفية المحلية."
@@ -13034,6 +13312,12 @@ title = "اختصارات لوحة المفاتيح"
 mac = "ضمّن ⌘ (Command) أو ⌥ (Option) أو معدِّلاً آخر في اختصارك."
 windows = "ضمّن Ctrl أو Alt أو معدِّلاً آخر في اختصارك."
 
+[settings.leaveDraft]
+leave = "Open settings"
+message = "What you were editing here has not been saved and will be lost."
+stay = "Stay"
+title = "Leave without saving?"
+
 [settings.legal]
 description = "الشروط، وسياسة الخصوصية، وتفضيلات ملفات تعريف الارتباط الخاصة بك."
 label = "قانوني"
@@ -13418,9 +13702,7 @@ image = "رفع"
 text = "نص"
 
 [sign.step]
-createDesc = "اختر كيفية إنشاء التوقيع"
 place = "وضع وحفظ"
-placeDesc = "ضع التوقيع على ملف PDF"
 
 [sign.steps]
 configure = "تهيئة التوقيع"
@@ -13561,7 +13843,6 @@ draftExists = "احفظ توقيعك غير المحفوظ أو تجاهله أ�
 initialsFailed = "تعذر حفظ الأحرف الأولى"
 initialsPartial = "تم حفظ توقيعك، لكن لم تُحفظ أحرفك الأولى. حاول حفظ أحرفك الأولى بشكل منفصل."
 renameFailed = "تعذر إعادة تسمية التوقيع"
-saved = "تم الحفظ في توقيعاتك"
 saveFailed = "تعذر حفظ التوقيع"
 saveFailedBody = "لا يزال جاهزًا لوضعه على هذا المستند."
 shared = "تمت المشاركة مع الجميع"
@@ -13597,6 +13878,10 @@ rotateLeft = "تدوير لليسار"
 rotateRight = "تدوير لليمين"
 trim = "اقتصاص إلى التوقيع"
 trimHint = "يقتص المساحة الفارغة حوله"
+
+[signatureFields]
+customPosition = "Custom position"
+page = "Page {{page}}"
 
 [signatureSettings.tooltip]
 header = "إعدادات مظهر التوقيع"
@@ -13959,7 +14244,6 @@ placeholder = "أدخل عدد التقسيمات الأفقية"
 
 [split-by-sections.splitMode]
 custom = "صفحات مخصصة"
-description = "اختر كيفية تقسيم الصفحات"
 label = "وضع التقسيم"
 splitAll = "تقسيم جميع الصفحات"
 splitAllExceptFirst = "تقسيم الجميع باستثناء الأولى"
@@ -14210,10 +14494,8 @@ failed = "حدث خطأ أثناء إضافة الطابع الزمني إلى P
 
 [timestampPdf.options]
 note = "يتم إرسال تجزئة SHA-256 فقط من مستندك إلى خادم TSA؛ ولا يتم إرسال ملف PDF نفسه إلى خادم TSA مطلقًا."
-title = "خادم الطابع الزمني (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "اختر سلطة طابع زمني موثوقة"
 label = "اختر خادم TSA"
 
 [timestampPdf.steps]
@@ -14332,6 +14614,20 @@ noTools = "لا توجد أدوات متاحة"
 
 [tooltip]
 close = "إغلاق التلميح"
+
+[toolWorkflows]
+draftName = "{{first}} + {{count}} more steps"
+longName = "{{first}} → … → {{last}} ({{count}} steps)"
+
+[toolWorkflows.ranBy]
+install = "Your colleagues have done this {{count, number}} times."
+team = "Your team has done this {{count, number}} times."
+user = "You've done this {{count, number}} times."
+
+[toolWorkflows.ranByShort]
+install = "Colleagues ran this {{count, number}} times"
+team = "Your team ran this {{count, number}} times"
+user = "You ran this {{count, number}} times"
 
 [unlockPDFForms]
 description = "ستزيل هذه الأداة قيود القراءة فقط من حقول نماذج PDF، لتصبح قابلة للتحرير والملء."
@@ -14706,6 +15002,9 @@ signatureDate = "تاريخ التوقيع"
 
 [validateSignature.settings]
 certHint = "ارفع شهادة X.509 موثوقة للتحقق مقابل مصدر ثقة مخصص."
+certOnly = "Signatures are checked against this certificate only ({{size}} KB)."
+noCert = "No trusted certificate. Signatures are checked against the server's trusted certificates."
+removeCert = "Remove certificate"
 title = "إعدادات التحقق"
 
 [validateSignature.signature]
@@ -14723,12 +15022,9 @@ cannotPreviewFile = "لا يمكن معاينة الملف"
 copyRestricted = "تم تعطيل النسخ بواسطة أذونات ملف PDF هذا."
 copyText = "نسخ"
 coverPageView = "عرض صفحة الغلاف بشكل منفصل"
-disableColorFilter = "تعطيل مرشح الألوان"
 documentUpdated = "تم تحديث المستند"
 dualPageView = "عرض صفحتين"
 editText = "تحرير النص"
-enableDarkFilter = "تمكين المرشح الداكن"
-enableSepiaFilter = "تمكين مرشح سيبيا"
 engineLoadError = "فشل تهيئة محرك عارض PDF"
 engineSlowWarning = "تستغرق تهيئة محرك PDF وقتًا أطول من المتوقع. يرجى التحقق من إعدادات WebAssembly وWorker في متصفحك، أو إعادة تحميل الصفحة."
 firstPage = "الصفحة الأولى"
@@ -14736,20 +15032,27 @@ fitPage = "ملاءمة للصفحة"
 fitWidth = "ملاءمة للعرض"
 lastPage = "الصفحة الأخيرة"
 loadingEngine = "جارٍ تحميل محرك PDF..."
+menuSelected = "Selected"
 moreOptions = "المزيد"
 nextPage = "الصفحة التالية"
 noPdfProvided = "لم يتم توفير PDF"
 onlyPdfSupported = "تنسيق الملف هذا غير مدعوم للمعاينة."
 pageNavigation = "التنقل بين الصفحات"
+pageNumber = "Page number"
 previousPage = "الصفحة السابقة"
 readAloudFromHere = "القراءة بصوت عالٍ من هنا"
+resetZoomFitPage = "Reset zoom: fit to page"
+resetZoomFitWidth = "Reset zoom: fit to width"
+resetZoomPercent = "Reset zoom: {{percent}}%"
+rotate = "Rotate"
 saveChangesErrorBody = "تعذّر حفظ المستند. حاول مرة أخرى."
 saveChangesErrorTitle = "تعذّر حفظ التغييرات"
 singlePageView = "عرض صفحة واحدة"
+tools = "Tools"
 unknownFile = "ملف غير معروف"
-view = "عرض"
 zoom = "تكبير/تصغير"
 zoomIn = "تكبير"
+zoomLevel = "Zoom level"
 zoomOut = "تصغير"
 
 [viewer.attachments]
@@ -14919,9 +15222,11 @@ previewAlt = "معاينة التوقيع"
 
 [viewer.signatureField]
 badge = "التوقيع"
+clickToSign = "Click to sign here"
 fieldTitle = "حقل التوقيع: {{name}}"
 signed = "موقّع"
 signedWithReason = "موقّع: {{reason}}"
+signHere = "Sign here: {{name}}"
 unsignedFieldTitle = "حقل توقيع غير موقّع: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15394,13 @@ partial = "تمت استعادة {{restored}} من أصل {{total}} ملفات. 
 
 [workbenchBar]
 activeFiles = "الملفات النشطة"
-annotations = "الشروح"
+annotate = "Annotate"
 applyRedactionsFirst = "طبّق التنقيحات أولاً"
+attachments = "Attachments"
+bookmarks = "Bookmarks"
 closeAll = "إغلاق كل الملفات"
 closePdf = "إغلاق PDF"
+defaultZoom = "Default zoom"
 deselectAll = "إلغاء تحديد الكل"
 downloadAll = "تنزيل الكل"
 editText = "تحرير النص"
@@ -15100,18 +15408,26 @@ exitAnnotations = "الخروج من وضع التعليقات التوضيحي�
 exitRedaction = "إنهاء وضع التنقيح"
 findReplace = "بحث واستبدال"
 formFill = "محرر النماذج"
-hideToolbar = "إخفاء شريط الأدوات"
+layers = "Layers"
 moreActions = "مزيد من الإجراءات"
+pageColourDark = "Dark"
+pageColourNormal = "Normal"
+pageColours = "Page colours"
+pageColourSepia = "Sepia"
 pageEditor = "محرر الصفحات"
+pageLayout = "Layout"
+pageView = "View"
 panMode = "وضع التحريك"
 print = "طباعة PDF"
 readAloud = "قراءة بصوت عالٍ"
 readAloudLanguage = "اللغة"
 readAloudSpeed = "السرعة"
 redact = "تنقيح"
+reviewAccessibility = "Accessibility"
 rotateLeft = "تدوير لليسار"
 rotateRight = "تدوير لليمين"
 ruler = "مسطرة / قياس"
+rulerScaleUnset = "Not set"
 rulerSettings = "إعدادات المقياس"
 save = "حفظ"
 saveAll = "حفظ الكل"
@@ -15123,14 +15439,23 @@ selectLanguage = "اختر اللغة"
 share = "مشاركة"
 showAllTools = "إظهار كل الأدوات"
 showFewerTools = "طي شريط الأدوات"
-showToolbar = "إظهار شريط الأدوات"
+thumbnails = "Pages"
 toggleAnnotations = "تبديل ظهور الشروح"
-toggleAttachments = "تبديل عرض المرفقات"
-toggleBookmarks = "الإشارات المرجعية (جدول المحتويات)"
 toggleComments = "تعليقات"
-toggleLayers = "تبديل الطبقات"
-toggleSidebar = "تبديل الشريط الجانبي"
 viewer = "عارض"
+
+[workbenchBar.docMenu]
+close = "Close document"
+compress = "Compress"
+document = "Document"
+duplicated = "Copy saved to your file library"
+info = "Document info"
+metadata = "Change metadata"
+more = "More document actions"
+password = "Add password"
+protect = "Protect and optimise"
+rename = "Rename…"
+sign = "Sign"
 
 [workflow.participant]
 accessExpired = "انتهت صلاحية وصولك إلى هذا المستند."
