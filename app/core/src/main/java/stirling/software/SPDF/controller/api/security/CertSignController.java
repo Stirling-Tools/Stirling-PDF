@@ -631,7 +631,8 @@ public class CertSignController {
                                     ks,
                                     request.getAlias(),
                                     certType,
-                                    Boolean.TRUE.equals(request.getRequireToken()))
+                                    Boolean.TRUE.equals(request.getRequireToken()),
+                                    request.getExpectedCertificateSha256())
                             : request.getAlias();
             CreateSignature createSignature = new CreateSignature(ks, pin, alias, signingProvider);
             requireExpectedCertificate(createSignature, request.getExpectedCertificateSha256());

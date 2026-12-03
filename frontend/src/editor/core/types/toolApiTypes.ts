@@ -1000,6 +1000,10 @@ export interface Pkcs11CertificatesRequest {
   pin?: string;
   slot?: number;
 }
+export interface Pkcs11TokensRequest {
+  libraryPath?: string;
+  slot?: number;
+}
 export interface PosterPdfRequest {
   /**
    * Target page size for output chunks (e.g., 'A4', 'Letter', 'A3')
@@ -1470,7 +1474,7 @@ export interface SignPDFWithCertRequest {
    */
   pkcs11LibraryPath?: string;
   /**
-   * Optional PKCS#11 slot index. When omitted the first slot with a token is used.
+   * Optional PKCS#11 slot ID, as /hardware/pkcs11-tokens reports it. When omitted the only slot holding a token is used, else the module's first slot.
    */
   pkcs11Slot?: number;
   privateKeyFile?: File;
@@ -1698,6 +1702,7 @@ export type ToolEndpoint =
   | "/api/v1/security/auto-redact"
   | "/api/v1/security/cert-sign"
   | "/api/v1/security/cert-sign/hardware/pkcs11-certificates"
+  | "/api/v1/security/cert-sign/hardware/pkcs11-tokens"
   | "/api/v1/security/cert-sign/sessions"
   | "/api/v1/security/cert-sign/validate-certificate"
   | "/api/v1/security/get-info-on-pdf"
@@ -1802,6 +1807,7 @@ export interface ToolApiParams {
   "/api/v1/security/auto-redact": RedactPdfRequest;
   "/api/v1/security/cert-sign": SignPDFWithCertRequest;
   "/api/v1/security/cert-sign/hardware/pkcs11-certificates": Pkcs11CertificatesRequest;
+  "/api/v1/security/cert-sign/hardware/pkcs11-tokens": Pkcs11TokensRequest;
   "/api/v1/security/cert-sign/sessions": SecurityCertSignSessionsRequest;
   "/api/v1/security/cert-sign/validate-certificate": SecurityCertSignValidateCertificateRequest;
   "/api/v1/security/get-info-on-pdf": SecurityGetInfoOnPdfRequest;
@@ -1907,6 +1913,7 @@ export const TOOL_ENDPOINTS = [
   "/api/v1/security/auto-redact",
   "/api/v1/security/cert-sign",
   "/api/v1/security/cert-sign/hardware/pkcs11-certificates",
+  "/api/v1/security/cert-sign/hardware/pkcs11-tokens",
   "/api/v1/security/cert-sign/sessions",
   "/api/v1/security/cert-sign/validate-certificate",
   "/api/v1/security/get-info-on-pdf",

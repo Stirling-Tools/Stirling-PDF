@@ -3,6 +3,7 @@ package stirling.software.SPDF.service.windows;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
@@ -12,7 +13,9 @@ import static org.mockito.Mockito.when;
 import java.security.MessageDigest;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -100,5 +103,102 @@ class WindowsKeyLocationTest {
         assumeFalse(System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win"));
         assertNull(WindowsCrypto.get());
         assertNull(WindowsKeyLocation.isOnToken(cert()));
+    }
+
+    @Test
+    void deviceComesFromTheProviderNamedOnTheCertificate() throws Exception {
+        AtomicReference<byte[]> asked = new AtomicReference<>();
+        stirling.software.SPDF.model.api.security.HardwareKeyDevice device =
+                WindowsKeyLocation.device(
+                        cert(),
+                        sha1 -> {
+                            asked.set(sha1);
+                            return new WindowsCrypto.KeyProvider(
+                                    "Microsoft Smart Card Key Storage Provider",
+                                    0,
+                                    OptionalInt.empty());
+                        });
+        assertArrayEquals(MessageDigest.getInstance("SHA-1").digest(DER), asked.get());
+        assertEquals(
+                stirling.software.SPDF.model.api.security.HardwareKeyKind.SMART_CARD,
+                device.kind());
+        assertTrue(device.removable());
+    }
+
+    @Test
+    void deviceIsNullWithoutAKeyOrOnFailure() throws Exception {
+        assertNull(WindowsKeyLocation.device(cert(), sha1 -> null));
+        assertNull(
+                WindowsKeyLocation.device(
+                        cert(),
+                        sha1 -> {
+                            throw new UnsatisfiedLinkError("crypt32.dll");
+                        }));
+        assertNull(WindowsKeyLocation.device(null, sha1 -> null));
+    }
+
+    private static final String THUMBPRINT = "0123456789abcdef0123456789abcdef01234567";
+
+    private static String fact(WindowsCrypto.KeyLink key) {
+        return WindowsKeyLocation.storeFact(new WindowsCrypto.StoreCertificate(THUMBPRINT, key));
+    }
+
+    private static WindowsCrypto.KeyLink link(String provider, String container) {
+        return new WindowsCrypto.KeyLink(provider, container, 0, -1, 0);
+    }
+
+    @Test
+    void associatingAKeyWithAStoredCertificateChangesItsFact() {
+        String withoutKey = fact(null);
+        String withKey = fact(link("Microsoft Software Key Storage Provider", "container-1"));
+        assertTrue(withoutKey.startsWith(THUMBPRINT));
+        assertTrue(withKey.startsWith(THUMBPRINT));
+        assertNotEquals(withoutKey, withKey);
+    }
+
+    @Test
+    void anyChangeToTheLinkedKeyChangesTheFact() {
+        String base = fact(link("Provider", "container-1"));
+        assertEquals(base, fact(link("Provider", "container-1")));
+        assertNotEquals(base, fact(link("Provider", "container-2")));
+        assertNotEquals(base, fact(link("Other Provider", "container-1")));
+        assertNotEquals(base, fact(new WindowsCrypto.KeyLink("Provider", "container-1", 1, 2, 0)));
+        assertNotEquals(
+                base, fact(new WindowsCrypto.KeyLink("Provider", "container-1", 0, -1, 0x20)));
+    }
+
+    @Test
+    void aColonInANameDoesNotMoveTheBoundaryBetweenProviderAndContainer() {
+        assertNotEquals(fact(link("a:b", "c")), fact(link("a", "b:c")));
+    }
+
+    @Test
+    void unsetNamesStillGiveAFact() {
+        assertTrue(fact(link(null, null)).startsWith(THUMBPRINT));
+        assertNotEquals(fact(null), fact(link(null, null)));
+    }
+
+    @Test
+    void storeFactsHasOneFactPerCertificate() {
+        List<WindowsCrypto.StoreCertificate> store =
+                List.of(
+                        new WindowsCrypto.StoreCertificate("aa", null),
+                        new WindowsCrypto.StoreCertificate("bb", link("Provider", "c")));
+        assertEquals(
+                Optional.of(
+                        List.of(
+                                WindowsKeyLocation.storeFact(store.get(0)),
+                                WindowsKeyLocation.storeFact(store.get(1)))),
+                WindowsKeyLocation.storeFacts(() -> store));
+    }
+
+    @Test
+    void storeFactsIsEmptyWhenTheStoreCannotBeRead() {
+        assertEquals(
+                Optional.empty(),
+                WindowsKeyLocation.storeFacts(
+                        () -> {
+                            throw new IllegalStateException("store did not open");
+                        }));
     }
 }

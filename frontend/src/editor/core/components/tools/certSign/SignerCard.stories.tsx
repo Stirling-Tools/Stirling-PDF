@@ -11,8 +11,10 @@ import {
   YUBIKEY,
 } from "@editor/components/tools/certSign/signerFixtures";
 
-const identityOf = (cert: MockCert) =>
-  identityFromCert(toInfo(cert, "WINDOWS_STORE"));
+const identityOf = (cert: MockCert, present = true) =>
+  identityFromCert(
+    toInfo(cert, "WINDOWS_STORE", { withDevice: true, present }),
+  );
 
 const meta = {
   title: "Tools/Sign with Certificate/Parts/SignerCard",
@@ -46,13 +48,13 @@ export const ExpiringSoon: Story = {
 };
 
 export const Unplugged: Story = {
-  args: { status: "absent", identity: identityOf(YUBIKEY) },
+  args: { status: "absent", identity: identityOf(YUBIKEY, false) },
 };
 
 export const StillWaiting: Story = {
   args: {
     status: "absent",
-    identity: identityOf(YUBIKEY),
+    identity: identityOf(YUBIKEY, false),
     stillWaiting: true,
   },
 };
@@ -61,7 +63,7 @@ export const StillWaiting: Story = {
 export const UnpluggedManualRetry: Story = {
   args: {
     status: "absent",
-    identity: identityOf(YUBIKEY),
+    identity: identityOf(YUBIKEY, false),
     manualOnly: true,
   },
 };
@@ -79,6 +81,14 @@ const pinFooter = (error?: string) => (
 
 export const Locked: Story = {
   args: { status: "locked", footer: pinFooter() },
+};
+
+export const WrongPin: Story = {
+  args: {
+    status: "locked",
+    footer: pinFooter("Wrong PIN. Too many tries lock the key."),
+    shake: 1,
+  },
 };
 
 export const Expired: Story = {

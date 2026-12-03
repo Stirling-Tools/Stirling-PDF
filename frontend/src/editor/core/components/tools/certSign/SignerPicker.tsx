@@ -22,7 +22,8 @@ interface SignerPickerProps {
   lockedTokens: LockedToken[];
   /** Renders the inline PIN form under a locked token's row. */
   renderUnlock: (token: LockedToken) => ReactNode;
-  openLockedPath: string | null;
+  /** Key of the locked row whose unlock form is open. */
+  openLockedKey: string | null;
   onOpenLocked: (path: string) => void;
   onChoose: (entry: PickerEntry) => void;
   onForget: (entry: PickerEntry) => void;
@@ -89,7 +90,7 @@ const SignerPicker = ({
   entries,
   lockedTokens,
   renderUnlock,
-  openLockedPath,
+  openLockedKey,
   onOpenLocked,
   onChoose,
   onForget,
@@ -179,7 +180,7 @@ const SignerPicker = ({
           ? t("certSign.signer.noneOnKey", "No IDs on this key.")
           : t("certSign.signer.lockedRow", "Locked · enter PIN to see IDs"),
     };
-    const open = openLockedPath === token.path && !token.alreadyListed;
+    const open = openLockedKey === token.key && !token.alreadyListed;
     const body = (
       <SignerIdentityRow
         identity={identity}
@@ -194,7 +195,7 @@ const SignerPicker = ({
     );
     return (
       <div
-        key={token.path}
+        key={token.key}
         className="signer-locked"
         data-open={open || undefined}
         data-testid="signer-locked-token"
@@ -207,7 +208,7 @@ const SignerPicker = ({
           <button
             type="button"
             className="signer-option"
-            onClick={() => onOpenLocked(token.path)}
+            onClick={() => onOpenLocked(token.key)}
             disabled={disabled}
           >
             {body}

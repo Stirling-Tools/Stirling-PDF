@@ -7,6 +7,7 @@ import {
   CERTS,
   ENTRA,
   GOV_ID,
+  NITRO_A,
   toInfo,
   YUBIKEY,
 } from "@editor/components/tools/certSign/signerFixtures";
@@ -17,7 +18,9 @@ const meta = {
   component: SignerIdentityRow,
   parameters: { layout: "padded" },
   args: {
-    identity: identityFromCert(toInfo(YUBIKEY, "WINDOWS_STORE")),
+    identity: identityFromCert(
+      toInfo(YUBIKEY, "WINDOWS_STORE", { withDevice: true }),
+    ),
   },
 } satisfies Meta<typeof SignerIdentityRow>;
 export default meta;
@@ -33,29 +36,39 @@ const Rows = ({ certs }: { certs: HardwareCertificateInfo[] }) => (
 
 export const Row: Story = {};
 
-/** Every listed ID, including an expired and an expiring one. */
-export const EveryId: Story = {
-  render: () => <Rows certs={CERTS.map((c) => toInfo(c, "WINDOWS_STORE"))} />,
+/** One row per kind of device the backend can name, plus an expired and an expiring ID. */
+export const EveryDeviceKind: Story = {
+  render: () => (
+    <Rows
+      certs={[...CERTS, NITRO_A].map((c) =>
+        toInfo(c, "WINDOWS_STORE", { withDevice: true }),
+      )}
+    />
+  ),
 };
 
-/** One row per icon: on a token, read by card software, saved here, location unknown, and the server's own. */
-export const WhereKeysLive: Story = {
+/** A backend that does not name the device: one row per icon, from where the key lives alone. */
+export const WithoutDeviceInfo: Story = {
   render: () => (
     <Rows
       certs={[
-        toInfo(YUBIKEY, "WINDOWS_STORE"),
-        toInfo(GOV_ID, "PKCS11"),
+        toInfo(YUBIKEY, "WINDOWS_STORE", { withDevice: false }),
+        toInfo(GOV_ID, "PKCS11", { withDevice: false }),
         {
-          ...toInfo(YUBIKEY, "WINDOWS_STORE"),
+          ...toInfo(YUBIKEY, "WINDOWS_STORE", { withDevice: false }),
           alias: "Software ID",
           onToken: false,
         },
         {
-          ...toInfo(ENTRA, "WINDOWS_STORE"),
+          ...toInfo(ENTRA, "WINDOWS_STORE", { withDevice: false }),
           alias: "Unknown location",
           onToken: null,
         },
-        { ...toInfo(GOV_ID, "WINDOWS_STORE"), source: "SERVER", onToken: null },
+        {
+          ...toInfo(GOV_ID, "WINDOWS_STORE", { withDevice: false }),
+          source: "SERVER",
+          onToken: null,
+        },
       ]}
     />
   ),

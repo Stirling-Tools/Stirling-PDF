@@ -42,6 +42,7 @@ export const identityFromCert = (
   notYetValid: cert.notYetValid,
   source: cert.source,
   onToken: cert.onToken,
+  device: cert.device,
 });
 
 export const identityFromRecent = (signer: RecentSigner): SignerIdentity => ({
@@ -51,6 +52,7 @@ export const identityFromRecent = (signer: RecentSigner): SignerIdentity => ({
   notAfter: signer.notAfter,
   source: signer.source,
   onToken: signer.onToken,
+  device: signer.device,
 });
 
 /** Short "where this key lives" text, or undefined when nothing honest can be said. */
@@ -58,8 +60,22 @@ export const useLocationText = () => {
   const { t } = useTranslation();
   return (location: KeyLocation): string | undefined => {
     switch (location.kind) {
+      case "labelled":
+        return location.label;
+      case "smartCardIn":
+        return t(
+          "certSign.device.where.smartCardIn",
+          "Smart card in {{reader}}",
+          {
+            reader: location.reader,
+          },
+        );
+      case "builtIn":
+        return t("certSign.device.where.builtIn", "Built into this computer");
       case "saved":
         return t("certSign.device.where.saved", "Saved on this computer");
+      case "securityKey":
+        return t("certSign.device.where.securityKey", "Security key");
       case "tokenOrCard":
         return t(
           "certSign.device.where.tokenOrCard",
@@ -77,6 +93,8 @@ interface SignerAvatarProps {
   identity: SignerIdentity;
   state?: SignerAvatarState;
   muted?: boolean;
+  /** Bumped on each rejected PIN; a new value replays the shake once. */
+  shake?: number;
   /** Bumped when the key turns up; a new value plays the settle ring once. */
   settle?: number;
 }
@@ -85,15 +103,21 @@ export const SignerAvatar = ({
   identity,
   state = "idle",
   muted = false,
+  shake = 0,
   settle = 0,
 }: SignerAvatarProps) => {
   const locationText = useLocationText();
-  const title = identity.where ?? locationText(keyLocation(identity));
+  const where = identity.where ?? locationText(keyLocation(identity));
+  const title = [where, identity.device?.manufacturer]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <span
+      key={shake}
       className="signer-avatar"
       data-state={state}
       data-muted={muted || undefined}
+      data-shake={shake > 0 || undefined}
       title={title || undefined}
     >
       <Icon name={keyIcon(identity)} size={16} />

@@ -34,8 +34,17 @@ export const StageStillWaiting: Story = {
 export const CompactSecurityKey: Story = {
   args: {
     variant: "compact",
-    icon: "key-round",
-    title: "Insert your security key",
+    icon: "usb",
+    title: "Insert your YubiKey 5 NFC",
+    hint: undefined,
+  },
+};
+
+export const CompactSmartCard: Story = {
+  args: {
+    variant: "compact",
+    icon: "id-card",
+    title: "Insert your smart card",
     hint: undefined,
   },
 };

@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api.security;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,8 +19,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.model.api.security.HardwareCertificateInfo;
+import stirling.software.SPDF.model.api.security.HardwarePresence;
 import stirling.software.SPDF.model.api.security.HardwareSigningCapabilities;
 import stirling.software.SPDF.model.api.security.Pkcs11CertificatesRequest;
+import stirling.software.SPDF.model.api.security.Pkcs11TokenInfo;
+import stirling.software.SPDF.model.api.security.Pkcs11TokensRequest;
 import stirling.software.SPDF.service.HardwareKeyStoreService;
 
 /**
@@ -72,13 +76,47 @@ public class HardwareSigningController {
         return ResponseEntity.ok(hardwareKeyStoreService.listMacKeychainCertificates());
     }
 
+    @PostMapping("/pkcs11-tokens")
+    @Operation(
+            summary = "List PKCS#11 tokens without a PIN",
+            description =
+                    "Reads each slot of an allowlisted PKCS#11 driver: the token's label, maker,"
+                            + " whether its reader has a PIN pad, and its public signing"
+                            + " certificates. Never logs in. 400 when the driver is not allowed or"
+                            + " this runtime cannot read tokens before login. Desktop-only,"
+                            + " loopback-only.")
+    public ResponseEntity<List<Pkcs11TokenInfo>> getPkcs11Tokens(
+            HttpServletRequest request, @RequestBody Pkcs11TokensRequest body) throws Exception {
+        hardwareKeyStoreService.assertLocalDesktop(request);
+        return ResponseEntity.ok(
+                hardwareKeyStoreService.listPkcs11Tokens(body.libraryPath(), body.slot()));
+    }
+
+    @GetMapping("/presence")
+    @Operation(
+            summary = "Revision of connected keys",
+            description =
+                    "An opaque revision that changes when a card reader, card, token or OS store"
+                            + " certificate comes or goes. Cheap enough to poll: never opens a key"
+                            + " store or loads a driver. 503 when this platform's store cannot be"
+                            + " watched, so clients re-list instead. Desktop-only, loopback-only.")
+    public ResponseEntity<HardwarePresence> getPresence(HttpServletRequest request) {
+        hardwareKeyStoreService.assertLocalDesktop(request);
+        return hardwareKeyStoreService
+                .presence()
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build());
+    }
+
     @PostMapping("/pkcs11-certificates")
     @Operation(
             summary = "List PKCS#11 token signing certificates",
             description =
                     "Logs into a PKCS#11 token with the supplied PIN and enumerates its signing"
-                            + " certificates. The PIN is used only for this call. Desktop-only,"
-                            + " loopback-only.")
+                            + " certificates. The PIN is used only for this call, and ignored for a"
+                            + " reader with its own PIN pad. A failed login answers 400 with a"
+                            + " code: PIN_INCORRECT, PIN_COUNT_LOW, PIN_FINAL_TRY, PIN_LOCKED or"
+                            + " TOKEN_ABSENT. Desktop-only, loopback-only.")
     public ResponseEntity<List<HardwareCertificateInfo>> getPkcs11Certificates(
             HttpServletRequest request, @RequestBody Pkcs11CertificatesRequest body)
             throws Exception {

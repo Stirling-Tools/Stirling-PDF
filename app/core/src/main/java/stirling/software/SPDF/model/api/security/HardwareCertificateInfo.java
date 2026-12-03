@@ -9,7 +9,8 @@ package stirling.software.SPDF.model.api.security;
  * sha256} is the certificate's SHA-256 fingerprint in lowercase hex, which a sign request can pass
  * back as {@code expectedCertificateSha256}. {@code displaySubject} is the subject as a visible
  * signature's certificate details line writes it. {@code loginOnly} marks a login (authentication)
- * certificate, so the picker can tell it from the signing one on the same card.
+ * certificate, so the picker can tell it from the signing one on the same card. {@code device}
+ * names what holds the key, null where the source cannot read it (the server certificate).
  */
 public record HardwareCertificateInfo(
         String alias,
@@ -27,4 +28,27 @@ public record HardwareCertificateInfo(
         boolean notYetValid,
         Boolean onToken,
         String sha256,
-        boolean loginOnly) {}
+        boolean loginOnly,
+        HardwareKeyDevice device) {
+
+    public HardwareCertificateInfo withDevice(HardwareKeyDevice newDevice) {
+        return new HardwareCertificateInfo(
+                alias,
+                source,
+                subject,
+                displaySubject,
+                issuer,
+                subjectCommonName,
+                issuerCommonName,
+                serialNumber,
+                keyAlgorithm,
+                notBefore,
+                notAfter,
+                expired,
+                notYetValid,
+                onToken,
+                sha256,
+                loginOnly,
+                newDevice);
+    }
+}

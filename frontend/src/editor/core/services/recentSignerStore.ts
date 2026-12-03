@@ -1,4 +1,7 @@
-import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
+import type {
+  HardwareCertificateInfo,
+  HardwareKeyDevice,
+} from "@editor/services/hardwareSigningService";
 
 export type HardwareSource = "WINDOWS_STORE" | "MACOS_KEYCHAIN" | "PKCS11";
 
@@ -15,6 +18,7 @@ export interface RecentSigner {
   notBefore?: string;
   notAfter: string;
   onToken?: boolean | null;
+  device?: HardwareKeyDevice;
   pkcs11LibraryPath?: string;
   pkcs11Slot?: number;
   lastUsed: number;
@@ -101,6 +105,7 @@ export function signerFromCert(
     notBefore: cert.notBefore,
     notAfter: cert.notAfter,
     onToken: cert.onToken,
+    device: cert.device,
     ...(cert.source === "PKCS11"
       ? {
           pkcs11LibraryPath: where.pkcs11LibraryPath,

@@ -20,7 +20,7 @@ import type { RecentSigner } from "@editor/services/recentSignerStore";
 /** The picker's rows for these Windows store IDs, built the way the tool builds them. */
 const entriesFor = (certs: MockCert[], recent: RecentSigner[] = []) =>
   toPickerEntries(
-    storeList(certs).map((cert) => ({ cert, key: listedKey(cert) })),
+    storeList("next", certs).map((cert) => ({ cert, key: listedKey(cert) })),
     recent,
   );
 
@@ -39,7 +39,7 @@ const meta = {
     entries: entriesFor(CERTS),
     lockedTokens: [],
     renderUnlock: (): ReactNode => null,
-    openLockedPath: null,
+    openLockedKey: null,
     onOpenLocked: fn(),
     onChoose: fn(),
     onForget: fn(),
@@ -84,19 +84,23 @@ export const LockedCardSoftware: Story = {
   args: {
     lockedTokens: [
       {
+        key: OPENSC.path,
         path: OPENSC.path,
         name: OPENSC.name,
         alreadyListed: false,
         empty: false,
+        pinPad: false,
       },
       {
+        key: YUBIKEY_PIV.path,
         path: YUBIKEY_PIV.path,
         name: YUBIKEY_PIV.name,
         alreadyListed: false,
         empty: false,
+        pinPad: false,
       },
     ],
-    openLockedPath: OPENSC.path,
+    openLockedKey: OPENSC.path,
     renderUnlock: () => (
       <PinForm
         label="PIN for your key"
