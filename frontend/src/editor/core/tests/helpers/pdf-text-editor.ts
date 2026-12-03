@@ -231,3 +231,10 @@ export async function openFormatMenu(
 export async function clearEditorSelection(page: Page): Promise<void> {
   await page.evaluate(() => window.__editor_store?.selection.clear());
 }
+
+/** Waits for the side panel's document settings, such as text grouping. */
+export async function waitForDocumentSettings(page: Page): Promise<void> {
+  await expect(
+    page.getByTestId("pdf-editor-grouping-mode-control"),
+  ).toBeVisible();
+}

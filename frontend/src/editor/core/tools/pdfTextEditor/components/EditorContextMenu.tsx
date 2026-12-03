@@ -433,6 +433,39 @@ function ContextMenuBody({
       ),
     );
   }
+  if (objects && hasRunSelection) {
+    // Merging and splitting paragraphs have no control of their own on the page.
+    // Locked runs can be neither merged nor split, so they are left out.
+    const selectedIds = new Set(selection.runIds);
+    const unlockedByPage = state.pages.map((page) =>
+      page.runs.filter((run) => selectedIds.has(run.id) && !run.locked),
+    );
+    const unlocked = unlockedByPage.flat();
+    const ungroupable =
+      selection.runIds.length === 1 &&
+      unlocked.length === 1 &&
+      (unlocked[0].paragraphLineCount ?? 0) > 1;
+    // Runs merge only with others on their own page.
+    if (unlockedByPage.some((runs) => runs.length >= 2))
+      particular.push(
+        item(
+          "merge",
+          t("pdfTextEditor.sidebar.group", "Group"),
+          () => currentEditorSession()?.mergeSelection(),
+          "pdf-editor-context-group",
+          { shortcut: modShortcut("M") },
+        ),
+      );
+    if (ungroupable)
+      particular.push(
+        item(
+          "split",
+          t("pdfTextEditor.sidebar.ungroup", "Ungroup"),
+          () => currentEditorSession()?.ungroupSelection(),
+          "pdf-editor-context-ungroup",
+        ),
+      );
+  }
   if (objects && imageId) {
     particular.push(
       item(

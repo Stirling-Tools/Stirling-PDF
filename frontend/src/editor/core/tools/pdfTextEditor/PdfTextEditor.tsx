@@ -53,10 +53,12 @@ import { useReviewMarkedTaggedBridge } from "@editor/tools/pdfTextEditor/hooks/u
 import { useReviewLanguageBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewLanguageBridge";
 import { ReviewErrorPortal } from "@editor/tools/pdfTextEditor/components/review/ReviewErrorPortal";
 import { EditorPanelActions } from "@editor/tools/pdfTextEditor/components/EditorPanelActions";
+import { ToolPanelFooter } from "@editor/components/tools/ToolPanelFooter";
 import { EditorHeaderHelp } from "@editor/tools/pdfTextEditor/components/EditorHeaderHelp";
 import "@editor/tools/pdfTextEditor/PdfTextEditor.css";
 import type { PagePoint } from "@editor/tools/pdfTextEditor/store/contextMenu";
 import {
+  EditorAwaySidebar,
   EditorSidebar,
   type SidebarProps,
 } from "@editor/tools/pdfTextEditor/components/EditorSidebar";
@@ -637,7 +639,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     const targets: Array<{ pageIndex: number; runId: string }> = [];
     for (const pageIdx of doc.loadedPages().map((p) => p.index)) {
       for (const r of doc.page(pageIdx).runs) {
-        if (!ids.includes(r.id)) continue;
+        if (!ids.includes(r.id) || r.locked) continue;
         if (r.paragraphMemberPtrs.length < 2) continue;
         targets.push({ pageIndex: pageIdx, runId: r.id });
       }
@@ -662,7 +664,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     const byPage = new Map<number, string[]>();
     for (const page of doc.loadedPages()) {
       for (const r of page.runs) {
-        if (!selectedIds.has(r.id)) continue;
+        if (!selectedIds.has(r.id) || r.locked) continue;
         const list = byPage.get(r.pageIndex) ?? [];
         list.push(r.id);
         byPage.set(r.pageIndex, list);
@@ -801,7 +803,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   const ocrAvailable =
     panel.state.loading && !ocr.running ? null : ocr.available;
   const inspector = useMemo<
-    Omit<SidebarProps, "store" | "state" | "selection" | "initialTab">
+    Omit<SidebarProps, "store" | "state" | "selection">
   >(
     () => ({
       canGroup: panel.selection.runIds.length >= 2,
@@ -839,6 +841,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       save: handleSave,
       download: handleDownload,
       pickImage: openImagePicker,
+      mergeSelection: handleMergeSelection,
+      ungroupSelection: handleUngroupSelection,
       // The viewer mounts only the pages near the viewport.
       revealPage: (pageIndex: number) =>
         scrollActions.scrollToPage(pageIndex + 1),
@@ -851,12 +855,16 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     handleSave,
     handleDownload,
     openImagePicker,
+    handleMergeSelection,
+    handleUngroupSelection,
   ]);
 
   const sidebarProps = {
     store,
     state: panel.state,
     selection: panel.selection,
+    fileId: sourceFileId,
+    fileName: openedFileName,
     ...inspector,
   };
 
@@ -931,20 +939,31 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         selectedTool === "pdfTextEditor" && (
           <>
             <EditorHeaderHelp onShowHelp={onShowHelp} />
-            <EditorSidebar {...sidebarProps} desktop />
+            {state.hasDocument && workbench !== "viewer" ? (
+              <EditorAwaySidebar
+                fileId={sourceFileId}
+                fileName={openedFileName}
+                dirty={state.dirty}
+                onReturn={pinWorkbench}
+              />
+            ) : (
+              <EditorSidebar {...sidebarProps} desktop />
+            )}
           </>
         )
       )}
       {state.hasDocument && (
-        <EditorPanelActions
-          store={store}
-          compact={isMobile}
-          dirty={state.dirty}
-          onSave={handleSave}
-          onDownload={handleDownload}
-          onOpenFind={onOpenFind}
-          onShowHelp={onShowHelp}
-        />
+        <ToolPanelFooter>
+          <EditorPanelActions
+            store={store}
+            compact={isMobile}
+            dirty={state.dirty}
+            onSave={handleSave}
+            onDownload={handleDownload}
+            onOpenFind={onOpenFind}
+            onShowHelp={onShowHelp}
+          />
+        </ToolPanelFooter>
       )}
     </Stack>
   );

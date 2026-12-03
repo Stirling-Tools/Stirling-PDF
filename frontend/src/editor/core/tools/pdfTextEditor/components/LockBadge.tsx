@@ -1,4 +1,4 @@
-import { Tooltip } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import type { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
@@ -62,7 +62,7 @@ export function LockBadge({
       // A press on a locked item stays inert, as it is on the item itself.
       onPointerDown={underContent ? undefined : (e) => e.stopPropagation()}
     >
-      <Tooltip label={label} position="top" withArrow>
+      <Tooltip content={label} position="top" arrow>
         <button
           type="button"
           className="pdf-editor-lock-badge"
