@@ -41,6 +41,8 @@ import { usePageLabels } from "@editor/components/viewer/hooks/usePageLabels";
 import { BookmarkSidebar } from "@editor/components/viewer/BookmarkSidebar";
 import { AttachmentSidebar } from "@editor/components/viewer/AttachmentSidebar";
 import { LayerSidebar } from "@editor/components/viewer/LayerSidebar";
+import { ReaderDocumentTitle } from "@editor/components/viewer/readerRail/ReaderDocumentTitle";
+import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import {
   useNavigationGuard,
   useNavigationState,
@@ -84,13 +86,12 @@ import { usePolicyFileBadges } from "@editor/hooks/usePolicyFileBadges";
 import { alert } from "@editor/components/toast";
 import { useDamagedFileRepair } from "@editor/contexts/DamagedFileRepairContext";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
-import "@editor/tools/pdfTextEditor/components/EditorTopBar.css";
 import {
   PAGES_PAST_INSET_ATTR,
   usePagesPastInset,
 } from "@editor/components/viewer/usePagesPastInset";
 import { shouldRefitOnResize } from "@editor/components/viewer/refitOnResize";
+import { registerFeedbackTagObstacle } from "@editor/components/feedback/feedbackTagObstacle";
 import "@editor/components/viewer/viewerPages.css";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -597,7 +598,7 @@ const EmbedPdfViewerContent = ({
   } = useNavigationGuard();
 
   const { selectedTool } = useNavigationState();
-  const isMobile = useIsMobile();
+  const { readerMode } = useToolWorkflow();
 
   useEffect(() => {
     if (selectedTool !== "redact") {
@@ -1199,7 +1200,7 @@ const EmbedPdfViewerContent = ({
     registerUnsavedChangesChecker(checkForChanges);
 
     return () => {
-      unregisterUnsavedChangesChecker();
+      unregisterUnsavedChangesChecker(checkForChanges);
     };
   }, [
     historyApiRef,
@@ -2127,20 +2128,7 @@ const EmbedPdfViewerContent = ({
           {currentFile && isStirlingFile(currentFile) && (
             <PdfProtectionStatus key={currentFile.fileId} file={currentFile} />
           )}
-          {pageTool ? (
-            <pageTool.Toolbar />
-          ) : (
-            selectedTool === "pdfTextEditor" &&
-            !isMobile &&
-            !previewFile && (
-              // Holds the editor bar's place while the editor loads, so the
-              // bar shows at once and the pages do not shift when it lands.
-              <div
-                className="pdf-editor-topbar pdf-editor-topbar--pending"
-                data-testid="pdf-editor-toolbar-pending"
-              />
-            )
-          )}
+          {pageTool && <pageTool.Toolbar />}
           {/* EmbedPDF Viewer */}
           <Box
             ref={pdfContainerRef}
@@ -2260,6 +2248,14 @@ const EmbedPdfViewerContent = ({
         </>
       )}
 
+      {readerMode && currentFile && !previewFile && (
+        <ReaderDocumentTitle
+          name={currentFile.name}
+          rightMarginRem={totalRightMargin}
+          scrollbarWidth={scrollbarWidth}
+        />
+      )}
+
       {/* Bottom Toolbar Overlay */}
       {effectiveFile && !pageTool?.BottomBar && (
         <div
@@ -2284,7 +2280,10 @@ const EmbedPdfViewerContent = ({
             background: "transparent",
           }}
         >
-          <div style={{ pointerEvents: "auto" }}>
+          <div
+            ref={registerFeedbackTagObstacle}
+            style={{ pointerEvents: "auto" }}
+          >
             <PdfViewerToolbar
               currentPage={scrollState.currentPage}
               totalPages={scrollState.totalPages}
