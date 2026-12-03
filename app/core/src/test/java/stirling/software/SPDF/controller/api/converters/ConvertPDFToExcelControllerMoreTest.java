@@ -15,10 +15,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.poi.ss.usermodel.DataFormatter;
@@ -110,6 +113,11 @@ class ConvertPDFToExcelControllerMoreTest {
 
     private static PDDocument tableDoc(Borders borders) throws Exception {
         PDDocument doc = new PDDocument();
+        drawTable(doc, borders, new PDType1Font(Standard14Fonts.FontName.HELVETICA));
+        return doc;
+    }
+
+    private static PDPage drawTable(PDDocument doc, Borders borders, PDFont font) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         doc.addPage(page);
 
@@ -138,7 +146,6 @@ class ConvertPDFToExcelControllerMoreTest {
                 }
                 cs.stroke();
             }
-            PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
             for (int r = 0; r < rows; r++) {
                 for (int c = 0; c < TABLE[r].length; c++) {
                     cs.beginText();
@@ -149,7 +156,7 @@ class ConvertPDFToExcelControllerMoreTest {
                 }
             }
         }
-        return doc;
+        return page;
     }
 
     /** Every non-empty row of every sheet, each cell as Excel would display its value. */
@@ -233,6 +240,44 @@ class ConvertPDFToExcelControllerMoreTest {
                 assertThat(rows.get(r)).containsExactly(TABLE[r]);
             }
         }
+
+        @Test
+        @DisplayName("keeps fonts a selected page inherits from the page tree")
+        void nonConsecutivePagesKeepInheritedResources() throws Exception {
+            PDFWithPageNums request = new PDFWithPageNums();
+            request.setFileInput(pdf("table.pdf"));
+            request.setPageNumbers("1,3");
+
+            when(pdfDocumentFactory.load(request)).thenReturn(tableOnPageThreeInheritingFonts());
+
+            ResponseEntity<Resource> response = controller.pdfToExcel(request);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            List<List<String>> rows = rows(response);
+            assertThat(rows).hasSize(TABLE.length);
+            for (int r = 0; r < TABLE.length; r++) {
+                assertThat(rows.get(r)).containsExactly(TABLE[r]);
+            }
+        }
+    }
+
+    /**
+     * Blank pages 1 and 2, then the table on page 3 with its fonts on the page tree root. The font
+     * is an embedded Identity-H font: PDFBox reads a page that lost its font with Helvetica, which
+     * only decodes standard-encoded text.
+     */
+    private static PDDocument tableOnPageThreeInheritingFonts() throws Exception {
+        PDDocument doc = blankPages(2);
+        PDFont font;
+        try (InputStream in =
+                ConvertPDFToExcelControllerMoreTest.class.getResourceAsStream(
+                        "/static/fonts/DejaVuSans.ttf")) {
+            font = PDType0Font.load(doc, in);
+        }
+        PDPage table = drawTable(doc, Borders.NONE, font);
+        doc.getPages().getCOSObject().setItem(COSName.RESOURCES, table.getResources());
+        table.getCOSObject().removeItem(COSName.RESOURCES);
+        return doc;
     }
 
     @Nested

@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -88,12 +89,22 @@ public class ConvertPDFToExcelController {
         } else {
             try (PDDocument chosen = new PDDocument()) {
                 for (int page : pages) {
-                    chosen.importPage(document.getPage(page - 1));
+                    copyPage(document.getPage(page - 1), chosen);
                 }
                 officeConversionService.convert(chosen, out, "xlsx", settings);
             }
         }
         return OfficeConversionService.hasCells(out);
+    }
+
+    // importPage drops what a page inherits from its page tree, so without this a page whose fonts
+    // sit on the tree root loses its text, and an inherited rotation lays the table out sideways.
+    private static void copyPage(PDPage source, PDDocument target) throws IOException {
+        PDPage copy = target.importPage(source);
+        copy.setResources(source.getResources());
+        copy.setMediaBox(source.getMediaBox());
+        copy.setCropBox(source.getCropBox());
+        copy.setRotation(source.getRotation());
     }
 
     private static boolean consecutive(List<Integer> pages) {
