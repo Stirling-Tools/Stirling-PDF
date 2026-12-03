@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { PDFArray, PDFDict, PDFName, type PDFDocument, type PDFHexString, type PDFString } from "@cantoo/pdf-lib";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { toggleViewerPanel } from "@editor/tests/helpers/ui-helpers";
 import {
@@ -7,6 +8,7 @@ import {
   PAGE_COLOURS,
   expectColour,
   expectCurrentPage,
+  downloadViewerPdf,
   expectNavigationPageDrawn,
   isMostlyInView,
   openInViewer,
@@ -15,8 +17,8 @@ import {
 
 /**
  * What the viewer's side panels show for a real document and where their
- * items take the user. Each panel's content comes from the PDF engine, so
- * these hold the panels to the document rather than to stand-in data.
+ * items take the user. Every panel is read from the document itself, so
+ * these hold the panels to the PDF rather than to stand-in data.
  */
 
 const RED: readonly [number, number, number] = [220, 41, 41];
@@ -24,6 +26,15 @@ const BLUE: readonly [number, number, number] = [41, 69, 220];
 const WHITE: readonly [number, number, number] = [255, 255, 255];
 const RED_BOX = { x: 0.2, y: 0.15, width: 0.6, height: 0.2 };
 const BLUE_BOX = { x: 0.2, y: 0.65, width: 0.6, height: 0.2 };
+
+/** Names of the layers a saved PDF hides by default. */
+function hiddenLayerNames(doc: PDFDocument): string[] {
+  const properties = doc.catalog.lookup(PDFName.of("OCProperties"), PDFDict);
+  const off = properties.lookup(PDFName.of("D"), PDFDict).lookupMaybe(PDFName.of("OFF"), PDFArray);
+  return (off?.asArray() ?? []).map((ref) =>
+    (doc.context.lookup(ref, PDFDict).lookup(PDFName.of("Name")) as PDFString | PDFHexString).decodeText(),
+  );
+}
 
 test.describe("Viewer side panels", () => {
   test.describe.configure({ timeout: 120_000 });
@@ -48,9 +59,6 @@ test.describe("Viewer side panels", () => {
   });
 
   test("Pages panel marks the page being read", async ({ page }) => {
-    // The panel reads the current page only when something else re-renders it,
-    // so its mark stays on the page it opened on.
-    test.fail();
     await openInViewer(page, NAVIGATION_PDF);
     await toggleViewerPanel(page, "Pages");
     const thumbnail = (pageNumber: number) =>
@@ -61,6 +69,9 @@ test.describe("Viewer side panels", () => {
 
     await page.getByRole("img", { name: "Page 4 thumbnail" }).click();
     await expectCurrentPage(page, 4);
+    // The panel reads the current page only when something else re-renders it,
+    // so its mark stays on the page it opened on.
+    test.fail();
     await expect(thumbnail(4)).toHaveAttribute("aria-current", "page");
     await expect(thumbnail(1)).not.toHaveAttribute("aria-current", "page");
   });
@@ -124,7 +135,7 @@ test.describe("Viewer side panels", () => {
     await expect(page.getByTestId("viewer-toggle-layers")).toHaveCount(0);
   });
 
-  test("Layers panel hides and shows a layer's content on the page", async ({ page }) => {
+  test("Layers panel hides and shows a layer's content on the page", async ({ page }, testInfo) => {
     await openInViewer(page, LAYERS_PDF);
     const firstPage = viewerPage(page, 0);
     await expectColour(page, firstPage, RED, RED_BOX);
@@ -140,6 +151,7 @@ test.describe("Viewer side panels", () => {
     await expectColour(page, viewerPage(page, 0), WHITE, RED_BOX);
     await expectColour(page, viewerPage(page, 0), BLUE, BLUE_BOX);
     await expect(page.locator(".layer-item", { hasText: "Red box" }).getByRole("checkbox")).not.toBeChecked();
+    expect(hiddenLayerNames(await downloadViewerPdf(page, testInfo))).toEqual(["Red box"]);
 
     await page.locator(".layer-item", { hasText: "Red box" }).getByRole("checkbox").click();
     await expectColour(page, viewerPage(page, 0), RED, RED_BOX);

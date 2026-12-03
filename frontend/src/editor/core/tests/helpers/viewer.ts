@@ -1,5 +1,7 @@
+import fs from "node:fs";
 import path from "node:path";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { PDFDocument } from "@cantoo/pdf-lib";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 /**
  * Viewer helpers that read only what the user sees: page elements, the page
@@ -61,20 +63,44 @@ export async function expectCurrentPage(page: Page, pageNumber: number): Promise
   });
 }
 
+interface Clip {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Where `part` of an element is on screen, or null while it is not laid out. */
+async function clipOf(target: Locator, part: Fraction): Promise<Clip | null> {
+  if ((await target.count()) === 0) return null;
+  const box = await target.boundingBox();
+  if (!box) return null;
+  return {
+    x: box.x + box.width * part.x,
+    y: box.y + box.height * part.y,
+    width: Math.max(1, box.width * part.width),
+    height: Math.max(1, box.height * part.height),
+  };
+}
+
+function isInsideWindow(page: Page, clip: Clip): boolean {
+  const size = page.viewportSize();
+  if (!size) return true;
+  return clip.x >= 0 && clip.y >= 0 && clip.x + clip.width <= size.width && clip.y + clip.height <= size.height;
+}
+
 /** The average colour of part of an element, as the screen shows it. */
 export async function averageColour(
   page: Page,
   target: Locator,
   part: Fraction = { x: 0, y: 0, width: 1, height: 1 },
 ): Promise<Rgb> {
-  const box = await target.boundingBox();
-  if (!box) throw new Error("Element has no bounding box");
-  const clip = {
-    x: box.x + box.width * part.x,
-    y: box.y + box.height * part.y,
-    width: Math.max(1, box.width * part.width),
-    height: Math.max(1, box.height * part.height),
-  };
+  const clip = await clipOf(target, part);
+  if (!clip) throw new Error("Element has no bounding box");
+  return colourOfClip(page, clip);
+}
+
+async function colourOfClip(page: Page, clip: Clip): Promise<Rgb> {
   const png = (await page.screenshot({ clip })).toString("base64");
   return page.evaluate(async (data) => {
     const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
@@ -117,10 +143,10 @@ export async function expectColour(
   await expect
     .poll(
       async () => {
-        // Off screen, or swapped out mid-scroll: not drawn yet, so poll again.
-        if (!(await isMostlyInView(target).catch(() => false))) return Number.POSITIVE_INFINITY;
-        const seen = await averageColour(page, target, part).catch(() => null);
-        return seen ? colourDistance(seen, colour) : Number.POSITIVE_INFINITY;
+        // Not laid out yet, or still scrolling into view: poll again.
+        const clip = await clipOf(target, part);
+        if (!clip || !isInsideWindow(page, clip)) return Number.POSITIVE_INFINITY;
+        return colourDistance(await colourOfClip(page, clip), colour);
       },
       { timeout: 20_000, message: `expected colour ${colour.join(",")}` },
     )
@@ -130,6 +156,18 @@ export async function expectColour(
 /** Waits until a NAVIGATION_PDF page has drawn its own colour band. */
 export async function expectNavigationPageDrawn(page: Page, index: number): Promise<void> {
   await expectColour(page, viewerPage(page, index), PAGE_COLOURS[index]);
+}
+
+/**
+ * Downloads the open document from the workbench bar and parses it, so a
+ * spec can check what the viewer actually wrote rather than what it shows.
+ */
+export async function downloadViewerPdf(page: Page, testInfo: TestInfo, name = "viewer-download.pdf"): Promise<PDFDocument> {
+  const downloading = page.waitForEvent("download", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  const target = testInfo.outputPath(name);
+  await (await downloading).saveAs(target);
+  return PDFDocument.load(fs.readFileSync(target));
 }
 
 /** Whether most of an element's area is inside the window. */
