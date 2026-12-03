@@ -5,6 +5,7 @@ import type {
 import { PdfAnnotationSubtype } from "@embedpdf/models";
 import type { PdfAnnotationObject } from "@embedpdf/models";
 import { clickToClickLineHandler } from "@editor/components/viewer/clickToClickLineHandler";
+import { uprightImageStampHandler } from "@editor/components/viewer/uprightImageStampHandler";
 
 // LooseAnnotationTool bypasses strict Partial<T> defaults typing from the library:
 // EmbedPDF accepts extra runtime properties (borderWidth, textColor, finishOnDoubleClick,
@@ -430,5 +431,14 @@ export function registerAnnotationTools(
         pointerHandler: clickToClickLineHandler(tool.pointerHandler),
       });
     }
+  }
+
+  const stamp = annotationApi.getTool?.("stamp");
+  if (stamp?.pointerHandler) {
+    annotationApi.addTool({
+      ...stamp,
+      behavior: { ...stamp.behavior, insertUpright: false },
+      pointerHandler: uprightImageStampHandler(stamp.pointerHandler),
+    });
   }
 }

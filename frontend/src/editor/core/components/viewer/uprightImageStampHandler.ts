@@ -1,0 +1,106 @@
+import type { HandlerFactory } from "@embedpdf/plugin-annotation";
+import type { PdfAnnotationObject, Rect, Size } from "@embedpdf/models";
+
+const wrapped = new WeakSet<object>();
+
+/** Turns an image clockwise by `turns` quarter turns, as PNG bytes and a data URL. */
+async function turnImage(
+  data: ArrayBuffer,
+  turns: number,
+): Promise<{ buffer: ArrayBuffer; dataUrl: string } | null> {
+  const bitmap = await createImageBitmap(new Blob([data]));
+  const sideways = turns % 2 === 1;
+  const canvas = document.createElement("canvas");
+  canvas.width = sideways ? bitmap.height : bitmap.width;
+  canvas.height = sideways ? bitmap.width : bitmap.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((turns * Math.PI) / 2);
+  ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+  bitmap.close();
+  const dataUrl = canvas.toDataURL("image/png");
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/png"),
+  );
+  if (!blob) return null;
+  return { buffer: await blob.arrayBuffer(), dataUrl };
+}
+
+/** Swaps a rect's width and height about its centre, keeping it on the page. */
+export function turnRect(rect: Rect, page: Size): Rect {
+  const width = Math.min(rect.size.height, page.width);
+  const height = Math.min(rect.size.width, page.height);
+  const cx = rect.origin.x + rect.size.width / 2;
+  const cy = rect.origin.y + rect.size.height / 2;
+  const clamp = (v: number, max: number) => Math.max(0, Math.min(v, max));
+  return {
+    origin: {
+      x: clamp(cx - width / 2, page.width - width),
+      y: clamp(cy - height / 2, page.height - height),
+    },
+    size: { width, height },
+  };
+}
+
+/**
+ * Places image stamps upright on a turned page by turning the image itself.
+ *
+ * EmbedPDF's own route (`insertUpright`) records a counter-rotation on the
+ * annotation instead, and its engine then draws the image into the unturned
+ * rect, so on a page turned a quarter the stamp comes out squashed and off its
+ * box, usually invisible. A pre-turned image in a plain rect renders the same
+ * in every viewer. The tool using this must not also set `insertUpright`.
+ */
+export function uprightImageStampHandler<
+  A extends PdfAnnotationObject,
+  TId extends string,
+>(base: HandlerFactory<A, TId>): HandlerFactory<A, TId> {
+  if (wrapped.has(base)) return base;
+  const factory: HandlerFactory<A, TId> = {
+    annotationType: base.annotationType,
+    create(context) {
+      // Turning the image back by the page's turn leaves it upright on screen.
+      const turns = (4 - (context.pageRotation % 4)) % 4;
+      if (turns === 0) return base.create(context);
+      return base.create({
+        ...context,
+        onCommit: (annotation, createContext) => {
+          const data =
+            createContext && "data" in createContext
+              ? createContext.data
+              : undefined;
+          if (!data) {
+            context.onCommit(annotation, createContext);
+            return;
+          }
+          void turnImage(data, turns)
+            .catch(() => null)
+            .then((turned) => {
+              if (!turned) {
+                context.onCommit(annotation, createContext);
+                return;
+              }
+              const stamp = annotation as A & { imageSrc?: string };
+              context.onCommit(
+                {
+                  ...annotation,
+                  ...(stamp.imageSrc ? { imageSrc: turned.dataUrl } : {}),
+                  rect:
+                    turns % 2 === 1
+                      ? turnRect(annotation.rect, context.pageSize)
+                      : annotation.rect,
+                },
+                {
+                  ...createContext,
+                  data: turned.buffer,
+                } as typeof createContext,
+              );
+            });
+        },
+      });
+    },
+  };
+  wrapped.add(factory);
+  return factory;
+}
