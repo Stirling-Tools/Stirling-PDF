@@ -73,11 +73,11 @@ export interface AddPasswordRequest {
    */
   keyLength?: 40 | 128 | 256;
   /**
-   * Password needed to change the prevent* restrictions. Must differ from password for them to hold.
+   * A second, separate password that only guards the prevent* restrictions; the file still opens without it. Must differ from password for the restrictions to hold.
    */
   ownerPassword?: string;
   /**
-   * Password needed to open the PDF. Leave empty to only add restrictions.
+   * Password needed to open the PDF, which is what password protecting a file usually means. Leave empty to only add restrictions.
    */
   password?: string;
   /**
