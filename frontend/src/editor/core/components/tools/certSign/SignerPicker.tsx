@@ -1,7 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { TextInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
 import {
   identityFromCert,
@@ -16,7 +15,6 @@ import "@editor/components/tools/certSign/SignerPicker.css";
 interface SignerPickerProps {
   entries: PickerEntry[];
   onChoose: (entry: PickerEntry) => void;
-  onForget: (entry: PickerEntry) => void;
   onRefresh: () => void;
   refreshing: boolean;
   disabled: boolean;
@@ -79,7 +77,6 @@ const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
 const SignerPicker = ({
   entries,
   onChoose,
-  onForget,
   onRefresh,
   refreshing,
   disabled,
@@ -142,19 +139,6 @@ const SignerPicker = ({
           >
             {body}
           </div>
-        )}
-        {entry.remembered && (
-          <ActionIcon
-            variant="quiet"
-            size="sm"
-            className="signer-forget"
-            aria-label={t("certSign.signer.forget", "Forget this ID")}
-            title={t("certSign.signer.forget", "Forget this ID")}
-            onClick={() => onForget(entry)}
-            disabled={disabled}
-          >
-            <Icon name="x" size={14} />
-          </ActionIcon>
         )}
       </div>
     );

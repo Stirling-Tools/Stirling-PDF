@@ -30,11 +30,9 @@ import {
   type DeviceKeyId,
   ENTRA,
   GOV_ID,
-  GUID,
   keychainList,
   MAC_CAPS,
   MAC_TOKEN_ONLY_CAPS,
-  type MockCert,
   type MockReply,
   NITRO_A,
   NITRO_B,
@@ -43,7 +41,6 @@ import {
   OPENSC,
   PIN_OK,
   pinReply,
-  remembered,
   storeList,
   storeListOf,
   tokenCerts,
@@ -56,13 +53,7 @@ import type {
   StepPhase,
 } from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
 import { forgetCardReads } from "@editor/services/cardReadStore";
-import {
-  forgetSigningHistory,
-  loadRecentSigners,
-  rememberSigner,
-  rememberSignMode,
-  type RecentSigner,
-} from "@editor/services/recentSignerStore";
+import { forgetSigningPreferences } from "@editor/services/signingPreferences";
 
 const meta = {
   title: "Tools/Sign with Certificate/Panel",
@@ -70,10 +61,10 @@ const meta = {
   // The tool reopens on the ID it last signed with, so one story's signature must not
   // reach the next.
   beforeEach: () => {
-    forgetSigningHistory();
+    forgetSigningPreferences();
     forgetCardReads();
     return () => {
-      forgetSigningHistory();
+      forgetSigningPreferences();
       forgetCardReads();
     };
   },
@@ -216,15 +207,6 @@ function deviceHandlers(scene: DeviceScene): RequestHandler[] {
     }),
   ];
 }
-
-/** A previous successful signature with `signer`, so the tool opens on its card. */
-const signedBefore = (signer: RecentSigner) => () => {
-  rememberSigner(signer);
-  rememberSignMode("DEVICE");
-};
-
-const tokenSigner = (cert: MockCert) =>
-  remembered(cert, "PKCS11", { pkcs11LibraryPath: OPENSC.path });
 
 async function signerStep(context: PlayContext) {
   const panel = await panelOf(context);
@@ -760,71 +742,25 @@ export const AllExpired: Story = {
   },
 };
 
-export const ReturningChecking: Story = {
-  parameters: withDevice({ store: () => "hang" }),
-  beforeEach: signedBefore(remembered(YUBIKEY, "WINDOWS_STORE")),
+/** Nothing is picked for the user, even when only one ID can sign. */
+export const OneIdNotChosen: Story = {
+  parameters: withDevice({ store: () => ({ json: storeList([YUBIKEY]) }) }),
   play: async (context) => {
-    await cardIs(context, "checking");
+    await chooseDevice(context);
+    const step = await phaseIs(context, "picker");
+    await idIssuedBy(step, YUBIKEY.issuer);
+    await expect(step.queryByTestId("signer-card")).toBeNull();
   },
 };
 
-export const ReturningReady: Story = {
+export const ChangeChosenId: Story = {
   parameters: withDevice(),
-  beforeEach: signedBefore(remembered(YUBIKEY, "WINDOWS_STORE")),
   play: async (context) => {
-    await cardIs(context, "ready");
-  },
-};
-
-export const ReturningUnplugged: Story = {
-  parameters: withDevice({
-    store: () => ({ json: storeList([ENTRA, GUID]) }),
-  }),
-  beforeEach: signedBefore(remembered(YUBIKEY, "WINDOWS_STORE")),
-  play: async (context) => {
-    const card = await cardIs(context, "absent");
-    await card.findByText("Insert your security key");
-  },
-};
-
-const keyInsertion = { inserted: false };
-
-/** The remembered key is plugged in while the card waits: it turns ready by itself. */
-export const KeyPluggedIn: Story = {
-  parameters: withDevice({
-    store: () => ({
-      json: storeList(keyInsertion.inserted ? CERTS : [ENTRA, GUID]),
-    }),
-  }),
-  beforeEach: () => {
-    keyInsertion.inserted = false;
-    signedBefore(remembered(YUBIKEY, "WINDOWS_STORE"))();
-  },
-  play: async (context) => {
-    await cardIs(context, "absent");
-    keyInsertion.inserted = true;
-    await cardIs(context, "ready");
-  },
-};
-
-export const RememberedExpired: Story = {
-  parameters: withDevice(),
-  beforeEach: signedBefore(remembered(OLD_CORP, "WINDOWS_STORE")),
-  play: async (context) => {
-    await cardIs(context, "expired");
-    const step = within(await signerStep(context));
-    await step.findByTestId("signer-picker");
-  },
-};
-
-export const ChangeAndForget: Story = {
-  parameters: withDevice(),
-  beforeEach: signedBefore(remembered(YUBIKEY, "WINDOWS_STORE")),
-  play: async (context) => {
+    const step = await yourIds(context);
+    await userEvent.click(await idIssuedBy(step, YUBIKEY.issuer));
     const card = await cardIs(context, "ready");
     await userEvent.click(card.getByTestId("signer-change"));
-    const step = within(await signerStep(context));
-    await step.findByRole("button", { name: "Forget this ID" });
+    await phaseIs(context, "picker");
   },
 };
 
@@ -838,10 +774,6 @@ export const SignedWithDevice: Story = {
     await userEvent.click(await idIssuedBy(step, YUBIKEY.issuer));
     await cardIs(context, "ready");
     await runToResults(context);
-    await expect(loadRecentSigners()[0]).toMatchObject({
-      alias: YUBIKEY.alias,
-      source: "WINDOWS_STORE",
-    });
   },
 };
 
@@ -882,22 +814,6 @@ export const LocateCardSoftware: Story = {
   },
 };
 
-export const TokenReadError: Story = {
-  parameters: withDevice({
-    pkcs11: () => ({ status: 400, json: { detail: NO_TOKEN } }),
-  }),
-  beforeEach: signedBefore(tokenSigner(YUBIKEY)),
-  play: async (context) => {
-    const card = await cardIs(context, "locked");
-    await submitPin(card, PIN_OK);
-    await card.findAllByText(
-      /^Couldn't unlock your key/,
-      undefined,
-      STAGE_TIMEOUT,
-    );
-  },
-};
-
 export const CapabilitiesError: Story = {
   parameters: withDevice({ capabilities: { status: 500, json: {} } }),
   play: async (context) => {
@@ -921,13 +837,13 @@ export const StoreReadError: Story = {
   },
 };
 
-/** A remembered ID whose store cannot be read: card software stays reachable, with the error kept. */
-export const StoreReadErrorReturning: Story = {
+/** A store that cannot be read leaves card software reachable, with the error kept. */
+export const StoreReadErrorCardStillReachable: Story = {
   parameters: withDevice({
     store: () => ({ status: 500, json: { detail: "Store unavailable" } }),
   }),
-  beforeEach: signedBefore(remembered(YUBIKEY, "WINDOWS_STORE")),
   play: async (context) => {
+    await chooseDevice(context);
     const step = await phaseIs(context, "readError");
     await userEvent.click(
       await step.findByTestId(
@@ -1030,11 +946,43 @@ export const MacCardSoftwareOnly: Story = {
   },
 };
 
-export const ReturningToken: Story = {
-  parameters: withDevice(),
-  beforeEach: signedBefore(tokenSigner(YUBIKEY)),
+const cardReads = { count: 0 };
+
+/** A card ID asks for its PIN again on its card: the dialog's PIN was not kept. */
+export const CardIdChosen: Story = {
+  parameters: withDevice({
+    pkcs11: (pin) => pinReply(pin, tokenCerts([NITRO_A, NITRO_B])),
+  }),
   play: async (context) => {
+    const step = await readCard(context);
+    await userEvent.click(await idIssuedBy(step, NITRO_A.issuer));
     const card = await cardIs(context, "locked");
     await waitFor(() => expect(card.getByTestId("signer-pin")).toHaveFocus());
+    await expect(card.getByTestId("signer-pin")).toHaveValue("");
+  },
+};
+
+/** The card is pulled out after its IDs were read: its PIN check fails, nothing signs. */
+export const CardRemovedBeforeSigning: Story = {
+  parameters: withDevice({
+    pkcs11: (pin) =>
+      cardReads.count++ === 0
+        ? pinReply(pin, tokenCerts([NITRO_A]))
+        : { status: 400, json: { detail: NO_TOKEN } },
+  }),
+  beforeEach: () => {
+    cardReads.count = 0;
+  },
+  play: async (context) => {
+    const step = await readCard(context);
+    await userEvent.click(await idIssuedBy(step, NITRO_A.issuer));
+    const card = await cardIs(context, "locked");
+    await submitPin(card, PIN_OK);
+    await card.findAllByText(
+      /^Couldn't unlock your key/,
+      undefined,
+      STAGE_TIMEOUT,
+    );
+    await cardIs(context, "locked");
   },
 };

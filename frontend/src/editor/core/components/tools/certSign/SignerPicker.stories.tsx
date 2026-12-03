@@ -9,18 +9,12 @@ import {
   NITRO_A,
   NITRO_B,
   OLD_CORP,
-  remembered,
   storeList,
 } from "@editor/components/tools/certSign/signerFixtures";
 import { toPickerEntries } from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
-import type { RecentSigner } from "@editor/services/recentSignerStore";
 
 /** The picker's rows for these Windows store IDs, built the way the tool builds them. */
-const entriesFor = (
-  certs: MockCert[],
-  recent: RecentSigner[] = [],
-  fresh: MockCert[] = [],
-) => {
+const entriesFor = (certs: MockCert[], fresh: MockCert[] = []) => {
   const listed = storeList(certs).map((cert) => ({
     cert,
     key: listedKey(cert),
@@ -28,7 +22,6 @@ const entriesFor = (
   const freshAliases = new Set(fresh.map((c) => c.alias));
   return toPickerEntries(
     listed,
-    recent,
     new Set(
       listed.filter((e) => freshAliases.has(e.cert.alias)).map((e) => e.key),
     ),
@@ -49,7 +42,6 @@ const meta = {
   args: {
     entries: entriesFor(CERTS),
     onChoose: fn(),
-    onForget: fn(),
     onRefresh: fn(),
     refreshing: false,
     disabled: false,
@@ -59,13 +51,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const YourIds: Story = {};
-
-/** The last ID used comes first and can be forgotten. */
-export const Remembered: Story = {
-  args: {
-    entries: entriesFor(CERTS, [remembered(ENTRA, "WINDOWS_STORE")]),
-  },
-};
 
 export const ManyIds: Story = {
   args: {
@@ -89,7 +74,7 @@ export const AllExpired: Story = {
 /** IDs just read off a card with its PIN: listed first and tinted until the tool is next opened. */
 export const JustReadFromCard: Story = {
   args: {
-    entries: entriesFor([...CERTS, NITRO_A, NITRO_B], [], [NITRO_A, NITRO_B]),
+    entries: entriesFor([...CERTS, NITRO_A, NITRO_B], [NITRO_A, NITRO_B]),
   },
 };
 

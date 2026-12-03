@@ -7,11 +7,7 @@ import type {
   HardwareSigningCapabilities,
   Pkcs11LibraryInfo,
 } from "@editor/services/hardwareSigningService";
-import {
-  signerFromCert,
-  type HardwareSource,
-  type RecentSigner,
-} from "@editor/services/recentSignerStore";
+import type { HardwareSource } from "@editor/services/signingPreferences";
 
 export interface MockCert {
   alias: string;
@@ -157,22 +153,6 @@ export const keychainList = () =>
 /** What card software lists after the PIN. */
 export const tokenCerts = (certs: MockCert[] = [YUBIKEY, GOV_ID, OLD_CORP]) =>
   certs.map((c) => toInfo(c, "PKCS11"));
-
-/** What the store keeps after `c` signed a day ago, built by the store's own constructor. */
-export function remembered(
-  c: MockCert,
-  source: HardwareSource,
-  extra: Partial<RecentSigner> = {},
-): RecentSigner {
-  const signer = signerFromCert(
-    toInfo(c, source),
-    c.cn,
-    { pkcs11LibraryPath: extra.pkcs11LibraryPath },
-    Date.now() - DAY_MS,
-  );
-  if (!signer) throw new Error(`${source} IDs are never remembered`);
-  return { ...signer, ...extra };
-}
 
 export const PIN_OK = "123456";
 /** The backend's reply to a rejected PIN. */

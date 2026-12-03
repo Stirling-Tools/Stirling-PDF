@@ -58,7 +58,7 @@ describe("expiryOf", () => {
   });
 
   it("treats a past notAfter as expired even without the flag", () => {
-    // A remembered ID carries no expired flag, only the date it was saved with.
+    // A chosen ID's card is drawn from its dates alone; no expired flag comes with them.
     expect(
       expiryOf(cert({ notAfter: "2026-11-01T00:00:00Z" }), NOW).state,
     ).toBe("expired");

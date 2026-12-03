@@ -20,12 +20,8 @@ import { BaseToolProps, ToolComponent } from "@editor/types/tool";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 import {
   loadLastSignMode,
-  loadRecentSigners,
-  rememberSigner,
   rememberSignMode,
-  signerFromCert,
-} from "@editor/services/recentSignerStore";
-import { digitalIdName } from "@editor/components/tools/certSign/deviceCertificates";
+} from "@editor/services/signingPreferences";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 
 type SettingsStep =
@@ -101,16 +97,13 @@ const CertSign = (props: BaseToolProps) => {
     }
     startingSourceApplied.current = true;
     const { signMode, certType } = base.params.parameters;
-    const lastSigner = loadRecentSigners()[0];
     if (
       hardwareAvailable &&
-      lastSigner &&
       loadLastSignMode() === "DEVICE" &&
       signMode === "MANUAL" &&
       certType === ""
     ) {
       base.params.updateParameter("signMode", "DEVICE");
-      base.params.updateParameter("certType", lastSigner.source);
     }
   }, [
     hasSelectedFiles,
@@ -123,8 +116,7 @@ const CertSign = (props: BaseToolProps) => {
   const [deviceCertificate, setDeviceCertificate] =
     useState<HardwareCertificateInfo | null>(null);
 
-  // Remembered only after a signature succeeds, so an ID that never signed is never offered
-  // back. The PIN is never part of it.
+  // The source is remembered once a signature succeeds; which ID signed never is.
   const recordedResult = useRef(false);
   useEffect(() => {
     if (!base.hasResults) {
@@ -133,20 +125,8 @@ const CertSign = (props: BaseToolProps) => {
     }
     if (recordedResult.current) return;
     recordedResult.current = true;
-    const params = base.params.parameters;
-    rememberSignMode(params.signMode);
-    if (params.signMode === "DEVICE" && deviceCertificate) {
-      const signer = signerFromCert(
-        deviceCertificate,
-        digitalIdName(deviceCertificate),
-        {
-          pkcs11LibraryPath: params.pkcs11LibraryPath,
-          pkcs11Slot: params.pkcs11Slot,
-        },
-      );
-      if (signer) rememberSigner(signer);
-    }
-  }, [base.hasResults, base.params.parameters, deviceCertificate]);
+    rememberSignMode(base.params.parameters.signMode);
+  }, [base.hasResults, base.params.parameters.signMode]);
   // No signature tile starts chosen: until one is picked the stamp is drawn with
   // its details only and Sign stays disabled, so nothing unchosen is signed.
   const [signaturePicked, setSignaturePicked] = useState(false);

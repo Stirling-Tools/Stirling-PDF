@@ -72,10 +72,6 @@ button.signer-option:focus-visible {
   background: var(--c-primary-subtle);
 }
 
-.signer-forget {
-  flex: none;
-}
-
 .signer-link {
   align-self: flex-start;
   padding: 0;

@@ -215,7 +215,12 @@ test.describe("CertSign tool - hardware signing (desktop)", () => {
       .locator(".mantine-SegmentedControl-label", { hasText: /this device/i })
       .click();
 
-    // The single enumerated cert is chosen for the user and ready to sign.
+    // Even a single enumerated cert waits for the user to pick it.
+    await expect(page.getByTestId("signer-card")).toHaveCount(0);
+    await page
+      .getByTestId("signer-option")
+      .filter({ hasText: "Anthony Stirling" })
+      .click({ timeout: 10_000 });
     const card = page.getByTestId("signer-card");
     await expect(card).toHaveAttribute("data-status", "ready", {
       timeout: 10_000,

@@ -15,14 +15,12 @@ import {
   rememberCardRead,
 } from "@editor/services/cardReadStore";
 import {
-  forgetSigner,
   isSameSigner,
   loadDriverPaths,
-  loadRecentSigners,
   rememberDriverPath,
   signerFromCert,
-  type RecentSigner,
-} from "@editor/services/recentSignerStore";
+  type ChosenSigner,
+} from "@editor/services/signingPreferences";
 import {
   canSign,
   digitalIdName,
@@ -70,7 +68,6 @@ export interface PickerEntry extends ListedCertificate {
   /** Expired, not yet valid, or a GUID-named machine certificate. */
   listedLast: boolean;
   system: boolean;
-  remembered: boolean;
   /** Read off a card since the tool opened; listed first and marked. */
   fresh: boolean;
 }
@@ -92,7 +89,7 @@ interface PinBinding {
 }
 
 export interface SignerCardModel {
-  target: RecentSigner;
+  target: ChosenSigner;
   cert: HardwareCertificateInfo | null;
   status: SignerStatus;
   /** Who the PIN field is for: the card software that reads the key. */
@@ -108,7 +105,7 @@ const isOsStoreKind = (
   certType === "WINDOWS_STORE" || certType === "MACOS_KEYCHAIN";
 
 /** A saved automation's choice outranks history: the card stands for what was configured. */
-function configuredSigner(params: CertSignParameters): RecentSigner | null {
+function configuredSigner(params: CertSignParameters): ChosenSigner | null {
   if (!params.alias) return null;
   if (params.certType !== "PKCS11" && !isOsStoreKind(params.certType)) {
     return null;
@@ -121,23 +118,17 @@ function configuredSigner(params: CertSignParameters): RecentSigner | null {
     notAfter: "",
     pkcs11LibraryPath: params.pkcs11LibraryPath,
     pkcs11Slot: params.pkcs11Slot,
-    lastUsed: 0,
   };
 }
 
 /**
- * The picker's rows: usable IDs first, those just read off a card ahead of the rest, then the most
- * recently used, then by name. Expired, not yet valid and machine-named IDs are listed last.
+ * The picker's rows: usable IDs first, those just read off a card ahead of the rest, then by name.
+ * Expired, not yet valid and machine-named IDs are listed last.
  */
 export function toPickerEntries(
   listed: ListedCertificate[],
-  recent: RecentSigner[],
   freshKeys: ReadonlySet<string> = new Set(),
 ): PickerEntry[] {
-  const recencyRank = (cert: HardwareCertificateInfo) => {
-    const index = recent.findIndex((s) => isSameSigner(s, cert));
-    return index === -1 ? recent.length : index;
-  };
   return withoutLoginCertificates(listed)
     .map((entry) => {
       const usable = canSign(entry.cert);
@@ -147,7 +138,6 @@ export function toPickerEntries(
         usable,
         system,
         listedLast: !usable || system,
-        remembered: recent.some((s) => isSameSigner(s, entry.cert)),
         fresh: freshKeys.has(entry.key),
       };
     })
@@ -155,7 +145,6 @@ export function toPickerEntries(
       (a, b) =>
         Number(a.listedLast) - Number(b.listedLast) ||
         Number(b.fresh) - Number(a.fresh) ||
-        recencyRank(a.cert) - recencyRank(b.cert) ||
         digitalIdName(a.cert).localeCompare(digitalIdName(b.cert)),
     );
 }
@@ -195,11 +184,11 @@ export function useHardwareKeyFlow({
     error: null,
   });
 
-  const [recent, setRecent] = useState(loadRecentSigners);
   const [driverPaths] = useState(loadDriverPaths);
-  // Drawn from storage at once, so the card says who will sign before the device answers.
-  const [target, setTarget] = useState<RecentSigner | null>(
-    () => configuredSigner(parameters) ?? loadRecentSigners()[0] ?? null,
+  // A saved automation's ID is drawn at once, so its card says who will sign before the device
+  // answers. Otherwise nothing is chosen until the user picks.
+  const [target, setTarget] = useState<ChosenSigner | null>(() =>
+    configuredSigner(parameters),
   );
   const [pickerOpen, setPickerOpen] = useState(false);
   // Card software is the way to this device's keys (no Windows store, or the ID is on a card).
@@ -208,7 +197,6 @@ export function useHardwareKeyFlow({
   const [pinFocusPending, setPinFocusPending] = useState(false);
   const [settle, setSettle] = useState(0);
   const [firstUseHint, setFirstUseHint] = useState(false);
-  const [autoChosen, setAutoChosen] = useState(false);
   const [stillWaiting, setStillWaiting] = useState(false);
   const [pollEpoch, setPollEpoch] = useState(0);
 
@@ -288,27 +276,25 @@ export function useHardwareKeyFlow({
           : loaded.macKeychainSupported
             ? "MACOS_KEYCHAIN"
             : null;
-        const runsHere = (signer: RecentSigner) =>
+        const runsHere = (signer: ChosenSigner) =>
           signer.source === "PKCS11"
             ? loaded.pkcs11Supported
             : signer.source === platformStore;
         const configured = configuredSigner(params);
-        const remembered =
-          (configured && runsHere(configured) ? configured : null) ??
-          loadRecentSigners().find(runsHere) ??
-          null;
-        setTarget(remembered);
+        const configuredHere =
+          configured && runsHere(configured) ? configured : null;
+        setTarget(configuredHere);
 
         const kind =
-          remembered?.source ??
+          configuredHere?.source ??
           (isOsStoreKind(params.certType) && params.certType === platformStore
             ? params.certType
             : (platformStore ?? "PKCS11"));
         if (kind !== params.certType) onParameterChange("certType", kind);
 
         const path =
-          (remembered?.source === "PKCS11"
-            ? remembered.pkcs11LibraryPath
+          (configuredHere?.source === "PKCS11"
+            ? configuredHere.pkcs11LibraryPath
             : undefined) ||
           params.pkcs11LibraryPath ||
           loaded.detectedLibraries[0]?.path ||
@@ -317,10 +303,10 @@ export function useHardwareKeyFlow({
           onParameterChange("pkcs11LibraryPath", path);
         }
         if (
-          remembered?.source === "PKCS11" &&
-          remembered.pkcs11Slot !== params.pkcs11Slot
+          configuredHere?.source === "PKCS11" &&
+          configuredHere.pkcs11Slot !== params.pkcs11Slot
         ) {
-          onParameterChange("pkcs11Slot", remembered.pkcs11Slot);
+          onParameterChange("pkcs11Slot", configuredHere.pkcs11Slot);
         }
 
         // Off Windows a hardware key signs only through its card software (the macOS keychain
@@ -328,9 +314,9 @@ export function useHardwareKeyFlow({
         setCardFirst(
           loaded.pkcs11Supported &&
             (platformStore !== "WINDOWS_STORE" ||
-              remembered?.source === "PKCS11"),
+              configuredHere?.source === "PKCS11"),
         );
-        if (remembered?.source === "PKCS11") setPinFocusPending(true);
+        if (configuredHere?.source === "PKCS11") setPinFocusPending(true);
         setCaps(loaded);
         if (platformStore) void loadStore(false, platformStore);
       })
@@ -367,7 +353,7 @@ export function useHardwareKeyFlow({
     osStoreKind === "MACOS_KEYCHAIN"
       ? mergeSources(tokenListed, storeEntries)
       : mergeSources(storeEntries, tokenListed);
-  const entries = toPickerEntries(merged, recent, freshKeys);
+  const entries = toPickerEntries(merged, freshKeys);
 
   const findTarget = (): HardwareCertificateInfo | null => {
     if (!target) return null;
@@ -550,7 +536,7 @@ export function useHardwareKeyFlow({
     [caps, onParameterChange],
   );
 
-  const choose = (entry: PickerEntry, how: "user" | "auto" = "user") => {
+  const choose = (entry: PickerEntry) => {
     const { cert, driverPath } = entry;
     if (cert.source === "SERVER") return;
     if (!canSign(cert)) {
@@ -586,27 +572,8 @@ export function useHardwareKeyFlow({
     setUnlock((prev) => ({ ...prev, error: null }));
     setTarget(signer);
     setPickerOpen(false);
-    setAutoChosen(how === "auto");
-    setFirstUseHint(
-      how === "user" &&
-        cert.source !== "PKCS11" &&
-        isRemovable(cert) &&
-        !recent.some((s) => isSameSigner(s, cert)),
-    );
+    setFirstUseHint(cert.source !== "PKCS11" && isRemovable(cert));
   };
-
-  // One usable ID and no card to read first: there is nothing to choose.
-  const onlyUsable =
-    !target &&
-    storeReady &&
-    !cardFirst &&
-    freshKeys.size === 0 &&
-    usableEntries.length === 1
-      ? usableEntries[0]
-      : null;
-  useEffect(() => {
-    if (onlyUsable) choose(onlyUsable, "auto");
-  }, [onlyUsable?.key]);
 
   // Read after a card's reply lands: the store may have re-listed meanwhile.
   const latestListed = useRef(merged);
@@ -734,7 +701,6 @@ export function useHardwareKeyFlow({
     pinFocused: () => setPinFocusPending(false),
     settle,
     firstUseHint,
-    autoChosen,
     stillWaiting,
     storeLoading,
     storeError,
@@ -749,7 +715,7 @@ export function useHardwareKeyFlow({
       void relist();
       setPollEpoch((n) => n + 1);
     },
-    choose: (entry: PickerEntry) => choose(entry),
+    choose,
     openPicker: () => setPickerOpen(true),
     closePicker: () => setPickerOpen(false),
     showNoSoftware: () => {
@@ -781,11 +747,6 @@ export function useHardwareKeyFlow({
       setFreshKeys(new Set());
       setPinFor(null);
       if (paramsRef.current.password) onParameterChange("password", "");
-    },
-    forget: (entry: PickerEntry) => {
-      forgetSigner(entry.cert);
-      setRecent(loadRecentSigners());
-      if (target && isSameSigner(target, entry.cert)) setTarget(null);
     },
   };
 }

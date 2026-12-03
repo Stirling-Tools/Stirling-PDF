@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
-import type { RecentSigner } from "@editor/services/recentSignerStore";
+import type { ChosenSigner } from "@editor/services/signingPreferences";
 import {
   digitalIdName,
   expiryOf,
@@ -44,7 +44,7 @@ export const identityFromCert = (
   onToken: cert.onToken,
 });
 
-export const identityFromRecent = (signer: RecentSigner): SignerIdentity => ({
+export const identityFromSigner = (signer: ChosenSigner): SignerIdentity => ({
   name: signer.name,
   issuer: signer.issuer !== signer.name ? signer.issuer : undefined,
   notBefore: signer.notBefore,

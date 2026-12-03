@@ -16,7 +16,7 @@ import SignerPicker from "@editor/components/tools/certSign/SignerPicker";
 import CardReadModal from "@editor/components/tools/certSign/CardReadModal";
 import {
   identityFromCert,
-  identityFromRecent,
+  identityFromSigner,
 } from "@editor/components/tools/certSign/SignerIdentity";
 import "@editor/components/tools/certSign/SignerCard.css";
 import "@editor/components/tools/certSign/SignerPicker.css";
@@ -137,7 +137,6 @@ const HardwareCertificateSettings = ({
     <SignerPicker
       entries={flow.entries}
       onChoose={flow.choose}
-      onForget={flow.forget}
       onRefresh={flow.refresh}
       refreshing={flow.storeLoading}
       disabled={disabled}
@@ -251,7 +250,7 @@ const HardwareCertificateSettings = ({
     if (!card) return null;
     const identity = card.cert
       ? identityFromCert(card.cert)
-      : identityFromRecent(card.target);
+      : identityFromSigner(card.target);
     const isToken = card.target.source === "PKCS11";
     let footer = null;
     if (card.status === "locked" && isToken) {
@@ -320,7 +319,6 @@ const HardwareCertificateSettings = ({
       main = (
         <Stack gap="sm">
           {cardView()}
-          {flow.autoChosen && keyNotListed}
           {flow.expiredWithAlternatives && picker}
         </Stack>
       );
