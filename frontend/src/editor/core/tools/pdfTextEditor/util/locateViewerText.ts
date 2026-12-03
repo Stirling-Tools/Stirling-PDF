@@ -109,7 +109,9 @@ function distanceTo(a: Point, b: Point): number {
 function copyCentre(run: Run, range: TextRange): Point {
   const a = placeOffset(run, range.start);
   const b = placeOffset(run, range.end);
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  // The viewer's selection box spans the run's width once the copy wraps.
+  const x = a.y === b.y ? (a.x + b.x) / 2 : run.bounds.x + run.bounds.width / 2;
+  return { x, y: (a.y + b.y) / 2 };
 }
 
 /**
