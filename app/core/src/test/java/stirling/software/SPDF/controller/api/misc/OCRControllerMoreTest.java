@@ -12,6 +12,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -20,6 +21,13 @@ import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.apache.pdfbox.pdmodel.graphics.state.RenderingMode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -48,6 +56,7 @@ import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.ProcessExecutor.Processes;
+import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
 import stirling.software.common.util.WebResponseUtils;
@@ -87,6 +96,9 @@ class OCRControllerMoreTest {
         // A real ocrmypdf binary path that exists; ProcessExecutor is mocked so it is never run.
         Path fakeBinary = Files.createTempFile(baseTmpDir, "ocrmypdf", ".bin");
         lenient().when(runtimePathConfig.getOcrMyPdfPath()).thenReturn(fakeBinary.toString());
+        lenient()
+                .when(pdfDocumentFactory.load(any(java.io.File.class)))
+                .thenAnswer(invocation -> new PDDocument());
 
         ocrController =
                 new OCRController(
@@ -132,6 +144,25 @@ class OCRControllerMoreTest {
         when(runtimePathConfig.getTessDataPath()).thenReturn(tessdata.toString());
     }
 
+    private static PDDocument scanWithInvisibleText() throws IOException {
+        PDDocument doc = new PDDocument();
+        PDPage page = new PDPage(PDRectangle.LETTER);
+        doc.addPage(page);
+        PDImageXObject scan =
+                LosslessFactory.createFromImage(
+                        doc, new BufferedImage(85, 110, BufferedImage.TYPE_BYTE_GRAY));
+        try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+            cs.drawImage(scan, 0, 0, PDRectangle.LETTER.getWidth(), PDRectangle.LETTER.getHeight());
+            cs.beginText();
+            cs.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+            cs.setRenderingMode(RenderingMode.NEITHER);
+            cs.newLineAtOffset(72, 700);
+            cs.showText("Scanned text");
+            cs.endText();
+        }
+        return doc;
+    }
+
     private static ResponseEntity<Resource> cannedResponse() {
         return ResponseEntity.ok(new ByteArrayResource("ok".getBytes()));
     }
@@ -170,6 +201,94 @@ class OCRControllerMoreTest {
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
                 wr.verify(() -> WebResponseUtils.pdfFileToWebResponse(any(), anyString()));
+            }
+        }
+
+        @Test
+        @DisplayName("returns the unmarked output when the OCR output cannot be parsed")
+        void unparseableOutputStillSucceeds() throws Exception {
+            availLanguages("eng");
+            when(endpointConfiguration.isGroupEnabled("OCRmyPDF")).thenReturn(true);
+            when(pdfDocumentFactory.load(any(java.io.File.class)))
+                    .thenThrow(new IOException("malformed content stream"));
+            ProcessPdfWithOcrRequest request = baseRequest("in.pdf");
+
+            try (MockedStatic<ProcessExecutor> pe = Mockito.mockStatic(ProcessExecutor.class);
+                    MockedStatic<WebResponseUtils> wr =
+                            Mockito.mockStatic(WebResponseUtils.class)) {
+                ProcessExecutor executor = executorReturning(0, "done");
+                pe.when(() -> ProcessExecutor.getInstance(Processes.OCR_MY_PDF))
+                        .thenReturn(executor);
+                wr.when(() -> WebResponseUtils.pdfFileToWebResponse(any(), anyString()))
+                        .thenReturn(cannedResponse());
+
+                ResponseEntity<Resource> response = ocrController.processPdfWithOCR(request);
+
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+                wr.verify(() -> WebResponseUtils.pdfFileToWebResponse(any(), anyString()));
+            }
+        }
+
+        @Test
+        @DisplayName("returns the unmarked output when marking throws an unchecked exception")
+        void markingRuntimeFailureStillSucceeds() throws Exception {
+            availLanguages("eng");
+            when(endpointConfiguration.isGroupEnabled("OCRmyPDF")).thenReturn(true);
+            when(pdfDocumentFactory.load(any(java.io.File.class)))
+                    .thenThrow(new IllegalStateException("broken page tree"));
+            ProcessPdfWithOcrRequest request = baseRequest("in.pdf");
+
+            try (MockedStatic<ProcessExecutor> pe = Mockito.mockStatic(ProcessExecutor.class);
+                    MockedStatic<WebResponseUtils> wr =
+                            Mockito.mockStatic(WebResponseUtils.class)) {
+                ProcessExecutor executor = executorReturning(0, "done");
+                pe.when(() -> ProcessExecutor.getInstance(Processes.OCR_MY_PDF))
+                        .thenReturn(executor);
+                wr.when(() -> WebResponseUtils.pdfFileToWebResponse(any(), anyString()))
+                        .thenReturn(cannedResponse());
+
+                ResponseEntity<Resource> response = ocrController.processPdfWithOCR(request);
+
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            }
+        }
+
+        @Test
+        @DisplayName("replaces the OCR output with the marked file when a scan background is found")
+        void markedOutputReplacesTheOcrOutput() throws Exception {
+            availLanguages("eng");
+            when(endpointConfiguration.isGroupEnabled("OCRmyPDF")).thenReturn(true);
+            when(pdfDocumentFactory.load(any(java.io.File.class)))
+                    .thenAnswer(invocation -> scanWithInvisibleText());
+            ProcessPdfWithOcrRequest request = baseRequest("in.pdf");
+            ArgumentCaptor<TempFile> output = ArgumentCaptor.forClass(TempFile.class);
+
+            try (MockedStatic<ProcessExecutor> pe = Mockito.mockStatic(ProcessExecutor.class);
+                    MockedStatic<WebResponseUtils> wr =
+                            Mockito.mockStatic(WebResponseUtils.class)) {
+                ProcessExecutor executor = executorReturning(0, "done");
+                pe.when(() -> ProcessExecutor.getInstance(Processes.OCR_MY_PDF))
+                        .thenReturn(executor);
+                wr.when(() -> WebResponseUtils.pdfFileToWebResponse(output.capture(), anyString()))
+                        .thenReturn(cannedResponse());
+
+                ocrController.processPdfWithOCR(request);
+            }
+
+            try (TempFile returned = output.getValue()) {
+                String written =
+                        new String(
+                                Files.readAllBytes(returned.getPath()),
+                                java.nio.charset.StandardCharsets.ISO_8859_1);
+                assertThat(written).startsWith("%PDF");
+                try (PDDocument doc = org.apache.pdfbox.Loader.loadPDF(returned.getFile())) {
+                    assertThat(doc.getNumberOfPages()).isEqualTo(1);
+                    assertThat(
+                                    new String(
+                                            doc.getPage(0).getContents().readAllBytes(),
+                                            java.nio.charset.StandardCharsets.ISO_8859_1))
+                            .contains("/Artifact");
+                }
             }
         }
 
@@ -268,7 +387,7 @@ class OCRControllerMoreTest {
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
                 assertThat(response.getHeaders().getContentDisposition().getFilename())
-                        .endsWith("_OCR.zip");
+                        .isEqualTo("scan.zip");
             }
         }
 

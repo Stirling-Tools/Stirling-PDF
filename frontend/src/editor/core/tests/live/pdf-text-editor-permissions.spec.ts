@@ -1,4 +1,5 @@
 import { inspectPdfProtection as inspect } from "@editor/tests/helpers/pdf-protection";
+import { showInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import { test, expect } from "@editor/tests/helpers/test-base";
 import { loadLiveAppConfig } from "@editor/tests/helpers/live-api";
 import { skipOnboarding } from "@editor/tests/helpers/login";
@@ -44,7 +45,7 @@ for (const entry of ["workbench", "editor upload"] as const) {
       await openTextEditor(page);
     } else {
       await page.goto("/pdf-text-editor");
-      await page.getByTestId("pdf-editor-file-input").setInputFiles(restricted);
+      await showInTextEditor(page, restricted);
     }
     if (access.honorOwnerPasswords !== false) {
       await expect(
@@ -176,14 +177,14 @@ test("permitted text edits preserve protection and a fresh reader follows the se
     .locator('[data-testid^="pdf-editor-run-"][contenteditable="true"]')
     .first();
   await run.fill("Owner-authorized text edit");
-  await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeVisible();
+  await expect(page.getByTestId("pdf-editor-save")).toBeEnabled();
   await page.getByTestId("pdf-editor-download").click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByTestId("pdf-editor-save-risk-confirm").click();
   const download = await downloadPromise;
   const savedPath = test.info().outputPath("restricted-edited.pdf");
   await download.saveAs(savedPath);
-  await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeHidden();
+  await expect(page.getByTestId("pdf-editor-save")).toBeDisabled();
   const saved = await fs.readFile(savedPath);
   expect(await inspect(page, saved, "")).toMatchObject({
     encrypted: true,
@@ -206,9 +207,7 @@ test("permitted text edits preserve protection and a fresh reader follows the se
     const readerPage = await readerContext.newPage();
     await skipOnboarding(readerPage);
     await readerPage.goto("/pdf-text-editor");
-    await readerPage
-      .getByTestId("pdf-editor-file-input")
-      .setInputFiles(savedPath);
+    await showInTextEditor(readerPage, savedPath);
     if (honorOwnerPasswords) {
       await expect(
         readerPage.getByText(deniedMessage, { exact: true }),

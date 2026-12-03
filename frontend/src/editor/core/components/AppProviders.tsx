@@ -19,11 +19,13 @@ import { BannerProvider } from "@editor/contexts/BannerContext";
 import ErrorBoundary from "@editor/components/shared/ErrorBoundary";
 import { useAppInitialization } from "@editor/hooks/useAppInitialization";
 import { useLogoAssets } from "@editor/hooks/useLogoAssets";
+import { useManifestUrl } from "@editor/hooks/useManifestUrl";
 import AppConfigLoader from "@editor/components/shared/AppConfigLoader";
 import { UpdateStartupPopup } from "@editor/components/shared/UpdateStartupPopup";
 import { RedactionProvider } from "@editor/contexts/RedactionContext";
 import { FormFillProvider } from "@editor/tools/formFill/FormFillContext";
 import { FolderProvider } from "@editor/contexts/FolderContext";
+import { OcrLanguagesPrefetch } from "@editor/components/tools/ocr/OcrLanguagesPrefetch";
 import { WorkbenchSessionPersistence } from "@editor/components/session/WorkbenchSessionPersistence";
 import { retireLegacyFolderWorker } from "@editor/services/retireLegacyFolderWorker";
 import type { UserPreferences } from "@editor/services/preferencesService";
@@ -38,7 +40,8 @@ function AppInitializer() {
 }
 
 function BrandingAssetManager() {
-  const { favicon, logo192, manifestHref } = useLogoAssets();
+  const { favicon, logo192 } = useLogoAssets();
+  const { manifestHref } = useManifestUrl();
 
   useEffect(() => {
     if (typeof document === "undefined") {
@@ -109,6 +112,7 @@ export function AppProviders({ children }: AppProvidersProps) {
       <BannerProvider>
         <AppConfigLoader />
         <ServerDefaultsSync />
+        <OcrLanguagesPrefetch />
         {/* Auto-popup on startup when a newer Stirling-PDF release is available.
               No-ops inside Tauri — the desktop popup handles that flow. */}
         <UpdateStartupPopup />

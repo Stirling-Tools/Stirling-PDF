@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WrappedPdfiumModule } from "@embedpdf/pdfium";
 import { PdfiumPageRenderer } from "@editor/tools/pdfTextEditor/pdfium/PdfiumPageRenderer";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
-import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
+import { Page } from "@editor/tools/pdfTextEditor/model/Page";
 
 // A4 in PDF points.
 const A4_W = 595;
@@ -348,5 +348,20 @@ describe("PdfiumPageRenderer.render", () => {
       PdfiumPageRenderer.render(editor, fakePage(), 1),
     ).rejects.toThrow(`could not allocate a ${PAGE_W}x${PAGE_H} page bitmap`);
     expect(module.FPDFBitmap_Destroy).not.toHaveBeenCalled();
+  });
+});
+
+describe("PdfiumPageRenderer.pixelsCovering", () => {
+  it("scales each axis by the bitmap's own rounding on a long, narrow page", () => {
+    const page = new Page({ index: 0, pagePtr: 1, width: 100, height: 10_000 });
+    const scale = 1.004;
+    const raster = PdfiumPageRenderer.rasterSize(100, 10_000, scale);
+    const k = raster.height / 10_000;
+    const line = { x: 10, y: 20, width: 50, height: 12 };
+
+    const area = PdfiumPageRenderer.pixelsCovering(page, scale, line)!;
+
+    expect(area.y).toBeLessThanOrEqual((10_000 - line.y - line.height) * k);
+    expect(area.y + area.height).toBeGreaterThanOrEqual((10_000 - line.y) * k);
   });
 });

@@ -1,4 +1,8 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
+import {
+  openFormatMenu,
+  openInTextEditor,
+} from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
 // The italic button answered for every font, including ones we cannot make
@@ -22,9 +26,7 @@ async function openEditor(page: import("@playwright/test").Page, file: string) {
   await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
     timeout: 30_000,
   });
-  await page
-    .locator('[data-testid="pdf-editor-file-input"]')
-    .setInputFiles(file);
+  await openInTextEditor(page, file);
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
     timeout: 60_000,
   });
@@ -116,7 +118,7 @@ test.describe("PDF text editor - font capability gating", () => {
     await page.waitForTimeout(1000);
 
     const tips = await page.evaluate(() =>
-      [...document.querySelectorAll(".mantine-Tooltip-tooltip")]
+      [...document.querySelectorAll('[role="tooltip"]')]
         .map((n) => (n as HTMLElement).innerText)
         .join(" | "),
     );
@@ -165,6 +167,7 @@ test.describe("PDF text editor - font capability gating", () => {
 
     // Picking a standard family is the documented way out: from there the
     // italic cut genuinely exists, so the control must come back.
+    await openFormatMenu(page, "font");
     const picker = page.getByTestId("pdf-editor-font-family");
     await picker.click();
     await page.getByRole("option", { name: "Helvetica", exact: true }).click();
