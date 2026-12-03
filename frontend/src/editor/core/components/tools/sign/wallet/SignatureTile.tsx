@@ -56,7 +56,13 @@ export function SignatureTile({
           <Icon name="check" size={11} strokeWidth={3.2} />
         </span>
       </button>
-      <SignatureTileMenu label={label} actions={actions} disabled={disabled} />
+      {actions.length > 0 && (
+        <SignatureTileMenu
+          label={label}
+          actions={actions}
+          disabled={disabled}
+        />
+      )}
       <span className={styles.label}>
         <span className={styles.labelText}>{label}</span>
         {isDefault && (
@@ -140,6 +146,44 @@ export function NewSignatureTile({
         data-testid="new-signature-tile"
       >
         <Icon name="plus" size={20} />
+      </button>
+      <span className={styles.label}>
+        <span className={styles.labelText}>{label}</span>
+      </span>
+    </div>
+  );
+}
+
+interface IconSignatureTileProps {
+  label: string;
+  icon: IconName;
+  selected: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+/** A choice that sits among signature tiles but draws an icon rather than an image. */
+export function IconSignatureTile({
+  label,
+  icon,
+  selected,
+  disabled = false,
+  onClick,
+}: IconSignatureTileProps) {
+  return (
+    <div className={styles.tile}>
+      <button
+        type="button"
+        className={`${styles.paper} ${styles.iconPaper}`}
+        aria-pressed={selected}
+        aria-label={label}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        <Icon name={icon} size={22} />
+        <span className={styles.check} aria-hidden>
+          <Icon name="check" size={11} strokeWidth={3.2} />
+        </span>
       </button>
       <span className={styles.label}>
         <span className={styles.labelText}>{label}</span>

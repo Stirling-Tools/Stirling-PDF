@@ -16,7 +16,7 @@ describe("policyStorage", () => {
     expect(p.ingestion.enabled).toBe(false);
     expect(p.security.configured).toBe(false);
     expect(p.security.enabled).toBe(false);
-    expect(p.retention.configured).toBe(false);
+    expect(p.routing.configured).toBe(false);
   });
 
   it("persists an update and reflects it on reload", () => {
@@ -25,7 +25,7 @@ describe("policyStorage", () => {
     expect(reloaded.security.configured).toBe(true);
     expect(reloaded.security.enabled).toBe(true);
     // Other categories untouched.
-    expect(reloaded.retention.configured).toBe(false);
+    expect(reloaded.routing.configured).toBe(false);
   });
 
   it.each(["security", "builder-pipeline"])(
