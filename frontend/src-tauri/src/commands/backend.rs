@@ -364,11 +364,16 @@ fn run_stirling_pdf_jar(
 
     // Define all Java options with Tauri-specific paths
     let log_path_option = format!("-Dlogging.file.path={}", log_dir.display());
+    let granted_folders_option = format!(
+        "-DSTIRLING_PDF_TAURI_GRANTED_FOLDERS={}",
+        crate::fs_grants::granted_folders_file().display()
+    );
 
     let mut java_options = vec![
         "-Xmx2g",
         "-DBROWSER_OPEN=false",
         "-DSTIRLING_PDF_TAURI_MODE=true",
+        &granted_folders_option,
         &log_path_option,
         "-Dlogging.file.name=stirling-pdf.log",
         "-Dserver.port=0", // Let OS assign an available port
