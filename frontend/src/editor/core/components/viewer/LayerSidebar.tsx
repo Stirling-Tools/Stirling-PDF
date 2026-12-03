@@ -25,7 +25,8 @@ interface LayerSidebarProps {
   documentCacheKey?: string;
   /** Called when the user applies layer visibility changes. Receives the modified PDF blob. */
   onApplyLayers: (modifiedBlob: Blob) => Promise<void>;
-  /** When true, layer visibility cannot be changed. */
+  /** Called when layer detection completes, reporting whether the PDF has layers. */
+  onLayersDetected?: (hasLayers: boolean) => void;
   readOnly?: boolean;
 }
 
@@ -37,6 +38,7 @@ export function LayerSidebar({
   documentCacheKey,
   onApplyLayers,
   readOnly = false,
+  onLayersDetected,
 }: LayerSidebarProps) {
   const { t } = useTranslation();
   const { toggleLayerSidebar } = useViewer();
@@ -47,43 +49,57 @@ export function LayerSidebar({
   const [isApplying, setIsApplying] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const loadedKeyRef = useRef<string | null>(null);
+  // The effect re-runs while a read is pending (the blob's identity changes
+  // during an open); reusing the read keeps it to one pdf.js parse per key.
+  const pendingReadRef = useRef<{
+    key: string;
+    read: Promise<LayerInfo[]>;
+  } | null>(null);
   // Track whether visibility was set by user interaction (not initial load)
   const userChangedRef = useRef(false);
 
-  // Parse on panel open, not on document open: the layer worker reads the
-  // whole file, so plain viewer opens must not pay for it.
+  // Load layers when the document changes
   useEffect(() => {
     if (!file || !documentCacheKey) {
       setStatus("idle");
       setLayers([]);
       setVisibility({});
       loadedKeyRef.current = null;
+      pendingReadRef.current = null;
       userChangedRef.current = false;
+      onLayersDetected?.(false);
       return;
     }
-
-    if (!visible) return;
 
     if (loadedKeyRef.current === documentCacheKey) return;
 
     setStatus("loading");
     setLoadError(null);
     userChangedRef.current = false;
-    loadedKeyRef.current = documentCacheKey;
 
     let cancelled = false;
-    let settled = false;
-    const controller = new AbortController();
 
-    readPdfLayers(file, controller.signal)
+    let pending = pendingReadRef.current;
+    if (pending?.key !== documentCacheKey) {
+      pending = { key: documentCacheKey, read: readPdfLayers(file) };
+      pendingReadRef.current = pending;
+    }
+    const inFlight = pending;
+    const clearPending = () => {
+      if (pendingReadRef.current === inFlight) pendingReadRef.current = null;
+    };
+
+    inFlight.read
       .then((layerList) => {
-        settled = true;
+        clearPending();
         if (cancelled) return;
 
         if (layerList.length === 0) {
           setStatus("no-layers");
           setLayers([]);
           setVisibility({});
+          loadedKeyRef.current = documentCacheKey;
+          onLayersDetected?.(false);
           return;
         }
 
@@ -103,29 +119,25 @@ export function LayerSidebar({
         setLayers(layerList);
         setVisibility(visMap);
         setStatus("ready");
+        loadedKeyRef.current = documentCacheKey;
+        onLayersDetected?.(true);
       })
       .catch((err) => {
-        settled = true;
+        clearPending();
         if (cancelled) return;
-        loadedKeyRef.current = null;
         setStatus("error");
         setLoadError(
           err instanceof Error
             ? err.message
             : t("viewer.layers.readFailed", "Failed to read PDF layers"),
         );
+        onLayersDetected?.(false);
       });
 
     return () => {
       cancelled = true;
-      controller.abort();
-      // A canceled load must not keep its marker: reopening the same document
-      // would hit the loaded guard with status stuck at "loading".
-      if (!settled && loadedKeyRef.current === documentCacheKey) {
-        loadedKeyRef.current = null;
-      }
     };
-  }, [file, documentCacheKey, visible]);
+  }, [file, documentCacheKey, onLayersDetected]);
 
   // Reset when document changes
   useEffect(() => {
@@ -230,21 +242,42 @@ export function LayerSidebar({
           marginLeft: layer.depth > 0 ? `${layer.depth * 0.875}rem` : "0",
         }}
       >
-        <div className={`layer-item ${!isVisible ? "layer-item--hidden" : ""}`}>
+        <div
+          className={`layer-item ${!isVisible ? "layer-item--hidden" : ""}`}
+          onClick={() => {
+            if (hasChildren) {
+              toggleExpanded(layer.id);
+            } else {
+              toggleLayerVisibility(layer.id);
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              if (hasChildren) {
+                toggleExpanded(layer.id);
+              } else {
+                toggleLayerVisibility(layer.id);
+              }
+            }
+          }}
+        >
           {hasChildren ? (
-            <button
-              type="button"
+            <span
               className="layer-item__expand-btn"
-              aria-expanded={isExpanded}
-              aria-label={layer.name}
-              onClick={() => toggleExpanded(layer.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleExpanded(layer.id);
+              }}
             >
               {isExpanded ? (
                 <Icon name="chevron-down" size={12} strokeWidth={2.5} />
               ) : (
                 <Icon name="chevron-right" size={12} strokeWidth={2.5} />
               )}
-            </button>
+            </span>
           ) : (
             <span className="layer-item__expand-placeholder" />
           )}
@@ -252,7 +285,6 @@ export function LayerSidebar({
           {isLeaf && (
             <Checkbox
               size="xs"
-              aria-label={layer.name}
               checked={visibility[layer.id] ?? layer.visible}
               disabled={readOnly}
               onChange={() => toggleLayerVisibility(layer.id)}
@@ -267,26 +299,9 @@ export function LayerSidebar({
             withinPortal
             disabled={layer.name.length < 20}
           >
-            <button
-              type="button"
-              className={`layer-item__label ${privateContentClassName}`}
-              style={{
-                background: "none",
-                border: 0,
-                padding: 0,
-                color: "inherit",
-                font: "inherit",
-                textAlign: "left",
-                cursor: "pointer",
-              }}
-              onClick={() =>
-                hasChildren
-                  ? toggleExpanded(layer.id)
-                  : toggleLayerVisibility(layer.id)
-              }
-            >
+            <span className={`layer-item__label ${privateContentClassName}`}>
               {layer.name}
-            </button>
+            </span>
           </Tooltip>
         </div>
 
@@ -309,9 +324,7 @@ export function LayerSidebar({
 
   const layerHeaderActions = (
     <>
-      {(isApplying || (status === "loading" && layers.length > 0)) && (
-        <Loader size="xs" type="dots" />
-      )}
+      {isApplying && <Loader size="xs" type="dots" />}
       {status === "ready" && leafIds.length > 0 && (
         <>
           <ActionIcon
@@ -357,7 +370,7 @@ export function LayerSidebar({
         </div>
       )}
 
-      {status === "loading" && layers.length === 0 && (
+      {status === "loading" && (
         <Stack
           gap="md"
           align="center"
@@ -389,11 +402,8 @@ export function LayerSidebar({
         </div>
       )}
 
-      {(status === "ready" || status === "loading") && layers.length > 0 && (
-        <div
-          className="layer-list"
-          aria-busy={status === "loading" || undefined}
-        >
+      {status === "ready" && layers.length > 0 && (
+        <div className="layer-list">
           {layers.map((layer) => renderLayer({ ...layer, depth: 0 }))}
         </div>
       )}
