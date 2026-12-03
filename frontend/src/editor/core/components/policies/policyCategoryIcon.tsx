@@ -12,7 +12,6 @@ const POLICY_CATEGORY_ICONS: Record<string, IconName> = {
   classification: "tag",
   compliance: "circle-check",
   routing: "git-fork",
-  retention: "clock",
 };
 
 const FALLBACK_ICON: IconName = "tag";
