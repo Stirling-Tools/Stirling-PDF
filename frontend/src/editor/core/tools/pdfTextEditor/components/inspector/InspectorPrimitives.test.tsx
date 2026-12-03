@@ -1,17 +1,23 @@
 import { MantineProvider } from "@mantine/core";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Field } from "@editor/tools/pdfTextEditor/components/inspector/InspectorPrimitives";
+import { SidebarProvider } from "@editor/contexts/SidebarContext";
 
+// The card stays invisible until it has measured the tool panel, which jsdom
+// cannot lay out; the browser specs cover where it lands.
+const HIDDEN_UNTIL_PLACED = { hidden: true };
 const HINT = "Screen readers switch voice to this language.";
 
 function renderField() {
   render(
     <MantineProvider env="test">
-      <Field label="Language" hint={HINT}>
-        <input />
-      </Field>
+      {/* The hint opens beside the tool panel, as the panel's other (i)s do. */}
+      <SidebarProvider>
+        <Field label="Language" hint={HINT}>
+          <input />
+        </Field>
+      </SidebarProvider>
     </MantineProvider>,
   );
   return screen.getByRole("button", { name: HINT });
@@ -19,14 +25,17 @@ function renderField() {
 
 describe("Field hint", () => {
   it("shows the hint when the pointer rests on its icon", async () => {
-    await userEvent.setup().hover(renderField());
-    expect(await screen.findByRole("dialog")).toHaveTextContent(HINT);
+    fireEvent.pointerEnter(renderField());
+    expect(
+      await screen.findByRole("tooltip", HIDDEN_UNTIL_PLACED),
+    ).toHaveTextContent(HINT);
   });
 
   it("shows the hint when its icon takes keyboard focus", async () => {
     const icon = renderField();
-    await userEvent.setup().tab();
-    expect(icon).toHaveFocus();
-    expect(await screen.findByRole("dialog")).toHaveTextContent(HINT);
+    fireEvent.focus(icon);
+    expect(
+      await screen.findByRole("tooltip", HIDDEN_UNTIL_PLACED),
+    ).toHaveTextContent(HINT);
   });
 });

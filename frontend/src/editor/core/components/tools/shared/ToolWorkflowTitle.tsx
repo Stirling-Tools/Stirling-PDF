@@ -1,19 +1,13 @@
 import React from "react";
 import { Flex, Text, Divider } from "@mantine/core";
-import { InfoTooltip } from "@editor/ui/InfoTooltip";
-import { TooltipTip } from "@editor/types/tips";
+import { Icon } from "@editor/ui/Icon";
+import { Tooltip } from "@editor/components/shared/Tooltip";
+import type { SidebarTooltipContent } from "@editor/types/tips";
 
 export interface ToolWorkflowTitleProps {
   title: string;
   description?: string;
-  tooltip?: {
-    content?: React.ReactNode;
-    tips?: TooltipTip[];
-    header?: {
-      title: string;
-      logo?: React.ReactNode;
-    };
-  };
+  tooltip?: SidebarTooltipContent;
 }
 
 export function ToolWorkflowTitle({
@@ -21,25 +15,37 @@ export function ToolWorkflowTitle({
   tooltip,
   description,
 }: ToolWorkflowTitleProps) {
+  const titleContent = (
+    <Flex align="center" gap="xs" onClick={(e) => e.stopPropagation()}>
+      <Text fw={500} size="lg" p="xs">
+        {title}
+      </Text>
+      {tooltip && (
+        <Icon
+          name="info"
+          size="1.25rem"
+          style={{ color: "var(--icon-files-color)" }}
+        />
+      )}
+    </Flex>
+  );
+
   return (
     <>
-      <Flex justify="center" w="100%">
-        <Flex align="center" gap="xs">
-          <Text fw={500} size="lg" p="xs">
-            {title}
-          </Text>
-          {tooltip && (
-            <InfoTooltip
-              title={tooltip.header?.title ?? title}
-              tips={tooltip.tips}
-              content={tooltip.content}
-              position="right"
-              width={400}
-              iconSize={16}
-            />
-          )}
+      {tooltip ? (
+        <Flex justify="center" w="100%">
+          <Tooltip
+            content={tooltip.content}
+            tips={tooltip.tips}
+            header={tooltip.header}
+            sidebarTooltip={true}
+          >
+            {titleContent}
+          </Tooltip>
         </Flex>
-      </Flex>
+      ) : (
+        titleContent
+      )}
 
       <Text
         size="sm"

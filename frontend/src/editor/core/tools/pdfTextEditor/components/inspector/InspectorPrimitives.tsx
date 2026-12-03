@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Box, Group, NumberInput, Stack, Text } from "@mantine/core";
-import { InfoTooltip } from "@editor/ui/InfoTooltip";
+import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 /** Shared layout atoms for the editor's properties inspector. */
 
-/** Uppercase section heading, optionally with an info affordance beside it and a trailing control. */
+/** Section heading, optionally with an info affordance beside it and a trailing control. */
 export function SectionLabel({
   children,
   info,
@@ -16,13 +16,7 @@ export function SectionLabel({
   return (
     <Group justify="space-between" wrap="nowrap" gap={4} mb={8}>
       <Group gap={6} wrap="nowrap">
-        <Text
-          size="xs"
-          fw={600}
-          c="dimmed"
-          tt="uppercase"
-          style={{ letterSpacing: "0.5px" }}
-        >
+        <Text size="sm" fw={500}>
           {children}
         </Text>
         {info}
@@ -32,7 +26,7 @@ export function SectionLabel({
   );
 }
 
-/** One bordered band. Sections stack with a hairline between them. */
+/** One band of the panel. Sections stack with a hairline between them. */
 export function Section({
   children,
   testId,
@@ -48,7 +42,7 @@ export function Section({
   return (
     <Box
       px="md"
-      py="sm"
+      py="md"
       data-testid={testId}
       style={{
         borderTop: first
@@ -66,31 +60,29 @@ export function Section({
 export function Field({
   label,
   hint,
+  testId,
   children,
 }: {
   label: string;
+  /** Explanation shown behind an (i) beside the label. */
   hint?: string;
+  testId?: string;
   children: ReactNode;
 }) {
   return (
-    <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+    <Stack gap={4} style={{ flex: 1, minWidth: 0 }} data-testid={testId}>
       <Group gap={4} wrap="nowrap">
         <Text size="xs" c="dimmed" fw={500}>
           {label}
         </Text>
-        {hint && <HintIcon label={hint} />}
+        {hint && <ToolInfoTooltip label={hint} title={label} />}
       </Group>
       {children}
     </Stack>
   );
 }
 
-/** The (i) that replaced the panel's permanent explanatory paragraphs. */
-export function HintIcon({ label }: { label: string }) {
-  return <InfoTooltip label={label} ariaLabel={label} position="left" />;
-}
-
-/** Read-only key/value line used by the Document tab. */
+/** Read-only key/value line. */
 export function StatRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <Group justify="space-between" wrap="nowrap" gap="xs">
@@ -105,7 +97,8 @@ export function StatRow({ label, value }: { label: string; value: ReactNode }) {
 }
 
 /**
- * A points field that only commits a real change.
+ * A points field that only commits a real change. Its short name (X, W) sits
+ * inside the field, so a pair of them fits side by side without labels above.
  *
  * Geometry edits dispatch undoable commands, so re-emitting the value the
  * field already shows would cost a spurious undo step on every blur.
@@ -114,13 +107,17 @@ export function PointsInput({
   value,
   onCommit,
   label,
+  prefix,
   testId,
   min,
   disabled,
 }: {
   value: number;
   onCommit: (next: number) => void;
+  /** Spoken name, e.g. "Width". */
   label: string;
+  /** Shown inside the field, e.g. "W". */
+  prefix: string;
   testId?: string;
   min?: number;
   disabled?: boolean;
@@ -128,6 +125,17 @@ export function PointsInput({
   return (
     <NumberInput
       size="xs"
+      hideControls
+      leftSection={
+        <Text size="xs" c="dimmed" fw={500} aria-hidden>
+          {prefix}
+        </Text>
+      }
+      rightSection={
+        <Text size="xs" c="dimmed" aria-hidden>
+          pt
+        </Text>
+      }
       min={min}
       decimalScale={1}
       fixedDecimalScale
