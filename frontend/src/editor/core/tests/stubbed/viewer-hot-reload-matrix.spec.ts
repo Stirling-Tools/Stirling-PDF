@@ -30,7 +30,10 @@ async function loadFixture(
   pages = 1,
 ) {
   await page.goto("/editor");
-  await page.locator('input[type="file"]').first().setInputFiles(fixture);
+  await page
+    .locator('[data-testid="file-input"], [data-testid="landing-file-input"]')
+    .first()
+    .setInputFiles(fixture);
   await expect(page.locator('[data-page-index="0"]').first()).toBeVisible({
     timeout: 30_000,
   });
@@ -86,6 +89,10 @@ async function saveChanges(page: import("@playwright/test").Page) {
   await expect(save).toBeEnabled({ timeout: 15_000 });
   await save.click();
   await expect(save).toBeDisabled({ timeout: 20_000 });
+  // The button is disabled while the save is still loading too. Leaving the tool
+  // before it lands raises the unsaved-changes prompt and swallows the next
+  // tool switch.
+  await expect(save).not.toHaveAttribute("data-loading", { timeout: 20_000 });
 }
 
 async function mockCompress(
@@ -489,7 +496,7 @@ test("a form apply keeps a fit-page zoom", async ({ page }) => {
   // edit is done, right before the apply.
   const widthBefore = await stable(pageWidth);
   const topBefore = await stable(pageTop);
-  await page.getByRole("button", { name: "Apply Changes" }).first().click();
+  await page.getByRole("button", { name: "Apply changes" }).first().click();
 
   // A replacement used to open at the plugin's fit-width default while the
   // preference was fit page, which read as the zoom changing after apply.
@@ -570,7 +577,7 @@ test("a form apply reloads the new value and keeps the position", async ({
   // edit is done, right before the apply.
   const zoomBefore = await page.getByTestId("viewer-zoom-input").inputValue();
   const pageTopBefore = await pageTopOf(page, 0);
-  const apply = page.getByRole("button", { name: "Apply Changes" }).first();
+  const apply = page.getByRole("button", { name: "Apply changes" }).first();
   await apply.click();
   await expect(apply).toBeHidden({ timeout: 20_000 });
 
