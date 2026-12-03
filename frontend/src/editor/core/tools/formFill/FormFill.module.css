@@ -123,15 +123,6 @@
   outline-offset: 2px;
 }
 
-.pageDividerLabel {
-<<<<<<< HEAD
-  font-size: 0.625rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--c-text-subtle);
-  opacity: 0.6;
-}
 
 .fieldCard {
   padding: 0.625rem 0.75rem;
