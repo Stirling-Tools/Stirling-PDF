@@ -1,0 +1,15 @@
+.signer-pin-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.signer-pin-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Drops the button to the field's line, under the label. */
+.signer-pin-submit {
+  margin-top: 25px;
+}

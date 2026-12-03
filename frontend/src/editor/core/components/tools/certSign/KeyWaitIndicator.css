@@ -1,0 +1,202 @@
+/* Locals are mixes of --c-* tokens only, so the picture follows light/dark and the accent. */
+.kw {
+  --kw-line: color-mix(in srgb, var(--c-text-muted) 50%, transparent);
+  --kw-fill: var(--c-surface-raised);
+  --kw-motion: color-mix(in srgb, var(--c-primary) 60%, transparent);
+  --kw-tone: var(--c-accent-fg, var(--c-primary));
+  --kw-cycle: 1.8s;
+  --kw-ease-loop: cubic-bezier(0.45, 0, 0.55, 1);
+  --kw-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  color: var(--c-text);
+}
+
+.kw-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 104px;
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+}
+
+.kw-scene {
+  position: relative;
+}
+
+.kw-status {
+  min-height: 40px;
+  margin-top: 10px;
+  text-align: center;
+}
+
+.kw-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.kw-hint {
+  color: var(--c-text-muted);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.kw-action {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.sc-rings {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 84px;
+}
+
+.sc-rings .kw-core {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1.5px solid color-mix(in srgb, var(--kw-tone) 30%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--kw-tone) 12%, var(--kw-fill));
+  color: var(--kw-tone);
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    color 240ms ease;
+}
+
+.sc-rings .kw-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border: 1.5px solid var(--kw-motion);
+  border-radius: var(--radius-pill);
+  opacity: 0.3;
+  transform: scale(1.4);
+  transition: opacity 200ms ease;
+}
+
+.sc-rings .kw-ring + .kw-ring {
+  opacity: 0;
+}
+
+.kw[data-state="waiting"] .sc-rings .kw-ring {
+  animation: kw-ring var(--kw-cycle) var(--kw-ease-out) infinite;
+}
+
+.kw[data-state="waiting"] .sc-rings .kw-ring + .kw-ring {
+  animation-delay: calc(var(--kw-cycle) / -2);
+}
+
+.kw-compact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kw-compact .kw-status {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  text-align: start;
+}
+
+.kw-compact .kw-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.kw-compact .kw-hint {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.sc-chip {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.sc-chip .kw-core {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px dashed var(--kw-line);
+  border-radius: var(--radius-pill);
+  background: var(--kw-fill);
+  color: var(--c-text-muted);
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    color 240ms ease;
+}
+
+.sc-chip .kw-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--c-primary);
+  opacity: 0;
+}
+
+.kw[data-state="waiting"] .sc-chip .kw-halo {
+  animation: kw-breathe var(--kw-cycle) var(--kw-ease-loop) infinite;
+}
+
+.kw[data-resting] *,
+.kw[data-resting] *::before,
+.kw[data-resting] *::after {
+  animation: none !important;
+}
+
+@keyframes kw-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+@keyframes kw-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.32);
+    opacity: 0.16;
+  }
+}
+
+/* Each scene's base style is its static waiting pose, so dropping the keyframes leaves a still
+   picture; the text carries the state. */
+@media (prefers-reduced-motion: reduce) {
+  .kw *,
+  .kw *::before,
+  .kw *::after {
+    animation: none !important;
+    transition-property:
+      opacity, color, background-color, border-color !important;
+    transition-duration: 150ms !important;
+  }
+}
