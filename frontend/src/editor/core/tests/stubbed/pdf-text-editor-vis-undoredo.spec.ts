@@ -1,4 +1,8 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
+import {
+  openFormatMenu,
+  openInTextEditor,
+} from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
@@ -24,13 +28,7 @@ const HEAD = "p0-t0";
 const BODY = "p0-t1";
 
 async function openEditor(page: Page, file: string) {
-  await page.goto("/pdf-text-editor", { waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
-    timeout: 30_000,
-  });
-  await page
-    .locator('[data-testid="pdf-editor-file-input"]')
-    .setInputFiles(file);
+  await openInTextEditor(page, file);
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
     timeout: 60_000,
   });
@@ -408,6 +406,7 @@ test.describe("PDF text editor - undo/redo restores the page bitmap", () => {
     ).toBeLessThan(5);
 
     await selectRun(page, HEAD);
+    await openFormatMenu(page, "colour");
     await page.getByTestId("pdf-editor-colour").fill("#cc0000"); // theme-allow-color PDF ink, matched against the rendered bitmap
     await blurAll(page);
     await page.waitForTimeout(1500);
@@ -597,7 +596,6 @@ test.describe("PDF text editor - undo/redo restores the page bitmap", () => {
     ).toBeGreaterThan(1.1);
 
     await selectInsertedImage(page);
-    await page.getByTestId("pdf-editor-imgop-menu").click();
     await page.getByTestId("pdf-editor-imgop-rotate-cw").click();
     await page.waitForTimeout(2000);
     const rotated = await settle(page);
