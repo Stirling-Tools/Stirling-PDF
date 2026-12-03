@@ -12,6 +12,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
+from stirling.agents.pdf_edit import PdfEditParameterSelector
 from stirling.config.settings import AppSettings
 from stirling.services.runtime import (
     AppRuntime,
@@ -78,7 +79,9 @@ async def test_planner_and_fast_tier_turn_thinking_off_in_the_form_each_claude_m
         model = _anthropic_model(model_name, client)
         runtime = build_runtime(app_settings, fast_model=model, smart_model=model)
 
-        await Agent(runtime.smart_model, model_settings=runtime.smart_model_settings_without_thinking).run("hi")
+        await Agent(runtime.smart_model, model_settings=PdfEditParameterSelector(runtime).agent.model_settings).run(
+            "hi"
+        )
         await Agent(runtime.fast_model, model_settings=runtime.fast_model_settings).run("hi")
 
     planner, fast = api.sent
@@ -91,7 +94,7 @@ def test_thinking_is_off_on_the_fast_tier_and_planner_and_left_to_the_model_on_t
     runtime: AppRuntime,
 ) -> None:
     assert runtime.fast_model_settings["thinking"] is False
-    assert runtime.smart_model_settings_without_thinking["thinking"] is False
+    assert PdfEditParameterSelector(runtime).agent.model_settings == {**runtime.smart_model_settings, "thinking": False}
     assert "thinking" not in runtime.smart_model_settings
 
 

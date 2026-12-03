@@ -164,15 +164,6 @@ class AppRuntime:
     def smart_model_settings(self) -> ModelSettings:
         return build_model_settings(self.settings.smart_model_max_tokens)
 
-    @property
-    def smart_model_settings_without_thinking(self) -> ModelSettings:
-        """Smart-tier settings with thinking off.
-
-        For agents that emit a large strict schema in one shot: with thinking on, Claude Haiku 5.5
-        leaves required parameters null and emits out-of-range numbers.
-        """
-        return {**self.smart_model_settings, "thinking": False}
-
 
 def build_model_settings(max_tokens: int | None) -> ModelSettings:
     model_settings: ModelSettings = {}
