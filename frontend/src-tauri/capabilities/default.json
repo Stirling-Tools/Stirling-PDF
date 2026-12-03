@@ -41,42 +41,15 @@
     "http:allow-fetch-cancel",
     "http:allow-fetch-read-body",
     "http:allow-fetch-send",
-    {
-      "identifier": "fs:allow-read-file",
-      "allow": [{ "path": "$DOWNLOAD/**" }]
-    },
-    {
-      "identifier": "fs:allow-read-dir",
-      "allow": [{ "path": "$DOWNLOAD" }, { "path": "$DOWNLOAD/**" }]
-    },
-    {
-      "identifier": "fs:allow-stat",
-      "allow": [{ "path": "$DOWNLOAD" }, { "path": "$DOWNLOAD/**" }]
-    },
-    {
-      "identifier": "fs:allow-lstat",
-      "allow": [{ "path": "$DOWNLOAD" }, { "path": "$DOWNLOAD/**" }]
-    },
-    {
-      "identifier": "fs:allow-mkdir",
-      "allow": [{ "path": "$DOWNLOAD/**" }]
-    },
-    {
-      "identifier": "fs:allow-write-file",
-      "allow": [{ "path": "$DOWNLOAD/**" }]
-    },
-    {
-      "identifier": "fs:allow-exists",
-      "allow": [{ "path": "$DOWNLOAD" }, { "path": "$DOWNLOAD/**" }]
-    },
-    {
-      "identifier": "fs:allow-rename",
-      "allow": [{ "path": "$DOWNLOAD/**" }]
-    },
-    {
-      "identifier": "fs:allow-remove",
-      "allow": [{ "path": "$DOWNLOAD/**" }]
-    },
+    "fs:allow-read-file",
+    "fs:allow-read-dir",
+    "fs:allow-stat",
+    "fs:allow-lstat",
+    "fs:allow-mkdir",
+    "fs:allow-write-file",
+    "fs:allow-exists",
+    "fs:allow-rename",
+    "fs:allow-remove",
     "dialog:default",
     "dialog:allow-message",
     "dialog:allow-open",

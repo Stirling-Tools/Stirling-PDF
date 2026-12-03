@@ -165,17 +165,19 @@ fn spawn_new_window(app: &AppHandle, paths: Vec<String>) -> Result<String, Strin
 
 #[tauri::command]
 pub async fn open_in_new_window(app: AppHandle, paths: Vec<String>) -> Result<String, String> {
+    // The new window loads these and locks them for writing, so only granted paths pass.
     let valid_paths: Vec<String> = paths
         .into_iter()
         .filter(|p| {
-            let exists = std::path::Path::new(p).exists();
-            if !exists {
+            let path = std::path::Path::new(p);
+            let usable = path.exists() && crate::fs_grants::is_granted(&app, path);
+            if !usable {
                 add_log(format!(
-                    "⚠️ Ignoring non-existent path for new window: {}",
+                    "Ignoring missing or ungranted path for new window: {}",
                     p
                 ));
             }
-            exists
+            usable
         })
         .collect();
 

@@ -40,6 +40,20 @@ pub fn grant_path<R: Runtime>(app: &AppHandle<R>, path: &Path) {
     }
 }
 
+/// Whether the page may touch `path`. A command that takes a path from the page must
+/// check it: the fs scope guards only the fs plugin's own commands.
+pub fn is_granted<R: Runtime>(app: &AppHandle<R>, path: &Path) -> bool {
+    app.fs_scope().is_allowed(path)
+}
+
+/// The onboarding demo reads Downloads without a pick. Granted here rather than in the
+/// capability file so that `is_granted` sees it too.
+pub fn grant_downloads<R: Runtime>(app: &AppHandle<R>) {
+    if let Ok(downloads) = app.path().download_dir() {
+        grant_path(app, &downloads);
+    }
+}
+
 /// Keeps the app's own data out of reach even inside a folder the user granted: the
 /// backend's settings and the persisted scope itself live there.
 pub fn forbid_app_directories<R: Runtime>(app: &AppHandle<R>) {

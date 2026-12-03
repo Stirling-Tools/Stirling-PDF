@@ -183,7 +183,10 @@ pub fn holds_writable_lock(path: String) -> bool {
 
 /// Raw body = the bytes; `path` header = the URI-encoded target path.
 #[tauri::command]
-pub async fn write_locked_file(request: tauri::ipc::Request<'_>) -> Result<bool, String> {
+pub async fn write_locked_file(
+    app: tauri::AppHandle,
+    request: tauri::ipc::Request<'_>,
+) -> Result<bool, String> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err("Expected raw file bytes".to_string());
     };
@@ -193,6 +196,9 @@ pub async fn write_locked_file(request: tauri::ipc::Request<'_>) -> Result<bool,
         .and_then(|value| value.to_str().ok())
         .and_then(|value| urlencoding::decode(value).ok())
         .ok_or_else(|| "Missing path header".to_string())?;
+    if !crate::fs_grants::is_granted(&app, std::path::Path::new(path.as_ref())) {
+        return Err("Path is not granted".to_string());
+    }
     // The global lock is dropped before the write, so a slow save does not
     // stall opening or closing other files.
     let file = locks().writer(&path);

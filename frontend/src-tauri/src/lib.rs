@@ -146,6 +146,7 @@ pub fn run() {
     .setup(|app| {
       add_log("🚀 Tauri app setup started".to_string());
       fs_grants::forbid_app_directories(app.handle());
+      fs_grants::grant_downloads(app.handle());
       // Drag-and-drop behaviour differs between WebView2 releases.
       match tauri::webview_version() {
         Ok(version) => add_log(format!("🌐 WebView version {}", version)),
