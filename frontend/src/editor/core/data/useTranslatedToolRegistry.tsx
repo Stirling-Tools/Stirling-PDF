@@ -1254,7 +1254,7 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
 
       ocr: {
         icon: <Icon name="scan-text" size="1.5rem" />,
-        name: t("home.ocr.title", "OCR / Clean Up Scans"),
+        name: t("home.ocr.title", "Recognize Text (OCR)"),
         component: lazy(() => import("@editor/tools/OCR")),
         description: t(
           "home.ocr.desc",

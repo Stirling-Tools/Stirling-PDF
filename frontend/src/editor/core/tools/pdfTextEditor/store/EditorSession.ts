@@ -1,12 +1,18 @@
 import { useSyncExternalStore } from "react";
+import type { PagePoint } from "@editor/tools/pdfTextEditor/store/contextMenu";
 
 export interface EditorSession {
   fileName: string | null;
   save: () => void;
   download: () => void;
-  pickImage: () => void;
+  /** Picks an image to insert: centred on `at` when given, else on the page in view. */
+  pickImage: (at?: PagePoint) => void;
   /** Brings a page on screen, mounted or not. */
   revealPage: (pageIndex: number) => void;
+  /** Merges the selected runs into one paragraph. */
+  mergeSelection: () => void;
+  /** Splits the one selected paragraph back into a run per line. */
+  ungroupSelection: () => void;
 }
 
 let current: EditorSession | null = null;
