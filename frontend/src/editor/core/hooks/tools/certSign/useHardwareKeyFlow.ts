@@ -10,6 +10,11 @@ import {
   type Pkcs11LibraryInfo,
 } from "@editor/services/hardwareSigningService";
 import {
+  loadCardReads,
+  forgetCardReads,
+  rememberCardRead,
+} from "@editor/services/cardReadStore";
+import {
   forgetSigner,
   isSameSigner,
   loadDriverPaths,
@@ -37,8 +42,9 @@ import {
  * poll, and the PIN round trip. The step renders whatever `phase` and `card` say.
  *
  * PIN rule: the PIN is sent only when the user submits it, never by a poll, so polling can never
- * spend a PIN attempt. It lives in `parameters.password` (memory) until signing; nothing here
- * writes it to storage.
+ * spend a PIN attempt. A PIN that reads a card's IDs (`readCard`) is used for that one read and
+ * dropped; only the PIN typed on the chosen ID's card lives in `parameters.password`, until
+ * signing. Nothing here writes a PIN to storage.
  */
 export type StepPhase =
   | "checking"
@@ -46,6 +52,7 @@ export type StepPhase =
   | "card"
   | "picker"
   | "waiting"
+  | "unlockCard"
   | "readError"
   | "noDriver";
 
@@ -64,16 +71,14 @@ export interface PickerEntry extends ListedCertificate {
   listedLast: boolean;
   system: boolean;
   remembered: boolean;
+  /** Read off a card since the tool opened; listed first and marked. */
+  fresh: boolean;
 }
 
-/** A card software module whose token is unread: today's backend needs the PIN before listing. */
-export interface LockedToken {
-  path: string;
-  name: string;
-  /** Unlock found nothing the list did not already show. */
-  alreadyListed: boolean;
-  empty: boolean;
-}
+/** What a card read added to the list; `added` is 0 when every ID found was already listed. */
+export type CardReadResult =
+  | { ok: true; found: number; added: number }
+  | { ok: false };
 
 export interface UnlockState {
   path: string | null;
@@ -121,12 +126,13 @@ function configuredSigner(params: CertSignParameters): RecentSigner | null {
 }
 
 /**
- * The picker's rows: usable IDs first, then the most recently used, then by name. Expired, not
- * yet valid and machine-named IDs are listed last.
+ * The picker's rows: usable IDs first, those just read off a card ahead of the rest, then the most
+ * recently used, then by name. Expired, not yet valid and machine-named IDs are listed last.
  */
 export function toPickerEntries(
   listed: ListedCertificate[],
   recent: RecentSigner[],
+  freshKeys: ReadonlySet<string> = new Set(),
 ): PickerEntry[] {
   const recencyRank = (cert: HardwareCertificateInfo) => {
     const index = recent.findIndex((s) => isSameSigner(s, cert));
@@ -142,11 +148,13 @@ export function toPickerEntries(
         system,
         listedLast: !usable || system,
         remembered: recent.some((s) => isSameSigner(s, entry.cert)),
+        fresh: freshKeys.has(entry.key),
       };
     })
     .sort(
       (a, b) =>
         Number(a.listedLast) - Number(b.listedLast) ||
+        Number(b.fresh) - Number(a.fresh) ||
         recencyRank(a.cert) - recencyRank(b.cert) ||
         digitalIdName(a.cert).localeCompare(digitalIdName(b.cert)),
     );
@@ -178,9 +186,9 @@ export function useHardwareKeyFlow({
   const [storeError, setStoreError] = useState(false);
   const [storeLoading, setStoreLoading] = useState(false);
 
-  const [unlocked, setUnlocked] = useState<
-    Record<string, HardwareCertificateInfo[]>
-  >({});
+  const [unlocked, setUnlocked] =
+    useState<Record<string, HardwareCertificateInfo[]>>(loadCardReads);
+  const [freshKeys, setFreshKeys] = useState<ReadonlySet<string>>(new Set());
   const [unlock, setUnlock] = useState<UnlockState>({
     path: null,
     submitting: false,
@@ -194,8 +202,9 @@ export function useHardwareKeyFlow({
     () => configuredSigner(parameters) ?? loadRecentSigners()[0] ?? null,
   );
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [tokensShown, setTokensShown] = useState(false);
-  const [openLockedPath, setOpenLockedPath] = useState<string | null>(null);
+  // Card software is the way to this device's keys (no Windows store, or the ID is on a card).
+  const [cardFirst, setCardFirst] = useState(false);
+  const [noSoftwareShown, setNoSoftwareShown] = useState(false);
   const [pinFocusPending, setPinFocusPending] = useState(false);
   const [settle, setSettle] = useState(0);
   const [firstUseHint, setFirstUseHint] = useState(false);
@@ -218,6 +227,7 @@ export function useHardwareKeyFlow({
   paramsRef.current = parameters;
   // Each PIN read's number: a reply to a superseded read, or for a slot since changed, is dropped.
   const unlockRequest = useRef(0);
+  const cardReadRequest = useRef(0);
   const storeInFlight = useRef<AbortController | null>(null);
 
   const osStoreKind: OsStoreKind | null = caps?.windowsStoreSupported
@@ -314,14 +324,13 @@ export function useHardwareKeyFlow({
         }
 
         // Off Windows a hardware key signs only through its card software (the macOS keychain
-        // cannot export a token key to the JDK), so tokens show up front there.
-        const tokensFirst =
-          platformStore !== "WINDOWS_STORE" || remembered?.source === "PKCS11";
-        setTokensShown(tokensFirst && loaded.pkcs11Supported);
-        if (!platformStore && path && !remembered) setOpenLockedPath(path);
-        if ((!platformStore && path) || remembered?.source === "PKCS11") {
-          setPinFocusPending(true);
-        }
+        // cannot export a token key to the JDK), so reading a card is offered up front there.
+        setCardFirst(
+          loaded.pkcs11Supported &&
+            (platformStore !== "WINDOWS_STORE" ||
+              remembered?.source === "PKCS11"),
+        );
+        if (remembered?.source === "PKCS11") setPinFocusPending(true);
         setCaps(loaded);
         if (platformStore) void loadStore(false, platformStore);
       })
@@ -347,49 +356,18 @@ export function useHardwareKeyFlow({
       driverPath: path,
     }));
 
-  const shownPaths = tokensShown
-    ? libraries.map((l) => l.path)
-    : target?.source === "PKCS11"
-      ? [targetPath]
-      : [];
   const storeEntries: ListedCertificate[] = (storeCerts ?? []).map((cert) => ({
     cert,
     key: listedKey(cert),
   }));
-  const tokenListed = shownPaths.flatMap(tokenEntries);
+  const tokenListed = Object.keys(unlocked).flatMap(tokenEntries);
   // Windows signs a store copy through its own PIN prompt, so that copy wins; the macOS
   // keychain copy of a token key cannot sign, so there the card software's copy wins.
   const merged =
     osStoreKind === "MACOS_KEYCHAIN"
       ? mergeSources(tokenListed, storeEntries)
       : mergeSources(storeEntries, tokenListed);
-  const entries = toPickerEntries(merged, recent);
-
-  const lockedTokens: LockedToken[] = tokensShown
-    ? libraries.flatMap((l) => {
-        const read = unlocked[l.path];
-        if (!read) {
-          return [
-            {
-              path: l.path,
-              name: l.name,
-              alreadyListed: false,
-              empty: false,
-            },
-          ];
-        }
-        const added = merged.filter((e) => e.driverPath === l.path).length;
-        if (added > 0) return [];
-        return [
-          {
-            path: l.path,
-            name: l.name,
-            alreadyListed: read.length > 0,
-            empty: read.length === 0,
-          },
-        ];
-      })
-    : [];
+  const entries = toPickerEntries(merged, recent, freshKeys);
 
   const findTarget = (): HardwareCertificateInfo | null => {
     if (!target) return null;
@@ -461,13 +439,20 @@ export function useHardwareKeyFlow({
   let phase: StepPhase;
   if (capsFailed) phase = "capsFailed";
   else if (!capsReady) phase = target ? "card" : "checking";
-  else if (storeError && storeCerts === null && targetInStore && !tokensShown)
+  else if (
+    storeError &&
+    storeCerts === null &&
+    targetInStore &&
+    entries.length === 0 &&
+    !noSoftwareShown
+  )
     phase = "readError";
   else if (!target && !storeReady) phase = "checking";
   else if (card && !pickerOpen) phase = "card";
-  else if (tokensShown && noDriver && entries.length === 0) phase = "noDriver";
-  else if (entries.length === 0 && lockedTokens.length === 0) phase = "waiting";
-  else phase = "picker";
+  else if (entries.length > 0) phase = "picker";
+  else if (noDriver && (cardFirst || noSoftwareShown)) phase = "noDriver";
+  else if (cardFirst && libraries.length > 0) phase = "unlockCard";
+  else phase = "waiting";
 
   // Remembered and expired: the card stays to say why, and the picker opens under it.
   const expiredWithAlternatives =
@@ -549,12 +534,12 @@ export function useHardwareKeyFlow({
         });
         if (stale()) return null;
         setUnlocked((prev) => ({ ...prev, [path]: certs }));
+        rememberCardRead(path, certs);
         setPinFor({ path, slot });
         setUnlock((prev) => ({ ...prev, submitting: false }));
         if (!caps?.detectedLibraries.some((l) => l.path === path)) {
           rememberDriverPath(path);
         }
-        setOpenLockedPath(null);
         return certs;
       } catch {
         if (stale()) return null;
@@ -610,11 +595,12 @@ export function useHardwareKeyFlow({
     );
   };
 
-  // One usable ID and nothing on the card: there is nothing to choose.
+  // One usable ID and no card to read first: there is nothing to choose.
   const onlyUsable =
     !target &&
     storeReady &&
-    lockedTokens.length === 0 &&
+    !cardFirst &&
+    freshKeys.size === 0 &&
     usableEntries.length === 1
       ? usableEntries[0]
       : null;
@@ -622,43 +608,54 @@ export function useHardwareKeyFlow({
     if (onlyUsable) choose(onlyUsable, "auto");
   }, [onlyUsable?.key]);
 
-  // Read after the PIN reply lands: the user may have chosen an ID, or the store re-listed, meanwhile.
-  const latest = useRef({ target, storeEntries });
-  latest.current = { target, storeEntries };
+  // Read after a card's reply lands: the store may have re-listed meanwhile.
+  const latestListed = useRef(merged);
+  latestListed.current = merged;
 
-  /** Drops the reply of any PIN read in flight: the form, card software or slot it was for changed. */
+  /** Drops the reply of any PIN read in flight: the card software or slot it was for changed. */
   const cancelPendingUnlock = () => {
     unlockRequest.current += 1;
+    cardReadRequest.current += 1;
     setUnlock((prev) => ({ ...prev, submitting: false }));
   };
 
-  const unlockFromPicker = async (path: string) => {
-    const before = new Set(merged.map((e) => e.key));
-    const certs = await doUnlock(path);
-    if (!certs || latest.current.target) return;
-    const fresh = mergeSources(
-      latest.current.storeEntries,
+  /**
+   * Reads the IDs on `path`'s key with `pin`, adds them to the list and marks the new ones. The
+   * PIN is used for this one request and kept nowhere. Resolves null when superseded.
+   */
+  const readCard = async (
+    path: string,
+    pin: string,
+  ): Promise<CardReadResult | null> => {
+    const request = ++cardReadRequest.current;
+    const slot = paramsRef.current.pkcs11Slot;
+    const before = new Set(latestListed.current.map((e) => e.key));
+    let certs: HardwareCertificateInfo[];
+    try {
+      certs = await listPkcs11Certificates({ libraryPath: path, slot, pin });
+    } catch {
+      return request === cardReadRequest.current ? { ok: false } : null;
+    }
+    if (request !== cardReadRequest.current) return null;
+    setUnlocked((prev) => ({ ...prev, [path]: certs }));
+    rememberCardRead(path, certs);
+    if (!caps?.detectedLibraries.some((l) => l.path === path)) {
+      rememberDriverPath(path);
+    }
+    const storeEntries = latestListed.current.filter((e) => !e.driverPath);
+    const added = mergeSources(
+      osStoreKind === "MACOS_KEYCHAIN" ? [] : storeEntries,
       certs.map((cert) => ({
         cert,
         key: listedKey(cert, path),
         driverPath: path,
       })),
-    ).filter(
-      (e) => !before.has(e.key) && e.driverPath === path && canSign(e.cert),
-    );
-    if (fresh.length === 1) {
-      const [entry] = fresh;
-      choose(
-        {
-          ...entry,
-          usable: true,
-          listedLast: false,
-          system: false,
-          remembered: false,
-        },
-        "auto",
-      );
+    ).filter((e) => !before.has(e.key) && e.driverPath === path);
+    if (added.length > 0) {
+      setFreshKeys((prev) => new Set([...prev, ...added.map((e) => e.key)]));
+      setPickerOpen(true);
     }
+    return { ok: true, found: certs.length, added: added.length };
   };
 
   // Only the OS store is re-read: a card's IDs need its PIN, which a poll never sends.
@@ -724,13 +721,11 @@ export function useHardwareKeyFlow({
     osStoreKind,
     pkcs11Supported,
     noDriver,
+    noSoftwareShown,
     card,
     pickerOpen,
     expiredWithAlternatives,
     entries,
-    lockedTokens,
-    tokensShown,
-    openLockedPath,
     activePath,
     activeDriverName: activePath ? driverName(activePath) : "",
     libraries,
@@ -757,23 +752,11 @@ export function useHardwareKeyFlow({
     choose: (entry: PickerEntry) => choose(entry),
     openPicker: () => setPickerOpen(true),
     closePicker: () => setPickerOpen(false),
-    showTokens: () => {
-      setTokensShown(true);
-      // A remembered ID's card would cover the card software while its store cannot be read.
-      if (storeError) setPickerOpen(true);
-      if (activePath) {
-        setOpenLockedPath(activePath);
-        setPinFocusPending(true);
-      }
+    showNoSoftware: () => {
+      setNoSoftwareShown(true);
+      if (target) setPickerOpen(true);
     },
-    openLockedToken: (path: string) => {
-      cancelPendingUnlock();
-      setOpenLockedPath(path);
-      setUnlock((prev) => ({ ...prev, error: null }));
-      if (paramsRef.current.password) onParameterChange("password", "");
-      setPinFocusPending(true);
-    },
-    unlockToken: (path: string) => void unlockFromPicker(path),
+    readCard,
     unlockCard: () => {
       if (target?.source === "PKCS11") void doUnlock(targetPath);
     },
@@ -785,7 +768,6 @@ export function useHardwareKeyFlow({
     setDriver: (path: string) => {
       cancelPendingUnlock();
       onParameterChange("pkcs11LibraryPath", path);
-      setOpenLockedPath(path || null);
       if (pinForRef.current?.path !== path) {
         setPinFor(null);
         if (paramsRef.current.password) onParameterChange("password", "");
@@ -795,6 +777,8 @@ export function useHardwareKeyFlow({
       onParameterChange("pkcs11Slot", slot);
       cancelPendingUnlock();
       setUnlocked({});
+      forgetCardReads();
+      setFreshKeys(new Set());
       setPinFor(null);
       if (paramsRef.current.password) onParameterChange("password", "");
     },

@@ -147,12 +147,12 @@ test.describe("CertSign tool - hardware on mac/Linux (no Windows store)", () => 
       .locator(".mantine-SegmentedControl-label", { hasText: /this device/i })
       .click();
 
-    // No OS store: the detected card software's token is offered up front, PIN field open,
-    // and there is no link to reveal it.
-    const lockedToken = page.getByTestId("signer-locked-token");
-    await expect(lockedToken).toContainText("OpenSC", { timeout: 10_000 });
-    await expect(lockedToken.getByTestId("signer-pin")).toBeVisible();
-    await expect(page.getByTestId("signer-key-not-listed")).toHaveCount(0);
+    // No OS store: the step asks for the key's PIN up front, and the one card software found
+    // goes straight to its PIN field.
+    await page.getByTestId("signer-enter-pin").click({ timeout: 10_000 });
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Smart card (OpenSC)");
+    await expect(dialog.getByTestId("signer-pin")).toBeFocused();
   });
 });
 
@@ -230,9 +230,9 @@ test.describe("CertSign tool - hardware signing (desktop)", () => {
       "picker",
     );
     await page.getByTestId("signer-key-not-listed").click();
-    await expect(page.getByTestId("signer-locked-token")).toContainText(
-      "OpenSC",
-    );
+    await expect(page.getByRole("dialog")).toContainText("Smart card (OpenSC)");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("button", { name: /^cancel$/i }).click();
     await expect(card).toHaveAttribute("data-status", "ready");
   });

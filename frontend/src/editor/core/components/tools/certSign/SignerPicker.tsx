@@ -5,25 +5,16 @@ import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
 import {
   identityFromCert,
-  SignerAvatar,
   SignerIdentityRow,
   useDetailLine,
   type SignerIdentity,
 } from "@editor/components/tools/certSign/SignerIdentity";
 import { distinguishingSuffixes } from "@editor/components/tools/certSign/deviceCertificates";
-import type {
-  LockedToken,
-  PickerEntry,
-} from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
+import type { PickerEntry } from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
 import "@editor/components/tools/certSign/SignerPicker.css";
 
 interface SignerPickerProps {
   entries: PickerEntry[];
-  lockedTokens: LockedToken[];
-  /** Renders the inline PIN form under a locked token's row. */
-  renderUnlock: (token: LockedToken) => ReactNode;
-  openLockedPath: string | null;
-  onOpenLocked: (path: string) => void;
   onChoose: (entry: PickerEntry) => void;
   onForget: (entry: PickerEntry) => void;
   onRefresh: () => void;
@@ -87,10 +78,6 @@ const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
 
 const SignerPicker = ({
   entries,
-  lockedTokens,
-  renderUnlock,
-  openLockedPath,
-  onOpenLocked,
   onChoose,
   onForget,
   onRefresh,
@@ -132,7 +119,11 @@ const SignerPicker = ({
       <SignerIdentityRow identity={identity} badge={badge} compact />
     );
     return (
-      <div key={entry.key} className="signer-option-wrap">
+      <div
+        key={entry.key}
+        className="signer-option-wrap"
+        data-fresh={entry.fresh || undefined}
+      >
         {entry.usable ? (
           <button
             type="button"
@@ -169,55 +160,6 @@ const SignerPicker = ({
     );
   };
 
-  const lockedRow = (token: LockedToken) => {
-    const identity: SignerIdentity = {
-      name: token.name,
-      source: "PKCS11",
-      where: token.alreadyListed
-        ? t("certSign.signer.alreadyListed", "Already listed above")
-        : token.empty
-          ? t("certSign.signer.noneOnKey", "No IDs on this key.")
-          : t("certSign.signer.lockedRow", "Locked · enter PIN to see IDs"),
-    };
-    const open = openLockedPath === token.path && !token.alreadyListed;
-    const body = (
-      <SignerIdentityRow
-        identity={identity}
-        compact
-        avatar={<SignerAvatar identity={identity} />}
-        badge={
-          token.alreadyListed || token.empty ? undefined : (
-            <Icon name="lock" size={14} className="signer-lock" />
-          )
-        }
-      />
-    );
-    return (
-      <div
-        key={token.path}
-        className="signer-locked"
-        data-open={open || undefined}
-        data-testid="signer-locked-token"
-      >
-        {open || token.alreadyListed || token.empty ? (
-          <div className="signer-option" data-static>
-            {body}
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="signer-option"
-            onClick={() => onOpenLocked(token.path)}
-            disabled={disabled}
-          >
-            {body}
-          </button>
-        )}
-        {open && <div className="signer-locked-pin">{renderUnlock(token)}</div>}
-      </div>
-    );
-  };
-
   return (
     <div className="signer-picker" data-testid="signer-picker">
       {searchable && (
@@ -236,7 +178,6 @@ const SignerPicker = ({
         aria-label={t("certSign.signer.yourIds", "Your IDs")}
         onKeyDown={moveFocus}
       >
-        {lockedTokens.map(lockedRow)}
         {main.filter(matches).map(row)}
         {noneUsable && (
           <p className="signer-note" role="status">

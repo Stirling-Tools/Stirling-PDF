@@ -3,13 +3,17 @@ import { Alert, Skeleton, Stack } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
-import { useHardwareKeyFlow } from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
+import {
+  useHardwareKeyFlow,
+  type CardReadResult,
+} from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
+import { alert } from "@editor/components/toast";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 import KeyWaitIndicator from "@editor/components/tools/certSign/KeyWaitIndicator";
 import PinForm from "@editor/components/tools/certSign/PinForm";
 import SignerCard from "@editor/components/tools/certSign/SignerCard";
 import SignerPicker from "@editor/components/tools/certSign/SignerPicker";
-import TokenAdvanced from "@editor/components/tools/certSign/TokenAdvanced";
+import CardReadModal from "@editor/components/tools/certSign/CardReadModal";
 import {
   identityFromCert,
   identityFromRecent,
@@ -40,8 +44,24 @@ const HardwareCertificateSettings = ({
     disabled,
     onChosenCertificateChange,
   });
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [locate, setLocate] = useState(false);
+  const [cardRead, setCardRead] = useState<{ locate: boolean } | null>(null);
+  const openCardRead = (locate = false) => setCardRead({ locate });
+
+  const cardReadDone = ({ found, added }: CardReadResult & { ok: true }) => {
+    setCardRead(null);
+    if (added > 0) return;
+    alert({
+      alertType: "warning",
+      title: t("certSign.signer.noNewIds", "No new IDs found"),
+      body:
+        found === 0
+          ? t("certSign.signer.noneOnKey", "No IDs on this key.")
+          : t(
+              "certSign.signer.alreadyListed",
+              "Its IDs are already in your list.",
+            ),
+    });
+  };
 
   const unlockError = (path: string | null) =>
     flow.unlock.path === path && flow.tokenError === path
@@ -83,38 +103,19 @@ const HardwareCertificateSettings = ({
     </Alert>
   );
 
-  const keyNotListed = flow.pkcs11Supported && !flow.tokensShown && (
-    <button
-      type="button"
-      className="signer-link"
-      onClick={flow.showTokens}
-      disabled={disabled}
-      data-testid="signer-key-not-listed"
-    >
-      {t("certSign.signer.keyNotListed", "Key not listed?")}
-    </button>
-  );
-  const usingDriver = flow.tokensShown && flow.activePath && (
-    <span className="signer-using">
-      {t("certSign.signer.usingDriver", "Using {{driver}}", {
-        driver: flow.activeDriverName,
-      })}
-      {" · "}
+  const keyNotListed = flow.pkcs11Supported &&
+    flow.phase !== "noDriver" &&
+    !(flow.noDriver && flow.noSoftwareShown) && (
       <button
         type="button"
         className="signer-link"
-        onClick={() => {
-          setLocate(false);
-          setAdvancedOpen((open) => !open);
-        }}
-        aria-expanded={advancedOpen}
+        onClick={() => (flow.noDriver ? flow.showNoSoftware() : openCardRead())}
         disabled={disabled}
-        data-testid="signer-driver-change"
+        data-testid="signer-key-not-listed"
       >
-        {t("certSign.signer.change", "Change")}
+        {t("certSign.signer.keyNotListed", "Key not listed?")}
       </button>
-    </span>
-  );
+    );
   const cancel = flow.card && flow.pickerOpen && (
     <button
       type="button"
@@ -125,9 +126,9 @@ const HardwareCertificateSettings = ({
       {t("certSign.signer.cancel", "Cancel")}
     </button>
   );
-  const footerLinks = (keyNotListed || usingDriver || cancel) && (
+  const footerLinks = (keyNotListed || cancel) && (
     <div className="signer-picker-foot">
-      {keyNotListed || usingDriver || <span />}
+      {keyNotListed || <span />}
       {cancel}
     </div>
   );
@@ -135,18 +136,12 @@ const HardwareCertificateSettings = ({
   const picker = (
     <SignerPicker
       entries={flow.entries}
-      lockedTokens={flow.lockedTokens}
-      openLockedPath={flow.openLockedPath}
-      onOpenLocked={flow.openLockedToken}
-      renderUnlock={(token) =>
-        pinForm(yourKey, token.path, () => flow.unlockToken(token.path))
-      }
       onChoose={flow.choose}
       onForget={flow.forget}
       onRefresh={flow.refresh}
       refreshing={flow.storeLoading}
       disabled={disabled}
-      links={keyNotListed || usingDriver}
+      links={keyNotListed}
       endLink={cancel}
     />
   );
@@ -212,10 +207,7 @@ const HardwareCertificateSettings = ({
           <button
             type="button"
             className="signer-link"
-            onClick={() => {
-              setLocate(true);
-              setAdvancedOpen(true);
-            }}
+            onClick={() => openCardRead(true)}
             disabled={disabled}
             data-testid="signer-locate"
           >
@@ -223,6 +215,34 @@ const HardwareCertificateSettings = ({
           </button>
         </div>
       </div>
+    </Stack>
+  );
+
+  const unlockCard = (
+    <Stack gap="xs" className="signer-wait" data-testid="signer-unlock-card">
+      <KeyWaitIndicator
+        icon="key-round"
+        title={t(
+          "certSign.signer.unlockTitle",
+          "Unlock your security key or smart card",
+        )}
+        hint={t(
+          "certSign.signer.unlockHint",
+          "Enter its PIN to see the IDs on it.",
+        )}
+        resting
+        action={
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => openCardRead()}
+            disabled={disabled}
+            data-testid="signer-enter-pin"
+          >
+            {t("certSign.signer.enterPin", "Enter PIN")}
+          </Button>
+        }
+      />
     </Stack>
   );
 
@@ -311,6 +331,9 @@ const HardwareCertificateSettings = ({
     case "waiting":
       main = waiting;
       break;
+    case "unlockCard":
+      main = unlockCard;
+      break;
     default:
       main = (
         <Stack gap="sm">
@@ -320,28 +343,23 @@ const HardwareCertificateSettings = ({
               flow.refresh,
             )}
           {picker}
-          {flow.tokensShown && flow.noDriver && noSoftware}
+          {flow.noSoftwareShown && flow.noDriver && noSoftware}
         </Stack>
       );
   }
 
-  const showAdvanced = advancedOpen && flow.phase !== "card";
   return (
     <Stack gap="sm" data-phase={flow.phase} data-testid="signer-step">
       {main}
-      {showAdvanced && (
-        <TokenAdvanced
-          key="advanced"
+      {cardRead && (
+        <CardReadModal
+          onClose={() => setCardRead(null)}
           libraries={flow.libraries}
-          detectedPaths={(flow.caps?.detectedLibraries ?? []).map(
-            (l) => l.path,
-          )}
-          libraryPath={flow.activePath}
+          locate={cardRead.locate}
           slot={parameters.pkcs11Slot}
-          locate={locate}
-          onLibraryChange={flow.setDriver}
           onSlotChange={flow.setSlot}
-          disabled={disabled}
+          onRead={flow.readCard}
+          onReadDone={cardReadDone}
         />
       )}
     </Stack>

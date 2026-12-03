@@ -66,31 +66,14 @@ button.signer-option:focus-visible {
   color: var(--c-text-muted);
 }
 
+/* Just read off a card: tinted until the tool is next opened, so the new IDs are easy to find. */
+.signer-option-wrap[data-fresh] {
+  border-radius: var(--mantine-radius-sm);
+  background: var(--c-primary-subtle);
+}
+
 .signer-forget {
   flex: none;
-}
-
-.signer-locked {
-  display: flex;
-  flex-direction: column;
-}
-
-/* Framed like the chosen-ID card while its PIN is asked for, so the field reads as this row's. */
-.signer-locked[data-open] {
-  flex: none;
-  margin-block-end: 6px;
-  border: 1px solid var(--c-border-strong);
-  border-radius: var(--mantine-radius-md);
-  background: var(--c-surface);
-}
-
-.signer-locked-pin {
-  padding: 4px 8px 8px;
-}
-
-.signer-lock {
-  flex: none;
-  color: var(--c-text-muted);
 }
 
 .signer-link {
@@ -166,4 +149,15 @@ button.signer-option:focus-visible {
 
 .signer-list > .signer-note {
   padding: 6px 8px;
+}
+
+.card-read-locate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card-read-locate > :first-child {
+  align-self: stretch;
 }

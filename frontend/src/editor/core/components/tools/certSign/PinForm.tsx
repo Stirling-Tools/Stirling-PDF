@@ -69,6 +69,8 @@ const PinForm = ({
             "aria-label": t("certSign.signer.showPin", "Show or hide PIN"),
           }}
           data-testid="signer-pin"
+          // Taken by a dialog's focus trap, which otherwise lands on its first button.
+          data-autofocus
         />
         <ActionIcon
           type="submit"

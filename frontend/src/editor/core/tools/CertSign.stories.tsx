@@ -55,6 +55,7 @@ import type {
   SignerStatus,
   StepPhase,
 } from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
+import { forgetCardReads } from "@editor/services/cardReadStore";
 import {
   forgetSigningHistory,
   loadRecentSigners,
@@ -70,7 +71,11 @@ const meta = {
   // reach the next.
   beforeEach: () => {
     forgetSigningHistory();
-    return forgetSigningHistory;
+    forgetCardReads();
+    return () => {
+      forgetSigningHistory();
+      forgetCardReads();
+    };
   },
 };
 export default meta;
@@ -276,6 +281,25 @@ async function showCardSoftware(context: PlayContext) {
   );
   await waitFor(() => expect(link).toBeEnabled(), STAGE_TIMEOUT);
   await userEvent.click(link);
+  return step;
+}
+
+/** The card-reading dialog, which renders outside the panel. */
+async function cardReadDialog() {
+  return within(
+    await within(document.body).findByRole("dialog", undefined, STAGE_TIMEOUT),
+  );
+}
+
+/** "Key not listed?", then the given card software, then a PIN the key accepts. */
+async function readCard(
+  context: PlayContext,
+  software = "Smart card (OpenSC)",
+) {
+  const step = await showCardSoftware(context);
+  const dialog = await cardReadDialog();
+  await userEvent.click(await dialog.findByRole("button", { name: software }));
+  await submitPin(dialog, PIN_OK);
   return step;
 }
 
@@ -821,14 +845,14 @@ export const SignedWithDevice: Story = {
   },
 };
 
-export const CardSoftwareChange: Story = {
+/** "Key not listed?" asks which key it is, one button per card software found. */
+export const CardSoftwareChoice: Story = {
   parameters: withDevice(),
   play: async (context) => {
-    const step = await showCardSoftware(context);
-    await userEvent.click(
-      await step.findByTestId("signer-driver-change", undefined, STAGE_TIMEOUT),
-    );
-    await step.findByTestId("signer-advanced");
+    await showCardSoftware(context);
+    const dialog = await cardReadDialog();
+    await dialog.findByRole("button", { name: "Smart card (OpenSC)" });
+    await dialog.findByRole("button", { name: "YubiKey" });
   },
 };
 
@@ -851,8 +875,9 @@ export const LocateCardSoftware: Story = {
     await userEvent.click(
       await step.findByTestId("signer-locate", undefined, STAGE_TIMEOUT),
     );
+    const dialog = await cardReadDialog();
     await waitFor(() =>
-      expect(step.getByTestId("signer-driver-path")).toHaveFocus(),
+      expect(dialog.getByTestId("signer-driver-path")).toHaveFocus(),
     );
   },
 };
@@ -911,12 +936,12 @@ export const StoreReadErrorReturning: Story = {
         STAGE_TIMEOUT,
       ),
     );
-    const picker = await phaseIs(context, "picker");
-    await picker.findAllByTestId(
-      "signer-locked-token",
-      undefined,
-      STAGE_TIMEOUT,
+    const dialog = await cardReadDialog();
+    await userEvent.click(
+      await dialog.findByRole("button", { name: "Smart card (OpenSC)" }),
     );
+    await submitPin(dialog, PIN_OK);
+    const picker = await phaseIs(context, "picker");
     await picker.findByText("Couldn't read your IDs.");
   },
 };
@@ -925,46 +950,83 @@ export const MacKeychain: Story = {
   parameters: withDevice({ capabilities: { json: MAC_CAPS } }),
   play: async (context) => {
     const step = await yourIds(context);
-    await step.findByText(/^Using OpenSC/);
+    await step.findByTestId("signer-key-not-listed");
   },
 };
 
-export const CardSoftwareLocked: Story = {
+export const CardSoftwarePin: Story = {
   parameters: withDevice(),
   play: async (context) => {
-    const step = await showCardSoftware(context);
-    await step.findAllByTestId("signer-locked-token", undefined, STAGE_TIMEOUT);
-    await waitFor(() => expect(step.getByTestId("signer-pin")).toHaveFocus());
+    await showCardSoftware(context);
+    const dialog = await cardReadDialog();
+    await userEvent.click(
+      await dialog.findByRole("button", { name: "Smart card (OpenSC)" }),
+    );
+    await dialog.findByText("Enter PIN for Smart card (OpenSC)");
+    await waitFor(() => expect(dialog.getByTestId("signer-pin")).toHaveFocus());
   },
 };
 
+export const CardSoftwareWrongPin: Story = {
+  parameters: withDevice(),
+  play: async (context) => {
+    await showCardSoftware(context);
+    const dialog = await cardReadDialog();
+    await userEvent.click(
+      await dialog.findByRole("button", { name: "Smart card (OpenSC)" }),
+    );
+    await submitPin(dialog, "000000");
+    await dialog.findAllByText(
+      /^Couldn't unlock your key/,
+      undefined,
+      STAGE_TIMEOUT,
+    );
+  },
+};
+
+/** The IDs a PIN read are listed first and tinted; the dialog closes. */
 export const CardSoftwareIds: Story = {
   parameters: withDevice({
     pkcs11: (pin) => pinReply(pin, tokenCerts([NITRO_A, NITRO_B])),
   }),
   play: async (context) => {
-    const step = await showCardSoftware(context);
-    await submitPin(step, PIN_OK);
+    const step = await readCard(context);
     await idIssuedBy(step, NITRO_A.issuer);
+    await waitFor(() =>
+      expect(within(document.body).queryByRole("dialog")).toBeNull(),
+    );
+    const rows = step
+      .getAllByTestId("signer-option")
+      .map((row) => row.closest(".signer-option-wrap"));
+    await expect(rows[0]).toHaveAttribute("data-fresh");
+    await expect(rows[rows.length - 1]).not.toHaveAttribute("data-fresh");
   },
 };
 
+/** A card whose IDs Windows already lists adds nothing, and says so. */
 export const CardSoftwareAlreadyListed: Story = {
   parameters: withDevice(),
   play: async (context) => {
-    const step = await showCardSoftware(context);
-    await submitPin(step, PIN_OK);
-    await step.findByText("Already listed above", undefined, STAGE_TIMEOUT);
+    await readCard(context);
+    await within(document.body).findByText(
+      "No new IDs found",
+      undefined,
+      STAGE_TIMEOUT,
+    );
   },
 };
 
+/** Only card software reaches keys here: the step asks for the PIN, straight to its field. */
 export const MacCardSoftwareOnly: Story = {
   parameters: withDevice({
     capabilities: { json: MAC_TOKEN_ONLY_CAPS },
   }),
   play: async (context) => {
-    const step = await chooseDevice(context);
-    await step.findByTestId("signer-locked-token", undefined, STAGE_TIMEOUT);
+    await chooseDevice(context);
+    const step = await phaseIs(context, "unlockCard");
+    await userEvent.click(step.getByTestId("signer-enter-pin"));
+    const dialog = await cardReadDialog();
+    await waitFor(() => expect(dialog.getByTestId("signer-pin")).toHaveFocus());
   },
 };
 
