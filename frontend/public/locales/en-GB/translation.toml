@@ -2261,7 +2261,7 @@ intro = "Automations run tools sequentially. To get started, add tools in the or
 save = "Save Automation"
 
 [automate.creation.description]
-label = "Description (optional)"
+label = "Description"
 placeholder = "Describe what this automation does..."
 
 [automate.creation.icon]

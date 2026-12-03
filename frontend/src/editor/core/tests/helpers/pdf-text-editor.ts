@@ -6,12 +6,12 @@ type Upload = string | { name: string; mimeType: string; buffer: Buffer };
 /** Marks the file list's rows from before an upload, so the new row stands out. */
 const SEEN_ROW = "data-test-seen-row";
 
-/** The file-list rows whose file is named exactly `name`. */
+/** The file-list rows whose file is named exactly `name`. Matched on the whole
+ * name: the row splits it into parts, and "sample.pdf" is the end of others. */
 export function fileRows(page: Page, name: string) {
+  const exact = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
   return page.locator(".file-sidebar-file-item").filter({
-    has: page.locator(".file-sidebar-file-name").getByText(name, {
-      exact: true,
-    }),
+    has: page.locator(".file-sidebar-file-name", { hasText: exact }),
   });
 }
 
@@ -65,11 +65,7 @@ export async function openInTextEditor(
     timeout: 30_000,
   });
   await page.evaluate(() => {
-    const w = window as unknown as {
-      __editor_store?: { document: unknown };
-      __openedBefore?: unknown;
-    };
-    w.__openedBefore = w.__editor_store?.document ?? null;
+    window.__openedBefore = window.__editor_store?.document ?? null;
   });
 
   const name = typeof file === "string" ? path.basename(file) : file.name;
@@ -88,18 +84,11 @@ export async function openInTextEditor(
         // A reload can bring back the file viewed before it, so the document
         // must be this file's, not just a new one.
         const opened = await page.evaluate((fileName) => {
-          const w = window as unknown as {
-            __editor_store?: {
-              document: unknown;
-              source: { fileName: string | null };
-            };
-            __openedBefore?: unknown;
-          };
-          const doc = w.__editor_store?.document ?? null;
+          const doc = window.__editor_store?.document ?? null;
           return (
             doc != null &&
-            doc !== w.__openedBefore &&
-            w.__editor_store?.source.fileName === fileName
+            doc !== window.__openedBefore &&
+            window.__editor_store?.source.fileName === fileName
           );
         }, name);
         if (opened || !row) return opened;
@@ -215,4 +204,37 @@ export async function setViewerZoom(
   await firstPage.evaluate((el) => el.scrollIntoView({ block: "start" }));
   await expect(firstPage).toBeInViewport();
   await expect(input).toHaveValue(`${percent}%`);
+}
+
+/**
+ * The selection bar keeps font family and weight behind its font button, and
+ * fill and outline behind its colour swatch. Opens that menu unless it is
+ * already showing, so a spec can reach the controls inside it.
+ */
+export async function openFormatMenu(
+  page: Page,
+  menu: "font" | "colour",
+): Promise<void> {
+  const inside = page.getByTestId(
+    menu === "font" ? "pdf-editor-font-family" : "pdf-editor-outline-width",
+  );
+  if (await inside.isVisible()) return;
+  await page.getByTestId(`pdf-editor-${menu}-menu`).click();
+  await expect(inside).toBeVisible();
+}
+
+/**
+ * Drops the editor's selection, which also puts away the selection bar and
+ * any menu open from it: both float over the page and would otherwise take a
+ * click aimed at the text beneath them.
+ */
+export async function clearEditorSelection(page: Page): Promise<void> {
+  await page.evaluate(() => window.__editor_store?.selection.clear());
+}
+
+/** Waits for the side panel's document settings, such as text grouping. */
+export async function waitForDocumentSettings(page: Page): Promise<void> {
+  await expect(
+    page.getByTestId("pdf-editor-grouping-mode-control"),
+  ).toBeVisible();
 }
