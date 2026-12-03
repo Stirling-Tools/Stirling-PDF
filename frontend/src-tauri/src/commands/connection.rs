@@ -201,8 +201,19 @@ pub async fn set_connection_mode(
         .save()
         .map_err(|e| format!("Failed to save store: {}", e))?;
 
+    if let Some(config) = &server_config {
+        crate::http_grants::allow_server(&app_handle, &config.url);
+    }
+
     log::info!("Connection mode saved successfully");
     Ok(())
+}
+
+/// The saved self-hosted server URL, so startup can allow requests to it again.
+pub fn stored_server_url(app_handle: &AppHandle) -> Option<String> {
+    let store = app_handle.store(STORE_FILE).ok()?;
+    let config: ServerConfig = serde_json::from_value(store.get(SERVER_CONFIG_KEY)?).ok()?;
+    Some(config.url)
 }
 
 #[derive(Debug, Deserialize)]

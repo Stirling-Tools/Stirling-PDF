@@ -1,6 +1,7 @@
 /* oxlint-disable typescript/no-explicit-any -- Axios-compatible API requires matching axios's `any` signatures */
 import { fetch } from "@tauri-apps/plugin-http";
 import { enforceDocumentPrivacy } from "@editor/services/documentPrivacyService";
+import { acceptsInvalidCertificates } from "@editor/services/selfHostedTls";
 import { uploadSafeFormData } from "@editor/utils/inMemoryUpload";
 import {
   shouldUseFastLocalTransport,
@@ -297,7 +298,6 @@ class TauriHttpClient {
         : "omit";
 
       // Make the request using Tauri's native HTTP client (standard Fetch API)
-      // Enable certificate bypass for HTTPS to handle missing intermediate certs and self-signed certs
       const fetchOptions: RequestInit & {
         maxRedirections?: number;
         danger?: {
@@ -317,11 +317,10 @@ class TauriHttpClient {
         ...(finalConfig.signal ? { signal: finalConfig.signal } : {}),
       };
 
-      // Always enable dangerous settings for HTTPS to allow connections to servers with:
-      // - Missing intermediate certificates
-      // - Self-signed certificates
-      // - Certificate hostname mismatches
-      if (url.startsWith("https://")) {
+      if (
+        url.startsWith("https://") &&
+        (await acceptsInvalidCertificates(url))
+      ) {
         fetchOptions.danger = {
           acceptInvalidCerts: true,
           acceptInvalidHostnames: true,

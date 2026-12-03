@@ -5,6 +5,7 @@ use tauri_plugin_window_state::StateFlags;
 pub mod commands;
 mod directory_drop;
 mod fs_grants;
+mod http_grants;
 mod state;
 mod utils;
 
@@ -168,6 +169,12 @@ pub fn run() {
         return Ok(());
       }
 
+      if let Some(server_url) = commands::connection::stored_server_url(app.handle()) {
+        http_grants::allow_server(app.handle(), &server_url);
+      }
+      #[cfg(debug_assertions)]
+      http_grants::allow_local_dev_servers(app.handle());
+
       // The main window is built here, not in tauri.conf.json, so its chrome
       // (decorations, macOS overlay title bar, traffic-light inset) lives with
       // the spawned-window chrome in window.rs. Created first so the deep-link
@@ -275,6 +282,7 @@ pub fn run() {
       commands::fonts::read_system_font,
       fs_grants::legacy_fs_grants_pending,
       fs_grants::migrate_legacy_fs_grants,
+      http_grants::probe_url,
     ])
     .build(tauri::generate_context!())
     .expect("error while building tauri application")
