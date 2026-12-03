@@ -22,6 +22,7 @@ vi.mock("@editor/services/fileStorage", async () => {
     fileStorage: {
       init: vi.fn().mockResolvedValue(undefined),
       getAllStirlingFileStubs: vi.fn().mockResolvedValue([]),
+      updateFileMetadata: vi.fn().mockResolvedValue(true),
       getStirlingFile: vi.fn(async (id: FileId) =>
         createStirlingFile(
           new File(["%PDF-1.7"], `${id}.pdf`, { type: "application/pdf" }),
