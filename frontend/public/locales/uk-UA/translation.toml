@@ -12,9 +12,11 @@ comingSoon = "Незабаром"
 confirm = "Підтвердити"
 confirmClose = "Підтвердити закриття"
 confirmCloseCancel = "Скасувати"
+confirmCloseCheckFailed = "Stirling PDF could not check your open files for unsaved changes."
 confirmCloseConfirm = "Закрити файл"
 confirmCloseDiscard = "Скасувати зміни і закрити"
 confirmCloseMessage = "Ви впевнені, що хочете закрити цей файл?"
+confirmCloseOpenEditor = "Open in the editor"
 confirmCloseSave = "Зберегти і закрити"
 confirmCloseSaveFailed_one = "Збережено з помилками. {{count}} файл не вдалося зберегти."
 confirmCloseSaveFailed_other = "Збережено з помилками. Не вдалося зберегти {{count}} файлів."
@@ -44,7 +46,6 @@ fileSavedToDisk = "Файл збережено на диск"
 filesSelected = "{{count}} файлів"
 font = "Шрифт"
 fontSizeTooltip = "Розмір тексту номера сторінки у пунктах. Більші числа дають більший текст."
-fontTypeTooltip = "Гарнітура для номерів сторінок. Оберіть відповідно до стилю документа."
 green = "Зелений"
 help = "Допомога"
 incorrectPasswordMessage = "Поточний пароль невірний."
@@ -249,9 +250,7 @@ image = "Завантаження"
 text = "Текст"
 
 [addImage.step]
-createDesc = "Завантажте зображення, яке хочете додати"
 place = "Розмістити зображення"
-placeDesc = "Клацніть по PDF, щоб додати зображення"
 
 [addImage.steps]
 configure = "Налаштувати зображення"
@@ -276,7 +275,7 @@ fontName = "Назва шрифту"
 fontSize = "Розмір шрифту"
 numberPagesDesc = "наприклад, 1,3,5-8 або залиште порожнім для всіх сторінок"
 pagePreviewAlt = "Попередній перегляд сторінки"
-pagesAndStarting = "Сторінки та початковий номер"
+pagesToNumberInfo = "Comma-separated page numbers or ranges, such as 1,3,5-8, or a function such as 2n+1. Leave blank to number every page."
 positionAndPages = "Позиція та сторінки"
 preview = "Вибір позиції"
 previewDisclaimer = "Попередній перегляд орієнтовний. Підсумковий результат може відрізнятися через метрики шрифтів PDF."
@@ -300,6 +299,7 @@ title = "Результати нумерації сторінок"
 
 [addPassword]
 desc = "Зашифруйте свій PDF-документ паролем."
+submit = "Add Password"
 tags = "шифрувати,пароль,заблокувати,безпечний,захистити,безпека,шифрування,запобігання,конфіденційний,приватний,обмежити доступ"
 title = "Додати пароль"
 
@@ -342,15 +342,14 @@ stampPreviewAlt = "Попередній перегляд штампа"
 tags = "штамп,позначка,печатка,схвалено,відхилено,конфіденційно,інструмент штампа,гумовий штамп,штамп дати,штамп схвалення,отримано,недійсний,копія,оригінал"
 
 [AddStampRequest]
+adjustSetting = "Setting to adjust"
 alphabet = "Алфавіт"
-clickToExpand = "Натисніть, щоб розгорнути"
 customColor = "Користувацький колір тексту"
 customDateDesc = "Власний формат"
 customPosition = "Перетягніть штамп у бажане місце у вікні попереднього перегляду."
 dateDesc = "Поточна дата"
 datetimeDesc = "Дата й час разом"
 dateTimeVars = "Дата й час"
-dynamicVariables = "Динамічні змінні"
 examples = "Приклади"
 filenameDesc = "Ім’я файлу без розширення"
 filenameFullDesc = "Ім’я файлу з розширенням"
@@ -365,6 +364,8 @@ noStampSelected = "Штамп не вибрано. Поверніться до �
 opacity = "Прозорість"
 otherVars = "Інше"
 pageNumberDesc = "Номер поточної сторінки"
+pagesToStamp = "Pages to Stamp"
+pagesToStampInfo = "Comma-separated page numbers or ranges, such as 1,3,5-8, or a function such as 2n+1."
 pageVars = "Інформація про сторінку"
 position = "Позиція"
 positionAndFormatting = "Позиція та форматування"
@@ -378,9 +379,10 @@ quickPosition = "Виберіть позицію на сторінці для р
 rotation = "Обертання"
 selectedImageAlt = "Вибране зображення штампа"
 selectTemplate = "Виберіть шаблон..."
+size = "Size"
 stampSetup = "Налаштування штампа"
 stampText = "Текст печатки"
-stampTextDescription = "Використовуйте динамічні змінні нижче. Використовуйте @@ для буквального @. Використовуйте \\n для нових рядків."
+stampTextInfo = "Printed on every stamped page. Words starting with @, such as <code>@page_number</code>, are filled in when the stamp is applied. Type <code>\\n</code> for a new line and <code>@@</code> for a literal @."
 stampType = "Тип печатки"
 submit = "Додати штамп"
 tags = "штамп,додати зображення,центральне зображення,водяний знак,pdf,вставити,налаштувати"
@@ -389,7 +391,6 @@ title = "Поставити печатку на PDF"
 totalPagesDesc = "Загальна кількість сторінок"
 useTemplate = "Використати шаблон"
 uuidDesc = "Короткий унікальний ідентифікатор (8 символів)"
-variablesHelp = "Натисніть будь-яку змінну, щоб вставити її в текст штампа. Використовуйте @@ для буквального @."
 yearMonthDayDesc = "Окремі частини дати"
 
 [AddStampRequest.error]
@@ -397,6 +398,12 @@ failed = "Під час додавання штампа до PDF сталася 
 
 [AddStampRequest.results]
 title = "Результати додавання штампа"
+
+[AddStampRequest.stampTextTips]
+description = "This text is printed on every stamped page. Words that start with @ are variables, filled in when the stamp is applied."
+literalAt = "Type <code>@@</code> for a literal @"
+newLine = "Type <code>\\n</code> to start a new line"
+title = "What gets printed"
 
 [AddStampRequest.template]
 custom = "Власний"
@@ -410,6 +417,11 @@ legal-footer = "Юридичний нижній колонтитул"
 page-numbers = "Номери сторінок"
 pageNumberFooter = "Номер сторінки в нижньому колонтитулі"
 timestamp = "Мітка часу"
+
+[AddStampRequest.variablePicker]
+examplesHint = "Replaces the stamp text"
+help = "What each variable means"
+open = "Dynamic variables"
 
 [addText]
 applySignatures = "Застосувати текст"
@@ -462,9 +474,7 @@ image = "Завантаження"
 text = "Текст"
 
 [addText.step]
-createDesc = "Введіть текст, який хочете додати"
 place = "Розмістити текст"
-placeDesc = "Натисніть на PDF, щоб додати текст"
 
 [addText.steps]
 configure = "Налаштування тексту"
@@ -1233,6 +1243,18 @@ label = "Генерувати знову під час запуску"
 description = "Кількість днів дії сертифіката"
 label = "Строк дії сертифіката (дні)"
 
+[admin.settings.features.signatureLogo]
+current = "Current signature logo"
+customInUse = "Your organisation's logo"
+defaultInUse = "Stirling PDF logo (default)"
+description = "Drawn faded behind visible certificate signatures. The Stirling PDF logo is used until you upload your organisation's. PNG or JPEG, up to 2 MB."
+failed = "Could not update the signature logo"
+label = "Signature logo"
+reset = "Use the Stirling PDF logo"
+resetDone = "Back to the Stirling PDF logo"
+saved = "Signature logo saved"
+upload = "Upload logo"
+
 [admin.settings.folderAccess]
 description = "Каталоги, з яких джерелам папок і виходам папок дозволено читати та до яких дозволено записувати. Це межа безпеки: автоматизації ніколи не можна спрямувати на серверний шлях поза цим списком."
 securityNote = "Залиште порожнім, щоб повністю вимкнути джерела папок і виходи. Власний каталог конфігурації Stirling завжди заборонений."
@@ -1456,7 +1478,9 @@ label = "Ім’я користувача SMTP"
 
 [admin.settings.mcp]
 apikeyNote = "Клієнти надсилають ключ Stirling API у заголовку X-API-KEY (або Authorization: Bearer <key>). Ключ пов’язується з відповідним користувачем Stirling — доступ мають лише підготовлені облікові записи, а дії аудіюються від імені цього користувача. Керуйте ключами в Обліковий запис > API Keys."
+connectorUrl = "Connector URL for ChatGPT and Claude"
 description = "Надайте PDF-інструменти та AI-агентів Stirling клієнтам MCP через endpoint, захищений OAuth."
+endpointUrl = "MCP endpoint URL"
 title = "Сервер MCP"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1495,45 @@ label = "Дозволені інструменти"
 description = "Ідентифікатори операцій, які потрібно приховати від MCP (через кому або пробіл), наприклад add-password remove-password. Залиште порожнім, щоб відкрити всі увімкнені інструменти."
 label = "Заблоковані інструменти"
 
+[admin.settings.mcp.builtin.cimd]
+description = "Lets a client such as ChatGPT identify itself with an https client_id URL. Stirling fetches that document (public hosts only) instead of requiring registration."
+label = "Allow client metadata URLs"
+
+[admin.settings.mcp.builtin.dcr]
+description = "Lets clients that cannot be pre-registered, such as Claude, register themselves (RFC 7591)."
+label = "Allow dynamic client registration"
+
+[admin.settings.mcp.downloadLinks]
+description = "Download links on tool results. Private links need the user to sign in; public links work for anyone holding them until they expire."
+label = "Result links"
+off = "Off"
+private = "Private (sign-in required)"
+public = "Public (anyone with the link)"
+
 [admin.settings.mcp.enabled]
 description = "Коли вимкнено (типово), endpoint /mcp, метадані або beans MCP не завантажуються."
 label = "Увімкнути сервер MCP"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "HTTPS hosts chat apps may pass file download URLs from (comma or space separated). Suffix match, * within one label, or * alone for any public host. Private addresses are always blocked. Empty turns attachments off."
+label = "Attachment hosts"
+
 [admin.settings.mcp.guide]
 step1 = "Введіть вище свій OAuth issuer + resource ID, збережіть і перезапустіть."
 step1ApiKey = "Створіть ключ API в Обліковий запис > API Keys (кожен користувач використовує власний)."
+step1Builtin = "Set the Resource ID to this server's public /mcp URL, Save, and restart."
 step2 = "У вашому клієнті MCP додайте"
 step2b = "сервер, що вказує на:"
+step2Builtin = "In ChatGPT or claude.ai, add a custom connector with the connector URL:"
 step3 = "Клієнт автоматично виявляє OAuth з:"
 step3ApiKey = "Надішліть ключ у заголовку"
 step3ApiKeyb = "(або Authorization: Bearer <key>). OAuth або виявлення метаданих не використовується."
+step3Builtin = "Sign in with your Stirling account and approve access. Each user can revoke apps under Settings > MCP Server."
 step4 = "Підтвердьте вхід; клієнт повторить спробу з токеном. Інструменти з’являться згрупованими: convert, pages, misc, security, ai."
 step4ApiKey = "Інструменти з’являться згрупованими: convert, pages, misc, security, ai — і кожен виклик аудіюється як дія власника ключа."
 tip = "Порада: зареєструйте resource ID як дозволену аудиторію у вашому IdP. Протестовано з MCP Inspector і Claude Desktop."
 tipApiKey = "Порада: режим ключа API не потребує зовнішнього IdP — найпростіший варіант для self-host. Ключ пов’язується з відповідним користувачем Stirling."
+tipBuiltin = "Tip: built-in mode needs no external IdP and works with OAuth-only clients. Use Test connection to check what they will see."
 title = "Підключити клієнт MCP"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1547,7 @@ placeholder = "Автоматично виявляється від видавц
 
 [admin.settings.mcp.mode]
 apikey = "API key (ключ Stirling для кожного користувача)"
+builtin = "Built-in OAuth 2.1"
 description = "OAuth потребує зовнішнього IdP. Ключ API використовує користувацький ключ Stirling API (X-API-KEY) — найпростіше для self-host."
 label = "Режим автентифікації"
 oauth = "OAuth 2.1 (зовнішній IdP)"
@@ -1515,6 +1563,18 @@ label = "ID ресурсу"
 [admin.settings.mcp.scopes]
 description = "Вимагати mcp.tools.read для операцій читання та mcp.tools.write для операцій запису/AI."
 label = "Застосовувати scopes OAuth"
+
+[admin.settings.mcp.status]
+off = "Disabled"
+on = "Enabled"
+
+[admin.settings.mcp.test]
+error = "Could not run the test. Save and restart if you have just changed these settings."
+notReady = "Not ready - fix the items marked below"
+ready = "Clients can connect"
+run = "Test connection"
+running = "Testing..."
+turnedOff = "Turn on the MCP server and save before testing the connection."
 
 [admin.settings.mcp.usernameClaim]
 description = "JWT claim, який зіставляється з іменем користувача Stirling (наприклад, sub, email, preferred_username)."
@@ -1943,9 +2003,6 @@ title = "Хочете допомогти зробити Stirling PDF кращи�
 tags = "анотувати,виділити,малювати,розмітка,коментар,нотатки,перегляд,redline,відгук,інструменти розмітки,стікери,фігури,стрілки,текстове поле,від руки"
 
 [annotation]
-alignCenter = "Вирівняти по центру"
-alignLeft = "Вирівняти ліворуч"
-alignRight = "Вирівняти праворуч"
 annotationStyle = "Стиль анотації"
 backgroundColor = "Колір фону"
 borderOff = "Рамка: вимкнено"
@@ -2016,18 +2073,53 @@ underline = "Підкреслення"
 undoDelete = "Скасувати"
 width = "Ширина"
 
+[annotation.align]
+center = "Center"
+left = "Left"
+right = "Right"
+
 [app]
 description = "Безкоштовний приватний редактор PDF, який можна запускати на будь-якій інфраструктурі."
 
 [appBanner]
 dismiss = "Закрити"
 
+[archivePdf]
+accessibleFormat = "{{format}} (accessible)"
+signatureWarning = "This PDF is digitally signed. Converting it to PDF/A removes the signature."
+submit = "Convert to PDF/A"
+
+[archivePdf.error]
+failed = "An error occurred while converting the PDF to PDF/A."
+
+[archivePdf.options]
+stepTitle = "Settings"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b suits most archives."
+label = "PDF/A version"
+
+[archivePdf.results]
+title = "PDF/A Results"
+
+[archivePdf.tooltip.description]
+text = "PDF/A is the standard for keeping documents readable for decades. Fonts and colours are built into the file so it opens the same way everywhere."
+
+[archivePdf.tooltip.header]
+title = "About PDF/A"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: the oldest version, accepted almost everywhere"
+bullet2 = "PDF/A-2b: suits most archives"
+bullet3 = "PDF/A-3b: can also carry attached files, such as the data behind an e-invoice"
+bullet4 = "Accessible versions: also tag the document so screen readers can follow it"
+text = "Use the version your archive asks for. If it does not say, PDF/A-2b is the usual choice."
+title = "PDF/A version"
+
 [attachments]
 addAttachments = "Додати вкладення..."
 convertToPdfA3b = "Перетворити в PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b — архівний формат для довгострокового зберігання. Дозволяє вбудовувати довільні формати файлів як вкладення. Перетворення потребує Ghostscript і може тривати довше для великих файлів."
-convertToPdfA3bTooltipHeader = "Про перетворення PDF/A-3b"
-convertToPdfA3bTooltipTitle = "Що це робить"
 discardChanges = "Скасувати"
 downloadSingle = "Скачати вкладення"
 duplicateName = "Вкладення з назвою '{{name}}' уже існує."
@@ -2208,7 +2300,6 @@ guest = "Гість"
 user = "Користувач"
 
 [auto-rename]
-description = "Автоматично знаходить назву у вмісті вашого PDF і використовує її як ім’я файлу."
 submit = "Автоматичне перейменування"
 tags = "автоматичне визначення,на основі заголовка,організація,зміна міток"
 title = "Автоматичне перейменування"
@@ -2218,21 +2309,6 @@ failed = "Під час автоматичного перейменування 
 
 [auto-rename.results]
 title = "Результати авто-перейменування"
-
-[auto-rename.settings]
-title = "Про"
-
-[auto-rename.tooltip.description]
-title = "Що це робить"
-
-[auto-rename.tooltip.header]
-title = "Як працює авто-перейменування"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "Шукає текст, схожий на заголовок або титул"
-bullet2 = "Створює охайне, коректне ім’я файлу з визначеної назви"
-bullet3 = "Зберігає оригінальне ім’я, якщо відповідної назви не знайдено"
-title = "Розумне перейменування"
 
 [autoFormDetection]
 loading = "Виявлення полів форми..."
@@ -2279,40 +2355,43 @@ title_one = "Додано {{count}} заповнюване поле"
 title_other = "Додано {{count}} заповнюваних полів"
 
 [automate]
-copyToSaved = "Копіювати до збережених"
+about = "About this automation"
+back = "Back to automations"
+backTo = "Back to {{name}}"
+copyName = "{{name}} (copy)"
+customize = "Customize"
 desc = "Створюйте багатокрокові процеси, поєднуючи дії з PDF. Ідеально для повторюваних завдань."
+duplicate = "Duplicate"
 export = "Експортувати"
 exportForFolderScanning = "Експорт для сканування папок"
-import = "Імпортувати"
 importPartialSuccess_one = "Імпортовано з {{count}} незв’язаною операцією: {{ops}}"
 importPartialSuccess_other = "Імпортовано з {{count}} незв’язаними операціями: {{ops}}"
 importSuccess = "Імпортовано автоматизацію: {{name}}"
-invalidStep = "Некоректний крок"
-reviewTitle = "Результати автоматизації"
 tags = "workflow,послідовність,автоматизація,автоматизувати,пакет,пакетна обробка,pipeline,ланцюжок,багатокроковий,повторюваний,запланований,автоматичний,обробити кілька,масові операції"
 title = "Автоматизація"
 
-[automate.config]
-cancel = "Скасувати"
-description = "Налаштуйте параметри цього інструменту. Ці параметри буде застосовано під час запуску автоматизації."
-noSettings = "Цей інструмент не має налаштовуваних параметрів."
-save = "Зберегти конфігурацію"
-title = "Налаштувати {{toolName}}"
-
 [automate.creation]
+cancel = "Cancel"
 createTitle = "Створити автоматизацію"
 editTitle = "Редагувати автоматизацію"
 export = "Експортувати"
-exportForFolderScanning = "Експорт для сканування папок"
-intro = "Автоматизації запускають інструменти послідовно. Щоб почати, додайте інструменти в порядку їх виконання."
+exportAutomate = "Automate JSON"
+exportFolderScanning = "Folder Scanning JSON"
 save = "Зберегти автоматизацію"
+saveFailed = "Couldn't save this automation."
+
+[automate.creation.blocker]
+name = "Name the automation to save it."
+noSteps = "Add a step to save."
+stepNeedsConfiguration = "Step {{n}} needs configuration before you can save."
+stepNoTool = "Choose a tool for step {{n}}, or remove it."
 
 [automate.creation.description]
 label = "Опис (необов’язково)"
 placeholder = "Опишіть, що робить ця автоматизація..."
 
 [automate.creation.icon]
-label = "Піктограма"
+choose = "Choose icon"
 
 [automate.creation.name]
 label = "Назва автоматизації"
@@ -2320,18 +2399,18 @@ placeholder = "Моя автоматизація"
 
 [automate.creation.tools]
 add = "Додати інструмент..."
-addTool = "Додати інструмент"
-configure = "Налаштувати інструмент"
-notConfigured = "! Не налаштовано"
-remove = "Видалити інструмент"
-selected = "Вибрані інструменти"
-selectTool = "Виберіть інструмент..."
 
 [automate.creation.unsavedChanges]
 cancel = "Скасувати"
 confirm = "Повернутися"
 message = "У вас є незбережені зміни. Ви впевнені, що хочете повернутися? Усі зміни буде втрачено."
 title = "Незбережені зміни"
+
+[automate.delete]
+cancel = "Cancel"
+confirm = "Delete"
+message = "“{{name}}” will be removed from your saved automations. This can't be undone."
+title = "Delete automation?"
 
 [automate.entryMenu]
 label = "Відкрити меню для {{title}}"
@@ -2353,15 +2432,34 @@ pastePlaceholder = "Вставте сюди ваш JSON автоматизаці
 title = "Імпорт автоматизації"
 unresolved = "Незіставлені: {{ops}}"
 
+[automate.library]
+fromScratch = "Create from scratch"
+fromScratchDescription = "Pick the tools and the order they run in"
+importAutomation = "Import automation"
+importDescription = "Load one exported as JSON"
+new = "New"
+newAutomation = "New automation"
+title = "Automations"
+
 [automate.run]
+allDone_one = "{{count}} step done"
+allDone_other = "All {{count}} steps done"
+cancel = "Cancel"
+cancelled = "Run cancelled"
+editStep = "Edit step"
+finishing = "Finishing…"
 progress = "Прогрес: {{current}}/{{total}}"
-title = "Запустити автоматизацію"
+progressStep = "Running step {{current}} of {{total}}: {{tool}}"
+results = "Results"
+retry = "Retry"
+runOn_one = "Run on {{count}} file"
+runOn_other = "Run on {{count}} files"
+starting = "Starting…"
+stepDone = "Step {{current}} of {{total}} done: {{tool}}"
 
-[automate.selection]
-title = "Вибір автоматизації"
-
-[automate.selection.createNew]
-title = "Створити нову автоматизацію"
+[automate.selection.activity]
+description = "Save it as an automation and run it with one click."
+title = "Frequent workflows"
 
 [automate.selection.saved]
 title = "Збережені"
@@ -2370,13 +2468,32 @@ title = "Збережені"
 title = "Запропоновані"
 
 [automate.sequence]
-finish = "Готово"
+needsConfiguring = "Edit this automation to finish configuring its steps."
 run = "Запустити автоматизацію"
-running = "Виконується автоматизація..."
 signInToRun = "Увійдіть, щоб запускати автоматизації."
 steps_one = "{{count}} крок"
 steps_other = "{{count}} кроків"
 unnamed = "Автоматизація без назви"
+
+[automate.steps]
+add = "Add step"
+changeTool = "Change tool"
+chooseTool = "Choose a tool"
+done = "Done"
+label = "Steps"
+menu = "More for step {{n}}"
+moveDown = "Move down"
+moveUp = "Move up"
+needsConfiguration = "Needs configuration"
+position = "Step {{n}}:"
+remove = "Remove step"
+searchTools = "Search tools..."
+settings = "Step settings"
+
+[automate.steps.status]
+completed = "Done"
+error = "Failed"
+running = "Running"
 
 [automation.suggested]
 emailPreparation = "Підготовка для електронної пошти"
@@ -2391,7 +2508,6 @@ secureWorkflow = "Робочий процес безпеки"
 secureWorkflowDesc = "Захищає документи PDF, видаляючи потенційно шкідливий вміст, як-от JavaScript та вбудовані файли, а потім додає захист паролем, щоб запобігти несанкціонованому доступу. Пароль за замовчуванням — 'password'."
 
 [autoRename]
-description = "Цей інструмент автоматично перейменує файли PDF на основі їхнього вмісту. Він аналізує документ, щоб знайти найвідповіднішу назву з тексту."
 tags = "автовизначення,на основі заголовка,організувати,перемаркувати,автоматичне перейменування,розумне перейменування,перейменувати за вмістом,ім’я файлу,називання файлів,визначити заголовок"
 
 [autoRotate]
@@ -2467,6 +2583,7 @@ tags = "pdf,розділити,документ,організація"
 [autoSplitPDF]
 dividerDownload2 = "Завантажити 'Auto Splitter Divider (with instructions).pdf'"
 duplexMode = "Дуплексний режим (сканування спереду і ззаду)"
+duplexModeDesc = "Turn on when the pages were scanned front and back."
 tags = "на основі qr,відокремити,сканувати сегмент,упорядкувати"
 title = "Автоматичне розділення PDF"
 
@@ -2528,9 +2645,6 @@ tooltip = "Додає рамки навколо кожної секції сто
 [bookletImposition.addGutter]
 label = "Додати внутрішнє поле (gutter)"
 tooltip = "Додає внутрішній відступ для палітурки"
-
-[bookletImposition.advanced]
-toggle = "Розширені параметри"
 
 [bookletImposition.doubleSided]
 label = "Двосторонній друк"
@@ -2714,14 +2828,15 @@ chooseJksFile = "Вибрати файл JKS"
 chooseP12File = "Вибрати файл PKCS12"
 choosePfxFile = "Вибрати файл PFX"
 choosePrivateKey = "Вибрати файл закритого ключа"
+companyLogoHidden = "Not shown"
+companyLogoShown = "Shown"
 declined = "Відхилено"
 fetchFailed = "Не вдалося завантажити дані підписання"
 finalized = "Завершено"
 location = "Місцезнаходження"
-logoTitle = "Логотип"
-name = "Ім'я"
-noLogo = "Без логотипу"
+locationInfo = "Where you signed, such as \"London Office\". Stored in the signature's details; it does not move the signature on the page."
 pageNumber = "Номер сторінки"
+pageNumberInfo = "The page the visible signature is drawn on. The first page is 1."
 password = "Пароль сертифіката"
 passwordOptional = "Залиште порожнім, якщо немає пароля"
 pemCertificateLabel = "Сертифікат (.pem / .crt)"
@@ -2729,8 +2844,8 @@ pemPrivateKeyLabel = "Приватний ключ (.pem / .key)"
 pending = "Очікується"
 readyToFinalize = "Готово до завершення"
 reason = "Причина"
+reasonInfo = "Why you are signing, such as \"Approval\". Stored in the signature's details."
 serverCertMessage = "Використовується серверний сертифікат - файли та пароль не потрібні"
-showLogo = "Показати логотип"
 signatureProgress = "{{signedCount}}/{{totalCount}} підписів"
 tags = "автентифікувати,PEM,P12,офіційний,шифрувати,підписати,сертифікат,PKCS12,JKS,сервер,вручну,авто"
 title = "Підпис сертифікатом"
@@ -2738,12 +2853,63 @@ viewed = "Переглянуто"
 
 [certSign.appearance]
 invisible = "Невидимий"
+moreOptions = "More options"
+showOnPage = "Show signature on page"
 stepTitle = "Вигляд підпису"
 visibility = "Видимість"
 visible = "Видимий"
 
+[certSign.appearance.details]
+locationSaved = "Where you signed, such as \"London Office\". Saved in the signature's properties."
+locationShown = "Where you signed, such as \"London Office\". Printed in the signature's details on the page and saved in its properties. It does not move the signature."
+nameSaved = "Saved in the signature's Name entry. PDF readers normally show the certificate's name as the signer."
+nameShown = "Printed as the large name on the signature and saved in its Name entry. Leave empty to print the name on the certificate. \"Digitally signed by\" always names the certificate's holder, and PDF readers normally show that name as the signer."
+nameWithImage = "Saved in the signature's Name entry. Not printed on the page, which shows your signature instead. PDF readers normally show the certificate's name as the signer."
+nameWithoutSignature = "Saved in the signature's Name entry. Not printed on the page while Add your signature is off. PDF readers normally show the certificate's name as the signer."
+reasonSaved = "Why you are signing, such as \"Approval\". Saved in the signature's properties."
+reasonShown = "Why you are signing, such as \"Approval\". Printed in the signature's details on the page and saved in its properties."
+
+[certSign.appearance.graphic]
+add = "Add"
+certificateDetails = "Certificate details"
+certificateDetailsInfo = "Adds a line with the certificate's full name, such as CN=Ada Lovelace, O=Example Ltd."
+image = "Image"
+imageHint = "A handwritten signature or seal, PNG or JPEG"
+imageTitle = "Signature image"
+include = "Add your signature"
+includeInfo = "Shown beside the signing details: your name, or a signature you draw, type or upload."
+savedFailed = "That signature could not be used. Try another or add a new one."
+showLess = "Show less"
+showMore = "Show more"
+watermark = "Logo behind signature"
+watermarkInfo = "Your organisation's logo if an admin has uploaded one, otherwise the Stirling PDF logo, faded behind the signature."
+yourName = "Your name"
+
 [certSign.appearance.options]
-title = "Деталі підпису"
+signerName = "Signer name"
+
+[certSign.appearance.placement]
+adjust = "Drag the box to move it, or drag a corner to resize it."
+chosenField = "Signs into the field “{{field}}”"
+clickPage = "Click the page where the signature should go."
+cornerHint = "The signature goes in the bottom-right corner of this page."
+cornerHintUnplaced = "Defaults to the bottom-right corner of this page if you don't manually place the signature."
+fieldsTitle = "Empty signature fields"
+guide = "Signature position: drag to move, drag the corner to resize"
+holderPlaceholder = "(name from your certificate)"
+page = "Page"
+place = "Place on the page"
+rePlace = "Re-place the signature"
+signatureField = "Signature field"
+signaturePage = "Signature page"
+signaturePageHint = "The page the signature is on. Change it to move the signature to that page."
+stampPreview = "How the signature will look"
+stepTitle = "Signature placement"
+stop = "Stop"
+useCustomPosition = "Use custom position"
+where = "Where to sign"
+yourName = "Name from your certificate"
+yourSubject = "(details from your certificate)"
 
 [certSign.appearance.tooltip.header]
 title = "Про вигляд підпису"
@@ -2762,9 +2928,6 @@ bullet3 = "Можна вибрати сторінку для розміщенн�
 bullet4 = "Можна додати логотип"
 text = "Показує блок підпису в PDF із вашим ім’ям, датою та додатковими деталями. Корисно, коли потрібно, щоб читачі чітко бачили, що документ підписано."
 title = "Видимі підписи"
-
-[certSign.certFiles]
-stepTitle = "Файли сертифіката"
 
 [certSign.certType.tooltip.convert]
 text = "Конвертуйте файл у Java keystore (.jks) за допомогою keytool, потім виберіть JKS."
@@ -2786,6 +2949,7 @@ text = "Виберіть формат, що відповідає вашому ф
 title = "Який варіант обрати?"
 
 [certSign.certTypeStep]
+formatLabel = "Format"
 stepTitle = "Формат сертифіката"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3134,40 @@ stepTitle = "Цей пристрій"
 [certSign.error]
 failed = "Під час обробки підписів сталася помилка."
 
-[certSign.format]
-pkcs11 = "USB-токен"
-windowsStore = "Сховище сертифікатів Windows"
-
 [certSign.hardware]
-certificate = "Сертифікат"
+allExpired = "None of the digital IDs here can sign today."
+backToDigitalIds = "Back to digital IDs"
+capabilitiesError = "Could not check which digital IDs this device can use."
 customLibrary = "Власний шлях до драйвера…"
+digitalId = "Digital ID"
 driver = "Драйвер PKCS#11"
 driverPath = "Шлях до бібліотеки драйвера"
 driverPathPlaceholder = "Повний шлях до вашого драйвера PKCS#11 (.dll, .so або .dylib)"
-expired = "термін дії минув"
-expires = "спливає"
+driverSetup = "Read card directly"
+expiredOn = "Expired {{date}}"
+expiresOn = "Expires {{date}}"
+expiresSoon = "Expires soon {{date}}"
+hideExpired = "Hide expired"
+issuedBy = "Issued by {{issuer}}"
 listCerts = "Показати сертифікати"
-loading = "Зчитування сертифікатів…"
+macLoadError = "Could not read the macOS keychain"
 noCerts = "Сертифікатів для підпису не знайдено"
 noDriver = "Драйвер PKCS#11 не виявлено. Встановіть драйвер вашого токена (наприклад, OpenSC), потім відкрийте це вікно знову - або введіть шлях до драйвера вручну нижче."
-notYetValid = "ще не дійсний"
+notListed = "Don't see your ID?"
+onDevice = "Stored on this device"
+onToken = "On a security key or smart card"
+osStoreHint = "Insert your smart card or security key, then choose your digital ID."
 pin = "PIN токена"
 pkcs11Hint = "Виберіть драйвер PKCS#11 вашого токена, введіть PIN, а потім перегляньте сертифікати на токені."
 pkcs11LoadError = "Не вдалося зчитати сертифікати з токена. Перевірте PIN і драйвер."
-refresh = "Оновити"
-selectCert = "Виберіть сертифікат"
+refreshList = "Refresh list"
+retry = "Try again"
 selectDriver = "Виберіть драйвер"
+serial = "Serial …{{serial}}"
+showExpired = "Show {{count}} expired"
 slot = "Слот (необов’язково)"
-windowsHint = "Виберіть сертифікат із вашого сховища сертифікатів Windows. Підписування використовує ключ на вашій картці/токені — Windows попросить ввести PIN."
+useDriver = "Read the card directly"
+validFrom = "Valid from {{date}}"
 windowsLoadError = "Не вдалося прочитати сховище сертифікатів Windows"
 
 [certSign.sessions]
@@ -3034,8 +3207,16 @@ title = "Загальне правило"
 device = "Цей пристрій"
 noOtherSources = "Інші джерела сертифікатів недоступні."
 server = "Сервер"
+serverCertUnavailable = "The server's signing certificate isn't available."
+signsAs = "Signs as"
 stepTitle = "Джерело сертифіката"
 upload = "Завантажити"
+
+[certSign.stamp]
+date = "Date:"
+location = "Location:"
+reason = "Reason:"
+signedBy = "Digitally signed by {{name}}"
 
 [changeCreds]
 changeUsername = "Оновіть ім’я користувача. Після оновлення вас буде виведено із системи."
@@ -3069,7 +3250,6 @@ placeholder = "Створювач документа"
 
 [changeMetadata.customFields]
 add = "Додати поле"
-description = "Додайте користувацькі поля метаданих до документа"
 key = "Ключ"
 keyPlaceholder = "Користувацький ключ"
 remove = "Видалити"
@@ -3135,10 +3315,6 @@ bullet1 = "Дата створення: коли створено початко
 bullet2 = "Дата зміни: коли востаннє змінено"
 text = "Коли документ був створений і змінений."
 title = "Поля дат"
-
-[changeMetadata.tooltip.deleteAll]
-text = "Повне видалення метаданих для забезпечення приватності."
-title = "Видалити наявні метадані"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "Заголовок: назва або заголовок документа"
@@ -3260,12 +3436,12 @@ usage_limit_reached = "Ви досягли ліміту використання
 
 [checkAccessibility]
 aboutRow = "Відомості про {{label}}"
-checking = "Перевіряємо..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "Завантажити звіт про доступність"
 fileFailed = "не вдалося"
+noFiles = "Select a PDF to check it."
 pickFile = "Показати результати для"
-submit = "Перевірити доступність"
+retry = "Check again"
 
 [checkAccessibility.category]
 altText = "Альтернативний текст"
@@ -3286,10 +3462,17 @@ structure = "Теги повідомляють скрінрідерам, що є
 [checkAccessibility.checks]
 label = "Пройдено перевірок: {{passed}} із {{total}}"
 
+[checkAccessibility.claim]
+declared = "Declared as PDF/UA-{{part}} compliant"
+hint = "Records in the file's metadata that it meets PDF/UA-{{part}}. Accessibility checkers look for this. Tick it once the file meets the standard."
+label = "Declare file as PDF/UA-{{part}} compliant"
+
 [checkAccessibility.error]
+conformanceClaim = "The PDF/UA claim couldn't be saved."
 download = "Не вдалося створити звіт про доступність. Спробуйте ще раз."
 fileTitle = "Цей файл не вдалося перевірити"
 partial = "Деякі файли не вдалося перевірити."
+unreachable = "The server didn't answer. Check it's running, then check again."
 
 [checkAccessibility.facts]
 declares = "Декларує PDF/UA"
@@ -3312,6 +3495,23 @@ title = "Файл має заголовок у своїх метаданих."
 [checkAccessibility.figures]
 summary_one = "{{count}} зображення потребує опису (сторінка {{pages}})"
 summary_other = "{{count}} зображень потребують опису (сторінки {{pages}})"
+
+[checkAccessibility.fix]
+heading = "Fix the headings"
+headingOnPage = "Fix the heading on page {{page}}"
+hide = "Hide tagging tool"
+image = "Describe the images"
+imageOnPage = "Describe the image on page {{page}}"
+link = "Tag the links"
+linkOnPage = "Tag the link on page {{page}}"
+markedTagged = "Mark the document as tagged"
+markedTaggedDone = "Marked as tagged"
+markedTaggedUntagged = "Some content isn't tagged yet. Once the document is marked, screen readers may skip it."
+show = "Show tagging tool"
+tagEverything = "Auto-tag"
+tagging = "Tagging... {{percent}}%"
+untagged = "Tag the content"
+untaggedOnPage = "Tag content on page {{page}}"
 
 [checkAccessibility.issue]
 appliesTo = "Стосується"
@@ -3337,6 +3537,10 @@ inProgress = "У процесі"
 markAllDone = "Позначити все як виконане"
 tip = "Речі, які може оцінити лише людина, як-от порядок читання та чи мають сенс описи зображень. Позначайте кожен пункт після перевірки — позначки потраплять до завантаженого звіту."
 title = "Ручні перевірки"
+
+[checkAccessibility.markedTagged]
+hint = "Records in the file that its tags are complete. Screen readers that see it read the tags alone, so tick it once everything is tagged."
+label = "Mark the document as tagged"
 
 [checkAccessibility.objects]
 annotation = "Анотація"
@@ -3465,19 +3669,7 @@ checking = "Перевіряємо {{current}} із {{total}}..."
 complete = "Перевірку завершено"
 
 [checkAccessibility.steps]
-results = "Результати"
 standard = "Стандарт"
-
-[checkAccessibility.tooltip.header]
-title = "Який стандарт перевіряти"
-
-[checkAccessibility.tooltip.ua1]
-text = "Перша версія PDF/UA, опублікована у 2012 році як ISO 14289-1, для файлів PDF 1.7."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "Нова версія, опублікована у 2024 році як ISO 14289-2, для файлів PDF 2.0. Файл PDF 1.7, перевірений за нею, не пройде правила, що стосуються лише PDF 2.0."
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "Анотація {{n}}"
@@ -3868,6 +4060,7 @@ title = "Виберіть колір"
 transparent = "Прозорий"
 
 [common]
+aboutField = "About {{field}}"
 actions = "Дії"
 back = "Назад"
 cancel = "Скасувати"
@@ -4206,7 +4399,9 @@ title = "Оновити ключі API"
 warning = "⚠️ Warning: Ця дія згенерує нові ключі API та зробить попередні ключі недійсними."
 
 [config.mcp]
+apiKeyModeNotice = "This server uses API-key mode. Clients that can send a header - Claude Desktop, Claude Code, VS Code - work with the snippets below. ChatGPT and the claude.ai connector only support OAuth, so an administrator must switch the MCP auth mode to built-in for them."
 description = "Model Context Protocol (MCP) дає змогу AI-помічникам, як-от Claude, використовувати ваші інструменти Stirling PDF безпосередньо. Підключіть клієнт один раз, і ваш помічник зможе конвертувати, редагувати, захищати та обробляти документи від вашого імені."
+disabled = "The MCP server is turned off on this instance. An administrator can enable it under Settings > Integrations."
 guestInfo = "Гостьові користувачі не можуть підключати клієнтів MCP. Створіть обліковий запис, щоб використовувати сервер MCP і дозволити вашому AI-помічнику запускати інструменти Stirling PDF від вашого імені."
 navLabel = "Сервер MCP"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4416,26 @@ tooltip = "Копіювати {{label}}"
 tooltipCopied = "{{label}} скопійовано"
 
 [config.mcp.endpoint]
+connectorHint = "In ChatGPT or claude.ai, add a custom connector with this URL. You'll sign in with your Stirling account and approve access."
 label = "Ваш endpoint MCP"
+
+[config.mcp.grants]
+empty = "No apps connected yet. Once you approve one, it appears here and you can revoke it at any time."
+lastUsed = "Last used {{when}}"
+loadFailed = "Could not load connected apps."
+loading = "Loading connected apps..."
+neverUsed = "Not used yet"
+revoke = "Revoke"
+revokeConfirm = "{{app}} loses access to your Stirling PDF account and has to ask for your approval again to reconnect."
+revokeFailed = "Could not revoke this app. Try again."
+revokeTitle = "Revoke this app?"
+revoking = "Revoking..."
+title = "Connected apps"
 
 [config.mcp.setup]
 addTo = "Додати до"
 hint = "Виберіть ваш клієнт, вставте фрагмент у показаний файл, а потім перезапустіть його. Під час першого використання ви ввійдете зі своїм обліковим записом Stirling — ключі копіювати не потрібно."
+hintApiKey = "Create an API key under API Keys, paste the snippet into the file shown, replace YOUR_API_KEY, then restart the client."
 title = "Підключіть вашого AI-помічника"
 
 [config.overview]
@@ -4350,12 +4560,8 @@ maintainAspectRatio = "Зберігати співвідношення стор�
 maxAttachmentSize = "Максимальний розмір вкладення (MB)"
 multiple = "Кілька"
 optimizeForEbook = "Оптимізувати PDF для рідерів електронних книг (використовує Ghostscript)"
+optimizeForEbookInfo = "Uses Ghostscript to reduce file size and improve rendering on ebook readers."
 output = "Вивід"
-outputFormat = "Вихідний формат"
-pdfaAccessibleFormat = "{{format}} (доступний)"
-pdfaDigitalSignatureWarning = "Цей PDF документ має цифровий підпис. Цей підпис буде видалений у наступному кроці."
-pdfaNote = "PDF/A-1b сумісніший, PDF/A-2b підтримує більше функцій, PDF/A-3b підтримує вбудовані файли."
-pdfaOptions = "Параметри PDF/A"
 pdfOptions = "Параметри PDF"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4589,6 @@ settings = "Налаштування"
 signInToUse = "Увійдіть, щоб скористатися"
 single = "Один"
 sourceFormatPlaceholder = "Вихідний формат"
-strictMode = "Суворий режим"
-strictModeDesc = "Помилка, якщо конвертація не ідеальна (використовує перевірку VeraPDF)"
 svgPdfOptions = "Параметри SVG у PDF"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "Файли SVG рендеряться як векторна графіка для чіткого результату за будь-якої роздільної здатності. Розміри з SVG визначають розмір сторінки PDF."
@@ -4396,9 +4600,7 @@ zoomLevel = "Рівень масштабування"
 
 [convert.ebookOptions]
 includePageNumbers = "Додати номери сторінок"
-includePageNumbersDesc = "Додати номери сторінок до створеного PDF"
 includeTableOfContents = "Додати зміст"
-includeTableOfContentsDesc = "Додати згенерований зміст до підсумкового PDF"
 optimizeForEbookPdf = "Оптимізувати для рідерів"
 optimizeForEbookPdfDesc = "Оптимізувати PDF для читання електронних книг (менший розмір файла, краще відтворення на eInk-пристроях)"
 
@@ -4407,7 +4609,6 @@ detectChapters = "Виявляти розділи"
 detectChaptersDesc = "Виявляти заголовки, схожі на розділи, і вставляти розриви сторінок EPUB"
 kindleEink = "Kindle e-Ink (оптимізовано для тексту)"
 outputFormat = "Формат виводу"
-outputFormatDesc = "Виберіть формат виводу для електронної книги"
 tabletPhone = "Планшет/Телефон (із зображеннями)"
 targetDevice = "Цільовий пристрій"
 targetDeviceDesc = "Виберіть профіль виводу, оптимізований для пристрою читання"
@@ -4469,8 +4670,24 @@ description = "Ці cookies необхідні для належної робо�
 posthog = "PostHog Analytics"
 scarf = "Scarf Pixel"
 
+[createPdf]
+blank = "Blank page"
+blankDesc = "Start writing on an empty page"
+button = "Create PDF"
+convertFailed = "This file couldn't be converted to PDF."
+convertFailedTitle = "Couldn't convert {{name}}"
+converting = "Converting..."
+creating = "Creating..."
+failed = "Couldn't create the PDF"
+newPdf = "Create new PDF"
+openFailed = "The new PDF couldn't be opened."
+source = "From another file"
+sourceDesc = "Convert Word, Excel, images and more"
+sourceFilter = "Documents and images"
+
 [createPortfolio]
 coverTitle = "Заголовок титульної сторінки"
+coverTitleInfo = "The heading on the cover page that readers without portfolio support open to."
 coverTitlePlaceholder = "PDF-портфоліо"
 description = "Кожен вибраний файл зберігається повністю всередині нового PDF незалежно від його типу. Засоби перегляду, які не підтримують портфоліо, показують титульну сторінку з прикріпленими файлами."
 goToFileEditor = "Перейти до редактора файлів"
@@ -4488,6 +4705,9 @@ title = "Що це робить"
 
 [createPortfolio.tooltip.header]
 title = "Про PDF-портфоліо"
+
+[createPortfolio.tooltip.olderReaders]
+title = "Older readers"
 
 [crop]
 autoCrop = "Автообрізання білих полів"
@@ -4674,12 +4894,13 @@ clipboardUnavailable = "Доступ до буфера обміну недост
 export = "Експортувати закладки"
 exportClipboard = "Копіювати JSON у буфер обміну"
 exportJson = "Завантажити JSON"
+exportMenu = "Export"
 importClipboard = "Вставити JSON з буфера обміну"
 importJson = "Імпортувати JSON"
+importMenu = "Import"
 loadFromPdf = "Завантажити з вибраного PDF"
 noFile = "Виберіть PDF, щоб витягти наявні закладки."
 selectedFile = "Завантажено з {{file}}"
-source = "Завантажити закладки"
 
 [editTableOfContents.editor]
 addTopLevel = "Додати закладку верхнього рівня"
@@ -4740,6 +4961,9 @@ replaceExisting = "Замінити наявні закладки (зніміт�
 replaceExistingHint = "Якщо вимкнено, нову структуру буде додано після поточних закладок."
 title = "Закладки та структура"
 
+[editTableOfContents.tooltip.header]
+title = "About Bookmarks"
+
 [editTableOfContents.workbench]
 changeFile = "Змінити PDF"
 filePrompt = "Щоб почати, виберіть PDF зі своєї бібліотеки або завантажте новий."
@@ -4753,7 +4977,6 @@ title = "Відкрийте інструмент, щоб почати редаг
 [encryptedPdfUnlock]
 actionIgnored = "Обмеження {{action}} проігноровано"
 actionUnlocked = "{{action}} розблоковано для цього сеансу"
-advanced = "Розширені"
 allowed = "Дозволено"
 annotations = "Анотації"
 authoriseAction = "Для використання {{action}} цей PDF потребує дозволу."
@@ -4801,7 +5024,6 @@ restricted = "Обмежено"
 restrictedActions = "обмежені дії"
 restrictedOperation = "Для цієї дії потрібен пароль дозволів."
 retainOwnerVerification = "Підтвердьте пароль дозволів, щоб залишити його без змін під час видалення пароля для відкриття. Це не видалить його."
-saveProtection = "Зберегти захист"
 securityChangeFailed = "Не вдалося змінити захист. Перевірте пароль дозволів і нові налаштування безпеки."
 sessionDetails = "Відкрито для цього сеансу. PDF залишається захищеним."
 sessionDetailsLabel = "Про розблокування сеансу"
@@ -4871,7 +5093,6 @@ title = "Щось пішло не так"
 tryAgain = "Спробувати ще раз"
 
 [extractImages]
-allowDuplicates = "Зберігати дублікати зображень"
 selectText = "Виберіть формат зображення для перетворення витягнутих зображень у"
 submit = "Витягнути"
 tags = "зображення,фото,збереження,архів,zip,захоплення,захоплення"
@@ -4927,12 +5148,15 @@ closeFile = "Закрити файл"
 
 [fileEditor]
 closedFile = "Закрито {{name}}"
+filesAdded_one = "Added {{count}} file"
+filesAdded_other = "Added {{count}} files"
 filesReordered_one = "Файл перевпорядковано"
 filesReordered_other = "{{count}} файлів перевпорядковано"
 loadedFromStorage_one = "Завантажено {{count}} файл зі сховища"
 loadedFromStorage_other = "Завантажено {{count}} файлів зі сховища"
 loadFromStorageFailed = "Не вдалося завантажити деякі файли зі сховища"
 pinnedFile = "Закріплено {{name}}"
+processFilesFailed = "Failed to process files"
 savedAndClosed = "Збережено й закрито {{name}}"
 saveFailed = "Не вдалося зберегти"
 unpinnedFile = "Відкріплено {{name}}"
@@ -5019,11 +5243,20 @@ locked = "Заблоковано"
 previewOf = "Попередній перегляд {{name}}"
 
 [files]
+addAtLeast = "Add at least {{count}} files"
 addFiles = "Додати файли"
 created = "Створено"
 notIncludedInToolRun = "Не включено в цей запуск інструмента"
 size = "Розмір файлу"
 title = "Файли"
+
+[files.source]
+computer = "Computer"
+fromComputer = "From computer"
+fromLibrary = "From library"
+fromPhone = "From phone"
+library = "Library"
+phone = "Phone"
 
 [fileSelectorPicker]
 empty = "Немає доступних файлів"
@@ -5104,6 +5337,7 @@ subtitle = "Показуйте або приховуйте категорії н
 title = "Категорії бічної панелі"
 
 [fileSidebar.rename]
+action = "Rename {{name}}"
 cancel = "Скасувати"
 error = "Не вдалося перейменувати файл."
 illegalCharacters = "Ім’я файлу не може містити \\ / : * ? \" < > |"
@@ -5571,75 +5805,74 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "Усе збережено"
 analyzingFields = "Аналіз полів форми..."
 applyFailed = "Не вдалося застосувати зміни"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "Runs a script"
+buttonSubmit = "Submit form"
+buttonSubmitTo = "Submit to {{url}}"
+exportData = "Export form data"
 extractCsvError = "Не вдалося витягти CSV"
 extractXlsxError = "Не вдалося витягти XLSX"
-filled = "заповнено"
+fieldCount_one = "{{count}} field"
+fieldCount_other = "{{count}} fields"
+fieldRequiredError = "This field is required."
+fileTooLarge = "File too large. Try reducing the PDF size first."
 flattenAfterFilling = "Сплющити після заповнення"
 goToPage = "Перейти до цієї сторінки"
+moreActions = "More actions"
 noFields = "У цьому PDF не знайдено заповнюваних полів форми."
-page = "Сторінка"
-placeholderEnter = "Введіть"
-placeholderSelect = "Виберіть"
-requiredAbbreviation = "обов."
+pageLabel = "Page {{page}}"
+progress = "{{filled}} of {{total}} filled"
 requiredFieldsError = "Заповніть усі обов’язкові поля"
+requiredLeft_one = "{{count}} required left"
+requiredLeft_other = "{{count}} required left"
 rescanFields = "Повторно сканувати поля"
-rescanFormFields = "Повторно сканувати поля форми"
 save = "Зберегти"
-saveShortcut = "Ctrl+S для збереження"
-saving = "Збереження..."
 selectOptionPlaceholder = "— виберіть —"
 skippedEdits_one = "1 зміну не вдалося застосувати:"
 skippedEdits_other = "{{count}} змін не вдалося застосувати:"
 skippedEditsTruncated = "Ще {{count}} не показано."
-unsavedChanges = "Незбережені зміни"
 
 [formFill.create]
-empty = "Ще не намальовано жодного поля."
 goToField = "Перейти до цього поля"
-hint = "Виберіть тип поля, а потім намалюйте його на сторінці."
 placing = "Намалюйте поле {{type}} на сторінці. Натисніть Esc, щоб зупинити."
 preview = "Утримуйте для попереднього перегляду"
 previewHelp = "Утримуйте, щоб побачити поля такими, якими вони виглядатимуть після додавання, без контурів редагування."
 removeField = "Видалити поле"
+stop = "Stop"
 
 [formFill.editor]
 action = "Дія кнопки"
-actionHelp = "Що робить кнопка після натискання."
 actionNone = "Немає"
 actionPrint = "Друкувати"
 actionReset = "Скинути форму"
 actionSubmit = "Надіслати на URL"
 actionUri = "Відкрити URL"
 actionUrl = "URL"
-actionUrlHelp = "Адреса, яку кнопка відкриває або на яку надсилає дані."
 addOption = "Додати варіант"
+auto = "Auto"
 caption = "Підпис кнопки"
-captionHelp = "Текст, що відображається на кнопці."
 defaultValue = "Значення за замовчуванням"
-defaultValueHelp = "Що містить поле до того, як його хтось заповнить. Залиште порожнім для порожнього поля."
 fontSize = "Розмір шрифту"
-fontSizeHelp = "Розмір тексту всередині поля. Залиште порожнім, щоб засіб перегляду підібрав його за розміром."
 label = "Мітка"
-labelHelp = "Текст, що показується тому, хто заповнює форму. Залиште порожнім, щоб використовувати назву поля."
 maxLength = "Макс. довжина (comb)"
 maxLengthHelp = "Обмежує кількість символів, відображаючи їх як рівномірно розташовані комірки."
+moreOptions = "More options"
 multiline = "Багаторядкове"
 multilineHelp = "Дозволяє більше одного рядка тексту та переносить текст біля краю поля."
 multiSelect = "Дозволити множинний вибір"
-multiSelectHelp = "Дозволяє вибрати кілька варіантів одночасно."
 name = "Назва поля"
 nameHelp = "Внутрішня назва поля. Використовується під час експорту даних або заповнення форми з іншої системи, тому вона має бути унікальною і без пробілів."
+noLimit = "No limit"
 optionGap = "Інтервал між варіантами"
 optionGapHelp = "Відстань між кнопками в пунктах. Залиште порожнім, щоб рівномірно розподілити їх униз по рамці."
 optionPlaceholder = "Варіант {{n}}"
 options = "Варіанти"
 optionsEmpty = "Додайте принаймні один варіант."
-optionsHelp = "Варіанти, запропоновані у списку. Кожен зберігається так, як введено, тому робіть їх короткими й відмінними."
 optionSize = "Розмір варіанта"
 optionSizeHelp = "Ширина й висота кожної кнопки в пунктах. Залиште порожнім, щоб припасувати їх до намальованої рамки."
+pointsUnit = "pt"
 readOnly = "Лише для читання"
 readOnlyHelp = "Показує значення, але не дозволяє його редагувати."
 removeOption = "Видалити варіант"
@@ -5649,7 +5882,6 @@ signatureNote = "Лише заповнювач - ви не підписуєте�
 tooltip = "Підказка"
 tooltipHelp = "Підказка, що показується, коли хтось наводить курсор на поле в засобі перегляду PDF."
 type = "Тип"
-typeHelp = "Тип цього поля. Його зміна перебудує поле, тому поточне значення не буде перенесено."
 
 [formFill.fieldTypes]
 button = "Кнопка"
@@ -5657,7 +5889,6 @@ checkbox = "Прапорець"
 combobox = "Випадний список"
 listbox = "Список"
 radio = "Перемикач"
-radioGroup = "Група перемикачів"
 signature = "Підпис"
 text = "Текст"
 
@@ -5668,19 +5899,18 @@ label = "Режим редактора форм"
 modify = "Змінити"
 
 [formFill.modify]
-commit = "Зберегти {{count}} змін(и)"
+commit_one = "Save {{count}} change"
+commit_other = "Save {{count}} changes"
+commit_zero = "Save changes"
 delete = "Видалити"
 empty = "У цьому PDF ще немає полів форми."
+geometry = "Position and size"
 groupSizeHint = "Використовуйте розмір варіанта"
-hint = "Виберіть поле, щоб редагувати його властивості, перетягніть його на сторінці або видаліть."
+height = "Height"
 restore = "Відновити"
-
-[formFill.sidebar]
-close = "Закрити бічну панель"
-empty = "У цьому PDF не знайдено полів форми"
-loading = "Завантаження полів форми..."
-pageNumber = "Сторінка {{page}}"
-title = "Поля форми"
+width = "Width"
+x = "X position"
+y = "Y position"
 
 [getPdfInfo]
 downloadJson = "Завантажити JSON"
@@ -5902,6 +6132,11 @@ title = "Кольори/контраст"
 desc = "Підсвічуйте, малюйте, додавайте нотатки та фігури у переглядачі"
 tags = "анотувати,виділити,малювати,розмітка,коментар,нотатки,перегляд,виправлення,відгук,інструменти розмітки,стікери,фігури,стрілки,текстове поле,від руки"
 title = "Анотувати"
+
+[home.archivePdf]
+desc = "Convert PDFs to the PDF/A archival standard for long-term preservation"
+tags = "pdf/a,pdfa,archive,archival,long-term,preservation,records,retention,iso 19005,compliance,standard"
+title = "Prepare for Archive (PDF/A)"
 
 [home.autoFormDetection]
 desc = "Автоматично визначайте поля форми за допомогою AI і робіть ваш PDF придатним для заповнення."
@@ -6405,6 +6640,9 @@ sort = "Сортувати"
 [merge.sortFiles]
 title = "Сортувати файли"
 
+[merge.sortFiles.tooltip.header]
+title = "File Order"
+
 [merge.tooltip.header]
 title = "Огляд налаштувань злиття"
 
@@ -6548,6 +6786,9 @@ title = "Помилка автентифікації"
 message = "Можете закрити це вікно й повернутися до Stirling PDF."
 title = "Автентифікація успішна"
 
+[oauthAuthorize]
+failed = "This connection request could not be started. Try connecting again from your app."
+
 [oauthConsent]
 approve = "Дозволити доступ"
 approving = "Надання дозволу..."
@@ -6558,6 +6799,7 @@ loadFailed = "This authorisation request is invalid or has expired. Close this t
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "Повертаємо вас до застосунку..."
+redirectsElsewhere = "Access goes to {{host}}, not {{domain}}, so only continue if you trust that site."
 requesting = "{{app}} хоче отримати доступ до вашого облікового запису Stirling PDF"
 scopesIntro = "Це дозволить {{app}}:"
 signedInAs = "Ви ввійшли як {{name}}"
@@ -6565,6 +6807,8 @@ signInButton = "Увійдіть, щоб продовжити"
 signInPrompt = "Увійдіть до свого облікового запису Stirling PDF, щоб продовжити підключення застосунку."
 title = "Authorise access"
 unknownApp = "Сторонній застосунок"
+unverifiedApp = "Unverified app name. Access goes to {{host}}, so only continue if you trust that site."
+verifiedDomain = "Published by {{domain}}"
 
 [oauthConsent.access]
 actAsYou = "Діяти від вашого імені — усе, що робить {{app}}, виконується у вашому обліковому записі та зараховується до вашого використання"
@@ -6572,9 +6816,12 @@ tools = "Використовувати ваші інструменти Stirling
 
 [oauthConsent.scope]
 email = "Переглядати вашу email-адресу"
+offlineAccess = "Stay connected without asking you to sign in again"
 openid = "Підтвердити вашу особу"
 phone = "Переглядати ваш номер телефону"
 profile = "Переглядати основну інформацію вашого профілю"
+toolsRead = "Read your documents and run read-only tools"
+toolsWrite = "Convert, edit, sign and secure your documents"
 
 [ocr]
 desc = "Очищення сканування та виявлення тексту на зображеннях у файлі PDF та повторне додавання його як текст."
@@ -6599,13 +6846,11 @@ submit = "Виконати OCR та переглянути"
 title = "Результати OCR"
 
 [ocr.settings]
+deskew = "Straighten tilted pages"
+rotatePages = "Automatically rotate pages"
 title = "Налаштування"
 
 [ocr.settings.advancedOptions]
-clean = "Очистити вхідний файл"
-cleanFinal = "Очистити кінцевий результат"
-deskew = "Випрямити сторінки"
-label = "Параметри обробки"
 sidecar = "Створити текстовий файл"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6866,32 @@ force = "Примусово (повторно розпізнати все, за�
 label = "Режим OCR"
 strict = "Суворий (перервати, якщо знайдено текст)"
 
-[ocr.tooltip.advanced.clean]
-text = "Попередньо обробляє вхід, видаляючи шум, підвищуючи контраст і оптимізуючи зображення для кращого розпізнавання перед обробкою."
-title = "Очистити вхідний файл"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Постобробляє фінальний PDF, видаляючи артефакти OCR і оптимізуючи текстовий шар для кращої читабельності та меншого розміру файлу."
-title = "Очистити кінцевий результат"
+[ocr.settings.scanNoise]
+label = "Remove scan noise"
+ocr = "Before OCR only"
+ocrAndOutput = "Before OCR and in output"
+off = "Off"
 
 [ocr.tooltip.advanced.compatibility]
 text = "Використовує режим OCR «sandwich PDF»: створює більші файли, але надійніший для окремих мов і старішого ПЗ для PDF. Типово ми використовуємо hOCR для менших, сучасних PDF."
 title = "Режим сумісності"
 
-[ocr.tooltip.advanced.deskew]
-text = "Автоматично виправляє перекошені чи нахилені сторінки для підвищення точності OCR. Корисно для сканованих документів, вирівняних неідеально."
-title = "Випрямити сторінки"
-
 [ocr.tooltip.advanced.header]
 title = "Розширена обробка OCR"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "Before OCR only cleans the copy used to read the text. The pages in the output are unchanged."
+bullet2 = "Before OCR and in output also puts the cleaned pages in the output. This can occasionally remove faint marks you wanted to keep."
+text = "Removes specks, dark borders and other scanning artifacts so text is recognized more accurately."
+title = "Remove Scan Noise"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Генерує окремий .txt файл поруч із PDF, що містить увесь витягнутий текстовий вміст для зручного доступу та обробки."
 title = "Створити текстовий файл"
+
+[ocr.tooltip.deskew]
+text = "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned."
+title = "Straighten Tilted Pages"
 
 [ocr.tooltip.header]
 title = "Огляд налаштувань OCR"
@@ -6658,12 +6907,9 @@ bullet3 = "Суворий зупиняється, якщо знайдено бу
 text = "Оптичне розпізнавання символів (OCR) допомагає перетворювати скановані або сфотографовані сторінки на текст, який можна шукати, копіювати чи виділяти."
 title = "Режим OCR"
 
-[ocr.tooltip.output]
-bullet1 = "Пошуковий PDF вбудовує текст за оригінальним зображенням."
-bullet2 = "HOCR XML повертає структурований машиночитний файл."
-bullet3 = "Зовнішній текстовий файл створює окремий .txt із сирим вмістом."
-text = "Визначте, як форматувати текстовий результат:"
-title = "Вивід"
+[ocr.tooltip.rotatePages]
+text = "Detects pages that were scanned sideways or upside down and turns them the right way up."
+title = "Automatically Rotate Pages"
 
 [onboarding]
 activeFiles = "Подання <strong>Активні файли</strong> показує всі PDFs, завантажені в інструмент."
@@ -6956,6 +7202,10 @@ yourCloudAccess = "Ви станете учасником команди й вт
 [pageEdit]
 deselectAll = "Нічого"
 selectAll = "Позначити все"
+
+[pageEditor.toolbar]
+redo = "Redo"
+undo = "Undo"
 
 [pageExtracter]
 title = "Видобути сторінки"
@@ -7577,6 +7827,8 @@ stamp = "Анотація штампа — не текст сторінки, т�
 widget = "Поле форми — не текст сторінки, тому його не можна редагувати тут"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "This file's PDF/UA claim can't be changed."
+declareConformanceClaim = "Declare PDF/UA-{{part}}"
 edit = "Редагувати"
 markTagged = "Позначити як повністю розмічений"
 matchScanFont = "Зіставити сканований текст із {{face}}"
@@ -7590,7 +7842,24 @@ tagPageContent = "Автоматично розмітити сторінку"
 typeInto = "Ввести в {{run}}"
 ungroupParagraph = "Розгрупувати абзац {{run}}"
 unmarkTagged = "Позначити як не повністю розмічений"
+withdrawConformanceClaim = "Withdraw the PDF/UA claim"
 wrap = "Перенести {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "Add image here"
+addTableHere = "Add table here"
+addTextHere = "Add text here"
+clipboardBlocked = "The browser did not allow access to the clipboard."
+copy = "Copy"
+cut = "Cut"
+insertColumnLeft = "Insert column left"
+insertColumnRight = "Insert column right"
+insertRowAbove = "Insert row above"
+insertRowBelow = "Insert row below"
+paste = "Paste"
+saveImage = "Save image"
+table = "Table"
+unlock = "Unlock"
 
 [pdfTextEditor.discard]
 body = "Відкриття {{name}} закриє документ, який ви редагуєте. Ваші незбережені зміни буде втрачено."
@@ -7599,12 +7868,33 @@ confirm = "Відкинути й відкрити"
 hint = "Скасуйте, а потім натисніть Зберегти PDF, щоб спочатку зберегти їх у вашій робочій області."
 title = "Відкинути незбережені зміни?"
 
+[pdfTextEditor.document]
+locked = "{{count}} locked"
+unlockAll = "Unlock all"
+unnamedFont = "Embedded font"
+usedTimes_one = "Used once"
+usedTimes_other = "Used {{uses}} times"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "Every font the document uses, and how often. Standard fonts match anything you type. Embedded fonts match too, unless they are missing a letter. A subset holds only some letters, so new letters may look different."
+groupingAuto = "Auto: lines spaced evenly become one paragraph"
+groupingLine = "Line: every line is its own text box"
+groupingText = "How the page's lines become text boxes. Changing this re-reads the document and clears undo history."
+lockedText = "Locked text and images can't be moved or changed. Unlock all frees every one of them."
+lockedTitle = "Locked items"
+rulersText = "Rulers along the page edges, and guides that show when things line up as you move them."
+widthGrow = "Grow: the box widens as you type, up to the page edge"
+widthText = "How a text box you add sizes itself as you type."
+widthWrap = "Wrap: the box keeps its width and flows onto new lines"
+
 [pdfTextEditor.error]
 decodeImage = "Не вдалося декодувати вибране зображення."
+documentLost = "The PDF engine stopped working, so this document was closed and its unsaved changes were lost. The file itself hasn't changed. Very large documents can cause this."
 duplicateDropsLetters = "Не вдається дублювати цей текст: жоден доступний шрифт не відображає всі його літери."
 formLiftChangesDrawing = "Не можна редагувати: це намальовано як частина групи, для якої під час зміни редактор не може зберегти обрізання або графічні параметри."
 insertImage = "Не вдалося вставити вибране зображення."
 needsShaping = "Редактор поки не може коректно відтворювати з’єднані літери та голосні знаки цього письма, тому зміну не виконано."
+reopenLost = "Open again"
 replaceClippedImage = "Не можна замінити це зображення: воно обрізане, і заміна покаже частини, які приховує обрізання."
 scanOffInk = "Не можна редагувати цей текст: розпізнані слова не збігаються зі сканом. Запустіть OCR ще раз."
 unsafeRtlEdit = "Неможливо внести цю зміну: редактор не може перемалювати текст цього рядка справа-наліво без змін."
@@ -7616,6 +7906,7 @@ pngFileType = "PNG зображення"
 close = "Закрити панель пошуку"
 count = "{{current}} з {{total}}"
 findPlaceholder = "Знайти"
+hideReplace = "Hide replace"
 ignoreAccents = "Ігнорувати акценти"
 matchCase = "З урахуванням регістру"
 next = "Наступний збіг"
@@ -7625,6 +7916,7 @@ replace = "Замінити"
 replaceAll = "Замінити все"
 replaced = "Замінено: {{count}}"
 replacePlaceholder = "Замінити на"
+showReplace = "Show replace"
 wholeWord = "Ціле слово"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7960,7 @@ weightThin = "Тонкий"
 
 [pdfTextEditor.fonts]
 allPresent = "Усі літери й цифри наявні"
+coverageUnknown = "Couldn't check which letters it has."
 missing = "Відсутні: {{glyphs}}"
 title = "Шрифти"
 
@@ -7682,12 +7975,15 @@ ok = "Усі гліфи"
 warn = "{{count}} з пропусками"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "Included in this PDF. Letters it is missing will look different when typed."
 label = "Вбудований"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "A common font. Anything you type will match."
 label = "Стандартний"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "Only part of this font is included. Some letters you type may look different."
 label = "Підмножина"
 
 [pdfTextEditor.help]
@@ -7712,6 +8008,7 @@ saveDesc = "Зберегти у вашу робочу область"
 boldItalicDesc = "Жирний / Курсив для вибраних слів або всього блока"
 deleteDesc = "Видалити вибране"
 duplicateDesc = "Дублювати вибране"
+focusSelectionBarDesc = "Move to the formatting bar of the selection"
 groupDesc = "Згрупувати вибрані фрагменти в один абзац"
 heading = "Редагування"
 marqueeDesc = "Перетягніть по порожньому місцю, щоб вибрати кілька об’єктів (Shift додає)"
@@ -7733,21 +8030,12 @@ zoomDesc = "Збільшити / зменшити масштаб"
 
 [pdfTextEditor.inspector]
 document = "Документ"
-fontCompletedClosest = "Вбудований шрифт · відсутні символи відтворюються у {{name}}, найближчому доступному збігу."
-fontCompletedOriginal = "Вбудований шрифт · відсутні символи відтворюються у {{name}}, тому самому шрифті."
-fontEmbedded = "Вбудований шрифт · символ, якого в ньому немає, замінюється Helvetica."
 fontGap = "{{name}} · відсутні {{glyphs}} — під час введення вони замінюються Helvetica."
-fontUnknownCoverage = "{{name}} · відсутній символ замінюється на {{fallback}}."
-formField = "Поле форми"
 geometry = "Позиція та розмір"
 height = "Висота"
 heightHint = "Висота текстового поля відповідає розміру шрифту та кількості рядків."
+heightShort = "H"
 image = "Зображення"
-images = "Зображення"
-manyImages = "{{count}} зображень"
-manyShapes = "{{count}} фігур"
-manyText = "Текст · {{count}} полів"
-mixed = "{{count}} об’єктів"
 multiGeometry = "Виберіть один об’єкт, щоб редагувати його позицію та розмір."
 nothingSelected = "Нічого не вибрано"
 nothingSelectedHint = "Клацніть будь-який текст, зображення або фігуру на сторінці, щоб редагувати їх тут."
@@ -7757,25 +8045,18 @@ ocrNoLanguages = "На сервері не встановлено мов OCR."
 ocrProtected = "OCR поки не може зберегти захист цього PDF. Захищений оригінал залишається доступним для перегляду."
 ocrRunning = "Розпізнавання тексту..."
 ocrUnavailable = "OCR недоступний на цьому сервері."
-oneImage = "Зображення"
-oneShape = "Фігура"
-oneText = "Текст"
 outlinedTextHint_one = "Текст цієї сторінки намальовано як фігури, тому редагувати нічого. Спершу запустіть OCR, щоб його можна було редагувати."
 outlinedTextHint_other = "{{count}} сторінок мають свій текст, намальований як фігури, тому редагувати нічого. Спершу запустіть OCR, щоб зробити його придатним до редагування."
-pages = "Сторінки"
 runOcr = "Запустити OCR"
 scanHint_one = "Ця сторінка є сканованим зображенням без тексту для редагування. Спочатку запустіть OCR, щоб зробити її текст доступним для редагування."
 scanHint_other = "{{count}} сторінок є сканованими зображеннями без тексту для редагування. Спочатку запустіть OCR, щоб зробити їхній текст доступним для редагування."
-scannedText = "Сканований текст · змінені слова закриваються та перемальовуються відповідним шрифтом."
 scannedTextMisaligned = "Сканований текст · розпізнані слова не збігаються зі сканом, тому цей блок не можна редагувати або видаляти."
 scannedTextNoFont = "Сканований текст · набрані слова цією писемністю ще не можна відобразити, тому їх не зберігають. Видалення слів працює."
 scannedTextOffInk = "Сканований текст · розпізнані слова зміщені відносно відсканованих, тому цей блок не можна редагувати. Запустіть OCR ще раз."
-tabDocument = "Документ"
-tabSelected = "Вибране"
-textBoxes = "Текстові поля"
 unreadPagesHint = "{{count}} сторінок не мають тексту для редагування: частина — це скановані зображення, а частина — малює свій текст як фігури. Спершу запустіть OCR, щоб зробити їх придатними до редагування."
 width = "Ширина"
 widthHint = "Текст переноситься відповідно до ширини."
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -7795,25 +8076,18 @@ cannotTagLink = "Це посилання не можна тегувати."
 cannotTagPage = "Вміст цієї сторінки не можна тегувати."
 contentGroup = "Вміст"
 customTag = "{{role}} (користувацький тег)"
-decorativeInfo = "Програми зчитування з екрана пропускають декоративні зображення. Використовуйте це для рамок, фонів та інших зображень, які не несуть інформації."
-decorativeLabel = "Декоративне зображення"
-description = "Опис зображення"
-descriptionInfo = "Програми зчитування з екрана читають це замість зображення."
+describeLinks_one = "Describe link"
+describeLinks_other = "Describe {{count}} links"
 encrypted = "Теги не можна редагувати в зашифрованому файлі"
 figureDescription = "Опис рисунка"
 figureDescriptionInfo = "Зчитувачі екрана зачитують це замість рисунка."
-formFieldDescription = "Опис поля"
 formulaDescription = "Опис формули"
 formulaDescriptionInfo = "Зчитувачі екрана зачитують це замість формули. Опишіть так, як сказали б уголос, наприклад: «ікс у квадраті плюс один»."
 heading = "Доступність"
 innerTagLabel = "Тег {{number}}"
 innerTags = "Теги в цьому тексті"
 linkDescription = "Опис посилання"
-markedTagged = "Документ повністю розмічений"
-markedTaggedHint = "Каже PDF‑читачам використовувати теги доступності. Позначте, коли все розмічено."
-markedWithUntagged = "Деякий вміст не має тегів, тож скрінрідери можуть його пропускати."
 missingDescriptions = "Відсутні описи"
-mixedContent = "Рисунок містить інший вміст"
 mixedTags = "Змішано"
 needsDescriptionBadge = "Немає опису"
 nextToReview = "Наступне для перевірки"
@@ -7821,22 +8095,18 @@ notFigure = "Позначено тегом як частину тексту"
 removeTag = "Видалити тег"
 saveFailed = "Не вдалося зберегти зміни доступності, тому файл не було збережено. Скасуйте їх і спробуйте ще раз."
 selectedText = "Вибраний текст"
-tagFormField = "Позначити поле форми"
 tagging = "Розмітка сторінок"
 tagLabel = "Тег"
 tagLinks_one = "Позначити посилання"
 tagLinks_other = "Позначити {{count}} посилань"
-tagUntagged = "Автоматично розмітити документ"
 tagUntaggedHint = "Автоматично додає теги доступності по всьому документу. Результат приблизний: перевірте заголовки, списки та порядок читання після цього."
 unknownTag = "Не можна прочитати тут"
-unmarkedWithTags = "Деякі переглядачі PDF однаково використовуватимуть теги й можуть пропускати вміст без них."
 unreadable = "Теги цього файлу не можна редагувати"
 untaggableImages = "Тут не можна додати теги"
 untaggedBadge = "Без тегу"
 untaggedDocument = "Документ не має тегів"
 untaggedImage = "Тут не можна додати тег"
 untaggedImages = "Зображення без тегів"
-untaggedPages = "Сторінки для розмітки"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "Нижній колонтитул"
@@ -7851,7 +8121,7 @@ heading = "Заголовки"
 mixedNumbering = "Змішані нумеровані та ненумеровані заголовки"
 none = "Немає заголовків"
 onPage = "Заголовок на сторінці {{page}}"
-problems = "Проблеми із заголовками"
+problemCount = "{{count}} to fix"
 skippedLevel = "Пропущено рівень після Заголовка {{previous}}"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8176,19 @@ title = "Назва"
 allLanguages = "Усі мови"
 cannotSetDocument = "Мову цього документа не можна змінити."
 cannotSetText = "Мову цього тексту не можна змінити."
-documentHint = "Мова, яку використовують скрінрідери, якщо частина тексту не задає власну."
 documentLabel = "Мова"
 documentLocked = "Мову зашифрованого документа тут не можна змінити."
 inDocument = "У цьому документі"
 innerLabel = "Мова тега {{number}}"
 label = "Мова"
-missing = "Мову не задано. Скрінрідери здогадуватимуться й можуть читати весь документ неправильним голосом."
 mixed = "Змішано"
 noMatch = "Немає відповідної мови. Введіть її код, наприклад mt або en-IE."
 placeholder = "Виберіть мову"
 selectedText = "Мова вибраного тексту"
 textHint = "Скрінрідери перемикають голос і вимову на цю мову."
+
+[pdfTextEditor.lock]
+unlockTip = "Locked. Click to unlock"
 
 [pdfTextEditor.mobile]
 actions = "Дії редактора"
@@ -7943,6 +8214,49 @@ renderFailed = "Не вдалося відобразити сторінку"
 [pdfTextEditor.password]
 incorrect = "Неправильний пароль — спробуйте ще раз."
 label = "Пароль"
+
+[pdfTextEditor.review]
+allDone = "All text and images are tagged"
+counting = "still counting"
+left = "{{count}} left to tag"
+next = "Next untagged (N)"
+previous = "Previous untagged (Shift+N)"
+untaggedCount = "{{count}} untagged"
+untaggedPosition = "{{index}} of {{count}} untagged"
+
+[pdfTextEditor.review.badge]
+described = "Described"
+noDescription = "Needs a description"
+untagged = "Needs a tag"
+
+[pdfTextEditor.review.card]
+autoAdvance = "Go to the next item after tagging"
+description = "Description"
+formulaPlaceholder = "For example: x squared plus one"
+ignored = "Ignored by screen readers"
+imagePlaceholder = "Describe the image"
+imageType = "Image type"
+label = "Accessibility review"
+pickHint = "Click a block or an image on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once."
+readAloudAs = "Read aloud as"
+saveDescription = "Save description"
+selectedCount_one = "{{count}} block selected"
+selectedCount_other = "{{count}} blocks selected"
+showAllTags = "Show tags on every block"
+textType = "Text type"
+
+[pdfTextEditor.review.closePrompt]
+body = "Your tags are not in your workspace yet. Closing accessibility settings without saving loses them."
+discard = "Discard"
+keep = "Keep tagging"
+save = "Save and close"
+title = "Save your tags?"
+
+[pdfTextEditor.review.summary]
+progress = "Tagging progress"
+tagged = "{{done}} of {{total}} tagged"
+title = "Tagging"
+untaggedPages = "Pages with untagged content"
 
 [pdfTextEditor.rulers]
 guide = "Напрямна вирівнювання на {{value}} {{unit}} — перетягніть на лінійку, щоб видалити"
@@ -7992,24 +8306,28 @@ score = "{{match}}% схожості"
 title = "Підібрати шрифт скану"
 unmeasurable = "Цей скан надто блідий або малий, щоб підібрати шрифт."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "Font: {{name}}"
+label = "Selection"
+outline = "Outline"
+
 [pdfTextEditor.settings]
-advanced = "Додатково"
 find = "Знайти в документі"
-findTooltip = "Знайти ({{shortcut}})"
-view = "Перегляд"
 
 [pdfTextEditor.shape]
 groupedTitle = "Частина групи в цьому PDF: її можна видалити, але не перемістити."
 
 [pdfTextEditor.sidebar]
 addImage = "Додати зображення"
-addTable = "Додати таблицю"
-addText = "Додати текст"
+addToPage = "Add to page"
+awayHint = "Editing paused while another view is open."
+awayHintUnsaved = "Editing paused while another view is open. Your changes are kept until you save or discard them."
+awayUntitled = "Your document"
+backToDocument = "Back to document"
 clickPageToAddTable = "Клацніть сторінку, щоб додати таблицю"
 clickPageToAddText = "Натисніть сторінку, щоб додати текст"
 group = "Згрупувати"
 groupingAuto = "Авто"
-groupingAutoHint = "Групує рівновіддалені рядки в абзаци. Зміна цього повторно читає документ і очищає історію скасувань."
 groupingLine = "Рядок"
 groupTooltip = "Об’єднати вибрані фрагменти в один абзац ({{shortcut}})"
 groupTooltipDisabled = "Виберіть 2+ фрагменти для об’єднання"
@@ -8017,6 +8335,7 @@ image = "Зображення"
 noFile = "Файл не завантажено"
 noFileHint = "Виберіть PDF на панелі Файли ліворуч або перетягніть його сюди. Редактор відкриє його автоматично."
 opening = "Відкриття документа..."
+pagesRead = "{{current}} of {{total}} pages read"
 paragraph = "Абзац"
 rulers = "Лінійки та напрямні"
 table = "Таблиця"
@@ -8026,14 +8345,9 @@ textGrouping = "Групування тексту"
 ungroup = "Розгрупувати"
 ungroupTooltip = "Розділити цей абзац на один фрагмент на рядок"
 ungroupTooltipDisabled = "Виберіть багаторядковий абзац для розгрупування"
+unsaved = "Unsaved changes"
 widthGrow = "Збільшувати"
-widthGrowHint = "Збільшувати розширює поле під час введення; Переносити зберігає ширину й переносить на нові рядки."
 widthWrap = "Переносити"
-
-[pdfTextEditor.spellcheck]
-auto = "Автоматично"
-enable = "Перевіряти правопис під час введення"
-language = "Мова словника"
 
 [pdfTextEditor.table]
 addColumn = "Додати стовпець"
@@ -8055,7 +8369,6 @@ resizeTable = "Перетягніть, щоб змінити розмір усі
 row = "Рядок"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "Додати текстове поле — потім натисніть сторінку"
 advancedColour = "Додатковий колір"
 advancedColourTooltip = "Додатковий колір (контур гліфа)"
 alignBottom = "Вирівняти за низом"
@@ -8082,18 +8395,18 @@ deleteTooltip = "Видалити (Del або Backspace)"
 distributeHorizontally = "Розподілити горизонтально"
 distributeLabel = "Розподілити · потрібно 3+ об’єкти"
 distributeVertically = "Розподілити вертикально"
+duplicate = "Duplicate"
+duplicateTooltip = "Duplicate ({{shortcut}})"
 editImageExternally = "Редагувати в іншому застосунку"
 flipHorizontal = "Віддзеркалити горизонтально"
 flipVertical = "Віддзеркалити вертикально"
 fontColour = "Колір шрифту"
 fontSize = "Розмір шрифту"
-formatting = "Форматування тексту"
 italic = "Курсив"
 italicOnly = "Цей шрифт має лише курсивний варіант"
 italicUnavailable = "Цей шрифт не має курсивної версії. Завантажте шрифти пристрою або виберіть інше сімейство шрифтів."
 lock = "Заблокувати вибір"
 lockTooltip = "Заблокувати вибір — запобігає випадковим редагуванням"
-more = "Більше дій"
 noBoldItalic = "У цього шрифту немає варіанта «жирний курсив»"
 order = "Порядок"
 outlineColour = "Колір контуру"
@@ -8383,17 +8696,6 @@ hideCategory = "Приховати категорію"
 labelCount = "мітки"
 sharedNote = "Ці мітки вбудовані та спільні для всієї вашої команди."
 showCategory = "Показати категорію"
-
-[policies.pii]
-account = "Номери рахунків (позначені)"
-card = "Кредитні / дебетові картки"
-email = "Адреси електронної пошти"
-fieldLabel = "PII для редагування з приховуванням"
-iban = "IBAN"
-phone = "Номери телефонів"
-placeholder = "Виберіть типи PII"
-routing = "Маршрутні номери США (ABA)"
-ssn = "Номери соціального страхування"
 
 [policy]
 badgeEnforcing = "{{name}} застосовується..."
@@ -10317,6 +10619,10 @@ title = "Конвеєри"
 [portal.pipelines.actions]
 newCustomPipeline = "Новий користувацький пайплайн"
 
+[portal.pipelines.activity]
+build = "Build pipeline"
+title = "Frequent workflows"
+
 [portal.pipelines.all]
 title = "Усі пайплайни"
 
@@ -10573,10 +10879,6 @@ label = "Відповідність вимогам"
 description = "Читайте документи, готуйте фрагменти для пошуку та доставляйте їх до бази знань або призначення експорту."
 label = "Приймання"
 
-[portal.policies.categories.retention]
-desc = "Встановлюйте, як довго зберігати документи, коли архівувати та коли видаляти."
-label = "Зберігання"
-
 [portal.policies.categories.routing]
 desc = "Автоматично спрямовуйте документи до правильної команди, папки або системи."
 label = "Маршрутизація"
@@ -10639,19 +10941,6 @@ label = "Прочитати мітку Microsoft Purview"
 [portal.policies.config.purviewRead.fields]
 connection = "Тенант Purview"
 connectionHelp = "Зчитує мітку, яку документ уже має, щоб наступні кроки могли діяти на її основі."
-
-[portal.policies.config.retention]
-summary = "Застосовує правила щодо того, як довго зберігаються документи, коли архівуються та коли видаляються."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Архівувати після"
-immutableHold = "Незмінне утримання"
-keepFor = "Зберігати протягом"
-
-[portal.policies.config.retention.rules]
-0 = "Утримання зберігання"
-1 = "Автоархівація"
-2 = "Блокування видалення"
 
 [portal.policies.config.routing]
 summary = "Спрямовує документи до правильного місця призначення на основі типу та класифікації."
@@ -12045,9 +12334,6 @@ close = "Закрити документ"
 comment = "Коментарі"
 label = "Інструменти читання"
 readAloud = "Читати вголос"
-rotateLeft = "Повернути ліворуч"
-rotateRight = "Повернути праворуч"
-search = "Знайти в документі"
 switchDocument = "Перемкнути документ"
 thumbnails = "Сторінки"
 
@@ -12062,6 +12348,7 @@ colorLabel = "Колір рамки"
 convertPDFToImageLabel = "Перетворити PDF на PDF-Image"
 customPaddingLabel = "Користувацький додатковий відступ"
 useRegexLabel = "Використовувати Regex"
+useRegexLockedTooltip = "Common types are regular expressions, so Use Regex stays on while any are selected."
 wholeWordSearchLabel = "Пошук цілих слів"
 
 [redact.auto.settings]
@@ -12070,7 +12357,7 @@ title = "Налаштування приховування"
 
 [redact.auto.wordsToRedact]
 add = "Додати"
-examples = "Приклади: Confidential, Top-Secret"
+info = "Each word or phrase is found and redacted on its own, for example Confidential or Top-Secret."
 placeholder = "Введіть слово"
 title = "Слова для приховування"
 
@@ -12083,7 +12370,6 @@ applyWarning = "⚠️ Застосовується назавжди, скасу
 colorLabel = "Колір приховування"
 controlsTitle = "Ручні інструменти зачорнення"
 instructions = "Виділяйте текст або малюйте області на PDF, щоб позначити вміст для зачорнення."
-notImplemented = "Інтерфейс ручного редагування буде доступний тут після впровадження."
 title = "Інструменти зачорнення"
 
 [redact.modeSelector]
@@ -12092,6 +12378,16 @@ automaticDisabledTooltip = "Виберіть файли у менеджері ф
 manual = "Ручний"
 mode = "Режим"
 title = "Метод приховування"
+
+[redact.presets]
+account = "Labelled account numbers"
+card = "Credit / debit cards"
+email = "Email addresses"
+iban = "IBANs"
+phone = "Phone numbers"
+routing = "US routing numbers"
+ssn = "Social Security numbers"
+title = "Common types"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "Знаходити лише текст із таким самим регістром. Якщо ввімкнено, 'Secret' не збігатиметься з 'SECRET', а [A-Z] у regex збігатиметься лише з великими літерами."
@@ -12147,19 +12443,6 @@ title = "Метод приховування"
 text = "Клацніть і тягніть, щоб вручну вибрати конкретні області для приховування. Надає точний контроль над тим, що буде приховано. (Незабаром)"
 title = "Ручне приховування"
 
-[redact.tooltip.words]
-bullet1 = "Додавайте по одному слову за раз"
-bullet2 = "Натисніть Enter або «Додати ще», щоб додати"
-bullet3 = "Натисніть ×, щоб видалити слова"
-
-[redact.tooltip.words.description]
-text = "Введіть слова або фрази для пошуку та приховування у вашому документі. Кожне слово шукається окремо."
-title = "Відповідність тексту"
-
-[redact.tooltip.words.examples]
-text = "Типові слова для приховування: банківські реквізити, адреси електронної пошти або конкретні імена."
-title = "Поширені приклади"
-
 [redact.tooltip.words.header]
 title = "Слова для приховування"
 
@@ -12176,15 +12459,6 @@ failed = "Під час видалення анотацій з PDF сталас�
 
 [removeAnnotations.info]
 description = "Цей інструмент видалить усі анотації (коментарі, підсвічування, нотатки тощо) з ваших PDF-документів."
-
-[removeAnnotations.settings]
-title = "Налаштування"
-
-[removeAnnotations.tooltip.description]
-title = "Що це робить"
-
-[removeAnnotations.tooltip.header]
-title = "Про видалення анотацій"
 
 [removeBlanks]
 submit = "Видалити порожні сторінки"
@@ -12325,6 +12599,9 @@ tags = "переставити,змінити порядок,організув�
 [reorganizePages.error]
 failed = "Не вдалося переорганізувати сторінки"
 
+[reorganizePages.pageOrder]
+info = "A comma-separated list of page numbers, ranges such as 4-8, or functions such as 2n+1. For Duplicate all pages, enter how many copies of each page to make."
+
 [reorganizePages.results]
 title = "Сторінки переорганізовано"
 
@@ -12406,6 +12683,7 @@ title = "Інвертувати всі кольори"
 rotateLeft = "Повернути проти годинникової стрілки"
 rotateRight = "Повернути за годинниковою стрілкою"
 selectRotation = "Виберіть кут повороту (за годинниковою)"
+selectRotationDirection = "Pages are rotated clockwise by the selected angle."
 submit = "Застосувати обертання"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "Повернути PDF"
@@ -12516,8 +12794,7 @@ title = "Санітизація"
 failed = "Сталася помилка під час санітизації PDF."
 
 [sanitize.options]
-note = "Виберіть елементи, які хочете видалити з PDF. Потрібно вибрати щонайменше одну опцію."
-title = "Параметри санітизації"
+noneSelected = "Select at least one element to remove."
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "Видалити всі файли, вбудовані в PDF"
@@ -12649,6 +12926,7 @@ title = "Пошук у PDF"
 hideTools = "Сховати недоступні інструменти ▴"
 messageNoFallback = "Інструменти недоступні, доки ваш сервер не повернеться онлайн."
 messageWithFallback = "Деякі інструменти потребують підключення до сервера."
+serverSigning = "Your Stirling-PDF server is offline. Signing with the server's certificate needs it, so reconnect and try again."
 showTools = "Показати недоступні інструменти ▾"
 title = "Ваш сервер Stirling-PDF недоступний"
 toolNotAvailableLocally = "Ваш сервер Stirling-PDF офлайн і \"{{endpoint}}\" недоступний у локальному бекенді."
@@ -13034,6 +13312,12 @@ title = "Комбінації клавіш"
 mac = "Додайте ⌘ (Command), ⌥ (Option) або інший модифікатор до комбінації."
 windows = "Додайте Ctrl, Alt або інший модифікатор до комбінації."
 
+[settings.leaveDraft]
+leave = "Open settings"
+message = "What you were editing here has not been saved and will be lost."
+stay = "Stay"
+title = "Leave without saving?"
+
 [settings.legal]
 description = "Умови, політика конфіденційності та ваші налаштування cookie."
 label = "Юридичне"
@@ -13418,9 +13702,7 @@ image = "Завантаження"
 text = "Текст"
 
 [sign.step]
-createDesc = "Виберіть спосіб створення підпису"
 place = "Розмістити й зберегти"
-placeDesc = "Розташуйте підпис на своєму PDF"
 
 [sign.steps]
 configure = "Налаштувати підпис"
@@ -13561,7 +13843,6 @@ draftExists = "Спочатку збережіть або відхиліть н�
 initialsFailed = "Не вдалося зберегти ваші ініціали"
 initialsPartial = "Ваш підпис збережено, але ініціали — ні. Спробуйте зберегти ініціали окремо."
 renameFailed = "Не вдалося перейменувати підпис"
-saved = "Збережено до ваших підписів"
 saveFailed = "Не вдалося зберегти підпис"
 saveFailedBody = "Він усе ще готовий для розміщення в цьому документі."
 shared = "Поділено з усіма"
@@ -13597,6 +13878,10 @@ rotateLeft = "Повернути ліворуч"
 rotateRight = "Повернути праворуч"
 trim = "Обрізати до підпису"
 trimHint = "Обрізає порожній простір навколо"
+
+[signatureFields]
+customPosition = "Custom position"
+page = "Page {{page}}"
 
 [signatureSettings.tooltip]
 header = "Параметри вигляду підпису"
@@ -13959,7 +14244,6 @@ placeholder = "Введіть кількість горизонтальних р
 
 [split-by-sections.splitMode]
 custom = "Вибрані сторінки"
-description = "Виберіть спосіб поділу сторінок"
 label = "Режим поділу"
 splitAll = "Розділити всі сторінки"
 splitAllExceptFirst = "Розділити всі, крім першої"
@@ -14210,10 +14494,8 @@ failed = "Під час позначення PDF міткою часу стал�
 
 [timestampPdf.options]
 note = "Лише хеш SHA-256 вашого документа надсилається на сервер TSA; сам файл PDF ніколи не надсилається на сервер TSA."
-title = "Сервер міток часу (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "Виберіть довірену службу міток часу"
 label = "Виберіть сервер TSA"
 
 [timestampPdf.steps]
@@ -14332,6 +14614,20 @@ noTools = "Немає доступних інструментів"
 
 [tooltip]
 close = "Закрити підказку"
+
+[toolWorkflows]
+draftName = "{{first}} + {{count}} more steps"
+longName = "{{first}} → … → {{last}} ({{count}} steps)"
+
+[toolWorkflows.ranBy]
+install = "Your colleagues have done this {{count, number}} times."
+team = "Your team has done this {{count, number}} times."
+user = "You've done this {{count, number}} times."
+
+[toolWorkflows.ranByShort]
+install = "Colleagues ran this {{count, number}} times"
+team = "Your team ran this {{count, number}} times"
+user = "You ran this {{count, number}} times"
 
 [unlockPDFForms]
 description = "Цей інструмент зніме обмеження \"лише для читання\" з полів форм PDF, зробивши їх придатними для редагування та заповнення."
@@ -14706,6 +15002,9 @@ signatureDate = "Дата підпису"
 
 [validateSignature.settings]
 certHint = "Завантажте довірений сертифікат X.509 для перевірки проти власного джерела довіри."
+certOnly = "Signatures are checked against this certificate only ({{size}} KB)."
+noCert = "No trusted certificate. Signatures are checked against the server's trusted certificates."
+removeCert = "Remove certificate"
 title = "Налаштування перевірки"
 
 [validateSignature.signature]
@@ -14723,12 +15022,9 @@ cannotPreviewFile = "Не вдається переглянути файл"
 copyRestricted = "Копіювання вимкнено дозволами цього PDF."
 copyText = "Копіювати"
 coverPageView = "Показувати обкладинку окремо"
-disableColorFilter = "Вимкнути кольоровий фільтр"
 documentUpdated = "Документ оновлено"
 dualPageView = "Парний перегляд"
 editText = "Редагувати текст"
-enableDarkFilter = "Увімкнути темний фільтр"
-enableSepiaFilter = "Увімкнути фільтр сепії"
 engineLoadError = "Не вдалося ініціалізувати рушій переглядача PDF"
 engineSlowWarning = "Ініціалізація рушія PDF триває довше, ніж очікувалося. Перевірте налаштування WebAssembly і Worker у вашому браузері або перезавантажте сторінку."
 firstPage = "Перша сторінка"
@@ -14736,20 +15032,27 @@ fitPage = "Підігнати до сторінки"
 fitWidth = "Підігнати за шириною"
 lastPage = "Остання сторінка"
 loadingEngine = "Завантаження рушія PDF..."
+menuSelected = "Selected"
 moreOptions = "Більше"
 nextPage = "Наступна сторінка"
 noPdfProvided = "PDF не надано"
 onlyPdfSupported = "Цей формат файлу не підтримується для попереднього перегляду."
 pageNavigation = "Навігація сторінками"
+pageNumber = "Page number"
 previousPage = "Попередня сторінка"
 readAloudFromHere = "Читати вголос звідси"
+resetZoomFitPage = "Reset zoom: fit to page"
+resetZoomFitWidth = "Reset zoom: fit to width"
+resetZoomPercent = "Reset zoom: {{percent}}%"
+rotate = "Rotate"
 saveChangesErrorBody = "Не вдалося зберегти документ. Спробуйте ще раз."
 saveChangesErrorTitle = "Не вдалося зберегти зміни"
 singlePageView = "Одинарний перегляд"
+tools = "Tools"
 unknownFile = "Невідомий файл"
-view = "Вигляд"
 zoom = "Масштаб"
 zoomIn = "Збільшити"
+zoomLevel = "Zoom level"
 zoomOut = "Зменшити"
 
 [viewer.attachments]
@@ -14919,9 +15222,11 @@ previewAlt = "Попередній перегляд підпису"
 
 [viewer.signatureField]
 badge = "Підпис"
+clickToSign = "Click to sign here"
 fieldTitle = "Поле підпису: {{name}}"
 signed = "Підписано"
 signedWithReason = "Підписано: {{reason}}"
+signHere = "Sign here: {{name}}"
 unsignedFieldTitle = "Непідписане поле підпису: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15394,13 @@ partial = "Відновлено {{restored}} з {{total}} файлів. Решт
 
 [workbenchBar]
 activeFiles = "Активні файли"
-annotations = "Анотації"
+annotate = "Annotate"
 applyRedactionsFirst = "Спочатку застосувати затемнення"
+attachments = "Attachments"
+bookmarks = "Bookmarks"
 closeAll = "Закрити всі файли"
 closePdf = "Закрити PDF"
+defaultZoom = "Default zoom"
 deselectAll = "Скасувати вибір"
 downloadAll = "Завантажити всі"
 editText = "Редагувати текст"
@@ -15100,18 +15408,26 @@ exitAnnotations = "Вийти з режиму анотацій"
 exitRedaction = "Вийти з режиму затемнення"
 findReplace = "Пошук і заміна"
 formFill = "Редактор форм"
-hideToolbar = "Сховати панель інструментів"
+layers = "Layers"
 moreActions = "Більше дій"
+pageColourDark = "Dark"
+pageColourNormal = "Normal"
+pageColours = "Page colours"
+pageColourSepia = "Sepia"
 pageEditor = "Редактор сторінок"
+pageLayout = "Layout"
+pageView = "View"
 panMode = "Режим переміщення"
 print = "Надрукувати PDF"
 readAloud = "Читати вголос"
 readAloudLanguage = "Мова"
 readAloudSpeed = "Швидкість"
 redact = "Затемнити"
+reviewAccessibility = "Accessibility"
 rotateLeft = "Повернути ліворуч"
 rotateRight = "Повернути праворуч"
 ruler = "Лінійка / Вимірювання"
+rulerScaleUnset = "Not set"
 rulerSettings = "Налаштування масштабу"
 save = "Зберегти"
 saveAll = "Зберегти всі"
@@ -15123,14 +15439,23 @@ selectLanguage = "Вибрати мову"
 share = "Надати спільний доступ"
 showAllTools = "Показати всі інструменти"
 showFewerTools = "Згорнути панель інструментів"
-showToolbar = "Показати панель інструментів"
+thumbnails = "Pages"
 toggleAnnotations = "Перемкнути видимість анотацій"
-toggleAttachments = "Перемкнути вкладення"
-toggleBookmarks = "Закладки (зміст)"
 toggleComments = "Коментарі"
-toggleLayers = "Перемкнути шари"
-toggleSidebar = "Перемкнути бічну панель"
 viewer = "Переглядач"
+
+[workbenchBar.docMenu]
+close = "Close document"
+compress = "Compress"
+document = "Document"
+duplicated = "Copy saved to your file library"
+info = "Document info"
+metadata = "Change metadata"
+more = "More document actions"
+password = "Add password"
+protect = "Protect and optimise"
+rename = "Rename…"
+sign = "Sign"
 
 [workflow.participant]
 accessExpired = "Ваш доступ до цього документа закінчився."
