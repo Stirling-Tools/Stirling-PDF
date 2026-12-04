@@ -103,6 +103,7 @@ export const SCRATCH = {
   kernFontSize: key(),
   kernGlyphWidth: key(),
   documentPageSize: key(),
+  imagePixelSize: key(),
 } as const;
 
 /** Structural minimum: any wrapper that exposes PDFium's wasm allocator. */
