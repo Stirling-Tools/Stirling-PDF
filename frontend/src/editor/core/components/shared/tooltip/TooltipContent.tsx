@@ -72,11 +72,9 @@ export const TooltipContent: React.FC<TooltipContentProps> = ({
                     }}
                   >
                     {tip.bullets.map((bullet, bulletIndex) => (
-                      <li
-                        key={bulletIndex}
-                        style={{ marginBottom: "6px" }}
-                        dangerouslySetInnerHTML={{ __html: bullet }}
-                      />
+                      <li key={bulletIndex} style={{ marginBottom: "6px" }}>
+                        {bullet}
+                      </li>
                     ))}
                   </ul>
                 )}
