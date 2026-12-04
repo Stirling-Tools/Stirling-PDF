@@ -12,7 +12,7 @@ engine = [
     "fastapi>=0.162.2",
     "opentelemetry-sdk>=1.45.2",
     "pgvector>=0.5.1",
-    "posthog>=7.53.0",
+    "posthog>=8.1.0",
     "psycopg[binary,pool]>=3.3.6",
     "pydantic>=2.14.3",
     # Keep the supported 1.x API while including its security backports.
