@@ -17,6 +17,10 @@ import {
   noteId,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/addElements";
 import { cutElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/cutElements";
+import {
+  retagTableCells,
+  type CellTagEdit,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/tableElements";
 import { ensureStructureTree } from "@editor/tools/pdfTextEditor/pdfdoc/passes/ensureStructureTree";
 import { markDecorative } from "@editor/tools/pdfTextEditor/pdfdoc/passes/markDecorative";
 import { unwrapElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/unwrapElements";
@@ -29,6 +33,7 @@ import {
 } from "@editor/tools/pdfTextEditor/model/artifactKind";
 import {
   givenMcids,
+  type AddedTable,
   type ContentCut,
 } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import type { StructureType } from "@editor/tools/pdfTextEditor/model/structureTypes";
@@ -58,9 +63,16 @@ export interface StructureEdit {
   furniture?: Furniture;
   /**
    * Set when no element owns the content yet: add one of `type` for it, after
-   * the element owning MCID `after` on the page (see NewElement).
+   * the element owning MCID `after` on the page (see NewElement). A Table
+   * comes with its cells, `mcid` the first of theirs.
    */
-  newElement?: { type: StructureType; after: number | null };
+  newElement?: {
+    type: StructureType;
+    after: number | null;
+    table?: AddedTable;
+  };
+  /** New tags for cells of the table holding the element, by their place in its grid. */
+  tableCells?: CellTagEdit[];
   /**
    * Set when the content was cut out of an element's: give it one of `type`,
    * or give it back to that element with null (see cutElements).
@@ -146,6 +158,17 @@ export async function applyStructureEdits(
     }
     if (edit.ownType === null) {
       unwraps.push({ edit, owner });
+      continue;
+    }
+    if (edit.tableCells) {
+      const reason = retagTableCells(
+        pdf,
+        nodes,
+        bodies,
+        owner,
+        edit.tableCells,
+      );
+      if (reason) failures.push({ edit, reason });
       continue;
     }
     const ofBlock =

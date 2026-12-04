@@ -1,0 +1,398 @@
+// @vitest-environment node
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
+import { SetTableCellsCommand } from "@editor/tools/pdfTextEditor/commands/SetTableCellsCommand";
+import {
+  canTagTable,
+  TagTableCommand,
+} from "@editor/tools/pdfTextEditor/commands/TagTableCommand";
+import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import {
+  headerTags,
+  placeCells,
+  tableHeaders,
+  type CellTag,
+} from "@editor/tools/pdfTextEditor/model/tableTags";
+import { RawPdf } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
+import { readFileStructure } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
+import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
+import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
+import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
+import { detectTables } from "@editor/tools/pdfTextEditor/util/tableDetection";
+import {
+  buildClassicPdf,
+  streamBody,
+} from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
+
+const FIXTURES = path.resolve(__dirname, "../../../tests/test-fixtures");
+/** Shared by both data cells, as some producers share one attribute object. */
+const SHARED_ATTRIBUTES = 20;
+
+/**
+ * A 2 by 2 table: a header spanning both columns over two data cells, the
+ * header in a THead and the data row directly in the Table.
+ */
+function taggedTablePdf(): Uint8Array {
+  const cell = (mcid: number, x: number, y: number, text: string) =>
+    `/TD <</MCID ${mcid}>> BDC BT /F1 12 Tf ${x} ${y} Td (${text}) Tj ET EMC\n`;
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          cell(0, 72, 700, "Quarterly revenue") +
+            cell(1, 72, 680, "North") +
+            cell(2, 200, 680, "South"),
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [12 0 R 15 0 R 16 0 R]] >> /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: 8,
+        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R] >>",
+      },
+      {
+        num: 9,
+        body: "<< /Type /StructElem /S /Table /P 8 0 R /K [10 0 R 14 0 R] >>",
+      },
+      {
+        num: 10,
+        body: "<< /Type /StructElem /S /THead /P 9 0 R /K [11 0 R] >>",
+      },
+      {
+        num: 11,
+        body: "<< /Type /StructElem /S /TR /P 10 0 R /K [12 0 R] >>",
+      },
+      {
+        num: 12,
+        body: "<< /Type /StructElem /S /TH /P 11 0 R /Pg 3 0 R /K 0 /A << /O /Table /Scope /Column /ColSpan 2 >> >>",
+      },
+      {
+        num: 14,
+        body: "<< /Type /StructElem /S /TR /P 9 0 R /K [15 0 R 16 0 R] >>",
+      },
+      {
+        num: 15,
+        body: `<< /Type /StructElem /S /TD /P 14 0 R /Pg 3 0 R /K 1 /A ${SHARED_ATTRIBUTES} 0 R >>`,
+      },
+      {
+        num: 16,
+        body: `<< /Type /StructElem /S /TD /P 14 0 R /Pg 3 0 R /K 2 /A [${SHARED_ATTRIBUTES} 0 R 21 0 R] >>`,
+      },
+      { num: SHARED_ATTRIBUTES, body: "<< /O /Table /Headers [(h1)] >>" },
+      { num: 21, body: "<< /O /Layout /Placement /Block >>" },
+    ],
+    1,
+  );
+}
+
+const opened: EditorDocument[] = [];
+
+async function open(bytes: Uint8Array): Promise<EditorDocument> {
+  const doc = await EditorDocument.open(bytes);
+  opened.push(doc);
+  PdfiumTextReader.populate(doc, doc.page(0));
+  return doc;
+}
+
+async function savedBytes(doc: EditorDocument): Promise<Uint8Array> {
+  const blob = await exportToBlob(doc);
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+function mcidOf(doc: EditorDocument, text: string): number {
+  const run = doc.page(0).runs.find((r) => r.text.includes(text));
+  const mcid = run?.snapshot().mcid;
+  if (mcid === undefined) throw new Error(`no tagged run with "${text}"`);
+  return mcid;
+}
+
+const TH_ROW: CellTag = { type: "TH", scope: "Row" };
+
+beforeAll(async () => {
+  const wasmPath = createRequire(import.meta.url).resolve(
+    "@embedpdf/pdfium/pdfium.wasm",
+  );
+  const wasmBytes = await readFile(wasmPath);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Promise.resolve(
+        new Response(wasmBytes, {
+          headers: { "Content-Type": "application/wasm" },
+        }),
+      ),
+    ),
+  );
+});
+
+afterEach(() => {
+  while (opened.length) opened.pop()!.dispose();
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("table grid", () => {
+  test("lays cells out past the spans of rows above", () => {
+    const grid = placeCells([
+      [
+        { rowSpan: 2, colSpan: 1 },
+        { rowSpan: 1, colSpan: 2 },
+      ],
+      [
+        { rowSpan: 1, colSpan: 1 },
+        { rowSpan: 1, colSpan: 1 },
+      ],
+    ]);
+    expect(grid.rows).toBe(2);
+    expect(grid.cols).toBe(3);
+    expect(grid.cells.map(({ row, col }) => [row, col])).toEqual([
+      [0, 0],
+      [0, 1],
+      [1, 1],
+      [1, 2],
+    ]);
+  });
+
+  test("a header row and column share the corner, which heads its column", () => {
+    const cells = placeCells([
+      [
+        { rowSpan: 1, colSpan: 1, type: "TD" as const, scope: null },
+        { rowSpan: 1, colSpan: 1, type: "TD" as const, scope: null },
+      ],
+      [
+        { rowSpan: 1, colSpan: 1, type: "TD" as const, scope: null },
+        { rowSpan: 1, colSpan: 1, type: "TD" as const, scope: null },
+      ],
+    ]).cells;
+    const tags = headerTags(cells, { row: true, column: true });
+    expect([...tags]).toEqual([
+      [0, { type: "TH", scope: "Column" }],
+      [1, { type: "TH", scope: "Column" }],
+      [2, { type: "TH", scope: "Row" }],
+    ]);
+    const tagged = cells.map((cell, i) => ({ ...cell, ...tags.get(i) }));
+    expect(tableHeaders(tagged)).toEqual({ row: true, column: true });
+  });
+});
+
+describe("reading tagged tables", () => {
+  test("reads the grid through row groups, with spans and scopes", async () => {
+    const structure = await readFileStructure(taggedTablePdf());
+    const table = structure!.tables.get("9")!;
+    expect(table.rows).toBe(2);
+    expect(table.cols).toBe(2);
+    expect(table.address).toEqual({ pageIndex: 0, mcid: 0 });
+    expect(table.cells).toEqual([
+      {
+        key: "12",
+        row: 0,
+        col: 0,
+        rowSpan: 1,
+        colSpan: 2,
+        type: "TH",
+        scope: "Column",
+      },
+      {
+        key: "15",
+        row: 1,
+        col: 0,
+        rowSpan: 1,
+        colSpan: 1,
+        type: "TD",
+        scope: null,
+      },
+      {
+        key: "16",
+        row: 1,
+        col: 1,
+        rowSpan: 1,
+        colSpan: 1,
+        type: "TD",
+        scope: null,
+      },
+    ]);
+    expect(structure!.tableCells.get("16")).toEqual({
+      table: "9",
+      cell: "16",
+    });
+  });
+
+  test("finds the table and cell holding selected text", async () => {
+    const doc = await open(taggedTablePdf());
+    const table = doc.table(0, mcidOf(doc, "South"))!;
+    expect(table.added).toBe(false);
+    expect(table.cannotEdit).toBeNull();
+    expect(table.cells[table.cell!].key).toBe("16");
+    expect(tableHeaders(table.cells)).toEqual({ row: true, column: false });
+  });
+});
+
+describe("editing tagged tables", () => {
+  test("saves a cell made a row header as its /S and /Scope, leaving the shared attributes alone", async () => {
+    const doc = await open(taggedTablePdf());
+    const history = new HistoryStack();
+    const mcid = mcidOf(doc, "North");
+    history.execute(
+      new SetTableCellsCommand({
+        pageIndex: 0,
+        mcid,
+        tags: new Map([["15", TH_ROW]]),
+      }),
+      doc,
+    );
+    expect(doc.table(0, mcid)!.cells[1]).toMatchObject(TH_ROW);
+
+    const bytes = await savedBytes(doc);
+    const structure = await readFileStructure(bytes);
+    expect(structure!.tables.get("9")!.cells[1]).toMatchObject(TH_ROW);
+    const pdf = (await RawPdf.parse(bytes))!;
+    expect(pdf.objectBody(SHARED_ATTRIBUTES)).toContain("/Headers [(h1)]");
+    expect(pdf.objectBody(SHARED_ATTRIBUTES)).not.toContain("Scope");
+    expect(pdf.objectBody(16)).toContain(`${SHARED_ATTRIBUTES} 0 R`);
+    // The copy keeps what the shared object said besides the scope.
+    expect(pdf.objectBody(15)).toContain("/Headers [(h1)]");
+  });
+
+  test("a data cell drops the scope a header had", async () => {
+    const doc = await open(taggedTablePdf());
+    new SetTableCellsCommand({
+      pageIndex: 0,
+      mcid: mcidOf(doc, "Quarterly"),
+      tags: new Map([["12", { type: "TD", scope: null }]]),
+    }).apply(doc);
+    const pdf = (await RawPdf.parse(await savedBytes(doc)))!;
+    const header = pdf.objectBody(12)!;
+    expect(pdf.dictName(header, "S")).toBe("TD");
+    expect(header).not.toContain("Scope");
+    expect(header).toContain("/ColSpan 2");
+  });
+
+  test("undo puts the cell back and leaves nothing to save", async () => {
+    const doc = await open(taggedTablePdf());
+    const history = new HistoryStack();
+    const mcid = mcidOf(doc, "North");
+    history.execute(
+      new SetTableCellsCommand({
+        pageIndex: 0,
+        mcid,
+        tags: new Map([["15", TH_ROW]]),
+      }),
+      doc,
+    );
+    history.undo(doc);
+    expect(doc.table(0, mcid)!.cells[1]).toMatchObject({
+      type: "TD",
+      scope: null,
+    });
+    expect(doc.structureEdits()).toEqual([]);
+  });
+});
+
+describe("tagging an untagged table", () => {
+  async function openTableSample() {
+    const doc = await open(
+      new Uint8Array(await readFile(path.join(FIXTURES, "table-sample.pdf"))),
+    );
+    const runs = doc.page(0).runs.map((run) => run.snapshot());
+    const [table] = detectTables(runs, 0);
+    return { doc, table };
+  }
+
+  test("saves a Table of rows and cells holding each cell's text, the first row headers", async () => {
+    const { doc, table } = await openTableSample();
+    expect(canTagTable(doc, 0, table)).toBe(true);
+    new TagTableCommand({ pageIndex: 0, table }).apply(doc);
+
+    const firstCell = table.cells.find((cell) => cell.runIds.length > 0)!;
+    const run = doc.page(0).findRun(firstCell.runIds[0])!;
+    const view = doc.table(0, run.snapshot().mcid!)!;
+    expect(view.added).toBe(true);
+    expect(view.rows).toBe(table.rows);
+
+    const bytes = await savedBytes(doc);
+    const structure = await readFileStructure(bytes);
+    const [saved] = [...structure!.tables.values()];
+    expect(saved.rows).toBe(table.rows);
+    expect(saved.cols).toBe(table.cols);
+    expect(saved.cells).toHaveLength(table.cells.length);
+    for (const cell of saved.cells) {
+      expect(cell.type).toBe(cell.row === 0 ? "TH" : "TD");
+      expect(cell.scope).toBe(cell.row === 0 ? "Column" : null);
+    }
+    // Every cell's text is owned by its cell once saved.
+    const reopened = await open(bytes);
+    for (const cell of table.cells.filter((c) => c.runIds.length > 0)) {
+      const text = doc.page(0).findRun(cell.runIds[0])!.text.trim();
+      const inFile = reopened.table(0, mcidOf(reopened, text))!;
+      expect(inFile.added).toBe(false);
+      expect(inFile.cells[inFile.cell!]).toMatchObject({
+        row: cell.row,
+        col: cell.col,
+      });
+    }
+  });
+
+  test("header changes on a table the session tagged are saved with it", async () => {
+    const { doc, table } = await openTableSample();
+    new TagTableCommand({ pageIndex: 0, table }).apply(doc);
+    const run = doc.page(0).findRun(table.cells[0].runIds[0])!;
+    const mcid = run.snapshot().mcid!;
+    const view = doc.table(0, mcid)!;
+    const tags = new Map<string, CellTag>();
+    for (const [index, tag] of headerTags(view.cells, {
+      row: false,
+      column: true,
+    })) {
+      tags.set(view.cells[index].key, tag);
+    }
+    new SetTableCellsCommand({ pageIndex: 0, mcid, tags }).apply(doc);
+
+    const structure = await readFileStructure(await savedBytes(doc));
+    const [saved] = [...structure!.tables.values()];
+    for (const cell of saved.cells) {
+      expect(cell.type).toBe(cell.col === 0 ? "TH" : "TD");
+    }
+  });
+
+  test("undo leaves the text untagged", async () => {
+    const { doc, table } = await openTableSample();
+    const history = new HistoryStack();
+    history.execute(new TagTableCommand({ pageIndex: 0, table }), doc);
+    history.undo(doc);
+    const run = doc.page(0).findRun(table.cells[0].runIds[0])!;
+    const mcid = run.snapshot().mcid;
+    expect(mcid === undefined || doc.table(0, mcid) === null).toBe(true);
+    expect(doc.structureEdits()).toEqual([]);
+  });
+});

@@ -56,6 +56,7 @@ import {
 } from "@editor/tools/pdfTextEditor/util/reviewCardScroll";
 import type { ReviewItem } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
 import { ReviewStepper } from "@editor/tools/pdfTextEditor/components/review/ReviewStepper";
+import { TableQuestion } from "@editor/tools/pdfTextEditor/components/review/TableQuestion";
 import { PAGES_PAST_INSET_ATTR } from "@editor/components/viewer/usePagesPastInset";
 import "@editor/tools/pdfTextEditor/components/review/review.css";
 
@@ -196,6 +197,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
 
       {asksText && tag && (
         <>
+          {controller.table && <TableQuestion control={controller.table} />}
           <p className="review-card__label">
             {t("pdfTextEditor.review.card.textType", "Text type")}
           </p>
