@@ -72,9 +72,8 @@ export function AnnotationOutline({
         top,
         width,
         height,
-        // Hoverable so the tooltip explains itself. PageView draws these
-        // BEFORE the text runs, so a run overlapping this box still wins the
-        // click and stays editable.
+        // Hoverable so the tooltip explains itself. Which of this and an
+        // overlapping run takes the click is PageView's draw order.
         pointerEvents: "auto",
       }}
       onPointerDown={
