@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import path from "node:path";
 import {
   afterAll,
   afterEach,
@@ -405,5 +406,133 @@ describe("reviewing comments and form fields", () => {
       { kind: "formField", status: "todo" },
       { kind: "comment", status: "todo" },
     ]);
+  });
+});
+
+describe("comments in a word processor's tagged export", () => {
+  const SAMPLE = path.join(
+    import.meta.dirname,
+    "../../../tests/test-fixtures/tagged-sample.pdf",
+  );
+  const PAGE = 1;
+
+  async function sampleBytes(): Promise<Uint8Array> {
+    return new Uint8Array(await readFile(SAMPLE));
+  }
+
+  async function openSample(): Promise<EditorDocument> {
+    const doc = await EditorDocument.open(await sampleBytes());
+    opened.push(doc);
+    PdfiumTextReader.populate(doc, doc.page(PAGE));
+    return doc;
+  }
+
+  test("reads the note its Annot holds, and the three comments nothing holds", async () => {
+    const bytes = await sampleBytes();
+    const comments = (await readFileStructure(bytes))!.comments.get(PAGE)!;
+    expect(
+      comments.map(({ subtype, contents, holder }) => ({
+        subtype,
+        contents,
+        held: holder !== null,
+      })),
+    ).toEqual([
+      {
+        subtype: "Text",
+        contents: "Sales expect both contracts to close in October.",
+        held: true,
+      },
+      {
+        subtype: "Highlight",
+        contents: "Confirm this figure with finance before release.",
+        held: false,
+      },
+      {
+        subtype: "FreeText",
+        contents: "Rerun once the Atlas invoices are in.",
+        held: false,
+      },
+      { subtype: "Stamp", contents: null, held: false },
+    ]);
+    const pdf = (await RawPdf.parse(bytes))!;
+    const annot = pdf.objectBody(Number(comments[0].holder))!;
+    expect(pdf.dictName(annot, "S")).toBe("Annot");
+  });
+
+  test("gives the review each comment PDFium draws, and not the note's popup", async () => {
+    const doc = await openSample();
+    expect(
+      doc.page(PAGE).annotations.map((box) => {
+        const comment = annotationAccessibility(doc, PAGE, box);
+        if (comment.kind !== "editable")
+          throw new Error(`no comment ${box.id}`);
+        const { tagged, description } = comment;
+        return { kind: box.kind, tagged, description };
+      }),
+    ).toEqual([
+      {
+        kind: "comment",
+        tagged: true,
+        description: "Sales expect both contracts to close in October.",
+      },
+      {
+        kind: "comment",
+        tagged: false,
+        description: "Confirm this figure with finance before release.",
+      },
+      {
+        kind: "freetext",
+        tagged: false,
+        description: "Rerun once the Atlas invoices are in.",
+      },
+      { kind: "stamp", tagged: false, description: null },
+    ]);
+  });
+
+  test("tags each comment nothing holds after the text it sits by, and leaves the note's Annot", async () => {
+    const comments = (await readFileStructure(
+      await sampleBytes(),
+    ))!.comments.get(PAGE)!;
+    const doc = await openSample();
+    const history = new HistoryStack();
+    for (const { annotation } of taggableComments(doc, PAGE)) {
+      history.execute(
+        new TagCommentCommand({ pageIndex: PAGE, annotation }),
+        doc,
+      );
+    }
+    expect(taggableComments(doc, PAGE)).toEqual([]);
+
+    const pdf = await saved(doc);
+    expect(kidsOf(pdf, documentElement(pdf)).slice(3, 23)).toEqual([
+      "/H2",
+      "/Annot", // the stamp
+      "/P",
+      "/H3",
+      "/P",
+      "/Annot", // the highlight
+      "/H3",
+      "/P",
+      "/Annot", // the note
+      "/P",
+      "/H5",
+      "/Callout",
+      "/P",
+      "/L",
+      "/H2",
+      "/P",
+      "/Code",
+      "/Annot", // the free-text note
+      "/P",
+      "/Note",
+    ]);
+    for (const { annotation } of comments) {
+      expect(kidsOf(pdf, holder(pdf, annotation)!)).toEqual([
+        `OBJR ${annotation}`,
+      ]);
+    }
+    expect(holder(pdf, comments[0].annotation)).toBe(
+      Number(comments[0].holder),
+    );
   });
 });

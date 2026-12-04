@@ -11,7 +11,11 @@ import process from "node:process";
 // Lbl and LBody, a Code block, a Note, a custom role the RoleMap leaves
 // unmapped, a header artifact, and one line of untagged text. Its two link
 // annotations are one the Link holds through an OBJR, with /Contents, and one
-// over "Atlas" that no element holds and that has no /Contents.
+// over "Atlas" that no element holds and that has no /Contents. Its comments
+// are a sticky note beside the Europe paragraph that an Annot holds, with
+// /Contents and a popup; a highlight over "Revenue rose 18% to $4.2 million"
+// with /Contents; a free-text note beside the query; and a "Draft" stamp with
+// no /Contents. Nothing holds the last three.
 //
 // Page 3 is a sign-off form with no heading, so the document's outline stays
 // as pages 1 and 2 give it. "Reviewed by:" has a field a Form holds through an
@@ -145,15 +149,22 @@ class StructureBuilder {
   /**
    * Joins the element to its parent's /K when its first content is drawn, not
    * when it is created, so a Link made before its paragraph's first words
-   * still reads after them.
+   * still reads after them. With `after`, it reads straight after that
+   * sibling instead of last.
    */
-  private attach(el: PendingElement): void {
+  private attach(el: PendingElement, after?: PDFRef): void {
     if (el.attached) return;
     el.attached = true;
     const parent = this.byRef.get(el.parent);
     if (!parent) return;
     this.attach(parent);
-    parent.kids.push(el.ref);
+    if (after === undefined) {
+      parent.kids.push(el.ref);
+      return;
+    }
+    const sibling = parent.kids.indexOf(after);
+    if (sibling < 0) throw new Error(`${el.type} placed after a non-sibling`);
+    parent.kids.splice(sibling + 1, 0, el.ref);
   }
 
   /** Start a page's content; its StructParents key is its index here. */
@@ -171,10 +182,18 @@ class StructureBuilder {
     });
   }
 
-  /** Make `owner` hold `annotation`, which `page` lists in its /Annots. */
-  holdAnnotation(owner: PDFRef, page: PDFPage, annotation: PDFRef): void {
+  /**
+   * Make `owner` hold `annotation`, which `page` lists in its /Annots. An
+   * owner not yet in its parent reads after `after` when given.
+   */
+  holdAnnotation(
+    owner: PDFRef,
+    page: PDFPage,
+    annotation: PDFRef,
+    after?: PDFRef,
+  ): void {
     const el = this.byRef.get(owner)!;
-    this.attach(el);
+    this.attach(el, after);
     el.kids.push(this.ctx.obj({ Type: "OBJR", Obj: annotation, Pg: page.ref }));
     this.held.push({ annotation, owner });
   }
@@ -284,7 +303,9 @@ function addLink(
   extra: Record<string, PDFObject>,
 ): PDFRef {
   const { left, right, y, size } = span;
-  const annotation = ctx.register(
+  return addAnnotation(
+    ctx,
+    page,
     ctx.obj({
       Type: "Annot",
       Subtype: "Link",
@@ -294,10 +315,158 @@ function addLink(
       ...extra,
     }),
   );
+}
+
+/** Registers `annotation` and adds it to the end of the page's /Annots. */
+function addAnnotation(
+  ctx: PDFContext,
+  page: PDFPage,
+  annotation: PDFDict,
+): PDFRef {
+  const ref = ctx.register(annotation);
   const annots = page.node.lookupMaybe(PDFName.of("Annots"), PDFArray);
-  if (annots) annots.push(annotation);
-  else page.node.set(PDFName.of("Annots"), ctx.obj([annotation]));
-  return annotation;
+  if (annots) annots.push(ref);
+  else page.node.set(PDFName.of("Annots"), ctx.obj([ref]));
+  return ref;
+}
+
+/**
+ * A normal appearance `width` by `height` pt, drawn by `ops` from its
+ * bottom-left corner and stretched over the annotation's /Rect.
+ */
+function appearance(
+  ctx: PDFContext,
+  width: number,
+  height: number,
+  ops: string[],
+  resources: PDFDict = ctx.obj({}),
+): PDFDict {
+  const bytes = new TextEncoder().encode(ops.join("\n"));
+  const stream = PDFRawStream.of(
+    ctx.obj({
+      Type: "XObject",
+      Subtype: "Form",
+      BBox: [0, 0, width, height],
+      Resources: resources,
+      Length: bytes.length,
+    }),
+    bytes,
+  );
+  return ctx.obj({ N: ctx.register(stream) });
+}
+
+/**
+ * Page 2's comments, made after every other page so no earlier object number
+ * moves. `highlight` is where the highlighted words sit; the note's Annot
+ * joins `document` straight after `annotated`, the paragraph it comments on.
+ */
+function addComments(
+  ctx: PDFContext,
+  tree: StructureBuilder,
+  page: PDFPage,
+  fonts: { regular: Font; bold: Font },
+  highlight: { left: number; right: number; y: number; size: number },
+  { document, annotated }: { document: PDFRef; annotated: PDFRef },
+): void {
+  const fontResources = (font: Font) =>
+    ctx.obj({ Font: { [font.name]: font.pdf.ref } });
+  const comment = (
+    subtype: string,
+    rect: number[],
+    extra: Record<string, PDFObject>,
+  ) =>
+    addAnnotation(
+      ctx,
+      page,
+      ctx.obj({
+        Type: "Annot",
+        Subtype: subtype,
+        Rect: rect,
+        F: 4, // Print
+        P: page.ref,
+        ...extra,
+      }),
+    );
+
+  const note = comment("Text", [520, 508, 540, 528], {
+    Name: PDFName.of("Comment"),
+    Contents: PDFString.of("Sales expect both contracts to close in October."),
+    AP: appearance(ctx, 20, 20, [
+      "1 0.85 0.3 rg 0.55 0.42 0.05 RG 0.8 w",
+      "1.5 18.5 m 18.5 18.5 l 18.5 5.5 l 9 5.5 l 5 1.5 l 5 5.5 l 1.5 5.5 l h B",
+      "4.5 15 m 15.5 15 l 4.5 12 m 15.5 12 l 4.5 9 m 11 9 l S",
+    ]),
+  });
+  const popup = addAnnotation(
+    ctx,
+    page,
+    ctx.obj({
+      Type: "Annot",
+      Subtype: "Popup",
+      Rect: [400, 420, 590, 500],
+      Parent: note,
+      Open: false,
+    }),
+  );
+  ctx.lookup(note, PDFDict).set(PDFName.of("Popup"), popup);
+  tree.holdAnnotation(
+    tree.element("Annot", document, page),
+    page,
+    note,
+    annotated,
+  );
+
+  const { left, right, y, size } = highlight;
+  const [bottom, top] = [y - 3, y + size - 1];
+  comment("Highlight", [left, bottom, right, top], {
+    QuadPoints: ctx.obj([left, top, right, top, left, bottom, right, bottom]),
+    C: ctx.obj([1, 0.9, 0.2]),
+    Contents: PDFString.of("Confirm this figure with finance before release."),
+    AP: appearance(
+      ctx,
+      right - left,
+      top - bottom,
+      [
+        "/Multiply gs 1 0.9 0.2 rg",
+        `0 0 ${(right - left).toFixed(2)} ${top - bottom} re f`,
+      ],
+      ctx.obj({ ExtGState: { Multiply: { BM: "Multiply" } } }),
+    ),
+  });
+
+  const rerun = "Rerun once the Atlas invoices are in.";
+  comment("FreeText", [250, 234, 460, 254], {
+    DA: PDFString.of(`/${fonts.regular.name} 10 Tf 0 0 0.6 rg`),
+    Contents: PDFString.of(rerun),
+    AP: appearance(
+      ctx,
+      210,
+      20,
+      [
+        "0 0 0.6 RG 0.8 w 0.4 0.4 209.2 19.2 re S",
+        "0 0 0.6 rg",
+        show(fonts.regular, 10, 6, 6.5, rerun),
+      ],
+      fontResources(fonts.regular),
+    ),
+  });
+
+  const draft = "DRAFT";
+  const draftX = (100 - fonts.bold.pdf.widthOfTextAtSize(draft, 22)) / 2;
+  comment("Stamp", [440, 690, 540, 726], {
+    Name: PDFName.of("Draft"),
+    AP: appearance(
+      ctx,
+      100,
+      36,
+      [
+        "0.8 0.15 0.15 RG 2 w 1 1 98 34 re S",
+        "0.8 0.15 0.15 rg",
+        show(fonts.bold, 22, draftX, 10, draft),
+      ],
+      fontResources(fonts.bold),
+    ),
+  });
 }
 
 /** Where `word` sits in `text` set at `x` in `font` at `size` pt. */
@@ -632,15 +801,11 @@ async function main() {
   ]);
 
   block("H3", bold, 16, 620, "North America");
+  const growthLine =
+    "Revenue rose 18% to $4.2 million, driven by enterprise renewals";
   const atlasLine = "and the launch of the Atlas product line in Canada.";
   two.mark("P", el("P"), [
-    show(
-      regular,
-      12,
-      72,
-      598,
-      "Revenue rose 18% to $4.2 million, driven by enterprise renewals",
-    ),
+    show(regular, 12, 72, 598, growthLine),
     show(regular, 12, 72, 582, atlasLine),
   ]);
 
@@ -784,6 +949,24 @@ async function main() {
 
   addSignOffPage(doc, tree, document, regular);
   addTablesPage(doc, tree, document, regular, bold);
+  addComments(
+    ctx,
+    tree,
+    second,
+    { regular, bold },
+    {
+      ...wordSpan(
+        regular,
+        12,
+        72,
+        growthLine,
+        "Revenue rose 18% to $4.2 million",
+      ),
+      y: 598,
+      size: 12,
+    },
+    { document, annotated: europe },
+  );
 
   tree.finish(document);
 
