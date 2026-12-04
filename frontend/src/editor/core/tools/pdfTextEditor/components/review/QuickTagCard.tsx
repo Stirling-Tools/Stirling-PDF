@@ -55,6 +55,7 @@ import {
   reviewItemElement,
 } from "@editor/tools/pdfTextEditor/util/reviewCardScroll";
 import type { ReviewItem } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
+import type { AnnotationAccessibility } from "@editor/tools/pdfTextEditor/util/annotationAccessibility";
 import { ReviewStepper } from "@editor/tools/pdfTextEditor/components/review/ReviewStepper";
 import { PAGES_PAST_INSET_ATTR } from "@editor/components/viewer/usePagesPastInset";
 import "@editor/tools/pdfTextEditor/components/review/review.css";
@@ -99,8 +100,8 @@ export function QuickTagCard({ store, controller, review }: Props) {
   const advance = () => {
     const doc = store.document;
     if (!doc) return;
-    const { runIds, imageIds } = store.selection.value;
-    const selected = new Set([...runIds, ...imageIds]);
+    const { runIds, imageIds, annotationId } = store.selection.value;
+    const selected = new Set([...runIds, ...imageIds, annotationId]);
     const fresh = reviewItems(doc, store.getState().pages);
     const last = [...fresh].reverse().find((i) => selected.has(i.id));
     if (!last) return;
@@ -126,6 +127,10 @@ export function QuickTagCard({ store, controller, review }: Props) {
   const artifactable = tag ? canBeArtifact(tag) : false;
   const imageA11y =
     item?.kind === "image" ? controller.imageAccessibility : null;
+  const annotationA11y = editableAnnotation(
+    item,
+    controller.annotationAccessibility,
+  );
   const toggleImageDecorative = () => {
     if (!imageA11y) return;
     const decorative = imageA11y.kind === "decorative";
@@ -306,6 +311,14 @@ export function QuickTagCard({ store, controller, review }: Props) {
           onDecorative={toggleImageDecorative}
         />
       )}
+
+      <AnnotationQuestion
+        key={item?.id}
+        accessibility={annotationA11y}
+        onTag={controller.onTagAnnotation}
+        onSave={controller.onSetAnnotationDescription}
+        onDone={afterTag}
+      />
 
       <footer className="review-card__foot">
         <Switch
@@ -582,6 +595,124 @@ function ImageQuestion({
   );
 }
 
+type EditableAnnotation = Extract<
+  AnnotationAccessibility,
+  { kind: "editable" }
+>;
+
+/** The selected form field's or comment's accessibility while it is the review's item; null otherwise. */
+function editableAnnotation(
+  item: ReviewItem | null,
+  accessibility: AnnotationAccessibility | null,
+): EditableAnnotation | null {
+  if (item?.kind !== "formField" && item?.kind !== "comment") return null;
+  return accessibility?.kind === "editable" ? accessibility : null;
+}
+
+/** Tags a form field or comment and edits what a screen reader announces it by; nothing without one. */
+function AnnotationQuestion({
+  accessibility,
+  ...handlers
+}: {
+  accessibility: EditableAnnotation | null;
+  onTag: () => void;
+  onSave: (text: string) => void;
+  onDone: () => void;
+}) {
+  if (!accessibility) return null;
+  return (
+    <EditableAnnotationQuestion accessibility={accessibility} {...handlers} />
+  );
+}
+
+/**
+ * Saves the description as the user types, which tags an untagged one too;
+ * Enter saves, tags and moves on. Keyed by the item, as ImageQuestion is.
+ */
+function EditableAnnotationQuestion({
+  accessibility,
+  onTag,
+  onSave,
+  onDone,
+}: {
+  accessibility: EditableAnnotation;
+  onTag: () => void;
+  onSave: (text: string) => void;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const stored = accessibility.description ?? "";
+  const [text, setText] = useState(stored);
+  const draft = useDebouncedSave(stored, onSave);
+  useEffect(() => {
+    if (draft.adopt(stored)) setText(stored);
+  }, [stored, draft]);
+  // Saving a description tags an untagged one, so only an unchanged or empty one needs tagging here.
+  const tag = () => {
+    const saved = draft.flush();
+    if (!accessibility.tagged && (!saved || !text.trim())) onTag();
+  };
+  const label = descriptionLabel(t, null);
+  const form = accessibility.holder === "Form";
+  return (
+    <>
+      <p className="review-card__label">
+        {t("pdfTextEditor.review.card.annotationTag", "Tag")}
+      </p>
+      <div className="review-card__chips">
+        <button
+          type="button"
+          className="review-chip"
+          data-active={accessibility.tagged}
+          aria-pressed={accessibility.tagged}
+          disabled={accessibility.tagged}
+          onClick={() => {
+            tag();
+            if (text.trim()) onDone();
+          }}
+          data-testid="pdf-editor-quick-tag-annotation"
+        >
+          {typeName(t, accessibility.holder)}
+        </button>
+      </div>
+      <p className="review-card__label">{label}</p>
+      <Textarea
+        aria-label={label}
+        autosize
+        minRows={2}
+        maxRows={5}
+        value={text}
+        placeholder={
+          form
+            ? t(
+                "pdfTextEditor.review.card.formFieldPlaceholder",
+                "For example: Email address",
+              )
+            : t(
+                "pdfTextEditor.review.card.commentPlaceholder",
+                "Describe the comment",
+              )
+        }
+        onChange={(e) => {
+          setText(e.currentTarget.value);
+          draft.schedule(e.currentTarget.value.trim());
+        }}
+        onBlur={draft.flush}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && text.trim()) {
+            e.preventDefault();
+            tag();
+            onDone();
+          }
+        }}
+        data-autofocus
+        data-testid="pdf-editor-quick-tag-annotation-description"
+        data-fix-target={`untagged ${form ? "formField" : "annotation"}`}
+      />
+    </>
+  );
+}
+
 /** Whether the image's Decorative chip can be pressed: to mark it, or to unmark it. */
 function canToggleDecorative(
   accessibility: NonNullable<Controller["imageAccessibility"]>,
@@ -613,12 +744,14 @@ function useDebouncedSave(stored: string, save: (text: string) => void) {
       timer = null;
       pending = null;
     };
-    const flush = () => {
+    /** True when it saved, false when nothing new was pending. */
+    const flush = (): boolean => {
       const next = pending;
       cancel();
-      if (!next || next.text === saved) return;
+      if (!next || next.text === saved) return false;
       saved = next.text;
       next.save(next.text);
+      return true;
     };
     return {
       flush,
@@ -637,7 +770,12 @@ function useDebouncedSave(stored: string, save: (text: string) => void) {
       },
     };
   });
-  useEffect(() => draft.flush, [draft]);
+  useEffect(
+    () => () => {
+      draft.flush();
+    },
+    [draft],
+  );
   return draft;
 }
 

@@ -272,7 +272,13 @@ describe("applyAnnotationEdits", () => {
 
     test("gives a widget a new Form holding only it, after the block its content is in", async () => {
       const pdf = await apply(
-        [{ pageIndex: 0, annotation: 24, newForm: { after: 1 } }],
+        [
+          {
+            pageIndex: 0,
+            annotation: 24,
+            newElement: { type: "Form", after: 1 },
+          },
+        ],
         widgetObjects(),
       );
 
@@ -291,8 +297,16 @@ describe("applyAnnotationEdits", () => {
     test("reads Forms placed after the same content in the order of their edits", async () => {
       const pdf = await apply(
         [
-          { pageIndex: 0, annotation: 24, newForm: { after: 0 } },
-          { pageIndex: 0, annotation: 25, newForm: { after: 0 } },
+          {
+            pageIndex: 0,
+            annotation: 24,
+            newElement: { type: "Form", after: 0 },
+          },
+          {
+            pageIndex: 0,
+            annotation: 25,
+            newElement: { type: "Form", after: 0 },
+          },
         ],
         widgetObjects(),
       );
@@ -303,7 +317,13 @@ describe("applyAnnotationEdits", () => {
 
     test("reads a Form placed after no content before the page's first", async () => {
       const pdf = await apply(
-        [{ pageIndex: 0, annotation: 24, newForm: { after: null } }],
+        [
+          {
+            pageIndex: 0,
+            annotation: 24,
+            newElement: { type: "Form", after: null },
+          },
+        ],
         widgetObjects(),
       );
       const [form, paragraph] = refs(kids(pdf, 9));
@@ -313,7 +333,13 @@ describe("applyAnnotationEdits", () => {
 
     test("adds a Form to a structure root with several kids, keeping it in the ParentTree too", async () => {
       const pdf = await apply(
-        [{ pageIndex: 0, annotation: 24, newForm: { after: null } }],
+        [
+          {
+            pageIndex: 0,
+            annotation: 24,
+            newElement: { type: "Form", after: null },
+          },
+        ],
         widgetObjects(
           {
             3: "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R /Annots [24 0 R] >>",
@@ -336,7 +362,13 @@ describe("applyAnnotationEdits", () => {
 
     test("gives a file with no structure tree one to hold the Form", async () => {
       const pdf = await apply(
-        [{ pageIndex: 0, annotation: 24, newForm: { after: null } }],
+        [
+          {
+            pageIndex: 0,
+            annotation: 24,
+            newElement: { type: "Form", after: null },
+          },
+        ],
         widgetObjects({
           1: "<< /Type /Catalog /Pages 2 0 R >>",
           3: "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R /Annots [24 0 R] >>",
@@ -381,7 +413,11 @@ describe("applyAnnotationEdits", () => {
       expect(
         await failure(
           [
-            { pageIndex: 0, annotation: 20, newForm: { after: null } },
+            {
+              pageIndex: 0,
+              annotation: 20,
+              newElement: { type: "Form", after: null },
+            },
             { pageIndex: 0, annotation: 20, tooltip: "x" },
           ],
           widgetObjects(),
@@ -393,9 +429,22 @@ describe("applyAnnotationEdits", () => {
       expect(
         await failure(
           [
-            { pageIndex: 0, annotation: 24, newForm: { after: null } },
-            { pageIndex: 0, annotation: 24, newForm: { after: 0 } },
-            { pageIndex: 0, annotation: 25, mcid: 0, newForm: { after: 0 } },
+            {
+              pageIndex: 0,
+              annotation: 24,
+              newElement: { type: "Form", after: null },
+            },
+            {
+              pageIndex: 0,
+              annotation: 24,
+              newElement: { type: "Form", after: 0 },
+            },
+            {
+              pageIndex: 0,
+              annotation: 25,
+              mcid: 0,
+              newElement: { type: "Form", after: 0 },
+            },
           ],
           widgetObjects(),
         ),
@@ -403,6 +452,103 @@ describe("applyAnnotationEdits", () => {
         "an element already holds it",
         "it cannot be given two elements",
       ]);
+    });
+  });
+
+  describe("comments", () => {
+    // Sticky note 26 and stamp 27, beside link 20 and widget 24.
+    const commentObjects = () =>
+      objects(
+        {
+          3: "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R /StructParents 0 /Annots [20 0 R 24 0 R 26 0 R 27 0 R] >>",
+        },
+        [
+          {
+            num: 24,
+            body: "<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /Rect [0 50 50 60] >>",
+          },
+          {
+            num: 26,
+            body: "<< /Type /Annot /Subtype /Text /Rect [100 100 120 120] /Contents (Check this) >>",
+          },
+          {
+            num: 27,
+            body: "<< /Type /Annot /Subtype /Stamp /Rect [100 150 180 180] >>",
+          },
+        ],
+      );
+    const kids = (pdf: RawPdf, num: number) =>
+      pdf.valueSpan(pdf.objectBody(num)!, "K")!.text;
+    const refs = (array: string) =>
+      [...array.matchAll(/(\d+) 0 R/g)].map((m) => Number(m[1]));
+
+    test("gives a comment a new Annot holding only it, with its description", async () => {
+      const pdf = await apply(
+        [
+          {
+            pageIndex: 0,
+            annotation: 27,
+            contents: "Approved",
+            newElement: { type: "Annot", after: 1 },
+          },
+        ],
+        commentObjects(),
+      );
+
+      const [paragraph, annot] = refs(kids(pdf, 9));
+      expect(paragraph).toBe(10);
+      const body = pdf.objectBody(annot)!;
+      expect(pdf.dictName(body, "S")).toBe("Annot");
+      expect(pdf.dictRef(body, "P")).toBe(9);
+      expect(kids(pdf, annot)).toBe(
+        "[<< /Type /OBJR /Obj 27 0 R /Pg 3 0 R >>]",
+      );
+      const stamp = pdf.objectBody(27)!;
+      expect(decodeTextString(pdf.valueSpan(stamp, "Contents")!.text)).toBe(
+        "Approved",
+      );
+      expect(entry(pdf, pdf.dictInt(stamp, "StructParent")!)).toBe(
+        `${annot} 0 R`,
+      );
+      expect(pdf.dictName(pdf.objectBody(3)!, "Tabs")).toBe("S");
+    });
+
+    test("refuses an Annot for a link or a widget", async () => {
+      expect(
+        await failure(
+          [
+            {
+              pageIndex: 0,
+              annotation: 20,
+              newElement: { type: "Annot", after: null },
+            },
+            {
+              pageIndex: 0,
+              annotation: 24,
+              newElement: { type: "Annot", after: null },
+            },
+          ],
+          commentObjects(),
+        ),
+      ).toEqual([
+        "a Link takes its own element type",
+        "a Widget takes its own element type",
+      ]);
+    });
+
+    test("refuses a Form for a comment", async () => {
+      expect(
+        await failure(
+          [
+            {
+              pageIndex: 0,
+              annotation: 26,
+              newElement: { type: "Form", after: null },
+            },
+          ],
+          commentObjects(),
+        ),
+      ).toEqual(["it is not a widget"]);
     });
   });
 

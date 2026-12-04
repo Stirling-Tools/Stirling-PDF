@@ -8,6 +8,7 @@ import {
   type RawPdf,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
+import type { PageRect } from "@editor/tools/pdfTextEditor/types";
 
 /** Bounds a pathological page; PdfiumAnnotationReader stops at the same count. */
 const MAX_ANNOTS = 2000;
@@ -95,6 +96,24 @@ function quadAreas(values: readonly number[]): PageArea[] {
     if (area.right > area.left && area.top > area.bottom) areas.push(area);
   }
   return areas;
+}
+
+/** /F bits for an annotation no reader shows (ISO 32000-1 12.5.3): Hidden, NoView. */
+const UNSHOWN = 2 | 32;
+
+/** The annotation's /Rect in page space (y-up); null when no reader shows it or it covers no area. */
+export function shownArea(pdf: RawPdf, body: string): PageRect | null {
+  if (((pdf.dictInt(body, "F") ?? 0) & UNSHOWN) !== 0) return null;
+  const rect = numbers(pdf.resolve(body, "Rect"));
+  if (rect?.length !== 4) return null;
+  const [x1, y1, x2, y2] = rect;
+  const area = {
+    x: Math.min(x1, x2),
+    y: Math.min(y1, y2),
+    width: Math.abs(x2 - x1),
+    height: Math.abs(y2 - y1),
+  };
+  return area.width > 0 && area.height > 0 ? area : null;
 }
 
 /** An array of numbers; null when the value is not one. */

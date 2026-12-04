@@ -54,8 +54,7 @@ async function select(
     case "image": {
       const matches =
         target === "image"
-          ? (item: ReviewItem) =>
-              item.kind === "image" && item.status === "todo"
+          ? todo("image")
           : (item: ReviewItem) => item.status === "todo";
       return (await selectFirst(store, pageIndex, matches)) ? target : null;
     }
@@ -63,10 +62,22 @@ async function select(
       return selectFlaggedHeading(store, pageIndex) ? target : null;
     case "link":
       return selectLinkToFix(store, pageIndex);
+    case "formField":
+      return (await selectFirst(store, pageIndex, todo("formField")))
+        ? target
+        : null;
+    case "annotation":
+      if (await selectFirst(store, pageIndex, todo("comment"))) return target;
+      // The rule wanting a description covers links too.
+      return selectLinkToFix(store, pageIndex);
     case "markedTagged":
       // Applied directly by useReviewStart: there is no control to go to.
       return null;
   }
+}
+
+function todo(kind: ReviewItem["kind"]): (item: ReviewItem) => boolean {
+  return (item) => item.kind === kind && item.status === "todo";
 }
 
 /**
