@@ -1,0 +1,188 @@
+.signer-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.signer-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.signer-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.signer-name {
+  overflow: hidden;
+  min-width: min(6em, 100%);
+  color: var(--c-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Two lines before clamping: the issuer at the end is what tells same-name IDs apart. */
+.signer-detail {
+  display: -webkit-box;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--c-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.signer-expiry {
+  flex: none;
+  color: var(--c-text-muted);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.signer-avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--c-surface-sunken);
+  color: var(--c-text-muted);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.signer-avatar[data-muted] {
+  opacity: 0.6;
+}
+
+.signer-avatar[data-state="busy"]::after {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid transparent;
+  border-top-color: var(--c-primary);
+  border-radius: var(--radius-pill);
+  content: "";
+  animation: signer-spin 0.9s linear infinite;
+}
+
+.signer-settle {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--c-success);
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  pointer-events: none;
+  animation: signer-settle 700ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes signer-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes signer-settle {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signer-avatar,
+  .signer-avatar::after,
+  .signer-settle {
+    animation: none !important;
+  }
+}
+
+.signer-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.signer-badge[data-tone="neutral"] {
+  background: var(--c-surface-sunken);
+  color: var(--c-text-muted);
+}
+
+/* Outlined on an opaque surface: at 11px the text reaches 4.5:1 only on the plain surface,
+   not on a tint or on the selected card. */
+.signer-badge[data-tone="warning"] {
+  background: var(--c-surface);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--c-warning) 45%, transparent);
+  color: var(--c-warning-text);
+}
+
+.signer-badge[data-tone="danger"] {
+  background: var(--c-surface);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--c-danger) 45%, transparent);
+  color: var(--c-danger-text);
+}
+
+.signer-summary {
+  padding: 10px 12px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--mantine-radius-md);
+  background: var(--c-surface);
+}
+
+.signer-row[data-compact] {
+  gap: 10px;
+}
+
+.signer-row[data-compact] .signer-text {
+  gap: 1px;
+}
+
+.signer-row[data-compact] .signer-name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.signer-row[data-compact] .signer-detail {
+  display: block;
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A plain glyph in the text colour, as other panel lists draw their icons. */
+.signer-row[data-compact] .signer-avatar {
+  width: 18px;
+  height: 18px;
+  background: transparent;
+  color: var(--c-text);
+}

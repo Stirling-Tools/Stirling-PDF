@@ -1,0 +1,754 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
+import {
+  getHardwareSigningCapabilities,
+  listMacKeychainCertificates,
+  listPkcs11Certificates,
+  listWindowsCertificates,
+  type HardwareCertificateInfo,
+  type HardwareSigningCapabilities,
+  type Pkcs11LibraryInfo,
+} from "@editor/services/hardwareSigningService";
+import {
+  loadCardReads,
+  forgetCardReads,
+  rememberCardRead,
+} from "@editor/services/cardReadStore";
+import {
+  isSameSigner,
+  loadDriverPaths,
+  rememberDriverPath,
+  signerFromCert,
+  type ChosenSigner,
+} from "@editor/services/signingPreferences";
+import {
+  canSign,
+  digitalIdName,
+  driverDisplayName,
+  expiryOf,
+  isRemovable,
+  isSystemCertificate,
+  listedKey,
+  mergeSources,
+  nextValidityChange,
+  withoutLoginCertificates,
+  type ListedCertificate,
+} from "@editor/components/tools/certSign/deviceCertificates";
+
+/**
+ * Orchestrates the "Sign as" step: which ID the card stands for, what the device lists, when to
+ * poll, and the PIN round trip. The step renders whatever `phase` and `card` say.
+ *
+ * PIN rule: the PIN is sent only when the user submits it, never by a poll, so polling can never
+ * spend a PIN attempt. A PIN that reads a card's IDs (`readCard`) is used for that one read and
+ * dropped; only the PIN typed on the chosen ID's card lives in `parameters.password`, until
+ * signing. Nothing here writes a PIN to storage.
+ */
+export type StepPhase =
+  | "checking"
+  | "capsFailed"
+  | "card"
+  | "picker"
+  | "waiting"
+  | "unlockCard"
+  | "readError"
+  | "noDriver";
+
+export type SignerStatus =
+  | "checking"
+  | "ready"
+  | "absent"
+  | "locked"
+  | "expired";
+
+export type OsStoreKind = "WINDOWS_STORE" | "MACOS_KEYCHAIN";
+
+export interface PickerEntry extends ListedCertificate {
+  usable: boolean;
+  /** Expired, not yet valid, or a GUID-named machine certificate. */
+  listedLast: boolean;
+  system: boolean;
+  /** Read off a card since the tool opened; listed first and marked. */
+  fresh: boolean;
+}
+
+/** What a card read added to the list; `added` is 0 when every ID found was already listed. */
+export type CardReadResult =
+  | { ok: true; found: number; added: number }
+  | { ok: false };
+
+export interface UnlockState {
+  path: string | null;
+  submitting: boolean;
+  error: "unknown" | null;
+}
+
+interface PinBinding {
+  path: string;
+  slot?: number;
+}
+
+export interface SignerCardModel {
+  target: ChosenSigner;
+  cert: HardwareCertificateInfo | null;
+  status: SignerStatus;
+  /** Who the PIN field is for: the card software that reads the key. */
+  pinDevice: string;
+}
+
+const POLL_MS = 3000;
+const MAX_WAIT_MS = 2 * 60 * 1000;
+
+const isOsStoreKind = (
+  certType: CertSignParameters["certType"],
+): certType is OsStoreKind =>
+  certType === "WINDOWS_STORE" || certType === "MACOS_KEYCHAIN";
+
+/** A saved automation's choice outranks history: the card stands for what was configured. */
+function configuredSigner(params: CertSignParameters): ChosenSigner | null {
+  if (!params.alias) return null;
+  if (params.certType !== "PKCS11" && !isOsStoreKind(params.certType)) {
+    return null;
+  }
+  return {
+    source: params.certType,
+    alias: params.alias,
+    name: params.alias,
+    issuer: "",
+    notAfter: "",
+    pkcs11LibraryPath: params.pkcs11LibraryPath,
+    pkcs11Slot: params.pkcs11Slot,
+  };
+}
+
+/**
+ * The picker's rows: usable IDs first, those just read off a card ahead of the rest, then by name.
+ * Expired, not yet valid and machine-named IDs are listed last.
+ */
+export function toPickerEntries(
+  listed: ListedCertificate[],
+  freshKeys: ReadonlySet<string> = new Set(),
+): PickerEntry[] {
+  return withoutLoginCertificates(listed)
+    .map((entry) => {
+      const usable = canSign(entry.cert);
+      const system = isSystemCertificate(entry.cert);
+      return {
+        ...entry,
+        usable,
+        system,
+        listedLast: !usable || system,
+        fresh: freshKeys.has(entry.key),
+      };
+    })
+    .sort(
+      (a, b) =>
+        Number(a.listedLast) - Number(b.listedLast) ||
+        Number(b.fresh) - Number(a.fresh) ||
+        digitalIdName(a.cert).localeCompare(digitalIdName(b.cert)),
+    );
+}
+
+interface UseHardwareKeyFlowOptions {
+  parameters: CertSignParameters;
+  onParameterChange: <K extends keyof CertSignParameters>(
+    key: K,
+    value: CertSignParameters[K],
+  ) => void;
+  disabled: boolean;
+  onChosenCertificateChange?: (cert: HardwareCertificateInfo | null) => void;
+}
+
+export function useHardwareKeyFlow({
+  parameters,
+  onParameterChange,
+  disabled,
+  onChosenCertificateChange,
+}: UseHardwareKeyFlowOptions) {
+  const [caps, setCaps] = useState<HardwareSigningCapabilities | null>(null);
+  const [capsFailed, setCapsFailed] = useState(false);
+  const [capsAttempt, setCapsAttempt] = useState(0);
+
+  const [storeCerts, setStoreCerts] = useState<
+    HardwareCertificateInfo[] | null
+  >(null);
+  const [storeError, setStoreError] = useState(false);
+  const [storeLoading, setStoreLoading] = useState(false);
+
+  const [unlocked, setUnlocked] =
+    useState<Record<string, HardwareCertificateInfo[]>>(loadCardReads);
+  const [freshKeys, setFreshKeys] = useState<ReadonlySet<string>>(new Set());
+  const [unlock, setUnlock] = useState<UnlockState>({
+    path: null,
+    submitting: false,
+    error: null,
+  });
+
+  const [driverPaths] = useState(loadDriverPaths);
+  // A saved automation's ID is drawn at once, so its card says who will sign before the device
+  // answers. Otherwise nothing is chosen until the user picks.
+  const [target, setTarget] = useState<ChosenSigner | null>(() =>
+    configuredSigner(parameters),
+  );
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // Card software is the way to this device's keys (no Windows store, or the ID is on a card).
+  const [cardFirst, setCardFirst] = useState(false);
+  const [noSoftwareShown, setNoSoftwareShown] = useState(false);
+  const [pinFocusPending, setPinFocusPending] = useState(false);
+  const [settle, setSettle] = useState(0);
+  const [firstUseHint, setFirstUseHint] = useState(false);
+  const [stillWaiting, setStillWaiting] = useState(false);
+  const [pollEpoch, setPollEpoch] = useState(0);
+
+  // The card software and slot that accepted the PIN in `parameters.password`; null until one
+  // did. Mirrored in a ref: a choice made right after a PIN read runs before the re-render.
+  const [pinFor, setPinForState] = useState<PinBinding | null>(null);
+  const pinForRef = useRef<PinBinding | null>(null);
+  const setPinFor = (binding: PinBinding | null) => {
+    pinForRef.current = binding;
+    setPinForState(binding);
+  };
+  // Bumped to re-render when validity changes under an open list, or a choice is refused for it.
+  const [expiryCheck, setExpiryCheck] = useState(0);
+
+  const paramsRef = useRef(parameters);
+  paramsRef.current = parameters;
+  // Each PIN read's number: a reply to a superseded read, or for a slot since changed, is dropped.
+  const unlockRequest = useRef(0);
+  const cardReadRequest = useRef(0);
+  const storeInFlight = useRef<AbortController | null>(null);
+
+  const osStoreKind: OsStoreKind | null = caps?.windowsStoreSupported
+    ? "WINDOWS_STORE"
+    : caps?.macKeychainSupported
+      ? "MACOS_KEYCHAIN"
+      : null;
+  const pkcs11Supported = caps?.pkcs11Supported ?? false;
+  const activePath = parameters.pkcs11LibraryPath ?? "";
+
+  const libraries: Pkcs11LibraryInfo[] = useMemo(() => {
+    const detected = caps?.detectedLibraries ?? [];
+    const known = new Set(detected.map((l) => l.path));
+    const extra = [...driverPaths, activePath]
+      .filter((p) => p && !known.has(p) && (known.add(p), true))
+      .map((path) => ({ name: driverDisplayName(path), path }));
+    return [...detected, ...extra];
+  }, [caps, driverPaths, activePath]);
+  const driverName = (path: string) =>
+    libraries.find((l) => l.path === path)?.name ?? driverDisplayName(path);
+
+  const loadStore = useCallback(
+    async (silent: boolean, kind: OsStoreKind | null = osStoreKind) => {
+      if (!kind || storeInFlight.current) return;
+      const controller = new AbortController();
+      storeInFlight.current = controller;
+      if (!silent) {
+        setStoreLoading(true);
+        setStoreError(false);
+      }
+      try {
+        const list =
+          kind === "MACOS_KEYCHAIN"
+            ? listMacKeychainCertificates
+            : listWindowsCertificates;
+        setStoreCerts(await list(controller.signal));
+        setStoreError(false);
+      } catch {
+        // A failed poll keeps what is on screen; only a requested read reports it.
+        if (!silent) setStoreError(true);
+      } finally {
+        storeInFlight.current = null;
+        if (!silent) setStoreLoading(false);
+      }
+    },
+    [osStoreKind],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    setCapsFailed(false);
+    getHardwareSigningCapabilities()
+      .then((loaded) => {
+        if (cancelled) return;
+        const params = paramsRef.current;
+        const platformStore: OsStoreKind | null = loaded.windowsStoreSupported
+          ? "WINDOWS_STORE"
+          : loaded.macKeychainSupported
+            ? "MACOS_KEYCHAIN"
+            : null;
+        const runsHere = (signer: ChosenSigner) =>
+          signer.source === "PKCS11"
+            ? loaded.pkcs11Supported
+            : signer.source === platformStore;
+        const configured = configuredSigner(params);
+        const configuredHere =
+          configured && runsHere(configured) ? configured : null;
+        setTarget(configuredHere);
+
+        const kind =
+          configuredHere?.source ??
+          (isOsStoreKind(params.certType) && params.certType === platformStore
+            ? params.certType
+            : (platformStore ?? "PKCS11"));
+        if (kind !== params.certType) onParameterChange("certType", kind);
+
+        const path =
+          (configuredHere?.source === "PKCS11"
+            ? configuredHere.pkcs11LibraryPath
+            : undefined) ||
+          params.pkcs11LibraryPath ||
+          loaded.detectedLibraries[0]?.path ||
+          loadDriverPaths()[0];
+        if (path && path !== params.pkcs11LibraryPath) {
+          onParameterChange("pkcs11LibraryPath", path);
+        }
+        if (
+          configuredHere?.source === "PKCS11" &&
+          configuredHere.pkcs11Slot !== params.pkcs11Slot
+        ) {
+          onParameterChange("pkcs11Slot", configuredHere.pkcs11Slot);
+        }
+
+        // Off Windows a hardware key signs only through its card software (the macOS keychain
+        // cannot export a token key to the JDK), so reading a card is offered up front there.
+        setCardFirst(
+          loaded.pkcs11Supported &&
+            (platformStore !== "WINDOWS_STORE" ||
+              configuredHere?.source === "PKCS11"),
+        );
+        if (configuredHere?.source === "PKCS11") setPinFocusPending(true);
+        setCaps(loaded);
+        if (platformStore) void loadStore(false, platformStore);
+      })
+      .catch(() => {
+        // A failed check (the backend still starting, say) says nothing about which
+        // stores exist, so offer a retry rather than switch paths.
+        if (!cancelled) setCapsFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [capsAttempt]);
+
+  const targetPath =
+    target?.source === "PKCS11"
+      ? target.pkcs11LibraryPath || activePath
+      : activePath;
+
+  const tokenEntries = (path: string): ListedCertificate[] =>
+    (unlocked[path] ?? []).map((cert) => ({
+      cert,
+      key: listedKey(cert, path),
+      driverPath: path,
+    }));
+
+  const storeEntries: ListedCertificate[] = (storeCerts ?? []).map((cert) => ({
+    cert,
+    key: listedKey(cert),
+  }));
+  const tokenListed = Object.keys(unlocked).flatMap(tokenEntries);
+  // Windows signs a store copy through its own PIN prompt, so that copy wins; the macOS
+  // keychain copy of a token key cannot sign, so there the card software's copy wins.
+  const merged =
+    osStoreKind === "MACOS_KEYCHAIN"
+      ? mergeSources(tokenListed, storeEntries)
+      : mergeSources(storeEntries, tokenListed);
+  const entries = toPickerEntries(merged, freshKeys);
+
+  const findTarget = (): HardwareCertificateInfo | null => {
+    if (!target) return null;
+    const listed =
+      target.source === "PKCS11" ? unlocked[targetPath] : storeCerts;
+    return listed?.find((c) => isSameSigner(target, c)) ?? null;
+  };
+  const found = { cert: findTarget() };
+
+  let status: SignerStatus = "checking";
+  if (target && caps) {
+    const holder = found.cert ?? target;
+    const expiry = expiryOf({
+      notBefore: holder.notBefore ?? "",
+      notAfter: holder.notAfter,
+      expired: found.cert?.expired ?? false,
+      notYetValid: found.cert?.notYetValid ?? false,
+    });
+    const expired =
+      expiry.state === "expired" || expiry.state === "notYetValid";
+    if (target.source !== "PKCS11") {
+      if (storeCerts === null) status = "checking";
+      else if (!found.cert) status = expired ? "expired" : "absent";
+      else if (expired) status = "expired";
+      else status = "ready";
+    } else if (expired) {
+      status = "expired";
+    } else if (!found.cert) {
+      status = unlocked[targetPath] ? "absent" : "locked";
+    } else {
+      const pinFits =
+        pinFor?.path === targetPath &&
+        pinFor.slot === parameters.pkcs11Slot &&
+        Boolean(parameters.password);
+      status = pinFits ? "ready" : "locked";
+    }
+  }
+
+  const card: SignerCardModel | null = target
+    ? {
+        target,
+        cert: found.cert,
+        status,
+        pinDevice: target.source === "PKCS11" ? driverName(targetPath) : "",
+      }
+    : null;
+
+  const usableEntries = entries.filter((e) => !e.listedLast);
+
+  // Validity is read at render time: re-render when a listed ID becomes valid or expires, even
+  // if nothing else changes (a poll on an unchanged revision renders nothing).
+  const validityChangeAt = nextValidityChange(
+    found.cert
+      ? [...entries.map((e) => e.cert), found.cert]
+      : entries.map((e) => e.cert),
+  );
+  useEffect(() => {
+    if (validityChangeAt === null) return;
+    const delay = Math.min(validityChangeAt - Date.now() + 1000, 2_147_483_647); // setTimeout's int32 limit
+    const timer = window.setTimeout(() => setExpiryCheck((n) => n + 1), delay);
+    return () => window.clearTimeout(timer);
+    // expiryCheck re-arms the wait when the int32 clamp fired it before the boundary.
+  }, [validityChangeAt, expiryCheck]);
+  const capsReady = caps !== null;
+  const storeReady = !osStoreKind || storeCerts !== null || storeError;
+  const noDriver = pkcs11Supported && libraries.length === 0;
+
+  const targetInStore = !target || target.source !== "PKCS11";
+  let phase: StepPhase;
+  if (capsFailed) phase = "capsFailed";
+  else if (!capsReady) phase = target ? "card" : "checking";
+  else if (
+    storeError &&
+    storeCerts === null &&
+    targetInStore &&
+    entries.length === 0 &&
+    !noSoftwareShown
+  )
+    phase = "readError";
+  else if (!target && !storeReady) phase = "checking";
+  else if (card && !pickerOpen) phase = "card";
+  else if (entries.length > 0) phase = "picker";
+  else if (noDriver && (cardFirst || noSoftwareShown)) phase = "noDriver";
+  else if (cardFirst && libraries.length > 0) phase = "unlockCard";
+  else phase = "waiting";
+
+  // Remembered and expired: the card stays to say why, and the picker opens under it.
+  const expiredWithAlternatives =
+    phase === "card" && status === "expired" && usableEntries.length > 0;
+
+  const chosen = status === "ready" ? found.cert : null;
+  const wantedAlias = chosen?.alias;
+  useEffect(() => {
+    // Until the device answers, a configured alias (a saved automation's) stays as it is.
+    if (status === "checking") return;
+    if (parameters.alias !== wantedAlias) {
+      onParameterChange("alias", wantedAlias);
+    }
+  }, [status, wantedAlias, parameters.alias, onParameterChange]);
+
+  useEffect(() => {
+    onChosenCertificateChange?.(chosen);
+  }, [chosen, onChosenCertificateChange]);
+
+  // What the user reviewed, so signing refuses another certificate or a copy of this one
+  // that is no longer on their security key.
+  const chosenSha256 = chosen?.sha256;
+  const chosenOnToken = chosen ? isRemovable(chosen) : false;
+  const targetKey = target
+    ? `${target.source}|${target.sha256 ?? target.alias}`
+    : null;
+  const tokenRequiredFor = useRef(targetKey);
+  useEffect(() => {
+    if (parameters.expectedCertificateSha256 !== chosenSha256) {
+      onParameterChange("expectedCertificateSha256", chosenSha256);
+    }
+    // A refresh after the key is unplugged can list the login-keychain copy under the same
+    // alias; the token requirement stays with the chosen ID until the user picks another.
+    const sameSelection = tokenRequiredFor.current === targetKey;
+    tokenRequiredFor.current = targetKey;
+    const required =
+      (chosenOnToken && chosen?.source !== "PKCS11") ||
+      (sameSelection && Boolean(parameters.requireToken));
+    if (Boolean(parameters.requireToken) !== required) {
+      onParameterChange("requireToken", required || undefined);
+    }
+  }, [
+    chosen,
+    chosenSha256,
+    chosenOnToken,
+    targetKey,
+    parameters.expectedCertificateSha256,
+    parameters.requireToken,
+    onParameterChange,
+  ]);
+
+  const previousStatus = useRef(status);
+  useEffect(() => {
+    if (previousStatus.current === "absent" && status === "ready") {
+      setSettle((n) => n + 1);
+    }
+    previousStatus.current = status;
+  }, [status]);
+
+  const doUnlock = useCallback(
+    async (path: string) => {
+      const pin = paramsRef.current.password;
+      if (!path || !pin) return;
+      if (paramsRef.current.pkcs11LibraryPath !== path) {
+        onParameterChange("pkcs11LibraryPath", path);
+      }
+      const request = ++unlockRequest.current;
+      const slot = paramsRef.current.pkcs11Slot;
+      const stale = () =>
+        request !== unlockRequest.current ||
+        paramsRef.current.pkcs11Slot !== slot ||
+        paramsRef.current.pkcs11LibraryPath !== path;
+      setUnlock((prev) => ({ ...prev, path, submitting: true, error: null }));
+      try {
+        const certs = await listPkcs11Certificates({
+          libraryPath: path,
+          slot,
+          pin,
+        });
+        if (stale()) return null;
+        setUnlocked((prev) => ({ ...prev, [path]: certs }));
+        rememberCardRead(path, certs);
+        setPinFor({ path, slot });
+        setUnlock((prev) => ({ ...prev, submitting: false }));
+        if (!caps?.detectedLibraries.some((l) => l.path === path)) {
+          rememberDriverPath(path);
+        }
+        return certs;
+      } catch {
+        if (stale()) return null;
+        setUnlock((prev) => ({ ...prev, submitting: false, error: "unknown" }));
+        return null;
+      }
+    },
+    [caps, onParameterChange],
+  );
+
+  const choose = (entry: PickerEntry) => {
+    const { cert, driverPath } = entry;
+    if (cert.source === "SERVER") return;
+    if (!canSign(cert)) {
+      setExpiryCheck((n) => n + 1);
+      return;
+    }
+    const signer = signerFromCert(cert, digitalIdName(cert), {
+      pkcs11LibraryPath: driverPath,
+      pkcs11Slot: paramsRef.current.pkcs11Slot,
+    });
+    if (!signer) return;
+    if (cert.source !== paramsRef.current.certType) {
+      onParameterChange("certType", cert.source);
+    }
+    if (cert.source === "PKCS11") {
+      if (driverPath && driverPath !== paramsRef.current.pkcs11LibraryPath) {
+        onParameterChange("pkcs11LibraryPath", driverPath);
+      }
+      // A PIN another card software or slot accepted must never reach this one's token.
+      const binding = pinForRef.current;
+      const pinFits =
+        binding !== null &&
+        binding.path === driverPath &&
+        binding.slot === paramsRef.current.pkcs11Slot;
+      if (!pinFits) {
+        setPinFor(null);
+        if (paramsRef.current.password) onParameterChange("password", "");
+      }
+      if (!unlocked[driverPath ?? ""] || !pinFits) setPinFocusPending(true);
+    } else if (paramsRef.current.password) {
+      onParameterChange("password", "");
+    }
+    setUnlock((prev) => ({ ...prev, error: null }));
+    setTarget(signer);
+    setPickerOpen(false);
+    setFirstUseHint(cert.source !== "PKCS11" && isRemovable(cert));
+  };
+
+  // Read after a card's reply lands: the store may have re-listed meanwhile.
+  const latestListed = useRef(merged);
+  latestListed.current = merged;
+
+  /** Drops the reply of any PIN read in flight: the card software or slot it was for changed. */
+  const cancelPendingUnlock = () => {
+    unlockRequest.current += 1;
+    cardReadRequest.current += 1;
+    setUnlock((prev) => ({ ...prev, submitting: false }));
+  };
+
+  /**
+   * Reads the IDs on `path`'s key with `pin`, adds them to the list and marks the new ones. The
+   * PIN is used for this one request and kept nowhere. Resolves null when superseded.
+   */
+  const readCard = async (
+    path: string,
+    pin: string,
+  ): Promise<CardReadResult | null> => {
+    const request = ++cardReadRequest.current;
+    const slot = paramsRef.current.pkcs11Slot;
+    const before = new Set(latestListed.current.map((e) => e.key));
+    let certs: HardwareCertificateInfo[];
+    try {
+      certs = await listPkcs11Certificates({ libraryPath: path, slot, pin });
+    } catch {
+      return request === cardReadRequest.current ? { ok: false } : null;
+    }
+    if (request !== cardReadRequest.current) return null;
+    setUnlocked((prev) => ({ ...prev, [path]: certs }));
+    rememberCardRead(path, certs);
+    if (!caps?.detectedLibraries.some((l) => l.path === path)) {
+      rememberDriverPath(path);
+    }
+    const storeEntries = latestListed.current.filter((e) => !e.driverPath);
+    const added = mergeSources(
+      osStoreKind === "MACOS_KEYCHAIN" ? [] : storeEntries,
+      certs.map((cert) => ({
+        cert,
+        key: listedKey(cert, path),
+        driverPath: path,
+      })),
+    ).filter((e) => !before.has(e.key) && e.driverPath === path);
+    if (added.length > 0) {
+      setFreshKeys((prev) => new Set([...prev, ...added.map((e) => e.key)]));
+      setPickerOpen(true);
+    }
+    return { ok: true, found: certs.length, added: added.length };
+  };
+
+  // Only the OS store is re-read: a card's IDs need its PIN, which a poll never sends.
+  const relist = useCallback(() => loadStore(true), [loadStore]);
+  const relistRef = useRef(relist);
+  relistRef.current = relist;
+
+  const pollWanted =
+    !disabled &&
+    (phase === "waiting" ||
+      (phase === "picker" && usableEntries.length === 0) ||
+      (phase === "card" && status === "absent")) &&
+    Boolean(osStoreKind);
+
+  useEffect(() => {
+    if (!pollWanted) return;
+    setStillWaiting(false);
+    const started = Date.now();
+    let busy = false;
+    let stopped = false;
+    let timer: number | undefined;
+
+    const check = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        await relistRef.current();
+      } catch {
+        // The next tick tries again; a poll never reports errors.
+      } finally {
+        busy = false;
+      }
+    };
+
+    const schedule = () => {
+      if (stopped) return;
+      if (Date.now() - started > MAX_WAIT_MS) {
+        stopped = true;
+        setStillWaiting(true);
+        return;
+      }
+      timer = window.setTimeout(async () => {
+        await check();
+        schedule();
+      }, POLL_MS);
+    };
+
+    const onFocus = () => {
+      void check();
+    };
+    window.addEventListener("focus", onFocus);
+    schedule();
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [pollWanted, pollEpoch]);
+
+  return {
+    phase,
+    caps,
+    osStoreKind,
+    pkcs11Supported,
+    noDriver,
+    noSoftwareShown,
+    card,
+    pickerOpen,
+    expiredWithAlternatives,
+    entries,
+    activePath,
+    activeDriverName: activePath ? driverName(activePath) : "",
+    libraries,
+    unlock,
+    pinFocusPending,
+    pinFocused: () => setPinFocusPending(false),
+    settle,
+    firstUseHint,
+    stillWaiting,
+    storeLoading,
+    storeError,
+    tokenError: unlock.error === "unknown" ? unlock.path : null,
+    retryCapabilities: () => setCapsAttempt((n) => n + 1),
+    refresh: () => {
+      void loadStore(false);
+      setPollEpoch((n) => n + 1);
+    },
+    retryWaiting: () => {
+      setUnlock((prev) => ({ ...prev, error: null }));
+      void relist();
+      setPollEpoch((n) => n + 1);
+    },
+    choose,
+    openPicker: () => setPickerOpen(true),
+    closePicker: () => setPickerOpen(false),
+    showNoSoftware: () => {
+      setNoSoftwareShown(true);
+      if (target) setPickerOpen(true);
+    },
+    readCard,
+    unlockCard: () => {
+      if (target?.source === "PKCS11") void doUnlock(targetPath);
+    },
+    setPin: (pin: string) => {
+      setUnlock((prev) => ({ ...prev, error: null }));
+      setPinFor(null);
+      onParameterChange("password", pin);
+    },
+    setDriver: (path: string) => {
+      cancelPendingUnlock();
+      onParameterChange("pkcs11LibraryPath", path);
+      if (pinForRef.current?.path !== path) {
+        setPinFor(null);
+        if (paramsRef.current.password) onParameterChange("password", "");
+      }
+    },
+    setSlot: (slot: number | undefined) => {
+      onParameterChange("pkcs11Slot", slot);
+      cancelPendingUnlock();
+      setUnlocked({});
+      forgetCardReads();
+      setFreshKeys(new Set());
+      setPinFor(null);
+      if (paramsRef.current.password) onParameterChange("password", "");
+    },
+  };
+}
+
+export type HardwareKeyFlow = ReturnType<typeof useHardwareKeyFlow>;

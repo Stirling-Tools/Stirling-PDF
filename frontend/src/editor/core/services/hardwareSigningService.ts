@@ -50,26 +50,27 @@ export async function getHardwareSigningCapabilities(): Promise<HardwareSigningC
   return response.data;
 }
 
-export async function listWindowsCertificates(): Promise<
-  HardwareCertificateInfo[]
-> {
+export async function listWindowsCertificates(
+  signal?: AbortSignal,
+): Promise<HardwareCertificateInfo[]> {
   const response = await apiClient.get<HardwareCertificateInfo[]>(
     `${BASE}/windows-certificates`,
-    ROUTING,
+    { ...ROUTING, signal },
   );
   return response.data;
 }
 
-export async function listMacKeychainCertificates(): Promise<
-  HardwareCertificateInfo[]
-> {
+export async function listMacKeychainCertificates(
+  signal?: AbortSignal,
+): Promise<HardwareCertificateInfo[]> {
   const response = await apiClient.get<HardwareCertificateInfo[]>(
     `${BASE}/macos-certificates`,
-    ROUTING,
+    { ...ROUTING, signal },
   );
   return response.data;
 }
 
+/** Logs in with the PIN and lists the token's certificates. */
 export async function listPkcs11Certificates(params: {
   libraryPath: string;
   slot?: number;

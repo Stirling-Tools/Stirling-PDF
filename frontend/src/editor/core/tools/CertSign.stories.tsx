@@ -1,6 +1,6 @@
 import type { StoryObj } from "@storybook/react-vite";
-import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { delay, http, HttpResponse, type RequestHandler } from "msw";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   appConfig,
   fixtureResponse,
@@ -9,8 +9,6 @@ import {
 } from "@editor/components/tools/toolPanelStory/toolPanelMeta";
 import {
   choose,
-  findEnabled,
-  openSelect,
   openStep,
   openTooltip,
   type PanelQueries,
@@ -20,105 +18,70 @@ import {
   STAGE_TIMEOUT,
   uploadToPanel,
 } from "@editor/components/tools/toolPanelStory/toolPanelStoryPlay";
+import {
+  ToolPanelStory,
+  type ToolPanelStoryProps,
+} from "@editor/components/tools/toolPanelStory/ToolPanelStory";
+import {
+  cardSoftwareCertsOf,
+  CERTS,
+  DEVICE_KEY_IDS,
+  DEVICE_KEYS,
+  type DeviceKeyId,
+  ENTRA,
+  GOV_ID,
+  keychainList,
+  MAC_CAPS,
+  MAC_TOKEN_ONLY_CAPS,
+  type MockReply,
+  NITRO_A,
+  NITRO_B,
+  NO_TOKEN,
+  OLD_CORP,
+  OPENSC,
+  PIN_OK,
+  pinReply,
+  storeList,
+  storeListOf,
+  tokenCerts,
+  WINDOWS_CAPS,
+  YUBIKEY,
+} from "@editor/components/tools/certSign/signerFixtures";
 import { loadFixture } from "@editor/components/tools/toolPanelStory/fixtures";
 import type {
-  HardwareCertificateInfo,
-  HardwareSigningCapabilities,
-} from "@editor/services/hardwareSigningService";
+  SignerStatus,
+  StepPhase,
+} from "@editor/hooks/tools/certSign/useHardwareKeyFlow";
+import { forgetCardReads } from "@editor/services/cardReadStore";
+import { forgetSigningPreferences } from "@editor/services/signingPreferences";
 
 const meta = {
   title: "Tools/Sign with Certificate/Panel",
   ...toolPanelMeta("certSign"),
+  // The tool reopens on the ID it last signed with, so one story's signature must not
+  // reach the next.
+  beforeEach: () => {
+    forgetSigningPreferences();
+    forgetCardReads();
+    return () => {
+      forgetSigningPreferences();
+      forgetCardReads();
+    };
+  },
 };
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const HARDWARE = "*/api/v1/security/cert-sign/hardware";
-
-const OPENSC = { name: "OpenSC", path: "/usr/lib/opensc-pkcs11.so" };
-
-const capabilities = (
-  detectedLibraries: HardwareSigningCapabilities["detectedLibraries"],
-  windowsStoreSupported = true,
-): HardwareSigningCapabilities => ({
-  desktop: true,
-  osName: windowsStoreSupported ? "Windows 11" : "Linux",
-  windowsStoreSupported,
-  macKeychainSupported: false,
-  pkcs11Supported: true,
-  detectedLibraries,
+const serverCertificateOnly = appConfig({
+  serverCertificateEnabled: true,
+  hardwareSigningAvailable: false,
 });
-
-const certificate = (
-  alias: string,
-  overrides: Partial<HardwareCertificateInfo> = {},
-): HardwareCertificateInfo => ({
-  alias,
-  source: "WINDOWS_STORE",
-  subject: `CN=${alias}`,
-  displaySubject: `CN=${alias}`,
-  issuer: "CN=Example Issuing CA",
-  subjectCommonName: alias,
-  issuerCommonName: "Example Issuing CA",
-  serialNumber: "01",
-  keyAlgorithm: "RSA",
-  notBefore: "2026-01-01T00:00:00Z",
-  notAfter: "2028-01-01T00:00:00Z",
-  expired: false,
-  notYetValid: false,
-  ...overrides,
-});
-
-const WINDOWS_CERTIFICATES = [
-  certificate("Jane Signer"),
-  certificate("Old Signing Key", {
-    notAfter: "2025-01-01T00:00:00Z",
-    expired: true,
-  }),
-  certificate("Next Year Key", {
-    notBefore: "2030-01-01T00:00:00Z",
-    notYetValid: true,
-  }),
-];
-
-const TOKEN_CERTIFICATES = [
-  certificate("Jane Signer (token)", { source: "PKCS11" }),
-  certificate("Jane Authentication", { source: "PKCS11" }),
-];
-
-const serverCertificateOnly = appConfig({ serverCertificateEnabled: true });
 
 const everyCertificateSource = appConfig({
   serverCertificateEnabled: true,
   hardwareSigningAvailable: true,
 });
-
-interface DeviceServer {
-  detectedLibraries?: HardwareSigningCapabilities["detectedLibraries"];
-  windowsStoreSupported?: boolean;
-  windowsCertificates?: () => Promise<Response> | Response;
-  tokenCertificates?: () => Promise<Response> | Response;
-  capabilitiesResponse?: () => Promise<Response> | Response;
-}
-
-const withDevice = ({
-  detectedLibraries = [OPENSC],
-  windowsStoreSupported = true,
-  windowsCertificates = () => HttpResponse.json(WINDOWS_CERTIFICATES),
-  tokenCertificates = () => HttpResponse.json(TOKEN_CERTIFICATES),
-  capabilitiesResponse = () =>
-    HttpResponse.json(capabilities(detectedLibraries, windowsStoreSupported)),
-}: DeviceServer = {}) =>
-  toolPanelServer(
-    everyCertificateSource,
-    http.get(`${HARDWARE}/capabilities`, capabilitiesResponse),
-    http.get(`${HARDWARE}/windows-certificates`, windowsCertificates),
-    http.post(`${HARDWARE}/pkcs11-certificates`, tokenCertificates),
-  );
-
-const hardwareError = (message: string) => () =>
-  HttpResponse.json({ message }, { status: 500 });
 
 const neverAnswers = async () => {
   await delay("infinite");
@@ -137,11 +100,6 @@ const recordsSignRequests = toolPanelServer(
     return new HttpResponse(file, { headers: { "Content-Type": file.type } });
   }),
 );
-
-async function press(context: PlayContext, name: string) {
-  await userEvent.click(await findEnabled(context, "button", name));
-  return panelOf(context);
-}
 
 async function uploadP12(context: PlayContext) {
   await choose(context, "PKCS12");
@@ -197,37 +155,178 @@ async function sign(context: PlayContext) {
   await runToResults(context);
 }
 
-async function chooseDevice(context: PlayContext) {
-  return choose(context, "This device");
+const HARDWARE = "*/api/v1/security/cert-sign/hardware";
+
+type Reply = MockReply | "hang";
+
+interface DeviceScene {
+  capabilities?: Reply;
+  /** Read on every request, so a story can plug a key in while it runs. */
+  store?: () => Reply;
+  keychain?: Reply;
+  pkcs11?: (pin: string | null, libraryPath: string) => Reply;
 }
 
-/** The only usable Windows certificate is chosen without a click. */
-async function windowsCertificateSelected(context: PlayContext) {
-  const panel = await chooseDevice(context);
-  await expect(
-    await panel.findByRole("radio", { name: /^Jane Signer/ }, STAGE_TIMEOUT),
-  ).toBeChecked();
-  return panel;
+async function answer(reply: Reply) {
+  if (reply === "hang") return neverAnswers();
+  return new HttpResponse(JSON.stringify(reply.json), {
+    status: reply.status ?? 200,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
-async function chooseUsbToken(context: PlayContext) {
-  // The link is disabled while the Windows IDs load as the step opens, so a click
-  // before that load settles can land on it disabled and do nothing.
-  await windowsCertificateSelected(context);
-  await press(context, "Read the card directly");
+/** A desktop backend that holds the scene's keys; unset parts answer like a Windows 11 laptop. */
+function withDevice(scene: DeviceScene = {}, ...extra: RequestHandler[]) {
+  return toolPanelServer(
+    everyCertificateSource,
+    ...deviceHandlers(scene),
+    ...extra,
+  );
+}
+
+/** The hardware endpoints alone, so the flavor's own app-config decides whether they are offered. */
+function deviceHandlers(scene: DeviceScene): RequestHandler[] {
+  return [
+    http.get(`${HARDWARE}/capabilities`, () =>
+      answer(scene.capabilities ?? { json: WINDOWS_CAPS }),
+    ),
+    http.get(`${HARDWARE}/windows-certificates`, () =>
+      answer(scene.store?.() ?? { json: storeList() }),
+    ),
+    http.get(`${HARDWARE}/macos-certificates`, () =>
+      answer(scene.keychain ?? { json: keychainList() }),
+    ),
+    http.post(`${HARDWARE}/pkcs11-certificates`, async ({ request }) => {
+      const { pin, libraryPath } = (await request.json()) as {
+        pin: string | null;
+        libraryPath: string;
+      };
+      return answer(
+        scene.pkcs11?.(pin, libraryPath) ?? pinReply(pin, tokenCerts()),
+      );
+    }),
+  ];
+}
+
+async function signerStep(context: PlayContext) {
   const panel = await panelOf(context);
-  await panel.findByLabelText("PIN", undefined, STAGE_TIMEOUT);
-  return panel;
+  return panel.findByTestId("signer-step", undefined, STAGE_TIMEOUT);
 }
 
-async function listTokenCertificates(context: PlayContext) {
-  const panel = await chooseUsbToken(context);
-  await userEvent.type(panel.getByLabelText("PIN"), "123456");
-  await press(context, "Show digital IDs");
-  return panel;
+async function phaseIs(
+  context: PlayContext,
+  phase: StepPhase,
+): Promise<PanelQueries> {
+  const step = await signerStep(context);
+  await waitFor(
+    () => expect(step).toHaveAttribute("data-phase", phase),
+    STAGE_TIMEOUT,
+  );
+  return within(step);
 }
 
-export const Panel: Story = {};
+async function cardIs(
+  context: PlayContext,
+  status: SignerStatus,
+): Promise<PanelQueries> {
+  const step = within(await signerStep(context));
+  const card = await step.findByTestId("signer-card", undefined, STAGE_TIMEOUT);
+  await waitFor(
+    () => expect(card).toHaveAttribute("data-status", status),
+    STAGE_TIMEOUT,
+  );
+  return within(card);
+}
+
+async function chooseDevice(context: PlayContext) {
+  await choose(context, "This device");
+  return within(await signerStep(context));
+}
+
+/** The listed ID issued by `issuer`; same-name IDs differ only there. */
+const idIssuedBy = (step: PanelQueries, issuer: string) =>
+  step.findByRole("button", { name: new RegExp(issuer) }, STAGE_TIMEOUT);
+
+async function yourIds(context: PlayContext) {
+  await chooseDevice(context);
+  const step = await phaseIs(context, "picker");
+  await idIssuedBy(step, YUBIKEY.issuer);
+  return step;
+}
+
+async function showCardSoftware(context: PlayContext) {
+  const step = await chooseDevice(context);
+  const link = await step.findByTestId(
+    "signer-key-not-listed",
+    undefined,
+    STAGE_TIMEOUT,
+  );
+  await waitFor(() => expect(link).toBeEnabled(), STAGE_TIMEOUT);
+  await userEvent.click(link);
+  return step;
+}
+
+/** The card-reading dialog, which renders outside the panel. */
+async function cardReadDialog() {
+  return within(
+    await within(document.body).findByRole("dialog", undefined, STAGE_TIMEOUT),
+  );
+}
+
+/** "Key not listed?", then the given card software, then a PIN the key accepts. */
+async function readCard(
+  context: PlayContext,
+  software = "Smart card (OpenSC)",
+) {
+  const step = await showCardSoftware(context);
+  const dialog = await cardReadDialog();
+  await userEvent.click(await dialog.findByRole("button", { name: software }));
+  await submitPin(dialog, PIN_OK);
+  return step;
+}
+
+async function submitPin(card: PanelQueries, pin: string) {
+  const field = card.getByTestId("signer-pin");
+  await userEvent.clear(field);
+  await userEvent.type(field, `${pin}{Enter}`);
+  return field;
+}
+
+/** The Panel story's plugged-in keys, read on every request so a control change reaches the mocks. */
+let pluggedIn: readonly DeviceKeyId[] = DEVICE_KEY_IDS;
+
+type PanelArgs = ToolPanelStoryProps & { pluggedIn: DeviceKeyId[] };
+
+export const Panel: StoryObj<PanelArgs> = {
+  args: { pluggedIn: [...DEVICE_KEY_IDS] },
+  argTypes: {
+    pluggedIn: {
+      name: "Plugged-in keys",
+      description: `John Doe's keys on this device (desktop only: "This device"). The tool notices a change by itself while it waits for a key; with IDs listed, press "Check again". Nitrokey IDs need PIN ${PIN_OK}.`,
+      options: DEVICE_KEY_IDS,
+      control: {
+        type: "check",
+        labels: Object.fromEntries(
+          DEVICE_KEY_IDS.map((id) => [id, DEVICE_KEYS[id].label]),
+        ),
+      },
+    },
+  },
+  parameters: toolPanelServer(
+    ...deviceHandlers({
+      store: () => ({ json: storeListOf(pluggedIn) }),
+      pkcs11: (pin, libraryPath) =>
+        pinReply(
+          pin,
+          libraryPath === OPENSC.path ? cardSoftwareCertsOf(pluggedIn) : [],
+        ),
+    }),
+  ),
+  render: ({ pluggedIn: keys, ...args }) => {
+    pluggedIn = keys;
+    return <ToolPanelStory {...args} />;
+  },
+};
 
 export const NoFiles: Story = {
   args: { files: [] },
@@ -542,172 +641,363 @@ export const CertificateSourceTooltip: Story = {
   play: openTooltip({ step: "Certificate source" }),
 };
 
-export const DeviceCapabilitiesLoading: Story = {
-  parameters: withDevice({ capabilitiesResponse: neverAnswers }),
+export const DeviceChecking: Story = {
+  parameters: withDevice({ capabilities: "hang" }),
   play: async (context) => {
-    const panel = await chooseDevice(context);
-    // Mantine's Loader has no role or name, so it is found by its class.
-    await waitFor(
-      () =>
-        expect(
-          context.canvasElement.ownerDocument.querySelector(
-            '[data-sidebar="tool-panel"] .mantine-Loader-root',
-          ),
-        ).toBeVisible(),
-      STAGE_TIMEOUT,
+    await chooseDevice(context);
+    const step = await phaseIs(context, "checking");
+    await expect(step.getByTestId("signer-checking")).toHaveAttribute(
+      "aria-busy",
+      "true",
     );
-    await expect(panel.queryByRole("radio", { name: "PKCS12" })).toBeNull();
-    await expect(panel.queryByLabelText("PIN")).toBeNull();
-    await expect(
-      panel.queryByRole("button", { name: "Read the card directly" }),
-    ).toBeNull();
   },
 };
 
-export const WindowsCertificateStore: Story = {
+export const YourIds: Story = {
   parameters: withDevice(),
   play: async (context) => {
-    await windowsCertificateSelected(context);
+    await yourIds(context);
   },
 };
 
-export const WindowsCertificatesExpired: Story = {
+export const YourIdsListedLast: Story = {
   parameters: withDevice(),
   play: async (context) => {
-    const panel = await windowsCertificateSelected(context);
-    await press(context, "Show 2 expired");
-    await panel.findByText("Old Signing Key");
+    const step = await yourIds(context);
+    await step.findByText("Device certificate");
+    await step.findByText(new RegExp(OLD_CORP.issuer));
     await expect(
-      panel.queryByRole("radio", { name: /^Old Signing Key/ }),
+      step.queryByRole("button", { name: new RegExp(OLD_CORP.issuer) }),
     ).toBeNull();
   },
 };
 
-export const WindowsCertificatesLoading: Story = {
-  parameters: withDevice({ windowsCertificates: neverAnswers }),
+export const IdChosenFirstUse: Story = {
+  parameters: withDevice(),
   play: async (context) => {
-    const panel = await chooseDevice(context);
-    await panel.findByText("Digital ID", undefined, STAGE_TIMEOUT);
-    await expect(
-      panel.queryByRole("radio", { name: /^Jane Signer/ }),
-    ).toBeNull();
+    const step = await yourIds(context);
+    await userEvent.click(await idIssuedBy(step, YUBIKEY.issuer));
+    await cardIs(context, "ready");
+    await step.findByTestId("signer-first-use");
   },
 };
 
-export const WindowsCertificateStoreEmpty: Story = {
-  parameters: withDevice({ windowsCertificates: () => HttpResponse.json([]) }),
+export const ExpiringSoonChosen: Story = {
+  parameters: withDevice(),
   play: async (context) => {
-    const panel = await chooseDevice(context);
-    await panel.findByText(/^No digital IDs found/, undefined, STAGE_TIMEOUT);
+    const step = await yourIds(context);
+    await userEvent.click(await idIssuedBy(step, GOV_ID.issuer));
+    const card = await cardIs(context, "ready");
+    await card.findByText("20 days left");
   },
 };
 
-export const WindowsCertificateStoreError: Story = {
+export const SearchManyIds: Story = {
   parameters: withDevice({
-    windowsCertificates: hardwareError("Access to the store was denied"),
+    store: () => ({
+      json: storeList([
+        ...CERTS,
+        ...Array.from({ length: 6 }, (_, i) => ({
+          ...ENTRA,
+          alias: `Team signer ${i + 1}`,
+          cn: `Team signer ${i + 1}`,
+          issuer: "Team Signing CA",
+          serial: `${i}abcabcabcabc${i}`,
+        })),
+      ]),
+    }),
   }),
   play: async (context) => {
-    const panel = await chooseDevice(context);
-    await panel.findByText(
-      "Access to the store was denied",
+    const step = await yourIds(context);
+    await userEvent.type(
+      step.getByRole("textbox", { name: "Search your IDs" }),
+      "Team signer 3",
+    );
+    await waitFor(() =>
+      expect(step.getAllByTestId("signer-option")).toHaveLength(1),
+    );
+  },
+};
+
+export const WaitingForKey: Story = {
+  parameters: withDevice({ store: () => ({ json: [] }) }),
+  play: async (context) => {
+    await chooseDevice(context);
+    const step = await phaseIs(context, "waiting");
+    await step.findByText("Insert your security key or smart card");
+  },
+};
+
+export const AllExpired: Story = {
+  parameters: withDevice({
+    store: () => ({ json: storeList([OLD_CORP]) }),
+  }),
+  play: async (context) => {
+    const step = await chooseDevice(context);
+    await step.findByText(
+      "None of your IDs can still sign.",
       undefined,
       STAGE_TIMEOUT,
     );
   },
 };
 
-export const UsbToken: Story = {
-  parameters: withDevice(),
+/** Nothing is picked for the user, even when only one ID can sign. */
+export const OneIdNotChosen: Story = {
+  parameters: withDevice({ store: () => ({ json: storeList([YUBIKEY]) }) }),
   play: async (context) => {
-    const panel = await chooseUsbToken(context);
-    await panel.findByText(OPENSC.path, undefined, STAGE_TIMEOUT);
+    await chooseDevice(context);
+    const step = await phaseIs(context, "picker");
+    await idIssuedBy(step, YUBIKEY.issuer);
+    await expect(step.queryByTestId("signer-card")).toBeNull();
   },
 };
 
-export const UsbTokenDriverMenu: Story = {
+export const ChangeChosenId: Story = {
   parameters: withDevice(),
   play: async (context) => {
-    await chooseUsbToken(context);
-    const menu = await openSelect(context, "Card software (PKCS#11)");
-    await menu.findByRole("option", { name: "Other location…" });
+    const step = await yourIds(context);
+    await userEvent.click(await idIssuedBy(step, YUBIKEY.issuer));
+    const card = await cardIs(context, "ready");
+    await userEvent.click(card.getByTestId("signer-change"));
+    await phaseIs(context, "picker");
   },
 };
 
-export const UsbTokenCustomDriver: Story = {
+export const SignedWithDevice: Story = {
+  parameters: withDevice(
+    {},
+    fixtureResponse("/api/v1/security/cert-sign", "signed-sample.pdf"),
+  ),
+  play: async (context) => {
+    const step = await yourIds(context);
+    await userEvent.click(await idIssuedBy(step, YUBIKEY.issuer));
+    await cardIs(context, "ready");
+    await runToResults(context);
+  },
+};
+
+/** "Key not listed?" asks which key it is, one button per card software found. */
+export const CardSoftwareChoice: Story = {
   parameters: withDevice(),
   play: async (context) => {
-    await chooseUsbToken(context);
-    const menu = await openSelect(context, "Card software (PKCS#11)");
+    await showCardSoftware(context);
+    const dialog = await cardReadDialog();
+    await dialog.findByRole("button", { name: "Smart card (OpenSC)" });
+    await dialog.findByRole("button", { name: "YubiKey" });
+  },
+};
+
+/** "Other location…" asks where the software is, and the back arrow returns to the choice. */
+export const CardSoftwareOtherLocation: Story = {
+  parameters: withDevice(),
+  play: async (context) => {
+    await showCardSoftware(context);
+    const dialog = await cardReadDialog();
+    await userEvent.click(await dialog.findByTestId("card-read-other"));
+    await dialog.findByText("Where is your card software?");
+    await userEvent.click(dialog.getByRole("button", { name: "Back" }));
+    await dialog.findByText("Which key is it?");
+    await dialog.findByRole("button", { name: "Smart card (OpenSC)" });
+  },
+};
+
+export const NoCardSoftware: Story = {
+  parameters: withDevice({
+    capabilities: { json: { ...WINDOWS_CAPS, detectedLibraries: [] } },
+  }),
+  play: async (context) => {
+    const step = await showCardSoftware(context);
+    await step.findByTestId("signer-no-software", undefined, STAGE_TIMEOUT);
+  },
+};
+
+export const LocateCardSoftware: Story = {
+  parameters: withDevice({
+    capabilities: { json: { ...WINDOWS_CAPS, detectedLibraries: [] } },
+  }),
+  play: async (context) => {
+    const step = await showCardSoftware(context);
     await userEvent.click(
-      menu.getByRole("option", { name: "Other location…" }),
+      await step.findByTestId("signer-locate", undefined, STAGE_TIMEOUT),
     );
-    const panel = await panelOf(context);
-    await userEvent.type(
-      await panel.findByLabelText("Card software path"),
-      "/opt/token/libpkcs11.so",
-    );
-  },
-};
-
-export const UsbTokenCertificates: Story = {
-  parameters: withDevice(),
-  play: async (context) => {
-    const panel = await chooseUsbToken(context);
-    await userEvent.type(panel.getByLabelText("PIN"), "123456");
-    await userEvent.type(panel.getByLabelText("Slot (optional)"), "0");
-    await press(context, "Show digital IDs");
-    await panel.findByRole(
-      "radio",
-      { name: /^Jane Signer \(token\)/ },
-      STAGE_TIMEOUT,
+    const dialog = await cardReadDialog();
+    await dialog.findByText("Where is your card software?");
+    await waitFor(() =>
+      expect(dialog.getByTestId("signer-driver-path")).toHaveFocus(),
     );
   },
 };
 
-export const UsbTokenCertificateChosen: Story = {
-  parameters: withDevice(),
+export const CapabilitiesError: Story = {
+  parameters: withDevice({ capabilities: { status: 500, json: {} } }),
   play: async (context) => {
-    const panel = await listTokenCertificates(context);
+    await chooseDevice(context);
+    const step = await phaseIs(context, "capsFailed");
+    await step.findByRole("button", { name: "Try again" });
+  },
+};
+
+export const StoreReadError: Story = {
+  parameters: withDevice({
+    store: () => ({
+      status: 500,
+      json: { detail: "Access to the Windows certificate store was denied." },
+    }),
+  }),
+  play: async (context) => {
+    await chooseDevice(context);
+    const step = await phaseIs(context, "readError");
+    await expect(step.queryByText(/was denied/)).toBeNull();
+  },
+};
+
+/** A store that cannot be read leaves card software reachable, with the error kept. */
+export const StoreReadErrorCardStillReachable: Story = {
+  parameters: withDevice({
+    store: () => ({ status: 500, json: { detail: "Store unavailable" } }),
+  }),
+  play: async (context) => {
+    await chooseDevice(context);
+    const step = await phaseIs(context, "readError");
     await userEvent.click(
-      await panel.findByRole(
-        "radio",
-        { name: /^Jane Signer \(token\)/ },
+      await step.findByTestId(
+        "signer-key-not-listed",
+        undefined,
         STAGE_TIMEOUT,
       ),
     );
-    await panel.findByRole(
-      "checkbox",
-      { name: "Show signature on page" },
+    const dialog = await cardReadDialog();
+    await userEvent.click(
+      await dialog.findByRole("button", { name: "Smart card (OpenSC)" }),
+    );
+    await submitPin(dialog, PIN_OK);
+    const picker = await phaseIs(context, "picker");
+    await picker.findByText("Couldn't read your IDs.");
+  },
+};
+
+export const MacKeychain: Story = {
+  parameters: withDevice({ capabilities: { json: MAC_CAPS } }),
+  play: async (context) => {
+    const step = await yourIds(context);
+    await step.findByTestId("signer-key-not-listed");
+  },
+};
+
+export const CardSoftwarePin: Story = {
+  parameters: withDevice(),
+  play: async (context) => {
+    await showCardSoftware(context);
+    const dialog = await cardReadDialog();
+    await userEvent.click(
+      await dialog.findByRole("button", { name: "Smart card (OpenSC)" }),
+    );
+    await dialog.findByText("Enter PIN for Smart card (OpenSC)");
+    await waitFor(() => expect(dialog.getByTestId("signer-pin")).toHaveFocus());
+  },
+};
+
+export const CardSoftwareWrongPin: Story = {
+  parameters: withDevice(),
+  play: async (context) => {
+    await showCardSoftware(context);
+    const dialog = await cardReadDialog();
+    await userEvent.click(
+      await dialog.findByRole("button", { name: "Smart card (OpenSC)" }),
+    );
+    await submitPin(dialog, "000000");
+    await dialog.findAllByText(
+      /^Couldn't unlock your key/,
+      undefined,
       STAGE_TIMEOUT,
     );
   },
 };
 
-export const UsbTokenListError: Story = {
+/** The IDs a PIN read are listed first and tinted; the dialog closes. */
+export const CardSoftwareIds: Story = {
   parameters: withDevice({
-    tokenCertificates: hardwareError("CKR_PIN_INCORRECT"),
+    pkcs11: (pin) => pinReply(pin, tokenCerts([NITRO_A, NITRO_B])),
   }),
   play: async (context) => {
-    const panel = await listTokenCertificates(context);
-    await panel.findByText("CKR_PIN_INCORRECT", undefined, STAGE_TIMEOUT);
+    const step = await readCard(context);
+    await idIssuedBy(step, NITRO_A.issuer);
+    await waitFor(() =>
+      expect(within(document.body).queryByRole("dialog")).toBeNull(),
+    );
+    const rows = step
+      .getAllByTestId("signer-option")
+      .map((row) => row.closest(".signer-option-wrap"));
+    await expect(rows[0]).toHaveAttribute("data-fresh");
+    await expect(rows[rows.length - 1]).not.toHaveAttribute("data-fresh");
   },
 };
 
-export const UsbTokenNoDriverDetected: Story = {
-  parameters: withDevice({ detectedLibraries: [] }),
+/** A card whose IDs Windows already lists adds nothing, and says so. */
+export const CardSoftwareAlreadyListed: Story = {
+  parameters: withDevice(),
   play: async (context) => {
-    const panel = await chooseUsbToken(context);
-    await panel.findByText(/^No card software was detected/);
+    await readCard(context);
+    await within(document.body).findByText(
+      "No new IDs found",
+      undefined,
+      STAGE_TIMEOUT,
+    );
   },
 };
 
-export const DeviceWithoutWindowsStore: Story = {
-  parameters: withDevice({ windowsStoreSupported: false }),
+/** Only card software reaches keys here: the step asks for the PIN, straight to its field. */
+export const MacCardSoftwareOnly: Story = {
+  parameters: withDevice({
+    capabilities: { json: MAC_TOKEN_ONLY_CAPS },
+  }),
   play: async (context) => {
-    const panel = await chooseDevice(context);
-    await panel.findByLabelText("PIN", undefined, STAGE_TIMEOUT);
-    await expect(
-      panel.queryByRole("button", { name: "Back to digital IDs" }),
-    ).toBeNull();
+    await chooseDevice(context);
+    const step = await phaseIs(context, "unlockCard");
+    await userEvent.click(step.getByTestId("signer-enter-pin"));
+    const dialog = await cardReadDialog();
+    await waitFor(() => expect(dialog.getByTestId("signer-pin")).toHaveFocus());
+  },
+};
+
+const cardReads = { count: 0 };
+
+/** A card ID asks for its PIN again on its card: the dialog's PIN was not kept. */
+export const CardIdChosen: Story = {
+  parameters: withDevice({
+    pkcs11: (pin) => pinReply(pin, tokenCerts([NITRO_A, NITRO_B])),
+  }),
+  play: async (context) => {
+    const step = await readCard(context);
+    await userEvent.click(await idIssuedBy(step, NITRO_A.issuer));
+    const card = await cardIs(context, "locked");
+    await waitFor(() => expect(card.getByTestId("signer-pin")).toHaveFocus());
+    await expect(card.getByTestId("signer-pin")).toHaveValue("");
+  },
+};
+
+/** The card is pulled out after its IDs were read: its PIN check fails, nothing signs. */
+export const CardRemovedBeforeSigning: Story = {
+  parameters: withDevice({
+    pkcs11: (pin) =>
+      cardReads.count++ === 0
+        ? pinReply(pin, tokenCerts([NITRO_A]))
+        : { status: 400, json: { detail: NO_TOKEN } },
+  }),
+  beforeEach: () => {
+    cardReads.count = 0;
+  },
+  play: async (context) => {
+    const step = await readCard(context);
+    await userEvent.click(await idIssuedBy(step, NITRO_A.issuer));
+    const card = await cardIs(context, "locked");
+    await submitPin(card, PIN_OK);
+    await card.findAllByText(
+      /^Couldn't unlock your key/,
+      undefined,
+      STAGE_TIMEOUT,
+    );
+    await cardIs(context, "locked");
   },
 };

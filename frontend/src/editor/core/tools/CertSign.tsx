@@ -18,6 +18,10 @@ import { useSignModeTips } from "@editor/components/tooltips/useSignModeTips";
 import { useBaseTool } from "@editor/hooks/tools/shared/useBaseTool";
 import { BaseToolProps, ToolComponent } from "@editor/types/tool";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
+import {
+  loadLastSignMode,
+  rememberSignMode,
+} from "@editor/services/signingPreferences";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 
 type SettingsStep =
@@ -45,7 +49,7 @@ const CertSign = (props: BaseToolProps) => {
     props,
   );
 
-  const { config } = useAppConfig();
+  const { config, configFromServer, loading: configLoading } = useAppConfig();
   // "Upload" is always available; the source chooser is only meaningful when a
   // server certificate or a hardware token gives the user an actual alternative.
   const hasCertSourceChoice =
@@ -77,8 +81,52 @@ const CertSign = (props: BaseToolProps) => {
     if (stampBox) base.params.updateParameter("stampBox", undefined);
   }, [signingFileId, base.hasResults, base.params]);
 
+  // Reopen on the source last signed with, so a returning device signer lands on their card.
+  // Applied once files arrive: useBaseTool resets every parameter on the first file.
+  const startingSourceApplied = useRef(false);
+  const hardwareAvailable = config?.hardwareSigningAvailable ?? false;
+  const hasSelectedFiles = base.selectedFiles.length > 0;
+  useEffect(() => {
+    if (!hasSelectedFiles) {
+      startingSourceApplied.current = false;
+      return;
+    }
+    // A stand-in config says hardware is unavailable; deciding on it would lose the user's source.
+    if (startingSourceApplied.current || configLoading || !configFromServer) {
+      return;
+    }
+    startingSourceApplied.current = true;
+    const { signMode, certType } = base.params.parameters;
+    if (
+      hardwareAvailable &&
+      loadLastSignMode() === "DEVICE" &&
+      signMode === "MANUAL" &&
+      certType === ""
+    ) {
+      base.params.updateParameter("signMode", "DEVICE");
+    }
+  }, [
+    hasSelectedFiles,
+    configLoading,
+    configFromServer,
+    hardwareAvailable,
+    base.params,
+  ]);
+
   const [deviceCertificate, setDeviceCertificate] =
     useState<HardwareCertificateInfo | null>(null);
+
+  // The source is remembered once a signature succeeds; which ID signed never is.
+  const recordedResult = useRef(false);
+  useEffect(() => {
+    if (!base.hasResults) {
+      recordedResult.current = false;
+      return;
+    }
+    if (recordedResult.current) return;
+    recordedResult.current = true;
+    rememberSignMode(base.params.parameters.signMode);
+  }, [base.hasResults, base.params.parameters.signMode]);
   // No signature tile starts chosen: until one is picked the stamp is drawn with
   // its details only and Sign stays disabled, so nothing unchosen is signed.
   const [signaturePicked, setSignaturePicked] = useState(false);
@@ -250,7 +298,7 @@ const CertSign = (props: BaseToolProps) => {
       ...(base.params.parameters.signMode === "DEVICE"
         ? [
             {
-              title: t("certSign.device.stepTitle", "This device"),
+              title: t("certSign.signer.stepTitle", "Sign as"),
               ...stepCollapse("device"),
               content: (
                 <HardwareCertificateSettings
