@@ -20,6 +20,10 @@ const SAMPLE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/sample.pdf",
 );
+const COMPARE_PDF = path.join(
+  import.meta.dirname,
+  "../test-fixtures/compare_sample_a.pdf",
+);
 
 test.use({ autoGoto: false });
 
@@ -83,16 +87,35 @@ function viewerActiveFile(page: import("@playwright/test").Page) {
   return page.locator(".file-sidebar-file-item.viewed .file-sidebar-file-name");
 }
 
-/** The tile the insertion line is currently drawn against. */
-function dropTarget(page: import("@playwright/test").Page) {
-  return page.locator("[data-page-id][data-drop-before]");
+/**
+ * Waits until the track holding `anchorId` shows `pageId` right beside it. The
+ * pages reorder while the drag is still held, so this reads the live preview.
+ */
+async function expectShownBeside(
+  page: import("@playwright/test").Page,
+  pageId: string | null,
+  anchorId: string | null,
+  side: "before" | "after",
+) {
+  await expect
+    .poll(() =>
+      page.locator(`[data-page-id="${anchorId}"]`).evaluate((tile, side) => {
+        const ids = Array.from(
+          tile
+            .closest("[data-track-lane]")
+            ?.querySelectorAll("[data-page-id]") ?? [],
+          (t) => t.getAttribute("data-page-id"),
+        );
+        const at = ids.indexOf(tile.getAttribute("data-page-id"));
+        return ids[side === "before" ? at - 1 : at + 1] ?? null;
+      }, side),
+    )
+    .toBe(pageId);
 }
 
 /**
- * Releases once the insertion line shows the drop landing beside `to`: the drop
- * resolves against dnd-kit's hovered target, which can trail the last pointer
- * move, so releasing at once can land a slot short. Past the midpoint, `to` must
- * be the last page of its track.
+ * Releases once the preview shows the page beside `to`: the hovered target can
+ * trail the last pointer move, so releasing at once can land a slot short.
  */
 async function dragPageOnto(
   page: import("@playwright/test").Page,
@@ -100,12 +123,62 @@ async function dragPageOnto(
   to: import("@playwright/test").Locator,
   fractionAcross = 0.25,
 ) {
+  // Positional locators re-resolve as the pages make room, so pin the ids.
+  const fromId = await from.getAttribute("data-page-id");
+  const toId = await to.getAttribute("data-page-id");
   await dragPageOver(page, from, to, fractionAcross);
-  await expect(to).toHaveAttribute(
-    fractionAcross < 0.5 ? "data-drop-before" : "data-drop-after-last",
-    "true",
+  await expectShownBeside(
+    page,
+    fromId,
+    toId,
+    fractionAcross < 0.5 ? "before" : "after",
   );
   await page.mouse.up();
+}
+
+/**
+ * Moves the held pointer to (x, y) and releases it after the render that move
+ * causes but before dnd-kit's onDragMove for it runs. React runs a move's
+ * effects in a later task than its commit, and the browser can deliver a real
+ * release in between. The release goes out on the first style change in the
+ * page that sets a translate3d transform, which is the drag overlay following
+ * the move.
+ */
+async function releaseBeforeMoveIsHandled(
+  page: import("@playwright/test").Page,
+  x: number,
+  y: number,
+) {
+  await page.evaluate(
+    ({ x, y }) =>
+      new Promise<void>((resolve, reject) => {
+        const init = { clientX: x, clientY: y, bubbles: true };
+        const target = document.elementFromPoint(x, y) ?? document.body;
+        const overlayMoved = new MutationObserver((records) => {
+          const moved = records.some((record) =>
+            (record.target as HTMLElement).style.transform.includes(
+              "translate3d",
+            ),
+          );
+          if (!moved) return;
+          overlayMoved.disconnect();
+          clearTimeout(giveUp);
+          target.dispatchEvent(new PointerEvent("pointerup", init));
+          resolve();
+        });
+        const giveUp = setTimeout(() => {
+          overlayMoved.disconnect();
+          reject(new Error("the drag overlay did not move"));
+        }, 5_000);
+        overlayMoved.observe(document.body, {
+          attributes: true,
+          attributeFilter: ["style"],
+          subtree: true,
+        });
+        target.dispatchEvent(new PointerEvent("pointermove", init));
+      }),
+    { x, y },
+  );
 }
 
 /** Drops `from` into the empty gap between two adjacent tiles, over neither. */
@@ -120,6 +193,8 @@ async function dragPageIntoGap(
   const right = await rightTile.boundingBox();
   if (!source || !left || !right)
     throw new Error("drag endpoints are not laid out");
+  const fromId = await from.getAttribute("data-page-id");
+  const leftId = await leftTile.getAttribute("data-page-id");
   const gapX = (left.x + left.width + right.x) / 2;
   const gapY = left.y + left.height / 2;
   await page.mouse.move(
@@ -134,7 +209,7 @@ async function dragPageIntoGap(
       { steps: 8 },
     );
   }
-  await expect(rightTile).toHaveAttribute("data-drop-before", "true");
+  await expectShownBeside(page, fromId, leftId, "after");
   await page.mouse.up();
 }
 
@@ -207,6 +282,44 @@ async function openPageEditor(page: import("@playwright/test").Page) {
     1,
     { timeout: 30_000 },
   );
+}
+
+/**
+ * Opens a generated eight-page PDF, then `others`, with the pages wrapped:
+ * seven fill a row and the eighth sits alone on a second one, which goes as
+ * soon as that page is shown in another track. Returns the eight-page track.
+ */
+async function openWrappedEightPages(
+  page: import("@playwright/test").Page,
+  others: string[],
+) {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (let i = 1; i <= 8; i++) {
+    doc
+      .addPage([595, 842])
+      .drawText(`page ${i}`, { x: 60, y: 700, size: 28, font });
+  }
+  const eightPdf = test.info().outputPath("eight-pages.pdf");
+  fs.writeFileSync(eightPdf, await doc.save());
+
+  await page.goto("/editor", {
+    waitUntil: "domcontentloaded",
+    timeout: 120_000,
+  });
+  await uploadFiles(page, [eightPdf, ...others]);
+  await dismissTourTooltip(page);
+  await switchView(page, "Page Editor");
+  const eight = track(page, "eight-pages.pdf");
+  const tiles = eight.locator("[data-page-id]");
+  await expect(tiles).toHaveCount(8, { timeout: 30_000 });
+  await page.getByRole("button", { name: "Wrap pages" }).click();
+
+  const seventh = await tiles.nth(6).boundingBox();
+  const last = await tiles.nth(7).boundingBox();
+  if (!seventh || !last) throw new Error("pages are not laid out");
+  expect(last.y).toBeGreaterThan(seventh.y);
+  return eight;
 }
 
 test.describe("Page Editor tracks", () => {
@@ -710,49 +823,38 @@ test.describe("Page Editor tracks", () => {
     await expect(tiles.last().locator("[data-blank-page]")).toBeVisible();
   });
 
-  test("the insertion line marks where a right-to-left drag actually lands", async ({
+  test("the other pages make room while a page is dragged, and the drop keeps that order", async ({
     page,
   }) => {
     await openPageEditor(page);
     const rotated = track(page, "rotated-pages.pdf");
     expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
 
+    // Drag page 4 leftwards onto page 2's left half. Before the release the
+    // track already shows it ahead of 90.
     const tiles = rotated.locator("[data-page-id]");
-    const second = tiles.nth(1);
-    const secondId = await second.getAttribute("data-page-id");
-
-    // Drag page 4 leftwards, crossing page 2's right half before settling on
-    // its left half. The line must follow the pointer across the midpoint, not
-    // stay where the tile was first entered.
-    await dragPageOver(page, tiles.nth(3), second, 0.25);
-    await expect(dropTarget(page)).toHaveAttribute(
-      "data-page-id",
-      secondId as string,
-    );
+    await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.25);
+    await expect
+      .poll(() => readRotations(rotated, 4))
+      .toEqual([0, 180, 90, 270]);
 
     await page.mouse.up();
-
-    // And the drop lands exactly where the line was: 180 ahead of 90.
     expect(await readRotations(rotated, 4)).toEqual([0, 180, 90, 270]);
   });
 
-  test("the insertion line follows the pointer past a tile's midpoint", async ({
+  test("the preview follows the pointer past a tile's midpoint", async ({
     page,
   }) => {
     await openPageEditor(page);
     const rotated = track(page, "rotated-pages.pdf");
     expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
 
+    // Settling on page 2's right half puts the page after it, not before.
     const tiles = rotated.locator("[data-page-id]");
-    const thirdId = await tiles.nth(2).getAttribute("data-page-id");
-
-    // Settling on page 2's RIGHT half must mark page 3 instead, since the page
-    // is inserted after page 2.
     await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.75);
-    await expect(dropTarget(page)).toHaveAttribute(
-      "data-page-id",
-      thirdId as string,
-    );
+    await expect
+      .poll(() => readRotations(rotated, 4))
+      .toEqual([0, 90, 180, 270]);
 
     await page.mouse.up();
     expect(await readRotations(rotated, 4)).toEqual([0, 90, 180, 270]);
@@ -892,6 +994,313 @@ test.describe("Page Editor tracks", () => {
     await expect(
       page.locator('[data-page-id][data-selected="true"]'),
     ).toHaveCount(2);
+  });
+
+  test("a selection can be dropped onto a track whose pages are all selected", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const sample = track(page, "sample.pdf");
+    const tiles = rotated.locator("[data-page-id]");
+    await expect(tiles).toHaveCount(4, { timeout: 30_000 });
+
+    await tiles.nth(0).click();
+    await sample.locator("[data-page-id]").first().click();
+    await expect(
+      page.locator('[data-page-id][data-selected="true"]'),
+    ).toHaveCount(2);
+
+    await dragPageOver(
+      page,
+      tiles.nth(0),
+      sample.locator("[data-page-id]").first(),
+      0.75,
+    );
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2, {
+      timeout: 5_000,
+    });
+    await page.mouse.up();
+
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2);
+    await expect(rotated.locator("[data-page-id]")).toHaveCount(3);
+  });
+
+  test("a release right after the pointer crosses into another track lands there", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const sample = track(page, "sample.pdf");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    const tiles = rotated.locator("[data-page-id]");
+    const target = await sample.locator("[data-page-id]").boundingBox();
+    if (!target) throw new Error("drag endpoints are not laid out");
+    await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.25);
+    await expect
+      .poll(() => readRotations(rotated, 4))
+      .toEqual([0, 180, 90, 270]);
+
+    // One move takes the pointer from one track's page to the other's, and
+    // nothing moves again before the release.
+    await page.mouse.move(
+      target.x + target.width * 0.25,
+      target.y + target.height / 2,
+    );
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2, {
+      timeout: 5_000,
+    });
+    await page.mouse.up();
+
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2);
+    expect(await readRotations(rotated, 3)).toEqual([0, 90, 270]);
+  });
+
+  test("a release that beats the last move's handler lands under the pointer", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const sample = track(page, "sample.pdf");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    const tiles = rotated.locator("[data-page-id]");
+    const target = await sample.locator("[data-page-id]").boundingBox();
+    if (!target) throw new Error("drag endpoints are not laid out");
+    await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.25);
+    await expect
+      .poll(() => readRotations(rotated, 4))
+      .toEqual([0, 180, 90, 270]);
+
+    await releaseBeforeMoveIsHandled(
+      page,
+      target.x + target.width * 0.25,
+      target.y + target.height / 2,
+    );
+
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2);
+    expect(await readRotations(rotated, 3)).toEqual([0, 90, 270]);
+  });
+
+  test("a release that beats the first move's handler lands under the pointer", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const sample = track(page, "sample.pdf");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    const tiles = rotated.locator("[data-page-id]");
+    const source = await tiles.nth(3).boundingBox();
+    const target = await sample.locator("[data-page-id]").boundingBox();
+    if (!source || !target) throw new Error("drag endpoints are not laid out");
+    const x = source.x + source.width / 2;
+    const y = source.y + source.height / 2;
+    // One step past the activation distance starts the drag, and dnd-kit
+    // reports no move for it. The picked-up page dims once the drag is on.
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 10, y);
+    await expect
+      .poll(() =>
+        tiles.nth(3).evaluate((tile) => getComputedStyle(tile).opacity),
+      )
+      .not.toBe("1");
+
+    await releaseBeforeMoveIsHandled(
+      page,
+      target.x + target.width * 0.25,
+      target.y + target.height / 2,
+    );
+
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2);
+    expect(await readRotations(rotated, 3)).toEqual([0, 90, 270]);
+  });
+
+  test("a drag after a release that beat its last move starts where its page is", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const sample = track(page, "sample.pdf");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    const tiles = rotated.locator("[data-page-id]");
+    const target = await sample.locator("[data-page-id]").boundingBox();
+    if (!target) throw new Error("drag endpoints are not laid out");
+    await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.25);
+    await expect
+      .poll(() => readRotations(rotated, 4))
+      .toEqual([0, 180, 90, 270]);
+    await releaseBeforeMoveIsHandled(
+      page,
+      target.x + target.width * 0.25,
+      target.y + target.height / 2,
+    );
+    // The release above was dispatched in the page, so Playwright still
+    // holds the button down.
+    await page.mouse.up();
+
+    // dnd-kit still runs that move's onDragMove after the drop. A short drag
+    // that ends on its own page must not pick up the target it resolved.
+    const ids = () =>
+      tiles.evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("data-page-id")),
+      );
+    const before = await ids();
+    const box = await tiles.first().boundingBox();
+    if (!box) throw new Error("tile is not laid out");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 10, y, { steps: 4 });
+    await page.mouse.up();
+
+    expect(await ids()).toEqual(before);
+  });
+
+  test("a page dropped back onto itself leaves the track unedited", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    const box = await rotated.locator("[data-page-id]").nth(1).boundingBox();
+    if (!box) throw new Error("tile is not laid out");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (const dx of [10, 25, -25, 10]) {
+      await page.mouse.move(x + dx, y, { steps: 4 });
+    }
+    await page.mouse.up();
+
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+    await expect(rotated).not.toContainText("edited");
+    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  });
+
+  test("escape during a drag puts the pages back where they were", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const sample = track(page, "sample.pdf");
+    const tiles = rotated.locator("[data-page-id]");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    await tiles.nth(0).click();
+    await tiles.nth(2).click();
+    await dragPageOver(
+      page,
+      tiles.nth(0),
+      sample.locator("[data-page-id]").first(),
+      0.75,
+    );
+    await expect(sample.locator("[data-page-id]")).toHaveCount(3, {
+      timeout: 5_000,
+    });
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+    await expect(sample.locator("[data-page-id]")).toHaveCount(1);
+    await expect(rotated).not.toContainText("edited");
+  });
+
+  test("a wrapped track losing its last row does not undo the preview", async ({
+    page,
+  }) => {
+    const eight = await openWrappedEightPages(page, [SAMPLE_PDF]);
+    const sample = track(page, "sample.pdf");
+    const tiles = eight.locator("[data-page-id]");
+    await expect(sample.locator("[data-page-id]")).toHaveCount(1, {
+      timeout: 30_000,
+    });
+    const last = await tiles.nth(7).boundingBox();
+    const target = await sample.locator("[data-page-id]").boundingBox();
+    if (!last || !target) throw new Error("drag endpoints are not laid out");
+    const lastId = await tiles.nth(7).getAttribute("data-page-id");
+
+    // Low on the target tile, where the tracks moving up leave the pointer
+    // over no drop target at all. If that cleared the target, each wiggle
+    // would flip the preview between the two orders.
+    const toX = target.x + target.width * 0.75;
+    const toY = target.y + target.height * 0.85;
+    await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
+    await page.mouse.down();
+    for (const step of [0.2, 0.5, 0.8, 1]) {
+      await page.mouse.move(
+        last.x + last.width / 2 + (toX - last.x - last.width / 2) * step,
+        last.y + last.height / 2 + (toY - last.y - last.height / 2) * step,
+        { steps: 8 },
+      );
+    }
+    for (let i = 0; i < 5; i++) {
+      await page.mouse.move(toX + (i % 2 === 0 ? 3 : -3), toY);
+      await expect(sample.locator("[data-page-id]")).toHaveCount(2, {
+        timeout: 2_000,
+      });
+    }
+    await page.mouse.up();
+
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2);
+    await expect(sample.locator(`[data-page-id="${lastId}"]`)).toHaveCount(1);
+    await expect(tiles).toHaveCount(7);
+  });
+
+  test("a still release after the tracks shift under the pointer drops where the preview shows", async ({
+    page,
+  }) => {
+    const eight = await openWrappedEightPages(page, [SAMPLE_PDF, ROTATED_PDF]);
+    const sample = track(page, "sample.pdf");
+    const rotated = track(page, "rotated-pages.pdf");
+    const tiles = eight.locator("[data-page-id]");
+    await expect(sample.locator("[data-page-id]")).toHaveCount(1, {
+      timeout: 30_000,
+    });
+    await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
+      timeout: 30_000,
+    });
+    const last = await tiles.nth(7).boundingBox();
+    const target = await sample.locator("[data-page-id]").boundingBox();
+    if (!last || !target) throw new Error("drag endpoints are not laid out");
+
+    // Along page 8's own row first, which leaves it where it is. Then one
+    // move onto sample.pdf: the eight-page track loses its second row and the
+    // tracks below slide up under the pointer, which does not move again.
+    const x = last.x + last.width / 2;
+    const y = last.y + last.height / 2;
+    const toX = target.x + target.width * 0.75;
+    const toY = target.y + target.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (const dx of [20, 60, 120, 200]) {
+      await page.mouse.move(x + dx, y, { steps: 4 });
+    }
+    await page.mouse.move(toX, toY);
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2);
+    await expect(tiles).toHaveCount(7);
+    await expect
+      .poll(async () => {
+        const box = await rotated.boundingBox();
+        return (
+          box != null &&
+          box.x <= toX &&
+          toX <= box.x + box.width &&
+          box.y <= toY &&
+          toY <= box.y + box.height
+        );
+      })
+      .toBe(true);
+    await page.mouse.up();
+
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2);
+    await expect(rotated.locator("[data-page-id]")).toHaveCount(4);
   });
 
   test("a long track mounts only a window of its pages", async ({ page }) => {
@@ -1328,6 +1737,63 @@ test.describe("Page Editor tracks", () => {
       track(page, "rotated-pages.pdf").locator("[data-page-id]"),
     ).toHaveCount(4);
     await expect(track(page, "rotated-pages.pdf")).not.toContainText("edited");
+  });
+
+  test("a track released before its last move is handled lands under the pointer", async ({
+    page,
+  }) => {
+    await page.goto("/editor", {
+      waitUntil: "domcontentloaded",
+      timeout: 120_000,
+    });
+    await uploadFiles(page, [ROTATED_PDF, SAMPLE_PDF, COMPARE_PDF]);
+    await dismissTourTooltip(page);
+    await switchView(page, "Page Editor");
+    const compare = track(page, "compare_sample_a.pdf");
+    await expect(compare.locator("[data-page-id]").first()).toBeVisible({
+      timeout: 30_000,
+    });
+    expect(await trackOrder(page)).toEqual([
+      "rotated-pages.pdf",
+      "sample.pdf",
+      "compare_sample_a.pdf",
+    ]);
+
+    // Hold rotated-pages.pdf low on sample.pdf until the marker shows above
+    // compare_sample_a.pdf, then let go low on compare_sample_a.pdf, which
+    // puts it last. Resolving against the hovered sample.pdf instead would
+    // put it above compare_sample_a.pdf, and a lost release would leave it
+    // first.
+    const from = await page
+      .locator('section[aria-label="rotated-pages.pdf"] header')
+      .boundingBox();
+    const middle = await track(page, "sample.pdf").boundingBox();
+    const last = await compare.boundingBox();
+    if (!from || !middle || !last) throw new Error("tracks are not laid out");
+    const x = from.x + 140;
+    const fromY = from.y + from.height / 2;
+    const toY = middle.y + middle.height * 0.75;
+    await page.mouse.move(x, fromY);
+    await page.mouse.down();
+    for (const step of [0.3, 0.7, 1]) {
+      await page.mouse.move(x, fromY + (toY - fromY) * step, { steps: 8 });
+    }
+    const markerAboveLast = () =>
+      compare.evaluate(
+        (section) =>
+          getComputedStyle(section.parentElement!, "::before").content,
+      );
+    await expect.poll(markerAboveLast).not.toBe("none");
+
+    await releaseBeforeMoveIsHandled(page, x, last.y + last.height * 0.75);
+
+    // The marker goes in the same render that applies the reorder.
+    await expect.poll(markerAboveLast).toBe("none");
+    expect(await trackOrder(page)).toEqual([
+      "sample.pdf",
+      "compare_sample_a.pdf",
+      "rotated-pages.pdf",
+    ]);
   });
 
   test("reordering tracks keeps pending page edits and their undo history", async ({
