@@ -189,6 +189,20 @@ class WatermarkControllerMoreTest {
     }
 
     @Test
+    @DisplayName("CJK watermark loads the compact pan-CJK fallback")
+    void cjkAlphabet() throws Exception {
+        AddWatermarkRequest request = baseRequest();
+        request.setWatermarkType("text");
+        request.setWatermarkText("日本語");
+        request.setAlphabet("japanese");
+
+        ResponseEntity<Resource> response = controller.addWatermark(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+    }
+
+    @Test
     @DisplayName("unknown watermark type is rejected with a message naming the field")
     void unknownTypeRejected() {
         AddWatermarkRequest request = baseRequest();

@@ -1,23 +1,19 @@
 #!/usr/bin/env python3
 """
-Subset the four Noto CJK fallback fonts to their codepage coverage.
+Subset the four Noto CJK test fixtures to their codepage coverage.
 
-The fonts under app/core/src/main/resources/static/fonts are the single source
-for the backend classpath and for the frontend build copy. NotoSansSC,
-NotoSansTC, NotoSansJP and NotoSansKR are the large faces, about 40 MB raw and
-about 19 MB brotli together; the rest of the set is small enough to ship whole.
+Production uses `DroidSansFallbackFull.ttf`; these Noto faces remain test
+fixtures and are excluded from `bootJar` and the Vite bundles.
 
-Each face is reduced to the characters its codepage can encode, so documents in
-that language keep rendering while the files that never get downloaded travel
-much smaller. The codepages are the Windows ones (cp936, big5hkscs, cp932,
-cp949) rather than the stricter GB2312, Big5, Shift_JIS and EUC-KR sets, because
-the Windows sets also cover the characters these languages use in practice.
+Each face is reduced to the characters its codepage can encode, so the fixture
+files stay small enough for the test tree. The codepages are the Windows ones
+(cp936, big5hkscs, cp932, cp949) rather than the stricter GB2312, Big5,
+Shift_JIS and EUC-KR sets, because the Windows sets also cover the characters
+these languages use in practice.
 
 Run it with the engine environment, which carries fontTools:
 
     uv run --project engine --locked python scripts/subset_cjk_fallback_fonts.py
-
-The full faces stay in git history if a wider coverage is ever needed.
 """
 
 from __future__ import annotations

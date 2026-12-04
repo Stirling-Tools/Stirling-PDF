@@ -102,6 +102,15 @@ RUN apt-get update \
     && sh /tmp/slim-onnxruntime.sh /layers/dependencies
 
 
+# Stage 2b: the base image already carries Droid Sans Fallback Full; the Noto
+# CJK files are test fixtures and a second Droid face would only duplicate it.
+FROM app-build AS app-fonts
+RUN mkdir -p /app-fonts && \
+    cp app/core/src/main/resources/static/fonts/*.ttf /app-fonts/ && \
+    rm -f /app-fonts/NotoSansSC-Regular.ttf /app-fonts/NotoSansTC-Regular.ttf \
+          /app-fonts/NotoSansJP-Regular.ttf /app-fonts/NotoSansKR-Regular.ttf \
+          /app-fonts/DroidSansFallbackFull.ttf
+
 # Stage 3: Final runtime image on top of pre-built base
 FROM ${BASE_IMAGE}
 
@@ -123,7 +132,7 @@ COPY --link --chown=1000:1000 scripts/ /scripts/
 COPY --link --from=app-build --chown=1000:1000 /preinstalled-models/ /opt/stirling/preinstalled-models/
 
 # Fonts go to system dir, root ownership is correct (world-readable)
-COPY app/core/src/main/resources/static/fonts/*.ttf /usr/share/fonts/truetype/
+COPY --link --from=app-fonts /app-fonts/*.ttf /usr/share/fonts/truetype/
 
 # Permissions and configuration
 RUN set -eux; \
