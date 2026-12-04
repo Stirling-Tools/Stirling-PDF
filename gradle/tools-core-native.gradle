@@ -1,0 +1,149 @@
+// Builds a tools-core/ Rust library natively for this machine and bundles it in the
+// project's resources, where RustToolsLibrary loads it from. A missing toolchain or a
+// failed cargo build only warns: the backend still builds, and the endpoints that need
+// the library answer 503.
+//
+// Apply this script, then call toolsCoreNative('<cargo package>').
+
+import org.apache.tools.ant.taskdefs.condition.Os
+
+// By absolute path: a Gradle daemon starts processes with the PATH it was launched with, which
+// may lack cargo even when the invoking shell's PATH has it.
+def findCargo() {
+    def name = Os.isFamily(Os.FAMILY_WINDOWS) ? 'cargo.exe' : 'cargo'
+    return System.getenv('PATH')?.split(File.pathSeparator)
+            ?.collect { new File(it, name) }
+            ?.find { it.canExecute() }
+}
+
+ext.toolsCoreNative = { String cargoPackage ->
+    def toolsCoreDir = rootProject.file('tools-core')
+    def libraryName = System.mapLibraryName(cargoPackage.replace('-', '_'))
+    // Only a successful build lands here, so a stale library in cargo's target/ is never bundled.
+    def bundleDir = project.layout.buildDirectory.dir("tools-core-natives/${cargoPackage}")
+    // Hazard: must equal jpdfium's NativeLoader.detectPlatform() on the machine that runs the
+    // jar, which RustToolsLibrary uses to find the library.
+    def platform = {
+        def osName = System.getProperty('os.name').toLowerCase()
+        def osArch = System.getProperty('os.arch').toLowerCase()
+        def arch = (osArch.contains('aarch64') || osArch.contains('arm64')) ? 'arm64' : 'x64'
+        if (osName.contains('win')) return "windows-${arch}"
+        if (osName.contains('mac')) return "darwin-${arch}"
+        return "linux-${arch}"
+    }()
+    def cargo = findCargo()
+    // Set by CI once the Developer ID certificate is in the keychain. Notarization rejects a
+    // dylib nested anywhere in the app, a jar included, without a Developer ID signature and a
+    // secure timestamp, which is how jpdfium's natives arrive.
+    def signingIdentity = Os.isFamily(Os.FAMILY_MAC) ? System.getenv('APPLE_SIGNING_IDENTITY') : null
+    def providers = project.providers
+
+    def build = project.tasks.register('buildToolsCoreNative', Exec) {
+        group = 'build'
+        description = "Build the ${cargoPackage} Rust library for this machine"
+        workingDir toolsCoreDir
+        commandLine cargo?.absolutePath ?: 'cargo', 'build', '--release', '-p', cargoPackage
+        inputs.files(project.fileTree(toolsCoreDir) {
+            include 'Cargo.toml', 'Cargo.lock', '**/Cargo.toml', '**/build.rs', '**/src/**/*.rs'
+            exclude 'target/**'
+        })
+        // The classifier embeds these rules at build time.
+        inputs.files(rootProject.fileTree('frontend/src/editor/proprietary/services/heuristic/rules'))
+        inputs.property('signingIdentity', signingIdentity ?: '')
+        outputs.dir(bundleDir)
+        ignoreExitValue = true
+        onlyIf {
+            if (cargo == null) {
+                logger.warn("cargo not found: the ${cargoPackage} Rust library is not bundled")
+            }
+            cargo != null
+        }
+        doLast {
+            def bundle = bundleDir.get().dir(platform).asFile
+            bundle.deleteDir()
+            if (executionResult.get().exitValue != 0) {
+                logger.warn("cargo build failed: the ${cargoPackage} Rust library is not bundled " +
+                        '(run `task tools-core:build:native` to see why)')
+                return
+            }
+            bundle.mkdirs()
+            def bundled = new File(bundle, libraryName)
+            java.nio.file.Files.copy(
+                    new File(toolsCoreDir, "target/release/${libraryName}").toPath(),
+                    bundled.toPath())
+            if (signingIdentity) {
+                def signed = providers.exec {
+                    commandLine '/usr/bin/codesign', '--force', '--timestamp', '--options', 'runtime',
+                            '--sign', signingIdentity, bundled.absolutePath
+                    ignoreExitValue = true
+                }
+                if (signed.result.get().exitValue != 0) {
+                    throw new GradleException("codesign failed for ${libraryName}: " +
+                            signed.standardError.asText.get())
+                }
+            }
+        }
+    }
+
+    project.tasks.named('processResources') {
+        dependsOn build
+        from(bundleDir) {
+            into 'tools-core/natives'
+        }
+    }
+}
+
+// Builds a tools-core/ Rust library as wasm and bundles it beside the native one, where
+// WasmToolsModule loads it from, to run the browser's exact module on the JVM. Like the native
+// build, a missing toolchain or target only warns.
+//
+// Call toolsCoreWasm('<cargo package>') after toolsCoreNative.
+
+ext.toolsCoreWasm = { String cargoPackage ->
+    def toolsCoreDir = rootProject.file('tools-core')
+    def wasmTarget = 'wasm32-unknown-unknown'
+    def moduleName = "${cargoPackage.replace('-', '_')}.wasm"
+    def bundleDir = project.layout.buildDirectory.dir("tools-core-wasm/${cargoPackage}")
+    def cargo = findCargo()
+
+    def build = project.tasks.register('buildToolsCoreWasm', Exec) {
+        group = 'build'
+        description = "Build the ${cargoPackage} Rust library as wasm"
+        workingDir toolsCoreDir
+        commandLine cargo?.absolutePath ?: 'cargo', 'build', '--release', '--target', wasmTarget,
+                '-p', cargoPackage
+        inputs.files(project.fileTree(toolsCoreDir) {
+            include 'Cargo.toml', 'Cargo.lock', '**/Cargo.toml', '**/build.rs', '**/src/**/*.rs'
+            exclude 'target/**'
+        })
+        inputs.files(rootProject.fileTree('frontend/src/editor/proprietary/services/heuristic/rules'))
+        outputs.dir(bundleDir)
+        ignoreExitValue = true
+        onlyIf {
+            if (cargo == null) {
+                logger.warn("cargo not found: the ${cargoPackage} wasm module is not bundled")
+            }
+            cargo != null
+        }
+        doLast {
+            def bundle = bundleDir.get().asFile
+            bundle.deleteDir()
+            if (executionResult.get().exitValue != 0) {
+                logger.warn("cargo build failed: the ${cargoPackage} wasm module is not bundled " +
+                        "(is the ${wasmTarget} target installed?)")
+                return
+            }
+            bundle.mkdirs()
+            java.nio.file.Files.copy(
+                    new File(toolsCoreDir, "target/${wasmTarget}/release/${moduleName}").toPath(),
+                    new File(bundle, moduleName).toPath())
+        }
+    }
+
+    project.tasks.named('processResources') {
+        dependsOn build
+        from(bundleDir) {
+            into 'tools-core/wasm'
+        }
+    }
+}

@@ -77,6 +77,7 @@ app/core/src/main/resources/static/mstile-*.png
 app/core/src/main/resources/static/favicon.png
 app/core/src/main/resources/static/safari-pinned-tab.svg
 app/core/src/main/resources/static/pdfium/
+app/core/src/main/resources/static/wasm/
 app/core/src/main/resources/static/pdfjs/
 app/core/src/main/resources/static/vendor/
 app/core/src/main/resources/static/**/*.gz
@@ -193,6 +194,9 @@ common/build
 proprietary/build
 stirling-pdf/build
 frontend/src-tauri/provisioner/target
+frontend/public/wasm/
+frontend/src/editor/proprietary/services/wasm/
+tools-core/target/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

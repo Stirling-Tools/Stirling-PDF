@@ -49,6 +49,9 @@ dependencies {
     api 'com.posthog.java:posthog:1.2.0'
     api "org.apache.commons:commons-lang3:${commonsLang3}"
     api 'com.drewnoakes:metadata-extractor:2.21.0' // Image metadata extractor
+    // Runs tools-core wasm on the JVM, to measure against the native library.
+    implementation 'com.dylibso.chicory:runtime:1.7.5'
+    implementation 'com.dylibso.chicory:compiler:1.7.5'
     // In-process HTML to PDF for FileToPdf
     implementation "com.stirling:stirling-office-convert-topdf:$officeConvertVersion"
     api 'com.vladsch.flexmark:flexmark-html2md-converter:0.64.8'

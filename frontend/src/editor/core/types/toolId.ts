@@ -34,6 +34,7 @@ export const CORE_REGULAR_TOOL_IDS = [
   "pageLayout",
   "scalePages",
   "adjustContrast",
+  "adjustColorsRust",
   "crop",
   "pdfToSinglePage",
   "repair",
