@@ -10,15 +10,16 @@ dependencies = []
 engine = [
     "cryptography>=50.0.2",
     "fastapi>=0.162.2",
+    # Imported directly by stirling.services.runtime; the model SDKs share this client library.
+    "httpx2>=2.12.0",
     "opentelemetry-sdk>=1.45.2",
     "pgvector>=0.5.1",
     "posthog>=7.53.0",
     "psycopg[binary,pool]>=3.3.6",
     "pydantic>=2.14.3",
-    # Keep the supported 1.x API while including its security backports.
     # Explicit extras: the `pydantic-ai` meta-package pulls all 20 providers (~230MB).
     # No `voyageai` extra either; stirling.documents.voyage speaks its API directly.
-    "pydantic-ai-slim[anthropic,openai]>=1.107.9,<2.0.0",
+    "pydantic-ai-slim[anthropic,openai]>=2.77.0,<3.0.0",
     "pydantic-settings>=2.16.2",
     "python-dotenv>=1.2.3",
     # Lets the image's init script read aiEngine.enabled from settings.yml before starting us.
