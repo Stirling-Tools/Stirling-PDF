@@ -434,6 +434,9 @@ describe("Convert Tool Integration Tests", () => {
         pdfToCbrOptions: {
           dpi: 150,
         },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
         cbzOptions: {
           optimizeForEbook: false,
         },
@@ -543,6 +546,9 @@ describe("Convert Tool Integration Tests", () => {
         pdfToCbrOptions: {
           dpi: 150,
         },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
         cbzOptions: {
           optimizeForEbook: false,
         },
@@ -609,6 +615,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -682,6 +691,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -762,6 +774,9 @@ describe("Convert Tool Integration Tests", () => {
         pdfToCbrOptions: {
           dpi: 150,
         },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
         cbzOptions: {
           optimizeForEbook: false,
         },
@@ -796,6 +811,7 @@ describe("Convert Tool Integration Tests", () => {
       const formDataCall = (mockedApiClient.post as Mock).mock
         .calls[0][1] as FormData;
       expect(formDataCall.get("pageNumbers")).toBe("all"); // Always "all" for simplified workflow
+      expect(formDataCall.get("singleFile")).toBe("false");
       expect(formDataCall.get("fileInput")).toBe(testFile);
 
       // Verify hook state updates correctly
@@ -841,6 +857,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -924,6 +943,9 @@ describe("Convert Tool Integration Tests", () => {
         pdfToCbrOptions: {
           dpi: 150,
         },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
         cbzOptions: {
           optimizeForEbook: false,
         },
@@ -991,6 +1013,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -1066,6 +1091,9 @@ describe("Convert Tool Integration Tests", () => {
         pdfToCbrOptions: {
           dpi: 150,
         },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
         cbzOptions: {
           optimizeForEbook: false,
         },
@@ -1133,6 +1161,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -1207,6 +1238,9 @@ describe("Convert Tool Integration Tests", () => {
         pdfToCbrOptions: {
           dpi: 150,
         },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
         cbzOptions: {
           optimizeForEbook: false,
         },
@@ -1279,6 +1313,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
         },
         cbzOptions: {
           optimizeForEbook: false,

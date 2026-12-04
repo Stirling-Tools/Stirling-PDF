@@ -4598,6 +4598,10 @@ title = "Convert"
 webOptions = "Web to PDF Options"
 zoomLevel = "Zoom Level"
 
+[convert.csvOptions]
+singleFile = "All tables in one file"
+singleFileDesc = "Put every table in one CSV, with a blank line between tables. When off, each table is its own CSV, zipped when there are several."
+
 [convert.ebookOptions]
 includePageNumbers = "Include page numbers"
 includeTableOfContents = "Include table of contents"

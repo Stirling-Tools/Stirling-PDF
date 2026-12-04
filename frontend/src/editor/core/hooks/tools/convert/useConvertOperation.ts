@@ -83,6 +83,7 @@ export const buildConvertFormData = (
     pdfxOptions,
     cbrOptions,
     pdfToCbrOptions,
+    pdfToCsvOptions,
     cbzOptions,
     cbzOutputOptions,
     ebookOptions,
@@ -155,6 +156,7 @@ export const buildConvertFormData = (
     formData.append("outputFormat", pdfxOptions?.outputFormat || "pdfx");
   } else if (fromExtension === "pdf" && toExtension === "csv") {
     formData.append("pageNumbers", "all");
+    formData.append("singleFile", String(pdfToCsvOptions.singleFile));
   } else if (fromExtension === "pdf" && toExtension === "xlsx") {
     formData.append("pageNumbers", "all");
   } else if (fromExtension === "cbr" && toExtension === "pdf") {
@@ -521,6 +523,9 @@ const CONVERT_OPTION_READERS: ConvertOptionReaders = {
     pdfToCbrOptions: {
       dpi: asInt(body.dpi, defaultParameters.pdfToCbrOptions.dpi),
     },
+  }),
+  "/api/v1/convert/pdf/csv": (body) => ({
+    pdfToCsvOptions: { singleFile: asFlag(body.singleFile) },
   }),
   "/api/v1/convert/cbz/pdf": (body) => ({
     cbzOptions: { optimizeForEbook: asFlag(body.optimizeForEbook) },

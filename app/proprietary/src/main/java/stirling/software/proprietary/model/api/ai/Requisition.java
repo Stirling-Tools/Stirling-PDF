@@ -11,7 +11,7 @@ import java.util.List;
  *
  * @param type Discriminator — always {@code "requisition"}.
  * @param needText 0-indexed page numbers requiring PDFBox plain-text extraction.
- * @param needTables 0-indexed page numbers requiring Tabula CSV extraction.
+ * @param needTables 0-indexed page numbers requiring table extraction to CSV.
  * @param needOcr 0-indexed page numbers requiring OCRmyPDF.
  * @param rationale Human-readable reason logged for observability.
  */

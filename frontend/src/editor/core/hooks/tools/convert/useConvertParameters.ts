@@ -60,6 +60,9 @@ export interface ConvertParameters extends BaseParameters {
   pdfToCbrOptions: {
     dpi: number;
   };
+  pdfToCsvOptions: {
+    singleFile: boolean;
+  };
   cbzOptions: {
     optimizeForEbook: boolean;
   };
@@ -124,6 +127,9 @@ export const defaultParameters: ConvertParameters = {
   },
   pdfToCbrOptions: {
     dpi: 150,
+  },
+  pdfToCsvOptions: {
+    singleFile: false,
   },
   cbzOptions: {
     optimizeForEbook: false,
