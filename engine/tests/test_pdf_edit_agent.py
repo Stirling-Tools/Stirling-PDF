@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 
 import pytest
+from pydantic import ValidationError
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from stirling.agents import PdfEditAgent, PdfEditParameterSelector, PdfEditPlanSelection
-from stirling.agents.pdf_edit import PdfEditNeedContentSelection, PdfEditPlanOutput
+from stirling.agents.pdf_edit import PdfEditNeedContentSelection, PdfEditPlanOutput, parameter_draft
 from stirling.contracts import (
     AiFile,
     ConversationMessage,
@@ -24,9 +28,12 @@ from stirling.contracts import (
 )
 from stirling.models import OPERATIONS, FileId, ParamToolModel
 from stirling.models.tool_models import (
+    AddPageNumbersParams,
+    AddWatermarkParams,
     Angle,
     FlattenParams,
     RotatePdfParams,
+    ScalePagesParams,
     SplitPagesParams,
     ToolEndpoint,
 )
@@ -610,3 +617,48 @@ async def test_pdf_edit_agent_ranks_operations_against_the_conversation_not_just
 
 def test_pdf_edit_agents_share_the_runtime_shortlist(runtime: AppRuntime) -> None:
     assert PdfEditAgent(runtime).shortlist is PdfEditAgent(runtime).shortlist is runtime.operation_shortlist
+
+
+def test_the_parameter_draft_makes_every_field_required_but_nullable() -> None:
+    schema = parameter_draft(AddWatermarkParams).model_json_schema(by_alias=True)
+
+    assert set(schema["required"]) == set(schema["properties"])
+    assert {"type": "null"} in schema["properties"]["watermarkText"]["anyOf"]
+    assert {"type": "null"} in schema["properties"]["rotation"]["anyOf"]
+
+
+def test_a_field_without_a_default_stays_non_null_in_the_draft() -> None:
+    font_type = parameter_draft(AddPageNumbersParams).model_json_schema(by_alias=True)["properties"]["fontType"]
+
+    assert "anyOf" not in font_type
+
+
+def test_a_null_in_the_draft_keeps_the_field_default() -> None:
+    draft = parameter_draft(AddWatermarkParams)
+    nulls = dict.fromkeys(draft.model_json_schema(by_alias=True)["properties"])
+
+    parameters = draft.model_validate({**nulls, "watermarkText": "DRAFT", "rotation": 45}).to_parameters()
+
+    assert parameters == AddWatermarkParams(watermark_text="DRAFT", rotation=45)
+
+
+def test_the_draft_keeps_the_real_parameter_constraints() -> None:
+    draft = parameter_draft(ScalePagesParams)
+    nulls = dict.fromkeys(draft.model_json_schema(by_alias=True)["properties"])
+
+    with pytest.raises(ValidationError):
+        draft.model_validate({**nulls, "pageSize": "CUSTOM", "customWidth": 100, "customHeight": -5})
+
+
+@pytest.mark.anyio
+async def test_the_parameter_selector_returns_the_values_the_model_set(runtime: AppRuntime) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        fields = dict.fromkeys(parameter_draft(AddWatermarkParams).model_json_schema(by_alias=True)["properties"])
+        return ModelResponse(parts=[TextPart(json.dumps({**fields, "watermarkText": "DRAFT", "opacity": 0.3}))])
+
+    selector = PdfEditParameterSelector(runtime)
+    request = PdfEditRequest(user_message="Watermark it DRAFT at 30% opacity", enabled_endpoints=list(OPERATIONS))
+    with selector.agent.override(model=FunctionModel(answer, profile={"supports_json_schema_output": True})):
+        parameters = await selector.select(request, [ToolEndpoint.ADD_WATERMARK], 0, [])
+
+    assert parameters == AddWatermarkParams(watermark_text="DRAFT", opacity=0.3)

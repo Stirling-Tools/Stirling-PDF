@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from typing import Literal, Protocol, overload
+from copy import copy
+from functools import cache
+from typing import Any, ClassVar, Literal, Protocol, overload
 
-from pydantic import Field
+from pydantic import Field, create_model
 from pydantic_ai import Agent
 from pydantic_ai.output import NativeOutput
+from pydantic_core import PydanticUndefined
 
 from stirling.agents._page_text import format_page_text, get_extracted_text_artifact, has_page_text
 from stirling.contracts import (
@@ -27,6 +30,7 @@ from stirling.contracts import (
 )
 from stirling.logging import Pretty
 from stirling.models import OPERATIONS, ApiModel, ParamToolModel, ToolEndpoint
+from stirling.models.tool_models import ParamToolModelType
 from stirling.services import (
     AppRuntime,
     OperationRanker,
@@ -109,6 +113,39 @@ class PdfEditSelectionAgent:
         return result.output
 
 
+class ParameterDraft(ApiModel):
+    """One operation's parameters as the model writes them: every field required, and those with a default nullable.
+
+    With every field optional, a model can end the object before it reaches values the request
+    gave, and Claude Haiku 5.5 does so often (a stamp's text, a rotation, custom page sizes).
+    Requiring each field makes the model decide every one; null keeps that field's default.
+    """
+
+    target: ClassVar[ParamToolModelType]
+
+    def to_parameters(self) -> ParamToolModel:
+        return self.target.model_validate({name: value for name, value in self if value is not None})
+
+
+@cache
+def parameter_draft(parameter_model: ParamToolModelType) -> type[ParameterDraft]:
+    """The draft model for ``parameter_model``: same fields, descriptions and constraints. Built once per model."""
+    # Any: create_model takes its fields as **kwargs beside its own keyword-only options, and only
+    # Any satisfies both for a type checker.
+    fields: dict[str, Any] = {}
+    for name, field in parameter_model.model_fields.items():
+        if field.is_required():
+            fields[name] = (field.annotation, field)
+            continue
+        required = copy(field)
+        required.default, required.default_factory = PydanticUndefined, None
+        annotation: Any = field.annotation
+        fields[name] = (annotation | None, required)
+    draft = create_model(parameter_model.__name__, __base__=ParameterDraft, __doc__=parameter_model.__doc__, **fields)
+    draft.target = parameter_model
+    return draft
+
+
 class ParameterSelector(Protocol):
     async def select(
         self,
@@ -126,7 +163,8 @@ class PdfEditParameterSelector:
             model=runtime.smart_model,
             system_prompt=(
                 "Generate only the parameter object for the selected PDF operation. "
-                "Use reasonable defaults when the request does not specify optional details. "
+                "Set every field the request gives a value for. Write null for a field the request "
+                "says nothing about, so it keeps its default. "
                 "Only fill fields that belong to the selected operation's parameter model. "
                 "When extracted page text is provided, use it to compute precise parameters "
                 "(e.g. exact page ranges that match a described pattern)."
@@ -142,16 +180,16 @@ class PdfEditParameterSelector:
         generated_steps: list[ToolOperationStep],
     ) -> ParamToolModel:
         operation_id = operation_plan[operation_index]
-        parameter_model = OPERATIONS[operation_id]
         prompt = self._build_parameter_prompt(request, operation_plan, operation_index, generated_steps)
         logger.debug("[pdf-edit params %s] prompt:\n%s", operation_id.name, prompt)
         parameter_result = await self.agent.run(
             prompt,
-            output_type=NativeOutput(parameter_model),
+            output_type=NativeOutput(parameter_draft(OPERATIONS[operation_id])),
             instructions=self._get_operation_instructions(operation_id),
         )
-        logger.debug("[pdf-edit params %s] output: %s", operation_id.name, Pretty(parameter_result.output))
-        return parameter_result.output
+        parameters = parameter_result.output.to_parameters()
+        logger.debug("[pdf-edit params %s] output: %s", operation_id.name, Pretty(parameters))
+        return parameters
 
     @staticmethod
     def _get_operation_instructions(operation_id: ToolEndpoint) -> str:
