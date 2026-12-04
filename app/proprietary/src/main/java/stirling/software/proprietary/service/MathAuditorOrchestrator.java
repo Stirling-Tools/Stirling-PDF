@@ -31,7 +31,7 @@ import tools.jackson.databind.ObjectMapper;
  * <p>Manages a four-step Java-Python protocol:
  *
  * <ol>
- *   <li>Classify all pages cheaply with PDFBox (no OCR or Tabula yet).
+ *   <li>Classify all pages cheaply with PDFBox (no OCR or table extraction yet).
  *   <li>Send the {@link FolioManifest} to the Python Examiner; receive a {@link Requisition}.
  *   <li>Fulfil the Requisition (text / tables / OCR) for only the requested pages.
  *   <li>Send the {@link Evidence} to the Python Auditor; receive a {@link Verdict}.

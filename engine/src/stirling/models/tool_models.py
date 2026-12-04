@@ -914,7 +914,7 @@ class PdfToCbzParams(ApiModel):
 
 class PdfToCsvParams(ApiModel):
     """
-    This operation takes an input PDF file and returns CSV file of whole page. Input:PDF Output:CSV Type:SIMO
+    Extracts the tables from the selected pages of a PDF into one CSV file, with a blank line between tables. Tables are found with or without ruled borders, and a table that continues across pages stays one table. Scanned pages need OCR first. Input:PDF Output:CSV Type:SISO
     """
 
     page_numbers: str = Field(

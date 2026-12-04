@@ -67,9 +67,11 @@ dependencies {
     implementation 'com.sun.xml.bind:jaxb-impl:2.3.9'
     implementation 'com.sun.xml.bind:jaxb-core:4.0.9'
 
-    // CVE-2022-25647: Explicit gson to prevent unsafe deserialization (tabula would pull 2.8.7)
-    implementation "com.google.code.gson:gson:${gsonVersion}"
     implementation 'org.apache.pdfbox:jbig2-imageio:3.0.5'
+    // ImageIO plugins PDFBox finds at runtime: without jpeg2000 a JPXDecode image in a PDF cannot
+    // be read, and jai-imageio-core is also what lets image to PDF accept PCX.
+    runtimeOnly 'com.github.jai-imageio:jai-imageio-core:1.4.0'
+    runtimeOnly 'com.github.jai-imageio:jai-imageio-jpeg2000:1.4.0'
     // OpenCSV: Stirling-PDF only uses CSVWriter, not the opencsv-bean module.
     // Exclude commons-beanutils + commons-collections.
     implementation('com.opencsv:opencsv:5.12.0') {

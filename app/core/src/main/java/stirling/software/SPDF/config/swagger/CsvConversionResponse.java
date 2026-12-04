@@ -21,24 +21,15 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
             @ApiResponse(
                     responseCode = "200",
                     description = "PDF tables extracted successfully to CSV format",
-                    content = {
-                        @Content(
-                                mediaType = "text/csv",
-                                schema =
-                                        @Schema(
-                                                type = "string",
-                                                format = "binary",
-                                                description =
-                                                        "CSV file containing extracted table data")),
-                        @Content(
-                                mediaType = "application/zip",
-                                schema =
-                                        @Schema(
-                                                type = "string",
-                                                format = "binary",
-                                                description =
-                                                        "ZIP archive containing multiple CSV files when multiple tables are extracted"))
-                    }),
+                    content =
+                            @Content(
+                                    mediaType = "text/csv",
+                                    schema =
+                                            @Schema(
+                                                    type = "string",
+                                                    format = "binary",
+                                                    description =
+                                                            "CSV file holding every extracted table, a blank line between tables"))),
             @ApiResponse(
                     responseCode = "400",
                     description = "Invalid PDF file or no tables found for extraction",

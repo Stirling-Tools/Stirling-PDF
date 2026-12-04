@@ -4,6 +4,7 @@ const SIGN_IN_REQUIRED_ENDPOINTS: ReadonlySet<string> = new Set([
   "pdf-to-presentation",
   "pdf-to-rtf",
   "pdf-to-xlsx",
+  "pdf-to-csv",
   "pdf-to-html",
   "pdf-to-xml",
   "pdf-to-epub",

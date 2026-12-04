@@ -1,7 +1,9 @@
 package stirling.software.proprietary.service;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -12,9 +14,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVPrinter;
-import org.apache.commons.csv.QuoteMode;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
@@ -30,11 +29,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.pdf.parser.PageImageLocator;
-import stirling.software.SPDF.pdf.parser.PdfModels.TableFragment;
-import stirling.software.SPDF.pdf.parser.TabulaTableParser;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.RegexPatternUtils;
+import stirling.software.officeconvert.OfficeConvert;
 import stirling.software.proprietary.model.api.ai.AiPdfContentType;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileRequest;
 import stirling.software.proprietary.model.api.ai.AiWorkflowTextSelection;
@@ -45,7 +44,7 @@ import stirling.software.proprietary.model.api.ai.FolioType;
 @RequiredArgsConstructor
 public class PdfContentExtractor {
 
-    private final TabulaTableParser tabulaTableParser;
+    private final ApplicationProperties applicationProperties;
 
     private static final int MAX_CHARACTERS_PER_PAGE = 4_000;
 
@@ -109,24 +108,52 @@ public class PdfContentExtractor {
      * @return list of CSV strings (one per table), empty if no tables found
      */
     public List<String> extractTablesAsCsv(PDDocument document, int pageNumber) throws IOException {
-        List<TableFragment> fragments = tabulaTableParser.parse(document, pageNumber);
-        if (fragments.isEmpty()) return List.of();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        OfficeConvert.convert(document, out, OfficeConvert.Format.CSV, tableSettings(pageNumber));
+        return splitTables(out.toString(StandardCharsets.UTF_8));
+    }
 
-        CSVFormat format =
-                CSVFormat.EXCEL.builder().setEscape('"').setQuoteMode(QuoteMode.ALL).build();
-        List<String> csvStrings = new ArrayList<>();
+    private OfficeConvert.Settings tableSettings(int pageNumber) {
+        long minutes =
+                applicationProperties
+                        .getProcessExecutor()
+                        .getTimeoutMinutes()
+                        .getOfficeConvertTimeoutMinutes();
+        return OfficeConvert.Settings.defaults()
+                .timeout(Duration.ofMinutes(minutes))
+                .pages(pageNumber, pageNumber);
+    }
 
-        for (TableFragment fragment : fragments) {
-            StringWriter sw = new StringWriter();
-            try (CSVPrinter printer = format.print(sw)) {
-                for (List<String> row : fragment.rawRows()) {
-                    printer.printRecord(row);
+    /**
+     * Office Convert writes every table on the page to one CSV and ends each with a blank line. A
+     * blank line inside a quoted cell is part of that cell, so quotes are tracked rather than the
+     * text split on empty lines.
+     */
+    static List<String> splitTables(String csv) {
+        List<String> tables = new ArrayList<>();
+        boolean quoted = false;
+        int tableStart = 0;
+        int lineStart = 0;
+        for (int i = 0; i < csv.length(); i++) {
+            char c = csv.charAt(i);
+            if (c == '"') {
+                quoted = !quoted;
+            } else if (c == '\n' && !quoted) {
+                if (csv.substring(lineStart, i).isBlank()) {
+                    addTable(tables, csv.substring(tableStart, lineStart));
+                    tableStart = i + 1;
                 }
+                lineStart = i + 1;
             }
-            csvStrings.add(sw.toString());
         }
+        addTable(tables, csv.substring(tableStart));
+        return tables;
+    }
 
-        return csvStrings;
+    private static void addTable(List<String> tables, String table) {
+        if (!table.isBlank()) {
+            tables.add(table);
+        }
     }
 
     // -----------------------------------------------------------------------

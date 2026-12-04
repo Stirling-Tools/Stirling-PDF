@@ -5,7 +5,6 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +27,6 @@ import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
-import stirling.software.officeconvert.OfficeConvert;
 import stirling.software.officeconvert.PdfToXlsx;
 
 @ConvertApi
@@ -80,39 +78,12 @@ public class ConvertPDFToExcelController {
         if (pages.isEmpty()) {
             return false;
         }
-        OfficeConvert.Settings settings =
-                officeConversionService.settings().sheets(PdfToXlsx.Sheets.TABLE);
-        if (consecutive(pages)) {
-            // A run of pages converts in place, so sheet names keep the PDF's page numbers.
-            officeConversionService.convert(
-                    document, out, "xlsx", settings.pages(pages.getFirst(), pages.getLast()));
-        } else {
-            try (PDDocument chosen = new PDDocument()) {
-                for (int page : pages) {
-                    copyPage(document.getPage(page - 1), chosen);
-                }
-                officeConversionService.convert(chosen, out, "xlsx", settings);
-            }
-        }
+        officeConversionService.convertPages(
+                document,
+                pages,
+                out,
+                "xlsx",
+                officeConversionService.settings().sheets(PdfToXlsx.Sheets.TABLE));
         return OfficeConversionService.hasCells(out);
-    }
-
-    // importPage drops what a page inherits from its page tree, so without this a page whose fonts
-    // sit on the tree root loses its text, and an inherited rotation lays the table out sideways.
-    private static void copyPage(PDPage source, PDDocument target) throws IOException {
-        PDPage copy = target.importPage(source);
-        copy.setResources(source.getResources());
-        copy.setMediaBox(source.getMediaBox());
-        copy.setCropBox(source.getCropBox());
-        copy.setRotation(source.getRotation());
-    }
-
-    private static boolean consecutive(List<Integer> pages) {
-        for (int i = 1; i < pages.size(); i++) {
-            if (pages.get(i) != pages.get(i - 1) + 1) {
-                return false;
-            }
-        }
-        return true;
     }
 }
