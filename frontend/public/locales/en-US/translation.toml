@@ -4742,6 +4742,12 @@ label = "Y Position"
 [crop.error]
 failed = "Failed to crop PDF"
 
+[crop.overlayPages]
+canvasLabel = "Selected pages blended together"
+description = "Draws the pages chosen in Pages to Crop on top of each other, so you can check that the crop area keeps what matters on every page. Up to {{max}} pages; longer documents are sampled evenly."
+label = "Overlay all pages"
+renderFailed = "Some pages could not be rendered, so the overlay is not shown."
+
 [crop.pageNumbers]
 description = "Crop the selected area on specific pages, or 'all' for every page."
 error = "Invalid page selection. Use e.g. 1, 3, 5-8 or all."
