@@ -16,67 +16,24 @@
     {
       "identifier": "http:allow-fetch",
       "allow": [
-        { "url": "http://*" },
-        { "url": "http://*:*" },
-        { "url": "https://*" },
-        { "url": "https://*:*" },
-        { "url": "http://192.168.*.*" },
-        { "url": "http://192.168.*.*:*" },
-        { "url": "https://192.168.*.*" },
-        { "url": "https://192.168.*.*:*" },
-        { "url": "http://10.*.*.*" },
-        { "url": "http://10.*.*.*:*" },
-        { "url": "https://10.*.*.*" },
-        { "url": "https://10.*.*.*:*" },
-        { "url": "http://172.16.*.*" },
-        { "url": "http://172.16.*.*:*" },
-        { "url": "https://172.16.*.*" },
-        { "url": "https://172.16.*.*:*" },
-        { "url": "http://localhost:*" },
-        { "url": "https://localhost:*" },
-        { "url": "http://127.0.0.1:*" },
-        { "url": "https://127.0.0.1:*" }
+        { "url": "https://stirling.com" },
+        { "url": "https://*.stirling.com" },
+        { "url": "https://stirlingpdf.com" },
+        { "url": "https://*.stirlingpdf.com" }
       ]
     },
     "http:allow-fetch-cancel",
     "http:allow-fetch-read-body",
     "http:allow-fetch-send",
-    {
-      "identifier": "fs:allow-read-file",
-      "allow": [{ "path": "**" }]
-    },
-    {
-      "identifier": "fs:allow-read-dir",
-      "allow": [{ "path": "**" }]
-    },
-    {
-      "identifier": "fs:allow-stat",
-      "allow": [{ "path": "**" }]
-    },
-    {
-      "identifier": "fs:allow-lstat",
-      "allow": [{ "path": "**" }]
-    },
-    {
-      "identifier": "fs:allow-mkdir",
-      "allow": [{ "path": "**" }]
-    },
-    {
-      "identifier": "fs:allow-write-file",
-      "allow": [{ "path": "**" }]
-    },
-    {
-      "identifier": "fs:allow-exists",
-      "allow": [{ "path": "**" }]
-    },
-    {
-      "identifier": "fs:allow-rename",
-      "allow": [{ "path": "**" }]
-    },
-    {
-      "identifier": "fs:allow-remove",
-      "allow": [{ "path": "**" }]
-    },
+    "fs:allow-read-file",
+    "fs:allow-read-dir",
+    "fs:allow-stat",
+    "fs:allow-lstat",
+    "fs:allow-mkdir",
+    "fs:allow-write-file",
+    "fs:allow-exists",
+    "fs:allow-rename",
+    "fs:allow-remove",
     "dialog:default",
     "dialog:allow-message",
     "dialog:allow-open",

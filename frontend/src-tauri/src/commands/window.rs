@@ -165,17 +165,19 @@ fn spawn_new_window(app: &AppHandle, paths: Vec<String>) -> Result<String, Strin
 
 #[tauri::command]
 pub async fn open_in_new_window(app: AppHandle, paths: Vec<String>) -> Result<String, String> {
+    // The new window loads these and locks them for writing, so only granted paths pass.
     let valid_paths: Vec<String> = paths
         .into_iter()
         .filter(|p| {
-            let exists = std::path::Path::new(p).exists();
-            if !exists {
+            let path = std::path::Path::new(p);
+            let usable = path.exists() && crate::fs_grants::is_granted(&app, path);
+            if !usable {
                 add_log(format!(
-                    "⚠️ Ignoring non-existent path for new window: {}",
+                    "Ignoring missing or ungranted path for new window: {}",
                     p
                 ));
             }
-            exists
+            usable
         })
         .collect();
 
@@ -257,8 +259,11 @@ pub fn target_window_label(app: &AppHandle) -> Option<String> {
 // Used by drag-drop, the macOS open event, and the second-instance callback
 // (when --new-window is NOT set). The emit is targeted at `label` so only that
 // window pops the queue - other windows ignore it and keep their own files.
+// Grants the webview access to every path, so it must only ever receive paths
+// from the OS, never from a command the page can call.
 pub fn forward_files_to_window(app: &AppHandle, label: &str, paths: Vec<String>) {
     for path in &paths {
+        crate::fs_grants::grant_path(app, std::path::Path::new(path));
         add_opened_file(path.clone());
     }
     if let Some(window) = app.get_webview_window(label) {

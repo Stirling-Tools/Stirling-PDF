@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import i18n from "i18next";
-import { fetch } from "@tauri-apps/plugin-http";
+import { probeUrl } from "@editor/services/probeUrl";
 import { selfHostedServerMonitor } from "@editor/services/selfHostedServerMonitor";
 
 export type ConnectionMode = "saas" | "selfhosted" | "local";
@@ -729,29 +729,11 @@ export class ConnectionModeService {
         `[ConnectionModeService]    - Certificate validation: ${disableCertValidation ? "DISABLED" : "ENABLED"}`,
       );
 
-      const fetchOptions: RequestInit & {
-        connectTimeout?: number;
-        danger?: {
-          acceptInvalidCerts: boolean;
-          acceptInvalidHostnames: boolean;
-        };
-      } = {
+      const response = await probeUrl(url, {
         method: "GET",
         connectTimeout: 10000,
-      };
-
-      if (disableCertValidation) {
-        fetchOptions.danger = {
-          acceptInvalidCerts: true,
-          acceptInvalidHostnames: true,
-        };
-      }
-
-      console.log(
-        `[ConnectionModeService]    - Fetch options:`,
-        JSON.stringify(fetchOptions),
-      );
-      const response = await fetch(url, fetchOptions);
+        acceptInvalidCerts: disableCertValidation,
+      });
       const duration = Date.now() - startTime;
 
       console.log(
@@ -871,7 +853,7 @@ export class ConnectionModeService {
         `[ConnectionModeService] 🔗 ${stageName}: Attempting fetch to ${url}`,
       );
 
-      const response = await fetch(url, {
+      const response = await probeUrl(url, {
         method: "GET",
         connectTimeout: 10000,
       });
@@ -944,7 +926,7 @@ export class ConnectionModeService {
   private async testWithLongTimeout(url: string): Promise<DiagnosticResult> {
     const startTime = Date.now();
     try {
-      const response = await fetch(url, {
+      const response = await probeUrl(url, {
         method: "GET",
         connectTimeout: 30000, // 30 seconds
       });
@@ -985,7 +967,7 @@ export class ConnectionModeService {
       );
 
       // Test connectivity to a reliable external service
-      const response = await fetch("https://www.google.com", {
+      const response = await probeUrl("https://www.google.com", {
         method: "HEAD",
         connectTimeout: 5000,
       });
@@ -1034,7 +1016,7 @@ export class ConnectionModeService {
         `[ConnectionModeService] 🌐 Stage 5B: Testing alternative endpoint (cloudflare.com)`,
       );
 
-      const response = await fetch("https://1.1.1.1", {
+      const response = await probeUrl("https://1.1.1.1", {
         method: "HEAD",
         connectTimeout: 5000,
       });
@@ -1089,7 +1071,7 @@ export class ConnectionModeService {
       );
 
       // Try HTTP (not HTTPS) to see if TLS/SSL is the issue
-      const response = await fetch("http://httpbin.org/status/200", {
+      const response = await probeUrl("http://httpbin.org/status/200", {
         method: "GET",
         connectTimeout: 5000,
       });
@@ -1143,7 +1125,7 @@ export class ConnectionModeService {
       // Try to resolve DNS by making a HEAD request to the base domain
       // If DNS fails, we'll get an immediate error
       const testUrl = `https://${hostname}`;
-      await fetch(testUrl, {
+      await probeUrl(testUrl, {
         method: "HEAD",
         connectTimeout: 3000,
       });
@@ -1200,7 +1182,7 @@ export class ConnectionModeService {
         `[ConnectionModeService] 🔗 Stage 7: Testing with HEAD method`,
       );
 
-      const response = await fetch(url, {
+      const response = await probeUrl(url, {
         method: "HEAD",
         connectTimeout: 10000,
       });
@@ -1251,13 +1233,11 @@ export class ConnectionModeService {
       );
 
       // Try with a standard browser User-Agent instead of Tauri's default
-      const response = await fetch(url, {
+      const response = await probeUrl(url, {
         method: "GET",
         connectTimeout: 10000,
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
-        },
+        userAgent:
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
       });
       const duration = Date.now() - startTime;
 
