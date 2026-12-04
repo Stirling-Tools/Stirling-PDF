@@ -52,6 +52,7 @@ import stirling.software.proprietary.security.filter.JwtAuthenticationFilter;
 import stirling.software.proprietary.security.filter.UserAuthenticationFilter;
 import stirling.software.proprietary.security.oauth2.CustomOAuth2AuthenticationFailureHandler;
 import stirling.software.proprietary.security.oauth2.CustomOAuth2AuthenticationSuccessHandler;
+import stirling.software.proprietary.security.oauth2.IdpHttpClient;
 import stirling.software.proprietary.security.oauth2.TauriAuthorizationRequestResolver;
 import stirling.software.proprietary.security.saml2.CustomSaml2AuthenticationFailureHandler;
 import stirling.software.proprietary.security.saml2.CustomSaml2AuthenticationSuccessHandler;
@@ -409,6 +410,15 @@ public class SecurityConfiguration {
                                                                                 clientRegistrationRepository));
                                                     }
                                                 })
+                                        .tokenEndpoint(
+                                                tokenEndpoint ->
+                                                        tokenEndpoint.accessTokenResponseClient(
+                                                                IdpHttpClient
+                                                                        .authorizationCodeTokenClient(
+                                                                                Boolean.TRUE.equals(
+                                                                                        securityProperties
+                                                                                                .getOauth2()
+                                                                                                .getDebugLogging()))))
                                         .successHandler(
                                                 new CustomOAuth2AuthenticationSuccessHandler(
                                                         loginAttemptService,
@@ -418,7 +428,8 @@ public class SecurityConfiguration {
                                                         licenseSettingsService,
                                                         applicationProperties))
                                         .failureHandler(
-                                                new CustomOAuth2AuthenticationFailureHandler())
+                                                new CustomOAuth2AuthenticationFailureHandler(
+                                                        applicationProperties))
                                         // Add existing Authorities from the database
                                         .userInfoEndpoint(
                                                 userInfoEndpoint ->
