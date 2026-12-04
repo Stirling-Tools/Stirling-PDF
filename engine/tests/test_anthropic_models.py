@@ -71,7 +71,7 @@ class _RecordingAnthropicApi:
         ("claude-haiku-4-5", None),
     ],
 )
-async def test_planner_and_fast_tier_turn_thinking_off_in_the_form_each_claude_model_accepts(
+async def test_thinking_off_per_claude_model(
     app_settings: AppSettings, model_name: str, sent_thinking: dict[str, str] | None
 ) -> None:
     api = _RecordingAnthropicApi()
@@ -90,9 +90,7 @@ async def test_planner_and_fast_tier_turn_thinking_off_in_the_form_each_claude_m
     assert fast["max_tokens"] == app_settings.fast_model_max_tokens
 
 
-def test_thinking_is_off_on_the_fast_tier_and_planner_and_left_to_the_model_on_the_smart_tier(
-    runtime: AppRuntime,
-) -> None:
+def test_thinking_by_tier(runtime: AppRuntime) -> None:
     assert runtime.fast_model_settings["thinking"] is False
     assert PdfEditParameterSelector(runtime).agent.model_settings == {**runtime.smart_model_settings, "thinking": False}
     assert "thinking" not in runtime.smart_model_settings
@@ -118,7 +116,7 @@ class _RecordingOpenAiCompatibleServer:
 
 
 @pytest.mark.anyio
-async def test_a_self_hosted_model_gets_the_fast_tier_request_it_got_before(app_settings: AppSettings) -> None:
+async def test_self_hosted_request_unchanged(app_settings: AppSettings) -> None:
     server = _RecordingOpenAiCompatibleServer()
     async with httpx2.AsyncClient(transport=httpx2.MockTransport(server)) as client:
         model = OpenAIChatModel(
