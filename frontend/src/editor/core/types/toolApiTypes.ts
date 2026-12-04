@@ -919,6 +919,16 @@ export interface PageSizeRequest {
     | "LETTER"
     | "LEGAL";
 }
+export interface PdfToCsvRequest {
+  /**
+   * The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')
+   */
+  pageNumbers?: string;
+  /**
+   * Return every table in one CSV file, separated by a blank line, instead of one CSV per table (zipped when there is more than one)
+   */
+  singleFile?: boolean;
+}
 export interface PdfToPdfARequest {
   /**
    * pdfa, pdfa-2, pdfa-2b = PDF/A-2b (usual choice); pdfa-1 = PDF/A-1b; pdfa-3, pdfa-3b = PDF/A-3b (allows attachments, e.g. e-invoice XML); pdfa-1a/2a/3a also tag, else fall back to level B (strict=true errors instead); pdfx = PDF/X.
@@ -1724,7 +1734,7 @@ export interface ToolApiParams {
   "/api/v1/convert/markdown/pdf": GeneralFile;
   "/api/v1/convert/pdf/cbr": ConvertPdfToCbrRequest;
   "/api/v1/convert/pdf/cbz": ConvertPdfToCbzRequest;
-  "/api/v1/convert/pdf/csv": PDFWithPageNums;
+  "/api/v1/convert/pdf/csv": PdfToCsvRequest;
   "/api/v1/convert/pdf/epub": ConvertPdfToEpubRequest;
   "/api/v1/convert/pdf/html": ConvertPdfHtmlRequest;
   "/api/v1/convert/pdf/img": ConvertToImageRequest;

@@ -30,6 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.pdf.parser.PageImageLocator;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.CsvTables;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.RegexPatternUtils;
@@ -101,59 +102,29 @@ public class PdfContentExtractor {
     }
 
     /**
-     * Extract all tables from a single page as CSV strings.
+     * Extract all tables from a single page as CSV strings, one per table; empty if the page has
+     * none. Cells keep their printed text, except that text a spreadsheet would evaluate as a
+     * formula is prefixed with {@code '}; signed and bracketed numbers are left as they are.
      *
-     * @param document the open PDF
      * @param pageNumber 1-based page number
-     * @return list of CSV strings (one per table), empty if no tables found
+     * @param timeout how long the conversion may run before it fails with an {@link IOException}
      */
-    public List<String> extractTablesAsCsv(PDDocument document, int pageNumber) throws IOException {
+    public List<String> extractTablesAsCsv(PDDocument document, int pageNumber, Duration timeout)
+            throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        OfficeConvert.convert(document, out, OfficeConvert.Format.CSV, tableSettings(pageNumber));
-        return splitTables(out.toString(StandardCharsets.UTF_8));
+        OfficeConvert.Settings settings =
+                OfficeConvert.Settings.defaults().timeout(timeout).pages(pageNumber, pageNumber);
+        OfficeConvert.convert(document, out, OfficeConvert.Format.CSV, settings);
+        return CsvTables.split(out.toString(StandardCharsets.UTF_8));
     }
 
-    private OfficeConvert.Settings tableSettings(int pageNumber) {
-        long minutes =
+    /** The configured Office Convert timeout, which table extraction for one request shares. */
+    public Duration tableTimeout() {
+        return Duration.ofMinutes(
                 applicationProperties
                         .getProcessExecutor()
                         .getTimeoutMinutes()
-                        .getOfficeConvertTimeoutMinutes();
-        return OfficeConvert.Settings.defaults()
-                .timeout(Duration.ofMinutes(minutes))
-                .pages(pageNumber, pageNumber);
-    }
-
-    /**
-     * Office Convert writes every table on the page to one CSV and ends each with a blank line. A
-     * blank line inside a quoted cell is part of that cell, so quotes are tracked rather than the
-     * text split on empty lines.
-     */
-    static List<String> splitTables(String csv) {
-        List<String> tables = new ArrayList<>();
-        boolean quoted = false;
-        int tableStart = 0;
-        int lineStart = 0;
-        for (int i = 0; i < csv.length(); i++) {
-            char c = csv.charAt(i);
-            if (c == '"') {
-                quoted = !quoted;
-            } else if (c == '\n' && !quoted) {
-                if (csv.substring(lineStart, i).isBlank()) {
-                    addTable(tables, csv.substring(tableStart, lineStart));
-                    tableStart = i + 1;
-                }
-                lineStart = i + 1;
-            }
-        }
-        addTable(tables, csv.substring(tableStart));
-        return tables;
-    }
-
-    private static void addTable(List<String> tables, String table) {
-        if (!table.isBlank()) {
-            tables.add(table);
-        }
+                        .getOfficeConvertTimeoutMinutes());
     }
 
     // -----------------------------------------------------------------------

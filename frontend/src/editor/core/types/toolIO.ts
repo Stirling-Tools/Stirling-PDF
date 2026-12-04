@@ -235,7 +235,7 @@ export const TOOL_IO: ToolIOTable = {
   "/api/v1/convert/pdf/csv": {
     accepts: ["PDF"],
     produces: "CSV",
-    arity: "SISO",
+    arity: "SIMO",
   },
   "/api/v1/convert/pdf/epub": {
     accepts: ["PDF"],

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -44,6 +45,8 @@ import stirling.software.proprietary.service.PdfContentExtractor.WorkflowArtifac
 @ExtendWith(MockitoExtension.class)
 @DisplayName("PdfContentExtractor")
 class PdfContentExtractorTest {
+
+    private static final Duration MINUTE = Duration.ofMinutes(1);
 
     private PdfContentExtractor extractor;
 
@@ -205,7 +208,7 @@ class PdfContentExtractorTest {
         void noTablesReturnsEmpty() throws IOException {
             extractor = newExtractor();
             try (PDDocument doc = textDocument("no tables here")) {
-                assertThat(extractor.extractTablesAsCsv(doc, 1)).isEmpty();
+                assertThat(extractor.extractTablesAsCsv(doc, 1, MINUTE)).isEmpty();
             }
         }
 
@@ -228,7 +231,7 @@ class PdfContentExtractorTest {
                     drawTable(cs, font, 520f, "B");
                 }
 
-                List<String> tables = extractor.extractTablesAsCsv(doc, 2);
+                List<String> tables = extractor.extractTablesAsCsv(doc, 2, MINUTE);
 
                 assertThat(tables).hasSize(2);
                 assertThat(tables.get(0).lines())
@@ -239,7 +242,7 @@ class PdfContentExtractorTest {
                                 "A-3,Item 3,3,30.00",
                                 "A-4,Item 4,4,40.00");
                 assertThat(tables.get(1)).startsWith("Code,Name,Qty,Price").contains("B-4");
-                assertThat(extractor.extractTablesAsCsv(doc, 1)).isEmpty();
+                assertThat(extractor.extractTablesAsCsv(doc, 1, MINUTE)).isEmpty();
             }
         }
 
@@ -265,13 +268,43 @@ class PdfContentExtractorTest {
         }
 
         @Test
-        @DisplayName("splits only at blank lines outside quoted cells")
-        void splitKeepsQuotedBlankLines() {
-            String csv = "a,b\r\n1,\"x\r\n\r\ny\"\r\n\r\nc,d\r\n2,3\r\n";
+        @DisplayName("keeps signed and bracketed amounts as printed for the auditor")
+        void signedAmountsArriveAsPrinted() throws IOException {
+            extractor = newExtractor();
+            try (PDDocument doc = new PDDocument()) {
+                PDPage page = new PDPage(PDRectangle.A4);
+                doc.addPage(page);
+                var font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+                String[][] rows = {
+                    {"Item", "Amount"},
+                    {"Refund", "-$1,234.00"},
+                    {"Credit", "(1,234.00)"},
+                    {"Fee", "+$7.50"},
+                    {"Write-off", "-1,234.00"}
+                };
+                try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                    for (int r = 0; r < rows.length; r++) {
+                        for (int c = 0; c < 2; c++) {
+                            cs.beginText();
+                            cs.setFont(font, 10);
+                            cs.newLineAtOffset(60 + c * 200, 760 - r * 20);
+                            cs.showText(rows[r][c]);
+                            cs.endText();
+                        }
+                    }
+                }
 
-            assertThat(PdfContentExtractor.splitTables(csv))
-                    .containsExactly("a,b\r\n1,\"x\r\n\r\ny\"\r\n", "c,d\r\n2,3\r\n");
-            assertThat(PdfContentExtractor.splitTables("")).isEmpty();
+                List<String> tables = extractor.extractTablesAsCsv(doc, 1, MINUTE);
+
+                assertThat(tables).hasSize(1);
+                assertThat(tables.getFirst().lines())
+                        .containsExactly(
+                                "Item,Amount",
+                                "Refund,\"-$1,234.00\"",
+                                "Credit,\"(1,234.00)\"",
+                                "Fee,+$7.50",
+                                "Write-off,\"-1,234.00\"");
+            }
         }
     }
 

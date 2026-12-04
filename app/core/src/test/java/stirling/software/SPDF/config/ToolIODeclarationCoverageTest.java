@@ -111,8 +111,9 @@ class ToolIODeclarationCoverageTest {
                 "/api/v1/misc/auto-split-pdf",
                 "/api/v1/misc/extract-images",
                 "/api/v1/misc/extract-image-scans",
-                // Corrected: declared single-output but returns an archive of results.
-                "/api/v1/misc/remove-blanks"
+                // Corrected: both were declared single-output but return an archive of results.
+                "/api/v1/misc/remove-blanks",
+                "/api/v1/convert/pdf/csv"
             })
     void multiResultEndpointsAreUnpacked(String path) {
         assertTrue(spec(path).resolveOutput().arity().isMultiOutput(), path);

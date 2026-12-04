@@ -2,6 +2,8 @@ package stirling.software.proprietary.service;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -180,6 +182,7 @@ public class MathAuditorOrchestrator {
         }
         List<Folio> folios = new ArrayList<>();
         List<Integer> unauditablePages = new ArrayList<>();
+        Instant tablesDeadline = Instant.now().plus(pdfContentExtractor.tableTimeout());
 
         for (int page : allPages) {
             // Page indices from Python are 0-based; PdfContentExtractor uses 1-based
@@ -192,7 +195,10 @@ public class MathAuditorOrchestrator {
                 text = pdfContentExtractor.extractPageTextRaw(document, pageNumber);
             }
             if (contains(requisition.needTables(), page)) {
-                tables = pdfContentExtractor.extractTablesAsCsv(document, pageNumber);
+                tables = tablesOrNull(document, pageNumber, tablesDeadline, sessionId);
+                if (tables == null) {
+                    unauditablePages.add(page);
+                }
             }
             if (contains(requisition.needOcr(), page)) {
                 log.warn(
@@ -200,7 +206,9 @@ public class MathAuditorOrchestrator {
                                 + " wired - marking unauditable",
                         sessionId,
                         page);
-                unauditablePages.add(page);
+                if (!unauditablePages.contains(page)) {
+                    unauditablePages.add(page);
+                }
             }
 
             if (text != null || tables != null) {
@@ -216,6 +224,37 @@ public class MathAuditorOrchestrator {
                 folios.size(),
                 unauditablePages.size());
         return new Evidence(sessionId, folios, round, finalRound, unauditablePages);
+    }
+
+    /**
+     * The page's tables, or null when they cannot be read: the conversion failed, or the round's
+     * shared table time ran out. One bad page then costs only that page, and a slow document takes
+     * at most one Office Convert timeout per round rather than one per page.
+     */
+    private List<String> tablesOrNull(
+            PDDocument document, int pageNumber, Instant deadline, String sessionId)
+            throws IOException {
+        Duration left = Duration.between(Instant.now(), deadline);
+        if (left.isNegative() || left.isZero()) {
+            log.warn(
+                    "[math-auditor-agent] session={} table time used up before page {}",
+                    sessionId,
+                    pageNumber);
+            return null;
+        }
+        try {
+            return pdfContentExtractor.extractTablesAsCsv(document, pageNumber, left);
+        } catch (IOException | RuntimeException e) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw e;
+            }
+            log.warn(
+                    "[math-auditor-agent] session={} tables on page {} could not be read: {}",
+                    sessionId,
+                    pageNumber,
+                    e.getMessage());
+            return null;
+        }
     }
 
     // -----------------------------------------------------------------------

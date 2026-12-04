@@ -8,13 +8,18 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -40,7 +45,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
-import stirling.software.SPDF.model.api.PDFWithPageNums;
+import stirling.software.SPDF.model.api.converters.PdfToCsvRequest;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -103,8 +108,8 @@ class ExtractCSVControllerMoreTest {
                     "SKU-002,Support tier,1,900.00",
                     "SKU-003,Onboarding days,3,2250.00");
 
-    private static PDFWithPageNums request(String pages) {
-        PDFWithPageNums request = new PDFWithPageNums();
+    private static PdfToCsvRequest request(String pages) {
+        PdfToCsvRequest request = new PdfToCsvRequest();
         request.setFileInput(
                 new MockMultipartFile(
                         "fileInput", "table.pdf", "application/pdf", "pdf".getBytes()));
@@ -170,23 +175,40 @@ class ExtractCSVControllerMoreTest {
         }
     }
 
-    private static String body(ResponseEntity<Resource> response) throws IOException {
-        try (InputStream in = response.getBody().getInputStream()) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    private static byte[] bytes(ResponseEntity<?> response) throws IOException {
+        if (response.getBody() instanceof Resource resource) {
+            try (InputStream in = resource.getInputStream()) {
+                return in.readAllBytes();
+            }
         }
+        return (byte[]) response.getBody();
     }
 
-    private static List<String> lines(ResponseEntity<Resource> response) throws IOException {
-        return body(response).lines().toList();
+    private static List<String> lines(ResponseEntity<?> response) throws IOException {
+        return new String(bytes(response), StandardCharsets.UTF_8).lines().toList();
+    }
+
+    /** Each zip entry's name and lines, in order. */
+    private static Map<String, List<String>> entries(ResponseEntity<?> response)
+            throws IOException {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes(response)))) {
+            for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
+                out.put(
+                        e.getName(),
+                        new String(zip.readAllBytes(), StandardCharsets.UTF_8).lines().toList());
+            }
+        }
+        return out;
     }
 
     @Test
     @DisplayName("a page with no table returns no content and releases the output file")
     void blankPageNoContent() throws Exception {
-        PDFWithPageNums request = request("all");
+        PdfToCsvRequest request = request("all");
         when(pdfDocumentFactory.load(request)).thenReturn(blankPages(2));
 
-        ResponseEntity<Resource> response = controller.pdfToCsv(request);
+        ResponseEntity<?> response = controller.pdfToCsv(request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         verify(tempFiles.getFirst()).close();
@@ -196,10 +218,10 @@ class ExtractCSVControllerMoreTest {
     @EnumSource(Borders.class)
     @DisplayName("writes the table row for row whatever borders it has")
     void tableBecomesCsv(Borders borders) throws Exception {
-        PDFWithPageNums request = request("all");
+        PdfToCsvRequest request = request("all");
         when(pdfDocumentFactory.load(request)).thenReturn(tableDoc(borders));
 
-        ResponseEntity<Resource> response = controller.pdfToCsv(request);
+        ResponseEntity<?> response = controller.pdfToCsv(request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getHeaders().getContentType().toString()).startsWith("text/csv");
@@ -208,9 +230,14 @@ class ExtractCSVControllerMoreTest {
         assertThat(lines(response)).containsExactlyElementsOf(TABLE_LINES);
     }
 
-    @Test
-    @DisplayName("separates two tables on a page with a blank line")
-    void twoTablesOneFile() throws Exception {
+    private static final List<String> SECOND_TABLE_LINES =
+            List.of(
+                    "Code,Name,Qty,Price",
+                    "B-1,Bolt,4,1.20",
+                    "B-2,Nut,8,0.40",
+                    "B-3,Washer,16,0.10");
+
+    private static PDDocument twoTables() throws IOException {
         String[][] second = {
             {"Code", "Name", "Qty", "Price"},
             {"B-1", "Bolt", "4", "1.20"},
@@ -229,19 +256,40 @@ class ExtractCSVControllerMoreTest {
             cs.endText();
             drawTable(cs, second, Borders.NONE, helvetica(), 500f);
         }
-        PDFWithPageNums request = request("all");
-        when(pdfDocumentFactory.load(request)).thenReturn(doc);
+        return doc;
+    }
 
-        ResponseEntity<Resource> response = controller.pdfToCsv(request);
+    @Test
+    @DisplayName("zips one CSV per table when there are several")
+    void twoTablesZipped() throws Exception {
+        PdfToCsvRequest request = request("all");
+        when(pdfDocumentFactory.load(request)).thenReturn(twoTables());
 
+        ResponseEntity<?> response = controller.pdfToCsv(request);
+
+        assertThat(response.getHeaders().getContentDisposition().getFilename())
+                .isEqualTo("table_extracted.zip");
+        Map<String, List<String>> entries = entries(response);
+        assertThat(entries.keySet()).containsExactly("table_t1.csv", "table_t2.csv");
+        assertThat(entries.get("table_t1.csv")).containsExactlyElementsOf(TABLE_LINES);
+        assertThat(entries.get("table_t2.csv")).containsExactlyElementsOf(SECOND_TABLE_LINES);
+        verify(tempFiles.getFirst()).close();
+    }
+
+    @Test
+    @DisplayName("with singleFile, puts every table in one CSV separated by a blank line")
+    void twoTablesOneFile() throws Exception {
+        PdfToCsvRequest request = request("all");
+        request.setSingleFile(true);
+        when(pdfDocumentFactory.load(request)).thenReturn(twoTables());
+
+        ResponseEntity<?> response = controller.pdfToCsv(request);
+
+        assertThat(response.getHeaders().getContentDisposition().getFilename())
+                .isEqualTo("table_extracted.csv");
         List<String> expected = new ArrayList<>(TABLE_LINES);
         expected.add("");
-        expected.addAll(
-                List.of(
-                        "Code,Name,Qty,Price",
-                        "B-1,Bolt,4,1.20",
-                        "B-2,Nut,8,0.40",
-                        "B-3,Washer,16,0.10"));
+        expected.addAll(SECOND_TABLE_LINES);
         assertThat(lines(response)).containsExactlyElementsOf(expected);
     }
 
@@ -261,10 +309,10 @@ class ExtractCSVControllerMoreTest {
         try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
             drawTable(cs, table, Borders.NONE, helvetica(), 700f);
         }
-        PDFWithPageNums request = request("all");
+        PdfToCsvRequest request = request("all");
         when(pdfDocumentFactory.load(request)).thenReturn(doc);
 
-        ResponseEntity<Resource> response = controller.pdfToCsv(request);
+        ResponseEntity<?> response = controller.pdfToCsv(request);
 
         assertThat(lines(response))
                 .containsExactly(
@@ -278,10 +326,10 @@ class ExtractCSVControllerMoreTest {
     @Test
     @DisplayName("keeps fonts a selected page inherits from the page tree")
     void nonConsecutivePagesKeepInheritedResources() throws Exception {
-        PDFWithPageNums request = request("1,3");
+        PdfToCsvRequest request = request("1,3");
         when(pdfDocumentFactory.load(request)).thenReturn(tableOnPageThreeInheritingFonts());
 
-        ResponseEntity<Resource> response = controller.pdfToCsv(request);
+        ResponseEntity<?> response = controller.pdfToCsv(request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(lines(response)).containsExactlyElementsOf(TABLE_LINES);
@@ -313,7 +361,7 @@ class ExtractCSVControllerMoreTest {
     @Test
     @DisplayName("propagates a document load failure and releases the output file")
     void loadFailurePropagates() throws Exception {
-        PDFWithPageNums request = request("all");
+        PdfToCsvRequest request = request("all");
         when(pdfDocumentFactory.load(request)).thenThrow(new IOException("load boom"));
 
         assertThatThrownBy(() -> controller.pdfToCsv(request)).isInstanceOf(IOException.class);

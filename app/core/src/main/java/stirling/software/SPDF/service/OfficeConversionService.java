@@ -116,6 +116,8 @@ public class OfficeConversionService {
      * Writes the 1-based {@code pages} of {@code document} to {@code target} as {@code format}. A
      * run of consecutive pages converts in place, so page numbers in the output match the PDF; any
      * other selection is copied to a new document first.
+     *
+     * @throws IllegalArgumentException if {@code pages} is empty
      */
     public void convertPages(
             PDDocument document,
@@ -124,6 +126,9 @@ public class OfficeConversionService {
             String format,
             OfficeConvert.Settings settings)
             throws IOException {
+        if (pages.isEmpty()) {
+            throw new IllegalArgumentException("No pages selected to convert");
+        }
         if (consecutive(pages)) {
             convert(document, target, format, settings.pages(pages.getFirst(), pages.getLast()));
             return;
@@ -136,14 +141,10 @@ public class OfficeConversionService {
         }
     }
 
-    // importPage drops what a page inherits from its page tree, so without this a page whose fonts
-    // sit on the tree root loses its text, and an inherited rotation lays the table out sideways.
+    // importPage copies the inherited boxes and rotation but not inherited resources, so a page
+    // whose fonts sit on the page tree root would lose its text.
     private static void copyPage(PDPage source, PDDocument target) throws IOException {
-        PDPage copy = target.importPage(source);
-        copy.setResources(source.getResources());
-        copy.setMediaBox(source.getMediaBox());
-        copy.setCropBox(source.getCropBox());
-        copy.setRotation(source.getRotation());
+        target.importPage(source).setResources(source.getResources());
     }
 
     private static boolean consecutive(List<Integer> pages) {
