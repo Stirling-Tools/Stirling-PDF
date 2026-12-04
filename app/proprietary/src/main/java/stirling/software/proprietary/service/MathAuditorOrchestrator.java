@@ -181,7 +181,7 @@ public class MathAuditorOrchestrator {
         }
         List<Folio> folios = new ArrayList<>();
         List<Integer> unauditablePages = new ArrayList<>();
-        long tablesDeadline = System.nanoTime() + pdfContentExtractor.tableTimeout().toNanos();
+        TableBudget tableBudget = new TableBudget(pdfContentExtractor.tableTimeout().toNanos());
 
         for (int page : allPages) {
             // Page indices from Python are 0-based; PdfContentExtractor uses 1-based
@@ -194,7 +194,7 @@ public class MathAuditorOrchestrator {
                 text = pdfContentExtractor.extractPageTextRaw(document, pageNumber);
             }
             if (contains(requisition.needTables(), page)) {
-                tables = tablesOrNull(document, pageNumber, tablesDeadline, sessionId);
+                tables = tablesOrNull(document, pageNumber, tableBudget, sessionId);
                 if (tables == null) {
                     unauditablePages.add(page);
                 }
@@ -228,12 +228,13 @@ public class MathAuditorOrchestrator {
     /**
      * The page's tables, or null when they cannot be read: the conversion failed, or the round's
      * shared table time ran out. One bad page then costs only that page, and a slow document takes
-     * at most one Office Convert timeout per round rather than one per page.
+     * at most one Office Convert timeout per round rather than one per page. Only time spent here,
+     * failed calls included, counts against the budget, so text extraction never uses it up.
      */
     private List<String> tablesOrNull(
-            PDDocument document, int pageNumber, long deadlineNanos, String sessionId)
+            PDDocument document, int pageNumber, TableBudget budget, String sessionId)
             throws IOException {
-        Duration left = Duration.ofNanos(deadlineNanos - System.nanoTime());
+        Duration left = Duration.ofNanos(budget.nanosLeft);
         if (left.isNegative() || left.isZero()) {
             log.warn(
                     "[math-auditor-agent] session={} table time used up before page {}",
@@ -241,6 +242,7 @@ public class MathAuditorOrchestrator {
                     pageNumber);
             return null;
         }
+        long start = System.nanoTime();
         try {
             return pdfContentExtractor.extractTablesAsCsv(document, pageNumber, left);
         } catch (IOException | RuntimeException e) {
@@ -253,6 +255,17 @@ public class MathAuditorOrchestrator {
                     pageNumber,
                     e.getMessage());
             return null;
+        } finally {
+            budget.nanosLeft -= System.nanoTime() - start;
+        }
+    }
+
+    /** Office Convert time left for one round's table extraction, in nanoseconds. */
+    private static final class TableBudget {
+        private long nanosLeft;
+
+        private TableBudget(long nanosLeft) {
+            this.nanosLeft = nanosLeft;
         }
     }
 
