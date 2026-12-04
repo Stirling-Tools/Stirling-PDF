@@ -242,9 +242,7 @@ export function ThumbnailSidebar({
                       role="button"
                       tabIndex={0}
                       aria-current={
-                        currentPage === pageIndex + 1
-                          ? "page"
-                          : undefined
+                        currentPage === pageIndex + 1 ? "page" : undefined
                       }
                       onClick={() => handlePageClick(pageIndex)}
                       onKeyDown={(e) => {
