@@ -68,6 +68,7 @@ import type { DocumentHeading } from "@editor/tools/pdfTextEditor/util/headingOu
 import {
   precedingTaggedMcid,
   taggedContentInReadingOrder,
+  taggedMcidBeforeAnnotation,
 } from "@editor/tools/pdfTextEditor/util/elementPlacement";
 import { fieldAnchor } from "@editor/tools/pdfTextEditor/util/formLabel";
 import type { FieldTooltips } from "@editor/tools/pdfTextEditor/model/PageFormFields";
@@ -436,6 +437,7 @@ export class EditorDocument {
     const annotations = {
       links: this.fileStructure.links.get(pageIndex) ?? [],
       widgets: this.fileStructure.widgets.get(pageIndex) ?? [],
+      comments: this.fileStructure.comments.get(pageIndex) ?? [],
     };
     const retaggedAs = (key: string) => this.retaggedAs(key);
     const describedAs = (key: string) => this.blockDescription(key);
@@ -1080,12 +1082,13 @@ export class EditorDocument {
     ];
   }
 
-  /** Every unsaved change to a link or form field annotation, in the form the save pass takes. */
+  /** Every unsaved change to a link, form field or comment annotation, in the form the save pass takes. */
   annotationEdits(): AnnotationEdit[] {
     const namedFields = new Set<number>();
     return [...this.structureCache].flatMap(([pageIndex, structure]) => [
       ...this.linkEdits(pageIndex, structure),
       ...this.formFieldEdits(pageIndex, structure, namedFields),
+      ...this.commentEdits(pageIndex, structure),
     ]);
   }
 
@@ -1130,11 +1133,35 @@ export class EditorDocument {
             annotation: widget.annotation,
             ...(names && { tooltip }),
             ...(newForm && {
-              newForm: { after: page ? fieldAnchor(page, widget) : null },
+              newElement: {
+                type: "Form" as const,
+                after: page ? fieldAnchor(page, widget) : null,
+              },
             }),
           },
         ];
       });
+  }
+
+  /** A new Annot reads after the tagged content before the comment on the page as the save finds it. */
+  private commentEdits(
+    pageIndex: number,
+    structure: PageStructure,
+  ): AnnotationEdit[] {
+    const page = this.pageCache.get(pageIndex);
+    return structure.comments
+      .edits()
+      .map(({ comment, newAnnot, contents }) => ({
+        pageIndex,
+        annotation: comment.annotation,
+        ...(contents !== undefined && { contents }),
+        ...(newAnnot && {
+          newElement: {
+            type: "Annot" as const,
+            after: page ? taggedMcidBeforeAnnotation(page, comment.rect) : null,
+          },
+        }),
+      }));
   }
 
   /**

@@ -1,0 +1,409 @@
+// @vitest-environment node
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
+import { SetCommentContentsCommand } from "@editor/tools/pdfTextEditor/commands/SetCommentContentsCommand";
+import {
+  TagCommentCommand,
+  taggableComments,
+} from "@editor/tools/pdfTextEditor/commands/TagCommentCommand";
+import { TagPageContentCommand } from "@editor/tools/pdfTextEditor/commands/TagPageContentCommand";
+import { ensurePageRead } from "@editor/tools/pdfTextEditor/hooks/useDocumentLoader";
+import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import { elementKids } from "@editor/tools/pdfTextEditor/pdfdoc/markedContent";
+import {
+  RawPdf,
+  referencedObject,
+} from "@editor/tools/pdfTextEditor/pdfdoc/raw";
+import { readFileStructure } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
+import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
+import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
+import { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
+import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
+import { reviewItems } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
+import { annotationAccessibility } from "@editor/tools/pdfTextEditor/util/annotationAccessibility";
+import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
+import {
+  buildClassicPdf,
+  streamBody,
+  type FixtureObject,
+} from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
+
+const LINE = "BT /F1 12 Tf 72 700 Td (Read this note) Tj ET\n";
+const NOTE = 20;
+const STAMP = 21;
+const POPUP = 22;
+const LINK = 23;
+const HIDDEN = 24;
+const FIELD = 25;
+
+/** A sticky note beside the line, a stamp and a field below it, and annotations that are no comments. */
+const ANNOTATIONS: FixtureObject[] = [
+  {
+    num: NOTE,
+    body: `<< /Type /Annot /Subtype /Text /Rect [300 690 320 710] /Contents (Check the totals) /Popup ${POPUP} 0 R >>`,
+  },
+  {
+    num: STAMP,
+    body: "<< /Type /Annot /Subtype /Stamp /Rect [72 500 200 540] >>",
+  },
+  {
+    num: POPUP,
+    body: `<< /Type /Annot /Subtype /Popup /Rect [320 600 500 700] /Parent ${NOTE} 0 R >>`,
+  },
+  {
+    num: LINK,
+    body: "<< /Type /Annot /Subtype /Link /Rect [72 697 160 712] /A << /S /URI /URI (https://example.com) >> >>",
+  },
+  {
+    num: HIDDEN,
+    body: "<< /Type /Annot /Subtype /Square /F 2 /Rect [400 400 450 450] >>",
+  },
+  {
+    num: FIELD,
+    body: "<< /Type /Annot /Subtype /Widget /FT /Tx /T (total) /Rect [72 600 200 620] >>",
+  },
+];
+
+function page(content: string, extra = ""): FixtureObject[] {
+  const annots = ANNOTATIONS.map((a) => `${a.num} 0 R`).join(" ");
+  return [
+    { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+    {
+      num: 3,
+      body:
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R ` +
+        `/Annots [${annots}]${extra} /Resources << /Font << /F1 5 0 R >> >> >>`,
+    },
+    { num: 4, body: streamBody("", content) },
+    { num: 5, body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>" },
+    ...ANNOTATIONS,
+  ];
+}
+
+function untaggedPdf(): Uint8Array {
+  return buildClassicPdf(
+    [{ num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" }, ...page(LINE)],
+    1,
+  );
+}
+
+/** The line tagged as paragraph 9 (MCID 0) in Document 8; with `held`, an Annot 10 holding the sticky note. */
+function taggedPdf({ held = false } = {}): Uint8Array {
+  const parentTree = held ? " 1 10 0 R" : "";
+  const objects = page(
+    `/P <</MCID 0>> BDC ${LINE}EMC\n`,
+    " /StructParents 0",
+  ).map((o) =>
+    held && o.num === NOTE
+      ? { ...o, body: o.body.replace(" >>", " /StructParent 1 >>") }
+      : o,
+  );
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
+      },
+      ...objects,
+      {
+        num: 7,
+        body: `<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [9 0 R]${parentTree}] >> /ParentTreeNextKey 2 >>`,
+      },
+      {
+        num: 8,
+        body: `<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R${held ? " 10 0 R" : ""}] >>`,
+      },
+      {
+        num: 9,
+        body: "<< /Type /StructElem /S /P /P 8 0 R /Pg 3 0 R /K 0 >>",
+      },
+      ...(held
+        ? [
+            {
+              num: 10,
+              body: `<< /Type /StructElem /S /Annot /P 8 0 R /Pg 3 0 R /K << /Type /OBJR /Obj ${NOTE} 0 R >> >>`,
+            },
+          ]
+        : []),
+    ],
+    1,
+  );
+}
+
+const opened: EditorDocument[] = [];
+
+async function open(bytes: Uint8Array): Promise<EditorDocument> {
+  const doc = await EditorDocument.open(bytes);
+  opened.push(doc);
+  PdfiumTextReader.populate(doc, doc.page(0));
+  return doc;
+}
+
+/** The document in a store with its first page read, as the review has it. */
+async function openInStore(bytes: Uint8Array) {
+  const store = new EditorStore();
+  const doc = await EditorDocument.open(bytes);
+  opened.push(doc);
+  await store.setDocument(doc);
+  const first = doc.page(0);
+  store.publishPages([
+    {
+      pageIndex: 0,
+      width: first.width,
+      height: first.height,
+      dirty: false,
+      revision: 0,
+      runs: [],
+      images: [],
+      shapes: [],
+      display: first.display.toData(),
+    },
+  ]);
+  ensurePageRead(store, 0);
+  return { doc, pages: () => store.getState().pages };
+}
+
+async function saved(doc: EditorDocument): Promise<RawPdf> {
+  const blob = await exportToBlob(doc);
+  return (await RawPdf.parse(new Uint8Array(await blob.arrayBuffer())))!;
+}
+
+function autoTag(doc: EditorDocument, history = new HistoryStack()): void {
+  history.execute(new TagPageContentCommand({ pageIndex: 0 }), doc);
+}
+
+function treeRoot(pdf: RawPdf): number {
+  return pdf.dictRef(pdf.objectBody(pdf.rootNum)!, "StructTreeRoot")!;
+}
+
+function documentElement(pdf: RawPdf): number {
+  return pdf.dictRef(pdf.objectBody(treeRoot(pdf))!, "K")!;
+}
+
+/** An element's kids: an element as its /S, an OBJR as `OBJR n` for the object it names, an MCID as its number. */
+function kidsOf(pdf: RawPdf, num: number): string[] {
+  return elementKids(pdf, pdf.objectBody(num)!)!.map((kid) => {
+    const ref = referencedObject(kid);
+    if (ref !== null) return `/${pdf.dictName(pdf.objectBody(ref)!, "S")}`;
+    if (!kid.startsWith("<<")) return kid;
+    return `${pdf.dictName(kid, "Type")} ${pdf.dictRef(kid, "Obj")}`;
+  });
+}
+
+/** The element the annotation's /StructParent entry names; null when it has none. */
+function holder(pdf: RawPdf, annotation: number): number | null {
+  const key = pdf.dictInt(pdf.objectBody(annotation)!, "StructParent");
+  if (key === null) return null;
+  const entry = pdf.numberTreeEntry(treeRoot(pdf), "ParentTree", key);
+  return entry ? referencedObject(entry.span.text) : null;
+}
+
+function contents(pdf: RawPdf, annotation: number): string | null {
+  const span = pdf.valueSpan(pdf.objectBody(annotation)!, "Contents");
+  return span && decodeTextString(span.text);
+}
+
+beforeAll(async () => {
+  const wasmBytes = await readFile(
+    createRequire(import.meta.url).resolve("@embedpdf/pdfium/pdfium.wasm"),
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(wasmBytes, {
+          headers: { "Content-Type": "application/wasm" },
+        }),
+    ),
+  );
+});
+
+afterEach(() => {
+  while (opened.length) opened.pop()!.dispose();
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("reading comments", () => {
+  test("reads each shown annotation that takes an Annot, leaving out links, widgets, popups and hidden ones", async () => {
+    const structure = await readFileStructure(untaggedPdf());
+    expect(structure!.comments.get(0)).toEqual([
+      {
+        annotation: NOTE,
+        position: 0,
+        subtype: "Text",
+        rect: { x: 300, y: 690, width: 20, height: 20 },
+        contents: "Check the totals",
+        holder: null,
+      },
+      {
+        annotation: STAMP,
+        position: 1,
+        subtype: "Stamp",
+        rect: { x: 72, y: 500, width: 128, height: 40 },
+        contents: null,
+        holder: null,
+      },
+    ]);
+  });
+
+  test("reads the Annot the file gives a comment", async () => {
+    const structure = await readFileStructure(taggedPdf({ held: true }));
+    expect(structure!.comments.get(0)![0].holder).toBe("10");
+  });
+
+  test("outlines the comments and the field PDFium draws, at their places in /Annots", async () => {
+    const doc = await open(untaggedPdf());
+    const boxes = doc.page(0).annotations;
+    expect(boxes.map(({ kind, index }) => ({ kind, index }))).toEqual([
+      { kind: "comment", index: 0 },
+      { kind: "stamp", index: 1 },
+      { kind: "widget", index: 5 },
+    ]);
+    const comments = doc.structure(0).comments.all();
+    for (const box of boxes.slice(0, 2)) {
+      const comment = annotationAccessibility(doc, 0, box);
+      if (comment.kind !== "editable") throw new Error(`no comment ${box.id}`);
+      expect(comment.holder).toBe("Annot");
+      const read = comments.find((c) => c.annotation === comment.annotation);
+      expect(read?.rect).toEqual(box.rect);
+    }
+  });
+});
+
+describe("tagging comments", () => {
+  test("tags each comment as an Annot after the text before it, keeping its description", async () => {
+    const doc = await open(untaggedPdf());
+    autoTag(doc);
+
+    const pdf = await saved(doc);
+    expect(kidsOf(pdf, documentElement(pdf))).toEqual([
+      "/P",
+      "/Form",
+      "/Annot",
+      "/Annot",
+    ]);
+    const note = holder(pdf, NOTE)!;
+    expect(kidsOf(pdf, note)).toEqual([`OBJR ${NOTE}`]);
+    expect(kidsOf(pdf, holder(pdf, STAMP)!)).toEqual([`OBJR ${STAMP}`]);
+    expect(contents(pdf, NOTE)).toBe("Check the totals");
+    expect(holder(pdf, POPUP)).toBeNull();
+    expect(holder(pdf, HIDDEN)).toBeNull();
+  });
+
+  test("tags a comment with a description in one step, and undoing it leaves nothing to save", async () => {
+    const doc = await open(taggedPdf());
+    const history = new HistoryStack();
+    history.execute(
+      new TagCommentCommand({
+        pageIndex: 0,
+        annotation: STAMP,
+        contents: "Approved stamp",
+      }),
+      doc,
+    );
+    expect(
+      annotationAccessibility(doc, 0, { kind: "stamp", index: 1 }),
+    ).toEqual({
+      kind: "editable",
+      holder: "Annot",
+      annotation: STAMP,
+      tagged: true,
+      description: "Approved stamp",
+    });
+    const pdf = await saved(doc);
+    expect(kidsOf(pdf, documentElement(pdf))).toEqual(["/P", "/Annot"]);
+    expect(contents(pdf, STAMP)).toBe("Approved stamp");
+
+    history.undo(doc);
+    expect(doc.annotationEdits()).toEqual([]);
+  });
+
+  test("leaves a comment the file gives an element alone", async () => {
+    const doc = await open(taggedPdf({ held: true }));
+    expect(
+      taggableComments(doc, 0).map((comment) => comment.annotation),
+    ).toEqual([STAMP]);
+    expect(
+      annotationAccessibility(doc, 0, { kind: "comment", index: 0 }),
+    ).toMatchObject({ tagged: true });
+  });
+});
+
+describe("describing comments", () => {
+  test("saves an edited description, and undoing it restores the file's", async () => {
+    const doc = await open(taggedPdf({ held: true }));
+    const history = new HistoryStack();
+    history.execute(
+      new SetCommentContentsCommand({
+        pageIndex: 0,
+        annotation: NOTE,
+        contents: "Check the totals add up",
+      }),
+      doc,
+    );
+    expect(contents(await saved(doc), NOTE)).toBe("Check the totals add up");
+    history.undo(doc);
+    expect(doc.annotationEdits()).toEqual([]);
+  });
+
+  test("removes a description with null", async () => {
+    const doc = await open(taggedPdf({ held: true }));
+    new HistoryStack().execute(
+      new SetCommentContentsCommand({
+        pageIndex: 0,
+        annotation: NOTE,
+        contents: null,
+      }),
+      doc,
+    );
+    expect(contents(await saved(doc), NOTE)).toBeNull();
+  });
+
+  test("refuses an annotation that is not a comment on the page", async () => {
+    const doc = await open(taggedPdf());
+    expect(() =>
+      new HistoryStack().execute(
+        new SetCommentContentsCommand({
+          pageIndex: 0,
+          annotation: LINK,
+          contents: "Example",
+        }),
+        doc,
+      ),
+    ).toThrow();
+  });
+});
+
+describe("reviewing comments and form fields", () => {
+  test("lists them in reading order, each still to do until tagged and described", async () => {
+    const { doc, pages } = await openInStore(taggedPdf());
+    const annotationItems = () =>
+      reviewItems(doc, pages())
+        .filter((item) => item.kind !== "text")
+        .map(({ kind, status }) => ({ kind, status }));
+    expect(annotationItems()).toEqual([
+      { kind: "comment", status: "todo" },
+      { kind: "formField", status: "todo" },
+      { kind: "comment", status: "todo" },
+    ]);
+
+    autoTag(doc);
+    expect(annotationItems()).toEqual([
+      { kind: "comment", status: "done" },
+      { kind: "formField", status: "todo" },
+      { kind: "comment", status: "todo" },
+    ]);
+  });
+});

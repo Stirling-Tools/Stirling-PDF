@@ -21,7 +21,7 @@ import {
 } from "@editor/tools/pdfTextEditor/util/reviewCardScroll";
 
 export interface ReviewProgress extends AccessibilityProgress {
-  /** The selected item, when exactly one text block or image is selected. */
+  /** The selected item, when exactly one text block, image, form field or comment is selected. */
   current: ReviewItem | null;
   /** The next item still to do after the selection, or null when none is left. */
   next: ReviewItem | null;
@@ -98,8 +98,18 @@ export function useAccessibilityProgress(
 /** Selects `item` and brings it on screen: level with the review card while it is open, else centred. */
 export function selectReviewItem(store: EditorStore, item: ReviewItem): void {
   if (reviewCard.open) holdCardWhileStepping();
-  if (item.kind === "text") store.selection.selectOne(item.id);
-  else store.selection.selectImage(item.id);
+  switch (item.kind) {
+    case "text":
+      store.selection.selectOne(item.id);
+      break;
+    case "image":
+      store.selection.selectImage(item.id);
+      break;
+    case "formField":
+    case "comment":
+      store.selection.selectAnnotation(item.id);
+      break;
+  }
   // The page may mount only after the reveal scrolls it near the screen.
   window.requestAnimationFrame(() =>
     reviewCard.open
@@ -109,6 +119,7 @@ export function selectReviewItem(store: EditorStore, item: ReviewItem): void {
 }
 
 function selectedId(selection: SelectionState): string | null {
+  if (selection.annotationId !== null) return selection.annotationId;
   const count = selection.runIds.length + selection.imageIds.length;
   if (count !== 1) return null;
   return selection.runIds[0] ?? selection.imageIds[0] ?? null;

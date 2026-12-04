@@ -17,29 +17,10 @@ interface AnnotationOutlineProps {
   onSelect?: () => void;
 }
 
-function annotationLabel(kind: AnnotationKind, t: TFunction): string {
-  if (kind === "widget") {
-    return t(
-      "pdfTextEditor.annotations.widget",
-      "Form field - not page text, so it can't be edited here",
-    );
-  }
-  if (kind === "freetext") {
-    return t(
-      "pdfTextEditor.annotations.freetext",
-      "Annotation text - not page text, so it can't be edited here",
-    );
-  }
-  return t(
-    "pdfTextEditor.annotations.stamp",
-    "Stamp annotation - not page text, so it can't be edited here",
-  );
-}
-
 // FreeText/widget/stamp text is painted by FPDF_ANNOT but lives outside the
 // page-object tree the editor walks, so it is visible and not editable. Outline
 // it and say so rather than leaving the user to wonder why clicking does
-// nothing.
+// nothing. The review outlines every other comment too, so it can be tagged.
 export function AnnotationOutline({
   annotation,
   pageHeight,
@@ -69,7 +50,7 @@ export function AnnotationOutline({
   const height = (maxY - minY) * scale;
   if (!(width > 1 && height > 1)) return null;
 
-  const label = annotationLabel(kind, t);
+  const label = outlineLabel(t, kind);
 
   return (
     <div
@@ -110,4 +91,26 @@ export function AnnotationOutline({
       onClick={onSelect && ((e) => e.stopPropagation())}
     />
   );
+}
+
+function outlineLabel(t: TFunction, kind: AnnotationKind): string {
+  switch (kind) {
+    case "widget":
+      return t(
+        "pdfTextEditor.annotations.widget",
+        "Form field - not page text, so it can't be edited here",
+      );
+    case "freetext":
+      return t(
+        "pdfTextEditor.annotations.freetext",
+        "Annotation text - not page text, so it can't be edited here",
+      );
+    case "stamp":
+      return t(
+        "pdfTextEditor.annotations.stamp",
+        "Stamp annotation - not page text, so it can't be edited here",
+      );
+    case "comment":
+      return t("pdfTextEditor.annotations.comment", "Comment");
+  }
 }

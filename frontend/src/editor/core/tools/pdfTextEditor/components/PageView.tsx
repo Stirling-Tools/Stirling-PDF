@@ -70,13 +70,13 @@ interface PageViewProps {
   selectedShapeIds: string[];
   /** The find-bar occurrence on show. */
   findMatch?: FindMatch | null;
-  /** The AnnotationBox id of the selected form field widget. */
-  selectedFormFieldId?: string | null;
+  /** The AnnotationBox id of the selected form field or comment. */
+  selectedAnnotationId?: string | null;
   onSelectRun: (runId: string, shiftKey: boolean) => void;
   onSelectImage: (imageId: string, extend: boolean) => void;
   onSelectShape: (shapeId: string, extend: boolean) => void;
-  /** Selects a form field widget by its AnnotationBox id. */
-  onSelectFormField?: (annotationId: string) => void;
+  /** Selects a form field or comment by its AnnotationBox id, while reviewing. */
+  onSelectAnnotation?: (annotationId: string) => void;
   /** Fires when a shape drag completes; dx/dy in raw PDF points. */
   onMoveShape?: (
     pageIndex: number,
@@ -165,11 +165,11 @@ export const PageView = memo(function PageView({
   selectedImageIds,
   selectedShapeIds,
   findMatch,
-  selectedFormFieldId = null,
+  selectedAnnotationId = null,
   onSelectRun,
   onSelectImage,
   onSelectShape,
-  onSelectFormField,
+  onSelectAnnotation,
   onMoveShape,
   onEditRun,
   onSelectRunText,
@@ -195,6 +195,13 @@ export const PageView = memo(function PageView({
         ? pageAttention(document, page)
         : { images: new Map(), runs: new Map() },
     [document, page, reviewing],
+  );
+  const outlined = useMemo(
+    () =>
+      (page.annotations ?? []).filter(
+        (annotation) => reviewing || annotation.kind !== "comment",
+      ),
+    [page.annotations, reviewing],
   );
   const runGrowEdges = useMemo(
     () =>
@@ -526,17 +533,17 @@ export const PageView = memo(function PageView({
         }}
       >
         {/* Before the runs: a run overlapping an annotation still wins clicks. */}
-        {(page.annotations ?? []).map((annotation) => (
+        {outlined.map((annotation) => (
           <AnnotationOutline
             key={annotation.id}
             annotation={annotation}
             pageHeight={page.height}
             transform={transform}
             scale={cssScale}
-            selected={annotation.id === selectedFormFieldId}
+            selected={annotation.id === selectedAnnotationId}
             onSelect={
-              reviewing && annotation.kind === "widget" && onSelectFormField
-                ? () => onSelectFormField(annotation.id)
+              reviewing && onSelectAnnotation
+                ? () => onSelectAnnotation(annotation.id)
                 : undefined
             }
           />
