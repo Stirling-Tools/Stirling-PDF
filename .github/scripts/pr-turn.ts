@@ -1,8 +1,9 @@
 // Keeps waiting-on-author current. The daily triage adds and removes it from each ready
 // PR's history, because no event a review raises can label a fork's PR: GitHub runs it
 // from the fork, so it waits for a maintainer to approve the run, and fails outright
-// once the PR conflicts. pr-turn-labels.yml removes it as soon as the author responds,
-// from events that run without approval. This file owns waiting-on-author and no other
+// once the PR conflicts. pr-turn-labels.yml removes it as soon as the author responds:
+// at once for a comment, and for a push, re-request or ready once the PR's own run
+// completes, which has the same limits. This file owns waiting-on-author and no other
 // label.
 //
 // The author's turn starts with a changes-requested review from someone who can push, or
@@ -10,14 +11,22 @@
 // re-requests review or marks the PR ready, when someone who can push approves, when a
 // changes-requested review is dismissed, or when the label is removed.
 
-import { type Core, type GitHubClient, type IssueRef, LABELS, type Repo, removeLabel } from "./github.ts";
+import {
+  type Core,
+  type GitHubClient,
+  type IssueRef,
+  LABELS,
+  pullRequestsAtHead,
+  type Repo,
+  removeLabel,
+  type TriggeringRun,
+} from "./github.ts";
 
 /** The parts of a github-script `context.payload` the author's responses carry. */
 export interface TurnPayload {
-  sender?: { login: string };
-  pull_request?: { number: number; user: { login: string } };
   issue?: { number: number; user: { login: string }; pull_request?: unknown };
   comment?: { user: { login: string } };
+  workflow_run?: TriggeringRun & { actor: { login: string } };
 }
 
 // Reviews come from `reviews`, not the timeline: a reply to a review thread is a review
@@ -169,14 +178,35 @@ async function authorHasTurn(github: GitHubClient, { owner, repo }: Repo, number
   return latestMove([fromReviews, fromTimeline].filter((latest) => latest !== null))?.turn === "author";
 }
 
-/** The PR whose author the triggering event shows responding, or null. */
+/** The PR whose author the comment shows responding, or null. */
 export function answeredPull(payload: TurnPayload): number | null {
-  if (payload.pull_request) {
-    const { number, user } = payload.pull_request;
-    return payload.sender?.login === user.login ? number : null;
-  }
   const { issue, comment } = payload;
   return issue?.pull_request && comment?.user.login === issue.user.login ? issue.number : null;
+}
+
+const AUTHOR_QUERY = `
+  query($owner: String!, $repo: String!, $number: Int!) {
+    repository(owner: $owner, name: $repo) {
+      pullRequest(number: $number) { author { login } }
+    }
+  }
+`;
+
+// The run's actor raised the pull_request event, and is the one thing about the run a
+// fork cannot set.
+async function answeredByRun(github: GitHubClient, repo: Repo, run: TriggeringRun & { actor: { login: string } }) {
+  const answered: number[] = [];
+  for (const number of await pullRequestsAtHead(github, repo, run, ["OPEN"])) {
+    const page = await github.graphql<{ repository: { pullRequest: { author: Login } | null } }>(AUTHOR_QUERY, { ...repo, number });
+    if (isBy(page.repository.pullRequest?.author ?? null, run.actor.login)) answered.push(number);
+  }
+  return answered;
+}
+
+async function answeredPulls(github: GitHubClient, repo: Repo, payload: TurnPayload) {
+  if (payload.workflow_run) return answeredByRun(github, repo, payload.workflow_run);
+  const number = answeredPull(payload);
+  return number === null ? [] : [number];
 }
 
 /** pr-turn-labels.yml's entry point: hands the turn back as soon as the author responds. */
@@ -189,10 +219,10 @@ export async function updateTurnLabel({
   context: { repo: Repo; payload: TurnPayload };
   core: Pick<Core, "info">;
 }) {
-  const number = answeredPull(context.payload);
-  if (number === null) return;
-  await removeLabel(github, { ...context.repo, issue_number: number }, LABELS.waitingOnAuthor);
-  core.info(`#${number}: -${LABELS.waitingOnAuthor}`);
+  for (const number of await answeredPulls(github, context.repo, context.payload)) {
+    await removeLabel(github, { ...context.repo, issue_number: number }, LABELS.waitingOnAuthor);
+    core.info(`#${number}: -${LABELS.waitingOnAuthor}`);
+  }
 }
 
 /**
