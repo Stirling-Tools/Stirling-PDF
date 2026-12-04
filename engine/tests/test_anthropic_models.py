@@ -12,7 +12,6 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
-from stirling.agents.pdf_edit import PdfEditParameterSelector
 from stirling.config.settings import AppSettings
 from stirling.services.runtime import (
     AppRuntime,
@@ -79,21 +78,31 @@ async def test_thinking_off_per_claude_model(
         model = _anthropic_model(model_name, client)
         runtime = build_runtime(app_settings, fast_model=model, smart_model=model)
 
-        await Agent(runtime.smart_model, model_settings=PdfEditParameterSelector(runtime).agent.model_settings).run(
-            "hi"
-        )
+        await Agent(runtime.smart_model, model_settings=runtime.smart_model_settings).run("hi")
         await Agent(runtime.fast_model, model_settings=runtime.fast_model_settings).run("hi")
 
-    planner, fast = api.sent
-    assert planner.get("thinking") == fast.get("thinking") == sent_thinking
-    assert planner["max_tokens"] == app_settings.smart_model_max_tokens
+    smart, fast = api.sent
+    assert smart.get("thinking") == fast.get("thinking") == sent_thinking
+    assert smart["max_tokens"] == app_settings.smart_model_max_tokens
     assert fast["max_tokens"] == app_settings.fast_model_max_tokens
 
 
-def test_thinking_by_tier(runtime: AppRuntime) -> None:
+def test_thinking_is_off_when_unset(runtime: AppRuntime) -> None:
+    assert runtime.settings.model_thinking is False
     assert runtime.fast_model_settings["thinking"] is False
-    assert PdfEditParameterSelector(runtime).agent.model_settings == {**runtime.smart_model_settings, "thinking": False}
-    assert "thinking" not in runtime.smart_model_settings
+    assert runtime.smart_model_settings["thinking"] is False
+
+
+def test_thinking_env_var_turns_it_on_for_both_tiers(
+    app_settings: AppSettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("STIRLING_MODEL_THINKING", "true")
+    assert AppSettings().model_thinking is True
+
+    runtime = build_runtime(app_settings.model_copy(update={"model_thinking": True}))
+
+    assert runtime.fast_model_settings["thinking"] is True
+    assert runtime.smart_model_settings["thinking"] is True
 
 
 @dataclass

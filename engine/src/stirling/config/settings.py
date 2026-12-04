@@ -30,6 +30,9 @@ class AppSettings(BaseSettings):
     chat_provider: str = Field(default="")
     smart_model_max_tokens: int = Field(validation_alias="STIRLING_SMART_MODEL_MAX_TOKENS")
     fast_model_max_tokens: int = Field(validation_alias="STIRLING_FAST_MODEL_MAX_TOKENS")
+    # Off when unset: on models that think by default the hidden thinking counts against the output
+    # limits above, and the fast tier's runs out mid-answer. Models without a thinking setting ignore it.
+    model_thinking: bool = Field(default=False, validation_alias="STIRLING_MODEL_THINKING")
     # Process-wide ceiling on concurrent model API calls, shared by both model
     # tiers. Per-request fan-outs (chunked reasoner, contradiction detection)
     # carry their own per-request caps, but those multiply under concurrent

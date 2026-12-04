@@ -152,21 +152,15 @@ class AppRuntime:
 
     @property
     def fast_model_settings(self) -> ModelSettings:
-        """Fast-tier settings, with thinking off.
-
-        Fast-tier agents get a small output cap, and on models that think by default the hidden
-        thinking counts against it: on Claude Haiku 5.5, comment generation used most of 2048 tokens
-        thinking and ran out mid-JSON. Models without a thinking setting ignore it.
-        """
-        return {**build_model_settings(self.settings.fast_model_max_tokens), "thinking": False}
+        return build_model_settings(self.settings.fast_model_max_tokens, thinking=self.settings.model_thinking)
 
     @property
     def smart_model_settings(self) -> ModelSettings:
-        return build_model_settings(self.settings.smart_model_max_tokens)
+        return build_model_settings(self.settings.smart_model_max_tokens, thinking=self.settings.model_thinking)
 
 
-def build_model_settings(max_tokens: int | None) -> ModelSettings:
-    model_settings: ModelSettings = {}
+def build_model_settings(max_tokens: int | None, *, thinking: bool) -> ModelSettings:
+    model_settings: ModelSettings = {"thinking": thinking}
     if max_tokens is not None:
         model_settings["max_tokens"] = max_tokens
     return model_settings

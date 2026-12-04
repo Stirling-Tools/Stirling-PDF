@@ -7,7 +7,6 @@ from typing import Literal, Protocol, overload
 from pydantic import Field
 from pydantic_ai import Agent
 from pydantic_ai.output import NativeOutput
-from pydantic_ai.settings import ModelSettings
 
 from stirling.agents._page_text import format_page_text, get_extracted_text_artifact, has_page_text
 from stirling.contracts import (
@@ -73,15 +72,6 @@ type PdfEditPlanOutput = (
 )
 
 
-def _planner_model_settings(runtime: AppRuntime) -> ModelSettings:
-    """Smart-tier settings with thinking off.
-
-    The planner emits a large strict schema in one shot, and with thinking on Claude Haiku 5.5
-    leaves required parameters null and emits out-of-range numbers.
-    """
-    return {**runtime.smart_model_settings, "thinking": False}
-
-
 class PdfEditSelectionAgent:
     def __init__(
         self,
@@ -109,7 +99,7 @@ class PdfEditSelectionAgent:
             model=runtime.smart_model,
             output_type=NativeOutput(output_types),
             system_prompt=system_prompt,
-            model_settings=_planner_model_settings(runtime),
+            model_settings=runtime.smart_model_settings,
         )
 
     async def select(self, prompt: str) -> PdfEditPlanOutput:
@@ -141,7 +131,7 @@ class PdfEditParameterSelector:
                 "When extracted page text is provided, use it to compute precise parameters "
                 "(e.g. exact page ranges that match a described pattern)."
             ),
-            model_settings=_planner_model_settings(runtime),
+            model_settings=runtime.smart_model_settings,
         )
 
     async def select(
