@@ -396,3 +396,47 @@ describe("tagging an untagged table", () => {
     expect(doc.structureEdits()).toEqual([]);
   });
 });
+
+describe("the tagged sample's tables", () => {
+  const TABLES_PAGE = 3;
+
+  async function openTablesPage() {
+    const doc = await EditorDocument.open(
+      new Uint8Array(await readFile(path.join(FIXTURES, "tagged-sample.pdf"))),
+    );
+    opened.push(doc);
+    PdfiumTextReader.populate(doc, doc.page(TABLES_PAGE));
+    const runOf = (text: string) => {
+      const run = doc.page(TABLES_PAGE).runs.find((r) => r.text.includes(text));
+      if (!run) throw new Error(`no run with "${text}"`);
+      return run.snapshot();
+    };
+    return { doc, runOf };
+  }
+
+  test("reads the tagged table with its headers, span and unscoped corner", async () => {
+    const { doc, runOf } = await openTablesPage();
+    const table = doc.table(TABLES_PAGE, runOf("$4.2M").mcid!)!;
+    expect(table.rows).toBe(4);
+    expect(table.cols).toBe(3);
+    expect(tableHeaders(table.cells)).toEqual({ row: true, column: true });
+    expect(table.cells[0]).toMatchObject({ type: "TH", scope: null });
+    expect(table.cells.at(-1)).toMatchObject({
+      row: 3,
+      col: 1,
+      colSpan: 2,
+      type: "TD",
+    });
+  });
+
+  test("offers the untagged headcount grid as a table to tag", async () => {
+    const { doc, runOf } = await openTablesPage();
+    const run = runOf("Engineering");
+    const runs = doc.page(TABLES_PAGE).runs.map((r) => r.snapshot());
+    const table = detectTables(runs, TABLES_PAGE).find((t) =>
+      t.cells.some((cell) => cell.runIds.includes(run.id)),
+    )!;
+    expect([table.rows, table.cols]).toEqual([4, 3]);
+    expect(canTagTable(doc, TABLES_PAGE, table)).toBe(true);
+  });
+});

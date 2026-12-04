@@ -180,6 +180,17 @@ function kidsOf(pdf: RawPdf, num: number): string[] {
   });
 }
 
+/** As kidsOf, keeping only the elements drawn on page `pageIndex`. */
+function kidsOnPage(pdf: RawPdf, num: number, pageIndex: number): string[] {
+  const pageNum = pdf.pageNumberAt(pageIndex);
+  return elementKids(pdf, pdf.objectBody(num)!)!.flatMap((kid) => {
+    const ref = referencedObject(kid);
+    const body = ref === null ? null : pdf.objectBody(ref)!;
+    if (!body || pdf.dictRef(body, "Pg") !== pageNum) return [];
+    return [`/${pdf.dictName(body, "S")}`];
+  });
+}
+
 function documentElement(pdf: RawPdf): number {
   return pdf.dictRef(pdf.objectBody(treeRoot(pdf))!, "K")!;
 }
@@ -524,7 +535,7 @@ describe("form fields in a word processor's tagged export", () => {
     expect(hasUntaggedContent(doc, PAGE)).toBe(false);
 
     const pdf = await saved(doc);
-    expect(kidsOf(pdf, documentElement(pdf)).slice(-7)).toEqual([
+    expect(kidsOnPage(pdf, documentElement(pdf), PAGE)).toEqual([
       "/P",
       "/P",
       "/Form",
