@@ -17,6 +17,7 @@ import {
   canTagTable,
   TagTableCommand,
 } from "@editor/tools/pdfTextEditor/commands/TagTableCommand";
+import { RestoreTableCommand } from "@editor/tools/pdfTextEditor/commands/RestoreTableCommand";
 import { UntagTableCommand } from "@editor/tools/pdfTextEditor/commands/UntagTableCommand";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import {
@@ -498,6 +499,29 @@ describe("untagging tables", () => {
     history.undo(doc);
     expect(doc.table(0, mcid)!.key).toBe("9");
     expect(doc.structureEdits()).toEqual([]);
+  });
+
+  test("putting the file's table back drops retags of its cells, and undo returns them", async () => {
+    const doc = await open(taggedTablePdf());
+    const history = new HistoryStack();
+    const mcid = mcidOf(doc, "Quarterly");
+    history.execute(new UntagTableCommand({ pageIndex: 0, mcid }), doc);
+    history.execute(
+      new RetagBlockCommand({ pageIndex: 0, mcid, type: "H2" }),
+      doc,
+    );
+    const untagged = doc.untaggedFileTable(0, mcid)!;
+    expect(untagged).toEqual({ key: "9", rows: 2, cols: 2 });
+
+    history.execute(
+      new RestoreTableCommand({ pageIndex: 0, key: untagged.key }),
+      doc,
+    );
+    expect(doc.table(0, mcid)!.cells[0]).toMatchObject({ type: "TH" });
+    expect(doc.structureEdits()).toEqual([]);
+
+    history.undo(doc);
+    expect(doc.structure(0).block(mcid)!.type).toBe("H2");
   });
 
   test("keeps a caption, in the table's place after its cells", async () => {

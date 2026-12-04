@@ -5,6 +5,7 @@ import {
   TagTableCommand,
 } from "@editor/tools/pdfTextEditor/commands/TagTableCommand";
 import { UntagTableCommand } from "@editor/tools/pdfTextEditor/commands/UntagTableCommand";
+import { RestoreTableCommand } from "@editor/tools/pdfTextEditor/commands/RestoreTableCommand";
 import {
   headerTags,
   tableHeaders,
@@ -37,7 +38,11 @@ export interface TaggedTableControl {
   onUntag: (() => void) | null;
 }
 
-/** An untagged table the selected text is in, which can be tagged as one. */
+/**
+ * An untagged table the selected text is in, which can be tagged as one:
+ * text the page lays out as a table, or a table of the file's the session
+ * untagged, which tagging puts back.
+ */
 export interface UntaggedTableControl {
   kind: "untagged";
   rows: number;
@@ -97,6 +102,20 @@ export function useTableAccessibility(
         onUntag: editable
           ? () => store.dispatch(new UntagTableCommand({ pageIndex, mcid }))
           : null,
+      };
+    }
+    const untaggedFile =
+      run.mcid === undefined
+        ? null
+        : doc.untaggedFileTable(pageIndex, run.mcid);
+    if (untaggedFile) {
+      const { key, rows, cols } = untaggedFile;
+      return {
+        kind: "untagged",
+        rows,
+        cols,
+        onTag: () =>
+          store.dispatch(new RestoreTableCommand({ pageIndex, key })),
       };
     }
     if (run.mcid !== undefined && doc.structure(pageIndex).owns(run.mcid)) {

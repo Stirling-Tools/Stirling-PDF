@@ -89,6 +89,13 @@ const EMPTY = new Uint8Array(0);
 /** How long the file stays parsed after the last artifact kind read, for the pages read next. */
 const RAW_PDF_GRACE_MS = 10_000;
 
+/** A retag of one of the file's blocks, with the content the save addresses it by. */
+export interface BlockRetag {
+  pageIndex: number;
+  mcid: number;
+  type: StructureType;
+}
+
 export class EditorDocument {
   readonly module: WrappedPdfiumModule;
   readonly docPtr: number;
@@ -104,10 +111,7 @@ export class EditorDocument {
    * by. Held here rather than per page: an element spanning a page break is
    * one element.
    */
-  private readonly retags = new Map<
-    string,
-    { pageIndex: number; mcid: number; type: StructureType }
-  >();
+  private readonly retags = new Map<string, BlockRetag>();
   /** Unsaved /Lang changes to the file's blocks, by block key, held here as retags are. */
   private readonly blockLangs = new Map<
     string,
@@ -588,14 +592,53 @@ export class EditorDocument {
 
   /**
    * Untag the file's table `key` (TaggedTable.key), or with `untagged` false
-   * restore it: its cells read as paragraphs, and the save replaces it with
-   * them. Throws for a table the save cannot find.
+   * restore it: untagged, its cells read as paragraphs and the save replaces
+   * it with them. Restoring drops the session's retags of those paragraphs,
+   * which would otherwise retag the cells, and returns them for an undo to
+   * put back (restoreRetags). Throws for a table the save cannot find.
    */
-  setFileTableUntagged(key: string, untagged: boolean): void {
+  setFileTableUntagged(
+    key: string,
+    untagged: boolean,
+  ): Map<string, BlockRetag> {
     const table = this.fileStructure?.tables.get(key);
     if (!table?.address) throw new Error(`No editable table ${key}`);
-    if (untagged) this.untaggedTables.add(key);
-    else this.untaggedTables.delete(key);
+    const dropped = new Map<string, BlockRetag>();
+    if (untagged) {
+      this.untaggedTables.add(key);
+      return dropped;
+    }
+    this.untaggedTables.delete(key);
+    for (const cell of table.cells) {
+      const retag = this.retags.get(cell.key);
+      if (!retag) continue;
+      dropped.set(cell.key, retag);
+      this.retags.delete(cell.key);
+    }
+    return dropped;
+  }
+
+  /** Put back retags setFileTableUntagged dropped. */
+  restoreRetags(retags: ReadonlyMap<string, BlockRetag>): void {
+    for (const [key, retag] of retags) this.retags.set(key, retag);
+  }
+
+  /**
+   * The file's table the session untagged that the content `mcid` marks was
+   * in; null when it is in none.
+   */
+  untaggedFileTable(
+    pageIndex: number,
+    mcid: number,
+  ): { key: string; rows: number; cols: number } | null {
+    const element = this.structure(pageIndex).element(mcid);
+    const owners = this.fileStructure?.tableCells;
+    const owner =
+      element &&
+      (owners?.get(element.key) ?? owners?.get(element.block.key) ?? null);
+    if (!owner || !this.untaggedTables.has(owner.table)) return null;
+    const { rows, cols } = this.fileStructure!.tables.get(owner.table)!;
+    return { key: owner.table, rows, cols };
   }
 
   /** True when `key` is a cell's, of a table the session untagged. */
