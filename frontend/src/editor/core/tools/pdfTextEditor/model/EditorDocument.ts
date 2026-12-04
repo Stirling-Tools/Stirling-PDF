@@ -588,6 +588,7 @@ export class EditorDocument {
       if (sameCellTag(own, tag)) this.cellTags.delete(key);
       else this.cellTags.set(key, { type: tag.type, scope: tag.scope });
     }
+    this.republishTable(table.key);
   }
 
   /**
@@ -604,6 +605,7 @@ export class EditorDocument {
     const table = this.fileStructure?.tables.get(key);
     if (!table?.address) throw new Error(`No editable table ${key}`);
     const dropped = new Map<string, BlockRetag>();
+    this.republishTable(key);
     if (untagged) {
       this.untaggedTables.add(key);
       return dropped;
@@ -620,7 +622,31 @@ export class EditorDocument {
 
   /** Put back retags setFileTableUntagged dropped. */
   restoreRetags(retags: ReadonlyMap<string, BlockRetag>): void {
-    for (const [key, retag] of retags) this.retags.set(key, retag);
+    const tables = new Set<string>();
+    for (const [key, retag] of retags) {
+      this.retags.set(key, retag);
+      const table = this.fileStructure?.tableCells.get(key)?.table;
+      if (table) tables.add(table);
+    }
+    for (const table of tables) this.republishTable(table);
+  }
+
+  /**
+   * Bumps every read page drawing part of the file's table `key`, so its
+   * snapshot, and the badges drawn from it, follow a change to the table: a
+   * table can span pages.
+   */
+  private republishTable(key: string): void {
+    const owners = this.fileStructure?.tableCells;
+    if (!owners) return;
+    const inTable = (elementKey: string) =>
+      owners.get(elementKey)?.table === key;
+    for (const [index, structure] of this.structureCache) {
+      const holds = structure.elements.some(
+        (el) => inTable(el.key) || inTable(el.block.key),
+      );
+      if (holds) this.pageCache.get(index)?.bumpRevision();
+    }
   }
 
   /**

@@ -139,8 +139,9 @@ const ROW_PARTS: ReadonlySet<string> = new Set([
  * among its parent's kids: a cell holding content or inline elements becomes
  * a P, which keeps its MCIDs so the ParentTree still finds it, and keeps its
  * key as the block of its text; a cell holding only blocks gives them to the
- * parent, with its /Lang where they have none; an empty cell is dropped;
- * anything else the table holds, such as a Caption, moves up as it is. The
+ * parent; an empty cell is dropped; anything else the table holds, such as a
+ * Caption, moves up as it is. Each element moved keeps the language it was
+ * read in: the nearest /Lang among it and the table parts above it. The
  * rows and the table are left unreferenced, and `nodes` reads the moved
  * elements again. Returns why it could not be, or null; nothing is written
  * then.
@@ -185,12 +186,15 @@ export function replaceTableWithParagraphs(
     moved.push(num);
     return true;
   };
-  const visit = (num: number): boolean => {
+  const ownLang = (num: number) =>
+    pdf.valueSpan(body(num) ?? "", "Lang")?.text ?? null;
+  const visit = (num: number, inherited: string | null): boolean => {
     const type = nodes.node(num)?.type ?? null;
     if (type !== null && ROW_PARTS.has(type)) {
-      return kidElements(pdf, body, num).every(visit);
+      const lang = ownLang(num) ?? inherited;
+      return kidElements(pdf, body, num).every((kid) => visit(kid, lang));
     }
-    if (!isTableCellType(type)) return moveUp(num, null);
+    if (!isTableCellType(type)) return moveUp(num, null, inherited);
     const cell = body(num) ?? "";
     const kids = elementKids(pdf, cell) ?? [];
     const children = kidElements(pdf, body, num).filter(
@@ -200,11 +204,14 @@ export function replaceTableWithParagraphs(
       const type = nodes.node(child)?.type;
       return type != null && isInlineType(type);
     });
-    if (kids.length > children.length || inline) return moveUp(num, "P");
-    const lang = pdf.valueSpan(cell, "Lang")?.text ?? null;
+    if (kids.length > children.length || inline) {
+      return moveUp(num, "P", inherited);
+    }
+    const lang = ownLang(num) ?? inherited;
     return children.every((child) => moveUp(child, null, lang));
   };
-  if (!kidElements(pdf, body, tableNum).every(visit)) {
+  const tableLang = ownLang(tableNum);
+  if (!kidElements(pdf, body, tableNum).every((kid) => visit(kid, tableLang))) {
     return "a table element is not a dictionary";
   }
   parentKids.splice(at, 1, ...moved.map((num) => indirectRef(pdf, num)));

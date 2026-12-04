@@ -147,9 +147,9 @@ export function canTagTable(
 
 /**
  * The plan for tagging `grid`, or null when it cannot be: when any of its
- * text is tagged by the file, is an artifact, or is drawn in one
- * marked-content sequence with text outside its cell, which one MCID per
- * cell could not split.
+ * text belongs to an element other than one the session added for that text
+ * alone, is an artifact, or is drawn in one marked-content sequence with
+ * text outside its cell, which one MCID per cell could not split.
  */
 function planTable(
   doc: EditorDocument,
@@ -196,6 +196,16 @@ function planTable(
         return null;
       }
       if (from.kind === "added") replaced.set(from.element.mcid, from.element);
+      // Such an object would keep its element, its text read outside the cell.
+      const heldElsewhere = (mark: TagMark) =>
+        mark.mcid !== null &&
+        owned(mark.mcid) &&
+        !(from.kind === "added" && mark.mcid === from.element.mcid);
+      if (
+        members.some((ptr) => readTagMarks(doc.module, ptr).some(heldElsewhere))
+      ) {
+        return null;
+      }
       const movableObjects = (ptrs: readonly number[]) =>
         ptrs.flatMap((ptr) => {
           const dropped = readTagMarks(doc.module, ptr);

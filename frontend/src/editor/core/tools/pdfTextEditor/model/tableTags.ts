@@ -52,9 +52,16 @@ export interface TableGrid<Cell extends CellPlace = TableCellTags> {
 }
 
 /**
+ * The widest a cell may span, as HTML caps colspan: a file's /ColSpan is not
+ * bounded by anything else, and laying out a huge one would hang the open.
+ */
+const MAX_COL_SPAN = 1000;
+
+/**
  * Lay cells out on the grid as the table's rows list them, each row's cells
  * left to right skipping positions a span from a row above covers: the way
- * HTML lays out a table, which /RowSpan and /ColSpan follow.
+ * HTML lays out a table, which /RowSpan and /ColSpan follow. As HTML does, a
+ * row span stops at the last row and a column span at MAX_COL_SPAN.
  */
 export function placeCells<Cell extends CellSpan>(
   rows: readonly (readonly Cell[])[],
@@ -68,8 +75,8 @@ export function placeCells<Cell extends CellSpan>(
     let col = 0;
     for (const cell of rowCells) {
       while (taken.has(at(row, col))) col++;
-      const rowSpan = Math.max(1, cell.rowSpan);
-      const colSpan = Math.max(1, cell.colSpan);
+      const rowSpan = clamp(cell.rowSpan, rows.length - row);
+      const colSpan = clamp(cell.colSpan, MAX_COL_SPAN);
       for (let r = row; r < row + rowSpan; r++) {
         for (let c = col; c < col + colSpan; c++) taken.add(at(r, c));
       }
@@ -80,6 +87,10 @@ export function placeCells<Cell extends CellSpan>(
     }
   });
   return { rows: height, cols, cells };
+}
+
+function clamp(span: number, most: number): number {
+  return Math.min(Math.max(1, span), most);
 }
 
 /** Which of the first row and first column are headers. */

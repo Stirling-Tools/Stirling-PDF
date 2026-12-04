@@ -52,14 +52,17 @@ const SHARED_ATTRIBUTES = 20;
  * A 2 by 2 table: a header spanning both columns over two data cells, the
  * header in a THead and the data row directly in the Table. `south` puts
  * that cell's text in a child Span, or in a child P with the cell's /Lang;
- * `after` adds an untagged line under the table and a tagged P after it.
+ * `after` adds an untagged line under the table and a tagged P after it;
+ * `tableLang` gives the Table a /Lang its cells inherit.
  */
 function taggedTablePdf({
   south = "content",
   after = false,
+  tableLang = null,
 }: {
   south?: "content" | "span" | "paragraph";
   after?: boolean;
+  tableLang?: string | null;
 } = {}): Uint8Array {
   const southChild =
     south === "content"
@@ -122,7 +125,7 @@ function taggedTablePdf({
       ...(southChild ? [southChild] : []),
       {
         num: 9,
-        body: "<< /Type /StructElem /S /Table /P 8 0 R /K [10 0 R 14 0 R] >>",
+        body: `<< /Type /StructElem /S /Table /P 8 0 R /K [10 0 R 14 0 R]${tableLang ? ` /Lang (${tableLang})` : ""} >>`,
       },
       {
         num: 10,
@@ -177,6 +180,64 @@ function mcidOf(doc: EditorDocument, text: string): number {
 }
 
 const TH_ROW: CellTag = { type: "TH", scope: "Row" };
+
+/** A table whose header row is on page 1 and whose data row is on page 2. */
+function twoPageTablePdf(): Uint8Array {
+  const page = (num: number, content: number, key: number) => ({
+    num,
+    body:
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${content} 0 R /StructParents ${key} ` +
+      "/Resources << /Font << /F1 5 0 R >> >> >>",
+  });
+  const text = (mcid: number, y: number, words: string) =>
+    `/TD <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${words}) Tj ET EMC\n`;
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R 30 0 R] /Count 2 >>" },
+      page(3, 4, 0),
+      { num: 4, body: streamBody("", text(0, 700, "Region")) },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      page(30, 31, 1),
+      { num: 31, body: streamBody("", text(0, 700, "North")) },
+      {
+        num: 7,
+        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [12 0 R] 1 [15 0 R]] >> /ParentTreeNextKey 2 >>",
+      },
+      {
+        num: 8,
+        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R] >>",
+      },
+      {
+        num: 9,
+        body: "<< /Type /StructElem /S /Table /P 8 0 R /K [11 0 R 14 0 R] >>",
+      },
+      {
+        num: 11,
+        body: "<< /Type /StructElem /S /TR /P 9 0 R /K [12 0 R] >>",
+      },
+      {
+        num: 12,
+        body: "<< /Type /StructElem /S /TH /P 11 0 R /Pg 3 0 R /K 0 /A << /O /Table /Scope /Column >> >>",
+      },
+      {
+        num: 14,
+        body: "<< /Type /StructElem /S /TR /P 9 0 R /K [15 0 R] >>",
+      },
+      {
+        num: 15,
+        body: "<< /Type /StructElem /S /TD /P 14 0 R /Pg 30 0 R /K 0 >>",
+      },
+    ],
+    1,
+  );
+}
 
 /** The /S of the Document element's kids, with the page each is drawn on. */
 function documentKids(pdf: RawPdf): string[] {
@@ -708,5 +769,43 @@ describe("writing a table the session tagged", () => {
       return body?.match(/\/RowSpan (\d+)/)?.[1] ?? "1";
     };
     expect([spanOf(10), spanOf(11), spanOf(12)]).toEqual(["1", "2", "1"]);
+  });
+});
+
+describe("files that stretch the table model", () => {
+  test("clips spans to the table, so a huge /RowSpan or /ColSpan cannot hang the open", () => {
+    const grid = placeCells([[{ rowSpan: 1e9, colSpan: 1e9 }], []]);
+    expect(grid.cells[0]).toMatchObject({ rowSpan: 2, colSpan: 1000 });
+    expect(grid.rows).toBe(2);
+  });
+
+  test("keeps the table's language on its cells when it is switched to text", async () => {
+    const doc = await open(taggedTablePdf({ tableLang: "fr-FR" }));
+    new UntagTableCommand({
+      pageIndex: 0,
+      mcid: mcidOf(doc, "South"),
+    }).apply(doc);
+    const pdf = (await RawPdf.parse(await savedBytes(doc)))!;
+    for (const num of [12, 15, 16]) {
+      expect(pdf.objectBody(num)).toContain("/Lang (fr-FR)");
+    }
+  });
+
+  test("refreshes the other page a table spans when its cells change", async () => {
+    const doc = await EditorDocument.open(twoPageTablePdf());
+    opened.push(doc);
+    for (const index of [0, 1]) PdfiumTextReader.populate(doc, doc.page(index));
+    doc.structure(1);
+    const before = doc.page(1).revision;
+    const mcid = doc.page(0).runs[0].snapshot().mcid!;
+    new SetTableCellsCommand({
+      pageIndex: 0,
+      mcid,
+      tags: new Map([["15", TH_ROW]]),
+    }).apply(doc);
+    expect(doc.page(1).revision).toBeGreaterThan(before);
+    const untagged = doc.page(1).revision;
+    new UntagTableCommand({ pageIndex: 0, mcid }).apply(doc);
+    expect(doc.page(1).revision).toBeGreaterThan(untagged);
   });
 });
