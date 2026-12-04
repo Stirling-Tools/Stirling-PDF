@@ -39,6 +39,7 @@ import { visibleImageBounds } from "@editor/tools/pdfTextEditor/util/imageClip";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import { ShapeHandle } from "@editor/tools/pdfTextEditor/components/ShapeHandle";
 import { AnnotationOutline } from "@editor/tools/pdfTextEditor/components/AnnotationOutline";
+import type { AnnotationBox } from "@editor/tools/pdfTextEditor/model/AnnotationBox";
 import { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
 import { LockBadge } from "@editor/tools/pdfTextEditor/components/LockBadge";
 import type { ContextMenuEvent } from "@editor/tools/pdfTextEditor/store/contextMenu";
@@ -196,13 +197,15 @@ export const PageView = memo(function PageView({
         : { images: new Map(), runs: new Map() },
     [document, page, reviewing],
   );
-  const outlined = useMemo(
-    () =>
-      (page.annotations ?? []).filter(
-        (annotation) => reviewing || annotation.kind !== "comment",
-      ),
-    [page.annotations, reviewing],
-  );
+  // Editing draws annotations under the runs, so text over one stays
+  // editable. The review draws them on top, as a viewer does, so a highlight
+  // can be picked on the text it covers; the text is still reachable around it.
+  const [outlinedUnderRuns, outlinedOverRuns] = useMemo(() => {
+    const outlined = (page.annotations ?? []).filter(
+      (annotation) => reviewing || annotation.kind !== "comment",
+    );
+    return reviewing ? [[], outlined] : [outlined, []];
+  }, [page.annotations, reviewing]);
   const runGrowEdges = useMemo(
     () =>
       widthMode === "grow" ? growEdges(page.runs) : new Map<string, GrowEdge>(),
@@ -450,6 +453,22 @@ export const PageView = memo(function PageView({
     return transform.invert(xd, yd);
   }
 
+  const outline = (annotation: AnnotationBox) => (
+    <AnnotationOutline
+      key={annotation.id}
+      annotation={annotation}
+      pageHeight={page.height}
+      transform={transform}
+      scale={cssScale}
+      selected={annotation.id === selectedAnnotationId}
+      onSelect={
+        reviewing && onSelectAnnotation
+          ? () => onSelectAnnotation(annotation.id)
+          : undefined
+      }
+    />
+  );
+
   return (
     <Box
       // Fills the viewer's page box and stays transparent until painted, so
@@ -532,22 +551,7 @@ export const PageView = memo(function PageView({
           filter: pageFilter,
         }}
       >
-        {/* Before the runs: a run overlapping an annotation still wins clicks. */}
-        {outlined.map((annotation) => (
-          <AnnotationOutline
-            key={annotation.id}
-            annotation={annotation}
-            pageHeight={page.height}
-            transform={transform}
-            scale={cssScale}
-            selected={annotation.id === selectedAnnotationId}
-            onSelect={
-              reviewing && onSelectAnnotation
-                ? () => onSelectAnnotation(annotation.id)
-                : undefined
-            }
-          />
-        ))}
+        {outlinedUnderRuns.map(outline)}
         {/* Before images and runs: anything drawn over a shape wins its clicks. */}
         {page.shapes.map((shape) => (
           <ShapeHandle
@@ -675,6 +679,7 @@ export const PageView = memo(function PageView({
             )}
           </Fragment>
         ))}
+        {outlinedOverRuns.map(outline)}
         {page.runs
           .filter((run) => attention.runs.has(run.id))
           .map((run) => (

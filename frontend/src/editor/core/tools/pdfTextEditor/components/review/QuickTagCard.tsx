@@ -252,7 +252,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
 
       {imageA11y && (
         <ImageQuestion
-          key={item?.id}
+          key={`image-${item?.id}`}
           accessibility={imageA11y}
           onSave={controller.onSetImageDescription}
           onSetType={controller.onSetImageType}
@@ -262,7 +262,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
       )}
 
       <AnnotationQuestion
-        key={item?.id}
+        key={`annotation-${item?.id}`}
         accessibility={annotationA11y}
         onTag={controller.onTagAnnotation}
         onSave={controller.onSetAnnotationDescription}
