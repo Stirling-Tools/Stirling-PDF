@@ -7,6 +7,7 @@ import {
 } from "react";
 import { useSelectionActions } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
 import { useAccessibilityReview } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityReview";
+import { useAnnotationAccessibility } from "@editor/tools/pdfTextEditor/hooks/useAnnotationAccessibility";
 import { useImageAccessibility } from "@editor/tools/pdfTextEditor/hooks/useImageAccessibility";
 import { useTextAccessibility } from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
 import {
@@ -95,6 +96,7 @@ export function useToolbarController(
   const sel = useSelectionActions(store);
   const history = useHistoryFlags(store);
   const imageA11y = useImageAccessibility(store, state, selection);
+  const annotationA11y = useAnnotationAccessibility(store, state, selection);
   const a11yReview = useAccessibilityReview(store, state);
   const textA11y = useTextAccessibility(store, state, selection);
 
@@ -608,6 +610,9 @@ export function useToolbarController(
     onSetImageDescription: imageA11y.setDescription,
     onSetImageType: imageA11y.setType,
     onSetImageDecorative: imageA11y.setDecorative,
+    annotationAccessibility: annotationA11y.accessibility,
+    onTagAnnotation: annotationA11y.tag,
+    onSetAnnotationDescription: annotationA11y.setDescription,
     accessibilityReview: a11yReview.review,
     textTag: textA11y.tag,
     onSetTextTag: textA11y.setTag,
