@@ -39,8 +39,6 @@ engine-dev = [
 cucumber = [
     "behave>=1.3.3",
     "behave-html-formatter>=0.9.10",
-    "opencv-python-headless>=5.0.0.93",
-    "pdf2image>=1.17.0",
     "pillow>=13.0.0",
     "pypdf[crypto]>=6.19.0",
     "qrcode[pil]>=8.2",
@@ -50,7 +48,6 @@ cucumber = [
 # Shared Python utilities used by repository scripts and CI workflows.
 tools = [
     "brotli>=1.2.1",
-    "deep-translator>=1.11.4",
     "defusedxml>=0.7.1",
     "fpdf2>=2.9.0",
     "openai>=3.19.2",
