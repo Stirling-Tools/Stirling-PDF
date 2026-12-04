@@ -13,6 +13,7 @@ import {
 } from "vitest";
 import { SetTableCellsCommand } from "@editor/tools/pdfTextEditor/commands/SetTableCellsCommand";
 import { RetagBlockCommand } from "@editor/tools/pdfTextEditor/commands/RetagBlockCommand";
+import { TagPageContentCommand } from "@editor/tools/pdfTextEditor/commands/TagPageContentCommand";
 import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
 import { writeTable } from "@editor/tools/pdfTextEditor/pdfdoc/passes/tableElements";
 import {
@@ -489,6 +490,30 @@ describe("the tagged sample's tables", () => {
     )!;
     expect([table.rows, table.cols]).toEqual([4, 3]);
     expect(canTagTable(doc, TABLES_PAGE, table)).toBe(true);
+  });
+
+  test("tags the grid as a table after Tag all made its text paragraphs", async () => {
+    const { doc, runOf } = await openTablesPage();
+    new TagPageContentCommand({ pageIndex: TABLES_PAGE }).apply(doc);
+    const run = runOf("Engineering");
+    expect(doc.structure(TABLES_PAGE).block(run.mcid!)!.type).toBe("P");
+    const runs = doc.page(TABLES_PAGE).runs.map((r) => r.snapshot());
+    const table = detectTables(runs, TABLES_PAGE).find((t) =>
+      t.cells.some((cell) => cell.runIds.includes(run.id)),
+    )!;
+    expect(canTagTable(doc, TABLES_PAGE, table)).toBe(true);
+    new TagTableCommand({ pageIndex: TABLES_PAGE, table }).apply(doc);
+
+    const structure = await readFileStructure(await savedBytes(doc));
+    const tables = [...structure!.tables.values()];
+    expect(tables).toHaveLength(2);
+    expect(tables[1].cells.filter((cell) => cell.type === "TH")).toHaveLength(
+      3,
+    );
+    const blocks = structure!.blocks.filter((b) => b.pageIndex === TABLES_PAGE);
+    expect(
+      blocks.some((b) => b.type === "P" && b.mcids.includes(run.mcid!)),
+    ).toBe(false);
   });
 });
 

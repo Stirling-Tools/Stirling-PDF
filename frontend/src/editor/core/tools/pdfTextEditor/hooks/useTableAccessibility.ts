@@ -24,6 +24,7 @@ import type {
 } from "@editor/tools/pdfTextEditor/types";
 import { overlaps } from "@editor/tools/pdfTextEditor/util/tableAdoption";
 import { detectTables } from "@editor/tools/pdfTextEditor/util/tableDetection";
+import { retaggableText } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 
 /** The tagged table the selected text is in, and ways to change its cells' tags. */
 export interface TaggedTableControl {
@@ -118,9 +119,10 @@ export function useTableAccessibility(
           store.dispatch(new RestoreTableCommand({ pageIndex, key })),
       };
     }
-    if (run.mcid !== undefined && doc.structure(pageIndex).owns(run.mcid)) {
-      return null;
-    }
+    // Text the file tags is in its own structure; untagged text, and text
+    // the session gave an element of its own, can still become a table.
+    const from = retaggableText(doc, run);
+    if (!from || from.kind === "artifact") return null;
     const untagged = drawnTables(page).find((t) =>
       t.cells.some((cell) => cell.runIds.includes(run.id)),
     );
