@@ -20,7 +20,10 @@ by Java, which owns the PDF from start to finish.
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 import logging
+import re
 from collections.abc import Coroutine
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -48,6 +51,7 @@ from .prompts import (
     STATEMENT_VERIFIER_PROMPT,
     SUMMARY_PROMPT,
     TABLE_FORMULA_PROMPT,
+    TABLELESS_STATEMENT_VERIFIER_PROMPT,
 )
 from .validators import ArithmeticScanner, FigureTracker, FormulaEvaluator
 
@@ -91,19 +95,34 @@ class TableFormulas(BaseModel):
 
 
 class StatementCheck(BaseModel):
-    """One prose claim and its verification result."""
+    """One verified claim: a prose assertion, or a printed total on a page without tables."""
 
     claim: str = Field(description="The exact text of the claim")
     verification: str = Field(description="Type: percentage_change, comparison, ratio, trend, average, other")
     values_referenced: list[str] = Field(default_factory=list, description="Numbers used in the check")
+    # Working precedes the verdict: the model writes fields in schema order, and deciding is_valid
+    # before doing the sum is how a matching total ends up marked invalid.
+    explanation: str = Field(description="One-line working showing the calculation")
     expected_result: str = Field(description="What the calculation actually yields")
     actual_claim: str = Field(description="What the text claims")
     is_valid: bool = Field(description="True if the claim is correct within tolerance")
-    explanation: str = Field(description="One-line working showing the calculation")
+
+
+_FIGURE = re.compile(r"(?>\d[\d,]*(?:\.\d+)?)(?!%)")
+
+
+def restates_a_table_cell(check: StatementCheck, tables: list[str]) -> bool:
+    """Whether the claim's stated figure is a cell of one of the page's tables.
+
+    The formula evaluator checks table cells exactly, so a failed statement about one would
+    report the same wrong total a second time. Figures are compared as printed, not parsed.
+    """
+    cells = {cell.strip() for table in tables for row in csv.reader(io.StringIO(table)) for cell in row}
+    return any(figure in cells for figure in _FIGURE.findall(check.actual_claim))
 
 
 class StatementsResult(BaseModel):
-    """All verifiable prose claims found on a page."""
+    """All verifiable claims found on a page."""
 
     statements: list[StatementCheck] = Field(default_factory=list)
 
@@ -148,6 +167,12 @@ class MathAuditorAgent:
             model=fast_model,
             output_type=StatementsResult,
             system_prompt=STATEMENT_VERIFIER_PROMPT,
+            model_settings=model_settings,
+        )
+        self._tableless_statement_verifier = Agent(
+            model=fast_model,
+            output_type=StatementsResult,
+            system_prompt=TABLELESS_STATEMENT_VERIFIER_PROMPT,
             model_settings=model_settings,
         )
         self._summary_agent = Agent(
@@ -330,7 +355,7 @@ class MathAuditorAgent:
             assert isinstance(result, StatementsResult)
             stmts = result
             for sc in stmts.statements:
-                if not sc.is_valid:
+                if not sc.is_valid and not restates_a_table_cell(sc, folio.tables or []):
                     all_discrepancies.append(
                         Discrepancy(
                             page=folio.page,
@@ -374,7 +399,7 @@ class MathAuditorAgent:
             f"Verified: {len(pages_examined)} pages, {total_tables} tables "
             f"({total_formulas_checked} formulas), "
             f"{figure_tracker.entry_count} figures tracked, "
-            f"{total_statements_checked} prose claims checked."
+            f"{total_statements_checked} statements checked."
         )
 
         logger.info(
@@ -441,7 +466,7 @@ class MathAuditorAgent:
         self,
         folio: Folio,
     ) -> StatementsResult:
-        """Ask the fast model to find and verify prose claims on a page."""
+        """Ask the fast model to find and verify claims on a page, and printed totals where no table was detected."""
         text = folio.readable_text
         if not text or not text.strip():
             return StatementsResult(statements=[])
@@ -454,7 +479,8 @@ class MathAuditorAgent:
                 prompt += f"\nTable {i + 1}:\n{csv}"
 
         try:
-            result = await self._statement_verifier.run(prompt)
+            verifier = self._statement_verifier if folio.tables else self._tableless_statement_verifier
+            result = await verifier.run(prompt)
             stmts = result.output
         except AgentRunError:
             logger.warning("[math-auditor-agent] statement verification failed for page %d", folio.page, exc_info=True)
