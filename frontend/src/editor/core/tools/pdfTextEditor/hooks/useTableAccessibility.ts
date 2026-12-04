@@ -4,6 +4,7 @@ import {
   canTagTable,
   TagTableCommand,
 } from "@editor/tools/pdfTextEditor/commands/TagTableCommand";
+import { UntagTableCommand } from "@editor/tools/pdfTextEditor/commands/UntagTableCommand";
 import {
   headerTags,
   tableHeaders,
@@ -32,6 +33,8 @@ export interface TaggedTableControl {
   onSetCell: ((tag: CellTag) => void) | null;
   /** Null when the table cannot be edited. */
   onSetHeaders: ((headers: TableHeaders) => void) | null;
+  /** Null when the table cannot be edited. */
+  onUntag: (() => void) | null;
 }
 
 /** An untagged table the selected text is in, which can be tagged as one. */
@@ -90,6 +93,9 @@ export function useTableAccessibility(
               }
               setTags(tags);
             }
+          : null,
+        onUntag: editable
+          ? () => store.dispatch(new UntagTableCommand({ pageIndex, mcid }))
           : null,
       };
     }

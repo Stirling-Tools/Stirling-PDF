@@ -76,13 +76,33 @@ export function withTableAttributes(
   const table = changedTable(items[at].dict!, changes);
   if (table === null) return null;
   const owned = dictKeys(table)?.filter((key) => key !== "O") ?? [];
-  if (owned.length === 0) {
-    // A revision number counts the attribute object before it (14.8.5.2).
-    const revision = /^\d+$/.test(items[at + 1]?.text ?? "");
-    items.splice(at, revision ? 2 : 1);
-  } else {
-    items[at] = { text: table, dict: table };
-  }
+  if (owned.length === 0) dropItem(items, at);
+  else items[at] = { text: table, dict: table };
+  return writeItems(element, items);
+}
+
+/** The element's body with no Table attributes, its other attribute objects kept. */
+export function withoutTableAttributes(
+  pdf: RawPdf,
+  body: Body,
+  element: string,
+): string | null {
+  const items = attributeItems(pdf, body, element);
+  const at = items.findIndex(
+    (item) => item.dict !== null && isTableOwned(pdf, item.dict),
+  );
+  if (at < 0) return element;
+  dropItem(items, at);
+  return writeItems(element, items);
+}
+
+function dropItem(items: AttributeItem[], at: number): void {
+  // A revision number counts the attribute object before it (14.8.5.2).
+  const revision = /^\d+$/.test(items[at + 1]?.text ?? "");
+  items.splice(at, revision ? 2 : 1);
+}
+
+function writeItems(element: string, items: AttributeItem[]): string | null {
   const written = items.map((item) => item.text);
   if (written.length === 0) return removeDictEntry(element, "A");
   return setDictEntry(

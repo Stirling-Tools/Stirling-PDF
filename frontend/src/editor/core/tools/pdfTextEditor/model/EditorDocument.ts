@@ -123,6 +123,8 @@ export class EditorDocument {
    * retags are: a table can span pages.
    */
   private readonly cellTags = new Map<string, CellTag>();
+  /** The file's tables the session untagged, by table key: the save replaces each with paragraphs. */
+  private readonly untaggedTables = new Set<string>();
   /** The file's blocks' /Alt, by block key. */
   private readonly fileBlockAlts: ReadonlyMap<string, string | null>;
   /** The catalog /Lang as the file has it; null when it has none. */
@@ -433,6 +435,7 @@ export class EditorDocument {
     };
     const retaggedAs = (key: string) => this.retaggedAs(key);
     const describedAs = (key: string) => this.blockDescription(key);
+    const inUntaggedTable = (key: string) => this.inUntaggedTable(key);
     if (!page) {
       return new PageStructure(
         [],
@@ -442,6 +445,7 @@ export class EditorDocument {
         annotations,
         this.fieldTooltips,
         describedAs,
+        inUntaggedTable,
       );
     }
     if (page.slotCount === null) return new PageStructure([], "unreadable");
@@ -453,6 +457,7 @@ export class EditorDocument {
       annotations,
       this.fieldTooltips,
       describedAs,
+      inUntaggedTable,
     );
   }
 
@@ -530,7 +535,7 @@ export class EditorDocument {
       element &&
       (owners?.get(element.key) ?? owners?.get(element.block.key) ?? null);
     const table = owner && this.fileStructure!.tables.get(owner.table);
-    if (!owner || !table) return null;
+    if (!owner || !table || this.untaggedTables.has(table.key)) return null;
     const cells = table.cells.map((cell) => ({
       ...cell,
       ...this.cellTags.get(cell.key),
@@ -581,10 +586,41 @@ export class EditorDocument {
     }
   }
 
+  /**
+   * Untag the file's table `key` (TaggedTable.key), or with `untagged` false
+   * restore it: its cells read as paragraphs, and the save replaces it with
+   * them. Throws for a table the save cannot find.
+   */
+  setFileTableUntagged(key: string, untagged: boolean): void {
+    const table = this.fileStructure?.tables.get(key);
+    if (!table?.address) throw new Error(`No editable table ${key}`);
+    if (untagged) this.untaggedTables.add(key);
+    else this.untaggedTables.delete(key);
+  }
+
+  /** True when `key` is a cell's, of a table the session untagged. */
+  private inUntaggedTable(key: string): boolean {
+    const owner = this.fileStructure?.tableCells.get(key);
+    return (
+      !!owner && owner.cell === key && this.untaggedTables.has(owner.table)
+    );
+  }
+
+  /** One edit per file table the session untagged, before any retag of what were its cells. */
+  private untaggedTableEdits(): StructureEdit[] {
+    return [...this.untaggedTables].flatMap((key) => {
+      const address = this.fileStructure?.tables.get(key)?.address;
+      return address
+        ? [{ ...address, decorative: false, untagTable: true }]
+        : [];
+    });
+  }
+
   /** One edit per file table with retagged cells, addressed by content its elements own. */
   private tableCellEdits(): StructureEdit[] {
     if (!this.fileStructure || this.cellTags.size === 0) return [];
     return [...this.fileStructure.tables.values()].flatMap((table) => {
+      if (this.untaggedTables.has(table.key)) return [];
       const changed = table.cells.flatMap((cell) => {
         const tag = this.cellTags.get(cell.key);
         return tag ? [{ row: cell.row, col: cell.col, ...tag }] : [];
@@ -596,7 +632,8 @@ export class EditorDocument {
 
   /** The type the session has retagged block `key` as; null when it has not. */
   retaggedAs(key: string): StructureType | null {
-    return this.retags.get(key)?.type ?? null;
+    const retag = this.retags.get(key)?.type;
+    return retag ?? (this.inUntaggedTable(key) ? "P" : null);
   }
 
   /**
@@ -943,6 +980,7 @@ export class EditorDocument {
       }),
     );
     return [
+      ...this.untaggedTableEdits(),
       ...this.tableCellEdits(),
       ...[...this.structureCache].flatMap(([pageIndex, structure]) => [
         ...structure.pendingEdits().map((edit) => ({ pageIndex, ...edit })),

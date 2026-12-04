@@ -18,6 +18,7 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/addElements";
 import { cutElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/cutElements";
 import {
+  replaceTableWithParagraphs,
   retagTableCells,
   type CellTagEdit,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/tableElements";
@@ -73,6 +74,12 @@ export interface StructureEdit {
   };
   /** New tags for cells of the table holding the element, by their place in its grid. */
   tableCells?: CellTagEdit[];
+  /**
+   * Replace the table holding the element with paragraphs (see
+   * replaceTableWithParagraphs). Must come before any retag of one of its
+   * cells, which then sets the paragraph's /S.
+   */
+  untagTable?: boolean;
   /**
    * Set when the content was cut out of an element's: give it one of `type`,
    * or give it back to that element with null (see cutElements).
@@ -158,6 +165,11 @@ export async function applyStructureEdits(
     }
     if (edit.ownType === null) {
       unwraps.push({ edit, owner });
+      continue;
+    }
+    if (edit.untagTable) {
+      const reason = replaceTableWithParagraphs(pdf, nodes, bodies, owner);
+      if (reason) failures.push({ edit, reason });
       continue;
     }
     if (edit.tableCells) {

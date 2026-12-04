@@ -1,7 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Button } from "@editor/ui/Button";
 import { Checkbox } from "@editor/ui/Checkbox";
-import { Icon } from "@editor/ui/Icon";
 import {
   DATA_CELL,
   type CellTag,
@@ -26,45 +24,101 @@ export function TableQuestion({
   );
 }
 
-function TableTitle({ rows, cols }: { rows: number; cols: number }) {
+/** Whether the text is read as a table or as text: picking the other tags or untags it. */
+function TableOrText({
+  rows,
+  cols,
+  tagged,
+  onTable,
+  onText,
+}: {
+  rows: number;
+  cols: number;
+  tagged: boolean;
+  /** Null when the text cannot be made a table. */
+  onTable: (() => void) | null;
+  /** Null when the table cannot be untagged. */
+  onText: (() => void) | null;
+}) {
   const { t } = useTranslation();
-  return (
-    <p className="review-card__label">
-      {t("pdfTextEditor.review.table.title", "Table ({{rows}}x{{cols}})", {
-        rows,
-        cols,
-      })}
-    </p>
-  );
-}
-
-function UntaggedTable({ control }: { control: UntaggedTableControl }) {
-  const { t } = useTranslation();
+  const choices = [
+    {
+      key: "table",
+      label: t(
+        "pdfTextEditor.review.table.asTable",
+        "Table ({{rows}}x{{cols}})",
+        {
+          rows,
+          cols,
+        },
+      ),
+      active: tagged,
+      onPick: onTable,
+    },
+    {
+      key: "text",
+      label: t("pdfTextEditor.review.table.asText", "Text"),
+      active: !tagged,
+      onPick: onText,
+    },
+  ];
   return (
     <>
-      <TableTitle rows={control.rows} cols={control.cols} />
-      <div className="review-card__row">
-        <Button
-          size="sm"
-          variant="primary"
-          leftSection={<Icon name="table" size={16} />}
-          onClick={control.onTag}
-          data-testid="pdf-editor-quick-tag-table"
-        >
-          {t("pdfTextEditor.review.table.tag", "Tag as table")}
-        </Button>
+      <p className="review-card__label">
+        {t("pdfTextEditor.review.table.contentType", "Content type")}
+      </p>
+      <div
+        className="review-card__chips"
+        data-testid="pdf-editor-quick-tag-table"
+      >
+        {choices.map(({ key, label, active, onPick }) => (
+          <button
+            key={key}
+            type="button"
+            className="review-chip"
+            data-active={active}
+            aria-pressed={active}
+            disabled={!active && !onPick}
+            onClick={() => {
+              if (!active) onPick?.();
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
     </>
   );
 }
 
+function UntaggedTable({ control }: { control: UntaggedTableControl }) {
+  return (
+    <TableOrText
+      rows={control.rows}
+      cols={control.cols}
+      tagged={false}
+      onTable={control.onTag}
+      onText={null}
+    />
+  );
+}
+
 function TaggedTable({ control }: { control: TaggedTableControl }) {
   const { t } = useTranslation();
-  const { table, headers, onSetCell, onSetHeaders } = control;
+  const { table, headers, onSetCell, onSetHeaders, onUntag } = control;
   const cell = table.cell === null ? null : table.cells[table.cell];
   return (
     <>
-      <TableTitle rows={table.rows} cols={table.cols} />
+      <TableOrText
+        rows={table.rows}
+        cols={table.cols}
+        tagged
+        onTable={null}
+        onText={onUntag}
+      />
+      <p className="review-card__label">
+        {t("pdfTextEditor.review.table.title", "Table")}
+      </p>
       <Checkbox
         label={t("pdfTextEditor.review.table.headerRow", "Header row")}
         checked={headers.row}

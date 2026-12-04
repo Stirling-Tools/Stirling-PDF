@@ -393,6 +393,8 @@ export class PageStructure {
    */
   private readonly slotCount: number | null;
   private readonly retaggedAs: RetagLookup;
+  /** True for the key of a cell whose table the session untagged, which then reads as a paragraph. */
+  private readonly inUntaggedTable: (key: string) => boolean;
   private readonly describedAs: DescriptionLookup;
 
   constructor(
@@ -403,11 +405,13 @@ export class PageStructure {
     annotations: PageAnnotations = NO_ANNOTATIONS,
     fieldTooltips?: FieldTooltips,
     describedAs: DescriptionLookup = () => undefined,
+    inUntaggedTable: (key: string) => boolean = () => false,
   ) {
     this.elements = elements;
     this.readOnly = readOnly;
     this.slotCount = slotCount;
     this.retaggedAs = retaggedAs;
+    this.inUntaggedTable = inUntaggedTable;
     this.describedAs = describedAs;
     this.linkAnnotations = new Map(
       annotations.links.map((link) => [link.annotation, link]),
@@ -458,9 +462,8 @@ export class PageStructure {
     if (!el) return "untagged";
     if (this.readOnly) return this.readOnly;
     // A custom role's meaning is unknown, and giving it a standard one is the fix.
-    if (el.block.type !== null && !RETAGGABLE_TYPES.has(el.block.type)) {
-      return "not-text";
-    }
+    const type = this.inUntaggedTable(el.block.key) ? "P" : el.block.type;
+    if (type !== null && !RETAGGABLE_TYPES.has(type)) return "not-text";
     return null;
   }
 

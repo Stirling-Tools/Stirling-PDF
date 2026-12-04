@@ -1,18 +1,23 @@
 /**
  * Table structure in the save: retagging the cells of a table the file tags,
- * and writing a table the session tagged as Table, TR and TH/TD elements.
+ * replacing one with paragraphs, and writing a table the session tagged as
+ * Table, TR and TH/TD elements.
  */
 import type { AddedTable } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import type {
   CellTag,
   CellPlace,
 } from "@editor/tools/pdfTextEditor/model/tableTags";
+import { isTableCellType } from "@editor/tools/pdfTextEditor/model/tableTags";
+import { elementKids } from "@editor/tools/pdfTextEditor/pdfdoc/markedContent";
 import {
   indirectRef,
+  referencedObject,
   setDictEntry,
   type RawPdf,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import {
+  kidElements,
   readTable,
   tableHolding,
 } from "@editor/tools/pdfTextEditor/pdfdoc/readTables";
@@ -20,6 +25,7 @@ import { unusedObjectNumber } from "@editor/tools/pdfTextEditor/pdfdoc/revision"
 import type { StructureNodes } from "@editor/tools/pdfTextEditor/pdfdoc/structureNodes";
 import {
   tableAttributeEntry,
+  withoutTableAttributes,
   withTableAttributes,
 } from "@editor/tools/pdfTextEditor/pdfdoc/tableAttributes";
 
@@ -111,4 +117,77 @@ export function writeTable(
     `<< /Type /StructElem /S /Table /P ${indirectRef(pdf, parent)} /Pg ${page} ` +
       `/K [${rows.map((row) => `${row} 0 R`).join(" ")}] >>`,
   );
+}
+
+const ROW_PARTS: ReadonlySet<string> = new Set([
+  "TR",
+  "THead",
+  "TBody",
+  "TFoot",
+]);
+
+/**
+ * Replace the table holding element `owner` with its content, in its place
+ * among its parent's kids: a cell holding content becomes a P, which keeps
+ * its MCIDs so the ParentTree still finds it; a cell holding only elements
+ * gives them to the parent; an empty cell is dropped; anything else the
+ * table holds, such as a Caption, moves up as it is. The rows and the table
+ * are left unreferenced. Returns why it could not be, or null; nothing is
+ * written then.
+ */
+export function replaceTableWithParagraphs(
+  pdf: RawPdf,
+  nodes: StructureNodes,
+  bodies: Map<number, string>,
+  owner: number,
+): string | null {
+  const body = (num: number) => bodies.get(num) ?? pdf.objectBody(num);
+  const tableNum = tableHolding(nodes, owner);
+  const tableBody = tableNum === null ? null : body(tableNum);
+  if (tableNum === null || !tableBody) return "its content is in no table";
+  const parentNum = pdf.dictRef(tableBody, "P");
+  const parentBody = parentNum === null ? null : body(parentNum);
+  const parentKids = parentBody ? elementKids(pdf, parentBody) : null;
+  const at =
+    parentKids?.findIndex((kid) => referencedObject(kid) === tableNum) ?? -1;
+  if (parentNum === null || !parentBody || !parentKids || at < 0) {
+    return "the table's parent cannot be read";
+  }
+  const parentRef = indirectRef(pdf, parentNum);
+  const written = new Map<number, string>();
+  const moved: number[] = [];
+  const moveUp = (num: number, as: string | null): boolean => {
+    const element = body(num);
+    let updated = element && setDictEntry(element, "P", parentRef);
+    if (updated && as) {
+      updated = setDictEntry(updated, "S", `/${as}`);
+      updated = updated && withoutTableAttributes(pdf, body, updated);
+    }
+    if (!updated) return false;
+    written.set(num, updated);
+    moved.push(num);
+    return true;
+  };
+  const visit = (num: number): boolean => {
+    const type = nodes.node(num)?.type ?? null;
+    if (type !== null && ROW_PARTS.has(type)) {
+      return kidElements(pdf, body, num).every(visit);
+    }
+    if (!isTableCellType(type)) return moveUp(num, null);
+    const kids = elementKids(pdf, body(num) ?? "") ?? [];
+    const children = kidElements(pdf, body, num).filter(
+      (kid) => nodes.node(kid) !== null,
+    );
+    if (kids.length > children.length) return moveUp(num, "P");
+    return children.every((child) => moveUp(child, null));
+  };
+  if (!kidElements(pdf, body, tableNum).every(visit)) {
+    return "a table element is not a dictionary";
+  }
+  parentKids.splice(at, 1, ...moved.map((num) => indirectRef(pdf, num)));
+  const parent = setDictEntry(parentBody, "K", `[${parentKids.join(" ")}]`);
+  if (!parent) return "the table's parent cannot be read";
+  for (const [num, updated] of written) bodies.set(num, updated);
+  bodies.set(parentNum, parent);
+  return null;
 }

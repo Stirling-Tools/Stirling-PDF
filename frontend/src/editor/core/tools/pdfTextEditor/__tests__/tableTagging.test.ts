@@ -12,10 +12,12 @@ import {
   vi,
 } from "vitest";
 import { SetTableCellsCommand } from "@editor/tools/pdfTextEditor/commands/SetTableCellsCommand";
+import { RetagBlockCommand } from "@editor/tools/pdfTextEditor/commands/RetagBlockCommand";
 import {
   canTagTable,
   TagTableCommand,
 } from "@editor/tools/pdfTextEditor/commands/TagTableCommand";
+import { UntagTableCommand } from "@editor/tools/pdfTextEditor/commands/UntagTableCommand";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import {
   headerTags,
@@ -23,7 +25,11 @@ import {
   tableHeaders,
   type CellTag,
 } from "@editor/tools/pdfTextEditor/model/tableTags";
-import { RawPdf } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
+import { elementKids } from "@editor/tools/pdfTextEditor/pdfdoc/markedContent";
+import {
+  RawPdf,
+  referencedObject,
+} from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import { readFileStructure } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
@@ -136,6 +142,17 @@ function mcidOf(doc: EditorDocument, text: string): number {
 }
 
 const TH_ROW: CellTag = { type: "TH", scope: "Row" };
+
+/** The /S of the Document element's kids, with the page each is drawn on. */
+function documentKids(pdf: RawPdf): string[] {
+  const catalog = pdf.objectBody(pdf.rootNum)!;
+  const root = pdf.objectBody(pdf.dictRef(catalog, "StructTreeRoot")!)!;
+  const document = pdf.objectBody(pdf.dictRef(root, "K")!)!;
+  return elementKids(pdf, document)!.map((kid) => {
+    const body = pdf.objectBody(referencedObject(kid)!)!;
+    return pdf.dictName(body, "S")!;
+  });
+}
 
 beforeAll(async () => {
   const wasmPath = createRequire(import.meta.url).resolve(
@@ -438,5 +455,85 @@ describe("the tagged sample's tables", () => {
     )!;
     expect([table.rows, table.cols]).toEqual([4, 3]);
     expect(canTagTable(doc, TABLES_PAGE, table)).toBe(true);
+  });
+});
+
+describe("untagging tables", () => {
+  test("replaces the file's table with a paragraph per cell, in its place", async () => {
+    const doc = await open(taggedTablePdf());
+    const history = new HistoryStack();
+    const mcid = mcidOf(doc, "South");
+    history.execute(new UntagTableCommand({ pageIndex: 0, mcid }), doc);
+    expect(doc.table(0, mcid)).toBeNull();
+    expect(doc.structure(0).block(mcid)!.type).toBe("P");
+
+    const bytes = await savedBytes(doc);
+    const pdf = (await RawPdf.parse(bytes))!;
+    expect(documentKids(pdf)).toEqual(["P", "P", "P"]);
+    expect((await readFileStructure(bytes))!.tables.size).toBe(0);
+    // The layout attributes stay; only the table's own go.
+    expect(pdf.objectBody(16)).toContain("21 0 R");
+    expect(pdf.objectBody(16)).not.toContain(`${SHARED_ATTRIBUTES} 0 R`);
+    expect(pdf.objectBody(12)).not.toContain("Scope");
+  });
+
+  test("a former cell can be retagged once its table is untagged", async () => {
+    const doc = await open(taggedTablePdf());
+    const history = new HistoryStack();
+    const mcid = mcidOf(doc, "Quarterly");
+    history.execute(new UntagTableCommand({ pageIndex: 0, mcid }), doc);
+    history.execute(
+      new RetagBlockCommand({ pageIndex: 0, mcid, type: "H2" }),
+      doc,
+    );
+    const pdf = (await RawPdf.parse(await savedBytes(doc)))!;
+    expect(documentKids(pdf)).toEqual(["H2", "P", "P"]);
+  });
+
+  test("undo puts the file's table back", async () => {
+    const doc = await open(taggedTablePdf());
+    const history = new HistoryStack();
+    const mcid = mcidOf(doc, "South");
+    history.execute(new UntagTableCommand({ pageIndex: 0, mcid }), doc);
+    history.undo(doc);
+    expect(doc.table(0, mcid)!.key).toBe("9");
+    expect(doc.structureEdits()).toEqual([]);
+  });
+
+  test("keeps a caption, in the table's place after its cells", async () => {
+    const doc = await EditorDocument.open(
+      new Uint8Array(await readFile(path.join(FIXTURES, "tagged-sample.pdf"))),
+    );
+    opened.push(doc);
+    PdfiumTextReader.populate(doc, doc.page(3));
+    const run = doc.page(3).runs.find((r) => r.text.includes("$4.2M"))!;
+    new UntagTableCommand({
+      pageIndex: 3,
+      mcid: run.snapshot().mcid!,
+    }).apply(doc);
+    const pdf = (await RawPdf.parse(await savedBytes(doc)))!;
+    const kids = documentKids(pdf);
+    const caption = kids.indexOf("Caption");
+    expect(kids.includes("Table")).toBe(false);
+    expect(kids.slice(caption - 11, caption)).toEqual(Array(11).fill("P"));
+  });
+
+  test("a table the session tagged leaves its text untagged, and undo tags it again", async () => {
+    const doc = await open(
+      new Uint8Array(await readFile(path.join(FIXTURES, "table-sample.pdf"))),
+    );
+    const [table] = detectTables(
+      doc.page(0).runs.map((run) => run.snapshot()),
+      0,
+    );
+    const history = new HistoryStack();
+    history.execute(new TagTableCommand({ pageIndex: 0, table }), doc);
+    const run = doc.page(0).findRun(table.cells[0].runIds[0])!;
+    const mcid = run.snapshot().mcid!;
+    history.execute(new UntagTableCommand({ pageIndex: 0, mcid }), doc);
+    expect(run.snapshot().mcid).toBeUndefined();
+    expect(doc.structureEdits()).toEqual([]);
+    history.undo(doc);
+    expect(doc.table(0, mcid)!.added).toBe(true);
   });
 });
