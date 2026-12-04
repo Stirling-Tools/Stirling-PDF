@@ -1,12 +1,10 @@
-import { Switch } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { Button } from "@editor/ui/Button";
+import { Checkbox } from "@editor/ui/Checkbox";
 import { Icon } from "@editor/ui/Icon";
 import {
   DATA_CELL,
-  HEADER_SCOPES,
-  type HeaderScope,
+  type CellTag,
   type TaggedTableCell,
 } from "@editor/tools/pdfTextEditor/model/tableTags";
 import type {
@@ -15,7 +13,7 @@ import type {
   UntaggedTableControl,
 } from "@editor/tools/pdfTextEditor/hooks/useTableAccessibility";
 
-/** The table the selected text is in: tag it as one, or set what its cells head. */
+/** The table the selected text is in: tag it as one, or set its headers and the selected cell's tag. */
 export function TableQuestion({
   control,
 }: {
@@ -28,20 +26,23 @@ export function TableQuestion({
   );
 }
 
+function TableTitle({ rows, cols }: { rows: number; cols: number }) {
+  const { t } = useTranslation();
+  return (
+    <p className="review-card__label">
+      {t("pdfTextEditor.review.table.title", "Table ({{rows}}x{{cols}})", {
+        rows,
+        cols,
+      })}
+    </p>
+  );
+}
+
 function UntaggedTable({ control }: { control: UntaggedTableControl }) {
   const { t } = useTranslation();
   return (
     <>
-      <p className="review-card__label">
-        {t("pdfTextEditor.review.table.label", "Table")}
-      </p>
-      <p className="review-card__hint">
-        {t(
-          "pdfTextEditor.review.table.untagged",
-          "This text is laid out as a table of {{rows}} rows and {{cols}} columns. Tag it as a table so screen readers read each cell with its headers.",
-          { rows: control.rows, cols: control.cols },
-        )}
-      </p>
+      <TableTitle rows={control.rows} cols={control.cols} />
       <div className="review-card__row">
         <Button
           size="sm"
@@ -63,107 +64,98 @@ function TaggedTable({ control }: { control: TaggedTableControl }) {
   const cell = table.cell === null ? null : table.cells[table.cell];
   return (
     <>
-      <p className="review-card__label">
-        {t("pdfTextEditor.review.table.size", "Table, {{rows}} by {{cols}}", {
-          rows: table.rows,
-          cols: table.cols,
-        })}
-      </p>
-      <Switch
-        size="xs"
+      <TableTitle rows={table.rows} cols={table.cols} />
+      <Checkbox
+        label={t("pdfTextEditor.review.table.headerRow", "Header row")}
         checked={headers.row}
         disabled={!onSetHeaders}
         onChange={(e) =>
           onSetHeaders?.({ ...headers, row: e.currentTarget.checked })
         }
-        label={t(
-          "pdfTextEditor.review.table.headerRow",
-          "First row is headers",
-        )}
         data-testid="pdf-editor-quick-tag-table-header-row"
       />
-      <Switch
-        size="xs"
+      <Checkbox
+        label={t("pdfTextEditor.review.table.headerColumn", "Header column")}
         checked={headers.column}
         disabled={!onSetHeaders}
         onChange={(e) =>
           onSetHeaders?.({ ...headers, column: e.currentTarget.checked })
         }
-        label={t(
-          "pdfTextEditor.review.table.headerColumn",
-          "First column is headers",
-        )}
         data-testid="pdf-editor-quick-tag-table-header-column"
       />
-      {cell && <SelectedCell cell={cell} onSet={onSetCell} />}
+      <CellFields cell={cell} onSet={onSetCell} />
     </>
   );
 }
 
-/** The selected cell's tag: data, or a header of its column, row or both. */
-function SelectedCell({
+/**
+ * The selected cell's type: data, or a header and which cells it labels.
+ * A header the file gives no scope is offered as plain "Header" only while
+ * it is one, so it can be kept but not chosen.
+ */
+function CellFields({
   cell,
   onSet,
 }: {
-  cell: TaggedTableCell;
+  cell: TaggedTableCell | null;
   onSet: TaggedTableControl["onSetCell"];
 }) {
   const { t } = useTranslation();
-  const choices: { key: string; label: string; scope: HeaderScope | null }[] = [
+  if (!cell) return null;
+  const choices: { value: string; label: string; tag: CellTag }[] = [
     {
-      key: "data",
-      label: t("pdfTextEditor.review.table.data", "Data"),
-      scope: null,
+      value: "TD",
+      label: t("pdfTextEditor.review.table.dataCell", "Data"),
+      tag: DATA_CELL,
     },
-    ...HEADER_SCOPES.map((scope) => ({
-      key: scope,
-      label: scopeName(t, scope),
-      scope,
-    })),
+    {
+      value: "Column",
+      label: t("pdfTextEditor.review.table.columnHeader", "Column header"),
+      tag: { type: "TH", scope: "Column" },
+    },
+    {
+      value: "Row",
+      label: t("pdfTextEditor.review.table.rowHeader", "Row header"),
+      tag: { type: "TH", scope: "Row" },
+    },
+    {
+      value: "Both",
+      label: t(
+        "pdfTextEditor.review.table.bothHeader",
+        "Row and column header",
+      ),
+      tag: { type: "TH", scope: "Both" },
+    },
   ];
-  const active = (scope: HeaderScope | null) =>
-    scope === null
-      ? cell.type === "TD"
-      : cell.type === "TH" && cell.scope === scope;
+  const unscoped = cell.type === "TH" && cell.scope === null;
+  if (unscoped) {
+    choices.push({
+      value: "TH",
+      label: t("pdfTextEditor.review.table.header", "Header"),
+      tag: { type: "TH", scope: null },
+    });
+  }
+  const value = cell.type === "TD" ? "TD" : (cell.scope ?? "TH");
   return (
     <>
       <p className="review-card__label">
-        {t("pdfTextEditor.review.table.cell", "Selected cell")}
+        {t("pdfTextEditor.review.table.cellType", "Cell type")}
       </p>
-      <div
-        className="review-card__chips"
-        data-testid="pdf-editor-quick-tag-table-cell"
-      >
-        {choices.map(({ key, label, scope }) => (
+      <div className="review-card__chips">
+        {choices.map((choice) => (
           <button
-            key={key}
+            key={choice.value}
             type="button"
             className="review-chip"
-            data-active={active(scope)}
-            aria-pressed={active(scope)}
+            data-active={choice.value === value}
+            aria-pressed={choice.value === value}
             disabled={!onSet}
-            onClick={() =>
-              onSet?.(scope === null ? DATA_CELL : { type: "TH", scope })
-            }
+            onClick={() => onSet?.(choice.tag)}
           >
-            {label}
+            {choice.label}
           </button>
         ))}
       </div>
     </>
   );
-}
-
-function scopeName(t: TFunction, scope: HeaderScope): string {
-  switch (scope) {
-    case "Column":
-      return t("pdfTextEditor.review.table.columnHeader", "Column header");
-    case "Row":
-      return t("pdfTextEditor.review.table.rowHeader", "Row header");
-    case "Both":
-      return t(
-        "pdfTextEditor.review.table.bothHeader",
-        "Row and column header",
-      );
-  }
 }
