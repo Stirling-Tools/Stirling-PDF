@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 
 from pydantic_ai import Agent
+from pydantic_ai.settings import ModelSettings
 
 from stirling.agents.contradiction import ContradictionCapability, ContradictionDetector
 from stirling.agents.math_presentation import MathIntentClassifier, extract_math_verdict
@@ -83,6 +84,14 @@ _MATH_SYNTH_SYSTEM_PROMPT = (
     "Quote any stated/expected numeric values from the Verdict verbatim — "
     "do not paraphrase, abbreviate, or convert units."
 )
+
+
+def answer_model_settings(runtime: AppRuntime) -> ModelSettings:
+    """Smart-tier settings with thinking on, whatever ``STIRLING_MODEL_THINKING`` says.
+
+    Without thinking, Claude Haiku 5.5 describes the tool calls it would make instead of making them.
+    """
+    return {**runtime.smart_model_settings, "thinking": True}
 
 
 class PdfQuestionAgent:
@@ -210,7 +219,7 @@ class PdfQuestionAgent:
             # it resolves each at run time and concatenates them for the model.
             instructions=[rag.instructions, whole_doc.instructions, contradiction.instructions],
             toolsets=[rag.toolset, whole_doc.toolset, contradiction.toolset],
-            model_settings=self.runtime.smart_model_settings,
+            model_settings=answer_model_settings(self.runtime),
         )
         prompt = self._build_prompt(request)
         logger.debug("[pdf-question] prompt:\n%s", prompt)

@@ -12,6 +12,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
+from stirling.agents.pdf_questions import answer_model_settings
 from stirling.config.settings import AppSettings
 from stirling.services.runtime import (
     AppRuntime,
@@ -91,6 +92,11 @@ def test_thinking_is_off_when_unset(runtime: AppRuntime) -> None:
     assert runtime.settings.model_thinking is False
     assert runtime.fast_model_settings["thinking"] is False
     assert runtime.smart_model_settings["thinking"] is False
+
+
+def test_document_questions_always_think(runtime: AppRuntime) -> None:
+    assert runtime.settings.model_thinking is False
+    assert answer_model_settings(runtime) == {**runtime.smart_model_settings, "thinking": True}
 
 
 def test_thinking_env_var_turns_it_on_for_both_tiers(
