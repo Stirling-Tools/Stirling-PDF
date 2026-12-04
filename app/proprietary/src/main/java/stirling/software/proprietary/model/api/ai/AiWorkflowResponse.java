@@ -50,6 +50,9 @@ public class AiWorkflowResponse {
     @Schema(description = "Message returned for unsupported capability outcomes")
     private String message;
 
+    @Schema(description = "Steps for the frontend to run on screen (ui_actions outcomes)")
+    private List<AiUiAction> actions = new ArrayList<>();
+
     @Schema(description = "Supporting evidence snippets from extracted PDF text")
     private List<AiWorkflowTextSelection> evidence = new ArrayList<>();
 

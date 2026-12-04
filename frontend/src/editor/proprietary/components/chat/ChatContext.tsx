@@ -36,6 +36,14 @@ import {
   signedPdfEditsBlockedMessage,
 } from "@editor/services/pdfSessionUnlock";
 import { uploadSafeFormData } from "@editor/utils/inMemoryUpload";
+import {
+  UiActionHost,
+  type UiActionBridge,
+} from "@editor/components/chat/uiActions/UiActionHost";
+import type {
+  UiAction,
+  UiActionReport,
+} from "@editor/components/chat/uiActions/uiActionTypes";
 
 export enum ChatRole {
   USER = "user",
@@ -62,6 +70,8 @@ export interface ChatMessage {
   progressLog?: AiWorkflowProgress[];
   /** Wall-clock duration of the AI turn in milliseconds. Only set on assistant messages. */
   durationMs?: number;
+  /** What the assistant did on screen this turn, in order. Only set for ui_actions replies. */
+  uiActions?: UiActionReport[];
 }
 
 export enum AiWorkflowPhase {
@@ -71,6 +81,8 @@ export enum AiWorkflowPhase {
   EXECUTING_TOOL = "executing_tool",
   PROCESSING = "processing",
   ENGINE_PROGRESS = "engine_progress",
+  /** A step the assistant is taking on screen; `label` says it in words. Frontend-only. */
+  UI_ACTION = "ui_action",
 }
 
 /**
@@ -158,6 +170,8 @@ export interface AiWorkflowProgress {
    * record (e.g. {@link WholeDocSliceDoneDetail}) the UI can render in detail.
    */
   engineDetail?: AnyEngineProgressDetail;
+  /** What the assistant is doing on screen, for UI_ACTION events. */
+  label?: string;
 }
 
 type AiWorkflowOutcome =
@@ -170,7 +184,8 @@ type AiWorkflowOutcome =
   | "tool_call"
   | "completed"
   | "unsupported_capability"
-  | "cannot_continue";
+  | "cannot_continue"
+  | "ui_actions";
 
 interface AiWorkflowResultFile {
   /** Stirling file ID — download with /api/v1/general/files/{fileId}. */
@@ -195,6 +210,8 @@ interface AiWorkflowResponse {
   message?: string;
   evidence?: Array<{ pageNumber: number; text: string }>;
   steps?: Array<Record<string, unknown>>;
+  /** Steps to run on screen, for ui_actions outcomes. */
+  actions?: UiAction[];
   /** Every file produced by the workflow (empty if the outcome has no files). */
   resultFiles?: AiWorkflowResultFile[];
   // Legacy single-file fields — mirror the first entry of resultFiles.
@@ -290,6 +307,8 @@ function formatWorkflowResponse(
     case "answer":
     case "completed":
       return data.answer ?? data.summary ?? t("chat.responses.done");
+    case "ui_actions":
+      return data.message ?? t("chat.responses.done");
     case "need_clarification":
       return data.question ?? t("chat.responses.need_clarification");
     case "cannot_do":
@@ -449,6 +468,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   activeFilesRef.current = activeFiles;
   const activeFileStubsRef = useRef(activeFileStubs);
   activeFileStubsRef.current = activeFileStubs;
+  const uiActionBridge = useRef<UiActionBridge | null>(null);
 
   // Download a File from the Stirling files endpoint.
   const downloadFile = useCallback(
@@ -609,6 +629,18 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           formData.append(`conversationHistory[${i}].role`, message.role);
           formData.append(`conversationHistory[${i}].content`, message.content);
         });
+        dispatch({
+          type: "APPEND_PROGRESS",
+          progress: {
+            phase: AiWorkflowPhase.UI_ACTION,
+            label: t(
+              "chat.uiActions.readingScreen",
+              "Looking at your workbench and library",
+            ),
+          },
+        });
+        const workbench = await uiActionBridge.current?.describeWorkbench();
+        if (workbench) formData.append("workbench", JSON.stringify(workbench));
         const response = await fetch(
           `${await getAiBaseUrl()}/api/v1/ai/orchestrate/stream`,
           {
@@ -686,7 +718,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           });
         };
 
-        const showResult = (data: AiWorkflowResponse) => {
+        const showResult = async (data: AiWorkflowResponse) => {
           // The agent's tool calls run server-side, so a usage-limit 402 surfaces here on the
           // result (not via the apiClient interceptor that pops the modal for direct calls).
           // Fire the matching modal and replace the raw "tool failed: 402…" reason with a
@@ -704,6 +736,18 @@ export function ChatProvider({ children }: { children: ReactNode }) {
                 "You've reached your usage limit. Check your plan options to keep going.",
               )
             : formatWorkflowResponse(data, t);
+          const uiActions = isLimit ? [] : (data.actions ?? []);
+          // On-screen steps run while the chat still shows progress, each step as its own line,
+          // so the reply lands with what was actually done.
+          const uiReports =
+            uiActions.length > 0 && uiActionBridge.current
+              ? await uiActionBridge.current.run(uiActions, (label) =>
+                  dispatch({
+                    type: "APPEND_PROGRESS",
+                    progress: { phase: AiWorkflowPhase.UI_ACTION, label },
+                  }),
+                )
+              : undefined;
           dispatch({
             type: "ADD_MESSAGE",
             message: {
@@ -711,6 +755,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               role: ChatRole.ASSISTANT,
               content: replyContent,
               timestamp: Date.now(),
+              uiActions: uiReports,
               toolsUsed: toolsUsed.length > 0 ? toolsUsed : undefined,
               progressLog:
                 progressLogLocal.length > 0 ? [...progressLogLocal] : undefined,
@@ -775,7 +820,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               if (controller.signal.aborted || abortRef.current !== controller)
                 return;
               if (refused) refuseSignedEdit();
-              else showResult(data);
+              else return showResult(data);
             });
           },
           onError: (data) => {
@@ -851,7 +896,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
+  return (
+    <ChatContext.Provider value={value}>
+      {children}
+      <UiActionHost bridge={uiActionBridge} />
+    </ChatContext.Provider>
+  );
 }
 
 export function useChat(): ChatContextValue {

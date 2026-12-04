@@ -28,4 +28,11 @@ public class AiWorkflowRequest {
 
     @Schema(description = "IETF language tag the reply should be written in", example = "fr-FR")
     private String locale;
+
+    @Schema(
+            description =
+                    "JSON of an AiWorkbenchState: the user's screen, file library and the tools the"
+                            + " frontend can open. One field rather than indexed form fields, because a"
+                            + " library can outgrow the form binder's collection limit.")
+    private String workbench;
 }

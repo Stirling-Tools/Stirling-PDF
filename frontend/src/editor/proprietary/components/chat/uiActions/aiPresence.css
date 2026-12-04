@@ -1,0 +1,142 @@
+.ai-presence {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-toast);
+  /* Stirling red in both themes: this is the brand's presence, not the user's accent. */
+  --ai-red: var(--c-brand);
+  --ai-red-deep: var(--c-brand-mark);
+  --ai-red-soft: var(--c-brand-mark-soft);
+  --ai-red-bright: color-mix(in srgb, white 38%, var(--c-brand));
+  --ai-glow: var(--ai-red-bright);
+  --ai-glow-soft: color-mix(in srgb, var(--c-brand) 45%, transparent);
+}
+
+.ai-presence__cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition:
+    transform 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease;
+}
+
+.ai-presence__cursor--on {
+  opacity: 1;
+}
+
+.ai-presence__orb {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  color: white;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--ai-red-bright),
+    var(--ai-red) 60%,
+    var(--ai-red-deep)
+  );
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ai-red) 28%, transparent),
+    0 0 18px 4px var(--ai-glow-soft);
+  animation: ai-orb-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes ai-orb-breathe {
+  50% {
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--ai-red) 14%, transparent),
+      0 0 26px 8px var(--ai-glow-soft);
+  }
+}
+
+.ai-presence__ripple {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--ai-glow);
+  opacity: 0;
+  animation: ai-ripple 700ms ease-out;
+}
+
+@keyframes ai-ripple {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+.ai-presence__caption {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  max-width: 260px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+  background: linear-gradient(120deg, var(--ai-red), var(--ai-red-deep));
+  box-shadow: 0 6px 20px color-mix(in srgb, black 25%, transparent);
+  animation: ai-caption-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ai-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+.ai-presence__caption--left {
+  left: auto;
+  right: 18px;
+}
+
+/* Whatever the assistant's cursor lands on glows briefly. Set by aiPresence.reach(). */
+[data-ai-touch] {
+  animation: ai-touch-glow 1400ms ease-out;
+  border-radius: var(--radius-md);
+}
+
+@keyframes ai-touch-glow {
+  0% {
+    box-shadow: 0 0 0 0 var(--c-brand);
+  }
+  25% {
+    box-shadow:
+      0 0 0 2px var(--c-brand),
+      0 0 22px 6px color-mix(in srgb, var(--c-brand) 40%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-presence__orb,
+  .ai-presence__ripple,
+  [data-ai-touch] {
+    animation: none;
+  }
+
+  .ai-presence__cursor {
+    transition: opacity 150ms ease;
+  }
+}
