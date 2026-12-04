@@ -13,6 +13,8 @@ import {
 } from "vitest";
 import { SetTableCellsCommand } from "@editor/tools/pdfTextEditor/commands/SetTableCellsCommand";
 import { RetagBlockCommand } from "@editor/tools/pdfTextEditor/commands/RetagBlockCommand";
+import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
+import { writeTable } from "@editor/tools/pdfTextEditor/pdfdoc/passes/tableElements";
 import {
   canTagTable,
   TagTableCommand,
@@ -47,9 +49,27 @@ const SHARED_ATTRIBUTES = 20;
 
 /**
  * A 2 by 2 table: a header spanning both columns over two data cells, the
- * header in a THead and the data row directly in the Table.
+ * header in a THead and the data row directly in the Table. `south` puts
+ * that cell's text in a child Span, or in a child P with the cell's /Lang;
+ * `after` adds an untagged line under the table and a tagged P after it.
  */
-function taggedTablePdf(): Uint8Array {
+function taggedTablePdf({
+  south = "content",
+  after = false,
+}: {
+  south?: "content" | "span" | "paragraph";
+  after?: boolean;
+} = {}): Uint8Array {
+  const southChild =
+    south === "content"
+      ? null
+      : {
+          num: 17,
+          body: `<< /Type /StructElem /S /${south === "span" ? "Span" : "P"} /P 16 0 R /Pg 3 0 R /K 2 >>`,
+        };
+  const southKids = southChild ? "17 0 R" : "2";
+  const southLang = south === "paragraph" ? " /Lang (de-DE)" : "";
+  const slots = `12 0 R 15 0 R ${southChild ? "17" : "16"} 0 R${after ? " 18 0 R" : ""}`;
   const cell = (mcid: number, x: number, y: number, text: string) =>
     `/TD <</MCID ${mcid}>> BDC BT /F1 12 Tf ${x} ${y} Td (${text}) Tj ET EMC\n`;
   return buildClassicPdf(
@@ -71,7 +91,11 @@ function taggedTablePdf(): Uint8Array {
           "",
           cell(0, 72, 700, "Quarterly revenue") +
             cell(1, 72, 680, "North") +
-            cell(2, 200, 680, "South"),
+            cell(2, 200, 680, "South") +
+            (after
+              ? "BT /F1 12 Tf 200 660 Td (Untagged footnote) Tj ET\n" +
+                "/P <</MCID 3>> BDC BT /F1 12 Tf 72 640 Td (Closing remarks) Tj ET EMC\n"
+              : ""),
         ),
       },
       {
@@ -80,12 +104,21 @@ function taggedTablePdf(): Uint8Array {
       },
       {
         num: 7,
-        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [12 0 R 15 0 R 16 0 R]] >> /ParentTreeNextKey 1 >>",
+        body: `<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [${slots}]] >> /ParentTreeNextKey 1 >>`,
       },
       {
         num: 8,
-        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R] >>",
+        body: `<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R${after ? " 18 0 R" : ""}] >>`,
       },
+      ...(after
+        ? [
+            {
+              num: 18,
+              body: "<< /Type /StructElem /S /P /P 8 0 R /Pg 3 0 R /K 3 >>",
+            },
+          ]
+        : []),
+      ...(southChild ? [southChild] : []),
       {
         num: 9,
         body: "<< /Type /StructElem /S /Table /P 8 0 R /K [10 0 R 14 0 R] >>",
@@ -112,7 +145,7 @@ function taggedTablePdf(): Uint8Array {
       },
       {
         num: 16,
-        body: `<< /Type /StructElem /S /TD /P 14 0 R /Pg 3 0 R /K 2 /A [${SHARED_ATTRIBUTES} 0 R 21 0 R] >>`,
+        body: `<< /Type /StructElem /S /TD /P 14 0 R /Pg 3 0 R /K ${southKids}${southLang} /A [${SHARED_ATTRIBUTES} 0 R 21 0 R] >>`,
       },
       { num: SHARED_ATTRIBUTES, body: "<< /O /Table /Headers [(h1)] >>" },
       { num: 21, body: "<< /O /Layout /Placement /Block >>" },
@@ -559,5 +592,96 @@ describe("untagging tables", () => {
     expect(doc.structureEdits()).toEqual([]);
     history.undo(doc);
     expect(doc.table(0, mcid)!.added).toBe(true);
+  });
+});
+
+describe("a table switched to text", () => {
+  test("keeps its cells from being made decorative or split while it may be put back", async () => {
+    const doc = await open(taggedTablePdf());
+    const mcid = mcidOf(doc, "South");
+    new UntagTableCommand({ pageIndex: 0, mcid }).apply(doc);
+    const structure = doc.structure(0);
+    expect(structure.cannotRetag(mcid)).toBeNull();
+    expect(structure.cannotMarkDecorative(mcid)).toBe("not-content");
+    expect(structure.canSplit(structure.element(mcid)!)).toBe(false);
+  });
+
+  test("makes a cell holding a Span a paragraph that keeps it, and saves its retag", async () => {
+    const doc = await open(taggedTablePdf({ south: "span" }));
+    const history = new HistoryStack();
+    const mcid = mcidOf(doc, "South");
+    history.execute(new UntagTableCommand({ pageIndex: 0, mcid }), doc);
+    expect(doc.structure(0).block(mcid)!.type).toBe("P");
+    history.execute(
+      new RetagBlockCommand({ pageIndex: 0, mcid, type: "H3" }),
+      doc,
+    );
+    const pdf = (await RawPdf.parse(await savedBytes(doc)))!;
+    expect(documentKids(pdf)).toEqual(["P", "P", "H3"]);
+    expect(pdf.dictRef(pdf.objectBody(17)!, "P")).toBe(16);
+  });
+
+  test("gives the cell's language to the paragraph it wraps", async () => {
+    const doc = await open(taggedTablePdf({ south: "paragraph" }));
+    new UntagTableCommand({
+      pageIndex: 0,
+      mcid: mcidOf(doc, "South"),
+    }).apply(doc);
+    const pdf = (await RawPdf.parse(await savedBytes(doc)))!;
+    expect(documentKids(pdf)).toEqual(["P", "P", "P"]);
+    expect(pdf.objectBody(17)).toContain("/Lang (de-DE)");
+  });
+
+  test("places text tagged under it after its paragraphs", async () => {
+    const doc = await open(taggedTablePdf({ after: true }));
+    new UntagTableCommand({
+      pageIndex: 0,
+      mcid: mcidOf(doc, "South"),
+    }).apply(doc);
+    const footnote = doc
+      .page(0)
+      .runs.find((run) => run.text.includes("footnote"))!;
+    new TagTextCommand({ pageIndex: 0, runId: footnote.id, as: "Note" }).apply(
+      doc,
+    );
+    const pdf = (await RawPdf.parse(await savedBytes(doc)))!;
+    expect(documentKids(pdf)).toEqual(["P", "P", "P", "Note", "P"]);
+  });
+});
+
+describe("writing a table the session tagged", () => {
+  test("writes no row that every cell spans over, and counts spans in the rows it writes", async () => {
+    const pdf = (await RawPdf.parse(taggedTablePdf()))!;
+    const bodies = new Map<number, string>();
+    const slots: string[] = [];
+    const cell = (row: number, col: number, rowSpan: number, mcid: number) => ({
+      row,
+      col,
+      rowSpan,
+      colSpan: 1,
+      type: "TD" as const,
+      scope: null,
+      mcid,
+    });
+    writeTable(
+      pdf,
+      bodies,
+      100,
+      8,
+      3,
+      {
+        rows: 3,
+        cols: 2,
+        cells: [cell(0, 0, 2, 10), cell(0, 1, 3, 11), cell(2, 0, 1, 12)],
+      },
+      slots,
+    );
+    const rows = [...bodies.values()].filter((body) => body.includes("/S /TR"));
+    expect(rows).toHaveLength(2);
+    const spanOf = (mcid: number) => {
+      const body = [...bodies.values()].find((b) => b.includes(`/K ${mcid} `));
+      return body?.match(/\/RowSpan (\d+)/)?.[1] ?? "1";
+    };
+    expect([spanOf(10), spanOf(11), spanOf(12)]).toEqual(["1", "2", "1"]);
   });
 });

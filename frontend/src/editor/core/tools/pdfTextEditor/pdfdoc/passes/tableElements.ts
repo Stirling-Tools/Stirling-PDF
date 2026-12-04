@@ -8,6 +8,7 @@ import type {
   CellTag,
   CellPlace,
 } from "@editor/tools/pdfTextEditor/model/tableTags";
+import { isInlineType } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import { isTableCellType } from "@editor/tools/pdfTextEditor/model/tableTags";
 import { elementKids } from "@editor/tools/pdfTextEditor/pdfdoc/markedContent";
 import {
@@ -69,7 +70,9 @@ export function retagTableCells(
 /**
  * Write `table` as element `num`, a Table whose parent is `parent`, on page
  * `pageNum`: a TR per row a cell starts in, and each cell holding its MCID,
- * which `slots` (the page's ParentTree array) is pointed at.
+ * which `slots` (the page's ParentTree array) is pointed at. A row no cell
+ * starts in, all of it covered by spans from above, gets no TR, and those
+ * spans count only the rows that do: /RowSpan counts TRs.
  */
 export function writeTable(
   pdf: RawPdf,
@@ -84,7 +87,12 @@ export function writeTable(
   // Claimed before numbering its parts, which unusedObjectNumber skips.
   bodies.set(num, "<< >>");
   const rows: number[] = [];
-  for (let row = 0; row < table.rows; row++) {
+  const started = new Set(table.cells.map((cell) => cell.row));
+  const rowsIn = (from: number, span: number) =>
+    Array.from({ length: span }, (_, i) => from + i).filter((row) =>
+      started.has(row),
+    ).length;
+  for (const row of [...started].sort((a, b) => a - b)) {
     const rowNum = unusedObjectNumber(pdf, bodies);
     bodies.set(rowNum, "<< >>");
     rows.push(rowNum);
@@ -94,7 +102,7 @@ export function writeTable(
       const content = cell.mcid === null ? "" : ` /K ${cell.mcid}`;
       const attributes = tableAttributeEntry({
         scope: cell.type === "TH" ? cell.scope : null,
-        rowSpan: cell.rowSpan,
+        rowSpan: rowsIn(cell.row, cell.rowSpan),
         colSpan: cell.colSpan,
       });
       bodies.set(
@@ -128,12 +136,14 @@ const ROW_PARTS: ReadonlySet<string> = new Set([
 
 /**
  * Replace the table holding element `owner` with its content, in its place
- * among its parent's kids: a cell holding content becomes a P, which keeps
- * its MCIDs so the ParentTree still finds it; a cell holding only elements
- * gives them to the parent; an empty cell is dropped; anything else the
- * table holds, such as a Caption, moves up as it is. The rows and the table
- * are left unreferenced. Returns why it could not be, or null; nothing is
- * written then.
+ * among its parent's kids: a cell holding content or inline elements becomes
+ * a P, which keeps its MCIDs so the ParentTree still finds it, and keeps its
+ * key as the block of its text; a cell holding only blocks gives them to the
+ * parent, with its /Lang where they have none; an empty cell is dropped;
+ * anything else the table holds, such as a Caption, moves up as it is. The
+ * rows and the table are left unreferenced, and `nodes` reads the moved
+ * elements again. Returns why it could not be, or null; nothing is written
+ * then.
  */
 export function replaceTableWithParagraphs(
   pdf: RawPdf,
@@ -156,12 +166,19 @@ export function replaceTableWithParagraphs(
   const parentRef = indirectRef(pdf, parentNum);
   const written = new Map<number, string>();
   const moved: number[] = [];
-  const moveUp = (num: number, as: string | null): boolean => {
+  const moveUp = (
+    num: number,
+    as: string | null,
+    lang: string | null = null,
+  ): boolean => {
     const element = body(num);
     let updated = element && setDictEntry(element, "P", parentRef);
     if (updated && as) {
       updated = setDictEntry(updated, "S", `/${as}`);
       updated = updated && withoutTableAttributes(pdf, body, updated);
+    }
+    if (updated && lang && !pdf.valueSpan(updated, "Lang")) {
+      updated = setDictEntry(updated, "Lang", lang);
     }
     if (!updated) return false;
     written.set(num, updated);
@@ -174,12 +191,18 @@ export function replaceTableWithParagraphs(
       return kidElements(pdf, body, num).every(visit);
     }
     if (!isTableCellType(type)) return moveUp(num, null);
-    const kids = elementKids(pdf, body(num) ?? "") ?? [];
+    const cell = body(num) ?? "";
+    const kids = elementKids(pdf, cell) ?? [];
     const children = kidElements(pdf, body, num).filter(
       (kid) => nodes.node(kid) !== null,
     );
-    if (kids.length > children.length) return moveUp(num, "P");
-    return children.every((child) => moveUp(child, null));
+    const inline = children.some((child) => {
+      const type = nodes.node(child)?.type;
+      return type != null && isInlineType(type);
+    });
+    if (kids.length > children.length || inline) return moveUp(num, "P");
+    const lang = pdf.valueSpan(cell, "Lang")?.text ?? null;
+    return children.every((child) => moveUp(child, null, lang));
   };
   if (!kidElements(pdf, body, tableNum).every(visit)) {
     return "a table element is not a dictionary";
@@ -189,5 +212,6 @@ export function replaceTableWithParagraphs(
   if (!parent) return "the table's parent cannot be read";
   for (const [num, updated] of written) bodies.set(num, updated);
   bodies.set(parentNum, parent);
+  nodes.forget(moved);
   return null;
 }

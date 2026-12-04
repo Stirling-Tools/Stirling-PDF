@@ -516,10 +516,14 @@ export class PageStructure {
       : "mixed-content";
   }
 
+  // A cell of a table the session untagged is left out: it is still the
+  // table's cell, and turning it into an artifact would break the table when
+  // the table is put back.
   private isFileTextBlock(el: StructureElement): boolean {
     return (
       this.fileElements.has(el) &&
       el.key === el.block.key &&
+      !this.inUntaggedTable(el.key) &&
       this.cannotRetag(el.mcids[0]) === null
     );
   }
@@ -841,7 +845,13 @@ export class PageStructure {
 
   /** True when the element is a block of text, which a block cut out of it can split. */
   canSplit(el: StructureElement): boolean {
-    return el.block.key === el.key && this.cannotRetag(el.mcids[0]) === null;
+    // A block split from a cell would be written inside its row if the
+    // table were put back; an inline element stays valid either way.
+    return (
+      el.block.key === el.key &&
+      !this.inUntaggedTable(el.key) &&
+      this.cannotRetag(el.mcids[0]) === null
+    );
   }
 
   /**

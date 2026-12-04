@@ -100,6 +100,16 @@ export class StructureNodes {
     }
   }
 
+  /**
+   * Read elements `nums` again when next asked about, for a pass that gave
+   * them a new parent. Elements below them keep their blocks: a block is
+   * found by climbing to the nearest non-inline element, which moving it does
+   * not change.
+   */
+  forget(nums: Iterable<number>): void {
+    for (const num of nums) this.nodes.delete(num);
+  }
+
   /** Every element read so far, by object number. */
   *readNodes(): Generator<[number, ElementNode]> {
     for (const [num, node] of this.nodes) if (node) yield [num, node];
