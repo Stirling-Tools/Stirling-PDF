@@ -3,7 +3,6 @@ package stirling.software.proprietary.service;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -182,7 +181,7 @@ public class MathAuditorOrchestrator {
         }
         List<Folio> folios = new ArrayList<>();
         List<Integer> unauditablePages = new ArrayList<>();
-        Instant tablesDeadline = Instant.now().plus(pdfContentExtractor.tableTimeout());
+        long tablesDeadline = System.nanoTime() + pdfContentExtractor.tableTimeout().toNanos();
 
         for (int page : allPages) {
             // Page indices from Python are 0-based; PdfContentExtractor uses 1-based
@@ -232,9 +231,9 @@ public class MathAuditorOrchestrator {
      * at most one Office Convert timeout per round rather than one per page.
      */
     private List<String> tablesOrNull(
-            PDDocument document, int pageNumber, Instant deadline, String sessionId)
+            PDDocument document, int pageNumber, long deadlineNanos, String sessionId)
             throws IOException {
-        Duration left = Duration.between(Instant.now(), deadline);
+        Duration left = Duration.ofNanos(deadlineNanos - System.nanoTime());
         if (left.isNegative() || left.isZero()) {
             log.warn(
                     "[math-auditor-agent] session={} table time used up before page {}",
