@@ -248,5 +248,6 @@ Feature: API Validation
         And this operation is run 5 times in parallel
         Then the response status code should be 200
         And the response file should have size greater than 200
-        And the response file should have extension ".zip"
-        And the response ZIP should contain 3 files
+        And the response content type should be "text/csv"
+        And the response file should have extension ".csv"
+        And the response CSV should contain 3 tables
