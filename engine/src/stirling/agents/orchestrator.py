@@ -61,7 +61,7 @@ _ROUTER_SYSTEM_PROMPT = (
     "You are the top-level router. Choose exactly one capability that best handles the request:\n"
     "- pdf_edit: modify or convert one or more attached PDFs.\n"
     "- pdf_question: answer questions about the contents of the attached PDFs.\n"
-    "- user_spec: create or define an agent spec.\n"
+    "- user_spec: create or define a reusable automation (agent spec) to run later, not edit files now.\n"
     "- pdf_review: return the PDF with review comments/annotations attached.\n"
     "- pdf_create: generate a NEW document from scratch (invoice, report, letter) - no input file.\n"
     "- unsupported: none of the above fit, or the user asks about the assistant itself; put a "
@@ -75,6 +75,7 @@ _ROUTER_SYSTEM_PROMPT = (
     '  "Put a note on every paragraph that needs work" -> pdf_review\n'
     '  "Build me a purchase order from scratch" -> pdf_create\n'
     '  "Make a rule that stamps every upload" -> user_spec\n'
+    '  "Create an automation that compresses then watermarks" -> user_spec\n'
     '  "Which version of the app is this?" -> unsupported'
 )
 
@@ -102,7 +103,10 @@ class OrchestratorAgent:
                 ToolOutput(
                     self.delegate_user_spec,
                     name="delegate_user_spec",
-                    description="Delegate requests to create or revise a user agent spec and return the draft result.",
+                    description=(
+                        "Delegate requests to create or revise a reusable automation (user agent spec)"
+                        " and return the draft result."
+                    ),
                 ),
                 ToolOutput(
                     self.delegate_pdf_review,
@@ -139,7 +143,8 @@ class OrchestratorAgent:
                 "Choose exactly one output function that best handles the request. "
                 "Use delegate_pdf_edit for any request to modify or convert one or more PDFs. "
                 "Use delegate_pdf_question for questions about the contents of the attached PDFs. "
-                "Use delegate_user_spec for requests to create or define an agent spec. "
+                "Use delegate_user_spec for requests to create or define a reusable automation or agent spec"
+                " to run later, rather than to change the attached files now. "
                 "Use delegate_pdf_review when the user wants the PDF returned with review"
                 " comments attached — anything like 'review this', 'annotate with comments',"
                 " 'leave feedback on the PDF'. "

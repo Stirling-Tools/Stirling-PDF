@@ -36,6 +36,13 @@ import {
   signedPdfEditsBlockedMessage,
 } from "@editor/services/pdfSessionUnlock";
 import { uploadSafeFormData } from "@editor/utils/inMemoryUpload";
+import { useToolRegistry } from "@editor/contexts/ToolRegistryContext";
+import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
+import { offerAutomationToBuilder } from "@editor/services/automationBuilderHandoff";
+import {
+  agentDraftToAutomation,
+  type AgentDraft,
+} from "@editor/components/chat/agentDraftAutomation";
 
 export enum ChatRole {
   USER = "user",
@@ -167,6 +174,7 @@ type AiWorkflowOutcome =
   | "plan"
   | "need_clarification"
   | "cannot_do"
+  | "draft"
   | "tool_call"
   | "completed"
   | "unsupported_capability"
@@ -195,6 +203,8 @@ interface AiWorkflowResponse {
   message?: string;
   evidence?: Array<{ pageNumber: number; text: string }>;
   steps?: Array<Record<string, unknown>>;
+  /** The drafted automation on a draft outcome. */
+  draft?: AgentDraft;
   /** Every file produced by the workflow (empty if the outcome has no files). */
   resultFiles?: AiWorkflowResultFile[];
   // Legacy single-file fields — mirror the first entry of resultFiles.
@@ -305,6 +315,8 @@ function formatWorkflowResponse(
       );
     case "cannot_continue":
       return data.reason ?? t("chat.responses.cannot_continue");
+    case "draft":
+      return data.draft?.description ?? t("chat.responses.draft_empty");
     case "plan":
       return data.rationale
         ? `${data.rationale}\n\n${(data.steps ?? []).map((s, i) => `${i + 1}. ${JSON.stringify(s)}`).join("\n")}`
@@ -437,6 +449,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(chatReducer, initialState);
   const { files: activeFiles, fileStubs: activeFileStubs } = useAllFiles();
   const { actions: fileActions } = useFileActions();
+  const { regularTools } = useToolRegistry();
+  const toolRegistryRef = useRef(regularTools);
+  toolRegistryRef.current = regularTools;
+  const { handleToolSelect } = useToolWorkflowActions();
   const abortRef = useRef<AbortController | null>(null);
   const messagesRef = useRef<ChatMessage[]>(state.messages);
   messagesRef.current = state.messages;
@@ -556,6 +572,34 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       }
     },
     [fileActions, downloadFile],
+  );
+
+  // Opens the draft in the Automate builder for the user to review; nothing is saved until they
+  // press Save there. Returns the chat reply describing what was drafted.
+  const openDraftInAutomate = useCallback(
+    (draft: AgentDraft): string => {
+      const { automation, stepNames, skippedSteps } = agentDraftToAutomation(
+        draft,
+        toolRegistryRef.current,
+      );
+      if (automation.operations.length === 0) {
+        return t("chat.responses.draft_empty");
+      }
+      handleToolSelect("automate");
+      offerAutomationToBuilder(automation);
+      const paragraphs = [
+        t("chat.responses.draft_ready", { name: automation.name }),
+        stepNames.map((name, i) => `${i + 1}. ${name}`).join("\n"),
+      ];
+      if (skippedSteps.length > 0) {
+        paragraphs.push(
+          t("chat.responses.draft_skipped", { steps: skippedSteps.join(", ") }),
+        );
+      }
+      paragraphs.push(t("chat.responses.draft_review"));
+      return paragraphs.join("\n\n");
+    },
+    [handleToolSelect, t],
   );
 
   const cancelMessage = useCallback(() => {
@@ -703,7 +747,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
                 "chat.responses.usage_limit_reached",
                 "You've reached your usage limit. Check your plan options to keep going.",
               )
-            : formatWorkflowResponse(data, t);
+            : data.outcome === "draft" && data.draft
+              ? openDraftInAutomate(data.draft)
+              : formatWorkflowResponse(data, t);
           dispatch({
             type: "ADD_MESSAGE",
             message: {
@@ -824,7 +870,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [importResultFile],
+    [importResultFile, openDraftInAutomate],
   );
 
   // Memoize the context value so it only changes when chat state changes — not
