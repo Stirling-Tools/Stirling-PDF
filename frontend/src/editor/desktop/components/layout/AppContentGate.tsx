@@ -7,6 +7,7 @@ import { ProcessorPageHandlers } from "@editor/components/ProcessorPageHandlers"
 import { SignInModal } from "@editor/components/SignInModal";
 import { StartupPrompts } from "@editor-core/components/startup/StartupPrompts";
 import UsageLimitModalHost from "@editor/components/UsageLimitModalHost";
+import UserbackWidget from "@editor/components/feedback/UserbackWidget";
 import { useDesktopSession } from "@editor/components/DesktopSession";
 import { useDesktopUpdatePopup } from "@editor/hooks/useDesktopUpdatePopup";
 import { OPEN_SIGN_IN_EVENT } from "@editor/constants/signInEvents";
@@ -54,6 +55,7 @@ export function AppContentGate({ children }: { children: ReactNode }) {
               for both the imperative open events (direct-call 402s) and the
               usageLimitBridge event (server-side policy/AI run 402s). */}
           <UsageLimitModalHost />
+          <UserbackWidget />
           {/* Global sign-in modal, opened via stirling:open-sign-in event */}
           <SignInModal />
           <PendingSignInPrompt />
