@@ -98,7 +98,7 @@ export default function WorkbenchBar({
   }, [returnRoute, navigate]);
   const { buttons, actions, allButtonsDisabled, viewFileActions } =
     useWorkbenchBar();
-  const { toolPanelMode, leftPanelView, customWorkbenchViews } =
+  const { customWorkbenchViews } =
     useToolWorkflow();
   const isCustomView = !isBaseWorkbench(currentView);
 
