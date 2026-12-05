@@ -17,6 +17,8 @@ export interface SignatureFieldListProps {
   onChange: (fieldName: string | null) => void;
   /** Adds a "Custom position" choice pinned under the fields; omit it to offer fields only. */
   allowCustomPosition?: boolean;
+  /** Names the list for assistive tech only, where a heading above already shows it. */
+  titleHidden?: boolean;
   disabled?: boolean;
 }
 
@@ -30,15 +32,18 @@ export function SignatureFieldList({
   selected,
   onChange,
   allowCustomPosition = false,
+  titleHidden = false,
   disabled = false,
 }: SignatureFieldListProps) {
   const { t } = useTranslation();
 
   return (
     <Stack gap={6}>
-      <Text size="sm" fw={500}>
-        {title}
-      </Text>
+      {!titleHidden && (
+        <Text size="sm" fw={500}>
+          {title}
+        </Text>
+      )}
       <Radio.Group
         value={selected === null ? CUSTOM : `${FIELD_PREFIX}${selected}`}
         onChange={(value) =>

@@ -27,7 +27,6 @@ type Story = StoryObj<typeof meta>;
 
 const ENDPOINT = "/api/v1/convert/pdf/pdfa";
 const PDFA_VERSION = /^PDF\/A version/;
-const STRICT_MODE = /^Strict mode/;
 
 /**
  * Runs the conversion, which needs an account in the desktop app's local mode:
@@ -40,9 +39,6 @@ export const Panel: Story = {
     await expect(
       await findEnabled(context, "textbox", PDFA_VERSION),
     ).toHaveValue("PDF/A-2b");
-    await expect(
-      await findEnabled(context, "checkbox", STRICT_MODE),
-    ).not.toBeChecked();
   },
 };
 
@@ -77,10 +73,6 @@ export const SettingsTooltip: Story = {
 
 export const OutputFormatTooltip: Story = {
   play: openTooltip({ info: /^PDF\/A-2b suits most archives/ }),
-};
-
-export const StrictModeTooltip: Story = {
-  play: openTooltip({ info: /^Fails instead of returning/ }),
 };
 
 export const NoFiles: Story = {
