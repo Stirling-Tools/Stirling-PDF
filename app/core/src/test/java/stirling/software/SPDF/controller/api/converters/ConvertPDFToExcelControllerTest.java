@@ -28,6 +28,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.PDFWithPageNums;
 import stirling.software.SPDF.service.OfficeConversionService;
+import stirling.software.SPDF.service.PdfTableService;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
@@ -42,8 +43,9 @@ class ConvertPDFToExcelControllerTest {
 
     // Real converter: these documents are built in memory, so it runs quickly in process.
     @Spy
-    private OfficeConversionService officeConversionService =
-            new OfficeConversionService(new ApplicationProperties(), null, null);
+    private PdfTableService pdfTableService =
+            new PdfTableService(
+                    new OfficeConversionService(new ApplicationProperties(), null, null));
 
     @InjectMocks private ConvertPDFToExcelController controller;
 

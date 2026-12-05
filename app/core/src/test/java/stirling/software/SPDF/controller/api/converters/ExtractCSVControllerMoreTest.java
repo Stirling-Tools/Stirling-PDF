@@ -2,24 +2,31 @@ package stirling.software.SPDF.controller.api.converters;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
+import java.io.File;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -27,30 +34,43 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.PDFWithPageNums;
-import stirling.software.SPDF.pdf.parser.PdfModels.Bounds;
-import stirling.software.SPDF.pdf.parser.PdfModels.TableFragment;
-import stirling.software.SPDF.pdf.parser.TabulaTableParser;
+import stirling.software.SPDF.service.OfficeConversionService;
+import stirling.software.SPDF.service.PdfTableService;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.TempFile;
+import stirling.software.common.util.TempFileManager;
 
-/**
- * Additional coverage for {@link ExtractCSVController}. The Tabula parser is mocked so
- * deterministic table fragments drive the single-table, multi-table and no-table response branches;
- * documents are built in-memory.
- */
 @ExtendWith(MockitoExtension.class)
 class ExtractCSVControllerMoreTest {
 
+    private static final float[] COLUMNS = {60, 160, 260, 360, 460};
+
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private TabulaTableParser tabulaTableParser;
+    @Mock private TempFileManager tempFileManager;
+
+    @Spy
+    private PdfTableService pdfTableService =
+            new PdfTableService(
+                    new OfficeConversionService(new ApplicationProperties(), null, null));
 
     @InjectMocks private ExtractCSVController controller;
 
-    private static PDDocument docWithPages(int pages) {
-        PDDocument doc = new PDDocument();
-        for (int i = 0; i < pages; i++) {
-            doc.addPage(new PDPage());
-        }
-        return doc;
+    @BeforeEach
+    void setUp() throws Exception {
+        lenient()
+                .when(tempFileManager.createManagedTempFile(anyString()))
+                .thenAnswer(
+                        inv -> {
+                            File f =
+                                    Files.createTempFile("csv-test", inv.<String>getArgument(0))
+                                            .toFile();
+                            f.deleteOnExit();
+                            TempFile tf = mock(TempFile.class);
+                            lenient().when(tf.getFile()).thenReturn(f);
+                            lenient().when(tf.getPath()).thenReturn(f.toPath());
+                            return tf;
+                        });
     }
 
     private static MockMultipartFile pdf(String name) {
@@ -58,182 +78,138 @@ class ExtractCSVControllerMoreTest {
                 "fileInput", name, MediaType.APPLICATION_PDF_VALUE, "pdf".getBytes());
     }
 
-    /** Build a TableFragment whose only meaningful payload for CSV output is rawRows. */
-    private static TableFragment fragment(List<List<String>> rawRows) {
-        return new TableFragment(
-                "tbl",
-                1,
-                new Bounds(0f, 0f, 100f, 100f),
-                List.of(),
-                List.of(),
-                rawRows,
-                rawRows.isEmpty() ? 0 : rawRows.get(0).size(),
-                1.0f,
-                List.of(),
-                null);
+    private static PDFWithPageNums request(String name, String pages) {
+        PDFWithPageNums request = new PDFWithPageNums();
+        request.setFileInput(pdf(name));
+        request.setPageNumbers(pages);
+        return request;
     }
 
-    @Nested
-    @DisplayName("response shape by table count")
-    class ResponseShape {
-
-        @Test
-        @DisplayName("returns no content when no tables are found")
-        void noTablesNoContent() throws Exception {
-            PDFWithPageNums request = new PDFWithPageNums();
-            request.setFileInput(pdf("data.pdf"));
-            request.setPageNumbers("all");
-
-            when(pdfDocumentFactory.load(request)).thenReturn(docWithPages(1));
-            when(tabulaTableParser.parse(any(PDDocument.class), eq(1))).thenReturn(List.of());
-
-            ResponseEntity<?> response = controller.pdfToCsv(request);
-
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-        }
-
-        @Test
-        @DisplayName("returns a single CSV body when exactly one table is found")
-        void singleTableCsv() throws Exception {
-            PDFWithPageNums request = new PDFWithPageNums();
-            request.setFileInput(pdf("report.pdf"));
-            request.setPageNumbers("all");
-
-            when(pdfDocumentFactory.load(request)).thenReturn(docWithPages(1));
-            when(tabulaTableParser.parse(any(PDDocument.class), eq(1)))
-                    .thenReturn(
-                            List.of(
-                                    fragment(
-                                            List.of(
-                                                    List.of("Name", "Age"),
-                                                    List.of("Alice", "30")))));
-
-            ResponseEntity<?> response = controller.pdfToCsv(request);
-
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getHeaders().getContentType().toString()).startsWith("text/csv");
-            assertThat(response.getHeaders().getContentDisposition().getFilename())
-                    .isEqualTo("report_extracted.csv");
-            assertThat(response.getBody().toString()).contains("Name").contains("Alice");
-        }
-
-        @Test
-        @DisplayName("returns a zip when multiple tables span multiple pages")
-        void multiTableZip() throws Exception {
-            PDFWithPageNums request = new PDFWithPageNums();
-            request.setFileInput(pdf("multi.pdf"));
-            request.setPageNumbers("all");
-
-            when(pdfDocumentFactory.load(request)).thenReturn(docWithPages(2));
-            when(tabulaTableParser.parse(any(PDDocument.class), eq(1)))
-                    .thenReturn(List.of(fragment(List.of(List.of("a", "b")))));
-            when(tabulaTableParser.parse(any(PDDocument.class), eq(2)))
-                    .thenReturn(
-                            List.of(
-                                    fragment(List.of(List.of("c", "d"))),
-                                    fragment(List.of(List.of("e", "f")))));
-
-            ResponseEntity<?> response = controller.pdfToCsv(request);
-
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getHeaders().getContentType())
-                    .isEqualTo(MediaType.APPLICATION_OCTET_STREAM);
-            assertThat(response.getHeaders().getContentDisposition().getFilename())
-                    .isEqualTo("multi_extracted.zip");
-
-            byte[] body = (byte[]) response.getBody();
-            assertThat(zipEntryNames(body))
-                    .containsExactlyInAnyOrder(
-                            "multi_p1_t1.csv", "multi_p2_t1.csv", "multi_p2_t2.csv");
-        }
-
-        private List<String> zipEntryNames(byte[] zipBytes) throws Exception {
-            java.util.List<String> names = new java.util.ArrayList<>();
-            try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {
-                ZipEntry entry;
-                while ((entry = zis.getNextEntry()) != null) {
-                    names.add(entry.getName());
-                    zis.closeEntry();
-                }
+    private static PDDocument tables(String... firstCells) throws Exception {
+        PDDocument doc = new PDDocument();
+        PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+        for (String first : firstCells) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            doc.addPage(page);
+            if (first == null) {
+                continue;
             }
-            return names;
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                float top = 700;
+                int rows = 8;
+                for (int r = 0; r < rows; r++) {
+                    float y = top - r * 18;
+                    for (int c = 0; c < 4; c++) {
+                        String text = r == 0 ? "Head" + c : r == 1 && c == 0 ? first : "v" + r + c;
+                        cs.beginText();
+                        cs.setFont(font, 9);
+                        cs.newLineAtOffset(COLUMNS[c] + 4, y);
+                        cs.showText(text);
+                        cs.endText();
+                    }
+                }
+                cs.setLineWidth(0.6f);
+                float bottom = top - rows * 18 + 10;
+                cs.addRect(COLUMNS[0], bottom, COLUMNS[4] - COLUMNS[0], top + 14 - bottom);
+                for (int c = 1; c < 4; c++) {
+                    cs.moveTo(COLUMNS[c], top + 14);
+                    cs.lineTo(COLUMNS[c], bottom);
+                }
+                cs.stroke();
+            }
         }
+        return doc;
     }
 
-    @Nested
-    @DisplayName("error propagation")
-    class Errors {
-
-        @Test
-        @DisplayName("propagates a parser failure")
-        void parserFailurePropagates() throws Exception {
-            PDFWithPageNums request = new PDFWithPageNums();
-            request.setFileInput(pdf("bad.pdf"));
-            request.setPageNumbers("all");
-
-            when(pdfDocumentFactory.load(request)).thenReturn(docWithPages(1));
-            when(tabulaTableParser.parse(any(PDDocument.class), eq(1)))
-                    .thenThrow(new java.io.IOException("parse boom"));
-
-            assertThatThrownBy(() -> controller.pdfToCsv(request))
-                    .isInstanceOf(java.io.IOException.class);
+    private static List<String> zipEntryNames(byte[] zipBytes) throws Exception {
+        List<String> names = new ArrayList<>();
+        try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                names.add(entry.getName());
+            }
         }
-
-        @Test
-        @DisplayName("propagates a document load failure")
-        void loadFailurePropagates() throws Exception {
-            PDFWithPageNums request = new PDFWithPageNums();
-            request.setFileInput(pdf("corrupt.pdf"));
-            request.setPageNumbers("all");
-
-            when(pdfDocumentFactory.load(request)).thenThrow(new java.io.IOException("load boom"));
-
-            assertThatThrownBy(() -> controller.pdfToCsv(request))
-                    .isInstanceOf(java.io.IOException.class);
-        }
-    }
-
-    @Test
-    @DisplayName("cells a spreadsheet would evaluate are written as literal text")
-    void formulaCellsAreQuoted() throws Exception {
-        PDFWithPageNums request = new PDFWithPageNums();
-        request.setFileInput(pdf("table.pdf"));
-        request.setPageNumbers("all");
-
-        when(pdfDocumentFactory.load(request)).thenReturn(docWithPages(1));
-        when(tabulaTableParser.parse(any(PDDocument.class), eq(1)))
-                .thenReturn(
-                        List.of(
-                                fragment(
-                                        List.of(
-                                                List.of("=SUM(A1:A2)", "@SUM(1+1)"),
-                                                List.of("Alice", "-42")))));
-
-        ResponseEntity<?> response = controller.pdfToCsv(request);
-
-        String body = response.getBody().toString();
-        assertThat(body).contains("\"'=SUM(A1:A2)\"").contains("\"'@SUM(1+1)\"");
-        assertThat(body).doesNotContain("\"=SUM(A1:A2)\"").doesNotContain("\"@SUM(1+1)\"");
-        // Text and numeric cells keep their original form.
-        assertThat(body).contains("\"Alice\"").contains("\"-42\"");
+        return names;
     }
 
     @Test
-    @DisplayName("single table CSV body is quote-wrapped per the EXCEL/QuoteMode.ALL format")
-    void csvBodyIsQuoted() throws Exception {
-        PDFWithPageNums request = new PDFWithPageNums();
-        request.setFileInput(pdf("q.pdf"));
-        request.setPageNumbers("all");
-
-        when(pdfDocumentFactory.load(request)).thenReturn(docWithPages(1));
-        when(tabulaTableParser.parse(any(PDDocument.class), eq(1)))
-                .thenReturn(List.of(fragment(List.of(List.of("x", "y")))));
+    void blankPageReturnsNoContent() throws Exception {
+        PDFWithPageNums request = request("data.pdf", "all");
+        when(pdfDocumentFactory.load(request)).thenReturn(tables((String) null));
 
         ResponseEntity<?> response = controller.pdfToCsv(request);
 
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void oneTableIsOneQuotedCsv() throws Exception {
+        PDFWithPageNums request = request("report.pdf", "all");
+        when(pdfDocumentFactory.load(request)).thenReturn(tables("Alice"));
+
+        ResponseEntity<?> response = controller.pdfToCsv(request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getHeaders().getContentType().toString()).startsWith("text/csv");
+        assertThat(response.getHeaders().getContentDisposition().getFilename())
+                .isEqualTo("report_extracted.csv");
         String body = response.getBody().toString();
-        // QuoteMode.ALL wraps every field in double quotes.
-        assertThat(body).contains("\"x\"").contains("\"y\"");
-        assertThat(body.getBytes(StandardCharsets.UTF_8)).isNotEmpty();
+        assertThat(body).startsWith("\"Head0\",\"Head1\",\"Head2\",\"Head3\"");
+        assertThat(body).contains("\"Alice\",\"v11\",\"v12\",\"v13\"");
+    }
+
+    @Test
+    void columnRulesWithoutRowRulesKeepOneRowPerLine() throws Exception {
+        PDFWithPageNums request = request("ruled.pdf", "all");
+        when(pdfDocumentFactory.load(request)).thenReturn(tables("Alice"));
+
+        String body = controller.pdfToCsv(request).getBody().toString();
+
+        assertThat(body.lines().count()).isEqualTo(8);
+    }
+
+    @Test
+    void tablesOnSeveralPagesAreZippedByPage() throws Exception {
+        PDFWithPageNums request = request("multi.pdf", "all");
+        when(pdfDocumentFactory.load(request)).thenReturn(tables("a", "b"));
+
+        ResponseEntity<?> response = controller.pdfToCsv(request);
+
+        assertThat(response.getHeaders().getContentType())
+                .isEqualTo(MediaType.APPLICATION_OCTET_STREAM);
+        assertThat(response.getHeaders().getContentDisposition().getFilename())
+                .isEqualTo("multi_extracted.zip");
+        assertThat(zipEntryNames((byte[]) response.getBody()))
+                .containsExactly("multi_p1_t1.csv", "multi_p2_t1.csv");
+    }
+
+    @Test
+    void chosenPagesKeepTheirOwnNumbers() throws Exception {
+        PDFWithPageNums request = request("pick.pdf", "1,3");
+        when(pdfDocumentFactory.load(request)).thenReturn(tables("a", "b", "c"));
+
+        ResponseEntity<?> response = controller.pdfToCsv(request);
+
+        assertThat(zipEntryNames((byte[]) response.getBody()))
+                .containsExactly("pick_p1_t1.csv", "pick_p3_t1.csv");
+    }
+
+    @Test
+    void formulaCellsAreWrittenAsText() throws Exception {
+        PDFWithPageNums request = request("table.pdf", "all");
+        when(pdfDocumentFactory.load(request)).thenReturn(tables("=SUM(A1:A2)"));
+
+        String body = controller.pdfToCsv(request).getBody().toString();
+
+        assertThat(body).contains("\"'=SUM(A1:A2)\"").doesNotContain("\"=SUM(A1:A2)\"");
+    }
+
+    @Test
+    void loadFailurePropagates() throws Exception {
+        PDFWithPageNums request = request("corrupt.pdf", "all");
+        when(pdfDocumentFactory.load(request)).thenThrow(new java.io.IOException("load boom"));
+
+        assertThatThrownBy(() -> controller.pdfToCsv(request))
+                .isInstanceOf(java.io.IOException.class);
     }
 }

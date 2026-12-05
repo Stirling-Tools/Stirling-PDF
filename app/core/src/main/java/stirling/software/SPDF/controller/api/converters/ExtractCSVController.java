@@ -3,9 +3,11 @@ package stirling.software.SPDF.controller.api.converters;
 import java.io.ByteArrayOutputStream;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -13,6 +15,13 @@ import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.csv.QuoteMode;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.poi.openxml4j.opc.OPCPackage;
+import org.apache.poi.openxml4j.opc.PackageAccess;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -26,8 +35,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.swagger.CsvConversionResponse;
 import stirling.software.SPDF.model.api.PDFWithPageNums;
-import stirling.software.SPDF.pdf.parser.PdfModels.TableFragment;
-import stirling.software.SPDF.pdf.parser.TabulaTableParser;
+import stirling.software.SPDF.service.PdfTableService;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.ConvertApi;
 import stirling.software.common.enumeration.ResourceWeight;
@@ -37,6 +45,8 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.CsvSanitizer;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.TempFile;
+import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @ConvertApi
@@ -45,7 +55,8 @@ import stirling.software.common.util.WebResponseUtils;
 public class ExtractCSVController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TabulaTableParser tabulaTableParser;
+    private final TempFileManager tempFileManager;
+    private final PdfTableService pdfTableService;
 
     @AutoJobPostMapping(
             value = "/pdf/csv",
@@ -59,38 +70,72 @@ public class ExtractCSVController {
                     "This operation takes an input PDF file and returns CSV file of whole page.")
     public ResponseEntity<?> pdfToCsv(@ModelAttribute PDFWithPageNums request) throws Exception {
         String baseName = getBaseName(request.getFileInput().getOriginalFilename());
-        List<CsvEntry> csvEntries = new ArrayList<>();
+        List<CsvEntry> csvEntries;
 
-        try (PDDocument document = pdfDocumentFactory.load(request)) {
+        try (PDDocument document = pdfDocumentFactory.load(request);
+                TempFile workbook = tempFileManager.createManagedTempFile(".xlsx")) {
             List<Integer> pages = request.getPageNumbersList(document, true);
-            CSVFormat format =
-                    CSVFormat.EXCEL.builder().setEscape('"').setQuoteMode(QuoteMode.ALL).build();
+            if (pages.isEmpty()) {
+                return ResponseEntity.noContent().build();
+            }
+            pdfTableService.extract(document, pages, workbook.getPath());
+            csvEntries = readTables(workbook.getPath(), pages, baseName);
+        }
 
-            for (int pageNum : pages) {
-                log.info("{}", pageNum);
-                List<TableFragment> fragments = tabulaTableParser.parse(document, pageNum);
+        if (csvEntries.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        } else if (csvEntries.size() == 1) {
+            return createCsvResponse(csvEntries.getFirst(), baseName);
+        } else {
+            return createZipResponse(csvEntries, baseName);
+        }
+    }
 
-                for (int i = 0; i < fragments.size(); i++) {
-                    StringWriter sw = new StringWriter();
-                    try (CSVPrinter printer = format.print(sw)) {
-                        for (List<String> row : fragments.get(i).rawRows()) {
-                            printer.printRecord(CsvSanitizer.sanitizeRow(row));
+    private List<CsvEntry> readTables(Path xlsx, List<Integer> pages, String baseName)
+            throws Exception {
+        CSVFormat format =
+                CSVFormat.EXCEL.builder().setEscape('"').setQuoteMode(QuoteMode.ALL).build();
+        DataFormatter formatter = new DataFormatter(Locale.ROOT);
+        List<CsvEntry> entries = new ArrayList<>();
+        try (OPCPackage pkg = OPCPackage.open(xlsx.toFile(), PackageAccess.READ);
+                XSSFWorkbook wb = new XSSFWorkbook(pkg)) {
+            for (int s = 0; s < wb.getNumberOfSheets(); s++) {
+                Sheet sheet = wb.getSheetAt(s);
+                StringWriter sw = new StringWriter();
+                boolean any = false;
+                try (CSVPrinter printer = format.print(sw)) {
+                    for (Row row : sheet) {
+                        List<String> values = new ArrayList<>();
+                        for (int c = 0; c < Math.max(0, row.getLastCellNum()); c++) {
+                            Cell cell = row.getCell(c);
+                            values.add(cell == null ? "" : formatter.formatCellValue(cell));
                         }
+                        if (values.stream().allMatch(String::isBlank)) {
+                            continue;
+                        }
+                        printer.printRecord(CsvSanitizer.sanitizeRow(values));
+                        any = true;
                     }
-                    csvEntries.add(
+                }
+                if (any) {
+                    entries.add(
                             new CsvEntry(
-                                    generateEntryName(baseName, pageNum, i + 1), sw.toString()));
+                                    entryName(baseName, sheet.getSheetName(), pages, s),
+                                    sw.toString()));
                 }
             }
-
-            if (csvEntries.isEmpty()) {
-                return ResponseEntity.noContent().build();
-            } else if (csvEntries.size() == 1) {
-                return createCsvResponse(csvEntries.getFirst(), baseName);
-            } else {
-                return createZipResponse(csvEntries, baseName);
-            }
         }
+        return entries;
+    }
+
+    private String entryName(String baseName, String sheetName, List<Integer> pages, int index) {
+        Matcher m = PdfTableService.SHEET_NAME.matcher(sheetName);
+        if (!m.matches()) {
+            return generateEntryName(baseName, pages.getFirst(), index + 1);
+        }
+        int page = Integer.parseInt(m.group(1));
+        int table = m.group(2) == null ? 1 : Integer.parseInt(m.group(2));
+        return generateEntryName(baseName, page, table);
     }
 
     private ResponseEntity<byte[]> createZipResponse(List<CsvEntry> entries, String baseName)

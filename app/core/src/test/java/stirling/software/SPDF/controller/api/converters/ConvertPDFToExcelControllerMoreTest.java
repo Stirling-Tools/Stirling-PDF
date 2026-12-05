@@ -33,6 +33,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.PDFWithPageNums;
 import stirling.software.SPDF.service.OfficeConversionService;
+import stirling.software.SPDF.service.PdfTableService;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
@@ -52,8 +53,9 @@ class ConvertPDFToExcelControllerMoreTest {
 
     // Real converter: these documents are built in memory, so it runs quickly in process.
     @Spy
-    private OfficeConversionService officeConversionService =
-            new OfficeConversionService(new ApplicationProperties(), null, null);
+    private PdfTableService pdfTableService =
+            new PdfTableService(
+                    new OfficeConversionService(new ApplicationProperties(), null, null));
 
     @InjectMocks private ConvertPDFToExcelController controller;
 
@@ -168,8 +170,7 @@ class ConvertPDFToExcelControllerMoreTest {
     class WorkbookWriting {
 
         @Test
-        @DisplayName(
-                "a bordered table page produces an xlsx response or, if undetected, no content")
+        @DisplayName("a bordered table page produces an xlsx response")
         void borderedTableProducesXlsx() throws Exception {
             PDFWithPageNums request = new PDFWithPageNums();
             request.setFileInput(pdf("table.pdf"));
@@ -179,17 +180,12 @@ class ConvertPDFToExcelControllerMoreTest {
 
             ResponseEntity<Resource> response = controller.pdfToExcel(request);
 
-            // Table detection may not find this grid; accept either outcome but assert the
-            // success path produced a real, non-empty xlsx body.
-            if (response.getStatusCode() == HttpStatus.OK) {
-                assertThat(response.getHeaders().getContentType().toString())
-                        .contains("spreadsheetml.sheet");
-                assertThat(response.getHeaders().getContentDisposition().getFilename())
-                        .isEqualTo("table.xlsx");
-                assertThat(response.getBody()).isNotNull();
-            } else {
-                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-            }
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getHeaders().getContentType().toString())
+                    .contains("spreadsheetml.sheet");
+            assertThat(response.getHeaders().getContentDisposition().getFilename())
+                    .isEqualTo("table.xlsx");
+            assertThat(response.getBody()).isNotNull();
         }
     }
 

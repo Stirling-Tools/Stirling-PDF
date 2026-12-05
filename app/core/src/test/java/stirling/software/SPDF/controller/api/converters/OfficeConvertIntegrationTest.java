@@ -60,6 +60,7 @@ import stirling.software.SPDF.model.api.converters.ConvertPdfToEpubRequest;
 import stirling.software.SPDF.model.api.converters.PdfToPdfARequest;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.SPDF.service.OfficeToPdfService;
+import stirling.software.SPDF.service.PdfTableService;
 import stirling.software.SPDF.service.VeraPDFService;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.api.GeneralFile;
@@ -774,7 +775,8 @@ class OfficeConvertIntegrationTest {
         request.setPageNumbers(pages);
         request.setFileInput(
                 new MockMultipartFile("fileInput", "tables.pdf", "application/pdf", input));
-        var controller = new ConvertPDFToExcelController(factory, tempFiles);
+        var controller =
+                new ConvertPDFToExcelController(factory, tempFiles, new PdfTableService(office));
         byte[] output = body(controller.pdfToExcel(request));
         StringBuilder cells = new StringBuilder();
         try (var workbook =

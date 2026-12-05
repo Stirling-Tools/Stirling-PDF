@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Enumeration;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -34,6 +35,7 @@ import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.officeconvert.OfficeConvert;
 import stirling.software.officeconvert.PdfToPptx;
+import stirling.software.officeconvert.PdfToXlsx;
 import stirling.software.officeconvert.legacy.PdfToPpt;
 
 /** PDF to Office in process through Stirling Office Convert, under the configured timeout. */
@@ -107,6 +109,34 @@ public class OfficeConversionService {
                 OfficeConvert.convert(document, out, FORMATS.get(format), settings);
             }
         }
+    }
+
+    public void convertTables(PDDocument document, List<Integer> pages, Path target)
+            throws IOException {
+        OfficeConvert.Settings settings = settings().sheets(PdfToXlsx.Sheets.TABLE);
+        if (consecutive(pages)) {
+            convert(document, target, "xlsx", settings.pages(pages.getFirst(), pages.getLast()));
+            return;
+        }
+        try (PDDocument chosen = new PDDocument()) {
+            for (int page : pages) {
+                chosen.importPage(document.getPage(page - 1));
+            }
+            convert(chosen, target, "xlsx", settings);
+        }
+    }
+
+    public static int sourcePage(List<Integer> pages, int sheetPage) {
+        return consecutive(pages) ? sheetPage : pages.get(sheetPage - 1);
+    }
+
+    static boolean consecutive(List<Integer> pages) {
+        for (int i = 1; i < pages.size(); i++) {
+            if (pages.get(i) != pages.get(i - 1) + 1) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** A .ppt holds one slide per page; the legacy writer creates them up front. */
