@@ -98,8 +98,7 @@ export default function WorkbenchBar({
   }, [returnRoute, navigate]);
   const { buttons, actions, allButtonsDisabled, viewFileActions } =
     useWorkbenchBar();
-  const { customWorkbenchViews } =
-    useToolWorkflow();
+  const { customWorkbenchViews } = useToolWorkflow();
   const isCustomView = !isBaseWorkbench(currentView);
 
   // Which view's label is expanded, held back until the new view has mounted

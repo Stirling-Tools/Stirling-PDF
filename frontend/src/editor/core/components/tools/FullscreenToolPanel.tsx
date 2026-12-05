@@ -6,7 +6,7 @@ import { useWorkbenchBar } from "@editor/contexts/WorkbenchBarContext";
 import FullscreenToolSurface from "@editor/components/tools/FullscreenToolSurface";
 import { ToolId } from "@editor/types/toolId";
 import type { ToolPanelGeometry } from "@editor/hooks/tools/useToolPanelGeometry";
-import {useNavigationState} from "@editor/contexts/NavigationContext";
+import { useNavigationState } from "@editor/contexts/NavigationContext";
 
 /** Derives whether the fullscreen tool picker is currently expanded. */
 export function useIsFullscreenExpanded(): boolean {
