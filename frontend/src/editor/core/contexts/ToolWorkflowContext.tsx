@@ -540,6 +540,7 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
       }
 
       // Handle multiTool selection - enable page editor workbench
+      console.log('[ToolWorkflowContext] toolId,', toolId)
       if (toolId === "multiTool") {
         setReaderMode(false);
         // The page editor is the tool, so the panel beside it stays on the picker:

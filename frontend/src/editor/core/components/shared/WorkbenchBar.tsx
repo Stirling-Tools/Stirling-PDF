@@ -60,6 +60,7 @@ import { NotificationBell } from "@editor/components/notifications/NotificationB
 import { useWorkbenchSave } from "@editor/hooks/useWorkbenchSave";
 import { useSaveButton } from "@editor/components/shared/workbenchBar/useSaveButton";
 import { useCloseViewerDocument } from "@editor/components/viewer/useCloseViewerDocument";
+import { useIsFullscreenExpanded } from "@editor/components/tools/FullscreenToolPanel";
 
 const SECTION_ORDER: WorkbenchBarSection[] = ["top", "middle", "bottom"];
 
@@ -146,8 +147,7 @@ export default function WorkbenchBar({
     },
     [labelSizeObserver],
   );
-  const disableForFullscreen =
-    toolPanelMode === "fullscreen" && leftPanelView === "toolPicker";
+  const disableForFullscreen = useIsFullscreenExpanded();
   const terminology = useFileActionTerminology();
   const icons = useFileActionIcons();
   const { sharingEnabled } = useSharingEnabled();
