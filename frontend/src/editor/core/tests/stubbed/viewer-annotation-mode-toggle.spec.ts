@@ -145,10 +145,9 @@ test("entering annotation mode from Form Editor keeps the save warning", async (
   await loadViewer(page);
 
   await page.getByRole("button", { name: "Form Editor" }).first().click();
-  const field = page.getByRole("textbox", {
-    name: "First name",
-    exact: true,
-  });
+  const field = page
+    .locator('[data-sidebar="tool-panel"]')
+    .getByRole("textbox", { name: "First name", exact: true });
   await expect(field).toBeVisible({ timeout: 30_000 });
   await field.fill("Unsaved answer");
   await page.keyboard.press("Tab");

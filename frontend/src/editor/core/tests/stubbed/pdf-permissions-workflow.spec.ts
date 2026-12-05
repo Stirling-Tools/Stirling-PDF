@@ -65,7 +65,9 @@ for (const entry of ["opening dialog", "Remove Password tool"]) {
       await opening
         .getByRole("button", { name: "Open PDF", exact: true })
         .click();
-      await expect(opening).toBeHidden();
+      // The modal retitles itself while it verifies and again while it closes,
+      // so a locator matched on its title can pass toBeHidden with it still open.
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await page
         .getByLabel("Password to open", { exact: true })
         .fill("local-reader");
