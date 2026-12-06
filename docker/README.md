@@ -87,9 +87,19 @@ Temurin runs during container startup and imports the CA into the JVM
 truststore, allowing Java HTTPS clients (including OIDC discovery) to
 trust services signed by that CA.
 
-If running as a non-root user or with a read-only filesystem, provide
-a writable temporary directory for Temurin's temporary truststore
-(e.g. `/tmp/stirling-pdf`). Do not mount CA private keys.
+The container's startup user must be able to write to `TMPDIR` (by default
+`/tmp/stirling-pdf`). The entrypoint creates that directory before CA import,
+including when a writable tmpfs is mounted at `/tmp`. For a custom non-root
+UID, make sure the directory is writable by that UID (for example, use a
+writable tmpfs mounted at `/tmp`). Also retain the usual writable Stirling-PDF
+application directories.
+
+A read-only root filesystem **with root startup** is not supported by this
+Temurin CA import: Temurin copies mounted certificates into
+`/usr/local/share/ca-certificates` and runs `update-ca-certificates`,
+which requires additional writable system paths. Non-root startup skips the
+system CA update and only configures Java trust; other tools such as `curl`
+do not automatically trust the mounted CA. Do not mount CA private keys.
 
 ### [Google Drive Integration](https://developers.google.com/workspace/drive/picker/guides/overview)
 
