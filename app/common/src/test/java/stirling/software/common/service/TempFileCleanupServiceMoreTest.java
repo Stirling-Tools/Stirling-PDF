@@ -311,7 +311,7 @@ class TempFileCleanupServiceMoreTest {
                         assertThat(Files.exists(activeStore)).isTrue();
                         assertThat(Files.exists(obsolete)).isFalse();
 
-                        cleanupService.scheduledCleanup();
+                        withIsolatedUserHome(cleanupService::scheduledCleanup);
                         assertThat(Files.exists(activeStore)).isTrue();
                     });
         }
@@ -349,7 +349,7 @@ class TempFileCleanupServiceMoreTest {
             withActiveJavaTrustStore(
                     activeStore,
                     () -> {
-                        cleanupService.scheduledCleanup();
+                        withIsolatedUserHome(cleanupService::scheduledCleanup);
                         assertThat(Files.exists(activeStore)).isTrue();
                         assertThat(Files.isDirectory(registeredDir)).isTrue();
                     });
