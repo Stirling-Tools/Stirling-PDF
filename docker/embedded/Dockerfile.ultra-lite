@@ -137,5 +137,5 @@ RUN chmod +x /scripts/*.sh
 EXPOSE 8080/tcp
 
 # Set user and run command
-ENTRYPOINT ["tini", "--", "/scripts/init-without-ocr.sh"]
+ENTRYPOINT ["/__cacert_entrypoint.sh", "tini", "--", "/scripts/init-without-ocr.sh"]
 CMD []
