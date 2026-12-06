@@ -67,6 +67,30 @@ docker-compose -f docker/compose/docker-compose.fat.yml up --build
 - **Custom Ports**: Modify port mappings in docker-compose files
 - **Memory Limits**: Adjust memory limits per variant (2G ultra-lite, 4G standard, 6G fat)
 
+### Trust a private certificate authority (HTTPS / OIDC)
+
+For an internal or self-signed CA, mount its public PEM certificate into
+`/certificates` with a `.crt` extension and enable the Eclipse Temurin
+certificate importer:
+
+```yaml
+services:
+  stirling-pdf:
+    environment:
+      USE_SYSTEM_CA_CERTS: "1"
+    volumes:
+      - ./certs/internal-root.crt:/certificates/internal-root.crt:ro
+```
+
+Add these settings to your existing Stirling-PDF Compose service.
+Temurin runs during container startup and imports the CA into the JVM
+truststore, allowing Java HTTPS clients (including OIDC discovery) to
+trust services signed by that CA.
+
+If running as a non-root user or with a read-only filesystem, provide
+a writable temporary directory for Temurin's temporary truststore
+(e.g. `/tmp/stirling-pdf`). Do not mount CA private keys.
+
 ### [Google Drive Integration](https://developers.google.com/workspace/drive/picker/guides/overview)
 
 - **VITE_GOOGLE_DRIVE_CLIENT_ID**: [OAuth 2.0 Client ID](https://console.cloud.google.com/auth/clients/create)
