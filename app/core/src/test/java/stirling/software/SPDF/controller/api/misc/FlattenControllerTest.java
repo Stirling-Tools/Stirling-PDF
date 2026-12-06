@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,6 +23,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -88,6 +91,66 @@ class FlattenControllerTest {
         }
         return new MockMultipartFile(
                 "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, Files.readAllBytes(path));
+    }
+
+    private void assertFlattenedGeometry(
+            PDRectangle mediaBox,
+            PDRectangle cropBox,
+            int rotation,
+            float expectedWidth,
+            float expectedHeight)
+            throws Exception {
+        byte[] sourceBytes;
+        try (PDDocument source = new PDDocument()) {
+            PDPage page = new PDPage(mediaBox);
+            if (cropBox != null) {
+                page.setCropBox(cropBox);
+            }
+            page.setRotation(rotation);
+            source.addPage(page);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            source.save(out);
+            sourceBytes = out.toByteArray();
+        }
+
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput", "rotated.pdf", MediaType.APPLICATION_PDF_VALUE, sourceBytes);
+        FlattenRequest request = new FlattenRequest();
+        request.setFileInput(file);
+        request.setFlattenOnlyForms(false);
+        request.setRenderDpi(72);
+
+        PDDocument loaded = Loader.loadPDF(sourceBytes);
+        when(pdfDocumentFactory.load(file)).thenReturn(loaded);
+        when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(loaded))
+                .thenReturn(new PDDocument());
+
+        ResponseEntity<Resource> response = controller.flatten(request);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        try (PDDocument flattened = Loader.loadPDF(drainBody(response))) {
+            PDPage page = flattened.getPage(0);
+            assertThat(page.getMediaBox().getWidth()).isEqualTo(expectedWidth);
+            assertThat(page.getMediaBox().getHeight()).isEqualTo(expectedHeight);
+            assertThat(page.getRotation()).isZero();
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, 120, 180", "90, 180, 120", "180, 120, 180", "270, 180, 120"})
+    void flatten_fullFlatten_matchesRenderedCropAndRotation(
+            int rotation, float expectedWidth, float expectedHeight) throws Exception {
+        assertFlattenedGeometry(
+                new PDRectangle(200, 300),
+                new PDRectangle(30, 40, 120, 180),
+                rotation,
+                expectedWidth,
+                expectedHeight);
+    }
+
+    @Test
+    void flatten_fullFlatten_preservesUnrotatedLandscapePageSize() throws Exception {
+        assertFlattenedGeometry(new PDRectangle(320, 160), null, 0, 320, 160);
     }
 
     @Test
