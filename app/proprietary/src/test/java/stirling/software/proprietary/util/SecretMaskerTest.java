@@ -104,11 +104,13 @@ class SecretMaskerTest {
                                     Map.of(
                                             "participantToken", "t",
                                             "maxTokens", "kept",
+                                            "maxTokenCount", 5,
                                             "tokenizer", "kept")));
 
             Map<?, ?> form = (Map<?, ?>) result.get("formParams");
             assertEquals(SecretMasker.REDACTED, form.get("participantToken"));
             assertEquals("kept", form.get("maxTokens"));
+            assertEquals(5, form.get("maxTokenCount"));
             assertEquals("kept", form.get("tokenizer"));
         }
 
