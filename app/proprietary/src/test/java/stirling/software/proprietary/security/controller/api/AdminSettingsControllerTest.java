@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpStatus;
@@ -36,6 +37,9 @@ import stirling.software.proprietary.security.model.api.admin.UpdateSettingsRequ
 import stirling.software.proprietary.security.service.IssuerDiscoveryProbe;
 import stirling.software.proprietary.service.AiEngineConfigSync;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -291,6 +295,28 @@ class AdminSettingsControllerTest {
                 mocked.verify(
                         () -> GeneralUtils.updateSettingsTransactional(request.getSettings()));
             }
+        }
+
+        @Test
+        @DisplayName("keeps the licence key out of the log")
+        void licenceKeyNotLogged() {
+            UpdateSettingValueRequest request = new UpdateSettingValueRequest();
+            request.setValue("licence-abc");
+            Logger logger = (Logger) LoggerFactory.getLogger(AdminSettingsController.class);
+            ListAppender<ILoggingEvent> appender = new ListAppender<>();
+            appender.start();
+            logger.addAppender(appender);
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                controller.updateSettingValue("premium.key", request);
+            } finally {
+                logger.detachAppender(appender);
+            }
+
+            assertThat(appender.list)
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .noneMatch(message -> message.contains("licence-abc"))
+                    .anyMatch(message -> message.contains("premium.key = <redacted>"));
         }
 
         @Test
@@ -558,6 +584,28 @@ class AdminSettingsControllerTest {
         }
 
         @Test
+        @DisplayName("keeps the licence key out of the log")
+        void licenceKeyNotLogged() {
+            UpdateSettingValueRequest request = new UpdateSettingValueRequest();
+            request.setValue("licence-abc");
+            Logger logger = (Logger) LoggerFactory.getLogger(AdminSettingsController.class);
+            ListAppender<ILoggingEvent> appender = new ListAppender<>();
+            appender.start();
+            logger.addAppender(appender);
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                controller.updateSettingValue("premium.key", request);
+            } finally {
+                logger.detachAppender(appender);
+            }
+
+            assertThat(appender.list)
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .noneMatch(message -> message.contains("licence-abc"))
+                    .anyMatch(message -> message.contains("premium.key = <redacted>"));
+        }
+
+        @Test
         @DisplayName("returns 500 when persistence throws IOException")
         void persistenceIOException() {
             try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
@@ -682,6 +730,28 @@ class AdminSettingsControllerTest {
                 assertThat(response.getBody()).contains("Successfully updated");
                 mocked.verify(() -> GeneralUtils.saveKeyToSettings("ui.appName", "Renamed"));
             }
+        }
+
+        @Test
+        @DisplayName("keeps the licence key out of the log")
+        void licenceKeyNotLogged() {
+            UpdateSettingValueRequest request = new UpdateSettingValueRequest();
+            request.setValue("licence-abc");
+            Logger logger = (Logger) LoggerFactory.getLogger(AdminSettingsController.class);
+            ListAppender<ILoggingEvent> appender = new ListAppender<>();
+            appender.start();
+            logger.addAppender(appender);
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                controller.updateSettingValue("premium.key", request);
+            } finally {
+                logger.detachAppender(appender);
+            }
+
+            assertThat(appender.list)
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .noneMatch(message -> message.contains("licence-abc"))
+                    .anyMatch(message -> message.contains("premium.key = <redacted>"));
         }
 
         @Test
