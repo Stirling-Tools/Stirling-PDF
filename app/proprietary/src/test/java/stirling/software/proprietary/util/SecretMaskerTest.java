@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Unit tests for {@link SecretMasker}.
@@ -297,5 +300,68 @@ class SecretMaskerTest {
             assertEquals(
                     SecretMasker.REDACTED, outer.get("password"), "Sensitive keys must be masked");
         }
+    }
+
+    record SigningForm(String participantToken, String password, MultipartFile certFile) {}
+
+    record CreatedKey(String label, String secret) {}
+
+    record KeystoreUpload(byte[] p12Keystore) {}
+
+    @Test
+    void keepsOnlyTheLengthOfBinaryFields() {
+        Object masked = SecretMasker.maskValue("request", new KeystoreUpload(new byte[] {1, 2, 3}));
+
+        assertEquals(Map.of("p12Keystore", "[binary data length=3]"), masked);
+    }
+
+    @Test
+    void masksSecretsNamedInLowerRiskForms() {
+        Map<String, Object> result =
+                SecretMasker.mask(
+                        Map.of(
+                                "mfaSecret", "s",
+                                "pin", "1234",
+                                "mfaCode", "123456",
+                                "code", "oauth-code",
+                                "requireToken", "true",
+                                "statusCode", 401,
+                                "errorCode", "E1"));
+
+        assertEquals(SecretMasker.REDACTED, result.get("mfaSecret"));
+        assertEquals(SecretMasker.REDACTED, result.get("pin"));
+        assertEquals(SecretMasker.REDACTED, result.get("mfaCode"));
+        assertEquals(SecretMasker.REDACTED, result.get("code"));
+        assertEquals("true", result.get("requireToken"));
+        assertEquals(401, result.get("statusCode"));
+        assertEquals("E1", result.get("errorCode"));
+    }
+
+    @Test
+    void masksFieldsOfRequestObjectsWithoutReadingUploads() {
+        var file =
+                new MockMultipartFile("certFile", "id.p12", "application/x-pkcs12", new byte[42]);
+
+        Object masked =
+                SecretMasker.maskValue(
+                        "request", new SigningForm("participant-secret", "hunter2", file));
+
+        Map<?, ?> fields = assertInstanceOf(Map.class, masked);
+        assertEquals(SecretMasker.REDACTED, fields.get("participantToken"));
+        assertEquals(SecretMasker.REDACTED, fields.get("password"));
+        Map<?, ?> upload = assertInstanceOf(Map.class, fields.get("certFile"));
+        assertEquals("id.p12", upload.get("originalFilename"));
+        assertEquals(42L, ((Number) upload.get("size")).longValue());
+        assertEquals(2, upload.size());
+        assertFalse(masked.toString().contains("participant-secret"));
+    }
+
+    @Test
+    void masksSecretsInResponseBodies() {
+        Object masked =
+                SecretMasker.maskValue(
+                        "result", ResponseEntity.ok(new CreatedKey("ci-bot", "sk-live-123")));
+
+        assertEquals(Map.of("label", "ci-bot", "secret", SecretMasker.REDACTED), masked);
     }
 }
