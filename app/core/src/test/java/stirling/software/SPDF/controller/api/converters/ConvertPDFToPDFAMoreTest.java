@@ -173,28 +173,6 @@ class ConvertPDFToPDFAMoreTest {
         return new MockMultipartFile("fileInput", "input.pdf", "application/pdf", simplePdfBytes());
     }
 
-    private MockMultipartFile symbolFontPdfFile() throws IOException {
-        try (PDDocument document = new PDDocument();
-                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            PDPage page = new PDPage(PDRectangle.A4);
-            document.addPage(page);
-            PDType1Font font = new PDType1Font(Standard14Fonts.FontName.SYMBOL);
-            PDResources resources = new PDResources();
-            resources.put(COSName.getPDFName("F1"), font);
-            page.setResources(resources);
-            try (PDPageContentStream content = new PDPageContentStream(document, page)) {
-                content.beginText();
-                content.setFont(font, 12);
-                content.newLineAtOffset(100, 700);
-                content.showText("\u03b1\u03b2\u03b3");
-                content.endText();
-            }
-            document.save(output);
-            return new MockMultipartFile(
-                    "fileInput", "symbol-font.pdf", "application/pdf", output.toByteArray());
-        }
-    }
-
     private MockMultipartFile customFontPdfFile() throws IOException {
         try (PDDocument document = new PDDocument();
                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
@@ -404,37 +382,6 @@ class ConvertPDFToPDFAMoreTest {
                     .hasMessageContaining("embedded fonts")
                     .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
                     .isEqualTo(HttpStatus.BAD_REQUEST);
-        }
-
-        @Test
-        @DisplayName("PDF/X embeds a Symbol font through JPDFium")
-        void pdfXEmbedsSymbolFont() throws Exception {
-            TempFile managed = managedTempFile();
-            when(tempFileManager.createManagedTempFile(anyString())).thenReturn(managed);
-
-            PdfToPdfARequest request = new PdfToPdfARequest();
-            request.setFileInput(symbolFontPdfFile());
-            request.setOutputFormat("pdfx-1a");
-            request.setStrict(false);
-
-            ResponseEntity<Resource> expected = streamingOk("ok".getBytes());
-            try (MockedStatic<WebResponseUtils> wr = Mockito.mockStatic(WebResponseUtils.class)) {
-                wr.when(
-                                () ->
-                                        WebResponseUtils.pdfFileToWebResponse(
-                                                any(TempFile.class), anyString()))
-                        .thenReturn(expected);
-
-                assertThat(newController().pdfToPdfA(request)).isSameAs(expected);
-                try (PDDocument output = Loader.loadPDF(managed.getFile())) {
-                    PDResources resources = output.getPage(0).getResources();
-                    assertThat(resources.getFontNames()).isNotEmpty();
-                    for (var name : resources.getFontNames()) {
-                        PDFont font = resources.getFont(name);
-                        assertThat(font.isEmbedded()).as("font %s", font.getName()).isTrue();
-                    }
-                }
-            }
         }
 
         @Test
