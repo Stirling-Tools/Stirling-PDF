@@ -668,7 +668,9 @@ export default defineConfig(async ({ mode, command }) => {
             transform: {
               encoding: "buffer",
               handler: (content, filename) =>
-                /NotoSans(?:SC|TC|JP|KR)-Regular\.ttf$/.test(filename) ? null : content,
+                /NotoSans(?:SC|TC|JP|KR)-Regular\.ttf$/.test(filename)
+                  ? null
+                  : content,
             },
           },
         ],

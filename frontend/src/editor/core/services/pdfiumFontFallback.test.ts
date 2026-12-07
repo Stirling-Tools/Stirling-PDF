@@ -134,7 +134,9 @@ describe("pdfiumFontFallback", () => {
       const urls = fontUrls(config.fonts[FontCharset[name]]);
       expect(urls.length).toBeGreaterThan(0);
       for (const url of urls) {
-        expect(url).toMatch(/^(NotoSans|LiberationSans|DroidSansFallbackFull)[A-Za-z-]*\.ttf$/);
+        expect(url).toMatch(
+          /^(NotoSans|LiberationSans|DroidSansFallbackFull)[A-Za-z-]*\.ttf$/,
+        );
       }
     }
   });
