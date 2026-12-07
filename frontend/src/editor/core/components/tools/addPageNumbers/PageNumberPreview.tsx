@@ -24,7 +24,7 @@ import {
 const A4_ASPECT_RATIO = 0.707;
 const A4_WIDTH_PTS = 595.28;
 // A true-scale 12pt number is about 5px in the panel, too small to read.
-const MIN_LABEL_PX = 9;
+const MIN_LABEL_PX = 12;
 
 const getFirstSelectedPage = (input: string): number => {
   if (!input) return 1;

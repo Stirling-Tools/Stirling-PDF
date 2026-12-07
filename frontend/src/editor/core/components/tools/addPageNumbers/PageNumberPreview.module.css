@@ -37,23 +37,29 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
-  gap: 8px;
-  padding: 8px;
   pointer-events: auto;
 }
 
+/* Cells meet edge to edge, so the stamped label never sits on a tile outline;
+   only the lines between cells are drawn. */
 .gridTile {
   --tile-highlight: color-mix(in srgb, var(--c-primary) 20%, transparent);
-  border: 1px dashed rgba(0, 0, 0, 0.15);
+  border: 0;
+  border-right: 1px dashed rgba(0, 0, 0, 0.15);
+  border-bottom: 1px dashed rgba(0, 0, 0, 0.15);
+  border-radius: 0;
   background-color: transparent;
-  border-radius: 10px;
   cursor: pointer;
-  display: flex;
-  font-size: 20px;
-  user-select: none;
-  font-weight: 600;
-  position: relative;
-  padding: 8px;
+  height: auto;
+  padding: 0;
+}
+
+.gridTile:nth-child(3n) {
+  border-right: 0;
+}
+
+.gridTile:nth-child(n + 7) {
+  border-bottom: 0;
 }
 
 /* The text the tool will stamp, drawn where it lands. */
@@ -65,15 +71,13 @@
   pointer-events: none;
 }
 
-/* On a page thumbnail, drawn as stamped: black on the white page, over the tile outline. */
+/* On a page thumbnail, drawn as stamped: black on the white page. */
 .pageNumberLabelOnPage {
   color: black;
-  background-color: white;
 }
 
 .gridTileSelected,
 .gridTileHovered {
-  border: 2px solid var(--c-primary);
   background-color: var(--tile-highlight);
 }
 
