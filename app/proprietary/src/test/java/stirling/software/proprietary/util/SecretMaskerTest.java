@@ -95,6 +95,24 @@ class SecretMaskerTest {
         }
 
         @Test
+        @DisplayName("should mask camelCase token names nested in form params")
+        void shouldMaskCamelCaseTokenSuffix() {
+            Map<String, Object> result =
+                    SecretMasker.mask(
+                            Map.of(
+                                    "formParams",
+                                    Map.of(
+                                            "participantToken", "t",
+                                            "maxTokens", "kept",
+                                            "tokenizer", "kept")));
+
+            Map<?, ?> form = (Map<?, ?>) result.get("formParams");
+            assertEquals(SecretMasker.REDACTED, form.get("participantToken"));
+            assertEquals("kept", form.get("maxTokens"));
+            assertEquals("kept", form.get("tokenizer"));
+        }
+
+        @Test
         @DisplayName("should mask keys case-insensitively and with special characters")
         void shouldMaskKeysCaseInsensitive() {
             Map<String, Object> input =

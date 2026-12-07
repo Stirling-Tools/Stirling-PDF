@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectWriter;
+import tools.jackson.databind.SerializationFeature;
 
 /**
  * Copies audit events, as one JSON object per line, to {@code logs/audit.log} and stdout for log
@@ -55,7 +57,7 @@ public class AuditLogStream {
 
     private final boolean toFile;
     private final boolean toConsole;
-    private final ObjectMapper mapper;
+    private final ObjectWriter writer;
 
     public AuditLogStream(
             AuditConfigurationProperties config,
@@ -67,9 +69,10 @@ public class AuditLogStream {
                     "Audit log streaming is configured but needs an Enterprise licence; audit"
                             + " events will not be written to audit.log or the console");
         }
-        this.toFile = runningEE && config.isWriteToLogFile();
-        this.toConsole = runningEE && config.isWriteToConsole();
-        this.mapper = mapper;
+        boolean active = runningEE && config.isEnabled();
+        this.toFile = active && config.isWriteToLogFile();
+        this.toConsole = active && config.isWriteToConsole();
+        this.writer = mapper.writer().without(SerializationFeature.INDENT_OUTPUT);
     }
 
     public boolean isEnabled() {
@@ -87,7 +90,7 @@ public class AuditLogStream {
         }
         try {
             String line =
-                    mapper.writeValueAsString(
+                    writer.writeValueAsString(
                             toRecord(timestamp, principal, type, source, maskedData));
             if (toFile) {
                 FILE.info(line);
@@ -144,9 +147,14 @@ public class AuditLogStream {
         }
         Object stated = firstPresent(data, "outcome", "status");
         if (stated instanceof String text) {
-            String normalised = text.toLowerCase(Locale.ROOT);
-            if (normalised.equals("success") || normalised.equals("failure")) {
-                return normalised;
+            switch (text.toLowerCase(Locale.ROOT)) {
+                case "success", "ok" -> {
+                    return "success";
+                }
+                case "failure", "error" -> {
+                    return "failure";
+                }
+                default -> {}
             }
         }
         Integer httpStatus = asInteger(data.get("statusCode"));

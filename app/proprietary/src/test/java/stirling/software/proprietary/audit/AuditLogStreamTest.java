@@ -22,6 +22,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 class AuditLogStreamTest {
@@ -81,6 +82,37 @@ class AuditLogStreamTest {
         assertFalse(stream.isEnabled());
         assertTrue(fileLines.list.isEmpty());
         assertTrue(consoleLines.list.isEmpty());
+    }
+
+    @Test
+    void writesNothingWhenAuditIsOff() {
+        ApplicationProperties properties = new ApplicationProperties();
+        var audit = properties.getPremium().getEnterpriseFeatures().getAudit();
+        audit.setEnabled(false);
+        audit.setWriteToLogFile(true);
+        audit.setWriteToConsole(true);
+        AuditLogStream stream =
+                new AuditLogStream(new AuditConfigurationProperties(properties), mapper, true);
+
+        stream.write(AT, "alice", "USER_FAILED_LOGIN", null, Map.of("k", "v"));
+
+        assertFalse(stream.isEnabled());
+        assertTrue(fileLines.list.isEmpty());
+        assertTrue(consoleLines.list.isEmpty());
+    }
+
+    @Test
+    void staysOnOneLineWhenTheSharedMapperIndents() {
+        ApplicationProperties properties = new ApplicationProperties();
+        properties.getPremium().getEnterpriseFeatures().getAudit().setWriteToLogFile(true);
+        JsonMapper indenting =
+                JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
+        AuditLogStream stream =
+                new AuditLogStream(new AuditConfigurationProperties(properties), indenting, true);
+
+        stream.write(AT, "alice", "PDF_PROCESS", null, Map.of("files", List.of("a.pdf")));
+
+        assertFalse(fileLines.list.get(0).getFormattedMessage().contains("\n"));
     }
 
     @Test
@@ -164,6 +196,11 @@ class AuditLogStreamTest {
                 AuditLogStream.outcome(
                         "PDF_PROCESS", Map.of("outcome", "failure", "statusCode", 200)));
         assertEquals("success", AuditLogStream.outcome("PDF_PROCESS", Map.of("status", "SUCCESS")));
+        assertEquals("success", AuditLogStream.outcome("MCP_TOOL_CALL", Map.of("outcome", "ok")));
+        assertEquals(
+                "failure", AuditLogStream.outcome("MCP_TOOL_CALL", Map.of("outcome", "error")));
+        assertEquals(
+                "unknown", AuditLogStream.outcome("MCP_TOOL_CALL", Map.of("outcome", "pending")));
     }
 
     @Test
