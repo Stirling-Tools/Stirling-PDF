@@ -105,10 +105,16 @@ jobs:
       - name: Flag flaky tests
         if: always()
         working-directory: frontend
-        run: npx tsx scripts/report-flaky-tests.mts "$PLAYWRIGHT_JSON_OUTPUT_FILE"
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            # The merge checkout's first parent is the base actually tested.
+            # The event's base SHA can lag behind updates to the target branch.
+            FLAKY_STRICT_BASE_SHA=$(git -c "safe.directory=$GITHUB_WORKSPACE" rev-parse HEAD^1)
+            export FLAKY_STRICT_BASE_SHA
+          fi
+          npx tsx scripts/report-flaky-tests.mts "$PLAYWRIGHT_JSON_OUTPUT_FILE"
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/frontend/playwright-report/results.json
-          FLAKY_STRICT_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
