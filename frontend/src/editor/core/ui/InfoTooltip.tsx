@@ -251,17 +251,15 @@ export function InfoTooltip({
     typeof label === "string" ? (label.split(/[.!?]/)[0] ?? "").trim() : "";
   const labelTopic =
     firstClause.length > 0 && firstClause.length <= 120 ? firstClause : "";
-  const accessibleName =
-    ariaLabel ??
-    (title
+  let accessibleName = ariaLabel ?? "";
+  if (!accessibleName) {
+    const topic = title || labelTopic;
+    accessibleName = topic
       ? t("common.moreInformationAbout", "More information about {{topic}}", {
-          topic: title,
+          topic,
         })
-      : labelTopic
-        ? t("common.moreInformationAbout", "More information about {{topic}}", {
-            topic: labelTopic,
-          })
-        : t("common.moreInformation", "More information"));
+      : t("common.moreInformation", "More information");
+  }
 
   const trigger = children ?? (
     <button type="button" className="sui-info" disabled={disabled}>

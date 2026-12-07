@@ -23,14 +23,16 @@ export function AuditLoggingCard({
   const retentionValue = settings?.audit?.retentionDays;
   // A downgraded Enterprise instance can still hold 0 or a value above the
   // non-EE ceiling. Show what the cleanup service will actually apply.
-  const displayedRetention =
-    retentionValue == null
-      ? 90
-      : enterprise
-        ? retentionValue
-        : retentionValue <= 0
-          ? 30
-          : Math.min(retentionValue, 30);
+  let displayedRetention: number;
+  if (retentionValue == null) {
+    displayedRetention = 90;
+  } else if (enterprise) {
+    displayedRetention = retentionValue;
+  } else if (retentionValue <= 0) {
+    displayedRetention = 30;
+  } else {
+    displayedRetention = Math.min(retentionValue, 30);
+  }
 
   return (
     <Paper withBorder p="md" radius="md">

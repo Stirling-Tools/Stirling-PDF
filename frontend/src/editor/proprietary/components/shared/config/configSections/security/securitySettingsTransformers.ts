@@ -77,13 +77,16 @@ export function saveSecuritySettings(
 
   // Non-Enterprise cleanup clamps to 30 days. Persist a value the service will
   // actually honour so a later Enterprise downgrade cannot leave a stale 0.
-  const savedRetentionDays = audit
-    ? options.enterprise
-      ? audit.retentionDays
-      : audit.retentionDays == null || audit.retentionDays <= 0
-        ? 30
-        : Math.min(audit.retentionDays, 30)
-    : undefined;
+  let savedRetentionDays: number | undefined;
+  if (audit) {
+    if (options.enterprise) {
+      savedRetentionDays = audit.retentionDays;
+    } else if (audit.retentionDays == null || audit.retentionDays <= 0) {
+      savedRetentionDays = 30;
+    } else {
+      savedRetentionDays = Math.min(audit.retentionDays, 30);
+    }
+  }
   const retentionNeedsWrite =
     !options.enterprise &&
     audit?.retentionDays != null &&
