@@ -91,6 +91,54 @@ public class CustomSaml2AuthenticationSuccessHandler
                     session != null,
                     savedRequest != null);
 
+            if (loginAttemptService.isBlocked(username)) {
+                log.debug("User {} is blocked due to too many login attempts", username);
+                if (session != null) {
+                    session.removeAttribute("SPRING_SECURITY_SAVED_REQUEST");
+                }
+                throw new LockedException(
+                        "Your account has been locked due to too many failed login attempts.");
+            }
+
+            if (userExists && userService.isUserDisabled(username)) {
+                rejectToLogin(request, response, "userIsDisabled");
+                return;
+            }
+
+            boolean hasPassword = userExists && userService.hasPassword(username);
+            boolean isSsoUser =
+                    userExists && userService.isSsoAuthenticationTypeByUsername(username);
+            log.debug(
+                    "User status - Exists: {}, Has password: {}, Is SSO user: {}",
+                    userExists,
+                    hasPassword,
+                    isSsoUser);
+
+            if (userExists && hasPassword && !isSsoUser) {
+                log.debug("User {} exists with password but is not an SSO user", username);
+                rejectToLogin(request, response, "userAlreadyExistsWeb");
+                return;
+            }
+            if (!userExists && saml2Properties.getBlockRegistration()) {
+                log.debug("Registration blocked for new user '{}'", username);
+                rejectToLogin(request, response, "oAuth2AdminBlockedUser");
+                return;
+            }
+            if (!userExists && !saml2Properties.getAutoCreateUser()) {
+                log.debug("Auto-create disabled for new user '{}'", username);
+                rejectToLogin(request, response, "oAuth2AutoCreateDisabled");
+                return;
+            }
+            if (!userExists && !userService.isUsernameValid(username)) {
+                log.debug("Rejected invalid username '{}' for new SSO user", username);
+                rejectToLogin(request, response, "invalidUsername");
+                return;
+            }
+            if (!userExists && licenseSettingsService.wouldExceedLimit(1)) {
+                rejectToLogin(request, response, "maxUsersReached");
+                return;
+            }
+
             if (savedRequest != null
                     && !RequestUriUtils.isStaticResource(
                             contextPath, savedRequest.getRedirectUrl())) {
@@ -103,63 +151,7 @@ public class CustomSaml2AuthenticationSuccessHandler
                         "Processing SAML2 authentication with autoCreateUser: {}",
                         saml2Properties.getAutoCreateUser());
 
-                if (loginAttemptService.isBlocked(username)) {
-                    log.debug("User {} is blocked due to too many login attempts", username);
-                    if (session != null) {
-                        session.removeAttribute("SPRING_SECURITY_SAVED_REQUEST");
-                    }
-                    throw new LockedException(
-                            "Your account has been locked due to too many failed login attempts.");
-                }
-
-                boolean hasPassword = userExists && userService.hasPassword(username);
-                boolean isSsoUser =
-                        userExists && userService.isSsoAuthenticationTypeByUsername(username);
-                boolean isSAML2User =
-                        userExists && userService.isAuthenticationTypeByUsername(username, SAML2);
-
-                log.debug(
-                        "User status - Exists: {}, Has password: {}, Is SSO user: {}, Is SAML2 user: {}",
-                        userExists,
-                        hasPassword,
-                        isSsoUser,
-                        isSAML2User);
-
-                if (userExists && hasPassword && !isSsoUser) {
-                    log.debug(
-                            "User {} exists with password but is not an SSO user, redirecting to logout",
-                            username);
-                    String origin = resolveOrigin();
-                    response.sendRedirect(origin + "/logout?oAuth2AuthenticationErrorWeb=true");
-                    return;
-                }
-
                 try {
-                    if (!userExists && saml2Properties.getBlockRegistration()) {
-                        log.debug("Registration blocked for new user '{}'", username);
-                        String origin = resolveOrigin();
-                        response.sendRedirect(origin + "/login?errorOAuth=oAuth2AdminBlockedUser");
-                        return;
-                    }
-                    if (!userExists && !saml2Properties.getAutoCreateUser()) {
-                        log.debug("Auto-create disabled for new user '{}'", username);
-                        String origin = resolveOrigin();
-                        response.sendRedirect(
-                                origin + "/login?errorOAuth=oAuth2AutoCreateDisabled");
-                        return;
-                    }
-                    if (!userExists && !userService.isUsernameValid(username)) {
-                        log.debug("Rejected invalid username '{}' for new SSO user", username);
-                        String origin = resolveOrigin();
-                        response.sendRedirect(origin + "/login?errorOAuth=invalidUsername");
-                        return;
-                    }
-                    if (!userExists && licenseSettingsService.wouldExceedLimit(1)) {
-                        String origin = resolveOrigin();
-                        response.sendRedirect(origin + "/logout?maxUsersReached=true");
-                        return;
-                    }
-
                     // Extract SSO provider information from SAML2 assertion
                     String ssoProviderId = saml2Principal.nameId();
                     String ssoProvider = "saml2"; // fixme
@@ -212,10 +204,8 @@ public class CustomSaml2AuthenticationSuccessHandler
                         response.sendRedirect(contextPath + "/");
                     }
                 } catch (IllegalArgumentException | SQLException | UnsupportedProviderException e) {
-                    log.debug(
-                            "Invalid username detected for user: {}, redirecting to logout",
-                            username);
-                    response.sendRedirect(contextPath + "/logout?invalidUsername=true");
+                    log.debug("Invalid username detected for user: {}", username);
+                    rejectToLogin(request, response, "invalidUsername");
                 }
             }
         } else {
@@ -250,6 +240,20 @@ public class CustomSaml2AuthenticationSuccessHandler
                                     nonce, java.nio.charset.StandardCharsets.UTF_8);
         }
         return url;
+    }
+
+    // The session already holds this SAML principal, so it must go before the user is sent away.
+    private void rejectToLogin(
+            HttpServletRequest request, HttpServletResponse response, String errorCode)
+            throws IOException {
+        SecurityContextHolder.clearContext();
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        String origin = resolveOrigin();
+        String base = origin.isEmpty() ? request.getContextPath() : origin;
+        response.sendRedirect(base + "/login?errorOAuth=" + errorCode);
     }
 
     // Relative redirects preserve the browser's origin without trusting proxy or Referer headers.

@@ -14,8 +14,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 
 import jakarta.servlet.http.Cookie;
 
@@ -86,6 +88,89 @@ class SamlRedirectTest {
         handler.onAuthenticationSuccess(new MockHttpServletRequest(), response, authentication);
         assertThat(response.getRedirectedUrl()).isEqualTo("/login?errorOAuth=" + errorCode);
         verify(users, never()).processSSOPostLogin(any(), any(), any(), anyBoolean(), any());
+    }
+
+    @Test
+    void rejectionKeepsTheContextPathAndEndsTheSession() throws Exception {
+        var properties = new ApplicationProperties();
+        var saml2 = properties.getSecurity().getSaml2();
+        saml2.setAutoCreateUser(true);
+        var users = mock(UserService.class);
+        when(users.isUsernameValid("bad user")).thenReturn(false);
+        var request = new MockHttpServletRequest();
+        request.setContextPath("/pdf");
+        MockHttpSession session = new MockHttpSession();
+        request.setSession(session);
+        var response = new MockHttpServletResponse();
+
+        handler(properties, users).onAuthenticationSuccess(request, response, auth("bad user"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("/pdf/login?errorOAuth=invalidUsername");
+        assertThat(session.isInvalid()).isTrue();
+        verify(users, never()).processSSOPostLogin(any(), any(), any(), anyBoolean(), any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "true, true, false, false, userAlreadyExistsWeb",
+        "true, false, false, true, userIsDisabled",
+        "false, false, true, false, maxUsersReached"
+    })
+    void savedRequestDoesNotSkipTheAccountChecks(
+            boolean exists,
+            boolean hasPassword,
+            boolean overLimit,
+            boolean disabled,
+            String errorCode)
+            throws Exception {
+        var properties = new ApplicationProperties();
+        properties.getSecurity().getSaml2().setAutoCreateUser(true);
+        var users = mock(UserService.class);
+        when(users.usernameExistsIgnoreCase("user")).thenReturn(exists);
+        when(users.hasPassword("user")).thenReturn(hasPassword);
+        when(users.isUserDisabled("user")).thenReturn(disabled);
+        when(users.isUsernameValid("user")).thenReturn(true);
+        var eligibility = mock(UserLicenseSettingsService.class);
+        when(eligibility.isSamlEligible(any())).thenReturn(true);
+        when(eligibility.wouldExceedLimit(1)).thenReturn(overLimit);
+        var handler =
+                new CustomSaml2AuthenticationSuccessHandler(
+                        mock(LoginAttemptService.class),
+                        properties.getSecurity().getSaml2(),
+                        users,
+                        mock(JwtServiceInterface.class),
+                        eligibility,
+                        properties);
+        var request = new MockHttpServletRequest("GET", "/api/v1/info/status");
+        MockHttpSession session = new MockHttpSession();
+        request.setSession(session);
+        new HttpSessionRequestCache().saveRequest(request, new MockHttpServletResponse());
+        var response = new MockHttpServletResponse();
+
+        handler.onAuthenticationSuccess(request, response, auth("user"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?errorOAuth=" + errorCode);
+        assertThat(session.isInvalid()).isTrue();
+    }
+
+    private static CustomSaml2AuthenticationSuccessHandler handler(
+            ApplicationProperties properties, UserService users) {
+        var eligibility = mock(UserLicenseSettingsService.class);
+        when(eligibility.isSamlEligible(any())).thenReturn(true);
+        return new CustomSaml2AuthenticationSuccessHandler(
+                mock(LoginAttemptService.class),
+                properties.getSecurity().getSaml2(),
+                users,
+                mock(JwtServiceInterface.class),
+                eligibility,
+                properties);
+    }
+
+    private static Authentication auth(String username) {
+        var principal =
+                new CustomSaml2AuthenticatedPrincipal(
+                        username, Map.of(), "name", List.of(), "signed-response");
+        return UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of());
     }
 
     private String login(String frontend, String path, boolean denied) throws Exception {
