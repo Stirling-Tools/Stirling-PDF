@@ -242,68 +242,57 @@ export function LayerSidebar({
           marginLeft: layer.depth > 0 ? `${layer.depth * 0.875}rem` : "0",
         }}
       >
-        <div
-          className={`layer-item ${!isVisible ? "layer-item--hidden" : ""}`}
-          onClick={() => {
-            if (hasChildren) {
-              toggleExpanded(layer.id);
-            } else {
-              toggleLayerVisibility(layer.id);
-            }
-          }}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              if (hasChildren) {
-                toggleExpanded(layer.id);
-              } else {
-                toggleLayerVisibility(layer.id);
-              }
-            }
-          }}
-        >
-          {hasChildren ? (
-            <span
-              className="layer-item__expand-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleExpanded(layer.id);
-              }}
-            >
+        {hasChildren ? (
+          <button
+            type="button"
+            className={`layer-item ${!isVisible ? "layer-item--hidden" : ""}`}
+            onClick={() => toggleExpanded(layer.id)}
+            aria-expanded={isExpanded}
+          >
+            <span className="layer-item__expand-btn">
               {isExpanded ? (
                 <Icon name="chevron-down" size={12} strokeWidth={2.5} />
               ) : (
                 <Icon name="chevron-right" size={12} strokeWidth={2.5} />
               )}
             </span>
-          ) : (
+            <Tooltip
+              label={<PrivateContent>{layer.name}</PrivateContent>}
+              position="left"
+              withinPortal
+              disabled={layer.name.length < 20}
+            >
+              <span className={`layer-item__label ${privateContentClassName}`}>
+                {layer.name}
+              </span>
+            </Tooltip>
+          </button>
+        ) : (
+          <div className={`layer-item ${!isVisible ? "layer-item--hidden" : ""}`}>
             <span className="layer-item__expand-placeholder" />
-          )}
-
-          {isLeaf && (
             <Checkbox
+              id={`layer-toggle-${layer.id}`}
               size="xs"
               checked={visibility[layer.id] ?? layer.visible}
               disabled={readOnly}
               onChange={() => toggleLayerVisibility(layer.id)}
-              onClick={(e) => e.stopPropagation()}
               style={{ flexShrink: 0 }}
             />
-          )}
-
-          <Tooltip
-            label={<PrivateContent>{layer.name}</PrivateContent>}
-            position="left"
-            withinPortal
-            disabled={layer.name.length < 20}
-          >
-            <span className={`layer-item__label ${privateContentClassName}`}>
-              {layer.name}
-            </span>
-          </Tooltip>
-        </div>
+            <Tooltip
+              label={<PrivateContent>{layer.name}</PrivateContent>}
+              position="left"
+              withinPortal
+              disabled={layer.name.length < 20}
+            >
+              <label
+                htmlFor={`layer-toggle-${layer.id}`}
+                className={`layer-item__label ${privateContentClassName}`}
+              >
+                {layer.name}
+              </label>
+            </Tooltip>
+          </div>
+        )}
 
         {hasChildren && isExpanded && (
           <div className="layer-item__children">
