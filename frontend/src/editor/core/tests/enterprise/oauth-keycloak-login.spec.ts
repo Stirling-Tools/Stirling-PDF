@@ -11,7 +11,7 @@ async function signInAtKeycloak(
 
   const keycloakBtn = page
     .locator('a[href*="oauth2/authorization/keycloak"]')
-    .or(page.getByRole("button", { name: /keycloak|continue with/i }))
+    .or(page.getByRole("button", { name: /keycloak/i }))
     .first();
   await expect(keycloakBtn).toBeVisible({ timeout: 10_000 });
   await keycloakBtn.click();
