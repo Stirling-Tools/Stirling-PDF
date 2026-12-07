@@ -8235,7 +8235,6 @@ untaggedCount = "{{count}} untagged"
 untaggedPosition = "{{index}} of {{count}} untagged"
 
 [pdfTextEditor.review.badge]
-described = "Described"
 noDescription = "Needs a description"
 untagged = "Needs a tag"
 

@@ -103,7 +103,10 @@ function imageBadge(
   if (!image) return "";
   const accessibility = imageAccessibility(doc, image);
   if (accessibility.kind === "decorative") return artifactName(t, null);
-  return item.status === "done" ? describedBadge(t) : undescribedBadge(t);
+  if (item.status === "todo" || accessibility.kind !== "describable") {
+    return undescribedBadge(t);
+  }
+  return typeName(t, accessibility.type ?? "Figure");
 }
 
 function annotationBadge(
@@ -118,16 +121,12 @@ function annotationBadge(
   if (accessibility.kind === "blocked") return "";
   if (!accessibility.tagged) return untaggedBadge(t);
   return accessibility.description?.trim()
-    ? describedBadge(t)
+    ? typeName(t, accessibility.holder)
     : undescribedBadge(t);
 }
 
 function untaggedBadge(t: TFunction): string {
   return t("pdfTextEditor.review.badge.untagged", "Needs a tag");
-}
-
-function describedBadge(t: TFunction): string {
-  return t("pdfTextEditor.review.badge.described", "Described");
 }
 
 function undescribedBadge(t: TFunction): string {
