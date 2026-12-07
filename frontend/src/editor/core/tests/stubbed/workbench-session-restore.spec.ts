@@ -78,6 +78,18 @@ test.describe("Workbench survives the editor/processor switch", () => {
       timeout: 15000,
     });
 
+    // The session write is debounced and a fast upload can beat it; wait for the
+    // record before switching so the round-trip exercises the restore.
+    await page.waitForFunction(
+      (n) => {
+        const raw = sessionStorage.getItem("stirling.workbench.session");
+        const parsed = raw ? JSON.parse(raw) : {};
+        return Array.isArray(parsed.fileIds) && parsed.fileIds.length === n;
+      },
+      SAMPLES.length,
+      { timeout: 15000 },
+    );
+
     // Out through the rail's processor mark, the only chrome that offers the switch.
     const processorMark = page.getByRole("button", { name: /^Processor$/i });
     test.skip(
