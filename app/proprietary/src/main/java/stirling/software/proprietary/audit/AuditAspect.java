@@ -117,7 +117,9 @@ public class AuditAspect {
             result = joinPoint.proceed();
 
             handlerStatus = auditService.responseStatus(result);
-            if (handlerStatus != null && handlerStatus >= 400) {
+            if (AuditContext.secondFactorRequired(req)) {
+                auditData.put("status", AuditContext.STATUS_CHALLENGED);
+            } else if (handlerStatus != null && handlerStatus >= 400) {
                 auditData.put("status", "failure");
             } else {
                 auditData.put("status", "success");

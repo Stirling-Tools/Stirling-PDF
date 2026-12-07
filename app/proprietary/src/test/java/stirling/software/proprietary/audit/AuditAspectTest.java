@@ -158,6 +158,33 @@ class AuditAspectTest {
                 .containsEntry("principal", "anonymousUser");
     }
 
+    @Test
+    @DisplayName("a sign-in waiting for its two-factor code is a challenge, not a failed login")
+    void secondFactorChallengeIsNotAFailedLogin() throws Throwable {
+        ProceedingJoinPoint jp = joinPointFor("login");
+        AuditContext.setAttemptedSubject(request, "alice@example.com");
+        AuditContext.markSecondFactorRequired(request);
+        ResponseEntity<String> challenge =
+                ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("mfa_required");
+        when(jp.proceed()).thenReturn(challenge);
+        when(auditService.responseStatus(challenge)).thenReturn(401);
+
+        aspect.auditMethod(jp);
+
+        ArgumentCaptor<Map<String, Object>> dataCaptor = mapCaptor();
+        verify(auditService)
+                .audit(
+                        eq("anonymousUser"),
+                        any(),
+                        any(),
+                        eq(AuditEventType.USER_LOGIN),
+                        dataCaptor.capture(),
+                        any(AuditLevel.class));
+        assertThat(dataCaptor.getValue())
+                .containsEntry("status", AuditContext.STATUS_CHALLENGED)
+                .containsEntry("attemptedUsername", "alice@example.com");
+    }
+
     private Map<String, Object> recordedData() {
         ArgumentCaptor<Map<String, Object>> dataCaptor = mapCaptor();
         verify(auditService)

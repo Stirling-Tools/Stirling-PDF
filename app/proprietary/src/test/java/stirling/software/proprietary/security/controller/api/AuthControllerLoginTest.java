@@ -147,14 +147,18 @@ class AuthControllerLoginTest {
         when(userService.isPasswordCorrect(user, "pw")).thenReturn(true);
         when(mfaService.isMfaEnabled(user)).thenReturn(true);
 
-        mockMvc.perform(
-                        post("/api/v1/auth/login")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(payload)))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.error").value("mfa_required"));
+        MvcResult result =
+                mockMvc.perform(
+                                post("/api/v1/auth/login")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(objectMapper.writeValueAsString(payload)))
+                        .andExpect(status().isUnauthorized())
+                        .andExpect(jsonPath("$.error").value("mfa_required"))
+                        .andReturn();
 
         verify(loginAttemptService, never()).loginSucceeded(any());
+        assertThat(AuditContext.secondFactorRequired(result.getRequest())).isTrue();
+        assertThat(AuditContext.subject(result.getRequest())).isNull();
     }
 
     @Test
@@ -214,6 +218,7 @@ class AuthControllerLoginTest {
         assertThat(AuditContext.subject(result.getRequest())).isNull();
         assertThat(AuditContext.attemptedSubject(result.getRequest()))
                 .isEqualTo("user@example.com");
+        assertThat(AuditContext.secondFactorRequired(result.getRequest())).isFalse();
     }
 
     @Test

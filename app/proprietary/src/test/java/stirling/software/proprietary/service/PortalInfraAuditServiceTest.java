@@ -189,6 +189,24 @@ class PortalInfraAuditServiceTest {
     }
 
     @Test
+    void twoFactorPromptReadsAsAChallengeNotASignIn() {
+        when(auditReadService.serverEvents())
+                .thenReturn(
+                        List.of(
+                                new PortalAuditEventRow(
+                                        1L,
+                                        "anonymousUser",
+                                        AuditEventType.USER_LOGIN.name(),
+                                        "{\"status\":\"challenged\",\"statusCode\":401}",
+                                        NOW.minusSeconds(60))));
+
+        InfraAuditEventDto e = service.serverAuditLog().getEvents().get(0);
+
+        assertThat(e.getAction()).isEqualTo("Two-factor code requested");
+        assertThat(e.getStatus()).isEqualTo("info");
+    }
+
+    @Test
     void clientErrorStatusCodeIsRenderedAsAWarning() {
         InfraAuditEventDto e =
                 onlyEvent(

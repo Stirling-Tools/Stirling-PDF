@@ -56,6 +56,22 @@ public final class AuditContext {
         return sanitized(request, REQ_ATTR_ATTEMPTED_SUBJECT);
     }
 
+    public static final String REQ_ATTR_SECOND_FACTOR_REQUIRED =
+            "stirling.audit.secondFactorRequired";
+
+    public static final String STATUS_CHALLENGED = "challenged";
+
+    public static void markSecondFactorRequired(HttpServletRequest request) {
+        if (request != null) {
+            request.setAttribute(REQ_ATTR_SECOND_FACTOR_REQUIRED, Boolean.TRUE);
+        }
+    }
+
+    public static boolean secondFactorRequired(HttpServletRequest request) {
+        return request != null
+                && Boolean.TRUE.equals(request.getAttribute(REQ_ATTR_SECOND_FACTOR_REQUIRED));
+    }
+
     private static String sanitized(HttpServletRequest request, String attribute) {
         if (request == null) {
             return null;

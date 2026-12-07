@@ -26,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.annotations.api.ProprietaryUiDataApi;
+import stirling.software.proprietary.audit.AuditContext;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.model.security.PersistentAuditEvent;
 import stirling.software.proprietary.repository.PersistentAuditEventRepository;
@@ -365,7 +366,7 @@ public class AuditRestController {
                     } else if ("failure".equals(status)) {
                         failureCount++;
                         errorCount++;
-                    } else {
+                    } else if (!AuditContext.STATUS_CHALLENGED.equals(status)) {
                         // Check statusCode for error counting (when status is not explicit failure)
                         Object statusCode = data.get("statusCode");
                         if (statusCode != null) {

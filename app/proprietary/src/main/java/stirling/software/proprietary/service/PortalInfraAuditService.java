@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.proprietary.audit.AuditContext;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.PortalAuditEventRow;
 import stirling.software.proprietary.model.api.audit.InfraAuditEventDto;
@@ -133,7 +134,10 @@ public class PortalInfraAuditService {
                 .id(String.valueOf(event.id()))
                 .timestamp(event.timestamp() == null ? "" : TS_FORMAT.format(event.timestamp()))
                 .category(category)
-                .action(actionFor(event.type(), path, policyName, automation))
+                .action(
+                        isSecondFactorChallenge(data)
+                                ? "Two-factor code requested"
+                                : actionFor(event.type(), path, policyName, automation))
                 .actor(event.principal())
                 .target(targetFor(category, path, data, policyDispatch))
                 .status(statusFor(event.type(), category, data))
@@ -319,9 +323,16 @@ public class PortalInfraAuditService {
         return path != null && !path.isBlank() ? prettyTool(path) : "Document";
     }
 
+    private static boolean isSecondFactorChallenge(Map<String, Object> data) {
+        return AuditContext.STATUS_CHALLENGED.equals(data.get("status"));
+    }
+
     private static String statusFor(String type, String category, Map<String, Object> data) {
         if (AuditEventType.USER_FAILED_LOGIN.name().equals(type)) {
             return "danger";
+        }
+        if (isSecondFactorChallenge(data)) {
+            return "info";
         }
         Integer code = asInteger(data.get("statusCode"));
         if (code != null && code >= 500) {

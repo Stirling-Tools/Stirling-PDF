@@ -151,6 +151,7 @@ public class AuthController {
                             username,
                             ip);
                     // loginAttemptService.loginFailed(username);
+                    AuditContext.markSecondFactorRequired(httpRequest);
                     return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                             .body(
                                     Map.of(
