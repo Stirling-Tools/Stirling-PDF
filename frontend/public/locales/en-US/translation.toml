@@ -8260,6 +8260,22 @@ tagged = "{{done}} of {{total}} tagged"
 title = "Tagging"
 untaggedPages = "Pages with untagged content"
 
+[pdfTextEditor.review.table]
+asTable = "Table ({{rows}}x{{cols}})"
+asText = "Text"
+bothHeader = "Row and column header"
+cannotEdit = "This table's tags can't be changed."
+cannotTag = "This table's text can't be tagged as a table."
+cellType = "Cell type"
+columnHeader = "Column header"
+contentType = "Content type"
+dataCell = "Data"
+header = "Header"
+headerColumn = "Header column"
+headerRow = "Header row"
+rowHeader = "Row header"
+title = "Table"
+
 [pdfTextEditor.rulers]
 guide = "Alignment guide at {{value}} {{unit}} - drag onto a ruler to remove"
 hint = "Drag from a ruler to add an alignment guide"
