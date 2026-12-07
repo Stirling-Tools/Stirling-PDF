@@ -190,75 +190,78 @@ export const NavigationProvider: React.FC<{
   }, [state]);
 
   // Memoize individual callbacks
-  const setWorkbench = useCallback((workbench: WorkbenchType) => {
-    const currentState = stateRef.current;
-    // Check for unsaved changes using registered checkers or state
-    const hasUnsavedChanges =
-      checkersReportChanges() || currentState.hasUnsavedChanges;
-    console.log("[NavigationContext] setWorkbench:", {
-      from: currentState.workbench,
-      to: workbench,
-      hasChecker: unsavedChangesCheckersRef.current.size > 0,
-      hasUnsavedChanges,
-    });
-
-    // If we're leaving pageEditor, viewer, or custom workbench and have unsaved changes, request navigation
-    const leavingWorkbenchWithChanges =
-      (currentState.workbench === "pageEditor" &&
-        workbench !== "pageEditor" &&
-        hasUnsavedChanges) ||
-      ((currentState.workbench === "viewer" ||
-        currentState.workbench === "signing") &&
-        workbench !== currentState.workbench &&
-        hasUnsavedChanges) ||
-      (currentState.workbench.startsWith("custom:") &&
-        workbench !== currentState.workbench &&
-        hasUnsavedChanges);
-
-    // A same-value call still dispatches: two calls in one event must both land
-    // (stateRef only mirrors committed state) and the reducer already returns
-    // the same state for a no-op.
-    if (leavingWorkbenchWithChanges) {
-      // Update state to reflect unsaved changes so modal knows
-      if (!currentState.hasUnsavedChanges) {
-        dispatch({
-          type: "SET_UNSAVED_CHANGES",
-          payload: { hasChanges: true },
-        });
-      }
-      const performWorkbenchChange = () => {
-        // When leaving a custom workbench, clear the selected tool
-        console.log("[NavigationContext] performWorkbenchChange executing", {
-          from: currentState.workbench,
-          to: workbench,
-          isCustom: currentState.workbench.startsWith("custom:"),
-        });
-        if (currentState.workbench.startsWith("custom:")) {
-          console.log(
-            "[NavigationContext] Clearing tool and changing workbench to:",
-            workbench,
-          );
-          dispatch({
-            type: "SET_TOOL_AND_WORKBENCH",
-            payload: { toolId: null, workbench },
-          });
-        } else {
-          console.log(
-            "[NavigationContext] Just changing workbench to:",
-            workbench,
-          );
-          dispatch({ type: "SET_WORKBENCH", payload: { workbench } });
-        }
-      };
-      dispatch({
-        type: "SET_PENDING_NAVIGATION",
-        payload: { navigationFn: performWorkbenchChange },
+  const setWorkbench = useCallback(
+    (workbench: WorkbenchType) => {
+      const currentState = stateRef.current;
+      // Check for unsaved changes using registered checkers or state
+      const hasUnsavedChanges =
+        checkersReportChanges() || currentState.hasUnsavedChanges;
+      console.log("[NavigationContext] setWorkbench:", {
+        from: currentState.workbench,
+        to: workbench,
+        hasChecker: unsavedChangesCheckersRef.current.size > 0,
+        hasUnsavedChanges,
       });
-      dispatch({ type: "SHOW_NAVIGATION_WARNING", payload: { show: true } });
-    } else {
-      dispatch({ type: "SET_WORKBENCH", payload: { workbench } });
-    }
-  }, [checkersReportChanges]);
+
+      // If we're leaving pageEditor, viewer, or custom workbench and have unsaved changes, request navigation
+      const leavingWorkbenchWithChanges =
+        (currentState.workbench === "pageEditor" &&
+          workbench !== "pageEditor" &&
+          hasUnsavedChanges) ||
+        ((currentState.workbench === "viewer" ||
+          currentState.workbench === "signing") &&
+          workbench !== currentState.workbench &&
+          hasUnsavedChanges) ||
+        (currentState.workbench.startsWith("custom:") &&
+          workbench !== currentState.workbench &&
+          hasUnsavedChanges);
+
+      // A same-value call still dispatches: two calls in one event must both land
+      // (stateRef only mirrors committed state) and the reducer already returns
+      // the same state for a no-op.
+      if (leavingWorkbenchWithChanges) {
+        // Update state to reflect unsaved changes so modal knows
+        if (!currentState.hasUnsavedChanges) {
+          dispatch({
+            type: "SET_UNSAVED_CHANGES",
+            payload: { hasChanges: true },
+          });
+        }
+        const performWorkbenchChange = () => {
+          // When leaving a custom workbench, clear the selected tool
+          console.log("[NavigationContext] performWorkbenchChange executing", {
+            from: currentState.workbench,
+            to: workbench,
+            isCustom: currentState.workbench.startsWith("custom:"),
+          });
+          if (currentState.workbench.startsWith("custom:")) {
+            console.log(
+              "[NavigationContext] Clearing tool and changing workbench to:",
+              workbench,
+            );
+            dispatch({
+              type: "SET_TOOL_AND_WORKBENCH",
+              payload: { toolId: null, workbench },
+            });
+          } else {
+            console.log(
+              "[NavigationContext] Just changing workbench to:",
+              workbench,
+            );
+            dispatch({ type: "SET_WORKBENCH", payload: { workbench } });
+          }
+        };
+        dispatch({
+          type: "SET_PENDING_NAVIGATION",
+          payload: { navigationFn: performWorkbenchChange },
+        });
+        dispatch({ type: "SHOW_NAVIGATION_WARNING", payload: { show: true } });
+      } else {
+        dispatch({ type: "SET_WORKBENCH", payload: { workbench } });
+      }
+    },
+    [checkersReportChanges],
+  );
 
   const restoreWorkbench = useCallback((workbench: WorkbenchType) => {
     dispatch({ type: "SET_WORKBENCH", payload: { workbench } });
@@ -355,18 +358,21 @@ export const NavigationProvider: React.FC<{
     dispatch({ type: "SHOW_NAVIGATION_WARNING", payload: { show } });
   }, []);
 
-  const requestNavigation = useCallback((navigationFn: () => void) => {
-    const hasUnsavedChanges =
-      checkersReportChanges() || stateRef.current.hasUnsavedChanges;
-    if (!hasUnsavedChanges) {
-      navigationFn();
-      return;
-    }
+  const requestNavigation = useCallback(
+    (navigationFn: () => void) => {
+      const hasUnsavedChanges =
+        checkersReportChanges() || stateRef.current.hasUnsavedChanges;
+      if (!hasUnsavedChanges) {
+        navigationFn();
+        return;
+      }
 
-    dispatch({ type: "SET_UNSAVED_CHANGES", payload: { hasChanges: true } });
-    dispatch({ type: "SET_PENDING_NAVIGATION", payload: { navigationFn } });
-    dispatch({ type: "SHOW_NAVIGATION_WARNING", payload: { show: true } });
-  }, [checkersReportChanges]);
+      dispatch({ type: "SET_UNSAVED_CHANGES", payload: { hasChanges: true } });
+      dispatch({ type: "SET_PENDING_NAVIGATION", payload: { navigationFn } });
+      dispatch({ type: "SHOW_NAVIGATION_WARNING", payload: { show: true } });
+    },
+    [checkersReportChanges],
+  );
 
   const confirmNavigation = useCallback(() => {
     const currentState = stateRef.current;
