@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Tooltip } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import type { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
@@ -105,6 +105,34 @@ function rectToCss(
     width: (maxX - minX) * scale,
     height: (maxY - minY) * scale,
   };
+}
+
+/**
+ * Applies a structural edit to `table`. A scanned table is a picture with
+ * invisible OCR text over it, so an edit would move text nobody can see and
+ * leave the page looking unchanged; it is rebuilt as real objects first, in
+ * the SAME undo step, so one press of undo puts the scan back rather than
+ * stranding a half-built table.
+ */
+export function dispatchTableEdit(
+  store: EditorStore,
+  page: PageSnapshot,
+  table: TableSnapshot,
+  transform: DisplayTransform,
+  cmd: Command,
+): void {
+  if (!table.scanned || table.ruled) {
+    store.dispatch(cmd);
+    return;
+  }
+  const canvas = pageCanvas(page.pageIndex);
+  const colors = canvas ? sampleTableColors(canvas, table, transform) : null;
+  store.dispatch(
+    new CompositeCommand([
+      new MaterialiseTableCommand({ tableId: table.id, colors }),
+      cmd,
+    ]),
+  );
 }
 
 /** Draws recognized + inserted tables and their editing affordances. */
@@ -248,7 +276,8 @@ function RecognizedTable({
         data-testid={`pdf-editor-recognized-table-chip-${table.id}`}
       >
         <Tooltip
-          label={t(
+          position="top"
+          content={t(
             "pdfTextEditor.table.editHint",
             "Edit as a table - type in cells, add or remove rows and columns",
           )}
@@ -264,7 +293,8 @@ function RecognizedTable({
         </Tooltip>
         <span className="pdf-editor-table-chip-divider" />
         <Tooltip
-          label={t(
+          position="top"
+          content={t(
             "pdfTextEditor.table.recognizedHint",
             "Recognized table - click to select all its text",
           )}
@@ -433,24 +463,8 @@ function EditableTable({
     return { x: p.x - o.x, y: p.y - o.y };
   };
 
-  // A scanned table is a picture with invisible OCR text over it, so a
-  // structural edit moves text nobody can see and the page looks unchanged.
-  // Rebuild it as real objects first, in the SAME undo step, so one press of
-  // undo puts the scan back rather than stranding a half-built table.
-  const mutate = (cmd: Command): void => {
-    if (!table.scanned || table.ruled) {
-      store.dispatch(cmd);
-      return;
-    }
-    const canvas = pageCanvas(page.pageIndex);
-    const colors = canvas ? sampleTableColors(canvas, table, transform) : null;
-    store.dispatch(
-      new CompositeCommand([
-        new MaterialiseTableCommand({ tableId: table.id, colors }),
-        cmd,
-      ]),
-    );
-  };
+  const mutate = (cmd: Command): void =>
+    dispatchTableEdit(store, page, table, transform, cmd);
 
   const commitDrag = (d: DragState) => {
     const delta = toPdfDelta(d.dx, d.dy);
@@ -828,7 +842,7 @@ function TableControl({
   onClick: () => void;
 }) {
   return (
-    <Tooltip label={label}>
+    <Tooltip position="top" content={label}>
       <button
         type="button"
         disabled={disabled}

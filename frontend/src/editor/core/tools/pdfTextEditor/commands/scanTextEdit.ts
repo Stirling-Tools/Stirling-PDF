@@ -27,6 +27,7 @@ import {
   sampleBackground,
   type PixelPatch,
 } from "@editor/tools/pdfTextEditor/pdfium/BackgroundSampler";
+import { markArtifact } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import {
   inkBesideOcr,
   lineExtent,
@@ -1292,7 +1293,9 @@ function renderUprightScanEdit(
     };
     const paper = ink?.paper ?? sampleBackground(m, page, rect).fill;
     const ptr = emitFillRect(m, page, rect, paper, 0);
-    if (ptr) state.created.push(ptr);
+    if (!ptr) return;
+    markArtifact(m, doc.docPtr, ptr);
+    state.created.push(ptr);
   };
   for (const w of layout.removed) if (!keptScan.has(w)) coverWord(w);
   for (const k of moving) coverWord(k.word);
