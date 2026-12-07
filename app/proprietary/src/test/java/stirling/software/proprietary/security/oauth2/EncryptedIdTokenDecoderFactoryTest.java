@@ -7,6 +7,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -176,6 +177,42 @@ class EncryptedIdTokenDecoderFactoryTest {
     }
 
     @Test
+    void rejectsDirectSymmetricKeyAlgorithm() throws Exception {
+        String jwe =
+                withHeader(
+                        encryptRsa(signedIdToken(signingKey), encryptionKey),
+                        "dir",
+                        "A256CBC-HS512");
+
+        assertThatThrownBy(() -> decoder(encryptionKey.toPrivateKey()).decode(jwe))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("Unsupported ID token encryption algorithm");
+    }
+
+    @Test
+    void rejectsUnknownContentEncryption() throws Exception {
+        String jwe =
+                withHeader(
+                        encryptRsa(signedIdToken(signingKey), encryptionKey),
+                        "RSA-OAEP-256",
+                        "X-UNKNOWN");
+
+        assertThatThrownBy(() -> decoder(encryptionKey.toPrivateKey()).decode(jwe))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("Failed to decrypt ID token");
+    }
+
+    @Test
+    void rejectsDoublyEncryptedPayload() throws Exception {
+        String inner = encryptRsa(signedIdToken(signingKey), encryptionKey);
+        String jwe = encryptRsa(inner, encryptionKey);
+
+        assertThatThrownBy(() -> decoder(encryptionKey.toPrivateKey()).decode(jwe))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("does not contain a signed JWT");
+    }
+
+    @Test
     void decodesEcdhEsEncryptedIdToken() throws Exception {
         ECKey ecKey = new ECKeyGenerator(Curve.P_256).keyID("enc-ec").generate();
         JWEObject jwe =
@@ -234,6 +271,16 @@ class EncryptedIdTokenDecoderFactoryTest {
                         claims());
         jwt.sign(new RSASSASigner(key));
         return jwt.serialize();
+    }
+
+    private static String withHeader(String jwe, String alg, String enc) {
+        String[] parts = jwe.split("\\.", -1);
+        String header = "{\"alg\":\"" + alg + "\",\"enc\":\"" + enc + "\"}";
+        parts[0] =
+                Base64.getUrlEncoder()
+                        .withoutPadding()
+                        .encodeToString(header.getBytes(StandardCharsets.UTF_8));
+        return String.join(".", parts);
     }
 
     // Matches authentik's encrypt(): RSA-OAEP-256 + A256CBC-HS512, typ JWE, kid, no cty.
