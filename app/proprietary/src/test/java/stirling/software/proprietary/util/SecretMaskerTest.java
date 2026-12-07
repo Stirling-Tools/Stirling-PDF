@@ -309,6 +309,14 @@ class SecretMaskerTest {
     record KeystoreUpload(byte[] p12Keystore) {}
 
     @Test
+    void passesEmptyBodiesAndNullListItemsThrough() {
+        assertNull(SecretMasker.maskValue("result", ResponseEntity.noContent().build()));
+        assertEquals(
+                java.util.Arrays.asList("a", null),
+                SecretMasker.maskValue("items", java.util.Arrays.asList("a", null)));
+    }
+
+    @Test
     void keepsOnlyTheLengthOfBinaryFields() {
         Object masked = SecretMasker.maskValue("request", new KeystoreUpload(new byte[] {1, 2, 3}));
 

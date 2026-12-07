@@ -78,7 +78,9 @@ public final class SecretMasker {
     }
 
     private static Object deepMask(Object value) {
-        if (value instanceof Map<?, ?> m) {
+        if (value == null) {
+            return null;
+        } else if (value instanceof Map<?, ?> m) {
             return m.entrySet().stream()
                     .filter(e -> e.getValue() != null)
                     .collect(
