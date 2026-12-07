@@ -112,6 +112,33 @@ class CustomOAuth2UserServiceTest {
                         e -> assertThat(e.getError().getErrorCode()).isEqualTo("locked"));
     }
 
+    @Test
+    void missingUsernameClaimHasItsOwnCode() throws Exception {
+        CustomOAuth2UserService service = service();
+        OidcIdToken idToken =
+                new OidcIdToken(
+                        "raw-token",
+                        Instant.now(),
+                        Instant.now().plusSeconds(300),
+                        Map.of(
+                                IdTokenClaimNames.SUB,
+                                "provider-sub",
+                                IdTokenClaimNames.ISS,
+                                "https://idp.example.com"));
+        stubDelegate(service, idToken);
+        when(userRequest.getClientRegistration()).thenReturn(registration());
+
+        assertThatThrownBy(() -> service.loadUser(userRequest))
+                .isInstanceOfSatisfying(
+                        OAuth2AuthenticationException.class,
+                        e -> {
+                            assertThat(e.getError().getErrorCode())
+                                    .isEqualTo("missingUsernameClaim");
+                            assertThat(e.getError().getDescription()).contains("'email'");
+                        });
+        verify(userService, never()).findByUsernameIgnoreCase(any());
+    }
+
     private CustomOAuth2UserService service() {
         ApplicationProperties.Security.OAUTH2 props = new ApplicationProperties.Security.OAUTH2();
         props.setEnabled(true);

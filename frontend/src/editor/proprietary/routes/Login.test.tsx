@@ -655,6 +655,11 @@ describe("Login", () => {
     ["locked", /locked after too many failed sign-in attempts/i],
     ["badCredentials", /sign-in details were not accepted/i],
     ["invalidUsername", /sent a username that Stirling PDF can't use/i],
+    ["missingUsernameClaim", /didn't send the claim Stirling PDF uses/i],
+    [
+      "unauthorized_client",
+      /Check the client ID, client secret and token endpoint authentication method\. Error code: unauthorized_client$/,
+    ],
     [
       "invalid_token_response",
       "Stirling PDF couldn't complete sign-in with your identity provider. Check the client ID, client secret and token endpoint authentication method. Error code: invalid_token_response",

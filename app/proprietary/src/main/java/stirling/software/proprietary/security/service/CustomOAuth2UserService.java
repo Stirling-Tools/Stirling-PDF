@@ -72,6 +72,15 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
             // Extract SSO provider information
             String ssoProviderId = user.getSubject(); // Standard OIDC 'sub' claim
             String username = user.getAttribute(usernameAttributeKey);
+            if (username == null || username.isBlank()) {
+                throw new OAuth2AuthenticationException(
+                        new OAuth2Error(
+                                "missingUsernameClaim",
+                                "The provider sent no '"
+                                        + usernameAttributeKey
+                                        + "' claim, which security.oauth2.useAsUsername selects",
+                                null));
+            }
 
             log.debug(
                     "OAuth2 login - Provider: {}, ProviderId: {}, Username: {}",

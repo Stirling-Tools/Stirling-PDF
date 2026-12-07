@@ -6599,6 +6599,7 @@ idTokenRejected = "Your identity provider's ID token was rejected. Check the iss
 invalidUsername = "Your identity provider sent a username that Stirling PDF can't use. Contact your administrator."
 locked = "This account is locked after too many failed sign-in attempts. Contact your administrator."
 maxUsersReached = "The maximum number of users for this license has been reached."
+missingUsernameClaim = "Your identity provider didn't send the claim Stirling PDF uses as the username. Check the useAsUsername setting and the claims your provider releases."
 oauthRequiresLicense = "OAuth sign-in requires a license. Contact your administrator."
 registrationBlocked = "Registration of new users is blocked. Contact your administrator."
 samlRequiresLicense = "SAML sign-in requires an Enterprise license. Contact your administrator."

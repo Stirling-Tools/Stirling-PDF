@@ -195,6 +195,10 @@ export default function Login() {
         "login.ssoError.invalidUsername",
         "Your identity provider sent a username that Stirling PDF can't use. Contact your administrator.",
       ),
+      missingUsernameClaim: t(
+        "login.ssoError.missingUsernameClaim",
+        "Your identity provider didn't send the claim Stirling PDF uses as the username. Check the useAsUsername setting and the claims your provider releases.",
+      ),
     };
     const tokenExchangeFailed = t(
       "login.ssoError.tokenExchangeFailed",
@@ -203,6 +207,7 @@ export default function Login() {
     const providerErrorMessages: Record<string, string> = {
       invalid_token_response: tokenExchangeFailed,
       invalid_client: tokenExchangeFailed,
+      unauthorized_client: tokenExchangeFailed,
       invalid_user_info_response: t(
         "login.ssoError.userInfoUnreadable",
         "Stirling PDF couldn't read your profile from your identity provider. User info responses must be plain JSON, not signed or encrypted.",
