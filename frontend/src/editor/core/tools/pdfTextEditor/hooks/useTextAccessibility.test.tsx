@@ -16,6 +16,7 @@ import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import { textTag } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 import {
   buildClassicPdf,
+  contentsPdf,
   figureAndTablePdf,
   streamBody,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
@@ -220,43 +221,43 @@ describe("useTextAccessibility description", () => {
   });
 });
 
-describe("useTextAccessibility captions", () => {
-  async function openCaptionPage() {
-    const store = new EditorStore();
-    const doc = await EditorDocument.open(figureAndTablePdf());
-    await store.setDocument(doc);
-    const page = doc.page(0);
-    store.publishPages([
-      {
-        pageIndex: 0,
-        width: page.width,
-        height: page.height,
-        dirty: false,
-        revision: 0,
-        runs: [],
-        images: [],
-        shapes: [],
-        display: page.display.toData(),
-      },
-    ]);
-    ensurePageRead(store, 0);
-    const select = (text: string) => {
-      const run = store
-        .getState()
-        .pages[0].runs.find((r) => r.text.includes(text))!;
-      store.selection.selectOne(run.id);
-      return run;
-    };
-    const render = () =>
-      renderHook(() =>
-        useTextAccessibility(store, store.getState(), store.selection.value),
-      );
-    return { store, doc, select, render };
-  }
+/** One page of `bytes` in a store, with ways to select its runs by their text and render the hook. */
+async function openPage(bytes: Uint8Array) {
+  const store = new EditorStore();
+  const doc = await EditorDocument.open(bytes);
+  await store.setDocument(doc);
+  const page = doc.page(0);
+  store.publishPages([
+    {
+      pageIndex: 0,
+      width: page.width,
+      height: page.height,
+      dirty: false,
+      revision: 0,
+      runs: [],
+      images: [],
+      shapes: [],
+      display: page.display.toData(),
+    },
+  ]);
+  ensurePageRead(store, 0);
+  const runWith = (text: string) =>
+    store.getState().pages[0].runs.find((r) => r.text.includes(text))!;
+  const select = (...texts: string[]) => {
+    store.selection.selectMany(texts.map((text) => runWith(text).id));
+    return texts.map(runWith);
+  };
+  const render = () =>
+    renderHook(() =>
+      useTextAccessibility(store, store.getState(), store.selection.value),
+    );
+  return { store, doc, select, render };
+}
 
+describe("useTextAccessibility captions", () => {
   it("makes untagged text under a table its caption in one undo step", async () => {
-    const { store, doc, select, render } = await openCaptionPage();
-    const run = select("Source:");
+    const { store, doc, select, render } = await openPage(figureAndTablePdf());
+    const [run] = select("Source:");
     const { result } = render();
     expect(result.current.canCaption).toBe(true);
 
@@ -271,8 +272,67 @@ describe("useTextAccessibility captions", () => {
   });
 
   it("offers no caption for text with other text between it and the table", async () => {
-    const { select, render } = await openCaptionPage();
+    const { select, render } = await openPage(figureAndTablePdf());
     select("Figure 1.");
     expect(render().result.current.canCaption).toBe(false);
+  });
+});
+
+describe("useTextAccessibility tables of contents", () => {
+  it("makes the selected blocks a table of contents in one undo step, retagging and tagging them as paragraphs", async () => {
+    const { store, doc, select, render } = await openPage(contentsPdf());
+    const [heading, , methods, appendix] = select(
+      "Contents",
+      "Introduction",
+      "Methods",
+      "Appendix",
+    );
+    const { result, rerender } = render();
+    expect(result.current.contents?.kind).toBe("make");
+
+    act(() => {
+      if (result.current.contents?.kind === "make") {
+        result.current.contents.onMake();
+      }
+    });
+    const mcidOf = (run: { id: string }) =>
+      doc.page(0).findRun(run.id)!.snapshot().mcid!;
+    const group = doc.groupOf(0, mcidOf(methods));
+    expect(group).toMatchObject({ type: "TOC" });
+    expect(doc.structure(0).block(mcidOf(heading))!.type).toBe("P");
+    expect(doc.groupOf(0, mcidOf(appendix))).toEqual(group);
+
+    rerender();
+    expect(result.current.contents?.kind).toBe("remove");
+    act(() => store.undo());
+    expect(doc.structure(0).block(mcidOf(heading))!.type).toBe("H1");
+    expect(doc.structureEdits()).toEqual([]);
+  });
+
+  it("removes the table of contents the selected blocks are in", async () => {
+    const { store, doc, select, render } = await openPage(contentsPdf());
+    const [introduction] = select("Introduction", "Methods");
+    const { result, rerender } = render();
+    act(() => {
+      if (result.current.contents?.kind === "make") {
+        result.current.contents.onMake();
+      }
+    });
+    select("Introduction");
+    rerender();
+    act(() => {
+      if (result.current.contents?.kind === "remove") {
+        result.current.contents.onRemove();
+      }
+    });
+    expect(doc.groupOf(0, introduction.mcid!)).toBeNull();
+    act(() => store.undo());
+    expect(doc.groupOf(0, introduction.mcid!)).not.toBeNull();
+  });
+
+  it("offers nothing for one block", async () => {
+    const { select, render } = await openPage(contentsPdf());
+    select("Introduction");
+    expect(render().result.current.contents).toBeNull();
   });
 });

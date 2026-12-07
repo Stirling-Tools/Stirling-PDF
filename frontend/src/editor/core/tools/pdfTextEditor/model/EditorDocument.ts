@@ -104,10 +104,16 @@ export interface BlockRetag {
 }
 
 /** A block in a group the session makes, by text on its page it owns. */
-interface GroupMember {
+export interface GroupMember {
   pageIndex: number;
   mcid: number;
   key: string;
+}
+
+/** A group the session makes, as ungroup returns it for restoreGroup. */
+export interface SessionGroup {
+  type: BlockGroupType;
+  members: readonly GroupMember[];
 }
 
 export class EditorDocument {
@@ -156,10 +162,7 @@ export class EditorDocument {
    * Blocks the session wraps in a new element, by the first's block key: each
    * by text on its page it owns, in reading order.
    */
-  private readonly groups = new Map<
-    string,
-    { type: BlockGroupType; members: GroupMember[] }
-  >();
+  private readonly groups = new Map<string, SessionGroup>();
   /** The file's blocks' /Alt, by block key. */
   private readonly fileBlockAlts: ReadonlyMap<string, string | null>;
   /** The catalog /Lang as the file has it; null when it has none. */
@@ -924,11 +927,21 @@ export class EditorDocument {
     return ordered[0].key;
   }
 
-  /** Drop group `key`: its blocks are read where they stand again. */
-  ungroup(key: string): void {
+  /**
+   * Drop group `key`: its blocks are read where they stand again. Returns the
+   * group for restoreGroup; null when there is none.
+   */
+  ungroup(key: string): SessionGroup | null {
     const group = this.groups.get(key);
-    if (!group) return;
+    if (!group) return null;
     this.groups.delete(key);
+    this.republishGroup(group.members);
+    return group;
+  }
+
+  /** Put back a group ungroup dropped. */
+  restoreGroup(key: string, group: SessionGroup): void {
+    this.groups.set(key, group);
     this.republishGroup(group.members);
   }
 

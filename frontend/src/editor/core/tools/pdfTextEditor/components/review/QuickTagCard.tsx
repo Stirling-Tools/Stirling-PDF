@@ -28,6 +28,7 @@ import {
 } from "@editor/tools/pdfTextEditor/components/inspector/TextAccessibilitySection";
 import type { ReviewProgress } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityProgress";
 import type {
+  ContentsControl,
   InnerTagsControl,
   TextDescriptionControl,
   TextLanguageControl,
@@ -265,6 +266,12 @@ export function QuickTagCard({ store, controller, review }: Props) {
               )}
             </Button>
           )}
+          {controller.textContents && (
+            <ContentsButton
+              control={controller.textContents}
+              onMade={afterTag}
+            />
+          )}
           <IgnoredChips
             tag={tag}
             enabled={artifactable}
@@ -439,6 +446,42 @@ function TextTypeChips({
         ))}
       </div>
     </>
+  );
+}
+
+/** Makes the selected blocks a table of contents, or removes the one the session made that holds them. */
+function ContentsButton({
+  control,
+  onMade,
+}: {
+  control: ContentsControl;
+  onMade: () => void;
+}) {
+  const { t } = useTranslation();
+  const onClick = () => {
+    if (control.kind === "remove") {
+      control.onRemove();
+      return;
+    }
+    control.onMake();
+    onMade();
+  };
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      accent="neutral"
+      leftSection={<Icon name="table-of-contents" size={16} />}
+      onClick={onClick}
+      data-testid="pdf-editor-quick-tag-contents"
+    >
+      {control.kind === "make"
+        ? t("pdfTextEditor.review.card.makeContents", "Make table of contents")
+        : t(
+            "pdfTextEditor.review.card.removeContents",
+            "Remove table of contents",
+          )}
+    </Button>
   );
 }
 

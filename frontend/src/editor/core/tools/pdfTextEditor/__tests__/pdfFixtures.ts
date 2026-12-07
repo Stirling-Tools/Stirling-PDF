@@ -353,3 +353,65 @@ export function figureAndTablePdf(): Uint8Array {
     1,
   );
 }
+
+/** Object numbers of contentsPdf's elements. */
+export const CONTENTS_FIXTURE = { document: 8 };
+
+/**
+ * A contents page: an H1, three entry Ps (MCIDs 1 to 3), an untagged entry,
+ * then a P of body text (MCID 4), all in the Document CONTENTS_FIXTURE
+ * names.
+ */
+export function contentsPdf(): Uint8Array {
+  const text = (tag: string, mcid: number, y: number, words: string) =>
+    `/${tag} <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${words}) Tj ET EMC\n`;
+  const element = (num: number, type: string, mcid: number) => ({
+    num,
+    body: `<< /Type /StructElem /S /${type} /P ${CONTENTS_FIXTURE.document} 0 R /Pg 3 0 R /K ${mcid} >>`,
+  });
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          text("H1", 0, 720, "Contents") +
+            text("P", 1, 690, "Introduction 1") +
+            text("P", 2, 670, "Methods 4") +
+            text("P", 3, 650, "Results 9") +
+            "BT /F1 12 Tf 72 630 Td (Appendix 12) Tj ET\n" +
+            text("P", 4, 500, "This report covers the year."),
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [9 0 R 10 0 R 11 0 R 12 0 R 13 0 R]] >> /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: CONTENTS_FIXTURE.document,
+        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R 10 0 R 11 0 R 12 0 R 13 0 R] >>",
+      },
+      element(9, "H1", 0),
+      element(10, "P", 1),
+      element(11, "P", 2),
+      element(12, "P", 3),
+      element(13, "P", 4),
+    ],
+    1,
+  );
+}
