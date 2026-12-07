@@ -54,9 +54,9 @@ export function turnRect(rect: Rect, page: Size, centre?: Position): Rect {
  *
  * EmbedPDF's own route (`insertUpright`) records a counter-rotation on the
  * annotation instead, and its engine then draws the image into the unturned
- * rect, so on a page turned a quarter the stamp comes out squashed and off its
- * box, usually invisible. A pre-turned image in a plain rect renders the same
- * in every viewer. The tool using this must not also set `insertUpright`.
+ * rect, so on a page turned a quarter the stamp comes out squashed and
+ * sideways. A pre-turned image in a plain rect renders the same in every
+ * viewer. The tool using this must not also set `insertUpright`.
  * `getViewTurns` gives the view rotation in quarter turns.
  */
 export function uprightImageStampHandler<
@@ -75,8 +75,8 @@ export function uprightImageStampHandler<
       const pageTurns = (((context.pageRotation - getViewTurns()) % 4) + 4) % 4;
       const turns = (4 - pageTurns) % 4;
       if (turns === 0) return base.create(context);
-      // EmbedPDF clamps the unturned rect to the page before committing, which near an edge
-      // the turned stamp would not cross moves its centre; turn about the click instead.
+      // EmbedPDF clamps the unturned rect to the page before committing. Near an edge only
+      // the unturned rect crosses, that moves its centre, so turn about the click instead.
       let clickedAt: Position | undefined;
       const handler = base.create({
         ...context,
@@ -89,6 +89,8 @@ export function uprightImageStampHandler<
             context.onCommit(annotation, createContext);
             return;
           }
+          // Read now: another click can land while the image is turning.
+          const centre = clickedAt;
           void turnImage(data, turns)
             .catch(() => null)
             .then((turned) => {
@@ -103,7 +105,7 @@ export function uprightImageStampHandler<
                   ...(stamp.imageSrc ? { imageSrc: turned.dataUrl } : {}),
                   rect:
                     turns % 2 === 1
-                      ? turnRect(annotation.rect, context.pageSize, clickedAt)
+                      ? turnRect(annotation.rect, context.pageSize, centre)
                       : annotation.rect,
                 },
                 {
