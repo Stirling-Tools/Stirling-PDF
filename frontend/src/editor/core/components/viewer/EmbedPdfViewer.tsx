@@ -47,7 +47,6 @@ import {
   useNavigationState,
 } from "@editor/contexts/NavigationContext";
 import { useSignature } from "@editor/contexts/SignatureContext";
-import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { useEventCallback } from "@editor/hooks/useEventCallback";
 import { AnnotationDirtyWatcher } from "@editor/components/viewer/AnnotationDirtyWatcher";
 import { useRedaction } from "@editor/contexts/RedactionContext";
@@ -599,7 +598,6 @@ const EmbedPdfViewerContent = ({
   } = useNavigationGuard();
 
   const { selectedTool } = useNavigationState();
-  const { readerMode } = useToolWorkflow();
 
   useEffect(() => {
     if (selectedTool !== "redact") {
