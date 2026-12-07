@@ -19,4 +19,13 @@ describe("turnRect", () => {
     const rect = { origin: { x: 0, y: 0 }, size: { width: 180, height: 40 } };
     expect(turnRect(rect, page).origin).toEqual({ x: 70, y: 0 });
   });
+
+  it("turns about a given centre, not the rect's own", () => {
+    // EmbedPDF clamped this wide rect in from x=-60; the click was at x=30.
+    const rect = { origin: { x: 0, y: 300 }, size: { width: 180, height: 40 } };
+    expect(turnRect(rect, page, { x: 30, y: 320 }).origin).toEqual({
+      x: 10,
+      y: 230,
+    });
+  });
 });

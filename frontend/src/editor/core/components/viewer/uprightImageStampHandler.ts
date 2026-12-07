@@ -1,5 +1,10 @@
 import type { HandlerFactory } from "@embedpdf/plugin-annotation";
-import type { PdfAnnotationObject, Rect, Size } from "@embedpdf/models";
+import type {
+  PdfAnnotationObject,
+  Position,
+  Rect,
+  Size,
+} from "@embedpdf/models";
 
 const wrapped = new WeakSet<object>();
 
@@ -28,12 +33,12 @@ async function turnImage(
   return { buffer: bytes.buffer, dataUrl };
 }
 
-/** Swaps a rect's width and height about its centre, keeping it on the page. */
-export function turnRect(rect: Rect, page: Size): Rect {
+/** Swaps a rect's width and height about `centre` (default: its own), keeping it on the page. */
+export function turnRect(rect: Rect, page: Size, centre?: Position): Rect {
   const width = Math.min(rect.size.height, page.width);
   const height = Math.min(rect.size.width, page.height);
-  const cx = rect.origin.x + rect.size.width / 2;
-  const cy = rect.origin.y + rect.size.height / 2;
+  const cx = centre?.x ?? rect.origin.x + rect.size.width / 2;
+  const cy = centre?.y ?? rect.origin.y + rect.size.height / 2;
   const clamp = (v: number, max: number) => Math.max(0, Math.min(v, max));
   return {
     origin: {
@@ -70,7 +75,10 @@ export function uprightImageStampHandler<
       const pageTurns = (((context.pageRotation - getViewTurns()) % 4) + 4) % 4;
       const turns = (4 - pageTurns) % 4;
       if (turns === 0) return base.create(context);
-      return base.create({
+      // EmbedPDF clamps the unturned rect to the page before committing, which near an edge
+      // the turned stamp would not cross moves its centre; turn about the click instead.
+      let clickedAt: Position | undefined;
+      const handler = base.create({
         ...context,
         onCommit: (annotation, createContext) => {
           const data =
@@ -95,7 +103,7 @@ export function uprightImageStampHandler<
                   ...(stamp.imageSrc ? { imageSrc: turned.dataUrl } : {}),
                   rect:
                     turns % 2 === 1
-                      ? turnRect(annotation.rect, context.pageSize)
+                      ? turnRect(annotation.rect, context.pageSize, clickedAt)
                       : annotation.rect,
                 },
                 {
@@ -106,6 +114,15 @@ export function uprightImageStampHandler<
             });
         },
       });
+      const onPointerDown = handler.onPointerDown;
+      if (!onPointerDown) return handler;
+      return {
+        ...handler,
+        onPointerDown: (pos, ...rest) => {
+          clickedAt = pos;
+          onPointerDown(pos, ...rest);
+        },
+      };
     },
   };
   wrapped.add(factory);
