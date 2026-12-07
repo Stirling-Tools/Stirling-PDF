@@ -6,11 +6,12 @@ import { isAxiosError } from "axios";
 import apiClient from "@editor/services/apiClient";
 import frontendLicenses from "../../../../../../assets/3rdPartyLicenses.json"; // oxlint-disable-line no-restricted-imports -- asset lives outside @editor alias root
 
-interface Dependency {
+export interface Dependency {
   moduleName?: string;
   moduleUrl?: string;
   moduleVersion?: string;
   moduleLicense?: string;
+  moduleLicenseText?: string;
   moduleLicenseUrl?: string;
 }
 
