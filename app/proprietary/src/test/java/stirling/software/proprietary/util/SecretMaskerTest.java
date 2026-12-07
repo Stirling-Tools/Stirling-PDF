@@ -2,6 +2,7 @@ package stirling.software.proprietary.util;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.WritableResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
@@ -371,5 +374,69 @@ class SecretMaskerTest {
                         "result", ResponseEntity.ok(new CreatedKey("ci-bot", "sk-live-123")));
 
         assertEquals(Map.of("label", "ci-bot", "secret", SecretMasker.REDACTED), masked);
+    }
+
+    static class TempFileDownload extends ByteArrayResource implements WritableResource {
+        boolean opened;
+
+        TempFileDownload() {
+            super(new byte[] {1, 2, 3});
+        }
+
+        @Override
+        public OutputStream getOutputStream() {
+            opened = true;
+            return OutputStream.nullOutputStream();
+        }
+    }
+
+    static class SigningHelper {
+        public String getSecret() {
+            return "not-a-dto";
+        }
+    }
+
+    @Test
+    void leavesFileDownloadsUntouched() {
+        var download = new TempFileDownload();
+
+        Object masked = SecretMasker.maskValue("result", ResponseEntity.ok(download));
+
+        assertSame(download, masked);
+        assertFalse(download.opened);
+    }
+
+    @Test
+    void convertsOnlyRequestResponseAndRecordTypes() {
+        var helper = new SigningHelper();
+
+        assertSame(helper, SecretMasker.maskValue("helper", helper));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "secretKey",
+                "privateKey",
+                "accessKey",
+                "signingKey",
+                "licenseKey",
+                "customGlobalAPIKey",
+                "premium.key",
+                "passphrase",
+                "otpCode",
+                "verificationCode",
+                "backupCodes",
+                "credentials",
+                "authorizationHeader"
+            })
+    void masksKeysAndCodesNamedAsSecrets(String field) {
+        assertTrue(SecretMasker.isSensitiveKey(field));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"key", "keyLength", "country_code", "pin_number", "statusCode"})
+    void keepsNamesThatOnlyContainKeyCodeOrPin(String field) {
+        assertFalse(SecretMasker.isSensitiveKey(field));
     }
 }
