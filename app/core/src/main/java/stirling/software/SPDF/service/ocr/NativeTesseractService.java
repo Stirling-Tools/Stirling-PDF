@@ -5,8 +5,8 @@ import static org.bytedeco.leptonica.global.leptonica.kernelDestroy;
 import static org.bytedeco.leptonica.global.leptonica.pixConvertRGBToLuminance;
 import static org.bytedeco.leptonica.global.leptonica.pixConvolve;
 import static org.bytedeco.leptonica.global.leptonica.pixCopy;
+import static org.bytedeco.leptonica.global.leptonica.pixDeskewGeneral;
 import static org.bytedeco.leptonica.global.leptonica.pixDestroy;
-import static org.bytedeco.leptonica.global.leptonica.pixFindSkewAndDeskew;
 import static org.bytedeco.leptonica.global.leptonica.pixGetDepth;
 import static org.bytedeco.leptonica.global.leptonica.pixRotateOrth;
 import static org.bytedeco.leptonica.global.leptonica.pixScale;
@@ -112,6 +112,19 @@ public class NativeTesseractService {
 
     /** Below this Leptonica's estimate is noise; straightening would only blur the page. */
     private static final float MIN_DESKEW_DEGREES = 0.1f;
+
+    /**
+     * Without deskew, a page skewed by this much is straightened for Tesseract only. Its layout
+     * analysis lost whole paragraphs from 3 degrees up and read nothing at 4-6 (as OCRmyPDF's
+     * Tesseract did on the same pages), while pages within a degree read as well either way.
+     */
+    private static final float MIN_READ_SKEW_DEGREES = 1f;
+
+    /**
+     * How far either way Leptonica looks for skew. Its default of 7 gives no confidence in an angle
+     * within a degree of the edge, so a page scanned 6 degrees off was left as it was.
+     */
+    private static final float SKEW_SEARCH_DEGREES = 10f;
 
     /** ApplicationProperties' own default for system.maxDPI. */
     private static final int DEFAULT_MAX_DPI = 500;
@@ -300,13 +313,18 @@ public class NativeTesseractService {
         return "[OCR skipped on page " + (index + 1) + "]";
     }
 
-    /** One OCRed page, ready for the PDFBox thread; a null text layer means it was left as is. */
+    /**
+     * One OCRed page, ready for the PDFBox thread; a null text layer means it was left as is.
+     * {@code readTurn} is the clockwise degrees the copy Tesseract read was turned to straighten
+     * it, which the text layer is turned back by.
+     */
     private record PageResult(
             int index,
             Path textLayer,
             String text,
             OcrPageImages.Encoded replacement,
-            int rotate) {}
+            int rotate,
+            float readTurn) {}
 
     private List<PageResult> recognise(
             Path pdfFile,
@@ -605,6 +623,7 @@ public class NativeTesseractService {
         }
         try (PDDocument textLayer = Loader.loadPDF(result.textLayer().toFile())) {
             CjkSpacing.joinTextLayer(textLayer, result.text());
+            SkewedWords.level(textLayer, result.readTurn());
             PDFormXObject form = new LayerUtility(document).importPageAsForm(textLayer, 0);
             OcrTextLayer.graft(document, page, form);
         }
@@ -658,26 +677,11 @@ public class NativeTesseractService {
                 if (rotate != 0) pix = replace(pix, pixRotateOrth(pix, rotate / 90));
                 boolean straightened = false;
                 if (options.deskew()) {
-                    FloatPointer angle = new FloatPointer(1);
-                    FloatPointer confidence = new FloatPointer(1);
-                    PIX deskewed = pixFindSkewAndDeskew(pix, 2, angle, confidence);
-                    // An unsure Leptonica returns a clone, and JavaCPP hands back the same Java
-                    // object for the same address, so the clone's reference is released through a
-                    // separate handle to keep pix itself valid.
-                    if (deskewed != null && deskewed.address() == pix.address()) {
-                        pixDestroy(new PIX(deskewed));
-                    } else if (deskewed != null && Math.abs(angle.get()) >= MIN_DESKEW_DEGREES) {
-                        pix = replace(pix, deskewed);
+                    Straightened deskewed = straightened(pix, MIN_DESKEW_DEGREES, index);
+                    if (deskewed != null) {
+                        pix = replace(pix, deskewed.pix());
                         straightened = true;
-                    } else if (deskewed != null) {
-                        pixDestroy(deskewed);
                     }
-                    log.debug(
-                            "Page {} skew {} degrees (confidence {}), straightened: {}",
-                            index + 1,
-                            angle.get(),
-                            confidence.get(),
-                            straightened);
                 }
                 pixSetResolution(pix, dpi, dpi);
                 Path base = workDir.resolve("page-" + index);
@@ -689,13 +693,23 @@ public class NativeTesseractService {
                     cleaned = pixCopy(null, pix);
                     if (cleaned != null) OcrPageCleaner.clean(cleaned, dpi, plan.sourceDpi());
                 }
-                PIX read = cleaned != null ? cleaned : pix;
+                PIX page = cleaned != null ? cleaned : pix;
+                Straightened level =
+                        options.deskew() ? null : straightened(page, MIN_READ_SKEW_DEGREES, index);
+                PIX read = level != null ? level.pix() : page;
+                if (level != null) pixSetResolution(read, dpi, dpi);
                 PIX input = smoothed(read, dpi);
                 Reading reading;
                 try {
                     reading = read(input, base);
+                    // Smoothing can leave layout analysis finding no text at all on a skewed page.
+                    if (reading != null && reading.text().isBlank() && input != read) {
+                        Reading sharp = read(read, Path.of(base + "-sharp"));
+                        if (sharp != null) reading = sharp;
+                    }
                 } finally {
                     if (input != read) pixDestroy(input);
+                    if (level != null) pixDestroy(level.pix());
                     if (cleaned != null) pixDestroy(cleaned);
                 }
                 if (reading == null) {
@@ -703,17 +717,54 @@ public class NativeTesseractService {
                             "Page {} not OCRed: Tesseract failed or ran past {} s",
                             index + 1,
                             PAGE_TIMEOUT_MS / 1000);
-                    return new PageResult(index, null, null, null, 0);
+                    return new PageResult(index, null, null, null, 0, 0);
                 }
                 OcrPageImages.Encoded replacement =
                         options.force() || straightened || options.cleanFinal()
                                 ? replacement(pix, plan)
                                 : null;
                 return new PageResult(
-                        index, reading.textLayer(), reading.text(), replacement, rotate);
+                        index,
+                        reading.textLayer(),
+                        reading.text(),
+                        replacement,
+                        rotate,
+                        level != null ? level.degrees() : 0);
             } finally {
                 pixDestroy(pix);
             }
+        }
+
+        /** A straightened copy of a page and the clockwise degrees Leptonica turned it. */
+        private record Straightened(PIX pix, float degrees) {}
+
+        /**
+         * A straightened copy of {@code pix}, or null when Leptonica is unsure of the skew or finds
+         * less than {@code minDegrees}.
+         */
+        private static Straightened straightened(PIX pix, float minDegrees, int index) {
+            FloatPointer angle = new FloatPointer(1);
+            FloatPointer confidence = new FloatPointer(1);
+            PIX deskewed =
+                    pixDeskewGeneral(pix, 0, SKEW_SEARCH_DEGREES, 0, 2, 0, angle, confidence);
+            log.debug(
+                    "Page {} skew {} degrees (confidence {})",
+                    index + 1,
+                    angle.get(),
+                    confidence.get());
+            if (deskewed == null) return null;
+            // An unsure Leptonica returns a clone, and JavaCPP hands back the same Java object for
+            // the same address, so the clone's reference is released through a separate handle to
+            // keep pix itself valid.
+            if (deskewed.address() == pix.address()) {
+                pixDestroy(new PIX(deskewed));
+                return null;
+            }
+            if (Math.abs(angle.get()) < minDegrees) {
+                pixDestroy(deskewed);
+                return null;
+            }
+            return new Straightened(deskewed, angle.get());
         }
 
         /** The page as OCRed, encoded at the plan's output DPI and form. */

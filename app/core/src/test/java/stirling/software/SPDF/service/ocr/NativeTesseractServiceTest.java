@@ -457,6 +457,39 @@ class NativeTesseractServiceTest {
             }
         }
 
+        @ParameterizedTest
+        @ValueSource(ints = {-6, 4})
+        void skewedPagesAreReadWholeOverTheScanAsItIs(int skew, @TempDir Path work)
+                throws Exception {
+            Outcome out = run(scannedPage(0, skew, fullPage()), OcrOptions.DEFAULT, work);
+
+            // Tesseract alone lost most of a page this far off, and words drawn on a sloped
+            // baseline came apart when the layer was extracted.
+            assertTrue(wordRecall(text(out.reload())) >= 0.9, out.sidecar());
+            try (PDDocument doc = out.reload()) {
+                // Only the copy Tesseract read was straightened: the scan itself is untouched.
+                assertEquals("png", images(doc.getPage(0).getResources()).get(0).getSuffix());
+            }
+            // The scan turned about its centre, taking the first line's start with it.
+            double turn = Math.toRadians(skew);
+            double centreX = PAGE_WIDTH / 72 * DPI / 2;
+            double centreY = PAGE_HEIGHT / 72 * DPI / 2;
+            double x = 200 - centreX;
+            double y = WORD_BASELINE - centreY;
+            float pointsPerPixel = 72f / DPI;
+            TextPosition first = firstPositionOf(out.reload(), "The");
+            assertEquals(
+                    (x * Math.cos(turn) - y * Math.sin(turn) + centreX) * pointsPerPixel,
+                    first.getX(),
+                    8,
+                    "x of The");
+            assertEquals(
+                    (x * Math.sin(turn) + y * Math.cos(turn) + centreY) * pointsPerPixel,
+                    first.getY(),
+                    8,
+                    "y of The");
+        }
+
         @Test
         void rotatePagesTurnsUpsideDownPagesUpright(@TempDir Path work) throws Exception {
             assumeTrue(Files.exists(Path.of(tessdata, "osd.traineddata")), "no osd.traineddata");
