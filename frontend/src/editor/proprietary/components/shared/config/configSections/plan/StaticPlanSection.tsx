@@ -109,7 +109,7 @@ const StaticPlanSection: React.FC<StaticPlanSectionProps> = ({
       features: planFeatures.SERVER,
       maxUsers: t(
         "plan.team.individualUsers",
-        "5 free users, then $1 per user/month",
+        "5 free users, then $1/user/month",
       ),
     },
     {

@@ -97,14 +97,22 @@ export const PlanSelectionStage: React.FC<PlanSelectionStageProps> = ({
                   plan.currency,
                   plan.userBlockSize === 1 ? 2 : 0,
                 )}
-                {period === "monthly"
-                  ? t("payment.capacityStage.perMonth", "/mo")
-                  : t("payment.capacityStage.perYear", "/yr")}{" "}
-                {plan.userBlockSize === 1
-                  ? t("payment.perUser", "per user")
-                  : t("payment.perUserBlock", "per {{users}} users", {
+                {plan.userBlockSize === 1 ? (
+                  period === "monthly" ? (
+                    t("payment.perUserMonth", "/user/month")
+                  ) : (
+                    t("payment.perUserYear", "/user/year")
+                  )
+                ) : (
+                  <>
+                    {period === "monthly"
+                      ? t("payment.capacityStage.perMonth", "/mo")
+                      : t("payment.capacityStage.perYear", "/yr")}{" "}
+                    {t("payment.perUserBlock", "per {{users}} users", {
                       users: plan.userBlockSize ?? USERS_PER_BLOCK,
                     })}
+                  </>
+                )}
               </Text>
             </button>
           );

@@ -248,6 +248,7 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
         blockPrice={blockPrice}
         currency={currency}
         period={period}
+        isYearly={isYearly}
         adjusting={adjusting}
         continueDisabled={
           belowMinimumCapacity ||
@@ -332,6 +333,7 @@ interface CapacitySummaryProps {
   blockPrice: number;
   currency: string;
   period: string;
+  isYearly: boolean;
   /** Changing an existing plan rather than buying a first one. */
   adjusting: boolean;
   continueDisabled: boolean;
@@ -347,6 +349,7 @@ function CapacitySummary({
   blockPrice,
   currency,
   period,
+  isYearly,
   adjusting,
   continueDisabled,
   onContinue,
@@ -386,17 +389,15 @@ function CapacitySummary({
         <Group justify="space-between" wrap="nowrap">
           <Text size="sm" c="dimmed">
             {blockSize === 1
-              ? t(
-                  "payment.capacityStage.seatLineItem",
-                  "Team · {{price}}{{period}} per user",
-                  {
-                    price: formatPrice(blockPrice, currency),
-                    period,
-                  },
-                )
+              ? t("payment.capacityStage.seatLineItem", "{{price}}{{period}}", {
+                  price: formatPrice(blockPrice, currency),
+                  period: isYearly
+                    ? t("payment.perUserYear", "/user/year")
+                    : t("payment.perUserMonth", "/user/month"),
+                })
               : t(
                   "payment.capacityStage.lineItem",
-                  "Team · {{price}}{{period}} per {{block}} users",
+                  "{{price}}{{period}} per {{block}} users",
                   {
                     price: formatPrice(blockPrice, currency, 0),
                     period,

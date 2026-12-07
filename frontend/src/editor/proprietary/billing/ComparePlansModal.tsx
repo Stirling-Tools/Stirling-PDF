@@ -76,7 +76,7 @@ export function ComparePlansModal({
         name: t("portal.billing.compare.teamName", "Team"),
         price: t(
           "portal.billing.compare.teamPrice",
-          "$1 per user/month or $10 per user/year",
+          "$1/user/month or $10/user/year",
           {
             users: USERS_PER_BLOCK,
           },

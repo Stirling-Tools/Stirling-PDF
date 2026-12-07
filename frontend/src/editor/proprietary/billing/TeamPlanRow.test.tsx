@@ -107,9 +107,7 @@ describe("TeamPlanRow", () => {
         )}
       />,
     );
-    expect(
-      screen.getByText("Add users for $1 per user/month"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Add users for $1/user/month")).toBeInTheDocument();
     cloud.unmount();
 
     render(

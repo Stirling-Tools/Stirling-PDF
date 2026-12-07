@@ -158,13 +158,9 @@ export function TeamPlanRow({
               "portal.billing.team.midFreeSelfHosted",
               "The free tier covers your first users",
             )
-          : t(
-              "portal.billing.team.midFree",
-              "Add users for $1 per user/month",
-              {
-                users: USERS_PER_BLOCK,
-              },
-            )
+          : t("portal.billing.team.midFree", "Add users for $1/user/month", {
+              users: USERS_PER_BLOCK,
+            })
         : processorActive
           ? t("portal.billing.team.midIncluded", "Included with your Team base")
           : t(

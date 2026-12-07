@@ -58,7 +58,7 @@ it("preserves fractional seat prices in the period picker and renewal amount", (
       />
     </MantineProvider>,
   );
-  expect(screen.getByText("CAD1.39/mo per user")).toBeInTheDocument();
+  expect(screen.getAllByText("CAD1.39/user/month")).toHaveLength(2);
   expect(screen.getByText(/Renews at CAD9.73\/mo/)).toBeInTheDocument();
 });
 it("allows a reduction at renewal even when current usage exceeds the future allowance", () => {
