@@ -61,9 +61,9 @@ function moveCaption(
   { pageIndex, mcid, target }: CaptionMove,
 ): string | null {
   const body = (num: number) => bodies.get(num) ?? pdf.objectBody(num);
-  const owner = ownerOf(pdf, parentTree, pageIndex, mcid);
+  const owner = parentTree.owner(pageIndex, mcid);
   if (owner === null) return "no structure element owns the caption's text";
-  const held = ownerOf(pdf, parentTree, target.pageIndex, target.mcid);
+  const held = parentTree.owner(target.pageIndex, target.mcid);
   const holder = held === null ? null : holderOf(nodes, held, target.of);
   if (held === null || holder === null) {
     return `what it captions is in no ${target.of}`;
@@ -106,17 +106,6 @@ function moveCaption(
   bodies.set(caption, moved);
   nodes.forget([caption]);
   return null;
-}
-
-function ownerOf(
-  pdf: RawPdf,
-  parentTree: ParentTreeWriter,
-  pageIndex: number,
-  mcid: number,
-): number | null {
-  const pageNum = pdf.pageNumberAt(pageIndex);
-  const slots = pageNum === null ? null : parentTree.slots(pageNum);
-  return referencedObject(slots?.[mcid] ?? "");
 }
 
 // A Figure is found as the block, not by its /S: a retag to Figure in the same

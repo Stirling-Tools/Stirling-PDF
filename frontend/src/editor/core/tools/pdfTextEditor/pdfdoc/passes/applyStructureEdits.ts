@@ -22,6 +22,10 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/captionElements";
 import { cutElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/cutElements";
 import {
+  groupElements,
+  type BlockGroup,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/groupElements";
+import {
   replaceTableWithParagraphs,
   retagTableCells,
   type CellTagEdit,
@@ -95,6 +99,11 @@ export interface StructureEdit {
    * retag, or the type of the element the save adds.
    */
   caption?: CaptionTarget;
+  /**
+   * Wrap blocks in a new element (see groupElements), `mcid` addressing the
+   * first, once every element the save adds is in the tree.
+   */
+  group?: BlockGroup;
 }
 
 export interface StructureEditFailure {
@@ -166,7 +175,7 @@ export async function applyStructureEdits(
   );
   const cutsFromAdded = cutsFromAddedElements(added, cuts);
   for (const edit of edits) {
-    if (edit.newElement || edit.cut || edit.caption) continue;
+    if (edit.newElement || edit.cut || edit.caption || edit.group) continue;
     const owner = elementOwning(pdf, treeRoot, edit);
     if (typeof owner === "string") {
       failures.push({ edit, reason: owner });
@@ -278,6 +287,17 @@ export async function applyStructureEdits(
   );
   for (const [index, reason] of unmoved) {
     failures.push({ edit: captions[index].edit, reason });
+  }
+  const groups = edits.filter((edit) => edit.group);
+  const ungrouped = groupElements(
+    pdf,
+    nodes,
+    bodies,
+    parentTree,
+    groups.flatMap((edit) => (edit.group ? [edit.group] : [])),
+  );
+  for (const [index, reason] of ungrouped) {
+    failures.push({ edit: groups[index], reason });
   }
   const { streams, failed } = await markDecorative(
     pdf,

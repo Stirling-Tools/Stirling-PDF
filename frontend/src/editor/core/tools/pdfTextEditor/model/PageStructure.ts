@@ -220,6 +220,24 @@ export interface CaptionHolder {
   first: boolean;
 }
 
+/** What the session can wrap blocks in, and the element each block is wrapped in first. */
+export const BLOCK_GROUP_ITEMS = {
+  TOC: "TOCI",
+} as const satisfies Partial<Record<StructureType, StructureType>>;
+
+export type BlockGroupType = keyof typeof BLOCK_GROUP_ITEMS;
+
+/**
+ * Why a block cannot join a group: only a paragraph standing on its own
+ * can, not one in a table or another group.
+ */
+export type GroupBlocker =
+  | "untagged"
+  | "not-paragraph"
+  | "in-table"
+  | "grouped"
+  | ReadOnlyReason;
+
 /**
  * Why text cannot be retagged. "not-text" is a block holding more than text,
  * such as a list item or table cell, whose retagging would break the

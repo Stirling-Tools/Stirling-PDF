@@ -14,10 +14,13 @@ import {
   isDescribableType,
   isInlineType,
   type AddedElement,
+  BLOCK_GROUP_ITEMS,
   type AddedTable,
+  type BlockGroupType,
   type CaptionHolder,
   type CutElement,
   type DescriptionBlocker,
+  type GroupBlocker,
   type ReadOnlyReason,
   type RetagBlocker,
 } from "@editor/tools/pdfTextEditor/model/PageStructure";
@@ -100,6 +103,13 @@ export interface BlockRetag {
   type: StructureType;
 }
 
+/** A block in a group the session makes, by text on its page it owns. */
+interface GroupMember {
+  pageIndex: number;
+  mcid: number;
+  key: string;
+}
+
 export class EditorDocument {
   readonly module: WrappedPdfiumModule;
   readonly docPtr: number;
@@ -141,6 +151,14 @@ export class EditorDocument {
   private readonly captions = new Map<
     string,
     { pageIndex: number; mcid: number; holder: CaptionHolder }
+  >();
+  /**
+   * Blocks the session wraps in a new element, by the first's block key: each
+   * by text on its page it owns, in reading order.
+   */
+  private readonly groups = new Map<
+    string,
+    { type: BlockGroupType; members: GroupMember[] }
   >();
   /** The file's blocks' /Alt, by block key. */
   private readonly fileBlockAlts: ReadonlyMap<string, string | null>;
@@ -789,9 +807,9 @@ export class EditorDocument {
     if (!block || blocker) {
       throw new Error(`MCID ${mcid} cannot be a caption: ${blocker}`);
     }
-    // Moving it out of its cell would break the table.
-    if (this.table(pageIndex, mcid)) {
-      throw new Error(`MCID ${mcid} is in a table`);
+    // Moving it out of its cell or group would break that.
+    if (this.table(pageIndex, mcid) || this.groupOf(pageIndex, mcid)) {
+      throw new Error(`MCID ${mcid} is in a table or group`);
     }
     const target = this.captionTarget(holder);
     const held = this.structure(holder.pageIndex).block(holder.mcid);
@@ -852,6 +870,114 @@ export class EditorDocument {
     return address === null
       ? null
       : { pageIndex, mcid: address, first, of: "Figure" };
+  }
+
+  /** The group the session put the block the text `mcid` marks in; null for none. */
+  groupOf(
+    pageIndex: number,
+    mcid: number,
+  ): { key: string; type: BlockGroupType } | null {
+    const block = this.structure(pageIndex).block(mcid);
+    if (!block) return null;
+    for (const [key, { type, members }] of this.groups) {
+      if (members.some((member) => member.key === block.key)) {
+        return { key, type };
+      }
+    }
+    return null;
+  }
+
+  /** Why the block the text `mcid` marks cannot join a group, or null when it can. */
+  cannotGroup(pageIndex: number, mcid: number): GroupBlocker | null {
+    const structure = this.structure(pageIndex);
+    const block = structure.block(mcid);
+    if (!block || structure.decorative(mcid)) return "untagged";
+    if (structure.readOnly) return structure.readOnly;
+    if (this.table(pageIndex, mcid)) return "in-table";
+    if (block.type !== "P") return "not-paragraph";
+    return this.groupOf(pageIndex, mcid) ? "grouped" : null;
+  }
+
+  /**
+   * Wrap the blocks the texts `members` mark in a new `type`, each in its
+   * item element (BLOCK_GROUP_ITEMS), read in the order the pages show them.
+   * Returns the group's key. Throws when there are none, or one cannot join
+   * (cannotGroup).
+   */
+  groupBlocks(
+    type: BlockGroupType,
+    members: readonly { pageIndex: number; mcid: number }[],
+  ): string {
+    const byKey = new Map<string, GroupMember>();
+    for (const { pageIndex, mcid } of members) {
+      const blocker = this.cannotGroup(pageIndex, mcid);
+      const key = this.structure(pageIndex).block(mcid)?.key;
+      if (blocker || !key) {
+        throw new Error(`MCID ${mcid} cannot be grouped: ${blocker}`);
+      }
+      if (!byKey.has(key)) byKey.set(key, { pageIndex, mcid, key });
+    }
+    const ordered = this.inReadingOrder([...byKey.values()]);
+    if (ordered.length === 0) throw new Error("No blocks to group");
+    this.groups.set(ordered[0].key, { type, members: ordered });
+    this.republishGroup(ordered);
+    return ordered[0].key;
+  }
+
+  /** Drop group `key`: its blocks are read where they stand again. */
+  ungroup(key: string): void {
+    const group = this.groups.get(key);
+    if (!group) return;
+    this.groups.delete(key);
+    this.republishGroup(group.members);
+  }
+
+  private republishGroup(members: readonly GroupMember[]): void {
+    for (const pageIndex of new Set(members.map((m) => m.pageIndex))) {
+      this.pageCache.get(pageIndex)?.bumpRevision();
+    }
+  }
+
+  private inReadingOrder(members: readonly GroupMember[]): GroupMember[] {
+    const positions = new Map<number, Map<number, number>>();
+    const position = ({ pageIndex, mcid }: GroupMember) => {
+      let onPage = positions.get(pageIndex);
+      if (!onPage) {
+        onPage = new Map();
+        const page = this.pageCache.get(pageIndex);
+        const content = page ? taggedContentInReadingOrder(page) : [];
+        for (const [index, c] of content.entries()) {
+          if (!onPage.has(c.mcid)) onPage.set(c.mcid, index);
+        }
+        positions.set(pageIndex, onPage);
+      }
+      return onPage.get(mcid) ?? Infinity;
+    };
+    return [...members].sort(
+      (a, b) => a.pageIndex - b.pageIndex || position(a) - position(b),
+    );
+  }
+
+  /**
+   * One edit per group, its members as the save finds them. A member since
+   * made decorative, or whose text was deleted, is left out.
+   */
+  private groupEdits(): StructureEdit[] {
+    return [...this.groups.values()].flatMap(({ type, members }) => {
+      const found = members.flatMap(({ pageIndex, mcid, key }) => {
+        const structure = this.structure(pageIndex);
+        if (structure.block(mcid)?.key !== key || structure.decorative(mcid)) {
+          return [];
+        }
+        const address =
+          structure.fileMcid(mcid) ?? this.carriedAdded(pageIndex, key);
+        return address === null ? [] : [{ pageIndex, mcid: address }];
+      });
+      const [first] = found;
+      if (!first) return [];
+      const group = { type, item: BLOCK_GROUP_ITEMS[type], members: found };
+      return [{ ...first, decorative: false, group }];
+    });
   }
 
   /** The MCID of the element the session added that is block `key`, while its content is on the page; else null. */
@@ -1200,6 +1326,7 @@ export class EditorDocument {
       ...blockLangs,
       ...blockAlts,
       ...this.captionEdits(),
+      ...this.groupEdits(),
     ];
   }
 
