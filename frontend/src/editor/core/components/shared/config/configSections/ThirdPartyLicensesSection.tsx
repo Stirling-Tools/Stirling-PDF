@@ -1,10 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Group, Loader, Paper, Stack, Text } from "@mantine/core";
+import {
+  Alert,
+  Group,
+  Loader,
+  Paper,
+  Stack,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import { column, DataTable, type DataTableColumn } from "@editor/ui";
+import { ActionIcon } from "@editor/ui/ActionIcon";
+import { Icon } from "@editor/ui/Icon";
 import { isAxiosError } from "axios";
 import apiClient from "@editor/services/apiClient";
 import frontendLicenses from "../../../../../../assets/3rdPartyLicenses.json"; // oxlint-disable-line no-restricted-imports -- asset lives outside @editor alias root
+import {
+  dedupeDependencies,
+  matchesLicenseQuery,
+} from "@editor/components/shared/config/configSections/licenseDisplay";
+import type { DependencyRow } from "@editor/components/shared/config/configSections/licenseDisplay";
 
 export interface Dependency {
   moduleName?: string;
@@ -25,22 +40,27 @@ interface LicensesSectionBodyProps {
 
 function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
   const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+
   const sortedDependencies = useMemo(
     () =>
-      [...dependencies].sort((a, b) =>
+      dedupeDependencies(dependencies).sort((a, b) =>
         (a.moduleName || "").localeCompare(b.moduleName || ""),
       ),
     [dependencies],
   );
 
-  const getDependencyKey = (dependency: Dependency) =>
-    [
-      dependency.moduleName ?? "module",
-      dependency.moduleVersion ?? "version",
-      dependency.moduleUrl ?? "url",
-    ].join(":");
+  const filteredDependencies = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) {
+      return sortedDependencies;
+    }
+    return sortedDependencies.filter((dependency) =>
+      matchesLicenseQuery(dependency, needle),
+    );
+  }, [query, sortedDependencies]);
 
-  const columns = useMemo<DataTableColumn<Dependency>[]>(
+  const columns = useMemo<DataTableColumn<DependencyRow>[]>(
     () => [
       column.text({
         key: "module",
@@ -84,6 +104,11 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
     [t],
   );
 
+  const emptyLabel =
+    dependencies.length === 0
+      ? t("settings.licenses.empty", "No dependencies found.")
+      : t("settings.licenses.noMatch", "No matching dependencies.");
+
   return (
     <Stack gap="lg">
       <Paper withBorder p="md" radius="md">
@@ -104,10 +129,51 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
 
           <DataTable
             columns={columns}
-            rows={sortedDependencies}
-            rowKey={getDependencyKey}
-            empty={t("settings.licenses.empty", "No dependencies found.")}
+            rows={filteredDependencies}
+            rowKey={(row) => row.rowId}
+            empty={emptyLabel}
             defaultSort={{ key: "module", direction: "asc" }}
+            toolbar={
+              <Stack gap="xs">
+                <TextInput
+                  placeholder={t(
+                    "settings.licenses.searchPlaceholder",
+                    "Search dependencies",
+                  )}
+                  aria-label={t(
+                    "settings.licenses.searchPlaceholder",
+                    "Search dependencies",
+                  )}
+                  value={query}
+                  onChange={(event) => setQuery(event.currentTarget.value)}
+                  rightSectionPointerEvents="all"
+                  rightSection={
+                    query.trim().length > 0 ? (
+                      <ActionIcon
+                        variant="quiet"
+                        size="sm"
+                        aria-label={t(
+                          "settings.licenses.clearSearch",
+                          "Clear search",
+                        )}
+                        onClick={() => setQuery("")}
+                      >
+                        <Icon name="x" size="1rem" />
+                      </ActionIcon>
+                    ) : null
+                  }
+                />
+                <Text size="xs" c="dimmed">
+                  {t(
+                    "settings.licenses.showingCount",
+                    "{{count}} dependencies",
+                    {
+                      count: filteredDependencies.length,
+                    },
+                  )}
+                </Text>
+              </Stack>
+            }
           />
         </Stack>
       </Paper>
