@@ -32,10 +32,18 @@ async function turnImage(
   return { buffer: bytes.buffer, dataUrl };
 }
 
-/** Swaps a rect's width and height about `centre` (default: its own), keeping it on the page. */
+/**
+ * Swaps a rect's width and height about `centre` (default: its own), keeping it on the
+ * page and shrinking it evenly if it no longer fits.
+ */
 export function turnRect(rect: Rect, page: Size, centre?: Position): Rect {
-  const width = Math.min(rect.size.height, page.width);
-  const height = Math.min(rect.size.width, page.height);
+  const scale = Math.min(
+    1,
+    page.width / rect.size.height,
+    page.height / rect.size.width,
+  );
+  const width = rect.size.height * scale;
+  const height = rect.size.width * scale;
   const cx = centre?.x ?? rect.origin.x + rect.size.width / 2;
   const cy = centre?.y ?? rect.origin.y + rect.size.height / 2;
   const clamp = (v: number, max: number) => Math.max(0, Math.min(v, max));
@@ -71,6 +79,8 @@ export function uprightImageStampHandler<
       if (turns === 0) return base.create(context);
       // EmbedPDF clamps the unturned rect to the page, which shifts it near an edge.
       let clickedAt: Position | undefined;
+      // Clicks are ignored while an image turns, so one click places one stamp.
+      let turning = false;
       const handler = base.create({
         ...context,
         onCommit: (annotation, createContext) => {
@@ -82,11 +92,11 @@ export function uprightImageStampHandler<
             context.onCommit(annotation, createContext);
             return;
           }
-          // Read now: another click can land while the image is turning.
-          const centre = clickedAt;
+          turning = true;
           void turnImage(data, turns)
             .catch(() => null)
             .then((turned) => {
+              turning = false;
               if (!turned) {
                 context.onCommit(annotation, createContext);
                 return;
@@ -98,7 +108,7 @@ export function uprightImageStampHandler<
                   ...(stamp.imageSrc ? { imageSrc: turned.dataUrl } : {}),
                   rect:
                     turns % 2 === 1
-                      ? turnRect(annotation.rect, context.pageSize, centre)
+                      ? turnRect(annotation.rect, context.pageSize, clickedAt)
                       : annotation.rect,
                 },
                 {
@@ -114,6 +124,7 @@ export function uprightImageStampHandler<
       return {
         ...handler,
         onPointerDown: (pos, ...rest) => {
+          if (turning) return;
           clickedAt = pos;
           onPointerDown(pos, ...rest);
         },
