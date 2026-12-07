@@ -51,7 +51,8 @@ export async function resolveToolErrorMessage(
   error: unknown,
   getErrorMessage?: (error: unknown) => string | Promise<string>,
 ): Promise<string> {
-  const message = (await getErrorMessage?.(error)) || extractErrorMessage(error);
+  const message =
+    (await getErrorMessage?.(error)) || extractErrorMessage(error);
   const transportText =
     (error instanceof Error && message === error.message) ||
     (axios.isAxiosError(error) && message === error.response?.data);
