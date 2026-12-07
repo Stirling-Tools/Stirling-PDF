@@ -414,6 +414,7 @@ export class PageStructure {
     fieldTooltips?: FieldTooltips,
     describedAs: DescriptionLookup = () => undefined,
     inUntaggedTable: (key: string) => boolean = () => false,
+    tagsPopups?: () => boolean,
   ) {
     this.elements = elements;
     this.readOnly = readOnly;
@@ -429,7 +430,11 @@ export class PageStructure {
       readOnly,
       fieldTooltips,
     );
-    this.comments = new PageComments(annotations.comments, readOnly);
+    this.comments = new PageComments(
+      annotations.comments,
+      readOnly,
+      tagsPopups,
+    );
     this.fileElements = new Set(elements);
     for (const el of elements) {
       for (const mcid of el.mcids) this.byMcid.set(mcid, el);

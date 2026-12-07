@@ -97,17 +97,24 @@ function untaggedPdf(): Uint8Array {
   );
 }
 
-/** The line tagged as paragraph 9 (MCID 0) in Document 8; with `held`, an Annot 10 holding the sticky note. */
-function taggedPdf({ held = false } = {}): Uint8Array {
-  const parentTree = held ? " 1 10 0 R" : "";
+/**
+ * The line tagged as paragraph 9 (MCID 0) in Document 8. With `held` an
+ * Annot 10 holds the sticky note, and with `popupHeld` its described popup.
+ */
+function taggedPdf({ held = false, popupHeld = false } = {}): Uint8Array {
+  const holds = held ? [NOTE, ...(popupHeld ? [POPUP] : [])] : [];
+  const keyOf = (num: number) => holds.indexOf(num) + 1;
+  const parentTree = holds.map((num) => ` ${keyOf(num)} 10 0 R`).join("");
+  const objrs = holds.map((num) => `<< /Type /OBJR /Obj ${num} 0 R >>`);
   const objects = page(
     `/P <</MCID 0>> BDC ${LINE}EMC\n`,
     " /StructParents 0",
-  ).map((o) =>
-    held && o.num === NOTE
-      ? { ...o, body: o.body.replace(" >>", " /StructParent 1 >>") }
-      : o,
-  );
+  ).map((o) => {
+    if (!holds.includes(o.num)) return o;
+    const described = o.num === POPUP ? " /Contents (Check the totals)" : "";
+    const entries = ` /StructParent ${keyOf(o.num)}${described} >>`;
+    return { ...o, body: o.body.replace(/ >>$/, entries) };
+  });
   return buildClassicPdf(
     [
       {
@@ -117,7 +124,7 @@ function taggedPdf({ held = false } = {}): Uint8Array {
       ...objects,
       {
         num: 7,
-        body: `<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [9 0 R]${parentTree}] >> /ParentTreeNextKey 2 >>`,
+        body: `<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [9 0 R]${parentTree}] >> /ParentTreeNextKey ${holds.length + 1} >>`,
       },
       {
         num: 8,
@@ -131,7 +138,7 @@ function taggedPdf({ held = false } = {}): Uint8Array {
         ? [
             {
               num: 10,
-              body: `<< /Type /StructElem /S /Annot /P 8 0 R /Pg 3 0 R /K << /Type /OBJR /Obj ${NOTE} 0 R >> >>`,
+              body: `<< /Type /StructElem /S /Annot /P 8 0 R /Pg 3 0 R /K [${objrs.join(" ")}] >>`,
             },
           ]
         : []),
@@ -247,6 +254,7 @@ describe("reading comments", () => {
         rect: { x: 300, y: 690, width: 20, height: 20 },
         contents: "Check the totals",
         holder: null,
+        popup: { annotation: POPUP, contents: null, holder: null },
       },
       {
         annotation: STAMP,
@@ -255,6 +263,7 @@ describe("reading comments", () => {
         rect: { x: 72, y: 500, width: 128, height: 40 },
         contents: null,
         holder: null,
+        popup: null,
       },
     ]);
   });
@@ -284,7 +293,7 @@ describe("reading comments", () => {
 });
 
 describe("tagging comments", () => {
-  test("tags each comment as an Annot after the text before it, keeping its description", async () => {
+  test("tags each comment as an Annot after the text before it, keeping its description and holding its popup", async () => {
     const doc = await open(untaggedPdf());
     autoTag(doc);
 
@@ -296,10 +305,11 @@ describe("tagging comments", () => {
       "/Annot",
     ]);
     const note = holder(pdf, NOTE)!;
-    expect(kidsOf(pdf, note)).toEqual([`OBJR ${NOTE}`]);
+    expect(kidsOf(pdf, note)).toEqual([`OBJR ${NOTE}`, `OBJR ${POPUP}`]);
+    expect(holder(pdf, POPUP)).toBe(note);
     expect(kidsOf(pdf, holder(pdf, STAMP)!)).toEqual([`OBJR ${STAMP}`]);
     expect(contents(pdf, NOTE)).toBe("Check the totals");
-    expect(holder(pdf, POPUP)).toBeNull();
+    expect(contents(pdf, POPUP)).toBe("Check the totals");
     expect(holder(pdf, HIDDEN)).toBeNull();
   });
 
@@ -331,14 +341,64 @@ describe("tagging comments", () => {
     expect(doc.annotationEdits()).toEqual([]);
   });
 
-  test("leaves a comment the file gives an element alone", async () => {
-    const doc = await open(taggedPdf({ held: true }));
+  test("leaves a comment the file gives an element alone, its popup with it", async () => {
+    const doc = await open(taggedPdf({ held: true, popupHeld: true }));
     expect(
       taggableComments(doc, 0).map((comment) => comment.annotation),
     ).toEqual([STAMP]);
     expect(
       annotationAccessibility(doc, 0, { kind: "comment", index: 0 }),
     ).toMatchObject({ tagged: true });
+  });
+});
+
+describe("comment popups", () => {
+  test("puts a popup in the Annot the file gives its comment, with the comment's description", async () => {
+    const doc = await open(taggedPdf({ held: true }));
+    expect(
+      taggableComments(doc, 0).map((comment) => comment.annotation),
+    ).toEqual([NOTE, STAMP]);
+    new HistoryStack().execute(
+      new TagCommentCommand({ pageIndex: 0, annotation: NOTE }),
+      doc,
+    );
+
+    const pdf = await saved(doc);
+    expect(kidsOf(pdf, documentElement(pdf))).toEqual(["/P", "/Annot"]);
+    expect(kidsOf(pdf, 10)).toEqual([`OBJR ${NOTE}`, `OBJR ${POPUP}`]);
+    expect(holder(pdf, POPUP)).toBe(10);
+    expect(contents(pdf, POPUP)).toBe("Check the totals");
+  });
+
+  test("keeps a held popup's description in step with its comment's", async () => {
+    const doc = await open(taggedPdf({ held: true, popupHeld: true }));
+    new HistoryStack().execute(
+      new SetCommentContentsCommand({
+        pageIndex: 0,
+        annotation: NOTE,
+        contents: "Check the totals add up",
+      }),
+      doc,
+    );
+    expect(contents(await saved(doc), POPUP)).toBe("Check the totals add up");
+  });
+
+  test("leaves popups out of the tree in a file the save claims PDF/UA-2 for", async () => {
+    const doc = await open(untaggedPdf());
+    doc.setConformanceClaim(2);
+    autoTag(doc);
+
+    const edited = doc.annotationEdits().map((edit) => edit.annotation);
+    expect(edited).toContain(NOTE);
+    expect(edited).not.toContain(POPUP);
+  });
+
+  test("needs no tagging for a comment the file holds without its popup under PDF/UA-2", async () => {
+    const doc = await open(taggedPdf({ held: true }));
+    doc.setConformanceClaim(2);
+    expect(
+      taggableComments(doc, 0).map((comment) => comment.annotation),
+    ).toEqual([STAMP]);
   });
 });
 
@@ -457,9 +517,10 @@ describe("comments in a word processor's tagged export", () => {
     const pdf = (await RawPdf.parse(bytes))!;
     const annot = pdf.objectBody(Number(comments[0].holder))!;
     expect(pdf.dictName(annot, "S")).toBe("Annot");
+    expect(comments[0].popup).toMatchObject({ contents: null, holder: null });
   });
 
-  test("gives the review each comment PDFium draws, and not the note's popup", async () => {
+  test("gives the review each comment PDFium draws, the note still to tag for its popup", async () => {
     const doc = await openSample();
     expect(
       doc.page(PAGE).annotations.map((box) => {
@@ -472,7 +533,7 @@ describe("comments in a word processor's tagged export", () => {
     ).toEqual([
       {
         kind: "comment",
-        tagged: true,
+        tagged: false,
         description: "Sales expect both contracts to close in October.",
       },
       {
@@ -489,7 +550,7 @@ describe("comments in a word processor's tagged export", () => {
     ]);
   });
 
-  test("tags each comment nothing holds after the text it sits by, and leaves the note's Annot", async () => {
+  test("tags each comment nothing holds after the text it sits by, and puts the note's popup in the note's Annot", async () => {
     const comments = (await readFileStructure(
       await sampleBytes(),
     ))!.comments.get(PAGE)!;
@@ -526,13 +587,16 @@ describe("comments in a word processor's tagged export", () => {
       "/P",
       "/Note",
     ]);
-    for (const { annotation } of comments) {
+    const [note, ...others] = comments;
+    for (const { annotation } of others) {
       expect(kidsOf(pdf, holder(pdf, annotation)!)).toEqual([
         `OBJR ${annotation}`,
       ]);
     }
-    expect(holder(pdf, comments[0].annotation)).toBe(
-      Number(comments[0].holder),
-    );
+    expect(holder(pdf, note.annotation)).toBe(Number(note.holder));
+    expect(kidsOf(pdf, Number(note.holder))).toEqual([
+      `OBJR ${note.annotation}`,
+      `OBJR ${note.popup!.annotation}`,
+    ]);
   });
 });

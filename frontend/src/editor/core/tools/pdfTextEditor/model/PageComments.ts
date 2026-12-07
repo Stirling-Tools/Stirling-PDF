@@ -1,4 +1,7 @@
-import type { CommentAnnotation } from "@editor/tools/pdfTextEditor/model/CommentAnnotation";
+import type {
+  CommentAnnotation,
+  CommentPopup,
+} from "@editor/tools/pdfTextEditor/model/CommentAnnotation";
 import type { ReadOnlyReason } from "@editor/tools/pdfTextEditor/model/PageStructure";
 
 /** A change to one of the page's comments, for the save (see AnnotationEdit). */
@@ -8,20 +11,34 @@ export interface CommentEdit {
   newAnnot: boolean;
   /** The /Contents to save, null for none; absent leaves the file's. */
   contents?: string | null;
+  popup?: PopupEdit;
+}
+
+/** A change to a comment's popup, which the save writes after the comment's. */
+export interface PopupEdit {
+  annotation: number;
+  /** True when the save gives it to the element holding its comment. */
+  joins: boolean;
+  /** The /Contents to save, its comment's description; absent leaves the file's. */
+  contents?: string;
 }
 
 /**
  * The page's comments and the session's unsaved changes to them: which the
  * session gives an Annot element, and the description each is read by.
+ * Tagging a comment covers its popup where the save tags popups: the popup
+ * joins the comment's element and carries its description.
  */
 export class PageComments {
   private readonly comments: ReadonlyMap<number, CommentAnnotation>;
   private readonly tagged = new Set<number>();
   private readonly contentsEdits = new Map<number, string | null>();
 
+  /** `tagsPopups` is read on each call, as the file's PDF/UA claim can change. */
   constructor(
     comments: readonly CommentAnnotation[],
     private readonly readOnly: ReadOnlyReason | null,
+    private readonly tagsPopups: () => boolean = () => true,
   ) {
     this.comments = new Map(comments.map((c) => [c.annotation, c]));
   }
@@ -30,24 +47,29 @@ export class PageComments {
     return [...this.comments.values()];
   }
 
-  /** True when an element holds the comment: the file's, or an Annot the session gives it. */
+  /**
+   * True when the comment needs no tagging: an element holds it and any
+   * popup the save tags, the file's or one the session gives them.
+   */
   held(annotation: number): boolean {
-    return (
-      this.known(annotation).holder !== null || this.tagged.has(annotation)
-    );
+    return this.tagged.has(annotation) || this.fileHeld(this.known(annotation));
   }
 
   /**
    * Give the comment an Annot element of its own, or take it back with
    * false. Throws for a page whose save cannot write it, a comment the page
-   * does not have, and one the file already gives an element.
+   * does not have, and, tagging, one the file already holds.
    */
   setTagged(annotation: number, tagged: boolean): void {
-    if (this.editable(annotation).holder !== null) {
+    const comment = this.editable(annotation);
+    if (!tagged) {
+      this.tagged.delete(annotation);
+      return;
+    }
+    if (this.fileHeld(comment)) {
       throw new Error(`Comment ${annotation} already has an element`);
     }
-    if (tagged) this.tagged.add(annotation);
-    else this.tagged.delete(annotation);
+    this.tagged.add(annotation);
   }
 
   /** The comment's /Contents as it will be saved: the session's, else the file's. Throws for an unknown comment. */
@@ -67,19 +89,56 @@ export class PageComments {
 
   edits(): CommentEdit[] {
     return this.all().flatMap((comment) => {
-      const newAnnot = this.tagged.has(comment.annotation);
+      const tagged = this.tagged.has(comment.annotation);
       const described = this.contentsEdits.has(comment.annotation);
-      if (!newAnnot && !described) return [];
+      if (!tagged && !described) return [];
+      const popup = this.popupEdit(comment, tagged);
       return [
         {
           comment,
-          newAnnot,
+          newAnnot: tagged && comment.holder === null,
           ...(described && {
             contents: this.contentsEdits.get(comment.annotation)!,
           }),
+          ...(popup && { popup }),
         },
       ];
     });
+  }
+
+  /** A popup the comment's edit leaves in the tree carries the comment's description. */
+  private popupEdit(
+    comment: CommentAnnotation,
+    tagged: boolean,
+  ): PopupEdit | null {
+    const popup = this.taggedPopup(comment);
+    if (!popup) return null;
+    const joins = tagged && popup.holder === null;
+    if (!joins && popup.holder === null) return null;
+    const description = this.contents(comment.annotation);
+    const contents =
+      description?.trim() && description !== popup.contents
+        ? description
+        : undefined;
+    if (!joins && contents === undefined) return null;
+    return {
+      annotation: popup.annotation,
+      joins,
+      ...(contents !== undefined && { contents }),
+    };
+  }
+
+  /** True when the file holds the comment and any popup the save tags, the popup described. */
+  private fileHeld(comment: CommentAnnotation): boolean {
+    if (comment.holder === null) return false;
+    const popup = this.taggedPopup(comment);
+    return (
+      popup === null || (popup.holder !== null && !!popup.contents?.trim())
+    );
+  }
+
+  private taggedPopup(comment: CommentAnnotation): CommentPopup | null {
+    return this.tagsPopups() ? comment.popup : null;
   }
 
   private editable(annotation: number): CommentAnnotation {

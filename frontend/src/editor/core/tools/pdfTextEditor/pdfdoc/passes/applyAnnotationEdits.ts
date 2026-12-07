@@ -5,7 +5,7 @@
  * /StructParent and that key's ParentTree entry (ISO 32000-1 14.7.4.4).
  * PDF/UA-1 7.18 also wants the annotation's /Contents, a widget in a Form
  * element with its field's /TU, any other annotation but a link in an Annot
- * element, and /Tabs /S on its page.
+ * element (a popup in its parent's), and /Tabs /S on its page.
  */
 import { elementKids } from "@editor/tools/pdfTextEditor/pdfdoc/markedContent";
 import {
@@ -56,6 +56,11 @@ export interface AnnotationEdit {
    * their edits.
    */
   newElement?: { type: HolderType; after: number | null };
+  /**
+   * Give it to the element holding annotation `sameElementAs`, as the edits
+   * before it leave the tree; absent leaves it where it is.
+   */
+  sameElementAs?: number;
   /** The new /Contents; null removes it, absent leaves it. */
   contents?: string | null;
   /**
@@ -113,7 +118,7 @@ export async function applyAnnotationEdits(
   if (typeof skeleton === "string") throw fail(skeleton);
   const pdf = skeleton ? await RawPdf.parse(skeleton) : opened;
   if (!pdf) throw fail("the file could not be read");
-  const keys = edits.some((edit) => edit.mcid !== undefined || edit.newElement)
+  const keys = edits.some((edit) => holderEdits(edit) > 0)
     ? ParentKeys.open(pdf)
     : null;
   if (typeof keys === "string") throw fail(keys);
@@ -194,7 +199,7 @@ class AnnotationRevision {
     if (type === "Annot" && (subtype === "Widget" || subtype === "Link")) {
       throw new Refused(`a ${subtype} takes its own element type`);
     }
-    if (edit.newElement && edit.mcid !== undefined) {
+    if (holderEdits(edit) > 1) {
       throw new Refused("it cannot be given two elements");
     }
     if (edit.contents !== undefined) {
@@ -239,12 +244,8 @@ class AnnotationRevision {
       }
       return this.addHolder(pageNum, edit.annotation, edit.newElement);
     }
-    if (edit.mcid === undefined) return null;
-    const element = elementOwning(this.pdf, this.parentKeys().treeRoot, {
-      pageIndex: edit.pageIndex,
-      mcid: edit.mcid,
-    });
-    if (typeof element === "string") throw new Refused(element);
+    const element = this.existingHolder(edit);
+    if (element === null) return null;
     const current = this.currentHolder(edit.annotation, annotation);
     if (current === element) return null;
     if (current !== null) throw new Refused("another element holds it");
@@ -256,6 +257,26 @@ class AnnotationRevision {
     );
     if (!held) throw new Refused("its element's kids cannot be read");
     this.bodies.set(element, held);
+    return element;
+  }
+
+  /** The element the edit gives the annotation to that is already in the tree; null when it names none. */
+  private existingHolder(edit: AnnotationEdit): number | null {
+    if (edit.sameElementAs !== undefined) {
+      const other = this.body(edit.sameElementAs);
+      const element =
+        other === null ? null : this.currentHolder(edit.sameElementAs, other);
+      if (element === null) {
+        throw new Refused("no element holds the one it goes with");
+      }
+      return element;
+    }
+    if (edit.mcid === undefined) return null;
+    const element = elementOwning(this.pdf, this.parentKeys().treeRoot, {
+      pageIndex: edit.pageIndex,
+      mcid: edit.mcid,
+    });
+    if (typeof element === "string") throw new Refused(element);
     return element;
   }
 
@@ -329,6 +350,13 @@ class AnnotationRevision {
     this.bodies.set(parent, written);
     return widget;
   }
+}
+
+/** How many elements the edit gives the annotation to. */
+function holderEdits(edit: AnnotationEdit): number {
+  return [edit.newElement, edit.mcid, edit.sameElementAs].filter(
+    (holder) => holder !== undefined,
+  ).length;
 }
 
 function dictionary(body: string | null): string {

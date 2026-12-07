@@ -7,9 +7,10 @@ import type { CommentAnnotation } from "@editor/tools/pdfTextEditor/model/Commen
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 
 /**
- * Give comment `annotation` an Annot element of its own, and with `contents`
- * the description a screen reader announces it by, in one step. Touches no
- * page content; the save pass writes it.
+ * Tag comment `annotation`: an Annot element of its own where the file gives
+ * it none, with its popup in it (see PageComments), and with `contents` the
+ * description a screen reader announces it by, in one step. Touches no page
+ * content; the save pass writes it.
  */
 export class TagCommentCommand implements Command {
   readonly type = "tag-comment";
@@ -68,7 +69,7 @@ export class TagCommentCommand implements Command {
   }
 }
 
-/** The page's comments TagCommentCommand can tag: those no element holds, on a page whose save can write them. */
+/** The page's comments TagCommentCommand can tag: those still to tag (see PageComments.held), on a page whose save can write them. */
 export function taggableComments(
   doc: EditorDocument,
   pageIndex: number,

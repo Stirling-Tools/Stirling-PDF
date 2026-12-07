@@ -536,6 +536,75 @@ describe("applyAnnotationEdits", () => {
       ]);
     });
 
+    test("puts an annotation in the element a previous edit gives another", async () => {
+      const pdf = await apply(
+        [
+          {
+            pageIndex: 0,
+            annotation: 26,
+            newElement: { type: "Annot", after: 1 },
+          },
+          { pageIndex: 0, annotation: 27, sameElementAs: 26 },
+        ],
+        commentObjects(),
+      );
+
+      const annot = refs(kids(pdf, 9))[1];
+      expect(kids(pdf, annot)).toBe(
+        "[<< /Type /OBJR /Obj 26 0 R /Pg 3 0 R >> << /Type /OBJR /Obj 27 0 R /Pg 3 0 R >>]",
+      );
+      const stamp = pdf.objectBody(27)!;
+      expect(entry(pdf, pdf.dictInt(stamp, "StructParent")!)).toBe(
+        `${annot} 0 R`,
+      );
+    });
+
+    test("puts an annotation in the element the file gives another", async () => {
+      // The sticky note held by Annot 12 through ParentTree key 1.
+      const held: Record<number, string> = {
+        7: "<< /Type /StructTreeRoot /K 9 0 R /ParentTree << /Nums [0 [10 0 R 11 0 R] 1 12 0 R] >> /ParentTreeNextKey 2 >>",
+        9: "<< /Type /StructElem /S /Document /P 7 0 R /K [10 0 R 12 0 R] >>",
+        26: "<< /Type /Annot /Subtype /Text /Rect [100 100 120 120] /StructParent 1 >>",
+      };
+      const fixture = [
+        ...commentObjects().map((o) => ({ ...o, body: held[o.num] ?? o.body })),
+        {
+          num: 12,
+          body: "<< /Type /StructElem /S /Annot /P 9 0 R /Pg 3 0 R /K [<< /Type /OBJR /Obj 26 0 R >>] >>",
+        },
+      ];
+      const pdf = await apply(
+        [{ pageIndex: 0, annotation: 27, sameElementAs: 26 }],
+        fixture,
+      );
+
+      expect(kids(pdf, 12)).toBe(
+        "[<< /Type /OBJR /Obj 26 0 R >> << /Type /OBJR /Obj 27 0 R /Pg 3 0 R >>]",
+      );
+      const stamp = pdf.objectBody(27)!;
+      expect(entry(pdf, pdf.dictInt(stamp, "StructParent")!)).toBe("12 0 R");
+    });
+
+    test("refuses to put an annotation with one no element holds, or in two elements", async () => {
+      expect(
+        await failure(
+          [
+            { pageIndex: 0, annotation: 27, sameElementAs: 26 },
+            {
+              pageIndex: 0,
+              annotation: 26,
+              sameElementAs: 20,
+              newElement: { type: "Annot", after: null },
+            },
+          ],
+          commentObjects(),
+        ),
+      ).toEqual([
+        "no element holds the one it goes with",
+        "it cannot be given two elements",
+      ]);
+    });
+
     test("refuses a Form for a comment", async () => {
       expect(
         await failure(
