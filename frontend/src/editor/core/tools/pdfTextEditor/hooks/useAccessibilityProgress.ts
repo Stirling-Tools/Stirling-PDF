@@ -62,11 +62,11 @@ export function useAccessibilityProgress(
     [doc, state.pages],
   );
 
-  const currentId = selectedId(selection);
   const current = useMemo(
-    () => progress.items.find((i) => i.id === currentId) ?? null,
-    [progress.items, currentId],
+    () => selectedItem(progress.items, selection),
+    [progress.items, selection],
   );
+  const currentId = current?.id ?? selectedId(selection);
   const next = useMemo(
     () => nextTodo(progress.items, currentId),
     [progress.items, currentId],
@@ -99,12 +99,35 @@ export function useAccessibilityProgress(
 export function selectReviewItem(store: EditorStore, item: ReviewItem): void {
   if (reviewCard.open) holdCardWhileStepping();
   if (item.kind === "text") store.selection.selectOne(item.id);
-  else store.selection.selectImage(item.id);
+  else if (item.kind === "image") store.selection.selectImage(item.id);
+  else store.selection.selectMany([], false, [], item.shapeIds ?? [item.id]);
   // The page may mount only after the reveal scrolls it near the screen.
   window.requestAnimationFrame(() =>
     reviewCard.open
       ? scrollItemToCard(item)
       : revealOnPage(reviewItemElement(item), item.pageIndex),
+  );
+}
+
+/** The item the selection is: one text block or image, or every shape of one graphic. */
+function selectedItem(
+  items: readonly ReviewItem[],
+  selection: SelectionState,
+): ReviewItem | null {
+  const id = selectedId(selection);
+  if (id !== null) return items.find((i) => i.id === id) ?? null;
+  const { runIds, imageIds, shapeIds } = selection;
+  if (runIds.length > 0 || imageIds.length > 0 || shapeIds.length === 0) {
+    return null;
+  }
+  const chosen = new Set(shapeIds);
+  return (
+    items.find(
+      (i) =>
+        i.kind === "graphic" &&
+        i.shapeIds?.length === chosen.size &&
+        i.shapeIds.every((s) => chosen.has(s)),
+    ) ?? null
   );
 }
 

@@ -7,6 +7,7 @@ import type { ReviewItem } from "@editor/tools/pdfTextEditor/util/accessibilityP
 import { textTag } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 import { imageAccessibility } from "@editor/tools/pdfTextEditor/util/imageAccessibility";
 import { cssString } from "@editor/tools/pdfTextEditor/util/cssString";
+import { reviewItemTestId } from "@editor/tools/pdfTextEditor/util/reviewCardScroll";
 import {
   artifactName,
   typeName,
@@ -39,14 +40,17 @@ export function ReviewXray({ doc, pages, items, showAll, selectedId }: Props) {
 }
 
 function itemRule(item: ReviewItem, badge: string): string {
-  const prefix = item.kind === "text" ? "run" : "image";
-  const selector = `[data-testid="pdf-editor-${prefix}-${CSS.escape(item.id)}"]`;
+  const testIdSelector = (id: string) =>
+    `[data-testid="${CSS.escape(reviewItemTestId(item, id))}"]`;
+  const selector = testIdSelector(item.id);
+  // A graphic is outlined shape by shape, with its badge on the first.
+  const outlined = (item.shapeIds ?? [item.id]).map(testIdSelector).join(",");
   const todo = item.status === "todo";
   const tone = todo ? "warning" : "success";
   return [
     // The overlays set their own outline inline and clip their box; the badge
     // sits outside it, in the page's left gutter.
-    `${selector}{outline:${todo ? "2px dashed" : "1px solid"} var(--c-${tone}) !important;outline-offset:2px;overflow:visible !important;}`,
+    `${outlined}{outline:${todo ? "2px dashed" : "1px solid"} var(--c-${tone}) !important;outline-offset:2px;overflow:visible !important;}`,
     `${selector}::after{content:${cssString(badge)};position:absolute;right:calc(100% + 6px);top:0;` +
       `white-space:nowrap;font:600 10px/16px var(--mantine-font-family, system-ui);padding:0 5px;border-radius:4px;` +
       `background:var(--c-${tone}-subtle);color:var(--c-${tone}-solid, var(--c-${tone}));` +
@@ -74,10 +78,20 @@ function badgeText(
     if (tag.kind === "artifact") return artifactName(t, tag.furniture);
     return t("pdfTextEditor.review.badge.untagged", "Needs a tag");
   }
+  if (item.kind === "graphic") {
+    if (item.graphicTag === "decorative") return artifactName(t, null);
+    if (item.graphicTag === "untagged")
+      return t("pdfTextEditor.review.badge.untagged", "Needs a tag");
+    return descriptionBadge(t, item);
+  }
   const image = page?.images.find((i) => i.id === item.id);
   if (!image) return "";
   const accessibility = imageAccessibility(doc, image);
   if (accessibility.kind === "decorative") return artifactName(t, null);
+  return descriptionBadge(t, item);
+}
+
+function descriptionBadge(t: TFunction, item: ReviewItem): string {
   return item.status === "done"
     ? t("pdfTextEditor.review.badge.described", "Described")
     : t("pdfTextEditor.review.badge.noDescription", "Needs a description");

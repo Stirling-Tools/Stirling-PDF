@@ -8,6 +8,7 @@ import {
   oneObjectPerMarkList,
   restoreObject,
   retagObject,
+  syncShapeTags,
   type ObjectRetag,
 } from "@editor/tools/pdfTextEditor/commands/retagObjects";
 import {
@@ -106,6 +107,7 @@ export class TagTextCommand implements Command {
       image.artifact = tag.name === ARTIFACT_TAG;
       image.mcid = tag.mcid;
     }
+    syncShapeTags(doc, page);
     page.markDirty();
     page.markNeedsGenerate();
   }
@@ -130,6 +132,7 @@ export class TagTextCommand implements Command {
       image.mcid = mcid;
       image.artifact = artifact;
     }
+    syncShapeTags(doc, page);
     page.markDirty();
     page.markNeedsGenerate();
   }

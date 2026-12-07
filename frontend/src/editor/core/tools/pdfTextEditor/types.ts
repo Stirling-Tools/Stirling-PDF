@@ -218,6 +218,10 @@ export interface ShapeObjectSnapshot {
   bounds: PageRect;
   /** False inside a form XObject, whose children PDFium cannot re-save moved. */
   movable: boolean;
+  /** The page's MCID for the shape, as ImageObjectSnapshot.mcid. */
+  mcid?: number;
+  /** True when the shape is marked an artifact. */
+  artifact?: boolean;
 }
 
 export interface PageSnapshot {

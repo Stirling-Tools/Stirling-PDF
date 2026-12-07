@@ -71,7 +71,7 @@ function lastTaggedBefore(
   return last?.mcid ?? null;
 }
 
-/** The page's tagged content, text and images alike, top to bottom then left to right. */
+/** The page's tagged content, text, images and shapes alike, top to bottom then left to right. */
 export function taggedContentInReadingOrder(page: Page): TaggedContent[] {
   return taggedContent(page)
     .map((content) => ({ content, box: displayBox(page, content.bounds) }))
@@ -85,9 +85,9 @@ function taggedContent(page: Page): TaggedContent[] {
     const mcid = innermostMcid(run.tagMarks);
     if (mcid !== null) content.push({ mcid, bounds: run.bounds });
   }
-  for (const image of page.images) {
-    if (image.mcid === null || image.containerPtr !== 0) continue;
-    content.push({ mcid: image.mcid, bounds: image.bounds });
+  for (const object of [...page.images, ...page.shapes]) {
+    if (object.mcid === null || object.containerPtr !== 0) continue;
+    content.push({ mcid: object.mcid, bounds: object.bounds });
   }
   return content;
 }

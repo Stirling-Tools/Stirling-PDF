@@ -14,17 +14,32 @@ import {
   imageAccessibility,
   type ImageAccessibility,
 } from "@editor/tools/pdfTextEditor/util/imageAccessibility";
+import {
+  graphicFigures,
+  shapeGroups,
+} from "@editor/tools/pdfTextEditor/util/graphicAccessibility";
 
 /** Where an item stands for a screen reader. */
 export type ReviewStatus = "done" | "todo";
 
-/** A block of text or an image that a screen reader has to be told about. */
+/**
+ * A block of text, an image, or a graphic drawn with shapes that a screen
+ * reader has to be told about.
+ */
 export interface ReviewItem {
-  kind: "text" | "image";
+  kind: "text" | "image" | "graphic";
+  /** For a graphic, its first shape's. */
   id: string;
   pageIndex: number;
   bounds: PageRect;
   status: ReviewStatus;
+  /** A graphic's shapes, which selecting it selects. */
+  shapeIds?: string[];
+  /**
+   * How a graphic's shapes are tagged: as a figure or formula, not at all,
+   * or as artifacts.
+   */
+  graphicTag?: "figure" | "untagged" | "decorative";
 }
 
 export interface AccessibilityProgress {
@@ -83,6 +98,21 @@ export function reviewItems(
     for (const image of page.images) {
       const status = imageStatus(imageAccessibility(doc, image));
       if (status) items.push(item("image", image, status));
+    }
+    for (const figure of graphicFigures(doc, page)) {
+      const status = figure.described ? "done" : "todo";
+      items.push({
+        ...item("graphic", figure, status),
+        shapeIds: figure.shapeIds,
+        graphicTag: "figure",
+      });
+    }
+    for (const group of shapeGroups(doc, page)) {
+      items.push({
+        ...item("graphic", group, group.decorative ? "done" : "todo"),
+        shapeIds: group.shapeIds,
+        graphicTag: group.decorative ? "decorative" : "untagged",
+      });
     }
     return items.sort(readingOrder);
   });

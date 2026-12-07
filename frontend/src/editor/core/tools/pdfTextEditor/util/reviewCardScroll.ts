@@ -59,8 +59,19 @@ function viewerScroller(): Element | null {
 /** Room left above an item scrolled to the top of the pages when the card's top is unknown. */
 const ITEM_TOP_GAP_PX = 12;
 
+const TEST_ID_KIND: Record<ReviewItem["kind"], string> = {
+  text: "run",
+  image: "image",
+  graphic: "shape",
+};
+
+/** The test id of the overlay drawing `id`, the item's own or, for a graphic, one of its shapes. */
+export function reviewItemTestId(item: ReviewItem, id = item.id): string {
+  return `pdf-editor-${TEST_ID_KIND[item.kind]}-${id}`;
+}
+
 export function reviewItemElement(item: ReviewItem): Element | null {
-  const testId = `pdf-editor-${item.kind === "text" ? "run" : "image"}-${item.id}`;
+  const testId = reviewItemTestId(item);
   return document.querySelector(`[data-testid="${CSS.escape(testId)}"]`);
 }
 
