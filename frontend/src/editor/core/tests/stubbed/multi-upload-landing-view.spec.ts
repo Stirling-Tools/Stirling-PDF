@@ -67,9 +67,14 @@ test("several files from the landing page open in Active Files", async ({
   const viewerOpened = await watchFor(page, "[data-page-index]");
 
   await landingInput(page).setInputFiles(MANY);
-  await expect(page.locator("[data-file-id]")).toHaveCount(MANY.length, {
-    timeout: 60_000,
-  });
+  // The grid is virtualised, so only the visible rows carry [data-file-id];
+  // the count attribute records every opened file.
+  await expect(page.locator("[data-file-count]")).toHaveAttribute(
+    "data-file-count",
+    String(MANY.length),
+    { timeout: 60_000 },
+  );
+  await expect(page.locator("[data-file-id]").first()).toBeVisible();
 
   await expect(
     page.getByRole("radio", { name: /Active Files/i }),

@@ -411,6 +411,7 @@ const FileEditor = ({
         ) : (
           <div
             ref={setContainer}
+            data-file-count={activeStirlingFileStubs.length}
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fill, minmax(276px, 1fr))",
