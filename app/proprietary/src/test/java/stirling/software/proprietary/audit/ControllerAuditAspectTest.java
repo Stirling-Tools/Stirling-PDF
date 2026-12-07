@@ -32,6 +32,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
+import org.springframework.boot.actuate.audit.AuditEvent;
+import org.springframework.boot.actuate.audit.AuditEventRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -128,8 +130,7 @@ class ControllerAuditAspectTest {
         var properties = new ApplicationProperties();
         properties.getPremium().getEnterpriseFeatures().getAudit().setLevel(2);
         var config = new AuditConfigurationProperties(properties);
-        var persisted = mock(PersistentAuditEventRepository.class);
-        var writer = new CustomAuditEventRepository(persisted, JsonMapper.builder().build());
+        var writer = mock(AuditEventRepository.class);
         var realAspect =
                 new ControllerAuditAspect(
                         new AuditService(writer, config, true, null, null), config);
@@ -146,10 +147,11 @@ class ControllerAuditAspectTest {
 
         realAspect.auditPostMethod(jp);
 
-        var captor = ArgumentCaptor.forClass(PersistentAuditEvent.class);
-        verify(persisted).save(captor.capture());
+        var captor = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(writer).add(captor.capture());
         assertThat(captor.getValue().getData())
-                .contains("\"outcome\":\"failure\"", "\"statusCode\":403");
+                .containsEntry("outcome", "failure")
+                .containsEntry("statusCode", 403);
     }
 
     @Nested
