@@ -139,6 +139,35 @@ class CustomOAuth2UserServiceTest {
         verify(userService, never()).findByUsernameIgnoreCase(any());
     }
 
+    @Test
+    void providerRejectingTheMissingUsernameClaimHasItsOwnCode() throws Exception {
+        CustomOAuth2UserService service = service();
+        OidcUserService delegate = mock(OidcUserService.class);
+        when(delegate.loadUser(any()))
+                .thenThrow(
+                        new IllegalArgumentException("Attribute value for 'email' cannot be null"));
+        setDelegate(service, delegate);
+        when(userRequest.getClientRegistration()).thenReturn(registration());
+        when(userRequest.getIdToken())
+                .thenReturn(
+                        new OidcIdToken(
+                                "raw-token",
+                                Instant.now(),
+                                Instant.now().plusSeconds(300),
+                                Map.of(
+                                        IdTokenClaimNames.SUB,
+                                        "provider-sub",
+                                        IdTokenClaimNames.ISS,
+                                        "https://idp.example.com")));
+
+        assertThatThrownBy(() -> service.loadUser(userRequest))
+                .isInstanceOfSatisfying(
+                        OAuth2AuthenticationException.class,
+                        e ->
+                                assertThat(e.getError().getErrorCode())
+                                        .isEqualTo("missingUsernameClaim"));
+    }
+
     private CustomOAuth2UserService service() {
         ApplicationProperties.Security.OAUTH2 props = new ApplicationProperties.Security.OAUTH2();
         props.setEnabled(true);

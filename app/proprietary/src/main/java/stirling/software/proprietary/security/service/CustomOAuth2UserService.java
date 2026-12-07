@@ -73,13 +73,7 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
             String ssoProviderId = user.getSubject(); // Standard OIDC 'sub' claim
             String username = user.getAttribute(usernameAttributeKey);
             if (username == null || username.isBlank()) {
-                throw new OAuth2AuthenticationException(
-                        new OAuth2Error(
-                                "missingUsernameClaim",
-                                "The provider sent no '"
-                                        + usernameAttributeKey
-                                        + "' claim, which security.oauth2.useAsUsername selects",
-                                null));
+                throw missingUsernameClaim(usernameAttributeKey);
             }
 
             log.debug(
@@ -127,6 +121,12 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
                                 : userRequest.getIdToken().getClaims(),
                         true);
             }
+            // Spring's own user builder throws this when the configured claim is absent.
+            if (usernameAttributeKey != null
+                    && (userRequest.getIdToken() == null
+                            || userRequest.getIdToken().getClaim(usernameAttributeKey) == null)) {
+                throw missingUsernameClaim(usernameAttributeKey);
+            }
             throw new OAuth2AuthenticationException(new OAuth2Error(e.getMessage()), e);
         } catch (LockedException e) {
             throw new OAuth2AuthenticationException(new OAuth2Error("locked"), e.getMessage(), e);
@@ -147,6 +147,16 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
             }
             throw new OAuth2AuthenticationException("Unexpected error during authentication");
         }
+    }
+
+    private static OAuth2AuthenticationException missingUsernameClaim(String claim) {
+        return new OAuth2AuthenticationException(
+                new OAuth2Error(
+                        "missingUsernameClaim",
+                        "The provider sent no '"
+                                + claim
+                                + "' claim, which security.oauth2.useAsUsername selects",
+                        null));
     }
 
     /**
