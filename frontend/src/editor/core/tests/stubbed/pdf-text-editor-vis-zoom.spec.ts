@@ -88,16 +88,6 @@ interface Snap {
   runs: RunRect[];
 }
 
-interface EditorState {
-  pages: Array<{ width: number; height: number }>;
-}
-
-interface StoreWindow extends Window {
-  __editor_store?: {
-    getState: () => EditorState;
-  };
-}
-
 async function openEditor(
   page: import("@playwright/test").Page,
   file: string,
@@ -115,7 +105,7 @@ async function openEditor(
  * Self-contained - it is serialised into the browser.
  */
 function snapshotFn(): Snap {
-  const store = (window as StoreWindow).__editor_store;
+  const store = window.__editor_store;
   const pageEl = document.querySelector<HTMLElement>(
     '[data-testid="pdf-editor-page-0"]',
   );
@@ -248,7 +238,7 @@ async function waitForBitmap(
         '[data-testid="pdf-editor-page-0"]',
       );
       const canvas = el?.querySelector("canvas");
-      const store = (window as StoreWindow).__editor_store;
+      const store = window.__editor_store;
       if (!canvas || !store) return false;
       const st = store.getState();
       const shown = canvas.getBoundingClientRect().width / st.pages[0].width;
