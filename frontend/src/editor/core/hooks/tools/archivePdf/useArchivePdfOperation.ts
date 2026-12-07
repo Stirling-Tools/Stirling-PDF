@@ -35,18 +35,24 @@ function toOutputFormat(value: PdfaApiParams["outputFormat"] | undefined) {
   );
 }
 
+function toStrict(value: unknown): boolean {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") return value.toLowerCase() !== "false";
+  return defaultParameters.strict;
+}
+
 export const archivePdfToApiParams = (
   parameters: ArchivePdfParameters,
 ): PdfaApiParams => ({
   outputFormat: parameters.outputFormat,
-  strict: parameters.strict,
+  strict: toStrict(parameters.strict),
 });
 
 export const archivePdfFromApiParams = (
   apiParams: PdfaApiParams,
 ): Partial<ArchivePdfParameters> => ({
   outputFormat: toOutputFormat(apiParams.outputFormat),
-  strict: apiParams.strict ?? defaultParameters.strict,
+  strict: toStrict(apiParams.strict),
 });
 
 export const buildArchivePdfFormData = (

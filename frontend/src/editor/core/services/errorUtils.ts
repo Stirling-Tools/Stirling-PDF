@@ -40,11 +40,21 @@ export async function serverErrorReason(
     // The desktop HTTP client and text responses hand the body over unparsed.
     if (typeof payload === "string") payload = tryParseJson(payload);
     if (payload && typeof payload === "object") {
-      const { detail, message } = payload as {
+      const {
+        detail,
+        message,
+        error: bodyError,
+      } = payload as {
         detail?: unknown;
         message?: unknown;
+        error?: unknown;
       };
-      const reason = typeof detail === "string" && detail ? detail : message;
+      const reason =
+        typeof detail === "string" && detail
+          ? detail
+          : typeof message === "string" && message
+            ? message
+            : bodyError;
       return typeof reason === "string" && reason ? reason : undefined;
     }
   } catch {

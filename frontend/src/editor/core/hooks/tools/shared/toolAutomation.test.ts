@@ -522,7 +522,7 @@ describe("archive PDF (shares the PDF/A endpoint with convert)", () => {
     }),
   };
 
-  test("round-trips its own step, always strict", () => {
+  test("round-trips its own step and keeps its strict setting", () => {
     const step: WorkingToolStep = {
       toolId: "archivePdf" as ToolId,
       operation: PDFA,
@@ -537,10 +537,10 @@ describe("archive PDF (shares the PDF/A endpoint with convert)", () => {
 
     const back = deserializeToolStep(api, sharedRegistry);
     expect(back.toolId).toBe("archivePdf");
-    expect(back.params).toEqual({ outputFormat: "pdfa-3a" });
+    expect(back.params).toEqual({ outputFormat: "pdfa-3a", strict: true });
   });
 
-  test("reopens a non-strict PDF/A step saved from convert as strict", () => {
+  test("reopens a non-strict PDF/A step saved from convert as non-strict", () => {
     const back = deserializeToolStep(
       {
         operation: PDFA,
@@ -554,10 +554,10 @@ describe("archive PDF (shares the PDF/A endpoint with convert)", () => {
       sharedRegistry,
     );
     expect(back.toolId).toBe("archivePdf");
-    expect(back.params).toEqual({ outputFormat: "pdfa-1" });
+    expect(back.params).toEqual({ outputFormat: "pdfa-1", strict: false });
     expect(serializeToolStep(back, sharedRegistry).parameters).toEqual({
       outputFormat: "pdfa-1",
-      strict: true,
+      strict: false,
     });
   });
 
