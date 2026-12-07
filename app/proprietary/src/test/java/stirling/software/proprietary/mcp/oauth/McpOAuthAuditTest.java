@@ -29,9 +29,9 @@ import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.config.CustomAuditEventRepository;
 import stirling.software.proprietary.model.security.PersistentAuditEvent;
 import stirling.software.proprietary.repository.PersistentAuditEventRepository;
-import stirling.software.proprietary.service.AuditCleanupService;
 import stirling.software.proprietary.security.model.JwtVerificationKey;
 import stirling.software.proprietary.security.service.KeyPersistenceServiceInterface;
+import stirling.software.proprietary.service.AuditCleanupService;
 import stirling.software.proprietary.service.AuditService;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -55,8 +55,9 @@ class McpOAuthAuditTest {
         audit.setCaptureOperationResults(true);
         var config = new AuditConfigurationProperties(properties);
         var persisted = mock(PersistentAuditEventRepository.class);
-        var writer = new CustomAuditEventRepository(
-                persisted, JsonMapper.builder().build(), mock(AuditCleanupService.class));
+        var writer =
+                new CustomAuditEventRepository(
+                        persisted, JsonMapper.builder().build(), mock(AuditCleanupService.class));
         var service = new AuditService(writer, config, true, null, null);
 
         var keys = mock(KeyPersistenceServiceInterface.class);
