@@ -14,11 +14,5 @@ public final class AuditContext {
     /** Request attribute: the ordered tool endpoint paths a run executes. */
     public static final String REQ_ATTR_POLICY_STEPS = "stirling.audit.policySteps";
 
-    /**
-     * Request attribute: the account an anonymous request acts for, such as the username a login
-     * attempt names. Ignored when the request is already authenticated.
-     */
-    public static final String REQ_ATTR_PRINCIPAL = "stirling.audit.principal";
-
     private AuditContext() {}
 }

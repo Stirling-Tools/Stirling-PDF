@@ -10,7 +10,6 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -196,15 +195,7 @@ public class ControllerAuditAspect {
             Object result = null;
             try {
                 result = joinPoint.proceed();
-                if (result instanceof ResponseEntity<?> entity) {
-                    data.put("statusCode", entity.getStatusCode().value());
-                }
-                data.put(
-                        "outcome",
-                        result instanceof ResponseEntity<?> entity
-                                        && entity.getStatusCode().isError()
-                                ? "failure"
-                                : "success");
+                data.put("outcome", "success");
             } catch (Throwable ex) {
                 data.put("outcome", "failure");
                 data.put("errorType", ex.getClass().getSimpleName());
@@ -214,11 +205,7 @@ public class ControllerAuditAspect {
                 // Handle timing directly for HTTP requests
                 if (level.includes(AuditLevel.STANDARD)) {
                     data.put("latencyMs", System.currentTimeMillis() - start);
-                    // The exception handler sets the real status after this runs, so the
-                    // response still reads 200 on a thrown failure.
-                    if (resp != null && !data.containsKey("errorType")) {
-                        data.putIfAbsent("statusCode", resp.getStatus());
-                    }
+                    if (resp != null) data.put("statusCode", resp.getStatus());
                 }
 
                 // Call auditService but with isHttpRequest=true to skip additional timing

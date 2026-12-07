@@ -9,7 +9,6 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -113,14 +112,8 @@ public class AuditAspect {
             // Execute the method
             result = joinPoint.proceed();
 
-            if (result instanceof ResponseEntity<?> entity) {
-                auditData.put("statusCode", entity.getStatusCode().value());
-            }
-            auditData.put(
-                    "status",
-                    result instanceof ResponseEntity<?> entity && entity.getStatusCode().isError()
-                            ? "failure"
-                            : "success");
+            // Add success status
+            auditData.put("status", "success");
 
             // Add result only if requested in annotation AND operation result capture is enabled
             boolean includeResult =
@@ -167,8 +160,6 @@ public class AuditAspect {
                             path,
                             httpMethod,
                             auditedAnnotation);
-
-            capturedPrincipal = auditService.resolveEventPrincipal(capturedPrincipal, req);
 
             // Check if we should use string type instead
             String typeString = auditedAnnotation.typeString();
