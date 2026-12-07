@@ -180,6 +180,13 @@ jobs:
           SECURITY_OAUTH2_CLIENT_KEYCLOAK_CLIENTSECRET: "test-client-secret-change-in-production"
           SECURITY_OAUTH2_CLIENT_KEYCLOAK_USEASUSERNAME: "email"
           SECURITY_OAUTH2_CLIENT_KEYCLOAK_SCOPES: "openid,profile,email"
+          # Generic provider against the AD FS-style realm (ID-token-only claims, sparse /userinfo)
+          SECURITY_OAUTH2_PROVIDER: "adfs"
+          SECURITY_OAUTH2_ISSUER: "http://kubernetes.docker.internal:9080/realms/stirling-oauth-adfs"
+          SECURITY_OAUTH2_CLIENTID: "stirling-pdf-adfs-client"
+          SECURITY_OAUTH2_CLIENTSECRET: "test-adfs-client-secret"
+          SECURITY_OAUTH2_SCOPES: "openid,profile,email"
+          SECURITY_OAUTH2_USEASUSERNAME: "email"
         run: |
           source /tmp/helpers.sh
           nohup ./gradlew :stirling-pdf:bootRun -PbuildWithFrontend=true > /tmp/backend.log 2>&1 &
