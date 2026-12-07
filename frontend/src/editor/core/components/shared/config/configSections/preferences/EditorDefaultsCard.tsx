@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { InfoTooltip } from "@editor/ui/InfoTooltip";
-import { Paper, Select, Stack, Switch, Text } from "@mantine/core";
+import { Badge, Paper, Select, Stack, Switch, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
@@ -20,7 +20,8 @@ export function EditorDefaultsCard() {
   const viewerZoomLabelId = `${labelIds}-viewer-zoom`;
   const hideToolsLabelId = `${labelIds}-hide-tools`;
   const hideConversionsLabelId = `${labelIds}-hide-conversions`;
-  const { preferences, updatePreference } = usePreferences();
+  const { preferences, updatePreference, isPreferenceEnforced } =
+    usePreferences();
 
   return (
     <Paper withBorder p="md" radius="md">
@@ -161,73 +162,108 @@ export function EditorDefaultsCard() {
             }}
           />
         </div>
-        <div
+        <HideUnavailableRow
           id="setting-hide-unavailable-tools"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <Text id={hideToolsLabelId} fw={500} size="sm">
-              {t(
-                "settings.general.hideUnavailableTools",
-                "Hide unavailable tools",
-              )}{" "}
-              <InfoTooltip
-                label={t(
-                  "settings.general.hideUnavailableToolsDescription",
-                  "Remove tools that have been disabled by your server instead of showing them greyed out.",
-                )}
-              />
-            </Text>
-          </div>
-          <Switch
-            aria-labelledby={hideToolsLabelId}
-            checked={preferences.hideUnavailableTools}
-            onChange={(event) =>
-              updatePreference(
-                "hideUnavailableTools",
-                event.currentTarget.checked,
-              )
-            }
-          />
-        </div>
-        <div
+          labelId={hideToolsLabelId}
+          label={t(
+            "settings.general.hideUnavailableTools",
+            "Hide unavailable tools",
+          )}
+          description={t(
+            "settings.general.hideUnavailableToolsDescription",
+            "Remove tools that have been disabled by your server instead of showing them greyed out.",
+          )}
+          enforcedDescription={t(
+            "settings.general.hideUnavailableToolsEnforcedDescription",
+            "Your administrator hides tools that are disabled on this server.",
+          )}
+          checked={preferences.hideUnavailableTools}
+          enforced={isPreferenceEnforced("hideUnavailableTools")}
+          onChange={(checked) =>
+            updatePreference("hideUnavailableTools", checked)
+          }
+        />
+        <HideUnavailableRow
           id="setting-hide-unavailable-conversions"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <Text id={hideConversionsLabelId} fw={500} size="sm">
-              {t(
-                "settings.general.hideUnavailableConversions",
-                "Hide unavailable conversions",
-              )}{" "}
-              <InfoTooltip
-                label={t(
-                  "settings.general.hideUnavailableConversionsDescription",
-                  "Remove disabled conversion options in the Convert tool instead of showing them greyed out.",
-                )}
-              />
-            </Text>
-          </div>
-          <Switch
-            aria-labelledby={hideConversionsLabelId}
-            checked={preferences.hideUnavailableConversions}
-            onChange={(event) =>
-              updatePreference(
-                "hideUnavailableConversions",
-                event.currentTarget.checked,
-              )
-            }
-          />
-        </div>
+          labelId={hideConversionsLabelId}
+          label={t(
+            "settings.general.hideUnavailableConversions",
+            "Hide unavailable conversions",
+          )}
+          description={t(
+            "settings.general.hideUnavailableConversionsDescription",
+            "Remove disabled conversion options in the Convert tool instead of showing them greyed out.",
+          )}
+          enforcedDescription={t(
+            "settings.general.hideUnavailableConversionsEnforcedDescription",
+            "Your administrator hides conversion options that are disabled on this server.",
+          )}
+          checked={preferences.hideUnavailableConversions}
+          enforced={isPreferenceEnforced("hideUnavailableConversions")}
+          onChange={(checked) =>
+            updatePreference("hideUnavailableConversions", checked)
+          }
+        />
       </Stack>
     </Paper>
+  );
+}
+
+interface HideUnavailableRowProps {
+  id: string;
+  labelId: string;
+  label: string;
+  description: string;
+  enforcedDescription: string;
+  checked: boolean;
+  enforced: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+/** Locked on while the server enforces the setting for every user. */
+function HideUnavailableRow({
+  id,
+  labelId,
+  label,
+  description,
+  enforcedDescription,
+  checked,
+  enforced,
+  onChange,
+}: HideUnavailableRowProps) {
+  const { t } = useTranslation();
+  return (
+    <div
+      id={id}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+      }}
+    >
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <Text id={labelId} fw={500} size="sm">
+          {label}{" "}
+          {enforced && (
+            <Badge
+              component="span"
+              color="blue"
+              variant="light"
+              size="sm"
+              radius="sm"
+            >
+              {t("settings.general.managedByAdmin", "Managed by administrator")}
+            </Badge>
+          )}{" "}
+          <InfoTooltip label={enforced ? enforcedDescription : description} />
+        </Text>
+      </div>
+      <Switch
+        aria-labelledby={labelId}
+        checked={checked}
+        disabled={enforced}
+        onChange={(event) => onChange(event.currentTarget.checked)}
+      />
+    </div>
   );
 }

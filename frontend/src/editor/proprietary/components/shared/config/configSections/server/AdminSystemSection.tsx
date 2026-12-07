@@ -418,13 +418,10 @@ export default function AdminSystemSection() {
 
         <SettingsCard
           id="adminUserDefaults"
-          title={t(
-            "admin.settings.endpoints.userDefaults",
-            "User Preference Defaults",
-          )}
+          title={t("admin.settings.endpoints.userDefaults", "User Preferences")}
           description={t(
             "admin.settings.endpoints.userDefaultsDescription",
-            "Set default values for user preferences. Users can override these in their personal settings.",
+            "Set the tool picker mode and launch view users start with, and whether unavailable tools are hidden for everyone.",
           )}
         >
           <UserDefaultsCard

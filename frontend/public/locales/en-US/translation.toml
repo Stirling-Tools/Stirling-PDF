@@ -1194,16 +1194,16 @@ label = "Username"
 description = "Control which API endpoints and endpoint groups are available."
 management = "Endpoint Management"
 title = "API Endpoints"
-userDefaults = "User Preference Defaults"
-userDefaultsDescription = "Set default values for user preferences. Users can override these in their personal settings."
+userDefaults = "User Preferences"
+userDefaultsDescription = "Set the tool picker mode and launch view users start with, and whether unavailable tools are hidden for everyone."
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "Remove disabled conversion options instead of showing them grayed out"
-label = "Hide unavailable conversions by default"
+description = "Removes disabled conversion options for every user instead of showing them grayed out. Overrides each user's own setting."
+label = "Hide unavailable conversions"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "Remove disabled tools instead of showing them grayed out"
-label = "Hide unavailable tools by default"
+description = "Removes disabled tools for every user instead of showing them grayed out. Overrides each user's own setting."
+label = "Hide unavailable tools"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "Select endpoint groups to disable"
@@ -13233,11 +13233,14 @@ defaultViewerZoomDescription = "Set the default zoom level when opening PDFs in 
 description = "Configure general application preferences."
 hideUnavailableConversions = "Hide unavailable conversions"
 hideUnavailableConversionsDescription = "Remove disabled conversion options in the Convert tool instead of showing them grayed out."
+hideUnavailableConversionsEnforcedDescription = "Your administrator hides conversion options that are disabled on this server."
 hideUnavailableTools = "Hide unavailable tools"
 hideUnavailableToolsDescription = "Remove tools that have been disabled by your server instead of showing them grayed out."
+hideUnavailableToolsEnforcedDescription = "Your administrator hides tools that are disabled on this server."
 language = "Language"
 languageDescription = "Choose the display language"
 logout = "Log out"
+managedByAdmin = "Managed by administrator"
 setAsDefault = "Set as Default"
 theme = "Theme"
 themeAccent = "Accent colour"
