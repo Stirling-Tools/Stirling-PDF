@@ -274,6 +274,30 @@ class PortalInfraAuditServiceTest {
     }
 
     @Test
+    void summaryCountsARowOnceWhenAWriteShiftsTheNextBatch() {
+        List<PortalAuditEventRow> rows = new ArrayList<>();
+        for (int i = 0; i < 401; i++) {
+            rows.add(row(i, "{\"path\":\"/api/v1/misc/compress-pdf\"}"));
+        }
+        when(auditReadService.serverEvents()).thenReturn(List.of());
+        org.mockito.Mockito.doAnswer(
+                        invocation -> {
+                            Pageable page = invocation.getArgument(2);
+                            if (page.getOffset() == 0) {
+                                return new SliceImpl<>(rows.subList(0, 400), page, true);
+                            }
+                            return new SliceImpl<>(rows.subList(399, 401), page, false);
+                        })
+                .when(auditReadService)
+                .serverEventsBetween(any(), any(), any());
+
+        var summary = service.serverAuditLog().getSummary();
+
+        assertThat(summary.getTotalEvents()).isEqualTo(401);
+        assertThat(summary.getProcessing()).isEqualTo(401);
+    }
+
+    @Test
     void scopedSummaryNeverUsesTheServerScan() {
         List<String> principals = List.of("member@example.com");
         when(auditReadService.scopedEvents("team:1", principals)).thenReturn(List.of());

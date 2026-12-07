@@ -22,7 +22,7 @@ public final class AuditContext {
     /** Request attribute: an unverified identity a request claimed, recorded as event data only. */
     public static final String REQ_ATTR_ATTEMPTED_SUBJECT = "stirling.audit.attemptedSubject";
 
-    private static final int MAX_SUBJECT_LENGTH = 200;
+    private static final int MAX_ATTEMPTED_SUBJECT_LENGTH = 200;
 
     /**
      * Names the verified actor behind this request; the aspects promote it to the audit event's
@@ -49,11 +49,11 @@ public final class AuditContext {
     }
 
     public static String subject(HttpServletRequest request) {
-        return sanitized(request, REQ_ATTR_SUBJECT);
+        return sanitized(request, REQ_ATTR_SUBJECT, Integer.MAX_VALUE);
     }
 
     public static String attemptedSubject(HttpServletRequest request) {
-        return sanitized(request, REQ_ATTR_ATTEMPTED_SUBJECT);
+        return sanitized(request, REQ_ATTR_ATTEMPTED_SUBJECT, MAX_ATTEMPTED_SUBJECT_LENGTH);
     }
 
     public static final String REQ_ATTR_SECOND_FACTOR_REQUIRED =
@@ -72,7 +72,7 @@ public final class AuditContext {
                 && Boolean.TRUE.equals(request.getAttribute(REQ_ATTR_SECOND_FACTOR_REQUIRED));
     }
 
-    private static String sanitized(HttpServletRequest request, String attribute) {
+    private static String sanitized(HttpServletRequest request, String attribute, int maxLength) {
         if (request == null) {
             return null;
         }
@@ -84,7 +84,7 @@ public final class AuditContext {
         if (value.isEmpty()) {
             return null;
         }
-        return value.length() > MAX_SUBJECT_LENGTH ? value.substring(0, MAX_SUBJECT_LENGTH) : value;
+        return value.length() > maxLength ? value.substring(0, maxLength) : value;
     }
 
     private AuditContext() {}

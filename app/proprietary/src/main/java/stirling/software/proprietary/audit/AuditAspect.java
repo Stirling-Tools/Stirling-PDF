@@ -1,6 +1,7 @@
 package stirling.software.proprietary.audit;
 
 import java.lang.reflect.Method;
+import java.net.URI;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
@@ -9,6 +10,7 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -185,6 +187,11 @@ public class AuditAspect {
                             path,
                             httpMethod,
                             auditedAnnotation);
+            if (eventType == AuditEventType.USER_LOGIN
+                    && "success".equals(auditData.get("status"))
+                    && redirectsBackToSignIn(resp)) {
+                auditData.put("status", "failure");
+            }
             eventType = signInOutcomeType(eventType, auditData);
             // SSO failure handlers run before the anonymous filter, so the empty security context
             // falls back to "system" and would credit a stranger's failed sign-in to the server.
@@ -216,6 +223,22 @@ public class AuditAspect {
                         auditData,
                         auditedAnnotation.level());
             }
+        }
+    }
+
+    // The SSO success handlers refuse an account by redirecting to the login or logout page, which
+    // a
+    // signed-in user is never sent to.
+    private static boolean redirectsBackToSignIn(HttpServletResponse response) {
+        String location = response != null ? response.getHeader(HttpHeaders.LOCATION) : null;
+        if (location == null) {
+            return false;
+        }
+        try {
+            String path = URI.create(location).getPath();
+            return path != null && (path.endsWith("/login") || path.endsWith("/logout"));
+        } catch (IllegalArgumentException e) {
+            return false;
         }
     }
 

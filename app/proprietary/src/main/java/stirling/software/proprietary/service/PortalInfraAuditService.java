@@ -4,9 +4,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 import org.springframework.cache.annotation.Cacheable;
@@ -93,10 +95,15 @@ public class PortalInfraAuditService {
         Pageable page =
                 PageRequest.of(
                         0, SUMMARY_BATCH_SIZE, Sort.by(Sort.Direction.DESC, "timestamp", "id"));
+        Set<Long> counted = new HashSet<>();
         Slice<PortalAuditEventRow> batch;
         do {
             batch = loader.apply(page);
             for (PortalAuditEventRow event : batch) {
+                // A write that commits between batches shifts the offsets, re-reading a row.
+                if (!counted.add(event.id())) {
+                    continue;
+                }
                 summary.setTotalEvents(summary.getTotalEvents() + 1);
                 Map<String, Object> data = parseData(event);
                 switch (categoryFor(event, data)) {

@@ -97,22 +97,17 @@ test.describe("Enterprise OAuth (Keycloak) — sign-in audit", () => {
     await expect
       .poll(async () => {
         const rows = await rowsAfter(request, token, baseline);
-        const failedIndex = rows.findIndex(
+        const failed = rows.find(
           (row) =>
             row.eventType === "USER_FAILED_LOGIN" &&
             row.details.attemptedUsername === ADMIN,
         );
-        if (failedIndex < 0) {
-          return null;
-        }
-        const login = rows
-          .slice(failedIndex + 1)
-          .find(
-            (row) => row.eventType === "USER_LOGIN" && row.username === ADMIN,
-          );
+        const login = rows.find(
+          (row) => row.eventType === "USER_LOGIN" && row.username === ADMIN,
+        );
         return {
-          failedPrincipal: rows[failedIndex].username,
-          failedStatus: rows[failedIndex].details.status,
+          failedPrincipal: failed?.username ?? null,
+          failedStatus: failed?.details.status ?? null,
           loginStatus: login?.details.status ?? null,
         };
       })

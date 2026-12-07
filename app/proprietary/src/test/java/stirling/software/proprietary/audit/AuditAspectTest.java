@@ -24,6 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -183,6 +185,53 @@ class AuditAspectTest {
         assertThat(dataCaptor.getValue())
                 .containsEntry("status", AuditContext.STATUS_CHALLENGED)
                 .containsEntry("attemptedUsername", "alice@example.com");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "/pdf/logout?userIsDisabled=true, USER_FAILED_LOGIN, failure",
+        "https://app.example/login?errorOAuth=invalidUsername, USER_FAILED_LOGIN, failure",
+        "/auth/callback#access_token=token, USER_LOGIN, success"
+    })
+    void ssoSuccessHandlerRefusalIsAFailedLogin(
+            String location, AuditEventType expectedType, String expectedStatus) throws Throwable {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        response.sendRedirect(location);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request, response));
+        ProceedingJoinPoint jp = joinPointFor("login");
+        when(jp.proceed()).thenReturn(null);
+
+        aspect.auditMethod(jp);
+
+        ArgumentCaptor<Map<String, Object>> dataCaptor = mapCaptor();
+        verify(auditService)
+                .audit(
+                        any(),
+                        any(),
+                        any(),
+                        eq(expectedType),
+                        dataCaptor.capture(),
+                        any(AuditLevel.class));
+        assertThat(dataCaptor.getValue()).containsEntry("status", expectedStatus);
+    }
+
+    @Test
+    void verifiedSubjectIsRecordedInFull() throws Throwable {
+        String longUsername = "a".repeat(240) + "@example.com";
+        ProceedingJoinPoint jp = joinPointFor("login");
+        AuditContext.setSubject(request, longUsername);
+        when(jp.proceed()).thenReturn(ResponseEntity.ok("in"));
+
+        aspect.auditMethod(jp);
+
+        verify(auditService)
+                .audit(
+                        eq(longUsername),
+                        any(),
+                        any(),
+                        any(AuditEventType.class),
+                        anyMap(),
+                        any(AuditLevel.class));
     }
 
     private Map<String, Object> recordedData() {
