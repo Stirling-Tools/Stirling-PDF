@@ -93,7 +93,9 @@ class AuditAspectTest {
     void keepsAttemptedSubjectOutOfThePrincipal() throws Throwable {
         ProceedingJoinPoint jp = joinPointFor("login");
         AuditContext.setAttemptedSubject(request, "victim@example.com");
-        when(jp.proceed()).thenReturn(ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("no"));
+        ResponseEntity<String> rejected = ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("no");
+        when(jp.proceed()).thenReturn(rejected);
+        when(auditService.responseStatus(rejected)).thenReturn(401);
 
         aspect.auditMethod(jp);
 
@@ -103,7 +105,7 @@ class AuditAspectTest {
                         eq("anonymousUser"),
                         eq("WEB"),
                         any(),
-                        eq(AuditEventType.USER_LOGIN),
+                        eq(AuditEventType.USER_FAILED_LOGIN),
                         dataCaptor.capture(),
                         any(AuditLevel.class));
         assertThat(dataCaptor.getValue()).containsEntry("attemptedUsername", "victim@example.com");
@@ -129,6 +131,31 @@ class AuditAspectTest {
                         dataCaptor.capture(),
                         any(AuditLevel.class));
         assertThat(dataCaptor.getValue()).containsEntry("principal", "alice@example.com");
+    }
+
+    @Test
+    @DisplayName("an SSO failure handler records a failed outcome by an anonymous caller")
+    void failedLoginHandlerRecordsFailure() throws Throwable {
+        ProceedingJoinPoint jp = joinPointFor("login");
+        when(jp.proceed()).thenReturn(null);
+        when(auditService.captureCurrentPrincipal()).thenReturn("system");
+        when(auditService.resolveEventType(any(), any(Class.class), any(), any(), any()))
+                .thenReturn(AuditEventType.USER_FAILED_LOGIN);
+
+        aspect.auditMethod(jp);
+
+        ArgumentCaptor<Map<String, Object>> dataCaptor = mapCaptor();
+        verify(auditService)
+                .audit(
+                        eq("anonymousUser"),
+                        any(),
+                        any(),
+                        eq(AuditEventType.USER_FAILED_LOGIN),
+                        dataCaptor.capture(),
+                        any(AuditLevel.class));
+        assertThat(dataCaptor.getValue())
+                .containsEntry("status", "failure")
+                .containsEntry("principal", "anonymousUser");
     }
 
     private Map<String, Object> recordedData() {

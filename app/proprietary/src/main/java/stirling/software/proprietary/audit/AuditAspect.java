@@ -31,6 +31,9 @@ import stirling.software.proprietary.service.AuditService;
         10) // Lower precedence (higher number) - executes after AutoJobAspect
 public class AuditAspect {
 
+    private static final String SYSTEM_PRINCIPAL = "system";
+    private static final String ANONYMOUS_PRINCIPAL = "anonymousUser";
+
     private final AuditService auditService;
     private final AuditConfigurationProperties auditConfig;
 
@@ -180,6 +183,15 @@ public class AuditAspect {
                             path,
                             httpMethod,
                             auditedAnnotation);
+            eventType = signInOutcomeType(eventType, auditData);
+            // SSO failure handlers run before the anonymous filter, so the empty security context
+            // falls back to "system" and would credit a stranger's failed sign-in to the server.
+            if (eventType == AuditEventType.USER_FAILED_LOGIN
+                    && attrs != null
+                    && SYSTEM_PRINCIPAL.equals(actor)) {
+                actor = ANONYMOUS_PRINCIPAL;
+                auditData.put("principal", actor);
+            }
 
             // Check if we should use string type instead
             String typeString = auditedAnnotation.typeString();
@@ -203,5 +215,20 @@ public class AuditAspect {
                         auditedAnnotation.level());
             }
         }
+    }
+
+    /**
+     * A rejected sign-in is a failed login, whichever handler recorded it: the password endpoint
+     * returns its rejection from a USER_LOGIN method, and the SSO failure handlers return normally.
+     */
+    private static AuditEventType signInOutcomeType(
+            AuditEventType eventType, Map<String, Object> auditData) {
+        if (eventType == AuditEventType.USER_LOGIN && "failure".equals(auditData.get("status"))) {
+            return AuditEventType.USER_FAILED_LOGIN;
+        }
+        if (eventType == AuditEventType.USER_FAILED_LOGIN) {
+            auditData.put("status", "failure");
+        }
+        return eventType;
     }
 }
