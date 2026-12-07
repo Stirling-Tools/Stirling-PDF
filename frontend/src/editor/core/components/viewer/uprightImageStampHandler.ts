@@ -19,12 +19,13 @@ async function turnImage(
   ctx.rotate((turns * Math.PI) / 2);
   ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
   bitmap.close();
+  // Bytes come from the data URL rather than canvas.toBlob: Chrome encodes toBlob in idle
+  // time, which while the viewer is busy waits out its full one-second timeout.
   const dataUrl = canvas.toDataURL("image/png");
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/png"),
-  );
-  if (!blob) return null;
-  return { buffer: await blob.arrayBuffer(), dataUrl };
+  const binary = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return { buffer: bytes.buffer, dataUrl };
 }
 
 /** Swaps a rect's width and height about its centre, keeping it on the page. */
