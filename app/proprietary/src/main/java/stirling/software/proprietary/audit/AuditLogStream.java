@@ -26,11 +26,13 @@ import tools.jackson.databind.SerializationFeature;
  * is off unless enabled under {@code premium.enterpriseFeatures.audit}.
  *
  * <p>Line format, schema version 1. Field names follow Splunk's Common Information Model where one
- * fits ({@code user}, {@code src}, {@code action}, {@code app}, {@code host}, {@code uri_path});
- * {@code action} is {@code success}, {@code failure} or {@code unknown}. Fields with no value are
- * left out, and everything the event carries beyond the named fields goes under {@code details}.
- * Renaming or removing a field is a breaking change for customers' searches and needs a new schema
- * version.
+ * fits ({@code user}, {@code src}, {@code action}, {@code app}, {@code uri_path}); {@code action}
+ * is {@code success}, {@code failure} or {@code unknown}. No top-level field may be named {@code
+ * host} or {@code source}: Splunk adds its own and merges the two, so searches on either find
+ * nothing. The instance is {@code node}, and the audit source sits in {@code details}. Fields with
+ * no value are left out, and everything the event carries beyond the named fields goes under {@code
+ * details}. Renaming or removing a field is a breaking change for customers' searches and needs a
+ * new schema version.
  *
  * <p>Callers pass data that has already been through {@code SecretMasker}.
  */
@@ -61,7 +63,7 @@ public class AuditLogStream {
     private final boolean toFile;
     private final boolean toConsole;
     private final ObjectWriter writer;
-    private final String host;
+    private final String node;
 
     public AuditLogStream(
             AuditConfigurationProperties config,
@@ -78,7 +80,7 @@ public class AuditLogStream {
         this.toFile = active && config.isWriteToLogFile();
         this.toConsole = active && config.isWriteToConsole();
         this.writer = mapper.writer().without(SerializationFeature.INDENT_OUTPUT);
-        this.host = environment.getProperty(LogNodeNamePostProcessor.NODE_NAME_PROPERTY);
+        this.node = environment.getProperty(LogNodeNamePostProcessor.NODE_NAME_PROPERTY);
     }
 
     public boolean isEnabled() {
@@ -97,7 +99,7 @@ public class AuditLogStream {
         try {
             String line =
                     writer.writeValueAsString(
-                            toRecord(timestamp, host, principal, type, source, maskedData));
+                            toRecord(timestamp, node, principal, type, source, maskedData));
             if (toFile) {
                 FILE.info(line);
             }
@@ -111,7 +113,7 @@ public class AuditLogStream {
 
     static Map<String, Object> toRecord(
             Instant timestamp,
-            String host,
+            String node,
             String principal,
             String type,
             String source,
@@ -124,11 +126,10 @@ public class AuditLogStream {
         record.put("event_type", type);
         record.put("action", outcome(type, data));
         record.put("app", APP);
-        putIfPresent(record, "host", host);
+        putIfPresent(record, "node", node);
         putIfPresent(record, "user", principal);
         putIfPresent(record, "src", firstPresent(data, "__ipAddress", "clientIp"));
         putIfPresent(record, "origin", data.get("__origin"));
-        putIfPresent(record, "source", source);
         putIfPresent(record, "request_id", data.get("requestId"));
         putIfPresent(record, "api_key_label", data.get("__apiKeyLabel"));
         putIfPresent(record, "http_method", data.get("httpMethod"));
@@ -137,6 +138,7 @@ public class AuditLogStream {
         putIfPresent(record, "duration_ms", data.get("latencyMs"));
 
         Map<String, Object> details = new LinkedHashMap<>();
+        putIfPresent(details, "source", source);
         data.forEach(
                 (key, value) -> {
                     if (!PROMOTED_KEYS.contains(key) && value != null) {

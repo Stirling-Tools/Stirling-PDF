@@ -59,7 +59,7 @@ class AuditLogStreamTest {
         assertEquals(1, consoleLines.list.size());
         JsonNode line = mapper.readTree(fileLines.list.get(0).getFormattedMessage());
         assertEquals("alice", line.get("user").asString());
-        assertEquals("node-a", line.get("host").asString());
+        assertEquals("node-a", line.get("node").asString());
         assertEquals(
                 fileLines.list.get(0).getFormattedMessage(),
                 consoleLines.list.get(0).getFormattedMessage());
@@ -160,18 +160,21 @@ class AuditLogStreamTest {
         assertEquals("PDF_PROCESS", record.get("event_type"));
         assertEquals("success", record.get("action"));
         assertEquals("Stirling-PDF", record.get("app"));
-        assertEquals("node-a", record.get("host"));
+        assertEquals("node-a", record.get("node"));
+        assertFalse(record.containsKey("host"));
         assertEquals("alice", record.get("user"));
         assertEquals("10.0.0.5", record.get("src"));
         assertEquals("API", record.get("origin"));
-        assertEquals("WEB", record.get("source"));
+        assertFalse(record.containsKey("source"));
         assertEquals("req-1", record.get("request_id"));
         assertEquals("ci-bot", record.get("api_key_label"));
         assertEquals("POST", record.get("http_method"));
         assertEquals("/api/v1/general/merge-pdfs", record.get("uri_path"));
         assertEquals(200, record.get("http_status"));
         assertEquals(42L, record.get("duration_ms"));
-        assertEquals(Map.of("files", List.of(Map.of("name", "a.pdf"))), record.get("details"));
+        assertEquals(
+                Map.of("source", "WEB", "files", List.of(Map.of("name", "a.pdf"))),
+                record.get("details"));
     }
 
     @Test
@@ -181,9 +184,8 @@ class AuditLogStreamTest {
                         AT, null, null, "HTTP_REQUEST", null, Map.of("clientIp", "192.0.2.1"));
 
         assertEquals("192.0.2.1", record.get("src"));
-        assertFalse(record.containsKey("host"));
+        assertFalse(record.containsKey("node"));
         assertFalse(record.containsKey("user"));
-        assertFalse(record.containsKey("source"));
         assertFalse(record.containsKey("details"));
     }
 
