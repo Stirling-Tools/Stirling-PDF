@@ -271,3 +271,85 @@ export function blockFormulasPdf(): Uint8Array {
     1,
   );
 }
+
+/** Object numbers of figureAndTablePdf's elements. */
+export const CAPTION_FIXTURE = { figure: 9, table: 12 };
+
+/**
+ * A Figure (MCID 0) drawn as a box, a P under it, a P over a one-row Table
+ * (MCIDs 3 and 4), then two untagged lines: one under the table, one low on
+ * the page. The Figure and Table are objects CAPTION_FIXTURE names.
+ */
+export function figureAndTablePdf(): Uint8Array {
+  const text = (tag: string, mcid: number, y: number, words: string) =>
+    `/${tag} <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${words}) Tj ET EMC\n`;
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          "/Figure <</MCID 0>> BDC 72 600 200 100 re f EMC\n" +
+            text("P", 1, 580, "Figure 1. Sales by quarter") +
+            text("P", 2, 540, "Table 1. Regions") +
+            text("TD", 3, 520, "North") +
+            text("TD", 4, 520, "South").replace("72 520", "200 520") +
+            "BT /F1 12 Tf 72 490 Td (Source: annual survey) Tj ET\n" +
+            "BT /F1 12 Tf 72 100 Td (Our logo) Tj ET\n",
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [9 0 R 10 0 R 11 0 R 14 0 R 15 0 R]] >> /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: 8,
+        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R 10 0 R 11 0 R 12 0 R] >>",
+      },
+      {
+        num: CAPTION_FIXTURE.figure,
+        body: "<< /Type /StructElem /S /Figure /P 8 0 R /Pg 3 0 R /K 0 /Alt (Bar chart) >>",
+      },
+      {
+        num: 10,
+        body: "<< /Type /StructElem /S /P /P 8 0 R /Pg 3 0 R /K 1 >>",
+      },
+      {
+        num: 11,
+        body: "<< /Type /StructElem /S /P /P 8 0 R /Pg 3 0 R /K 2 >>",
+      },
+      {
+        num: CAPTION_FIXTURE.table,
+        body: "<< /Type /StructElem /S /Table /P 8 0 R /K [13 0 R] >>",
+      },
+      {
+        num: 13,
+        body: "<< /Type /StructElem /S /TR /P 12 0 R /K [14 0 R 15 0 R] >>",
+      },
+      {
+        num: 14,
+        body: "<< /Type /StructElem /S /TD /P 13 0 R /Pg 3 0 R /K 3 >>",
+      },
+      {
+        num: 15,
+        body: "<< /Type /StructElem /S /TD /P 13 0 R /Pg 3 0 R /K 4 >>",
+      },
+    ],
+    1,
+  );
+}

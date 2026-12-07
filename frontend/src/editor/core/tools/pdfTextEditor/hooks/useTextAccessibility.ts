@@ -4,6 +4,7 @@ import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/Composite
 import { RetagInnerCommand } from "@editor/tools/pdfTextEditor/commands/RetagInnerCommand";
 import { RetagBlockCommand } from "@editor/tools/pdfTextEditor/commands/RetagBlockCommand";
 import { SetAltTextCommand } from "@editor/tools/pdfTextEditor/commands/SetAltTextCommand";
+import { SetCaptionCommand } from "@editor/tools/pdfTextEditor/commands/SetCaptionCommand";
 import { SetDecorativeCommand } from "@editor/tools/pdfTextEditor/commands/SetDecorativeCommand";
 import { SetInnerLanguageCommand } from "@editor/tools/pdfTextEditor/commands/SetInnerLanguageCommand";
 import { SetLinkContentsCommand } from "@editor/tools/pdfTextEditor/commands/SetLinkContentsCommand";
@@ -22,7 +23,10 @@ import {
   TagTextRangeCommand,
 } from "@editor/tools/pdfTextEditor/commands/TagTextRangeCommand";
 import type { Furniture } from "@editor/tools/pdfTextEditor/model/artifactKind";
-import type { DescribableType } from "@editor/tools/pdfTextEditor/model/PageStructure";
+import type {
+  CaptionHolder,
+  DescribableType,
+} from "@editor/tools/pdfTextEditor/model/PageStructure";
 import type { StructureType } from "@editor/tools/pdfTextEditor/model/structureTypes";
 import {
   describableTextBlock,
@@ -40,6 +44,7 @@ import type {
 } from "@editor/tools/pdfTextEditor/types";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { ensureAllPagesRead } from "@editor/tools/pdfTextEditor/hooks/useDocumentLoader";
+import { captionHolderFor } from "@editor/tools/pdfTextEditor/util/captionPlacement";
 import { matchingRuns } from "@editor/tools/pdfTextEditor/util/pageFurniture";
 import {
   canBeArtifact,
@@ -125,7 +130,7 @@ export function useTextAccessibility(
         : null,
     [store, state, selection],
   );
-  const { run, targets, tag, inner, newTagTypes } = useMemo(() => {
+  const { run, targets, tag, caption, inner, newTagTypes } = useMemo(() => {
     const doc = store.document;
     const ids = new Set(selection.runIds);
     const selected =
@@ -137,15 +142,24 @@ export function useTextAccessibility(
         run: null,
         targets: [],
         tag: null,
+        caption: null,
         inner: [],
         newTagTypes: null,
       };
     }
     const targets = selected.map((r) => ({ run: r, tag: textTag(doc, r) }));
     const shared = sharedTextTag(targets.map((target) => target.tag));
+    const caption = captionHolderFor(doc, selected);
     const only = selected.length === 1 ? selected[0] : null;
     if (!only) {
-      return { run: null, targets, tag: shared, inner: [], newTagTypes: null };
+      return {
+        run: null,
+        targets,
+        tag: shared,
+        caption,
+        inner: [],
+        newTagTypes: null,
+      };
     }
     const tags = innerTags(doc, only);
     const range = selection.textRange;
@@ -155,6 +169,7 @@ export function useTextAccessibility(
       run: only,
       targets,
       tag: shared,
+      caption,
       inner: tags,
       newTagTypes: offersNew ? tagTypesFor(doc, only, range) : null,
     };
@@ -256,15 +271,20 @@ export function useTextAccessibility(
 
   /**
    * Retags each selected run's block, gives its untagged text an element of
-   * its own, or makes it an artifact, as one undo step.
+   * its own, or makes it an artifact, as one undo step. Caption makes the
+   * selected text a caption of the Figure or Table beside it.
    */
   const setTag = useCallback(
     (choice: TextTagChoice) => {
       const doc = store.document;
-      const command = doc ? setTextTagCommand(doc, targets, choice) : null;
+      if (!doc) return;
+      const command =
+        choice === "Caption"
+          ? captionCommand(doc, targets, caption)
+          : setTextTagCommand(doc, targets, choice);
       if (command) store.dispatch(command);
     },
-    [store, targets],
+    [store, targets, caption],
   );
 
   /** Selects inner tag `index`'s text. */
@@ -416,6 +436,7 @@ export function useTextAccessibility(
   return {
     tag,
     setTag,
+    canCaption: caption !== null,
     inner: innerControl,
     language,
     otherPages,
@@ -499,6 +520,28 @@ export function setTextTagCommand(
   });
   if (commands.length <= 1) return commands[0] ?? null;
   return new CompositeCommand(commands);
+}
+
+/**
+ * One undo step making the selected text the caption of `holder`, giving
+ * untagged text an element first; null without a holder.
+ */
+function captionCommand(
+  doc: EditorDocument,
+  targets: readonly { run: TextRunSnapshot }[],
+  holder: CaptionHolder | null,
+): Command | null {
+  const run = targets[0]?.run;
+  if (!run || !holder) return null;
+  const { pageIndex } = run;
+  const caption = new SetCaptionCommand({ pageIndex, runId: run.id, holder });
+  if (run.mcid !== undefined && doc.structure(pageIndex).owns(run.mcid)) {
+    return caption;
+  }
+  return new CompositeCommand([
+    new TagTextCommand({ pageIndex, runId: run.id, as: "P" }),
+    caption,
+  ]);
 }
 
 /**

@@ -16,6 +16,7 @@ import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import { textTag } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 import {
   buildClassicPdf,
+  figureAndTablePdf,
   streamBody,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 
@@ -216,5 +217,62 @@ describe("useTextAccessibility description", () => {
     store.selection.toggle(idOf("Where a is"));
     expect(render().result.current.description).toBeNull();
     store.dispose();
+  });
+});
+
+describe("useTextAccessibility captions", () => {
+  async function openCaptionPage() {
+    const store = new EditorStore();
+    const doc = await EditorDocument.open(figureAndTablePdf());
+    await store.setDocument(doc);
+    const page = doc.page(0);
+    store.publishPages([
+      {
+        pageIndex: 0,
+        width: page.width,
+        height: page.height,
+        dirty: false,
+        revision: 0,
+        runs: [],
+        images: [],
+        shapes: [],
+        display: page.display.toData(),
+      },
+    ]);
+    ensurePageRead(store, 0);
+    const select = (text: string) => {
+      const run = store
+        .getState()
+        .pages[0].runs.find((r) => r.text.includes(text))!;
+      store.selection.selectOne(run.id);
+      return run;
+    };
+    const render = () =>
+      renderHook(() =>
+        useTextAccessibility(store, store.getState(), store.selection.value),
+      );
+    return { store, doc, select, render };
+  }
+
+  it("makes untagged text under a table its caption in one undo step", async () => {
+    const { store, doc, select, render } = await openCaptionPage();
+    const run = select("Source:");
+    const { result } = render();
+    expect(result.current.canCaption).toBe(true);
+
+    act(() => result.current.setTag("Caption"));
+    const mcid = doc.page(0).findRun(run.id)!.snapshot().mcid!;
+    expect(doc.structure(0).block(mcid)!.type).toBe("Caption");
+    expect(doc.captionOf(0, mcid)).toMatchObject({ first: false });
+
+    act(() => store.undo());
+    expect(doc.page(0).findRun(run.id)!.snapshot().mcid).toBeUndefined();
+    expect(doc.structureEdits()).toEqual([]);
+  });
+
+  it("offers no caption for text with other text between it and the table", async () => {
+    const { select, render } = await openCaptionPage();
+    select("Figure 1.");
+    expect(render().result.current.canCaption).toBe(false);
   });
 });

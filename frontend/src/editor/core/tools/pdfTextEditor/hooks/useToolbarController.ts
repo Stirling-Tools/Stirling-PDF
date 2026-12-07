@@ -625,6 +625,7 @@ export function useToolbarController(
     accessibilityReview: a11yReview.review,
     textTag: textA11y.tag,
     onSetTextTag: textA11y.setTag,
+    textCanCaption: textA11y.canCaption,
     textDescription: textA11y.description,
     textLanguage: textA11y.language,
     textInner: textA11y.inner,

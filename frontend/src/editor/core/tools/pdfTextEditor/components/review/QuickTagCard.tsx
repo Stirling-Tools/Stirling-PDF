@@ -21,6 +21,7 @@ import {
 import { LanguagePicker } from "@editor/tools/pdfTextEditor/components/inspector/LanguagePicker";
 import { FURNITURE } from "@editor/tools/pdfTextEditor/model/artifactKind";
 import type { Controller } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
+import type { StructureType } from "@editor/tools/pdfTextEditor/model/structureTypes";
 import {
   artifactName,
   typeName,
@@ -134,6 +135,11 @@ export function QuickTagCard({ store, controller, review }: Props) {
   const multiText = !item && tag !== null && controller.selectionCount > 1;
   const asksText = (item?.kind === "text" || multiText) && tag !== null;
   const typed = tag ? canTypeText(tag) : false;
+  const isCaption = tag?.kind === "tagged" && tag.block.type === "Caption";
+  const textTypes: readonly StructureType[] =
+    controller.textCanCaption || isCaption
+      ? [...QUICK_TYPES, "Caption"]
+      : QUICK_TYPES;
   const artifactable = tag ? canBeArtifact(tag) : false;
   const inTaggedTable = controller.table?.kind === "tagged";
   const imageA11y =
@@ -160,6 +166,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
   useTagKeys(
     tagKeyBinding({
       asksText,
+      textTypes,
       typed,
       artifactable,
       applyText,
@@ -207,7 +214,9 @@ export function QuickTagCard({ store, controller, review }: Props) {
           {controller.table && <TableQuestion control={controller.table} />}
           <TextTypeChips
             tag={tag}
+            types={textTypes}
             enabled={typed}
+            canCaption={controller.textCanCaption}
             inTaggedTable={inTaggedTable}
             onPick={applyText}
           />
@@ -391,12 +400,21 @@ function SelectionSummary({
   return null;
 }
 
+/**
+ * The text types in key order. Caption is offered only where the text sits
+ * directly above or below a Figure or Table, which it then captions.
+ */
 function TextTypeChips({
   tag,
+  types,
   enabled,
+  canCaption,
   inTaggedTable,
   onPick,
-}: TextChipsProps) {
+}: TextChipsProps & {
+  types: readonly StructureType[];
+  canCaption: boolean;
+}) {
   const { t } = useTranslation();
   if (inTaggedTable && !enabled) return null;
   return (
@@ -405,14 +423,14 @@ function TextTypeChips({
         {t("pdfTextEditor.review.card.textType", "Text type")}
       </p>
       <div className="review-card__chips" data-fix-target="untagged heading">
-        {QUICK_TYPES.map((type, i) => (
+        {types.map((type, i) => (
           <button
             key={type}
             type="button"
             className="review-chip"
             data-active={tag.kind === "tagged" && tag.block.type === type}
             aria-pressed={tag.kind === "tagged" && tag.block.type === type}
-            disabled={!enabled}
+            disabled={type === "Caption" ? !canCaption : !enabled}
             onClick={() => onPick(type)}
           >
             {typeName(t, type)}
@@ -974,6 +992,7 @@ interface TagKeyBinding {
 
 function tagKeyBinding({
   asksText,
+  textTypes,
   typed,
   artifactable,
   applyText,
@@ -983,6 +1002,7 @@ function tagKeyBinding({
   toggleGraphicDecorative,
 }: {
   asksText: boolean;
+  textTypes: readonly StructureType[];
   typed: boolean;
   artifactable: boolean;
   applyText: (choice: TextTagChoice) => void;
@@ -993,7 +1013,7 @@ function tagKeyBinding({
 }): TagKeyBinding | null {
   if (asksText) {
     return {
-      choices: QUICK_TYPES,
+      choices: textTypes,
       pick: typed ? applyText : null,
       decorative: artifactable ? () => applyText({ artifact: null }) : null,
     };

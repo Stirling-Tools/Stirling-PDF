@@ -6,57 +6,69 @@ import {
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { CaptionHolder } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import type { StructureType } from "@editor/tools/pdfTextEditor/model/structureTypes";
+import { innermostMcid } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 
 /**
- * Make the block the text `mcid` marks the caption of the Figure or Table
- * holding the content `holder` marks (EditorDocument.setCaption). Like a
- * retag, only the tree changes, so the page is never regenerated.
+ * Make the block run `runId`'s text belongs to the caption of the Figure or
+ * Table holding the content `holder` marks (EditorDocument.setCaption). The
+ * run's MCID is read when applied, so this can follow a command in the same
+ * step that tags the text. Like a retag, only the tree changes, so the page
+ * is never regenerated.
  */
 export class SetCaptionCommand implements Command {
   readonly type = "set-caption";
   private readonly pageIndex: number;
-  private readonly mcid: number;
+  private readonly runId: string;
   private readonly holder: CaptionHolder;
-  private previous:
-    | { type: StructureType | null; holder: CaptionHolder | null }
+  private applied:
+    | {
+        mcid: number;
+        previous: { type: StructureType | null; holder: CaptionHolder | null };
+      }
     | undefined;
 
   constructor(opts: {
     pageIndex: number;
-    mcid: number;
+    runId: string;
     holder: CaptionHolder;
   }) {
     this.pageIndex = opts.pageIndex;
-    this.mcid = opts.mcid;
+    this.runId = opts.runId;
     this.holder = opts.holder;
   }
 
   apply(doc: EditorDocument): void {
+    const run = doc.page(this.pageIndex).findRun(this.runId);
+    const mcid = run ? innermostMcid(run.tagMarks) : null;
+    if (mcid === null) throw new RolledBackError(cannotCaption());
     const previous = {
-      type: doc.structure(this.pageIndex).block(this.mcid)?.type ?? null,
-      holder: doc.captionOf(this.pageIndex, this.mcid),
+      type: doc.structure(this.pageIndex).block(mcid)?.type ?? null,
+      holder: doc.captionOf(this.pageIndex, mcid),
     };
     try {
-      doc.setCaption(this.pageIndex, this.mcid, this.holder);
+      doc.setCaption(this.pageIndex, mcid, this.holder);
     } catch {
-      throw new RolledBackError(
-        new Error(
-          i18n.t(
-            "pdfTextEditor.inspector.accessibility.cannotCaption",
-            "This text can't be made a caption.",
-          ),
-        ),
-      );
+      throw new RolledBackError(cannotCaption());
     }
-    this.previous ??= previous;
+    this.applied = { mcid, previous };
     doc.page(this.pageIndex).bumpRevision();
   }
 
   revert(doc: EditorDocument): void {
-    if (!this.previous) return;
-    const { type, holder } = this.previous;
-    if (holder) doc.setCaption(this.pageIndex, this.mcid, holder);
-    else doc.setRetag(this.pageIndex, this.mcid, type);
+    if (!this.applied) return;
+    const { mcid, previous } = this.applied;
+    if (previous.holder) doc.setCaption(this.pageIndex, mcid, previous.holder);
+    else doc.setRetag(this.pageIndex, mcid, previous.type);
+    this.applied = undefined;
     doc.page(this.pageIndex).bumpRevision();
   }
+}
+
+function cannotCaption(): Error {
+  return new Error(
+    i18n.t(
+      "pdfTextEditor.inspector.accessibility.cannotCaption",
+      "This text can't be made a caption.",
+    ),
+  );
 }

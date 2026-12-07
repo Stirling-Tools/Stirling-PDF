@@ -27,95 +27,17 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
+import { captionHolderFor } from "@editor/tools/pdfTextEditor/util/captionPlacement";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import { detectTables } from "@editor/tools/pdfTextEditor/util/tableDetection";
 import {
-  buildClassicPdf,
-  streamBody,
+  CAPTION_FIXTURE,
+  figureAndTablePdf,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 
 const FIXTURES = path.resolve(__dirname, "../../../tests/test-fixtures");
-const FIGURE = 9;
-const TABLE = 12;
-
-/**
- * A Figure (MCID 0) drawn as a box, a P under it, a P over a one-row Table
- * (MCIDs 3 and 4), then two untagged lines: one under the table, one low on
- * the page.
- */
-function figureAndTablePdf(): Uint8Array {
-  const text = (tag: string, mcid: number, y: number, words: string) =>
-    `/${tag} <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${words}) Tj ET EMC\n`;
-  return buildClassicPdf(
-    [
-      {
-        num: 1,
-        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
-      },
-      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
-      {
-        num: 3,
-        body:
-          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
-          "/Resources << /Font << /F1 5 0 R >> >> >>",
-      },
-      {
-        num: 4,
-        body: streamBody(
-          "",
-          "/Figure <</MCID 0>> BDC 72 600 200 100 re f EMC\n" +
-            text("P", 1, 580, "Figure 1. Sales by quarter") +
-            text("P", 2, 540, "Table 1. Regions") +
-            text("TD", 3, 520, "North") +
-            text("TD", 4, 520, "South").replace("72 520", "200 520") +
-            "BT /F1 12 Tf 72 490 Td (Source: annual survey) Tj ET\n" +
-            "BT /F1 12 Tf 72 100 Td (Our logo) Tj ET\n",
-        ),
-      },
-      {
-        num: 5,
-        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-      },
-      {
-        num: 7,
-        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [9 0 R 10 0 R 11 0 R 14 0 R 15 0 R]] >> /ParentTreeNextKey 1 >>",
-      },
-      {
-        num: 8,
-        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R 10 0 R 11 0 R 12 0 R] >>",
-      },
-      {
-        num: FIGURE,
-        body: "<< /Type /StructElem /S /Figure /P 8 0 R /Pg 3 0 R /K 0 /Alt (Bar chart) >>",
-      },
-      {
-        num: 10,
-        body: "<< /Type /StructElem /S /P /P 8 0 R /Pg 3 0 R /K 1 >>",
-      },
-      {
-        num: 11,
-        body: "<< /Type /StructElem /S /P /P 8 0 R /Pg 3 0 R /K 2 >>",
-      },
-      {
-        num: TABLE,
-        body: "<< /Type /StructElem /S /Table /P 8 0 R /K [13 0 R] >>",
-      },
-      {
-        num: 13,
-        body: "<< /Type /StructElem /S /TR /P 12 0 R /K [14 0 R 15 0 R] >>",
-      },
-      {
-        num: 14,
-        body: "<< /Type /StructElem /S /TD /P 13 0 R /Pg 3 0 R /K 3 >>",
-      },
-      {
-        num: 15,
-        body: "<< /Type /StructElem /S /TD /P 13 0 R /Pg 3 0 R /K 4 >>",
-      },
-    ],
-    1,
-  );
-}
+const FIGURE = CAPTION_FIXTURE.figure;
+const TABLE = CAPTION_FIXTURE.table;
 
 const opened: EditorDocument[] = [];
 
@@ -152,7 +74,7 @@ function caption(
   history.execute(
     new SetCaptionCommand({
       pageIndex: 0,
-      mcid: mcidOf(doc, text),
+      runId: runWith(doc, text).id,
       holder: { pageIndex: 0, ...holder },
     }),
     doc,
@@ -349,6 +271,63 @@ describe("text that can't be made a caption", () => {
   });
 });
 
+/** Insert a 40pt square image at (72, 120) and tag it as a Figure. */
+function insertFigure(doc: EditorDocument, history: HistoryStack) {
+  const insert = new InsertImageCommand({
+    pageIndex: 0,
+    rgba: new Uint8ClampedArray([255, 0, 0, 255]),
+    pixelWidth: 1,
+    pixelHeight: 1,
+    x: 72,
+    y: 120,
+    width: 40,
+    height: 40,
+  });
+  history.execute(insert, doc);
+  const image = doc.page(0).findImage(insert.insertedImageId!)!;
+  history.execute(
+    new TagImageCommand({
+      pageIndex: 0,
+      imageId: image.id,
+      as: "Figure",
+      alt: "Logo",
+    }),
+    doc,
+  );
+  return image;
+}
+
+describe("which Figure or Table text can caption", () => {
+  const holderFor = (doc: EditorDocument, text: string) =>
+    captionHolderFor(doc, [runWith(doc, text).snapshot()]);
+
+  test("finds the table under a title, and over untagged text", async () => {
+    const doc = await open(figureAndTablePdf());
+    const over = holderFor(doc, "Table 1.");
+    expect(over).toMatchObject({ pageIndex: 0, first: true });
+    expect(doc.table(0, over!.mcid)?.key).toBe(
+      doc.table(0, mcidOf(doc, "North"))!.key,
+    );
+    expect(holderFor(doc, "Source:")).toMatchObject({ first: false });
+  });
+
+  test("finds an image the session tagged as a figure", async () => {
+    const doc = await open(figureAndTablePdf());
+    const image = insertFigure(doc, new HistoryStack());
+    expect(holderFor(doc, "Our logo")).toEqual({
+      pageIndex: 0,
+      mcid: image.mcid,
+      first: false,
+    });
+  });
+
+  test("finds nothing past other text, for a table's own text, or for a figure drawn only with paths", async () => {
+    const doc = await open(figureAndTablePdf());
+    expect(holderFor(doc, "Figure 1.")).toBeNull();
+    expect(holderFor(doc, "North")).toBeNull();
+  });
+});
+
 describe("making text the session tags a caption", () => {
   test("moves untagged text under a table into it, as its last kid", async () => {
     const doc = await open(figureAndTablePdf());
@@ -370,27 +349,7 @@ describe("making text the session tags a caption", () => {
   test("moves untagged text under an image the session tagged into its figure", async () => {
     const doc = await open(figureAndTablePdf());
     const history = new HistoryStack();
-    const insert = new InsertImageCommand({
-      pageIndex: 0,
-      rgba: new Uint8ClampedArray([255, 0, 0, 255]),
-      pixelWidth: 1,
-      pixelHeight: 1,
-      x: 72,
-      y: 120,
-      width: 40,
-      height: 40,
-    });
-    history.execute(insert, doc);
-    const image = doc.page(0).findImage(insert.insertedImageId!)!;
-    history.execute(
-      new TagImageCommand({
-        pageIndex: 0,
-        imageId: image.id,
-        as: "Figure",
-        alt: "Logo",
-      }),
-      doc,
-    );
+    const image = insertFigure(doc, history);
     tagAsCaption(doc, history, "Our logo", { mcid: image.mcid!, first: false });
 
     const pdf = await saved(doc);
