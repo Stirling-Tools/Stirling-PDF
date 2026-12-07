@@ -16,6 +16,10 @@ import {
   addElements,
   noteId,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/addElements";
+import {
+  moveCaptions,
+  type CaptionTarget,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/captionElements";
 import { cutElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/cutElements";
 import {
   replaceTableWithParagraphs,
@@ -85,6 +89,12 @@ export interface StructureEdit {
    * or give it back to that element with null (see cutElements).
    */
   cut?: ContentCut & { type: StructureType | null };
+  /**
+   * Move the element's block into `caption.of` as a kid (see moveCaptions),
+   * once every element the save adds is in the tree. Its /S comes from a
+   * retag, or the type of the element the save adds.
+   */
+  caption?: CaptionTarget;
 }
 
 export interface StructureEditFailure {
@@ -151,9 +161,12 @@ export async function applyStructureEdits(
   const unwraps: { edit: StructureEdit; owner: number }[] = [];
   const added = edits.filter((edit) => edit.newElement);
   const cuts = edits.filter((edit) => edit.cut);
+  const captions = edits.flatMap((edit) =>
+    edit.caption ? [{ edit, move: { ...edit, target: edit.caption } }] : [],
+  );
   const cutsFromAdded = cutsFromAddedElements(added, cuts);
   for (const edit of edits) {
-    if (edit.newElement || edit.cut) continue;
+    if (edit.newElement || edit.cut || edit.caption) continue;
     const owner = elementOwning(pdf, treeRoot, edit);
     if (typeof owner === "string") {
       failures.push({ edit, reason: owner });
@@ -256,6 +269,16 @@ export async function applyStructureEdits(
     failures.push({ edit: added[index], reason });
   }
   await writeCuts([...cutsFromAdded]);
+  const unmoved = moveCaptions(
+    pdf,
+    nodes,
+    bodies,
+    parentTree,
+    captions.map(({ move }) => move),
+  );
+  for (const [index, reason] of unmoved) {
+    failures.push({ edit: captions[index].edit, reason });
+  }
   const { streams, failed } = await markDecorative(
     pdf,
     new Map(

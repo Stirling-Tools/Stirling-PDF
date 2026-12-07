@@ -206,7 +206,19 @@ const INLINE_RANGE_TYPES: readonly StructureType[] =
 const RETAGGABLE_TYPES: ReadonlySet<StructureType> = new Set<StructureType>([
   ...TEXT_BLOCK_TYPES,
   "H",
+  "Caption",
 ]);
+
+/**
+ * The Figure or Table a caption belongs to, by content on the page it owns:
+ * the Figure's own, or a cell's of the Table.
+ */
+export interface CaptionHolder {
+  pageIndex: number;
+  mcid: number;
+  /** True for a caption read before what it captions, its first kid; false for one read after, its last. */
+  first: boolean;
+}
 
 /**
  * Why text cannot be retagged. "not-text" is a block holding more than text,
@@ -479,6 +491,11 @@ export class PageStructure {
     // A custom role's meaning is unknown, and giving it a standard one is the fix.
     const type = this.inUntaggedTable(el.block.key) ? "P" : el.block.type;
     if (type !== null && !RETAGGABLE_TYPES.has(type)) return "not-text";
+    // The file's own Caption sits inside what it captions: retagged, its
+    // text would stay inside the Figure or Table.
+    if (type === "Caption" && this.addedBlockMcid(el.block.key) === null) {
+      return "not-text";
+    }
     return null;
   }
 

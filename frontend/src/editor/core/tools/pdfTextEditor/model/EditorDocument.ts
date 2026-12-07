@@ -15,11 +15,13 @@ import {
   isInlineType,
   type AddedElement,
   type AddedTable,
+  type CaptionHolder,
   type CutElement,
   type DescriptionBlocker,
   type ReadOnlyReason,
   type RetagBlocker,
 } from "@editor/tools/pdfTextEditor/model/PageStructure";
+import type { CaptionTarget } from "@editor/tools/pdfTextEditor/pdfdoc/passes/captionElements";
 import {
   effectiveLanguage,
   type TextLanguage,
@@ -131,6 +133,15 @@ export class EditorDocument {
   private readonly cellTags = new Map<string, CellTag>();
   /** The file's tables the session untagged, by table key: the save replaces each with paragraphs. */
   private readonly untaggedTables = new Set<string>();
+  /**
+   * What the session made blocks captions of, by block key, each with text
+   * on the page the block owns. Counts only while the block is a Caption, and
+   * is kept when it is retagged as other text, so undoing that restores it.
+   */
+  private readonly captions = new Map<
+    string,
+    { pageIndex: number; mcid: number; holder: CaptionHolder }
+  >();
   /** The file's blocks' /Alt, by block key. */
   private readonly fileBlockAlts: ReadonlyMap<string, string | null>;
   /** The catalog /Lang as the file has it; null when it has none. */
@@ -733,12 +744,17 @@ export class EditorDocument {
    * Retag the block the content `mcid` marks belongs to as `type`. Null, or
    * the type it has in the file, drops the change. Throws when cannotRetagAs
    * refuses it: a retag the save cannot write would fail every later save.
+   * Throws for Caption unless setCaption made the block a caption: a Caption
+   * belongs inside what it captions.
    */
   setRetag(pageIndex: number, mcid: number, type: StructureType | null): void {
     const structure = this.structure(pageIndex);
     const blocker = this.cannotRetagAs(pageIndex, mcid, type);
     if (blocker) throw new Error(`MCID ${mcid} cannot be retagged: ${blocker}`);
     const block = structure.element(mcid)!.block;
+    if (type === "Caption" && !this.captions.has(block.key)) {
+      throw new Error(`MCID ${mcid} captions nothing`);
+    }
     // An added element is not in the file yet: its type is just changed.
     const added = structure.addedBlockMcid(block.key);
     if (added !== null) {
@@ -752,6 +768,102 @@ export class EditorDocument {
       const address = structure.fileMcid(mcid)!;
       this.retags.set(block.key, { pageIndex, mcid: address, type });
     }
+  }
+
+  /** What the session made the block the text `mcid` marks a caption of; null when it is no such caption. */
+  captionOf(pageIndex: number, mcid: number): CaptionHolder | null {
+    const block = this.structure(pageIndex).block(mcid);
+    if (block?.type !== "Caption") return null;
+    return this.captions.get(block.key)?.holder ?? null;
+  }
+
+  /**
+   * Make the block the text `mcid` marks a Caption of the Figure or Table
+   * holding the content `holder` marks, which the save moves it into. Throws
+   * when the block cannot be retagged, is in a table, or holds that content,
+   * and when no Figure or Table the save writes holds it.
+   */
+  setCaption(pageIndex: number, mcid: number, holder: CaptionHolder): void {
+    const block = this.structure(pageIndex).block(mcid);
+    const blocker = this.cannotRetagAs(pageIndex, mcid, "Caption");
+    if (!block || blocker) {
+      throw new Error(`MCID ${mcid} cannot be a caption: ${blocker}`);
+    }
+    // Moving it out of its cell would break the table.
+    if (this.table(pageIndex, mcid)) {
+      throw new Error(`MCID ${mcid} is in a table`);
+    }
+    const target = this.captionTarget(holder);
+    const held = this.structure(holder.pageIndex).block(holder.mcid);
+    if (!target || held?.key === block.key) {
+      throw new Error(`MCID ${holder.mcid} is in no Figure or Table`);
+    }
+    this.captions.set(block.key, { pageIndex, mcid, holder });
+    this.setRetag(pageIndex, mcid, "Caption");
+  }
+
+  /**
+   * One edit per block the session made a caption, moving it into what it
+   * captions. A caption whose Figure or Table is gone, such as a table since
+   * untagged, is left where it stands, as the file's own are.
+   */
+  private captionEdits(): StructureEdit[] {
+    return [...this.captions].flatMap(([key, { pageIndex, mcid, holder }]) => {
+      const structure = this.structure(pageIndex);
+      const block = structure.block(mcid);
+      if (block?.key !== key || block.type !== "Caption") return [];
+      if (structure.decorative(mcid)) return [];
+      const address =
+        structure.fileMcid(mcid) ?? this.carriedAdded(pageIndex, key);
+      const caption = this.captionTarget(holder);
+      if (address === null || !caption) return [];
+      return [{ pageIndex, mcid: address, decorative: false, caption }];
+    });
+  }
+
+  /**
+   * Where the save finds the Figure or Table holding the content `holder`
+   * marks; null when it is in neither, or in one the save does not write.
+   */
+  private captionTarget(holder: CaptionHolder): CaptionTarget | null {
+    const { pageIndex, mcid, first } = holder;
+    const structure = this.structure(pageIndex);
+    const added = structure.addedTable(mcid);
+    if (added) {
+      const carried = added.table.cells
+        .map((cell) => cell.mcid)
+        .find(
+          (cell): cell is number =>
+            cell !== null && this.carriedOn(pageIndex, cell),
+        );
+      return carried === undefined
+        ? null
+        : { pageIndex, mcid: carried, first, of: "Table" };
+    }
+    const table = this.table(pageIndex, mcid);
+    if (table) {
+      const address = this.fileStructure?.tables.get(table.key)?.address;
+      return address ? { ...address, first, of: "Table" } : null;
+    }
+    const block = structure.block(mcid);
+    if (block?.type !== "Figure" || structure.decorative(mcid)) return null;
+    const address =
+      structure.fileMcid(mcid) ?? this.carriedAdded(pageIndex, block.key);
+    return address === null
+      ? null
+      : { pageIndex, mcid: address, first, of: "Figure" };
+  }
+
+  /** The MCID of the element the session added that is block `key`, while its content is on the page; else null. */
+  private carriedAdded(pageIndex: number, key: string): number | null {
+    const mcid = this.structure(pageIndex).addedBlockMcid(key);
+    return mcid !== null && this.carriedOn(pageIndex, mcid) ? mcid : null;
+  }
+
+  /** True when page `pageIndex` still draws content marked `mcid`, as the save finds it. */
+  private carriedOn(pageIndex: number, mcid: number): boolean {
+    const page = this.pageCache.get(pageIndex);
+    return !!page && carriedMcids(this.module, page.pagePtr).has(mcid);
   }
 
   private blockDescription(key: string): string | null | undefined {
@@ -1087,6 +1199,7 @@ export class EditorDocument {
       ...retags,
       ...blockLangs,
       ...blockAlts,
+      ...this.captionEdits(),
     ];
   }
 
