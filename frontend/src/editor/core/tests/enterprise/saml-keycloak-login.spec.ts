@@ -1,6 +1,15 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { ensureCookieConsent } from "@editor/tests/helpers/login";
 import { bypassOnboarding } from "@editor/tests/helpers/api-stubs";
+
+async function expectSignedOut(page: Page) {
+  expect(new URL(page.url()).pathname).toBe("/login");
+  expect(
+    await page.evaluate(() => localStorage.getItem("stirling_jwt")),
+  ).toBeNull();
+  const me = await page.request.get("/api/v1/auth/me");
+  expect(me.status()).not.toBe(200);
+}
 
 /**
  * SAML login round-trip via Keycloak.
@@ -60,5 +69,34 @@ test.describe("Enterprise SAML (Keycloak) — full SSO flow", () => {
     await expect(page.getByText(/samluser/i).first()).toBeVisible({
       timeout: 10_000,
     });
+  });
+
+  test("forged SAML response is refused on the login page", async ({
+    page,
+  }) => {
+    test.setTimeout(30_000);
+    await page.goto("/login", { waitUntil: "domcontentloaded" });
+
+    await page.evaluate(() => {
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = "/login/saml2/sso/keycloak";
+      const response = document.createElement("input");
+      response.type = "hidden";
+      response.name = "SAMLResponse";
+      response.value = btoa(
+        '<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" ID="forged" Version="2.0" IssueInstant="2026-01-01T00:00:00Z"/>',
+      );
+      form.append(response);
+      document.body.append(form);
+      form.submit();
+    });
+
+    await expect(
+      page.getByText(
+        /Single sign-on failed\. Check the server log for details\. Error code: \S+/,
+      ),
+    ).toBeVisible({ timeout: 15_000 });
+    await expectSignedOut(page);
   });
 });
