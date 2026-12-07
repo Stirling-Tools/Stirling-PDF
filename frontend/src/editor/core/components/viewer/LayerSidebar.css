@@ -40,6 +40,9 @@
   border: 1px solid transparent;
   width: 100%;
   box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
 
 .layer-item:hover {
