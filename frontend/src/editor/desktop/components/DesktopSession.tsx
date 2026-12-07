@@ -24,6 +24,7 @@ import { tauriBackendService } from "@editor/services/tauriBackendService";
 import { selfHostedServerMonitor } from "@editor/services/selfHostedServerMonitor";
 import { authService } from "@editor/services/authService";
 import { endpointAvailabilityService } from "@editor/services/endpointAvailabilityService";
+import { migrateLegacyFsGrants } from "@editor/services/legacyFsGrants";
 
 type ConnectionMode = "saas" | "selfhosted" | "local";
 
@@ -81,6 +82,12 @@ export function DesktopSessionProvider({ children }: { children: ReactNode }) {
     setConnectionMode(config.mode);
     lastAppliedMode.current = config.mode;
     hasLoadedInitialMode.current = true;
+  }, []);
+
+  useEffect(() => {
+    void migrateLegacyFsGrants().catch((error: unknown) =>
+      console.warn("[DesktopSession] Could not migrate file access", error),
+    );
   }, []);
 
   // Files dropped outside a dropzone must never navigate the webview to the

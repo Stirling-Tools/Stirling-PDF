@@ -3,12 +3,16 @@ pub fn init() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     tauri::plugin::Builder::new("directory-drop")
         .on_webview_ready(|_webview| {
             #[cfg(target_os = "windows")]
-            if let Err(error) = _webview.with_webview(|webview| {
-                if let Err(error) = windows::attach(webview) {
-                    log::warn!("Could not attach folder drop handler: {error}");
+            {
+                use tauri::Manager;
+                let app = _webview.app_handle().clone();
+                if let Err(error) = _webview.with_webview(move |webview| {
+                    if let Err(error) = windows::attach(webview, app) {
+                        log::warn!("Could not attach folder drop handler: {error}");
+                    }
+                }) {
+                    log::warn!("Could not access folder drop webview: {error}");
                 }
-            }) {
-                log::warn!("Could not access folder drop webview: {error}");
             }
         })
         .build()
@@ -83,13 +87,18 @@ mod windows {
         }
     }
 
-    pub(super) fn attach(webview: tauri::webview::PlatformWebview) -> webview2_core::Result<()> {
+    /// Paths come from WebView2's own File objects, which only a real drop or a file
+    /// input can produce, so they are granted to the webview as they are resolved.
+    pub(super) fn attach(
+        webview: tauri::webview::PlatformWebview,
+        app: tauri::AppHandle,
+    ) -> webview2_core::Result<()> {
         // COM callbacks run on the WebView2 UI thread; the webview owns the registered handler.
         unsafe {
             let view = webview.controller().CoreWebView2()?;
             let mut token = 0;
             view.add_WebMessageReceived(
-                &WebMessageReceivedEventHandler::create(Box::new(|sender, args| {
+                &WebMessageReceivedEventHandler::create(Box::new(move |sender, args| {
                     let (Some(sender), Some(args)) = (sender, args) else {
                         return Ok(());
                     };
@@ -121,16 +130,24 @@ mod windows {
                         return Ok(());
                     }
                     let response = if request.kind == "stirling-file-drop" {
+                        let paths = file_paths(&args);
+                        for path in paths.iter().flatten() {
+                            crate::fs_grants::grant_path(&app, std::path::Path::new(path));
+                        }
                         serde_json::json!({
                             "type": "stirling-file-drop-result",
                             "requestId": request.request_id,
-                            "paths": file_paths(&args),
+                            "paths": paths,
                         })
                     } else {
+                        let path = directory_path(&args);
+                        if let Some(path) = &path {
+                            crate::fs_grants::grant_path(&app, std::path::Path::new(path));
+                        }
                         serde_json::json!({
                             "type": "stirling-folder-drop-result",
                             "requestId": request.request_id,
-                            "path": directory_path(&args),
+                            "path": path,
                         })
                     };
                     sender.PostWebMessageAsJson(&HSTRING::from(response.to_string()))?;

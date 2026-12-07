@@ -53,13 +53,20 @@ fn matching_paths(files: &[DroppedFile], paths: Vec<std::path::PathBuf>) -> Vec<
 }
 
 /// Resolves the webview's DOM files against the real paths captured from the last
-/// OS drop. Unknown or ambiguous files stay unlinked rather than taking an unsafe
-/// save target.
+/// OS drop, and grants the webview the ones it matched. Unknown or ambiguous files
+/// stay unlinked rather than taking an unsafe save target.
 #[tauri::command]
-pub fn resolve_dropped_file_paths(files: Vec<DroppedFile>) -> Vec<Option<String>> {
+pub fn resolve_dropped_file_paths(
+    app: tauri::AppHandle,
+    files: Vec<DroppedFile>,
+) -> Vec<Option<String>> {
     // Consume the snapshot: a later drop that captures no paths must not reuse a
     // stale one, and a second window must not resolve against this drop's paths.
-    matching_paths(&files, std::mem::take(&mut *snapshot()))
+    let paths = matching_paths(&files, std::mem::take(&mut *snapshot()));
+    for path in paths.iter().flatten() {
+        crate::fs_grants::grant_path(&app, std::path::Path::new(path));
+    }
+    paths
 }
 
 /// Starts capturing OS file-drop paths for this webview so resolve_dropped_file_paths

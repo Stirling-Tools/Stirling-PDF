@@ -28,7 +28,7 @@ pub use files::{
 };
 pub use local_proxy::proxy_local_pdf_request;
 pub use platform::get_desktop_os;
-pub use print::print_pdf_file_native;
+pub use print::print_pdf_native;
 pub use updater::{
     can_install_updates, check_for_update, download_and_install_update, get_app_version,
     restart_app,

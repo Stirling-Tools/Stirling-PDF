@@ -2,6 +2,7 @@ package stirling.software.proprietary.policy.config;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -17,6 +18,8 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.model.Policy;
 import stirling.software.proprietary.policy.source.SourceStore;
 
+import tools.jackson.databind.ObjectMapper;
+
 /**
  * Authority on which filesystem locations a policy may read/write. Checked at save time and again
  * at run time, fail-closed in order:
@@ -25,9 +28,10 @@ import stirling.software.proprietary.policy.source.SourceStore;
  *   <li>denied entirely under the {@code saas} profile;
  *   <li>Stirling's own config dir always rejected, even if an allowed root were misconfigured to
  *       contain it;
- *   <li>in the desktop bundle everything else is permitted: the local operator picking a directory
- *       on their own machine is the authorization, and an allowlist would only gate them from their
- *       own files;
+ *   <li>in the desktop bundle, only a directory inside a folder the user granted the app (picked,
+ *       dropped or opened), as listed by the desktop shell in the file named by {@code
+ *       -DSTIRLING_PDF_TAURI_GRANTED_FOLDERS}; a path the page names on its own is refused, since a
+ *       script in the page could name any;
  *   <li>Stirling-owned "implied" roots are always permitted (even with none configured): the local
  *       server file-storage directory when that storage provider is enabled, and the pipeline
  *       watched-folder directories, so automations use them without the admin listing them;
@@ -42,8 +46,12 @@ public class FolderAccessGuard {
 
     public static final String FOLDER_TYPE = "folder";
 
+    private static final String GRANTED_FOLDERS_PROPERTY = "STIRLING_PDF_TAURI_GRANTED_FOLDERS";
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
     private final boolean saasActive;
     private final boolean desktopOperator;
+    private final Path grantedFoldersFile;
     private final List<Path> allowedRoots;
     private final List<Path> protectedRoots;
     private final SourceStore sourceStore;
@@ -55,6 +63,7 @@ public class FolderAccessGuard {
             SourceStore sourceStore) {
         this.saasActive = Arrays.asList(environment.getActiveProfiles()).contains("saas");
         this.desktopOperator = isDesktopBundle();
+        this.grantedFoldersFile = desktopOperator ? grantedFoldersFile() : null;
         this.allowedRoots =
                 normalizeAll(applicationProperties.getPolicies().getAllowedFolderRoots());
         this.protectedRoots = protectedRoots(applicationProperties.getStorage(), runtimePathConfig);
@@ -74,6 +83,44 @@ public class FolderAccessGuard {
         return Boolean.parseBoolean(System.getProperty("STIRLING_PDF_TAURI_MODE", "false"));
     }
 
+    /** Read like the desktop flag, from the JVM's own properties; null when it names no file. */
+    private static Path grantedFoldersFile() {
+        String file = System.getProperty(GRANTED_FOLDERS_PROPERTY, "");
+        try {
+            return file.isBlank() ? null : Path.of(file);
+        } catch (InvalidPathException e) {
+            return null;
+        }
+    }
+
+    /** Read on every check, so a folder granted after startup counts at once. */
+    private List<Path> grantedFolders() {
+        if (grantedFoldersFile == null) {
+            return List.of();
+        }
+        String[] folders;
+        try {
+            folders = MAPPER.readValue(Files.readAllBytes(grantedFoldersFile), String[].class);
+        } catch (IOException | RuntimeException e) {
+            return List.of();
+        }
+        if (folders == null) {
+            return List.of();
+        }
+        List<Path> roots = new ArrayList<>();
+        for (String folder : folders) {
+            if (folder == null || folder.isBlank()) {
+                continue;
+            }
+            try {
+                roots.add(normalize(Path.of(folder)));
+            } catch (InvalidPathException e) {
+                // The shell also lists canonical forms Java cannot parse, such as \\?\C:\.
+            }
+        }
+        return roots;
+    }
+
     /** Returns the normalised absolute path; throws if not permitted. */
     public Path requirePermitted(Path dir) {
         if (saasActive) {
@@ -88,9 +135,11 @@ public class FolderAccessGuard {
             throw new IllegalArgumentException(
                     "folder may not point inside a protected Stirling directory");
         }
-        // The desktop operator's own choice is the authorization on their own machine; only the
-        // SaaS refusal and the protected config dir above outrank it.
         if (desktopOperator) {
+            if (grantedFolders().stream().noneMatch(normalized::startsWith)) {
+                throw new FolderAccessDeniedException(
+                        "folder '" + normalized + "' has not been chosen in the app");
+            }
             return normalized;
         }
         if (allowedRoots.isEmpty()) {

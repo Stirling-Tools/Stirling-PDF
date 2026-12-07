@@ -149,9 +149,18 @@ fn is_mount_parent(path: &Path) -> bool {
     MOUNT_PARENTS.iter().any(|root| path == Path::new(root))
 }
 
+/// A path the page has no grant for reads as unavailable, never as gone, so the
+/// page cannot probe the disk and a linked file is never unlinked for it.
 #[tauri::command]
-pub fn file_disk_state(path: String) -> DiskFileState {
+pub fn file_disk_state(app: tauri::AppHandle, path: String) -> DiskFileState {
     let path = Path::new(&path);
+    if !crate::fs_grants::is_granted(&app, path) {
+        return unavailable(DiskUnavailableReason::Permission);
+    }
+    disk_state(path)
+}
+
+fn disk_state(path: &Path) -> DiskFileState {
     match std::fs::metadata(path) {
         Ok(meta) if meta.is_file() => DiskFileState::Present {
             size: meta.len(),
@@ -166,9 +175,16 @@ pub fn file_disk_state(path: String) -> DiskFileState {
 /// Publishes a completed staging file beside its destination without replacing an existing entry.
 /// Staging is consumed on success and discarded on failure; the destination is never overwritten.
 #[tauri::command]
-pub fn publish_processing_file(temporary: String, path: String) -> Result<(), String> {
-    publish_processing_file_at(Path::new(&temporary), Path::new(&path))
-        .map_err(|error| error.to_string())
+pub fn publish_processing_file(
+    app: tauri::AppHandle,
+    temporary: String,
+    path: String,
+) -> Result<(), String> {
+    let (temporary, path) = (Path::new(&temporary), Path::new(&path));
+    if !crate::fs_grants::is_granted(&app, temporary) || !crate::fs_grants::is_granted(&app, path) {
+        return Err("Path is not granted".to_string());
+    }
+    publish_processing_file_at(temporary, path).map_err(|error| error.to_string())
 }
 
 fn publish_processing_file_at(temporary: &Path, path: &Path) -> std::io::Result<()> {
@@ -201,7 +217,7 @@ mod tests {
     }
 
     fn state(path: &Path) -> DiskFileState {
-        file_disk_state(path.to_string_lossy().to_string())
+        disk_state(path)
     }
 
     #[test]
@@ -367,10 +383,7 @@ mod tests {
 
     #[test]
     fn a_relative_path_cannot_reach_the_destructive_answer() {
-        assert_ne!(
-            file_disk_state("report.pdf".to_string()),
-            DiskFileState::Gone
-        );
+        assert_ne!(disk_state(Path::new("report.pdf")), DiskFileState::Gone);
     }
 
     #[test]

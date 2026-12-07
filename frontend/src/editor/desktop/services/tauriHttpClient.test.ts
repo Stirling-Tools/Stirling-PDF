@@ -6,10 +6,16 @@ import { describe, expect, test, vi, beforeEach, afterEach } from "vitest";
 // "No multipart boundary parameter in Content-Type". The client must drop it so the
 // native fetch generates the boundary (axios does this for FormData).
 
-const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }));
+const { fetchMock, acceptsInvalidCertificates } = vi.hoisted(() => ({
+  fetchMock: vi.fn(),
+  acceptsInvalidCertificates: vi.fn().mockResolvedValue(false),
+}));
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: fetchMock }));
 vi.mock("@editor/services/documentPrivacyService", () => ({
   enforceDocumentPrivacy: vi.fn().mockResolvedValue(false),
+}));
+vi.mock("@editor/services/selfHostedTls", () => ({
+  acceptsInvalidCertificates,
 }));
 
 import { create } from "@editor/services/tauriHttpClient";
@@ -257,5 +263,35 @@ describe("tauriHttpClient — error response bodies", () => {
     await expect(
       errorData(failedJson(500, '{"message":"x"}'), "text"),
     ).resolves.toBe('{"message":"x"}');
+  });
+});
+
+describe("tauriHttpClient — certificate checks", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(okJson());
+  });
+
+  afterEach(() => {
+    acceptsInvalidCertificates.mockResolvedValue(false);
+  });
+
+  test("verifies certificates for a host that is not the self-hosted server", async () => {
+    await create({ baseURL: "https://api.test" }).get("/api/v1/info");
+
+    expect(fetchMock.mock.calls[0]?.[1]).not.toHaveProperty("danger");
+  });
+
+  test("skips certificate checks only for the self-hosted server", async () => {
+    acceptsInvalidCertificates.mockResolvedValue(true);
+
+    await create({ baseURL: "https://pdf.example.com" }).get("/api/v1/info");
+
+    expect(acceptsInvalidCertificates).toHaveBeenCalledWith(
+      "https://pdf.example.com/api/v1/info",
+    );
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      danger: { acceptInvalidCerts: true, acceptInvalidHostnames: true },
+    });
   });
 });

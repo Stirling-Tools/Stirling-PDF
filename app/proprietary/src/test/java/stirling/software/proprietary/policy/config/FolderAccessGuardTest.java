@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -24,6 +26,8 @@ import stirling.software.proprietary.policy.source.InProcessSourceStore;
 import stirling.software.proprietary.policy.source.Source;
 import stirling.software.proprietary.policy.source.SourceStore;
 
+import tools.jackson.databind.ObjectMapper;
+
 /**
  * Tests for {@link FolderAccessGuard}: folder access is fail-closed, confined to the configured
  * allowed roots, never reaches Stirling's own config directory, and is off entirely under SaaS.
@@ -31,6 +35,7 @@ import stirling.software.proprietary.policy.source.SourceStore;
 class FolderAccessGuardTest {
 
     private static final String TAURI_MODE_PROPERTY = "STIRLING_PDF_TAURI_MODE";
+    private static final String GRANTED_FOLDERS_PROPERTY = "STIRLING_PDF_TAURI_GRANTED_FOLDERS";
 
     @TempDir Path tempDir;
 
@@ -114,23 +119,91 @@ class FolderAccessGuardTest {
     }
 
     @Test
-    void permitsAnyDirectoryInTheDesktopBundle() {
+    void permitsADirectoryInsideAGrantedFolderInTheDesktopBundle() {
+        Path inside = tempDir.resolve("granted").resolve("inbox");
         withDesktopBundle(
+                List.of(tempDir.resolve("granted").toString()),
                 () ->
                         assertEquals(
-                                tempDir.toAbsolutePath().normalize(),
-                                guardWithLoginOff().requirePermitted(tempDir)));
+                                inside.toAbsolutePath().normalize(),
+                                guardWithLoginOff().requirePermitted(inside)));
     }
 
     @Test
-    void permitsAnyDirectoryInTheDesktopBundleWithLoginOn() {
-        // Signing in identifies the operator rather than demoting them: the desktop bundle is the
-        // whole trust claim, so a login-enabled install still reaches the operator's own files.
+    void permitsAGrantedFolderInTheDesktopBundleWithLoginOn() {
+        // Signing in identifies the operator rather than demoting them: the grant is the whole
+        // claim, so a login-enabled install still reaches the folders its user chose.
         withDesktopBundle(
+                List.of(tempDir.toString()),
                 () ->
                         assertEquals(
                                 tempDir.toAbsolutePath().normalize(),
                                 guard(List.of()).requirePermitted(tempDir)));
+    }
+
+    @Test
+    void rejectsADirectoryOutsideEveryGrantedFolderInTheDesktopBundle() {
+        withDesktopBundle(
+                List.of(tempDir.resolve("granted").toString()),
+                () ->
+                        assertThrows(
+                                FolderAccessDeniedException.class,
+                                () ->
+                                        guardWithLoginOff()
+                                                .requirePermitted(tempDir.resolve("other"))));
+    }
+
+    @Test
+    void rejectsTraversalOutOfAGrantedFolderInTheDesktopBundle() {
+        Path granted = tempDir.resolve("granted");
+        withDesktopBundle(
+                List.of(granted.toString()),
+                () ->
+                        assertThrows(
+                                FolderAccessDeniedException.class,
+                                () ->
+                                        guardWithLoginOff()
+                                                .requirePermitted(
+                                                        granted.resolve("..").resolve("other"))));
+    }
+
+    @Test
+    void rejectsEveryDirectoryInTheDesktopBundleWithoutAGrantedFolderList() {
+        withDesktopBundle(
+                null,
+                () ->
+                        assertThrows(
+                                FolderAccessDeniedException.class,
+                                () -> guardWithLoginOff().requirePermitted(tempDir)));
+    }
+
+    @Test
+    void rejectsEveryDirectoryInTheDesktopBundleWhenTheListIsUnreadable() throws Exception {
+        Path list = tempDir.resolve("granted-folders.json");
+        Files.writeString(list, "not json");
+        withDesktopBundleListAt(
+                list,
+                () ->
+                        assertThrows(
+                                FolderAccessDeniedException.class,
+                                () -> guardWithLoginOff().requirePermitted(tempDir)));
+    }
+
+    @Test
+    void honoursAFolderGrantedAfterTheGuardWasBuilt() throws Exception {
+        Path list = tempDir.resolve("granted-folders.json");
+        Files.writeString(list, "[]");
+        withDesktopBundleListAt(
+                list,
+                () -> {
+                    FolderAccessGuard guard = guardWithLoginOff();
+                    assertThrows(
+                            FolderAccessDeniedException.class,
+                            () -> guard.requirePermitted(tempDir));
+                    writeGrantedFolders(list, List.of(tempDir.toString()));
+                    assertEquals(
+                            tempDir.toAbsolutePath().normalize(), guard.requirePermitted(tempDir));
+                });
     }
 
     private FolderAccessGuard guardWithLoginOff() {
@@ -142,18 +215,51 @@ class FolderAccessGuardTest {
                 sourceStore);
     }
 
-    /** Runs the body with the flag the desktop sidecar sets, restoring whatever was there. */
-    private static void withDesktopBundle(Runnable body) {
-        String previous = System.getProperty(TAURI_MODE_PROPERTY);
+    /**
+     * Runs the body with the flags the desktop sidecar sets and these folders granted, or with no
+     * granted folder list at all when {@code grantedFolders} is null.
+     */
+    private void withDesktopBundle(List<String> grantedFolders, Runnable body) {
+        if (grantedFolders == null) {
+            withDesktopBundleListAt(null, body);
+            return;
+        }
+        Path list = tempDir.resolve("granted-folders.json");
+        writeGrantedFolders(list, grantedFolders);
+        withDesktopBundleListAt(list, body);
+    }
+
+    /** Runs the body with the desktop sidecar's flags, restoring whatever was there. */
+    private static void withDesktopBundleListAt(Path grantedFoldersList, Runnable body) {
+        String previousMode = System.getProperty(TAURI_MODE_PROPERTY);
+        String previousList = System.getProperty(GRANTED_FOLDERS_PROPERTY);
         System.setProperty(TAURI_MODE_PROPERTY, "true");
+        if (grantedFoldersList == null) {
+            System.clearProperty(GRANTED_FOLDERS_PROPERTY);
+        } else {
+            System.setProperty(GRANTED_FOLDERS_PROPERTY, grantedFoldersList.toString());
+        }
         try {
             body.run();
         } finally {
-            if (previous == null) {
-                System.clearProperty(TAURI_MODE_PROPERTY);
-            } else {
-                System.setProperty(TAURI_MODE_PROPERTY, previous);
-            }
+            restoreProperty(TAURI_MODE_PROPERTY, previousMode);
+            restoreProperty(GRANTED_FOLDERS_PROPERTY, previousList);
+        }
+    }
+
+    private static void restoreProperty(String name, String previous) {
+        if (previous == null) {
+            System.clearProperty(name);
+        } else {
+            System.setProperty(name, previous);
+        }
+    }
+
+    private static void writeGrantedFolders(Path list, List<String> folders) {
+        try {
+            Files.writeString(list, new ObjectMapper().writeValueAsString(folders));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -245,6 +351,7 @@ class FolderAccessGuardTest {
     void rejectsPipelineWatchedFoldersInTheDesktopBundle() {
         Path watched = tempDir.resolve("watched");
         withDesktopBundle(
+                List.of(tempDir.toString()),
                 () ->
                         assertThrows(
                                 IllegalArgumentException.class,

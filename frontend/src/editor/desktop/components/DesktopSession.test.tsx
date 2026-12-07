@@ -61,6 +61,9 @@ vi.mock("@editor/hooks/useLocalProcessingOnly", () => ({
   useLocalProcessingOnly: () => false,
 }));
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => false }));
+vi.mock("@editor/services/legacyFsGrants", () => ({
+  migrateLegacyFsGrants: () => Promise.resolve(),
+}));
 vi.mock("@mantine/core", () => {
   const Container = ({ children }: { children: ReactNode }) => (
     <div>{children}</div>

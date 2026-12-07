@@ -93,9 +93,10 @@ pub async fn proxy_local_pdf_request(request: Request<'_>) -> Result<Response, S
     let body = frame[meta_end..].to_vec();
 
     let url = Url::parse(&meta.url).map_err(|e| e.to_string())?;
-    if !is_loopback_host(&url) {
+    // The backend's own port only: any other local service would be readable through here.
+    if !is_loopback_host(&url) || url.port() != crate::commands::backend::get_backend_port() {
         return Err(format!(
-            "proxy_local_pdf_request: refusing non-loopback url: {}",
+            "proxy_local_pdf_request: refusing url outside the bundled backend: {}",
             meta.url
         ));
     }

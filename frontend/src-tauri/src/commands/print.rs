@@ -1,7 +1,6 @@
 #[cfg(target_os = "macos")]
 mod macos {
-    use std::path::Path;
-    use std::sync::mpsc;
+    use std::io::Write;
 
     use objc2::rc::autoreleasepool;
     use objc2::AnyThread;
@@ -10,17 +9,33 @@ mod macos {
     use objc2_pdf_kit::{PDFDocument, PDFPrintScalingMode};
     use tauri::AppHandle;
 
+    /// Raw body = the PDF bytes; `title` header = the URI-encoded job title. The bytes
+    /// go to a temporary file this command owns, so the page needs no temp-dir access.
     #[tauri::command]
-    pub fn print_pdf_file_native(
+    pub async fn print_pdf_native(
         app: AppHandle,
-        file_path: String,
-        title: Option<String>,
+        request: tauri::ipc::Request<'_>,
     ) -> Result<(), String> {
-        if !Path::new(&file_path).exists() {
-            return Err(format!("Print file does not exist: {}", file_path));
-        }
+        let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+            return Err("Expected raw PDF bytes".to_string());
+        };
+        let title = request
+            .headers()
+            .get("title")
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| urlencoding::decode(value).ok())
+            .map(|value| value.into_owned());
+        let mut file = tempfile::Builder::new()
+            .prefix("stirling-print-")
+            .suffix(".pdf")
+            .tempfile()
+            .map_err(|error| error.to_string())?;
+        file.write_all(bytes).map_err(|error| error.to_string())?;
+        // Deleted on drop, once the print panel has closed.
+        let temp_path = file.into_temp_path();
+        let file_path = temp_path.to_string_lossy().into_owned();
 
-        let (sender, receiver) = mpsc::channel();
+        let (sender, receiver) = tokio::sync::oneshot::channel();
         app.run_on_main_thread(move || {
             let result = autoreleasepool(|_| {
                 let mtm = MainThreadMarker::new()
@@ -56,15 +71,17 @@ mod macos {
         })
         .map_err(|error| error.to_string())?;
 
-        receiver.recv().map_err(|error| error.to_string())?
+        let printed = receiver.await.map_err(|error| error.to_string())?;
+        drop(temp_path);
+        printed
     }
 }
 
 #[cfg(target_os = "macos")]
-pub use macos::print_pdf_file_native;
+pub use macos::print_pdf_native;
 
 #[cfg(not(target_os = "macos"))]
 #[tauri::command]
-pub fn print_pdf_file_native(_file_path: String, _title: Option<String>) -> Result<(), String> {
+pub async fn print_pdf_native(_request: tauri::ipc::Request<'_>) -> Result<(), String> {
     Err("Native PDF printing is only implemented on macOS".to_string())
 }

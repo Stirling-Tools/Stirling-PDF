@@ -275,6 +275,11 @@ fn live_labels(app: &AppHandle) -> Vec<String> {
 #[tauri::command]
 pub fn watch_disk_paths(window: WebviewWindow, paths: Vec<String>) -> Result<(), String> {
     let app = window.app_handle().clone();
+    // Watching a path also locks it for write_locked_file, so only granted paths count.
+    let paths = paths
+        .into_iter()
+        .filter(|path| crate::fs_grants::is_granted(&app, Path::new(path)))
+        .collect();
     let live = live_labels(&app);
     reconcile(&app, window.label(), paths, &live)
 }

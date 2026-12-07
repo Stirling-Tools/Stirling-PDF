@@ -364,11 +364,16 @@ fn run_stirling_pdf_jar(
 
     // Define all Java options with Tauri-specific paths
     let log_path_option = format!("-Dlogging.file.path={}", log_dir.display());
+    let granted_folders_option = format!(
+        "-DSTIRLING_PDF_TAURI_GRANTED_FOLDERS={}",
+        crate::fs_grants::granted_folders_file().display()
+    );
 
     let mut java_options = vec![
         "-Xmx2g",
         "-DBROWSER_OPEN=false",
         "-DSTIRLING_PDF_TAURI_MODE=true",
+        &granted_folders_option,
         &log_path_option,
         "-Dlogging.file.name=stirling-pdf.log",
         "-Dserver.port=0", // Let OS assign an available port
@@ -490,13 +495,14 @@ fn run_stirling_pdf_jar(
     add_log("✅ Backend started with bundled JRE, monitoring output...".to_string());
 
     // Start monitoring output
-    monitor_backend_output(rx);
+    monitor_backend_output(app.clone(), rx);
 
     Ok(())
 }
 
 // Monitor backend output in a separate task
 fn monitor_backend_output(
+    app: tauri::AppHandle,
     mut rx: tauri::async_runtime::Receiver<tauri_plugin_shell::process::CommandEvent>,
 ) {
     tokio::spawn(async move {
@@ -516,6 +522,8 @@ fn monitor_backend_output(
                     if output_str.contains("running on port:") {
                         _startup_detected = true;
                         if let Some(port) = extract_port_from_running_log(output_str) {
+                            // Allowed before it is published, so the page's first request to it passes.
+                            crate::http_grants::allow_backend_port(&app, port);
                             let mut port_guard = BACKEND_PORT.lock().unwrap();
                             *port_guard = Some(port);
                             add_log(format!("🎉 Backend started on port: {}", port));

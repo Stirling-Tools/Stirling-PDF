@@ -4,6 +4,8 @@ use tauri_plugin_window_state::StateFlags;
 
 pub mod commands;
 mod directory_drop;
+mod fs_grants;
+mod http_grants;
 mod state;
 mod utils;
 
@@ -15,7 +17,7 @@ use commands::{
     get_auth_token, get_backend_port, get_connection_config, get_desktop_os, get_opened_files,
     get_refresh_token, get_update_mode, get_user_info, is_default_pdf_handler, is_first_launch,
     login, open_files_in_new_window, open_in_new_window, pop_opened_files, pop_window_file_ids,
-    print_pdf_file_native, proxy_local_pdf_request, release_window_watches, reset_setup_completion,
+    print_pdf_native, proxy_local_pdf_request, release_window_watches, reset_setup_completion,
     restart_app, save_auth_token, save_refresh_token, save_user_info, set_as_default_pdf_handler,
     set_connection_mode, set_update_mode, start_backend, start_oauth_login, target_window_label,
     unwatch_disk_paths, watch_disk_paths, MAIN_WINDOW_LABEL,
@@ -110,6 +112,8 @@ pub fn run() {
     .plugin(directory_drop::init())
     .plugin(tauri_plugin_shell::init())
     .plugin(tauri_plugin_fs::init())
+    .plugin(fs_grants::init())
+    .plugin(tauri_plugin_persisted_scope::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_http::init())
     .plugin(tauri_plugin_store::Builder::new().build())
@@ -143,6 +147,8 @@ pub fn run() {
     }))
     .setup(|app| {
       add_log("🚀 Tauri app setup started".to_string());
+      fs_grants::forbid_app_directories(app.handle());
+      fs_grants::grant_downloads(app.handle());
       // Drag-and-drop behaviour differs between WebView2 releases.
       match tauri::webview_version() {
         Ok(version) => add_log(format!("🌐 WebView version {}", version)),
@@ -163,6 +169,12 @@ pub fn run() {
         return Ok(());
       }
 
+      if let Some(server_url) = commands::connection::stored_server_url(app.handle()) {
+        http_grants::allow_server(app.handle(), &server_url);
+      }
+      #[cfg(debug_assertions)]
+      http_grants::allow_local_dev_servers(app.handle());
+
       // The main window is built here, not in tauri.conf.json, so its chrome
       // (decorations, macOS overlay title bar, traffic-light inset) lives with
       // the spawned-window chrome in window.rs. Created first so the deep-link
@@ -179,6 +191,7 @@ pub fn run() {
       let args: Vec<String> = std::env::args().collect();
       for path in parse_launch_files(&args) {
         add_log(format!("📂 Initial file from command line: {}", path));
+        fs_grants::grant_path(app.handle(), std::path::Path::new(&path));
         add_opened_file(path);
       }
 
@@ -257,7 +270,7 @@ pub fn run() {
       clear_user_info,
       start_oauth_login,
       get_desktop_os,
-      print_pdf_file_native,
+      print_pdf_native,
       can_install_updates,
       check_for_update,
       download_and_install_update,
@@ -267,6 +280,9 @@ pub fn run() {
       restart_app,
       commands::fonts::list_system_fonts,
       commands::fonts::read_system_font,
+      fs_grants::legacy_fs_grants_pending,
+      fs_grants::migrate_legacy_fs_grants,
+      http_grants::probe_url,
     ])
     .build(tauri::generate_context!())
     .expect("error while building tauri application")
