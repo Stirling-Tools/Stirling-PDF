@@ -164,7 +164,7 @@ export type DecorativeBlocker =
   | "mixed-content"
   | ReadOnlyReason;
 
-/** What a whole element's text can be retagged as. Lbl and Span only tag part of one (TEXT_RANGE_TYPES). */
+/** What a whole element's text can be retagged as. Lbl, Span and Reference only tag part of one (TEXT_RANGE_TYPES). */
 export const TEXT_BLOCK_TYPES = [
   "P",
   "H1",
@@ -195,6 +195,7 @@ export const TEXT_RANGE_TYPES = [
   "Span",
   "Quote",
   "Note",
+  "Reference",
   "Code",
 ] as const satisfies readonly StructureType[];
 

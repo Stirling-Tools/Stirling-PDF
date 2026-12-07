@@ -412,6 +412,16 @@ describe("tagging part of an element's text", () => {
     expect(texts.get(5)?.trim()).toBe("region.");
   });
 
+  test("saves a Reference among its paragraph's kids, with no Note ID", async () => {
+    const doc = await open(cutPdf());
+    tagRange(doc, new HistoryStack(), "every", "Reference");
+
+    const pdf = (await RawPdf.parse(await savedBytes(doc)))!;
+    expect(kidsOf(pdf, 9)).toEqual(["1", "/Reference", "5"]);
+    const reference = pdf.objectBody(kidNamed(pdf, 9, "Reference"))!;
+    expect(pdf.valueSpan(reference, "ID")).toBeNull();
+  });
+
   test("draws the cut text where it was drawn", async () => {
     const doc = await open(cutPdf());
     const m = doc.module;
