@@ -147,9 +147,7 @@ public class AdminSettingsController {
         Map<String, Object> response = new HashMap<>();
         // Mask sensitive fields in pending changes
         Map<String, Object> masked = new HashMap<>();
-        pendingChanges.forEach(
-                (key, value) ->
-                        masked.put(key, isSensitiveKey(key) ? createMaskedValue(value) : value));
+        pendingChanges.forEach((key, value) -> masked.put(key, maskValue(key, value)));
         response.put("pendingChanges", masked);
         response.put("hasPendingChanges", !pendingChanges.isEmpty());
         response.put("count", pendingChanges.size());
@@ -188,6 +186,7 @@ public class AdminSettingsController {
             // overwrite a real secret (e.g. an API key) with the placeholder from the GET.
             settings = new LinkedHashMap<>(settings);
             settings.entrySet().removeIf(this::isMaskedSecret);
+            settings.replaceAll(this::stripMaskedSecrets);
             if (settings.isEmpty()) {
                 return ResponseEntity.ok(Map.of("message", "No changed settings to update."));
             }
@@ -451,13 +450,7 @@ public class AdminSettingsController {
             }
 
             // Mask sensitive values before returning
-            if (value instanceof Map<?, ?> map) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> nested = (Map<String, Object>) map;
-                value = maskSensitiveFieldsWithPath(nested, key);
-            } else if (isSensitiveKey(key)) {
-                value = createMaskedValue(value);
-            }
+            value = maskValue(key, value);
 
             log.debug("Admin requested setting: {}", key);
             return ResponseEntity.ok(new SettingValueResponse(key, value));
@@ -510,6 +503,7 @@ public class AdminSettingsController {
                 }
             }
 
+            value = stripMaskedSecrets(key, value);
             log.info("Admin updating single setting: {} = {}", key, logSafeValue(key, value));
             GeneralUtils.saveKeyToSettings(key, value);
 
@@ -1013,6 +1007,33 @@ public class AdminSettingsController {
 
     private boolean isMaskedSecret(Map.Entry<String, Object> entry) {
         return "********".equals(entry.getValue()) && isSensitiveKey(entry.getKey());
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object maskValue(String key, Object value) {
+        if (value instanceof Map<?, ?> map) {
+            return maskSensitiveFieldsWithPath((Map<String, Object>) map, key);
+        }
+        return isSensitiveKey(key) ? createMaskedValue(value) : value;
+    }
+
+    /** Drops masked secrets nested in a map value, so saving a masked parent keeps them. */
+    @SuppressWarnings("unchecked")
+    private Object stripMaskedSecrets(String key, Object value) {
+        if (!(value instanceof Map<?, ?> map)) {
+            return value;
+        }
+        Map<String, Object> kept = new LinkedHashMap<>();
+        ((Map<String, Object>) map)
+                .forEach(
+                        (child, childValue) -> {
+                            String path = key + "." + child;
+                            if (!isMaskedSecret(
+                                    Map.entry(path, childValue == null ? "" : childValue))) {
+                                kept.put(child, stripMaskedSecrets(path, childValue));
+                            }
+                        });
+        return kept;
     }
 
     /** Check if a field name indicates sensitive data with full path context */

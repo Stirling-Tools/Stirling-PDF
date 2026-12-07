@@ -179,6 +179,21 @@ class AdminSettingsControllerTest {
             Map<?, ?> pending = (Map<?, ?>) body.get("pendingChanges");
             assertThat(pending.get("security.oauth2.idTokenDecryptionKey")).isEqualTo("********");
         }
+
+        @Test
+        @DisplayName("masks secrets nested in a pending parent value")
+        void masksNestedPendingSecrets() {
+            putPending(
+                    "security.oauth2",
+                    Map.of("clientSecret", "real-secret", "idTokenDecryptionKey", "pem"));
+
+            Map<?, ?> body = (Map<?, ?>) controller.getSettingsDelta().getBody();
+
+            Map<?, ?> oauth2 =
+                    (Map<?, ?>) ((Map<?, ?>) body.get("pendingChanges")).get("security.oauth2");
+            assertThat(oauth2.get("clientSecret")).isEqualTo("********");
+            assertThat(oauth2.get("idTokenDecryptionKey")).isEqualTo("********");
+        }
     }
 
     @Nested
@@ -749,6 +764,28 @@ class AdminSettingsControllerTest {
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
                 assertThat(response.getBody()).contains("Successfully updated");
                 mocked.verify(() -> GeneralUtils.saveKeyToSettings("ui.appName", "Renamed"));
+            }
+        }
+
+        @Test
+        @DisplayName("keeps stored secrets when a masked parent value is saved back")
+        void dropsMaskedSecretsInParentValue() {
+            Map<String, Object> oauth2 = new HashMap<>();
+            oauth2.put("clientId", "stirling");
+            oauth2.put("clientSecret", "********");
+            oauth2.put("idTokenDecryptionKey", "********");
+            UpdateSettingValueRequest request = new UpdateSettingValueRequest();
+            request.setValue(oauth2);
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                ResponseEntity<String> response =
+                        controller.updateSettingValue("security.oauth2", request);
+
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+                mocked.verify(
+                        () ->
+                                GeneralUtils.saveKeyToSettings(
+                                        "security.oauth2", Map.of("clientId", "stirling")));
             }
         }
 
