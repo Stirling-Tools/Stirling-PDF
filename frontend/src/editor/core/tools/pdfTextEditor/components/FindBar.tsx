@@ -12,6 +12,7 @@ import { TextInput } from "@mantine/core";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { Button } from "@editor/ui/Button";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Icon } from "@editor/ui/Icon";
 import "@editor/tools/pdfTextEditor/components/FindBar.css";
 import { EditTextCommand } from "@editor/tools/pdfTextEditor/commands/EditTextCommand";
@@ -107,6 +108,21 @@ interface Match {
   range: TextMatch;
   /** Every occurrence inside this run, so Replace all edits each run once. */
   ranges: TextMatch[];
+}
+
+function findCountLabel(
+  matchCount: number,
+  query: string,
+  activeIndex: number,
+  t: TFunction,
+): string {
+  if (matchCount === 0) {
+    return query ? t("pdfTextEditor.find.noMatches", "No matches") : "";
+  }
+  return t("pdfTextEditor.find.count", "{{current}} of {{total}}", {
+    current: activeIndex + 1,
+    total: matchCount,
+  });
 }
 
 /**
@@ -309,15 +325,7 @@ export function FindBar({ store, pages, onClose }: FindBarProps) {
     dispatchAfterScanFit,
   ]);
 
-  const countLabel =
-    matches.length === 0
-      ? query
-        ? t("pdfTextEditor.find.noMatches", "No matches")
-        : ""
-      : t("pdfTextEditor.find.count", "{{current}} of {{total}}", {
-          current: activeIndex + 1,
-          total: matches.length,
-        });
+  const countLabel = findCountLabel(matches.length, query, activeIndex, t);
 
   const toggles: Array<{
     on: boolean;
