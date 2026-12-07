@@ -29,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.service.AuditService;
+import stirling.software.proprietary.util.SecretMasker;
 
 /**
  * Aspect for automatically auditing controller methods with web mappings (GetMapping, PostMapping,
@@ -234,7 +235,10 @@ public class ControllerAuditAspect {
                         && result != null
                         && eventType != AuditEventType.UI_DATA) {
                     // Use safe string conversion with size limiting
-                    data.put("result", auditService.safeToString(result, 1000));
+                    data.put(
+                            "result",
+                            auditService.safeToString(
+                                    SecretMasker.maskValue("result", result), 1000));
                 }
 
                 // Check if we should use string type instead (for backward compatibility)

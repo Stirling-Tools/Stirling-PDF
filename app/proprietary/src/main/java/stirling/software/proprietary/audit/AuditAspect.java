@@ -22,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.service.AuditService;
+import stirling.software.proprietary.util.SecretMasker;
 
 /** Aspect for processing {@link Audited} annotations. */
 @Aspect
@@ -129,7 +130,9 @@ public class AuditAspect {
 
             if (includeResult && result != null) {
                 // Use safe string conversion with size limiting
-                auditData.put("result", auditService.safeToString(result, 1000));
+                auditData.put(
+                        "result",
+                        auditService.safeToString(SecretMasker.maskValue("result", result), 1000));
             }
 
             return result;
