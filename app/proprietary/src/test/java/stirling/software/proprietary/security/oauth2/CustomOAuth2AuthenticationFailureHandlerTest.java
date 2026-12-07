@@ -3,6 +3,8 @@ package stirling.software.proprietary.security.oauth2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
@@ -84,11 +86,12 @@ class CustomOAuth2AuthenticationFailureHandlerTest {
         assertEquals("/pdf/auth/callback?errorOAuth=access_denied", response.getRedirectedUrl());
     }
 
-    @Test
-    void offSiteSpaCookiePathIsIgnored() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"//evil.example", "///evil.example", "///evil.example/auth/callback"})
+    void offSiteSpaCookiePathIsIgnored(String cookiePath) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setContextPath("");
-        request.setCookies(new Cookie(TauriOAuthUtils.SPA_REDIRECT_COOKIE, "//evil.example"));
+        request.setCookies(new Cookie(TauriOAuthUtils.SPA_REDIRECT_COOKIE, cookiePath));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         handler(new ApplicationProperties())
