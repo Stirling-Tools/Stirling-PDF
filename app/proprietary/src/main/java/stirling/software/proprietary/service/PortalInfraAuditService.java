@@ -100,7 +100,6 @@ public class PortalInfraAuditService {
         do {
             batch = loader.apply(page);
             for (PortalAuditEventRow event : batch) {
-                // A write that commits between batches shifts the offsets, re-reading a row.
                 if (!counted.add(event.id())) {
                     continue;
                 }

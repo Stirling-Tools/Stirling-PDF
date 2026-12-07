@@ -226,9 +226,6 @@ public class AuditAspect {
         }
     }
 
-    // The SSO success handlers refuse an account by redirecting to the login or logout page, which
-    // a
-    // signed-in user is never sent to.
     private static boolean redirectsBackToSignIn(HttpServletResponse response) {
         String location = response != null ? response.getHeader(HttpHeaders.LOCATION) : null;
         if (location == null) {
