@@ -25,11 +25,29 @@ export function ThumbnailSidebar({
   rightOffsetRem = 0,
 }: ThumbnailSidebarProps) {
   const { t } = useTranslation();
-  const { getScrollState, scrollActions, getThumbnailAPI } = useViewer();
+  const {
+    getScrollState,
+    scrollActions,
+    getThumbnailAPI,
+    registerImmediateScrollUpdate,
+  } = useViewer();
   const [thumbnails, setThumbnails] = useState<{ [key: number]: string }>({});
 
   const scrollState = getScrollState();
   const thumbnailAPI = getThumbnailAPI();
+
+  // getScrollState() is a snapshot taken at render, so the page being read is
+  // followed through the scroll notifier instead.
+  const [currentPage, setCurrentPage] = useState(scrollState.currentPage);
+  const currentPageRef = useRef(currentPage);
+  currentPageRef.current = currentPage;
+  useEffect(
+    () => registerImmediateScrollUpdate((page) => setCurrentPage(page)),
+    [registerImmediateScrollUpdate],
+  );
+  useEffect(() => {
+    setCurrentPage(scrollState.currentPage);
+  }, [scrollState.currentPage]);
 
   // Clear thumbnails when active file changes
   useEffect(() => {
@@ -84,18 +102,18 @@ export function ThumbnailSidebar({
         { length: scrollState.totalPages },
         (_, i) => i,
       );
-      const currentPage = scrollState.currentPage - 1;
+      const startPage = currentPageRef.current - 1;
 
       // Group pages by priority:
       // 1. Current page
       // 2. Visible neighbors (current +/- 3)
       // 3. Everything else
       const prioritized = [
-        ...allPages.filter((i) => i === currentPage),
+        ...allPages.filter((i) => i === startPage),
         ...allPages.filter(
-          (i) => i !== currentPage && Math.abs(i - currentPage) <= 3,
+          (i) => i !== startPage && Math.abs(i - startPage) <= 3,
         ),
-        ...allPages.filter((i) => Math.abs(i - currentPage) > 3),
+        ...allPages.filter((i) => Math.abs(i - startPage) > 3),
       ];
 
       const CONCURRENCY_LIMIT = 3;
@@ -152,7 +170,7 @@ export function ThumbnailSidebar({
     return () => {
       isCancelled = true;
     };
-  }, [visible, scrollState.totalPages, thumbnailAPI, scrollState.currentPage]);
+  }, [visible, scrollState.totalPages, thumbnailAPI]);
 
   const handlePageClick = (pageIndex: number) => {
     const pageNumber = pageIndex + 1; // Convert to 1-based
@@ -224,9 +242,7 @@ export function ThumbnailSidebar({
                       role="button"
                       tabIndex={0}
                       aria-current={
-                        scrollState.currentPage === pageIndex + 1
-                          ? "page"
-                          : undefined
+                        currentPage === pageIndex + 1 ? "page" : undefined
                       }
                       onClick={() => handlePageClick(pageIndex)}
                       onKeyDown={(e) => {
@@ -240,11 +256,11 @@ export function ThumbnailSidebar({
                         borderRadius: "8px",
                         padding: "8px",
                         backgroundColor:
-                          scrollState.currentPage === pageIndex + 1
+                          currentPage === pageIndex + 1
                             ? "var(--color-primary-100)"
                             : "transparent",
                         border:
-                          scrollState.currentPage === pageIndex + 1
+                          currentPage === pageIndex + 1
                             ? "2px solid var(--color-primary-500)"
                             : "2px solid transparent",
                         transition: "all 0.2s ease",
@@ -254,13 +270,13 @@ export function ThumbnailSidebar({
                         gap: "8px",
                       }}
                       onMouseEnter={(e) => {
-                        if (scrollState.currentPage !== pageIndex + 1) {
+                        if (currentPage !== pageIndex + 1) {
                           e.currentTarget.style.backgroundColor =
                             "var(--c-hover)";
                         }
                       }}
                       onMouseLeave={(e) => {
-                        if (scrollState.currentPage !== pageIndex + 1) {
+                        if (currentPage !== pageIndex + 1) {
                           e.currentTarget.style.backgroundColor = "transparent";
                         }
                       }}
@@ -327,7 +343,7 @@ export function ThumbnailSidebar({
                           fontSize: "12px",
                           fontWeight: 500,
                           color:
-                            scrollState.currentPage === pageIndex + 1
+                            currentPage === pageIndex + 1
                               ? "var(--c-accent-fg, var(--c-primary))"
                               : "var(--c-text-subtle)",
                         }}
