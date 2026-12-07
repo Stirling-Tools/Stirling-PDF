@@ -621,6 +621,21 @@ class AdminSettingsControllerTest {
         }
 
         @Test
+        @DisplayName("masks an inline PEM OIDC ID token decryption key")
+        void masksIdTokenDecryptionKey() {
+            applicationProperties
+                    .getSecurity()
+                    .getOauth2()
+                    .setIdTokenDecryptionKey("-----BEGIN PRIVATE KEY-----\nabc\n");
+
+            ResponseEntity<?> response =
+                    controller.getSettingValue("security.oauth2.idTokenDecryptionKey");
+
+            SettingValueResponse body = (SettingValueResponse) response.getBody();
+            assertThat(body.getValue()).isEqualTo("********");
+        }
+
+        @Test
         @DisplayName("masks aiEngine apiKey but NOT the maxTokens numeric fields")
         void masksApiKeyButNotMaxTokens() {
             applicationProperties.getAiEngine().getModels().setApiKey("sk-real-key");

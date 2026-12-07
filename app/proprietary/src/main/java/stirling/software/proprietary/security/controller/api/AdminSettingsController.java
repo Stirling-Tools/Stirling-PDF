@@ -91,7 +91,8 @@ public class AdminSettingsController {
                             // Specific secret keys (not all keys, and excluding premium.key)
                             "key", // automaticallyGenerated.key
                             "enterprisekey",
-                            "licensekey"));
+                            "licensekey",
+                            "idtokendecryptionkey"));
 
     @GetMapping
     @Operation(
