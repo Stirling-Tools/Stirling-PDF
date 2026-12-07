@@ -179,11 +179,14 @@ const ToolStep = ({
                 alwaysShowTooltip,
               )}
             </Flex>
-            <Icon
-              name={isCollapsed ? "chevron-right" : "chevron-down"}
-              size="1.2rem"
-              style={{ color: "var(--mantine-color-dimmed)", opacity: 0.5 }}
-            />
+            <Flex component="span" align="center" gap="xs">
+              {!isCollapsed && headerAction}
+              <Icon
+                name={isCollapsed ? "chevron-right" : "chevron-down"}
+                size="1.2rem"
+                style={{ color: "var(--mantine-color-dimmed)", opacity: 0.5 }}
+              />
+            </Flex>
           </Flex>
         )}
 
