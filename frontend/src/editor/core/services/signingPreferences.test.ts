@@ -53,6 +53,13 @@ describe("signingPreferences", () => {
     expect(loadDriverPaths()).toEqual([]);
   });
 
+  it("stores only a known sign mode", () => {
+    rememberSignMode("DEVICE");
+    expect(localStorage.getItem("stirling.certSign.lastSource")).toBe("DEVICE");
+    rememberSignMode("secret" as never);
+    expect(localStorage.getItem("stirling.certSign.lastSource")).toBe("DEVICE");
+  });
+
   it("forgets everything at once", () => {
     rememberSignMode("DEVICE");
     rememberDriverPath("/lib/opensc-pkcs11.so");

@@ -86,9 +86,19 @@ export function loadLastSignMode(): SignMode | null {
   }
 }
 
+// The mode is read off the tool's parameters, which also hold the PIN, so storage gets one of
+// these constants rather than the caller's string.
+const STORED_MODE: Record<SignMode, SignMode> = {
+  MANUAL: "MANUAL",
+  AUTO: "AUTO",
+  DEVICE: "DEVICE",
+};
+
 export function rememberSignMode(mode: SignMode) {
+  const stored = STORED_MODE[mode];
+  if (!stored) return;
   try {
-    localStorage.setItem(LAST_SOURCE_KEY, mode);
+    localStorage.setItem(LAST_SOURCE_KEY, stored);
   } catch {
     // Forgetting the source only costs one click next time.
   }
