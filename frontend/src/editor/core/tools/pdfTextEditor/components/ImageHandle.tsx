@@ -88,7 +88,10 @@ interface ImageHandleProps {
   transform: DisplayTransform;
   scale: number;
   selected: boolean;
-  onSelect: () => void;
+  /** Selectable but neither draggable nor resizable. */
+  fixed?: boolean;
+  /** `extend` (a Shift press) adds or removes the image from the selection. */
+  onSelect: (extend: boolean) => void;
   onTransformCommit: (next: PageRect) => void;
   /** Why the image needs the user's attention, if it does. */
   attention?: ImageAttention | null;
@@ -115,6 +118,7 @@ export function ImageHandle({
   transform,
   scale,
   selected,
+  fixed = false,
   onSelect,
   onTransformCommit,
   attention = null,
@@ -130,6 +134,9 @@ export function ImageHandle({
   const [keepRatio, setKeepRatio] = useState(false);
   const [ghost, setGhost] = useState<ImagePixels | null>(null);
   const dragOriginRef = useRef<DragOrigin | null>(null);
+  // A Shift press on a selected image deselects it only on release without a
+  // drag, so Shift-dragging a multi-selection keeps it.
+  const shiftDeselectRef = useRef(false);
   const [dragPosition, setDragPosition] = useState<{
     x: number;
     y: number;
@@ -292,9 +299,9 @@ export function ImageHandle({
     <Rnd
       size={{ width, height }}
       position={dragPosition ?? { x: left, y: top }}
-      disableDragging={locked}
+      disableDragging={locked || fixed}
       enableResizing={
-        !locked && (selected || hovered)
+        !locked && !fixed && (selected || hovered)
           ? {
               bottomRight: true,
               bottomLeft: true,
@@ -320,18 +327,21 @@ export function ImageHandle({
             : null;
         setDragging(true);
         startLift();
-        onSelect();
+        // A Shift press already toggled the image into the selection.
+        if (!("shiftKey" in e && e.shiftKey)) onSelect(false);
       }}
       onDrag={(e) => {
+        shiftDeselectRef.current = false;
         const at = draggedTo(dragOriginRef.current, e);
         if (at) setDragPosition(at);
       }}
       lockAspectRatio={keepRatio}
       onResizeStart={(e) => {
+        shiftDeselectRef.current = false;
         setKeepRatio(e.shiftKey);
         if (locked) return;
         startLift();
-        onSelect();
+        onSelect(false);
       }}
       onResize={(e) => setKeepRatio(e.shiftKey)}
       onDragStop={(e, data) => {
@@ -376,7 +386,7 @@ export function ImageHandle({
             : "none",
         backgroundColor:
           selected || dragging ? "rgba(44,123,229,0.08)" : "transparent",
-        cursor: locked ? "default" : "move",
+        cursor: locked ? "default" : fixed ? "pointer" : "move",
         // No explicit zIndex - text overlays paint on top via DOM order.
         pointerEvents: "auto",
       }}
@@ -389,12 +399,20 @@ export function ImageHandle({
         // it, so without this their pointerdown reaches the stage's
         // "empty space clears" handler and deselects mid-resize.
         e.stopPropagation();
-        onSelect();
+        shiftDeselectRef.current = e.shiftKey && selected;
+        if (!shiftDeselectRef.current) onSelect(e.shiftKey);
+      }}
+      onPointerUp={() => {
+        // A Shift press on a selected image takes it out on release, unless
+        // it was dragged.
+        if (shiftDeselectRef.current) onSelect(true);
+        shiftDeselectRef.current = false;
       }}
       onClick={(e: React.MouseEvent) => {
         e.stopPropagation();
-        if (locked) return;
-        onSelect();
+        // A Shift press added the image on pointerdown, or takes it out on release.
+        if (locked || e.shiftKey) return;
+        onSelect(false);
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}

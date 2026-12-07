@@ -1,9 +1,9 @@
 import { describe, expect, test, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
-import LanguagePicker, {
-  LANGUAGE_CATALOG_ENDPOINT,
-} from "@editor/components/tools/ocr/LanguagePicker";
+import LanguagePicker from "@editor/components/tools/ocr/LanguagePicker";
+import { OCR_LANGUAGE_CATALOG_ENDPOINT as LANGUAGE_CATALOG_ENDPOINT } from "@editor/hooks/tools/ocr/ocrLanguages";
+import { TestQueryProvider } from "@editor/tests/utils/TestQueryProvider";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -20,9 +20,11 @@ vi.mock("@editor/services/apiClient", () => ({ default: { get, post } }));
 
 const renderPicker = (onChange = vi.fn(), value: string[] = []) => {
   render(
-    <MantineProvider>
-      <LanguagePicker value={value} onChange={onChange} />
-    </MantineProvider>,
+    <TestQueryProvider>
+      <MantineProvider>
+        <LanguagePicker value={value} onChange={onChange} />
+      </MantineProvider>
+    </TestQueryProvider>,
   );
   return onChange;
 };

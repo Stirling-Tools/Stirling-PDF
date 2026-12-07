@@ -28,7 +28,6 @@ import { privateContentClassName } from "@editor/components/shared/privateConten
 
 interface BookmarkSidebarProps {
   visible: boolean;
-  thumbnailVisible: boolean;
   documentCacheKey?: string;
   preloadCacheKeys?: string[];
 }
@@ -96,7 +95,6 @@ const openBookmarkTarget = (rawUrl: string): void => {
 
 export const BookmarkSidebar = ({
   visible,
-  thumbnailVisible,
   documentCacheKey,
   preloadCacheKeys = [],
 }: BookmarkSidebarProps) => {
@@ -619,18 +617,6 @@ export const BookmarkSidebar = ({
           <div
             className={`bookmark-item ${pageNumber ? "bookmark-item--clickable" : ""}`}
             onClick={(event) => handleBookmarkClick(node, event)}
-            role={pageNumber ? "button" : undefined}
-            tabIndex={pageNumber ? 0 : undefined}
-            onKeyDown={
-              pageNumber
-                ? (event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      handleBookmarkClick(node, event);
-                    }
-                  }
-                : undefined
-            }
           >
             {hasChildren ? (
               <ActionIcon
@@ -655,7 +641,23 @@ export const BookmarkSidebar = ({
             ) : (
               <span className="bookmark-item__dash">-</span>
             )}
-            <div className="bookmark-item__content">
+            {/* The button is the content, not the row: the row also holds the
+                expand button, and one button may not sit inside another. */}
+            <div
+              className="bookmark-item__content"
+              role={pageNumber ? "button" : undefined}
+              tabIndex={pageNumber ? 0 : undefined}
+              onKeyDown={
+                pageNumber
+                  ? (event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        handleBookmarkClick(node, event);
+                      }
+                    }
+                  : undefined
+              }
+            >
               <Text
                 size="sm"
                 fw={500}
@@ -739,7 +741,6 @@ export const BookmarkSidebar = ({
       className="bookmark-sidebar"
       title={t("viewer.bookmarks.title", "Bookmarks")}
       icon={<Icon name="bookmark" />}
-      rightOffset={`${thumbnailVisible ? 15 : 0}rem`}
       visible={visible}
       onClose={toggleBookmarkSidebar}
       closeLabel={t("viewer.bookmarks.closeSidebar", "Close bookmarks sidebar")}
@@ -932,9 +933,11 @@ export const BookmarkSidebar = ({
               />
               <Text
                 size="xs"
-                c="blue.5"
                 ta="center"
-                style={{ textDecoration: "underline" }}
+                style={{
+                  color: "var(--c-accent-text)",
+                  textDecoration: "underline",
+                }}
               >
                 {t(
                   "viewer.bookmarks.openEditor",

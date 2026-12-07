@@ -8,10 +8,12 @@ import { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import { documentClosed } from "@editor/tools/pdfTextEditor/pdfium/pointerCaches";
 import {
   PageStructure,
+  addedTableMcid,
   givenMcids,
   isDescribableType,
   isInlineType,
   type AddedElement,
+  type AddedTable,
   type CutElement,
   type DescriptionBlocker,
   type ReadOnlyReason,
@@ -45,6 +47,11 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfdoc/formLocalResources";
 import { RawPdf } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import {
+  readConformanceClaim,
+  type FileConformanceClaim,
+  type PdfUaPart,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/conformanceClaim";
+import {
   fileStructureOf,
   type FileStructure,
 } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
@@ -52,6 +59,11 @@ import {
   isHeadingType,
   type StructureType,
 } from "@editor/tools/pdfTextEditor/model/structureTypes";
+import {
+  sameCellTag,
+  type CellTag,
+  type TaggedTable,
+} from "@editor/tools/pdfTextEditor/model/tableTags";
 import type { DocumentHeading } from "@editor/tools/pdfTextEditor/util/headingOutline";
 import {
   precedingTaggedMcid,
@@ -62,7 +74,11 @@ import type { FieldTooltips } from "@editor/tools/pdfTextEditor/model/PageFormFi
 import { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
 import { FontRef } from "@editor/tools/pdfTextEditor/model/FontRef";
 import { prepareForEditing } from "@editor/tools/pdfTextEditor/pdfdoc/prepareForEditing";
-import { releaseScratch } from "@editor/tools/pdfTextEditor/util/wasmScratch";
+import {
+  SCRATCH,
+  releaseScratch,
+  scratchPtr,
+} from "@editor/tools/pdfTextEditor/util/wasmScratch";
 
 // Lifetime-managed PDFium document wrapper for the PDF text editor. - Opens a
 // raw PDFium document pointer from bytes.
@@ -72,6 +88,13 @@ const MAX_RETAINED_BYTES = 64 * 1024 * 1024;
 const EMPTY = new Uint8Array(0);
 /** How long the file stays parsed after the last artifact kind read, for the pages read next. */
 const RAW_PDF_GRACE_MS = 10_000;
+
+/** A retag of one of the file's blocks, with the content the save addresses it by. */
+export interface BlockRetag {
+  pageIndex: number;
+  mcid: number;
+  type: StructureType;
+}
 
 export class EditorDocument {
   readonly module: WrappedPdfiumModule;
@@ -88,10 +111,7 @@ export class EditorDocument {
    * by. Held here rather than per page: an element spanning a page break is
    * one element.
    */
-  private readonly retags = new Map<
-    string,
-    { pageIndex: number; mcid: number; type: StructureType }
-  >();
+  private readonly retags = new Map<string, BlockRetag>();
   /** Unsaved /Lang changes to the file's blocks, by block key, held here as retags are. */
   private readonly blockLangs = new Map<
     string,
@@ -102,6 +122,13 @@ export class EditorDocument {
     string,
     { pageIndex: number; mcid: number; alt: string | null }
   >();
+  /**
+   * Unsaved tags of the file's table cells, by cell key. Held here as
+   * retags are: a table can span pages.
+   */
+  private readonly cellTags = new Map<string, CellTag>();
+  /** The file's tables the session untagged, by table key: the save replaces each with paragraphs. */
+  private readonly untaggedTables = new Set<string>();
   /** The file's blocks' /Alt, by block key. */
   private readonly fileBlockAlts: ReadonlyMap<string, string | null>;
   /** The catalog /Lang as the file has it; null when it has none. */
@@ -113,6 +140,10 @@ export class EditorDocument {
   /** See formLiftHazards; null when the file was not kept, so they are unknown. */
   private readonly formHazards: Map<number, FormNode[]> | null;
   private marked: boolean;
+  /** The PDF/UA claim as the file has it; null when the file was not read. */
+  private readonly fileClaim: FileConformanceClaim | null;
+  /** The session's PDF/UA claim; undefined when unchanged. */
+  private claimEdit: PdfUaPart | null | undefined;
   private readonly ownedFonts: Map<string, FontRef>;
   private readonly _embeddedFontFiles: Uint8Array[] = [];
   private _disposed: boolean;
@@ -146,8 +177,10 @@ export class EditorDocument {
     openedBytes: Uint8Array,
     fileStructure: FileStructure | null,
     formHazards: Map<number, FormNode[]> | null,
+    fileClaim: FileConformanceClaim | null,
   ) {
     this.module = module;
+    this.fileClaim = fileClaim;
     this.formHazards = formHazards;
     this.docPtr = docPtr;
     this.openedBytes = openedBytes;
@@ -179,7 +212,17 @@ export class EditorDocument {
     const formHazards = raw
       ? await formLiftHazards(raw).catch(() => null)
       : null;
-    return new EditorDocument(module, docPtr, keep, fileStructure, formHazards);
+    const fileClaim = raw
+      ? await readConformanceClaim(raw).catch(() => null)
+      : null;
+    return new EditorDocument(
+      module,
+      docPtr,
+      keep,
+      fileStructure,
+      formHazards,
+      fileClaim,
+    );
   }
 
   /**
@@ -199,8 +242,25 @@ export class EditorDocument {
       .map((p) => p.index);
   }
 
+  /**
+   * PDFium's page count, cut short at the first page it cannot find. A page
+   * tree that loops, or whose /Count overstates it, lists pages that are not
+   * there, and one the editor cannot load would fail the whole open. Cutting
+   * rather than skipping keeps every index PDFium's own, and the pages past
+   * the cut stay in the file untouched.
+   */
   get pageCount(): number {
-    return this.module.FPDF_GetPageCount(this.docPtr);
+    const m = this.module;
+    const total = m.FPDF_GetPageCount(this.docPtr);
+    const size = scratchPtr(m, SCRATCH.documentPageSize, 8);
+    let found = 0;
+    while (
+      found < total &&
+      m.FPDF_GetPageSizeByIndexF(this.docPtr, found, size)
+    ) {
+      found++;
+    }
+    return found;
   }
 
   get disposed(): boolean {
@@ -379,6 +439,7 @@ export class EditorDocument {
     };
     const retaggedAs = (key: string) => this.retaggedAs(key);
     const describedAs = (key: string) => this.blockDescription(key);
+    const inUntaggedTable = (key: string) => this.inUntaggedTable(key);
     if (!page) {
       return new PageStructure(
         [],
@@ -388,6 +449,7 @@ export class EditorDocument {
         annotations,
         this.fieldTooltips,
         describedAs,
+        inUntaggedTable,
       );
     }
     if (page.slotCount === null) return new PageStructure([], "unreadable");
@@ -399,6 +461,7 @@ export class EditorDocument {
       annotations,
       this.fieldTooltips,
       describedAs,
+      inUntaggedTable,
     );
   }
 
@@ -448,9 +511,198 @@ export class EditorDocument {
     return this.structureCache.get(pageIndex)?.decorative(mcids[0]) ?? false;
   }
 
+  /**
+   * The table holding the content `mcid` marks, the session's edits applied;
+   * null when it is in none.
+   */
+  table(pageIndex: number, mcid: number): TaggedTable | null {
+    const structure = this.structure(pageIndex);
+    const added = structure.addedTable(mcid);
+    if (added) {
+      const { rows, cols, cells } = added.table;
+      return {
+        key: `added:${added.key}`,
+        rows,
+        cols,
+        cells: cells.map(({ mcid: content, ...cell }, index) => ({
+          ...cell,
+          key: addedCellKey(content, index),
+        })),
+        added: true,
+        cell: cells.findIndex((cell) => cell.mcid === mcid),
+        cannotEdit: structure.readOnly,
+      };
+    }
+    const element = structure.element(mcid);
+    const owners = this.fileStructure?.tableCells;
+    const owner =
+      element &&
+      (owners?.get(element.key) ?? owners?.get(element.block.key) ?? null);
+    const table = owner && this.fileStructure!.tables.get(owner.table);
+    if (!owner || !table || this.untaggedTables.has(table.key)) return null;
+    const cells = table.cells.map((cell) => ({
+      ...cell,
+      ...this.cellTags.get(cell.key),
+    }));
+    const cell = cells.findIndex(({ key }) => key === owner.cell);
+    return {
+      key: table.key,
+      rows: table.rows,
+      cols: table.cols,
+      cells,
+      added: false,
+      cell: cell < 0 ? null : cell,
+      cannotEdit: structure.readOnly ?? (table.address ? null : "unaddressed"),
+    };
+  }
+
+  /**
+   * Set the tags of cells of the table holding the content `mcid` marks, by
+   * cell key (TaggedTableCell.key). A file cell set back to its own tag drops
+   * the change. Throws when the table cannot be edited.
+   */
+  setTableCells(
+    pageIndex: number,
+    mcid: number,
+    tags: ReadonlyMap<string, CellTag>,
+  ): void {
+    const table = this.table(pageIndex, mcid);
+    if (!table) throw new Error(`MCID ${mcid} is in no table`);
+    if (table.cannotEdit) {
+      throw new Error(`The table cannot be edited: ${table.cannotEdit}`);
+    }
+    const structure = this.structure(pageIndex);
+    const added = structure.addedTable(mcid);
+    if (added) {
+      const cells = added.table.cells.map((cell, index) => {
+        const tag = tags.get(addedCellKey(cell.mcid, index));
+        return tag ? { ...cell, type: tag.type, scope: tag.scope } : cell;
+      });
+      structure.setAddedTable(added.key, { ...added.table, cells });
+      return;
+    }
+    const fileCells = this.fileStructure!.tables.get(table.key)!.cells;
+    for (const [key, tag] of tags) {
+      const own = fileCells.find((cell) => cell.key === key);
+      if (!own) throw new Error(`The table has no cell ${key}`);
+      if (sameCellTag(own, tag)) this.cellTags.delete(key);
+      else this.cellTags.set(key, { type: tag.type, scope: tag.scope });
+    }
+    this.republishTable(table.key);
+  }
+
+  /**
+   * Untag the file's table `key` (TaggedTable.key), or with `untagged` false
+   * restore it: untagged, its cells read as paragraphs and the save replaces
+   * it with them. Restoring drops the session's retags of those paragraphs,
+   * which would otherwise retag the cells, and returns them for an undo to
+   * put back (restoreRetags). Throws for a table the save cannot find.
+   */
+  setFileTableUntagged(
+    key: string,
+    untagged: boolean,
+  ): Map<string, BlockRetag> {
+    const table = this.fileStructure?.tables.get(key);
+    if (!table?.address) throw new Error(`No editable table ${key}`);
+    const dropped = new Map<string, BlockRetag>();
+    this.republishTable(key);
+    if (untagged) {
+      this.untaggedTables.add(key);
+      return dropped;
+    }
+    this.untaggedTables.delete(key);
+    for (const cell of table.cells) {
+      const retag = this.retags.get(cell.key);
+      if (!retag) continue;
+      dropped.set(cell.key, retag);
+      this.retags.delete(cell.key);
+    }
+    return dropped;
+  }
+
+  /** Put back retags setFileTableUntagged dropped. */
+  restoreRetags(retags: ReadonlyMap<string, BlockRetag>): void {
+    const tables = new Set<string>();
+    for (const [key, retag] of retags) {
+      this.retags.set(key, retag);
+      const table = this.fileStructure?.tableCells.get(key)?.table;
+      if (table) tables.add(table);
+    }
+    for (const table of tables) this.republishTable(table);
+  }
+
+  /**
+   * Bumps every read page drawing part of the file's table `key`, so its
+   * snapshot, and the badges drawn from it, follow a change to the table: a
+   * table can span pages.
+   */
+  private republishTable(key: string): void {
+    const owners = this.fileStructure?.tableCells;
+    if (!owners) return;
+    const inTable = (elementKey: string) =>
+      owners.get(elementKey)?.table === key;
+    for (const [index, structure] of this.structureCache) {
+      const holds = structure.elements.some(
+        (el) => inTable(el.key) || inTable(el.block.key),
+      );
+      if (holds) this.pageCache.get(index)?.bumpRevision();
+    }
+  }
+
+  /**
+   * The file's table the session untagged that the content `mcid` marks was
+   * in; null when it is in none.
+   */
+  untaggedFileTable(
+    pageIndex: number,
+    mcid: number,
+  ): { key: string; rows: number; cols: number } | null {
+    const element = this.structure(pageIndex).element(mcid);
+    const owners = this.fileStructure?.tableCells;
+    const owner =
+      element &&
+      (owners?.get(element.key) ?? owners?.get(element.block.key) ?? null);
+    if (!owner || !this.untaggedTables.has(owner.table)) return null;
+    const { rows, cols } = this.fileStructure!.tables.get(owner.table)!;
+    return { key: owner.table, rows, cols };
+  }
+
+  /** True when `key` is a cell's, of a table the session untagged. */
+  private inUntaggedTable(key: string): boolean {
+    const owner = this.fileStructure?.tableCells.get(key);
+    return (
+      !!owner && owner.cell === key && this.untaggedTables.has(owner.table)
+    );
+  }
+
+  /** One edit per file table the session untagged, before any retag of what were its cells. */
+  private untaggedTableEdits(): StructureEdit[] {
+    return [...this.untaggedTables].flatMap((key) => {
+      const address = this.fileStructure?.tables.get(key)?.address;
+      return address
+        ? [{ ...address, decorative: false, untagTable: true }]
+        : [];
+    });
+  }
+
+  /** One edit per file table with retagged cells, addressed by content its elements own. */
+  private tableCellEdits(): StructureEdit[] {
+    if (!this.fileStructure || this.cellTags.size === 0) return [];
+    return [...this.fileStructure.tables.values()].flatMap((table) => {
+      if (this.untaggedTables.has(table.key)) return [];
+      const changed = table.cells.flatMap((cell) => {
+        const tag = this.cellTags.get(cell.key);
+        return tag ? [{ row: cell.row, col: cell.col, ...tag }] : [];
+      });
+      if (changed.length === 0 || !table.address) return [];
+      return [{ ...table.address, decorative: false, tableCells: changed }];
+    });
+  }
+
   /** The type the session has retagged block `key` as; null when it has not. */
   retaggedAs(key: string): StructureType | null {
-    return this.retags.get(key)?.type ?? null;
+    const retag = this.retags.get(key)?.type;
+    return retag ?? (this.inUntaggedTable(key) ? "P" : null);
   }
 
   /**
@@ -727,6 +979,34 @@ export class EditorDocument {
     );
   }
 
+  /** The PDF/UA part the saved file will declare (ISO 14289 clause 5); null for none. */
+  conformanceClaim(): number | null {
+    return this.claimEdit === undefined
+      ? (this.fileClaim?.part ?? null)
+      : this.claimEdit;
+  }
+
+  /** False when the save cannot write the claim: the file was too large to keep, is encrypted, or has metadata that cannot be read. */
+  canSetConformanceClaim(): boolean {
+    return this.fileClaim?.writable ?? false;
+  }
+
+  /**
+   * Declare `part`, withdraw the claim with null, or with undefined go back to
+   * the file's own claim. Throws when canSetConformanceClaim() is false.
+   */
+  setConformanceClaim(part: PdfUaPart | null | undefined): void {
+    if (!this.canSetConformanceClaim()) {
+      throw new Error("this file's PDF/UA claim can't be changed");
+    }
+    this.claimEdit = part === (this.fileClaim?.part ?? null) ? undefined : part;
+  }
+
+  /** The claim the save must write; undefined when unchanged. */
+  conformanceClaimEdit(): PdfUaPart | null | undefined {
+    return this.claimEdit;
+  }
+
   /** True when the saved file will have a structure tree, the file's own or one the save creates. */
   hasStructureTree(): boolean {
     if (this.fileStructure?.hasTree) return true;
@@ -769,6 +1049,8 @@ export class EditorDocument {
       }),
     );
     return [
+      ...this.untaggedTableEdits(),
+      ...this.tableCellEdits(),
       ...[...this.structureCache].flatMap(([pageIndex, structure]) => [
         ...structure.pendingEdits().map((edit) => ({ pageIndex, ...edit })),
         ...structure.innerEdits().map(({ mcid, type }) => ({
@@ -863,23 +1145,39 @@ export class EditorDocument {
     const added = new Map(
       structure.addedElements().map((element) => [element.mcid, element]),
     );
-    if (!page || added.size === 0) return [];
+    if (!page || (added.size === 0 && structure.addedTables().size === 0)) {
+      return [];
+    }
     const content = taggedContentInReadingOrder(page);
+    const carried = new Set(content.map(({ mcid }) => mcid));
     // The save writes a cut from an added element after every added element,
     // so content is placed beside the element its text was cut from.
     const owners = addedOwners(added, structure.cutElements());
+    const tables = carriedTables(structure.addedTables(), carried, owners);
     const ownerOf = (mcid: number) => owners.get(mcid) ?? mcid;
     const present = new Set(content.map(({ mcid }) => ownerOf(mcid)));
     const edits = new Map<number, StructureEdit>();
     for (const item of content) {
-      const element = added.get(ownerOf(item.mcid));
-      if (!element) continue;
-      added.delete(element.mcid);
-      const { follows } = element;
+      const owner = ownerOf(item.mcid);
       const preceding = () => {
         const mcid = precedingTaggedMcid(page, item);
         return mcid === null ? null : ownerOf(mcid);
       };
+      const table = tables.get(owner);
+      if (table) {
+        tables.delete(owner);
+        edits.set(owner, {
+          pageIndex,
+          mcid: owner,
+          decorative: false,
+          newElement: { type: "Table", after: preceding(), table },
+        });
+        continue;
+      }
+      const element = added.get(owner);
+      if (!element) continue;
+      added.delete(element.mcid);
+      const { follows } = element;
       const after =
         follows === null || (follows !== undefined && present.has(follows))
           ? follows
@@ -968,6 +1266,7 @@ export class EditorDocument {
       EMPTY,
       null,
       new Map(),
+      null,
     );
     return { doc: this.scratch, page: this.scratch.blankPageLike(page) };
   }
@@ -1170,6 +1469,40 @@ function addedOwners(
     for (const part of [mcid, ...givenMcids(cut)]) owners.set(part, owner);
   }
   return owners;
+}
+
+/**
+ * The added tables as the save writes them, a cell whose content was deleted
+ * left empty, each by the first of its MCIDs still on the page; a table with
+ * none left is dropped. Records in `owners` that its cells' MCIDs stand for
+ * the table, so content placed after one is placed after the table.
+ */
+function carriedTables(
+  tables: ReadonlyMap<number, AddedTable>,
+  carried: ReadonlySet<number>,
+  owners: Map<number, number>,
+): Map<number, AddedTable> {
+  const out = new Map<number, AddedTable>();
+  for (const table of tables.values()) {
+    const cells = table.cells.map((cell) =>
+      cell.mcid !== null && carried.has(cell.mcid)
+        ? cell
+        : { ...cell, mcid: null },
+    );
+    const kept = { ...table, cells };
+    if (!cells.some((cell) => cell.mcid !== null)) continue;
+    const address = addedTableMcid(kept);
+    out.set(address, kept);
+    for (const { mcid } of table.cells) {
+      if (mcid !== null) owners.set(mcid, address);
+    }
+  }
+  return out;
+}
+
+/** An added table's cell key: its MCID, or for an empty cell its place among the cells. */
+function addedCellKey(mcid: number | null, index: number): string {
+  return mcid === null ? `empty:${index}` : String(mcid);
 }
 
 /**

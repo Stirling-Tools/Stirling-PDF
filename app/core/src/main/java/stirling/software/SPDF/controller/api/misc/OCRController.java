@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -42,6 +43,7 @@ import stirling.software.SPDF.service.ocr.NativeTesseractService;
 import stirling.software.SPDF.service.ocr.OcrLanguageInstaller;
 import stirling.software.SPDF.service.ocr.OcrLanguages;
 import stirling.software.SPDF.service.ocr.OcrOptions;
+import stirling.software.SPDF.utils.OcrScanBackground;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.MiscApi;
 import stirling.software.common.configuration.RuntimePathConfig;
@@ -207,6 +209,8 @@ public class OCRController {
                 throw ExceptionUtils.createOcrToolsUnavailableException();
             }
 
+            markScanBackgroundsAsArtifacts(tempOutputFile);
+
             // Return the OCR processed PDF as a response
             String outputFilename =
                     GeneralUtils.removeExtension(
@@ -260,6 +264,27 @@ public class OCRController {
             if (tempZipFile != null && !zipOwnershipTransferred) {
                 tempZipFile.close();
             }
+        }
+    }
+
+    private void markScanBackgroundsAsArtifacts(TempFile ocrOutput) {
+        try (TempFile marked = new TempFile(tempFileManager, ".pdf")) {
+            try (PDDocument document = pdfDocumentFactory.load(ocrOutput.getFile())) {
+                if (OcrScanBackground.markScanBackgrounds(document) == 0) {
+                    return;
+                }
+                document.save(marked.getFile());
+            }
+            Files.move(
+                    marked.getPath(),
+                    ocrOutput.getPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException | RuntimeException e) {
+            log.warn(
+                    "Could not mark OCR scan backgrounds as artifacts; returning the unmarked"
+                            + " output",
+                    e);
         }
     }
 

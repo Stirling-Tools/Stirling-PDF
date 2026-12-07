@@ -5,6 +5,7 @@ import React, {
   useMemo,
   useRef,
 } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Text, Loader } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,6 +17,14 @@ import apiClient from "@editor/services/apiClient";
 import { formatFileSize } from "@editor/utils/fileUtils";
 import { extractErrorMessage } from "@editor/utils/toolErrorHandler";
 import { Icon } from "@editor/ui/Icon";
+import {
+  OCR_LANGUAGES_ENDPOINT,
+  OCR_LANGUAGE_CATALOG_ENDPOINT,
+  type OcrLanguageCatalog,
+  autoOcrLanguage,
+  ocrLanguageCatalogQuery,
+  ocrLanguagesQuery,
+} from "@editor/hooks/tools/ocr/ocrLanguages";
 import DropdownListWithFooter, {
   DropdownItem,
 } from "@editor/components/shared/DropdownListWithFooter";
@@ -35,37 +44,20 @@ export interface LanguagePickerProps {
   autoFillFromBrowserLanguage?: boolean;
 }
 
-const DEFAULT_LANGUAGES_ENDPOINT = "/api/v1/ui-data/ocr-pdf";
-export const LANGUAGE_CATALOG_ENDPOINT = "/api/v1/ui-data/ocr-pdf/languages";
-
-interface InstallableLanguage {
-  code: string;
-  sizeBytes: number;
-  source: "DOWNLOAD" | "SYSTEM";
-}
-
-interface LanguageCatalog {
-  installed: string[];
-  installable: InstallableLanguage[];
-  canInstall: boolean;
-}
-
 const LanguagePicker: React.FC<LanguagePickerProps> = ({
   value,
   onChange,
   placeholder,
   disabled = false,
   label,
-  languagesEndpoint = DEFAULT_LANGUAGES_ENDPOINT,
+  languagesEndpoint = OCR_LANGUAGES_ENDPOINT,
   autoFillFromBrowserLanguage = true,
 }) => {
   const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
   const resolvedPlaceholder = placeholder ?? t("dropdownList.selectLanguages");
-  const [installedLanguages, setInstalledLanguages] = useState<string[]>([]);
-  const [installable, setInstallable] = useState<InstallableLanguage[]>([]);
   const [installing, setInstalling] = useState<string[]>([]);
   const [installError, setInstallError] = useState<string | null>(null);
-  const [isLoadingLanguages, setIsLoadingLanguages] = useState(true);
   const [hasAutoFilled, setHasAutoFilled] = useState(false);
   // Installs finish after the click that started them; the selection may have moved on.
   const valueRef = useRef(value);
@@ -73,9 +65,36 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
     valueRef.current = value;
   }, [value]);
 
+  const {
+    data: languages,
+    isPending: isLoadingLanguages,
+    error,
+  } = useQuery(ocrLanguagesQuery(languagesEndpoint));
+  // Only the app's own OCR backend can add languages.
+  const ownBackend = languagesEndpoint === OCR_LANGUAGES_ENDPOINT;
+  const { data: catalog } = useQuery({
+    ...ocrLanguageCatalogQuery(),
+    enabled: ownBackend,
+  });
+
+  useEffect(() => {
+    if (error) {
+      console.error("[LanguagePicker] Fetch failed with error:", error);
+    }
+  }, [error]);
+
+  const installedLanguages = useMemo(
+    () => [...new Set(languages ?? [])],
+    [languages],
+  );
+  const installable = useMemo(
+    () => (ownBackend && catalog?.canInstall ? catalog.installable : []),
+    [ownBackend, catalog],
+  );
+
   const displayNames = useMemo(
     () =>
-      typeof Intl.DisplayNames !== "undefined"
+      typeof Intl.DisplayNames !== "undefined" && i18n.language
         ? new Intl.DisplayNames([i18n.language], { type: "language" })
         : null,
     [i18n.language],
@@ -105,63 +124,25 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
     [i18n.language],
   );
 
-  const applyCatalog = useCallback((catalog: LanguageCatalog) => {
-    setInstalledLanguages([...new Set(catalog.installed)]);
-    setInstallable(catalog.canInstall ? catalog.installable : []);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    // Fetch available languages from backend
-    const fetchLanguages = async () => {
-      try {
-        const { data } = await apiClient.get<{ languages: string[] }>(
-          languagesEndpoint,
-        );
-        if (cancelled) {
-          return;
-        }
-        setInstalledLanguages([...new Set(data.languages)]);
-        // Only the app's own OCR backend can add languages; older servers lack the endpoint.
-        if (languagesEndpoint === DEFAULT_LANGUAGES_ENDPOINT) {
-          try {
-            const catalog = await apiClient.get<LanguageCatalog>(
-              LANGUAGE_CATALOG_ENDPOINT,
-            );
-            if (!cancelled) {
-              applyCatalog(catalog.data);
-            }
-          } catch {
-            if (!cancelled) {
-              setInstallable([]);
-            }
-          }
-        }
-      } catch (error) {
-        if (cancelled) {
-          return;
-        }
-        console.error("[LanguagePicker] Fetch failed with error:", error);
-      } finally {
-        if (!cancelled) {
-          setIsLoadingLanguages(false);
-        }
-      }
-    };
-
-    fetchLanguages();
-    return () => {
-      cancelled = true;
-    };
-  }, [languagesEndpoint, applyCatalog]);
+  // Every reader of the installed list (Automate included) sees a newly added language.
+  const applyCatalog = useCallback(
+    (next: OcrLanguageCatalog) => {
+      queryClient.setQueryData(ocrLanguageCatalogQuery().queryKey, next);
+      queryClient.setQueryData(
+        ocrLanguagesQuery(languagesEndpoint).queryKey,
+        next.installed,
+      );
+    },
+    [queryClient, languagesEndpoint],
+  );
 
   const install = useCallback(
     async (code: string) => {
       setInstalling((current) => [...current, code]);
       setInstallError(null);
       try {
-        const { data } = await apiClient.post<LanguageCatalog>(
-          `${LANGUAGE_CATALOG_ENDPOINT}/${encodeURIComponent(code)}`,
+        const { data } = await apiClient.post<OcrLanguageCatalog>(
+          `${OCR_LANGUAGE_CATALOG_ENDPOINT}/${encodeURIComponent(code)}`,
           undefined,
           { timeout: 0 },
         );
@@ -254,8 +235,9 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
       value.length === 0;
 
     if (shouldAutoFillLanguage) {
-      const matchingLanguage = installedLanguages.find((lang) =>
-        suggested.includes(lang),
+      const matchingLanguage = autoOcrLanguage(
+        installedLanguages,
+        i18n.language,
       );
       if (matchingLanguage) {
         onChange([matchingLanguage]);
@@ -268,7 +250,7 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
     installedLanguages,
     hasAutoFilled,
     value.length,
-    suggested,
+    i18n.language,
     onChange,
   ]);
 

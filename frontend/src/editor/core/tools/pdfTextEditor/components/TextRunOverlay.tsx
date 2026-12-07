@@ -17,10 +17,6 @@ import {
 } from "@editor/tools/pdfTextEditor/types";
 import { toCssHex } from "@editor/tools/pdfTextEditor/model/Color";
 import type { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
-import {
-  resolveLang,
-  useSpellcheckPreference,
-} from "@editor/tools/pdfTextEditor/util/spellcheck";
 import { embeddedFaceFamily } from "@editor/tools/pdfTextEditor/util/embeddedFace";
 import { useFontEpoch } from "@editor/tools/pdfTextEditor/hooks/useFontEpoch";
 import {
@@ -387,7 +383,10 @@ interface TextRunOverlayProps {
   onMeasure?: () => TextRunSnapshot | null;
   /** Fires when the user drags the right edge to a new width, in PDF points. */
   onResize?: (widthPt: number) => void;
-  /** Fires while the box has focus, as the characters selected inside it change. */
+  /**
+   * Fires as the characters selected inside the box change: while it has focus,
+   * or, read-only, while it is selected, since a read-only box takes no focus.
+   */
   onTextRangeChange?: (range: TextRange | null) => void;
   /** The characters selected inside the box, highlighted while it has no focus. */
   textRange?: TextRange | null;
@@ -396,6 +395,8 @@ interface TextRunOverlayProps {
    * as the box, painted beneath every run. Without it the box has no grips.
    */
   gripLayer?: HTMLElement | null;
+  /** Selectable but not editable, so keys reach the review card rather than the text. */
+  readOnly?: boolean;
 }
 
 /**
@@ -542,28 +543,32 @@ export function TextRunOverlay({
   onTextRangeChange,
   textRange,
   gripLayer,
+  readOnly = false,
 }: TextRunOverlayProps) {
   const { t } = useTranslation();
-  // Subscribed, so toggling the preference re-renders every overlay.
-  const spellcheck = useSpellcheckPreference();
   const ref = useRef<HTMLDivElement | null>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   // Only while focused: blurring clears the browser's selection, and the
   // range must outlive that for the inspector to act on it.
+  const tracksSelection = focused || (readOnly && selected);
   useEffect(() => {
-    if (!focused || !onTextRangeChange) return;
+    if (!tracksSelection || !onTextRangeChange) return;
     const report = () => {
       const el = ref.current;
       const selection = window.getSelection();
       if (!el || !selection?.focusNode || !el.contains(selection.focusNode)) {
         return;
       }
-      onTextRangeChange(plainSelectionRange(el));
+      const range = plainSelectionRange(el);
+      // Read-only, a click clears the range by reselecting the box, so a
+      // collapse here is a repaint (a font arriving) replacing the selected nodes.
+      if (range === null && !focused) return;
+      onTextRangeChange(range);
     };
     document.addEventListener("selectionchange", report);
     return () => document.removeEventListener("selectionchange", report);
-  }, [focused, onTextRangeChange]);
+  }, [tracksSelection, focused, onTextRangeChange]);
   // Masking a run the user has only clicked into swaps real PDF ink for a
   // CSS approximation, so hold the pristine bitmap until an actual edit.
   const [touched, setTouchedState] = useState(false);
@@ -1233,11 +1238,6 @@ export function TextRunOverlay({
     window.addEventListener("pointerup", onPointerUp);
   }
 
-  const spellcheckLang = resolveLang(
-    spellcheck,
-    typeof document === "undefined" ? null : document.documentElement.lang,
-  );
-
   const pristine = !showsGlyphs;
 
   const boxTransform =
@@ -1356,10 +1356,11 @@ export function TextRunOverlay({
       data-testid={`pdf-editor-run-${run.id}`}
       data-run-id={run.id}
       className={`pdf-editor-run${pristine ? " is-pristine" : ""}`}
-      contentEditable={!run.locked && !run.textReadOnly}
+      contentEditable={!run.locked && !run.textReadOnly && !readOnly}
       suppressContentEditableWarning
-      spellCheck={spellcheck.enabled && focused}
-      lang={spellcheckLang ?? undefined}
+      // Editable text is spellchecked unless told otherwise, and the
+      // browser's squiggles land on the overlay, not the drawn glyphs.
+      spellCheck={false}
       data-locked={run.locked ? "true" : undefined}
       title={
         run.locked

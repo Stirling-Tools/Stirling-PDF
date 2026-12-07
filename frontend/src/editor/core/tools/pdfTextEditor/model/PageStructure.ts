@@ -9,6 +9,10 @@ import type {
   StructureRole,
   StructureType,
 } from "@editor/tools/pdfTextEditor/model/structureTypes";
+import type {
+  TableCellTags,
+  TableGrid,
+} from "@editor/tools/pdfTextEditor/model/tableTags";
 
 /** One structure element as the page sees it, read once when the page is first asked about. */
 export interface StructureElement extends StructureRole {
@@ -287,6 +291,27 @@ export interface AddedElement {
   follows?: number | null;
 }
 
+/** A cell of a table the session tags, holding its content as one MCID. */
+export interface AddedTableCell extends TableCellTags {
+  /** Null for an empty cell, which is tagged with no content. */
+  mcid: number | null;
+}
+
+/**
+ * A table the session tags from untagged content. It is known by its first
+ * cell's MCID, which the save addresses it by.
+ */
+export type AddedTable = TableGrid<AddedTableCell>;
+
+/** The MCID an added table is known by. Throws for one with no content, which cannot be added. */
+export function addedTableMcid(table: AddedTable): number {
+  const first = table.cells.find((cell) => cell.mcid !== null)?.mcid;
+  if (first === undefined || first === null) {
+    throw new Error("A table with no content cannot be tagged");
+  }
+  return first;
+}
+
 /** A change to the /Lang of one of the file's elements marking part of a block's text. */
 export interface ElementLanguageEdit {
   mcid: number;
@@ -354,6 +379,10 @@ export class PageStructure {
   private readonly linkHolders = new Map<number, number>();
   /** The session's /Contents for link annotations, by annotation. */
   private readonly linkContentsEdits = new Map<number, string | null>();
+  /** Tables the session tags, by the MCID each is known by (addedTableMcid). */
+  private readonly tables = new Map<number, AddedTable>();
+  /** By each cell's MCID, the MCID its table is known by. */
+  private readonly tableOf = new Map<number, number>();
 
   /** Why the save cannot write descriptions for this page, or null when it can. */
   readonly readOnly: ReadOnlyReason | null;
@@ -364,6 +393,8 @@ export class PageStructure {
    */
   private readonly slotCount: number | null;
   private readonly retaggedAs: RetagLookup;
+  /** True for the key of a cell whose table the session untagged, which then reads as a paragraph. */
+  private readonly inUntaggedTable: (key: string) => boolean;
   private readonly describedAs: DescriptionLookup;
 
   constructor(
@@ -374,11 +405,13 @@ export class PageStructure {
     annotations: PageAnnotations = NO_ANNOTATIONS,
     fieldTooltips?: FieldTooltips,
     describedAs: DescriptionLookup = () => undefined,
+    inUntaggedTable: (key: string) => boolean = () => false,
   ) {
     this.elements = elements;
     this.readOnly = readOnly;
     this.slotCount = slotCount;
     this.retaggedAs = retaggedAs;
+    this.inUntaggedTable = inUntaggedTable;
     this.describedAs = describedAs;
     this.linkAnnotations = new Map(
       annotations.links.map((link) => [link.annotation, link]),
@@ -403,6 +436,16 @@ export class PageStructure {
   }
 
   /**
+   * True when an element, the file's or one added, owns the content `mcid` marks.
+   * Content no element owns, such as a page merged in without its file's tree,
+   * is untagged however it is marked.
+   */
+  owns(mcid: number): boolean {
+    // A page whose tags can't be read may own anything: treat its content as tagged.
+    return this.readOnly !== null || this.element(mcid) !== null;
+  }
+
+  /**
    * The block the content `mcid` marks belongs to, as the session has
    * retagged it; null when no element owns it.
    */
@@ -419,9 +462,8 @@ export class PageStructure {
     if (!el) return "untagged";
     if (this.readOnly) return this.readOnly;
     // A custom role's meaning is unknown, and giving it a standard one is the fix.
-    if (el.block.type !== null && !RETAGGABLE_TYPES.has(el.block.type)) {
-      return "not-text";
-    }
+    const type = this.inUntaggedTable(el.block.key) ? "P" : el.block.type;
+    if (type !== null && !RETAGGABLE_TYPES.has(type)) return "not-text";
     return null;
   }
 
@@ -432,6 +474,8 @@ export class PageStructure {
    */
   cannotSetLanguage(mcid: number): RetagBlocker | null {
     if (!this.element(mcid)) return "untagged";
+    // The save writes an added table's cells with no /Lang.
+    if (this.tableOf.has(mcid)) return "not-text";
     return this.readOnly;
   }
 
@@ -472,10 +516,14 @@ export class PageStructure {
       : "mixed-content";
   }
 
+  // A cell of a table the session untagged is left out: it is still the
+  // table's cell, and turning it into an artifact would break the table when
+  // the table is put back.
   private isFileTextBlock(el: StructureElement): boolean {
     return (
       this.fileElements.has(el) &&
       el.key === el.block.key &&
+      !this.inUntaggedTable(el.key) &&
       this.cannotRetag(el.mcids[0]) === null
     );
   }
@@ -594,6 +642,7 @@ export class PageStructure {
       ...this.added.keys(),
       ...this.cuts.keys(),
       ...this.cutGivenMcids(),
+      ...this.tableOf.keys(),
     ];
     return Math.max(
       this.slotCount ?? 0,
@@ -633,6 +682,9 @@ export class PageStructure {
     const owner = this.element(cut.from[0]);
     if (!owner)
       throw new Error(`No structure element owns MCID ${cut.from[0]}`);
+    if (this.tableOf.has(cut.from[0])) {
+      throw new Error(`MCID ${cut.from[0]} is in an added table`);
+    }
     if (this.byMcid.has(mcid)) {
       throw new Error(`MCID ${mcid} already has an element`);
     }
@@ -707,6 +759,69 @@ export class PageStructure {
     for (const given of cut ? givenMcids(cut) : []) this.byMcid.delete(given);
   }
 
+  /**
+   * Tag untagged content as a table, each cell holding its content as one
+   * MCID. Throws when an element already owns one of them, or the table has
+   * no content.
+   */
+  addTable(table: AddedTable): void {
+    const key = addedTableMcid(table);
+    for (const { mcid } of table.cells) {
+      if (mcid !== null && this.byMcid.has(mcid)) {
+        throw new Error(`MCID ${mcid} already has an element`);
+      }
+    }
+    this.putTable(key, table);
+  }
+
+  /** Change the tags of an added table's cells; its grid and content stay. Throws when no table is known by `key`. */
+  setAddedTable(key: number, table: AddedTable): void {
+    if (!this.tables.has(key))
+      throw new Error(`No table added for MCID ${key}`);
+    this.putTable(key, table);
+  }
+
+  private putTable(key: number, table: AddedTable): void {
+    this.tables.set(key, table);
+    for (const { mcid, type } of table.cells) {
+      if (mcid === null) continue;
+      const own = { key: addedKey(mcid), role: type, type };
+      this.byMcid.set(mcid, {
+        ...own,
+        alt: null,
+        actualText: null,
+        lang: null,
+        mcids: [mcid],
+        onlyMarkedContent: true,
+        block: own,
+      });
+      this.tableOf.set(mcid, key);
+    }
+  }
+
+  /** Drop the table known by `key`, leaving its content untagged. */
+  removeTable(key: number): void {
+    const table = this.tables.get(key);
+    if (!table) return;
+    this.tables.delete(key);
+    for (const { mcid } of table.cells) {
+      if (mcid === null) continue;
+      this.byMcid.delete(mcid);
+      this.tableOf.delete(mcid);
+    }
+  }
+
+  /** The added table holding the content `mcid` marks, and the MCID it is known by; null when none does. */
+  addedTable(mcid: number): { key: number; table: AddedTable } | null {
+    const key = this.tableOf.get(mcid);
+    return key === undefined ? null : { key, table: this.tables.get(key)! };
+  }
+
+  /** Tables added for untagged content, by the MCID each is known by. */
+  addedTables(): ReadonlyMap<number, AddedTable> {
+    return this.tables;
+  }
+
   /** Elements added for untagged content; cutElements lists the rest. */
   addedElements(): AddedElement[] {
     return [...this.added.keys()]
@@ -730,7 +845,13 @@ export class PageStructure {
 
   /** True when the element is a block of text, which a block cut out of it can split. */
   canSplit(el: StructureElement): boolean {
-    return el.block.key === el.key && this.cannotRetag(el.mcids[0]) === null;
+    // A block split from a cell would be written inside its row if the
+    // table were put back; an inline element stays valid either way.
+    return (
+      el.block.key === el.key &&
+      !this.inUntaggedTable(el.key) &&
+      this.cannotRetag(el.mcids[0]) === null
+    );
   }
 
   /**

@@ -178,9 +178,10 @@ describe("restore", () => {
     mount(makeStore([stub("already-open", "already-open")]));
 
     await act(async () => {});
-    expect(actions.addStirlingFileStubs).toHaveBeenCalledWith([
-      stub("root-a", "root-a"),
-    ]);
+    expect(actions.addStirlingFileStubs).toHaveBeenCalledWith(
+      [stub("root-a", "root-a")],
+      { recordOpen: false },
+    );
     expect(actions.setSelectedFiles).not.toHaveBeenCalled();
     expect(mocks.setActiveFileId).not.toHaveBeenCalled();
     expect(mocks.restoreWorkbench).not.toHaveBeenCalled();
@@ -250,9 +251,10 @@ describe("restore", () => {
     mount(makeStore());
 
     await act(async () => {});
-    expect(actions.addStirlingFileStubs).toHaveBeenCalledWith([
-      stub("root-a", "root-a"),
-    ]);
+    expect(actions.addStirlingFileStubs).toHaveBeenCalledWith(
+      [stub("root-a", "root-a")],
+      { recordOpen: false },
+    );
     expect(actions.setSelectedFiles).not.toHaveBeenCalled();
     expect(mocks.setActiveFileId).not.toHaveBeenCalled();
     expect(mocks.restoreWorkbench).not.toHaveBeenCalled();
@@ -290,9 +292,10 @@ describe("restore", () => {
       mount(store);
       await act(async () => {});
 
-      expect(actions.addStirlingFileStubs).toHaveBeenCalledWith([
-        stub("root-a", "root-a"),
-      ]);
+      expect(actions.addStirlingFileStubs).toHaveBeenCalledWith(
+        [stub("root-a", "root-a")],
+        { recordOpen: false },
+      );
       expect(actions.setSelectedFiles).not.toHaveBeenCalled();
       expect(mocks.setActiveFileId).not.toHaveBeenCalled();
       expect(mocks.restoreWorkbench).not.toHaveBeenCalled();
