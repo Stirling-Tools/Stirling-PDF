@@ -116,11 +116,19 @@ const ToolStep = ({
       >
         {/* Chevron icon to collapse/expand the step */}
         {onCollapsedClick ? (
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             className={styles.stepHeader}
             aria-expanded={!isCollapsed}
             onClick={onCollapsedClick}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onCollapsedClick();
+              }
+            }}
+            data-testid={headerTestId}
           >
             <Flex component="span" align="center" gap="sm">
               {shouldShowNumber && (
@@ -141,12 +149,15 @@ const ToolStep = ({
                 alwaysShowTooltip,
               )}
             </Flex>
-            <Icon
-              name={isCollapsed ? "chevron-right" : "chevron-down"}
-              size="1.2rem"
-              style={{ color: "var(--mantine-color-dimmed)" }}
-            />
-          </button>
+            <Flex component="span" align="center" gap="xs">
+              {!isCollapsed && headerAction}
+              <Icon
+                name={isCollapsed ? "chevron-right" : "chevron-down"}
+                size="1.2rem"
+                style={{ color: "var(--mantine-color-dimmed)" }}
+              />
+            </Flex>
+          </div>
         ) : (
           <Flex align="center" justify="space-between" mb="sm">
             <Flex component="span" align="center" gap="sm">
