@@ -49,12 +49,12 @@ export async function serverErrorReason(
         message?: unknown;
         error?: unknown;
       };
-      const reason =
-        typeof detail === "string" && detail
-          ? detail
-          : typeof message === "string" && message
-            ? message
-            : bodyError;
+      let reason: unknown = bodyError;
+      if (typeof detail === "string" && detail) {
+        reason = detail;
+      } else if (typeof message === "string" && message) {
+        reason = message;
+      }
       return typeof reason === "string" && reason ? reason : undefined;
     }
   } catch {
