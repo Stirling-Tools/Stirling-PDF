@@ -1,6 +1,35 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { ensureCookieConsent } from "@editor/tests/helpers/login";
 import { bypassOnboarding } from "@editor/tests/helpers/api-stubs";
+
+async function signInAtKeycloak(
+  page: Page,
+  username: string,
+  password: string,
+) {
+  await page.goto("/login", { waitUntil: "domcontentloaded" });
+
+  const keycloakBtn = page
+    .locator('a[href*="oauth2/authorization/keycloak"]')
+    .or(page.getByRole("button", { name: /keycloak|continue with/i }))
+    .first();
+  await expect(keycloakBtn).toBeVisible({ timeout: 10_000 });
+  await keycloakBtn.click();
+
+  await page.waitForURL(/\/realms\/stirling-oauth\/protocol\/openid-connect/);
+  await page.locator("#username").fill(username);
+  await page.locator("#password").fill(password);
+  await page.locator('input[type="submit"], button[type="submit"]').click();
+}
+
+async function expectSignedOut(page: Page) {
+  expect(new URL(page.url()).pathname).toBe("/login");
+  expect(
+    await page.evaluate(() => localStorage.getItem("stirling_jwt")),
+  ).toBeNull();
+  const me = await page.request.get("/api/v1/auth/me");
+  expect(me.status()).not.toBe(200);
+}
 
 /**
  * OAuth login round-trip via Keycloak.
@@ -34,19 +63,7 @@ test.describe("Enterprise OAuth (Keycloak) — full SSO flow", () => {
     test.setTimeout(120_000);
 
     // ── 1. SSO redirect chain ────────────────────────────────
-    await page.goto("/login", { waitUntil: "domcontentloaded" });
-
-    const keycloakBtn = page
-      .locator('a[href*="oauth2/authorization/keycloak"]')
-      .or(page.getByRole("button", { name: /keycloak|continue with/i }))
-      .first();
-    await expect(keycloakBtn).toBeVisible({ timeout: 10_000 });
-    await keycloakBtn.click();
-
-    await page.waitForURL(/\/realms\/stirling-oauth\/protocol\/openid-connect/);
-    await page.locator("#username").fill("oauthuser@example.com");
-    await page.locator("#password").fill("oauthpassword");
-    await page.locator('input[type="submit"], button[type="submit"]').click();
+    await signInAtKeycloak(page, "oauthuser@example.com", "oauthpassword");
 
     // Back on Stirling-PDF, authenticated dashboard renders
     await page.waitForURL((url) => !url.pathname.includes("/login"), {
@@ -66,5 +83,35 @@ test.describe("Enterprise OAuth (Keycloak) — full SSO flow", () => {
     await expect(page.getByText(/oauthuser/i).first()).toBeVisible({
       timeout: 10_000,
     });
+  });
+
+  test("OAuth sign-in without the username claim is refused on the login page", async ({
+    page,
+  }) => {
+    test.setTimeout(30_000);
+    await signInAtKeycloak(page, "noemailuser", "noemailpassword");
+
+    await expect(
+      page.getByText(
+        "Your identity provider didn't send the claim Stirling PDF uses as the username",
+        { exact: false },
+      ),
+    ).toBeVisible({ timeout: 15_000 });
+    await expectSignedOut(page);
+  });
+
+  test("forged OAuth callback is refused as an expired sign-in", async ({
+    page,
+  }) => {
+    test.setTimeout(30_000);
+    await page.goto("/login/oauth2/code/keycloak?code=bogus&state=bogus");
+
+    await expect(
+      page.getByText(
+        "The sign-in attempt expired or was started in another tab. Try again.",
+        { exact: false },
+      ),
+    ).toBeVisible({ timeout: 15_000 });
+    await expectSignedOut(page);
   });
 });
