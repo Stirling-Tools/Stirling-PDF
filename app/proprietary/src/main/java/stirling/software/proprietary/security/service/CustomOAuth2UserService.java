@@ -1,6 +1,7 @@
 package stirling.software.proprietary.security.service;
 
 import java.util.Collections;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -44,14 +45,16 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
         this.oauth2Properties = oauth2Properties;
         this.userService = userService;
         this.loginAttemptService = loginAttemptService;
-        delegate.setRetrieveUserInfo(CustomOAuth2UserService::shouldRetrieveUserInfo);
+        delegate.setRetrieveUserInfo(this::shouldRetrieveUserInfo);
     }
 
     /**
-     * Skips /userinfo when the ID token already holds the username claim. Spring validates that
-     * claim against the /userinfo response alone, and AD FS returns only {@code sub} there.
+     * Skips /userinfo when the ID token already holds both the registration's username claim and
+     * the application's {@code useAsUsername} claim. Spring validates the registration claim
+     * against the /userinfo response alone, and AD FS returns only {@code sub} there; the two
+     * claims can differ, as with a Keycloak client keyed on {@code preferred_username}.
      */
-    static boolean shouldRetrieveUserInfo(OidcUserRequest userRequest) {
+    boolean shouldRetrieveUserInfo(OidcUserRequest userRequest) {
         ClientRegistration registration = userRequest.getClientRegistration();
         ClientRegistration.ProviderDetails.UserInfoEndpoint userInfoEndpoint =
                 registration.getProviderDetails().getUserInfoEndpoint();
@@ -60,11 +63,25 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
                         registration.getAuthorizationGrantType())) {
             return false;
         }
-        String usernameClaim = userInfoEndpoint.getUserNameAttributeName();
         OidcIdToken idToken = userRequest.getIdToken();
-        return !StringUtils.hasText(usernameClaim)
-                || idToken == null
-                || !idToken.hasClaim(usernameClaim);
+        return !hasClaim(idToken, userInfoEndpoint.getUserNameAttributeName())
+                || !hasClaim(idToken, applicationUsernameClaim());
+    }
+
+    private String applicationUsernameClaim() {
+        String configured = oauth2Properties.getUseAsUsername();
+        if (!StringUtils.hasText(configured)) {
+            return null;
+        }
+        try {
+            return UsernameAttribute.valueOf(configured.toUpperCase(Locale.ROOT)).getName();
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static boolean hasClaim(OidcIdToken idToken, String claim) {
+        return idToken != null && StringUtils.hasText(claim) && idToken.hasClaim(claim);
     }
 
     @Override

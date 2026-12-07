@@ -163,6 +163,7 @@ proprietary: &proprietary
   - frontend/src/editor/proprietary/**
   - frontend/src/editor/core/tests/enterprise/**
   - testing/compose/docker-compose-keycloak-oauth.yml
+  - testing/compose/docker-compose-keycloak-oauth-adfs.yml
   - testing/compose/docker-compose-keycloak-saml.yml
   - testing/compose/keycloak-realm-oauth.json
   - testing/compose/keycloak-realm-oauth-adfs.json

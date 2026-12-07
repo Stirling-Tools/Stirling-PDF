@@ -105,11 +105,39 @@ class CustomOAuth2UserServiceUserInfoTest {
     }
 
     @Test
+    void registrationClaimInIdToken_applicationClaimOnlyInUserInfo_stillCallsUserInfo() {
+        userInfoServer
+                .expect(once(), requestTo(USERINFO_URI))
+                .andRespond(
+                        withSuccess(
+                                "{\"sub\":\"abc-123\",\"preferred_username\":\"fernando\",\"email\":\""
+                                        + EMAIL
+                                        + "\"}",
+                                MediaType.APPLICATION_JSON));
+        Map<String, Object> claims = idTokenClaims(null);
+        claims.put("preferred_username", "fernando");
+
+        OidcUser user = service.loadUser(request(claims, USERINFO_URI, "preferred_username"));
+
+        assertThat(user.getName()).isEqualTo(EMAIL);
+        userInfoServer.verify();
+    }
+
+    @Test
+    void registrationAndApplicationClaimsBothInIdToken_skipsUserInfo() {
+        userInfoServer.expect(never(), requestTo(USERINFO_URI));
+        Map<String, Object> claims = idTokenClaims(EMAIL);
+        claims.put("preferred_username", "fernando");
+
+        OidcUser user = service.loadUser(request(claims, USERINFO_URI, "preferred_username"));
+
+        assertThat(user.getName()).isEqualTo(EMAIL);
+        userInfoServer.verify();
+    }
+
+    @Test
     void noUserInfoEndpoint_neverCallsUserInfo() {
-        assertThat(
-                        CustomOAuth2UserService.shouldRetrieveUserInfo(
-                                request(idTokenClaims(null), null)))
-                .isFalse();
+        assertThat(service.shouldRetrieveUserInfo(request(idTokenClaims(null), null))).isFalse();
     }
 
     private static Map<String, Object> idTokenClaims(String email) {
@@ -126,6 +154,11 @@ class CustomOAuth2UserServiceUserInfoTest {
     }
 
     private static OidcUserRequest request(Map<String, Object> claims, String userInfoUri) {
+        return request(claims, userInfoUri, "email");
+    }
+
+    private static OidcUserRequest request(
+            Map<String, Object> claims, String userInfoUri, String registrationUsernameClaim) {
         ClientRegistration registration =
                 ClientRegistration.withRegistrationId("adfs")
                         .clientId("client-id")
@@ -136,7 +169,7 @@ class CustomOAuth2UserServiceUserInfoTest {
                         .tokenUri("https://sts.example.com/adfs/oauth2/token")
                         .jwkSetUri("https://sts.example.com/adfs/discovery/keys")
                         .userInfoUri(userInfoUri)
-                        .userNameAttributeName("email")
+                        .userNameAttributeName(registrationUsernameClaim)
                         .scope("openid", "profile", "email")
                         .build();
         OAuth2AccessToken accessToken =
