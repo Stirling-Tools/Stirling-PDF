@@ -1452,6 +1452,7 @@ public class ApplicationProperties {
         private Boolean enableDesktopInstallSlide = true;
         private boolean enableEasterEggs = true;
         private boolean enableFeedback = true;
+        private String logFormat = "text";
         private Datasource datasource;
         private boolean disableSanitize;
         private int maxDPI = 500;
@@ -2086,6 +2087,8 @@ public class ApplicationProperties {
                         false; // Capture PDF author metadata (increases processing time)
                 private boolean captureOperationResults =
                         false; // Capture operation return values (not recommended, high volume)
+                private boolean writeToLogFile;
+                private boolean writeToConsole;
             }
 
             @Data
