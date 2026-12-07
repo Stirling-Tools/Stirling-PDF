@@ -66,10 +66,13 @@ async function select(
       return (await selectFirst(store, pageIndex, todo("formField")))
         ? target
         : null;
-    case "annotation":
+    case "annotation": {
+      const doc = store.document;
       if (await selectFirst(store, pageIndex, todo("comment"))) return target;
+      if (store.document !== doc) return null;
       // The rule wanting a description covers links too.
       return selectLinkToFix(store, pageIndex);
+    }
     case "markedTagged":
       // Applied directly by useReviewStart: there is no control to go to.
       return null;

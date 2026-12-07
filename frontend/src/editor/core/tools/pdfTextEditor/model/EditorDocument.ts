@@ -1023,7 +1023,10 @@ export class EditorDocument {
   /** True when the saved file will have a structure tree, the file's own or one the save creates. */
   hasStructureTree(): boolean {
     if (this.fileStructure?.hasTree) return true;
-    return this.structureEdits().some((edit) => edit.newElement);
+    return (
+      this.structureEdits().some((edit) => edit.newElement) ||
+      this.annotationEdits().some((edit) => edit.newElement)
+    );
   }
 
   private encrypted(): boolean {

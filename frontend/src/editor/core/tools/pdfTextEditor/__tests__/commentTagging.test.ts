@@ -180,9 +180,13 @@ async function openInStore(bytes: Uint8Array) {
   return { doc, pages: () => store.getState().pages };
 }
 
-async function saved(doc: EditorDocument): Promise<RawPdf> {
+async function savedBytes(doc: EditorDocument): Promise<Uint8Array> {
   const blob = await exportToBlob(doc);
-  return (await RawPdf.parse(new Uint8Array(await blob.arrayBuffer())))!;
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+async function saved(doc: EditorDocument): Promise<RawPdf> {
+  return (await RawPdf.parse(await savedBytes(doc)))!;
 }
 
 function autoTag(doc: EditorDocument, history = new HistoryStack()): void {
@@ -341,6 +345,16 @@ describe("tagging comments", () => {
     expect(doc.annotationEdits()).toEqual([]);
   });
 
+  test("counts the structure tree tagging a comment alone makes the save create", async () => {
+    const doc = await open(untaggedPdf());
+    expect(doc.hasStructureTree()).toBe(false);
+    new HistoryStack().execute(
+      new TagCommentCommand({ pageIndex: 0, annotation: STAMP }),
+      doc,
+    );
+    expect(doc.hasStructureTree()).toBe(true);
+  });
+
   test("leaves a comment the file gives an element alone, its popup with it", async () => {
     const doc = await open(taggedPdf({ held: true, popupHeld: true }));
     expect(
@@ -381,6 +395,27 @@ describe("comment popups", () => {
       doc,
     );
     expect(contents(await saved(doc), POPUP)).toBe("Check the totals add up");
+  });
+
+  test("removes a held popup's description with its comment's, leaving both tagged", async () => {
+    const doc = await open(taggedPdf({ held: true, popupHeld: true }));
+    new HistoryStack().execute(
+      new SetCommentContentsCommand({
+        pageIndex: 0,
+        annotation: NOTE,
+        contents: null,
+      }),
+      doc,
+    );
+    const bytes = await savedBytes(doc);
+    const pdf = (await RawPdf.parse(bytes))!;
+    expect(contents(pdf, NOTE)).toBeNull();
+    expect(contents(pdf, POPUP)).toBeNull();
+
+    const reopened = await open(bytes);
+    expect(
+      taggableComments(reopened, 0).map((comment) => comment.annotation),
+    ).toEqual([STAMP]);
   });
 
   test("leaves popups out of the tree in a file the save claims PDF/UA-2 for", async () => {

@@ -19,8 +19,8 @@ export interface PopupEdit {
   annotation: number;
   /** True when the save gives it to the element holding its comment. */
   joins: boolean;
-  /** The /Contents to save, its comment's description; absent leaves the file's. */
-  contents?: string;
+  /** The /Contents to save, its comment's description, null for none; absent leaves the file's. */
+  contents?: string | null;
 }
 
 /**
@@ -115,11 +115,7 @@ export class PageComments {
     if (!popup) return null;
     const joins = tagged && popup.holder === null;
     if (!joins && popup.holder === null) return null;
-    const description = this.contents(comment.annotation);
-    const contents =
-      description?.trim() && description !== popup.contents
-        ? description
-        : undefined;
+    const contents = this.popupContents(comment, popup);
     if (!joins && contents === undefined) return null;
     return {
       annotation: popup.annotation,
@@ -128,12 +124,30 @@ export class PageComments {
     };
   }
 
-  /** True when the file holds the comment and any popup the save tags, the popup described. */
+  /**
+   * The comment's description for its popup; undefined when the popup has it.
+   * A blank one only where the session sets it, as a popup's own text is
+   * better than none for a comment the file leaves undescribed.
+   */
+  private popupContents(
+    comment: CommentAnnotation,
+    popup: CommentPopup,
+  ): string | null | undefined {
+    const description = this.contents(comment.annotation);
+    if (!description?.trim() && !this.contentsEdits.has(comment.annotation)) {
+      return undefined;
+    }
+    return description === popup.contents ? undefined : description;
+  }
+
+  /** True when the file holds the comment and any popup the save tags, the popup with the comment's description if it has one. */
   private fileHeld(comment: CommentAnnotation): boolean {
     if (comment.holder === null) return false;
     const popup = this.taggedPopup(comment);
+    if (popup === null) return true;
     return (
-      popup === null || (popup.holder !== null && !!popup.contents?.trim())
+      popup.holder !== null &&
+      (!!popup.contents?.trim() || !comment.contents?.trim())
     );
   }
 

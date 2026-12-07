@@ -36,12 +36,13 @@ export function useAnnotationAccessibility(
     return null;
   }, [state.pages, selection.annotationId]);
 
+  // A comment's tagging depends on the PDF/UA claim, which changes no page.
   const accessibility = useMemo((): AnnotationAccessibility | null => {
     const doc = store.document;
     return doc && selected
       ? annotationAccessibility(doc, selected.pageIndex, selected.box)
       : null;
-  }, [store, selected]);
+  }, [store, selected, state.conformanceClaim]);
 
   const tag = useCallback(() => {
     if (!selected || accessibility?.kind !== "editable") return;

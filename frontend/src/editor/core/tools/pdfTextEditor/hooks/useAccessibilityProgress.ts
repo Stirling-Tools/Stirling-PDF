@@ -57,9 +57,10 @@ export function useAccessibilityProgress(
     return readAllPagesInBackground(store);
   }, [state.hasDocument, store]);
 
+  // A comment's tagging depends on the PDF/UA claim, which changes no page.
   const progress = useMemo(
     () => (doc ? accessibilityProgress(doc, state.pages) : EMPTY),
-    [doc, state.pages],
+    [doc, state.pages, state.conformanceClaim],
   );
 
   const currentId = selectedId(selection);

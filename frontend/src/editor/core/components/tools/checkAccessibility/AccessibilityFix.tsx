@@ -221,10 +221,10 @@ function fixLabel(
       return onPage
         ? t(
             "checkAccessibility.fix.annotationOnPage",
-            "Describe the comment on page {{page}}",
+            "Describe the annotation on page {{page}}",
             { page },
           )
-        : t("checkAccessibility.fix.annotation", "Describe the comments");
+        : t("checkAccessibility.fix.annotation", "Describe the annotations");
     case "markedTagged":
       return t(
         "checkAccessibility.fix.markedTagged",
