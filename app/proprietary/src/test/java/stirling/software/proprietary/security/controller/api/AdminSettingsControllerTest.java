@@ -168,6 +168,17 @@ class AdminSettingsControllerTest {
             assertThat(body.get("hasPendingChanges")).isEqualTo(true);
             assertThat(body.get("count")).isEqualTo(2);
         }
+
+        @Test
+        @DisplayName("masks a pending inline ID token decryption key")
+        void masksPendingIdTokenDecryptionKey() {
+            putPending("security.oauth2.idTokenDecryptionKey", "-----BEGIN PRIVATE KEY-----");
+
+            Map<?, ?> body = (Map<?, ?>) controller.getSettingsDelta().getBody();
+
+            Map<?, ?> pending = (Map<?, ?>) body.get("pendingChanges");
+            assertThat(pending.get("security.oauth2.idTokenDecryptionKey")).isEqualTo("********");
+        }
     }
 
     @Nested
@@ -512,6 +523,32 @@ class AdminSettingsControllerTest {
         }
 
         @Test
+        @DisplayName("keeps the real secret when a masked section is submitted back")
+        void dropsMaskedSecretFromSection() {
+            Map<String, Object> oauth2 = new HashMap<>();
+            oauth2.put("idTokenDecryptionKey", "********");
+            oauth2.put("clientId", "stirling");
+            Map<String, Object> section = new HashMap<>();
+            section.put("oauth2", oauth2);
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                ResponseEntity<Map<String, Object>> response =
+                        controller.updateSettingsSection("security", section);
+
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+                mocked.verify(
+                        () ->
+                                GeneralUtils.updateSettingsTransactional(
+                                        argThat(
+                                                (Map<String, Object> m) ->
+                                                        !m.containsKey(
+                                                                        "security.oauth2.idTokenDecryptionKey")
+                                                                && m.containsKey(
+                                                                        "security.oauth2.clientId"))));
+            }
+        }
+
+        @Test
         @DisplayName("auto-enables premium when license key provided")
         void autoEnablesPremium() {
             java.util.Map<String, Object> section = new java.util.HashMap<>();
@@ -633,6 +670,22 @@ class AdminSettingsControllerTest {
 
             SettingValueResponse body = (SettingValueResponse) response.getBody();
             assertThat(body.getValue()).isEqualTo("********");
+        }
+
+        @Test
+        @DisplayName("masks secrets nested inside a requested parent setting")
+        void masksSecretsInParentSetting() {
+            applicationProperties.getSecurity().getOauth2().setClientSecret("real-secret");
+            applicationProperties
+                    .getSecurity()
+                    .getOauth2()
+                    .setIdTokenDecryptionKey("-----BEGIN PRIVATE KEY-----");
+
+            ResponseEntity<?> response = controller.getSettingValue("security.oauth2");
+
+            Map<?, ?> value = (Map<?, ?>) ((SettingValueResponse) response.getBody()).getValue();
+            assertThat(value.get("clientSecret")).isEqualTo("********");
+            assertThat(value.get("idTokenDecryptionKey")).isEqualTo("********");
         }
 
         @Test

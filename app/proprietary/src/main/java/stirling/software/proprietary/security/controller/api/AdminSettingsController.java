@@ -146,7 +146,11 @@ public class AdminSettingsController {
     public ResponseEntity<?> getSettingsDelta() {
         Map<String, Object> response = new HashMap<>();
         // Mask sensitive fields in pending changes
-        response.put("pendingChanges", maskSensitiveFields(new HashMap<>(pendingChanges)));
+        Map<String, Object> masked = new HashMap<>();
+        pendingChanges.forEach(
+                (key, value) ->
+                        masked.put(key, isSensitiveKey(key) ? createMaskedValue(value) : value));
+        response.put("pendingChanges", masked);
         response.put("hasPendingChanges", !pendingChanges.isEmpty());
         response.put("count", pendingChanges.size());
 
@@ -183,19 +187,7 @@ public class AdminSettingsController {
             // Mutable copy so we can drop masked "********" values: a UI round-trip must not
             // overwrite a real secret (e.g. an API key) with the placeholder from the GET.
             settings = new LinkedHashMap<>(settings);
-            settings.entrySet()
-                    .removeIf(
-                            e -> {
-                                if (!"********".equals(e.getValue())) {
-                                    return false;
-                                }
-                                String key = e.getKey();
-                                String leaf =
-                                        key.contains(".")
-                                                ? key.substring(key.lastIndexOf('.') + 1)
-                                                : key;
-                                return isSensitiveFieldWithPath(leaf, key);
-                            });
+            settings.entrySet().removeIf(this::isMaskedSecret);
             if (settings.isEmpty()) {
                 return ResponseEntity.ok(Map.of("message", "No changed settings to update."));
             }
@@ -371,6 +363,11 @@ public class AdminSettingsController {
 
             Map<String, Object> flattened = new LinkedHashMap<>();
             flattenSectionData(sectionName, sectionData, flattened, 1);
+            // Same as updateSettings: a masked secret from the GET must not overwrite the real one
+            flattened.entrySet().removeIf(this::isMaskedSecret);
+            if (flattened.isEmpty()) {
+                return ResponseEntity.ok(Map.of("message", "No changed settings to update."));
+            }
 
             // Validate every key before writing, so an invalid one cannot half-update the file.
             for (String fullKey : flattened.keySet()) {
@@ -454,8 +451,11 @@ public class AdminSettingsController {
             }
 
             // Mask sensitive values before returning
-            String keyName = key.contains(".") ? key.substring(key.lastIndexOf(".") + 1) : key;
-            if (isSensitiveFieldWithPath(keyName, key)) {
+            if (value instanceof Map<?, ?> map) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> nested = (Map<String, Object>) map;
+                value = maskSensitiveFieldsWithPath(nested, key);
+            } else if (isSensitiveKey(key)) {
                 value = createMaskedValue(value);
             }
 
@@ -1002,8 +1002,17 @@ public class AdminSettingsController {
      * passwords travel this path and must not land in the log in cleartext.
      */
     private Object logSafeValue(String key, Object value) {
+        return isSensitiveKey(key) ? "<redacted>" : value;
+    }
+
+    /** Sensitive check for a dotted settings key, matching on its leaf name. */
+    private boolean isSensitiveKey(String key) {
         String leaf = key.contains(".") ? key.substring(key.lastIndexOf('.') + 1) : key;
-        return isSensitiveFieldWithPath(leaf, key) ? "<redacted>" : value;
+        return isSensitiveFieldWithPath(leaf, key);
+    }
+
+    private boolean isMaskedSecret(Map.Entry<String, Object> entry) {
+        return "********".equals(entry.getValue()) && isSensitiveKey(entry.getKey());
     }
 
     /** Check if a field name indicates sensitive data with full path context */
