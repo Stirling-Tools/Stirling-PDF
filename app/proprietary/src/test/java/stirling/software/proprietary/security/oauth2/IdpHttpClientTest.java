@@ -183,7 +183,7 @@ class IdpHttpClientTest {
 
     @Test
     void bodyEndingBeforeContentLengthIsReportedAsCutShort() throws IOException {
-        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
             Thread idp =
                     new Thread(
                             () -> {

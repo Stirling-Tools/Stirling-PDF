@@ -4,6 +4,7 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -68,7 +69,7 @@ final class TokenResponseDiagnostics
                         .append(exchange.header(HttpHeaders.SERVER))
                         .append(", Via=")
                         .append(exchange.header(HttpHeaders.VIA));
-        if (!DECODABLE.contains(encoding.toLowerCase())) {
+        if (!DECODABLE.contains(encoding.toLowerCase(Locale.ROOT))) {
             line.append(". The IdP or a proxy in front of it compressed the reply with '")
                     .append(encoding)
                     .append("', which Stirling-PDF did not ask for");
@@ -106,12 +107,12 @@ final class TokenResponseDiagnostics
         private Exchange(HttpResponse raw) {
             this.status = raw.getCode();
             for (Header header : raw.getHeaders()) {
-                headers.putIfAbsent(header.getName().toLowerCase(), header.getValue());
+                headers.putIfAbsent(header.getName().toLowerCase(Locale.ROOT), header.getValue());
             }
         }
 
         private String header(String name) {
-            String value = headers.get(name.toLowerCase());
+            String value = headers.get(name.toLowerCase(Locale.ROOT));
             return value == null ? "" : value.trim();
         }
     }
