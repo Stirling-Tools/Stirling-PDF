@@ -700,9 +700,9 @@ public class AuditService {
             }
 
             // Add HTTP status code if available
-            if (response != null) {
+            if (response != null && !data.containsKey("errorType")) {
                 try {
-                    data.put("statusCode", response.getStatus());
+                    data.putIfAbsent("statusCode", response.getStatus());
                 } catch (Exception e) {
                     // Ignore - response might be in an inconsistent state
                 }
@@ -957,6 +957,20 @@ public class AuditService {
     public String captureCurrentPrincipal() {
         String principal = getCurrentUsername();
         return principal;
+    }
+
+    /**
+     * The principal to record for an event captured as {@code captured}: the controller-named
+     * account ({@link AuditContext#REQ_ATTR_PRINCIPAL}) when the request was anonymous, otherwise
+     * {@code captured} unchanged.
+     */
+    public String resolveEventPrincipal(String captured, HttpServletRequest req) {
+        boolean anonymous = captured == null || "anonymousUser".equals(captured);
+        if (!anonymous || req == null) {
+            return captured;
+        }
+        Object named = req.getAttribute(AuditContext.REQ_ATTR_PRINCIPAL);
+        return named instanceof String name && !name.isBlank() ? name : captured;
     }
 
     /**
