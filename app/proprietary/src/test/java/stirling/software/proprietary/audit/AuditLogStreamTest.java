@@ -14,7 +14,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+import org.springframework.mock.env.MockEnvironment;
 
+import stirling.software.common.config.LogNodeNamePostProcessor;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 
@@ -57,6 +59,7 @@ class AuditLogStreamTest {
         assertEquals(1, consoleLines.list.size());
         JsonNode line = mapper.readTree(fileLines.list.get(0).getFormattedMessage());
         assertEquals("alice", line.get("user").asString());
+        assertEquals("node-a", line.get("host").asString());
         assertEquals(
                 fileLines.list.get(0).getFormattedMessage(),
                 consoleLines.list.get(0).getFormattedMessage());
@@ -92,7 +95,11 @@ class AuditLogStreamTest {
         audit.setWriteToLogFile(true);
         audit.setWriteToConsole(true);
         AuditLogStream stream =
-                new AuditLogStream(new AuditConfigurationProperties(properties), mapper, true);
+                new AuditLogStream(
+                        new AuditConfigurationProperties(properties),
+                        mapper,
+                        new MockEnvironment(),
+                        true);
 
         stream.write(AT, "alice", "USER_FAILED_LOGIN", null, Map.of("k", "v"));
 
@@ -108,7 +115,11 @@ class AuditLogStreamTest {
         JsonMapper indenting =
                 JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
         AuditLogStream stream =
-                new AuditLogStream(new AuditConfigurationProperties(properties), indenting, true);
+                new AuditLogStream(
+                        new AuditConfigurationProperties(properties),
+                        indenting,
+                        new MockEnvironment(),
+                        true);
 
         stream.write(AT, "alice", "PDF_PROCESS", null, Map.of("files", List.of("a.pdf")));
 
@@ -141,7 +152,7 @@ class AuditLogStreamTest {
         data.put("files", List.of(Map.of("name", "a.pdf")));
 
         Map<String, Object> record =
-                AuditLogStream.toRecord(AT, "alice", "PDF_PROCESS", "WEB", data);
+                AuditLogStream.toRecord(AT, "node-a", "alice", "PDF_PROCESS", "WEB", data);
 
         assertEquals("2026-12-07T10:15:30.123Z", record.get("@timestamp"));
         assertEquals("audit", record.get("log_type"));
@@ -149,6 +160,7 @@ class AuditLogStreamTest {
         assertEquals("PDF_PROCESS", record.get("event_type"));
         assertEquals("success", record.get("action"));
         assertEquals("Stirling-PDF", record.get("app"));
+        assertEquals("node-a", record.get("host"));
         assertEquals("alice", record.get("user"));
         assertEquals("10.0.0.5", record.get("src"));
         assertEquals("API", record.get("origin"));
@@ -166,9 +178,10 @@ class AuditLogStreamTest {
     void fallsBackToClientIpAndOmitsMissingFields() {
         Map<String, Object> record =
                 AuditLogStream.toRecord(
-                        AT, null, "HTTP_REQUEST", null, Map.of("clientIp", "192.0.2.1"));
+                        AT, null, null, "HTTP_REQUEST", null, Map.of("clientIp", "192.0.2.1"));
 
         assertEquals("192.0.2.1", record.get("src"));
+        assertFalse(record.containsKey("host"));
         assertFalse(record.containsKey("user"));
         assertFalse(record.containsKey("source"));
         assertFalse(record.containsKey("details"));
@@ -176,8 +189,8 @@ class AuditLogStreamTest {
 
     @Test
     void eventIdsAreUnique() {
-        Object first = AuditLogStream.toRecord(AT, "a", "X", null, Map.of()).get("event_id");
-        Object second = AuditLogStream.toRecord(AT, "a", "X", null, Map.of()).get("event_id");
+        Object first = AuditLogStream.toRecord(AT, null, "a", "X", null, Map.of()).get("event_id");
+        Object second = AuditLogStream.toRecord(AT, null, "a", "X", null, Map.of()).get("event_id");
 
         assertFalse(first.equals(second));
     }
@@ -214,7 +227,7 @@ class AuditLogStreamTest {
     @Test
     void unrecognisedStatusTextStaysInDetails() {
         Map<String, Object> record =
-                AuditLogStream.toRecord(AT, "a", "X", null, Map.of("status", "queued"));
+                AuditLogStream.toRecord(AT, null, "a", "X", null, Map.of("status", "queued"));
 
         assertEquals("unknown", record.get("action"));
         assertEquals(Map.of("status", "queued"), record.get("details"));
@@ -226,7 +239,11 @@ class AuditLogStreamTest {
         var audit = properties.getPremium().getEnterpriseFeatures().getAudit();
         audit.setWriteToLogFile(toFile);
         audit.setWriteToConsole(toConsole);
-        return new AuditLogStream(new AuditConfigurationProperties(properties), mapper, runningEE);
+        MockEnvironment environment =
+                new MockEnvironment()
+                        .withProperty(LogNodeNamePostProcessor.NODE_NAME_PROPERTY, "node-a");
+        return new AuditLogStream(
+                new AuditConfigurationProperties(properties), mapper, environment, runningEE);
     }
 
     private static Logger logger(String name) {

@@ -10,8 +10,10 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
+import stirling.software.common.config.LogNodeNamePostProcessor;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 
 import tools.jackson.databind.ObjectMapper;
@@ -24,10 +26,11 @@ import tools.jackson.databind.SerializationFeature;
  * is off unless enabled under {@code premium.enterpriseFeatures.audit}.
  *
  * <p>Line format, schema version 1. Field names follow Splunk's Common Information Model where one
- * fits ({@code user}, {@code src}, {@code action}, {@code app}, {@code uri_path}); {@code action}
- * is {@code success}, {@code failure} or {@code unknown}. Fields with no value are left out, and
- * everything the event carries beyond the named fields goes under {@code details}. Renaming or
- * removing a field is a breaking change for customers' searches and needs a new schema version.
+ * fits ({@code user}, {@code src}, {@code action}, {@code app}, {@code host}, {@code uri_path});
+ * {@code action} is {@code success}, {@code failure} or {@code unknown}. Fields with no value are
+ * left out, and everything the event carries beyond the named fields goes under {@code details}.
+ * Renaming or removing a field is a breaking change for customers' searches and needs a new schema
+ * version.
  *
  * <p>Callers pass data that has already been through {@code SecretMasker}.
  */
@@ -58,10 +61,12 @@ public class AuditLogStream {
     private final boolean toFile;
     private final boolean toConsole;
     private final ObjectWriter writer;
+    private final String host;
 
     public AuditLogStream(
             AuditConfigurationProperties config,
             ObjectMapper mapper,
+            Environment environment,
             @Qualifier("runningEE") boolean runningEE) {
         boolean requested = config.isWriteToLogFile() || config.isWriteToConsole();
         if (requested && !runningEE) {
@@ -73,6 +78,7 @@ public class AuditLogStream {
         this.toFile = active && config.isWriteToLogFile();
         this.toConsole = active && config.isWriteToConsole();
         this.writer = mapper.writer().without(SerializationFeature.INDENT_OUTPUT);
+        this.host = environment.getProperty(LogNodeNamePostProcessor.NODE_NAME_PROPERTY);
     }
 
     public boolean isEnabled() {
@@ -91,7 +97,7 @@ public class AuditLogStream {
         try {
             String line =
                     writer.writeValueAsString(
-                            toRecord(timestamp, principal, type, source, maskedData));
+                            toRecord(timestamp, host, principal, type, source, maskedData));
             if (toFile) {
                 FILE.info(line);
             }
@@ -105,6 +111,7 @@ public class AuditLogStream {
 
     static Map<String, Object> toRecord(
             Instant timestamp,
+            String host,
             String principal,
             String type,
             String source,
@@ -117,6 +124,7 @@ public class AuditLogStream {
         record.put("event_type", type);
         record.put("action", outcome(type, data));
         record.put("app", APP);
+        putIfPresent(record, "host", host);
         putIfPresent(record, "user", principal);
         putIfPresent(record, "src", firstPresent(data, "__ipAddress", "clientIp"));
         putIfPresent(record, "origin", data.get("__origin"));
