@@ -73,8 +73,12 @@ final class TokenResponseDiagnostics
                     .append(encoding)
                     .append("', which Stirling-PDF did not ask for");
         }
-        // Content-Length is the encoded size, so only compare it when nothing was compressed.
-        if (encoding.isEmpty() && !length.isEmpty() && exchange.bytesRead < parse(length)) {
+        // Content-Length is the encoded size, so only compare it when nothing was compressed. A
+        // converter that gives up on bad JSON stops reading early, so the body must have ended.
+        if (encoding.isEmpty()
+                && !length.isEmpty()
+                && exchange.bodyEnded
+                && exchange.bytesRead < parse(length)) {
             line.append(". The body was cut short before Content-Length was reached");
         }
         return line.toString();
@@ -96,6 +100,7 @@ final class TokenResponseDiagnostics
         private final int status;
         private final Map<String, String> headers = new HashMap<>();
         private long bytesRead;
+        private boolean bodyEnded;
 
         // Copies headers now; HttpClient removes the encoding ones after decoding.
         private Exchange(HttpResponse raw) {
@@ -160,7 +165,7 @@ final class TokenResponseDiagnostics
 
         @Override
         public int read() throws IOException {
-            int value = super.read();
+            int value = track(super::read);
             if (value >= 0) {
                 exchange.bytesRead++;
             }
@@ -169,11 +174,30 @@ final class TokenResponseDiagnostics
 
         @Override
         public int read(byte[] buffer, int offset, int length) throws IOException {
-            int count = super.read(buffer, offset, length);
+            int count = track(() -> super.read(buffer, offset, length));
             if (count > 0) {
                 exchange.bytesRead += count;
             }
             return count;
         }
+
+        // HttpClient throws on a premature end of a Content-Length body instead of returning -1.
+        private int track(StreamRead read) throws IOException {
+            try {
+                int result = read.run();
+                if (result < 0) {
+                    exchange.bodyEnded = true;
+                }
+                return result;
+            } catch (IOException e) {
+                exchange.bodyEnded = true;
+                throw e;
+            }
+        }
+    }
+
+    @FunctionalInterface
+    private interface StreamRead {
+        int run() throws IOException;
     }
 }

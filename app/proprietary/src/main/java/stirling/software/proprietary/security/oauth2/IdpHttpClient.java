@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResp
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
 import org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient;
 import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AccessTokenResponse;
 import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter;
 import org.springframework.web.client.RestClient;
@@ -83,7 +84,7 @@ public final class IdpHttpClient {
                     "OAuth2 token exchange for '{}' at {} failed ({}): {}",
                     registrationId,
                     tokenUri,
-                    rootMessage(e),
+                    failureSummary(e),
                     diagnostics.describe());
             throw e;
         } finally {
@@ -91,13 +92,17 @@ public final class IdpHttpClient {
         }
     }
 
-    private static String rootMessage(Throwable error) {
+    // Free-form messages can echo the IdP's error_description, so only the class and code are
+    // logged.
+    private static String failureSummary(RuntimeException error) {
         Throwable root = error;
         while (root.getCause() != null && root.getCause() != root) {
             root = root.getCause();
         }
-        String message = root.getMessage();
-        String firstLine = message == null ? "" : message.lines().findFirst().orElse("");
-        return root.getClass().getSimpleName() + ": " + firstLine;
+        String summary = root.getClass().getSimpleName();
+        if (error instanceof OAuth2AuthorizationException authorizationError) {
+            summary += ", error=" + authorizationError.getError().getErrorCode();
+        }
+        return summary;
     }
 }

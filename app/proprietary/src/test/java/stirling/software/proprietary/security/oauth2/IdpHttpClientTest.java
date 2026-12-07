@@ -5,8 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Base64;
@@ -21,6 +25,7 @@ import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCo
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AccessTokenResponse;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationExchange;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
@@ -51,6 +56,8 @@ class IdpHttpClientTest {
     private volatile String acceptEncoding;
     private volatile String sentEncoding;
     private volatile boolean ignoreAcceptEncoding;
+    private volatile int errorStatus;
+    private volatile byte[] rawBody;
 
     @BeforeEach
     void startIdp() throws IOException {
@@ -126,8 +133,122 @@ class IdpHttpClientTest {
                 .doesNotContain("authelia_at_abc");
     }
 
+    @Test
+    void rejectedClientKeepsTheProviderErrorCodeAndLogsNoDescription() {
+        errorStatus = 400;
+        rawBody =
+                "{\"error\":\"invalid_client\",\"error_description\":\"MSIS9622: Client authentication failed for secret-hint-123\"}"
+                        .getBytes(StandardCharsets.UTF_8);
+        ListAppender<ILoggingEvent> appender = attachAppender();
+        try {
+            assertThatThrownBy(
+                            () ->
+                                    IdpHttpClient.authorizationCodeTokenClient(false)
+                                            .getTokenResponse(grantRequest()))
+                    .isInstanceOfSatisfying(
+                            OAuth2AuthorizationException.class,
+                            e ->
+                                    assertThat(e.getError().getErrorCode())
+                                            .isEqualTo("invalid_client"));
+        } finally {
+            detachAppender(appender);
+        }
+
+        String line = appender.list.get(0).getFormattedMessage();
+        assertThat(line)
+                .contains("error=invalid_client")
+                .contains("status=400")
+                .doesNotContain("MSIS9622")
+                .doesNotContain("secret-hint-123");
+    }
+
+    @Test
+    void unparseableCompleteBodyIsNotReportedAsCutShort() {
+        byte[] body = new byte[1024 * 1024];
+        Arrays.fill(body, (byte) 'x');
+        rawBody = body;
+        ListAppender<ILoggingEvent> appender = attachAppender();
+        try {
+            assertThatThrownBy(
+                            () ->
+                                    IdpHttpClient.authorizationCodeTokenClient(false)
+                                            .getTokenResponse(grantRequest()))
+                    .isInstanceOf(RuntimeException.class);
+        } finally {
+            detachAppender(appender);
+        }
+
+        assertThat(appender.list.get(0).getFormattedMessage()).doesNotContain("cut short");
+    }
+
+    @Test
+    void bodyEndingBeforeContentLengthIsReportedAsCutShort() throws IOException {
+        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            Thread idp =
+                    new Thread(
+                            () -> {
+                                try (Socket client = socket.accept()) {
+                                    readRequestHead(client.getInputStream());
+                                    OutputStream out = client.getOutputStream();
+                                    out.write(
+                                            ("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                                                            + "Content-Length: 500\r\nConnection: close\r\n\r\n"
+                                                            + "{\"access_token\":\"a")
+                                                    .getBytes(StandardCharsets.US_ASCII));
+                                    out.flush();
+                                } catch (IOException ignored) {
+                                }
+                            });
+            idp.start();
+            ListAppender<ILoggingEvent> appender = attachAppender();
+            try {
+                assertThatThrownBy(
+                                () ->
+                                        IdpHttpClient.authorizationCodeTokenClient(false)
+                                                .getTokenResponse(
+                                                        grantRequest(
+                                                                "http://127.0.0.1:"
+                                                                        + socket.getLocalPort())))
+                        .isInstanceOf(RuntimeException.class);
+            } finally {
+                detachAppender(appender);
+            }
+
+            assertThat(appender.list.get(0).getFormattedMessage()).contains("cut short");
+        }
+    }
+
+    private static void readRequestHead(InputStream in) throws IOException {
+        int matched = 0;
+        byte[] terminator = {'\r', '\n', '\r', '\n'};
+        int next;
+        while (matched < terminator.length && (next = in.read()) >= 0) {
+            matched = next == terminator[matched] ? matched + 1 : (next == '\r' ? 1 : 0);
+        }
+    }
+
+    private static ListAppender<ILoggingEvent> attachAppender() {
+        Logger logger = (Logger) LoggerFactory.getLogger(IdpHttpClient.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        return appender;
+    }
+
+    private static void detachAppender(ListAppender<ILoggingEvent> appender) {
+        ((Logger) LoggerFactory.getLogger(IdpHttpClient.class)).detachAppender(appender);
+    }
+
     private void negotiate(HttpExchange exchange) throws IOException {
         exchange.getRequestBody().readAllBytes();
+        if (rawBody != null) {
+            exchange.getResponseHeaders().set("Content-Type", "application/json;charset=utf-8");
+            exchange.sendResponseHeaders(errorStatus == 0 ? 200 : errorStatus, rawBody.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(rawBody);
+            }
+            return;
+        }
         acceptEncoding = String.valueOf(exchange.getRequestHeaders().getFirst("Accept-Encoding"));
         byte[] body = TOKEN_JSON.getBytes(StandardCharsets.UTF_8);
         sentEncoding = "identity";
@@ -153,7 +274,10 @@ class IdpHttpClientTest {
     }
 
     private OAuth2AuthorizationCodeGrantRequest grantRequest() {
-        String base = "http://127.0.0.1:" + server.getAddress().getPort();
+        return grantRequest("http://127.0.0.1:" + server.getAddress().getPort());
+    }
+
+    private OAuth2AuthorizationCodeGrantRequest grantRequest(String base) {
         String redirect = "https://pdf.example/login/oauth2/code/Authelia";
         ClientRegistration registration =
                 ClientRegistration.withRegistrationId("Authelia")
