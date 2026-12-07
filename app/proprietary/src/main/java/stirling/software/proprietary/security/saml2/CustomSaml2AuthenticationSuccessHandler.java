@@ -11,7 +11,6 @@ import java.util.Optional;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
-import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
@@ -93,11 +92,8 @@ public class CustomSaml2AuthenticationSuccessHandler
 
             if (loginAttemptService.isBlocked(username)) {
                 log.debug("User {} is blocked due to too many login attempts", username);
-                if (session != null) {
-                    session.removeAttribute("SPRING_SECURITY_SAVED_REQUEST");
-                }
-                throw new LockedException(
-                        "Your account has been locked due to too many failed login attempts.");
+                rejectToLogin(request, response, "locked");
+                return;
             }
 
             if (userExists && userService.isUserDisabled(username)) {
@@ -251,9 +247,8 @@ public class CustomSaml2AuthenticationSuccessHandler
         if (session != null) {
             session.invalidate();
         }
-        String origin = resolveOrigin();
-        String base = origin.isEmpty() ? request.getContextPath() : origin;
-        response.sendRedirect(base + "/login?errorOAuth=" + errorCode);
+        response.sendRedirect(
+                resolveOrigin() + request.getContextPath() + "/login?errorOAuth=" + errorCode);
     }
 
     // Relative redirects preserve the browser's origin without trusting proxy or Referer headers.

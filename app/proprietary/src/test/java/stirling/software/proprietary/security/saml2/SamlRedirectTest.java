@@ -110,6 +110,52 @@ class SamlRedirectTest {
         verify(users, never()).processSSOPostLogin(any(), any(), any(), anyBoolean(), any());
     }
 
+    @Test
+    void rejectionKeepsTheContextPathUnderAConfiguredFrontendOrigin() throws Exception {
+        var properties = new ApplicationProperties();
+        properties.getSystem().setFrontendUrl("https://app.example/");
+        properties.getSecurity().getSaml2().setAutoCreateUser(true);
+        var users = mock(UserService.class);
+        when(users.isUsernameValid("bad user")).thenReturn(false);
+        var request = new MockHttpServletRequest();
+        request.setContextPath("/pdf");
+        var response = new MockHttpServletResponse();
+
+        handler(properties, users).onAuthenticationSuccess(request, response, auth("bad user"));
+
+        assertThat(response.getRedirectedUrl())
+                .isEqualTo("https://app.example/pdf/login?errorOAuth=invalidUsername");
+    }
+
+    @Test
+    void lockedAccountIsSentToTheLoginPageWithItsError() throws Exception {
+        var properties = new ApplicationProperties();
+        var users = mock(UserService.class);
+        when(users.usernameExistsIgnoreCase("user")).thenReturn(true);
+        var attempts = mock(LoginAttemptService.class);
+        when(attempts.isBlocked("user")).thenReturn(true);
+        var eligibility = mock(UserLicenseSettingsService.class);
+        when(eligibility.isSamlEligible(any())).thenReturn(true);
+        var handler =
+                new CustomSaml2AuthenticationSuccessHandler(
+                        attempts,
+                        properties.getSecurity().getSaml2(),
+                        users,
+                        mock(JwtServiceInterface.class),
+                        eligibility,
+                        properties);
+        var request = new MockHttpServletRequest();
+        MockHttpSession session = new MockHttpSession();
+        request.setSession(session);
+        var response = new MockHttpServletResponse();
+
+        handler.onAuthenticationSuccess(request, response, auth("user"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?errorOAuth=locked");
+        assertThat(session.isInvalid()).isTrue();
+        verify(users, never()).processSSOPostLogin(any(), any(), any(), anyBoolean(), any());
+    }
+
     @ParameterizedTest
     @CsvSource({
         "true, true, false, false, userAlreadyExistsWeb",
