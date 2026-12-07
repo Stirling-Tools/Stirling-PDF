@@ -24,8 +24,7 @@ async function turnImage(
   ctx.rotate((turns * Math.PI) / 2);
   ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
   bitmap.close();
-  // Bytes come from the data URL rather than canvas.toBlob: Chrome encodes toBlob in idle
-  // time, which while the viewer is busy waits out its full one-second timeout.
+  // Not canvas.toBlob: Chrome encodes it in idle time, which takes ~1 s while the viewer is busy.
   const dataUrl = canvas.toDataURL("image/png");
   const binary = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
   const bytes = new Uint8Array(binary.length);
@@ -51,13 +50,9 @@ export function turnRect(rect: Rect, page: Size, centre?: Position): Rect {
 
 /**
  * Places image stamps upright on a turned page by turning the image itself.
- *
- * EmbedPDF's own route (`insertUpright`) records a counter-rotation on the
- * annotation instead, and its engine then draws the image into the unturned
- * rect, so on a page turned a quarter the stamp comes out squashed and
- * sideways. A pre-turned image in a plain rect renders the same in every
- * viewer. The tool using this must not also set `insertUpright`.
- * `getViewTurns` gives the view rotation in quarter turns.
+ * EmbedPDF's `insertUpright` stores a counter-rotation instead, which its engine
+ * draws squashed and sideways, so the tool must not also set it.
+ * `getViewTurns` returns the view rotation in quarter turns.
  */
 export function uprightImageStampHandler<
   A extends PdfAnnotationObject,
@@ -70,13 +65,11 @@ export function uprightImageStampHandler<
   const factory: HandlerFactory<A, TId> = {
     annotationType: base.annotationType,
     create(context) {
-      // EmbedPDF's pageRotation includes the view rotation. Only the page's own /Rotate is
-      // undone, so a turned view leaves the stamp square to the page like its other content.
+      // pageRotation includes the view rotation; only the page's own /Rotate is undone.
       const pageTurns = (((context.pageRotation - getViewTurns()) % 4) + 4) % 4;
       const turns = (4 - pageTurns) % 4;
       if (turns === 0) return base.create(context);
-      // EmbedPDF clamps the unturned rect to the page before committing. Near an edge only
-      // the unturned rect crosses, that moves its centre, so turn about the click instead.
+      // EmbedPDF clamps the unturned rect to the page, which shifts it near an edge.
       let clickedAt: Position | undefined;
       const handler = base.create({
         ...context,
