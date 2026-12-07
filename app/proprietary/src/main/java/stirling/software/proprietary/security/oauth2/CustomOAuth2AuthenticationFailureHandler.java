@@ -81,12 +81,18 @@ public class CustomOAuth2AuthenticationFailureHandler
             HttpServletRequest request, HttpServletResponse response, String errorValue)
             throws IOException {
         clearRedirectCookie(response);
+        boolean tauriState = TauriOAuthUtils.isTauriState(request);
         String redirectUrl =
-                OAuth2CallbackUrl.resolve(
-                        request,
-                        applicationProperties.getSecurity().getOauth2().getRedirectBaseUrl(),
-                        applicationProperties.getSystem().getFrontendUrl());
-        if (TauriOAuthUtils.isTauriState(request)) {
+                tauriState
+                        ? TauriOAuthUtils.defaultTauriCallbackPath(request.getContextPath())
+                        : OAuth2CallbackUrl.resolve(
+                                request,
+                                applicationProperties
+                                        .getSecurity()
+                                        .getOauth2()
+                                        .getRedirectBaseUrl(),
+                                applicationProperties.getSystem().getFrontendUrl());
+        if (tauriState) {
             String stateParam = request.getParameter("state");
             if (stateParam != null && !stateParam.isBlank()) {
                 redirectUrl = appendQueryParam(redirectUrl, "state", stateParam);

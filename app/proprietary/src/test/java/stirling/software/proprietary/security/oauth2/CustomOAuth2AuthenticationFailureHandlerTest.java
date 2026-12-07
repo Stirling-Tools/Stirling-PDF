@@ -36,6 +36,26 @@ class CustomOAuth2AuthenticationFailureHandlerTest {
     }
 
     @Test
+    void tauriErrorStaysOnTheBackendWhenAFrontendOriginIsSet() throws Exception {
+        ApplicationProperties properties = new ApplicationProperties();
+        properties.getSystem().setFrontendUrl("https://app.example.com");
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setContextPath("/pdf");
+        request.setParameter("state", "tauri:abc");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler(properties)
+                .onAuthenticationFailure(
+                        request,
+                        response,
+                        new OAuth2AuthenticationException(new OAuth2Error("access_denied")));
+
+        assertEquals(
+                "/pdf/auth/callback/tauri?state=tauri%3Aabc&errorOAuth=access_denied",
+                response.getRedirectedUrl());
+    }
+
+    @Test
     void redirectsToDefaultCallbackWithoutTauriState() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setContextPath("");
