@@ -27,6 +27,7 @@ import {
   sampleBackground,
   measureScanInk,
 } from "@editor/tools/pdfTextEditor/pdfium/BackgroundSampler";
+import { markArtifact } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import {
   charcodesResolveFully,
   objectTexts,
@@ -907,6 +908,7 @@ export class EditTextCommand implements Command {
     if (!allRemoved && bg.confident) {
       this.coverRectPtr = emitFillRect(m, page, run.bounds, bg.fill);
       if (this.coverRectPtr) {
+        markArtifact(m, doc.docPtr, this.coverRectPtr);
         this.createdPtrs.push(this.coverRectPtr);
         run.coverRectPtr = this.coverRectPtr;
       }
@@ -923,7 +925,10 @@ export class EditTextCommand implements Command {
         // The box is measured ink already; wide padding clips the next line.
         0.5,
       );
-      if (scanCover) this.createdPtrs.push(scanCover);
+      if (scanCover) {
+        markArtifact(m, doc.docPtr, scanCover);
+        this.createdPtrs.push(scanCover);
+      }
       this.scanSource = { fill: run.fill, fontSize: run.fontSize };
       run.fill = scanInk.fill;
       run.renderMode = 0;

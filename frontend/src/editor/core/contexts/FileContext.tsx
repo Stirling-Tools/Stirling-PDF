@@ -645,7 +645,11 @@ function FileContextInner({
   const addStirlingFileStubsAction = useCallback(
     async (
       stirlingFileStubs: StirlingFileStub[],
-      options?: { insertAfterPageId?: string; selectFiles?: boolean },
+      options?: {
+        insertAfterPageId?: string;
+        selectFiles?: boolean;
+        recordOpen?: boolean;
+      },
     ): Promise<StirlingFile[]> => {
       // StirlingFileStubs preserve all metadata - perfect for FileManager use case!
       const result = await addStirlingFileStubs(
