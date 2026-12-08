@@ -1,10 +1,18 @@
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import {
+  isCommentBox,
+  type AnnotationBox,
+} from "@editor/tools/pdfTextEditor/model/AnnotationBox";
 import type {
   PageRect,
   PageSnapshot,
   TextRunSnapshot,
 } from "@editor/tools/pdfTextEditor/types";
 import { describableTextBlock } from "@editor/tools/pdfTextEditor/util/accessibilityReview";
+import {
+  annotationAccessibility,
+  type AnnotationAccessibility,
+} from "@editor/tools/pdfTextEditor/util/annotationAccessibility";
 import {
   textTag,
   type TextTag,
@@ -18,9 +26,12 @@ import {
 /** Where an item stands for a screen reader. */
 export type ReviewStatus = "done" | "todo";
 
-/** A block of text or an image that a screen reader has to be told about. */
+/**
+ * A block of text, an image, a form field or a comment that a screen reader
+ * has to be told about. A form field's or comment's id is its AnnotationBox's.
+ */
 export interface ReviewItem {
-  kind: "text" | "image";
+  kind: "text" | "image" | "formField" | "comment";
   id: string;
   pageIndex: number;
   bounds: PageRect;
@@ -60,6 +71,16 @@ export function imageStatus(
   return attentionFor(accessibility) === null ? "done" : "todo";
 }
 
+/** A form field or comment is done once tagged and described; blocked ones are left out. */
+export function annotationStatus(
+  accessibility: AnnotationAccessibility,
+): ReviewStatus | null {
+  if (accessibility.kind === "blocked") return null;
+  return accessibility.tagged && accessibility.description?.trim()
+    ? "done"
+    : "todo";
+}
+
 /** A figure or formula drawn as text is done only once described, as an image is. */
 function runStatus(
   doc: EditorDocument,
@@ -83,6 +104,12 @@ export function reviewItems(
     for (const image of page.images) {
       const status = imageStatus(imageAccessibility(doc, image));
       if (status) items.push(item("image", image, status));
+    }
+    for (const box of page.annotations ?? []) {
+      const status = annotationStatus(
+        annotationAccessibility(doc, page.pageIndex, box),
+      );
+      if (status) items.push(annotationItem(page.pageIndex, box, status));
     }
     return items.sort(readingOrder);
   });
@@ -143,6 +170,20 @@ function item(
     id: object.id,
     pageIndex: object.pageIndex,
     bounds: object.bounds,
+    status,
+  };
+}
+
+function annotationItem(
+  pageIndex: number,
+  box: AnnotationBox,
+  status: ReviewStatus,
+): ReviewItem {
+  return {
+    kind: isCommentBox(box) ? "comment" : "formField",
+    id: box.id,
+    pageIndex,
+    bounds: box.rect,
     status,
   };
 }

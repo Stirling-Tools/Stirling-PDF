@@ -178,9 +178,10 @@ describe("restore", () => {
     mount(makeStore([stub("already-open", "already-open")]));
 
     await act(async () => {});
-    expect(actions.addStirlingFileStubs).toHaveBeenCalledWith([
-      stub("root-a", "root-a"),
-    ]);
+    expect(actions.addStirlingFileStubs).toHaveBeenCalledWith(
+      [stub("root-a", "root-a")],
+      { recordOpen: false },
+    );
     expect(actions.setSelectedFiles).not.toHaveBeenCalled();
     expect(mocks.setActiveFileId).not.toHaveBeenCalled();
     expect(mocks.restoreWorkbench).not.toHaveBeenCalled();
@@ -250,9 +251,10 @@ describe("restore", () => {
     mount(makeStore());
 
     await act(async () => {});
-    expect(actions.addStirlingFileStubs).toHaveBeenCalledWith([
-      stub("root-a", "root-a"),
-    ]);
+    expect(actions.addStirlingFileStubs).toHaveBeenCalledWith(
+      [stub("root-a", "root-a")],
+      { recordOpen: false },
+    );
     expect(actions.setSelectedFiles).not.toHaveBeenCalled();
     expect(mocks.setActiveFileId).not.toHaveBeenCalled();
     expect(mocks.restoreWorkbench).not.toHaveBeenCalled();
@@ -290,9 +292,10 @@ describe("restore", () => {
       mount(store);
       await act(async () => {});
 
-      expect(actions.addStirlingFileStubs).toHaveBeenCalledWith([
-        stub("root-a", "root-a"),
-      ]);
+      expect(actions.addStirlingFileStubs).toHaveBeenCalledWith(
+        [stub("root-a", "root-a")],
+        { recordOpen: false },
+      );
       expect(actions.setSelectedFiles).not.toHaveBeenCalled();
       expect(mocks.setActiveFileId).not.toHaveBeenCalled();
       expect(mocks.restoreWorkbench).not.toHaveBeenCalled();
@@ -686,6 +689,21 @@ describe("writer", () => {
     store.state.files.byId = { f1: stub("f1", "f1") };
     act(() => store.notify());
     unmount();
+
+    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY)!).fileIds).toEqual([
+      "f1",
+    ]);
+  });
+
+  it("flushes when the page goes away before the debounce settles", () => {
+    vi.useFakeTimers();
+    const store = makeStore();
+    mount(store);
+
+    store.state.files.ids = ["f1" as never];
+    store.state.files.byId = { f1: stub("f1", "f1") };
+    act(() => store.notify());
+    window.dispatchEvent(new Event("pagehide"));
 
     expect(JSON.parse(sessionStorage.getItem(SESSION_KEY)!).fileIds).toEqual([
       "f1",

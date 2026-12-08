@@ -1,7 +1,8 @@
 import path from "path";
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import type { AccessibilityReport } from "@editor/types/checkAccessibility";
+import { expandFully } from "@editor/tests/stubbed/accessibilityReportHelpers";
 
 // While the review has the checked file open, declaring PDF/UA from the report
 // is one of the review's unsaved edits, written by its Save.
@@ -62,16 +63,6 @@ function editorClaim(page: Page) {
         }
       : null;
   });
-}
-
-async function expandFully(toggle: Locator) {
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  const bodyId = await toggle.getAttribute("aria-controls");
-  const body = toggle.page().locator(`[id="${bodyId}"]`);
-  await expect
-    .poll(() => body.evaluate((element) => element.getAnimations().length))
-    .toBe(0);
 }
 
 test("declares PDF/UA from the report as an unsaved edit in the review", async ({

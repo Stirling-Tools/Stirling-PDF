@@ -1,5 +1,5 @@
 import process from "node:process";
-// One-off script: generate `tagged-sample.pdf`, a two-page quarterly report
+// One-off script: generate `tagged-sample.pdf`, a four-page quarterly report
 // tagged the way a word processor's accessible export tags one.
 //
 // Page 1 is what the structure-editing tests assert on, so keep it as is: a
@@ -11,13 +11,24 @@ import process from "node:process";
 // Lbl and LBody, a Code block, a Note, a custom role the RoleMap leaves
 // unmapped, a header artifact, and one line of untagged text. Its two link
 // annotations are one the Link holds through an OBJR, with /Contents, and one
-// over "Atlas" that no element holds and that has no /Contents.
+// over "Atlas" that no element holds and that has no /Contents. Its comments
+// are a sticky note beside the Europe paragraph that an Annot holds, with
+// /Contents and a popup; a highlight over "Revenue rose 18% to $4.2 million"
+// with /Contents; a free-text note beside the query; and a "Draft" stamp with
+// no /Contents. Nothing holds the last three.
 //
 // Page 3 is a sign-off form with no heading, so the document's outline stays
 // as pages 1 and 2 give it. "Reviewed by:" has a field a Form holds through an
 // OBJR, with a /TU; "Department:" has a field no element holds and with no /TU,
 // labelled on its left; "Approved for release" has a checkbox likewise
 // untagged and unnamed, labelled on its right.
+//
+// Page 4 has two tables, titled by paragraphs rather than headings so the
+// outline still stays as pages 1 and 2 give it. "Regional revenue" is tagged: a THead and a TBody,
+// column headers, row headers, a corner header with no /Scope, a cell spanning
+// two columns, and a Caption after the rows, over ruling lines drawn as an
+// artifact. "Headcount" is the same kind of grid drawn as untagged text, for
+// tagging as a table.
 //
 // Run with: npx tsx generate-tagged-sample.mts
 import { writeFileSync } from "node:fs";
@@ -138,15 +149,22 @@ class StructureBuilder {
   /**
    * Joins the element to its parent's /K when its first content is drawn, not
    * when it is created, so a Link made before its paragraph's first words
-   * still reads after them.
+   * still reads after them. With `after`, it reads straight after that
+   * sibling instead of last.
    */
-  private attach(el: PendingElement): void {
+  private attach(el: PendingElement, after?: PDFRef): void {
     if (el.attached) return;
     el.attached = true;
     const parent = this.byRef.get(el.parent);
     if (!parent) return;
     this.attach(parent);
-    parent.kids.push(el.ref);
+    if (after === undefined) {
+      parent.kids.push(el.ref);
+      return;
+    }
+    const sibling = parent.kids.indexOf(after);
+    if (sibling < 0) throw new Error(`${el.type} placed after a non-sibling`);
+    parent.kids.splice(sibling + 1, 0, el.ref);
   }
 
   /** Start a page's content; its StructParents key is its index here. */
@@ -164,10 +182,18 @@ class StructureBuilder {
     });
   }
 
-  /** Make `owner` hold `annotation`, which `page` lists in its /Annots. */
-  holdAnnotation(owner: PDFRef, page: PDFPage, annotation: PDFRef): void {
+  /**
+   * Make `owner` hold `annotation`, which `page` lists in its /Annots. An
+   * owner not yet in its parent reads after `after` when given.
+   */
+  holdAnnotation(
+    owner: PDFRef,
+    page: PDFPage,
+    annotation: PDFRef,
+    after?: PDFRef,
+  ): void {
     const el = this.byRef.get(owner)!;
-    this.attach(el);
+    this.attach(el, after);
     el.kids.push(this.ctx.obj({ Type: "OBJR", Obj: annotation, Pg: page.ref }));
     this.held.push({ annotation, owner });
   }
@@ -277,7 +303,9 @@ function addLink(
   extra: Record<string, PDFObject>,
 ): PDFRef {
   const { left, right, y, size } = span;
-  const annotation = ctx.register(
+  return addAnnotation(
+    ctx,
+    page,
     ctx.obj({
       Type: "Annot",
       Subtype: "Link",
@@ -287,10 +315,158 @@ function addLink(
       ...extra,
     }),
   );
+}
+
+/** Registers `annotation` and adds it to the end of the page's /Annots. */
+function addAnnotation(
+  ctx: PDFContext,
+  page: PDFPage,
+  annotation: PDFDict,
+): PDFRef {
+  const ref = ctx.register(annotation);
   const annots = page.node.lookupMaybe(PDFName.of("Annots"), PDFArray);
-  if (annots) annots.push(annotation);
-  else page.node.set(PDFName.of("Annots"), ctx.obj([annotation]));
-  return annotation;
+  if (annots) annots.push(ref);
+  else page.node.set(PDFName.of("Annots"), ctx.obj([ref]));
+  return ref;
+}
+
+/**
+ * A normal appearance `width` by `height` pt, drawn by `ops` from its
+ * bottom-left corner and stretched over the annotation's /Rect.
+ */
+function appearance(
+  ctx: PDFContext,
+  width: number,
+  height: number,
+  ops: string[],
+  resources: PDFDict = ctx.obj({}),
+): PDFDict {
+  const bytes = new TextEncoder().encode(ops.join("\n"));
+  const stream = PDFRawStream.of(
+    ctx.obj({
+      Type: "XObject",
+      Subtype: "Form",
+      BBox: [0, 0, width, height],
+      Resources: resources,
+      Length: bytes.length,
+    }),
+    bytes,
+  );
+  return ctx.obj({ N: ctx.register(stream) });
+}
+
+/**
+ * Page 2's comments, made after every other page so no earlier object number
+ * moves. `highlight` is where the highlighted words sit; the note's Annot
+ * joins `document` straight after `annotated`, the paragraph it comments on.
+ */
+function addComments(
+  ctx: PDFContext,
+  tree: StructureBuilder,
+  page: PDFPage,
+  fonts: { regular: Font; bold: Font },
+  highlight: { left: number; right: number; y: number; size: number },
+  { document, annotated }: { document: PDFRef; annotated: PDFRef },
+): void {
+  const fontResources = (font: Font) =>
+    ctx.obj({ Font: { [font.name]: font.pdf.ref } });
+  const comment = (
+    subtype: string,
+    rect: number[],
+    extra: Record<string, PDFObject>,
+  ) =>
+    addAnnotation(
+      ctx,
+      page,
+      ctx.obj({
+        Type: "Annot",
+        Subtype: subtype,
+        Rect: rect,
+        F: 4, // Print
+        P: page.ref,
+        ...extra,
+      }),
+    );
+
+  const note = comment("Text", [520, 508, 540, 528], {
+    Name: PDFName.of("Comment"),
+    Contents: PDFString.of("Sales expect both contracts to close in October."),
+    AP: appearance(ctx, 20, 20, [
+      "1 0.85 0.3 rg 0.55 0.42 0.05 RG 0.8 w",
+      "1.5 18.5 m 18.5 18.5 l 18.5 5.5 l 9 5.5 l 5 1.5 l 5 5.5 l 1.5 5.5 l h B",
+      "4.5 15 m 15.5 15 l 4.5 12 m 15.5 12 l 4.5 9 m 11 9 l S",
+    ]),
+  });
+  const popup = addAnnotation(
+    ctx,
+    page,
+    ctx.obj({
+      Type: "Annot",
+      Subtype: "Popup",
+      Rect: [400, 420, 590, 500],
+      Parent: note,
+      Open: false,
+    }),
+  );
+  ctx.lookup(note, PDFDict).set(PDFName.of("Popup"), popup);
+  tree.holdAnnotation(
+    tree.element("Annot", document, page),
+    page,
+    note,
+    annotated,
+  );
+
+  const { left, right, y, size } = highlight;
+  const [bottom, top] = [y - 3, y + size - 1];
+  comment("Highlight", [left, bottom, right, top], {
+    QuadPoints: ctx.obj([left, top, right, top, left, bottom, right, bottom]),
+    C: ctx.obj([1, 0.9, 0.2]),
+    Contents: PDFString.of("Confirm this figure with finance before release."),
+    AP: appearance(
+      ctx,
+      right - left,
+      top - bottom,
+      [
+        "/Multiply gs 1 0.9 0.2 rg",
+        `0 0 ${(right - left).toFixed(2)} ${top - bottom} re f`,
+      ],
+      ctx.obj({ ExtGState: { Multiply: { BM: "Multiply" } } }),
+    ),
+  });
+
+  const rerun = "Rerun once the Atlas invoices are in.";
+  comment("FreeText", [250, 234, 460, 254], {
+    DA: PDFString.of(`/${fonts.regular.name} 10 Tf 0 0 0.6 rg`),
+    Contents: PDFString.of(rerun),
+    AP: appearance(
+      ctx,
+      210,
+      20,
+      [
+        "0 0 0.6 RG 0.8 w 0.4 0.4 209.2 19.2 re S",
+        "0 0 0.6 rg",
+        show(fonts.regular, 10, 6, 6.5, rerun),
+      ],
+      fontResources(fonts.regular),
+    ),
+  });
+
+  const draft = "DRAFT";
+  const draftX = (100 - fonts.bold.pdf.widthOfTextAtSize(draft, 22)) / 2;
+  comment("Stamp", [440, 690, 540, 726], {
+    Name: PDFName.of("Draft"),
+    AP: appearance(
+      ctx,
+      100,
+      36,
+      [
+        "0.8 0.15 0.15 RG 2 w 1 1 98 34 re S",
+        "0.8 0.15 0.15 rg",
+        show(fonts.bold, 22, draftX, 10, draft),
+      ],
+      fontResources(fonts.bold),
+    ),
+  });
 }
 
 /** Where `word` sits in `text` set at `x` in `font` at `size` pt. */
@@ -362,6 +538,167 @@ function addSignOffPage(
   content.artifact("/Type /Pagination", [show(regular, 10, 300, 40, "Page 3")]);
   content.writeTo(ctx, third);
   third.node.set(PDFName.of("Tabs"), PDFName.of("S"));
+}
+
+const TABLE_COLUMNS = [72, 260, 380];
+const TABLE_RIGHT = 490;
+const TABLE_ROW_HEIGHT = 20;
+
+/** A Table attribute dictionary (ISO 32000-1 14.8.5.7) for a cell's /A. */
+function tableAttributes(
+  ctx: PDFContext,
+  attributes: { Scope?: string; ColSpan?: number },
+): Record<string, PDFObject> {
+  return { A: ctx.obj({ O: "Table", ...attributes }) };
+}
+
+/**
+ * Page 4: a tagged table and an untagged one, made after pages 1 to 3 so
+ * their object numbers do not move.
+ */
+function addTablesPage(
+  doc: PDFDocument,
+  tree: StructureBuilder,
+  document: PDFRef,
+  regular: Font,
+  bold: Font,
+): void {
+  const ctx = doc.context;
+  const fourth = doc.addPage([612, 792]);
+  for (const font of [regular, bold]) {
+    fourth.node.setFontDictionary(PDFName.of(font.name), font.pdf.ref);
+  }
+  const content = tree.page(fourth);
+  const title = (y: number, text: string) =>
+    content.mark("P", tree.element("P", document, fourth), [
+      show(bold, 16, 72, y, text),
+    ]);
+
+  title(712, "Regional revenue");
+  const table = tree.element("Table", document, fourth);
+  const head = tree.element("THead", table, fourth);
+  const body = tree.element("TBody", table, fourth);
+  const top = 680;
+  const cell = (
+    row: PDFRef,
+    type: "TH" | "TD",
+    attributes: { Scope?: string; ColSpan?: number } | null,
+    font: Font,
+    x: number,
+    y: number,
+    text: string,
+  ) =>
+    content.mark(
+      type,
+      tree.element(
+        type,
+        row,
+        fourth,
+        attributes ? tableAttributes(ctx, attributes) : {},
+      ),
+      [show(font, 11, x, y, text)],
+    );
+
+  const headerRow = tree.element("TR", head, fourth);
+  // No /Scope: the corner a checker asks to be given one.
+  cell(headerRow, "TH", null, bold, TABLE_COLUMNS[0], top, "Region");
+  cell(
+    headerRow,
+    "TH",
+    { Scope: "Column" },
+    bold,
+    TABLE_COLUMNS[1],
+    top,
+    "Q2 2026",
+  );
+  cell(
+    headerRow,
+    "TH",
+    { Scope: "Column" },
+    bold,
+    TABLE_COLUMNS[2],
+    top,
+    "Q3 2026",
+  );
+  const figures: [string, string, string][] = [
+    ["North America", "$3.6M", "$4.2M"],
+    ["Europe", "$2.9M", "$3.1M"],
+  ];
+  figures.forEach(([region, q2, q3], i) => {
+    const y = top - (i + 1) * TABLE_ROW_HEIGHT;
+    const row = tree.element("TR", body, fourth);
+    cell(row, "TH", { Scope: "Row" }, regular, TABLE_COLUMNS[0], y, region);
+    cell(row, "TD", null, regular, TABLE_COLUMNS[1], y, q2);
+    cell(row, "TD", null, regular, TABLE_COLUMNS[2], y, q3);
+  });
+  const spanY = top - 3 * TABLE_ROW_HEIGHT;
+  const spanRow = tree.element("TR", body, fourth);
+  cell(
+    spanRow,
+    "TH",
+    { Scope: "Row" },
+    regular,
+    TABLE_COLUMNS[0],
+    spanY,
+    "Latin America",
+  );
+  cell(
+    spanRow,
+    "TD",
+    { ColSpan: 2 },
+    regular,
+    TABLE_COLUMNS[1],
+    spanY,
+    "Not reported until Q4",
+  );
+
+  const rules: string[] = ["q 0.5 w 0.4 G"];
+  for (let i = 0; i <= 4; i++) {
+    const y = top + 14 - i * TABLE_ROW_HEIGHT;
+    rules.push(`${TABLE_COLUMNS[0] - 6} ${y} m ${TABLE_RIGHT} ${y} l S`);
+  }
+  const bottom = top + 14 - 4 * TABLE_ROW_HEIGHT;
+  for (const x of [TABLE_COLUMNS[0] - 6, TABLE_COLUMNS[1] - 6, TABLE_RIGHT]) {
+    rules.push(`${x} ${top + 14} m ${x} ${bottom} l S`);
+  }
+  // The merged cell has no line between its two columns.
+  const split = TABLE_COLUMNS[2] - 6;
+  rules.push(`${split} ${top + 14} m ${split} ${spanY + 14} l S`);
+  rules.push("Q");
+  content.artifact("/Type /Layout", rules);
+  content.mark("Caption", tree.element("Caption", table, fourth), [
+    show(
+      regular,
+      9,
+      72,
+      bottom - 16,
+      "Table 1: Revenue by region, in US dollars.",
+    ),
+  ]);
+
+  title(540, "Headcount");
+  const headcount = [
+    ["Team", "2025", "2026"],
+    ["Sales", "24", "31"],
+    ["Engineering", "58", "66"],
+    ["Support", "17", "19"],
+  ];
+  content.untagged(
+    headcount.flatMap((row, r) =>
+      row.map((text, c) =>
+        show(
+          r === 0 ? bold : regular,
+          11,
+          TABLE_COLUMNS[c],
+          512 - r * 18,
+          text,
+        ),
+      ),
+    ),
+  );
+
+  content.artifact("/Type /Pagination", [show(regular, 10, 300, 40, "Page 4")]);
+  content.writeTo(ctx, fourth);
 }
 
 async function main() {
@@ -464,15 +801,11 @@ async function main() {
   ]);
 
   block("H3", bold, 16, 620, "North America");
+  const growthLine =
+    "Revenue rose 18% to $4.2 million, driven by enterprise renewals";
   const atlasLine = "and the launch of the Atlas product line in Canada.";
   two.mark("P", el("P"), [
-    show(
-      regular,
-      12,
-      72,
-      598,
-      "Revenue rose 18% to $4.2 million, driven by enterprise renewals",
-    ),
+    show(regular, 12, 72, 598, growthLine),
     show(regular, 12, 72, 582, atlasLine),
   ]);
 
@@ -615,6 +948,25 @@ async function main() {
   second.node.set(PDFName.of("Tabs"), PDFName.of("S"));
 
   addSignOffPage(doc, tree, document, regular);
+  addTablesPage(doc, tree, document, regular, bold);
+  addComments(
+    ctx,
+    tree,
+    second,
+    { regular, bold },
+    {
+      ...wordSpan(
+        regular,
+        12,
+        72,
+        growthLine,
+        "Revenue rose 18% to $4.2 million",
+      ),
+      y: 598,
+      size: 12,
+    },
+    { document, annotated: europe },
+  );
 
   tree.finish(document);
 
