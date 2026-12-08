@@ -127,24 +127,19 @@ export const EditorSidebar = memo(function EditorSidebar({
         </Box>
       )}
       <LanguagesInUse.Provider value={state.languagesInUse}>
-        {desktop ? (
-          <div className="pdf-editor-panel-hint">
-            <ScanHint {...scanHint} />
-          </div>
-        ) : hasSelection ? (
-          <SelectionPanel
-            store={store}
-            state={state}
-            selection={selection}
-            controller={controller}
-            canGroup={canGroup}
-            canUngroup={canUngroup}
-            onGroup={onGroup}
-            onUngroup={onUngroup}
-          />
-        ) : (
-          <NothingSelected {...scanHint} />
-        )}
+        <SelectionSlot
+          desktop={desktop}
+          hasSelection={hasSelection}
+          scanHint={scanHint}
+          store={store}
+          state={state}
+          selection={selection}
+          controller={controller}
+          canGroup={canGroup}
+          canUngroup={canUngroup}
+          onGroup={onGroup}
+          onUngroup={onUngroup}
+        />
         <DocumentInspector
           store={store}
           pages={state.pages}
@@ -160,6 +155,58 @@ export const EditorSidebar = memo(function EditorSidebar({
   );
 });
 
+type SelectionPanelProps = Pick<
+  SidebarProps,
+  | "store"
+  | "state"
+  | "selection"
+  | "canGroup"
+  | "canUngroup"
+  | "onGroup"
+  | "onUngroup"
+> & { controller: ReturnType<typeof useToolbarController> };
+
+function SelectionSlot({
+  desktop,
+  hasSelection,
+  scanHint,
+  store,
+  state,
+  selection,
+  controller,
+  canGroup,
+  canUngroup,
+  onGroup,
+  onUngroup,
+}: SelectionPanelProps & {
+  desktop: boolean;
+  hasSelection: boolean;
+  scanHint: ScanHintProps;
+}) {
+  if (desktop) {
+    return (
+      <div className="pdf-editor-panel-hint">
+        <ScanHint {...scanHint} />
+      </div>
+    );
+  }
+  if (hasSelection) {
+    return (
+      <SelectionPanel
+        store={store}
+        state={state}
+        selection={selection}
+        controller={controller}
+        canGroup={canGroup}
+        canUngroup={canUngroup}
+        onGroup={onGroup}
+        onUngroup={onUngroup}
+      />
+    );
+  }
+  return <NothingSelected {...scanHint} />;
+}
+
 /** The selection's details where no floating bar carries them. */
 function SelectionPanel({
   store,
@@ -170,16 +217,7 @@ function SelectionPanel({
   canUngroup,
   onGroup,
   onUngroup,
-}: Pick<
-  SidebarProps,
-  | "store"
-  | "state"
-  | "selection"
-  | "canGroup"
-  | "canUngroup"
-  | "onGroup"
-  | "onUngroup"
-> & { controller: ReturnType<typeof useToolbarController> }) {
+}: SelectionPanelProps) {
   const geometry = useSelectionGeometry(store, state, selection);
   const fontNote = useSelectionNote(store, state, selection);
   const scanFontMatch = useScanFontMatch(store, state, selection);
