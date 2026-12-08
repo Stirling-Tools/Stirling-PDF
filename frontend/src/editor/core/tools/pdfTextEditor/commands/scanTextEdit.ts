@@ -25,6 +25,8 @@ import {
   capturePatch,
   measureScanInk,
   sampleBackground,
+  fillExtent,
+  wordsOnSolidFill,
   type PixelPatch,
 } from "@editor/tools/pdfTextEditor/pdfium/BackgroundSampler";
 import { markArtifact } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
@@ -146,6 +148,8 @@ export interface ScanEditState {
   /** "line:word" keys of original words currently lifted off the page. */
   lifted: Set<string>;
   inks: Map<string, SpanInk | null>;
+  /** Per line, each word's solid fill (such as a redaction box) to cover, or null on paper. */
+  solid?: (PageRect | null)[][];
   /** Scanned pixels of words, copied for moving them. */
   patches: Map<string, PixelPatch | null>;
   override: ScanOverride;
@@ -484,20 +488,112 @@ function spanInk(
   return result;
 }
 
-const lineInk = (
+// OCR reads a redaction box as junk words; their pixels say they are no text.
+// Read with the first look at the line, before any edit's cover can cut a fill short.
+function solidWords(
   doc: EditorDocument,
   page: Page,
   state: ScanEditState,
   li: number,
-) => spanInk(doc, page, state, li, 0, state.lines[li].words.length - 1);
+): (PageRect | null)[] {
+  state.solid ??= [];
+  const line = state.lines[li];
+  if (state.solid[li]) return state.solid[li];
+  const flags = line.words.length
+    ? wordsOnSolidFill(
+        doc.module,
+        page,
+        lineRegion(
+          line.words[0].x,
+          line.words[line.words.length - 1].right,
+          Math.min(...line.words.map((w) => w.baseline)),
+          Math.max(...line.words.map((w) => w.baseline)),
+          line.height,
+        ),
+        line.words,
+      )
+    : [];
+  state.solid[li] = flags.map((on, wi) =>
+    on ? fillExtent(doc.module, page, slotRect(state, li, wi)) : null,
+  );
+  return state.solid[li];
+}
 
-function inkedLines(doc: EditorDocument, page: Page, state: ScanEditState) {
+const isSolidWord = (
+  doc: EditorDocument,
+  page: Page,
+  state: ScanEditState,
+  li: number,
+  wi: number,
+) => solidWords(doc, page, state, li)[wi] != null;
+
+// Where a word sits, out to halfway to its neighbours, so a box read as several words is covered whole.
+function slotRect(state: ScanEditState, li: number, wi: number): PageRect {
+  const line = state.lines[li];
+  const sw = line.words[wi];
+  const prev = line.words[wi - 1];
+  const next = line.words[wi + 1];
+  const x0 = Math.min(prev ? (prev.right + sw.x) / 2 : sw.x, sw.x - 0.5);
+  const x1 = Math.max(
+    next ? (sw.right + next.x) / 2 : sw.right,
+    sw.right + 0.5,
+  );
+  return {
+    x: x0,
+    y: sw.baseline - line.height * 0.35,
+    width: x1 - x0,
+    height: line.height * 1.7,
+  };
+}
+
+// The line's longest stretch of words clear of any solid fill, so a box never sets the block's size or weight.
+function cleanStretch(
+  doc: EditorDocument,
+  page: Page,
+  state: ScanEditState,
+  li: number,
+): { from: number; to: number } | null {
+  const line = state.lines[li];
+  const solid = solidWords(doc, page, state, li);
+  let best: { from: number; to: number; chars: number } | null = null;
+  let from = 0;
+  for (let wi = 0; wi <= line.words.length; wi++) {
+    if (wi < line.words.length && !solid[wi]) continue;
+    if (wi > from) {
+      const chars = wordEnd(line, wi - 1) - line.words[from].start;
+      if (!best || chars > best.chars) best = { from, to: wi - 1, chars };
+    }
+    from = wi + 1;
+  }
+  return best;
+}
+
+interface InkedLine {
+  li: number;
+  from: number;
+  ink: SpanInk;
+}
+
+function cleanLineInk(
+  doc: EditorDocument,
+  page: Page,
+  state: ScanEditState,
+  li: number,
+): InkedLine | null {
+  const stretch = cleanStretch(doc, page, state, li);
+  if (!stretch) return null;
+  const ink = spanInk(doc, page, state, li, stretch.from, stretch.to);
+  return ink ? { li, from: stretch.from, ink } : null;
+}
+
+function inkedLines(
+  doc: EditorDocument,
+  page: Page,
+  state: ScanEditState,
+): InkedLine[] {
   return state.lines
-    .map((_, li) => ({ li, ink: lineInk(doc, page, state, li) }))
-    .filter(
-      (l): l is { li: number; ink: SpanInk } =>
-        l.ink !== null && l.ink.original.length > 0,
-    );
+    .map((_, li) => cleanLineInk(doc, page, state, li))
+    .filter((l): l is InkedLine => l !== null && l.ink.original.length > 0);
 }
 
 function offInk(doc: EditorDocument, page: Page, state: ScanEditState) {
@@ -583,18 +679,21 @@ function referenceSpan(
   doc: EditorDocument,
   page: Page,
   state: ScanEditState,
-  line: { li: number; ink: SpanInk },
+  line: InkedLine,
 ): SpanInk {
   if (line.ink.original.length <= REFERENCE_CHARS) return line.ink;
-  const words = state.lines[line.li].words;
-  let last = 0;
+  const scanLine = state.lines[line.li];
+  const words = scanLine.words;
+  const start = words[line.from].start;
+  let last = line.from;
   while (
     last + 1 < words.length &&
-    wordEnd(state.lines[line.li], last + 1) <= REFERENCE_CHARS
+    !isSolidWord(doc, page, state, line.li, last + 1) &&
+    wordEnd(scanLine, last + 1) - start <= REFERENCE_CHARS
   )
     last++;
-  if (last < 2) return line.ink;
-  return spanInk(doc, page, state, line.li, 0, last) ?? line.ink;
+  if (last < line.from + 2) return line.ink;
+  return spanInk(doc, page, state, line.li, line.from, last) ?? line.ink;
 }
 
 function fitBlock(
@@ -878,6 +977,19 @@ function patchOf(
   if (!state.patches.has(key))
     state.patches.set(key, capturePatch(doc.module, page, ink.ink.rect));
   return state.patches.get(key) ?? null;
+}
+
+function slotPatchOf(
+  doc: EditorDocument,
+  page: Page,
+  state: ScanEditState,
+  key: string,
+  rect: PageRect,
+): PixelPatch | null {
+  const slot = `slot:${key}`;
+  if (!state.patches.has(slot))
+    state.patches.set(slot, capturePatch(doc.module, page, rect));
+  return state.patches.get(slot) ?? null;
 }
 
 function atlasOf(
@@ -1164,8 +1276,12 @@ function renderUprightScanEdit(
   const { blockFit, fitted, styleOf, inkOf } = styles;
   const spacing = o.style ?? (needsFont ? fitted() : fallbackStyle(state));
   const lineBase = (li: number) =>
-    lineInk(doc, page, state, li)?.baseline ?? state.lines[li].baseline;
+    cleanLineInk(doc, page, state, li)?.ink.baseline ??
+    state.lines[li].baseline;
   const scanWord = (w: LayoutWord) => state.lines[w.line].words[w.index];
+  const fillOf = (w: LayoutWord) =>
+    solidWords(doc, page, state, w.line)[w.index];
+  const slotOf = (w: LayoutWord) => slotRect(state, w.line, w.index);
   const space = wordSpace(state, spacing);
   const glyphSource = scanGlyphSource(
     doc,
@@ -1247,13 +1363,18 @@ function renderUprightScanEdit(
     const moving = kept
       .filter((k) => k.moved)
       .map((k) => {
-        const ink = inkOf(k.word);
         const key = `${k.word.line}:${k.word.index}`;
-        return {
-          ...k,
-          ink,
-          patch: ink ? patchOf(doc, page, state, key, ink) : null,
-        };
+        // A word on a solid fill is a box OCR misread: move its pixels whole, never redraw the guess.
+        const fill = fillOf(k.word);
+        if (fill)
+          return {
+            ...k,
+            ink: null,
+            patch: slotPatchOf(doc, page, state, key, fill),
+          };
+        const ink = inkOf(k.word);
+        const patch = ink ? patchOf(doc, page, state, key, ink) : null;
+        return { ...k, ink, patch };
       });
 
     const drawn = [
@@ -1295,15 +1416,9 @@ function renderUprightScanEdit(
 
   // Cover what was removed or moved away.
   const coverWord = (w: LayoutWord) => {
-    const ink = inkOf(w);
-    const sw = scanWord(w);
-    const line = state.lines[w.line];
-    const rect = ink?.ink.rect ?? {
-      x: sw.x - 0.5,
-      y: sw.baseline - line.height * 0.35,
-      width: sw.right - sw.x + 1,
-      height: line.height * 1.7,
-    };
+    const fill = fillOf(w);
+    const ink = fill ? null : inkOf(w);
+    const rect = fill ?? ink?.ink.rect ?? slotOf(w);
     const paper = ink?.paper ?? sampleBackground(m, page, rect).fill;
     const ptr = emitFillRect(m, page, rect, paper, 0);
     if (!ptr) return;

@@ -7,7 +7,10 @@ import {
   type DrawnLine,
 } from "@editor/tools/pdfTextEditor/pdfium/drawnLine";
 import { innermostMcid } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
-import { textLayer } from "@editor/tools/pdfTextEditor/types";
+import {
+  RENDER_MODE_INVISIBLE,
+  textLayer,
+} from "@editor/tools/pdfTextEditor/types";
 
 /** Cluster adjacent text runs on a page into "line groups". */
 export interface LineGroupInfo {
@@ -38,6 +41,13 @@ export interface DrawnPage {
   glyphs: PageGlyphs | null;
   /** The objects that draw the rest of an object's glyph cluster and hold no text of their own, by that object. */
   companions: ReadonlyMap<number, readonly number[]>;
+  /** Whether the page is solidly filled from `left` to `right` across a line's x-height band, as under a redaction box. */
+  solidGap?: (
+    left: number,
+    right: number,
+    baseline: number,
+    size: number,
+  ) => boolean;
 }
 
 const NOTHING_DRAWN: DrawnPage = { glyphs: null, companions: new Map() };
@@ -329,7 +339,15 @@ const SCRIPT_MAX_SIZE_RATIO = 0.85;
 const SCRIPT_MAX_BASELINE_EM = 0.5;
 const SCRIPT_MAX_GAP_EM = 0.25;
 
+function medianFontSize(members: readonly TextRun[]): number {
+  const sizes = members.map((member) => member.fontSize).sort((a, b) => a - b);
+  return sizes[Math.floor(sizes.length / 2)];
+}
+
+// OCR stretches a junk word read off a redaction box to several times its line's size, so OCR lines take the median.
 function lineFontSize(group: LineGroupInfo): number {
+  if (group.members.every((m) => m.renderMode === RENDER_MODE_INVISIBLE))
+    return medianFontSize(group.members);
   return Math.max(...group.members.map((member) => member.fontSize));
 }
 
@@ -390,10 +408,11 @@ function groupPartitionIntoLines(
   runs: TextRun[],
   blockKey: BlockKey,
   spaceAdvance: SpaceAdvance,
+  drawn: DrawnPage,
   out: LineGroupInfo[],
 ): void {
   const lines: LineGroupInfo[] = [];
-  groupBaselineBands(runs, blockKey, spaceAdvance, lines);
+  groupBaselineBands(runs, blockKey, spaceAdvance, drawn, lines);
   attachScripts(lines);
   out.push(...lines);
 }
@@ -473,10 +492,38 @@ function isColumnGutter(
   return false;
 }
 
+// OCR sets every word of one recognised line on the very same baseline.
+const OCR_LINE_BASELINE_PT = 0.01;
+
+// A box drawn over words splits OCR's line in two; the fill between the halves shows it is still one line.
+function joinsAcrossFill(
+  prev: TextRun,
+  run: TextRun,
+  members: readonly TextRun[],
+  drawn: DrawnPage,
+): boolean {
+  if (!drawn.solidGap) return false;
+  if (
+    prev.renderMode !== RENDER_MODE_INVISIBLE ||
+    run.renderMode !== RENDER_MODE_INVISIBLE ||
+    Math.abs(prev.matrix.f - run.matrix.f) >= OCR_LINE_BASELINE_PT
+  )
+    return false;
+  const left = prev.bounds.x + prev.bounds.width;
+  if (run.bounds.x <= left) return false;
+  return drawn.solidGap(
+    left,
+    run.bounds.x,
+    run.matrix.f,
+    medianFontSize(members),
+  );
+}
+
 function groupBaselineBands(
   runs: TextRun[],
   blockKey: BlockKey,
   spaceAdvance: SpaceAdvance,
+  drawn: DrawnPage,
   out: LineGroupInfo[],
 ): void {
   const sorted = [...runs].sort((a, b) => {
@@ -531,7 +578,7 @@ function groupBaselineBands(
     const minNegGap =
       0.25 * Math.max(ref.fontSize, 4) + trailingSpaces * spacePt;
     const em = Math.max(ref.fontSize, 4);
-    const close =
+    const near =
       gap <= effMaxGap &&
       gap >= -minNegGap &&
       !(
@@ -544,12 +591,18 @@ function groupBaselineBands(
           em,
         )
       );
+    const sameLayer = sameTextLayer(prev, run);
+    const close =
+      near ||
+      (sameLine &&
+        sameLayer &&
+        joinsAcrossFill(prev, run, current.members, drawn));
 
     const block = lineBlock(current.members, blockKey);
     const sameBlock =
       isBulletLead(run) || block === null || blockKey(run) === block;
 
-    if (sameLine && close && sameBlock && sameTextLayer(prev, run)) {
+    if (sameLine && close && sameBlock && sameLayer) {
       current.members.push(run);
     } else {
       current = { representative: run, members: [run] };
@@ -602,7 +655,7 @@ export class LineGrouper {
 
     const groups: LineGroupInfo[] = [];
     for (const partition of partitions.values()) {
-      groupPartitionIntoLines(partition, blockKey, spaceAdvance, groups);
+      groupPartitionIntoLines(partition, blockKey, spaceAdvance, drawn, groups);
     }
 
     // Refine: a "line" whose glyphs heavily OVERLAP in x is not real running

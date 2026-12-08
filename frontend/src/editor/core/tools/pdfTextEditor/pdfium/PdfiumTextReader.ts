@@ -26,6 +26,7 @@ import {
   type BlockKey,
 } from "@editor/tools/pdfTextEditor/pdfium/LineGrouper";
 import { ParagraphGrouper } from "@editor/tools/pdfTextEditor/pdfium/ParagraphGrouper";
+import { wordsOnSolidFill } from "@editor/tools/pdfTextEditor/pdfium/BackgroundSampler";
 import { PdfiumAnnotationReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumAnnotationReader";
 import { primeFontGlyphMap } from "@editor/tools/pdfTextEditor/charcode/CmapResolver";
 import {
@@ -221,6 +222,18 @@ function groupAndMeasure(
         ? glyphsWithCompanions(doc.module, page, textPagePtr, companions)
         : null,
       companions,
+      solidGap: (left, right, baseline, size) =>
+        wordsOnSolidFill(
+          doc.module,
+          page,
+          {
+            x0: left,
+            x1: right,
+            bottom: baseline + size * 0.05,
+            top: baseline + size * 0.6,
+          },
+          [{ x: left, right }],
+        )[0],
     },
   );
   if (mode === "auto") {
