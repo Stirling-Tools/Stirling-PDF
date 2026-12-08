@@ -25,6 +25,8 @@ export interface ToolStepProps {
   isVisible?: boolean;
   isCollapsed?: boolean;
   onCollapsedClick?: () => void;
+  /** A control shown beside the chevron while the step is open. */
+  headerAction?: React.ReactNode;
   children?: React.ReactNode;
   helpText?: string;
   showNumber?: boolean;
@@ -33,6 +35,8 @@ export interface ToolStepProps {
   _noPadding?: boolean; // Internal prop to exclude from default left padding
   alwaysShowTooltip?: boolean; // Force tooltip to show even when collapsed
   tooltip?: SidebarTooltipContent;
+  /** Test id for the clickable header row. */
+  headerTestId?: string;
 }
 
 const renderTooltipTitle = (
@@ -75,6 +79,7 @@ const ToolStep = ({
   isVisible = true,
   isCollapsed = false,
   onCollapsedClick,
+  headerAction,
   children,
   helpText,
   showNumber,
@@ -82,6 +87,7 @@ const ToolStep = ({
   _noPadding,
   alwaysShowTooltip = false,
   tooltip,
+  headerTestId,
 }: ToolStepProps) => {
   const parent = useContext(ToolStepContext);
 
@@ -113,6 +119,7 @@ const ToolStep = ({
             cursor: onCollapsedClick ? "pointer" : "default",
           }}
           onClick={onCollapsedClick}
+          data-testid={headerTestId}
         >
           <Flex align="center" gap="sm">
             {shouldShowNumber && (
@@ -123,25 +130,17 @@ const ToolStep = ({
             {renderTooltipTitle(title, tooltip, isCollapsed, alwaysShowTooltip)}
           </Flex>
 
-          {isCollapsed ? (
+          <Flex align="center" gap="xs">
+            {!isCollapsed && headerAction}
             <Icon
-              name="chevron-right"
+              name={isCollapsed ? "chevron-right" : "chevron-down"}
               size="1.2rem"
               style={{
                 color: "var(--mantine-color-dimmed)",
                 opacity: onCollapsedClick ? 1 : 0.5,
               }}
             />
-          ) : (
-            <Icon
-              name="chevron-down"
-              size="1.2rem"
-              style={{
-                color: "var(--mantine-color-dimmed)",
-                opacity: onCollapsedClick ? 1 : 0.5,
-              }}
-            />
-          )}
+          </Flex>
         </Flex>
 
         {!isCollapsed && (

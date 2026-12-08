@@ -4,6 +4,7 @@ import { Tooltip } from "@editor/components/shared/Tooltip";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 
 // A page that is one big picture with no text on it: a scan nobody has OCR'd.
@@ -28,6 +29,36 @@ function isOutlinedText(page: PageSnapshot): boolean {
       shape.bounds.width <= LETTER_MAX_HEIGHT_PT * 2,
   );
   return letters.length >= LETTER_SHAPES_MIN;
+}
+
+function unreadPagesHint(
+  scans: number,
+  outlined: number,
+  t: TFunction,
+): string {
+  if (scans === 0) {
+    return t("pdfTextEditor.inspector.outlinedTextHint", {
+      count: outlined,
+      defaultValue_one:
+        "This page's text is drawn as shapes, so there is no text to edit. Run OCR first to make it editable.",
+      defaultValue_other:
+        "{{count}} pages have their text drawn as shapes, so there is no text to edit. Run OCR first to make it editable.",
+    });
+  }
+  if (outlined > 0) {
+    return t("pdfTextEditor.inspector.unreadPagesHint", {
+      count: scans + outlined,
+      defaultValue:
+        "{{count}} pages have no text to edit: some are scanned images and some draw their text as shapes. Run OCR first to make them editable.",
+    });
+  }
+  return t("pdfTextEditor.inspector.scanHint", {
+    count: scans,
+    defaultValue_one:
+      "This page is a scanned image with no text to edit. Run OCR first to make its text editable.",
+    defaultValue_other:
+      "{{count}} pages are scanned images with no text to edit. Run OCR first to make their text editable.",
+  });
 }
 
 /** Offers OCR when the pages they opened are scans with no text. */
@@ -58,27 +89,7 @@ export function ScanHint({
   return (
     <Stack gap={6} align="center" data-testid="pdf-editor-scan-hint">
       <Text size="xs" c="dimmed" ta="center">
-        {scans === 0
-          ? t("pdfTextEditor.inspector.outlinedTextHint", {
-              count: outlined,
-              defaultValue_one:
-                "This page's text is drawn as shapes, so there is no text to edit. Run OCR first to make it editable.",
-              defaultValue_other:
-                "{{count}} pages have their text drawn as shapes, so there is no text to edit. Run OCR first to make it editable.",
-            })
-          : outlined > 0
-            ? t("pdfTextEditor.inspector.unreadPagesHint", {
-                count: scans + outlined,
-                defaultValue:
-                  "{{count}} pages have no text to edit: some are scanned images and some draw their text as shapes. Run OCR first to make them editable.",
-              })
-            : t("pdfTextEditor.inspector.scanHint", {
-                count: scans,
-                defaultValue_one:
-                  "This page is a scanned image with no text to edit. Run OCR first to make its text editable.",
-                defaultValue_other:
-                  "{{count}} pages are scanned images with no text to edit. Run OCR first to make their text editable.",
-              })}
+        {unreadPagesHint(scans, outlined, t)}
       </Text>
       <Button
         size="sm"

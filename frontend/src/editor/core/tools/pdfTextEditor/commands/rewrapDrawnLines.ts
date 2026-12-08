@@ -2,12 +2,18 @@ import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import { EditTextCommand } from "@editor/tools/pdfTextEditor/commands/EditTextCommand";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
-import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
+import {
+  sourceObjectPtrs,
+  type TextRun,
+} from "@editor/tools/pdfTextEditor/model/TextRun";
 import {
   softStartsFor,
   softStartsOf,
 } from "@editor/tools/pdfTextEditor/pdfium/lineBreaks";
-import { drawnText } from "@editor/tools/pdfTextEditor/pdfium/lineEndHyphen";
+import {
+  drawnCodePoint,
+  drawnText,
+} from "@editor/tools/pdfTextEditor/pdfium/lineEndHyphen";
 
 interface Token {
   start: number;
@@ -30,13 +36,7 @@ export function rewrapDrawnLines(
   run: TextRun,
   maxWidthPt: number,
 ): string | null {
-  const ptrs = new Set(
-    run.paragraphLeafPtrs.length > 0
-      ? run.paragraphLeafPtrs
-      : run.mergedFromPtrs.length > 0
-        ? run.mergedFromPtrs
-        : [run.pdfiumObjPtr],
-  );
+  const ptrs = new Set(sourceObjectPtrs(run));
   page.flushGenerate(doc.module);
   const boxes = letterBoxes(doc, page, ptrs);
   if (!boxes) return null;
@@ -156,7 +156,7 @@ function letterBoxes(
     for (let i = 0; i < count; i++) {
       const object = m.FPDFText_GetTextObject(textPage, i);
       if (!ptrs.has(object)) continue;
-      const code = m.FPDFText_GetUnicode(textPage, i);
+      const code = drawnCodePoint(m.FPDFText_GetUnicode(textPage, i));
       if (code === 0 || /\s/.test(String.fromCodePoint(code))) continue;
       if (!m.FPDFText_GetCharBox(textPage, i, buf, buf + 8, buf + 16, buf + 24))
         return null;
