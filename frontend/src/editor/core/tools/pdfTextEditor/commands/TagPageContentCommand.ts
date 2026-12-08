@@ -9,6 +9,10 @@ import {
   collectMemberPtrs,
 } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
 import {
+  liftUntaggedForms,
+  untaggedForms,
+} from "@editor/tools/pdfTextEditor/commands/liftFromForm";
+import {
   furnitureKind,
   type Furniture,
 } from "@editor/tools/pdfTextEditor/model/artifactKind";
@@ -103,8 +107,10 @@ interface Plan {
  * `furniture` names it as (by run or image id), every other object an
  * artifact, the new elements read in content order. Content already
  * tagged or marked an artifact is left alone. Content marked with an MCID no
- * element owns counts as untagged, losing that mark. Content in a form
- * XObject is left alone: the editor cannot tag inside one. Each link and
+ * element owns counts as untagged, losing that mark. The first apply lifts
+ * each untagged form onto the page (liftUntaggedForms) to tag what it draws,
+ * and undo leaves it lifted. Content in any other form XObject is left
+ * alone: the editor cannot tag inside one. Each link and
  * form field no element holds is then tagged (TagLinkCommand,
  * TagFormFieldCommand), where it can be. The page must already be read.
  */
@@ -141,6 +147,7 @@ export class TagPageContentCommand implements Command {
         ),
       );
     }
+    if (!this.plan) liftUntaggedForms(doc, page);
     this.plan ??= planTagging(
       doc,
       page,
@@ -263,6 +270,7 @@ export function hasUntaggedContent(
   );
   return (
     steps.length > 0 ||
+    untaggedForms(doc, doc.page(pageIndex)).length > 0 ||
     taggableLinks(doc, pageIndex).length > 0 ||
     taggableFormFields(doc, pageIndex).length > 0
   );

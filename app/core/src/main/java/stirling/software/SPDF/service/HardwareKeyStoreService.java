@@ -2,29 +2,37 @@ package stirling.software.SPDF.service;
 
 import java.net.InetAddress;
 import java.net.NetworkInterface;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
+import java.security.MessageDigest;
 import java.security.Provider;
 import java.security.Security;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import javax.security.auth.x500.X500Principal;
 
+import org.bouncycastle.asn1.ASN1OctetString;
+import org.bouncycastle.asn1.ASN1Primitive;
 import org.bouncycastle.asn1.x500.RDN;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.style.BCStyle;
 import org.bouncycastle.asn1.x500.style.IETFUtils;
+import org.bouncycastle.asn1.x509.CertificatePolicies;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -36,6 +44,7 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.SPDF.model.api.security.HardwareCertificateInfo;
 import stirling.software.SPDF.model.api.security.HardwareSigningCapabilities;
 import stirling.software.SPDF.model.api.security.HardwareSigningCapabilities.Pkcs11LibraryInfo;
+import stirling.software.SPDF.pdf.signature.DistinguishedNames;
 import stirling.software.SPDF.service.macos.MacKeychainProvider;
 import stirling.software.SPDF.service.windows.WindowsKeyLocation;
 import stirling.software.common.util.ExceptionUtils;
@@ -178,9 +187,42 @@ public class HardwareKeyStoreService {
             candidates.put(
                     "YubiKey (ykcs11)",
                     List.of("C:\\Program Files\\Yubico\\Yubico PIV Tool\\bin\\libykcs11.dll"));
-            candidates.put("SafeNet eToken", List.of("C:\\Windows\\System32\\eTPKCS11.dll"));
+            candidates.put("SafeNet eToken", List.of(sys32("eTPKCS11.dll")));
             candidates.put(
-                    "Thales/Gemalto IDPrime", List.of("C:\\Windows\\System32\\IDPrimePKCS11.dll"));
+                    "Thales/Gemalto IDPrime",
+                    List.of(
+                            sys32("IDPrimePKCS11.dll"),
+                            "C:\\Program Files\\Gemalto\\IDGo 800 PKCS11\\IDPrimePKCS1164.dll"));
+            candidates.put(
+                    "Gemalto Classic Client",
+                    List.of(
+                            sys32("gclib.dll"),
+                            "C:\\Program Files\\Gemplus\\GemSafe Libraries\\BIN\\gclib.dll"));
+            // US CAC / PIV
+            candidates.put(
+                    "HID ActivClient",
+                    List.of("C:\\Program Files\\HID Global\\ActivClient\\acpkcs211.dll"));
+            // Brazil ICP-Brasil A3 tokens
+            candidates.put("SafeSign", List.of(sys32("aetpkss1.dll")));
+            candidates.put("Watchdata", List.of(sys32("WDPKCS.dll")));
+            candidates.put("Oberthur / IDEMIA", List.of(sys32("OcsCryptoki.dll")));
+            candidates.put("Charismathics (SafeWeb)", List.of(sys32("cmP11.dll")));
+            candidates.put("Pronova ePass NG", List.of(sys32("ngp11v211.dll")));
+            candidates.put("Athena", List.of(sys32("asepkcs.dll")));
+            candidates.put("ACOS", List.of(sys32("acospkcs11.dll")));
+            candidates.put("SERPRO NeoID", List.of(sys32("SerproPkcs11.dll")));
+            // Europe national eID and qualified-signature tokens
+            candidates.put("Portugal Citizen Card", List.of(sys32("pteidpkcs11.dll")));
+            candidates.put("Belgium eID", List.of(sys32("beidpkcs11.dll")));
+            candidates.put("Bit4id", List.of(sys32("bit4xpki.dll")));
+            candidates.put("Czech eID", List.of(sys32("eop2v1czep11.dll")));
+            // India DSC, Turkey e-imza, Vietnam; some names carry a version, matched by pattern
+            candidates.put("Watchdata ProxKey", List.of(sys32("SignatureP11.dll")));
+            candidates.put("HyperPKI HYP2003", List.of(sys32("eps2003csp11v2.dll")));
+            candidates.put("Trust Key", List.of(sys32("TRUSTKEYP11*.dll")));
+            candidates.put("mToken CryptoID", List.of(sys32("CryptoIDA_pkcs11.dll")));
+            candidates.put("AKIS", List.of(sys32("akisp11.dll")));
+            candidates.put("Viettel-CA", List.of(sys32("viettel-ca*.dll")));
             candidates.put(
                     "SoftHSM2",
                     List.of(
@@ -196,6 +238,22 @@ public class HardwareKeyStoreService {
             candidates.put(
                     "YubiKey (ykcs11)",
                     List.of("/usr/local/lib/libykcs11.dylib", "/opt/homebrew/lib/libykcs11.dylib"));
+            candidates.put(
+                    "SafeSign",
+                    List.of(
+                            "/usr/local/lib/libaetpkss.dylib",
+                            "/Applications/tokenadmin.app/Contents/Frameworks/libaetpkss.dylib"));
+            candidates.put(
+                    "Watchdata",
+                    List.of(
+                            "/Applications/WatchKey USB Token Admin Tool.app/Contents/MacOS/lib/libWDP11_BR_GOV.dylib"));
+            candidates.put("Portugal Citizen Card", List.of("/usr/local/lib/libpteidpkcs11.dylib"));
+            candidates.put(
+                    "Belgium eID",
+                    List.of(
+                            "/usr/local/lib/beid-pkcs11.bundle/Contents/MacOS/libbeidpkcs11.dylib"));
+            candidates.put("Feitian ePass2003", List.of("/usr/local/lib/libcastle.1.0.0.dylib"));
+            candidates.put("HyperPKI HYP2003", List.of("/usr/local/lib/libcastle_v2.1.0.0.dylib"));
             candidates.put(
                     "SoftHSM2",
                     List.of(
@@ -213,6 +271,32 @@ public class HardwareKeyStoreService {
                     List.of(
                             "/usr/lib/x86_64-linux-gnu/libykcs11.so",
                             "/usr/local/lib/libykcs11.so"));
+            candidates.put("SafeSign", List.of("/usr/lib/libaetpkss.so"));
+            candidates.put(
+                    "Watchdata",
+                    List.of(
+                            "/usr/lib/watchdata/ICP/lib/libwdpkcs_icp.so",
+                            "/opt/watchdata/lib64/libwdpkcs.so"));
+            candidates.put(
+                    "Watchdata ProxKey",
+                    List.of("/usr/lib/WatchData/ProxKey/lib/libwdpkcs_SignatureP11.so"));
+            candidates.put(
+                    "Feitian ePass2003",
+                    List.of(
+                            "/usr/lib/ePass2003-Linux-x64/x86_64/redist/libcastle.so.1.0.0",
+                            "/usr/local/lib/libcastle.so.1.0.0"));
+            candidates.put("Portugal Citizen Card", List.of("/usr/local/lib/libpteidpkcs11.so"));
+            candidates.put(
+                    "Belgium eID",
+                    List.of(
+                            "/usr/lib/" + linuxMultiarch() + "/libbeidpkcs11.so.0*",
+                            "/usr/lib64/libbeidpkcs11.so.0*",
+                            "/usr/local/lib/libbeidpkcs11.so"));
+            candidates.put(
+                    "Estonia eID (IDEMIA)", List.of("/usr/local/AWP/lib/libOcsPKCS11Wrapper.so"));
+            candidates.put(
+                    "Croatia eID",
+                    List.of("/usr/lib/akd/certiliamiddleware/pkcs11/libEidPkcs11.so"));
             candidates.put(
                     "SoftHSM2",
                     List.of(
@@ -225,7 +309,8 @@ public class HardwareKeyStoreService {
         candidates.forEach(
                 (name, paths) ->
                         paths.stream()
-                                .filter(p -> Files.exists(Path.of(p)))
+                                .map(HardwareKeyStoreService::resolveCandidate)
+                                .flatMap(Optional::stream)
                                 .findFirst()
                                 .ifPresent(p -> result.add(new Pkcs11LibraryInfo(name, p))));
 
@@ -236,6 +321,52 @@ public class HardwareKeyStoreService {
             }
         }
         return result;
+    }
+
+    private static String sys32(String file) {
+        return "C:\\Windows\\System32\\" + file;
+    }
+
+    /**
+     * The existing file for a candidate path. A {@code *} in the file name matches a vendor's
+     * versioned builds (e.g. {@code _v34}) in that one folder only; the highest-sorting match wins.
+     */
+    // Only this JVM's architecture can load a native driver.
+    static String linuxMultiarch() {
+        return "aarch64".equals(System.getProperty("os.arch"))
+                ? "aarch64-linux-gnu"
+                : "x86_64-linux-gnu";
+    }
+
+    static Optional<String> resolveCandidate(String candidate) {
+        if (!candidate.contains("*")) {
+            return Files.isRegularFile(Path.of(candidate))
+                    ? Optional.of(candidate)
+                    : Optional.empty();
+        }
+        // Windows rejects '*' in a Path, so split the folder from the pattern by hand.
+        int slash = Math.max(candidate.lastIndexOf('\\'), candidate.lastIndexOf('/'));
+        String name = candidate.substring(slash + 1);
+        if (slash < 0 || name.contains("/") || name.contains("\\")) {
+            return Optional.empty();
+        }
+        Path dir = Path.of(candidate.substring(0, slash));
+        if (!Files.isDirectory(dir)) {
+            return Optional.empty();
+        }
+        try (DirectoryStream<Path> matches = Files.newDirectoryStream(dir, name)) {
+            List<Path> found = new ArrayList<>();
+            matches.forEach(
+                    p -> {
+                        if (Files.isRegularFile(p)) {
+                            found.add(p);
+                        }
+                    });
+            return found.stream().map(Path::toString).max(String.CASE_INSENSITIVE_ORDER);
+        } catch (Exception e) {
+            log.debug("Could not scan {} for {}: {}", dir, name, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     private static List<String> configuredLibraries() {
@@ -357,16 +488,30 @@ public class HardwareKeyStoreService {
             // counter twice per attempt and can lock the token. Only rebuild on provider/init
             // failures (e.g. token removed/re-inserted leaving a stale provider).
             if (isAuthFailure(e)) {
-                throw e;
+                throw pinRejected();
             }
             pkcs11Providers.remove(cacheKey, provider);
             Provider fresh =
                     pkcs11Providers.computeIfAbsent(
                             cacheKey, k -> buildPkcs11Provider(libraryPath, slot));
             KeyStore ks = KeyStore.getInstance("PKCS11", fresh);
-            ks.load(null, pin);
+            try {
+                ks.load(null, pin);
+            } catch (Exception retryFailure) {
+                if (isAuthFailure(retryFailure)) {
+                    throw pinRejected();
+                }
+                throw retryFailure;
+            }
             return new Pkcs11Session(ks, fresh);
         }
+    }
+
+    private static IllegalArgumentException pinRejected() {
+        return ExceptionUtils.createIllegalArgumentException(
+                "error.pkcs11PinRejected",
+                "The token rejected the PIN. Check it before trying again: repeated wrong PINs"
+                        + " lock the token.");
     }
 
     /** True when the failure is a bad/locked PIN rather than a provider/init/device problem. */
@@ -437,7 +582,7 @@ public class HardwareKeyStoreService {
     private List<HardwareCertificateInfo> listSigningCertificates(KeyStore ks, String source)
             throws Exception {
         List<HardwareCertificateInfo> certs = new ArrayList<>();
-        for (String alias : signingAliases(ks)) {
+        for (String alias : signingAliases(ks, source)) {
             certs.add(
                     toInfo(
                             alias,
@@ -457,35 +602,52 @@ public class HardwareKeyStoreService {
         };
     }
 
-    private static List<String> signingAliases(KeyStore ks) throws KeyStoreException {
+    private static List<String> signingAliases(KeyStore ks, String source)
+            throws KeyStoreException {
         List<String> aliases = new ArrayList<>();
         for (String alias : Collections.list(ks.aliases())) {
-            if (isSigningEntry(ks, alias)) {
+            if (isSigningEntry(ks, alias, source)) {
                 aliases.add(alias);
             }
         }
         return aliases;
     }
 
-    private static boolean isSigningEntry(KeyStore ks, String alias) throws KeyStoreException {
+    private static boolean isSigningEntry(KeyStore ks, String alias, String source)
+            throws KeyStoreException {
         return ks.isKeyEntry(alias)
                 && ks.getCertificate(alias) instanceof X509Certificate x509
-                && canSign(x509);
+                && canSign(x509)
+                && signsWith(x509, source);
+    }
+
+    // The keychain provider signs only RSA and EC keys; a DSA or EdDSA identity would be offered
+    // and then fail after the user picked it.
+    private static boolean signsWith(X509Certificate cert, String source) {
+        if (!SOURCE_MACOS_KEYCHAIN.equals(source)) {
+            return true;
+        }
+        String algorithm = cert.getPublicKey().getAlgorithm();
+        return "RSA".equals(algorithm) || "EC".equals(algorithm);
     }
 
     /**
      * The alias to sign with from a hardware {@code source}, refusing rather than guessing. The
      * Windows store and macOS keychain hold unrelated identities (code signing, VPN, Wi-Fi), so
      * they need an explicit alias; a PKCS#11 token holding exactly one signing certificate may omit
-     * it. The alias must name a key entry whose certificate may sign.
+     * it. The alias must name a key entry whose certificate may sign. With {@code requireToken}, a
+     * keychain identity must still be on the smart card or security key the user picked: the same
+     * certificate in the login keychain answers to the same alias once the token is removed.
      *
-     * @throws IllegalArgumentException when no alias can be chosen, or it names no usable entry
+     * @throws IllegalArgumentException when no alias can be chosen, it names no usable entry, or a
+     *     required token is not present
      */
-    public String resolveSigningAlias(KeyStore ks, String requestedAlias, String source)
-            throws KeyStoreException {
+    public String resolveSigningAlias(
+            KeyStore ks, String requestedAlias, String source, boolean requireToken)
+            throws GeneralSecurityException {
         if (requestedAlias == null || requestedAlias.isBlank()) {
             if (SOURCE_PKCS11.equals(source)) {
-                List<String> candidates = signingAliases(ks);
+                List<String> candidates = signingAliases(ks, source);
                 if (candidates.size() == 1) {
                     return candidates.get(0);
                 }
@@ -493,11 +655,18 @@ public class HardwareKeyStoreService {
             throw ExceptionUtils.createIllegalArgumentException(
                     "error.hardwareAliasRequired", "Choose which certificate to sign with");
         }
-        if (!isSigningEntry(ks, requestedAlias)) {
+        if (!isSigningEntry(ks, requestedAlias, source)) {
             throw ExceptionUtils.createIllegalArgumentException(
                     "error.hardwareAliasNotUsable",
                     "No certificate on this device can sign as {0}",
                     requestedAlias);
+        }
+        if (requireToken
+                && SOURCE_MACOS_KEYCHAIN.equals(source)
+                && !MacKeychainProvider.isOnToken(ks.getKey(requestedAlias, null))) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.hardwareTokenMissing",
+                    "The smart card or security key holding this ID is not connected");
         }
         return requestedAlias;
     }
@@ -518,6 +687,72 @@ public class HardwareKeyStoreService {
         return keyUsage == null || keyUsage[0] || keyUsage[1]; // digitalSignature, nonRepudiation
     }
 
+    // Federal PKI Common Policy OIDs reserved for login certs (PIV, derived PIV and PIV-I auth).
+    private static final Set<String> LOGIN_POLICIES =
+            Set.of(
+                    "2.16.840.1.101.3.2.1.3.13",
+                    "2.16.840.1.101.3.2.1.3.17",
+                    "2.16.840.1.101.3.2.1.3.19",
+                    "2.16.840.1.101.3.2.1.3.40",
+                    "2.16.840.1.101.3.2.1.3.41",
+                    "2.16.840.1.101.3.2.1.3.45",
+                    "2.16.840.1.101.3.2.1.3.46");
+
+    // clientAuth, smartcardLogon, PIV card authentication
+    private static final Set<String> LOGIN_USAGES =
+            Set.of("1.3.6.1.5.5.7.3.2", "1.3.6.1.4.1.311.20.2.2", "2.16.840.1.101.3.6.8");
+
+    // emailProtection, documentSigning, Microsoft and Adobe document signing, any purpose
+    private static final Set<String> SIGNING_USAGES =
+            Set.of(
+                    "1.3.6.1.5.5.7.3.4",
+                    "1.3.6.1.5.5.7.3.36",
+                    "1.3.6.1.4.1.311.10.3.12",
+                    "1.2.840.113583.1.1.5",
+                    "2.5.29.37.0");
+
+    /**
+     * Whether {@code cert} is a login certificate rather than a document-signing one. A PIV, CAC or
+     * national eID card carries both under one name; this tells them apart for display only.
+     */
+    static boolean isLoginCertificate(X509Certificate cert) {
+        if (certificatePolicies(cert).stream().anyMatch(LOGIN_POLICIES::contains)) {
+            return true;
+        }
+        boolean[] keyUsage = cert.getKeyUsage();
+        if (keyUsage != null && keyUsage[1]) { // nonRepudiation marks a signing cert
+            return false;
+        }
+        List<String> usages;
+        try {
+            usages = cert.getExtendedKeyUsage();
+        } catch (Exception e) {
+            return false;
+        }
+        return usages != null
+                && usages.stream().anyMatch(LOGIN_USAGES::contains)
+                && usages.stream().noneMatch(SIGNING_USAGES::contains);
+    }
+
+    private static List<String> certificatePolicies(X509Certificate cert) {
+        byte[] ext = cert.getExtensionValue("2.5.29.32");
+        if (ext == null) {
+            return List.of();
+        }
+        try {
+            CertificatePolicies policies =
+                    CertificatePolicies.getInstance(
+                            ASN1Primitive.fromByteArray(
+                                    ASN1OctetString.getInstance(ext).getOctets()));
+            return Arrays.stream(policies.getPolicyInformation())
+                    .map(p -> p.getPolicyIdentifier().getId())
+                    .toList();
+        } catch (Exception e) {
+            log.debug("Could not read certificate policies: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
     /** Summarises {@code cert} for display; nothing in the result is secret. */
     public static HardwareCertificateInfo toInfo(
             String alias, X509Certificate cert, String source, Boolean onToken) {
@@ -526,6 +761,7 @@ public class HardwareKeyStoreService {
                 alias,
                 source,
                 cert.getSubjectX500Principal().getName(),
+                DistinguishedNames.readable(cert.getSubjectX500Principal()),
                 cert.getIssuerX500Principal().getName(),
                 commonName(cert.getSubjectX500Principal()),
                 commonName(cert.getIssuerX500Principal()),
@@ -535,7 +771,19 @@ public class HardwareKeyStoreService {
                 cert.getNotAfter().toInstant().toString(),
                 now.after(cert.getNotAfter()),
                 now.before(cert.getNotBefore()),
-                onToken);
+                onToken,
+                sha256(cert),
+                isLoginCertificate(cert));
+    }
+
+    /** Lowercase hex SHA-256 of the certificate's encoding. */
+    public static String sha256(X509Certificate cert) {
+        try {
+            return HexFormat.of()
+                    .formatHex(MessageDigest.getInstance("SHA-256").digest(cert.getEncoded()));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Could not fingerprint the certificate", e);
+        }
     }
 
     private static String commonName(X500Principal principal) {
