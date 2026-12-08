@@ -11,9 +11,10 @@
      floating cluster of buttons that grows and shrinks with the document. */
   align-self: stretch;
   height: 100%;
-  padding: 0.75rem 0;
+  /* The quick-nav rail's inset, so its items come out the same width. */
+  padding: 0.75rem calc(var(--nav-gutter) / 2);
   border-left: 1px solid var(--c-border-subtle);
-  background: var(--c-bg-raised);
+  background: var(--c-surface);
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -27,7 +28,13 @@
 }
 
 .reader-rail__item {
-  display: inline-flex;
+  display: flex;
+  width: 100%;
+}
+
+/* A control's own wrapper fills the slot too, so its button can. */
+.reader-rail__item > * {
+  flex: 1 1 auto;
 }
 
 .reader-rail__divider {
@@ -77,27 +84,30 @@
   background: var(--c-primary);
 }
 
-/* A disabled control keeps its slot but loses its chrome: the filled circle reads
-   as something to press, and a faded glyph alone says "not right now" better. */
-.reader-rail .mantine-ActionIcon-root:disabled,
-.reader-rail .mantine-ActionIcon-root[data-disabled] {
-  background-color: transparent;
-  border-color: transparent;
-  opacity: 0.45;
+/* Read aloud draws its own viewer button; here it takes the quick-nav
+   rail item's look, which the rail's other controls use directly. */
+.reader-rail__item .mantine-ActionIcon-root {
+  width: 100% !important;
+  height: 2.25rem !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  --ai-radius: var(--radius-md);
+  background: transparent !important;
+  color: var(--c-text-subtle) !important;
 }
 
-/* Controls that bring the workbench bar's compact styling with them (the search
-   popover, read-aloud) revert to the rail's own button look here: the bar's muted
-   rest color and hover-to-bright read as faded beside the rail's other buttons,
-   and its 24px clamp shrinks the hit target. */
-.reader-rail .workbench-bar-action-icon,
-.reader-rail .workbench-bar-action-icon:hover {
-  color: var(--ai-color, var(--c-text)) !important;
+.reader-rail__item .mantine-ActionIcon-root:hover {
+  background: var(--c-hover) !important;
+  color: var(--c-text) !important;
 }
 
-.reader-rail .workbench-bar-action-icon {
-  width: var(--ai-size) !important;
-  height: var(--ai-size) !important;
-  min-width: var(--ai-size) !important;
-  min-height: var(--ai-size) !important;
+.reader-rail__item .mantine-ActionIcon-root[aria-pressed="true"] {
+  background: var(--rail-pressed-bg) !important;
+  color: var(--c-surface) !important;
+}
+
+.reader-rail__item .mantine-ActionIcon-root:disabled,
+.reader-rail__item .mantine-ActionIcon-root[data-disabled] {
+  background: transparent !important;
+  opacity: 0.5;
 }
