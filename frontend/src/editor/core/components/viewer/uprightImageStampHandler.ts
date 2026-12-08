@@ -5,10 +5,14 @@ import type {
   Rect,
   Size,
 } from "@embedpdf/models";
+import { getImageMetadata } from "@embedpdf/models";
 
 const wrapped = new WeakSet<object>();
 
-/** Turns an image clockwise by `turns` quarter turns, as PNG bytes and a data URL. */
+/**
+ * Turns an image clockwise by `turns` quarter turns, as bytes and a data URL. A JPEG stays
+ * JPEG: as PNG a photo grows several times over, and it has no transparency to keep.
+ */
 async function turnImage(
   data: ArrayBuffer,
   turns: number,
@@ -25,7 +29,10 @@ async function turnImage(
   ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
   bitmap.close();
   // Not canvas.toBlob: Chrome encodes it in idle time, which takes ~1 s while the viewer is busy.
-  const dataUrl = canvas.toDataURL("image/png");
+  const jpeg = getImageMetadata(data)?.mimeType === "image/jpeg";
+  const dataUrl = jpeg
+    ? canvas.toDataURL("image/jpeg", 0.92)
+    : canvas.toDataURL("image/png");
   const binary = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
