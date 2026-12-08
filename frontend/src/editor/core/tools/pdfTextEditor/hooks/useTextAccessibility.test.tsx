@@ -279,9 +279,9 @@ describe("useTextAccessibility captions", () => {
     expect(doc.structureEdits()).toEqual([]);
   });
 
-  it("offers no caption for text with other text between it and the table", async () => {
+  it("offers no caption for text far from any figure or table", async () => {
     const { select, render } = await openPage(figureAndTablePdf());
-    select("Figure 1.");
+    select("Our logo");
     expect(render().result.current.canCaption).toBe(false);
   });
 });

@@ -472,10 +472,15 @@ describe("which Figure or Table text can caption", () => {
     });
   });
 
-  test("finds nothing past other text, for a table's own text, or for a figure drawn only with paths", async () => {
+  test("finds the nearest table past other text", async () => {
     const doc = await open(figureAndTablePdf());
-    expect(holderFor(doc, "Figure 1.")).toBeNull();
+    expect(holderFor(doc, "Figure 1.")).toMatchObject({ first: true });
+  });
+
+  test("finds nothing for a table's own text, or far from any figure or table", async () => {
+    const doc = await open(figureAndTablePdf());
     expect(holderFor(doc, "North")).toBeNull();
+    expect(holderFor(doc, "Our logo")).toBeNull();
   });
 });
 

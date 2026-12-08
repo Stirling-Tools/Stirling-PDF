@@ -1,8 +1,6 @@
 /**
- * Which Figure or Table text can caption: the one directly above or below it
- * on its page, with no text or image drawn between them. Vector paths are not
- * read here, so a figure drawn only with them is not found, and rules and cell
- * borders do not come between a table and its caption.
+ * Which Figure or Table text can caption: the nearest one on its page. Vector
+ * paths are not read here, so a figure drawn only with them is not found.
  */
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { CaptionHolder } from "@editor/tools/pdfTextEditor/model/PageStructure";
@@ -17,8 +15,8 @@ import {
 } from "@editor/tools/pdfTextEditor/util/elementPlacement";
 import { retaggableText } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 
-/** How far (points) a caption may overlap what it captions and still read as above or below it. */
-const OVERLAP = 1;
+/** The furthest (points) a caption's text may be from what it captions. */
+const NEAR = 72;
 
 interface Content {
   mcid: number | null;
@@ -35,11 +33,11 @@ interface Holder {
 }
 
 /**
- * The Figure or Table without a caption directly above or below `runs`, the
- * nearer when there is one each side; null when there is none, or the runs
- * cannot be a caption: they
- * must be one block on one page that EditorDocument.canCaption accepts, or
- * one run of untagged text the session can tag.
+ * The nearest Figure or Table without a caption to `runs`, read first when
+ * the text sits above its middle; null when none is NEAR, or the runs cannot
+ * be a caption: they must be one block on one page that
+ * EditorDocument.canCaption accepts, or one run of untagged text the session
+ * can tag.
  */
 export function captionHolderFor(
   doc: EditorDocument,
@@ -56,26 +54,17 @@ export function captionHolderFor(
   const caption = rest.reduce(union, captionBox);
   const own = runs[0].mcid;
   const except = own === undefined ? null : { pageIndex, mcid: own };
-  let best: { holder: Holder; gap: number; first: boolean } | null = null;
-  for (const [key, holder] of holders(content)) {
-    const first = caption.bottom >= holder.box.top - OVERLAP;
-    const below = caption.top <= holder.box.bottom + OVERLAP;
-    if (!sideBySide(caption, holder.box) || first === below) continue;
-    const gap = first
-      ? caption.bottom - holder.box.top
-      : holder.box.bottom - caption.top;
-    if (best && best.gap <= gap) continue;
-    const candidate = { pageIndex, mcid: holder.mcid, first };
-    if (doc.hasCaption(candidate, except)) continue;
-    const between = content.some(
-      (c) =>
-        !c.inCaption &&
-        c.holder !== key &&
-        liesBetween(c.box, caption, holder.box),
-    );
-    if (!between) best = { holder, gap, first };
+  let best: { holder: Holder; distance: number } | null = null;
+  for (const holder of holders(content).values()) {
+    const distance = gap(caption, holder.box);
+    if (distance > NEAR || (best && best.distance <= distance)) continue;
+    const candidate = { pageIndex, mcid: holder.mcid, first: false };
+    if (!doc.hasCaption(candidate, except)) best = { holder, distance };
   }
-  return best && { pageIndex, mcid: best.holder.mcid, first: best.first };
+  if (!best) return null;
+  const middle = (box: DisplayBox) => (box.top + box.bottom) / 2;
+  const first = middle(caption) > middle(best.holder.box);
+  return { pageIndex, mcid: best.holder.mcid, first };
 }
 
 /**
@@ -171,24 +160,9 @@ function union(a: DisplayBox, b: DisplayBox): DisplayBox {
   };
 }
 
-function sideBySide(a: DisplayBox, b: DisplayBox): boolean {
-  return a.left < b.right && a.right > b.left;
-}
-
-/** True when `box` is drawn in the space between `caption` and `holder`, across the width they share. */
-function liesBetween(
-  box: DisplayBox,
-  caption: DisplayBox,
-  holder: DisplayBox,
-): boolean {
-  const upper = caption.top > holder.top ? caption : holder;
-  const lower = upper === caption ? holder : caption;
-  const left = Math.max(caption.left, holder.left);
-  const right = Math.min(caption.right, holder.right);
-  return (
-    box.top > lower.top + OVERLAP &&
-    box.bottom < upper.bottom - OVERLAP &&
-    box.left < right &&
-    box.right > left
-  );
+/** The shortest distance between two boxes; 0 when they touch or overlap. */
+function gap(a: DisplayBox, b: DisplayBox): number {
+  const across = Math.max(0, a.left - b.right, b.left - a.right);
+  const down = Math.max(0, a.bottom - b.top, b.bottom - a.top);
+  return Math.hypot(across, down);
 }
