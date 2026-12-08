@@ -5,8 +5,10 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
+import org.apache.pdfbox.pdmodel.PDDocumentNameDictionary;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -109,6 +111,18 @@ public class FlattenController {
                 PDDocumentInformation info = source.getDocumentInformation();
                 title = info.getTitle();
                 author = info.getAuthor();
+                // Bake form values into the page before the raster pass, then drop the
+                // interactive catalog entries a full flatten must not carry into the output.
+                PDAcroForm acroForm = source.getDocumentCatalog().getAcroForm();
+                if (acroForm != null) {
+                    acroForm.flatten();
+                    source.getDocumentCatalog().setAcroForm(null);
+                }
+                source.getDocumentCatalog().getCOSObject().removeItem(COSName.OUTLINES);
+                PDDocumentNameDictionary names = source.getDocumentCatalog().getNames();
+                if (names != null) {
+                    names.setEmbeddedFiles(null);
+                }
                 source.save(decryptedInput.getFile());
             }
 
