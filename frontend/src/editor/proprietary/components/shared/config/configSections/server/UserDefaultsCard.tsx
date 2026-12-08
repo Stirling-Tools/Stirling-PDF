@@ -49,7 +49,7 @@ export function UserDefaultsCard({
           )}
           info={t(
             "admin.settings.endpoints.defaultHideUnavailableTools.description",
-            "Removes disabled tools for every user instead of showing them greyed out. Overrides each user's own setting.",
+            "Applies to every user on this server. When on, disabled tools are removed for everyone, overriding each user's own setting. When off, each user chooses in their own settings.",
           )}
           pending={isFieldPending("defaultHideUnavailableTools")}
           checked={settings.defaultHideUnavailableTools || false}
@@ -70,7 +70,7 @@ export function UserDefaultsCard({
           )}
           info={t(
             "admin.settings.endpoints.defaultHideUnavailableConversions.description",
-            "Removes disabled conversion options for every user instead of showing them greyed out. Overrides each user's own setting.",
+            "Applies to every user on this server. When on, disabled conversion options are removed for everyone, overriding each user's own setting. When off, each user chooses in their own settings.",
           )}
           pending={isFieldPending("defaultHideUnavailableConversions")}
           checked={settings.defaultHideUnavailableConversions || false}

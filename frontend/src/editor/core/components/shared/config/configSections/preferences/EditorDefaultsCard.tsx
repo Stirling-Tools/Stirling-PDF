@@ -171,11 +171,11 @@ export function EditorDefaultsCard() {
           )}
           description={t(
             "settings.general.hideUnavailableToolsDescription",
-            "Remove tools that have been disabled by your server instead of showing them greyed out.",
+            "Only affects you, in this browser. Removes tools disabled on this server instead of showing them greyed out.",
           )}
           enforcedDescription={t(
             "settings.general.hideUnavailableToolsEnforcedDescription",
-            "Your administrator hides tools that are disabled on this server.",
+            "Your administrator hides disabled tools for everyone on this server, so you can't change this here.",
           )}
           checked={preferences.hideUnavailableTools}
           enforced={isPreferenceEnforced("hideUnavailableTools")}
@@ -192,11 +192,11 @@ export function EditorDefaultsCard() {
           )}
           description={t(
             "settings.general.hideUnavailableConversionsDescription",
-            "Remove disabled conversion options in the Convert tool instead of showing them greyed out.",
+            "Only affects you, in this browser. Removes disabled conversion options in the Convert tool instead of showing them greyed out.",
           )}
           enforcedDescription={t(
             "settings.general.hideUnavailableConversionsEnforcedDescription",
-            "Your administrator hides conversion options that are disabled on this server.",
+            "Your administrator hides disabled conversion options for everyone on this server, so you can't change this here.",
           )}
           checked={preferences.hideUnavailableConversions}
           enforced={isPreferenceEnforced("hideUnavailableConversions")}
