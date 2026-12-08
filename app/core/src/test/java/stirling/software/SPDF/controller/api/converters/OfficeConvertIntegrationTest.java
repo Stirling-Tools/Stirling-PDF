@@ -781,7 +781,7 @@ class OfficeConvertIntegrationTest {
         request.setPageNumbers(pages);
         request.setFileInput(
                 new MockMultipartFile("fileInput", "tables.pdf", "application/pdf", input));
-        var controller = new ConvertPDFToExcelController(factory, tempFiles);
+        var controller = new ConvertPDFToExcelController(factory, tempFiles, office);
         byte[] output = body(controller.pdfToExcel(request));
         StringBuilder cells = new StringBuilder();
         try (var workbook =
