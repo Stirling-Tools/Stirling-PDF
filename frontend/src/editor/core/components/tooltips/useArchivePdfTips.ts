@@ -40,13 +40,6 @@ export const useArchivePdfTips = (): SidebarTooltipContent => {
           ),
         ],
       },
-      {
-        title: t("archivePdf.tooltip.strict.title", "Strict mode"),
-        description: t(
-          "archivePdf.tooltip.strict.text",
-          "Checks the result against the standard and fails instead of returning a file that does not fully comply.",
-        ),
-      },
     ],
   };
 };

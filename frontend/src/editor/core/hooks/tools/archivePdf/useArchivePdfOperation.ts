@@ -39,15 +39,13 @@ export const archivePdfToApiParams = (
   parameters: ArchivePdfParameters,
 ): PdfaApiParams => ({
   outputFormat: parameters.outputFormat,
-  strict: parameters.strict,
+  strict: true,
 });
 
 export const archivePdfFromApiParams = (
   apiParams: PdfaApiParams,
 ): Partial<ArchivePdfParameters> => ({
   outputFormat: toOutputFormat(apiParams.outputFormat),
-  // Steps saved from Convert hold their form fields as strings.
-  strict: String(apiParams.strict) === "true",
 });
 
 export const buildArchivePdfFormData = (
