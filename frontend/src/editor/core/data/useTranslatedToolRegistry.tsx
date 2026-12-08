@@ -465,6 +465,25 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
         supportsAutomate: false,
         automationSettings: null,
       },
+      archivePdf: {
+        icon: <Icon name="archive" size="1.5rem" />,
+        name: t("home.archivePdf.title", "Prepare for Archive (PDF/A)"),
+        component: lazy(() => import("@editor/tools/ArchivePdf")),
+        description: t(
+          "home.archivePdf.desc",
+          "Convert PDFs to the PDF/A archival standard for long-term preservation",
+        ),
+        categoryId: ToolCategoryId.STANDARD_TOOLS,
+        subcategoryId: SubcategoryId.VERIFICATION,
+        maxFiles: -1,
+        endpoints: ["pdf-to-pdfa"],
+        operationConfig: asRegistryConfig(archivePdfOperationConfig),
+        automationSettings: lazySettings(
+          () =>
+            import("@editor/components/tools/archivePdf/ArchivePdfSettings"),
+        ),
+        synonyms: getSynonyms(t, "archivePdf"),
+      },
       validateSignature: {
         icon: <Icon name="badge-check" size="1.5rem" />,
         name: t("home.validateSignature.title", "Validate PDF Signature"),
@@ -979,25 +998,6 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
         synonyms: getSynonyms(t, "repair"),
         automationSettings: null,
       },
-      archivePdf: {
-        icon: <Icon name="archive" size="1.5rem" />,
-        name: t("home.archivePdf.title", "Prepare for Archive (PDF/A)"),
-        component: lazy(() => import("@editor/tools/ArchivePdf")),
-        description: t(
-          "home.archivePdf.desc",
-          "Convert PDFs to the PDF/A archival standard for long-term preservation",
-        ),
-        categoryId: ToolCategoryId.ADVANCED_TOOLS,
-        subcategoryId: SubcategoryId.ADVANCED_FORMATTING,
-        maxFiles: -1,
-        endpoints: ["pdf-to-pdfa"],
-        operationConfig: asRegistryConfig(archivePdfOperationConfig),
-        automationSettings: lazySettings(
-          () =>
-            import("@editor/components/tools/archivePdf/ArchivePdfSettings"),
-        ),
-        synonyms: getSynonyms(t, "archivePdf"),
-      },
       scannerImageSplit: {
         icon: <Icon name="table-columns-split" size="1.5rem" />,
         name: t(
@@ -1254,7 +1254,7 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
 
       ocr: {
         icon: <Icon name="scan-text" size="1.5rem" />,
-        name: t("home.ocr.title", "OCR / Clean Up Scans"),
+        name: t("home.ocr.title", "Recognize Text (OCR)"),
         component: lazy(() => import("@editor/tools/OCR")),
         description: t(
           "home.ocr.desc",
@@ -1266,7 +1266,7 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
         endpoints: ["ocr-pdf"],
         operationConfig: asRegistryConfig(ocrOperationConfig),
         automationSettings: lazySettings(
-          () => import("@editor/components/tools/ocr/OCRSettings"),
+          () => import("@editor/components/tools/ocr/OCRAutomationSettings"),
         ),
         synonyms: getSynonyms(t, "ocr"),
       },

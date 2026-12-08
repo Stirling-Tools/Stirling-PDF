@@ -31,12 +31,20 @@ describe("locateViewerText", () => {
     expect(found).toEqual({ runId: "b", range: { start: 6, end: 11 } });
   });
 
-  it("takes the selection's first line, trimmed", () => {
+  it("takes the part of a selection one run holds, trimmed", () => {
     const found = locateViewerText(
       page([run("a", "First line"), run("b", "Second line")]),
       "  First line \nSecond line",
     );
     expect(found).toEqual({ runId: "a", range: { start: 0, end: 10 } });
+  });
+
+  it("selects across the lines of a paragraph run", () => {
+    const found = locateViewerText(
+      page([run("a", "Intro"), run("b", "One two\nthree  four\nfive")]),
+      "two\r\nthree four\r\nfi",
+    );
+    expect(found).toEqual({ runId: "b", range: { start: 4, end: 22 } });
   });
 
   it("falls back to the run holding the most of a line split across runs", () => {
@@ -85,6 +93,25 @@ describe("locateViewerText", () => {
       height: 10,
     });
     expect(found?.range).toEqual({ start: 24, end: 28 });
+  });
+
+  it("picks the copy nearest the selection over the run whose centre is nearest", () => {
+    // 10pt characters: the short run's centre is nearer the selection than the long run's.
+    const long = {
+      ...run("long", "and the rest of a long line of text", 0, 700),
+      bounds: { x: 0, y: 700, width: 350, height: 10 },
+    };
+    const found = locateViewerText(
+      page([long, run("short", "the end", 0, 688)]),
+      "the",
+      {
+        x: 40,
+        y: HEIGHT - 710,
+        width: 30,
+        height: 10,
+      },
+    );
+    expect(found).toEqual({ runId: "long", range: { start: 4, end: 7 } });
   });
 
   it("keeps the first repeat on a rotated page", () => {

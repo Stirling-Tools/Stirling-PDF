@@ -3,22 +3,27 @@ import { Text, NumberInput } from "@mantine/core";
 
 interface NumberInputWithUnitProps {
   label: ReactNode;
-  value: number;
+  description?: ReactNode;
+  /** An empty string leaves the box blank so `placeholder` can say what blank means. */
+  value: number | "";
   onChange: (value: number | string) => void;
   unit: string;
   min?: number;
   max?: number;
   disabled?: boolean;
+  placeholder?: string;
 }
 
 const NumberInputWithUnit = ({
   label,
+  description,
   value,
   onChange,
   unit,
   min,
   max,
   disabled = false,
+  placeholder,
 }: NumberInputWithUnitProps) => {
   const [localValue, setLocalValue] = useState<number | string>(value);
 
@@ -34,6 +39,8 @@ const NumberInputWithUnit = ({
   return (
     <NumberInput
       label={label}
+      description={description}
+      placeholder={placeholder}
       value={localValue}
       onChange={setLocalValue}
       onBlur={handleBlur}

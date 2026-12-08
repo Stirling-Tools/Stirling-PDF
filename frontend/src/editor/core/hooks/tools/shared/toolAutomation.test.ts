@@ -1,4 +1,6 @@
 import { describe, expect, test } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
+import { expectConsole } from "@editor/tests/failOnConsole";
 import {
   ToolCategoryId,
   SubcategoryId,
@@ -18,6 +20,7 @@ import {
   extractStepFiles,
   getExecutableTools,
   paramsOverDefaults,
+  resolveToolDefaults,
   serializeToolStep,
   stepNeedsConfiguring,
   toolApiStep,
@@ -519,11 +522,11 @@ describe("archive PDF (shares the PDF/A endpoint with convert)", () => {
     }),
   };
 
-  test("round-trips its own step", () => {
+  test("round-trips its own step, always strict", () => {
     const step: WorkingToolStep = {
       toolId: "archivePdf" as ToolId,
       operation: PDFA,
-      params: { ...archivePdfDefaults, outputFormat: "pdfa-3a", strict: true },
+      params: { ...archivePdfDefaults, outputFormat: "pdfa-3a" },
       support: "editable",
     };
     const api = serializeToolStep(step, sharedRegistry);
@@ -534,13 +537,10 @@ describe("archive PDF (shares the PDF/A endpoint with convert)", () => {
 
     const back = deserializeToolStep(api, sharedRegistry);
     expect(back.toolId).toBe("archivePdf");
-    expect(back.params).toMatchObject({
-      outputFormat: "pdfa-3a",
-      strict: true,
-    });
+    expect(back.params).toEqual({ outputFormat: "pdfa-3a" });
   });
 
-  test("reopens a PDF/A step saved from convert, string flags and all", () => {
+  test("reopens a non-strict PDF/A step saved from convert as strict", () => {
     const back = deserializeToolStep(
       {
         operation: PDFA,
@@ -548,13 +548,17 @@ describe("archive PDF (shares the PDF/A endpoint with convert)", () => {
           fromExtension: "pdf",
           toExtension: "pdfa",
           outputFormat: "pdfa-1",
-          strict: "true",
+          strict: "false",
         },
       },
       sharedRegistry,
     );
     expect(back.toolId).toBe("archivePdf");
-    expect(back.params).toMatchObject({ outputFormat: "pdfa-1", strict: true });
+    expect(back.params).toEqual({ outputFormat: "pdfa-1" });
+    expect(serializeToolStep(back, sharedRegistry).parameters).toEqual({
+      outputFormat: "pdfa-1",
+      strict: true,
+    });
   });
 
   test("reads the backend's shorthand profile names", () => {
@@ -801,6 +805,30 @@ describe("tool-id keyed helpers", () => {
       operation: "/api/v1/misc/compress-pdf",
       parameters: { optimizeLevel: 9 },
     });
+  });
+
+  test("resolveToolDefaults is empty when a tool has no resolver or it fails", async () => {
+    const context = {
+      appConfig: null,
+      language: "en",
+      queryClient: new QueryClient(),
+    };
+    const failing = {
+      compress: entry({
+        name: "Compress",
+        operationConfig: {
+          ...asRegistryConfig(compressOperationConfig),
+          resolveDefaultParameters: () => Promise.reject(new Error("offline")),
+        },
+      }),
+    };
+    await expect(
+      resolveToolDefaults("compress", registry, context),
+    ).resolves.toEqual({});
+    expectConsole.warn(/Could not resolve defaults for compress/);
+    await expect(
+      resolveToolDefaults("compress", failing, context),
+    ).resolves.toEqual({});
   });
 
   test("toolApiStep is null for a tool with no backend form", () => {

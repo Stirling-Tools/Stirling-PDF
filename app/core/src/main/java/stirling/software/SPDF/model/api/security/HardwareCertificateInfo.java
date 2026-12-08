@@ -8,8 +8,10 @@ package stirling.software.SPDF.model.api.security;
  * software tokens, and a Windows store key whose provider does not report where it is held. {@code
  * sha256} is the certificate's SHA-256 fingerprint in lowercase hex, which a sign request can pass
  * back as {@code expectedCertificateSha256}. {@code displaySubject} is the subject as a visible
- * signature's certificate details line writes it. {@code certificate} is the Base64 DER encoding,
- * which shared signing needs to prepare a device signature on the server.
+ * signature's certificate details line writes it. {@code loginOnly} marks a login (authentication)
+ * certificate, so the picker can tell it from the signing one on the same card. {@code
+ * certificate} is the Base64 DER encoding, which shared signing needs to prepare a device
+ * signature on the server.
  */
 public record HardwareCertificateInfo(
         String alias,
@@ -27,4 +29,5 @@ public record HardwareCertificateInfo(
         boolean notYetValid,
         Boolean onToken,
         String sha256,
+        boolean loginOnly,
         String certificate) {}
