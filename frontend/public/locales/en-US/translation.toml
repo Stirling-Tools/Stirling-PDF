@@ -15051,7 +15051,7 @@ removeCert = "Remove certificate"
 title = "Settings"
 
 [validateSignature.settings.password]
-hint = "Sent with the original file so its signatures are checked as signed. Unlocking the PDF first would remove them."
+hint = "This PDF has not been opened in this session. Enter its password so its signatures can be checked."
 label = "PDF password"
 placeholder = "Enter the PDF password"
 

@@ -21,7 +21,8 @@ import {
   useNavigationState,
 } from "@editor/contexts/NavigationContext";
 import type { SignatureValidationReportData } from "@editor/types/validateSignature";
-import { holdUnlockPrompt } from "@editor/services/unlockPromptHold";
+import { useFileSelector } from "@editor/contexts/file/fileHooks";
+import { getPdfAccess } from "@editor/services/pdfAccessService";
 
 const ValidateSignature = (props: BaseToolProps) => {
   const { t } = useTranslation();
@@ -34,10 +35,6 @@ const ValidateSignature = (props: BaseToolProps) => {
     clearCustomWorkbenchViewData,
   } = useToolWorkflow();
 
-  // Unlocking an encrypted upload re-saves it and drops the signatures this tool verifies, so
-  // the password is entered in the tool and sent with the original bytes instead.
-  useEffect(() => holdUnlockPrompt(), []);
-
   const REPORT_VIEW_ID = "validateSignatureReport";
   const REPORT_WORKBENCH_ID = "custom:validateSignatureReport" as const;
   const reportIcon = useMemo(() => <Icon name="file-pdf" size={20} />, []);
@@ -47,6 +44,15 @@ const ValidateSignature = (props: BaseToolProps) => {
     useValidateSignatureParameters,
     useValidateSignatureOperation,
     props,
+  );
+
+  // Session-unlocked files send their stored password; only files without one need it typed.
+  const needsPassword = useFileSelector((s) =>
+    base.selectedFiles.some(
+      (file) =>
+        s.files.byId[file.fileId]?.processedFile?.isEncrypted === true &&
+        !getPdfAccess(file)?.password,
+    ),
   );
 
   const operation = base.operation as ValidateSignatureOperationHook;
@@ -138,6 +144,7 @@ const ValidateSignature = (props: BaseToolProps) => {
           <ValidateSignatureSettings
             parameters={base.params.parameters}
             onParameterChange={base.params.updateParameter}
+            showPassword={needsPassword}
             disabled={base.operation.isLoading || base.endpointLoading}
           />
         ),
