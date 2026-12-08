@@ -1,4 +1,5 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
+import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
 // Visual validation of the PDF text editor's SELECTION AFFORDANCES.
@@ -48,13 +49,7 @@ interface EditorWin {
 }
 
 async function openEditor(page: P, file: string) {
-  await page.goto("/pdf-text-editor", { waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
-    timeout: 30_000,
-  });
-  await page
-    .locator('[data-testid="pdf-editor-file-input"]')
-    .setInputFiles(file);
+  await openInTextEditor(page, file);
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
     timeout: 60_000,
   });
@@ -323,10 +318,13 @@ async function canvasRect(page: P): Promise<Rect> {
   });
 }
 
-/** Runs whose box is fully inside the viewport, so they can be screenshotted. */
+/**
+ * Runs whose box is fully on screen and clear of the viewer's page-controls
+ * bar along the bottom, so their pixels can be screenshotted.
+ */
 function onScreen(runs: RunGeom[]): RunGeom[] {
   return runs.filter(
-    (r) => r.rect.y >= 120 && r.rect.y + r.rect.height <= 1050,
+    (r) => r.rect.y >= 120 && r.rect.y + r.rect.height <= 1010,
   );
 }
 
@@ -640,6 +638,10 @@ test.describe("PDF text editor - selection affordances, visually", () => {
     await page.waitForTimeout(250);
     expect(await selectedIds(page)).toEqual([target.id]);
 
+    // The selection bar floats just above the run, inside the padded clip.
+    await page.addStyleTag({
+      content: ".pdf-editor-selection-bar { visibility: hidden !important; }",
+    });
     const a = await analyse(page, clip);
     expect(a.ink, "ink is needed to bracket").toBeGreaterThan(50);
     expect(a.tinted).toBeGreaterThan(a.ink);

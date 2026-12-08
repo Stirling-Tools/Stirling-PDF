@@ -1,5 +1,9 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import type { AnnotationBox } from "@editor/tools/pdfTextEditor/model/AnnotationBox";
+import type {
+  AnnotationBox,
+  AnnotationKind,
+} from "@editor/tools/pdfTextEditor/model/AnnotationBox";
 import type { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
 import "@editor/tools/pdfTextEditor/components/AnnotationOutline.css";
 
@@ -8,6 +12,28 @@ interface AnnotationOutlineProps {
   pageHeight: number;
   transform: DisplayTransform;
   scale: number;
+  selected?: boolean;
+  /** Makes the outline selectable by click. */
+  onSelect?: () => void;
+}
+
+function annotationLabel(kind: AnnotationKind, t: TFunction): string {
+  if (kind === "widget") {
+    return t(
+      "pdfTextEditor.annotations.widget",
+      "Form field - not page text, so it can't be edited here",
+    );
+  }
+  if (kind === "freetext") {
+    return t(
+      "pdfTextEditor.annotations.freetext",
+      "Annotation text - not page text, so it can't be edited here",
+    );
+  }
+  return t(
+    "pdfTextEditor.annotations.stamp",
+    "Stamp annotation - not page text, so it can't be edited here",
+  );
 }
 
 // FreeText/widget/stamp text is painted by FPDF_ANNOT but lives outside the
@@ -19,6 +45,8 @@ export function AnnotationOutline({
   pageHeight,
   transform,
   scale,
+  selected = false,
+  onSelect,
 }: AnnotationOutlineProps) {
   const { t } = useTranslation();
   const { rect, kind } = annotation;
@@ -41,27 +69,20 @@ export function AnnotationOutline({
   const height = (maxY - minY) * scale;
   if (!(width > 1 && height > 1)) return null;
 
-  const label =
-    kind === "widget"
-      ? t(
-          "pdfTextEditor.annotations.widget",
-          "Form field - not page text, so it can't be edited here",
-        )
-      : kind === "freetext"
-        ? t(
-            "pdfTextEditor.annotations.freetext",
-            "Annotation text - not page text, so it can't be edited here",
-          )
-        : t(
-            "pdfTextEditor.annotations.stamp",
-            "Stamp annotation - not page text, so it can't be edited here",
-          );
+  const label = annotationLabel(kind, t);
 
   return (
     <div
-      className="pdf-editor-annotation-outline"
+      className={[
+        "pdf-editor-annotation-outline",
+        onSelect && "pdf-editor-annotation-outline--selectable",
+        selected && "pdf-editor-annotation-outline--selected",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       data-testid={`pdf-editor-annot-${annotation.id}`}
       data-annot-kind={kind}
+      data-selected={selected ? "true" : undefined}
       title={label}
       aria-label={label}
       style={{
@@ -75,6 +96,18 @@ export function AnnotationOutline({
         // click and stays editable.
         pointerEvents: "auto",
       }}
+      onPointerDown={
+        onSelect &&
+        ((e) => {
+          // Ctrl/Cmd+Shift+drag is the marquee gesture - let it reach the stage.
+          if ((e.ctrlKey || e.metaKey) && e.shiftKey) return;
+          // Otherwise the stage's "press on empty space clears" handler would
+          // drop the selection this press makes.
+          e.stopPropagation();
+          onSelect();
+        })
+      }
+      onClick={onSelect && ((e) => e.stopPropagation())}
     />
   );
 }
