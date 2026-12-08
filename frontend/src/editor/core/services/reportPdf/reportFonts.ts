@@ -8,12 +8,14 @@ import {
   isRtlBase,
   visualOrder,
 } from "@editor/tools/pdfTextEditor/util/bidi";
-import type {
-  EmbeddableFace,
-  PdfiumFont,
-  PlacedGlyph,
-  TextDirection,
-  TextLayout,
+import {
+  StandardFont,
+  type EmbeddableFace,
+  type PdfiumFont,
+  type PlacedGlyph,
+  type ShapingFont,
+  type TextDirection,
+  type TextLayout,
 } from "@editor/services/pdfiumDocBuilder";
 import {
   loadHarfBuzz,
@@ -31,7 +33,12 @@ import {
 
 interface ScriptFace {
   family: string;
-  /** Characters that need this face. */
+  /**
+   * Characters that need this face. Alphabetic scripts match their Script_Extensions and their
+   * whole Unicode block, so punctuation and symbols Noto Sans lacks (Arabic ؟, the danda, ฿) load
+   * the face even in a report with no letters of that script. CJK faces match letters only: their
+   * punctuation is shared by all four, and one "。" is not worth fetching every one of them.
+   */
   script: RegExp;
   /** Primary language subtags written in this script, whose reports prefer this face. */
   languages: readonly string[];
@@ -41,12 +48,12 @@ interface ScriptFace {
 const SCRIPT_FACES: readonly ScriptFace[] = [
   {
     family: "Noto Sans Arabic",
-    script: /\p{Script=Arabic}/u,
+    script: /[\p{scx=Arabic}\u0600-\u06FF]/u,
     languages: ["ar", "fa", "ur", "ps", "ckb"],
   },
   {
     family: "Noto Sans Hebrew",
-    script: /\p{Script=Hebrew}/u,
+    script: /[\p{scx=Hebrew}\u0590-\u05FF]/u,
     languages: ["he", "yi"],
   },
   {
@@ -56,20 +63,24 @@ const SCRIPT_FACES: readonly ScriptFace[] = [
   },
   { family: "Noto Sans KR", script: /\p{Script=Hangul}/u, languages: ["ko"] },
   { family: "Noto Sans SC", script: /\p{Script=Han}/u, languages: ["zh"] },
-  { family: "Noto Sans Thai", script: /\p{Script=Thai}/u, languages: ["th"] },
+  {
+    family: "Noto Sans Thai",
+    script: /[\p{scx=Thai}\u0E00-\u0E7F]/u,
+    languages: ["th"],
+  },
   {
     family: "Noto Sans Devanagari",
-    script: /\p{Script=Devanagari}/u,
+    script: /[\p{scx=Devanagari}\u0900-\u097F]/u,
     languages: ["hi", "mr", "ne", "sa"],
   },
   {
     family: "Noto Sans Malayalam",
-    script: /\p{Script=Malayalam}/u,
+    script: /[\p{scx=Malayalam}\u0D00-\u0D7F]/u,
     languages: ["ml"],
   },
   {
     family: "Noto Serif Tibetan",
-    script: /\p{Script=Tibetan}/u,
+    script: /[\p{scx=Tibetan}\u0F00-\u0FFF]/u,
     languages: ["bo", "dz"],
   },
 ];
@@ -149,7 +160,7 @@ interface Range {
  * Lays text out across a stack of faces: each character goes to the first face that has it, and
  * each direction run is shaped by HarfBuzz. Glyphs come back left to right in drawing order.
  */
-class ShapedFont implements PdfiumFont {
+class ShapedFont implements ShapingFont {
   private readonly cache = new Map<string, UnitLayout>();
   private readonly hb: HarfBuzz;
   private readonly faces: readonly StackFace[];
@@ -368,10 +379,16 @@ export interface ReportFonts {
   bold: PdfiumFont;
 }
 
+const STANDARD_FONTS: ReportFonts = {
+  regular: new StandardFont("Helvetica"),
+  bold: new StandardFont("Helvetica-Bold"),
+};
+
 /**
  * Loads the faces for a report in `language` whose content is `text`: every script `text` uses
- * gets its face. Throws when not even Noto Sans Regular can be loaded. A script whose face cannot be
- * loaded is drawn from the faces that did load, showing a missing-glyph box where none has it.
+ * gets its face. A script whose face cannot be loaded is drawn from the faces that did load,
+ * showing a missing-glyph box where none has it. When the shaper or Noto Sans itself cannot be
+ * loaded, returns Helvetica, which draws a Latin-only report and throws on any other text.
  */
 export async function loadReportFonts(
   language: string,
@@ -380,7 +397,7 @@ export async function loadReportFonts(
   const scripts = scriptFacesFor(language, text);
   const [hb, subsetter, regularBytes, boldBytes, ...scriptBytes] =
     await Promise.all([
-      loadHarfBuzz(),
+      loadHarfBuzz().catch(() => null),
       loadSubsetter().catch(() => null),
       loadServerFontBytes(BASE_FAMILY).then(
         (bytes) => bytes ?? fetchBundledRegular(),
@@ -388,9 +405,7 @@ export async function loadReportFonts(
       loadServerFontBytes(`${BASE_FAMILY} Bold`),
       ...scripts.map((face) => loadServerFontBytes(face.family)),
     ]);
-  if (!regularBytes) {
-    throw new Error("Could not load the report font (Noto Sans)");
-  }
+  if (!hb || !regularBytes) return STANDARD_FONTS;
   const regular = new ReportFace(hb, BASE_FAMILY, regularBytes, subsetter);
   const realBold =
     boldBytes && serverFaceFor(`${BASE_FAMILY} Bold`)?.bold

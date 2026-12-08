@@ -76,11 +76,62 @@ export interface TextLayout {
 }
 
 /** Lays text out as glyphs. Widths are in PDF points. */
-export interface PdfiumFont {
+export interface ShapingFont {
   widthOfTextAtSize(text: string, size: number): number;
   heightAtSize(size: number): number;
   layout(text: string, size: number, direction: TextDirection): TextLayout;
 }
+
+// WinAnsiEncoding (ISO 32000-1 Annex D): Latin-1 plus the typographic punctuation in 0x80-0x9F.
+const WIN_ANSI = /^[\n\x20-\x7E\xA0-\xFF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]*$/u;
+
+/**
+ * A standard-14 font, drawn by name without embedding. It has no shaper and covers WinAnsi only:
+ * measuring or drawing any other character throws, rather than printing it as a wrong glyph.
+ */
+export class StandardFont {
+  readonly name: string;
+  private readonly cssFont: string;
+  private ctx:
+    | CanvasRenderingContext2D
+    | OffscreenCanvasRenderingContext2D
+    | null = null;
+
+  constructor(name: "Helvetica" | "Helvetica-Bold") {
+    this.name = name;
+    this.cssFont = `${name === "Helvetica-Bold" ? "bold " : ""}1px Helvetica, Arial, sans-serif`;
+  }
+
+  static assertDrawable(text: string): void {
+    if (!WIN_ANSI.test(text)) {
+      throw new Error(
+        "The report text needs the HarfBuzz shaper and Noto fonts, which could not be loaded",
+      );
+    }
+  }
+
+  widthOfTextAtSize(text: string, size: number): number {
+    StandardFont.assertDrawable(text);
+    const ctx = this.context();
+    ctx.font = this.cssFont;
+    return ctx.measureText(text).width * size;
+  }
+
+  heightAtSize(size: number): number {
+    return size * 1.2;
+  }
+
+  private context() {
+    this.ctx ??=
+      typeof OffscreenCanvas !== "undefined"
+        ? new OffscreenCanvas(1, 1).getContext("2d")
+        : document.createElement("canvas").getContext("2d");
+    if (!this.ctx) throw new Error("No 2D canvas to measure text with");
+    return this.ctx;
+  }
+}
+
+export type PdfiumFont = ShapingFont | StandardFont;
 
 export class PdfiumImage {
   readonly width: number;
@@ -164,6 +215,16 @@ const FPDF_TEXTRENDERMODE_FILL_STROKE = 2;
 // Outline width for synthetic bold, as a fraction of the font size.
 const SYNTHETIC_BOLD_STROKE = 0.03;
 
+/** NUL-terminated UTF-16LE: PDFium's FPDF_WIDESTRING. */
+function wideString(text: string): Uint8Array {
+  const bytes = new Uint8Array((text.length + 1) * 2);
+  const view = new DataView(bytes.buffer);
+  for (let i = 0; i < text.length; i++) {
+    view.setUint16(i * 2, text.charCodeAt(i), true);
+  }
+  return bytes;
+}
+
 /** UTF-16BE with a byte-order mark: the PDF text string encoding for any script. */
 function pdfTextString(text: string): Uint8Array {
   const bytes = new Uint8Array(2 + text.length * 2);
@@ -211,6 +272,10 @@ export class PdfiumPage {
   drawText(text: string, options: DrawTextOptions): void {
     const { x, y, size, font, color, direction } = options;
     if (text.length === 0) return;
+    if (font instanceof StandardFont) {
+      this.drawStandardText(text, font, x, y, size, color);
+      return;
+    }
     const layout = font.layout(text, size, direction ?? this.doc.textDirection);
     const left = this.left(x, layout.width);
     this.doc._noteGlyphs(layout.glyphs);
@@ -218,6 +283,29 @@ export class PdfiumPage {
       for (const glyph of layout.glyphs) {
         this.emitGlyph(fonts, glyph, left + glyph.x, y + glyph.y, size, color);
       }
+    });
+  }
+
+  private drawStandardText(
+    text: string,
+    font: StandardFont,
+    x: number,
+    y: number,
+    size: number,
+    color: PdfiumColor | undefined,
+  ): void {
+    const left = this.left(x, font.widthOfTextAtSize(text, size));
+    this.ops.push(() => {
+      const m = this._m;
+      const obj = m.FPDFPageObj_NewTextObj(this._docPtr, font.name, size);
+      if (!obj) return;
+      const textPtr = copyToHeap(m, wideString(text));
+      m.FPDFText_SetText(obj, textPtr);
+      m.pdfium.wasmExports.free(textPtr);
+      const [r, g, b, a] = colorToRGBA(color ?? rgb(0, 0, 0));
+      m.FPDFPageObj_SetFillColor(obj, r, g, b, a);
+      m.FPDFPageObj_Transform(obj, 1, 0, 0, 1, left, y);
+      m.FPDFPage_InsertObject(this._pagePtr, obj);
     });
   }
 
@@ -391,10 +479,7 @@ export class PdfiumDocument {
     const docPtr = m.FPDF_CreateNewDocument();
     if (!docPtr) throw new Error("PDFium: failed to create document");
     if (options.language) {
-      const tag = copyToHeap(
-        m,
-        new TextEncoder().encode(`${options.language}\0`),
-      );
+      const tag = copyToHeap(m, wideString(options.language));
       m.FPDFCatalog_SetLanguage(docPtr, tag);
       m.pdfium.wasmExports.free(tag);
     }

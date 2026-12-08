@@ -56,10 +56,20 @@ const DROPPED_TABLES = ["GSUB", "GPOS", "GDEF", "JSTF", "morx", "kern"];
 
 let subsetter: Promise<SubsetExports> | null = null;
 
+// The subsetter is optional (reports embed whole fonts without it), so a stalled download must
+// not hold up the report.
+const SUBSETTER_LOAD_TIMEOUT_MS = 15_000;
+
+/** Rejects if the module fails to load or takes longer than the timeout; a later call retries. */
 export function loadSubsetter(): Promise<SubsetExports> {
   // Not instantiateStreaming: it needs an application/wasm content type that not every server sends.
-  subsetter ??= fetch(subsetWasmUrl)
-    .then((response) => response.arrayBuffer())
+  subsetter ??= fetch(subsetWasmUrl, {
+    signal: AbortSignal.timeout(SUBSETTER_LOAD_TIMEOUT_MS),
+  })
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.arrayBuffer();
+    })
     .then((bytes) => WebAssembly.instantiate(bytes))
     .then(({ instance }) => instance.exports as unknown as SubsetExports)
     .catch((error: unknown) => {
@@ -87,6 +97,7 @@ export function subsetFont(
   codePoints: Iterable<number>,
 ): Uint8Array | null {
   const data = hb.malloc(font.length);
+  if (!data) return null;
   new Uint8Array(hb.memory.buffer).set(font, data);
   const blob = hb.hb_blob_create(
     data,
