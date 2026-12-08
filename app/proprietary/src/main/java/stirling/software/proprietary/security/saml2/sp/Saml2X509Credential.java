@@ -21,7 +21,7 @@ public final class Saml2X509Credential {
     private final Set<Saml2X509CredentialType> credentialTypes;
 
     public Saml2X509Credential(X509Certificate certificate, Saml2X509CredentialType... types) {
-        this(null, certificate, types);
+        this(certificate, null, types);
         for (Saml2X509CredentialType type : types) {
             if (type == Saml2X509CredentialType.SIGNING
                     || type == Saml2X509CredentialType.DECRYPTION) {
