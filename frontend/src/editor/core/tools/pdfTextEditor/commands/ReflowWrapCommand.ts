@@ -309,7 +309,8 @@ export class ReflowWrapCommand implements Command {
         previous !== null &&
         (this.relayout || Math.abs(previous.dy) <= 0.001) &&
         Math.abs(previous.baseline - w.baseline) > 2;
-      const slack = !keepsLineStart ? 0 : this.pullUp ? pullUpSlack : Infinity;
+      let slack = 0;
+      if (keepsLineStart) slack = this.pullUp ? pullUpSlack : Infinity;
       const width = w.right - w.x;
       const wordNonWs = w.glyphs.reduce(
         (n, g) => n + g.text.replace(/\s+/g, "").length,

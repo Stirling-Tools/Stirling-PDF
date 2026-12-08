@@ -6,6 +6,7 @@ import { editorPageLayout } from "@editor/tools/pdfTextEditor/util/editorPageLay
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { downloadFile } from "@editor/services/downloadService";
 import { assertPdfSessionEditable } from "@editor/services/pdfSessionUnlock";
 import {
@@ -107,6 +108,22 @@ import {
   pageChangeCommand,
   type DocumentChange,
 } from "@editor/tools/pdfTextEditor/util/documentChanges";
+function pageChangeError(err: unknown, t: TFunction): string {
+  if (!(err instanceof DocumentChangeRefused)) {
+    return t(
+      "pdfTextEditor.pages.failed",
+      "The pages couldn't be changed. Your edits are unchanged.",
+    );
+  }
+  if (err.reason === "saving") {
+    return t(
+      "pdfTextEditor.pages.saving",
+      "Wait for the save to finish, then change the pages.",
+    );
+  }
+  return t("pdfTextEditor.pages.lastPage", "A PDF needs at least one page.");
+}
+
 const INSERTED_IMAGE_RATIO = 0.4;
 /** Stands in for an editing action while a review is on, where the editor only tags. */
 const noop = () => {};
@@ -512,22 +529,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         revealPage(focusPage);
       } catch (err) {
         if (!(err instanceof DocumentChangeRefused)) console.error(err);
-        store.setError(
-          err instanceof DocumentChangeRefused
-            ? err.reason === "saving"
-              ? t(
-                  "pdfTextEditor.pages.saving",
-                  "Wait for the save to finish, then change the pages.",
-                )
-              : t(
-                  "pdfTextEditor.pages.lastPage",
-                  "A PDF needs at least one page.",
-                )
-            : t(
-                "pdfTextEditor.pages.failed",
-                "The pages couldn't be changed. Your edits are unchanged.",
-              ),
-        );
+        store.setError(pageChangeError(err, t));
       }
     },
     [store, t, revealPage],
