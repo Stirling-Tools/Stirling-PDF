@@ -6,7 +6,10 @@ import {
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { insertPageObjectAt } from "@editor/tools/pdfTextEditor/util/insertPageObject";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
-import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
+import {
+  sourceObjectPtrs,
+  type TextRun,
+} from "@editor/tools/pdfTextEditor/model/TextRun";
 import type {
   RowFill,
   TableModel,
@@ -58,15 +61,8 @@ const differs = (a: RGBA, b: RGBA): boolean =>
   Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) > SHADE_DELTA;
 
 /** Every object a run was built from; OCR emits one per word. */
-const memberPtrs = (run: TextRun): number[] => {
-  const members =
-    run.paragraphLeafPtrs.length > 0
-      ? run.paragraphLeafPtrs
-      : run.mergedFromPtrs.length > 0
-        ? run.mergedFromPtrs
-        : [run.pdfiumObjPtr];
-  return members.filter((p) => p > 0);
-};
+const memberPtrs = (run: TextRun): number[] =>
+  sourceObjectPtrs(run).filter((p) => p > 0);
 
 const fit = (ratio: number): number =>
   Number.isFinite(ratio)
