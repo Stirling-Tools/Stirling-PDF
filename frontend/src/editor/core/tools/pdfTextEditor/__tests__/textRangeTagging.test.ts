@@ -851,6 +851,14 @@ describe("which tags part of a run's text can take", () => {
     expect(typesFor(doc, 0, "rose in every")).toEqual([...TEXT_RANGE_TYPES]);
   });
 
+  test("offers Reference for the sample's footnote marker", async () => {
+    const doc = await openSample();
+    PdfiumTextReader.populate(doc, doc.page(4));
+    expect(typesFor(doc, 4, "[1]", "licence income [1]")).toContain(
+      "Reference",
+    );
+  });
+
   test("offers only inline types for text in an inline element", async () => {
     const doc = await openSample();
     expect(typesFor(doc, 1, "appendix")).toEqual(

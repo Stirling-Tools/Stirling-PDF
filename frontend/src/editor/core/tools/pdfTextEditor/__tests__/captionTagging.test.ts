@@ -392,6 +392,24 @@ function insertFigure(doc: EditorDocument, history: HistoryStack) {
   return image;
 }
 
+describe("the tagged sample's figure caption", () => {
+  test("offers the figure above the untagged caption line under it", async () => {
+    const doc = await EditorDocument.open(
+      new Uint8Array(await readFile(path.join(FIXTURES, "tagged-sample.pdf"))),
+    );
+    opened.push(doc);
+    PdfiumTextReader.populate(doc, doc.page(4));
+    const run = doc
+      .page(4)
+      .runs.find((r) =>
+        r.text.includes("Figure 2: Revenue by region, Q3 2026"),
+      )!;
+    const holder = captionHolderFor(doc, [run.snapshot()]);
+    expect(holder).toMatchObject({ pageIndex: 4, first: false });
+    expect(doc.structure(4).block(holder!.mcid)!.type).toBe("Figure");
+  });
+});
+
 describe("which Figure or Table text can caption", () => {
   const holderFor = (doc: EditorDocument, text: string) =>
     captionHolderFor(doc, [runWith(doc, text).snapshot()]);

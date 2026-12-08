@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import path from "node:path";
 import {
   afterAll,
   afterEach,
@@ -21,6 +22,7 @@ import {
   RawPdf,
   referencedObject,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
+import { readFileStructure } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
@@ -226,6 +228,71 @@ function untaggedPagesPdf(): Uint8Array {
     1,
   );
 }
+
+describe("the tagged sample's contents page", () => {
+  const PAGE = 4;
+
+  async function openContentsPage() {
+    const sample = path.join(
+      import.meta.dirname,
+      "../../../tests/test-fixtures/tagged-sample.pdf",
+    );
+    const doc = await EditorDocument.open(
+      new Uint8Array(await readFile(sample)),
+    );
+    opened.push(doc);
+    PdfiumTextReader.populate(doc, doc.page(PAGE));
+    const runWith = (text: string) =>
+      doc.page(PAGE).runs.find((r) => r.text.includes(text))!;
+    return { doc, runWith };
+  }
+
+  test("groups its entries as a table of contents, tagging the untagged ones", async () => {
+    const { doc, runWith } = await openContentsPage();
+    const entries = [
+      "Regional performance",
+      "Sign-off",
+      "Regional revenue",
+      "Headcount",
+    ].map(runWith);
+    new HistoryStack().execute(
+      new CompositeCommand([
+        ...entries
+          .filter((run) => run.snapshot().mcid === undefined)
+          .map(
+            (run) =>
+              new TagTextCommand({ pageIndex: PAGE, runId: run.id, as: "P" }),
+          ),
+        new GroupBlocksCommand({
+          type: "TOC",
+          runs: entries.map((run) => ({ pageIndex: PAGE, runId: run.id })),
+        }),
+      ]),
+      doc,
+    );
+    const groups = entries.map((run) =>
+      doc.groupOf(PAGE, run.snapshot().mcid!),
+    );
+    expect(new Set(groups.map((group) => group?.key)).size).toBe(1);
+    expect(groups[0]).toMatchObject({ type: "TOC" });
+
+    const blob = await exportToBlob(doc);
+    const saved = await readFileStructure(
+      new Uint8Array(await blob.arrayBuffer()),
+    );
+    const contentsEntries = saved!.blocks.filter(
+      (block) => block.pageIndex === PAGE && block.parent?.type === "TOCI",
+    );
+    expect(contentsEntries).toHaveLength(6);
+  });
+
+  test("refuses the entries of the table of contents it already has", async () => {
+    const { doc, runWith } = await openContentsPage();
+    const mcid = runWith("Figure 1: Revenue").snapshot().mcid!;
+    expect(doc.cannotGroup(PAGE, mcid)).toBe("nested");
+    expect(doc.canCaption(PAGE, mcid)).toBe(false);
+  });
+});
 
 describe("groups across pages", () => {
   test("keeps another page's added blocks out of a group, though they reuse its MCIDs", async () => {
