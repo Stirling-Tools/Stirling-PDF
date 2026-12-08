@@ -1,4 +1,5 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
+import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import { createHash } from "crypto";
 import { readFileSync } from "fs";
@@ -30,9 +31,7 @@ async function open(page: Page, file: string): Promise<void> {
   await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
     timeout: 30_000,
   });
-  await page
-    .locator('[data-testid="pdf-editor-file-input"]')
-    .setInputFiles(file);
+  await openInTextEditor(page, file);
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
     timeout: 60_000,
   });
@@ -55,9 +54,10 @@ async function editFirstRun(page: Page, text: string): Promise<void> {
   await run.click();
   await page.keyboard.press("End");
   await page.keyboard.type(text, { delay: 25 });
-  await page
-    .locator('[data-testid="pdf-editor-page-0"]')
-    .click({ position: { x: 5, y: 5 } });
+  // Below the text: the selection bar covers the page above the run.
+  const pageZero = page.locator('[data-testid="pdf-editor-page-0"]');
+  const pageBox = await pageZero.boundingBox();
+  await pageZero.click({ position: { x: 5, y: pageBox!.height - 5 } });
   await page.waitForTimeout(600);
 }
 
