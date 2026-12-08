@@ -27,7 +27,7 @@ class SelectableLogEncoderTest {
         SelectableLogEncoder encoder = started(newContext());
 
         assertFalse(encoder.writesJson());
-        assertEquals("INFO hello\n", encode(encoder));
+        assertEquals("INFO hello" + System.lineSeparator(), encode(encoder));
     }
 
     @Test
@@ -35,7 +35,7 @@ class SelectableLogEncoderTest {
         SelectableLogEncoder encoder = started(contextWith(new MockEnvironment()));
 
         assertFalse(encoder.writesJson());
-        assertEquals("INFO hello\n", encode(encoder));
+        assertEquals("INFO hello" + System.lineSeparator(), encode(encoder));
     }
 
     @Test
