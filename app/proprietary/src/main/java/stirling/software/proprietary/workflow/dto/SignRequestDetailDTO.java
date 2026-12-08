@@ -34,4 +34,13 @@ public class SignRequestDetailDTO {
 
     /** Signature fields other participants have already chosen. */
     private List<String> claimedFields = List.of();
+
+    /** This participant chose a certificate on their own device. */
+    private boolean signsOnDevice;
+
+    /** Finalization has applied the marks and waits only for device signatures. */
+    private boolean awaitingDevices;
+
+    /** The device key to sign with while the session waits for this participant; else null. */
+    private java.util.Map<String, Object> deviceSigning;
 }

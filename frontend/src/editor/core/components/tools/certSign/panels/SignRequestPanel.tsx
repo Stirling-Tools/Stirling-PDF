@@ -11,11 +11,13 @@ import { useFileActions } from "@editor/contexts/file/fileHooks";
 import { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import SignControlsPanel from "@editor/components/tools/certSign/panels/SignControlsPanel";
 import { SignRequestCertificateStep } from "@editor/components/tools/certSign/panels/SignRequestCertificateStep";
+import { DeviceSignatureStep } from "@editor/components/tools/certSign/panels/DeviceSignatureStep";
 import {
   buildSignRequestFormData,
   initialSignRequestParameters,
 } from "@editor/hooks/signing/signRequestFormData";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
+import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 import type { SigningRequestData } from "@editor/hooks/signing/useSigningSessionController";
 import { getSubmittedSignaturePreviews } from "@editor/utils/signingPreviews";
 import { ParticipantListPanel } from "@editor/components/tools/certSign/panels/ParticipantListPanel";
@@ -144,11 +146,14 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
     return () => clearInterval(id);
   }, [signControlsVisible]);
 
-  const handleSign = async (parameters: CertSignParameters) => {
+  const handleSign = async (
+    parameters: CertSignParameters,
+    device: HardwareCertificateInfo | null,
+  ) => {
     const previews = overlayApiRef.current?.getSignaturePreviews() || [];
     setSigning(true);
     try {
-      await onSign(buildSignRequestFormData(parameters, previews));
+      await onSign(buildSignRequestFormData(parameters, previews, device));
       overlayApiRef.current?.clearPreviews();
       setChoosingCertificate(false);
     } finally {
@@ -215,7 +220,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             </StatusBadge>
           }
         />
-        {!signRequest.finalized && (
+        {!signRequest.finalized && !signRequest.awaitingDevices && (
           <p className="signing-detail__hint">
             {t(
               "signingDetail.inProgressPreview",
@@ -223,7 +228,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             )}
           </p>
         )}
-        {!canSign && (
+        {!canSign && !signRequest.deviceSigning && (
           <div className="signing-detail__summary" role="status">
             <Icon
               name={
@@ -255,16 +260,28 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
                         "signingDetail.ownerNext",
                         "Return to your session to review everyone's signatures and finalize the document when you are ready.",
                       )
-                    : t(
-                        "signingDetail.awaitingOwner",
-                        "The owner will finalize the document once they are ready.",
-                      )
+                    : signRequest.signsOnDevice
+                      ? t(
+                          "signingDetail.deviceLater",
+                          "Once the owner finalizes the other signatures, you sign here with the certificate on your device.",
+                        )
+                      : t(
+                          "signingDetail.awaitingOwner",
+                          "The owner will finalize the document once they are ready.",
+                        )
                   : t(
                       "signingDetail.viewOnly",
                       "You can still review the document here.",
                     )}
             </p>
           </div>
+        )}
+        {signRequest.deviceSigning && (
+          <DeviceSignatureStep
+            sessionId={signRequest.sessionId}
+            deviceKey={signRequest.deviceSigning}
+            onSigned={onRefresh}
+          />
         )}
         {signRequest.participants && (
           <ParticipantListPanel

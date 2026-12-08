@@ -37,4 +37,7 @@ public class WorkflowSessionResponse {
     private boolean hasProcessedFile;
     private Long originalFileId;
     private Long processedFileId;
+
+    /** Participants whose signature must still come from their own device. */
+    private List<Long> awaitingDeviceSignatures = List.of();
 }

@@ -215,6 +215,7 @@ public class WorkflowSessionService {
     /** Requires an active session, unexpired editor access, and no previous signing decision. */
     public void ensureParticipantCanRespond(WorkflowParticipant participant) {
         requireActiveSession(participant.getWorkflowSession());
+        requireNotAwaitingDevices(participant.getWorkflowSession());
         requireUnexpiredAccess(participant);
         if (participant.getAccessRole() != ShareAccessRole.EDITOR) {
             throw new ResponseStatusException(
@@ -233,7 +234,16 @@ public class WorkflowSessionService {
         }
     }
 
-    private void requireUnexpiredAccess(WorkflowParticipant participant) {
+    // Finalization has applied every other signature; changing who signs now would be lost.
+    private static void requireNotAwaitingDevices(WorkflowSession session) {
+        if (DeviceSigningService.awaiting(session)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This session is being finalized and only waits for device signatures");
+        }
+    }
+
+    void requireUnexpiredAccess(WorkflowParticipant participant) {
         if (participant.isExpired()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Participant access expired");
         }
@@ -553,6 +563,7 @@ public class WorkflowSessionService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Cannot add participants to inactive workflow");
         }
+        requireNotAwaitingDevices(session);
 
         addParticipantsToSession(session, participants);
         log.info("Added {} participants to session {}", participants.size(), sessionId);
@@ -562,6 +573,7 @@ public class WorkflowSessionService {
     @Transactional
     public void removeParticipant(String sessionId, Long participantId, User owner) {
         WorkflowSession session = lockActiveSessionForOwner(sessionId, owner);
+        requireNotAwaitingDevices(session);
 
         WorkflowParticipant participant =
                 workflowParticipantRepository
@@ -858,6 +870,7 @@ public class WorkflowSessionService {
                         .toSigningParticipantPreviews(session, objectMapper));
         dto.setCanSign(
                 session.isActive()
+                        && !DeviceSigningService.awaiting(session)
                         && !participant.hasCompleted()
                         && participant.getAccessRole() == ShareAccessRole.EDITOR);
 
@@ -890,6 +903,13 @@ public class WorkflowSessionService {
         dto.setShowCertificateDetails(stamp.showCertificateDetails());
         dto.setIncludeSummaryPage(stamp.includeSummaryPage());
         dto.setClaimedFields(SigningAppearanceService.claimedFields(session, participant));
+        dto.setDeviceSigning(DeviceSigningService.deviceKeyFor(session, participant));
+        dto.setAwaitingDevices(DeviceSigningService.awaiting(session));
+        dto.setSignsOnDevice(
+                participant.getParticipantMetadata() != null
+                        && participant.getParticipantMetadata().get("certificateSubmission")
+                                instanceof Map<?, ?> submission
+                        && DeviceSigningService.isDevice(submission));
 
         return dto;
     }
@@ -911,7 +931,8 @@ public class WorkflowSessionService {
 
         // After finalization, serve the signed document instead of the original
         StoredFile fileToServe =
-                (session.isFinalized() && session.getProcessedFile() != null)
+                ((session.isFinalized() || DeviceSigningService.awaiting(session))
+                                && session.getProcessedFile() != null)
                         ? session.getProcessedFile()
                         : session.getOriginalFile();
 
@@ -956,14 +977,20 @@ public class WorkflowSessionService {
             metadata = new HashMap<>(existingMetadata);
         }
 
-        ensureCertificateTypeAllowed(request.getCertType());
-        ensureCertificateFilesPresent(
-                request.getCertType(),
-                request.getP12File(),
-                request.getJksFile(),
-                request.getPrivateKeyFile(),
-                request.getCertFile());
-        metadata.put("certificateSubmission", keystoreSubmission(request));
+        Map<String, Object> certSubmission;
+        if (DeviceSigningService.CERT_TYPE.equals(request.getCertType())) {
+            certSubmission = DeviceSigningService.submission(request);
+        } else {
+            ensureCertificateTypeAllowed(request.getCertType());
+            ensureCertificateFilesPresent(
+                    request.getCertType(),
+                    request.getP12File(),
+                    request.getJksFile(),
+                    request.getPrivateKeyFile(),
+                    request.getCertFile());
+            certSubmission = keystoreSubmission(request);
+        }
+        metadata.put("certificateSubmission", certSubmission);
         captureStampAppearance(session, participant, request, metadata);
 
         // 2. Parse wet signatures from JSON string if provided
@@ -1123,6 +1150,34 @@ public class WorkflowSessionService {
         certSubmission.put("reason", request.getReason());
         certSubmission.put("location", request.getLocation());
         return certSubmission;
+    }
+
+    /** The current signed document, before or after its device signatures. */
+    public byte[] readProcessedFile(WorkflowSession session) throws IOException {
+        if (session.getProcessedFile() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "No processed file available for this session");
+        }
+        return readBlob(session.getProcessedFile().getStorageKey());
+    }
+
+    /** Swaps the processed file for {@code fileData}, deleting the one it replaces. */
+    public void replaceProcessedFile(WorkflowSession session, byte[] fileData) throws IOException {
+        StoredFile previous = session.getProcessedFile();
+        String filename =
+                previous != null
+                        ? previous.getOriginalFilename()
+                        : session.getDocumentName().replaceFirst("(?i)\\.pdf$", "") + ".pdf";
+        storeProcessedFile(session, fileData, filename);
+        if (previous != null) {
+            try {
+                storageProvider.delete(previous.getStorageKey());
+            } catch (Exception e) {
+                log.warn("Could not delete replaced signing file {}", previous.getId(), e);
+            }
+            previous.setWorkflowSession(null);
+            storedFileRepository.delete(previous);
+        }
     }
 
     /** Stores the participant's checked stamp, or drops it when the session draws none. */

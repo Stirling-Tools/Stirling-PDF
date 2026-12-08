@@ -3,11 +3,13 @@ package stirling.software.SPDF.service;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.security.KeyStore;
+import java.security.cert.X509Certificate;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.stereotype.Service;
 
 import stirling.software.SPDF.controller.api.security.CertSignController;
+import stirling.software.SPDF.pdf.signature.ExternalSignature;
 import stirling.software.SPDF.pdf.signature.SignatureStampPlacement;
 import stirling.software.SPDF.pdf.signature.StampStyle;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -41,6 +43,26 @@ public class PdfSigningServiceImpl implements PdfSigningService {
                 appearance,
                 signatureLogoStore);
         return outputStream.toByteArray();
+    }
+
+    @Override
+    public byte[] prepareDeviceSignature(
+            byte[] pdfBytes, X509Certificate certificate, Appearance appearance) throws Exception {
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        CertSignController.sign(
+                pdfDocumentFactory,
+                new ByteArrayMultipartFile(pdfBytes, "document.pdf", "application/pdf"),
+                outputStream,
+                CertSignController.CreateSignature.placeholder(certificate),
+                appearance,
+                signatureLogoStore);
+        return outputStream.toByteArray();
+    }
+
+    @Override
+    public byte[] embedDeviceSignature(byte[] prepared, byte[] cms, X509Certificate certificate)
+            throws Exception {
+        return ExternalSignature.embed(prepared, cms, certificate);
     }
 
     @Override
