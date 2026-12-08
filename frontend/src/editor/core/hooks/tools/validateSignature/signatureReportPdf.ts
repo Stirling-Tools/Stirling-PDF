@@ -1,8 +1,6 @@
-import {
-  PdfiumDocument,
-  PdfiumPage,
-  StandardFonts,
-} from "@editor/services/pdfiumDocBuilder";
+import { PdfiumDocument, PdfiumPage } from "@editor/services/pdfiumDocBuilder";
+import { loadReportFonts } from "@editor/services/reportPdf/reportFonts";
+import { isRightToLeftLanguage } from "@editor/services/reportPdf/reportLanguage";
 import type { TFunction } from "i18next";
 import { SignatureValidationReportEntry } from "@editor/types/validateSignature";
 import { REPORT_PDF_FILENAME } from "@editor/hooks/tools/validateSignature/utils/signatureUtils";
@@ -38,13 +36,22 @@ const drawDivider = (
   });
 };
 
+/**
+ * The signature report for `entries` as a PDF in `language` (a BCP 47 tag, the one `t` translates
+ * to). A right-to-left language lays the pages out mirrored.
+ */
 export const createReportPdf = async (
   entries: SignatureValidationReportEntry[],
   t: TFunction<"translation">,
+  language: string,
 ): Promise<File> => {
-  const doc = await PdfiumDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const fonts = await loadReportFonts(language, JSON.stringify(entries));
+  const doc = await PdfiumDocument.create({
+    language,
+    rightToLeft: isRightToLeftLanguage(language),
+  });
+  const font = fonts.regular;
+  const fontBold = fonts.bold;
   const loadThumbnail = createThumbnailLoader(doc);
 
   for (const entry of entries) {
@@ -80,6 +87,7 @@ export const createReportPdf = async (
       statusColor,
       loadThumbnail,
       t,
+      language,
     });
 
     cursorY -= 12;
@@ -147,6 +155,7 @@ export const createReportPdf = async (
         font,
         fontBold,
         t,
+        language,
       });
     }
   }

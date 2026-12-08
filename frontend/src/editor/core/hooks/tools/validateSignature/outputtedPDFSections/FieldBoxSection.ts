@@ -1,6 +1,7 @@
 import { PdfiumFont, PdfiumPage } from "@editor/services/pdfiumDocBuilder";
 import { wrapText } from "@editor/services/reportPdf/reportText";
 import { colorPalette } from "@editor/services/reportPdf/reportPalette";
+import { upperCase } from "@editor/services/reportPdf/reportLanguage";
 
 interface FieldBoxOptions {
   page: PdfiumPage;
@@ -11,6 +12,7 @@ interface FieldBoxOptions {
   width: number;
   label: string;
   value: string;
+  language: string;
 }
 
 export const drawFieldBox = ({
@@ -22,21 +24,32 @@ export const drawFieldBox = ({
   width,
   label,
   value,
+  language,
 }: FieldBoxOptions): number => {
   const labelFontSize = 8;
   const valueFontSize = 11;
   const valueLineHeight = valueFontSize * 1.25;
   const boxPadding = 6;
 
-  page.drawText(label.toUpperCase(), {
-    x,
-    y: top - labelFontSize,
-    size: labelFontSize,
-    font: fontBold,
-    color: colorPalette.textMuted,
+  const labelLineHeight = labelFontSize * 1.25;
+  const labelLines = wrapText(
+    upperCase(label, language),
+    fontBold,
+    labelFontSize,
+    width,
+  );
+  labelLines.forEach((line, index) => {
+    page.drawText(line, {
+      x,
+      y: top - labelFontSize - index * labelLineHeight,
+      size: labelFontSize,
+      font: fontBold,
+      color: colorPalette.textMuted,
+    });
   });
+  const labelHeight = labelFontSize + (labelLines.length - 1) * labelLineHeight;
 
-  const boxTop = top - labelFontSize - 6;
+  const boxTop = top - labelHeight - 6;
   const rawValue = value && value.trim().length > 0 ? value : "--";
   const lines = wrapText(rawValue, font, valueFontSize, width - boxPadding * 2);
   const boxHeight =
@@ -67,5 +80,5 @@ export const drawFieldBox = ({
     textY -= valueLineHeight;
   });
 
-  return labelFontSize + 6 + boxHeight + 6;
+  return labelHeight + 6 + boxHeight + 6;
 };

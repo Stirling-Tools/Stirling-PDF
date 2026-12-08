@@ -25,7 +25,7 @@ export interface ValidateSignatureOperationHook extends ToolOperationHook<Valida
 
 export const useValidateSignatureOperation =
   (): ValidateSignatureOperationHook => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { selectors } = useFileContext();
     const [isLoading, setIsLoading] = useState(false);
     const [status, setStatus] = useState("");
@@ -153,7 +153,11 @@ export const useValidateSignatureOperation =
 
               (async () => {
                 try {
-                  const pdfFile = await createReportPdf(enrichedEntries, t);
+                  const pdfFile = await createReportPdf(
+                    enrichedEntries,
+                    t,
+                    i18n.language,
+                  );
                   setFiles((prev) => [
                     pdfFile,
                     ...prev.filter(
@@ -219,7 +223,7 @@ export const useValidateSignatureOperation =
           setIsLoading(false);
         }
       },
-      [cleanupDownloadUrl, selectors, t],
+      [cleanupDownloadUrl, selectors, t, i18n.language],
     );
 
     const cancelOperation = useCallback(() => {

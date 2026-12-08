@@ -1,10 +1,14 @@
 import type { TFunction } from "i18next";
 import {
   PdfiumDocument,
-  StandardFonts,
   rgb,
   type PdfiumColor,
 } from "@editor/services/pdfiumDocBuilder";
+import { loadReportFonts } from "@editor/services/reportPdf/reportFonts";
+import {
+  isRightToLeftLanguage,
+  upperCase,
+} from "@editor/services/reportPdf/reportLanguage";
 import {
   colorPalette,
   statusTextColor as statusText,
@@ -28,7 +32,11 @@ import {
 } from "@editor/utils/accessibilityAssessment";
 import {
   basicLabel,
+  basicReference,
+  basicTip,
   categoryLabel,
+  categoryReference,
+  categoryTip,
   describeIssue,
   figuresSummary,
   resultLabel,
@@ -73,6 +81,7 @@ const lineHeight = (size: number) => size * 1.35;
 
 const INDENT = 14;
 const DETAIL_LABEL_WIDTH = 84;
+const DETAIL_LABEL_MAX_SHARE = 0.4;
 const HEADER_BOTTOM_PADDING = 18;
 const RESULT_CARD_HEIGHT = 84;
 const RESULT_CARD_INSET = 18;
@@ -106,7 +115,7 @@ function sectionHeading(writer: ReportWriter, title: string) {
     size: TYPE.heading,
     color: colorPalette.textMuted,
   };
-  writer.text(title.toUpperCase(), MARGIN_X, style);
+  writer.text(upperCase(title, writer.language), MARGIN_X, style);
   writer.rule(writer.y + SPACE.xxs);
   writer.y -= SPACE.md;
 }
@@ -206,21 +215,26 @@ function drawChecksRing(
   const width =
     numberWidth + 1 + writer.font.widthOfTextAtSize(outOf, TYPE.ringOutOf);
   const left = cx - width / 2;
+  const outOfWidth = width - numberWidth - 1;
+  // A mirrored page swaps the two, so they are placed swapped to read "8/13" either way.
+  const numberLeft = writer.rightToLeft ? left + outOfWidth + 1 : left;
+  const outOfLeft = writer.rightToLeft ? left : left + numberWidth + 1;
   // Cap height is about 0.7 of the size, so this centres the digits on the ring.
   const baseline = cy - TYPE.ringNumber * 0.35;
   writer.currentPage.drawText(number, {
-    x: left,
+    x: numberLeft,
     y: baseline,
     size: TYPE.ringNumber,
     font: writer.boldFont,
     color: colorPalette.textPrimary,
   });
   writer.currentPage.drawText(outOf, {
-    x: left + numberWidth + 1,
+    x: outOfLeft,
     y: baseline,
     size: TYPE.ringOutOf,
     font: writer.font,
     color: colorPalette.textMuted,
+    direction: "ltr",
   });
 }
 
@@ -369,15 +383,20 @@ function drawCheckbox(writer: ReportWriter, left: number, ticked: boolean) {
   });
   if (!ticked) return;
   const unit = CHECKBOX.size / 8;
+  // A tick is not mirrored in right-to-left text, so it is flipped here to undo the page's mirror.
+  const tickX = (offset: number) =>
+    writer.rightToLeft
+      ? left + CHECKBOX.size - offset * unit
+      : left + offset * unit;
   const tick = { thickness: 1.2, color: rgb(1, 1, 1) };
   page.drawLine({
-    start: { x: left + 1.8 * unit, y: top - 4.2 * unit },
-    end: { x: left + 3.4 * unit, y: top - 5.8 * unit },
+    start: { x: tickX(1.8), y: top - 4.2 * unit },
+    end: { x: tickX(3.4), y: top - 5.8 * unit },
     ...tick,
   });
   page.drawLine({
-    start: { x: left + 3.4 * unit, y: top - 5.8 * unit },
-    end: { x: left + 6.4 * unit, y: top - 2.4 * unit },
+    start: { x: tickX(3.4), y: top - 5.8 * unit },
+    end: { x: tickX(6.4), y: top - 2.4 * unit },
     ...tick,
   });
 }
@@ -462,12 +481,24 @@ function drawIssue(
     size: TYPE.detail,
     color: colorPalette.textPrimary,
   };
+  // As wide as the longest label, so a long one in another language does not run into its value.
+  const labelWidth = Math.min(
+    Math.max(
+      DETAIL_LABEL_WIDTH,
+      ...content.details.map(
+        (detail) =>
+          writer.font.widthOfTextAtSize(detail.label, detailStyle.size) +
+          SPACE.md,
+      ),
+    ),
+    width * DETAIL_LABEL_MAX_SHARE,
+  );
   for (const detail of content.details) {
     const lines = wrapText(
       detail.value,
       writer.font,
       detailStyle.size,
-      width - DETAIL_LABEL_WIDTH,
+      width - labelWidth,
     );
     lines.forEach((line, lineIndex) => {
       writer.ensure(lineHeight(detailStyle.size));
@@ -480,18 +511,25 @@ function drawIssue(
           color: colorPalette.textMuted,
         });
       }
-      writer.text(line, x + DETAIL_LABEL_WIDTH, detailStyle);
+      writer.text(line, x + labelWidth, detailStyle);
     });
   }
   writer.y -= SPACE.md;
 }
 
-/** A breakdown row's label with its status pill at the right edge. */
+/** What a row covers and the standard's clauses, as the on-screen row's tooltip says. */
+interface RowNote {
+  tip: string;
+  reference: string | null;
+}
+
+/** A breakdown row's label with its status pill at the right edge, and its note under the label. */
 function drawRowHeading(
   writer: ReportWriter,
   t: TFunction,
   label: string,
   status: RowStatus,
+  note?: RowNote,
 ) {
   const pill = pillWidth(writer, t);
   drawPill(writer, t, CONTENT_RIGHT - pill, pill, status);
@@ -500,6 +538,15 @@ function drawRowHeading(
     size: TYPE.rowLabel,
     color: colorPalette.textPrimary,
   });
+  if (!note) return;
+  const style: TextStyle = {
+    font: writer.font,
+    size: TYPE.detail,
+    color: colorPalette.textMuted,
+  };
+  const width = CONTENT_WIDTH - pill - SPACE.lg;
+  writer.paragraph(note.tip, MARGIN_X, width, style);
+  if (note.reference) writer.paragraph(note.reference, MARGIN_X, width, style);
 }
 
 function rowDivider(writer: ReportWriter) {
@@ -518,7 +565,9 @@ function drawBreakdown(
     t("checkAccessibility.sections.breakdown", "Breakdown"),
   );
   const figures = figuresSummary(t, report);
-  const rowHeight = lineHeight(TYPE.rowLabel) + SPACE.md;
+  // The label and the first line of its note, kept together.
+  const rowHeight =
+    lineHeight(TYPE.rowLabel) + lineHeight(TYPE.detail) + SPACE.md;
   areas.forEach((area, areaIndex) => {
     const passes = area.issues.length === 0;
     const note = area.id === "altText" ? figures : null;
@@ -530,6 +579,10 @@ function drawBreakdown(
       t,
       categoryLabel(t, area.id),
       passes ? "pass" : "fail",
+      {
+        tip: categoryTip(t, area.id),
+        reference: categoryReference(t, report.profile, area.id),
+      },
     );
     writer.y -= SPACE.sm;
     area.issues.forEach((issue, index) => {
@@ -563,6 +616,10 @@ function drawBreakdown(
       t,
       basicLabel(t, basic.id),
       basic.ok ? "pass" : "fail",
+      {
+        tip: basicTip(t, basic.id),
+        reference: basicReference(t, report.profile, basic.id),
+      },
     );
     writer.y -= SPACE.md;
   }
@@ -594,19 +651,25 @@ export function accessibilityReportPdfName(fileName: string): string {
 }
 
 /**
- * One file's on-screen report as a PDF, with the manual checks the user ticked. Text is set in the
- * standard Helvetica fonts, so characters outside WinAnsi do not render.
+ * One file's on-screen report as a PDF in `language` (a BCP 47 tag, the one `t` translates to), with
+ * the manual checks the user ticked. A right-to-left language lays the pages out mirrored.
  */
 export async function createAccessibilityReportPdf(
   entry: AccessibilityReportEntry,
   t: TFunction,
   manualTicked: ReadonlySet<number>,
+  language: string,
 ): Promise<File> {
-  const doc = await PdfiumDocument.create();
+  const fonts = await loadReportFonts(language, JSON.stringify(entry));
+  const doc = await PdfiumDocument.create({
+    language,
+    rightToLeft: isRightToLeftLanguage(language),
+  });
   const writer = new ReportWriter(doc, {
     layout: LAYOUT,
-    regular: await doc.embedFont(StandardFonts.Helvetica),
-    bold: await doc.embedFont(StandardFonts.HelveticaBold),
+    regular: fonts.regular,
+    bold: fonts.bold,
+    language,
     footerText: t("checkAccessibility.pdf.footer", "Checked with Stirling PDF"),
     pageLabel: (n) => t("checkAccessibility.pdf.page", "Page {{n}}", { n }),
   });

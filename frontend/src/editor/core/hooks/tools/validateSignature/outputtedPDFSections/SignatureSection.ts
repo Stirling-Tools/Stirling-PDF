@@ -4,8 +4,15 @@ import { SignatureValidationSignature } from "@editor/types/validateSignature";
 import { drawFieldBox } from "@editor/hooks/tools/validateSignature/outputtedPDFSections/FieldBoxSection";
 import { drawStatusBadge } from "@editor/hooks/tools/validateSignature/outputtedPDFSections/StatusBadgeSection";
 import { computeSignatureStatus } from "@editor/hooks/tools/validateSignature/utils/signatureStatus";
-import { formatDate } from "@editor/hooks/tools/validateSignature/utils/pdfText";
-import { colorPalette } from "@editor/services/reportPdf/reportPalette";
+import {
+  colorPalette,
+  statusTextColor,
+} from "@editor/services/reportPdf/reportPalette";
+import {
+  formatDateTime,
+  upperCase,
+} from "@editor/services/reportPdf/reportLanguage";
+import { wrapText } from "@editor/services/reportPdf/reportText";
 import { statusKindToPdfColor } from "@editor/hooks/tools/validateSignature/utils/pdfPalette";
 
 interface DrawSignatureSectionOptions {
@@ -19,6 +26,7 @@ interface DrawSignatureSectionOptions {
   font: PdfiumFont;
   fontBold: PdfiumFont;
   t: TFunction<"translation">;
+  language: string;
 }
 
 export const drawSignatureSection = ({
@@ -32,8 +40,11 @@ export const drawSignatureSection = ({
   font,
   fontBold,
   t,
+  language,
 }: DrawSignatureSectionOptions): number => {
   const columnWidth = (contentWidth - columnGap) / 2;
+  const formatDate = (value: string | null | undefined) =>
+    formatDateTime(value, language);
 
   const heading = `${t("validateSignature.signature._value", "Signature")} ${index + 1}`;
   page.drawText(heading, {
@@ -50,7 +61,6 @@ export const drawSignatureSection = ({
   const headingWidth = fontBold.widthOfTextAtSize(heading, 14);
   drawStatusBadge({
     page,
-    font,
     fontBold,
     text: status.label,
     x: marginX + headingWidth + 16,
@@ -59,6 +69,32 @@ export const drawSignatureSection = ({
   });
 
   let nextY = cursorY - 20;
+
+  // Why the badge says what it does, as the on-screen badge's details list does.
+  const notes = [
+    ...status.details
+      .filter((detail) => detail !== signature.errorMessage)
+      .map((detail) => ({ text: detail, color: colorPalette.textMuted })),
+    ...(signature.errorMessage
+      ? [{ text: signature.errorMessage, color: statusTextColor.danger }]
+      : []),
+  ];
+  if (notes.length > 0) {
+    nextY -= 2;
+    for (const note of notes) {
+      for (const line of wrapText(`• ${note.text}`, font, 9.5, contentWidth)) {
+        page.drawText(line, {
+          x: marginX,
+          y: nextY - 9.5,
+          size: 9.5,
+          font,
+          color: note.color,
+        });
+        nextY -= 9.5 * 1.35;
+      }
+    }
+    nextY -= 8;
+  }
 
   const signatureFields = [
     {
@@ -92,6 +128,7 @@ export const drawSignatureSection = ({
       width: columnWidth,
       label: leftField.label,
       value: leftField.value,
+      language,
     });
 
     let rowHeight = leftHeight;
@@ -105,6 +142,7 @@ export const drawSignatureSection = ({
         width: columnWidth,
         label: rightField.label,
         value: rightField.value,
+        language,
       });
       rowHeight = Math.max(leftHeight, rightHeight);
     }
@@ -120,6 +158,21 @@ export const drawSignatureSection = ({
     color: colorPalette.boxBorder,
   });
   nextY -= 20;
+
+  page.drawText(
+    upperCase(
+      t("validateSignature.cert.details", "Certificate Details"),
+      language,
+    ),
+    {
+      x: marginX,
+      y: nextY,
+      size: 9,
+      font: fontBold,
+      color: colorPalette.textMuted,
+    },
+  );
+  nextY -= 16;
 
   const certificateFields = [
     {
@@ -183,6 +236,7 @@ export const drawSignatureSection = ({
       width: columnWidth,
       label: leftField.label,
       value: leftField.value,
+      language,
     });
 
     let rowHeight = leftHeight;
@@ -196,6 +250,7 @@ export const drawSignatureSection = ({
         width: columnWidth,
         label: rightField.label,
         value: rightField.value,
+        language,
       });
       rowHeight = Math.max(leftHeight, rightHeight);
     }

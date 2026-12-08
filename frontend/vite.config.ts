@@ -828,7 +828,8 @@ export default defineConfig(async ({ mode, command }) => {
       },
     },
     optimizeDeps: {
-      exclude: ["@embedpdf/pdfium"],
+      // Both load a .wasm beside their module via import.meta.url, which pre-bundling would break.
+      exclude: ["@embedpdf/pdfium", "harfbuzzjs"],
     },
     // base: "./" produces relative asset URLs which work when dist/ is served
     // at any path (e.g. Spring Boot bundling the frontend at /). But under

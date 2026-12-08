@@ -67,7 +67,7 @@ export function AccessibilityResults({
   selectedFileId,
   onSelectFile,
 }: AccessibilityResultsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { results, isLoading, status } = operation;
   const { setActiveFileId } = useViewer();
   const { actions: navigationActions } = useNavigationActions();
@@ -123,6 +123,7 @@ export function AccessibilityResults({
         entry,
         t,
         manualTicks[entry.fileId] ?? NO_TICKS,
+        i18n.language,
       );
       await downloadFile({ data: pdf, filename: pdf.name });
     } catch (error) {

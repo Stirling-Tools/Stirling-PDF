@@ -47,9 +47,9 @@ export const startReportPage = ({
     cursorY -= 36;
   }
 
-  const pageNumber = doc.getPageCount();
-  page.drawText(`${t("validateSignature.report.page", "Page")} ${pageNumber}`, {
-    x: pageWidth - marginX - 80,
+  const pageLabel = `${t("validateSignature.report.page", "Page")} ${doc.getPageCount()}`;
+  page.drawText(pageLabel, {
+    x: pageWidth - marginX - font.widthOfTextAtSize(pageLabel, 9),
     y: marginY / 2,
     size: 9,
     font,
