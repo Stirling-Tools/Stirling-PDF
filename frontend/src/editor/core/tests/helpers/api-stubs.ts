@@ -306,6 +306,10 @@ export async function mockAppApis(
   await page.route("**/api/v1/ui-data/tessdata-languages", (route: Route) =>
     route.fulfill({ json: { languages: [] } }),
   );
+  // The app loads the OCR languages at start, so every route requests them.
+  await page.route("**/api/v1/ui-data/ocr-pdf", (route: Route) =>
+    route.fulfill({ json: { languages: [] } }),
+  );
 
   // Info sub-resources
   await page.route("**/api/v1/info/wau", (route: Route) =>

@@ -48,6 +48,7 @@ import {
   ViewerGlobalPointerProvider,
   ViewerPagePointerProvider,
 } from "@editor/components/viewer/ViewerPointerProviders";
+import { PDF_RENDER_FILTERS } from "@editor/components/viewer/pdfRenderFilters";
 import { SpreadPluginPackage, SpreadMode } from "@embedpdf/plugin-spread/react";
 import { SearchPluginPackage } from "@embedpdf/plugin-search/react";
 import { ThumbnailPluginPackage } from "@embedpdf/plugin-thumbnail/react";
@@ -78,6 +79,7 @@ import {
 import { CustomSearchLayer } from "@editor/components/viewer/CustomSearchLayer";
 import { useActiveUrlSource } from "@editor/components/viewer/useActiveUrlSource";
 import { ZoomAPIBridge } from "@editor/components/viewer/ZoomAPIBridge";
+import { VIEWER_VIEWPORT_ATTR } from "@editor/components/viewer/usePagesPastInset";
 import { Center, Loader, Stack, Text } from "@mantine/core";
 import { ScrollAPIBridge } from "@editor/components/viewer/ScrollAPIBridge";
 import { RenderFormsBridge } from "@editor/components/viewer/RenderFormsBridge";
@@ -122,7 +124,10 @@ import {
   canPrintPdf,
   pdfEditingLocked,
 } from "@editor/services/pdfPermissions";
-import { signedPdfEditsBlocked } from "@editor/services/pdfAccessService";
+import {
+  signedPdfEditsBlocked,
+  type PdfAccess,
+} from "@editor/services/pdfAccessService";
 
 import { PdfPermissionFlag } from "@embedpdf/models";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
@@ -153,6 +158,7 @@ import { FormFieldCreationOverlay } from "@editor/tools/formFill/FormFieldCreati
 import { FormFieldEditOverlay } from "@editor/tools/formFill/FormFieldEditOverlay";
 import { ButtonAppearanceOverlay } from "@editor/tools/formFill/ButtonAppearanceOverlay";
 import SignatureFieldOverlay from "@editor/components/viewer/SignatureFieldOverlay";
+import { StampGuideLayer } from "@editor/components/viewer/StampGuideLayer";
 import { CommentsSidebar } from "@editor/components/viewer/CommentsSidebar";
 import { CommentAuthorProvider } from "@editor/contexts/CommentAuthorContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
@@ -428,12 +434,6 @@ type SignatureOverlayOptions = Omit<
 >;
 
 type PdfRenderMode = NonNullable<LocalEmbedPDFProps["pdfRenderMode"]>;
-
-const PDF_RENDER_FILTERS: Record<PdfRenderMode, string | undefined> = {
-  normal: undefined,
-  dark: "invert(1) hue-rotate(180deg)",
-  sepia: "sepia(0.7) brightness(0.85)",
-};
 
 const PAGE_PREVIEW_MAX_EDGE = 1024;
 
@@ -768,6 +768,14 @@ function PageLayers({
         selectionActive={isAnnotationMode && !annotationsReadOnly}
         readOnly={annotationsReadOnly}
       />
+      {file && (
+        <StampGuideLayer
+          pageIndex={pageIndex}
+          pdfSource={file}
+          pageWidth={width}
+          pageHeight={height}
+        />
+      )}
       {readOnlySignaturePreviews && (
         <SignaturePreviewLayer
           pageIndex={pageIndex}
@@ -884,6 +892,7 @@ function DocumentViewport({
     <ViewerGlobalPointerProvider documentId={documentId}>
       <Viewport
         documentId={documentId}
+        {...{ [VIEWER_VIEWPORT_ATTR]: "" }}
         style={{
           backgroundColor: "var(--c-bg)",
           height: "100%",
@@ -1035,6 +1044,16 @@ function EditingBridges({
       {enableAnnotations && <AnnotationAPIBridge ref={annotationApiRef} />}
     </>
   );
+}
+
+function exportOriginalFile(
+  pdfAccess: PdfAccess | undefined,
+  file: File | Blob | undefined,
+  urlSource: File | null,
+): Blob | undefined {
+  if (pdfAccess?.encrypted) return file;
+  if (signedPdfEditsBlocked(pdfAccess)) return file ?? urlSource ?? undefined;
+  return undefined;
 }
 
 export function LocalEmbedPDF({
@@ -1889,13 +1908,7 @@ export function LocalEmbedPDF({
             onPasswordRequired={onPasswordRequired}
           />
           <ExportAPIBridge
-            originalFile={
-              pdfAccess?.encrypted
-                ? file
-                : signedPdfEditsBlocked(pdfAccess)
-                  ? (file ?? urlSource ?? undefined)
-                  : undefined
-            }
+            originalFile={exportOriginalFile(pdfAccess, file, urlSource)}
             disabled={
               pendingDocument !== null ||
               (pdfAccess?.encrypted && !file) ||
