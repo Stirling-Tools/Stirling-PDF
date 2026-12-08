@@ -276,7 +276,8 @@ class AnnotationRevision {
       body,
       treeRoot,
       this.nodes,
-      this.pageSlots(treeRoot, pageNum),
+      pageNum,
+      (num) => this.pageSlots(treeRoot, num),
       after,
     );
     // Each Form placed after a kid goes after the last one placed there, so

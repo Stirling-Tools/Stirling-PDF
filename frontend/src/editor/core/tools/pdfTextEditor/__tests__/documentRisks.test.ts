@@ -8,6 +8,8 @@ import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDoc
 
 function mkDoc(opts: {
   signatures?: number;
+  /** Signature fields with no signature in them, which PDFium counts too. */
+  emptyFields?: number;
   formType?: number;
   throwOnSig?: boolean;
   secHandlerRev?: number;
@@ -19,8 +21,11 @@ function mkDoc(opts: {
     module: {
       FPDF_GetSignatureCount: () => {
         if (opts.throwOnSig) throw new Error("no API");
-        return opts.signatures ?? 0;
+        return (opts.signatures ?? 0) + (opts.emptyFields ?? 0);
       },
+      FPDF_GetSignatureObject: (_doc: number, index: number) => index,
+      FPDFSignatureObj_GetContents: (index: number) =>
+        index < (opts.signatures ?? 0) ? 64 : 0,
       FPDF_GetFormType: () => opts.formType ?? 0,
       FPDF_GetSecurityHandlerRevision: () => {
         if (opts.throwOnEncrypt) throw new Error("no API");
@@ -49,6 +54,13 @@ describe("detectSaveRisks", () => {
     expect(describeSaveRisks(r)).toEqual([
       "This document carries 2 digital signatures. Your changes are appended as a new revision, so the signed version stays verifiable, but the document will report as modified since it was signed.",
     ]);
+  });
+
+  it("does not count a signature field nothing has signed", () => {
+    expect(detectSaveRisks(mkDoc({ emptyFields: 1 })).signatures).toBe(0);
+    expect(
+      detectSaveRisks(mkDoc({ signatures: 1, emptyFields: 2 })).signatures,
+    ).toBe(1);
   });
 
   it("flags XFA forms (formType 2/3) but not plain AcroForm (1)", () => {

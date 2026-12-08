@@ -31,6 +31,8 @@ async function makeStore() {
     page: () => page,
     loadedPages: () => [page],
     documentLanguage: () => null,
+    conformanceClaim: () => null,
+    markedTagged: () => false,
     languagesInUse: () => [],
     onArtifactKinds: () => () => {},
     module: {},

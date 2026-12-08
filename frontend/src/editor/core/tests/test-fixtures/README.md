@@ -11,6 +11,19 @@ qpdf --encrypt annotation-test annotation-test 256 -- annotations_out_of_order.p
 qpdf --encrypt annotation-test annotation-test 256 -- link-annotations-sample.pdf encrypted-links.pdf
 ```
 
+## Encrypted portfolio fixture
+
+`portfolio-aes-empty-password.pdf` is a one-page portfolio with two attached text
+files (`first.txt`, `second.txt`), AES-128 encrypted with an empty user password
+and `owner` as the owner password - the shape Acrobat Sign exports. It is what
+`portfolioMembers.test.ts` reads to check that members of a portfolio are listed
+without asking for a password. Regenerate it with:
+
+```sh
+# portfolio.pdf: a page plus two attached files and a /Collection, e.g. made with
+# pdf-lib's PDFDocument.attach() and doc.catalog.set(PDFName.of("Collection"), ...)
+qpdf --encrypt "" owner 128 --use-aes=y -- portfolio.pdf portfolio-aes-empty-password.pdf
+```
 ## Restricted encrypted fixture
 
 `encrypted-restricted.pdf` is `sample.pdf` opened by `open-pass` with a different permissions (owner) password, `owner-pass`, and printing, modifying and copying restricted. Opening it does not grant the owner's rights, so the permissions password has to be verified separately. Regenerate it with qpdf:
@@ -29,6 +42,7 @@ qpdf --encrypt open-pass owner-pass 256 --print=none --modify=none --extract=n -
 - `signature-rewritten.pdf`: `signature-one.pdf` rewritten by `update-metadata`, so its byte range no longer fits the file.
 - `signature-timestamp.pdf`: an RFC 3161 document timestamp from `timestamp-pdf` (DigiCert TSA).
 - `signature-empty-field.pdf`: an empty signature field with no signature value.
+- `signature-visible-empty-field.pdf`: `signature-empty-field.pdf` with the field given a 200x60pt box on page 1, so it can be signed into.
 
 ## Required Test Files
 
