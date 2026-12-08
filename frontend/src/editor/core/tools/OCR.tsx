@@ -124,8 +124,7 @@ const OCR = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
         tooltip: advancedOCRTips,
         content: (
           <AdvancedOCRSettings
-            advancedOptions={ocrParams.parameters.additionalOptions}
-            ocrRenderType={ocrParams.parameters.ocrRenderType}
+            parameters={ocrParams.parameters}
             onParameterChange={ocrParams.updateParameter}
             disabled={endpointLoading}
           />
