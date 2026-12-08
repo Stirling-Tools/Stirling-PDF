@@ -256,6 +256,7 @@ test.describe("PDF text editor - tables", () => {
   test("deletes the selected middle row from a detected PDF table", async ({ page }) => {
     test.setTimeout(180_000);
     await openInTextEditor(
+      page,
       path.join(
         import.meta.dirname,
         "../test-fixtures/merged-table-sample.pdf",
@@ -325,6 +326,7 @@ test.describe("PDF text editor - tables", () => {
   }) => {
     test.setTimeout(180_000);
     await openInTextEditor(
+      page,
       path.join(
         import.meta.dirname,
         "../test-fixtures/merged-table-sample.pdf",
@@ -391,6 +393,7 @@ test.describe("PDF text editor - tables", () => {
   test("deletes the row selected by its row handle", async ({ page }) => {
     test.setTimeout(180_000);
     await openInTextEditor(
+      page,
       path.join(
         import.meta.dirname,
         "../test-fixtures",
@@ -466,6 +469,7 @@ test.describe("PDF text editor - tables", () => {
   }) => {
     test.setTimeout(180_000);
     await openInTextEditor(
+      page,
       path.join(
         import.meta.dirname,
         "../test-fixtures",
@@ -541,6 +545,7 @@ test.describe("PDF text editor - tables", () => {
   }) => {
     test.setTimeout(180_000);
     await openInTextEditor(
+      page,
       path.join(
         import.meta.dirname,
         "../test-fixtures",
