@@ -739,6 +739,17 @@ export function trackEditorReducer(
   }
 }
 
+/** Takes `pageIds` out of every track. */
+export function withoutPages(
+  workspace: TrackWorkspace,
+  pageIds: ReadonlySet<string>,
+): TrackWorkspace {
+  return mapTracks(workspace, (pages) => {
+    const kept = pages.filter((p) => !pageIds.has(p.id));
+    return kept.length === pages.length ? pages : kept;
+  });
+}
+
 /**
  * Takes `pageIds` out of their tracks, in workspace order, and inserts them
  * into `targetFileId` before `beforePageId` (null appends). Returns
@@ -769,10 +780,7 @@ export function movePages(
   // selection onto itself), and it will not exist after the strip below.
   const anchorId = resolveAnchor(target.pages, beforePageId, moving);
 
-  const stripped = mapTracks(workspace, (pages) => {
-    const kept = pages.filter((p) => !moving.has(p.id));
-    return kept.length === pages.length ? pages : kept;
-  });
+  const stripped = withoutPages(workspace, moving);
 
   const targetPages = stripped.tracks[targetFileId]?.pages ?? [];
   const anchorIndex =
