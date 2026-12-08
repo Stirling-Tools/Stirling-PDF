@@ -15,6 +15,7 @@ echo ""
 AUTO_LOGIN=false
 FORCE_ALL_LOGIN=false
 COMPOSE_UP_ARGS=(-d --build)
+COMPOSE_FILES=(-f docker-compose-keycloak-oauth.yml -f docker-compose-keycloak-oauth-adfs.yml)
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --auto)
@@ -113,12 +114,13 @@ elif [ "$AUTO_LOGIN" = true ]; then
     export SECURITY_SSOAUTOLOGIN=true
     export SECURITY_LOGINMETHOD=oauth2
     COMPOSE_UP_ARGS+=(--force-recreate)
+    COMPOSE_FILES=(-f docker-compose-keycloak-oauth.yml)
     echo -e "${GREEN}✓ SSO auto-login enabled (OAuth-only)${NC}"
     echo ""
 fi
 
 echo -e "${YELLOW}▶ Starting Keycloak (OAuth) containers...${NC}"
-docker-compose -f docker-compose-keycloak-oauth.yml up "${COMPOSE_UP_ARGS[@]}" keycloak-oauth-db keycloak-oauth
+docker-compose "${COMPOSE_FILES[@]}" up "${COMPOSE_UP_ARGS[@]}" keycloak-oauth-db keycloak-oauth
 
 echo ""
 echo -e "${YELLOW}▶ Waiting for Keycloak (OAuth)...${NC}"
@@ -141,7 +143,7 @@ fi
 
 echo ""
 echo -e "${YELLOW}▶ Starting Stirling PDF...${NC}"
-docker-compose -f docker-compose-keycloak-oauth.yml up "${COMPOSE_UP_ARGS[@]}" stirling-pdf-oauth
+docker-compose "${COMPOSE_FILES[@]}" up "${COMPOSE_UP_ARGS[@]}" stirling-pdf-oauth
 
 echo ""
 echo -e "${YELLOW}▶ Waiting for Stirling PDF...${NC}"
