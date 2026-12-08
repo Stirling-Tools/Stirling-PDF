@@ -19,6 +19,8 @@ import type { StructureNodes } from "@editor/tools/pdfTextEditor/pdfdoc/structur
 import { unusedObjectNumber } from "@editor/tools/pdfTextEditor/pdfdoc/revision";
 import { encodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
 import type { StructureType } from "@editor/tools/pdfTextEditor/model/structureTypes";
+import type { AddedTable } from "@editor/tools/pdfTextEditor/model/PageStructure";
+import { writeTable } from "@editor/tools/pdfTextEditor/pdfdoc/passes/tableElements";
 
 export interface NewElement {
   pageIndex: number;
@@ -39,6 +41,11 @@ export interface NewElement {
    * the page.
    */
   cutFrom?: boolean;
+  /**
+   * Set for a Table: its rows and cells are written under it, each cell
+   * holding its own MCID, of which `mcid` is one.
+   */
+  table?: AddedTable;
 }
 
 /** Where a new element joins `parent`'s kids: beside `sibling`, or last when that is null or not among them. */
@@ -74,14 +81,18 @@ export async function addElements(
       failed.set(index, "its page has no ParentTree array");
       continue;
     }
-    if (referencedObject(slots[element.mcid] ?? "") !== null) {
+    const mcids = element.table
+      ? element.table.cells.flatMap(({ mcid }) => (mcid === null ? [] : [mcid]))
+      : [element.mcid];
+    if (mcids.some((mcid) => referencedObject(slots[mcid] ?? "") !== null)) {
       failed.set(index, "another element owns its MCID");
       continue;
     }
     if (!sites.has(pageNum)) sites.set(pageNum, pageSites(pdf, pageNum));
     const read = await sites.get(pageNum)!;
-    const carried = read?.sites.some((site) => site.mcid === element.mcid);
-    if (!carried && !element.cutFrom) {
+    const carried = (mcid: number) =>
+      read?.sites.some((site) => site.mcid === mcid) ?? false;
+    if (!element.cutFrom && !mcids.every(carried)) {
       failed.set(index, "the page's content does not carry its MCID");
       continue;
     }
@@ -103,6 +114,10 @@ export async function addElements(
       continue;
     }
     bodies.set(place.parent, joined);
+    if (element.table) {
+      writeTable(pdf, bodies, num, place.parent, pageNum, element.table, slots);
+      continue;
+    }
     const id = element.type === "Note" ? ` /ID ${noteId(num)}` : "";
     bodies.set(
       num,

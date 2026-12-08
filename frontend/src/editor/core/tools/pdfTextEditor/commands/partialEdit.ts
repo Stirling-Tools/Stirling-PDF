@@ -1019,15 +1019,15 @@ export function applyPartialEditPlan(
   const wordNeighbour = (text: string, beforeIdx?: number): number => {
     let last = newMergedFromTexts.length - 1;
     while (last >= 0 && newMergedFromTexts[last] === "") last--;
-    const touching =
-      last >= 0 && /\S$/.test(newMergedFromTexts[last]) && /^\S/.test(text)
-        ? newMergedFromPtrs[last]
-        : beforeIdx !== undefined &&
-            /\S$/.test(text) &&
-            /^\S/.test(plan.prevMergedFromTexts[beforeIdx] ?? "")
-          ? plan.prevMergedFromPtrs[beforeIdx]
-          : 0;
-    return touching;
+    if (last >= 0 && /\S$/.test(newMergedFromTexts[last]) && /^\S/.test(text))
+      return newMergedFromPtrs[last];
+    if (
+      beforeIdx !== undefined &&
+      /\S$/.test(text) &&
+      /^\S/.test(plan.prevMergedFromTexts[beforeIdx] ?? "")
+    )
+      return plan.prevMergedFromPtrs[beforeIdx];
+    return 0;
   };
   const drawsAll = (font: number, text: string): boolean =>
     faceDrawsAll(m, font, text.replace(/\s+/g, ""), page.pagePtr, doc.docPtr);
@@ -1786,17 +1786,22 @@ function placeInsertedPieces(
       after++;
     const last = before >= 0 ? Math.max(...clusterAt(before)) : -1;
     const first = after < pieces.length ? Math.min(...clusterAt(after)) : -1;
-    const target =
-      last >= 0
-        ? last + (last < here ? 1 : 0)
-        : first >= 0
-          ? first - (first < here ? 0 : 1)
-          : Number.isFinite(lineStart)
-            ? Math.min(lineStart, here)
-            : here;
+    const target = insertedPieceTarget(last, first, lineStart, here);
     if (target !== here)
       restoreContentOrder(m, pagePtr, [{ ptr, index: target }]);
   }
+}
+
+function insertedPieceTarget(
+  last: number,
+  first: number,
+  lineStart: number,
+  here: number,
+): number {
+  if (last >= 0) return last + (last < here ? 1 : 0);
+  if (first >= 0) return first - (first < here ? 0 : 1);
+  if (Number.isFinite(lineStart)) return Math.min(lineStart, here);
+  return here;
 }
 
 /** Each ptr with the stretch of `text` it carries, found in order; null when the emit's texts cannot all be placed. */

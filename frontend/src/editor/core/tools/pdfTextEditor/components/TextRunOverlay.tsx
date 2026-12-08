@@ -9,6 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import {
   RENDER_MODE_INVISIBLE,
   type TextRange,
@@ -413,6 +414,12 @@ interface TextRunOverlayProps {
  */
 type EdgeZone = "move" | "resize";
 
+function gripCursor(zone: EdgeZone, dragging: boolean): string {
+  if (zone === "resize") return "ew-resize";
+  if (dragging) return "grabbing";
+  return "grab";
+}
+
 /** How far the grip bands reach outside the box, and into it, in CSS px. */
 const GRIP_OUT_PX = 5;
 const GRIP_IN_PX = 1;
@@ -459,6 +466,18 @@ const GRIP_BANDS: ReadonlyArray<{
   },
 ];
 
+function nearestLine(
+  lines: DOMRect[],
+  text: DOMRect,
+  clientY: number,
+): DOMRect {
+  if (lines.length === 0) return text;
+  if (clientY < text.top) {
+    return lines.reduce((a, b) => (b.top < a.top ? b : a));
+  }
+  return lines.reduce((a, b) => (b.bottom > a.bottom ? b : a));
+}
+
 /**
  * The caret for a click inside the box but above its first line or below its
  * last, where the browser would otherwise put it at the end of the text.
@@ -473,12 +492,7 @@ function caretBesideLines(
   const r = text.getBoundingClientRect();
   if (r.height <= 2 || (clientY >= r.top && clientY <= r.bottom)) return null;
   const boxes = Array.from(text.getClientRects()).filter((b) => b.height > 2);
-  const line =
-    boxes.length === 0
-      ? r
-      : clientY < r.top
-        ? boxes.reduce((a, b) => (b.top < a.top ? b : a))
-        : boxes.reduce((a, b) => (b.bottom > a.bottom ? b : a));
+  const line = nearestLine(boxes, r, clientY);
   // The middle of the nearest line: near the edge of its line box WebKit's
   // hit test misses the glyphs and returns the end of the text.
   const y = (line.top + line.bottom) / 2;
@@ -528,6 +542,97 @@ function growEdgeRoomPx(
   if (edge.side === "right") return edgePx - leftPx;
   const end = run.bounds.x + run.bounds.width;
   return transform.apply(end, run.matrix.f).x * scale - edgePx;
+}
+
+function boxOrigin(
+  runRotation: { deg: number } | null,
+  firstBaselineFromTop: number,
+  scaleX: number,
+): string | undefined {
+  if (runRotation) return `0 ${firstBaselineFromTop}px`;
+  if (scaleX !== 1) return "0 50%";
+  return undefined;
+}
+
+function runTitle(run: TextRunSnapshot, t: TFunction): string | undefined {
+  if (run.locked) {
+    return t(
+      "pdfTextEditor.run.lockedTitle",
+      "Locked - use the Unlock button to edit",
+    );
+  }
+  if (run.textReadOnly) {
+    return t(
+      "pdfTextEditor.run.readOnlyOrderTitle",
+      "This line's text can't be edited: it mixes right-to-left and left-to-right text in an order the editor can't redraw safely",
+    );
+  }
+  return undefined;
+}
+
+function runBackground({
+  showsGlyphs,
+  maskColor,
+  fill,
+  findRange,
+  selected,
+  hovered,
+}: {
+  showsGlyphs: boolean;
+  maskColor: string | null;
+  fill: TextRunSnapshot["fill"];
+  findRange: TextRange | null | undefined;
+  selected: boolean;
+  hovered: boolean;
+}): string {
+  if (showsGlyphs) return maskColor ?? contrastingMaskFor(fill);
+  if (findRange && !canHighlightTextRanges()) {
+    return "color-mix(in srgb, var(--c-highlight) 45%, transparent)";
+  }
+  if (selected) return "rgba(44,123,229,0.10)";
+  if (hovered) return "rgba(44,123,229,0.04)";
+  return "transparent";
+}
+
+function runOutline({
+  locked,
+  hovered,
+  selected,
+  dragging,
+  gripZone,
+  resizeWidthPx,
+}: {
+  locked: boolean | undefined;
+  hovered: boolean;
+  selected: boolean;
+  dragging: boolean;
+  gripZone: EdgeZone | null;
+  resizeWidthPx: number | null;
+}): string {
+  if (locked) {
+    return hovered || selected
+      ? "1px solid rgba(120,120,120,0.55)"
+      : "1px dashed transparent";
+  }
+  if (dragging) return "2px solid #2c7be5";
+  if (selected) {
+    return gripZone || resizeWidthPx !== null
+      ? "2px solid #2c7be5"
+      : "1px solid #2c7be5";
+  }
+  if (hovered) return "1px dashed rgba(44,123,229,0.5)";
+  return "1px dashed transparent";
+}
+
+function runCursor(
+  locked: boolean | undefined,
+  dragging: boolean,
+  resizeWidthPx: number | null,
+): string | undefined {
+  if (locked) return "default";
+  if (dragging) return "grabbing";
+  if (resizeWidthPx !== null) return "ew-resize";
+  return undefined;
 }
 
 /** One editable HTML element per PDF text run. */
@@ -1290,11 +1395,11 @@ export function TextRunOverlay({
   // Rotate about the text's own origin - the left end of its first
   // baseline - which is the point the flow geometry positions. Otherwise
   // scale from the run's own origin, never its centre.
-  const boxTransformOrigin = runRotation
-    ? `0 ${firstBaselineFromTop}px`
-    : fit.scaleX !== 1
-      ? "0 50%"
-      : undefined;
+  const boxTransformOrigin = boxOrigin(
+    runRotation,
+    firstBaselineFromTop,
+    fit.scaleX,
+  );
 
   const isOwnElement = (target: EventTarget | null) =>
     target instanceof Node &&
@@ -1360,12 +1465,7 @@ export function TextRunOverlay({
                   data-grip={zone}
                   style={{
                     ...style,
-                    cursor:
-                      zone === "resize"
-                        ? "ew-resize"
-                        : dragging
-                          ? "grabbing"
-                          : "grab",
+                    cursor: gripCursor(zone, dragging),
                   }}
                   {...gripProps(zone)}
                 />
@@ -1399,19 +1499,7 @@ export function TextRunOverlay({
       // browser's squiggles land on the overlay, not the drawn glyphs.
       spellCheck={false}
       data-locked={run.locked ? "true" : undefined}
-      title={
-        run.locked
-          ? t(
-              "pdfTextEditor.run.lockedTitle",
-              "Locked - use the Unlock button to edit",
-            )
-          : run.textReadOnly
-            ? t(
-                "pdfTextEditor.run.readOnlyOrderTitle",
-                "This line's text can't be edited: it mixes right-to-left and left-to-right text in an order the editor can't redraw safely",
-              )
-            : undefined
-      }
+      title={runTitle(run, t)}
       onKeyDown={(e) => {
         applyPendingRunEdit();
         // A caret parked on the container (a click past the text lands there)
@@ -1610,39 +1698,27 @@ export function TextRunOverlay({
           showsGlyphs && run.stroke && run.strokeWidth
             ? `${run.strokeWidth * scale}px`
             : undefined,
-        backgroundColor: showsGlyphs
-          ? (maskColor ?? contrastingMaskFor(run.fill))
-          : findRange && !canHighlightTextRanges()
-            ? "color-mix(in srgb, var(--c-highlight) 45%, transparent)"
-            : selected
-              ? "rgba(44,123,229,0.10)"
-              : hovered
-                ? "rgba(44,123,229,0.04)"
-                : "transparent",
+        backgroundColor: runBackground({
+          showsGlyphs,
+          maskColor,
+          fill: run.fill,
+          findRange,
+          selected,
+          hovered,
+        }),
         caretColor: toCssHex(run.fill),
         // Selected keeps a ring: the 10% tint alone is near-invisible over a
         // coloured band. Locked gets a muted ring so it does not read as
         // something you can type into.
-        outline: run.locked
-          ? hovered || selected
-            ? "1px solid rgba(120,120,120,0.55)"
-            : "1px dashed transparent"
-          : dragging
-            ? "2px solid #2c7be5"
-            : selected
-              ? gripZone || resizeWidthPx !== null
-                ? "2px solid #2c7be5"
-                : "1px solid #2c7be5"
-              : hovered
-                ? "1px dashed rgba(44,123,229,0.5)"
-                : "1px dashed transparent",
-        cursor: run.locked
-          ? "default"
-          : dragging
-            ? "grabbing"
-            : resizeWidthPx !== null
-              ? "ew-resize"
-              : undefined,
+        outline: runOutline({
+          locked: run.locked,
+          hovered,
+          selected,
+          dragging,
+          gripZone,
+          resizeWidthPx,
+        }),
+        cursor: runCursor(run.locked, dragging, resizeWidthPx),
         // Clip, never scroll: a box scrolled to keep the caret in view slides
         // every glyph in it off the page's own. Typed text the box cannot
         // wrap widens it instead (`fitWidthPx`).

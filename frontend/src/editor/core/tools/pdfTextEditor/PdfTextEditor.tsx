@@ -59,6 +59,7 @@ import { EditorHeaderHelp } from "@editor/tools/pdfTextEditor/components/EditorH
 import "@editor/tools/pdfTextEditor/PdfTextEditor.css";
 import type { PagePoint } from "@editor/tools/pdfTextEditor/store/contextMenu";
 import {
+  EditorAwaySidebar,
   EditorSidebar,
   type SidebarProps,
 } from "@editor/tools/pdfTextEditor/components/EditorSidebar";
@@ -965,6 +966,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     store,
     state: panel.state,
     selection: panel.selection,
+    fileId: sourceFileId,
+    fileName: openedFileName,
     ...inspector,
   };
 
@@ -1039,7 +1042,16 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         selectedTool === "pdfTextEditor" && (
           <>
             <EditorHeaderHelp onShowHelp={onShowHelp} />
-            <EditorSidebar {...sidebarProps} desktop />
+            {state.hasDocument && workbench !== "viewer" ? (
+              <EditorAwaySidebar
+                fileId={sourceFileId}
+                fileName={openedFileName}
+                dirty={state.dirty}
+                onReturn={pinWorkbench}
+              />
+            ) : (
+              <EditorSidebar {...sidebarProps} desktop />
+            )}
           </>
         )
       )}

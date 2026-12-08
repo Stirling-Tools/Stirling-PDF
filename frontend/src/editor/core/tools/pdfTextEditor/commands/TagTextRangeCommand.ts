@@ -716,6 +716,7 @@ export function rangeTagTypes(
   } catch {
     return [];
   }
+  if (structure.addedTable(owner.mcids[0])) return [];
   const splits = structure.canSplit(owner);
   return TEXT_RANGE_TYPES.filter((type) => splits || isInlineType(type));
 }

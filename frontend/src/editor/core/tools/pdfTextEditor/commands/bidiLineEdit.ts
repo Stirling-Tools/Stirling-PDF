@@ -472,10 +472,16 @@ export function planBidiLineEdit(
   });
   const { start, prevEnd, nextEnd } = wordAlignedDiff(prev, next);
   const shift = nextEnd - prevEnd;
-  const toNext = (unit: number) =>
-    unit < start ? unit : unit >= prevEnd ? unit + shift : -1;
-  const toPrev = (unit: number) =>
-    unit < start ? unit : unit >= nextEnd ? unit - shift : -1;
+  const toNext = (unit: number) => {
+    if (unit < start) return unit;
+    if (unit >= prevEnd) return unit + shift;
+    return -1;
+  };
+  const toPrev = (unit: number) => {
+    if (unit < start) return unit;
+    if (unit >= nextEnd) return unit - shift;
+    return -1;
+  };
   const anew = Array.from(next, (_, unit) => unit >= start && unit < nextEnd);
   const touched = new Set<LineObject>();
   const touch = (object: LineObject): boolean => {
@@ -732,6 +738,12 @@ function sourceUnit(plan: BidiLineEditPlan, unit: number): number {
   return Math.max(plan.prevEnd, unit - plan.shift);
 }
 
+function insertionIndex(indices: number[], after: boolean): number | undefined {
+  if (indices.length === 0) return undefined;
+  if (after) return Math.max(...indices) + 1;
+  return Math.min(...indices);
+}
+
 // Text extraction and screen readers follow content order, so a new stretch goes straight after the object drawing the text before it, not at the end of the page.
 function placeInReadingOrder(
   m: WrappedPdfiumModule,
@@ -768,12 +780,7 @@ function placeInReadingOrder(
         ? [last.ptr]
         : [anchor.ptr, ...anchor.followers];
     const indices = [...contentIndices(m, pagePtr, cluster).values()];
-    const index =
-      indices.length === 0
-        ? undefined
-        : after
-          ? Math.max(...indices) + 1
-          : Math.min(...indices);
+    const index = insertionIndex(indices, after);
     word.ptrs.forEach((ptr, i) => {
       if (index === undefined || !insertAt(pagePtr, ptr, index + i))
         m.FPDFPage_InsertObject(pagePtr, ptr);
@@ -812,12 +819,11 @@ export function applyBidiLineEdit(
   const texts = drawing.map((object) => prev.slice(object.start, object.end));
   const size = Math.max(4, run.fontSize);
   const fallbackFamily = fallbackFamilyFor(run.fontId);
-  const toPrev = (unit: number) =>
-    unit < plan.start
-      ? unit
-      : unit - plan.shift >= plan.prevEnd
-        ? unit - plan.shift
-        : -1;
+  const toPrev = (unit: number) => {
+    if (unit < plan.start) return unit;
+    if (unit - plan.shift >= plan.prevEnd) return unit - plan.shift;
+    return -1;
+  };
   const sourceGlyph = (unit: number) =>
     toPrev(unit) >= 0 ? map.glyphOf[toPrev(unit)] : -1;
   const sourceObjectOf = (word: Word): number => {
@@ -894,12 +900,11 @@ export function applyBidiLineEdit(
   for (const ptr of plan.removePtrs) removeTextObject(m, page, ptr, 0);
   const slant = slantOf(run.matrix);
 
-  const widthOf = (item: Item): number =>
-    item.kind === "space"
-      ? item.width
-      : item.kind === "word"
-        ? words.get(item)!.width
-        : map.glyphs[item.last].right - map.glyphs[item.first].left;
+  const widthOf = (item: Item): number => {
+    if (item.kind === "space") return item.width;
+    if (item.kind === "word") return words.get(item)!.width;
+    return map.glyphs[item.last].right - map.glyphs[item.first].left;
+  };
   interface Piece {
     ptrs: number[];
     text: string;

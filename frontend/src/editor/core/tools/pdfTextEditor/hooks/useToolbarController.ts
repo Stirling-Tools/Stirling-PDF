@@ -9,6 +9,7 @@ import { useSelectionActions } from "@editor/tools/pdfTextEditor/hooks/useSelect
 import { useAccessibilityReview } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityReview";
 import { useImageAccessibility } from "@editor/tools/pdfTextEditor/hooks/useImageAccessibility";
 import { useTextAccessibility } from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
+import { useTableAccessibility } from "@editor/tools/pdfTextEditor/hooks/useTableAccessibility";
 import {
   isScanRun,
   scanDrawnFont,
@@ -114,6 +115,7 @@ export function useToolbarController(
   const imageA11y = useImageAccessibility(store, state, selection);
   const a11yReview = useAccessibilityReview(store, state);
   const textA11y = useTextAccessibility(store, state, selection);
+  const tableA11y = useTableAccessibility(store, state, selection);
 
   const onToggleLock = useCallback(() => {
     const doc = store.document;
@@ -704,6 +706,7 @@ export function useToolbarController(
     textInner: textA11y.inner,
     textUntaggedLinks: textA11y.untaggedLinks,
     textUndescribedLinks: textA11y.undescribedLinks,
+    table: tableA11y,
     selectionAllLocked,
     selectionTextReadOnly,
     hasRunSelection: selection.runIds.length > 0,

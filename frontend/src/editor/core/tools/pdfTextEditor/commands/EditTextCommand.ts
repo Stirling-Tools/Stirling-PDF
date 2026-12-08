@@ -29,6 +29,7 @@ import {
   sampleBackground,
   measureScanInk,
 } from "@editor/tools/pdfTextEditor/pdfium/BackgroundSampler";
+import { markArtifact } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import {
   charcodesResolveFully,
   faceDrawsAll,
@@ -228,6 +229,37 @@ function planIsPureInsert(plan: PartialEditPlan): boolean {
   return (
     plan.removePtrs.length === 0 && plan.ops.every((op) => op.type !== "modify")
   );
+}
+
+function borrowedFontPtr(
+  m: WrappedPdfiumModule,
+  run: TextRun,
+  borrowPtrs: number[],
+  borrowTexts: string[],
+  text: string,
+  reuseSourceFont: boolean,
+  coveredWordsOnly: boolean,
+  candidateFontPtr: number,
+): number {
+  if (reuseSourceFont)
+    return (
+      bestFontPtrForText(m, borrowPtrs, borrowTexts, text) ||
+      (run.pdfiumObjPtr ? safeGetFont(m, run.pdfiumObjPtr) : 0)
+    );
+  if (coveredWordsOnly)
+    return (
+      bestFontPtrForText(m, borrowPtrs, borrowTexts, text) || candidateFontPtr
+    );
+  return 0;
+}
+
+function removedSlotPtrs(
+  entry: ParagraphEditPlan["perSlot"][number] | undefined,
+  prevSlot: ParagraphLineSlot,
+): number[] {
+  if (!entry) return [];
+  if (entry.plan) return entry.plan.removePtrs.map((r) => r.ptr);
+  return prevSlot.mergedFromPtrs;
 }
 
 const BLACK = { r: 0, g: 0, b: 0, a: 255 };
@@ -837,13 +869,16 @@ export class EditTextCommand implements Command {
       candidateFontPtr !== 0;
     const originalFontPtr =
       this.nextFont?.ptr ||
-      (canReuseFont && !scanText
-        ? bestFontPtrForText(m, borrowPtrs, borrowTexts, this.nextText) ||
-          (run.pdfiumObjPtr ? safeGetFont(m, run.pdfiumObjPtr) : 0)
-        : coveredWordsOnly
-          ? bestFontPtrForText(m, borrowPtrs, borrowTexts, this.nextText) ||
-            candidateFontPtr
-          : 0);
+      borrowedFontPtr(
+        m,
+        run,
+        borrowPtrs,
+        borrowTexts,
+        this.nextText,
+        canReuseFont && !scanText,
+        coveredWordsOnly,
+        candidateFontPtr,
+      );
     // Read before the source objects go: a run mixing bold and regular keeps each word's face, and a letter
     // drawn in another font because the run's own lacks it stays in that font.
     const oneLine =
@@ -910,6 +945,7 @@ export class EditTextCommand implements Command {
     if (!allRemoved && bg.confident) {
       this.coverRectPtr = emitFillRect(m, page, run.bounds, bg.fill);
       if (this.coverRectPtr) {
+        markArtifact(m, doc.docPtr, this.coverRectPtr);
         this.createdPtrs.push(this.coverRectPtr);
         run.coverRectPtr = this.coverRectPtr;
       }
@@ -926,7 +962,10 @@ export class EditTextCommand implements Command {
         // The box is measured ink already; wide padding clips the next line.
         0.5,
       );
-      if (scanCover) this.createdPtrs.push(scanCover);
+      if (scanCover) {
+        markArtifact(m, doc.docPtr, scanCover);
+        this.createdPtrs.push(scanCover);
+      }
       this.scanSource = { fill: run.fill, fontSize: run.fontSize };
       run.fill = scanInk.fill;
       run.renderMode = 0;
@@ -1440,13 +1479,7 @@ export class EditTextCommand implements Command {
         }
         // A fresh-emit slot (plan === null) had ALL its original objects
         // removed during apply, so re-emit every one of them on revert.
-        const removed = new Set(
-          entry
-            ? entry.plan
-              ? entry.plan.removePtrs.map((r) => r.ptr)
-              : prevSlot.mergedFromPtrs
-            : [],
-        );
+        const removed = new Set(removedSlotPtrs(entry, prevSlot));
         lines.push({
           baselineY: prevSlot.baselineY,
           fontSize: prevSlot.fontSize,

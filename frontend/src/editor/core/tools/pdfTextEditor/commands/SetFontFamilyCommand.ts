@@ -355,11 +355,12 @@ export class SetFontFamilyCommand implements Command {
       lines: lines.map(({ text, tags }) => ({ text, tags })),
       origins: lines.map((line) => ({ x: line.x, y: line.y })),
       originalFontPtr: targetFont,
-      originalFontSubset: !targetFont
-        ? run.fontSubset
-        : run.documentFont?.fontId === this.nextFamily
-          ? run.documentFont.subset
-          : isSubsetFont(doc.module, targetFont),
+      originalFontSubset: targetFontSubset(
+        doc,
+        run,
+        targetFont,
+        this.nextFamily,
+      ),
       fallbackFamily: targetFont
         ? fallbackFamilyFor(this.nextFamily)
         : this.nextFamily,
@@ -486,6 +487,17 @@ const DRAWS_NOTHING = /\p{Cf}/u;
 
 export function isSubsetFont(m: WrappedPdfiumModule, font: number): boolean {
   return /^[A-Z]{6}\+/.test(readFontName(m, font) ?? "");
+}
+
+function targetFontSubset(
+  doc: EditorDocument,
+  run: TextRun,
+  targetFont: number,
+  family: string,
+): boolean {
+  if (!targetFont) return run.fontSubset;
+  if (run.documentFont?.fontId === family) return run.documentFont.subset;
+  return isSubsetFont(doc.module, targetFont);
 }
 
 export function losesLetters(dropped: readonly string[]): boolean {

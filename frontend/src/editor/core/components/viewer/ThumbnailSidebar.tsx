@@ -27,6 +27,73 @@ interface ThumbnailSidebarProps {
   rightOffsetRem?: number;
 }
 
+function PageThumbnail({
+  thumbnail,
+  pageNumber,
+}: {
+  thumbnail: string | undefined;
+  pageNumber: number;
+}) {
+  const { t } = useTranslation();
+  if (thumbnail && thumbnail !== "error") {
+    return (
+      <PrivateContent>
+        <img
+          src={thumbnail}
+          alt={t("viewer.thumbnails.thumbnailAlt", "Page {{page}} thumbnail", {
+            page: pageNumber,
+          })}
+          style={{
+            maxWidth: "100%",
+            height: "auto",
+            borderRadius: "4px",
+            boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+            border: "1px solid var(--c-border-subtle)",
+          }}
+        />
+      </PrivateContent>
+    );
+  }
+  if (thumbnail === "error") {
+    return (
+      <div
+        style={{
+          width: "100%",
+          aspectRatio: "11.5 / 15",
+          backgroundColor: "var(--color-red-50)",
+          border: "1px solid var(--color-red-200)",
+          borderRadius: "4px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "var(--color-red-500)",
+          fontSize: "12px",
+        }}
+      >
+        {t("viewer.thumbnails.failed", "Failed")}
+      </div>
+    );
+  }
+  return (
+    <div
+      style={{
+        width: "100%",
+        aspectRatio: "11.5 / 15",
+        backgroundColor: "var(--c-surface-sunken)",
+        border: "1px solid var(--c-border-subtle)",
+        borderRadius: "4px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: "var(--c-text-subtle)",
+        fontSize: "12px",
+      }}
+    >
+      {t("loading", "Loading...")}
+    </div>
+  );
+}
+
 export function ThumbnailSidebar({
   visible,
   onToggle,
@@ -35,12 +102,30 @@ export function ThumbnailSidebar({
   rightOffsetRem = 0,
 }: ThumbnailSidebarProps) {
   const { t } = useTranslation();
-  const { getScrollState, scrollActions, getThumbnailAPI } = useViewer();
+  const {
+    getScrollState,
+    scrollActions,
+    getThumbnailAPI,
+    registerImmediateScrollUpdate,
+  } = useViewer();
   const [thumbnails, setThumbnails] = useState<{ [key: number]: string }>({});
   const laidOutPages = useLaidOutPages(pageLayout);
 
   const scrollState = getScrollState();
   const thumbnailAPI = getThumbnailAPI();
+
+  // getScrollState() is a snapshot taken at render, so the page being read is
+  // followed through the scroll notifier instead.
+  const [currentPage, setCurrentPage] = useState(scrollState.currentPage);
+  const currentPageRef = useRef(currentPage);
+  currentPageRef.current = currentPage;
+  useEffect(
+    () => registerImmediateScrollUpdate((page) => setCurrentPage(page)),
+    [registerImmediateScrollUpdate],
+  );
+  useEffect(() => {
+    setCurrentPage(scrollState.currentPage);
+  }, [scrollState.currentPage]);
 
   const thumbnailsRef = useRef(thumbnails);
   useEffect(() => {
@@ -75,18 +160,18 @@ export function ThumbnailSidebar({
         { length: scrollState.totalPages },
         (_, i) => i,
       );
-      const currentPage = scrollState.currentPage - 1;
+      const startPage = currentPageRef.current - 1;
 
       // Group pages by priority:
       // 1. Current page
       // 2. Visible neighbors (current +/- 3)
       // 3. Everything else
       const prioritized = [
-        ...allPages.filter((i) => i === currentPage),
+        ...allPages.filter((i) => i === startPage),
         ...allPages.filter(
-          (i) => i !== currentPage && Math.abs(i - currentPage) <= 3,
+          (i) => i !== startPage && Math.abs(i - startPage) <= 3,
         ),
-        ...allPages.filter((i) => Math.abs(i - currentPage) > 3),
+        ...allPages.filter((i) => Math.abs(i - startPage) > 3),
       ];
 
       const CONCURRENCY_LIMIT = 3;
@@ -143,13 +228,7 @@ export function ThumbnailSidebar({
     return () => {
       isCancelled = true;
     };
-  }, [
-    visible,
-    scrollState.totalPages,
-    thumbnailAPI,
-    scrollState.currentPage,
-    laidOutPages,
-  ]);
+  }, [visible, scrollState.totalPages, thumbnailAPI, laidOutPages]);
 
   const handlePageClick = (pageIndex: number) => {
     const pageNumber = pageIndex + 1; // Convert to 1-based
@@ -221,9 +300,7 @@ export function ThumbnailSidebar({
                       role="button"
                       tabIndex={0}
                       aria-current={
-                        scrollState.currentPage === pageIndex + 1
-                          ? "page"
-                          : undefined
+                        currentPage === pageIndex + 1 ? "page" : undefined
                       }
                       onClick={() => handlePageClick(pageIndex)}
                       onKeyDown={(e) => {
@@ -237,11 +314,11 @@ export function ThumbnailSidebar({
                         borderRadius: "8px",
                         padding: "8px",
                         backgroundColor:
-                          scrollState.currentPage === pageIndex + 1
+                          currentPage === pageIndex + 1
                             ? "var(--color-primary-100)"
                             : "transparent",
                         border:
-                          scrollState.currentPage === pageIndex + 1
+                          currentPage === pageIndex + 1
                             ? "2px solid var(--color-primary-500)"
                             : "2px solid transparent",
                         transition: "all 0.2s ease",
@@ -251,72 +328,21 @@ export function ThumbnailSidebar({
                         gap: "8px",
                       }}
                       onMouseEnter={(e) => {
-                        if (scrollState.currentPage !== pageIndex + 1) {
+                        if (currentPage !== pageIndex + 1) {
                           e.currentTarget.style.backgroundColor =
                             "var(--c-hover)";
                         }
                       }}
                       onMouseLeave={(e) => {
-                        if (scrollState.currentPage !== pageIndex + 1) {
+                        if (currentPage !== pageIndex + 1) {
                           e.currentTarget.style.backgroundColor = "transparent";
                         }
                       }}
                     >
-                      {/* Thumbnail Image */}
-                      {thumbnails[pageIndex] &&
-                      thumbnails[pageIndex] !== "error" ? (
-                        <PrivateContent>
-                          <img
-                            src={thumbnails[pageIndex]}
-                            alt={t(
-                              "viewer.thumbnails.thumbnailAlt",
-                              "Page {{page}} thumbnail",
-                              { page: pageIndex + 1 },
-                            )}
-                            style={{
-                              maxWidth: "100%",
-                              height: "auto",
-                              borderRadius: "4px",
-                              boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-                              border: "1px solid var(--c-border-subtle)",
-                            }}
-                          />
-                        </PrivateContent>
-                      ) : thumbnails[pageIndex] === "error" ? (
-                        <div
-                          style={{
-                            width: "100%",
-                            aspectRatio: "11.5 / 15",
-                            backgroundColor: "var(--color-red-50)",
-                            border: "1px solid var(--color-red-200)",
-                            borderRadius: "4px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: "var(--color-red-500)",
-                            fontSize: "12px",
-                          }}
-                        >
-                          {t("viewer.thumbnails.failed", "Failed")}
-                        </div>
-                      ) : (
-                        <div
-                          style={{
-                            width: "100%",
-                            aspectRatio: "11.5 / 15",
-                            backgroundColor: "var(--c-surface-sunken)",
-                            border: "1px solid var(--c-border-subtle)",
-                            borderRadius: "4px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: "var(--c-text-subtle)",
-                            fontSize: "12px",
-                          }}
-                        >
-                          {t("loading", "Loading...")}
-                        </div>
-                      )}
+                      <PageThumbnail
+                        thumbnail={thumbnails[pageIndex]}
+                        pageNumber={pageIndex + 1}
+                      />
 
                       {/* Page Number */}
                       <div
@@ -324,7 +350,7 @@ export function ThumbnailSidebar({
                           fontSize: "12px",
                           fontWeight: 500,
                           color:
-                            scrollState.currentPage === pageIndex + 1
+                            currentPage === pageIndex + 1
                               ? "var(--c-accent-fg, var(--c-primary))"
                               : "var(--c-text-subtle)",
                         }}
