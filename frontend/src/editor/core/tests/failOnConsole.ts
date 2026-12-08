@@ -42,13 +42,20 @@ const expectations: Expectation[] = [];
  */
 export function installFailOnConsole(): void {
   const spies: MockInstance[] = [];
+  // Taken once, before any test can spy on console: re-reading console[method]
+  // per test picks up a spy that a test left in place, and the passthrough
+  // then calls itself until the stack overflows.
+  const originals: Record<ConsoleMethod, (...args: unknown[]) => void> = {
+    error: console.error.bind(console),
+    warn: console.warn.bind(console),
+  };
 
   beforeEach(() => {
     captured.length = 0;
     expectations.length = 0;
     spies.length = 0;
     for (const method of WATCHED) {
-      const original = console[method].bind(console);
+      const original = originals[method];
       const spy = vi
         .spyOn(console, method)
         .mockImplementation((...args: unknown[]) => {
