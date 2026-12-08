@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import stirling.software.jpdfium.model.Rect;
 import stirling.software.proprietary.formdetection.inference.Yolo;
 import stirling.software.proprietary.formdetection.model.DetectedField;
 
@@ -51,6 +52,29 @@ class PageRasterizerRotationTest {
 
     private PageRasterizer rasterizer() {
         return new PageRasterizer();
+    }
+
+    @Test
+    void clipsCropBoxToMediaBox() {
+        Rect media = new Rect(0, 0, 200, 300);
+        Rect crop = new Rect(-10, -20, 240, 360);
+
+        Rect effective = PageRasterizer.effectiveCropBox(media, crop);
+
+        assertEquals(0f, effective.x());
+        assertEquals(0f, effective.y());
+        assertEquals(200f, effective.width());
+        assertEquals(300f, effective.height());
+    }
+
+    @Test
+    void fallsBackToMediaBoxWhenCropBoxDoesNotOverlap() {
+        Rect media = new Rect(0, 0, 200, 300);
+        Rect crop = new Rect(400, 400, 10, 10);
+
+        Rect effective = PageRasterizer.effectiveCropBox(media, crop);
+
+        assertEquals(media, effective);
     }
 
     /** Gather the streamed pages; these fixtures are one page, so holding them all is fine. */
