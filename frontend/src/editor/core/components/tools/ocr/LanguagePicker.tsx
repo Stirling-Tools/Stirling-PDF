@@ -1,14 +1,28 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Text, Loader } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import {
+  getAutoOcrLanguage,
   getBrowserLanguagesForOcr,
   getOcrDisplayName,
 } from "@editor/utils/languageMapping";
+import apiClient from "@editor/services/apiClient";
+import { formatFileSize } from "@editor/utils/fileUtils";
+import { extractErrorMessage } from "@editor/utils/toolErrorHandler";
+import { Icon } from "@editor/ui/Icon";
 import {
   OCR_LANGUAGES_ENDPOINT,
+  OCR_LANGUAGE_CATALOG_ENDPOINT,
+  type OcrLanguageCatalog,
   autoOcrLanguage,
+  ocrLanguageCatalogQuery,
   ocrLanguagesQuery,
 } from "@editor/hooks/tools/ocr/ocrLanguages";
 import DropdownListWithFooter, {
@@ -40,13 +54,28 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
   autoFillFromBrowserLanguage = true,
 }) => {
   const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
   const resolvedPlaceholder = placeholder ?? t("dropdownList.selectLanguages");
+  const [installing, setInstalling] = useState<string[]>([]);
+  const [installError, setInstallError] = useState<string | null>(null);
   const [hasAutoFilled, setHasAutoFilled] = useState(false);
+  // Installs finish after the click that started them; the selection may have moved on.
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
+
   const {
     data: languages,
     isPending: isLoadingLanguages,
     error,
   } = useQuery(ocrLanguagesQuery(languagesEndpoint));
+  // Only the app's own OCR backend can add languages.
+  const ownBackend = languagesEndpoint === OCR_LANGUAGES_ENDPOINT;
+  const { data: catalog } = useQuery({
+    ...ocrLanguageCatalogQuery(),
+    enabled: ownBackend,
+  });
 
   useEffect(() => {
     if (error) {
@@ -54,69 +83,171 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
     }
   }, [error]);
 
-  const availableLanguages = useMemo<DropdownItem[]>(() => {
-    if (!languages) {
-      return [];
-    }
+  const installedLanguages = useMemo(
+    () => [...new Set(languages ?? [])],
+    [languages],
+  );
+  const installable = useMemo(
+    () => (ownBackend && catalog?.canInstall ? catalog.installable : []),
+    [ownBackend, catalog],
+  );
 
-    const displayNames =
-      typeof Intl.DisplayNames !== "undefined"
+  const displayNames = useMemo(
+    () =>
+      typeof Intl.DisplayNames !== "undefined" && i18n.language
         ? new Intl.DisplayNames([i18n.language], { type: "language" })
+        : null,
+    [i18n.language],
+  );
+
+  const displayName = useCallback(
+    (lang: string) => {
+      const langKey = `lang.${lang}`;
+      const translatedFromKey = t(langKey);
+      const hasKeyTranslation = translatedFromKey !== langKey;
+      const intlTranslatedName = displayNames
+        ? getBrowserLanguagesForOcr(lang)
+            .map((code) => displayNames.of(code))
+            .find((name): name is string => Boolean(name))
         : null;
+      return (
+        (hasKeyTranslation ? translatedFromKey : null) ||
+        intlTranslatedName ||
+        t(`ocr.languages.${lang}`, getOcrDisplayName(lang))
+      );
+    },
+    [displayNames, t],
+  );
 
-    return [...new Set(languages)]
-      .map((lang) => {
-        const displayName = getOcrDisplayName(lang);
-        const browserLanguageCodes = getBrowserLanguagesForOcr(lang);
+  const suggested = useMemo(
+    () => getAutoOcrLanguage(i18n.language),
+    [i18n.language],
+  );
 
-        const langKey = `lang.${lang}`;
-        const translatedFromKey = t(langKey);
-        const hasKeyTranslation = translatedFromKey !== langKey;
+  // Every reader of the installed list (Automate included) sees a newly added language.
+  const applyCatalog = useCallback(
+    (next: OcrLanguageCatalog) => {
+      queryClient.setQueryData(ocrLanguageCatalogQuery().queryKey, next);
+      queryClient.setQueryData(
+        ocrLanguagesQuery(languagesEndpoint).queryKey,
+        next.installed,
+      );
+    },
+    [queryClient, languagesEndpoint],
+  );
 
-        const intlTranslatedName = displayNames
-          ? browserLanguageCodes
-              .map((code) => displayNames.of(code))
-              .find((name): name is string => Boolean(name))
-          : null;
+  const install = useCallback(
+    async (code: string) => {
+      setInstalling((current) => [...current, code]);
+      setInstallError(null);
+      try {
+        const { data } = await apiClient.post<OcrLanguageCatalog>(
+          `${OCR_LANGUAGE_CATALOG_ENDPOINT}/${encodeURIComponent(code)}`,
+          undefined,
+          { timeout: 0 },
+        );
+        applyCatalog(data);
+        if (data.installed.includes(code) && !valueRef.current.includes(code)) {
+          onChange([...valueRef.current, code]);
+        }
+      } catch (error) {
+        setInstallError(
+          t(
+            "ocr.languagePicker.installFailed",
+            "Couldn't add {{language}}: {{reason}}",
+            { language: displayName(code), reason: extractErrorMessage(error) },
+          ),
+        );
+      } finally {
+        setInstalling((current) => current.filter((c) => c !== code));
+      }
+    },
+    [applyCatalog, displayName, onChange, t],
+  );
 
-        const translatedName =
-          (hasKeyTranslation ? translatedFromKey : null) ||
-          intlTranslatedName ||
-          t(`ocr.languages.${lang}`, displayName);
+  const installedItems: DropdownItem[] = useMemo(
+    () =>
+      installedLanguages
+        .map((lang) => ({ value: lang, name: displayName(lang) }))
+        .sort((a, b) => a.name.localeCompare(b.name, i18n.language)),
+    [installedLanguages, displayName, i18n.language],
+  );
 
-        return {
-          value: lang,
-          name: translatedName,
-          label: translatedName,
-        };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name, i18n.language));
-  }, [languages, i18n.language, t]);
+  const sortedInstallable = useMemo(
+    () =>
+      installable
+        .map((language) => ({ language, name: displayName(language.code) }))
+        .sort(
+          (a, b) =>
+            Number(suggested.includes(b.language.code)) -
+              Number(suggested.includes(a.language.code)) ||
+            a.name.localeCompare(b.name, i18n.language),
+        ),
+    [installable, displayName, suggested, i18n.language],
+  );
+
+  const installableItems: DropdownItem[] = sortedInstallable.map(
+    ({ language, name }) => ({
+      value: language.code,
+      name: t("ocr.languagePicker.installableName", "{{language}} ({{size}})", {
+        language: name,
+        size: formatFileSize(language.sizeBytes),
+      }),
+      disabled: installing.includes(language.code),
+      leftSection: installing.includes(language.code) ? (
+        <Loader size={14} />
+      ) : (
+        <Icon
+          name={language.source === "SYSTEM" ? "hard-drive" : "download"}
+          size="1rem"
+          title={
+            language.source === "SYSTEM"
+              ? t(
+                  "ocr.languagePicker.fromThisComputer",
+                  "Copied from Tesseract on this computer",
+                )
+              : t("ocr.languagePicker.downloads", "Downloads when picked")
+          }
+        />
+      ),
+    }),
+  );
+
+  // Only a language the user just picked is installed; anything already in the selection
+  // (a saved automation may name languages this machine lacks) is passed through untouched.
+  const handleChange = (next: string[]) => {
+    const installedSet = new Set(installedLanguages);
+    const picked = (code: string) =>
+      !value.includes(code) && !installedSet.has(code);
+    onChange(next.filter((code) => !picked(code)));
+    next
+      .filter((code) => picked(code) && !installing.includes(code))
+      .forEach((code) => void install(code));
+  };
 
   // Auto-fill OCR language based on browser language when languages are loaded
   useEffect(() => {
     const shouldAutoFillLanguage =
       autoFillFromBrowserLanguage &&
       !isLoadingLanguages &&
-      availableLanguages.length > 0 &&
+      installedLanguages.length > 0 &&
       !hasAutoFilled &&
       value.length === 0;
 
     if (shouldAutoFillLanguage) {
       const matchingLanguage = autoOcrLanguage(
-        availableLanguages.map((lang) => lang.value),
+        installedLanguages,
         i18n.language,
       );
       if (matchingLanguage) {
         onChange([matchingLanguage]);
       }
-
       setHasAutoFilled(true);
     }
   }, [
     autoFillFromBrowserLanguage,
     isLoadingLanguages,
-    availableLanguages,
+    installedLanguages,
     hasAutoFilled,
     value.length,
     i18n.language,
@@ -134,8 +265,15 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
     );
   }
 
-  const footer = (
-    <>
+  const footer =
+    installableItems.length > 0 ? (
+      <Text size="xs" c="dimmed" className="text-center">
+        {t(
+          "ocr.languagePicker.installHint",
+          "Languages showing a size are added when you pick them.",
+        )}
+      </Text>
+    ) : (
       <div className="flex flex-col items-center gap-1 text-center">
         <Text size="xs" c="dimmed" className="text-center">
           {t(
@@ -161,22 +299,28 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
           {t("ocr.languagePicker.viewSetupGuide", "View setup guide →")}
         </Text>
       </div>
-    </>
-  );
+    );
 
   return (
-    <DropdownListWithFooter
-      value={value}
-      onChange={(newValue) => onChange(newValue as string[])}
-      items={availableLanguages}
-      placeholder={resolvedPlaceholder}
-      disabled={disabled}
-      label={label}
-      footer={footer}
-      multiSelect={true}
-      maxHeight={300}
-      searchable={true}
-    />
+    <>
+      <DropdownListWithFooter
+        value={value}
+        onChange={(newValue) => handleChange(newValue as string[])}
+        items={[...installedItems, ...installableItems]}
+        placeholder={resolvedPlaceholder}
+        disabled={disabled}
+        label={label}
+        footer={footer}
+        multiSelect={true}
+        maxHeight={300}
+        searchable={true}
+      />
+      {installError && (
+        <Text role="alert" size="xs" c="var(--c-danger)" mt={4}>
+          {installError}
+        </Text>
+      )}
+    </>
   );
 };
 
