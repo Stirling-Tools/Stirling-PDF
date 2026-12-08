@@ -357,12 +357,13 @@ public class TempFileCleanupService {
                                 return;
                             }
 
+                            if (fileName.startsWith(JPDFIUM_DIR_PREFIX)) {
+                                // JPDFium's lock-aware sweep owns these; checking the name
+                                // before the stat avoids touching every native temp dir.
+                                return;
+                            }
+
                             if (Files.isDirectory(path)) {
-                                if (fileName.startsWith(JPDFIUM_DIR_PREFIX)) {
-                                    // JPDFium's lock-aware sweep owns these; unlinking a
-                                    // live .lock would hide it from that sweep.
-                                    return;
-                                }
                                 subdirectories.add(path);
                                 return;
                             }
