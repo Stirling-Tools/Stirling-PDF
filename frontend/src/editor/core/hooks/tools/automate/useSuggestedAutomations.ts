@@ -44,7 +44,6 @@ export function useSuggestedAutomations(): SuggestedAutomation[] {
             operation: "archivePdf",
             parameters: {
               outputFormat: "pdfa-2b",
-              strict: false,
             },
           },
           {

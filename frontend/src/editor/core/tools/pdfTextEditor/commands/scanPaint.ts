@@ -7,6 +7,7 @@ import {
 import { BLACK, WHITE } from "@editor/tools/pdfTextEditor/model/Color";
 import {
   applyTagMarks,
+  markArtifact,
   type TagMark,
 } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import { uniformTags } from "@editor/tools/pdfTextEditor/model/TextTags";
@@ -47,6 +48,11 @@ export interface Canvas {
   searchableFontPtr: number;
 }
 
+/**
+ * Draws a picture of words in the scan's own ink. It is marked an artifact: the
+ * invisible text emitted beside it carries the words and their tags, and a
+ * figure tag would ask for a description of text.
+ */
 export function pasteImage(
   canvas: Canvas,
   img: DecodedImage,
@@ -64,6 +70,7 @@ export function pasteImage(
     rect.height,
   );
   if (!ptr) return 0;
+  markArtifact(doc.module, doc.docPtr, ptr);
   doc.module.FPDFPage_InsertObject(page.pagePtr, ptr);
   canvas.created.push(ptr);
   return ptr;

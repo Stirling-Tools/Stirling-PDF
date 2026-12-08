@@ -10,6 +10,9 @@ import { useIsPhone } from "@editor/hooks/useIsMobile";
 import { openFilesFromDisk } from "@editor/services/openFilesFromDisk";
 import MobileUploadModal from "@editor/components/shared/MobileUploadModal";
 
+/** Marks the hidden computer-pick input, which adds workbench files rather than a tool's own input. */
+export const FILE_SOURCE_INPUT_TEST_ID = "add-files-input";
+
 export interface FileSource {
   key: string;
   icon: IconName;
@@ -111,6 +114,7 @@ export function useFileSources(onPickComputer?: () => void) {
     <>
       <input
         ref={fileInputRef}
+        data-testid={FILE_SOURCE_INPUT_TEST_ID}
         type="file"
         multiple
         accept={accept}

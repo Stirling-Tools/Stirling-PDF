@@ -14,6 +14,7 @@ import CertificateFormatSettings from "@editor/components/tools/certSign/Certifi
 import CertificateFilesSettings from "@editor/components/tools/certSign/CertificateFilesSettings";
 import HardwareCertificateSettings from "@editor/components/tools/certSign/HardwareCertificateSettings";
 import SignatureAppearanceSettings from "@editor/components/tools/certSign/SignatureAppearanceSettings";
+import SignaturePlacementSettings from "@editor/components/tools/certSign/SignaturePlacementSettings";
 import { useDefaultStampPreview } from "@editor/hooks/tools/certSign/useCertSignStampPlacement";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 
@@ -78,6 +79,13 @@ const CertSignAutomationSettings = ({
         disabled={disabled}
         preview={preview}
       />
+      {parameters.showSignature && (
+        <SignaturePlacementSettings
+          parameters={parameters}
+          onParameterChange={onParameterChange}
+          disabled={disabled}
+        />
+      )}
     </Stack>
   );
 };
