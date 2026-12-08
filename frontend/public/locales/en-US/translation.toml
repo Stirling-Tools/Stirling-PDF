@@ -2102,19 +2102,11 @@ label = "PDF/A version"
 [archivePdf.results]
 title = "PDF/A Results"
 
-[archivePdf.strict]
-desc = "Fails instead of returning a file that does not fully comply."
-label = "Strict mode"
-
 [archivePdf.tooltip.description]
 text = "PDF/A is the standard for keeping documents readable for decades. Fonts and colours are built into the file so it opens the same way everywhere."
 
 [archivePdf.tooltip.header]
 title = "About PDF/A"
-
-[archivePdf.tooltip.strict]
-text = "Checks the result against the standard and fails instead of returning a file that does not fully comply."
-title = "Strict mode"
 
 [archivePdf.tooltip.version]
 bullet1 = "PDF/A-1b: the oldest version, accepted almost everywhere"
@@ -2363,62 +2355,62 @@ title_one = "{{count}} fillable field added"
 title_other = "{{count}} fillable fields added"
 
 [automate]
-copyToSaved = "Copy to Saved"
+about = "About this automation"
+back = "Back to automations"
+backTo = "Back to {{name}}"
+copyName = "{{name}} (copy)"
+customize = "Customize"
 desc = "Build multi-step workflows by chaining together PDF actions. Ideal for recurring tasks."
+duplicate = "Duplicate"
 export = "Export"
 exportForFolderScanning = "Export for Folder Scanning"
-import = "Import"
 importPartialSuccess_one = "Imported with {{count}} unmapped operation: {{ops}}"
 importPartialSuccess_other = "Imported with {{count}} unmapped operations: {{ops}}"
 importSuccess = "Imported automation: {{name}}"
-invalidStep = "Invalid step"
-reviewTitle = "Automation Results"
 tags = "workflow,sequence,automation,automate,batch,batch processing,pipeline,chain,multi-step,recurring,scheduled,automatic,process multiple,bulk operations"
 title = "Automate"
 
-[automate.config]
-cancel = "Cancel"
-description = "Configure the settings for this tool. These settings will be applied when the automation runs."
-noSettings = "This tool does not have configurable settings."
-save = "Save Configuration"
-title = "Configure {{toolName}}"
-
 [automate.creation]
-createTitle = "Create Automation"
-editTitle = "Edit Automation"
+cancel = "Cancel"
+createTitle = "New automation"
+editTitle = "Edit automation"
 export = "Export"
-exportForFolderScanning = "Export for Folder Scanning"
-intro = "Automations run tools sequentially. To get started, add tools in the order you want them to run."
-save = "Save Automation"
+exportAutomate = "Automate JSON"
+exportFolderScanning = "Folder Scanning JSON"
+save = "Save"
+saveFailed = "Couldn't save this automation."
+
+[automate.creation.blocker]
+name = "Name the automation to save it."
+noSteps = "Add a step to save."
+stepNeedsConfiguration = "Step {{n}} needs configuration before you can save."
+stepNoTool = "Choose a tool for step {{n}}, or remove it."
 
 [automate.creation.description]
 label = "Description"
-placeholder = "Describe what this automation does..."
+placeholder = "What does this automation do?"
 
 [automate.creation.icon]
-label = "Icon"
+choose = "Choose icon"
 
 [automate.creation.name]
-label = "Automation Name"
-placeholder = "My Automation"
+label = "Name"
+placeholder = "My automation"
 
 [automate.creation.tools]
 add = "Add a tool..."
-addTool = "Add Tool"
-configure = "Configure tool"
-notConfigured = "! Not Configured"
-remove = "Remove tool"
-selected = "Selected Tools"
-selectTool = "Select a tool..."
-
-[automate.creation.tooltip.header]
-title = "About Automations"
 
 [automate.creation.unsavedChanges]
+cancel = "Keep editing"
+confirm = "Discard"
+message = "Your changes to this automation haven't been saved."
+title = "Discard changes?"
+
+[automate.delete]
 cancel = "Cancel"
-confirm = "Go Back"
-message = "You have unsaved changes. Are you sure you want to go back? All changes will be lost."
-title = "Unsaved Changes"
+confirm = "Delete"
+message = "“{{name}}” will be removed from your saved automations. This can't be undone."
+title = "Delete automation?"
 
 [automate.entryMenu]
 label = "Open menu for {{title}}"
@@ -2440,19 +2432,34 @@ pastePlaceholder = "Paste your automation JSON here…"
 title = "Import automation"
 unresolved = "Unmapped: {{ops}}"
 
-[automate.run]
-progress = "Progress: {{current}}/{{total}}"
-title = "Run Automation"
+[automate.library]
+fromScratch = "Create from scratch"
+fromScratchDescription = "Pick the tools and the order they run in"
+importAutomation = "Import automation"
+importDescription = "Load one exported as JSON"
+new = "New"
+newAutomation = "New automation"
+title = "Automations"
 
-[automate.selection]
-title = "Automation Selection"
+[automate.run]
+allDone_one = "{{count}} step done"
+allDone_other = "All {{count}} steps done"
+cancel = "Cancel"
+cancelled = "Run cancelled"
+editStep = "Edit step"
+finishing = "Finishing…"
+progress = "Running step {{current}} of {{total}}…"
+progressStep = "Running step {{current}} of {{total}}: {{tool}}"
+results = "Results"
+retry = "Retry"
+runOn_one = "Run on {{count}} file"
+runOn_other = "Run on {{count}} files"
+starting = "Starting…"
+stepDone = "Step {{current}} of {{total}} done: {{tool}}"
 
 [automate.selection.activity]
 description = "Save it as an automation and run it with one click."
 title = "Frequent workflows"
-
-[automate.selection.createNew]
-title = "Create New Automation"
 
 [automate.selection.saved]
 title = "Saved"
@@ -2461,14 +2468,32 @@ title = "Saved"
 title = "Suggested"
 
 [automate.sequence]
-finish = "Finish"
 needsConfiguring = "Edit this automation to finish configuring its steps."
-run = "Run Automation"
-running = "Running Automation..."
+run = "Run automation"
 signInToRun = "Sign in to run automations."
 steps_one = "{{count}} step"
 steps_other = "{{count}} steps"
-unnamed = "Unnamed Automation"
+unnamed = "Unnamed automation"
+
+[automate.steps]
+add = "Add step"
+changeTool = "Change tool"
+chooseTool = "Choose a tool"
+done = "Done"
+label = "Steps"
+menu = "More for step {{n}}"
+moveDown = "Move down"
+moveUp = "Move up"
+needsConfiguration = "Needs configuration"
+position = "Step {{n}}:"
+remove = "Remove step"
+searchTools = "Search tools..."
+settings = "Step settings"
+
+[automate.steps.status]
+completed = "Done"
+error = "Failed"
+running = "Running"
 
 [automation.suggested]
 emailPreparation = "Email Preparation"
@@ -2828,45 +2853,63 @@ viewed = "Viewed"
 
 [certSign.appearance]
 invisible = "Invisible"
+moreOptions = "More options"
 showOnPage = "Show signature on page"
-stepTitle = "Signature Appearance"
+stepTitle = "Signature appearance"
 visibility = "Visibility"
 visible = "Visible"
 
 [certSign.appearance.details]
-remove = "Remove {{detail}}"
+locationSaved = "Where you signed, such as \"London Office\". Saved in the signature's properties."
+locationShown = "Where you signed, such as \"London Office\". Printed in the signature's details on the page and saved in its properties. It does not move the signature."
+nameSaved = "Saved in the signature's Name entry. PDF readers normally show the certificate's name as the signer."
+nameShown = "Printed as the large name on the signature and saved in its Name entry. Leave empty to print the name on the certificate. \"Digitally signed by\" always names the certificate's holder, and PDF readers normally show that name as the signer."
+nameWithImage = "Saved in the signature's Name entry. Not printed on the page, which shows your signature instead. PDF readers normally show the certificate's name as the signer."
+nameWithoutSignature = "Saved in the signature's Name entry. Not printed on the page while Add your signature is off. PDF readers normally show the certificate's name as the signer."
+reasonSaved = "Why you are signing, such as \"Approval\". Saved in the signature's properties."
+reasonShown = "Why you are signing, such as \"Approval\". Printed in the signature's details on the page and saved in its properties."
 
 [certSign.appearance.graphic]
 add = "Add"
 certificateDetails = "Certificate details"
+certificateDetailsInfo = "Adds a line with the certificate's full name, such as CN=Ada Lovelace, O=Example Ltd."
 image = "Image"
 imageHint = "A handwritten signature or seal, PNG or JPEG"
 imageTitle = "Signature image"
-name = "Name"
-none = "None"
+include = "Add your signature"
+includeInfo = "Shown beside the signing details: your name, or a signature you draw, type or upload."
 savedFailed = "That signature could not be used. Try another or add a new one."
-title = "Beside the details"
+showLess = "Show less"
+showMore = "Show more"
 watermark = "Logo behind signature"
+watermarkInfo = "Your organisation's logo if an admin has uploaded one, otherwise the Stirling PDF logo, faded behind the signature."
+yourName = "Your name"
 
 [certSign.appearance.options]
 signerName = "Signer name"
-signerNameInfo = "Shown as the large name on the signature. \"Digitally signed by\" always names the certificate's holder."
-signerNamePlaceholder = "Uses the name on the certificate"
 
 [certSign.appearance.placement]
 adjust = "Drag the box to move it, or drag a corner to resize it."
-cancel = "Cancel"
+chosenField = "Signs into the field “{{field}}”"
 clickPage = "Click the page where the signature should go."
-cornerPage = "Or the bottom-right corner of page"
+cornerHint = "The signature goes in the bottom-right corner of this page."
+cornerHintUnplaced = "Defaults to the bottom-right corner of this page if you don't manually place the signature."
+fieldsTitle = "Empty signature fields"
 guide = "Signature position: drag to move, drag the corner to resize"
+holderPlaceholder = "(name from your certificate)"
+page = "Page"
 place = "Place on the page"
-placeAgain = "Place again"
-placedOnPage = "Placed on page {{page}}"
+rePlace = "Re-place the signature"
+signatureField = "Signature field"
+signaturePage = "Signature page"
+signaturePageHint = "The page the signature is on. Change it to move the signature to that page."
 stampPreview = "How the signature will look"
-useCorner = "Use default corner"
+stepTitle = "Signature placement"
+stop = "Stop"
+useCustomPosition = "Use custom position"
 where = "Where to sign"
-yourName = "Your name"
-yourSubject = "CN=Your name, O=Your organisation"
+yourName = "Name from your certificate"
+yourSubject = "(details from your certificate)"
 
 [certSign.appearance.tooltip.header]
 title = "About Signature Appearance"
@@ -3103,7 +3146,9 @@ driverPathPlaceholder = "Full path to the PKCS#11 library (.dll, .so or .dylib)"
 driverSetup = "Read card directly"
 expiredOn = "Expired {{date}}"
 expiresOn = "Expires {{date}}"
+expiresSoon = "Expires soon {{date}}"
 hideExpired = "Hide expired"
+issuedBy = "Issued by {{issuer}}"
 listCerts = "Show digital IDs"
 macLoadError = "Could not read the macOS keychain"
 noCerts = "No digital IDs found. Check your card is inserted, then refresh."
@@ -5760,39 +5805,42 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "All saved"
-analyzingFields = "Analysing form fields..."
-applyFailed = "Could not apply the changes"
-extractCsvError = "Failed to extract CSV"
-extractXlsxError = "Failed to extract XLSX"
-filled = "filled"
+analyzingFields = "Analyzing form fields..."
+applyFailed = "Couldn't save the changes"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "Runs a script"
+buttonSubmit = "Submit form"
+buttonSubmitTo = "Submit to {{url}}"
+exportData = "Export form data"
+extractCsvError = "Couldn't export CSV"
+extractXlsxError = "Couldn't export XLSX"
+fieldCount_one = "{{count}} field"
+fieldCount_other = "{{count}} fields"
+fieldRequiredError = "This field is required."
+fileTooLarge = "File too large. Try reducing the PDF size first."
 flattenAfterFilling = "Flatten after filling"
 goToPage = "Go to this page"
+moreActions = "More actions"
 noFields = "No fillable form fields found in this PDF."
-page = "Page"
-placeholderEnter = "Enter"
-placeholderSelect = "Select"
-requiredAbbreviation = "req"
+pageLabel = "Page {{page}}"
+progress = "{{filled}} of {{total}} filled"
 requiredFieldsError = "Please fill in all required fields"
+requiredLeft_one = "{{count}} required left"
+requiredLeft_other = "{{count}} required left"
 rescanFields = "Re-scan fields"
-rescanFormFields = "Re-scan form fields"
 save = "Save"
-saveShortcut = "Ctrl+S to save"
-saving = "Saving..."
-selectOptionPlaceholder = "— select —"
+selectOptionPlaceholder = "Select..."
 skippedEdits_one = "1 change could not be applied:"
 skippedEdits_other = "{{count}} changes could not be applied:"
 skippedEditsTruncated = "{{count}} more not listed."
-unsavedChanges = "Unsaved changes"
 
 [formFill.create]
-empty = "No fields drawn yet."
 goToField = "Go to this field"
-hint = "Pick a field type, then draw it on the page."
-placing = "Draw a {{type}} field on the page. Press Esc to stop."
+placing = "Draw a {{type}} field on the page."
 preview = "Hold to preview"
 previewHelp = "Hold to see the fields as they will look once added, without the editing outlines."
 removeField = "Remove field"
+stop = "Stop"
 
 [formFill.editor]
 action = "Button action"
@@ -5802,41 +5850,38 @@ actionReset = "Reset form"
 actionSubmit = "Submit to URL"
 actionUri = "Open URL"
 actionUrl = "URL"
-actionUrlHelp = "The address the button opens or submits to."
 addOption = "Add option"
+auto = "Auto"
 caption = "Button caption"
-captionHelp = "The text printed on the button face."
 defaultValue = "Default value"
-defaultValueHelp = "What the field contains before anyone fills it in. Leave blank for an empty field."
 fontSize = "Font size"
-fontSizeHelp = "Text size inside the field. Leave blank to let the reader size it to fit."
 label = "Label"
-labelHelp = "The wording shown to whoever fills the form. Leave it blank to fall back to the field name."
 maxLength = "Max length"
 maxLengthHelp = "Caps how many characters fit, drawn as evenly spaced boxes."
+moreOptions = "More options"
 multiline = "Multi-line"
 multilineHelp = "Allows more than one line of text and wraps at the field's edge."
 multiSelect = "Allow multiple selection"
 name = "Field name"
-nameHelp = "The field's internal name. Used when exporting data or filling the form from another system, so keep it unique and free of spaces."
+nameHelp = "Identifies the field in exported data. Must be unique."
+noLimit = "No limit"
 optionGap = "Option spacing"
-optionGapHelp = "Gap between buttons, in points. Leave blank to spread them evenly down the box."
+optionGapHelp = "Space between buttons."
 optionPlaceholder = "Option {{n}}"
 options = "Options"
 optionsEmpty = "Add at least one option."
-optionsHelp = "The choices offered in the list. Each one is stored as typed, so keep them short and distinct."
 optionSize = "Option size"
-optionSizeHelp = "Width and height of each button, in points. Leave blank to fit them to the box you drew."
+optionSizeHelp = "Width and height of each button."
+pointsUnit = "pt"
 readOnly = "Read-only"
 readOnlyHelp = "Shows a value but stops anyone editing it."
 removeOption = "Remove option"
 required = "Required"
 requiredHelp = "The form cannot be submitted until this field is filled in."
-signatureNote = "Placeholder only - you don't sign here. It marks where a signature belongs so a PDF signer (Adobe Acrobat, a signing service, etc.) places the signature in this spot when the document is signed."
+signatureNote = "This adds a placeholder for where a signature goes."
 tooltip = "Tooltip"
 tooltipHelp = "The hint shown when someone hovers the field in a PDF reader."
 type = "Type"
-typeHelp = "What kind of field this is. Changing it rebuilds the field, so its current value is not carried over."
 
 [formFill.fieldTypes]
 button = "Button"
@@ -5844,7 +5889,6 @@ checkbox = "Checkbox"
 combobox = "Dropdown"
 listbox = "List box"
 radio = "Radio"
-radioGroup = "Radio group"
 signature = "Signature"
 text = "Text"
 
@@ -5855,19 +5899,18 @@ label = "Form editor mode"
 modify = "Modify"
 
 [formFill.modify]
-commit = "Save {{count}} change(s)"
+commit_one = "Save {{count}} change"
+commit_other = "Save {{count}} changes"
+commit_zero = "Save changes"
 delete = "Delete"
 empty = "This PDF has no form fields yet."
+geometry = "Position and size"
 groupSizeHint = "Use Option size"
-hint = "Select a field to edit its properties, drag it on the page, or delete it."
+height = "Height"
 restore = "Restore"
-
-[formFill.sidebar]
-close = "Close sidebar"
-empty = "No form fields found in this PDF"
-loading = "Loading form fields..."
-pageNumber = "Page {{page}}"
-title = "Form Fields"
+width = "Width"
+x = "X position"
+y = "Y position"
 
 [getPdfInfo]
 downloadJson = "Download JSON"
@@ -6254,7 +6297,7 @@ title = "PDF Multi Tool"
 [home.ocr]
 desc = "Cleanup scans and detects text from images within a PDF and re-adds it as text."
 tags = "extract,scan,OCR,optical character recognition,text recognition,scan to text,image to text,scanned document,searchable PDF,make searchable,extract text,recognize text,read scanned"
-title = "OCR / Clean Up Scans"
+title = "Recognize Text (OCR)"
 
 [home.overlay-pdfs]
 desc = "Overlay one PDF on top of another"
@@ -6783,7 +6826,7 @@ toolsWrite = "Convert, edit, sign and secure your documents"
 [ocr]
 desc = "Cleanup scans and detects text from images within a PDF and re-adds it as text."
 tags = "recognition,text,image,scan,read,identify,detection,editable"
-title = "OCR / Scan Cleanup"
+title = "Recognize Text (OCR)"
 
 [ocr.advanced]
 title = "Advanced"
@@ -6803,17 +6846,15 @@ submit = "Run OCR"
 title = "OCR Results"
 
 [ocr.settings]
+deskew = "Straighten tilted pages"
+rotatePages = "Automatically rotate pages"
 title = "Settings"
 
 [ocr.settings.advancedOptions]
-clean = "Clean input file"
-cleanFinal = "Clean final output"
-deskew = "Deskew pages"
-label = "Processing Options"
-sidecar = "Create a text file"
+sidecar = "Also save as a Plain Text file"
 
 [ocr.settings.compatibilityMode]
-label = "Compatibility Mode"
+label = "Improve compatibility with older PDF readers"
 
 [ocr.settings.languages]
 label = "Languages"
@@ -6825,28 +6866,32 @@ force = "Force (re-OCR all, replace text)"
 label = "OCR Mode"
 strict = "Strict (abort if text found)"
 
-[ocr.tooltip.advanced.clean]
-text = "Preprocesses the input by removing noise, enhancing contrast, and optimizing the image for better OCR recognition before processing."
-title = "Clean Input File"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Post-processes the final PDF by removing OCR artifacts and optimizing the text layer for better readability and smaller file size."
-title = "Clean Final Output"
+[ocr.settings.scanNoise]
+label = "Remove scan noise"
+ocr = "Before OCR only"
+ocrAndOutput = "Before OCR and in output"
+off = "Off"
 
 [ocr.tooltip.advanced.compatibility]
-text = "Uses OCR 'sandwich PDF' mode: results in larger files, but more reliable with certain languages and older PDF software. By default we use hOCR for smaller, modern PDFs."
-title = "Compatibility Mode"
-
-[ocr.tooltip.advanced.deskew]
-text = "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned."
-title = "Deskew Pages"
+text = "Works more reliably with older PDF software and some languages, but produces larger files."
+title = "Compatibility With Older PDF Readers"
 
 [ocr.tooltip.advanced.header]
 title = "Advanced OCR Processing"
 
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "Before OCR only cleans the copy used to read the text. The pages in the output are unchanged."
+bullet2 = "Before OCR and in output also puts the cleaned pages in the output. This can occasionally remove faint marks you wanted to keep."
+text = "Removes specks, dark borders and other scanning artifacts so text is recognized more accurately."
+title = "Remove Scan Noise"
+
 [ocr.tooltip.advanced.sidecar]
 text = "Generates a separate .txt file alongside the PDF containing all extracted text content for easy access and processing."
-title = "Create Text File"
+title = "Save as a Plain Text File"
+
+[ocr.tooltip.deskew]
+text = "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned."
+title = "Straighten Tilted Pages"
 
 [ocr.tooltip.header]
 title = "OCR Settings Overview"
@@ -6862,12 +6907,9 @@ bullet3 = "Strict halts if any selectable text is found."
 text = "Optical Character Recognition (OCR) helps you turn scanned or screenshotted pages into text you can search, copy, or highlight."
 title = "OCR Mode"
 
-[ocr.tooltip.output]
-bullet1 = "Searchable PDF embeds text behind the original image."
-bullet2 = "HOCR XML returns a structured machine-readable file."
-bullet3 = "Plain-text sidecar creates a separate .txt file with raw content."
-text = "Decide how you want the text output formatted:"
-title = "Output"
+[ocr.tooltip.rotatePages]
+text = "Detects pages that were scanned sideways or upside down and turns them the right way up."
+title = "Automatically Rotate Pages"
 
 [onboarding]
 activeFiles = "The <strong>Active Files</strong> view shows all of the PDFs you have loaded into the tool."
@@ -7805,12 +7847,47 @@ unmarkTagged = "Mark as not fully tagged"
 withdrawConformanceClaim = "Withdraw the PDF/UA claim"
 wrap = "Wrap {{run}}"
 
+[pdfTextEditor.contextMenu]
+addImageHere = "Add image here"
+addTableHere = "Add table here"
+addTextHere = "Add text here"
+clipboardBlocked = "The browser did not allow access to the clipboard."
+copy = "Copy"
+cut = "Cut"
+insertColumnLeft = "Insert column left"
+insertColumnRight = "Insert column right"
+insertRowAbove = "Insert row above"
+insertRowBelow = "Insert row below"
+paste = "Paste"
+saveImage = "Save image"
+table = "Table"
+unlock = "Unlock"
+
 [pdfTextEditor.discard]
 body = "Opening {{name}} closes the document you are editing. Your unsaved changes will be lost."
 cancel = "Cancel"
 confirm = "Discard and open"
 hint = "Cancel, then Save PDF to keep them in your workspace first."
 title = "Discard unsaved changes?"
+
+[pdfTextEditor.document]
+locked = "{{count}} locked"
+unlockAll = "Unlock all"
+unnamedFont = "Embedded font"
+usedTimes_one = "Used once"
+usedTimes_other = "Used {{uses}} times"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "Every font the document uses, and how often. Standard fonts match anything you type. Embedded fonts match too, unless they are missing a letter. A subset holds only some letters, so new letters may look different."
+groupingAuto = "Auto: lines spaced evenly become one paragraph"
+groupingLine = "Line: every line is its own text box"
+groupingText = "How the page's lines become text boxes. Changing this re-reads the document and clears undo history."
+lockedText = "Locked text and images can't be moved or changed. Unlock all frees every one of them."
+lockedTitle = "Locked items"
+rulersText = "Rulers along the page edges, and guides that show when things line up as you move them."
+widthGrow = "Grow: the box widens as you type, up to the page edge"
+widthText = "How a text box you add sizes itself as you type."
+widthWrap = "Wrap: the box keeps its width and flows onto new lines"
 
 [pdfTextEditor.error]
 decodeImage = "Could not decode the selected image."
@@ -7884,14 +7961,15 @@ weightSemibold = "Semibold"
 weightThin = "Thin"
 
 [pdfTextEditor.fonts]
-allPresent = "All letters & numbers present"
+allPresent = "Has every letter and number."
+coverageUnknown = "Couldn't check which letters it has."
 missing = "Missing: {{glyphs}}"
 title = "Fonts"
 
 [pdfTextEditor.fonts.compat]
-info = "Existing text edits perfectly. A new character an embedded font doesn't include falls back to a standard font."
-ok = "Every font includes the full alphabet and digits - type freely."
-warnOther = "{{count}} fonts missing some letters or numbers - typing those uses a standard fallback font."
+info = "New letters you type may look slightly different."
+ok = "You can type any letter or number in these fonts."
+warnOther = "Some fonts are missing letters. Those will look slightly different when typed."
 
 [pdfTextEditor.fonts.pill]
 info = "Embedded"
@@ -7899,12 +7977,15 @@ ok = "All glyphs"
 warn = "{{count}} with gaps"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "Included in this PDF. Letters it is missing will look different when typed."
 label = "Embedded"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "A common font. Anything you type will match."
 label = "Standard"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "Only part of this font is included. Some letters you type may look different."
 label = "Subset"
 
 [pdfTextEditor.help]
@@ -7929,6 +8010,7 @@ saveDesc = "Save to your workspace"
 boldItalicDesc = "Bold / Italic, for the selected words or the whole box"
 deleteDesc = "Remove selected"
 duplicateDesc = "Duplicate selected"
+focusSelectionBarDesc = "Move to the formatting bar of the selection"
 groupDesc = "Group selected runs into one paragraph"
 heading = "Editing"
 marqueeDesc = "Drag on empty space to select several objects (Shift adds)"
@@ -7950,49 +8032,33 @@ zoomDesc = "Zoom in / out"
 
 [pdfTextEditor.inspector]
 document = "Document"
-fontCompletedClosest = "Embedded font · characters it lacks are drawn in {{name}}, the closest match available."
-fontCompletedOriginal = "Embedded font · characters it lacks are drawn in {{name}}, the same font."
-fontEmbedded = "Embedded font · a character it lacks falls back to Helvetica."
 fontGap = "{{name}} · missing {{glyphs}} - typing those falls back to {{fallback}}."
-fontUnknownCoverage = "{{name}} · a character it lacks falls back to {{fallback}}."
-formField = "Form field"
 geometry = "Position & size"
 height = "Height"
 heightHint = "A text box's height follows its type size and line count."
+heightShort = "H"
 image = "Image"
-images = "Images"
-manyImages = "{{count}} images"
-manyShapes = "{{count}} shapes"
-manyText = "Text · {{count}} boxes"
-mixed = "{{count}} objects"
 multiGeometry = "Select a single object to edit its position and size."
 nothingSelected = "Nothing selected"
-nothingSelectedHint = "Click any text, image or shape on the page to edit it here."
+nothingSelectedHint = "Click any text, image or shape on the page to edit it."
 ocrDocumentChanged = "The document changed while OCR was running. Run OCR again to include your latest changes."
 ocrInvalidResult = "OCR did not return a PDF. Please try again."
 ocrNoLanguages = "No OCR languages are installed on the server."
 ocrProtected = "OCR cannot yet preserve this PDF's protection. The protected original remains available for viewing."
 ocrRunning = "Recognizing text..."
 ocrUnavailable = "OCR is unavailable on this server."
-oneImage = "Image"
-oneShape = "Shape"
-oneText = "Text"
 outlinedTextHint_one = "This page's text is drawn as shapes, so there is no text to edit. Run OCR first to make it editable."
 outlinedTextHint_other = "{{count}} pages have their text drawn as shapes, so there is no text to edit. Run OCR first to make it editable."
-pages = "Pages"
 runOcr = "Run OCR"
 scanHint_one = "This page is a scanned image with no text to edit. Run OCR first to make its text editable."
 scanHint_other = "{{count}} pages are scanned images with no text to edit. Run OCR first to make their text editable."
-scannedText = "Scanned text · changed words are covered and redrawn in a matching font."
 scannedTextMisaligned = "Scanned text · its recognised words do not line up with the scan, so this block cannot be edited or deleted."
 scannedTextNoFont = "Scanned text · typed words in this script cannot be drawn yet, so they are not kept. Deleting words still works."
 scannedTextOffInk = "Scanned text · its recognised words sit off the scanned words, so this block cannot be edited. Run OCR again."
-tabDocument = "Document"
-tabSelected = "Selected"
-textBoxes = "Text boxes"
 unreadPagesHint = "{{count}} pages have no text to edit: some are scanned images and some draw their text as shapes. Run OCR first to make them editable."
 width = "Width"
 widthHint = "Text re-wraps to fit the width."
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -8123,6 +8189,9 @@ placeholder = "Select language"
 selectedText = "Selected text language"
 textHint = "Screen readers switch voice and pronunciation to this language."
 
+[pdfTextEditor.lock]
+unlockTip = "Locked. Click to unlock"
+
 [pdfTextEditor.mobile]
 actions = "Editor actions"
 addImage = "Image"
@@ -8191,6 +8260,22 @@ tagged = "{{done}} of {{total}} tagged"
 title = "Tagging"
 untaggedPages = "Pages with untagged content"
 
+[pdfTextEditor.review.table]
+asTable = "Table ({{rows}}x{{cols}})"
+asText = "Text"
+bothHeader = "Row and column header"
+cannotEdit = "This table's tags can't be changed."
+cannotTag = "This table's text can't be tagged as a table."
+cellType = "Cell type"
+columnHeader = "Column header"
+contentType = "Content type"
+dataCell = "Data"
+header = "Header"
+headerColumn = "Header column"
+headerRow = "Header row"
+rowHeader = "Row header"
+title = "Table"
+
 [pdfTextEditor.rulers]
 guide = "Alignment guide at {{value}} {{unit}} - drag onto a ruler to remove"
 hint = "Drag from a ruler to add an alignment guide"
@@ -8239,24 +8324,28 @@ score = "{{match}}% alike"
 title = "Match the scanned font"
 unmeasurable = "This scan is too faint or small to match a font to."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "Font: {{name}}"
+label = "Selection"
+outline = "Outline"
+
 [pdfTextEditor.settings]
-advanced = "Advanced"
 find = "Find in document"
-findTooltip = "Find ({{shortcut}})"
-view = "View"
 
 [pdfTextEditor.shape]
 groupedTitle = "Part of a group in this PDF: it can be deleted but not moved."
 
 [pdfTextEditor.sidebar]
 addImage = "Add image"
-addTable = "Add table"
-addText = "Add text"
+addToPage = "Add to page"
+awayHint = "Editing paused while another view is open."
+awayHintUnsaved = "Editing paused while another view is open. Your changes are kept until you save or discard them."
+awayUntitled = "Your document"
+backToDocument = "Back to document"
 clickPageToAddTable = "Click page to add a table"
 clickPageToAddText = "Click page to add text"
 group = "Group"
 groupingAuto = "Auto"
-groupingAutoHint = "Groups equal-spaced lines into paragraphs. Changing this re-reads the document and clears undo history."
 groupingLine = "Line"
 groupTooltip = "Merge selected runs into one paragraph ({{shortcut}})"
 groupTooltipDisabled = "Select 2+ runs to merge"
@@ -8264,6 +8353,7 @@ image = "Image"
 noFile = "No file loaded"
 noFileHint = "Pick a PDF from the Files panel on the left, or drop one in. The editor will open it automatically."
 opening = "Opening document..."
+pagesRead = "{{current}} of {{total}} pages read"
 paragraph = "Paragraph"
 rulers = "Rulers and guides"
 table = "Table"
@@ -8273,14 +8363,9 @@ textGrouping = "Text grouping"
 ungroup = "Ungroup"
 ungroupTooltip = "Split this paragraph into one run per line"
 ungroupTooltipDisabled = "Select a multi-line paragraph to ungroup"
+unsaved = "Unsaved changes"
 widthGrow = "Grow"
-widthGrowHint = "Grow widens a box as you type until it reaches the page edge, then flows onto new lines; Wrap keeps its width and flows onto new lines."
 widthWrap = "Wrap"
-
-[pdfTextEditor.spellcheck]
-auto = "Automatic"
-enable = "Check spelling as you type"
-language = "Dictionary language"
 
 [pdfTextEditor.table]
 addColumn = "Add column"
@@ -8302,7 +8387,6 @@ resizeTable = "Drag to resize the whole table"
 row = "Row"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "Add a text box - then click the page"
 advancedColour = "Advanced colour"
 advancedColourTooltip = "Advanced colour (glyph outline)"
 alignBottom = "Align bottom"
@@ -8329,18 +8413,18 @@ deleteTooltip = "Delete (Del or Backspace)"
 distributeHorizontally = "Distribute horizontally"
 distributeLabel = "Distribute · needs 3+ objects"
 distributeVertically = "Distribute vertically"
+duplicate = "Duplicate"
+duplicateTooltip = "Duplicate ({{shortcut}})"
 editImageExternally = "Edit in another app"
 flipHorizontal = "Flip horizontal"
 flipVertical = "Flip vertical"
 fontColour = "Font colour"
 fontSize = "Font size"
-formatting = "Text formatting"
 italic = "Italic"
 italicOnly = "This font has only an italic version"
 italicUnavailable = "This font has no italic version. Load your device fonts or pick another font family."
 lock = "Lock selection"
 lockTooltip = "Lock selection - prevents accidental edits"
-more = "More actions"
 noBoldItalic = "No bold italic version of this font"
 order = "Order"
 outlineColour = "Outline colour"
@@ -8371,10 +8455,6 @@ title = "Preview Variance"
 [pdfTextEditor.tooltip.textFocus]
 text = "This workspace focuses on editing text and repositioning embedded images. Complex page artwork, form widgets, and layered graphics are preserved for export but are not fully editable here."
 title = "Text and Image Focus"
-
-[pdfTextEditor.trail]
-save = "Save"
-saveTooltip = "Save to your workspace ({{shortcut}})"
 
 [PDFToCSV]
 header = "PDF to CSV"
@@ -10827,10 +10907,6 @@ label = "Compliance"
 description = "Read documents, prepare searchable chunks, and deliver them to a knowledge base or export destination."
 label = "Ingestion"
 
-[portal.policies.categories.retention]
-desc = "Set how long documents are kept, when to archive, and when to delete."
-label = "Retention"
-
 [portal.policies.categories.routing]
 desc = "Auto-route documents to the right team, folder, or system."
 label = "Routing"
@@ -10893,19 +10969,6 @@ label = "Read a Microsoft Purview label"
 [portal.policies.config.purviewRead.fields]
 connection = "Purview tenant"
 connectionHelp = "Reads the label the document already carries, so later steps can act on it."
-
-[portal.policies.config.retention]
-summary = "Enforces how long documents are kept, when to archive, and when to delete."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Archive after"
-immutableHold = "Immutable hold"
-keepFor = "Keep for"
-
-[portal.policies.config.retention.rules]
-0 = "Retention hold"
-1 = "Auto-archive"
-2 = "Deletion block"
 
 [portal.policies.config.routing]
 summary = "Routes documents to the right destination based on type and classification."
@@ -12299,8 +12362,6 @@ close = "Close document"
 comment = "Comments"
 label = "Reading tools"
 readAloud = "Read aloud"
-rotateLeft = "Rotate left"
-rotateRight = "Rotate right"
 switchDocument = "Switch document"
 thumbnails = "Pages"
 
@@ -12337,7 +12398,6 @@ applyWarning = "⚠️ Permanent application, cannot be undone and the data unde
 colorLabel = "Redaction Color"
 controlsTitle = "Manual Redaction Controls"
 instructions = "Select text or draw areas on the PDF to mark content for redaction."
-notImplemented = "Manual redaction interface will be available here when implemented."
 title = "Redaction Tools"
 
 [redact.modeSelector]
@@ -13811,7 +13871,6 @@ draftExists = "Save or discard your unsaved signature first"
 initialsFailed = "Could not save your initials"
 initialsPartial = "Your signature was saved, but your initials were not. Try saving your initials separately."
 renameFailed = "Could not rename the signature"
-saved = "Saved to your signatures"
 saveFailed = "Could not save the signature"
 saveFailedBody = "It is still ready to place on this document."
 shared = "Shared with everyone"
@@ -15107,11 +15166,11 @@ loadError = "Failed to load PDF"
 noFileProvided = "Error: No file provided to viewer"
 
 [viewer.formBar]
-apply = "Apply Changes"
+apply = "Apply changes"
 dismiss = "Dismiss"
 download = "Download PDF"
 hasFieldsDesc = "This PDF contains fillable fields"
-title = "Form Fields"
+title = "Form fields"
 unsavedBadge = "Unsaved"
 unsavedDesc = "You have unsaved changes"
 
