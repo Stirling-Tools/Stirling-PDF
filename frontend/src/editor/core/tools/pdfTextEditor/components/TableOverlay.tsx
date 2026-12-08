@@ -307,7 +307,7 @@ function RecognizedTable({
             onClick={() => store.selection.selectMany(runIds)}
             data-testid={`pdf-editor-recognized-table-select-${table.id}`}
           >
-            {table.rows}Ãƒâ€”{table.cols}
+            {table.rows}×{table.cols}
           </button>
         </Tooltip>
       </div>
@@ -682,16 +682,16 @@ function EditableTable({
                 "pdfTextEditor.table.resizeColumn",
                 "Drag to resize this column (Alt: share with the next)",
               )}
-              selectionLabel={t("pdfTextEditor.table.selectColumn", {
+              selectionLabel={table.cols > 1 ? t("pdfTextEditor.table.selectColumn", {
                 defaultValue: "Select column {{number}} for deletion",
                 number: Math.max(1, i - 1) + 1,
-              })}
+              }) : undefined}
               cursor="col-resize"
               orientation="vertical"
               offset={d.active && drag ? drag.dx : 0}
               guide={box.height}
-              onSelect={() => setSelectedCol(Math.max(1, i - 1))}
-              selected={selectedCol === Math.max(1, i - 1)}
+              onSelect={table.cols > 1 ? () => setSelectedCol(Math.max(1, i - 1)) : undefined}
+              selected={table.cols > 1 && selectedCol === Math.max(1, i - 1)}
               style={{
                 left: fx * box.width - GRAB / 2,
                 top: box.height,
@@ -715,16 +715,16 @@ function EditableTable({
                 "pdfTextEditor.table.resizeRow",
                 "Drag to resize this row (Alt: share with the next)",
               )}
-              selectionLabel={t("pdfTextEditor.table.selectRow", {
+              selectionLabel={table.rows > 1 ? t("pdfTextEditor.table.selectRow", {
                 defaultValue: "Select row {{number}} for deletion",
                 number: Math.max(1, i - 1) + 1,
-              })}
+              }) : undefined}
               cursor="row-resize"
               orientation="horizontal"
               offset={d.active && drag ? drag.dy : 0}
               guide={box.width}
-              onSelect={() => setSelectedRow(Math.max(1, i - 1))}
-              selected={selectedRow === Math.max(1, i - 1)}
+              onSelect={table.rows > 1 ? () => setSelectedRow(Math.max(1, i - 1)) : undefined}
+              selected={table.rows > 1 && selectedRow === Math.max(1, i - 1)}
               style={{
                 top: fy * box.height - GRAB / 2,
                 left: -MARGIN,

@@ -255,21 +255,12 @@ test.describe("PDF text editor - tables", () => {
 
   test("deletes the selected middle row from a detected PDF table", async ({ page }) => {
     test.setTimeout(180_000);
-    await page.goto("/pdf-text-editor", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
-      timeout: 15_000,
-    });
-    await page
-      .locator('[data-testid="pdf-editor-file-input"]')
-      .setInputFiles(
-        path.join(
-          import.meta.dirname,
-          "../test-fixtures/merged-table-sample.pdf",
-        ),
-      );
-    await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
-      timeout: 30_000,
-    });
+    await openInTextEditor(
+      path.join(
+        import.meta.dirname,
+        "../test-fixtures/merged-table-sample.pdf",
+      ),
+    );
     await page.waitForFunction(
       () =>
         (
@@ -333,21 +324,12 @@ test.describe("PDF text editor - tables", () => {
     page,
   }) => {
     test.setTimeout(180_000);
-    await page.goto("/pdf-text-editor", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
-      timeout: 15_000,
-    });
-    await page
-      .locator('[data-testid="pdf-editor-file-input"]')
-      .setInputFiles(
-        path.join(
-          import.meta.dirname,
-          "../test-fixtures/merged-table-sample.pdf",
-        ),
-      );
-    await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
-      timeout: 30_000,
-    });
+    await openInTextEditor(
+      path.join(
+        import.meta.dirname,
+        "../test-fixtures/merged-table-sample.pdf",
+      ),
+    );
     await page.waitForFunction(
       () =>
         (
@@ -408,22 +390,13 @@ test.describe("PDF text editor - tables", () => {
 
   test("deletes the row selected by its row handle", async ({ page }) => {
     test.setTimeout(180_000);
-    await page.goto("/pdf-text-editor", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
-      timeout: 15_000,
-    });
-    await page
-      .locator('[data-testid="pdf-editor-file-input"]')
-      .setInputFiles(
-        path.join(
-          import.meta.dirname,
-          "../test-fixtures",
-          "paragraph-sample.pdf",
-        ),
-      );
-    await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
-      timeout: 30_000,
-    });
+    await openInTextEditor(
+      path.join(
+        import.meta.dirname,
+        "../test-fixtures",
+        "paragraph-sample.pdf",
+      ),
+    );
 
     await page.getByTestId("pdf-editor-add-table").click();
     const box = await page.getByTestId("pdf-editor-page-0").boundingBox();
@@ -492,22 +465,13 @@ test.describe("PDF text editor - tables", () => {
     page,
   }) => {
     test.setTimeout(180_000);
-    await page.goto("/pdf-text-editor", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
-      timeout: 15_000,
-    });
-    await page
-      .locator('[data-testid="pdf-editor-file-input"]')
-      .setInputFiles(
-        path.join(
-          import.meta.dirname,
-          "../test-fixtures",
-          "paragraph-sample.pdf",
-        ),
-      );
-    await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
-      timeout: 30_000,
-    });
+    await openInTextEditor(
+      path.join(
+        import.meta.dirname,
+        "../test-fixtures",
+        "paragraph-sample.pdf",
+      ),
+    );
 
     const pageBox = await page.getByTestId("pdf-editor-page-0").boundingBox();
     expect(pageBox).not.toBeNull();
@@ -576,22 +540,13 @@ test.describe("PDF text editor - tables", () => {
     page,
   }) => {
     test.setTimeout(180_000);
-    await page.goto("/pdf-text-editor", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
-      timeout: 15_000,
-    });
-    await page
-      .locator('[data-testid="pdf-editor-file-input"]')
-      .setInputFiles(
-        path.join(
-          import.meta.dirname,
-          "../test-fixtures",
-          "paragraph-sample.pdf",
-        ),
-      );
-    await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
-      timeout: 30_000,
-    });
+    await openInTextEditor(
+      path.join(
+        import.meta.dirname,
+        "../test-fixtures",
+        "paragraph-sample.pdf",
+      ),
+    );
 
     await page.getByTestId("pdf-editor-add-table").click();
     const box = await page.getByTestId("pdf-editor-page-0").boundingBox();
@@ -764,28 +719,19 @@ test.describe("PDF text editor - tables", () => {
   });
   test("reproduces issue #8678 on the reporter-style six-column table", async ({ page }) => {
     test.setTimeout(180_000);
-    await page.goto("/pdf-text-editor", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
-      timeout: 15_000,
-    });
-    await page
-      .locator('[data-testid="pdf-editor-file-input"]')
-      .setInputFiles({
-        name: "issue-8678-row-deletion-sample.pdf",
-        mimeType: "application/pdf",
-        buffer: Buffer.from(
-          readFileSync(
-            path.join(
-              import.meta.dirname,
-              "../test-fixtures/issue-8678-row-deletion-sample.pdf.base64",
-            ),
-            "utf8",
+    await openInTextEditor(page, {
+      name: "issue-8678-row-deletion-sample.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(
+        readFileSync(
+          path.join(
+            import.meta.dirname,
+            "../test-fixtures/issue-8678-row-deletion-sample.pdf.base64",
           ),
-          "base64",
+          "utf8",
         ),
-      });
-    await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
-      timeout: 30_000,
+        "base64",
+      ),
     });
     await page.waitForFunction(
       () =>
