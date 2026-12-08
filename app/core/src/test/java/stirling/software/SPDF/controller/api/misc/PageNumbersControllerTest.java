@@ -226,8 +226,6 @@ class PageNumbersControllerTest {
 
     // ---- pages-to-number selection ----------------------------------------
 
-    // ---- Bates across files ----------------------------------------------
-
     @Nested
     @DisplayName("Bates across files")
     class BatesAcrossFiles {
