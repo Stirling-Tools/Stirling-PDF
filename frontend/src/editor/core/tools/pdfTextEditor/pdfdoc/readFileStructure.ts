@@ -48,6 +48,8 @@ export interface FileBlock extends StructureRole {
   /** Its MCIDs on that page, its inline elements' included. */
   mcids: number[];
   alt: string | null;
+  /** The element it is a kid of; null at the top of the tree. */
+  parent: StructureRole | null;
 }
 
 /** An element's /Lang, and its nearest ancestor's. */
@@ -243,6 +245,7 @@ function readBlocks(
       const key = String(num);
       if (node.block.key === key) {
         const at = drawn.get(key);
+        const parent = node.parent === null ? null : nodeFor(node.parent);
         blocks.push({
           key,
           role: node.role,
@@ -250,6 +253,7 @@ function readBlocks(
           pageIndex: at?.pageIndex ?? null,
           mcids: at ? [...at.mcids].sort((a, b) => a - b) : [],
           alt: textEntry(pdf, kidBody, "Alt"),
+          parent: parent && { role: parent.role, type: parent.type },
         });
       }
       visit(kidBody);

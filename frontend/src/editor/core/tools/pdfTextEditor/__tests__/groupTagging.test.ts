@@ -14,6 +14,7 @@ import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/Composite
 import { GroupBlocksCommand } from "@editor/tools/pdfTextEditor/commands/GroupBlocksCommand";
 import { SetDecorativeCommand } from "@editor/tools/pdfTextEditor/commands/SetDecorativeCommand";
 import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
+import { UntagTableCommand } from "@editor/tools/pdfTextEditor/commands/UntagTableCommand";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { elementKids } from "@editor/tools/pdfTextEditor/pdfdoc/markedContent";
 import {
@@ -24,9 +25,12 @@ import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextR
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import {
+  buildClassicPdf,
   CONTENTS_FIXTURE,
   contentsPdf,
   figureAndTablePdf,
+  streamBody,
+  taggedPagePdf,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 
 const DOCUMENT = CONTENTS_FIXTURE.document;
@@ -188,6 +192,70 @@ describe("grouping paragraphs as a table of contents", () => {
   });
 });
 
+/** Two untagged pages, each with two paragraphs. */
+function untaggedPagesPdf(): Uint8Array {
+  const pages = [10, 12];
+  return buildClassicPdf(
+    [
+      { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+      {
+        num: 2,
+        body: `<< /Type /Pages /Kids [${pages.map((p) => `${p} 0 R`).join(" ")}] /Count 2 >>`,
+      },
+      {
+        num: 3,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      ...pages.flatMap((page, i) => [
+        {
+          num: page,
+          body:
+            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${page + 1} 0 R ` +
+            "/Resources << /Font << /F1 3 0 R >> >> >>",
+        },
+        {
+          num: page + 1,
+          body: streamBody(
+            "",
+            `BT /F1 12 Tf 72 700 Td (First ${i}) Tj ET
+` + `BT /F1 12 Tf 72 400 Td (Second ${i}) Tj ET`,
+          ),
+        },
+      ]),
+    ],
+    1,
+  );
+}
+
+describe("groups across pages", () => {
+  test("keeps another page's added blocks out of a group, though they reuse its MCIDs", async () => {
+    const doc = await EditorDocument.open(untaggedPagesPdf());
+    opened.push(doc);
+    const history = new HistoryStack();
+    const tagged = (pageIndex: number, text: string) => {
+      PdfiumTextReader.populate(doc, doc.page(pageIndex));
+      const run = doc.page(pageIndex).runs.find((r) => r.text.includes(text))!;
+      history.execute(
+        new TagTextCommand({ pageIndex, runId: run.id, as: "P" }),
+        doc,
+      );
+      return { pageIndex, runId: run.id, mcid: run.snapshot().mcid! };
+    };
+    const first = tagged(0, "First 0");
+    const second = tagged(0, "Second 0");
+    history.execute(
+      new GroupBlocksCommand({ type: "TOC", runs: [first, second] }),
+      doc,
+    );
+    const other = tagged(1, "First 1");
+    expect(other.mcid).toBe(first.mcid);
+
+    expect(doc.groupOf(1, other.mcid)).toBeNull();
+    expect(doc.cannotGroup(1, other.mcid)).toBeNull();
+    expect(doc.groupOf(0, first.mcid)).not.toBeNull();
+  });
+});
+
 describe("blocks that can't be grouped", () => {
   test("refuses a heading and a block already in a group, changing nothing", async () => {
     const doc = await open(contentsPdf());
@@ -204,6 +272,48 @@ describe("blocks that can't be grouped", () => {
     expect(doc.cannotGroup(0, runWith(doc, "Methods").snapshot().mcid!)).toBe(
       "grouped",
     );
+  });
+
+  test("refuses paragraphs inside another element, such as a contents entry", async () => {
+    const element = (num: number, type: string, parent: number, k: string) => ({
+      num,
+      body: `<< /Type /StructElem /S /${type} /P ${parent} 0 R /Pg 3 0 R /K ${k} >>`,
+    });
+    const line = (mcid: number, y: number, words: string) =>
+      `/P <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${words}) Tj ET EMC\n`;
+    const doc = await open(
+      taggedPagePdf(
+        line(0, 700, "Intro 1") +
+          line(1, 680, "Close 9") +
+          line(2, 500, "Body one") +
+          line(3, 400, "Body two"),
+        [
+          element(9, "TOC", 8, "[10 0 R 11 0 R]"),
+          element(10, "TOCI", 9, "[12 0 R]"),
+          element(11, "TOCI", 9, "[13 0 R]"),
+          element(12, "P", 10, "0"),
+          element(13, "P", 11, "1"),
+          element(14, "P", 8, "2"),
+          element(15, "P", 8, "3"),
+        ],
+        [9, 14, 15],
+        [12, 13, 14, 15],
+      ),
+    );
+    expect(doc.cannotGroup(0, 0)).toBe("nested");
+    expect(doc.canCaption(0, 0)).toBe(false);
+    expect(doc.cannotGroup(0, 2)).toBeNull();
+  });
+
+  test("refuses the cells of a table switched to text, which the table may take back", async () => {
+    const doc = await open(figureAndTablePdf());
+    const north = runWith(doc, "North").snapshot().mcid!;
+    new HistoryStack().execute(
+      new UntagTableCommand({ pageIndex: 0, mcid: north }),
+      doc,
+    );
+    expect(doc.structure(0).block(north)!.type).toBe("P");
+    expect(doc.cannotGroup(0, north)).toBe("nested");
   });
 
   test("refuses a table's text", async () => {

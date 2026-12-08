@@ -30,10 +30,7 @@ import type {
   DescribableType,
 } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import type { StructureType } from "@editor/tools/pdfTextEditor/model/structureTypes";
-import {
-  describableTextBlock,
-  documentBlockId,
-} from "@editor/tools/pdfTextEditor/util/accessibilityReview";
+import { describableTextBlock } from "@editor/tools/pdfTextEditor/util/accessibilityReview";
 import type { TextLanguage } from "@editor/tools/pdfTextEditor/model/languageTag";
 import type {
   EditorStore,
@@ -493,11 +490,11 @@ function describedElement(
   const described = first ? describableTextBlock(doc, first) : null;
   if (!first || !described) return null;
   // A file block may continue on the next page; one description covers it.
-  const block = documentBlockId(doc, first.pageIndex, described.key);
+  const block = doc.documentBlockId(first.pageIndex, described.key);
   const sameBlock = rest.every((run) => {
     if (run.mcid === undefined || run.inForm) return false;
     const key = doc.structure(run.pageIndex).block(run.mcid)?.key;
-    return !!key && documentBlockId(doc, run.pageIndex, key) === block;
+    return !!key && doc.documentBlockId(run.pageIndex, key) === block;
   });
   return sameBlock
     ? { pageIndex: first.pageIndex, mcid: first.mcid!, type: described.type }
@@ -589,8 +586,12 @@ function contentsCommand(
     const structure = doc.structure(pageIndex);
     if (mcid === undefined || !structure.owns(mcid)) {
       if (run.inForm || !retaggableText(doc, run)) return null;
+      // TagTextCommand tags every run in the run's marked-content sequence.
+      const sequence =
+        mcid === undefined ? `run:${run.id}` : `${pageIndex}:mcid:${mcid}`;
+      if (blocks.has(sequence)) continue;
+      blocks.add(sequence);
       steps.push(new TagTextCommand({ pageIndex, runId: run.id, as: "P" }));
-      blocks.add(`run:${run.id}`);
       continue;
     }
     const block = structure.block(mcid);

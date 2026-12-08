@@ -127,6 +127,51 @@ export function singleContentPdf(
   );
 }
 
+/**
+ * A one-page tagged document: page 3 drawing `content` with Helvetica as F1,
+ * and a Document element (object 8) holding `kids` among `elements`, the
+ * ParentTree giving MCID n to the nth of `slots`.
+ */
+export function taggedPagePdf(
+  content: string,
+  elements: FixtureObject[],
+  kids: readonly number[],
+  slots: readonly number[],
+): Uint8Array {
+  const refs = (nums: readonly number[]) =>
+    nums.map((num) => `${num} 0 R`).join(" ");
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      { num: 4, body: streamBody("", content) },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: `<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [${refs(slots)}]] >> /ParentTreeNextKey 1 >>`,
+      },
+      {
+        num: 8,
+        body: `<< /Type /StructElem /S /Document /P 7 0 R /K [${refs(kids)}] >>`,
+      },
+      ...elements,
+    ],
+    1,
+  );
+}
+
 // One page whose `/Contents` is an array; `tight` omits the separator, the
 // shape a naive splice fuses into one token.
 export function splitContentPdf(parts: string[], tight = false): Uint8Array {

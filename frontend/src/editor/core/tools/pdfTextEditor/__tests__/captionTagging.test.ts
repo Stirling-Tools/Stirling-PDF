@@ -33,6 +33,7 @@ import { detectTables } from "@editor/tools/pdfTextEditor/util/tableDetection";
 import {
   CAPTION_FIXTURE,
   figureAndTablePdf,
+  taggedPagePdf,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 
 const FIXTURES = path.resolve(__dirname, "../../../tests/test-fixtures");
@@ -221,6 +222,29 @@ describe("making the file's text a caption", () => {
     expect(kidsOf(await saved(doc), FIGURE)).toEqual(["0", "/Caption"]);
   });
 
+  test("undoing a caption made again gives back the one before, through a later undo of a retag", async () => {
+    const doc = await open(figureAndTablePdf());
+    const history = new HistoryStack();
+    caption(doc, history, "Figure 1.", { mcid: 0, first: false });
+    const mcid = mcidOf(doc, "Figure 1.");
+    history.execute(
+      new RetagBlockCommand({ pageIndex: 0, mcid, type: "H2" }),
+      doc,
+    );
+    caption(doc, history, "Figure 1.", {
+      mcid: mcidOf(doc, "South"),
+      first: false,
+    });
+    history.undo(doc);
+    expect(doc.structure(0).block(mcid)!.type).toBe("H2");
+    history.undo(doc);
+    expect(doc.captionOf(0, mcid)).toEqual({
+      pageIndex: 0,
+      mcid: 0,
+      first: false,
+    });
+  });
+
   test("saves a caption of a table since untagged where it stands", async () => {
     const doc = await open(figureAndTablePdf());
     const history = new HistoryStack();
@@ -241,6 +265,36 @@ describe("making the file's text a caption", () => {
 });
 
 describe("text that can't be made a caption", () => {
+  test("refuses a paragraph already inside a table's caption", async () => {
+    const element = (num: number, type: string, parent: number, k: string) => ({
+      num,
+      body: `<< /Type /StructElem /S /${type} /P ${parent} 0 R /Pg 3 0 R /K ${k} >>`,
+    });
+    const doc = await open(
+      taggedPagePdf(
+        "/P <</MCID 0>> BDC BT /F1 12 Tf 72 540 Td (Table 2. Staff) Tj ET EMC\n" +
+          "/TD <</MCID 1>> BDC BT /F1 12 Tf 72 520 Td (Alice) Tj ET EMC\n",
+        [
+          element(9, "Table", 8, "[10 0 R 12 0 R]"),
+          element(10, "Caption", 9, "[11 0 R]"),
+          element(11, "P", 10, "0"),
+          element(12, "TR", 9, "[13 0 R]"),
+          element(13, "TD", 12, "1"),
+        ],
+        [9],
+        [11, 13],
+      ),
+    );
+    expect(doc.canCaption(0, 0)).toBe(false);
+    expect(
+      captionHolderFor(doc, [runWith(doc, "Table 2.").snapshot()]),
+    ).toBeNull();
+    expect(() =>
+      caption(doc, new HistoryStack(), "Table 2.", { mcid: 1, first: true }),
+    ).toThrow();
+    expect(doc.structureEdits()).toEqual([]);
+  });
+
   test("refuses text in a table, and a holder that is neither a figure nor a table", async () => {
     const doc = await open(figureAndTablePdf());
     const history = new HistoryStack();

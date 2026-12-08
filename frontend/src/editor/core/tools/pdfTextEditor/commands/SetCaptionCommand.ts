@@ -23,7 +23,7 @@ export class SetCaptionCommand implements Command {
   private applied:
     | {
         mcid: number;
-        previous: { type: StructureType | null; holder: CaptionHolder | null };
+        previous: { type: StructureType | null; entry: CaptionHolder | null };
       }
     | undefined;
 
@@ -43,7 +43,7 @@ export class SetCaptionCommand implements Command {
     if (mcid === null) throw new RolledBackError(cannotCaption());
     const previous = {
       type: doc.structure(this.pageIndex).block(mcid)?.type ?? null,
-      holder: doc.captionOf(this.pageIndex, mcid),
+      entry: doc.captionEntry(this.pageIndex, mcid),
     };
     try {
       doc.setCaption(this.pageIndex, mcid, this.holder);
@@ -57,8 +57,9 @@ export class SetCaptionCommand implements Command {
   revert(doc: EditorDocument): void {
     if (!this.applied) return;
     const { mcid, previous } = this.applied;
-    if (previous.holder) doc.setCaption(this.pageIndex, mcid, previous.holder);
-    else doc.setRetag(this.pageIndex, mcid, previous.type);
+    // The entry first: a retag back to Caption needs it.
+    doc.setCaptionEntry(this.pageIndex, mcid, previous.entry);
+    doc.setRetag(this.pageIndex, mcid, previous.type);
     this.applied = undefined;
     doc.page(this.pageIndex).bumpRevision();
   }

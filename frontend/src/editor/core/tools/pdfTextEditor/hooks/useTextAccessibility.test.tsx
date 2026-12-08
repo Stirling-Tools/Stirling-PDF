@@ -18,6 +18,7 @@ import {
   buildClassicPdf,
   contentsPdf,
   figureAndTablePdf,
+  singleContentPdf,
   streamBody,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 
@@ -328,6 +329,30 @@ describe("useTextAccessibility tables of contents", () => {
     expect(doc.groupOf(0, introduction.mcid!)).toBeNull();
     act(() => store.undo());
     expect(doc.groupOf(0, introduction.mcid!)).not.toBeNull();
+  });
+
+  it("tags untagged lines in one marked-content sequence as one entry", async () => {
+    const { doc, select, render } = await openPage(
+      singleContentPdf(
+        "/P <</MCID 7>> BDC BT /F1 12 Tf 72 700 Td (One 1) Tj ET\n" +
+          "BT /F1 12 Tf 72 400 Td (Two 2) Tj ET EMC\n" +
+          "BT /F1 12 Tf 72 200 Td (Three 3) Tj ET",
+      ),
+    );
+    const [one, two, three] = select("One", "Two", "Three");
+    const { result } = render();
+    act(() => {
+      if (result.current.contents?.kind === "make") {
+        result.current.contents.onMake();
+      }
+    });
+    const groupOf = (run: { id: string }) => {
+      const mcid = doc.page(0).findRun(run.id)!.snapshot().mcid;
+      return mcid === undefined ? null : doc.groupOf(0, mcid);
+    };
+    expect(groupOf(one)).not.toBeNull();
+    expect(groupOf(two)).toEqual(groupOf(one));
+    expect(groupOf(three)).toEqual(groupOf(one));
   });
 
   it("offers nothing for one block", async () => {

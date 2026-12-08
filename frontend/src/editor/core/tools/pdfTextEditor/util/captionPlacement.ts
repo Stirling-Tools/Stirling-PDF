@@ -37,9 +37,8 @@ interface Holder {
 /**
  * The Figure or Table directly above or below `runs`, the nearer when there is
  * one each side; null when there is none, or the runs cannot be a caption: they
- * must be one block of the file's or the session's on one page that can be
- * retagged, and not in a table or group, or one run of untagged text the
- * session can tag.
+ * must be one block on one page that EditorDocument.canCaption accepts, or
+ * one run of untagged text the session can tag.
  */
 export function captionHolderFor(
   doc: EditorDocument,
@@ -102,9 +101,7 @@ function captionText(
     key === null ||
     !oneBlock ||
     structure.decorative(mcid) ||
-    doc.cannotRetagAs(pageIndex, mcid, "Caption") !== null ||
-    doc.table(pageIndex, mcid) ||
-    doc.groupOf(pageIndex, mcid)
+    !doc.canCaption(pageIndex, mcid)
   ) {
     return null;
   }

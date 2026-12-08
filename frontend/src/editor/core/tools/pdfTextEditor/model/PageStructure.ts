@@ -229,12 +229,14 @@ export type BlockGroupType = keyof typeof BLOCK_GROUP_ITEMS;
 
 /**
  * Why a block cannot join a group: only a paragraph standing on its own
- * can, not one in a table or another group.
+ * can, not one in a table, inside another element such as a list item, or
+ * in another group.
  */
 export type GroupBlocker =
   | "untagged"
   | "not-paragraph"
   | "in-table"
+  | "nested"
   | "grouped"
   | ReadOnlyReason;
 

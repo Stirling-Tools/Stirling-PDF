@@ -63,6 +63,7 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
 import {
   isHeadingType,
+  type StructureRole,
   type StructureType,
 } from "@editor/tools/pdfTextEditor/model/structureTypes";
 import {
@@ -96,6 +97,22 @@ const EMPTY = new Uint8Array(0);
 /** How long the file stays parsed after the last artifact kind read, for the pages read next. */
 const RAW_PDF_GRACE_MS = 10_000;
 
+/**
+ * Elements that only group blocks, so a block can be moved out of one into a
+ * caption or group and leave nothing behind it broken.
+ */
+const BLOCK_CONTAINERS: ReadonlySet<StructureType> = new Set<StructureType>([
+  "Document",
+  "DocumentFragment",
+  "Part",
+  "Art",
+  "Sect",
+  "Div",
+  "BlockQuote",
+  "Aside",
+  "NonStruct",
+]);
+
 /** A retag of one of the file's blocks, with the content the save addresses it by. */
 export interface BlockRetag {
   pageIndex: number;
@@ -107,6 +124,7 @@ export interface BlockRetag {
 export interface GroupMember {
   pageIndex: number;
   mcid: number;
+  /** Its documentBlockId. */
   key: string;
 }
 
@@ -150,7 +168,7 @@ export class EditorDocument {
   /** The file's tables the session untagged, by table key: the save replaces each with paragraphs. */
   private readonly untaggedTables = new Set<string>();
   /**
-   * What the session made blocks captions of, by block key, each with text
+   * What the session made blocks captions of, by documentBlockId, each with text
    * on the page the block owns. Counts only while the block is a Caption, and
    * is kept when it is retagged as other text, so undoing that restores it.
    */
@@ -159,12 +177,14 @@ export class EditorDocument {
     { pageIndex: number; mcid: number; holder: CaptionHolder }
   >();
   /**
-   * Blocks the session wraps in a new element, by the first's block key: each
+   * Blocks the session wraps in a new element, by the first's documentBlockId: each
    * by text on its page it owns, in reading order.
    */
   private readonly groups = new Map<string, SessionGroup>();
   /** The file's blocks' /Alt, by block key. */
   private readonly fileBlockAlts: ReadonlyMap<string, string | null>;
+  /** The element each of the file's blocks is a kid of, by block key; null at the top of the tree. */
+  private readonly fileBlockParents: ReadonlyMap<string, StructureRole | null>;
   /** The catalog /Lang as the file has it; null when it has none. */
   private readonly fileDocumentLang: string | null;
   /** The session's catalog /Lang; undefined when unchanged. */
@@ -221,6 +241,9 @@ export class EditorDocument {
     this.fileStructure = fileStructure;
     this.fileBlockAlts = new Map(
       fileStructure?.blocks.map(({ key, alt }) => [key, alt]),
+    );
+    this.fileBlockParents = new Map(
+      fileStructure?.blocks.map(({ key, parent }) => [key, parent]),
     );
     this.fileDocumentLang = readCatalogLang(module, docPtr);
     this.marked = fileStructure?.marked ?? false;
@@ -773,7 +796,8 @@ export class EditorDocument {
     const blocker = this.cannotRetagAs(pageIndex, mcid, type);
     if (blocker) throw new Error(`MCID ${mcid} cannot be retagged: ${blocker}`);
     const block = structure.element(mcid)!.block;
-    if (type === "Caption" && !this.captions.has(block.key)) {
+    const id = this.documentBlockId(pageIndex, block.key);
+    if (type === "Caption" && !this.captions.has(id)) {
       throw new Error(`MCID ${mcid} captions nothing`);
     }
     // An added element is not in the file yet: its type is just changed.
@@ -795,31 +819,69 @@ export class EditorDocument {
   captionOf(pageIndex: number, mcid: number): CaptionHolder | null {
     const block = this.structure(pageIndex).block(mcid);
     if (block?.type !== "Caption") return null;
-    return this.captions.get(block.key)?.holder ?? null;
+    return this.captionEntry(pageIndex, mcid);
+  }
+
+  /**
+   * What the session last made the block the text `mcid` marks a caption of,
+   * whatever it is tagged as now; null when it never did.
+   */
+  captionEntry(pageIndex: number, mcid: number): CaptionHolder | null {
+    const block = this.structure(pageIndex).block(mcid);
+    if (!block) return null;
+    const id = this.documentBlockId(pageIndex, block.key);
+    return this.captions.get(id)?.holder ?? null;
+  }
+
+  /** Put back what captionEntry read, leaving the block's type as it is. */
+  setCaptionEntry(
+    pageIndex: number,
+    mcid: number,
+    holder: CaptionHolder | null,
+  ): void {
+    const block = this.structure(pageIndex).block(mcid);
+    if (!block) return;
+    const id = this.documentBlockId(pageIndex, block.key);
+    if (holder) this.captions.set(id, { pageIndex, mcid, holder });
+    else this.captions.delete(id);
+  }
+
+  /**
+   * True when the block the text `mcid` marks can be made a Caption: text
+   * that can be retagged, standing on its own outside any table or group.
+   */
+  canCaption(pageIndex: number, mcid: number): boolean {
+    const block = this.structure(pageIndex).block(mcid);
+    return (
+      !!block &&
+      this.cannotRetagAs(pageIndex, mcid, "Caption") === null &&
+      !this.table(pageIndex, mcid) &&
+      !this.groupOf(pageIndex, mcid) &&
+      this.standsFree(pageIndex, block.key)
+    );
   }
 
   /**
    * Make the block the text `mcid` marks a Caption of the Figure or Table
    * holding the content `holder` marks, which the save moves it into. Throws
-   * when the block cannot be retagged, is in a table, or holds that content,
-   * and when no Figure or Table the save writes holds it.
+   * when canCaption refuses it, or the block holds that content, and when no
+   * Figure or Table the save writes holds it.
    */
   setCaption(pageIndex: number, mcid: number, holder: CaptionHolder): void {
     const block = this.structure(pageIndex).block(mcid);
-    const blocker = this.cannotRetagAs(pageIndex, mcid, "Caption");
-    if (!block || blocker) {
-      throw new Error(`MCID ${mcid} cannot be a caption: ${blocker}`);
-    }
-    // Moving it out of its cell or group would break that.
-    if (this.table(pageIndex, mcid) || this.groupOf(pageIndex, mcid)) {
-      throw new Error(`MCID ${mcid} is in a table or group`);
+    if (!block || !this.canCaption(pageIndex, mcid)) {
+      throw new Error(`MCID ${mcid} cannot be a caption`);
     }
     const target = this.captionTarget(holder);
     const held = this.structure(holder.pageIndex).block(holder.mcid);
     if (!target || held?.key === block.key) {
       throw new Error(`MCID ${holder.mcid} is in no Figure or Table`);
     }
-    this.captions.set(block.key, { pageIndex, mcid, holder });
+    this.captions.set(this.documentBlockId(pageIndex, block.key), {
+      pageIndex,
+      mcid,
+      holder,
+    });
     this.setRetag(pageIndex, mcid, "Caption");
   }
 
@@ -829,13 +891,14 @@ export class EditorDocument {
    * untagged, is left where it stands, as the file's own are.
    */
   private captionEdits(): StructureEdit[] {
-    return [...this.captions].flatMap(([key, { pageIndex, mcid, holder }]) => {
+    return [...this.captions].flatMap(([id, { pageIndex, mcid, holder }]) => {
       const structure = this.structure(pageIndex);
       const block = structure.block(mcid);
-      if (block?.key !== key || block.type !== "Caption") return [];
-      if (structure.decorative(mcid)) return [];
+      if (!block || this.documentBlockId(pageIndex, block.key) !== id)
+        return [];
+      if (block.type !== "Caption" || structure.decorative(mcid)) return [];
       const address =
-        structure.fileMcid(mcid) ?? this.carriedAdded(pageIndex, key);
+        structure.fileMcid(mcid) ?? this.carriedAdded(pageIndex, block.key);
       const caption = this.captionTarget(holder);
       if (address === null || !caption) return [];
       return [{ pageIndex, mcid: address, decorative: false, caption }];
@@ -882,8 +945,9 @@ export class EditorDocument {
   ): { key: string; type: BlockGroupType } | null {
     const block = this.structure(pageIndex).block(mcid);
     if (!block) return null;
+    const id = this.documentBlockId(pageIndex, block.key);
     for (const [key, { type, members }] of this.groups) {
-      if (members.some((member) => member.key === block.key)) {
+      if (members.some((member) => member.key === id)) {
         return { key, type };
       }
     }
@@ -898,6 +962,7 @@ export class EditorDocument {
     if (structure.readOnly) return structure.readOnly;
     if (this.table(pageIndex, mcid)) return "in-table";
     if (block.type !== "P") return "not-paragraph";
+    if (!this.standsFree(pageIndex, block.key)) return "nested";
     return this.groupOf(pageIndex, mcid) ? "grouped" : null;
   }
 
@@ -914,10 +979,11 @@ export class EditorDocument {
     const byKey = new Map<string, GroupMember>();
     for (const { pageIndex, mcid } of members) {
       const blocker = this.cannotGroup(pageIndex, mcid);
-      const key = this.structure(pageIndex).block(mcid)?.key;
-      if (blocker || !key) {
+      const block = this.structure(pageIndex).block(mcid);
+      if (blocker || !block) {
         throw new Error(`MCID ${mcid} cannot be grouped: ${blocker}`);
       }
+      const key = this.documentBlockId(pageIndex, block.key);
       if (!byKey.has(key)) byKey.set(key, { pageIndex, mcid, key });
     }
     const ordered = this.inReadingOrder([...byKey.values()]);
@@ -979,11 +1045,13 @@ export class EditorDocument {
     return [...this.groups.values()].flatMap(({ type, members }) => {
       const found = members.flatMap(({ pageIndex, mcid, key }) => {
         const structure = this.structure(pageIndex);
-        if (structure.block(mcid)?.key !== key || structure.decorative(mcid)) {
+        const block = structure.block(mcid);
+        if (!block || this.documentBlockId(pageIndex, block.key) !== key) {
           return [];
         }
+        if (structure.decorative(mcid)) return [];
         const address =
-          structure.fileMcid(mcid) ?? this.carriedAdded(pageIndex, key);
+          structure.fileMcid(mcid) ?? this.carriedAdded(pageIndex, block.key);
         return address === null ? [] : [{ pageIndex, mcid: address }];
       });
       const [first] = found;
@@ -991,6 +1059,33 @@ export class EditorDocument {
       const group = { type, item: BLOCK_GROUP_ITEMS[type], members: found };
       return [{ ...first, decorative: false, group }];
     });
+  }
+
+  /**
+   * True when block `key` is a kid of an element that only groups blocks, or
+   * of none, so moving it leaves nothing broken: not a paragraph inside a list
+   * item, contents entry or caption. A block the session added is placed
+   * beside its neighbours, so it stands free.
+   */
+  private standsFree(pageIndex: number, key: string): boolean {
+    if (this.structure(pageIndex).addedBlockMcid(key) !== null) return true;
+    const parent = this.fileBlockParents.get(key);
+    if (parent === undefined) return false;
+    return (
+      parent === null ||
+      (parent.type !== null && BLOCK_CONTAINERS.has(parent.type))
+    );
+  }
+
+  /**
+   * One identity for block `key` on page `pageIndex` across the document. A
+   * file block's key is already unique to the file; a block the session added
+   * is keyed by its MCID, which other pages reuse, so it is scoped to its page.
+   */
+  documentBlockId(pageIndex: number, key: string): string {
+    return this.structure(pageIndex).addedBlockMcid(key) === null
+      ? key
+      : `${pageIndex}/${key}`;
   }
 
   /** The MCID of the element the session added that is block `key`, while its content is on the page; else null. */
