@@ -23,6 +23,9 @@ class CorsPathsTest {
                     "/swagger-ui.html",
                     "/mcp/**",
                     "/.well-known/oauth-protected-resource/**",
+                    "/.well-known/oauth-authorization-server",
+                    "/.well-known/openid-configuration",
+                    "/.well-known/jwks.json",
                     "/fonts/**",
                     "/error",
                     "/logout"

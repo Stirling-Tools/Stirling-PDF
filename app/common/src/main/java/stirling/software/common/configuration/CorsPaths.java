@@ -19,10 +19,12 @@ public class CorsPaths {
      *
      * <p>{@code /mcp/**} covers the Streamable-HTTP MCP endpoint ({@code POST /mcp}), which
      * browser-based MCP clients call with {@code fetch}, plus its OAuth protected-resource metadata
-     * at {@code /.well-known/oauth-protected-resource}. OAuth2 login and callback paths ({@code
-     * /oauth2/**}, {@code /login/oauth2/code/**}) stay excluded on purpose: that flow runs through
-     * top-level browser navigation rather than {@code fetch}, so CORS headers would only widen the
-     * attack surface of the credentialed mapping.
+     * at {@code /.well-known/oauth-protected-resource}. The builtin OAuth server's authorization
+     * metadata, OpenID configuration and JWKS are separate exact paths and must be listed too;
+     * browser clients discover them before completing the OAuth exchange. OAuth2 login and callback
+     * paths ({@code /oauth2/**}, {@code /login/oauth2/code/**}) stay excluded on purpose: that flow
+     * runs through top-level browser navigation rather than {@code fetch}, so CORS headers would
+     * only widen the attack surface of the credentialed mapping.
      *
      * <p>{@code /fonts/**}, {@code /error} and {@code /logout} are called by the desktop webview,
      * whose {@code tauri://localhost} origin is cross-origin to the bundled backend. PDFium fetches
@@ -39,6 +41,9 @@ public class CorsPaths {
         "/swagger-ui.html",
         "/mcp/**",
         "/.well-known/oauth-protected-resource/**",
+        "/.well-known/oauth-authorization-server",
+        "/.well-known/openid-configuration",
+        "/.well-known/jwks.json",
         "/fonts/**",
         "/error",
         "/logout"
