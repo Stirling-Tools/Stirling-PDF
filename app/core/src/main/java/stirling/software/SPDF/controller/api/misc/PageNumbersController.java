@@ -9,8 +9,7 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
-import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.util.Matrix;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -32,6 +31,9 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.PdfAccessibleText;
+import stirling.software.common.util.PdfAccessibleText.Face;
+import stirling.software.common.util.PdfAccessibleText.Pagination;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
@@ -106,6 +108,34 @@ public class PageNumbersController {
 
             // Clamp position to 1..9 (1 = top-left, 9 = bottom-right)
             int pos = Math.max(1, Math.min(9, position));
+            // Loaded once so the saved file carries a single subset, not one per page
+            PDFont currentFont =
+                    PdfAccessibleText.embedFont(
+                            document,
+                            switch (fontType == null ? "" : fontType.toLowerCase(Locale.ROOT)) {
+                                case "courier" -> Face.MONO;
+                                case "times" -> Face.SERIF;
+                                default -> Face.SANS;
+                            });
+            Pagination artifactType =
+                    switch ((pos - 1) / 3) {
+                        case 0 -> Pagination.HEADER;
+                        case 2 -> Pagination.FOOTER;
+                        default -> Pagination.OTHER;
+                    };
+            // Worded labels (e.g. Bates) stay unmarked in untagged docs so a later tagging pass
+            // keeps them; tagged docs can't hold unmarked content, so they're artifacts there
+            String filename =
+                    GeneralUtils.removeExtension(
+                            Filenames.toSimpleFileName(file.getOriginalFilename()));
+            boolean wordedLabel =
+                    customText
+                            .replace("{n}", "")
+                            .replace("{total}", "")
+                            .replace("{filename}", filename)
+                            .matches("(?s).*\\p{L}.*");
+            boolean asArtifact =
+                    !wordedLabel || document.getDocumentCatalog().getStructureTreeRoot() != null;
 
             for (int i : pagesToNumberList) {
                 PDPage page = document.getPage(i);
@@ -123,18 +153,7 @@ public class PageNumbersController {
                         customText
                                 .replace("{n}", nFormatted)
                                 .replace("{total}", String.valueOf(document.getNumberOfPages()))
-                                .replace(
-                                        "{filename}",
-                                        GeneralUtils.removeExtension(
-                                                Filenames.toSimpleFileName(
-                                                        file.getOriginalFilename())));
-
-                PDType1Font currentFont =
-                        switch (fontType == null ? "" : fontType.toLowerCase(Locale.ROOT)) {
-                            case "courier" -> new PDType1Font(Standard14Fonts.FontName.COURIER);
-                            case "times" -> new PDType1Font(Standard14Fonts.FontName.TIMES_ROMAN);
-                            default -> new PDType1Font(Standard14Fonts.FontName.HELVETICA);
-                        };
+                                .replace("{filename}", filename);
 
                 // Text dimensions and font metrics
                 float textWidth = currentFont.getStringWidth(text) / 1000f * fontSize;
@@ -196,6 +215,10 @@ public class PageNumbersController {
                                 PDPageContentStream.AppendMode.APPEND,
                                 true,
                                 true)) {
+                    if (asArtifact) {
+                        // Pagination artifact keeps PDF/UA happy and screen readers skip it
+                        PdfAccessibleText.beginArtifact(contentStream, artifactType);
+                    }
                     contentStream.beginText();
                     contentStream.setFont(currentFont, fontSize);
                     contentStream.setNonStrokingColor(color);
@@ -205,6 +228,9 @@ public class PageNumbersController {
                             Matrix.getRotateInstance(Math.toRadians(rotation), originX, originY));
                     contentStream.showText(text);
                     contentStream.endText();
+                    if (asArtifact) {
+                        contentStream.endMarkedContent();
+                    }
                 }
 
                 pageNumber++;
