@@ -16,9 +16,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -123,6 +125,65 @@ class PageNumbersControllerTest {
             // Result is still a valid, single-page PDF.
             try (PDDocument out = Loader.loadPDF(body)) {
                 assertThat(out.getNumberOfPages()).isEqualTo(1);
+            }
+        }
+
+        @Test
+        @DisplayName("Numbers use one embedded font subset and are tagged as pagination artifacts")
+        void embedsSubsetFontAndTagsArtifact() throws Exception {
+            MockMultipartFile file = createPdf(3, "doc.pdf");
+            AddPageNumbersRequest request = baseRequest(file);
+            when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
+
+            byte[] body = drainBody(controller.addPageNumbers(request));
+
+            try (PDDocument out = Loader.loadPDF(body)) {
+                java.util.Set<org.apache.pdfbox.cos.COSBase> fonts = new java.util.HashSet<>();
+                for (PDPage page : out.getPages()) {
+                    var res = page.getResources();
+                    for (var name : res.getFontNames()) {
+                        PDFont font = res.getFont(name);
+                        assertThat(font.isEmbedded()).isTrue();
+                        assertThat(font.getName()).matches("[A-Z]{6}\\+LiberationSans.*");
+                        fonts.add(font.getCOSObject());
+                    }
+                    var props = res.getProperties(res.getPropertiesNames().iterator().next());
+                    assertThat(props.getCOSObject().getNameAsString(COSName.TYPE))
+                            .isEqualTo("Pagination");
+                    assertThat(props.getCOSObject().getNameAsString(COSName.SUBTYPE))
+                            .isEqualTo("Footer");
+                    String content = new String(page.getContents().readAllBytes());
+                    assertThat(content).contains("/Artifact").contains("BDC").contains("EMC");
+                }
+                assertThat(fonts).hasSize(1);
+            }
+        }
+
+        @Test
+        @DisplayName("Worded labels in an untagged PDF are left unmarked")
+        void wordedLabelUntaggedIsUnmarked() throws Exception {
+            MockMultipartFile file = createPdf(1, "doc.pdf");
+            AddPageNumbersRequest request = baseRequest(file);
+            request.setCustomText("ABC{n}");
+            when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
+
+            try (PDDocument out = Loader.loadPDF(drainBody(controller.addPageNumbers(request)))) {
+                String content = new String(out.getPage(0).getContents().readAllBytes());
+                assertThat(content).doesNotContain("BDC");
+            }
+        }
+
+        @Test
+        @DisplayName("A numeric filename label is still tagged as a pagination artifact")
+        void numericFilenameLabelIsArtifact() throws Exception {
+            MockMultipartFile file = createPdf(1, "2026.pdf");
+            AddPageNumbersRequest request = baseRequest(file);
+            request.setCustomText("{filename}-{n}");
+            when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
+
+            try (PDDocument out = Loader.loadPDF(drainBody(controller.addPageNumbers(request)))) {
+                String content = new String(out.getPage(0).getContents().readAllBytes());
+                assertThat(content).contains("/Artifact").contains("BDC");
             }
         }
 

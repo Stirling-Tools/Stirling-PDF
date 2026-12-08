@@ -328,25 +328,29 @@ export function Users() {
   function removeUser(member: Member) {
     // SaaS removes from the team (the account survives); self-hosted deletes the account.
     const teamScope = caps.removeScope === "team";
+    let body: string;
+    if (companyManaged) {
+      body = t(
+        "companySso.confirmRemove",
+        "Remove {{email}} from the team? Also remove their access to your identity-provider application. A fresh successful SSO login can rejoin.",
+        { email: member.email },
+      );
+    } else if (teamScope) {
+      body = t(
+        "users.confirm.removeTeamBody",
+        "Remove {{name}} from the team? They keep their account but lose access to this team's resources.",
+        { name: member.name },
+      );
+    } else {
+      body = t(
+        "users.confirm.removeBody",
+        "Permanently remove {{name}} from the organization? This cannot be undone.",
+        { name: member.name },
+      );
+    }
     setConfirm({
       title: t("users.confirm.removeTitle", "Remove member"),
-      body: companyManaged
-        ? t(
-            "companySso.confirmRemove",
-            "Remove {{email}} from the team? Also remove their access to your identity-provider application. A fresh successful SSO login can rejoin.",
-            { email: member.email },
-          )
-        : teamScope
-          ? t(
-              "users.confirm.removeTeamBody",
-              "Remove {{name}} from the team? They keep their account but lose access to this team's resources.",
-              { name: member.name },
-            )
-          : t(
-              "users.confirm.removeBody",
-              "Permanently remove {{name}} from the organization? This cannot be undone.",
-              { name: member.name },
-            ),
+      body,
       confirmLabel: teamScope
         ? t("users.action.removeTeam", "Remove from team")
         : t("users.action.remove", "Remove from org"),

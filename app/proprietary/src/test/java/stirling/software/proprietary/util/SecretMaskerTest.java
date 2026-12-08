@@ -2,6 +2,7 @@ package stirling.software.proprietary.util;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,11 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.WritableResource;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Unit tests for {@link SecretMasker}.
@@ -73,6 +79,45 @@ class SecretMaskerTest {
 
             assertEquals(SecretMasker.REDACTED, result.get("password"));
             assertEquals("john", result.get("username"));
+        }
+
+        @Test
+        @DisplayName("should mask snake_case OAuth keys but not lookalike words")
+        void shouldMaskSnakeCaseOAuthKeys() {
+            Map<String, Object> result =
+                    SecretMasker.mask(
+                            Map.of(
+                                    "refresh_token", "r",
+                                    "code_verifier", "v",
+                                    "client_secret", "s",
+                                    "accessToken", "a",
+                                    "author", "kept"));
+
+            assertEquals(SecretMasker.REDACTED, result.get("refresh_token"));
+            assertEquals(SecretMasker.REDACTED, result.get("code_verifier"));
+            assertEquals(SecretMasker.REDACTED, result.get("client_secret"));
+            assertEquals(SecretMasker.REDACTED, result.get("accessToken"));
+            assertEquals("kept", result.get("author"));
+        }
+
+        @Test
+        @DisplayName("should mask camelCase token names nested in form params")
+        void shouldMaskCamelCaseTokenSuffix() {
+            Map<String, Object> result =
+                    SecretMasker.mask(
+                            Map.of(
+                                    "formParams",
+                                    Map.of(
+                                            "participantToken", "t",
+                                            "maxTokens", "kept",
+                                            "maxTokenCount", 5,
+                                            "tokenizer", "kept")));
+
+            Map<?, ?> form = (Map<?, ?>) result.get("formParams");
+            assertEquals(SecretMasker.REDACTED, form.get("participantToken"));
+            assertEquals("kept", form.get("maxTokens"));
+            assertEquals(5, form.get("maxTokenCount"));
+            assertEquals("kept", form.get("tokenizer"));
         }
 
         @Test
@@ -258,5 +303,140 @@ class SecretMaskerTest {
             assertEquals(
                     SecretMasker.REDACTED, outer.get("password"), "Sensitive keys must be masked");
         }
+    }
+
+    record SigningForm(String participantToken, String password, MultipartFile certFile) {}
+
+    record CreatedKey(String label, String secret) {}
+
+    record KeystoreUpload(byte[] p12Keystore) {}
+
+    @Test
+    void passesEmptyBodiesAndNullListItemsThrough() {
+        assertNull(SecretMasker.maskValue("result", ResponseEntity.noContent().build()));
+        assertEquals(
+                java.util.Arrays.asList("a", null),
+                SecretMasker.maskValue("items", java.util.Arrays.asList("a", null)));
+    }
+
+    @Test
+    void keepsOnlyTheLengthOfBinaryFields() {
+        Object masked = SecretMasker.maskValue("request", new KeystoreUpload(new byte[] {1, 2, 3}));
+
+        assertEquals(Map.of("p12Keystore", "[binary data length=3]"), masked);
+    }
+
+    @Test
+    void masksSecretsNamedInLowerRiskForms() {
+        Map<String, Object> result =
+                SecretMasker.mask(
+                        Map.of(
+                                "mfaSecret", "s",
+                                "pin", "1234",
+                                "mfaCode", "123456",
+                                "code", "oauth-code",
+                                "requireToken", "true",
+                                "statusCode", 401,
+                                "errorCode", "E1"));
+
+        assertEquals(SecretMasker.REDACTED, result.get("mfaSecret"));
+        assertEquals(SecretMasker.REDACTED, result.get("pin"));
+        assertEquals(SecretMasker.REDACTED, result.get("mfaCode"));
+        assertEquals(SecretMasker.REDACTED, result.get("code"));
+        assertEquals("true", result.get("requireToken"));
+        assertEquals(401, result.get("statusCode"));
+        assertEquals("E1", result.get("errorCode"));
+    }
+
+    @Test
+    void masksFieldsOfRequestObjectsWithoutReadingUploads() {
+        var file =
+                new MockMultipartFile("certFile", "id.p12", "application/x-pkcs12", new byte[42]);
+
+        Object masked =
+                SecretMasker.maskValue(
+                        "request", new SigningForm("participant-secret", "hunter2", file));
+
+        Map<?, ?> fields = assertInstanceOf(Map.class, masked);
+        assertEquals(SecretMasker.REDACTED, fields.get("participantToken"));
+        assertEquals(SecretMasker.REDACTED, fields.get("password"));
+        Map<?, ?> upload = assertInstanceOf(Map.class, fields.get("certFile"));
+        assertEquals("id.p12", upload.get("originalFilename"));
+        assertEquals(42L, ((Number) upload.get("size")).longValue());
+        assertEquals(2, upload.size());
+        assertFalse(masked.toString().contains("participant-secret"));
+    }
+
+    @Test
+    void masksSecretsInResponseBodies() {
+        Object masked =
+                SecretMasker.maskValue(
+                        "result", ResponseEntity.ok(new CreatedKey("ci-bot", "sk-live-123")));
+
+        assertEquals(Map.of("label", "ci-bot", "secret", SecretMasker.REDACTED), masked);
+    }
+
+    static class TempFileDownload extends ByteArrayResource implements WritableResource {
+        boolean opened;
+
+        TempFileDownload() {
+            super(new byte[] {1, 2, 3});
+        }
+
+        @Override
+        public OutputStream getOutputStream() {
+            opened = true;
+            return OutputStream.nullOutputStream();
+        }
+    }
+
+    static class SigningHelper {
+        public String getSecret() {
+            return "not-a-dto";
+        }
+    }
+
+    @Test
+    void leavesFileDownloadsUntouched() {
+        var download = new TempFileDownload();
+
+        Object masked = SecretMasker.maskValue("result", ResponseEntity.ok(download));
+
+        assertSame(download, masked);
+        assertFalse(download.opened);
+    }
+
+    @Test
+    void convertsOnlyRequestResponseAndRecordTypes() {
+        var helper = new SigningHelper();
+
+        assertSame(helper, SecretMasker.maskValue("helper", helper));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "secretKey",
+                "privateKey",
+                "accessKey",
+                "signingKey",
+                "licenseKey",
+                "customGlobalAPIKey",
+                "premium.key",
+                "passphrase",
+                "otpCode",
+                "verificationCode",
+                "backupCodes",
+                "credentials",
+                "authorizationHeader"
+            })
+    void masksKeysAndCodesNamedAsSecrets(String field) {
+        assertTrue(SecretMasker.isSensitiveKey(field));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"key", "keyLength", "country_code", "pin_number", "statusCode"})
+    void keepsNamesThatOnlyContainKeyCodeOrPin(String field) {
+        assertFalse(SecretMasker.isSensitiveKey(field));
     }
 }
