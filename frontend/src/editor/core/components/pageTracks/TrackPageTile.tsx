@@ -56,6 +56,35 @@ interface ShiftButtonProps {
   onShift: () => void;
 }
 
+/** The page as a tile shows it: its thumbnail, turned by its rotation. */
+export function PageImage({
+  page,
+  thumbnail,
+}: {
+  page: TrackPage;
+  thumbnail: string | null;
+}) {
+  if (page.kind === "blank") {
+    return <BlankPagePreview page={page} placement="tile" />;
+  }
+  if (!thumbnail) return <div className={styles.thumbPending} />;
+  const quarterTurn = page.rotation === 90 || page.rotation === 270;
+  return (
+    <PrivateContent>
+      <img
+        className={[styles.thumb, quarterTurn ? styles.thumbQuarterTurn : ""]
+          .filter(Boolean)
+          .join(" ")}
+        src={thumbnail}
+        alt=""
+        draggable={false}
+        data-original-rotation={page.rotation}
+        style={{ transform: `rotate(${page.rotation}deg)` }}
+      />
+    </PrivateContent>
+  );
+}
+
 /** Sits on the side of the page it moves towards. */
 function ShiftButton({
   direction,
@@ -137,7 +166,6 @@ function TrackPageTileImpl({
   );
 
   const stop = (event: React.MouseEvent) => event.stopPropagation();
-  const quarterTurn = page.rotation === 90 || page.rotation === 270;
 
   const hoverActions = useMemo<HoverAction[]>(
     () => [
@@ -194,11 +222,7 @@ function TrackPageTileImpl({
   return (
     <div
       ref={setRefs}
-      className={[
-        styles.tile,
-        selected ? styles.tileSelected : "",
-        dragging ? styles.tileDragging : "",
-      ]
+      className={[styles.tile, selected ? styles.tileSelected : ""]
         .filter(Boolean)
         .join(" ")}
       style={{ left: offsetX, top: offsetY }}
@@ -206,6 +230,7 @@ function TrackPageTileImpl({
       {...listeners}
       data-page-id={page.id}
       data-selected={selected}
+      data-drag-gap={dragging || undefined}
       role="button"
       tabIndex={0}
       aria-pressed={selected}
@@ -220,69 +245,57 @@ function TrackPageTileImpl({
         }
       }}
     >
-      <div className={styles.thumbBox}>
-        <div className={styles.tileCheckbox} onClick={stop}>
-          <Checkbox
-            checked={selected}
-            aria-label={t("pageTracks.selectPage", "Select page {{number}}", {
-              number: position,
-            })}
-            onChange={() => onSelect(trackFileId, page.id, { shift: false })}
-          />
+      {dragging ? (
+        // The page itself travels with the pointer, so its slot shows only
+        // where it will land.
+        <div className={styles.thumbBox}>
+          <div className={styles.dragGap} />
         </div>
+      ) : (
+        <div className={styles.thumbBox}>
+          <div className={styles.tileCheckbox} onClick={stop}>
+            <Checkbox
+              checked={selected}
+              aria-label={t("pageTracks.selectPage", "Select page {{number}}", {
+                number: position,
+              })}
+              onChange={() => onSelect(trackFileId, page.id, { shift: false })}
+            />
+          </div>
 
-        <div className={styles.pageShadow}>
-          {page.kind === "blank" ? (
-            <BlankPagePreview page={page} placement="tile" />
-          ) : thumbnail ? (
-            <PrivateContent>
-              <img
-                className={[
-                  styles.thumb,
-                  quarterTurn ? styles.thumbQuarterTurn : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                src={thumbnail}
-                alt=""
-                draggable={false}
-                data-original-rotation={page.rotation}
-                style={{ transform: `rotate(${page.rotation}deg)` }}
-              />
-            </PrivateContent>
-          ) : (
-            <div className={styles.thumbPending} />
+          <div className={styles.pageShadow}>
+            <PageImage page={page} thumbnail={thumbnail} />
+          </div>
+
+          {position > 1 && (
+            <ShiftButton
+              direction="left"
+              label={t("pageTracks.moveLeft", "Move left")}
+              forceVisible={isMobile}
+              onShift={() => onShift(page.id, -1)}
+            />
           )}
+          {!isLast && (
+            <ShiftButton
+              direction="right"
+              label={t("pageTracks.moveRight", "Move right")}
+              forceVisible={isMobile}
+              onShift={() => onShift(page.id, 1)}
+            />
+          )}
+
+          <HoverActionMenu
+            show={isMobile}
+            actions={hoverActions}
+            position="inside"
+            visibility="cssHover"
+            className={styles.pagePill}
+          />
         </div>
-
-        {position > 1 && (
-          <ShiftButton
-            direction="left"
-            label={t("pageTracks.moveLeft", "Move left")}
-            forceVisible={isMobile}
-            onShift={() => onShift(page.id, -1)}
-          />
-        )}
-        {!isLast && (
-          <ShiftButton
-            direction="right"
-            label={t("pageTracks.moveRight", "Move right")}
-            forceVisible={isMobile}
-            onShift={() => onShift(page.id, 1)}
-          />
-        )}
-
-        <HoverActionMenu
-          show={isMobile}
-          actions={hoverActions}
-          position="inside"
-          visibility="cssHover"
-          className={styles.pagePill}
-        />
-      </div>
+      )}
 
       <div className={styles.pageNumber} data-page-index={position}>
-        {position}
+        {dragging ? null : position}
       </div>
     </div>
   );
