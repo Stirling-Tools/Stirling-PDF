@@ -19,6 +19,7 @@ const viewer = vi.hoisted(() => {
     getScrollState: () => scroll,
     scrollActions: { scrollToPage: () => undefined },
     getThumbnailAPI: () => thumbnailAPI,
+    registerImmediateScrollUpdate: () => () => undefined,
   };
 });
 
