@@ -5,8 +5,8 @@ import javax.sql.DataSource;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import io.agroal.api.AgroalDataSource;
-import io.quarkus.runtime.StartupEvent;
 import io.quarkus.hibernate.orm.PersistenceUnit;
+import io.quarkus.runtime.StartupEvent;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
@@ -45,7 +45,10 @@ public class ActivePersistenceUnit {
         if ("saas".equals(flavor)) {
             return;
         }
-        log.info(customDatabase ? "Using custom database configuration" : "Using default H2 database");
+        log.info(
+                customDatabase
+                        ? "Using custom database configuration"
+                        : "Using default H2 database");
     }
 
     public String unit() {
