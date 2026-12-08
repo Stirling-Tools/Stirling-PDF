@@ -273,11 +273,7 @@ test.describe("PDF text editor - tables", () => {
 
     // Exercise the same recognized-PDF-table -> Edit -> Delete workflow as
     // the reported issue, rather than inserting a synthetic editor table.
-    const editTable = page
-      .locator('[data-testid^="pdf-editor-recognized-table-edit-"]')
-      .first();
-    await expect(editTable).toBeVisible({ timeout: 15_000 });
-    await editTable.click();
+    await editRecognizedTable(page);
 
     const readTable = () =>
       page.evaluate(() => {
@@ -341,11 +337,7 @@ test.describe("PDF text editor - tables", () => {
       { timeout: 30_000 },
     );
 
-    const editTable = page
-      .locator('[data-testid^="pdf-editor-recognized-table-edit-"]')
-      .first();
-    await expect(editTable).toBeVisible({ timeout: 15_000 });
-    await editTable.click();
+    await editRecognizedTable(page);
 
     const readTable = () =>
       page.evaluate(() => {
@@ -747,11 +739,7 @@ test.describe("PDF text editor - tables", () => {
       { timeout: 30_000 },
     );
 
-    const editTable = page
-      .locator('[data-testid^="pdf-editor-recognized-table-edit-"]')
-      .first();
-    await expect(editTable).toBeVisible({ timeout: 15_000 });
-    await editTable.click();
+    await editRecognizedTable(page);
 
     const readTable = () =>
       page.evaluate(() => {
