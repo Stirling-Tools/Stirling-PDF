@@ -2,9 +2,10 @@ import { Badge, Box, Group, ScrollArea, Stack, Text } from "@mantine/core";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ActionIcon } from "@editor/ui/ActionIcon";
-import { Icon, type IconName } from "@editor/ui/Icon";
+import { Icon } from "@editor/ui/Icon";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
+import { PagesBlock } from "@editor/tools/pdfTextEditor/components/toolbar/PageMenu";
+import { ChangeButton } from "@editor/tools/pdfTextEditor/components/inspector/ChangeControls";
 import { useDocumentActions } from "@editor/tools/pdfTextEditor/hooks/useDocumentActions";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import {
@@ -65,6 +66,7 @@ export function DocumentInspector({
           {t("pdfTextEditor.inspector.document", "Document")}
         </Text>
         <Stack gap="lg" pl="sm">
+          <PagesBlock />
           <RulersSetting
             showRulers={showRulers}
             onSetShowRulers={onSetShowRulers}
@@ -80,35 +82,6 @@ export function DocumentInspector({
         </Stack>
       </Box>
     </Box>
-  );
-}
-
-/** An icon button for a document-wide change, named by its tooltip. */
-function ChangeButton({
-  icon,
-  label,
-  onClick,
-  testId,
-}: {
-  icon: IconName;
-  label: string;
-  onClick: () => void;
-  testId: string;
-}) {
-  return (
-    <Tooltip position="left" content={label} arrow>
-      <ActionIcon
-        size="sm"
-        variant="secondary"
-        accent="neutral"
-        onClick={onClick}
-        aria-label={label}
-        data-testid={testId}
-        style={{ flexShrink: 0 }}
-      >
-        <Icon name={icon} size={16} />
-      </ActionIcon>
-    </Tooltip>
   );
 }
 
