@@ -27,6 +27,10 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfium/LineGrouper";
 import { ParagraphGrouper } from "@editor/tools/pdfTextEditor/pdfium/ParagraphGrouper";
 import { wordsOnSolidFill } from "@editor/tools/pdfTextEditor/pdfium/BackgroundSampler";
+import {
+  isScanRun,
+  ocrLayerMisplaced,
+} from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
 import { PdfiumAnnotationReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumAnnotationReader";
 import { primeFontGlyphMap } from "@editor/tools/pdfTextEditor/charcode/CmapResolver";
 import {
@@ -70,6 +74,20 @@ const RULE_MIN_LENGTH_PT = 6;
 // fpdf_edit.h path segment types.
 const SEG_LINETO = 0;
 const SEG_MOVETO = 2;
+
+// Each page's OCR verdict, read once from its untouched scan; re-reads after an edit reuse it.
+const ocrVerdicts = new WeakMap<EditorDocument, Map<number, boolean>>();
+
+// OCR text that misses its scan is set aside, so the page reads as a scan nobody has OCR'd.
+function setAsideMisreadOcr(doc: EditorDocument, page: Page): void {
+  if (!page.runs.some(isScanRun)) return;
+  let verdicts = ocrVerdicts.get(doc);
+  if (!verdicts) ocrVerdicts.set(doc, (verdicts = new Map()));
+  if (!verdicts.has(page.index))
+    verdicts.set(page.index, ocrLayerMisplaced(doc, page));
+  page.misreadOcr = verdicts.get(page.index) === true;
+  if (page.misreadOcr) page.setRuns(page.runs.filter((run) => !isScanRun(run)));
+}
 
 /** Reads the editable objects out of a PDFium page. */
 export class PdfiumTextReader {
@@ -133,6 +151,7 @@ export class PdfiumTextReader {
     } finally {
       closeTextPage(m, textPagePtr);
     }
+    setAsideMisreadOcr(doc, page);
     page.loaded = true;
   }
 

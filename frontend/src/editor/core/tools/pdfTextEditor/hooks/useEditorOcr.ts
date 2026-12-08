@@ -15,6 +15,7 @@ import {
 import { defaultParameters } from "@editor/hooks/tools/ocr/useOCRParameters";
 import { getAutoOcrLanguage } from "@editor/utils/languageMapping";
 import { extractErrorMessage } from "@editor/utils/toolErrorHandler";
+import { withoutMisreadOcr } from "@editor/tools/pdfTextEditor/util/stripMisreadOcr";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import {
   assertEditorOcrAllowed,
@@ -130,8 +131,12 @@ export function useEditorOcr({
             "No OCR languages are installed on the server.",
           ),
         );
-      const blob = await exportToBlob(doc);
+      const exported = await exportToBlob(doc);
       if (!isCurrent()) return;
+      const blob = await withoutMisreadOcr(doc, exported);
+      if (!isCurrent()) return;
+      // A page whose OCR missed may have been read sideways or upside down, so let OCR turn it.
+      const rereading = blob !== exported;
       const input = new File([blob], fileName ?? "edited.pdf", {
         type: "application/pdf",
       });
@@ -140,7 +145,11 @@ export function useEditorOcr({
       const response = await apiClient.post<Blob>(
         OCR_ENDPOINT,
         buildOCRFormData(
-          { ...defaultParameters, languages: [language] },
+          {
+            ...defaultParameters,
+            languages: [language],
+            additionalOptions: rereading ? ["rotatePages"] : [],
+          },
           input,
         ),
         { responseType: "blob", timeout: 0, signal: request.signal },

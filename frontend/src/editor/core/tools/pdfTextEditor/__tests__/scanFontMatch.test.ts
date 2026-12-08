@@ -25,7 +25,10 @@ import {
 } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
-import { renderLuma } from "@editor/tools/pdfTextEditor/pdfium/BackgroundSampler";
+import {
+  measureScanInk,
+  renderLuma,
+} from "@editor/tools/pdfTextEditor/pdfium/BackgroundSampler";
 import { readMatrix } from "@editor/tools/pdfTextEditor/commands/textPieces";
 import {
   drawnBlockStyle,
@@ -923,6 +926,33 @@ describe("editing light text on a dark fill", () => {
       }
     },
   );
+
+  test(
+    "finds bold light capitals that fill most of a tight OCR box",
+    { timeout: 120_000 },
+    async () => {
+      const { doc, page } = await buildScan(
+        [{ family: "Carlito Bold", text: "MEMO WHEN", size: 28 }],
+        { dpi: 200, blur: 0.5, noise: 6, reversed: true },
+        60,
+      );
+      try {
+        const state = scanEditOf(doc, page.runs.find(isScanRun)!)!;
+        const memo = state.lines[0].words[0];
+        const baseline = state.lines[0].baseline;
+        // As tight as OCR draws a heading's box: the caps and nothing else.
+        const ink = measureScanInk(doc.module, page, {
+          x0: memo.x,
+          x1: memo.right,
+          bottom: baseline,
+          top: baseline + 28 * 0.62,
+        });
+        expect(ink).not.toBeNull();
+      } finally {
+        doc.dispose();
+      }
+    },
+  );
 });
 
 describe("matching scanned text in other scripts", () => {
@@ -1555,11 +1585,32 @@ describe("scanned text whose OCR words do not line up with the scan", () => {
 });
 
 describe("scanned text whose OCR layer sits off the scanned words", () => {
-  const scan = (ocrShift: number) =>
+  // One line has too few words for the page-wide check, so the block's own guard is left to act.
+  const scan = (ocrShift: number, texts = SENTENCES.slice(0, 1)) =>
     buildScan(
-      SENTENCES.map((text) => ({ family: "Helvetica", text, size: 12 })),
+      texts.map((text) => ({ family: "Helvetica", text, size: 12 })),
       { dpi: 150, blur: 0.5, noise: 4, ocrShift },
     );
+
+  test("sets a page's OCR text aside when it misses the scan, as if the page were never read", async () => {
+    const { doc, page } = await scan(-14, SENTENCES);
+    try {
+      expect(page.misreadOcr).toBe(true);
+      expect(page.runs.some(isScanRun)).toBe(false);
+    } finally {
+      doc.dispose();
+    }
+  });
+
+  test("keeps a page's OCR text when it sits on the scan", async () => {
+    const { doc, page } = await scan(0, SENTENCES);
+    try {
+      expect(page.misreadOcr).toBe(false);
+      expect(page.runs.some(isScanRun)).toBe(true);
+    } finally {
+      doc.dispose();
+    }
+  });
 
   test("refuses the edit when no ink sits under the OCR words but sits beside them", async () => {
     const { doc, page } = await scan(-14);

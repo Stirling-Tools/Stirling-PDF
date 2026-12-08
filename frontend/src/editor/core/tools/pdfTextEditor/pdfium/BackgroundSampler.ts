@@ -205,7 +205,8 @@ const INK_SOFT = 1;
 const INK_SOLID = 2;
 const SOLID_INK_CUT = 60;
 const SOFT_INK_CUT = 30;
-const GROUND_SHARE = 0.65;
+// The median, so bold light capitals filling a tight OCR box still read as on a dark ground.
+const GROUND_SHARE = 0.5;
 const HIGHLIGHT_SHARE = 0.97;
 const REVERSED_GROUND_MAX = 110;
 const REVERSED_CONTRAST = 60;

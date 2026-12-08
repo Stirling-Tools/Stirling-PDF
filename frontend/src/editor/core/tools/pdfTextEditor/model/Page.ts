@@ -42,6 +42,8 @@ export class Page {
   dirty: boolean;
   /** True if the lazy reader has populated runs/images. */
   loaded: boolean;
+  /** The page's OCR layer missed its scan, so its text was set aside as if never read. */
+  misreadOcr = false;
   /** Monotonic version counter, bumped on every commit. */
   revision: number;
   // True when commands have mutated PDFium objects on this page but

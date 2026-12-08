@@ -160,4 +160,24 @@ describe("pages whose text is drawn as shapes", () => {
       screen.queryByTestId("pdf-editor-scan-hint"),
     ).not.toBeInTheDocument();
   });
+
+  it("says a page's OCR missed the scan and offers to run it again", () => {
+    const onRunOcr = vi.fn();
+    const page = { ...scanPage(true), misreadOcr: true };
+    render(
+      <MantineProvider env="test">
+        <ScanHint
+          pages={[page]}
+          onRunOcr={onRunOcr}
+          ocrRunning={false}
+          ocrAvailable
+        />
+      </MantineProvider>,
+    );
+    expect(
+      screen.getByText("pdfTextEditor.inspector.misreadOcrHint"),
+    ).toBeVisible();
+    fireEvent.click(screen.getByTestId("pdf-editor-scan-hint-ocr"));
+    expect(onRunOcr).toHaveBeenCalledTimes(1);
+  });
 });

@@ -1968,3 +1968,54 @@ export function scanDrawnFont(
   );
   return { family, label: face?.label ?? family };
 }
+
+// Below this share of OCR words with ink under them, the layer was made for other pixels.
+const OCR_LAYER_MIN_INKED = 0.75;
+const OCR_LAYER_SAMPLE = 24;
+const OCR_LAYER_MIN_WORDS = 12;
+// Past this, as on a huge scan re-decoded per word, the layer is trusted rather than stall the load.
+const OCR_LAYER_BUDGET_MS = 300;
+
+/** Whether the page's OCR layer misses its scan: offset, scaled, or made for another image or orientation. */
+export function ocrLayerMisplaced(doc: EditorDocument, page: Page): boolean {
+  // Read on a throwaway capture, so checking a page leaves its runs as found.
+  const fresh = page.runs.filter((run) => isScanRun(run) && !run.scanEdit);
+  try {
+    // Outside any edit's fit deadline, so a load is never paused mid-check.
+    return withFitDeadline(Infinity, () => misplacedLayer(doc, page));
+  } finally {
+    for (const run of fresh) run.scanEdit = null;
+  }
+}
+
+function misplacedLayer(doc: EditorDocument, page: Page): boolean {
+  const started = performance.now();
+  const words: Array<{ state: ScanEditState; li: number; wi: number }> = [];
+  for (const run of page.runs) {
+    const state = isScanRun(run) ? scanEditOf(doc, run) : null;
+    state?.lines.forEach((line, li) =>
+      line.words.forEach((w, wi) => {
+        const text = line.text.slice(w.start, wordEnd(line, wi));
+        if (/[\p{L}\p{N}]{2}/u.test(text)) words.push({ state, li, wi });
+      }),
+    );
+  }
+  if (words.length < OCR_LAYER_MIN_WORDS) return false;
+  const total = Math.min(words.length, OCR_LAYER_SAMPLE);
+  const needed = Math.ceil(total * OCR_LAYER_MIN_INKED);
+  let inked = 0;
+  // Words spread over the page, stopping as soon as the verdict is settled.
+  for (let k = 0; k < total; k++) {
+    if (inked >= needed) return false;
+    if (inked + (total - k) < needed) return true;
+    if (performance.now() - started > OCR_LAYER_BUDGET_MS) return false;
+    const { state, li, wi } = words[Math.floor((k * words.length) / total)];
+    const ink = upright(doc, page, state, () =>
+      onOriginalScan(doc, page, state, () =>
+        spanInk(doc, page, state, li, wi, wi),
+      ),
+    );
+    if (ink) inked++;
+  }
+  return inked < needed;
+}
