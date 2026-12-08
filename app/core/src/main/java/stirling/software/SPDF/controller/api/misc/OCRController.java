@@ -5,11 +5,14 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -36,6 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.misc.ProcessPdfWithOcrRequest;
+import stirling.software.SPDF.utils.OcrScanBackground;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.MiscApi;
 import stirling.software.common.configuration.RuntimePathConfig;
@@ -49,6 +53,7 @@ import stirling.software.common.model.tool.ToolIOWhen;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.LimitedPDFRenderer;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.TempDirectory;
@@ -63,6 +68,11 @@ public class OCRController {
 
     // Tesseract's recommended minimum; more pixels cost time without improving recognition
     private static final int OCR_RENDER_DPI = 300;
+
+    // OCRmyPDF's PriorOcrFoundError: a page has text and neither skip nor force was requested
+    private static final int OCRMYPDF_PRIOR_OCR_FOUND = 6;
+    private static final Pattern PROCESS_EXIT_CODE_PATTERN =
+            Pattern.compile("failed with exit code (\\d+)");
 
     private final ApplicationProperties applicationProperties;
     private final CustomPDFDocumentFactory pdfDocumentFactory;
@@ -128,9 +138,7 @@ public class OCRController {
             throw ExceptionUtils.createOcrLanguageRequiredException();
         }
 
-        if (!"hocr".equals(ocrRenderType) && !"sandwich".equals(ocrRenderType)) {
-            throw ExceptionUtils.createOcrInvalidRenderTypeException();
-        }
+        String renderer = allowedRenderer(ocrRenderType);
 
         // Get available Tesseract languages
         List<String> availableLanguages = getAvailableTesseractLanguages();
@@ -162,7 +170,7 @@ public class OCRController {
                         clean,
                         cleanFinal,
                         ocrType,
-                        ocrRenderType,
+                        renderer,
                         removeImagesAfter,
                         tempInputFile.getPath(),
                         tempOutputFile.getPath(),
@@ -181,18 +189,20 @@ public class OCRController {
                 throw ExceptionUtils.createOcrToolsUnavailableException();
             }
 
+            markScanBackgroundsAsArtifacts(tempOutputFile);
+
             // Return the OCR processed PDF as a response
             String outputFilename =
                     GeneralUtils.removeExtension(
                                     Filenames.toSimpleFileName(inputFile.getOriginalFilename()))
-                            + "_OCR.pdf";
+                            + ".pdf";
 
             if (sidecar && sidecarTextFile != null) {
                 // Create a zip file containing both the PDF and the text file
                 String outputZipFilename =
                         GeneralUtils.removeExtension(
                                         Filenames.toSimpleFileName(inputFile.getOriginalFilename()))
-                                + "_OCR.zip";
+                                + ".zip";
 
                 tempZipFile = new TempFile(tempFileManager, ".zip");
                 try (ZipOutputStream zipOut =
@@ -235,6 +245,35 @@ public class OCRController {
                 tempZipFile.close();
             }
         }
+    }
+
+    private void markScanBackgroundsAsArtifacts(TempFile ocrOutput) {
+        try (TempFile marked = new TempFile(tempFileManager, ".pdf")) {
+            try (PDDocument document = pdfDocumentFactory.load(ocrOutput.getFile())) {
+                if (OcrScanBackground.markScanBackgrounds(document) == 0) {
+                    return;
+                }
+                document.save(marked.getFile());
+            }
+            Files.move(
+                    marked.getPath(),
+                    ocrOutput.getPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException | RuntimeException e) {
+            log.warn(
+                    "Could not mark OCR scan backgrounds as artifacts; returning the unmarked"
+                            + " output",
+                    e);
+        }
+    }
+
+    private static String allowedRenderer(String requested) {
+        return switch (requested == null ? "" : requested) {
+            case "hocr" -> "hocr";
+            case "sandwich" -> "sandwich";
+            default -> throw ExceptionUtils.createOcrInvalidRenderTypeException();
+        };
     }
 
     private void processWithOcrMyPdf(
@@ -303,18 +342,14 @@ public class OCRController {
                         tempOutputFile.toString()));
 
         // Run CLI command
-        ProcessExecutorResult result =
-                ProcessExecutor.getInstance(ProcessExecutor.Processes.OCR_MY_PDF)
-                        .runCommandWithOutputHandling(command);
+        ProcessExecutorResult result = runOcrMyPdf(command);
 
         if (result.getRc() != 0
                 && result.getMessages().contains("multiprocessing/synchronize.py")
                 && result.getMessages().contains("OSError: [Errno 38] Function not implemented")) {
             command.add("--jobs");
             command.add("1");
-            result =
-                    ProcessExecutor.getInstance(ProcessExecutor.Processes.OCR_MY_PDF)
-                            .runCommandWithOutputHandling(command);
+            result = runOcrMyPdf(command);
         }
 
         if (result.getRc() != 0) {
@@ -345,6 +380,40 @@ public class OCRController {
         }
     }
 
+    // Turns OCRmyPDF's "page already has text" exit into a 400 naming the fix. The executor
+    // reports a non-zero exit either as a result or as an IOException, so both are checked.
+    private ProcessExecutorResult runOcrMyPdf(List<String> command)
+            throws IOException, InterruptedException {
+        ProcessExecutorResult result;
+        try {
+            result =
+                    ProcessExecutor.getInstance(ProcessExecutor.Processes.OCR_MY_PDF)
+                            .runCommandWithOutputHandling(command);
+        } catch (IOException e) {
+            if (exitCodeOf(e) == OCRMYPDF_PRIOR_OCR_FOUND) {
+                throw priorTextFoundException();
+            }
+            throw e;
+        }
+        if (result.getRc() == OCRMYPDF_PRIOR_OCR_FOUND) {
+            throw priorTextFoundException();
+        }
+        return result;
+    }
+
+    private static int exitCodeOf(IOException e) {
+        Matcher matcher =
+                PROCESS_EXIT_CODE_PATTERN.matcher(e.getMessage() == null ? "" : e.getMessage());
+        return matcher.find() ? Integer.parseInt(matcher.group(1)) : -1;
+    }
+
+    private static IllegalArgumentException priorTextFoundException() {
+        return ExceptionUtils.createInvalidArgumentException(
+                "ocrType",
+                "the PDF already contains text. Use ocrType 'skip-text' to OCR only pages"
+                        + " without text, or 'force-ocr' to redo OCR on every page.");
+    }
+
     private void processWithTesseract(
             List<String> selectedLanguages, String ocrType, Path tempInputFile, Path tempOutputFile)
             throws IOException, InterruptedException {
@@ -363,7 +432,7 @@ public class OCRController {
             merger.setDestinationFileName(finalOutputFile.toString());
 
             try (PDDocument document = pdfDocumentFactory.load(tempInputFile.toFile())) {
-                PDFRenderer pdfRenderer = new PDFRenderer(document);
+                PDFRenderer pdfRenderer = new LimitedPDFRenderer(document);
                 pdfRenderer.setSubsamplingAllowed(
                         true); // Enable subsampling to reduce memory usage
                 int pageCount = document.getNumberOfPages();

@@ -38,6 +38,7 @@ const ALL_BACKEND_ENDPOINTS = [
   "pdf-to-word",
   "file-to-pdf",
   "pdf-to-text",
+  "pdf-to-rtf",
   "pdf-to-html",
   "pdf-to-xml",
   "pdf-to-csv",
@@ -297,19 +298,16 @@ export async function mockAppApis(
       }),
   );
 
-  // Folder access reads this on every visit to the System page; unstubbed it
-  // 401s in a retry loop and the refresh failures sign the session out.
-  await page.route(
-    "**/api/v1/admin/settings/policies/implied-folder-roots",
-    (route: Route) => route.fulfill({ json: { impliedRoots: [] } }),
-  );
-
   // Same trap on the merged Legal and Advanced pages, which each pull in a
   // card that fetches on mount.
   await page.route("**/api/v1/admin/login-agreement/**", (route: Route) =>
     route.fulfill({ json: { content: "", enabled: false } }),
   );
   await page.route("**/api/v1/ui-data/tessdata-languages", (route: Route) =>
+    route.fulfill({ json: { languages: [] } }),
+  );
+  // The app loads the OCR languages at start, so every route requests them.
+  await page.route("**/api/v1/ui-data/ocr-pdf", (route: Route) =>
     route.fulfill({ json: { languages: [] } }),
   );
 

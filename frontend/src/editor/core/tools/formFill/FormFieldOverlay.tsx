@@ -30,6 +30,26 @@ import type {
   WidgetCoordinates,
   ButtonAction,
 } from "@editor/tools/formFill/types";
+import { FORM_COLORS, tint } from "@editor/tools/formFill/formFieldColors";
+
+function widgetColors(error: boolean, isActive: boolean) {
+  if (error) {
+    return {
+      border: FORM_COLORS.danger,
+      background: tint(FORM_COLORS.danger, 8, FORM_COLORS.paper),
+    };
+  }
+  if (isActive) {
+    return {
+      border: FORM_COLORS.accent,
+      background: tint(FORM_COLORS.accent, 10, FORM_COLORS.paper),
+    };
+  }
+  return {
+    border: tint(FORM_COLORS.accent, 40),
+    background: FORM_COLORS.paper,
+  };
+}
 
 /**
  * Execute PDF JavaScript in a minimally sandboxed context.
@@ -208,16 +228,10 @@ function WidgetInputInner({
   const width = widget.width * scaleX;
   const height = widget.height * scaleY;
 
-  const borderColor = error
-    ? "#f44336"
-    : isActive
-      ? "#2196F3"
-      : "rgba(33, 150, 243, 0.4)";
-  const bgColor = error
-    ? "#FFEBEE" // Red 50 (Opaque)
-    : isActive
-      ? "#E3F2FD"
-      : "#FFFFFF"; // Blue 50 (Opaque) : White (Opaque)
+  const { border: borderColor, background: bgColor } = widgetColors(
+    !!error,
+    isActive,
+  );
 
   const commonStyle: React.CSSProperties = {
     position: "absolute",
@@ -233,7 +247,7 @@ function WidgetInputInner({
     transition: "border-color 0.15s, background 0.15s, box-shadow 0.15s",
     boxShadow:
       isActive && field.type !== "radio" && field.type !== "checkbox"
-        ? `0 0 0 2px ${error ? "rgba(244, 67, 54, 0.25)" : "rgba(33, 150, 243, 0.25)"}`
+        ? `0 0 0 2px ${tint(error ? FORM_COLORS.danger : FORM_COLORS.accent, 25)}`
         : "none",
     cursor: field.readOnly ? "default" : "text",
     pointerEvents: editing ? "none" : "auto",
@@ -293,7 +307,7 @@ function WidgetInputInner({
     paddingRight: `${Math.max(2, 4 * scaleX)}px`,
     fontSize: `${fontSize}px`,
     fontFamily: "Helvetica, Arial, sans-serif",
-    color: "#000",
+    color: FORM_COLORS.ink,
     boxSizing: "border-box",
     lineHeight: "normal",
   };
@@ -322,7 +336,6 @@ function WidgetInputInner({
           ) : (
             <input
               type="text"
-              id={`${field.name}_${widget.pageIndex}_${widget.x}_${widget.y}`}
               value={value}
               onChange={(e) => onChange(field.name, e.target.value)}
               onFocus={handleFocus}
@@ -353,7 +366,7 @@ function WidgetInputInner({
             ...commonStyle,
             border: isActive
               ? commonStyle.border
-              : "1px solid rgba(0,0,0,0.15)",
+              : `1px solid ${tint(FORM_COLORS.ink, 15)}`,
             background: isActive ? bgColor : "transparent",
             display: "flex",
             alignItems: "center",
@@ -378,12 +391,12 @@ function WidgetInputInner({
               maxHeight: height * 0.9,
               fontSize: `${Math.max(10, height * 0.75)}px`,
               lineHeight: 1,
-              color: isChecked ? "#2196F3" : "transparent",
-              background: "#FFF",
+              color: isChecked ? FORM_COLORS.accent : "transparent",
+              background: FORM_COLORS.paper,
               border:
                 isChecked || isActive
-                  ? "1px solid #2196F3"
-                  : "1.5px solid #666",
+                  ? `1px solid ${FORM_COLORS.accent}`
+                  : `1.5px solid ${FORM_COLORS.neutralChip}`,
               borderRadius: 2,
               display: "flex",
               alignItems: "center",
@@ -391,7 +404,7 @@ function WidgetInputInner({
               fontWeight: 700,
               userSelect: "none",
               boxShadow: isActive
-                ? "0 0 0 2px rgba(33, 150, 243, 0.2)"
+                ? `0 0 0 2px ${tint(FORM_COLORS.accent, 20)}`
                 : "none",
             }}
           >
@@ -403,8 +416,6 @@ function WidgetInputInner({
 
     case "combobox":
     case "listbox": {
-      const inputId = `${field.name}_${widget.pageIndex}_${widget.x}_${widget.y}`;
-
       // For multi-select, value should be an array
       // We store as comma-separated string, so parse it
       const selectValue = field.multiSelect
@@ -429,7 +440,6 @@ function WidgetInputInner({
       return (
         <div {...commonProps} title={error || field.tooltip || field.label}>
           <select
-            id={inputId}
             value={selectValue}
             onChange={handleSelectChange}
             onFocus={handleFocus}
@@ -451,7 +461,7 @@ function WidgetInputInner({
           >
             {!field.multiSelect && (
               <option value="">
-                {t("formFill.selectOptionPlaceholder", "— select —")}
+                {t("formFill.selectOptionPlaceholder", "Select...")}
               </option>
             )}
             {(field.options || []).map((opt, idx) => (
@@ -471,6 +481,9 @@ function WidgetInputInner({
       if (widgetIndex < 0) return null;
       const widgetIndexStr = String(widgetIndex);
       const isSelected = value === widgetIndexStr;
+      const dotSize = Math.min(width, height) * 0.8;
+      // Thinner inside a small dot (less its 1.5px border), or a 2px ring covers the whole fill.
+      const ringWidth = Math.max(0, Math.min(2, (dotSize - 3) * 0.3));
       const optionLabel =
         field.options?.[widgetIndex] ?? widget.exportValue ?? "";
       return (
@@ -503,17 +516,19 @@ function WidgetInputInner({
         >
           <span
             style={{
-              width: Math.min(width, height) * 0.8,
-              height: Math.min(width, height) * 0.8,
+              width: dotSize,
+              height: dotSize,
               borderRadius: "50%",
-              border: `1.5px solid ${isSelected ? "#2196F3" : isActive ? "#2196F3" : "#999"}`,
+              border: `1.5px solid ${isSelected || isActive ? FORM_COLORS.accent : FORM_COLORS.neutralBorder}`,
               // The border must sit inside the width, or the dot outgrows its widget.
               boxSizing: "border-box",
-              background: isSelected ? "#2196F3" : "transparent",
+              background: isSelected ? FORM_COLORS.accent : "transparent",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              boxShadow: isSelected ? "inset 0 0 0 2px white" : "none",
+              boxShadow: isSelected
+                ? `inset 0 0 0 ${ringWidth}px ${FORM_COLORS.paper}`
+                : "none",
               transition: "background 0.15s, border-color 0.15s",
               flex: "0 0 auto",
             }}
@@ -529,7 +544,7 @@ function WidgetInputInner({
                 whiteSpace: "nowrap",
                 fontSize: Math.max(9, Math.min(12, height * 0.9)),
                 lineHeight: `${height}px`,
-                color: "#333",
+                color: FORM_COLORS.ink,
                 pointerEvents: "none",
               }}
             >
@@ -550,7 +565,10 @@ function WidgetInputInner({
       // Transparent hit-target only — visual appearance is rendered by ButtonAppearanceOverlay
       // (which paints the PDF's native /AP bitmap onto a canvas behind this div).
       const buttonLabel =
-        field.buttonLabel || field.value || field.label || "Button";
+        field.buttonLabel ||
+        field.value ||
+        field.label ||
+        t("formFill.fieldTypes.button", "Button");
       const isClickable = !field.readOnly;
 
       let actionHint = "";
@@ -560,22 +578,31 @@ function WidgetInputInner({
             actionHint = field.buttonAction.namedAction ?? "";
             break;
           case "resetForm":
-            actionHint = "Reset Form";
+            actionHint = t("formFill.editor.actionReset", "Reset form");
             break;
           case "submitForm":
-            actionHint = `Submit to: ${field.buttonAction.url ?? ""}`.trim();
+            actionHint = field.buttonAction.url
+              ? t("formFill.buttonSubmitTo", "Submit to {{url}}", {
+                  url: field.buttonAction.url,
+                })
+              : t("formFill.buttonSubmit", "Submit form");
             break;
           case "uri":
             actionHint = field.buttonAction.url ?? "";
             break;
           case "javascript":
-            actionHint = "Script";
+            actionHint = t("formFill.buttonScript", "Runs a script");
             break;
         }
       }
       const titleText =
         field.tooltip ||
-        (actionHint ? `${buttonLabel} (${actionHint})` : buttonLabel);
+        (actionHint
+          ? t("formFill.buttonHint", "{{label}} ({{action}})", {
+              label: buttonLabel,
+              action: actionHint,
+            })
+          : buttonLabel);
 
       return (
         <div
@@ -633,6 +660,8 @@ interface FormFieldOverlayProps {
   pageHeight: number; // rendered CSS pixel height
   /** File identity — if provided, overlay only renders when context fields match this file */
   fileId?: string | null;
+  /** CSS filter matching the page render mode (dark, sepia). */
+  renderFilter?: string;
 }
 
 export function FormFieldOverlay({
@@ -641,6 +670,7 @@ export function FormFieldOverlay({
   pageWidth,
   pageHeight,
   fileId,
+  renderFilter,
 }: FormFieldOverlayProps) {
   const {
     setValue,
@@ -804,6 +834,7 @@ export function FormFieldOverlay({
         height: "100%",
         pointerEvents: "none", // allow click-through except on widgets
         zIndex: 5, // above TilingLayer, below LinkLayer
+        filter: renderFilter,
       }}
       inert={saving}
       data-form-overlay-page={pageIndex}

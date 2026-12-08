@@ -17,6 +17,7 @@ import {
   SIGNATURE_RESIZE_STEP,
   SIGNATURE_RESIZE_WHEEL_THRESHOLD,
 } from "@editor/constants/signConstants";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 // Convert rem to pixels using browser's base font size (typically 16px)
 const remToPx = (rem: number) =>
@@ -244,6 +245,7 @@ export const StampPlacementOverlay: React.FC<StampPlacementOverlayProps> = ({
 
   return (
     <Box
+      className={privateContentClassName}
       style={{
         position: "absolute",
         pointerEvents: "none",

@@ -114,6 +114,7 @@ vi.mock("../../services/thumbnailGenerationService", () => ({
       .mockResolvedValue("data:image/png;base64,fake-thumbnail"),
     cleanup: vi.fn(),
     destroy: vi.fn(),
+    forgetFile: vi.fn(),
   },
 }));
 
@@ -424,10 +425,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -463,6 +460,7 @@ describe("Convert Tool Integration Tests", () => {
         expect.any(FormData),
         {
           responseType: "blob",
+          endpointName: "pdf-to-img",
         },
       );
 
@@ -536,10 +534,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -606,10 +600,6 @@ describe("Convert Tool Integration Tests", () => {
           maxAttachmentSizeMB: 0,
           downloadHtml: false,
           includeAllRecipients: false,
-        },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
         },
         pdfxOptions: {
           outputFormat: "pdfx",
@@ -683,10 +673,6 @@ describe("Convert Tool Integration Tests", () => {
           maxAttachmentSizeMB: 0,
           downloadHtml: false,
           includeAllRecipients: false,
-        },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
         },
         pdfxOptions: {
           outputFormat: "pdfx",
@@ -767,10 +753,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -806,6 +788,7 @@ describe("Convert Tool Integration Tests", () => {
         expect.any(FormData),
         {
           responseType: "blob",
+          endpointName: "pdf-to-csv",
         },
       );
 
@@ -849,10 +832,6 @@ describe("Convert Tool Integration Tests", () => {
           maxAttachmentSizeMB: 0,
           downloadHtml: false,
           includeAllRecipients: false,
-        },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
         },
         pdfxOptions: {
           outputFormat: "pdfx",
@@ -936,10 +915,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -1007,10 +982,6 @@ describe("Convert Tool Integration Tests", () => {
           maxAttachmentSizeMB: 0,
           downloadHtml: false,
           includeAllRecipients: false,
-        },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
         },
         pdfxOptions: {
           outputFormat: "pdfx",
@@ -1086,10 +1057,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -1157,10 +1124,6 @@ describe("Convert Tool Integration Tests", () => {
           maxAttachmentSizeMB: 0,
           downloadHtml: false,
           includeAllRecipients: false,
-        },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
         },
         pdfxOptions: {
           outputFormat: "pdfx",
@@ -1235,10 +1198,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -1311,10 +1270,6 @@ describe("Convert Tool Integration Tests", () => {
           maxAttachmentSizeMB: 0,
           downloadHtml: false,
           includeAllRecipients: false,
-        },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
         },
         pdfxOptions: {
           outputFormat: "pdfx",

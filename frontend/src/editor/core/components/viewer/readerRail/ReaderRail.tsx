@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Menu } from "@mantine/core";
 
 import { Icon } from "@editor/ui/Icon";
-import { ActionIcon } from "@editor/ui/ActionIcon";
+import {
+  VIEWER_CONTROL_ICONS,
+  type ViewerControlId,
+} from "@editor/components/viewer/viewerControlIcons";
 import { Tooltip as AppTooltip } from "@editor/components/shared/Tooltip";
 import { useWorkbenchBar } from "@editor/contexts/WorkbenchBarContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
@@ -15,62 +18,63 @@ import {
 import { useFilesModalContext } from "@editor/contexts/FilesModalContext";
 import { truncateCenter } from "@editor/utils/textUtils";
 import { isStirlingFile } from "@editor/types/fileContext";
+import "@editor/components/shared/quickNav/QuickNavRail.css";
 import "@editor/components/viewer/readerRail/ReaderRail.css";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 /** The quick-nav rail's icon size, so the two rails read as one family. */
 const SIZE = "1.125rem";
-
-interface RailItem {
-  /** The viewer's id for this control, where the viewer has one. */
-  id: string;
-  icon: React.ReactNode;
-}
 
 /**
  * The controls beside a document being read, declared here rather than taken from the
  * viewer: the viewer only mounts once something is open, so a rail built from its
  * registrations would fill in as files arrived.
  *
- * Absent on purpose: page navigation, zoom and the colour filters, which live in the
- * viewer's own toolbar that reading collapses rather than removes; and anything that
+ * Absent on purpose: page navigation, rotation, zoom and the colour filters, which
+ * live in the viewer's page bar that stays on screen while reading; and anything that
  * changes the document rather than the reading of it, which is the editor's business.
+ *
+ * Ordered as the viewer lays them out: its leading panel toggles, its trailing one,
+ * then the page bar's.
  */
-const RAIL_GROUPS: readonly (readonly RailItem[])[] = [
-  [
-    {
-      id: "viewer-toggle-bookmarks",
-      icon: <Icon name="bookmark" size={SIZE} />,
-    },
-    {
-      id: "viewer-toggle-sidebar",
-      icon: <Icon name="rows-2" size={SIZE} />,
-    },
-    {
-      id: "viewer-search",
-      icon: <Icon name="search" size={SIZE} />,
-    },
-  ],
-  [
-    {
-      id: "viewer-rotate-left",
-      icon: <Icon name="rotate-ccw" size={SIZE} />,
-    },
-    {
-      id: "viewer-rotate-right",
-      icon: <Icon name="rotate-cw" size={SIZE} />,
-    },
-  ],
-  [
-    {
-      id: "viewer-toggle-comments",
-      icon: <Icon name="message-square" size={SIZE} />,
-    },
-    {
-      id: "viewer-read-aloud",
-      icon: <Icon name="volume-2" size={SIZE} />,
-    },
-  ],
+const RAIL_GROUPS: readonly (readonly ViewerControlId[])[] = [
+  ["viewer-toggle-bookmarks", "viewer-toggle-comments"],
+  ["viewer-toggle-sidebar"],
+  ["viewer-read-aloud"],
 ];
+
+interface RailButtonProps {
+  label: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  children: React.ReactNode;
+}
+
+function RailButton({
+  label,
+  pressed,
+  disabled,
+  onClick,
+  children,
+}: RailButtonProps) {
+  return (
+    // No delay: the rail is icons only, so the tooltip is the label.
+    <AppTooltip content={label} position="left" arrow delay={0}>
+      <button
+        type="button"
+        className="quick-nav-rail-item"
+        aria-label={label}
+        aria-pressed={pressed}
+        // aria-disabled, not `disabled`: stays focusable, so its tooltip is reachable.
+        aria-disabled={disabled || undefined}
+        onClick={disabled ? undefined : onClick}
+      >
+        {children}
+      </button>
+    </AppTooltip>
+  );
+}
 
 export function ReaderRail() {
   const { t } = useTranslation();
@@ -103,9 +107,6 @@ export function ReaderRail() {
     () => ({
       "viewer-toggle-bookmarks": t("reader.rail.bookmarks", "Bookmarks"),
       "viewer-toggle-sidebar": t("reader.rail.thumbnails", "Pages"),
-      "viewer-search": t("reader.rail.search", "Find in document"),
-      "viewer-rotate-left": t("reader.rail.rotateLeft", "Rotate left"),
-      "viewer-rotate-right": t("reader.rail.rotateRight", "Rotate right"),
       "viewer-toggle-comments": t("reader.rail.comment", "Comments"),
       "viewer-read-aloud": t("reader.rail.readAloud", "Read aloud"),
     }),
@@ -135,17 +136,9 @@ export function ReaderRail() {
       {/* The document-level controls lead the rail; the groups below act on how it
           is read. */}
       <div className="reader-rail__group">
-        <AppTooltip content={closeLabel} position="left" arrow delay={0}>
-          <ActionIcon
-            variant="tertiary"
-            size="md"
-            shape="circle"
-            aria-label={closeLabel}
-            onClick={closeDocument}
-          >
-            <Icon name="x" size={SIZE} />
-          </ActionIcon>
-        </AppTooltip>
+        <RailButton label={closeLabel} onClick={closeDocument}>
+          <Icon name="x" size={SIZE} />
+        </RailButton>
         {/* Capped and scrolling: with enough documents open the list would run
             past the viewport and take Add file off the bottom with it. */}
         <Menu
@@ -155,24 +148,17 @@ export function ReaderRail() {
           styles={{ dropdown: { maxHeight: "70vh", overflowY: "auto" } }}
         >
           <Menu.Target>
-            {/* Labelled like every other control in the rail: icons only, so the
-                tooltip is the only name a pointer ever sees. */}
-            <AppTooltip
-              content={t("reader.rail.switchDocument", "Switch document")}
-              position="left"
-              arrow
-              delay={0}
-            >
-              <ActionIcon
-                variant="tertiary"
-                size="md"
-                shape="circle"
-                // The name is in the dropdown; the trigger says what it opens.
-                aria-label={t("reader.rail.switchDocument", "Switch document")}
+            {/* The wrapper takes the click handler and ref Menu.Target injects;
+                AppTooltip does not forward either, so without it the menu never
+                opens. */}
+            <div className="reader-rail__item">
+              {/* The name is in the dropdown; the trigger says what it opens. */}
+              <RailButton
+                label={t("reader.rail.switchDocument", "Switch document")}
               >
                 <Icon name="file-text" size={SIZE} />
-              </ActionIcon>
-            </AppTooltip>
+              </RailButton>
+            </div>
           </Menu.Target>
           <Menu.Dropdown>
             {documents.map((doc) => (
@@ -184,7 +170,10 @@ export function ReaderRail() {
                 data-current={doc.id === activeFileId || undefined}
                 onClick={() => setActiveFileId(doc.id)}
               >
-                <span className="reader-rail__doc-name" title={doc.name}>
+                <span
+                  className={`reader-rail__doc-name ${privateContentClassName}`}
+                  title={doc.name}
+                >
                   {truncateCenter(doc.name, 48)}
                 </span>
               </Menu.Item>
@@ -203,18 +192,18 @@ export function ReaderRail() {
         <div className="reader-rail__divider" />
       </div>
       {RAIL_GROUPS.map((group, index) => (
-        <div className="reader-rail__group" key={group[0].id}>
+        <div className="reader-rail__group" key={group[0]}>
           {index > 0 && <div className="reader-rail__divider" />}
-          {group.map((item) => {
-            const label = labels[item.id] ?? item.id;
-            const button = registered.get(item.id);
+          {group.map((id) => {
+            const label = labels[id] ?? id;
+            const button = registered.get(id);
             const action = button ? actions[button.id] : undefined;
 
             // A control that brought its own renderer keeps it: that is where the
-            // search field and the read-aloud controls live.
+            // read-aloud controls live.
             if (button?.render) {
               return (
-                <div className="reader-rail__item" key={item.id}>
+                <div className="reader-rail__item" key={id}>
                   {button.render({
                     id: button.id,
                     disabled: Boolean(button.disabled),
@@ -228,27 +217,16 @@ export function ReaderRail() {
             }
 
             return (
-              <AppTooltip
-                key={item.id}
-                content={label}
-                position="left"
-                arrow
-                // No delay: the rail is icons only, so the tooltip is the label.
-                delay={0}
+              <RailButton
+                key={id}
+                label={label}
+                pressed={Boolean(button?.active)}
+                // Nothing open means nothing to act on, but the rail keeps its shape.
+                disabled={!action || Boolean(button?.disabled)}
+                onClick={() => action?.()}
               >
-                <ActionIcon
-                  variant={button?.active ? "primary" : "tertiary"}
-                  size="md"
-                  shape="circle"
-                  aria-label={label}
-                  aria-pressed={button?.active}
-                  // Nothing open means nothing to act on, but the rail keeps its shape.
-                  disabled={!action || Boolean(button?.disabled)}
-                  onClick={() => action?.()}
-                >
-                  {item.icon}
-                </ActionIcon>
-              </AppTooltip>
+                <Icon name={VIEWER_CONTROL_ICONS[id]} size={SIZE} />
+              </RailButton>
             );
           })}
         </div>

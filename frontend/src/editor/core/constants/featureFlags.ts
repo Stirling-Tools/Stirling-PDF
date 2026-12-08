@@ -5,6 +5,3 @@
 
 // Refill an empty workbench from the tab's last session (survives a provider remount or a reload).
 export const WORKBENCH_SESSION_RESTORE: boolean = true;
-
-// Edit image descriptions and decorative markers in the PDF text editor.
-export const ACCESSIBILITY_EDITING: boolean = false;

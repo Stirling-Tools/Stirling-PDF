@@ -1,4 +1,5 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
+import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
@@ -38,14 +39,7 @@ interface Rect {
 }
 
 async function openSample(page: Page): Promise<void> {
-  await page.route("**/encode-charcodes", (route) => route.abort());
-  await page.goto("/pdf-text-editor", { waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
-    timeout: 30_000,
-  });
-  await page
-    .locator('[data-testid="pdf-editor-file-input"]')
-    .setInputFiles(SAMPLE);
+  await openInTextEditor(page, SAMPLE);
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
     timeout: 60_000,
   });
@@ -105,17 +99,17 @@ async function pageBox(page: Page): Promise<Rect> {
 }
 
 /**
- * Two points in the bare gutter LEFT of the page but still inside `pdf-editor-pages`
- * (the stage's clear-on-press target, and the only region the marquee arms in).
- * Outside `pdf-editor-pages` neither handler runs and any assertion would pass blind.
+ * Two points in the bare gutter LEFT of the page but still inside the viewer's
+ * page area (the only region the marquee arms in). Outside it neither the
+ * marquee nor a clear-on-press runs, and any assertion would pass blind.
  */
 async function gutter(page: Page): Promise<{
   from: { x: number; y: number };
   to: { x: number; y: number };
 }> {
-  const pages = await page.getByTestId("pdf-editor-pages").boundingBox();
+  const pages = await page.locator("[data-viewer-pages]").boundingBox();
   const p0 = await pageBox(page);
-  if (!pages) throw new Error("pdf-editor-pages has no bounding box");
+  if (!pages) throw new Error("the viewer's page area has no bounding box");
   const slack = p0.x - pages.x;
   expect(slack, "fixture needs bare stage left of the page").toBeGreaterThan(
     60,
@@ -128,10 +122,6 @@ async function gutter(page: Page): Promise<{
 
 test.describe("PDF text editor - selection survives resize, marquee never wipes blind", () => {
   test.setTimeout(120_000);
-
-  test.beforeEach(async ({ page }) => {
-    await page.route("**/encode-charcodes", (route) => route.abort());
-  });
 
   // (A) Before the fix: imageIds went ["p0-i46"] -> [] the instant the corner
   // handle was pressed, and the overlay outline fell back from solid to none.
@@ -192,6 +182,64 @@ test.describe("PDF text editor - selection survives resize, marquee never wipes 
       await selectedImageIds(page),
       "a plain click on empty space clears the selection",
     ).toEqual([]);
+  });
+
+  test("Shift-click adds an image to the selection, and a second one takes it out", async ({
+    page,
+  }) => {
+    await openSample(page);
+    const run = page.locator(RUN_SEL).first();
+    const img = page.locator(IMG_SEL).first();
+    await expect(img).toBeVisible({ timeout: 30_000 });
+    await run.click();
+    expect((await selectedRunIds(page)).length).toBe(1);
+
+    await img.click({ modifiers: ["Shift"] });
+    expect(await selectedImageIds(page)).toHaveLength(1);
+    expect(
+      await selectedRunIds(page),
+      "the text stays selected beside the image",
+    ).toHaveLength(1);
+
+    await img.click({ modifiers: ["Shift"] });
+    expect(await selectedImageIds(page)).toEqual([]);
+    expect(await selectedRunIds(page)).toHaveLength(1);
+  });
+
+  test("Shift-dragging a selected image keeps it selected", async ({
+    page,
+  }) => {
+    await openSample(page);
+    const img = page.locator(IMG_SEL).first();
+    await expect(img).toBeVisible({ timeout: 30_000 });
+    await img.click();
+    expect(await selectedImageIds(page)).toHaveLength(1);
+
+    const box = (await img.boundingBox())!;
+    const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await page.keyboard.down("Shift");
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 20, from.y + 15, { steps: 6 });
+    await page.mouse.move(from.x + 40, from.y + 30, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up("Shift");
+    await page.waitForTimeout(400);
+
+    expect(
+      await selectedImageIds(page),
+      "the drag must not have taken the image out of the selection",
+    ).toHaveLength(1);
+  });
+
+  test("Ctrl+D duplicates a selected image", async ({ page }) => {
+    await openSample(page);
+    const img = page.locator(IMG_SEL).first();
+    await expect(img).toBeVisible({ timeout: 30_000 });
+    const before = await page.locator(IMG_SEL).count();
+    await img.click();
+    await page.keyboard.press("Control+d");
+    await expect(page.locator(IMG_SEL)).toHaveCount(before + 1);
   });
 
   // (B) Before the fix: runIds went [id] -> [] because PageStage cleared at

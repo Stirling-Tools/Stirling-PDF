@@ -373,6 +373,7 @@ class FileStorageService {
       size: stirlingFile.size,
       lastModified: stirlingFile.lastModified,
       createdAt: stub.createdAt,
+      lastOpenedAt: stub.lastOpenedAt,
       // Store the File (a Blob) itself: IndexedDB persists it by reference and
       // streams to disk, so multi-GB files never materialize in JS memory.
       // Engines that reject blob values fall back to a copy — see addFileRecord.
@@ -403,6 +404,7 @@ class FileStorageService {
       remoteSharedViaLink: stub.remoteSharedViaLink,
       remoteHasShareLinks: stub.remoteHasShareLinks,
       remoteShareToken: stub.remoteShareToken,
+      cloudOrigin: stub.cloudOrigin,
 
       // History data from stub
       versionNumber: stub.versionNumber ?? 1,
@@ -594,6 +596,7 @@ class FileStorageService {
         '"{{name}}" is saved in this browser but its contents can no longer be read. Upload the file again to keep working on it.',
         { name: record.name },
       ),
+      privateBody: true,
       expandable: false,
       durationMs: 8000,
     });
@@ -820,6 +823,7 @@ class FileStorageService {
           isDirty: record.isDirty,
           isLeaf: record.isLeaf,
           remoteStorageId: record.remoteStorageId,
+          cloudOrigin: record.cloudOrigin,
           remoteStorageUpdatedAt: record.remoteStorageUpdatedAt,
           remoteOwnerUsername: record.remoteOwnerUsername,
           remoteOwnedByCurrentUser: record.remoteOwnedByCurrentUser,
@@ -836,6 +840,7 @@ class FileStorageService {
           sourceFileIds: record.sourceFileIds,
           folderId: record.folderId ?? null,
           createdAt: record.createdAt || Date.now(),
+          lastOpenedAt: record.lastOpenedAt,
           classificationLabels: record.classificationLabels,
           classificationConfidence: record.classificationConfidence,
           classificationLocked: record.classificationLocked,
@@ -904,6 +909,7 @@ class FileStorageService {
               isDirty: record.isDirty,
               isLeaf: record.isLeaf,
               remoteStorageId: record.remoteStorageId,
+              cloudOrigin: record.cloudOrigin,
               remoteStorageUpdatedAt: record.remoteStorageUpdatedAt,
               remoteOwnerUsername: record.remoteOwnerUsername,
               remoteOwnedByCurrentUser: record.remoteOwnedByCurrentUser,
@@ -920,6 +926,7 @@ class FileStorageService {
               sourceFileIds: record.sourceFileIds,
               folderId: record.folderId ?? null,
               createdAt: record.createdAt || Date.now(),
+              lastOpenedAt: record.lastOpenedAt,
               classificationLabels: record.classificationLabels,
               classificationConfidence: record.classificationConfidence,
               classificationLocked: record.classificationLocked,
@@ -1020,6 +1027,7 @@ class FileStorageService {
               isDirty: record.isDirty,
               isLeaf: record.isLeaf,
               remoteStorageId: record.remoteStorageId,
+              cloudOrigin: record.cloudOrigin,
               remoteStorageUpdatedAt: record.remoteStorageUpdatedAt,
               remoteOwnerUsername: record.remoteOwnerUsername,
               remoteOwnedByCurrentUser: record.remoteOwnedByCurrentUser,
@@ -1036,6 +1044,7 @@ class FileStorageService {
               sourceFileIds: record.sourceFileIds,
               folderId: record.folderId ?? null,
               createdAt: record.createdAt || Date.now(),
+              lastOpenedAt: record.lastOpenedAt,
               classificationLabels: record.classificationLabels,
               classificationConfidence: record.classificationConfidence,
               classificationLocked: record.classificationLocked,

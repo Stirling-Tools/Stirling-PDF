@@ -1,59 +1,25 @@
 /**
  * Property form shared by the create and modify panels; reports edits as partial patches.
  */
-import React from "react";
+import { useState, type ReactNode } from "react";
 import {
   Stack,
   TextInput,
   NumberInput,
   Select,
-  Switch,
+  Checkbox,
   Group,
   Text,
-  Alert,
-  Tooltip,
 } from "@mantine/core";
+import { Banner } from "@editor/ui/Banner";
 import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
+import { Collapsible } from "@editor/ui/Collapsible";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
-/** A switch's help has to wrap the control: Mantine does not surface a tooltip from its label. */
-function SwitchWithHelp({
-  help,
-  children,
-}: {
-  help: string;
-  children: React.ReactElement;
-}) {
-  return (
-    <Tooltip
-      label={help}
-      multiline
-      w={250}
-      withArrow
-      openDelay={250}
-      position="top-start"
-    >
-      {children}
-    </Tooltip>
-  );
-}
-
-/** Labels carry their own explanation on hover, so the panel stays uncluttered. */
-function LabelWithHelp({ text, help }: { text: string; help: string }) {
-  return (
-    <Tooltip
-      label={help}
-      multiline
-      w={250}
-      withArrow
-      openDelay={250}
-      position="top-start"
-    >
-      <span style={{ cursor: "help" }}>{text}</span>
-    </Tooltip>
-  );
-}
+import NumberInputWithUnit from "@editor/components/tools/shared/NumberInputWithUnit";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
+import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 
 export interface EditableFieldProps {
   name?: string;
@@ -80,6 +46,8 @@ interface FormFieldPropertyEditorProps {
   showName?: boolean;
   /** Allow changing the field type (modify mode). */
   allowTypeChange?: boolean;
+  /** Extra controls appended to the collapsed "More options" section. */
+  moreOptions?: ReactNode;
 }
 
 const TYPE_LABEL: Record<string, { key: string; fallback: string }> = {
@@ -87,7 +55,7 @@ const TYPE_LABEL: Record<string, { key: string; fallback: string }> = {
   checkbox: { key: "formFill.fieldTypes.checkbox", fallback: "Checkbox" },
   combobox: { key: "formFill.fieldTypes.combobox", fallback: "Dropdown" },
   listbox: { key: "formFill.fieldTypes.listbox", fallback: "List box" },
-  radio: { key: "formFill.fieldTypes.radioGroup", fallback: "Radio group" },
+  radio: { key: "formFill.fieldTypes.radio", fallback: "Radio" },
   button: { key: "formFill.fieldTypes.button", fallback: "Button" },
   signature: { key: "formFill.fieldTypes.signature", fallback: "Signature" },
 };
@@ -125,13 +93,121 @@ function buildButtonAction(kind: string, url: string): string {
   }
 }
 
+function optionalNumber(v: number | string): number | undefined {
+  return typeof v === "number" ? v : undefined;
+}
+
+interface OptionsEditorProps {
+  options: string[];
+  onChange: (options: string[]) => void;
+}
+
+function OptionsEditor({ options, onChange }: OptionsEditorProps) {
+  const { t } = useTranslation();
+  const update = (index: number, next: string) =>
+    onChange(options.map((opt, i) => (i === index ? next : opt)));
+  return (
+    <Stack gap="xs">
+      <Text size="sm" fw={500}>
+        {t("formFill.editor.options", "Options")}
+      </Text>
+      {options.length === 0 && (
+        <Text size="sm" c="dimmed">
+          {t("formFill.editor.optionsEmpty", "Add at least one option.")}
+        </Text>
+      )}
+      {options.map((opt, i) => (
+        <Group key={i} gap="xs" wrap="nowrap">
+          <TextInput
+            style={{ flex: 1 }}
+            value={opt}
+            className={privateContentClassName}
+            placeholder={t(
+              "formFill.editor.optionPlaceholder",
+              "Option {{n}}",
+              {
+                n: i + 1,
+              },
+            )}
+            onChange={(e) => update(i, e.currentTarget.value)}
+          />
+          <ActionIcon
+            variant="tertiary"
+            accent="danger"
+            aria-label={t("formFill.editor.removeOption", "Remove option")}
+            onClick={() => onChange(options.filter((_, j) => j !== i))}
+          >
+            <Icon name="trash" size={16} />
+          </ActionIcon>
+        </Group>
+      ))}
+      <Button
+        size="sm"
+        variant="tertiary"
+        leftSection={<Icon name="plus" size={14} />}
+        onClick={() => onChange([...options, ""])}
+      >
+        {t("formFill.editor.addOption", "Add option")}
+      </Button>
+    </Stack>
+  );
+}
+
+interface ButtonActionInputsProps {
+  buttonAction: string | undefined;
+  onChange: (buttonAction: string) => void;
+}
+
+function ButtonActionInputs({
+  buttonAction,
+  onChange,
+}: ButtonActionInputsProps) {
+  const { t } = useTranslation();
+  const action = parseButtonAction(buttonAction);
+  return (
+    <>
+      <Select
+        label={t("formFill.editor.action", "Button action")}
+        value={action.kind}
+        data={[
+          { value: "none", label: t("formFill.editor.actionNone", "None") },
+          {
+            value: "reset",
+            label: t("formFill.editor.actionReset", "Reset form"),
+          },
+          { value: "print", label: t("formFill.editor.actionPrint", "Print") },
+          { value: "uri", label: t("formFill.editor.actionUri", "Open URL") },
+          {
+            value: "submit",
+            label: t("formFill.editor.actionSubmit", "Submit to URL"),
+          },
+        ]}
+        onChange={(v) => onChange(buildButtonAction(v ?? "none", action.url))}
+        comboboxProps={{ withinPortal: true }}
+      />
+      {(action.kind === "uri" || action.kind === "submit") && (
+        <TextInput
+          label={t("formFill.editor.actionUrl", "URL")}
+          value={action.url}
+          className={privateContentClassName}
+          onChange={(e) =>
+            onChange(buildButtonAction(action.kind, e.currentTarget.value))
+          }
+        />
+      )}
+    </>
+  );
+}
+
 export function FormFieldPropertyEditor({
   value,
   onChange,
   showName = true,
   allowTypeChange = false,
+  moreOptions,
 }: FormFieldPropertyEditorProps) {
   const { t } = useTranslation();
+  const [moreOpen, setMoreOpen] = useState(false);
   const typeLabel = (type: string): string | undefined => {
     const entry = TYPE_LABEL[type];
     return entry ? t(entry.key, entry.fallback) : undefined;
@@ -149,92 +225,39 @@ export function FormFieldPropertyEditor({
   const isSignature = value.type === "signature";
   const isFillable = !isButton && !isSignature;
   const canRetype = TYPE_CHANGE_OPTIONS.includes(value.type);
-
-  const updateOption = (index: number, next: string) => {
-    const options = [...(value.options ?? [])];
-    options[index] = next;
-    onChange({ options });
-  };
-  const addOption = () => onChange({ options: [...(value.options ?? []), ""] });
-  const removeOption = (index: number) =>
-    onChange({ options: (value.options ?? []).filter((_, i) => i !== index) });
-
-  const action = parseButtonAction(value.buttonAction);
+  // Read-only belongs to an existing field; one being drawn has nothing to protect yet.
+  const showReadOnly = isFillable && allowTypeChange;
+  const points = t("formFill.editor.pointsUnit", "pt");
+  const auto = t("formFill.editor.auto", "Auto");
 
   return (
-    <Stack gap="xs">
+    <Stack gap="sm">
       {isSignature && (
-        <Alert
-          color="blue"
-          variant="light"
-          p="xs"
-          radius="sm"
+        <Banner
+          tone="info"
           icon={<Icon name="info" size={16} />}
-        >
-          <Text size="xs">
-            {t(
-              "formFill.editor.signatureNote",
-              "Placeholder only - you don't sign here. It marks where a signature belongs so a PDF signer (Adobe Acrobat, a signing service, etc.) places the signature in this spot when the document is signed.",
-            )}
-          </Text>
-        </Alert>
-      )}
-
-      {showName && (
-        <TextInput
-          size="xs"
-          label={
-            <LabelWithHelp
-              text={t("formFill.editor.name", "Field name")}
-              help={t(
-                "formFill.editor.nameHelp",
-                "The field's internal name. Used when exporting data or filling the form from another system, so keep it unique and free of spaces.",
-              )}
-            />
-          }
-          value={value.name ?? ""}
-          onChange={(e) => onChange({ name: e.currentTarget.value })}
+          description={t(
+            "formFill.editor.signatureNote",
+            "This adds a placeholder for where a signature goes.",
+          )}
         />
       )}
 
       <TextInput
-        size="xs"
         label={
-          <LabelWithHelp
-            text={
-              isButton
-                ? t("formFill.editor.caption", "Button caption")
-                : t("formFill.editor.label", "Label")
-            }
-            help={
-              isButton
-                ? t(
-                    "formFill.editor.captionHelp",
-                    "The text printed on the button face.",
-                  )
-                : t(
-                    "formFill.editor.labelHelp",
-                    "The wording shown to whoever fills the form. Leave it blank to fall back to the field name.",
-                  )
-            }
-          />
+          isButton
+            ? t("formFill.editor.caption", "Button caption")
+            : t("formFill.editor.label", "Label")
         }
         value={value.label ?? ""}
+        className={privateContentClassName}
         onChange={(e) => onChange({ label: e.currentTarget.value })}
       />
 
+      {/* Above every control the type decides, so a change never moves what is above it. */}
       {allowTypeChange && (
         <Select
-          size="xs"
-          label={
-            <LabelWithHelp
-              text={t("formFill.editor.type", "Type")}
-              help={t(
-                "formFill.editor.typeHelp",
-                "What kind of field this is. Changing it rebuilds the field, so its current value is not carried over.",
-              )}
-            />
-          }
+          label={t("formFill.editor.type", "Type")}
           value={canRetype ? value.type : null}
           data={TYPE_CHANGE_OPTIONS.map((tp) => ({
             value: tp,
@@ -248,308 +271,186 @@ export function FormFieldPropertyEditor({
       )}
 
       {hasOptions && (
-        <Stack gap={4}>
-          <Text size="xs" fw={600}>
-            <LabelWithHelp
-              text={t("formFill.editor.options", "Options")}
-              help={t(
-                "formFill.editor.optionsHelp",
-                "The choices offered in the list. Each one is stored as typed, so keep them short and distinct.",
-              )}
-            />
-          </Text>
-          {(value.options ?? []).length === 0 && (
-            <Text size="xs" c="dimmed">
-              {t("formFill.editor.optionsEmpty", "Add at least one option.")}
-            </Text>
-          )}
-          {(value.options ?? []).map((opt, i) => (
-            <Group key={i} gap={4} wrap="nowrap">
-              <TextInput
-                size="xs"
-                style={{ flex: 1 }}
-                value={opt}
-                placeholder={t(
-                  "formFill.editor.optionPlaceholder",
-                  "Option {{n}}",
-                  {
-                    n: i + 1,
-                  },
-                )}
-                onChange={(e) => updateOption(i, e.currentTarget.value)}
-              />
-              <ActionIcon
-                size="sm"
-                variant="tertiary"
-                accent="danger"
-                aria-label={t("formFill.editor.removeOption", "Remove option")}
-                onClick={() => removeOption(i)}
-              >
-                <Icon name="trash" size={16} />
-              </ActionIcon>
-            </Group>
-          ))}
-          <Button
-            size="sm"
-            variant="tertiary"
-            leftSection={<Icon name="plus" size={14} />}
-            onClick={addOption}
-          >
-            {t("formFill.editor.addOption", "Add option")}
-          </Button>
+        <OptionsEditor
+          options={value.options ?? []}
+          onChange={(options) => onChange({ options })}
+        />
+      )}
 
-          {value.type === "radio" && (
-            // The group fits the drawn box by default; these are for tightening it by hand.
-            <Group grow gap={6} align="flex-start">
-              <NumberInput
-                size="xs"
-                label={
-                  <LabelWithHelp
-                    text={t("formFill.editor.optionSize", "Option size")}
-                    help={t(
-                      "formFill.editor.optionSizeHelp",
-                      "Width and height of each button, in points. Leave blank to fit them to the box you drew.",
-                    )}
-                  />
-                }
-                value={value.optionSize ?? ""}
-                min={1}
-                max={144}
-                data-testid="form-option-size"
-                onChange={(v) =>
-                  onChange({
-                    optionSize: typeof v === "number" ? v : undefined,
-                  })
-                }
-              />
-              <NumberInput
-                size="xs"
-                label={
-                  <LabelWithHelp
-                    text={t("formFill.editor.optionGap", "Option spacing")}
-                    help={t(
-                      "formFill.editor.optionGapHelp",
-                      "Gap between buttons, in points. Leave blank to spread them evenly down the box.",
-                    )}
-                  />
-                }
-                value={value.optionGap ?? ""}
-                min={0}
-                max={144}
-                data-testid="form-option-gap"
-                onChange={(v) =>
-                  onChange({ optionGap: typeof v === "number" ? v : undefined })
-                }
-              />
-            </Group>
+      {isButton && (
+        <ButtonActionInputs
+          buttonAction={value.buttonAction}
+          onChange={(buttonAction) => onChange({ buttonAction })}
+        />
+      )}
+
+      {isFillable && (
+        <Stack gap="xs">
+          <Checkbox
+            {...infoLabelProps(
+              t("formFill.editor.required", "Required"),
+              t(
+                "formFill.editor.requiredHelp",
+                "The form cannot be submitted until this field is filled in.",
+              ),
+            )}
+            checked={!!value.required}
+            onChange={(e) => onChange({ required: e.currentTarget.checked })}
+          />
+          {isText && (
+            <Checkbox
+              {...infoLabelProps(
+                t("formFill.editor.multiline", "Multi-line"),
+                t(
+                  "formFill.editor.multilineHelp",
+                  "Allows more than one line of text and wraps at the field's edge.",
+                ),
+              )}
+              checked={!!value.multiline}
+              onChange={(e) => onChange({ multiline: e.currentTarget.checked })}
+            />
+          )}
+          {value.type === "listbox" && (
+            <Checkbox
+              label={t(
+                "formFill.editor.multiSelect",
+                "Allow multiple selection",
+              )}
+              checked={!!value.multiSelect}
+              onChange={(e) =>
+                onChange({ multiSelect: e.currentTarget.checked })
+              }
+            />
           )}
         </Stack>
       )}
 
-      {isFillable && (
-        <TextInput
-          size="xs"
-          label={
-            <LabelWithHelp
-              text={t("formFill.editor.defaultValue", "Default value")}
-              help={t(
-                "formFill.editor.defaultValueHelp",
-                "What the field contains before anyone fills it in. Leave blank for an empty field.",
-              )}
-            />
-          }
-          value={value.defaultValue ?? ""}
-          onChange={(e) => onChange({ defaultValue: e.currentTarget.value })}
-        />
-      )}
-
-      <TextInput
-        size="xs"
-        label={
-          <LabelWithHelp
-            text={t("formFill.editor.tooltip", "Tooltip")}
-            help={t(
-              "formFill.editor.tooltipHelp",
-              "The hint shown when someone hovers the field in a PDF reader.",
-            )}
-          />
-        }
-        value={value.tooltip ?? ""}
-        onChange={(e) => onChange({ tooltip: e.currentTarget.value })}
-      />
-
-      {isButton && (
-        <>
-          <Select
-            size="xs"
-            label={
-              <LabelWithHelp
-                text={t("formFill.editor.action", "Button action")}
-                help={t(
-                  "formFill.editor.actionHelp",
-                  "What the button does when clicked.",
-                )}
-              />
-            }
-            value={action.kind}
-            data={[
-              { value: "none", label: t("formFill.editor.actionNone", "None") },
-              {
-                value: "reset",
-                label: t("formFill.editor.actionReset", "Reset form"),
-              },
-              {
-                value: "print",
-                label: t("formFill.editor.actionPrint", "Print"),
-              },
-              {
-                value: "uri",
-                label: t("formFill.editor.actionUri", "Open URL"),
-              },
-              {
-                value: "submit",
-                label: t("formFill.editor.actionSubmit", "Submit to URL"),
-              },
-            ]}
-            onChange={(v) =>
-              onChange({
-                buttonAction: buildButtonAction(v ?? "none", action.url),
-              })
-            }
-            comboboxProps={{ withinPortal: true }}
-          />
-          {(action.kind === "uri" || action.kind === "submit") && (
+      <Collapsible
+        open={moreOpen}
+        onToggle={() => setMoreOpen((open) => !open)}
+        header={t("formFill.editor.moreOptions", "More options")}
+      >
+        <Stack gap="sm">
+          {showName && (
             <TextInput
-              size="xs"
-              label={
-                <LabelWithHelp
-                  text={t("formFill.editor.actionUrl", "URL")}
-                  help={t(
-                    "formFill.editor.actionUrlHelp",
-                    "The address the button opens or submits to.",
-                  )}
-                />
-              }
-              value={action.url}
+              {...infoLabelProps(
+                t("formFill.editor.name", "Field name"),
+                t(
+                  "formFill.editor.nameHelp",
+                  "Identifies the field in exported data. Must be unique.",
+                ),
+              )}
+              value={value.name ?? ""}
+              className={privateContentClassName}
+              onChange={(e) => onChange({ name: e.currentTarget.value })}
+            />
+          )}
+
+          {isFillable && (
+            <TextInput
+              label={t("formFill.editor.defaultValue", "Default value")}
+              value={value.defaultValue ?? ""}
+              className={privateContentClassName}
               onChange={(e) =>
-                onChange({
-                  buttonAction: buildButtonAction(
-                    action.kind,
-                    e.currentTarget.value,
-                  ),
-                })
+                onChange({ defaultValue: e.currentTarget.value })
               }
             />
           )}
-        </>
-      )}
 
-      {isVariableText && (
-        <NumberInput
-          size="xs"
-          label={
-            <LabelWithHelp
-              text={t("formFill.editor.fontSize", "Font size")}
-              help={t(
-                "formFill.editor.fontSizeHelp",
-                "Text size inside the field. Leave blank to let the reader size it to fit.",
-              )}
-            />
-          }
-          value={value.fontSize ?? ""}
-          min={1}
-          max={144}
-          onChange={(v) =>
-            onChange({ fontSize: typeof v === "number" ? v : undefined })
-          }
-        />
-      )}
-
-      {isText && (
-        <>
-          <SwitchWithHelp
-            help={t(
-              "formFill.editor.multilineHelp",
-              "Allows more than one line of text and wraps at the field's edge.",
+          <TextInput
+            {...infoLabelProps(
+              t("formFill.editor.tooltip", "Tooltip"),
+              t(
+                "formFill.editor.tooltipHelp",
+                "The hint shown when someone hovers the field in a PDF reader.",
+              ),
             )}
-          >
-            <Switch
-              size="xs"
-              label={t("formFill.editor.multiline", "Multi-line")}
-              checked={!!value.multiline}
-              onChange={(e) => onChange({ multiline: e.currentTarget.checked })}
+            value={value.tooltip ?? ""}
+            className={privateContentClassName}
+            onChange={(e) => onChange({ tooltip: e.currentTarget.value })}
+          />
+
+          {isVariableText && (
+            <NumberInputWithUnit
+              label={t("formFill.editor.fontSize", "Font size")}
+              value={value.fontSize ?? ""}
+              unit={points}
+              placeholder={auto}
+              min={1}
+              max={144}
+              onChange={(v) => onChange({ fontSize: optionalNumber(v) })}
             />
-          </SwitchWithHelp>
-          <NumberInput
-            size="xs"
-            label={
-              <LabelWithHelp
-                text={t("formFill.editor.maxLength", "Max length (comb)")}
-                help={t(
+          )}
+
+          {isText && (
+            <NumberInput
+              hideControls
+              {...infoLabelProps(
+                t("formFill.editor.maxLength", "Max length"),
+                t(
                   "formFill.editor.maxLengthHelp",
                   "Caps how many characters fit, drawn as evenly spaced boxes.",
-                )}
-              />
-            }
-            value={value.maxLength ? value.maxLength : ""}
-            min={0}
-            max={500}
-            onChange={(v) =>
+                ),
+              )}
+              value={value.maxLength ? value.maxLength : ""}
+              placeholder={t("formFill.editor.noLimit", "No limit")}
+              min={0}
+              max={500}
               // 0 is the clear signal; undefined would read as "unchanged" server-side.
-              onChange({ maxLength: typeof v === "number" ? v : 0 })
-            }
-          />
-        </>
-      )}
-
-      {value.type === "listbox" && (
-        <SwitchWithHelp
-          help={t(
-            "formFill.editor.multiSelectHelp",
-            "Lets more than one option be chosen at once.",
+              onChange={(v) => onChange({ maxLength: optionalNumber(v) ?? 0 })}
+            />
           )}
-        >
-          <Switch
-            size="xs"
-            label={t("formFill.editor.multiSelect", "Allow multiple selection")}
-            checked={!!value.multiSelect}
-            onChange={(e) => onChange({ multiSelect: e.currentTarget.checked })}
-          />
-        </SwitchWithHelp>
-      )}
 
-      {isFillable && (
-        <SwitchWithHelp
-          help={t(
-            "formFill.editor.requiredHelp",
-            "The form cannot be submitted until this field is filled in.",
+          {value.type === "radio" && (
+            // The group fits the drawn box by default; these are for tightening it by hand.
+            <>
+              <NumberInputWithUnit
+                {...infoLabelProps(
+                  t("formFill.editor.optionSize", "Option size"),
+                  t(
+                    "formFill.editor.optionSizeHelp",
+                    "Width and height of each button.",
+                  ),
+                )}
+                value={value.optionSize ?? ""}
+                unit={points}
+                placeholder={auto}
+                min={1}
+                max={144}
+                onChange={(v) => onChange({ optionSize: optionalNumber(v) })}
+              />
+              <NumberInputWithUnit
+                {...infoLabelProps(
+                  t("formFill.editor.optionGap", "Option spacing"),
+                  t("formFill.editor.optionGapHelp", "Space between buttons."),
+                )}
+                value={value.optionGap ?? ""}
+                unit={points}
+                placeholder={auto}
+                min={0}
+                max={144}
+                onChange={(v) => onChange({ optionGap: optionalNumber(v) })}
+              />
+            </>
           )}
-        >
-          <Switch
-            size="xs"
-            label={t("formFill.editor.required", "Required")}
-            checked={!!value.required}
-            onChange={(e) => onChange({ required: e.currentTarget.checked })}
-          />
-        </SwitchWithHelp>
-      )}
 
-      {/* Read-only belongs to an existing field; one being drawn has nothing to protect yet. */}
-      {isFillable && allowTypeChange && (
-        <SwitchWithHelp
-          help={t(
-            "formFill.editor.readOnlyHelp",
-            "Shows a value but stops anyone editing it.",
+          {showReadOnly && (
+            <Checkbox
+              {...infoLabelProps(
+                t("formFill.editor.readOnly", "Read-only"),
+                t(
+                  "formFill.editor.readOnlyHelp",
+                  "Shows a value but stops anyone editing it.",
+                ),
+              )}
+              checked={!!value.readOnly}
+              onChange={(e) => onChange({ readOnly: e.currentTarget.checked })}
+            />
           )}
-        >
-          <Switch
-            size="xs"
-            label={t("formFill.editor.readOnly", "Read-only")}
-            checked={!!value.readOnly}
-            onChange={(e) => onChange({ readOnly: e.currentTarget.checked })}
-          />
-        </SwitchWithHelp>
-      )}
+
+          {moreOptions}
+        </Stack>
+      </Collapsible>
     </Stack>
   );
 }
