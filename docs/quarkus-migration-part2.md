@@ -188,6 +188,20 @@ optimisations, and follow-ups that make more sense once the app runs on Quarkus.
   empty JSON body gives a bodyless 400; an empty `Content-Type:` header gives 400 (Spring 415). A
   generic lenient binder shared by all controllers would close these together.
 
+## Performance
+
+- **Multipart parsing costs about 4 ms per MB** (4.7 MB upload: ~37 ms vs Spring's ~13 ms to a 400).
+  JFR puts half the samples in RESTEasy Reactive's byte-at-a-time `MultipartParser$ParseState.entity`.
+  Raise upstream or contribute a faster boundary search; big uploads pay it linearly.
+- **Two nodes booting together on an empty Postgres race the DDL** (duplicate constraint/insert
+  warnings, both recover). Same `update` strategy as Spring; Flyway would remove it.
+
+## Licensing
+
+- **Narayana JTA pulls `org.jboss:jboss-transaction-spi` (LGPL-2.1)**, which `checkLicense` rejects.
+  Quarkus Hibernate ORM requires Narayana and its XA path uses the SPI, so it cannot be excluded.
+  Needs an explicit policy decision (allow it as an unmodified dynamically linked library, or not).
+
 ## Tooling
 
 - JaCoCo needs the Quarkus JaCoCo extension (or agent config) for `@QuarkusTest` coverage; plain
