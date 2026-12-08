@@ -629,7 +629,7 @@ function ImageQuestion({
           kind === "graphic" && type !== "Formula"
             ? t(
                 "pdfTextEditor.review.card.graphicPlaceholder",
-                "Describe what the chart or diagram shows",
+                "Describe what the graphic shows",
               )
             : descriptionPlaceholder(t, type ?? "Figure")
         }
