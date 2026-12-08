@@ -41,6 +41,14 @@ export function buildClassicPdf(
   return fromLatin1(out);
 }
 
+function xrefEntryType(
+  num: number,
+  offsets: ReadonlyMap<number, number>,
+): number {
+  if (num === 0) return 0;
+  return offsets.has(num) ? 1 : 0;
+}
+
 /** Assemble objects into a PDF whose newest xref section is a stream. */
 export function buildXrefStreamPdf(
   objects: FixtureObject[],
@@ -76,7 +84,7 @@ export function buildXrefStreamPdf(
       continue;
     }
     const off = offsets.get(num) ?? 0;
-    const type = num === 0 ? 0 : offsets.has(num) ? 1 : 0;
+    const type = xrefEntryType(num, offsets);
     rows += String.fromCharCode(
       type,
       (off >>> 24) & 0xff,
