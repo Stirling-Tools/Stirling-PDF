@@ -5,6 +5,7 @@ import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
@@ -27,6 +28,8 @@ import org.springframework.security.saml2.provider.service.authentication.OpenSa
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistrationRepository;
 import org.springframework.security.saml2.provider.service.web.authentication.OpenSaml5AuthenticationRequestResolver;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.firewall.HttpFirewall;
@@ -94,6 +97,7 @@ public class SecurityConfiguration {
     private final ClientRegistrationRepository clientRegistrationRepository;
     private final PasswordEncoder passwordEncoder;
     private final stirling.software.proprietary.service.AiUserDataService aiUserDataService;
+    private final AutowireCapableBeanFactory beanFactory;
 
     public SecurityConfiguration(
             PersistentLoginRepository persistentLoginRepository,
@@ -116,7 +120,8 @@ public class SecurityConfiguration {
             @Autowired(required = false) ClientRegistrationRepository clientRegistrationRepository,
             stirling.software.proprietary.service.UserLicenseSettingsService licenseSettingsService,
             PasswordEncoder passwordEncoder,
-            stirling.software.proprietary.service.AiUserDataService aiUserDataService) {
+            stirling.software.proprietary.service.AiUserDataService aiUserDataService,
+            AutowireCapableBeanFactory beanFactory) {
         this.userDetailsService = userDetailsService;
         this.userService = userService;
         this.loginEnabledValue = loginEnabledValue;
@@ -136,6 +141,18 @@ public class SecurityConfiguration {
         this.licenseSettingsService = licenseSettingsService;
         this.passwordEncoder = passwordEncoder;
         this.aiUserDataService = aiUserDataService;
+        this.beanFactory = beanFactory;
+    }
+
+    /** Handlers built here are not beans, so without this the @Audited aspect never sees them. */
+    private AuthenticationSuccessHandler audited(AuthenticationSuccessHandler handler) {
+        return (AuthenticationSuccessHandler)
+                beanFactory.initializeBean(handler, handler.getClass().getName());
+    }
+
+    private AuthenticationFailureHandler audited(AuthenticationFailureHandler handler) {
+        return (AuthenticationFailureHandler)
+                beanFactory.initializeBean(handler, handler.getClass().getName());
     }
 
     /**
@@ -386,13 +403,15 @@ public class SecurityConfiguration {
                                                 "/perform_login") // Process form posts here (not
                                         // /login)
                                         .successHandler(
-                                                new CustomAuthenticationSuccessHandler(
-                                                        loginAttemptService,
-                                                        userService,
-                                                        jwtService))
+                                                audited(
+                                                        new CustomAuthenticationSuccessHandler(
+                                                                loginAttemptService,
+                                                                userService,
+                                                                jwtService)))
                                         .failureHandler(
-                                                new CustomAuthenticationFailureHandler(
-                                                        loginAttemptService, userService))
+                                                audited(
+                                                        new CustomAuthenticationFailureHandler(
+                                                                loginAttemptService, userService)))
                                         .permitAll());
             }
             // Handle OAUTH2 Logins
@@ -410,15 +429,17 @@ public class SecurityConfiguration {
                                                     }
                                                 })
                                         .successHandler(
-                                                new CustomOAuth2AuthenticationSuccessHandler(
-                                                        loginAttemptService,
-                                                        securityProperties.getOauth2(),
-                                                        userService,
-                                                        jwtService,
-                                                        licenseSettingsService,
-                                                        applicationProperties))
+                                                audited(
+                                                        new CustomOAuth2AuthenticationSuccessHandler(
+                                                                loginAttemptService,
+                                                                securityProperties.getOauth2(),
+                                                                userService,
+                                                                jwtService,
+                                                                licenseSettingsService,
+                                                                applicationProperties)))
                                         .failureHandler(
-                                                new CustomOAuth2AuthenticationFailureHandler())
+                                                audited(
+                                                        new CustomOAuth2AuthenticationFailureHandler()))
                                         // Add existing Authorities from the database
                                         .userInfoEndpoint(
                                                 userInfoEndpoint ->
@@ -449,15 +470,18 @@ public class SecurityConfiguration {
                                                 .authenticationManager(
                                                         new ProviderManager(authenticationProvider))
                                                 .successHandler(
-                                                        new CustomSaml2AuthenticationSuccessHandler(
-                                                                loginAttemptService,
-                                                                securityProperties.getSaml2(),
-                                                                userService,
-                                                                jwtService,
-                                                                licenseSettingsService,
-                                                                applicationProperties))
+                                                        audited(
+                                                                new CustomSaml2AuthenticationSuccessHandler(
+                                                                        loginAttemptService,
+                                                                        securityProperties
+                                                                                .getSaml2(),
+                                                                        userService,
+                                                                        jwtService,
+                                                                        licenseSettingsService,
+                                                                        applicationProperties)))
                                                 .failureHandler(
-                                                        new CustomSaml2AuthenticationFailureHandler())
+                                                        audited(
+                                                                new CustomSaml2AuthenticationFailureHandler()))
                                                 .authenticationRequestResolver(
                                                         saml2AuthenticationRequestResolver);
                                     } catch (Exception e) {

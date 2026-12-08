@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -80,7 +81,8 @@ class SecurityConfigurationTest {
                 null,
                 licenseSettingsService,
                 passwordEncoder,
-                aiUserDataService);
+                aiUserDataService,
+                new DefaultListableBeanFactory());
     }
 
     @BeforeEach

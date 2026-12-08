@@ -1,16 +1,27 @@
 package stirling.software.proprietary.service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.proprietary.audit.AuditContext;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.PortalAuditEventRow;
 import stirling.software.proprietary.model.api.audit.InfraAuditEventDto;
@@ -29,52 +40,82 @@ public class PortalInfraAuditService {
     /** Rows returned to the tab after filtering. */
     private static final int RETURN_LIMIT = 40;
 
+    private static final int SUMMARY_BATCH_SIZE = 400;
+
+    private static final Duration SUMMARY_WINDOW = Duration.ofHours(24);
+
     private static final DateTimeFormatter TS_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneOffset.UTC);
 
     private final PortalAuditReadService auditReadService;
     private final ObjectMapper objectMapper;
 
-    /** Whole-server view (admins). */
+    /** Whole-server view with full 24-hour counts, cached for the portal polling interval. */
+    @Cacheable(value = PortalAuditReadService.CACHE_NAME, key = "'infra:server'")
     public InfraAuditLogResponse serverAuditLog() {
-        return buildFromEvents(auditReadService.serverEvents(), true);
+        Instant until = Instant.now();
+        Instant since = until.minus(SUMMARY_WINDOW);
+        return buildFromEvents(
+                auditReadService.serverEvents(),
+                true,
+                summarize(page -> auditReadService.serverEventsBetween(since, until, page)));
     }
 
     /** Team-scoped view: only events by the given principals; empty yields an empty log. */
+    @Cacheable(value = PortalAuditReadService.CACHE_NAME, key = "'infra:' + #cacheKey")
     public InfraAuditLogResponse scopedAuditLog(String cacheKey, List<String> principals) {
-        return buildFromEvents(auditReadService.scopedEvents(cacheKey, principals), false);
+        Instant until = Instant.now();
+        Instant since = until.minus(SUMMARY_WINDOW);
+        return buildFromEvents(
+                auditReadService.scopedEvents(cacheKey, principals),
+                false,
+                summarize(
+                        page ->
+                                auditReadService.scopedEventsBetween(
+                                        principals, since, until, page)));
     }
 
     private InfraAuditLogResponse buildFromEvents(
-            List<PortalAuditEventRow> recent, boolean fullServer) {
+            List<PortalAuditEventRow> recent, boolean fullServer, InfraAuditSummary summary) {
         List<InfraAuditEventDto> events =
                 recent.stream()
                         .filter(e -> isInfraRelevant(e.type()))
-                        .map(this::toDto)
                         .limit(RETURN_LIMIT)
+                        .map(this::toDto)
                         .toList();
-
-        int policy = (int) events.stream().filter(e -> "policy".equals(e.getCategory())).count();
-        int processing =
-                (int) events.stream().filter(e -> "processing".equals(e.getCategory())).count();
-        int elevation =
-                (int) events.stream().filter(e -> "elevation".equals(e.getCategory())).count();
-        int config = (int) events.stream().filter(e -> "config".equals(e.getCategory())).count();
-
-        InfraAuditSummary summary =
-                InfraAuditSummary.builder()
-                        .totalEvents(events.size())
-                        .policy(policy)
-                        .processing(processing)
-                        .elevation(elevation)
-                        .config(config)
-                        .build();
-
         return InfraAuditLogResponse.builder()
                 .summary(summary)
                 .events(events)
                 .fullServer(fullServer)
                 .build();
+    }
+
+    private InfraAuditSummary summarize(Function<Pageable, Slice<PortalAuditEventRow>> loader) {
+        InfraAuditSummary summary = new InfraAuditSummary();
+        Pageable page =
+                PageRequest.of(
+                        0, SUMMARY_BATCH_SIZE, Sort.by(Sort.Direction.DESC, "timestamp", "id"));
+        Set<Long> counted = new HashSet<>();
+        Slice<PortalAuditEventRow> batch;
+        do {
+            batch = loader.apply(page);
+            for (PortalAuditEventRow event : batch) {
+                if (!counted.add(event.id())) {
+                    continue;
+                }
+                summary.setTotalEvents(summary.getTotalEvents() + 1);
+                Map<String, Object> data = parseData(event);
+                switch (categoryFor(event, data)) {
+                    case "policy" -> summary.setPolicy(summary.getPolicy() + 1);
+                    case "processing" -> summary.setProcessing(summary.getProcessing() + 1);
+                    case "elevation" -> summary.setElevation(summary.getElevation() + 1);
+                    case "config" -> summary.setConfig(summary.getConfig() + 1);
+                    default -> {}
+                }
+            }
+            page = batch.nextPageable();
+        } while (batch.hasNext());
+        return summary;
     }
 
     /** UI_DATA and HTTP_REQUEST are read/polling noise - excluded from the infrastructure view. */
@@ -93,18 +134,28 @@ public class PortalInfraAuditService {
         boolean policyDispatch = isPolicyRunPath(path) && !automation;
         // A dispatch is its own "policy" category so the UI badges it as a policy run, not a
         // generic processing op; its internal steps keep their real tool category.
-        String category = policyDispatch ? "policy" : categoryFor(event.type(), path);
+        String category = categoryFor(event, data);
 
         return InfraAuditEventDto.builder()
                 .id(String.valueOf(event.id()))
                 .timestamp(event.timestamp() == null ? "" : TS_FORMAT.format(event.timestamp()))
                 .category(category)
-                .action(actionFor(event.type(), path, policyName, automation))
+                .action(
+                        isSecondFactorChallenge(data)
+                                ? "Two-factor code requested"
+                                : actionFor(event.type(), path, policyName, automation))
                 .actor(event.principal())
                 .target(targetFor(category, path, data, policyDispatch))
                 .status(statusFor(event.type(), category, data))
                 .latencyMs(asLong(data.get("latencyMs")))
                 .build();
+    }
+
+    private static String categoryFor(PortalAuditEventRow event, Map<String, Object> data) {
+        String path = asString(data.get("path"));
+        return isPolicyRunPath(path) && !isAutomation(data)
+                ? "policy"
+                : categoryFor(event.type(), path);
     }
 
     private static boolean isAutomation(Map<String, Object> data) {
@@ -278,22 +329,38 @@ public class PortalInfraAuditService {
         return path != null && !path.isBlank() ? prettyTool(path) : "Document";
     }
 
+    private static boolean isSecondFactorChallenge(Map<String, Object> data) {
+        return AuditContext.STATUS_CHALLENGED.equals(data.get("status"));
+    }
+
     private static String statusFor(String type, String category, Map<String, Object> data) {
         if (AuditEventType.USER_FAILED_LOGIN.name().equals(type)) {
             return "danger";
         }
-        String status = asString(data.get("status"));
+        if (isSecondFactorChallenge(data)) {
+            return "info";
+        }
         Integer code = asInteger(data.get("statusCode"));
-        if ("failure".equalsIgnoreCase(status) || (code != null && code >= 500)) {
+        if (code != null && code >= 500) {
             return "danger";
         }
         if (code != null && code >= 400) {
             return "warning";
         }
+        // "status" is what @Audited methods record, "outcome" what the generic controller aspect
+        // records; a row carrying either without a status code (a thrown exception) is still a
+        // failure.
+        if (isFailure(data.get("status")) || isFailure(data.get("outcome"))) {
+            return "danger";
+        }
         if ("config".equals(category)) {
             return "info";
         }
         return "success";
+    }
+
+    private static boolean isFailure(Object value) {
+        return value != null && "failure".equalsIgnoreCase(String.valueOf(value));
     }
 
     @SuppressWarnings("unchecked")
