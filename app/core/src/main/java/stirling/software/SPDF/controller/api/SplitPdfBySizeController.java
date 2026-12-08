@@ -96,7 +96,7 @@ public class SplitPdfBySizeController {
 
                 try (PdfDocument sourceDocument = PdfDocument.open(sourceTempFile.getPath())) {
                     boolean preserveBookmarks = !sourceDocument.bookmarks().isEmpty();
-                    List<int[]> ranges = computeRanges(request, sourceDocument);
+                    List<int[]> ranges = computeRanges(request, sourceDocument, preserveBookmarks);
 
                     int fileIndex = 1;
                     for (int[] range : ranges) {
@@ -136,12 +136,14 @@ public class SplitPdfBySizeController {
                 "must be a positive integer for page-count or document-count splitting");
     }
 
-    private List<int[]> computeRanges(SplitPdfBySizeOrCountRequest request, PdfDocument sourceDoc)
+    private List<int[]> computeRanges(
+            SplitPdfBySizeOrCountRequest request, PdfDocument sourceDoc, boolean preserveBookmarks)
             throws IOException {
         int type = request.getSplitType();
         String value = request.getSplitValue();
         if (type == 0) {
-            return computeSizeRanges(sourceDoc, GeneralUtils.convertSizeToBytes(value));
+            return computeSizeRanges(
+                    sourceDoc, GeneralUtils.convertSizeToBytes(value), preserveBookmarks);
         } else if (type == 1) {
             return computePageCountRanges(sourceDoc, requirePositiveCount(value));
         } else if (type == 2) {
@@ -231,7 +233,8 @@ public class SplitPdfBySizeController {
     }
 
     /** Returns contiguous page-index ranges fitting within {@code maxBytes}. */
-    private List<int[]> computeSizeRanges(PdfDocument sourceDoc, long maxBytes) throws IOException {
+    private List<int[]> computeSizeRanges(
+            PdfDocument sourceDoc, long maxBytes, boolean preserveBookmarks) throws IOException {
         List<int[]> ranges = new ArrayList<>();
         int totalPages = sourceDoc.pageCount();
         int baseCheckFrequency = 5;
@@ -249,7 +252,8 @@ public class SplitPdfBySizeController {
                 if (!shouldCheckSize) {
                     continue;
                 }
-                long actualSize = saveRange(sourceDoc, rangeStart, rangeEnd, probeFile);
+                long actualSize =
+                        saveRange(sourceDoc, rangeStart, rangeEnd, probeFile, preserveBookmarks);
 
                 if (actualSize > maxBytes) {
                     if (pageAdded > 1) {
@@ -267,7 +271,8 @@ public class SplitPdfBySizeController {
                                     pageIndex,
                                     maxBytes,
                                     totalPages,
-                                    probeFile);
+                                    probeFile,
+                                    preserveBookmarks);
                     pageIndex += extra;
                     rangeEnd = pageIndex;
                 }
@@ -279,9 +284,10 @@ public class SplitPdfBySizeController {
         return ranges;
     }
 
-    private long saveRange(PdfDocument sourceDoc, int from, int to, File output)
+    private long saveRange(
+            PdfDocument sourceDoc, int from, int to, File output, boolean preserveBookmarks)
             throws IOException {
-        extractRange(sourceDoc, from, to, output.toPath());
+        extractRangeToFile(sourceDoc, buildRange(from, to), output.toPath(), preserveBookmarks);
         return output.length();
     }
 
@@ -291,13 +297,14 @@ public class SplitPdfBySizeController {
             int currentEnd,
             long maxBytes,
             int totalPages,
-            File probeFile)
+            File probeFile,
+            boolean preserveBookmarks)
             throws IOException {
         int pagesToLookAhead = Math.min(5, totalPages - currentEnd - 1);
         int extra = 0;
         for (int i = 0; i < pagesToLookAhead; i++) {
             int trialEnd = currentEnd + 1 + i;
-            long size = saveRange(sourceDoc, rangeStart, trialEnd, probeFile);
+            long size = saveRange(sourceDoc, rangeStart, trialEnd, probeFile, preserveBookmarks);
             if (size > maxBytes) {
                 break;
             }
