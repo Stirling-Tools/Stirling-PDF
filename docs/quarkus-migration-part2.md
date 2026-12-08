@@ -198,9 +198,9 @@ optimisations, and follow-ups that make more sense once the app runs on Quarkus.
 
 ## Licensing
 
-- **Narayana JTA pulls `org.jboss:jboss-transaction-spi` (LGPL-2.1)**, which `checkLicense` rejects.
-  Quarkus Hibernate ORM requires Narayana and its XA path uses the SPI, so it cannot be excluded.
-  Needs an explicit policy decision (allow it as an unmodified dynamically linked library, or not).
+- **`org.jboss:jboss-transaction-spi` is forced to 9.0.0.Final** (root `build.gradle`). The Quarkus 4.0.1
+  BOM pins 8.0.0.Final, which is LGPL-2.1 (its POM inherits "Public Domain" from jboss-parent). 9.0.0 is
+  the same public API relicensed to Apache-2.0 (JBTM-3764). Drop the force once the Quarkus BOM moves to 9.x.
 
 ## Tooling
 

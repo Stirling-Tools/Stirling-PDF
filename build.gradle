@@ -120,6 +120,8 @@ allprojects {
         exclude group: "org.slf4j", module: "slf4j-simple"
         // Quarkus loads app jars before the JDK's java.xml, so batik's stale javax.xml copy would win
         exclude group: "xml-apis", module: "xml-apis"
+        // 8.0.0 (Quarkus BOM) is LGPL-2.1; 9.0.0 is the same API relicensed to Apache-2.0
+        resolutionStrategy.force "org.jboss:jboss-transaction-spi:9.0.0.Final"
     }
 }
 
