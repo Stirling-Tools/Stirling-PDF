@@ -386,9 +386,9 @@ describe("useContentsAccessibility", () => {
   it("tags untagged lines in one marked-content sequence as one entry", async () => {
     const { doc, select, renderContents } = await openPage(
       singleContentPdf(
-        "/P <</MCID 7>> BDC BT /F1 12 Tf 72 700 Td (One 1) Tj ET\n" +
-          "BT /F1 12 Tf 72 400 Td (Two 2) Tj ET EMC\n" +
-          "BT /F1 12 Tf 72 200 Td (Three 3) Tj ET",
+        "/P <</MCID 7>> BDC BT /F1 12 Tf 72 700 Td (One .... 1) Tj ET\n" +
+          "BT /F1 12 Tf 72 400 Td (Two .... 2) Tj ET EMC\n" +
+          "BT /F1 12 Tf 72 200 Td (Three .... 3) Tj ET",
       ),
     );
     const [one, two, three] = select("One", "Two", "Three");

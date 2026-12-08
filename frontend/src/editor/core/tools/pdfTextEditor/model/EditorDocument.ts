@@ -14,6 +14,7 @@ import {
   isDescribableType,
   isInlineType,
   type AddedElement,
+  BLOCK_CONTAINER_TYPES,
   BLOCK_GROUP_ITEMS,
   type AddedTable,
   type BlockGroupType,
@@ -96,22 +97,6 @@ const MAX_RETAINED_BYTES = 64 * 1024 * 1024;
 const EMPTY = new Uint8Array(0);
 /** How long the file stays parsed after the last artifact kind read, for the pages read next. */
 const RAW_PDF_GRACE_MS = 10_000;
-
-/**
- * Elements that only group blocks, so a block can be moved out of one into a
- * caption or group and leave nothing behind it broken.
- */
-const BLOCK_CONTAINERS: ReadonlySet<StructureType> = new Set<StructureType>([
-  "Document",
-  "DocumentFragment",
-  "Part",
-  "Art",
-  "Sect",
-  "Div",
-  "BlockQuote",
-  "Aside",
-  "NonStruct",
-]);
 
 /** A retag of one of the file's blocks, with the content the save addresses it by. */
 export interface BlockRetag {
@@ -1077,8 +1062,9 @@ export class EditorDocument {
     if (!block || structure.decorative(mcid)) return "untagged";
     if (structure.readOnly) return structure.readOnly;
     if (this.table(pageIndex, mcid)) return "in-table";
-    if (block.type !== "P") return "not-paragraph";
+    // Before the type: "not-paragraph" alone means a retag to P lets it join.
     if (!this.standsFree(pageIndex, block.key)) return "nested";
+    if (block.type !== "P") return "not-paragraph";
     return this.groupOf(pageIndex, mcid) ? "grouped" : null;
   }
 
@@ -1253,7 +1239,7 @@ export class EditorDocument {
     if (parent === undefined) return false;
     return (
       parent === null ||
-      (parent.type !== null && BLOCK_CONTAINERS.has(parent.type))
+      (parent.type !== null && BLOCK_CONTAINER_TYPES.has(parent.type))
     );
   }
 

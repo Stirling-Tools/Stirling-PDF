@@ -484,6 +484,66 @@ describe("which Figure or Table text can caption", () => {
   });
 });
 
+describe("text under a table whose cells hold paragraphs", () => {
+  const element = (num: number, type: string, parent: number, k: string) => ({
+    num,
+    body: `<< /Type /StructElem /S /${type} /P ${parent} 0 R /Pg 3 0 R /K ${k} >>`,
+  });
+  const cellsOfParagraphs = (note: string) =>
+    taggedPagePdf(
+      "/P <</MCID 0>> BDC BT /F1 12 Tf 72 520 Td (North) Tj ET EMC\n" +
+        "/P <</MCID 1>> BDC BT /F1 12 Tf 200 520 Td (South) Tj ET EMC\n" +
+        note,
+      [
+        element(9, "Table", 8, "[10 0 R]"),
+        element(10, "TR", 9, "[11 0 R 12 0 R]"),
+        element(11, "TD", 10, "[13 0 R]"),
+        element(12, "TD", 10, "[14 0 R]"),
+        element(13, "P", 11, "0"),
+        element(14, "P", 12, "1"),
+      ],
+      [9],
+      [13, 14],
+    );
+
+  test("tags it as a paragraph after the table, not in its last cell", async () => {
+    const doc = await open(
+      cellsOfParagraphs("BT /F1 12 Tf 72 490 Td (Source: survey) Tj ET\n"),
+    );
+    const run = runWith(doc, "Source:");
+    new HistoryStack().execute(
+      new TagTextCommand({ pageIndex: 0, runId: run.id, as: "P" }),
+      doc,
+    );
+    const pdf = await saved(doc);
+    expect(kidsOf(pdf, documentElement(pdf))).toEqual(["/Table", "/P"]);
+  });
+
+  test("makes it the table's caption, and saves", async () => {
+    const doc = await open(
+      cellsOfParagraphs("BT /F1 12 Tf 72 490 Td (Source: survey) Tj ET\n"),
+    );
+    tagAsCaption(doc, new HistoryStack(), "Source:", {
+      mcid: mcidOf(doc, "South"),
+      first: false,
+    });
+    const pdf = await saved(doc);
+    expect(kidsOf(pdf, documentElement(pdf))).toEqual(["/Table"]);
+    expect(kidsOf(pdf, 9)).toEqual(["/TR", "/Caption"]);
+  });
+
+  test("offers no caption for a line that would be tagged along with other text", async () => {
+    const doc = await open(
+      cellsOfParagraphs(
+        "/P <</MCID 7>> BDC BT /F1 12 Tf 72 490 Td (Source: survey) Tj ET\n" +
+          "BT /F1 12 Tf 72 300 Td (Body text about the year.) Tj ET EMC\n",
+      ),
+    );
+    const run = runWith(doc, "Source:");
+    expect(captionHolderFor(doc, [run.snapshot()])).toBeNull();
+  });
+});
+
 describe("making text the session tags a caption", () => {
   test("moves untagged text under a table into it, as its last kid", async () => {
     const doc = await open(figureAndTablePdf());

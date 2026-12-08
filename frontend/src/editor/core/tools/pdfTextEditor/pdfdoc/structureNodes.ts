@@ -1,11 +1,11 @@
 import {
+  BLOCK_CONTAINER_TYPES,
   containingBlock,
   type StructureBlock,
 } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import {
   structureRole,
   type StructureRole,
-  type StructureType,
 } from "@editor/tools/pdfTextEditor/model/structureTypes";
 import type { RawPdf } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
@@ -19,20 +19,6 @@ export interface ElementNode extends StructureRole {
   /** The nearest ancestor's /Lang: what its content is read in without its own. */
   inheritedLang: string | null;
 }
-
-/**
- * Elements that hold only their own parts, so nothing else may be placed
- * among their kids: a list holds items, a table its rows.
- */
-const PARTS_ONLY: ReadonlySet<StructureType> = new Set<StructureType>([
-  "L",
-  "Table",
-  "THead",
-  "TBody",
-  "TFoot",
-  "TR",
-  "TOC",
-]);
 
 /**
  * The role and block of each element in a file's structure tree, read from
@@ -87,15 +73,19 @@ export class StructureNodes {
 
   /**
    * The element new content read after (or before) element `num`'s content
-   * is placed beside: its block, or the list or table holding that block,
-   * since those take no other kids.
+   * is placed beside: its block, or the element holding that block whose
+   * parent groups blocks (BLOCK_CONTAINER_TYPES), so new text read after a
+   * table cell's paragraph lands after the table, not in the cell. A custom
+   * role's meaning is unknown, so content is placed in one as it is found.
    */
   placementSibling(num: number): number {
     let sibling = this.blockOf(num);
     for (;;) {
       const parent = this.node(sibling)?.parent ?? null;
       const type = parent === null ? null : this.node(parent)?.type;
-      if (parent === null || !type || !PARTS_ONLY.has(type)) return sibling;
+      if (parent === null || !type || BLOCK_CONTAINER_TYPES.has(type)) {
+        return sibling;
+      }
       sibling = parent;
     }
   }

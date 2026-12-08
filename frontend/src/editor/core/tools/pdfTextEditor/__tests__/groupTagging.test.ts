@@ -25,6 +25,7 @@ import {
 import { readFileStructure } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
+import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import { detectContents } from "@editor/tools/pdfTextEditor/util/contentsDetection";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import {
@@ -332,9 +333,12 @@ describe("the tagged sample's contents page", () => {
 
   test("finds both tables of contents laid out on the page", async () => {
     const { doc } = await openContentsPage();
-    const laidOut = detectContents(
-      doc.page(PAGE).runs.map((run) => run.snapshot()),
-    );
+    const page = doc.page(PAGE);
+    const laidOut = detectContents({
+      pageIndex: PAGE,
+      runs: page.runs.map((run) => run.snapshot()),
+      display: page.display.toData(),
+    } as PageSnapshot);
     expect(
       laidOut.map((entries) => entries.map((run) => run.text.split(" ")[0])),
     ).toEqual([
@@ -410,7 +414,7 @@ describe("blocks that can't be grouped", () => {
           element(10, "TOCI", 9, "[12 0 R]"),
           element(11, "TOCI", 9, "[13 0 R]"),
           element(12, "P", 10, "0"),
-          element(13, "P", 11, "1"),
+          element(13, "H2", 11, "1"),
           element(14, "P", 8, "2"),
           element(15, "P", 8, "3"),
         ],
@@ -420,6 +424,8 @@ describe("blocks that can't be grouped", () => {
     );
     expect(doc.cannotGroup(0, 0)).toBe("nested");
     expect(doc.canCaption(0, 0)).toBe(false);
+    // A retag to P would not get a heading out of the entry.
+    expect(doc.cannotGroup(0, 1)).toBe("nested");
     expect(doc.cannotGroup(0, 2)).toBeNull();
   });
 

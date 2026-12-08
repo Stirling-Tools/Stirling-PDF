@@ -3,7 +3,10 @@ import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
 import { RetagBlockCommand } from "@editor/tools/pdfTextEditor/commands/RetagBlockCommand";
 import { SetBlockGroupCommand } from "@editor/tools/pdfTextEditor/commands/SetBlockGroupCommand";
-import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
+import {
+  TagTextCommand,
+  taggedTogether,
+} from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type {
   EditorStore,
@@ -14,7 +17,6 @@ import type {
   TextRunSnapshot,
 } from "@editor/tools/pdfTextEditor/types";
 import { detectContents } from "@editor/tools/pdfTextEditor/util/contentsDetection";
-import { retaggableText } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 
 /**
  * The table of contents the selected text is in: one the session tags, which
@@ -61,7 +63,7 @@ export function useContentsAccessibility(
           ),
       };
     }
-    const laidOut = detectContents(page.runs).find((entries) =>
+    const laidOut = detectContents(page).find((entries) =>
       entries.some((entry) => entry.id === run.id),
     );
     if (!laidOut || !contentsCommand(doc, laidOut)) return null;
@@ -91,16 +93,26 @@ function contentsCommand(
 ): Command | null {
   const steps: Command[] = [];
   const blocks = new Set<string>();
+  const entries = new Set(runs.map((run) => run.id));
+  const tagged = new Set<string>();
   for (const run of runs) {
     const { pageIndex, mcid } = run;
     const structure = doc.structure(pageIndex);
     if (mcid === undefined || !structure.owns(mcid)) {
-      if (run.inForm || !retaggableText(doc, run)) return null;
-      // TagTextCommand tags every run in the run's marked-content sequence.
-      const sequence =
-        mcid === undefined ? `run:${run.id}` : `${pageIndex}:mcid:${mcid}`;
-      if (blocks.has(sequence)) continue;
-      blocks.add(sequence);
+      if (tagged.has(run.id)) continue;
+      const together = run.inForm
+        ? null
+        : taggedTogether(doc, pageIndex, run.id);
+      // Tagging it would take text other than entries into its entry.
+      if (
+        !together ||
+        together.imageIds.length > 0 ||
+        together.runIds.some((id) => !entries.has(id))
+      ) {
+        return null;
+      }
+      for (const id of together.runIds) tagged.add(id);
+      blocks.add(`run:${run.id}`);
       steps.push(new TagTextCommand({ pageIndex, runId: run.id, as: "P" }));
       continue;
     }

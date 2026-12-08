@@ -220,6 +220,24 @@ export interface CaptionHolder {
   first: boolean;
 }
 
+/**
+ * Elements that only group blocks: the save places a block it adds only in
+ * one of these, and a block can be moved out of one into a caption or group
+ * and leave nothing behind it broken.
+ */
+export const BLOCK_CONTAINER_TYPES: ReadonlySet<StructureType> =
+  new Set<StructureType>([
+    "Document",
+    "DocumentFragment",
+    "Part",
+    "Art",
+    "Sect",
+    "Div",
+    "BlockQuote",
+    "Aside",
+    "NonStruct",
+  ]);
+
 /** What the session can wrap blocks in, and the element each block is wrapped in first. */
 export const BLOCK_GROUP_ITEMS = {
   TOC: "TOCI",

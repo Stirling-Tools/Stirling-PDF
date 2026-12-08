@@ -432,10 +432,10 @@ export function contentsPdf(): Uint8Array {
         body: streamBody(
           "",
           text("H1", 0, 720, "Contents") +
-            text("P", 1, 690, "Introduction 1") +
-            text("P", 2, 670, "Methods 4") +
-            text("P", 3, 650, "Results 9") +
-            "BT /F1 12 Tf 72 630 Td (Appendix 12) Tj ET\n" +
+            text("P", 1, 690, "Introduction ........ 1") +
+            text("P", 2, 670, "Methods ........ 4") +
+            text("P", 3, 650, "Results ........ 9") +
+            "BT /F1 12 Tf 72 630 Td (Appendix ........ 12) Tj ET\n" +
             text("P", 4, 500, "This report covers the year."),
         ),
       },

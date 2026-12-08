@@ -13,7 +13,7 @@ import {
   displayBox,
   type DisplayBox,
 } from "@editor/tools/pdfTextEditor/util/elementPlacement";
-import { retaggableText } from "@editor/tools/pdfTextEditor/util/textAccessibility";
+import { taggedTogether } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
 
 /** The furthest (points) a caption's text may be from what it captions. */
 const NEAR = 72;
@@ -82,8 +82,12 @@ function captionText(
   const { pageIndex, mcid } = first;
   const structure = doc.structure(pageIndex);
   if (mcid === undefined || !structure.owns(mcid)) {
-    const taggable = runs.length === 1 && retaggableText(doc, first) !== null;
-    return taggable ? (runId) => runId === first.id : null;
+    // Tagging it would take whatever it shares a mark list with into the caption.
+    const together =
+      runs.length === 1 ? taggedTogether(doc, pageIndex, first.id) : null;
+    const alone =
+      together?.imageIds.length === 0 && together.runIds.length === 1;
+    return alone ? (runId) => runId === first.id : null;
   }
   const blockOf = (at: number | null | undefined) =>
     at == null ? null : (structure.block(at)?.key ?? null);
