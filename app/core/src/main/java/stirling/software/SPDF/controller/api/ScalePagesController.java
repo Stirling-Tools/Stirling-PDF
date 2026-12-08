@@ -203,9 +203,8 @@ public class ScalePagesController {
                 flattenStampAppearances(sourceDocument, sourcePage);
                 PDRectangle viewBox = sourcePage.getCropBox();
                 int rotation = displayRotation(sourcePage);
-                // KEEP stays a no-op resize: leave the page size and existing import path alone.
-                PDRectangle sourceSize =
-                        keepSize ? sourcePage.getMediaBox() : displaySize(viewBox, rotation);
+                // Keep uses the size the viewer shows, so a rotated page keeps its orientation.
+                PDRectangle sourceSize = displaySize(viewBox, rotation);
                 // Per page, so a mixed-size document stays mixed.
                 PDRectangle targetSize = keepSize ? ownSize(sourceSize) : fixedSize;
 
@@ -232,9 +231,7 @@ public class ScalePagesController {
                     contentStream.transform(Matrix.getScaleInstance(scale, scale));
 
                     PDFormXObject form = layerUtility.importPageAsForm(sourceDocument, i);
-                    if (!keepSize) {
-                        form.setMatrix(displayTransform(viewBox, rotation));
-                    }
+                    form.setMatrix(displayTransform(viewBox, rotation));
                     contentStream.drawForm(form);
 
                     contentStream.restoreGraphicsState();

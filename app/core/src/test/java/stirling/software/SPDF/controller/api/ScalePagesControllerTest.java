@@ -487,7 +487,7 @@ class ScalePagesControllerTest {
     }
 
     @Test
-    void keepPreservesBundledScanPageSizes() throws Exception {
+    void keepPreservesDisplayedScanPageSizes() throws Exception {
         setupFactory();
         byte[] pdf;
         try (InputStream input =
@@ -501,10 +501,14 @@ class ScalePagesControllerTest {
                         org.apache.pdfbox.Loader.loadPDF(scalePdf(pdf, "KEEP", "PORTRAIT", 1f))) {
             assertEquals(source.getNumberOfPages(), out.getNumberOfPages());
             for (int page = 0; page < source.getNumberOfPages(); page++) {
-                PDRectangle original = source.getPage(page).getMediaBox();
+                PDRectangle viewBox = source.getPage(page).getCropBox();
+                int rotation = ((source.getPage(page).getRotation() % 360) + 360) % 360;
+                boolean sideways = rotation == 90 || rotation == 270;
+                float expectedWidth = sideways ? viewBox.getHeight() : viewBox.getWidth();
+                float expectedHeight = sideways ? viewBox.getWidth() : viewBox.getHeight();
                 PDRectangle kept = out.getPage(page).getMediaBox();
-                assertEquals(original.getWidth(), kept.getWidth(), 0.01f, "page " + page);
-                assertEquals(original.getHeight(), kept.getHeight(), 0.01f, "page " + page);
+                assertEquals(expectedWidth, kept.getWidth(), 0.01f, "page " + page);
+                assertEquals(expectedHeight, kept.getHeight(), 0.01f, "page " + page);
             }
         }
     }
