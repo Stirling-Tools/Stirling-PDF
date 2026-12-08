@@ -14,6 +14,7 @@ import {
 import { TagGraphicCommand } from "@editor/tools/pdfTextEditor/commands/TagGraphicCommand";
 import { TagPageContentCommand } from "@editor/tools/pdfTextEditor/commands/TagPageContentCommand";
 import { SetAltTextCommand } from "@editor/tools/pdfTextEditor/commands/SetAltTextCommand";
+import { SetDecorativeCommand } from "@editor/tools/pdfTextEditor/commands/SetDecorativeCommand";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { ShapeObject } from "@editor/tools/pdfTextEditor/model/ShapeObject";
@@ -33,12 +34,19 @@ import {
   streamBody,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 
+const CHART_CONTENT =
+  "/Figure <</MCID 0>> BDC 10 160 20 20 re f EMC\n" +
+  "0 0 1 rg 40 20 20 60 re f\n" +
+  "1 0 0 rg 70 20 20 90 re f\n" +
+  "/Artifact BMC 0 g 10 10 180 2 re f EMC\n" +
+  "/Span <</MCID 9>> BDC 120 20 10 10 re f 140 20 10 10 re f EMC\n";
+
 /**
- * Shapes in content order: the file's described figure (MCID 0), two untagged
- * bars, an artifact rule, and two paths drawn in one sequence marked with an
- * MCID no element owns.
+ * By default, shapes in content order: the file's described figure (MCID 0),
+ * two untagged bars, an artifact rule, and two paths drawn in one sequence
+ * marked with an MCID no element owns.
  */
-function chartPdf(): Uint8Array {
+function chartPdf(content = CHART_CONTENT): Uint8Array {
   return buildClassicPdf(
     [
       {
@@ -48,19 +56,9 @@ function chartPdf(): Uint8Array {
       { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
       {
         num: 3,
-        body: "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /StructParents 0 >>",
+        body: "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /StructParents 0 /Resources << /Font << /F1 9 0 R >> /XObject << /Fm 10 0 R >> >> >>",
       },
-      {
-        num: 4,
-        body: streamBody(
-          "",
-          "/Figure <</MCID 0>> BDC 10 160 20 20 re f EMC\n" +
-            "0 0 1 rg 40 20 20 60 re f\n" +
-            "1 0 0 rg 70 20 20 90 re f\n" +
-            "/Artifact BMC 0 g 10 10 180 2 re f EMC\n" +
-            "/Span <</MCID 9>> BDC 120 20 10 10 re f 140 20 10 10 re f EMC\n",
-        ),
-      },
+      { num: 4, body: streamBody("", content) },
       {
         num: 5,
         body: "<< /Type /StructTreeRoot /K 6 0 R /ParentTree 8 0 R /ParentTreeNextKey 1 >>",
@@ -74,6 +72,17 @@ function chartPdf(): Uint8Array {
         body: "<< /Type /StructElem /S /Figure /P 6 0 R /Pg 3 0 R /K 0 /Alt (Logo) >>",
       },
       { num: 8, body: "<< /Nums [0 [7 0 R]] >>" },
+      {
+        num: 9,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 10,
+        body: streamBody(
+          "/Type /XObject /Subtype /Form /BBox [0 0 200 200]",
+          "40 20 20 60 re f 70 20 20 90 re f",
+        ),
+      },
     ],
     1,
   );
@@ -323,6 +332,23 @@ describe("TagGraphicCommand", () => {
     });
   });
 
+  test("keeps an added figure that text still holds", async () => {
+    const doc = await open(
+      chartPdf(CHART_CONTENT + "BT /F1 8 Tf 10 190 Td (Sales) Tj ET\n"),
+    );
+    const page = readShapes(doc);
+    const { blue } = chartShapes(page);
+    const history = new HistoryStack();
+    history.execute(tag([blue], "Figure", "Bars"), doc);
+    // As an image replaced on a mark list of its own keeps the figure it shared with a path.
+    const caption = page.runs.find((r) => r.text.includes("Sales"))!;
+    caption.tagMarks = [{ name: "Figure", mcid: 10 }];
+    history.execute(tag([blue], "artifact"), doc);
+    expect(doc.structure(0).addedElements()).toEqual([
+      { mcid: 10, type: "Figure", alt: "Bars", lang: null },
+    ]);
+  });
+
   test("refuses content the file's elements own", async () => {
     const doc = await open(chartPdf());
     const { logo } = chartShapes(readShapes(doc));
@@ -404,6 +430,57 @@ describe("reviewing graphics", () => {
       ]),
     );
     expect(items).toHaveLength(4);
+  });
+});
+
+describe("reviewing the file's figures and shared sequences", () => {
+  test("keeps a file figure marked decorative listed as done", async () => {
+    const doc = await open(chartPdf());
+    const page = readShapes(doc);
+    const { logo } = chartShapes(page);
+    const logoItem = () =>
+      reviewItems(doc, [pageSnapshot(page)]).find((i) => i.id === logo.id);
+    const history = new HistoryStack();
+    history.execute(
+      new SetDecorativeCommand({ pageIndex: 0, mcid: 0, decorative: true }),
+      doc,
+    );
+    expect(logoItem()).toMatchObject({
+      graphicTag: "decorative",
+      status: "done",
+    });
+
+    history.undo(doc);
+    expect(logoItem()).toMatchObject({ graphicTag: "figure", status: "done" });
+  });
+
+  test("lists a figure a form draws, though its shapes cannot move", async () => {
+    const doc = await open(chartPdf("/Figure <</MCID 0>> BDC /Fm Do EMC\n"));
+    const page = readShapes(doc);
+    const [first, second] = page.shapes;
+    expect(first.snapshot().movable).toBe(false);
+    expect(
+      reviewItems(doc, [pageSnapshot(page)]).filter(
+        (i) => i.kind === "graphic",
+      ),
+    ).toMatchObject([
+      { graphicTag: "figure", status: "done", shapeIds: [first.id, second.id] },
+    ]);
+  });
+
+  test("keeps a shape that touches one drawn with a page background", async () => {
+    const doc = await open(
+      chartPdf(
+        "/Span <</MCID 20>> BDC 0 0 200 200 re f 160 100 10 10 re f EMC\n" +
+          "171 100 10 10 re f\n",
+      ),
+    );
+    const page = readShapes(doc);
+    const [, loose] = page.shapes;
+    const untagged = reviewItems(doc, [pageSnapshot(page)]).filter(
+      (i) => i.graphicTag === "untagged",
+    );
+    expect(untagged).toMatchObject([{ shapeIds: [loose.id] }]);
   });
 });
 

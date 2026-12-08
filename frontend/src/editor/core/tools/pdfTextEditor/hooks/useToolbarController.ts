@@ -613,7 +613,7 @@ export function useToolbarController(
     onSetImageType: imageA11y.setType,
     onSetImageDecorative: imageA11y.setDecorative,
     graphicAccessibility: graphicA11y.accessibility,
-    graphicShapeCount: graphicA11y.shapeCount,
+    graphicShapeIds: graphicA11y.shapeIds,
     onSetGraphicDescription: graphicA11y.setDescription,
     onSetGraphicType: graphicA11y.setType,
     onSetGraphicDecorative: graphicA11y.setDecorative,

@@ -100,11 +100,11 @@ export function reviewItems(
       if (status) items.push(item("image", image, status));
     }
     for (const figure of graphicFigures(doc, page)) {
-      const status = figure.described ? "done" : "todo";
+      const done = figure.decorative || figure.described;
       items.push({
-        ...item("graphic", figure, status),
+        ...item("graphic", figure, done ? "done" : "todo"),
         shapeIds: figure.shapeIds,
-        graphicTag: "figure",
+        graphicTag: figure.decorative ? "decorative" : "figure",
       });
     }
     for (const group of shapeGroups(doc, page)) {

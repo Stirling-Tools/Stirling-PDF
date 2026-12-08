@@ -11,6 +11,7 @@ import {
   type ObjectRetag,
 } from "@editor/tools/pdfTextEditor/commands/retagObjects";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type {
   AddedElement,
   DescribableType,
@@ -18,6 +19,7 @@ import type {
 import {
   ARTIFACT_TAG,
   highestMcid,
+  innermostMcid,
   type TagMark,
 } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import { retaggableGraphic } from "@editor/tools/pdfTextEditor/util/graphicAccessibility";
@@ -28,7 +30,7 @@ interface Plan {
   tag: TagMark;
   objects: ObjectRetag[];
   shapes: { id: string; mcid: number | null; artifact: boolean }[];
-  /** Elements the session added that no other shape holds, which the shapes leave empty. */
+  /** Elements the session added that no other content holds, which the shapes leave empty. */
   emptied: AddedElement[];
 }
 
@@ -40,7 +42,7 @@ interface Plan {
  * page and gives the new element its place in the tree; the save's repair
  * gives each sequence PDFium writes for the shapes its own MCID in that one
  * element. Shapes leaving a figure the session added take it with them once
- * no other shape holds it.
+ * no other content holds it.
  */
 export class TagGraphicCommand implements Command {
   readonly type = "tag-graphic";
@@ -144,12 +146,9 @@ export class TagGraphicCommand implements Command {
     if (this.as === "artifact" && shapes.every((s) => s.artifact)) return null;
 
     const structure = doc.structure(this.pageIndex);
-    const chosen = new Set(this.shapeIds);
+    const held = mcidsOutside(page, new Set(this.shapeIds));
     const emptied = from.addedMcids
-      .filter(
-        (mcid) =>
-          !page.shapes.some((s) => !chosen.has(s.id) && s.mcid === mcid),
-      )
+      .filter((mcid) => !held.has(mcid))
       .flatMap((mcid) => structure.standaloneAdded(mcid) ?? []);
     const objects = oneObjectPerMarkList(
       doc.module,
@@ -173,4 +172,24 @@ export class TagGraphicCommand implements Command {
       emptied,
     };
   }
+}
+
+/**
+ * The MCIDs the page's text, images and other shapes carry. An image and a
+ * path auto-tagged in one sequence share a figure, and the image keeps it
+ * after a replacement moves it to a mark list of its own.
+ */
+function mcidsOutside(page: Page, chosen: ReadonlySet<string>): Set<number> {
+  const held = new Set<number>();
+  for (const shape of page.shapes) {
+    if (!chosen.has(shape.id) && shape.mcid !== null) held.add(shape.mcid);
+  }
+  for (const image of page.images) {
+    if (image.mcid !== null) held.add(image.mcid);
+  }
+  for (const run of page.runs) {
+    const mcid = innermostMcid(run.tagMarks);
+    if (mcid !== null) held.add(mcid);
+  }
+  return held;
 }

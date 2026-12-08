@@ -79,9 +79,14 @@ export function useGraphicAccessibility(
     [store, shapes],
   );
 
+  const shapeIds = useMemo(
+    () => (accessibility ? shapes.map((s) => s.id) : []),
+    [accessibility, shapes],
+  );
+
   return {
     accessibility,
-    shapeCount: accessibility ? shapes.length : 0,
+    shapeIds,
     setDescription,
     setType,
     setDecorative,

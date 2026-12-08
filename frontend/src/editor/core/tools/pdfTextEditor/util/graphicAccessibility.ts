@@ -215,12 +215,15 @@ export interface GraphicFigure {
   pageIndex: number;
   bounds: PageRect;
   described: boolean;
+  /** The file's element is marked decorative, which leaves it done. */
+  decorative: boolean;
 }
 
 /**
  * The figures and formulas on `page` drawn with its shapes and nothing the
  * review already steps through: a figure holding an image or text is visited
- * there. Decorative ones and those that cannot take a description are left out.
+ * there. Those that cannot take a description are left out. Shapes a form
+ * draws count: describing changes the element, not their marks.
  */
 export function graphicFigures(
   doc: EditorDocument,
@@ -228,7 +231,7 @@ export function graphicFigures(
 ): GraphicFigure[] {
   const byMcid = new Map<number, ShapeObjectSnapshot[]>();
   for (const shape of page.shapes) {
-    if (shape.mcid === undefined || shape.artifact || !shape.movable) continue;
+    if (shape.mcid === undefined || shape.artifact) continue;
     const group = byMcid.get(shape.mcid);
     if (group) group.push(shape);
     else byMcid.set(shape.mcid, [shape]);
@@ -246,11 +249,11 @@ export function graphicFigures(
     if (
       key === undefined ||
       elsewhere.has(key) ||
-      structure.describableType(mcid) === null ||
-      structure.cannotDescribe(mcid) !== null ||
-      structure.decorative(mcid)
+      structure.describableType(mcid) === null
     )
       continue;
+    const decorative = structure.decorative(mcid);
+    if (!decorative && structure.cannotDescribe(mcid) !== null) continue;
     const described = Boolean(structure.alt(mcid)?.trim());
     const existing = figures.get(key);
     if (existing) {
@@ -267,6 +270,7 @@ export function graphicFigures(
       pageIndex: page.pageIndex,
       bounds: unionRects(shapes.map((s) => s.bounds)),
       described,
+      decorative,
     });
   }
   return [...figures.values()];
@@ -294,8 +298,9 @@ const groupsByPage = new WeakMap<PageSnapshot, ShapeGroup[]>();
  * that touch or are drawn in one marked-content sequence, so a table's rules
  * or a chart's paths are one item to tag rather than hundreds. Shapes covering a quarter of the page or more, such as a
  * background, are each a group of their own, or they would join everything
- * drawn over them. A group of untagged shapes TagGraphicCommand cannot retag
- * is left out: its shapes are tagged with the content they are drawn among.
+ * drawn over them. Untagged shapes TagGraphicCommand cannot retag are left
+ * out before grouping, so they never take the shapes they touch with them:
+ * they are tagged with the content they are drawn among.
  */
 export function shapeGroups(
   doc: EditorDocument,
@@ -326,13 +331,36 @@ export function shapeGroups(
       decorative: isDecorative,
     });
   const groups = [
-    ...touching(untagged, largeArea, listOf)
-      .filter((shapes) => retaggableGraphic(doc, shapes) !== null)
-      .map(toGroup(false)),
+    ...touching(retaggableUnits(doc, untagged, listOf), largeArea, listOf).map(
+      toGroup(false),
+    ),
     ...touching(decorative, largeArea, listOf).map(toGroup(true)),
   ];
   groupsByPage.set(page, groups);
   return groups;
+}
+
+/**
+ * The shapes TagGraphicCommand can retag, a marked-content sequence at a
+ * time: one drawn with content it cannot retag is dropped whole, and never
+ * split to make the rest eligible. Every shape of a sequence is kept with it,
+ * so any union of what is left can be retagged together.
+ */
+function retaggableUnits(
+  doc: EditorDocument,
+  shapes: readonly ShapeObjectSnapshot[],
+  listOf: (shape: ShapeObjectSnapshot) => number | null,
+): ShapeObjectSnapshot[] {
+  const units = new Map<number | string, ShapeObjectSnapshot[]>();
+  for (const shape of shapes) {
+    const key = listOf(shape) ?? shape.id;
+    const unit = units.get(key);
+    if (unit) unit.push(shape);
+    else units.set(key, [shape]);
+  }
+  return [...units.values()]
+    .filter((unit) => retaggableGraphic(doc, unit) !== null)
+    .flat();
 }
 
 /**

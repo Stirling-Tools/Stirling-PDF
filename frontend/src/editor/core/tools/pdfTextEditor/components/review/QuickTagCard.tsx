@@ -105,7 +105,9 @@ export function QuickTagCard({ store, controller, review }: Props) {
     const { runIds, imageIds, shapeIds } = store.selection.value;
     const selected = new Set([...runIds, ...imageIds, ...shapeIds]);
     const fresh = reviewItems(doc, store.getState().pages);
-    const last = [...fresh].reverse().find((i) => selected.has(i.id));
+    const last = [...fresh]
+      .reverse()
+      .find((i) => (i.shapeIds ?? [i.id]).some((id) => selected.has(id)));
     if (!last) return;
     const next = nextTodo(fresh, last.id);
     if (next) selectReviewItem(store, next);
@@ -271,7 +273,8 @@ export function QuickTagCard({ store, controller, review }: Props) {
 
       {graphicA11y && (
         <ImageQuestion
-          key={item?.id ?? "graphic"}
+          // A pending draft belongs to the shapes it was typed for.
+          key={controller.graphicShapeIds.join(",")}
           kind="graphic"
           accessibility={graphicA11y}
           onSave={controller.onSetGraphicDescription}
