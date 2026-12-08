@@ -11,6 +11,8 @@ import {
 export type PageNumberingStyle = "pageNumbers" | "bates";
 
 export const BATES_DEFAULT_DIGITS = 6;
+/** The backend reads startingNumber and zeroPad as Java ints. */
+export const BACKEND_INT_MAX = 2_147_483_647;
 export const BATES_MAX_DIGITS = 15;
 
 export interface AddPageNumbersParameters extends BaseParameters {
@@ -48,7 +50,15 @@ export type AddPageNumbersParametersHook =
 export function validateAddPageNumbersParameters(
   params: AddPageNumbersParameters,
 ): boolean {
-  if (params.fontSize <= 0 || params.startingNumber <= 0) return false;
+  if (params.fontSize <= 0) return false;
+  if (
+    !Number.isInteger(params.startingNumber) ||
+    params.startingNumber <= 0 ||
+    params.startingNumber > BACKEND_INT_MAX
+  ) {
+    return false;
+  }
+  if (!Number.isInteger(params.zeroPad)) return false;
   return (
     params.numberingStyle !== "bates" ||
     (params.zeroPad >= 1 && params.zeroPad <= BATES_MAX_DIGITS)

@@ -16,6 +16,7 @@ import {
 import { Trans, useTranslation } from "react-i18next";
 import {
   AddPageNumbersParameters,
+  BACKEND_INT_MAX,
   BATES_DEFAULT_DIGITS,
   BATES_MAX_DIGITS,
   type PageNumberingStyle,
@@ -35,6 +36,8 @@ interface AddPageNumbersSettingsProps {
   ) => void;
   disabled?: boolean;
   file?: File | null;
+  /** Automations run each file on its own, so Bates numbering restarts there. */
+  automation?: boolean;
 }
 
 const comboboxProps = {
@@ -47,6 +50,7 @@ const AddPageNumbersSettings = ({
   onParameterChange,
   disabled = false,
   file = null,
+  automation = false,
 }: AddPageNumbersSettingsProps) => {
   const { t } = useTranslation();
   const bates = parameters.numberingStyle === "bates";
@@ -97,6 +101,8 @@ const AddPageNumbersSettings = ({
         onParameterChange("startingNumber", typeof v === "number" ? v : 1)
       }
       min={1}
+      max={BACKEND_INT_MAX}
+      allowDecimal={false}
       disabled={disabled}
     />
   );
@@ -106,10 +112,15 @@ const AddPageNumbersSettings = ({
       <ButtonSelector
         {...infoLabelProps(
           t("addPageNumbers.numberingStyle", "Style"),
-          t(
-            "addPageNumbers.numberingStyleInfo",
-            "Bates numbering gives every page one running number across all the selected files, in the order shown, with a fixed number of digits, such as ABC000001.",
-          ),
+          automation
+            ? t(
+                "addPageNumbers.numberingStyleInfoAutomation",
+                "Bates numbering gives every page a running number with a fixed number of digits, such as ABC000001. In an automation each file is numbered from the start number.",
+              )
+            : t(
+                "addPageNumbers.numberingStyleInfo",
+                "Bates numbering gives every page one running number across all the selected files, in the order shown, with a fixed number of digits, such as ABC000001.",
+              ),
         )}
         value={parameters.numberingStyle}
         onChange={changeStyle}
@@ -258,6 +269,7 @@ const AddPageNumbersSettings = ({
             }
             min={1}
             max={BATES_MAX_DIGITS}
+            allowDecimal={false}
             disabled={disabled}
           />
           {startingNumber}
@@ -279,6 +291,7 @@ const AddPageNumbersSettings = ({
                 onParameterChange("zeroPad", typeof v === "number" ? v : 0)
               }
               min={0}
+              allowDecimal={false}
               disabled={disabled}
             />
           </Group>

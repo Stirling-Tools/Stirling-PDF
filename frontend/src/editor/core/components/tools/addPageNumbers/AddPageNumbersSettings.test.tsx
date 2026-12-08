@@ -16,13 +16,17 @@ vi.mock("@editor/components/tools/addPageNumbers/PageNumberPreview", () => ({
   default: () => null,
 }));
 
-const renderSettings = (parameters: AddPageNumbersParameters) => {
+const renderSettings = (
+  parameters: AddPageNumbersParameters,
+  automation = false,
+) => {
   const onParameterChange = vi.fn();
   render(
     <MantineProvider env="test">
       <AddPageNumbersSettings
         parameters={parameters}
         onParameterChange={onParameterChange}
+        automation={automation}
       />
     </MantineProvider>,
   );
@@ -66,5 +70,14 @@ describe("Bates style", () => {
     expect(screen.queryByRole("textbox", { name: "Custom Text Format" })).toBe(
       null,
     );
+  });
+
+  it("says numbering restarts per file in an automation", () => {
+    renderSettings(defaultParameters, true);
+
+    expect(
+      screen.getByText(/In an automation each file is numbered/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/across all the selected files/)).toBe(null);
   });
 });

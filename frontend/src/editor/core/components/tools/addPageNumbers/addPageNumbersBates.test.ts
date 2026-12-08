@@ -59,6 +59,21 @@ describe("Bates request", () => {
     ).toMatchObject({ customText: "Page {n}", pagesToNumber: "2-3" });
   });
 
+  it("needs whole numbers the backend can read as ints", () => {
+    expect(validateAddPageNumbersParameters({ ...bates, zeroPad: 6.5 })).toBe(
+      false,
+    );
+    expect(
+      validateAddPageNumbersParameters({ ...bates, startingNumber: 1.5 }),
+    ).toBe(false);
+    expect(
+      validateAddPageNumbersParameters({
+        ...bates,
+        startingNumber: 2_147_483_648,
+      }),
+    ).toBe(false);
+  });
+
   it("needs between 1 and 15 digits", () => {
     expect(validateAddPageNumbersParameters({ ...bates, zeroPad: 0 })).toBe(
       false,
@@ -95,6 +110,17 @@ describe("numbering across files", () => {
 
     expect(perFile).toEqual([params, params]);
     expect(ensureAccess).not.toHaveBeenCalled();
+  });
+
+  it("fails before any upload when a later file would pass the int limit", async () => {
+    pagesPerFile({ "a.pdf": 1 });
+
+    await expect(
+      addPageNumbersParamsPerFile({ ...bates, startingNumber: 2_147_483_647 }, [
+        pdf("a.pdf"),
+        pdf("b.pdf"),
+      ]),
+    ).rejects.toThrow("Choose a lower start number");
   });
 
   it("fails rather than reuse numbers when a page count is unknown", async () => {

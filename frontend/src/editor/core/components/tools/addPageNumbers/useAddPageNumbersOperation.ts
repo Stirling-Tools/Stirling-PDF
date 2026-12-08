@@ -12,6 +12,7 @@ import { createStandardErrorHandler } from "@editor/utils/toolErrorHandler";
 import { ensureLocalPdfAccess } from "@editor/services/pdfAccessService";
 import {
   AddPageNumbersParameters,
+  BACKEND_INT_MAX,
   defaultParameters,
   pageNumberText,
   validateAddPageNumbersParameters,
@@ -90,6 +91,11 @@ export const addPageNumbersParamsPerFile = async (
         throw new Error(`Could not count the pages of ${file.name}`);
       }
       startingNumber += pageCount;
+      if (startingNumber > BACKEND_INT_MAX) {
+        throw new Error(
+          `Bates numbers can't go past ${BACKEND_INT_MAX}. Choose a lower start number.`,
+        );
+      }
     }
   }
   return perFile;
