@@ -5,6 +5,7 @@ import {
   openRawDocument,
 } from "@editor/services/pdfiumService";
 import { Page } from "@editor/tools/pdfTextEditor/model/Page";
+import type { CommentEdit } from "@editor/tools/pdfTextEditor/model/PageComments";
 import { documentClosed } from "@editor/tools/pdfTextEditor/pdfium/pointerCaches";
 import {
   PageStructure,
@@ -68,6 +69,7 @@ import type { DocumentHeading } from "@editor/tools/pdfTextEditor/util/headingOu
 import {
   precedingTaggedMcid,
   taggedContentInReadingOrder,
+  taggedMcidBeforeAnnotation,
 } from "@editor/tools/pdfTextEditor/util/elementPlacement";
 import { fieldAnchor } from "@editor/tools/pdfTextEditor/util/formLabel";
 import type { FieldTooltips } from "@editor/tools/pdfTextEditor/model/PageFormFields";
@@ -436,10 +438,13 @@ export class EditorDocument {
     const annotations = {
       links: this.fileStructure.links.get(pageIndex) ?? [],
       widgets: this.fileStructure.widgets.get(pageIndex) ?? [],
+      comments: this.fileStructure.comments.get(pageIndex) ?? [],
     };
     const retaggedAs = (key: string) => this.retaggedAs(key);
     const describedAs = (key: string) => this.blockDescription(key);
     const inUntaggedTable = (key: string) => this.inUntaggedTable(key);
+    // PDF/UA-2 8.9.2.4.9 keeps popups out of the tree that PDF/UA-1 7.18.1 puts them in.
+    const tagsPopups = () => this.conformanceClaim() !== 2;
     if (!page) {
       return new PageStructure(
         [],
@@ -450,6 +455,7 @@ export class EditorDocument {
         this.fieldTooltips,
         describedAs,
         inUntaggedTable,
+        tagsPopups,
       );
     }
     if (page.slotCount === null) return new PageStructure([], "unreadable");
@@ -462,6 +468,7 @@ export class EditorDocument {
       this.fieldTooltips,
       describedAs,
       inUntaggedTable,
+      tagsPopups,
     );
   }
 
@@ -1016,7 +1023,10 @@ export class EditorDocument {
   /** True when the saved file will have a structure tree, the file's own or one the save creates. */
   hasStructureTree(): boolean {
     if (this.fileStructure?.hasTree) return true;
-    return this.structureEdits().some((edit) => edit.newElement);
+    return (
+      this.structureEdits().some((edit) => edit.newElement) ||
+      this.annotationEdits().some((edit) => edit.newElement)
+    );
   }
 
   private encrypted(): boolean {
@@ -1080,12 +1090,13 @@ export class EditorDocument {
     ];
   }
 
-  /** Every unsaved change to a link or form field annotation, in the form the save pass takes. */
+  /** Every unsaved change to a link, form field or comment annotation, in the form the save pass takes. */
   annotationEdits(): AnnotationEdit[] {
     const namedFields = new Set<number>();
     return [...this.structureCache].flatMap(([pageIndex, structure]) => [
       ...this.linkEdits(pageIndex, structure),
       ...this.formFieldEdits(pageIndex, structure, namedFields),
+      ...this.commentEdits(pageIndex, structure),
     ]);
   }
 
@@ -1130,11 +1141,31 @@ export class EditorDocument {
             annotation: widget.annotation,
             ...(names && { tooltip }),
             ...(newForm && {
-              newForm: { after: page ? fieldAnchor(page, widget) : null },
+              newElement: {
+                type: "Form" as const,
+                after: page ? fieldAnchor(page, widget) : null,
+              },
             }),
           },
         ];
       });
+  }
+
+  /**
+   * A new Annot reads after the tagged content before the comment on the
+   * page as the save finds it. A popup's edit follows its comment's, whose
+   * element it may join.
+   */
+  private commentEdits(
+    pageIndex: number,
+    structure: PageStructure,
+  ): AnnotationEdit[] {
+    const page = this.pageCache.get(pageIndex) ?? null;
+    return structure.comments.edits().flatMap((edit) => {
+      const popup = popupEdit(pageIndex, edit);
+      const comment = commentEdit(pageIndex, page, edit);
+      return [...(comment ? [comment] : []), ...(popup ? [popup] : [])];
+    });
   }
 
   /**
@@ -1530,6 +1561,38 @@ function anchorsFirst(edits: Map<number, StructureEdit>): StructureEdit[] {
     ordered.push(...chain.reverse());
   }
   return ordered;
+}
+
+function commentEdit(
+  pageIndex: number,
+  page: Page | null,
+  { comment, newAnnot, contents }: CommentEdit,
+): AnnotationEdit | null {
+  if (!newAnnot && contents === undefined) return null;
+  return {
+    pageIndex,
+    annotation: comment.annotation,
+    ...(contents !== undefined && { contents }),
+    ...(newAnnot && {
+      newElement: {
+        type: "Annot" as const,
+        after: page && taggedMcidBeforeAnnotation(page, comment.rect),
+      },
+    }),
+  };
+}
+
+function popupEdit(
+  pageIndex: number,
+  { comment, popup }: CommentEdit,
+): AnnotationEdit | null {
+  if (!popup) return null;
+  return {
+    pageIndex,
+    annotation: popup.annotation,
+    ...(popup.contents !== undefined && { contents: popup.contents }),
+    ...(popup.joins && { sameElementAs: comment.annotation }),
+  };
 }
 
 function safely<T>(read: () => T): T | null {
