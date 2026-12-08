@@ -59,9 +59,23 @@ function viewerScroller(): Element | null {
 /** Room left above an item scrolled to the top of the pages when the card's top is unknown. */
 const ITEM_TOP_GAP_PX = 12;
 
+/** The test id of the overlay that draws `item` on its page. */
+export function reviewItemTestId(item: ReviewItem): string {
+  switch (item.kind) {
+    case "text":
+      return `pdf-editor-run-${item.id}`;
+    case "image":
+      return `pdf-editor-image-${item.id}`;
+    case "formField":
+    case "comment":
+      return `pdf-editor-annot-${item.id}`;
+  }
+}
+
 export function reviewItemElement(item: ReviewItem): Element | null {
-  const testId = `pdf-editor-${item.kind === "text" ? "run" : "image"}-${item.id}`;
-  return document.querySelector(`[data-testid="${CSS.escape(testId)}"]`);
+  return document.querySelector(
+    `[data-testid="${CSS.escape(reviewItemTestId(item))}"]`,
+  );
 }
 
 /** How many frames to wait for an unmounted page to mount after it is revealed. */
