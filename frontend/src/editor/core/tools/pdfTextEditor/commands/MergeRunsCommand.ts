@@ -1,3 +1,8 @@
+import {
+  assertLiftable,
+  liftRunToPage,
+} from "@editor/tools/pdfTextEditor/commands/liftFromForm";
+import { refuseRedrawOfReadOnlyText } from "@editor/tools/pdfTextEditor/commands/readOnlyText";
 import i18n from "i18next";
 import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
@@ -58,6 +63,10 @@ export class MergeRunsCommand implements Command {
       .map((id) => page.findRun(id))
       .filter((r): r is TextRun => !!r);
     if (runs.length < 2) return;
+    // The merged paragraph is edited as one run, which would redraw the line with it.
+    for (const run of runs) refuseRedrawOfReadOnlyText(run);
+    assertLiftable(doc, page, runs);
+    for (const run of runs) liftRunToPage(doc, page, run);
 
     runs.sort((a, b) => b.matrix.f - a.matrix.f);
     const rep = runs[0];
@@ -166,6 +175,12 @@ interface LineDescriptor extends LineSlotDescriptor {
   leafPtrs: number[];
 }
 
+function subRunPtrs(r: TextRun): number[] {
+  if (r.mergedFromPtrs.length > 0) return [...r.mergedFromPtrs];
+  if (r.pdfiumObjPtr) return [r.pdfiumObjPtr];
+  return [];
+}
+
 /** Expand a run into one descriptor per visual line. */
 function flattenRunToLines(r: TextRun): LineDescriptor[] {
   if (r.paragraphLineSlots.length >= 2) {
@@ -185,21 +200,11 @@ function flattenRunToLines(r: TextRun): LineDescriptor[] {
     }));
   }
   const leafPtrs =
-    r.paragraphLeafPtrs.length > 0
-      ? [...r.paragraphLeafPtrs]
-      : r.mergedFromPtrs.length > 0
-        ? [...r.mergedFromPtrs]
-        : r.pdfiumObjPtr
-          ? [r.pdfiumObjPtr]
-          : [];
+    r.paragraphLeafPtrs.length > 0 ? [...r.paragraphLeafPtrs] : subRunPtrs(r);
   // Slot sub-runs mirror buildLineSlots' single-line fallback so partial edits
   // keep the source font instead of bailing to the overlay path.
   const hasSubRuns = r.mergedFromPtrs.length > 0;
-  const mergedFromPtrs = hasSubRuns
-    ? [...r.mergedFromPtrs]
-    : r.pdfiumObjPtr
-      ? [r.pdfiumObjPtr]
-      : [];
+  const mergedFromPtrs = subRunPtrs(r);
   const mergedFromTexts = hasSubRuns ? [...r.mergedFromTexts] : [r.text];
   const mergedFromBounds = hasSubRuns
     ? r.mergedFromBounds.map((b) => ({ ...b }))
