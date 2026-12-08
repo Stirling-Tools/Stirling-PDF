@@ -947,6 +947,40 @@ test.describe("Page Editor tracks", () => {
     expect(await readRotations(rotated, 2)).toEqual([90, 180]);
   });
 
+  test("a page dragged up to the toolbar is drawn over it", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const tiles = rotated.locator("[data-page-id]");
+    const source = await tiles.nth(2).boundingBox();
+    const bar = await page.locator(".workbench-bar-lanes").boundingBox();
+    if (!source || !bar) throw new Error("drag endpoints are not laid out");
+
+    const x = source.x + source.width / 2;
+    const y = source.y + source.height / 2;
+    const barY = bar.y + bar.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (const step of [0.3, 0.6, 1]) {
+      await page.mouse.move(x, y + (barY - y) * step, { steps: 6 });
+    }
+
+    const preview = page.getByTestId("page-drag-preview");
+    await expect(preview).toBeVisible();
+    const onTop = await preview.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        box.x + box.width / 2,
+        box.y + box.height / 2,
+      );
+      return hit != null && node.contains(hit);
+    });
+    expect(onTop).toBe(true);
+
+    await page.mouse.up();
+  });
+
   test("a stack picked up by its last page stays on the pointer", async ({
     page,
   }) => {

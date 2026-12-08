@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Center, Loader, LoadingOverlay, Stack, Text } from "@mantine/core";
@@ -1366,16 +1367,21 @@ export default function PageTracks() {
           </div>
         </div>
 
-        <DragOverlay dropAnimation={null}>
-          {draggingIds.size > 0 && grabbedPage && (
-            <PageDragPreview
-              page={grabbedPage}
-              count={draggingIds.size}
-              thumbnails={thumbnails}
-              zoom={zoom}
-            />
-          )}
-        </DragOverlay>
+        {/* In place, the page would pass under the workbench bar, which
+            stacks above the editor. */}
+        {createPortal(
+          <DragOverlay dropAnimation={null}>
+            {draggingIds.size > 0 && grabbedPage && (
+              <PageDragPreview
+                page={grabbedPage}
+                count={draggingIds.size}
+                thumbnails={thumbnails}
+                zoom={zoom}
+              />
+            )}
+          </DragOverlay>,
+          document.body,
+        )}
       </DndContext>
     </div>
   );
