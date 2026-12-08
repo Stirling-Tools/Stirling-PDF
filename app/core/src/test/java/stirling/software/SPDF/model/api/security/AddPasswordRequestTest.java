@@ -5,7 +5,8 @@ import static org.assertj.core.api.Assertions.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
 
 @DisplayName("AddPasswordRequest")
 class AddPasswordRequestTest {
@@ -52,7 +53,7 @@ class AddPasswordRequestTest {
             req.setPreventPrinting(false);
             req.setPreventPrintingFaithful(true);
             req.setFileId("file-1");
-            req.setFileInput(new MockMultipartFile("f", new byte[] {1}));
+            req.setFileInput(new InMemoryMultipartFile("f", new byte[] {1}));
 
             assertThat(req.getOwnerPassword()).isEqualTo("owner");
             assertThat(req.getPassword()).isEqualTo("user");

@@ -29,17 +29,18 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.DefaultResourceLoader;
-import org.springframework.core.io.ResourceLoader;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 
 import stirling.software.SPDF.model.Dependency;
 import stirling.software.SPDF.model.SignatureFile;
 import stirling.software.SPDF.service.SharedSignatureService;
+import stirling.software.SPDF.testutil.TestInstances;
 import stirling.software.common.configuration.RuntimePathConfig;
+import stirling.software.common.io.DefaultResourceLoader;
+import stirling.software.common.io.ResourceLoader;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -62,7 +63,7 @@ class UIDataControllerGapTest {
         return new UIDataController(
                 applicationProperties,
                 signatureService,
-                user,
+                TestInstances.of(user),
                 resourceLoader,
                 runtimePathConfig,
                 objectMapper);

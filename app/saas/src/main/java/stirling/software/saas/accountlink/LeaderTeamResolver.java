@@ -1,12 +1,12 @@
 package stirling.software.saas.accountlink;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Optional;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Component;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.security.Authentication;
 
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
@@ -14,8 +14,8 @@ import stirling.software.saas.security.UserTeamResolver;
 import stirling.software.saas.util.AuthenticationUtils;
 
 /** Who is allowed to bind a self-hosted instance to a team. */
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.billing.account-link.enabled", havingValue = "true")
 public class LeaderTeamResolver {
 

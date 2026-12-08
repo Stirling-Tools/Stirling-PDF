@@ -15,14 +15,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.MDC;
-import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ServletRequestAttributes;
 import stirling.software.proprietary.audit.AuditAspect;
 import stirling.software.proprietary.audit.ControllerAuditAspect;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
@@ -32,6 +29,9 @@ import stirling.software.proprietary.repository.PersistentAuditEventRepository;
 import stirling.software.proprietary.security.model.JwtVerificationKey;
 import stirling.software.proprietary.security.service.KeyPersistenceServiceInterface;
 import stirling.software.proprietary.service.AuditService;
+import stirling.software.proprietary.testsupport.forkb.Interceptors;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
+import stirling.software.proprietary.testsupport.web.MockHttpServletResponse;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -91,10 +91,12 @@ class McpOAuthAuditTest {
             when(oauth.refresh(oldRefreshToken, "client-id")).thenReturn(tokens);
         }
         var target = new McpOAuthController(oauth, mock(McpOAuthRegistrationLimiter.class));
-        var factory = new AspectJProxyFactory(target);
-        factory.addAspect(new ControllerAuditAspect(service, config));
-        factory.addAspect(new AuditAspect(service, config));
-        McpOAuthController controller = factory.getProxy();
+        McpOAuthController controller =
+                Interceptors.proxy(
+                        McpOAuthController.class,
+                        target,
+                        new ControllerAuditAspect(service, config),
+                        new AuditAspect(service, config));
 
         var request = new MockHttpServletRequest("POST", McpOAuthController.TOKEN_PATH);
         request.setContentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE);

@@ -6,13 +6,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.stereotype.Service;
+import io.quarkus.runtime.StartupEvent;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.proprietary.data.DataIntegrityViolationException;
 
 /**
  * Durable {@link ProcessedLedger}; the runtime bean. A fresh claim is a flushed insert so a
@@ -22,7 +24,7 @@ import lombok.extern.slf4j.Slf4j;
  * after a restart every PROCESSING row is stale.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 public class JpaProcessedLedger implements ProcessedLedger {
 
     private static final int STAMP_CHUNK = 500;
@@ -30,7 +32,7 @@ public class JpaProcessedLedger implements ProcessedLedger {
     private final ProcessedFileRepository repository;
     private final Supplier<Long> nowMillis;
 
-    @Autowired
+    @Inject
     public JpaProcessedLedger(ProcessedFileRepository repository) {
         this(repository, System::currentTimeMillis);
     }
@@ -221,8 +223,11 @@ public class JpaProcessedLedger implements ProcessedLedger {
         repository.deleteByPolicy(policyId);
     }
 
+    void onStartup(@Observes StartupEvent startupEvent) {
+        recoverInterrupted();
+    }
+
     @Override
-    @EventListener(ApplicationReadyEvent.class)
     public void recoverInterrupted() {
         int recovered = repository.markAllProcessingInterrupted(nowMillis.get());
         if (recovered > 0) {

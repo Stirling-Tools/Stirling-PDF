@@ -6,8 +6,8 @@ import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.NoSuchBeanDefinitionException;
-import org.springframework.context.ApplicationContext;
+
+import stirling.software.common.configuration.ApplicationContext;
 
 class ApplicationContextProviderTest {
 
@@ -43,7 +43,7 @@ class ApplicationContextProviderTest {
     @Test
     void getBean_byClass_whenBeanNotFound_returnsNull() {
         ApplicationContext ctx = mock(ApplicationContext.class);
-        when(ctx.getBean(String.class)).thenThrow(new NoSuchBeanDefinitionException(""));
+        when(ctx.getBean(String.class)).thenThrow(new IllegalStateException(""));
         provider.setApplicationContext(ctx);
         assertNull(ApplicationContextProvider.getBean(String.class));
     }
@@ -65,7 +65,7 @@ class ApplicationContextProviderTest {
     @Test
     void getBean_byNameAndClass_whenBeanNotFound_returnsNull() {
         ApplicationContext ctx = mock(ApplicationContext.class);
-        when(ctx.getBean("missing", String.class)).thenThrow(new NoSuchBeanDefinitionException(""));
+        when(ctx.getBean("missing", String.class)).thenThrow(new IllegalStateException(""));
         provider.setApplicationContext(ctx);
         assertNull(ApplicationContextProvider.getBean("missing", String.class));
     }
@@ -87,7 +87,7 @@ class ApplicationContextProviderTest {
     @Test
     void containsBean_whenBeanNotFound_returnsFalse() {
         ApplicationContext ctx = mock(ApplicationContext.class);
-        when(ctx.getBean(Integer.class)).thenThrow(new NoSuchBeanDefinitionException(""));
+        when(ctx.getBean(Integer.class)).thenThrow(new IllegalStateException(""));
         provider.setApplicationContext(ctx);
         assertFalse(ApplicationContextProvider.containsBean(Integer.class));
     }

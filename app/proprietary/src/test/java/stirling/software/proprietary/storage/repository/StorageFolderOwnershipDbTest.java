@@ -5,26 +5,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.test.annotation.DirtiesContext;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.Folder;
 import stirling.software.proprietary.storage.model.StoredFile;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
-@DataJpaTest
-@DirtiesContext
+@JpaTest
 class StorageFolderOwnershipDbTest {
 
-    @Autowired private FolderRepository folders;
-    @Autowired private StoredFileRepository files;
-    @Autowired private EntityManager entityManager;
+    @Inject private FolderRepository folders;
+    @Inject private StoredFileRepository files;
+    @Inject private EntityManager entityManager;
 
     @Test
     void folderAndFileQueriesEnforceOwnershipIndependently() {
@@ -78,8 +74,4 @@ class StorageFolderOwnershipDbTest {
         entityManager.persist(file);
         return file;
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage(basePackages = "stirling.software.proprietary")
-    static class TestApp {}
 }

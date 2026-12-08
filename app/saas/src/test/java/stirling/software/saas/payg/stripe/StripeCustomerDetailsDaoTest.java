@@ -6,15 +6,16 @@ import java.time.Instant;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import stirling.software.proprietary.data.JdbcTemplate;
+
+import stirling.software.saas.test.TxDataSource;
 
 class StripeCustomerDetailsDaoTest {
     @Test
     void renewalsUseEachSubscriptionsItemsAndStayWithinTheCustomer() {
         JdbcTemplate jdbc =
                 new JdbcTemplate(
-                        new DriverManagerDataSource(
+                        new TxDataSource(
                                 "jdbc:h2:mem:"
                                         + UUID.randomUUID()
                                         + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1",

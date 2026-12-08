@@ -5,9 +5,9 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcRequestBuilders.multipart;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.jsonPath;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.status;
 
 import java.io.InputStream;
 import java.util.Optional;
@@ -17,12 +17,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import jakarta.enterprise.event.Event;
 
 import stirling.software.common.service.PdfSigningService;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvc;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvcBuilders;
 import stirling.software.proprietary.workflow.model.WorkflowParticipant;
 import stirling.software.proprietary.workflow.repository.WorkflowParticipantRepository;
 import stirling.software.proprietary.workflow.service.CertificateSubmissionValidator;
@@ -53,7 +54,7 @@ class CertificateValidationIntegrationTest {
     @Mock private WorkflowSessionService workflowSessionService;
     @Mock private WorkflowParticipantRepository participantRepository;
     @Mock private MetadataEncryptionService metadataEncryptionService;
-    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private Event<Object> eventPublisher;
 
     // Mock PdfSigningService so the test-sign step succeeds without a real PDF engine
     @Mock private PdfSigningService pdfSigningService;
@@ -111,13 +112,13 @@ class CertificateValidationIntegrationTest {
         }
     }
 
-    private static MockMultipartFile p12Part(String filename) throws Exception {
-        return new MockMultipartFile(
+    private static InMemoryMultipartFile p12Part(String filename) throws Exception {
+        return new InMemoryMultipartFile(
                 "p12File", filename, "application/octet-stream", loadCert(filename));
     }
 
-    private static MockMultipartFile jksPart(String filename) throws Exception {
-        return new MockMultipartFile(
+    private static InMemoryMultipartFile jksPart(String filename) throws Exception {
+        return new InMemoryMultipartFile(
                 "jksFile", filename, "application/octet-stream", loadCert(filename));
     }
 

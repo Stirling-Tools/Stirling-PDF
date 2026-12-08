@@ -40,13 +40,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.multipart.MultipartFile;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.FileStorage;
@@ -56,6 +52,10 @@ import stirling.software.common.service.InternalApiTimeoutException;
 import stirling.software.common.service.ToolMetadataService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultiValueMap;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileInput;
 import stirling.software.proprietary.model.api.ai.AiWorkflowOutcome;
 import stirling.software.proprietary.model.api.ai.AiWorkflowRequest;
@@ -106,7 +106,7 @@ class AiWorkflowServiceTest {
         tempFileManager = new TempFileManager(new TempFileRegistry(), props);
         objectMapper = JsonMapper.builder().build();
 
-        // Mock strategy yields the filename as id so each MockMultipartFile in a test gets a
+        // Mock strategy yields the filename as id so each InMemoryMultipartFile in a test gets a
         // distinct collection key. Real strategy (ByteHashFileIdStrategy) hashes bytes.
         lenient()
                 .when(fileIdStrategy.idFor(any(MultipartFile.class)))
@@ -137,7 +137,7 @@ class AiWorkflowServiceTest {
 
     @Test
     void toolCallSingleFilePreservesInputFilename() throws IOException {
-        MockMultipartFile input = pdf("input.pdf", "original-pdf-bytes");
+        InMemoryMultipartFile input = pdf("input.pdf", "original-pdf-bytes");
         stubOrchestrator(
                 """
                 {"outcome":"tool_call","tool":"%s","parameters":{"angle":90},"rationale":"Rotating"}
@@ -180,7 +180,7 @@ class AiWorkflowServiceTest {
 
     @Test
     void toolCallZipResponseUnpacksIntoMultipleResults() throws IOException {
-        MockMultipartFile input = pdf("doc.pdf", "original");
+        InMemoryMultipartFile input = pdf("doc.pdf", "original");
         stubOrchestrator(
                 """
                 {"outcome":"tool_call","tool":"%s","parameters":{},"rationale":"Splitting"}
@@ -210,8 +210,8 @@ class AiWorkflowServiceTest {
 
     @Test
     void multiInputEndpointIsCalledOnceWithAllFiles() throws IOException {
-        MockMultipartFile a = pdf("a.pdf", "a-bytes");
-        MockMultipartFile b = pdf("b.pdf", "b-bytes");
+        InMemoryMultipartFile a = pdf("a.pdf", "a-bytes");
+        InMemoryMultipartFile b = pdf("b.pdf", "b-bytes");
         stubOrchestrator(
                 """
                 {"outcome":"tool_call","tool":"%s","parameters":{},"rationale":"Merging"}
@@ -223,7 +223,7 @@ class AiWorkflowServiceTest {
         stubFileStorage();
 
         AiWorkflowResponse result =
-                service.orchestrate(requestFor(new MockMultipartFile[] {a, b}, "merge these"));
+                service.orchestrate(requestFor(new InMemoryMultipartFile[] {a, b}, "merge these"));
 
         assertEquals(AiWorkflowOutcome.COMPLETED, result.getOutcome());
         assertEquals(1, result.getResultFiles().size());
@@ -234,8 +234,8 @@ class AiWorkflowServiceTest {
 
     @Test
     void singleInputEndpointIsCalledOncePerFile() throws IOException {
-        MockMultipartFile a = pdf("a.pdf", "a-bytes");
-        MockMultipartFile b = pdf("b.pdf", "b-bytes");
+        InMemoryMultipartFile a = pdf("a.pdf", "a-bytes");
+        InMemoryMultipartFile b = pdf("b.pdf", "b-bytes");
         stubOrchestrator(
                 """
                 {"outcome":"tool_call","tool":"%s","parameters":{"angle":90},"rationale":"Rotating"}
@@ -247,7 +247,7 @@ class AiWorkflowServiceTest {
         stubFileStorage();
 
         AiWorkflowResponse result =
-                service.orchestrate(requestFor(new MockMultipartFile[] {a, b}, "rotate both"));
+                service.orchestrate(requestFor(new InMemoryMultipartFile[] {a, b}, "rotate both"));
 
         assertEquals(AiWorkflowOutcome.COMPLETED, result.getOutcome());
         assertEquals(2, result.getResultFiles().size());
@@ -263,8 +263,8 @@ class AiWorkflowServiceTest {
 
     @Test
     void mergeOutputHasNoSourceIndex() throws IOException {
-        MockMultipartFile a = pdf("a.pdf", "a-bytes");
-        MockMultipartFile b = pdf("b.pdf", "b-bytes");
+        InMemoryMultipartFile a = pdf("a.pdf", "a-bytes");
+        InMemoryMultipartFile b = pdf("b.pdf", "b-bytes");
         stubOrchestrator(
                 """
                 {"outcome":"tool_call","tool":"%s","parameters":{},"rationale":"Merging"}
@@ -276,7 +276,7 @@ class AiWorkflowServiceTest {
         stubFileStorage();
 
         AiWorkflowResponse result =
-                service.orchestrate(requestFor(new MockMultipartFile[] {a, b}, "merge these"));
+                service.orchestrate(requestFor(new InMemoryMultipartFile[] {a, b}, "merge these"));
 
         // A merge draws on several inputs, so there is no single source to version in place.
         assertNull(result.getResultFiles().get(0).getSourceIndex());
@@ -284,7 +284,7 @@ class AiWorkflowServiceTest {
 
     @Test
     void splitOutputsHaveNoSourceIndex() throws IOException {
-        MockMultipartFile input = pdf("doc.pdf", "original");
+        InMemoryMultipartFile input = pdf("doc.pdf", "original");
         stubOrchestrator(
                 """
                 {"outcome":"tool_call","tool":"%s","parameters":{},"rationale":"Splitting"}
@@ -311,7 +311,7 @@ class AiWorkflowServiceTest {
 
     @Test
     void planExecutesStepsSequentially() throws IOException {
-        MockMultipartFile input = pdf("input.pdf", "bytes");
+        InMemoryMultipartFile input = pdf("input.pdf", "bytes");
         stubOrchestrator(
                 """
                 {
@@ -346,7 +346,7 @@ class AiWorkflowServiceTest {
         // field via a property editor. The plan executor must pre-serialize such lists rather
         // than splitting them into repeated form fields.
         String redactEndpoint = "/api/v1/security/redact";
-        MockMultipartFile input = pdf("input.pdf", "bytes");
+        InMemoryMultipartFile input = pdf("input.pdf", "bytes");
         stubOrchestrator(
                 """
                 {
@@ -395,7 +395,7 @@ class AiWorkflowServiceTest {
         // Endpoints like /misc/ocr-pdf bind List<String> via Spring's repeated-form-field
         // convention. The executor must preserve that behavior for primitive lists.
         String ocrEndpoint = "/api/v1/misc/ocr-pdf";
-        MockMultipartFile input = pdf("input.pdf", "bytes");
+        InMemoryMultipartFile input = pdf("input.pdf", "bytes");
         stubOrchestrator(
                 """
                 {
@@ -428,7 +428,7 @@ class AiWorkflowServiceTest {
         // When an internal tool hangs, InternalApiClient throws InternalApiTimeoutException after
         // its read timeout fires. The workflow must convert that into a clean CANNOT_CONTINUE
         // outcome so the user sees an actionable message rather than the request hanging forever.
-        MockMultipartFile input = pdf("input.pdf", "bytes");
+        InMemoryMultipartFile input = pdf("input.pdf", "bytes");
         stubOrchestrator(
                 """
                 {"outcome":"tool_call","tool":"%s","parameters":{"angle":90},"rationale":"Rotating"}
@@ -459,7 +459,7 @@ class AiWorkflowServiceTest {
     void planTimeoutOnLaterStepStillSurfacesCleanly() throws IOException {
         // Multi-step plans must also handle a hung tool gracefully (no partial leaks) and the
         // failure message must identify which step failed so the user can iterate.
-        MockMultipartFile input = pdf("input.pdf", "bytes");
+        InMemoryMultipartFile input = pdf("input.pdf", "bytes");
         stubOrchestrator(
                 """
                 {
@@ -494,7 +494,7 @@ class AiWorkflowServiceTest {
 
     @Test
     void generateFileStoresContentDirectlyWithoutToolCall() throws IOException {
-        MockMultipartFile input = pdf("report.pdf", "bytes");
+        InMemoryMultipartFile input = pdf("report.pdf", "bytes");
         stubOrchestrator(
                 """
                 {
@@ -521,7 +521,7 @@ class AiWorkflowServiceTest {
     void planWithMarkdownStepReturnsMdFile() throws IOException {
         // PDF→Markdown is a normal tool the edit agent emits as a plan step (no bespoke
         // outcome); the plan executor runs the converter and returns the .md file.
-        MockMultipartFile input = pdf("multi-column-test_lorem.pdf", "pdf-bytes");
+        InMemoryMultipartFile input = pdf("multi-column-test_lorem.pdf", "pdf-bytes");
         stubOrchestrator(
                 """
                 {
@@ -547,7 +547,7 @@ class AiWorkflowServiceTest {
 
     @Test
     void toolCallWithoutEndpointFallsBackToCannotContinue() throws IOException {
-        MockMultipartFile input = pdf("input.pdf", "bytes");
+        InMemoryMultipartFile input = pdf("input.pdf", "bytes");
         stubOrchestrator("{\"outcome\":\"tool_call\",\"parameters\":{}}");
 
         AiWorkflowResponse result = service.orchestrate(requestFor(input, "do something"));
@@ -559,7 +559,7 @@ class AiWorkflowServiceTest {
 
     @Test
     void needIngestExtractsPageTextAndPostsThenRetries() throws IOException {
-        MockMultipartFile input = pdf("report.pdf", "bytes");
+        InMemoryMultipartFile input = pdf("report.pdf", "bytes");
         when(fileIdStrategy.idFor(any())).thenReturn("report-id");
 
         PDDocument document = new PDDocument();
@@ -653,18 +653,21 @@ class AiWorkflowServiceTest {
         return counter;
     }
 
-    private static MockMultipartFile pdf(String filename, String content) {
-        return new MockMultipartFile("fileInput", filename, "application/pdf", content.getBytes());
+    private static InMemoryMultipartFile pdf(String filename, String content) {
+        return new InMemoryMultipartFile(
+                "fileInput", filename, "application/pdf", content.getBytes());
     }
 
-    private static AiWorkflowRequest requestFor(MockMultipartFile file, String message) {
-        return requestFor(new MockMultipartFile[] {file}, message);
+    private static AiWorkflowRequest requestFor(InMemoryMultipartFile file, String message) {
+        return requestFor(new InMemoryMultipartFile[] {file}, message);
     }
 
-    private static AiWorkflowRequest requestFor(MockMultipartFile[] files, String message) {
+    private static AiWorkflowRequest requestFor(InMemoryMultipartFile[] files, String message) {
         AiWorkflowRequest request = new AiWorkflowRequest();
+        request.setConversationHistory(
+                new ArrayList<>()); // no form parts to bind outside a request
         List<AiWorkflowFileInput> inputs = new ArrayList<>();
-        for (MockMultipartFile file : files) {
+        for (InMemoryMultipartFile file : files) {
             AiWorkflowFileInput fileInput = new AiWorkflowFileInput();
             fileInput.setFileInput(file);
             inputs.add(fileInput);

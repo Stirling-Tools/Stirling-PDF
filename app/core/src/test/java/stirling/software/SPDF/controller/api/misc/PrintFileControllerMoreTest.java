@@ -29,12 +29,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.PrintFileRequest;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Additional tests for {@link PrintFileController}. The printing boundary is fully mocked: {@link
@@ -68,7 +68,7 @@ class PrintFileControllerMoreTest {
         return service;
     }
 
-    private static PrintFileRequest request(MockMultipartFile file, String printerName) {
+    private static PrintFileRequest request(InMemoryMultipartFile file, String printerName) {
         PrintFileRequest request = new PrintFileRequest();
         request.setFileInput(file);
         request.setPrinterName(printerName);
@@ -82,8 +82,8 @@ class PrintFileControllerMoreTest {
         @Test
         @DisplayName("PDF to a matching printer returns 200 and invokes job.print()")
         void pdfPrintSuccess() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "doc.pdf", MediaType.APPLICATION_PDF_VALUE, smallPdf());
 
             PrintService service = printerNamed("Mock Office Printer");
@@ -108,8 +108,8 @@ class PrintFileControllerMoreTest {
         @Test
         @DisplayName("PrinterException during PDF print yields 400 with the error message")
         void pdfPrintErrorReturnsBadRequest() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "doc.pdf", MediaType.APPLICATION_PDF_VALUE, smallPdf());
 
             PrintService service = printerNamed("Mock Office Printer");
@@ -138,8 +138,8 @@ class PrintFileControllerMoreTest {
         @Test
         @DisplayName("PNG to a matching printer returns 200 and invokes job.print()")
         void imagePrintSuccess() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile("fileInput", "pic.png", "image/png", smallPng());
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile("fileInput", "pic.png", "image/png", smallPng());
 
             PrintService service = printerNamed("Photo Printer");
             PrintService[] services = {service};
@@ -168,8 +168,8 @@ class PrintFileControllerMoreTest {
         @Test
         @DisplayName("no matching printer returns 400 with 'No matching printer'")
         void noMatchingPrinterReturnsBadRequest() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "doc.pdf", MediaType.APPLICATION_PDF_VALUE, smallPdf());
 
             PrintService service = printerNamed("Some Other Printer");
@@ -190,8 +190,8 @@ class PrintFileControllerMoreTest {
         @Test
         @DisplayName("printer match is case-insensitive and substring based")
         void printerMatchCaseInsensitive() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "doc.pdf", MediaType.APPLICATION_PDF_VALUE, smallPdf());
 
             PrintService service = printerNamed("HP LaserJet 4000");
@@ -221,8 +221,8 @@ class PrintFileControllerMoreTest {
         @DisplayName("unsupported content type still returns 200 without printing")
         void unsupportedContentTypeNoPrint() throws Exception {
             // Neither application/pdf nor image/* -> neither print branch runs.
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "data.bin", "application/octet-stream", "x".getBytes());
 
             PrintService service = printerNamed("Generic Printer");
@@ -247,8 +247,8 @@ class PrintFileControllerMoreTest {
         @Test
         @DisplayName("path traversal in filename throws before any printer lookup")
         void pathTraversalThrows() {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "../../secret.pdf",
                             MediaType.APPLICATION_PDF_VALUE,

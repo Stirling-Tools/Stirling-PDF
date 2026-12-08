@@ -15,21 +15,21 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
-
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.mail.MessagingException;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.OptionalBean;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.EmailService;
@@ -55,7 +55,7 @@ import stirling.software.proprietary.storage.repository.FolderRepository;
 import stirling.software.proprietary.storage.repository.StorageCleanupEntryRepository;
 import stirling.software.proprietary.storage.repository.StoredFileRepository;
 
-@Service
+@ApplicationScoped
 @Transactional
 @RequiredArgsConstructor
 @Slf4j
@@ -68,7 +68,7 @@ public class FileStorageService {
     private final UserRepository userRepository;
     private final ApplicationProperties applicationProperties;
     private final StorageProvider storageProvider;
-    private final Optional<EmailService> emailService;
+    @OptionalBean private final Optional<EmailService> emailService;
     private final StorageCleanupEntryRepository storageCleanupEntryRepository;
 
     public void ensureStorageEnabled() {
@@ -531,7 +531,7 @@ public class FileStorageService {
         return share.map(this::resolveShareRole).orElse(ShareAccessRole.VIEWER);
     }
 
-    public org.springframework.core.io.Resource loadFile(StoredFile file) {
+    public stirling.software.common.io.Resource loadFile(StoredFile file) {
         ensureStorageEnabled();
         try {
             return storageProvider.load(file.getStorageKey());

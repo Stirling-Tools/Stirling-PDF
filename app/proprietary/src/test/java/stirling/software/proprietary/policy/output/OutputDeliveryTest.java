@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.FileSystemResource;
 
+import stirling.software.common.io.FileSystemResource;
 import stirling.software.proprietary.policy.model.*;
 
 class OutputDeliveryTest {

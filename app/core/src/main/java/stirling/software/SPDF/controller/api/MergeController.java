@@ -22,14 +22,13 @@ import org.apache.pdfbox.pdmodel.interactive.form.PDField;
 import org.apache.pdfbox.pdmodel.interactive.form.PDSignatureField;
 import org.apache.xmpbox.XMPMetadata;
 import org.apache.xmpbox.schema.XMPBasicSchema;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
 
-import io.swagger.v3.oas.annotations.Operation;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,8 +36,8 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
 import stirling.software.SPDF.model.api.general.MergePdfsRequest;
 import stirling.software.common.annotations.AutoJobPostMapping;
-import stirling.software.common.annotations.api.GeneralApi;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
@@ -51,13 +50,30 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.common.util.XmpUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.jpdfium.PdfMerge;
 import stirling.software.jpdfium.doc.Bookmark;
 import stirling.software.jpdfium.doc.PdfBookmarkEditor;
 import stirling.software.jpdfium.doc.PdfBookmarkEditor.BookmarkTree;
 
-@GeneralApi
+@stirling.software.common.web.FormOrQueryParams
+@jakarta.ws.rs.Path("/api/v1/general")
+@Tag(
+        name = "General",
+        description =
+                """
+                Page-level PDF editing: split, merge, rotate, crop, rearrange, and scale pages.
+                These endpoints handle most daily "I opened a PDF editor just to…" type tasks.
+
+                Typical uses:
+                • Split a large PDF into smaller files (by pages, chapters, or size)
+                • Merge several PDFs into one report or pack
+                • Rotate or reorder pages before sending or archiving
+                • Turn a multi-page document into one long scrolling page
+                """)
 @Slf4j
 @RequiredArgsConstructor
 public class MergeController {
@@ -226,10 +242,10 @@ public class MergeController {
         return -1;
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/merge-pdfs",
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
+    @POST
+    @jakarta.ws.rs.Path("/merge-pdfs")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
     @StandardPdfResponse
     @ToolIO(
             accepts = {ToolFormat.PDF, ToolFormat.IMAGE},
@@ -246,9 +262,7 @@ public class MergeController {
                             + " file will contain all pages from the input files in the order they were"
                             + " provided. Image inputs are converted to PDF pages before merging.")
     public ResponseEntity<Resource> mergePdfs(
-            @ModelAttribute MergePdfsRequest request,
-            @RequestParam(value = "fileOrder", required = false) String fileOrder)
-            throws IOException {
+            @BeanParam MergePdfsRequest request, @RestForm String fileOrder) throws IOException {
         List<File> filesToDelete = new ArrayList<>();
         TempFile outputTempFile = null;
 

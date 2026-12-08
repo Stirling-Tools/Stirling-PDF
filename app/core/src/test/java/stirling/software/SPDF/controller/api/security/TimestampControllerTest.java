@@ -20,12 +20,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.security.TimestampPdfRequest;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
 
 @DisplayName("TimestampController security tests")
 @ExtendWith(MockitoExtension.class)
@@ -39,7 +39,7 @@ class TimestampControllerTest {
 
     private ApplicationProperties.Security security;
     private ApplicationProperties.Security.Timestamp tsConfig;
-    private MockMultipartFile mockPdfFile;
+    private InMemoryMultipartFile mockPdfFile;
 
     @BeforeEach
     void setUp() {
@@ -50,7 +50,7 @@ class TimestampControllerTest {
         when(applicationProperties.getSecurity()).thenReturn(security);
 
         mockPdfFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput",
                         "test.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -81,7 +81,7 @@ class TimestampControllerTest {
         void shouldAcceptPresetUrls(String presetUrl) throws Exception {
             // Mock PDF loading to avoid actual TSA call — we only test validation here
             PDDocument mockDoc = mock(PDDocument.class);
-            when(pdfDocumentFactory.load(any(MockMultipartFile.class))).thenReturn(mockDoc);
+            when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class))).thenReturn(mockDoc);
             doAnswer(
                             inv -> {
                                 ByteArrayOutputStream baos = inv.getArgument(0);
@@ -148,7 +148,7 @@ class TimestampControllerTest {
             tsConfig.setCustomTsaUrls(new ArrayList<>(List.of(customUrl)));
 
             PDDocument mockDoc = mock(PDDocument.class);
-            when(pdfDocumentFactory.load(any(MockMultipartFile.class))).thenReturn(mockDoc);
+            when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class))).thenReturn(mockDoc);
             doNothing().when(mockDoc).close();
 
             TimestampPdfRequest request = createRequest(customUrl);
@@ -186,7 +186,7 @@ class TimestampControllerTest {
             tsConfig.setDefaultTsaUrl("http://timestamp.digicert.com");
 
             PDDocument mockDoc = mock(PDDocument.class);
-            when(pdfDocumentFactory.load(any(MockMultipartFile.class))).thenReturn(mockDoc);
+            when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class))).thenReturn(mockDoc);
             doNothing().when(mockDoc).close();
 
             TimestampPdfRequest request = createRequest(null);
@@ -207,7 +207,7 @@ class TimestampControllerTest {
             tsConfig.setDefaultTsaUrl("http://timestamp.digicert.com");
 
             PDDocument mockDoc = mock(PDDocument.class);
-            when(pdfDocumentFactory.load(any(MockMultipartFile.class))).thenReturn(mockDoc);
+            when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class))).thenReturn(mockDoc);
             doNothing().when(mockDoc).close();
 
             TimestampPdfRequest request = createRequest("   ");
@@ -270,7 +270,7 @@ class TimestampControllerTest {
         @DisplayName("Should match URLs regardless of case")
         void shouldMatchCaseInsensitive() throws Exception {
             PDDocument mockDoc = mock(PDDocument.class);
-            when(pdfDocumentFactory.load(any(MockMultipartFile.class))).thenReturn(mockDoc);
+            when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class))).thenReturn(mockDoc);
             doNothing().when(mockDoc).close();
 
             TimestampPdfRequest request = createRequest("HTTP://TIMESTAMP.DIGICERT.COM");

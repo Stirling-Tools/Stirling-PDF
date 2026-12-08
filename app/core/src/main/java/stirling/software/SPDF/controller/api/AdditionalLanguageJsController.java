@@ -6,28 +6,31 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import io.swagger.v3.oas.annotations.Hidden;
+import org.eclipse.microprofile.openapi.annotations.Operation;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.SPDF.service.LanguageService;
 
-@RestController
-@RequestMapping("/js")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/js")
 @RequiredArgsConstructor
 public class AdditionalLanguageJsController {
 
     private final LanguageService languageService;
 
-    @Hidden
-    @GetMapping(value = "/additionalLanguageCode.js", produces = "application/javascript")
-    public void generateAdditionalLanguageJs(HttpServletResponse response) throws IOException {
+    @Operation(hidden = true)
+    @GET
+    @Path("/additionalLanguageCode.js")
+    @Produces("application/javascript")
+    public void generateAdditionalLanguageJs(@Context HttpServletResponse response)
+            throws IOException {
         Set<String> supportedLanguages = languageService.getSupportedLanguages();
         response.setContentType("application/javascript");
         PrintWriter writer = response.getWriter();

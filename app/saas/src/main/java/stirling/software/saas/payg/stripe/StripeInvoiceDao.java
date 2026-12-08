@@ -1,5 +1,7 @@
 package stirling.software.saas.payg.stripe;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -9,10 +11,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.dao.DataAccessException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
+import stirling.software.proprietary.data.DataAccessException;
+import stirling.software.proprietary.data.JdbcTemplate;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -25,8 +25,8 @@ import lombok.extern.slf4j.Slf4j;
  * yet" rather than 500ing the page.
  */
 @Slf4j
-@Repository
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class StripeInvoiceDao {
 
     /**

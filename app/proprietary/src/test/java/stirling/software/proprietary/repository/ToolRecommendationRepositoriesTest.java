@@ -10,26 +10,24 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
+import jakarta.inject.Inject;
+
+import stirling.software.proprietary.data.DataIntegrityViolationException;
+import stirling.software.proprietary.data.PageRequest;
 import stirling.software.proprietary.model.ToolChainStat;
 import stirling.software.proprietary.model.ToolUsageStat;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /** Exercises the windowed CASE aggregation and increment queries against H2. */
-@DataJpaTest
+@JpaTest
 class ToolRecommendationRepositoriesTest {
 
     private static final long DAY = 20_000;
     private static final String NONE = ToolUsageStat.NO_PREVIOUS_TOOL;
 
-    @Autowired private ToolUsageStatRepository usageRepository;
-    @Autowired private ToolChainStatRepository chainRepository;
+    @Inject private ToolUsageStatRepository usageRepository;
+    @Inject private ToolChainStatRepository chainRepository;
 
     private static Map<String, long[]> byTool(List<Object[]> rows) {
         return rows.stream()
@@ -345,14 +343,4 @@ class ToolRecommendationRepositoriesTest {
                 .containsExactly("bob");
         assertThat(usageRepository.sumByPrincipal("alice", DAY - 30, DAY - 7)).isEmpty();
     }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model",
-                "stirling.software.proprietary.access.model"
-            })
-    @EnableJpaRepositories(basePackages = {"stirling.software.proprietary.repository"})
-    static class TestApp {}
 }

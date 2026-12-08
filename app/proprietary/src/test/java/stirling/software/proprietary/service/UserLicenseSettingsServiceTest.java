@@ -6,6 +6,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.util.Optional;
 
@@ -16,7 +17,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.beans.factory.ObjectProvider;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.accountlink.EntitlementCache;
@@ -36,8 +38,8 @@ class UserLicenseSettingsServiceTest {
     @Mock private ApplicationProperties.Premium premium;
     @Mock private ApplicationProperties.AutomaticallyGenerated automaticallyGenerated;
     @Mock private LicenseKeyChecker licenseKeyChecker;
-    @Mock private ObjectProvider<LicenseKeyChecker> licenseKeyCheckerProvider;
-    @Mock private ObjectProvider<EntitlementCache> entitlementCacheProvider;
+    @Mock private Instance<LicenseKeyChecker> licenseKeyCheckerProvider;
+    @Mock private Instance<EntitlementCache> entitlementCacheProvider;
 
     private UserLicenseSettingsService service;
     private UserLicenseSettings mockSettings;
@@ -61,7 +63,7 @@ class UserLicenseSettingsServiceTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
         when(licenseKeyChecker.premiumTier()).thenReturn(License.NORMAL);
         when(licenseKeyChecker.getLicenseKeyResult()).thenReturn(License.NORMAL);
-        when(licenseKeyCheckerProvider.getIfAvailable()).thenReturn(licenseKeyChecker);
+        stubAvailable(licenseKeyCheckerProvider, licenseKeyChecker);
 
         // Create service with overridden validateSettingsIntegrity to bypass signature validation
         service =
@@ -82,7 +84,7 @@ class UserLicenseSettingsServiceTest {
     @Test
     void offlineExpirySuspendsTeamAllowanceWithoutDestroyingItAndReconnectRestoresIt() {
         EntitlementCache cache = org.mockito.Mockito.mock(EntitlementCache.class);
-        when(entitlementCacheProvider.getIfAvailable()).thenReturn(cache);
+        stubAvailable(entitlementCacheProvider, cache);
         when(cache.fleetUserLimit()).thenReturn(null);
         when(cache.linkedDeviceId()).thenReturn("device");
         mockSettings.setLinkedTeamDeviceId("device");
@@ -420,7 +422,7 @@ class UserLicenseSettingsServiceTest {
     @Test
     void isSamlEligible_licenseCheckerUnavailable_returnsFalse() {
         // If LicenseKeyChecker is unavailable, SAML should be blocked
-        when(licenseKeyCheckerProvider.getIfAvailable()).thenReturn(null);
+        stubAvailable(licenseKeyCheckerProvider, null);
 
         stirling.software.proprietary.security.model.User user =
                 new stirling.software.proprietary.security.model.User();
@@ -435,7 +437,7 @@ class UserLicenseSettingsServiceTest {
     @Test
     void fleetAllowanceSurvivesOfflineRestartExpiresAndRecovers() {
         EntitlementCache cache = org.mockito.Mockito.mock(EntitlementCache.class);
-        when(entitlementCacheProvider.getIfAvailable()).thenReturn(cache);
+        stubAvailable(entitlementCacheProvider, cache);
         when(cache.linkedDeviceId()).thenReturn("device");
         mockSettings.setLinkedTeamDeviceId("device");
         mockSettings.setLinkedTeamUsers(300);
@@ -470,7 +472,7 @@ class UserLicenseSettingsServiceTest {
     @Test
     void revokedOrReplacedIdentityClearsFleetAllowance() {
         EntitlementCache cache = org.mockito.Mockito.mock(EntitlementCache.class);
-        when(entitlementCacheProvider.getIfAvailable()).thenReturn(cache);
+        stubAvailable(entitlementCacheProvider, cache);
         when(cache.linkedDeviceId()).thenReturn("device");
         mockSettings.setLinkedTeamDeviceId("device");
         mockSettings.setLinkedTeamUsers(300);

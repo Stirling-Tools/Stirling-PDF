@@ -1,16 +1,15 @@
 package stirling.software.proprietary.repository;
 
-import org.springframework.transaction.annotation.Transactional;
-
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 
 import stirling.software.proprietary.model.ToolChainStat;
 
 /** See {@link ToolChainStatRepositoryCustom}. */
+@jakarta.enterprise.context.ApplicationScoped
 class ToolChainStatRepositoryCustomImpl implements ToolChainStatRepositoryCustom {
 
-    @PersistenceContext private EntityManager entityManager;
+    @jakarta.inject.Inject private EntityManager entityManager;
 
     @Override
     @Transactional

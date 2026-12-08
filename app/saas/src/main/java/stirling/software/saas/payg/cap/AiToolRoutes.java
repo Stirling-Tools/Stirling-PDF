@@ -1,6 +1,6 @@
 package stirling.software.saas.payg.cap;
 
-import org.springframework.web.servlet.HandlerMapping;
+import stirling.software.common.web.mvc.HandlerMapping;
 
 import jakarta.servlet.http.HttpServletRequest;
 

@@ -1,10 +1,10 @@
 package stirling.software.proprietary.policy.microsoft;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import stirling.software.proprietary.policy.remote.CloudDriveInputSource;
 
-@Service
+@ApplicationScoped
 public class MicrosoftDriveInputSource
         extends CloudDriveInputSource<MicrosoftDriveConfig, DriveFile> {
 

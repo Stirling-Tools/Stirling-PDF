@@ -20,13 +20,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.FileInfo;
 import stirling.software.proprietary.security.database.DatabaseNotificationServiceInterface;
 import stirling.software.proprietary.security.model.exception.BackupNotFoundException;
+import stirling.software.proprietary.testsupport.DriverManagerDataSource;
+import stirling.software.proprietary.testsupport.ReflectionTestUtils;
 
 @DisplayName("DatabaseService - additional coverage")
 class DatabaseServiceMoreTest {
@@ -52,8 +52,7 @@ class DatabaseServiceMoreTest {
                         datasourceProps,
                         dataSource,
                         notificationService,
-                        org.mockito.Mockito.mock(
-                                org.springframework.context.ApplicationEventPublisher.class));
+                        stirling.software.proprietary.testsupport.TestMocks.mockEvent());
         ReflectionTestUtils.setField(databaseService, "BACKUP_DIR", tempDir);
     }
 

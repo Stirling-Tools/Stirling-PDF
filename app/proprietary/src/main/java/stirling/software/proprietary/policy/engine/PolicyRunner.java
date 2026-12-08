@@ -9,8 +9,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Semaphore;
 import java.util.function.Consumer;
 
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.All;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,12 +51,12 @@ import software.amazon.awssdk.awscore.exception.AwsServiceException;
  * SweepKind#FULL} sweep also reconciles the processed-file ledger against what is present.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class PolicyRunner {
 
     private final PolicyEngine policyEngine;
-    private final List<InputSource> inputSources;
+    @All private final List<InputSource> inputSources;
     private final SourceStore sourceStore;
     private final SourceDocCounter docCounter;
     private final ProcessedLedger processedLedger;
@@ -62,7 +64,7 @@ public class PolicyRunner {
     private final PolicyAccessGuard policyAccessGuard;
     private final DatabaseLicenseGuard databaseLicenseGuard;
     private final PolicyFailureRecorder failureRecorder;
-    private final ApplicationEventPublisher eventPublisher;
+    private final Event<Object> eventPublisher;
 
     // Triggers poll every few seconds, so a source that stays broken would warn on every sweep.
     private final RepeatedFailureFilter unresolvableSources = new RepeatedFailureFilter();
@@ -368,7 +370,7 @@ public class PolicyRunner {
                                 if (completions.stream()
                                         .map(CompletableFuture::join)
                                         .anyMatch(PolicyRunner::madeProgress)) {
-                                    eventPublisher.publishEvent(
+                                    eventPublisher.fire(
                                             new SourceBatchSettledEvent(
                                                     policy.id(), storedSource.id()));
                                 }

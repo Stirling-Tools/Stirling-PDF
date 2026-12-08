@@ -7,23 +7,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
 
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.configuration.InstallationPathConfig;
+import stirling.software.common.security.PreAuthorize;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.model.api.signature.SavedSignatureRequest;
 import stirling.software.proprietary.model.api.signature.SavedSignatureResponse;
 import stirling.software.proprietary.security.service.UserService;
@@ -35,8 +32,7 @@ import stirling.software.proprietary.service.SignatureService;
  * via @PreAuthorize("isAuthenticated()").
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/proprietary/signatures")
+@jakarta.ws.rs.Path("/api/v1/proprietary/signatures")
 @RequiredArgsConstructor
 @Tag(
         name = "Saved Signatures",
@@ -51,10 +47,9 @@ public class SignatureController {
      * Save a new signature for the authenticated user. Enforces storage limits and authentication
      * requirements.
      */
-    @PostMapping
+    @POST
     @PreAuthorize("isAuthenticated() && !hasAuthority('ROLE_DEMO_USER')")
-    public ResponseEntity<SavedSignatureResponse> saveSignature(
-            @RequestBody SavedSignatureRequest request) {
+    public ResponseEntity<SavedSignatureResponse> saveSignature(SavedSignatureRequest request) {
         try {
             String username = userService.getCurrentUsername();
 
@@ -87,7 +82,7 @@ public class SignatureController {
      * List all signatures accessible to the authenticated user. Includes both personal and shared
      * signatures.
      */
-    @GetMapping
+    @GET
     @PreAuthorize("isAuthenticated() && !hasAuthority('ROLE_DEMO_USER')")
     public ResponseEntity<List<SavedSignatureResponse>> listSignatures() {
         try {
@@ -104,10 +99,11 @@ public class SignatureController {
      * Update a signature label. Users can update labels for their own personal signatures and for
      * shared signatures.
      */
-    @PostMapping("/{signatureId}/label")
+    @POST
+    @jakarta.ws.rs.Path("/{signatureId}/label")
     @PreAuthorize("!hasAuthority('ROLE_DEMO_USER')")
     public ResponseEntity<Void> updateSignatureLabel(
-            @PathVariable String signatureId, @RequestBody Map<String, String> body) {
+            @RestPath String signatureId, Map<String, String> body) {
         try {
             String username = userService.getCurrentUsername();
             String newLabel = body.get("label");
@@ -139,9 +135,10 @@ public class SignatureController {
      * Delete a signature owned by the authenticated user. Users can delete their own personal
      * signatures. Admins can also delete shared signatures.
      */
-    @DeleteMapping("/{signatureId}")
+    @DELETE
+    @jakarta.ws.rs.Path("/{signatureId}")
     @PreAuthorize("!hasAuthority('ROLE_DEMO_USER')")
-    public ResponseEntity<Void> deleteSignature(@PathVariable String signatureId) {
+    public ResponseEntity<Void> deleteSignature(@RestPath String signatureId) {
         try {
             String username = userService.getCurrentUsername();
             boolean isAdmin = userService.isCurrentUserAdmin();

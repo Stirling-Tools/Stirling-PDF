@@ -1,7 +1,7 @@
 package stirling.software.proprietary.storage.crypto;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 
 /**
  * Shared HTTP translation for encryption failures, so every path that serves stored bytes answers a

@@ -10,17 +10,18 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("PosterPdfRequest")
 class PosterPdfRequestTest {
 
     private static MultipartFile file() {
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", "in.pdf", "application/pdf", new byte[] {1, 2, 3});
     }
 

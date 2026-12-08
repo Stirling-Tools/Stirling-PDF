@@ -4,12 +4,12 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
 
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.security.GrantedAuthority;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.ApiKey;
 import stirling.software.proprietary.security.model.User;
@@ -24,7 +24,7 @@ import stirling.software.proprietary.security.repository.ApiKeyRepository;
  * per-user {@code users.apiKey} column. Legacy keys therefore keep working unchanged. Every key is
  * personal and authenticates as its owner with the owner's authorities.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class ApiKeyAuthenticationService {
 

@@ -8,19 +8,18 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
-import org.springframework.transaction.support.TransactionTemplate;
-
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.event.TransactionPhase;
 import jakarta.mail.MessagingException;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionDefinition;
+import stirling.software.proprietary.data.TransactionTemplate;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.EmailService;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
@@ -44,7 +43,7 @@ import stirling.software.proprietary.workflow.repository.WorkflowSessionReposito
  * not come back as an error because the mail server is down.
  */
 @Slf4j
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(value = "mail.enabled", havingValue = "true")
 public class SigningNotificationListener {
 
@@ -81,18 +80,18 @@ public class SigningNotificationListener {
         this.readOnlyTransaction.setReadOnly(true);
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void onInvitation(SigningInvitationEvent event) {
+    public void onInvitation(
+            @Observes(during = TransactionPhase.AFTER_SUCCESS) SigningInvitationEvent event) {
         deliver("invitation", () -> invitations(event));
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void onResponse(SigningResponseEvent event) {
+    public void onResponse(
+            @Observes(during = TransactionPhase.AFTER_SUCCESS) SigningResponseEvent event) {
         deliver("response", () -> response(event));
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void onCompletion(SigningCompletionEvent event) {
+    public void onCompletion(
+            @Observes(during = TransactionPhase.AFTER_SUCCESS) SigningCompletionEvent event) {
         deliver("completion", () -> completions(event));
     }
 

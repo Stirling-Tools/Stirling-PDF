@@ -1,9 +1,7 @@
 plugins {
     id "java"
     id "jacoco"
-    id "io.spring.dependency-management" version "1.1.7"
-    id "org.springframework.boot" version "4.1.2"
-    id "org.springdoc.openapi-gradle-plugin" version "1.9.0"
+    id "io.quarkus" version "4.0.1" apply false
     id "io.swagger.swaggerhub" version "1.3.2"
     id "com.diffplug.spotless" version "8.8.0"
     id "com.github.jk1.dependency-license-report"
@@ -22,13 +20,12 @@ import stirling.software.gradle.ModuleLicenseOverrideFilter
 import stirling.software.gradle.PreferredLicenseFilter
 
 ext {
-    springBootVersion = "4.1.2"
+    quarkusVersion = "4.0.1"
     pdfboxVersion = "3.0.8"
     officeConvertVersion = "0.5.0"
     imageioVersion = "3.15.3"
     lombokVersion = "1.18.46"
     bouncycastleVersion = "1.85"
-    springSecuritySamlVersion = "7.1.1"
     openSamlVersion = "5.2.1"
     commonmarkVersion = "0.30.0"
     googleJavaFormatVersion = "1.35.0"
@@ -53,7 +50,7 @@ ext {
     smbjVersion = "0.15.0"
     tinkVersion = "1.23.0"
     testcontainersMinioVersion = "1.21.4"
-    // junit-platform-launcher version managed by Spring Boot BOM
+    // junit-platform-launcher version managed by the Quarkus BOM
     modernJavaVersion = 25
 }
 
@@ -107,19 +104,10 @@ jar {
     }
 }
 
-bootJar {
-    enabled = false
-}
-
 // :saas is only included for SaaS builds, but a default-flavor clean must still remove artifacts
 // left behind by an earlier SaaS build.
 tasks.named('clean') {
     delete layout.projectDirectory.dir('app/saas/build')
-}
-
-// Configure main class for the root project
-springBoot {
-    mainClass = 'stirling.software.SPDF.SPDFApplication'
 }
 
 allprojects {
@@ -127,7 +115,11 @@ allprojects {
     version = '3.5.0'
 
     configurations.configureEach {
-        exclude group: "org.springframework.boot", module: "spring-boot-starter-tomcat"
+        // Quarkus logs through JBoss LogManager; a second SLF4J binding breaks log routing.
+        exclude group: "ch.qos.logback"
+        exclude group: "org.slf4j", module: "slf4j-simple"
+        // Quarkus loads app jars before the JDK's java.xml, so batik's stale javax.xml copy would win
+        exclude group: "xml-apis", module: "xml-apis"
     }
 }
 
@@ -199,8 +191,6 @@ subprojects {
     apply plugin: 'java'
     apply plugin: 'java-library'
     apply plugin: 'com.diffplug.spotless'
-    apply plugin: 'org.springframework.boot'
-    apply plugin: 'io.spring.dependency-management'
     apply plugin: 'jacoco'
     apply from: rootProject.file('gradle/spotless.gradle')
 
@@ -209,12 +199,6 @@ subprojects {
         targetCompatibility = buildJavaVersion
         toolchain {
             languageVersion = buildJavaLanguageVersion
-        }
-    }
-
-    if (project.name != "stirling-pdf") {
-        bootJar {
-            enabled = false
         }
     }
 
@@ -243,7 +227,6 @@ subprojects {
     }
 
     configurations.configureEach {
-        exclude group: 'org.springframework.boot', module: 'spring-boot-starter-tomcat'
         // Exclude vulnerable BouncyCastle version used in tableau
         exclude group: 'org.bouncycastle', module: 'bcpkix-jdk15on'
         exclude group: 'org.bouncycastle', module: 'bcutil-jdk15on'
@@ -260,6 +243,8 @@ subprojects {
         resolutionStrategy.force "org.apache.commons:commons-lang3:${commonsLang3}"
         // CVE-2024-47554: commons-io DoS prevention
         resolutionStrategy.force "commons-io:commons-io:${commonsIoVersion}"
+        // codec 1.23 strict Base64 rejects OpenSAML's chunked KeyInfo certs, failing every SAML login.
+        resolutionStrategy.force "commons-codec:commons-codec:1.22.1"
         // Jackson 2 is transitive-only here (jinjava, opensaml, jjwt request older versions);
         // pin the family to a current release and keep modules aligned.
         resolutionStrategy.force "com.fasterxml.jackson.core:jackson-core:${jackson2Version}"
@@ -274,34 +259,33 @@ subprojects {
         resolutionStrategy.force "org.apache.santuario:xmlsec:4.0.4"
         resolutionStrategy.force "com.google.guava:guava:${guavaVersion}"
         resolutionStrategy.force "org.jsoup:jsoup:${jsoupVersion}"
-    }
-
-    dependencyManagement {
-        imports {
-            mavenBom "org.springframework.boot:spring-boot-dependencies:$springBootVersion"
-            mavenBom "com.fasterxml.jackson:jackson-bom:${jackson2Version}"
-        }
-        dependencies {
-            // Override BOM-managed commons-lang3 for CVE-2025-48924 fix
-            dependency "org.apache.commons:commons-lang3:$commonsLang3"
-        }
+        // 2.4+ changed the file format; Quarkus' BOM wants 2.5.x, which would break existing DBs
+        resolutionStrategy.force "com.h2database:h2:2.3.232"
     }
 
     dependencies {
-        implementation 'org.springframework.boot:spring-boot-starter-actuator'
+        implementation platform("io.quarkus.platform:quarkus-bom:${quarkusVersion}")
+        testImplementation platform("io.quarkus.platform:quarkus-bom:${quarkusVersion}")
+        annotationProcessor platform("io.quarkus.platform:quarkus-bom:${quarkusVersion}")
+        // jinjava/opensaml/jjwt still pull Jackson 2 transitively; keep that family aligned.
+        implementation platform("com.fasterxml.jackson:jackson-bom:${jackson2Version}")
 
-        //tmp for security bumps
-        implementation "ch.qos.logback:logback-core:$logback"
-        implementation "ch.qos.logback:logback-classic:$logback"
+        // api-scoped so every module sees CDI, config and Jackson 3 (tools.jackson)
+        api 'io.quarkus:quarkus-arc'
+        api 'io.quarkus:quarkus-jackson'
         compileOnly "org.projectlombok:lombok:$lombokVersion"
         annotationProcessor "org.projectlombok:lombok:$lombokVersion"
+        testCompileOnly "org.projectlombok:lombok:$lombokVersion"
+        testAnnotationProcessor "org.projectlombok:lombok:$lombokVersion"
 
-        // Jackson 3 (Spring Boot 4 uses tools.jackson)
-        implementation 'org.springframework.boot:spring-boot-starter-jackson'
-
-        testImplementation 'org.springframework.boot:spring-boot-starter-test'
-        testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-        testRuntimeOnly 'org.mockito:mockito-inline:5.2.0'
+        testImplementation 'io.quarkus:quarkus-junit'
+        testImplementation 'io.quarkus:quarkus-junit-mockito'
+        testImplementation 'io.rest-assured:rest-assured'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testImplementation 'org.mockito:mockito-core'
+        testImplementation 'org.mockito:mockito-junit-jupiter'
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testImplementation 'org.awaitility:awaitility'
         testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
         testImplementation platform("com.squareup.okhttp3:okhttp-bom:${okhttpBomVersion}")
@@ -311,6 +295,9 @@ subprojects {
     tasks.withType(JavaCompile).configureEach {
         options.encoding = "UTF-8"
         options.release = buildJavaMajorVersion
+        // Quarkus REST and config injection read parameter names at build time
+        options.compilerArgs.add("-parameters")
+        if (project.hasProperty("maxErrs")) { options.compilerArgs.addAll(["-Xmaxerrs", project.property("maxErrs").toString()]) }
         if (!project.hasProperty("noSpotless")) {
             dependsOn "spotlessApply"
         }
@@ -326,6 +313,7 @@ subprojects {
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
         jvmArgs '--enable-native-access=ALL-UNNAMED'
+        systemProperty 'java.util.logging.manager', 'org.jboss.logmanager.LogManager'
         systemProperty 'java.awt.headless', 'true'
         systemProperty 'apple.awt.UIElement', 'true'
 
@@ -474,64 +462,31 @@ subprojects {
     }
 
     if (name == 'stirling-pdf') {
-        apply plugin: 'org.springdoc.openapi-gradle-plugin'
+        def appJar = layout.buildDirectory.file("libs/stirling-pdf-${project.version}.jar")
+        def jvmRuntimeArgs = [
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=200",
+            "-XX:G1HeapRegionSize=4m",
+            "-XX:+ExplicitGCInvokesConcurrent",
+            "-XX:+UseStringDeduplication",
+            "-XX:+UseCompactObjectHeaders",
+            "--enable-native-access=ALL-UNNAMED"
+        ]
 
-        def openApiPort = rootProject.findProperty('openApiPort')?.toString()
-            ?: new ServerSocket(0).withCloseable { it.localPort }.toString()
+        // Runs the packaged uber-jar; quarkusDev is the hot-reload dev loop.
+        tasks.register("runApp", JavaExec) {
+            group = 'application'
+            description = 'Runs the packaged Stirling-PDF application'
+            dependsOn("quarkusBuild")
+            classpath = files(appJar)
+            // Same entry point as java -jar, so SPDFApplication.main applies its startup config
+            mainClass = 'stirling.software.SPDF.SPDFApplication'
+            def runtimeArgs = new ArrayList<String>(jvmRuntimeArgs)
+            if (rootProject.findProperty('serverPort')) {
+                runtimeArgs.add("-Dquarkus.http.port=${rootProject.property('serverPort')}")
+            }
 
-        openApi {
-            apiDocsUrl = "http://localhost:${openApiPort}/v1/api-docs"
-            customBootRun { args = ["--server.port=${openApiPort}"] }
-            outputDir = file("$projectDir")
-            outputFileName = "SwaggerDoc.json"
-            waitTimeInSeconds = 120
-        }
-
-        tasks.named("forkedSpringBootRun") {
-            dependsOn(":common:jar")
-            dependsOn(":proprietary:jar")
-        }
-
-        tasks.register("copySwaggerDoc", Copy) {
-            doNotTrackState("Writes SwaggerDoc.json to project root")
-            from(layout.projectDirectory.file("SwaggerDoc.json"))
-            into(rootProject.projectDir)
-            dependsOn("generateOpenApiDocs")
-        }
-
-        tasks.register("cleanSwaggerInBuild", Delete) {
-            doNotTrackState("Cleans up SwaggerDoc.json in build directory")
-            delete(layout.projectDirectory.file("SwaggerDoc.json"))
-            dependsOn("copySwaggerDoc")
-        }
-
-        tasks.named("copySwaggerDoc") {
-            finalizedBy("cleanSwaggerInBuild")
-        }
-
-        tasks.named("generateOpenApiDocs") {
-            finalizedBy("copySwaggerDoc")
-            doNotTrackState("OpenAPI plugin writes outside build directory")
-        }
-
-        tasks.named("bootRun") {
-            def runtimeArgs = [
-                "-XX:+UseG1GC",
-                "-XX:MaxGCPauseMillis=200",
-                "-XX:G1HeapRegionSize=4m",
-                "-XX:+ExplicitGCInvokesConcurrent",
-                "-XX:+UseStringDeduplication",
-                "-XX:+UseCompactObjectHeaders",
-                "--enable-native-access=ALL-UNNAMED"
-            ]
-
-            // Optional JaCoCo agent for e2e/cucumber backend coverage.
-            //
-            // Enabled with `-PjacocoAgent=true`. The default destfile lives
-            // outside the source tree so it doesn't poison a normal bootRun
-            // for a developer who forgot to pass the property. Override
-            // both with `-PjacocoExec=/path/to.exec` if you need a custom
-            // location (e.g. when sharing it with the Playwright runner).
+            // Optional JaCoCo agent for e2e/cucumber backend coverage, enabled with -PjacocoAgent=true.
             if (rootProject.hasProperty('jacocoAgent') &&
                 rootProject.property('jacocoAgent').toString() == 'true') {
                 def agentJar = rootProject.layout.buildDirectory
@@ -540,16 +495,7 @@ subprojects {
                         rootProject.layout.projectDirectory
                                 .file('.test-state/playwright/jacoco.exec').asFile.absolutePath
                         ).toString()
-                // The JaCoCo agent argument is a comma-separated key=value list,
-                // so a path that itself contains ',' or '=' would smuggle extra
-                // agent options (e.g. -PjacocoExec='out.exec,sessionid=evil').
-                // Today the value only comes from our own CI workflows, but
-                // validating defensively is cheap and silences Aikido.
-                //
-                // Control characters are checked via String.contains rather
-                // than inside a slashy regex character class - a literal NULL
-                // accidentally landing in the regex killed Groovy parsing on
-                // the previous attempt.
+                // The agent argument is a comma-separated key=value list; reject paths that would inject options.
                 def hasBadChar = execFile.find(/[,= ]/) != null ||
                         execFile.contains('\r') ||
                         execFile.contains('\n') ||
@@ -569,15 +515,62 @@ subprojects {
                     logger.lifecycle("JaCoCo agent attached: ${execFile}")
                 }
             }
-
-            // Lazy initialization defers bean creation until first use,
-            // reducing dev-mode RSS significantly (heap drops ~40-60%).
-            // Enable with: ./gradlew bootRun -PlazyInit=true
-            if (rootProject.findProperty('lazyInit') == 'true') {
-                runtimeArgs.add("-Dspring.main.lazy-initialization=true")
-                logger.lifecycle("Lazy initialization enabled (-PlazyInit=true)")
-            }
             jvmArgs = runtimeArgs
+        }
+
+        // Boots the packaged app on a free port and saves its OpenAPI document as SwaggerDoc.json
+        tasks.register("generateOpenApiDocs") {
+            group = 'documentation'
+            description = 'Generates SwaggerDoc.json from the running application'
+            dependsOn("quarkusBuild")
+            doNotTrackState("Writes SwaggerDoc.json to the project root")
+            def javaLauncher = javaToolchains.launcherFor { languageVersion = buildJavaLanguageVersion }
+            def openApiPort = (rootProject.findProperty('openApiPort')
+                ?: new ServerSocket(0).withCloseable { it.localPort }).toString()
+            def jarFile = appJar
+            def outFile = rootProject.layout.projectDirectory.file("SwaggerDoc.json")
+            doLast {
+                def cmd = [javaLauncher.get().executablePath.asFile.absolutePath] + jvmRuntimeArgs +
+                        ["-Dquarkus.http.port=${openApiPort}", "-jar", jarFile.get().asFile.absolutePath]
+                def proc = new ProcessBuilder(cmd.collect { it.toString() }).redirectErrorStream(true)
+                        .redirectOutput(layout.buildDirectory.file("openapi-boot.log").get().asFile).start()
+                try {
+                    def url = new URI("http://localhost:${openApiPort}/v1/api-docs").toURL()
+                    def deadline = System.currentTimeMillis() + 180_000
+                    String body = null
+                    while (body == null && System.currentTimeMillis() < deadline) {
+                        if (!proc.isAlive()) {
+                            throw new GradleException("Application exited before serving OpenAPI; see build/openapi-boot.log")
+                        }
+                        try {
+                            def conn = (HttpURLConnection) url.openConnection()
+                            conn.connectTimeout = 2000
+                            if (conn.responseCode == 200) {
+                                body = conn.inputStream.getText('UTF-8')
+                            }
+                        } catch (IOException ignored) {
+                            sleep(1000)
+                        }
+                    }
+                    if (body == null) {
+                        throw new GradleException("Timed out waiting for /v1/api-docs")
+                    }
+                    outFile.asFile.write(JsonOutput.prettyPrint(body), 'UTF-8')
+                    logger.lifecycle("Wrote ${outFile.asFile}")
+                } finally {
+                    proc.destroy()
+                    proc.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)
+                    if (proc.isAlive()) {
+                        proc.destroyForcibly()
+                    }
+                }
+            }
+        }
+
+        // Kept for task backend:swagger; generateOpenApiDocs already writes to the repo root
+        tasks.register("copySwaggerDoc") {
+            group = 'documentation'
+            dependsOn("generateOpenApiDocs")
         }
     }
 }
@@ -622,14 +615,6 @@ tasks.named('generateLicenseReport') {
 
 tasks.named('checkLicensePreparation') {
     inputs.file(moduleLicenseOverridesFile)
-}
-
-// Configure the forked spring boot run task to properly delegate to the stirling-pdf module
-tasks.named('forkedSpringBootRun') {
-    dependsOn ':stirling-pdf:bootRun'
-    doFirst {
-        println "Delegating forkedSpringBootRun to :stirling-pdf:bootRun"
-    }
 }
 
 spotless {
@@ -699,7 +684,8 @@ dependencies {
     }
     rootProject.ext.getEnv()
 
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation platform("io.quarkus.platform:quarkus-bom:${quarkusVersion}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
     testImplementation platform("com.squareup.okhttp3:okhttp-bom:${okhttpBomVersion}")
@@ -719,24 +705,16 @@ tasks.register('printVersion') {
     }
 }
 
-tasks.named('bootRun') {
+tasks.register('runApp') {
     group = 'application'
-    description = 'Delegates to :stirling-pdf:bootRun'
-    dependsOn ':stirling-pdf:bootRun'
-
-    doFirst {
-        println "Delegating to :stirling-pdf:bootRun"
-    }
+    description = 'Runs the packaged Stirling-PDF application'
+    dependsOn ':stirling-pdf:runApp'
 }
 
 tasks.named('build') {
     group = 'build'
-    description = 'Delegates to :stirling-pdf:bootJar'
-    dependsOn ':stirling-pdf:bootJar', 'buildRestartHelper', 'syncAppVersion'
-
-    doFirst {
-        println "Delegating to :stirling-pdf:bootJar"
-    }
+    description = 'Builds the runnable application jar'
+    dependsOn ':stirling-pdf:quarkusBuild', 'buildRestartHelper', 'syncAppVersion'
 }
 
 // Task to compile RestartHelper.java
@@ -786,8 +764,8 @@ tasks.withType(Test).configureEach {
 // ----------------------------------------------------------------------------
 // JaCoCo helpers used by CI for cucumber + Playwright (live backend) coverage.
 //
-// These let CI attach the JaCoCo agent to a running Spring Boot process
-// (gradle bootRun or the docker image, via JAVA_TOOL_OPTIONS) and then turn
+// These let CI attach the JaCoCo agent to a running application
+// (gradle runApp or the docker image, via JAVA_TOOL_OPTIONS) and then turn
 // the resulting .exec dump back into HTML + XML reports without anyone
 // hand-installing the JaCoCo CLI.
 // ----------------------------------------------------------------------------

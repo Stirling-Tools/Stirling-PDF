@@ -30,14 +30,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.StreamingResponseBody;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -428,8 +428,8 @@ class AiCreateControllerTest {
 
             controller.listSessions(-5, 10, false);
 
-            ArgumentCaptor<org.springframework.data.domain.PageRequest> pr =
-                    ArgumentCaptor.forClass(org.springframework.data.domain.PageRequest.class);
+            ArgumentCaptor<stirling.software.proprietary.data.PageRequest> pr =
+                    ArgumentCaptor.forClass(stirling.software.proprietary.data.PageRequest.class);
             verify(sessionService).listSessionSummariesForCurrentUser(pr.capture(), eq(false));
             assertThat(pr.getValue().getPageNumber()).isZero();
         }
@@ -442,8 +442,8 @@ class AiCreateControllerTest {
 
             controller.listSessions(0, 9999, false);
 
-            ArgumentCaptor<org.springframework.data.domain.PageRequest> pr =
-                    ArgumentCaptor.forClass(org.springframework.data.domain.PageRequest.class);
+            ArgumentCaptor<stirling.software.proprietary.data.PageRequest> pr =
+                    ArgumentCaptor.forClass(stirling.software.proprietary.data.PageRequest.class);
             verify(sessionService).listSessionSummariesForCurrentUser(pr.capture(), eq(false));
             assertThat(pr.getValue().getPageSize()).isEqualTo(50);
         }
@@ -456,8 +456,8 @@ class AiCreateControllerTest {
 
             controller.listSessions(0, 0, false);
 
-            ArgumentCaptor<org.springframework.data.domain.PageRequest> pr =
-                    ArgumentCaptor.forClass(org.springframework.data.domain.PageRequest.class);
+            ArgumentCaptor<stirling.software.proprietary.data.PageRequest> pr =
+                    ArgumentCaptor.forClass(stirling.software.proprietary.data.PageRequest.class);
             verify(sessionService).listSessionSummariesForCurrentUser(pr.capture(), eq(false));
             assertThat(pr.getValue().getPageSize()).isEqualTo(1);
         }

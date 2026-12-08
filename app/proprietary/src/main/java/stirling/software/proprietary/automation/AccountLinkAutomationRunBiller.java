@@ -2,14 +2,16 @@ package stirling.software.proprietary.automation;
 
 import java.util.List;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.service.LicenseServiceInterface;
+import stirling.software.common.util.Beans;
 import stirling.software.proprietary.accountlink.DeviceCredentialStore;
 import stirling.software.proprietary.accountlink.EntitlementCache;
 import stirling.software.proprietary.accountlink.FreeTierUsageService;
@@ -30,8 +32,8 @@ import stirling.software.proprietary.billing.UnitCalcPolicy;
  * without workflow-window deduplication.
  */
 @Slf4j
-@Component
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
         havingValue = "true",
@@ -40,13 +42,13 @@ public class AccountLinkAutomationRunBiller implements AutomationRunBiller {
 
     private final LicenseServiceInterface licenseService;
     private final EntitlementCache entitlementCache;
-    private final ObjectProvider<UsageMeterService> meterProvider;
+    private final Instance<UsageMeterService> meterProvider;
     private final DeviceCredentialStore credentialStore;
     private final FreeTierUsageService freeTierUsageService;
 
     public AccountLinkAutomationRunBiller(
             EntitlementCache entitlementCache,
-            ObjectProvider<UsageMeterService> meterProvider,
+            Instance<UsageMeterService> meterProvider,
             DeviceCredentialStore credentialStore,
             FreeTierUsageService freeTierUsageService,
             LicenseServiceInterface licenseService) {
@@ -69,7 +71,7 @@ public class AccountLinkAutomationRunBiller implements AutomationRunBiller {
             freeTierUsageService.accrue(BillingCategory.AUTOMATION, units, null);
             return;
         }
-        UsageMeterService meter = meterProvider.getIfAvailable();
+        UsageMeterService meter = Beans.getIfAvailable(meterProvider);
         if (meter == null) {
             return; // metering switch off
         }

@@ -10,13 +10,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.Factories.ReplaceAndInvertColorFactory;
+import stirling.software.common.io.InputStreamResource;
 import stirling.software.common.model.api.misc.HighContrastColorCombination;
 import stirling.software.common.model.api.misc.ReplaceAndInvert;
 import stirling.software.common.util.misc.ReplaceAndInvertColorStrategy;
+import stirling.software.common.web.MultipartFile;
 
 @ExtendWith(MockitoExtension.class)
 class ReplaceAndInvertColorServiceExtendedTest {

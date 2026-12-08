@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.service.LineArtConversionService;
 
 class EndpointConfigurationTest {
 
@@ -59,7 +60,12 @@ class EndpointConfigurationTest {
                                 "OpenCV",
                                 "ImageMagick"));
         EndpointConfiguration endpoints =
-                new EndpointConfiguration(properties, false, null, (in, out, t, e) -> {});
+                new EndpointConfiguration(
+                        properties,
+                        false,
+                        null,
+                        stirling.software.common.test.Instances.<LineArtConversionService>of(
+                                (in, out, t, e) -> {}));
 
         for (String endpoint :
                 List.of(
@@ -100,7 +106,12 @@ class EndpointConfigurationTest {
         assertFalse(
                 new EndpointConfiguration(properties, false, null, null).isGroupEnabled("LineArt"));
         assertTrue(
-                new EndpointConfiguration(properties, false, null, (in, out, t, e) -> {})
+                new EndpointConfiguration(
+                                properties,
+                                false,
+                                null,
+                                stirling.software.common.test.Instances
+                                        .<LineArtConversionService>of((in, out, t, e) -> {}))
                         .isGroupEnabled("LineArt"));
     }
 
@@ -109,7 +120,12 @@ class EndpointConfigurationTest {
         ApplicationProperties properties = new ApplicationProperties();
         properties.getEndpoints().setGroupsToRemove(List.of("LineArt"));
         EndpointConfiguration endpoints =
-                new EndpointConfiguration(properties, false, null, (in, out, t, e) -> {});
+                new EndpointConfiguration(
+                        properties,
+                        false,
+                        null,
+                        stirling.software.common.test.Instances.<LineArtConversionService>of(
+                                (in, out, t, e) -> {}));
 
         assertFalse(endpoints.isGroupEnabled("LineArt"));
         assertTrue(endpoints.isEndpointEnabled("compress-pdf"));

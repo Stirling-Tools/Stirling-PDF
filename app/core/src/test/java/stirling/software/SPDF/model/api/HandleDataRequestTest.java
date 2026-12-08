@@ -4,8 +4,9 @@ import static org.assertj.core.api.Assertions.*;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("HandleDataRequest")
 class HandleDataRequestTest {
@@ -15,7 +16,8 @@ class HandleDataRequestTest {
     void roundTrip() {
         HandleDataRequest req = new HandleDataRequest();
         MultipartFile[] files = {
-            new MockMultipartFile("a", new byte[] {1}), new MockMultipartFile("b", new byte[] {2})
+            new InMemoryMultipartFile("a", new byte[] {1}),
+            new InMemoryMultipartFile("b", new byte[] {2})
         };
         req.setFileInput(files);
         req.setJson("{\"name\":\"pipeline\"}");
@@ -29,7 +31,7 @@ class HandleDataRequestTest {
     @DisplayName("equal arrays with same content are equal; different content not")
     void arrayEquality() {
         HandleDataRequest a = new HandleDataRequest();
-        a.setFileInput(new MultipartFile[] {new MockMultipartFile("a", new byte[] {1})});
+        a.setFileInput(new MultipartFile[] {new InMemoryMultipartFile("a", new byte[] {1})});
         a.setJson("same");
 
         HandleDataRequest b = new HandleDataRequest();
@@ -39,7 +41,7 @@ class HandleDataRequestTest {
         assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
 
         HandleDataRequest c = new HandleDataRequest();
-        c.setFileInput(new MultipartFile[] {new MockMultipartFile("z", new byte[] {9})});
+        c.setFileInput(new MultipartFile[] {new InMemoryMultipartFile("z", new byte[] {9})});
         c.setJson("same");
         assertThat(a).isNotEqualTo(c);
     }

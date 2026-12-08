@@ -5,10 +5,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.oauth2.core.OAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
-import org.springframework.security.oauth2.jwt.Jwt;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.OAuth2Error;
+import stirling.software.common.security.oauth2.OAuth2TokenValidator;
+import stirling.software.common.security.oauth2.OAuth2TokenValidatorResult;
 
 /**
  * RFC 8707 audience binding: a JWT at the MCP endpoint must list this server's resource id (or one

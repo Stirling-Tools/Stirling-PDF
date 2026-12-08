@@ -5,16 +5,15 @@ import java.text.ParseException;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.security.oauth2.jwt.BadJwtException;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
-
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
+import stirling.software.common.security.BadJwtException;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.JwtDecoder;
+import stirling.software.common.security.JwtException;
 import stirling.software.proprietary.security.service.JwtService;
 
 /** Verifies builtin MCP tokens against the app's own keys, resolving the kid locally. */

@@ -17,15 +17,13 @@ import java.util.concurrent.Executor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.aop.framework.ProxyFactory;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.authorization.method.AuthorizationManagerBeforeMethodInterceptor;
-import org.springframework.security.authorization.method.PreAuthorizeAuthorizationManager;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
+
+import io.quarkus.security.ForbiddenException;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.service.TaskManager;
 import stirling.software.proprietary.model.api.ai.AiEngineStatus;
@@ -35,6 +33,8 @@ import stirling.software.proprietary.service.AiEngineRouter;
 import stirling.software.proprietary.service.AiFeatureGate;
 import stirling.software.proprietary.service.AiWorkflowService;
 import stirling.software.proprietary.service.CloudStatusProbe;
+import stirling.software.proprietary.testsupport.forkb.Interceptors;
+import stirling.software.proprietary.testsupport.forkb.RolesAllowedEnforcer;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -88,21 +88,20 @@ class AiEngineControllerStatusTest {
                                 "someone", "n/a", List.of(new SimpleGrantedAuthority(role))));
     }
 
-    /** The controller behind the same @PreAuthorize interceptor Spring installs. */
+    /** The controller behind the method-security interceptors the app installs. */
     private AiEngineController secured() {
-        ProxyFactory factory = new ProxyFactory(controller);
-        factory.setProxyTargetClass(true);
-        factory.addAdvisor(
-                AuthorizationManagerBeforeMethodInterceptor.preAuthorize(
-                        new PreAuthorizeAuthorizationManager()));
-        return (AiEngineController) factory.getProxy();
+        return Interceptors.proxy(
+                AiEngineController.class,
+                controller,
+                new RolesAllowedEnforcer(),
+                Interceptors.preAuthorize());
     }
 
     @Test
     void statusRefusesUsersWhoAreNotAdmins() throws Exception {
         signInAs("ROLE_USER");
 
-        assertThrows(AccessDeniedException.class, () -> secured().status());
+        assertThrows(ForbiddenException.class, () -> secured().status());
         verify(engine, never()).get(anyString(), any(), any());
     }
 

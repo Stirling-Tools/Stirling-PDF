@@ -1,12 +1,12 @@
 package stirling.software.proprietary.workflow.service;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
 import stirling.software.proprietary.workflow.model.WorkflowSession;
@@ -14,7 +14,7 @@ import stirling.software.proprietary.workflow.model.WorkflowSession;
 /**
  * Publishes the signed document and clears credentials atomically while holding the session lock.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class SigningSessionFinalizationService {
     private final WorkflowSessionService workflowSessionService;
@@ -24,7 +24,7 @@ public class SigningSessionFinalizationService {
      * Requires at least one accepted signature; any failure leaves the session open for retry.
      * Retains the original PDF and its required database reference for session history.
      */
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackOn = Exception.class)
     public FinalizedDocument finalizeSession(String sessionId, User owner) throws Exception {
         WorkflowSession session =
                 workflowSessionService.lockActiveSessionForOwner(sessionId, owner);

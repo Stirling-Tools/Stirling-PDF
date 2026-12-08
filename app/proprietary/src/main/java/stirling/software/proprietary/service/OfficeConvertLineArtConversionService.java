@@ -3,7 +3,7 @@ package stirling.software.proprietary.service;
 import java.io.IOException;
 import java.nio.file.Path;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -11,7 +11,7 @@ import stirling.software.common.service.LineArtConversionService;
 import stirling.software.officeconvert.lineart.LineArt;
 
 @Slf4j
-@Service
+@ApplicationScoped
 public class OfficeConvertLineArtConversionService implements LineArtConversionService {
 
     @Override

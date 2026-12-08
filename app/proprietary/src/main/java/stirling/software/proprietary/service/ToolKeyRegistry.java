@@ -2,7 +2,7 @@ package stirling.software.proprietary.service;
 
 import java.util.Set;
 
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 /**
  * The tool keys this install will record and rank. Usage rows are keyed by whatever the browser
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * override beside it. {@code ToolKeyRegistryTest} parses those files and fails when the two drift,
  * so adding a tool to the frontend fails the build until it is added here.
  */
-@Component
+@ApplicationScoped
 public class ToolKeyRegistry {
 
     static final Set<String> DEFAULT_KEYS =

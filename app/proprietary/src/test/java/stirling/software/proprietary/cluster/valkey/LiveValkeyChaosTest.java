@@ -8,14 +8,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
-import org.springframework.dao.DataAccessException;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
+
+import io.lettuce.core.RedisException;
 
 import stirling.software.common.model.ApplicationProperties;
 
@@ -38,7 +37,7 @@ class LiveValkeyChaosTest {
 
     private boolean paused;
 
-    private LettuceConnectionFactory productionFactory() {
+    private ValkeyTemplate productionTemplate() {
         ApplicationProperties p = new ApplicationProperties();
         p.getCluster().setEnabled(true);
         p.getCluster().setBackplane("valkey");
@@ -46,8 +45,8 @@ class LiveValkeyChaosTest {
                 .getValkey()
                 .setUrl("redis://" + VALKEY.getHost() + ":" + VALKEY.getMappedPort(6379));
         p.getCluster().getNode().setId("chaos");
-        // Built via the production bean so the real 2s commandTimeout is in effect.
-        return new ValkeyConnectionConfiguration(p).valkeyConnectionFactory();
+        // Built via the production path so the real 2s commandTimeout is in effect.
+        return new ValkeyConnectionConfiguration(p).connect();
     }
 
     private void pause() {
@@ -74,16 +73,15 @@ class LiveValkeyChaosTest {
     @Test
     @DisplayName("frozen Valkey fails a command in seconds (2s timeout), not Lettuce's 60s default")
     void commandTimeoutFiresUnderPartition() {
-        LettuceConnectionFactory factory = productionFactory();
+        ValkeyTemplate t = productionTemplate();
         try {
-            StringRedisTemplate t = new StringRedisTemplate(factory);
-            t.opsForValue().set("chaos:k", "before");
-            assertEquals("before", t.opsForValue().get("chaos:k"));
+            t.execute(c -> c.set("chaos:k", "before"));
+            assertEquals("before", t.execute(c -> c.get("chaos:k")));
 
             pause();
             long start = System.nanoTime();
-            // DataAccessException is spring-data-redis's wrapper for the Lettuce timeout.
-            assertThrows(DataAccessException.class, () -> t.opsForValue().get("chaos:k"));
+            // RedisCommandTimeoutException, a RedisException, is Lettuce's command timeout.
+            assertThrows(RedisException.class, () -> t.execute(c -> c.get("chaos:k")));
             long elapsedMs = (System.nanoTime() - start) / 1_000_000;
             assertTrue(
                     elapsedMs < 15_000,
@@ -97,7 +95,7 @@ class LiveValkeyChaosTest {
             long deadline = System.currentTimeMillis() + 10_000;
             while (System.currentTimeMillis() < deadline) {
                 try {
-                    recovered = t.opsForValue().get("chaos:k");
+                    recovered = t.execute(c -> c.get("chaos:k"));
                     break;
                 } catch (RuntimeException retry) {
                     Thread.sleep(250);
@@ -107,7 +105,7 @@ class LiveValkeyChaosTest {
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
         } finally {
-            factory.destroy();
+            t.close();
         }
     }
 }

@@ -1,13 +1,13 @@
 package stirling.software.proprietary.policy.output;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import stirling.software.proprietary.policy.ledger.ProcessedLedger;
 import stirling.software.proprietary.policy.microsoft.DriveFile;
 import stirling.software.proprietary.policy.microsoft.MicrosoftCloudDrive;
 import stirling.software.proprietary.policy.microsoft.MicrosoftDriveConfig;
 
-@Service
+@ApplicationScoped
 public class MicrosoftDriveOutputSink
         extends CloudDriveOutputSink<MicrosoftDriveConfig, DriveFile> {
 

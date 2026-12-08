@@ -22,9 +22,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.EmptyResultDataAccessException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import stirling.software.proprietary.data.EmptyResultDataAccessException;
+import stirling.software.proprietary.data.JdbcTemplate;
+import stirling.software.proprietary.data.RowMapper;
 
 import stirling.software.saas.payg.stripe.StripeSubscriptionDao.PriceRate;
 import stirling.software.saas.payg.stripe.StripeSubscriptionDao.SubscriptionBilling;

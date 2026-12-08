@@ -1,14 +1,13 @@
 package stirling.software.SPDF.config;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Scope;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.configuration.interfaces.ShowAdminInterface;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.Beans;
 
-@Configuration
+@ApplicationScoped
 class AppUpdateService {
 
     private final ApplicationProperties applicationProperties;
@@ -16,14 +15,12 @@ class AppUpdateService {
     private final ShowAdminInterface showAdmin;
 
     public AppUpdateService(
-            ApplicationProperties applicationProperties,
-            @Autowired(required = false) ShowAdminInterface showAdmin) {
+            ApplicationProperties applicationProperties, Instance<ShowAdminInterface> showAdmin) {
         this.applicationProperties = applicationProperties;
-        this.showAdmin = showAdmin;
+        this.showAdmin = Beans.getIfAvailable(showAdmin);
     }
 
-    @Bean(name = "shouldShow")
-    @Scope("request")
+    // Was an unused request-scoped bean; kept as a plain method
     public boolean shouldShow() {
         boolean showUpdate = applicationProperties.getSystem().isShowUpdate();
         boolean showAdminResult = showAdmin == null || showAdmin.getShowUpdateOnlyAdmins();

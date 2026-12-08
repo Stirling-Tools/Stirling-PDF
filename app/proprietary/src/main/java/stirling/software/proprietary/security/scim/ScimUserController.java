@@ -9,22 +9,31 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.RestQuery;
 
-import io.swagger.v3.oas.annotations.Hidden;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PATCH;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.api.HiddenApi;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.PreAuthorize;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.ServletUriComponentsBuilder;
 import stirling.software.proprietary.security.config.EnterpriseEndpoint;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.AuthenticationType;
@@ -34,11 +43,11 @@ import stirling.software.proprietary.security.service.SaveUserRequest;
 import stirling.software.proprietary.security.service.UserService;
 
 /** SCIM 2.0 user provisioning (RFC 7644) for identity providers such as Okta and Entra ID. */
-@Hidden
+@HiddenApi
 @EnterpriseEndpoint
-@Profile("!saas")
-@RestController
-@RequestMapping("/api/v1/scim/v2/Users")
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/scim/v2/Users")
 @PreAuthorize("hasAuthority('" + ScimTokenFilter.AUTHORITY + "')")
 @Slf4j
 @RequiredArgsConstructor
@@ -54,11 +63,11 @@ public class ScimUserController {
     private final UserRepository userRepository;
     private final ApplicationProperties.Security security;
 
-    @GetMapping
+    @GET
     public Map<String, Object> list(
-            @RequestParam(required = false) String filter,
-            @RequestParam(defaultValue = "1") int startIndex,
-            @RequestParam(defaultValue = "100") int count) {
+            @RestQuery String filter,
+            @RestQuery @DefaultValue("1") int startIndex,
+            @RestQuery @DefaultValue("100") int count) {
         List<User> users;
         if (filter == null) {
             users = userRepository.findAll();
@@ -85,14 +94,14 @@ public class ScimUserController {
                 "Resources", page);
     }
 
-    @GetMapping("/{id}")
-    public Map<String, Object> get(@PathVariable long id) {
+    @GET
+    @Path("/{id}")
+    public Map<String, Object> get(@RestPath long id) {
         return toScim(find(id));
     }
 
-    @PostMapping
-    public ResponseEntity<Map<String, Object>> create(@RequestBody Map<String, Object> body)
-            throws Exception {
+    @POST
+    public ResponseEntity<Map<String, Object>> create(Map<String, Object> body) throws Exception {
         if (!(attr(body, "userName") instanceof String userName) || userName.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "userName is required");
         }
@@ -119,18 +128,19 @@ public class ScimUserController {
         return ResponseEntity.created(location(user)).body(toScim(user));
     }
 
-    @PutMapping("/{id}")
-    @Transactional(rollbackFor = Exception.class)
-    public Map<String, Object> replace(@PathVariable long id, @RequestBody Map<String, Object> body)
+    @PUT
+    @Path("/{id}")
+    @Transactional(rollbackOn = Exception.class)
+    public Map<String, Object> replace(@RestPath long id, Map<String, Object> body)
             throws Exception {
         return toScim(apply(findModifiable(id), body));
     }
 
     // One transaction so a failing operation rolls back the ones before it.
-    @PatchMapping("/{id}")
-    @Transactional(rollbackFor = Exception.class)
-    public Map<String, Object> patch(@PathVariable long id, @RequestBody Map<String, Object> body)
-            throws Exception {
+    @PATCH
+    @Path("/{id}")
+    @Transactional(rollbackOn = Exception.class)
+    public Map<String, Object> patch(@RestPath long id, Map<String, Object> body) throws Exception {
         User user = findModifiable(id);
         if (!(attr(body, "Operations") instanceof List<?> operations) || operations.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Operations is required");
@@ -160,8 +170,9 @@ public class ScimUserController {
         return toScim(user);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable long id) throws Exception {
+    @DELETE
+    @Path("/{id}")
+    public ResponseEntity<Void> delete(@RestPath long id) throws Exception {
         User user = findModifiable(id);
         if (security.isScimDeleteRemovesUser()) {
             userService.deleteUser(user.getUsername());
@@ -172,7 +183,6 @@ public class ScimUserController {
         return ResponseEntity.noContent().build();
     }
 
-    @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> error(ResponseStatusException e) {
         return ResponseEntity.status(e.getStatusCode())
                 .body(
@@ -182,13 +192,25 @@ public class ScimUserController {
                                 "detail", String.valueOf(e.getReason())));
     }
 
-    @ExceptionHandler({UserLimitExceededException.class, IllegalArgumentException.class})
+    @org.jboss.resteasy.reactive.server.ServerExceptionMapper(ResponseStatusException.class)
+    public jakarta.ws.rs.core.Response errorMapping(ResponseStatusException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(error(e), 200);
+    }
+
     public ResponseEntity<Map<String, Object>> rejected(RuntimeException e) {
         HttpStatus status =
                 e instanceof UserLimitExceededException
                         ? HttpStatus.FORBIDDEN
                         : HttpStatus.BAD_REQUEST;
         return error(new ResponseStatusException(status, e.getMessage()));
+    }
+
+    @org.jboss.resteasy.reactive.server.ServerExceptionMapper({
+        UserLimitExceededException.class,
+        IllegalArgumentException.class
+    })
+    public jakarta.ws.rs.core.Response rejectedMapping(RuntimeException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(rejected(e), 200);
     }
 
     private User apply(User user, Map<?, ?> attrs) throws Exception {

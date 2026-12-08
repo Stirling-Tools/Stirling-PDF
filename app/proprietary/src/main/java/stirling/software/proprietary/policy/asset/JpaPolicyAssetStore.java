@@ -4,11 +4,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 import stirling.software.proprietary.integration.crypto.CredentialEncryption;
 
 /**
@@ -16,7 +17,7 @@ import stirling.software.proprietary.integration.crypto.CredentialEncryption;
  * here rather than by an attribute converter, so the metadata reads (list, validate, clean up)
  * never decrypt - only {@link #content} does.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class JpaPolicyAssetStore implements PolicyAssetStore {
 
@@ -49,7 +50,7 @@ public class JpaPolicyAssetStore implements PolicyAssetStore {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<byte[]> content(String id) {
         // The only read of the data column, and so the only decrypt.
         return repository

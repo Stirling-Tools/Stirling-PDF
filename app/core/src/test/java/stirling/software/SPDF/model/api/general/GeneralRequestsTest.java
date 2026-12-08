@@ -5,7 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
 
 class GeneralRequestsTest {
 
@@ -24,7 +25,7 @@ class GeneralRequestsTest {
         void setterAndEquality() {
             RotatePDFRequest a = new RotatePDFRequest();
             a.setAngle(180);
-            a.setFileInput(new MockMultipartFile("f", new byte[] {1}));
+            a.setFileInput(new InMemoryMultipartFile("f", new byte[] {1}));
 
             RotatePDFRequest b = new RotatePDFRequest();
             b.setAngle(180);

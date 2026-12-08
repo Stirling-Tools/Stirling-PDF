@@ -1,25 +1,24 @@
 package stirling.software.common.annotations;
 
-import java.lang.annotation.*;
+import java.lang.annotation.Documented;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 
-import org.springframework.core.annotation.AliasFor;
-import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import jakarta.enterprise.util.Nonbinding;
+import jakarta.interceptor.InterceptorBinding;
 
 /**
- * Shortcut for a POST endpoint that is executed through the Stirling "auto‑job" framework.
+ * Marks a POST endpoint that runs through the Stirling "auto-job" framework. Pair it with
+ * {@code @POST}, {@code @Path} and {@code @Consumes}; {@code AutoJobInterceptor} does the work.
  *
  * <p>Behaviour notes:
  *
  * <ul>
- *   <li>The endpoint is registered with {@code POST} and, by default, consumes {@code
- *       multipart/form-data} unless you override {@link #consumes()}.
- *   <li>When the client supplies {@code ?async=true} the call is handed to {@link
+ *   <li>When the client supplies {@code async=true} the call is handed to {@link
  *       stirling.software.common.service.JobExecutorService JobExecutorService} where it may be
- *       queued, retried, tracked and subject to time‑outs. For synchronous (default) invocations
+ *       queued, retried, tracked and subject to time-outs. For synchronous (default) invocations
  *       these advanced options are ignored.
  *   <li>Progress information (see {@link #trackProgress()}) is stored in {@link
  *       stirling.software.common.service.TaskManager TaskManager} and can be polled via <code>
@@ -28,20 +27,11 @@ import io.swagger.v3.oas.annotations.parameters.RequestBody;
  *
  * <p>Unless stated otherwise an attribute only affects <em>async</em> execution.
  */
-@Target(ElementType.METHOD)
+@Target({ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
-@RequestMapping(method = RequestMethod.POST)
-@RequestBody(required = true)
+@InterceptorBinding
 public @interface AutoJobPostMapping {
-
-    /** Alias for {@link RequestMapping#value} – the path mapping of the endpoint. */
-    @AliasFor(annotation = RequestMapping.class, attribute = "value")
-    String[] value() default {};
-
-    /** MIME types this endpoint accepts. Defaults to {@code multipart/form-data}. */
-    @AliasFor(annotation = RequestMapping.class, attribute = "consumes")
-    String[] consumes() default {MediaType.MULTIPART_FORM_DATA_VALUE};
 
     /**
      * Maximum execution time in milliseconds before the job is aborted. A negative value means "use
@@ -49,14 +39,16 @@ public @interface AutoJobPostMapping {
      *
      * <p>Only honoured when {@code async=true}.
      */
+    @Nonbinding
     long timeout() default -1;
 
     /**
      * Total number of attempts (initial + retries). Must be at least&nbsp;1. Retries are executed
-     * with exponential back‑off.
+     * with exponential back-off.
      *
      * <p>Only honoured when {@code async=true}.
      */
+    @Nonbinding
     int retryCount() default 1;
 
     /**
@@ -64,6 +56,7 @@ public @interface AutoJobPostMapping {
      *
      * <p>Only honoured when {@code async=true}.
      */
+    @Nonbinding
     boolean trackProgress() default true;
 
     /**
@@ -72,6 +65,7 @@ public @interface AutoJobPostMapping {
      *
      * <p>Only honoured when {@code async=true}.
      */
+    @Nonbinding
     boolean queueable() default false;
 
     /**
@@ -82,5 +76,6 @@ public @interface AutoJobPostMapping {
      * AutoJobPostMappingWeightTest} fails the build if any endpoint leaves it unset. Runtime
      * readers clamp the value into {@code [1, 100]}.
      */
+    @Nonbinding
     int resourceWeight() default Integer.MIN_VALUE;
 }

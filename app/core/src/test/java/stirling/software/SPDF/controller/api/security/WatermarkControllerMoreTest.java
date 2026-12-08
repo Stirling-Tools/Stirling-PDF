@@ -34,17 +34,17 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.security.AddWatermarkRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Gap coverage for {@link WatermarkController}: the image watermark path, the convert-to-image
@@ -102,7 +102,7 @@ class WatermarkControllerMoreTest {
     private AddWatermarkRequest baseRequest() {
         AddWatermarkRequest request = new AddWatermarkRequest();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "in.pdf", MediaType.APPLICATION_PDF_VALUE, simplePdfBytes));
         request.setAlphabet("roman");
         request.setFontSize(30);
@@ -125,7 +125,7 @@ class WatermarkControllerMoreTest {
             AddWatermarkRequest request = baseRequest();
             request.setWatermarkType("image");
             request.setWatermarkImage(
-                    new MockMultipartFile("watermarkImage", "wm.png", "image/png", pngBytes));
+                    new InMemoryMultipartFile("watermarkImage", "wm.png", "image/png", pngBytes));
 
             ResponseEntity<Resource> response = controller.addWatermark(request);
 
@@ -141,7 +141,7 @@ class WatermarkControllerMoreTest {
             request.setWatermarkType("image");
             request.setRotation(30);
             request.setWatermarkImage(
-                    new MockMultipartFile("watermarkImage", "wm.png", "image/png", pngBytes));
+                    new InMemoryMultipartFile("watermarkImage", "wm.png", "image/png", pngBytes));
 
             ResponseEntity<Resource> response = controller.addWatermark(request);
 
@@ -208,7 +208,7 @@ class WatermarkControllerMoreTest {
         private AddWatermarkRequest minimalRequest() {
             AddWatermarkRequest request = new AddWatermarkRequest();
             request.setFileInput(
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "in.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -272,7 +272,7 @@ class WatermarkControllerMoreTest {
     void pathTraversalRejected() {
         AddWatermarkRequest request = baseRequest();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput",
                         "../evil.pdf",
                         MediaType.APPLICATION_PDF_VALUE,

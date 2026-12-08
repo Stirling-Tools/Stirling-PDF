@@ -7,16 +7,6 @@ import java.sql.SQLException;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
-import org.springframework.security.authentication.LockedException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
-import org.springframework.security.oauth2.core.user.OAuth2User;
-import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
-import org.springframework.security.web.savedrequest.SavedRequest;
-
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,7 +17,16 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.exception.UnsupportedProviderException;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.LockedException;
+import stirling.software.common.security.OAuth2AuthenticationToken;
+import stirling.software.common.security.OAuth2User;
+import stirling.software.common.security.SavedRequest;
+import stirling.software.common.security.UserDetails;
+import stirling.software.common.security.web.SavedRequestAwareAuthenticationSuccessHandler;
 import stirling.software.common.util.RequestUriUtils;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.ResponseCookie;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;

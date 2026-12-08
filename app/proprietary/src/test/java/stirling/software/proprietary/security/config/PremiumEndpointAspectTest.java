@@ -5,13 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import org.aspectj.lang.ProceedingJoinPoint;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.interceptor.InvocationContext;
 
 import stirling.software.common.service.LicenseServiceInterface;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 
 /**
  * The tier is not fixed for the life of the process, so this gate must not answer from a copy of
@@ -23,8 +24,8 @@ class PremiumEndpointAspectTest {
     private final LicenseServiceInterface licenseService = mock(LicenseServiceInterface.class);
     private final PremiumEndpointAspect aspect = new PremiumEndpointAspect(licenseService);
 
-    private ProceedingJoinPoint joinPointReturning(String value) throws Throwable {
-        ProceedingJoinPoint point = mock(ProceedingJoinPoint.class);
+    private InvocationContext joinPointReturning(String value) throws Exception {
+        InvocationContext point = mock(InvocationContext.class);
         when(point.proceed()).thenReturn(value);
         return point;
     }

@@ -11,17 +11,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.jboss.resteasy.reactive.RestForm;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationContext;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.DefaultValue;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.EndpointRegistry;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -32,16 +30,15 @@ class McpToolCatalogTest {
 
     @Test
     void isInvocableMethod_excludesDeleteAndGet() {
-        assertTrue(McpToolCatalog.isInvocableMethod(Set.of(RequestMethod.POST)));
-        assertTrue(McpToolCatalog.isInvocableMethod(Set.of(RequestMethod.PUT)));
+        assertTrue(McpToolCatalog.isInvocableMethod(Set.of("POST")));
+        assertTrue(McpToolCatalog.isInvocableMethod(Set.of("PUT")));
         // DELETE/GET handlers must never be cataloged as runnable tools.
-        assertFalse(McpToolCatalog.isInvocableMethod(Set.of(RequestMethod.DELETE)));
-        assertFalse(McpToolCatalog.isInvocableMethod(Set.of(RequestMethod.GET)));
+        assertFalse(McpToolCatalog.isInvocableMethod(Set.of("DELETE")));
+        assertFalse(McpToolCatalog.isInvocableMethod(Set.of("GET")));
         // Empty method set (matches all verbs) is not invocable.
         assertFalse(McpToolCatalog.isInvocableMethod(Set.of()));
         // Multi-verb mapping including POST stays invocable.
-        assertTrue(
-                McpToolCatalog.isInvocableMethod(Set.of(RequestMethod.POST, RequestMethod.DELETE)));
+        assertTrue(McpToolCatalog.isInvocableMethod(Set.of("POST", "DELETE")));
     }
 
     @Test
@@ -176,8 +173,8 @@ class McpToolCatalogTest {
     }
 
     private McpToolCatalog catalogWithEndpointsEnabled(ApplicationProperties props) {
-        ApplicationContext ctx = mock(ApplicationContext.class);
-        when(ctx.getBeansOfType(RequestMappingHandlerMapping.class)).thenReturn(Map.of());
+        EndpointRegistry ctx = mock(EndpointRegistry.class);
+        when(ctx.getEndpoints()).thenReturn(List.of());
         EndpointConfiguration endpoints = mock(EndpointConfiguration.class);
         when(endpoints.isEndpointEnabledForUri(anyString())).thenReturn(true);
         return new McpToolCatalog(ctx, endpoints, props, mapper);
@@ -221,27 +218,26 @@ class McpToolCatalogTest {
 
     @Test
     void catalogIncludesBodyAndHandlerParametersWithAllRequiredNames() throws Exception {
-        ApplicationContext ctx = mock(ApplicationContext.class);
-        RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
-        HandlerMethod handler =
-                new HandlerMethod(
-                        new MixedHandler(),
+        EndpointRegistry ctx = mock(EndpointRegistry.class);
+        EndpointRegistry.Endpoint route =
+                new EndpointRegistry.Endpoint(
+                        Set.of("POST"),
+                        "/api/v1/misc/mixed",
+                        Set.of(),
+                        Set.of(),
+                        MixedHandler.class,
                         MixedHandler.class.getDeclaredMethod(
                                 "convert",
                                 MixedRequest.class,
                                 String.class,
                                 String.class,
                                 boolean.class));
-        RequestMappingInfo route =
-                RequestMappingInfo.paths("/api/v1/misc/mixed").methods(RequestMethod.POST).build();
-        when(mapping.getHandlerMethods()).thenReturn(Map.of(route, handler));
-        when(ctx.getBeansOfType(RequestMappingHandlerMapping.class))
-                .thenReturn(Map.of("api", mapping));
+        when(ctx.getEndpoints()).thenReturn(List.of(route));
         EndpointConfiguration endpoints = mock(EndpointConfiguration.class);
         when(endpoints.isEndpointEnabledForUri(anyString())).thenReturn(true);
         McpToolCatalog catalog =
                 new McpToolCatalog(ctx, endpoints, new ApplicationProperties(), mapper);
-        catalog.discover();
+        catalog.discover(null);
 
         var schema = catalog.findByOperationId("mixed").orElseThrow().paramSchema();
         assertTrue(schema.path("properties").has("title"));
@@ -264,17 +260,16 @@ class McpToolCatalogTest {
     }
 
     static class MixedRequest {
-        @io.swagger.v3.oas.annotations.media.Schema(description = "Body title")
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "Body title")
         @jakarta.validation.constraints.NotBlank
         String title;
     }
 
     static class MixedHandler {
         public void convert(
-                @ModelAttribute MixedRequest body,
-                @RequestParam(name = "title") String title,
-                @RequestParam(name = "locale") String locale,
-                @RequestParam(name = "useStirlingOfficeConvert", defaultValue = "false")
-                        boolean office) {}
+                MixedRequest body,
+                @RestForm("title") @NotNull String title,
+                @RestForm("locale") @NotNull String locale,
+                @RestForm("useStirlingOfficeConvert") @DefaultValue("false") boolean office) {}
     }
 }

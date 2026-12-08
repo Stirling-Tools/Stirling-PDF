@@ -2,48 +2,45 @@ package stirling.software.proprietary.mcp.catalog;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.ApplicationContext;
-import org.springframework.context.event.ContextRefreshedEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.core.MethodParameter;
-import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.eclipse.microprofile.openapi.annotations.Operation;
 
-import io.swagger.v3.oas.annotations.Operation;
+import io.quarkus.runtime.StartupEvent;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.EndpointRegistry;
+import stirling.software.common.web.mvc.HandlerMethod;
+import stirling.software.common.web.mvc.MethodParameter;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Discovers MCP-exposable operations and caches a per-op {@link OperationMeta}. Refreshed on {@link
- * ContextRefreshedEvent} and filtered on read by {@link
+ * Discovers MCP-exposable operations and caches a per-op {@link OperationMeta}. Built at startup
+ * from {@link EndpointRegistry} and filtered on read by {@link
  * EndpointConfiguration#isEndpointEnabledForUri}. AI tools are the Java {@code /api/v1/ai/tools/*}
  * endpoints, so they bill and authorize like any other call.
  */
 @Slf4j
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpToolCatalog {
 
@@ -54,7 +51,7 @@ public class McpToolCatalog {
                     "/api/v1/form/fill", "fill-form",
                     "/api/v1/form/fields", "list-form-fields");
 
-    private final ApplicationContext applicationContext;
+    private final EndpointRegistry endpointRegistry;
     private final EndpointConfiguration endpointConfiguration;
     private final ApplicationProperties applicationProperties;
     private final SimpleSchemaGenerator schemaGenerator;
@@ -65,26 +62,26 @@ public class McpToolCatalog {
     private final Map<String, OperationMeta> pdfOps = new ConcurrentHashMap<>();
 
     public McpToolCatalog(
-            ApplicationContext applicationContext,
+            EndpointRegistry endpointRegistry,
             EndpointConfiguration endpointConfiguration,
             ApplicationProperties applicationProperties,
             ObjectMapper objectMapper) {
-        this(applicationContext, endpointConfiguration, applicationProperties, objectMapper, null);
+        this(endpointRegistry, endpointConfiguration, applicationProperties, objectMapper, null);
     }
 
-    @Autowired
+    @Inject
     public McpToolCatalog(
-            ApplicationContext applicationContext,
+            EndpointRegistry endpointRegistry,
             EndpointConfiguration endpointConfiguration,
             ApplicationProperties applicationProperties,
             ObjectMapper objectMapper,
-            ObjectProvider<McpSchemaAdjuster> adjuster) {
-        this.applicationContext = applicationContext;
+            Instance<McpSchemaAdjuster> adjuster) {
+        this.endpointRegistry = endpointRegistry;
         this.endpointConfiguration = endpointConfiguration;
         this.applicationProperties = applicationProperties;
         this.schemaGenerator = new SimpleSchemaGenerator(objectMapper);
         this.objectMapper = objectMapper;
-        this.adjuster = adjuster == null ? null : adjuster.getIfAvailable();
+        this.adjuster = adjuster == null ? null : Beans.getIfAvailable(adjuster);
     }
 
     /** The operation fitted to this server, e.g. without signing options it can't use. */
@@ -115,29 +112,21 @@ public class McpToolCatalog {
         return true;
     }
 
-    @EventListener(ContextRefreshedEvent.class)
-    public void discover() {
+    public void discover(@Observes StartupEvent startupEvent) {
         pdfOps.clear();
-        for (RequestMappingHandlerMapping mapping :
-                applicationContext.getBeansOfType(RequestMappingHandlerMapping.class).values()) {
-            for (Map.Entry<RequestMappingInfo, HandlerMethod> e :
-                    mapping.getHandlerMethods().entrySet()) {
-                indexOne(e.getKey(), e.getValue());
-            }
+        for (EndpointRegistry.Endpoint e : endpointRegistry.getEndpoints()) {
+            indexOne(e);
         }
         log.info("MCP tool catalog discovered {} PDF operation(s)", pdfOps.size());
     }
 
-    private void indexOne(RequestMappingInfo info, HandlerMethod handler) {
-        Set<String> patterns = extractPatterns(info);
-        if (patterns.isEmpty()) {
+    private void indexOne(EndpointRegistry.Endpoint endpoint) {
+        // Spring's direct paths: templated URLs are never tools
+        if (endpoint.path().contains("{") || !isInvocableMethod(endpoint.httpMethods())) {
             return;
         }
-        Set<RequestMethod> methods = info.getMethodsCondition().getMethods();
-        if (!isInvocableMethod(methods)) {
-            return;
-        }
-        for (String pattern : patterns) {
+        HandlerMethod handler = new HandlerMethod(endpoint.resourceClass(), endpoint.method());
+        for (String pattern : Set.of(endpoint.path())) {
             String extra = EXTRA_OPS.get(pattern);
             if (extra != null) {
                 pdfOps.putIfAbsent(
@@ -225,9 +214,12 @@ public class McpToolCatalog {
                     || type.getName().startsWith("java.")) {
                 continue;
             }
-            // Skip Spring-managed parameter types (HttpServletRequest, Principal, etc.).
+            // Skip framework-bound types (servlet, uploads, JAX-RS context).
             String pkg = type.getPackageName();
-            if (pkg.startsWith("jakarta.") || pkg.startsWith("org.springframework.")) {
+            if (pkg.startsWith("jakarta.")
+                    || pkg.startsWith("org.jboss.")
+                    || pkg.startsWith("io.vertx.")
+                    || pkg.equals("stirling.software.common.web")) {
                 continue;
             }
             return Optional.of(type);
@@ -274,8 +266,8 @@ public class McpToolCatalog {
     }
 
     /** Only POST/PUT endpoints are exposed as tools; DELETE and GET are excluded. */
-    static boolean isInvocableMethod(Set<RequestMethod> methods) {
-        return methods.contains(RequestMethod.POST) || methods.contains(RequestMethod.PUT);
+    static boolean isInvocableMethod(Set<String> methods) {
+        return methods.contains("POST") || methods.contains("PUT");
     }
 
     static String extractOpId(String pattern, OperationCategory category) {
@@ -332,25 +324,6 @@ public class McpToolCatalog {
 
     private static String prettifyOpId(String id) {
         return id.replace('-', ' ');
-    }
-
-    private static Set<String> extractPatterns(RequestMappingInfo info) {
-        try {
-            Method getDirectPaths = info.getClass().getMethod("getDirectPaths");
-            Object result = getDirectPaths.invoke(info);
-            if (result instanceof Set<?> set) {
-                Set<String> patterns = new TreeSet<>();
-                for (Object v : set) {
-                    if (v instanceof String s) {
-                        patterns.add(s);
-                    }
-                }
-                return patterns;
-            }
-        } catch (Exception e) {
-            log.trace("getDirectPaths unavailable on RequestMappingInfo", e);
-        }
-        return Collections.emptySet();
     }
 
     public Map<String, OperationMeta> snapshotPdfOps() {

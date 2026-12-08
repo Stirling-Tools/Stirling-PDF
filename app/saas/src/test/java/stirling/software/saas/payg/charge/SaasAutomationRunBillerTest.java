@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
 
 import stirling.software.proprietary.automation.AutomationRunSource;
 import stirling.software.proprietary.billing.DocumentUnitCalculator.FileSize;

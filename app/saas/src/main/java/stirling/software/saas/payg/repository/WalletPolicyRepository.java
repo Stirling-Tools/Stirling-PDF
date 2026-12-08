@@ -2,7 +2,7 @@ package stirling.software.saas.payg.repository;
 
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import stirling.software.proprietary.data.JpaRepository;
 
 import stirling.software.saas.payg.wallet.WalletPolicy;
 

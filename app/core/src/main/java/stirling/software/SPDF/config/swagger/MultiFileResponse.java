@@ -5,10 +5,11 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
 
 /**
  * API response annotation for operations that may return multiple files or a ZIP archive. Use for
@@ -16,9 +17,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
-@ApiResponses(
+@APIResponses(
         value = {
-            @ApiResponse(
+            @APIResponse(
                     responseCode = "200",
                     description =
                             "Files processed successfully. Returns single file or ZIP archive containing multiple files.",
@@ -27,14 +28,14 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
                                 mediaType = "application/pdf",
                                 schema =
                                         @Schema(
-                                                type = "string",
+                                                type = SchemaType.STRING,
                                                 format = "binary",
                                                 description = "Single PDF file result")),
                         @Content(
                                 mediaType = "application/zip",
                                 schema =
                                         @Schema(
-                                                type = "string",
+                                                type = SchemaType.STRING,
                                                 format = "binary",
                                                 description =
                                                         "ZIP archive containing multiple output files")),
@@ -42,25 +43,25 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
                                 mediaType = "image/png",
                                 schema =
                                         @Schema(
-                                                type = "string",
+                                                type = SchemaType.STRING,
                                                 format = "binary",
                                                 description = "Single image file (PNG)")),
                         @Content(
                                 mediaType = "image/jpeg",
                                 schema =
                                         @Schema(
-                                                type = "string",
+                                                type = SchemaType.STRING,
                                                 format = "binary",
                                                 description = "Single image file (JPEG)"))
                     }),
-            @ApiResponse(
+            @APIResponse(
                     responseCode = "400",
                     description = "Invalid PDF file or request parameters",
                     content =
                             @Content(
                                     mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(
+            @APIResponse(
                     responseCode = "500",
                     description = "Internal server error during processing",
                     content =

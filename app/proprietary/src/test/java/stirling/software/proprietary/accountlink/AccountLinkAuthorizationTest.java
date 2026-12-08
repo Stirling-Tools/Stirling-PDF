@@ -9,71 +9,58 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.MapPropertySource;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
+
+import io.quarkus.security.ForbiddenException;
+import io.quarkus.security.UnauthorizedException;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
 import stirling.software.proprietary.service.OrgOwnerService;
+import stirling.software.proprietary.testsupport.forkb.Interceptors;
+import stirling.software.proprietary.testsupport.forkb.RolesAllowedEnforcer;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
 
-/** Invokes the Spring security proxy, so role checks cannot be bypassed by a direct unit call. */
+/** Invokes the method-security interceptors, so role checks cannot be bypassed by a direct call. */
 class AccountLinkAuthorizationTest {
-    private AnnotationConfigApplicationContext context;
     private AccountLinkController controller;
     private AccountLinkService service;
     private ConnectService connectService;
     private OrgOwnerService ownerService;
 
-    @Configuration(proxyBeanMethods = false)
-    @EnableMethodSecurity
-    static class SecurityConfig {}
-
     @BeforeEach
     void setUp() {
         service = mock(AccountLinkService.class);
         connectService = mock(ConnectService.class);
-        context = new AnnotationConfigApplicationContext();
-        context.getEnvironment().setActiveProfiles("test");
-        context.getEnvironment()
-                .getPropertySources()
-                .addFirst(
-                        new MapPropertySource(
-                                "accountLinkTest",
-                                Map.of("stirling.billing.account-link.enabled", "true")));
-        context.register(SecurityConfig.class);
         ownerService = mock(OrgOwnerService.class);
-        context.registerBean("orgOwnerService", OrgOwnerService.class, () -> ownerService);
-        context.registerBean(
-                AccountLinkController.class,
-                () ->
+        @SuppressWarnings("unchecked")
+        Instance<UsageSyncService> noSync = mock(Instance.class);
+        controller =
+                Interceptors.proxy(
+                        AccountLinkController.class,
                         new AccountLinkController(
                                 service,
                                 connectService,
                                 mock(LocalUsageService.class),
                                 mock(FreeTierUsageService.class),
-                                context.getBeanProvider(UsageSyncService.class)));
-        context.refresh();
-        controller = context.getBean(AccountLinkController.class);
+                                noSync),
+                        new RolesAllowedEnforcer(),
+                        Interceptors.preAuthorize(
+                                java.util.Map.of("orgOwnerService", ownerService)));
     }
 
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
-        context.close();
     }
 
     @Test
@@ -127,44 +114,26 @@ class AccountLinkAuthorizationTest {
 
     private void assertDenied() {
         assertThatThrownBy(() -> controller.connectStart(null, new MockHttpServletRequest()))
-                .isInstanceOfAny(
-                        AccessDeniedException.class,
-                        AuthenticationCredentialsNotFoundException.class);
+                .isInstanceOfAny(ForbiddenException.class, UnauthorizedException.class);
         assertThatThrownBy(() -> controller.connectReauth(null, new MockHttpServletRequest()))
-                .isInstanceOfAny(
-                        AccessDeniedException.class,
-                        AuthenticationCredentialsNotFoundException.class);
+                .isInstanceOfAny(ForbiddenException.class, UnauthorizedException.class);
         assertThatThrownBy(
                         () ->
                                 controller.connectComplete(
                                         new AccountLinkController.ConnectCompleteRequest("nonce")))
-                .isInstanceOfAny(
-                        AccessDeniedException.class,
-                        AuthenticationCredentialsNotFoundException.class);
+                .isInstanceOfAny(ForbiddenException.class, UnauthorizedException.class);
         assertThatThrownBy(() -> controller.unlink())
-                .isInstanceOfAny(
-                        AccessDeniedException.class,
-                        AuthenticationCredentialsNotFoundException.class);
+                .isInstanceOfAny(ForbiddenException.class, UnauthorizedException.class);
         assertThatThrownBy(() -> controller.recheck())
-                .isInstanceOfAny(
-                        AccessDeniedException.class,
-                        AuthenticationCredentialsNotFoundException.class);
+                .isInstanceOfAny(ForbiddenException.class, UnauthorizedException.class);
         assertThatThrownBy(() -> controller.status())
-                .isInstanceOfAny(
-                        AccessDeniedException.class,
-                        AuthenticationCredentialsNotFoundException.class);
+                .isInstanceOfAny(ForbiddenException.class, UnauthorizedException.class);
         assertThatThrownBy(() -> controller.usage())
-                .isInstanceOfAny(
-                        AccessDeniedException.class,
-                        AuthenticationCredentialsNotFoundException.class);
+                .isInstanceOfAny(ForbiddenException.class, UnauthorizedException.class);
         assertThatThrownBy(() -> controller.freeTier())
-                .isInstanceOfAny(
-                        AccessDeniedException.class,
-                        AuthenticationCredentialsNotFoundException.class);
+                .isInstanceOfAny(ForbiddenException.class, UnauthorizedException.class);
         assertThatThrownBy(() -> controller.syncNow())
-                .isInstanceOfAny(
-                        AccessDeniedException.class,
-                        AuthenticationCredentialsNotFoundException.class);
+                .isInstanceOfAny(ForbiddenException.class, UnauthorizedException.class);
         verifyNoInteractions(service, connectService);
     }
 

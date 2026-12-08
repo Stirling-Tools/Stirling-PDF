@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Stages the bootJar the desktop bundle expects under src-tauri/libs.
+// Stages the app jar the desktop bundle expects under src-tauri/libs.
 //
 // tauri.conf.json bundles the whole libs/*.jar glob, so exactly one artifact
 // must be present. The build's own version.properties names that artifact;
-// scanning by mtime would be wrong because Gradle leaves an up-to-date bootJar
+// scanning by mtime would be wrong because Gradle leaves an up-to-date app jar
 // output untouched, which lets a previously built jar look newer and get staged
 // instead of the version that actually shipped.
 //

@@ -1,6 +1,7 @@
 package stirling.software.proprietary.model.api.ua;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,9 +12,10 @@ import stirling.software.common.model.api.PDFFile;
 @EqualsAndHashCode(callSuper = true)
 public class AccessibilityReportRequest extends PDFFile {
 
+    @RestForm
     @Schema(
             description = "Profile to check against",
             defaultValue = "ua1",
-            allowableValues = {"ua1", "ua2"})
+            enumeration = {"ua1", "ua2"})
     private String profile = "ua1";
 }

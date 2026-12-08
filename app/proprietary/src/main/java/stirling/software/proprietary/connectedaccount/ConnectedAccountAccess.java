@@ -2,14 +2,14 @@ package stirling.software.proprietary.connectedaccount;
 
 import java.util.Map;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.proprietary.integration.service.ConnectionLookup;
 import stirling.software.proprietary.security.model.User;
 
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class ConnectedAccountAccess {
 

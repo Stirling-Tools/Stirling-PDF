@@ -49,19 +49,19 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.PDFText;
 import stirling.software.SPDF.model.api.security.ManualRedactPdfRequest;
 import stirling.software.SPDF.model.api.security.RedactPdfRequest;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.security.RedactionArea;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @DisplayName("PDF Redaction Controller tests")
 @ExtendWith(MockitoExtension.class)
@@ -89,7 +89,7 @@ class RedactControllerTest {
     private ManualRedactionService manualRedactionService;
     private RedactController redactController;
 
-    private MockMultipartFile mockPdfFile;
+    private InMemoryMultipartFile mockPdfFile;
     private PDDocument mockDocument;
     private PDPageTree mockPages;
     private PDPage mockPage;
@@ -163,7 +163,7 @@ class RedactControllerTest {
                             return tf;
                         });
         mockPdfFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput",
                         "test.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -176,7 +176,7 @@ class RedactControllerTest {
         PDDocumentCatalog mockCatalog = mock(PDDocumentCatalog.class);
 
         // Setup document structure properly
-        when(pdfDocumentFactory.load(any(MockMultipartFile.class))).thenReturn(mockDocument);
+        when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class))).thenReturn(mockDocument);
         when(mockDocument.getDocumentCatalog()).thenReturn(mockCatalog);
         when(mockCatalog.getPages()).thenReturn(mockPages);
         when(mockDocument.getNumberOfPages()).thenReturn(1);
@@ -922,8 +922,8 @@ class RedactControllerTest {
         @Test
         @DisplayName("Should handle malformed PDF gracefully")
         void handleMalformedPdfGracefully() {
-            MockMultipartFile malformedFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile malformedFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "malformed.pdf",
                             MediaType.APPLICATION_PDF_VALUE,

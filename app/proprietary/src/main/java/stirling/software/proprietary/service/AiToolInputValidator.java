@@ -1,9 +1,9 @@
 package stirling.software.proprietary.service;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 
 /**
  * Shared input-validation for AI-backed tool endpoints.

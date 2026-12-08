@@ -2,11 +2,12 @@ package stirling.software.proprietary.accountlink;
 
 import java.time.Duration;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.Getter;
 import lombok.Setter;
+
+import stirling.software.common.annotations.ConfigurationProperties;
 
 /**
  * Self-hosted side of combined billing: the instance's own free tier, plus the optional link.
@@ -15,7 +16,7 @@ import lombok.Setter;
  */
 @Getter
 @Setter
-@Component
+@ApplicationScoped
 @ConfigurationProperties(prefix = "stirling.billing.account-link")
 public class AccountLinkProperties {
 

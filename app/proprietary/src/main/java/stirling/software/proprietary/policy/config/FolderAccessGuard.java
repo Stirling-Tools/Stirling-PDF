@@ -8,9 +8,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
@@ -37,7 +37,7 @@ import stirling.software.proprietary.policy.source.SourceStore;
  * <p>Compared after normalisation so {@code ..} cannot escape a root. Symlink escape is not
  * defended: an operator who roots an allowlist on a symlink to a sensitive location is trusted.
  */
-@Component
+@ApplicationScoped
 public class FolderAccessGuard {
 
     public static final String FOLDER_TYPE = "folder";

@@ -3,24 +3,28 @@ package stirling.software.proprietary.controller.api;
 import java.io.IOException;
 import java.util.regex.Pattern;
 
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.service.AiFeatureGate;
 import stirling.software.proprietary.service.AiToolResponseHeaders;
 import stirling.software.proprietary.service.PdfCommentAgentOrchestrator;
@@ -41,8 +45,9 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>The raw PDF never leaves Java. Python only receives positioned text chunks.
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/ai/tools")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/ai/tools")
 @RequiredArgsConstructor
 @Tag(name = "AI Tools", description = "Dispatchable AI-backed tools.")
 public class PdfCommentAgentController {
@@ -52,10 +57,10 @@ public class PdfCommentAgentController {
     private final ObjectMapper objectMapper;
     private final AiFeatureGate aiFeatureGate;
 
-    @PostMapping(
-            value = "/pdf-comment-agent",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            produces = MediaType.APPLICATION_PDF_VALUE)
+    @POST
+    @Path("/pdf-comment-agent")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Produces(MediaType.APPLICATION_PDF_VALUE)
     @Operation(
             summary = "Annotate a PDF with AI-generated sticky-note comments",
             description =
@@ -69,16 +74,20 @@ public class PdfCommentAgentController {
                     Content-Type: application/pdf.
                     """)
     public ResponseEntity<Resource> pdfCommentAgent(
-            @Parameter(description = "The PDF document to annotate", required = true)
-                    @RequestParam("fileInput")
-                    MultipartFile fileInput,
-            @Parameter(
+            @NotNull
+                    @Parameter(description = "The PDF document to annotate", required = true)
+                    @RestForm("fileInput")
+                    FileUpload fileInputUpload,
+            @NotNull
+                    @Parameter(
                             description =
                                     "Natural-language instructions for the AI — what to comment on",
                             required = true)
-                    @RequestParam("prompt")
+                    @NotNull
+                    @RestForm
                     String prompt)
             throws IOException {
+        MultipartFile fileInput = MultipartFiles.of(fileInputUpload);
         aiFeatureGate.requirePdfComment();
 
         String originalFilename = fileInput.getOriginalFilename();

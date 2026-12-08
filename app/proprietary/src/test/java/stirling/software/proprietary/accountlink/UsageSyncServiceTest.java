@@ -20,8 +20,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.scheduling.config.ScheduledTaskRegistrar;
+
+import jakarta.enterprise.event.Event;
+
+import stirling.software.common.scheduling.ScheduledTaskRegistrar;
 
 @ExtendWith(MockitoExtension.class)
 class UsageSyncServiceTest {
@@ -32,10 +34,10 @@ class UsageSyncServiceTest {
     @Mock private AccountLinkClient client;
     @Mock private EntitlementCache entitlementCache;
 
-    @Mock private ApplicationEventPublisher events;
+    @Mock private Event<Object> events;
 
     @Mock
-    private org.springframework.beans.factory.ObjectProvider<
+    private jakarta.enterprise.inject.Instance<
                     stirling.software.proprietary.security.service.UserService>
             users;
 
@@ -49,7 +51,10 @@ class UsageSyncServiceTest {
     @BeforeEach
     void setUp() {
         properties.getMetering().setEnabled(true);
-        org.mockito.Mockito.lenient().when(users.getIfAvailable()).thenReturn(localUsers);
+        stirling.software.proprietary.testsupport.forkc.TestBeans.stubAvailable(
+                users,
+                stirling.software.proprietary.security.service.UserService.class,
+                localUsers);
         org.mockito.Mockito.lenient().when(localUsers.getTotalUsersCount()).thenReturn(7L);
         service =
                 new UsageSyncService(
@@ -83,9 +88,9 @@ class UsageSyncServiceTest {
         ScheduledTaskRegistrar registrar = new ScheduledTaskRegistrar();
         svc.configureTasks(registrar);
 
-        // Pins the interval binding in CI — the old @Scheduled SpEL only resolved at flags-on boot.
+        // Pins the interval binding in CI - the old @Scheduled SpEL only resolved at flags-on boot.
         assertThat(registrar.getFixedDelayTaskList()).hasSize(1);
-        assertThat(registrar.getFixedDelayTaskList().get(0).getIntervalDuration())
+        assertThat(registrar.getFixedDelayTaskList().get(0).interval())
                 .isEqualTo(Duration.ofHours(6));
     }
 
@@ -122,7 +127,7 @@ class UsageSyncServiceTest {
         when(client.reportUsage("dev-1", "sec-1", 0, null, 0, 0, 0, 7)).thenReturn(fresh);
         service.syncNow();
         verify(entitlementCache).accept("dev-1", fresh);
-        verify(events).publishEvent(any(EntitlementRefreshedEvent.class));
+        verify(events).fire(any(EntitlementRefreshedEvent.class));
         verifyNoInteractions(syncState);
     }
 
@@ -186,7 +191,7 @@ class UsageSyncServiceTest {
         // Two saves: the pre-report seq reservation + the post-success timestamp.
         verify(syncState, times(2)).save(state);
         verify(entitlementCache).accept("dev-1", fresh);
-        verify(events).publishEvent(any(EntitlementRefreshedEvent.class));
+        verify(events).fire(any(EntitlementRefreshedEvent.class));
     }
 
     @Test
@@ -208,7 +213,7 @@ class UsageSyncServiceTest {
         verify(entitlementCache).accept("dev-1", null); // nothing fresh adopted
         // accept() no-ops on null, so saying the entitlement was refreshed would be a lie: the
         // licence tier listens to this and would re-read a plan nobody fetched.
-        verify(events, never()).publishEvent(any(EntitlementRefreshedEvent.class));
+        verify(events, never()).fire(any(EntitlementRefreshedEvent.class));
     }
 
     @Test
@@ -231,6 +236,6 @@ class UsageSyncServiceTest {
                         eq("dev-1"),
                         org.mockito.ArgumentMatchers.argThat(
                                 value -> value.state() == EntitlementState.REVOKED));
-        verify(events).publishEvent(any(EntitlementRefreshedEvent.class));
+        verify(events).fire(any(EntitlementRefreshedEvent.class));
     }
 }

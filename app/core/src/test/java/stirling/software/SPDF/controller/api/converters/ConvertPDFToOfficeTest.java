@@ -21,22 +21,22 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.converters.PdfToPresentationRequest;
 import stirling.software.SPDF.model.api.converters.PdfToTextOrRTFRequest;
 import stirling.software.SPDF.model.api.converters.PdfToWordRequest;
 import stirling.software.SPDF.service.OfficeConversionService;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class ConvertPDFToOfficeTest {
@@ -76,8 +76,8 @@ class ConvertPDFToOfficeTest {
                         });
     }
 
-    private MockMultipartFile createPdfFile() {
-        return new MockMultipartFile(
+    private InMemoryMultipartFile createPdfFile() {
+        return new InMemoryMultipartFile(
                 "fileInput", "document.pdf", "application/pdf", "pdf-content".getBytes());
     }
 
@@ -105,14 +105,14 @@ class ConvertPDFToOfficeTest {
     @Test
     void processPdfToXML_delegatesCorrectly() {
         PDFFile file = new PDFFile();
-        MockMultipartFile pdfFile = createPdfFile();
+        InMemoryMultipartFile pdfFile = createPdfFile();
         file.setFileInput(pdfFile);
         assertNotNull(file.getFileInput());
     }
 
     @Test
     void processPdfToWord_usesOfficeConvert() throws Exception {
-        MockMultipartFile pdfFile = createPdfFile();
+        InMemoryMultipartFile pdfFile = createPdfFile();
         when(pdfDocumentFactory.load(pdfFile)).thenReturn(new PDDocument());
         PdfToWordRequest request = new PdfToWordRequest();
         request.setFileInput(pdfFile);
@@ -140,7 +140,7 @@ class ConvertPDFToOfficeTest {
 
     @Test
     void processPdfToRTForTXT_withTxtFormat_usesStripper() throws Exception {
-        MockMultipartFile pdfFile = createPdfFile();
+        InMemoryMultipartFile pdfFile = createPdfFile();
         PdfToTextOrRTFRequest request = new PdfToTextOrRTFRequest();
         request.setFileInput(pdfFile);
         request.setOutputFormat("txt");

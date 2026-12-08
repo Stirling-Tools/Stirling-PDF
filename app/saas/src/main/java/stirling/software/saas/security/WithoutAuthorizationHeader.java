@@ -3,7 +3,7 @@ package stirling.software.saas.security;
 import java.util.Collections;
 import java.util.Enumeration;
 
-import org.springframework.http.HttpHeaders;
+import stirling.software.common.web.HttpHeaders;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;

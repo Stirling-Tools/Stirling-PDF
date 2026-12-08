@@ -27,15 +27,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.mock.web.MockFilterChain;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.BadJwtException;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
+import stirling.software.proprietary.data.DataIntegrityViolationException;
+import stirling.software.saas.test.MockFilterChain;
+import stirling.software.saas.test.MockHttpServletRequest;
+import stirling.software.saas.test.MockHttpServletResponse;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.BadJwtException;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.JwtDecoder;
 
 import jakarta.servlet.http.HttpServletRequest;
 

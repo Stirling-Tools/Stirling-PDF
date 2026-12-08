@@ -2,21 +2,20 @@ package stirling.software.proprietary.security.filter;
 
 import java.io.IOException;
 
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import stirling.software.common.annotations.Order;
+import stirling.software.common.annotations.Ordered;
 import stirling.software.common.service.LicenseServiceInterface;
 import stirling.software.common.util.RequestUriUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.OncePerRequestFilter;
 
-@Component
+@ApplicationScoped
 @Order(Ordered.HIGHEST_PRECEDENCE + 20)
 public class EnterpriseEndpointFilter extends OncePerRequestFilter {
     private final LicenseServiceInterface licenseService;

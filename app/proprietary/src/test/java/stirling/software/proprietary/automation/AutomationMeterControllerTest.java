@@ -6,28 +6,29 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.util.List;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockHttpServletRequest;
 
+import jakarta.enterprise.inject.Instance;
+
+import stirling.software.common.web.HttpStatus;
 import stirling.software.proprietary.audit.AuditContext;
 import stirling.software.proprietary.automation.AutomationMeterController.AutomationMeterRequest;
 import stirling.software.proprietary.automation.AutomationMeterController.InputDoc;
 import stirling.software.proprietary.billing.DocumentUnitCalculator.FileSize;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
 
 class AutomationMeterControllerTest {
 
     @SuppressWarnings("unchecked")
-    private static ObjectProvider<AutomationRunBiller> providerOf(AutomationRunBiller biller) {
-        ObjectProvider<AutomationRunBiller> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(biller);
+    private static Instance<AutomationRunBiller> providerOf(AutomationRunBiller biller) {
+        Instance<AutomationRunBiller> provider = mock(Instance.class);
+        stubAvailable(provider, biller);
         return provider;
     }
 

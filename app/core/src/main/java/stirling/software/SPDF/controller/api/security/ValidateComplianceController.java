@@ -6,28 +6,30 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.verapdf.core.EncryptedPdfException;
 import org.verapdf.core.ModelParsingException;
 import org.verapdf.core.ValidationException;
 
-import io.swagger.v3.oas.annotations.Operation;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.model.api.security.PDFVerificationResult;
 import stirling.software.SPDF.service.VeraPDFService;
-import stirling.software.common.annotations.api.SecurityApi;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Pipeline-shaped sibling of /verify-pdf, whose JSON answer the policy executor reads as "no files"
@@ -37,7 +39,22 @@ import stirling.software.common.util.WebResponseUtils;
  * violation stops the run - is a way to turn it off silently, and a run that succeeds while
  * delivering a non-compliant document is the failure this exists to prevent.
  */
-@SecurityApi
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/security")
+@Tag(
+        name = "Security",
+        description =
+                """
+                Protect and clean PDFs: passwords, digital signatures, redaction, and sanitizing.
+                These endpoints help you control who can open a file, what they can do with it, and remove sensitive content when needed.
+
+                Typical uses:
+                • Add or remove a password on a PDF
+                • Redact personal or confidential information (manually or automatically)
+                • Validate or remove digital signatures
+                • Sanitize a PDF to strip scripts and embedded content
+                """)
 @RequiredArgsConstructor
 @Slf4j
 public class ValidateComplianceController {
@@ -52,7 +69,9 @@ public class ValidateComplianceController {
 
     private final VeraPDFService veraPDFService;
 
-    @PostMapping(value = "/validate-compliance", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/validate-compliance")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
             summary = "Check a PDF is PDF/A compliant",
@@ -61,7 +80,7 @@ public class ValidateComplianceController {
                             + " conforms. A document that does not - including one that declares no"
                             + " PDF/A at all - fails the request, so this composes as the last step"
                             + " of a pipeline that must not deliver a non-compliant file.")
-    public ResponseEntity<byte[]> validateCompliance(@ModelAttribute PDFFile request)
+    public ResponseEntity<byte[]> validateCompliance(@BeanParam PDFFile request)
             throws IOException {
 
         MultipartFile file = request.getFileInput();

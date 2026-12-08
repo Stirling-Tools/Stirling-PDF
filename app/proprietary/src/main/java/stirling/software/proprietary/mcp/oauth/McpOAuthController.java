@@ -13,27 +13,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Conditional;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import io.swagger.v3.oas.annotations.Hidden;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestHeader;
+import org.jboss.resteasy.reactive.RestPath;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
 
+import stirling.software.common.annotations.Conditional;
+import stirling.software.common.annotations.api.HiddenApi;
+import stirling.software.common.security.AnonymousAuthenticationToken;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;
 import stirling.software.proprietary.mcp.oauth.model.McpAuthorizationRequest;
@@ -49,9 +48,10 @@ import tools.jackson.databind.ObjectMapper;
  * Built-in MCP authorization server endpoints. Register and token are public (clients have no
  * credentials yet); authorizations, consent and grants need a normal Stirling session.
  */
-@Hidden
-@RestController
-@RequestMapping(McpOAuthController.BASE)
+@HiddenApi
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path(McpOAuthController.BASE)
 @Conditional(McpBuiltinModeCondition.class)
 public class McpOAuthController {
 
@@ -75,8 +75,10 @@ public class McpOAuthController {
     }
 
     /** RFC 7591 dynamic client registration. Anonymous, rate-limited per IP. */
-    @PostMapping(value = "/register", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Object>> register(HttpServletRequest request)
+    @POST
+    @Path("/register")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> register(@Context HttpServletRequest request)
             throws IOException {
         if (!registrationLimiter.tryConsume(request.getRemoteAddr())) {
             return ResponseEntity.status(429)
@@ -137,10 +139,12 @@ public class McpOAuthController {
      * Records an authorization request for the signed-in user. The SPA route at /oauth/authorize
      * owns the sign-in round-trip, then calls this and forwards to the consent screen.
      */
-    @PostMapping(value = "/authorizations", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Object>> createAuthorization(
-            @RequestBody(required = false) Map<String, Object> body,
-            Authentication authentication) {
+    @POST
+    @Path("/authorizations")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> createAuthorization(Map<String, Object> body) {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         String username = requireUser(authentication);
         Map<String, Object> params = body == null ? Map.of() : body;
         if (!"code".equals(str(params.get("response_type")))) {
@@ -160,9 +164,12 @@ public class McpOAuthController {
     }
 
     /** Consent details, or a ready-made redirect when this user already granted the client. */
-    @GetMapping(value = "/authorizations/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Object>> authorizationDetails(
-            @PathVariable("id") String id, Authentication authentication) {
+    @GET
+    @Path("/authorizations/{id}")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> authorizationDetails(@RestPath String id) {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         String username = requireUser(authentication);
         McpAuthorizationRequest pending = requirePending(id, username);
 
@@ -193,13 +200,13 @@ public class McpOAuthController {
     }
 
     /** Record the user's decision and return where to send the browser next. */
-    @PostMapping(
-            value = "/authorizations/{id}/consent",
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/authorizations/{id}/consent")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> consent(
-            @PathVariable("id") String id,
-            @RequestBody(required = false) Map<String, Object> body,
-            Authentication authentication) {
+            @RestPath String id, Map<String, Object> body) {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         String username = requireUser(authentication);
         McpAuthorizationRequest pending = requirePending(id, username);
         String action = body == null ? null : str(body.get("action"));
@@ -226,20 +233,19 @@ public class McpOAuthController {
         return pending;
     }
 
-    @PostMapping(
-            value = "/token",
-            consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/token")
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     @Audited(level = AuditLevel.BASIC, includeArgs = false, includeResult = false)
     public ResponseEntity<Map<String, Object>> token(
-            @RequestParam(name = "grant_type", required = false) String grantType,
-            @RequestParam(name = "code", required = false) String code,
-            @RequestParam(name = "client_id", required = false) String clientId,
-            @RequestParam(name = "redirect_uri", required = false) String redirectUri,
-            @RequestParam(name = "code_verifier", required = false) String codeVerifier,
-            @RequestParam(name = "refresh_token", required = false) String refreshToken,
-            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false)
-                    String authorization) {
+            @RestForm("grant_type") String grantType,
+            @RestForm String code,
+            @RestForm("client_id") String clientId,
+            @RestForm("redirect_uri") String redirectUri,
+            @RestForm("code_verifier") String codeVerifier,
+            @RestForm("refresh_token") String refreshToken,
+            @RestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
         String effectiveClientId = clientId != null ? clientId : basicClientId(authorization);
         Map<String, Object> body;
         if ("authorization_code".equals(grantType)) {
@@ -275,8 +281,12 @@ public class McpOAuthController {
     }
 
     /** Apps this user has connected, for the "connected apps" list. */
-    @GetMapping(value = "/grants", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<Map<String, Object>>> grants(Authentication authentication) {
+    @GET
+    @Path("/grants")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<Map<String, Object>>> grants() {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         String username = requireUser(authentication);
         List<Map<String, Object>> out = new ArrayList<>();
         for (McpOAuthGrant grant : oauthService.listGrants(username)) {
@@ -297,9 +307,12 @@ public class McpOAuthController {
         return ResponseEntity.ok(out);
     }
 
-    @DeleteMapping(value = "/grants/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Object>> revokeGrant(
-            @PathVariable("id") Long id, Authentication authentication) {
+    @DELETE
+    @Path("/grants/{id}")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> revokeGrant(@RestPath Long id) {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         String username = requireUser(authentication);
         if (!oauthService.revokeGrant(username, id)) {
             return ResponseEntity.status(404)
@@ -308,7 +321,6 @@ public class McpOAuthController {
         return ResponseEntity.ok(Map.of("revoked", true));
     }
 
-    @ExceptionHandler(McpOAuthException.class)
     public ResponseEntity<Map<String, Object>> handleOAuthError(McpOAuthException e) {
         return ResponseEntity.status(e.getStatus())
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
@@ -318,6 +330,11 @@ public class McpOAuthController {
                                 e.getError(),
                                 "error_description",
                                 String.valueOf(e.getMessage())));
+    }
+
+    @org.jboss.resteasy.reactive.server.ServerExceptionMapper(McpOAuthException.class)
+    public jakarta.ws.rs.core.Response handleOAuthErrorMapping(McpOAuthException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(handleOAuthError(e), 200);
     }
 
     private static String requireUser(Authentication authentication) {

@@ -9,12 +9,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.microprofile.openapi.OASFactory;
+import org.eclipse.microprofile.openapi.models.Operation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.web.method.HandlerMethod;
-
-import io.swagger.v3.oas.models.Operation;
 
 import stirling.software.common.config.swagger.ToolIOOperationCustomizer;
 
@@ -54,8 +53,7 @@ class ToolIOInputExtensionsTest {
                         .findFirst()
                         .orElseThrow();
         Operation operation =
-                new ToolIOOperationCustomizer()
-                        .customize(new Operation(), new HandlerMethod(type, method));
+                new ToolIOOperationCustomizer().customize(OASFactory.createOperation(), method);
         Map<?, ?> declaration = (Map<?, ?>) operation.getExtensions().get("x-stirling-io");
         return (List<?>) declaration.get("inputExtensions");
     }

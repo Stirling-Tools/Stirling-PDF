@@ -1,11 +1,11 @@
 package stirling.software.saas.payg.lineage;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Set;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
 
 import stirling.software.proprietary.billing.ContentHasher;
 
@@ -18,8 +18,8 @@ import stirling.software.proprietary.billing.ContentHasher;
  * PdfMetadataSignatureExtractor} would be a separate bean and add its own signature type — composed
  * at the detector layer, no interaction needed here.
  */
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class ByteHashSignatureExtractor implements LineageSignatureExtractor {
 
     private static final String SIGNATURE_TYPE = "sha256";

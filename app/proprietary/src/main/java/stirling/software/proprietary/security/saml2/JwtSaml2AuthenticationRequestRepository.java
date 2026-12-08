@@ -3,16 +3,15 @@ package stirling.software.proprietary.security.saml2;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.springframework.security.saml2.provider.service.authentication.Saml2PostAuthenticationRequest;
-import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration;
-import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistrationRepository;
-import org.springframework.security.saml2.provider.service.web.Saml2AuthenticationRequestRepository;
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.proprietary.security.saml2.sp.RelyingPartyRegistration;
+import stirling.software.proprietary.security.saml2.sp.RelyingPartyRegistrationRepository;
+import stirling.software.proprietary.security.saml2.sp.Saml2AuthenticationRequestRepository;
+import stirling.software.proprietary.security.saml2.sp.Saml2PostAuthenticationRequest;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
 
 @Slf4j

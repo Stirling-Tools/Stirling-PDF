@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,18 +14,15 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.config.BeanDefinition;
-import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
-import org.springframework.core.annotation.AnnotatedElementUtils;
-import org.springframework.core.type.filter.AnnotationTypeFilter;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 
+import jakarta.ws.rs.Path;
+
+import stirling.software.SPDF.testutil.ClassScanner;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOSpec;
 import stirling.software.common.service.ToolIOParameterDefaults;
+import stirling.software.common.web.EndpointRegistry;
 
 /**
  * Every document-transforming endpoint must declare its I/O, or it becomes a hole in the
@@ -273,37 +269,31 @@ class ToolIODeclarationCoverageTest {
     private static Scan scan() {
         Set<String> required = new HashSet<>();
         Map<String, ToolIOSpec> declared = new HashMap<>();
-        ClassPathScanningCandidateComponentProvider scanner =
-                new ClassPathScanningCandidateComponentProvider(false);
-        scanner.addIncludeFilter(new AnnotationTypeFilter(RequestMapping.class, true, true));
+        List<Class<?>> resources =
+                ClassScanner.classesReferencing("stirling.software", Path.class).stream()
+                        .filter(type -> type.isAnnotationPresent(Path.class))
+                        // Like the old Spring context: off-by-default resources (mail) are not
+                        // wired
+                        .filter(stirling.software.common.configuration.Conditions::isActive)
+                        .toList();
 
-        for (BeanDefinition definition : scanner.findCandidateComponents("stirling.software")) {
-            Class<?> controller = loadClass(definition.getBeanClassName());
-            if (controller == null) {
+        for (EndpointRegistry.Endpoint endpoint : EndpointRegistry.scan(resources)) {
+            boolean writes =
+                    endpoint.httpMethods().contains("POST")
+                            || endpoint.httpMethods().contains("PUT");
+            String full = endpoint.path();
+            if (!writes || !requiresDeclaration(full)) {
                 continue;
             }
-            RequestMapping base =
-                    AnnotatedElementUtils.findMergedAnnotation(controller, RequestMapping.class);
-            if (base == null || base.value().length == 0) {
-                continue;
-            }
-            for (Method method : controller.getDeclaredMethods()) {
-                ToolIO declaration =
-                        AnnotatedElementUtils.findMergedAnnotation(method, ToolIO.class);
-                for (String path : mappedPaths(method)) {
-                    String full = join(base.value()[0], path);
-                    if (!requiresDeclaration(full)) {
-                        continue;
-                    }
-                    required.add(full);
-                    if (declaration != null) {
-                        declared.put(
-                                full,
-                                ToolIOSpec.from(
-                                        declaration,
-                                        param -> ToolIOParameterDefaults.resolve(method, param)));
-                    }
-                }
+            required.add(full);
+            Method method = endpoint.method();
+            ToolIO declaration = method.getAnnotation(ToolIO.class);
+            if (declaration != null) {
+                declared.put(
+                        full,
+                        ToolIOSpec.from(
+                                declaration,
+                                param -> ToolIOParameterDefaults.resolve(method, param)));
             }
         }
         return new Scan(required, declared);
@@ -318,38 +308,5 @@ class ToolIODeclarationCoverageTest {
             return false;
         }
         return EXEMPT.stream().noneMatch(e -> path.equals(e) || path.startsWith(e + "/"));
-    }
-
-    private static List<String> mappedPaths(Method method) {
-        RequestMapping mapping =
-                AnnotatedElementUtils.findMergedAnnotation(method, RequestMapping.class);
-        if (mapping == null) {
-            return List.of();
-        }
-        boolean writes =
-                AnnotatedElementUtils.hasAnnotation(method, PostMapping.class)
-                        || AnnotatedElementUtils.hasAnnotation(method, PutMapping.class)
-                        || Set.of(mapping.method()).stream()
-                                .anyMatch(m -> m.name().equals("POST") || m.name().equals("PUT"));
-        if (!writes) {
-            return List.of();
-        }
-        return mapping.value().length == 0 ? List.of("") : Arrays.asList(mapping.value());
-    }
-
-    private static String join(String base, String path) {
-        if (path.isEmpty()) {
-            return base;
-        }
-        return base.endsWith("/") || path.startsWith("/") ? base + path : base + "/" + path;
-    }
-
-    private static Class<?> loadClass(String name) {
-        try {
-            return name == null ? null : Class.forName(name);
-        } catch (Throwable e) {
-            // Absent optional dependencies in this flavor; not this test's concern.
-            return null;
-        }
     }
 }

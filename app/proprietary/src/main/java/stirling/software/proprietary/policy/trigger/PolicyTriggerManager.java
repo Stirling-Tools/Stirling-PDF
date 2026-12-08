@@ -2,19 +2,22 @@ package stirling.software.proprietary.policy.trigger;
 
 import java.util.List;
 
-import org.springframework.context.SmartLifecycle;
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.All;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.lifecycle.SmartLifecycle;
+
 /** Starts and stops every {@link PolicyTrigger} with the application lifecycle. */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class PolicyTriggerManager implements SmartLifecycle {
 
-    private final List<PolicyTrigger> triggers;
+    @All private final List<PolicyTrigger> triggers;
 
     private volatile boolean running;
 

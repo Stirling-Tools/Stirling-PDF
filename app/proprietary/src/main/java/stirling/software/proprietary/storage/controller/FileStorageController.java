@@ -8,30 +8,34 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.RestQuery;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.security.Authentication;
+import stirling.software.common.web.ContentDisposition;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.service.AuditService;
@@ -46,8 +50,9 @@ import stirling.software.proprietary.storage.model.api.StoredFileResponse;
 import stirling.software.proprietary.storage.provider.StorageProvider;
 import stirling.software.proprietary.storage.service.FileStorageService;
 
-@RestController
-@RequestMapping("/api/v1/storage")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/storage")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(
@@ -61,68 +66,78 @@ public class FileStorageController {
     private final StorageProvider storageProvider;
     private final AuditService auditService;
 
-    @PostMapping(
-            value = "/files",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/files")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public StoredFileResponse uploadFile(
-            @RequestPart("file") MultipartFile file,
-            @RequestPart(name = "historyBundle", required = false) MultipartFile historyBundle,
-            @RequestPart(name = "auditLog", required = false) MultipartFile auditLog) {
+            @NotNull @RestForm("file") FileUpload fileUpload,
+            @RestForm("historyBundle") FileUpload historyBundleUpload,
+            @RestForm("auditLog") FileUpload auditLogUpload) {
+        MultipartFile file = MultipartFiles.of(fileUpload);
+        MultipartFile historyBundle = MultipartFiles.of(historyBundleUpload);
+        MultipartFile auditLog = MultipartFiles.of(auditLogUpload);
         User user = fileStorageService.requireAuthenticatedUser();
         return fileStorageService.storeFileResponse(user, file, historyBundle, auditLog);
     }
 
-    @PutMapping(
-            value = "/files/{fileId}",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @PUT
+    @Path("/files/{fileId}")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public StoredFileResponse updateFile(
-            @PathVariable Long fileId,
-            @RequestPart("file") MultipartFile file,
-            @RequestPart(name = "historyBundle", required = false) MultipartFile historyBundle,
-            @RequestPart(name = "auditLog", required = false) MultipartFile auditLog) {
+            @RestPath Long fileId,
+            @NotNull @RestForm("file") FileUpload fileUpload,
+            @RestForm("historyBundle") FileUpload historyBundleUpload,
+            @RestForm("auditLog") FileUpload auditLogUpload) {
+        MultipartFile file = MultipartFiles.of(fileUpload);
+        MultipartFile historyBundle = MultipartFiles.of(historyBundleUpload);
+        MultipartFile auditLog = MultipartFiles.of(auditLogUpload);
         User user = fileStorageService.requireAuthenticatedUser();
         return fileStorageService.updateFileResponse(user, fileId, file, historyBundle, auditLog);
     }
 
-    @GetMapping(value = "/files", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GET
+    @Path("/files")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public List<StoredFileResponse> listFiles() {
         User user = fileStorageService.requireAuthenticatedUser();
         return fileStorageService.listAccessibleFileResponses(user);
     }
 
-    @GetMapping(value = "/files/{fileId}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public StoredFileResponse getFileMetadata(@PathVariable Long fileId) {
+    @GET
+    @Path("/files/{fileId}")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
+    public StoredFileResponse getFileMetadata(@RestPath Long fileId) {
         User user = fileStorageService.requireAuthenticatedUser();
         return fileStorageService.getAccessibleFileResponse(user, fileId);
     }
 
-    @GetMapping("/files/{fileId}/download")
-    public ResponseEntity<org.springframework.core.io.Resource> downloadFile(
-            @PathVariable Long fileId,
-            @RequestParam(name = "inline", defaultValue = "false") boolean inline) {
+    @GET
+    @Path("/files/{fileId}/download")
+    public ResponseEntity<stirling.software.common.io.Resource> downloadFile(
+            @RestPath Long fileId, @RestQuery @DefaultValue("false") boolean inline) {
         User user = fileStorageService.requireAuthenticatedUser();
         StoredFile file = fileStorageService.getAccessibleFile(user, fileId);
         fileStorageService.requireReadAccess(user, file);
-        Optional<ResponseEntity<org.springframework.core.io.Resource>> redirect =
+        Optional<ResponseEntity<stirling.software.common.io.Resource>> redirect =
                 tryRedirectToSignedUrl(file, inline);
         return redirect.orElseGet(() -> buildFileResponse(file, inline));
     }
 
-    @DeleteMapping("/files/{fileId}")
-    public ResponseEntity<Void> deleteFile(@PathVariable Long fileId) {
+    @DELETE
+    @Path("/files/{fileId}")
+    public ResponseEntity<Void> deleteFile(@RestPath Long fileId) {
         User user = fileStorageService.requireAuthenticatedUser();
         StoredFile file = fileStorageService.getOwnedFile(user, fileId);
         fileStorageService.deleteFile(user, file);
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping(
-            value = "/files/{fileId}/shares/users",
-            produces = MediaType.APPLICATION_JSON_VALUE)
-    public StoredFileResponse shareWithUser(
-            @PathVariable Long fileId, @RequestBody ShareWithUserRequest request) {
+    @POST
+    @Path("/files/{fileId}/shares/users")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
+    public StoredFileResponse shareWithUser(@RestPath Long fileId, ShareWithUserRequest request) {
         User owner = fileStorageService.requireAuthenticatedUser();
         if (request == null || request.getUsername() == null || request.getUsername().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username is required");
@@ -134,28 +149,29 @@ public class FileStorageController {
                 fileStorageService.normalizeShareRole(request.getAccessRole()));
     }
 
-    @DeleteMapping("/files/{fileId}/shares/users/{username}")
-    public ResponseEntity<Void> revokeUserShare(
-            @PathVariable Long fileId, @PathVariable String username) {
+    @DELETE
+    @Path("/files/{fileId}/shares/users/{username}")
+    public ResponseEntity<Void> revokeUserShare(@RestPath Long fileId, @RestPath String username) {
         User owner = fileStorageService.requireAuthenticatedUser();
         StoredFile file = fileStorageService.getOwnedFile(owner, fileId);
         fileStorageService.revokeUserShare(owner, file, username);
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/files/{fileId}/shares/self")
-    public ResponseEntity<Void> leaveUserShare(@PathVariable Long fileId) {
+    @DELETE
+    @Path("/files/{fileId}/shares/self")
+    public ResponseEntity<Void> leaveUserShare(@RestPath Long fileId) {
         User user = fileStorageService.requireAuthenticatedUser();
         StoredFile file = fileStorageService.getAccessibleFile(user, fileId);
         fileStorageService.leaveUserShare(user, file);
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping(
-            value = "/files/{fileId}/shares/links",
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/files/{fileId}/shares/links")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public ShareLinkResponse createShareLink(
-            @PathVariable Long fileId, @RequestBody CreateShareLinkRequest request) {
+            @RestPath Long fileId, CreateShareLinkRequest request) {
         User owner = fileStorageService.requireAuthenticatedUser();
         StoredFile file = fileStorageService.getOwnedFile(owner, fileId);
         FileShare share =
@@ -175,20 +191,21 @@ public class FileStorageController {
                 .build();
     }
 
-    @DeleteMapping("/files/{fileId}/shares/links/{token}")
-    public ResponseEntity<Void> revokeShareLink(
-            @PathVariable Long fileId, @PathVariable String token) {
+    @DELETE
+    @Path("/files/{fileId}/shares/links/{token}")
+    public ResponseEntity<Void> revokeShareLink(@RestPath Long fileId, @RestPath String token) {
         User owner = fileStorageService.requireAuthenticatedUser();
         StoredFile file = fileStorageService.getOwnedFile(owner, fileId);
         fileStorageService.revokeShareLink(owner, file, token);
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/share-links/{token}")
-    public ResponseEntity<org.springframework.core.io.Resource> downloadShareLink(
-            @PathVariable String token,
-            Authentication authentication,
-            @RequestParam(name = "inline", defaultValue = "false") boolean inline) {
+    @GET
+    @Path("/share-links/{token}")
+    public ResponseEntity<stirling.software.common.io.Resource> downloadShareLink(
+            @RestPath String token, @RestQuery @DefaultValue("false") boolean inline) {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         fileStorageService.ensureShareLinksEnabled();
         FileShare share = fileStorageService.getShareByToken(token);
         if (!fileStorageService.canAccessShareLink(share, authentication)) {
@@ -205,14 +222,16 @@ public class FileStorageController {
         fileStorageService.requireReadAccess(share);
         fileStorageService.recordShareAccess(share, authentication, inline);
         StoredFile file = share.getFile();
-        Optional<ResponseEntity<org.springframework.core.io.Resource>> redirect =
+        Optional<ResponseEntity<stirling.software.common.io.Resource>> redirect =
                 tryRedirectToSignedUrl(file, inline);
         return redirect.orElseGet(() -> buildFileResponse(file, inline));
     }
 
-    @GetMapping("/share-links/{token}/metadata")
-    public ShareLinkMetadataResponse getShareLinkMetadata(
-            @PathVariable String token, Authentication authentication) {
+    @GET
+    @Path("/share-links/{token}/metadata")
+    public ShareLinkMetadataResponse getShareLinkMetadata(@RestPath String token) {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         fileStorageService.ensureShareLinksEnabled();
         FileShare share = fileStorageService.getShareByToken(token);
         if (!fileStorageService.canAccessShareLink(share, authentication)) {
@@ -248,25 +267,27 @@ public class FileStorageController {
                 .build();
     }
 
-    @GetMapping("/share-links/accessed")
+    @GET
+    @Path("/share-links/accessed")
     public List<ShareLinkMetadataResponse> listAccessedShareLinks() {
         fileStorageService.ensureShareLinksEnabled();
         User user = fileStorageService.requireAuthenticatedUser();
         return fileStorageService.listAccessedShareLinkResponses(user);
     }
 
-    @GetMapping("/files/{fileId}/shares/links/{token}/accesses")
+    @GET
+    @Path("/files/{fileId}/shares/links/{token}/accesses")
     public List<ShareLinkAccessResponse> listShareAccesses(
-            @PathVariable Long fileId, @PathVariable String token) {
+            @RestPath Long fileId, @RestPath String token) {
         fileStorageService.ensureShareLinksEnabled();
         User owner = fileStorageService.requireAuthenticatedUser();
         StoredFile file = fileStorageService.getOwnedFile(owner, fileId);
         return fileStorageService.listShareAccessResponses(owner, file, token);
     }
 
-    private ResponseEntity<org.springframework.core.io.Resource> buildFileResponse(
+    private ResponseEntity<stirling.software.common.io.Resource> buildFileResponse(
             StoredFile file, boolean inline) {
-        org.springframework.core.io.Resource resource = fileStorageService.loadFile(file);
+        stirling.software.common.io.Resource resource = fileStorageService.loadFile(file);
         if (file.getEncryptionKeyId() != null) {
             // Compliance marker: a plaintext copy of encrypted-at-rest content left the platform
             // (inline=true is an in-app view; false is a saved download).
@@ -307,7 +328,7 @@ public class FileStorageController {
                 && !"anonymousUser".equals(authentication.getPrincipal());
     }
 
-    private Optional<ResponseEntity<org.springframework.core.io.Resource>> tryRedirectToSignedUrl(
+    private Optional<ResponseEntity<stirling.software.common.io.Resource>> tryRedirectToSignedUrl(
             StoredFile file, boolean inline) {
         if (file == null || file.getStorageKey() == null || file.getStorageKey().isBlank()) {
             return Optional.empty();
@@ -324,7 +345,7 @@ public class FileStorageController {
             }
             HttpHeaders headers = new HttpHeaders();
             headers.setLocation(signed.get());
-            ResponseEntity<org.springframework.core.io.Resource> response =
+            ResponseEntity<stirling.software.common.io.Resource> response =
                     ResponseEntity.status(HttpStatus.FOUND).headers(headers).build();
             return Optional.of(response);
         } catch (IOException e) {

@@ -7,21 +7,18 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.oauth2.core.user.OAuth2User;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
 
-import io.swagger.v3.oas.annotations.Operation;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.inject.Named;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
 
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.common.annotations.api.ProprietaryUiDataApi;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.Security;
 import stirling.software.common.model.ApplicationProperties.Security.OAUTH2;
@@ -33,6 +30,11 @@ import stirling.software.common.model.enumeration.TeamRole;
 import stirling.software.common.model.oauth2.GitHubProvider;
 import stirling.software.common.model.oauth2.GoogleProvider;
 import stirling.software.common.model.oauth2.KeycloakProvider;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.OAuth2User;
+import stirling.software.common.security.PreAuthorize;
+import stirling.software.common.security.UserDetails;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.access.service.ResourceAccessService;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
@@ -63,7 +65,33 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
-@ProprietaryUiDataApi
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/proprietary/ui-data")
+@Tag(
+        name = "Proprietary UI Data",
+        description =
+                """
+                Enterprise user interface data services for commercial deployments and advanced business features.
+
+                This endpoint group provides enhanced data services for commercial and enterprise features,
+                supporting advanced business workflows and professional-grade functionality.
+
+                Common use cases:
+                • Enterprise-grade dashboards, multi-tenant deployment, and business intelligence
+                • Organizational hierarchy management and commercial feature licensing
+                • Professional support integration and advanced workflow automation
+
+                Business applications:
+                • ERP integration, CRM development, and executive reporting dashboards
+                • Multi-subsidiary management, professional service delivery, and compliance interfaces
+
+                Operational scenarios:
+                • Large-scale deployment management and white-label solution development
+                • Advanced system integration and commercial feature rollout
+
+                Target users: Enterprise administrators, business analysts, and organizations utilizing
+                commercial features and advanced business capabilities.
+                """)
 public class ProprietaryUIDataController {
 
     private final ApplicationProperties applicationProperties;
@@ -94,7 +122,7 @@ public class ProprietaryUIDataController {
             SessionRepository sessionRepository,
             DatabaseServiceInterface databaseService,
             ObjectMapper objectMapper,
-            @Qualifier("runningEE") boolean runningEE,
+            @Named("runningEE") boolean runningEE,
             UserLicenseSettingsService licenseSettingsService,
             PersistentAuditEventRepository auditRepository,
             MfaService mfaService,
@@ -132,8 +160,9 @@ public class ProprietaryUIDataController {
                 .orElse("http://localhost:8080");
     }
 
-    @GetMapping("/audit-dashboard")
-    @PreAuthorize("hasRole('ADMIN')")
+    @GET
+    @Path("/audit-dashboard")
+    @RolesAllowed({"ROLE_ADMIN"})
     @EnterpriseEndpoint
     @Operation(summary = "Get audit dashboard data")
     public ResponseEntity<AuditDashboardData> getAuditDashboardData() {
@@ -155,7 +184,8 @@ public class ProprietaryUIDataController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping("/login")
+    @GET
+    @Path("/login")
     @Operation(summary = "Get login page data")
     public ResponseEntity<LoginData> getLoginData() {
         LoginData data = new LoginData();
@@ -257,10 +287,13 @@ public class ProprietaryUIDataController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping("/admin-settings")
-    @PreAuthorize("hasRole('ADMIN')")
+    @GET
+    @Path("/admin-settings")
+    @RolesAllowed({"ROLE_ADMIN"})
     @Operation(summary = "Get admin settings data")
-    public ResponseEntity<AdminSettingsData> getAdminSettingsData(Authentication authentication) {
+    public ResponseEntity<AdminSettingsData> getAdminSettingsData() {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         List<User> allUsers = userRepository.findAllWithTeamAndAuthorities();
         Map<String, String> roleDetails = Role.getAllRoleDetails();
 
@@ -419,11 +452,14 @@ public class ProprietaryUIDataController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping("/account")
+    @GET
+    @Path("/account")
     @PreAuthorize(
             "!@principalPolicy.isInternalApiUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
     @Operation(summary = "Get account page data")
-    public ResponseEntity<AccountData> getAccountData(Authentication authentication) {
+    public ResponseEntity<AccountData> getAccountData() {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(401).build();
         }
@@ -473,8 +509,9 @@ public class ProprietaryUIDataController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping("/teams")
-    @PreAuthorize("hasRole('ADMIN')")
+    @GET
+    @Path("/teams")
+    @RolesAllowed({"ROLE_ADMIN"})
     @Operation(summary = "Get teams list data")
     public ResponseEntity<TeamsData> getTeamsData() {
         List<TeamWithUserCountDTO> allTeamsWithCounts = teamRepository.findAllTeamsWithUserCount();
@@ -508,10 +545,11 @@ public class ProprietaryUIDataController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping("/teams/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @GET
+    @Path("/teams/{id}")
+    @RolesAllowed({"ROLE_ADMIN"})
     @Operation(summary = "Get team details data")
-    public ResponseEntity<TeamDetailsData> getTeamDetailsData(@PathVariable("id") Long id) {
+    public ResponseEntity<TeamDetailsData> getTeamDetailsData(@RestPath Long id) {
         Team team =
                 teamRepository
                         .findById(id)
@@ -559,8 +597,9 @@ public class ProprietaryUIDataController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping("/database")
-    @PreAuthorize("hasRole('ADMIN')")
+    @GET
+    @Path("/database")
+    @RolesAllowed({"ROLE_ADMIN"})
     @Operation(summary = "Get database management data")
     public ResponseEntity<DatabaseData> getDatabaseData() {
         List<FileInfo> backupList = databaseService.getBackupList();

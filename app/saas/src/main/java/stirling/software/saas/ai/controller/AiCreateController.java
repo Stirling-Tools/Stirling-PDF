@@ -1,5 +1,18 @@
 package stirling.software.saas.ai.controller;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.RestQuery;
+import stirling.software.common.annotations.api.HiddenApi;
 import java.io.InputStream;
 import java.net.http.HttpResponse;
 import java.time.Instant;
@@ -7,27 +20,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
+import jakarta.transaction.Transactional;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.StreamingResponseBody;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -53,11 +56,12 @@ import stirling.software.saas.util.AuthenticationUtils;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
-@RestController
-@Profile("saas")
-@RequestMapping("/api/v1/ai/create")
+
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/ai/create")
 @Tag(name = "AI")
-@Hidden
+@HiddenApi
 @RequiredArgsConstructor
 @RequiresFeature(FeatureGate.AI_SUPPORT)
 @Slf4j
@@ -69,9 +73,9 @@ public class AiCreateController {
     private final UserRepository userRepository;
     private final JobChargeService jobChargeService;
 
-    @PostMapping("/sessions")
-    public ResponseEntity<CreateSessionResponse> createSession(
-            @RequestBody CreateSessionRequest request) {
+    @POST
+    @Path("/sessions")
+    public ResponseEntity<CreateSessionResponse> createSession(CreateSessionRequest request) {
         if (request.prompt() == null || request.prompt().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Prompt is required");
         }
@@ -128,37 +132,40 @@ public class AiCreateController {
         }
     }
 
-    @DeleteMapping("/sessions/{sessionId}")
-    public ResponseEntity<Void> deleteSession(@PathVariable String sessionId) {
+    @DELETE
+    @Path("/sessions/{sessionId}")
+    public ResponseEntity<Void> deleteSession(@RestPath String sessionId) {
         sessionService.deleteSessionForCurrentUser(sessionId);
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/sessions/{sessionId}")
-    @Transactional(readOnly = true)
-    public ResponseEntity<AiCreateSessionResponse> getSession(@PathVariable String sessionId) {
+    @GET
+    @Path("/sessions/{sessionId}")
+    @ReadOnlyTransactional
+    public ResponseEntity<AiCreateSessionResponse> getSession(@RestPath String sessionId) {
         AiCreateSession session = sessionService.getSessionForCurrentUser(sessionId);
         return ResponseEntity.ok(toResponse(session));
     }
 
-    @GetMapping("/sessions")
-    @Transactional(readOnly = true)
-    public ResponseEntity<List<AiCreateSessionSummary>> listSessions(
-            @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "10") int size,
-            @RequestParam(name = "includeDrafts", defaultValue = "false") boolean includeDrafts) {
+    @GET
+    @Path("/sessions")
+    @ReadOnlyTransactional
+    public ResponseEntity<List<AiCreateSessionSummary>> listSessions(@RestQuery @DefaultValue("0") int page,
+            @RestQuery @DefaultValue("10") int size,
+            @RestQuery @DefaultValue("false") boolean includeDrafts) {
         int safePage = Math.max(0, page);
         int safeSize = Math.max(1, Math.min(size, 50));
         List<AiCreateSessionRepository.AiCreateSessionSummaryProjection> sessions =
                 sessionService.listSessionSummariesForCurrentUser(
-                        org.springframework.data.domain.PageRequest.of(safePage, safeSize),
+                        stirling.software.proprietary.data.PageRequest.of(safePage, safeSize),
                         includeDrafts);
         return ResponseEntity.ok(sessions.stream().map(this::toSummary).toList());
     }
 
-    @PostMapping("/sessions/{sessionId}/outline")
-    public ResponseEntity<AiCreateSessionResponse> updateOutline(
-            @PathVariable String sessionId, @RequestBody OutlineRequest request) {
+    @POST
+    @Path("/sessions/{sessionId}/outline")
+    public ResponseEntity<AiCreateSessionResponse> updateOutline(@RestPath String sessionId,
+            OutlineRequest request) {
         if (request.outlineText() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Outline text is required");
         }
@@ -181,9 +188,10 @@ public class AiCreateController {
         return ResponseEntity.ok(toResponse(session));
     }
 
-    @PostMapping("/sessions/{sessionId}/reprompt")
-    public ResponseEntity<AiCreateSessionResponse> reprompt(
-            @PathVariable String sessionId, @RequestBody RepromptRequest request) {
+    @POST
+    @Path("/sessions/{sessionId}/reprompt")
+    public ResponseEntity<AiCreateSessionResponse> reprompt(@RestPath String sessionId,
+            RepromptRequest request) {
         if (request.prompt() == null || request.prompt().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Prompt is required");
         }
@@ -191,9 +199,10 @@ public class AiCreateController {
         return ResponseEntity.ok(toResponse(session));
     }
 
-    @PostMapping("/sessions/{sessionId}/draft")
-    public ResponseEntity<AiCreateSessionResponse> updateDraft(
-            @PathVariable String sessionId, @RequestBody DraftRequest request) {
+    @POST
+    @Path("/sessions/{sessionId}/draft")
+    public ResponseEntity<AiCreateSessionResponse> updateDraft(@RestPath String sessionId,
+            DraftRequest request) {
         if (request.draftSections() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Draft sections are required");
@@ -210,9 +219,10 @@ public class AiCreateController {
         return ResponseEntity.ok(toResponse(session));
     }
 
-    @PostMapping("/sessions/{sessionId}/template")
-    public ResponseEntity<AiCreateSessionResponse> updateTemplate(
-            @PathVariable String sessionId, @RequestBody TemplateRequest request) {
+    @POST
+    @Path("/sessions/{sessionId}/template")
+    public ResponseEntity<AiCreateSessionResponse> updateTemplate(@RestPath String sessionId,
+            TemplateRequest request) {
         if ((request.docType() == null || request.docType().isBlank())
                 && (request.templateId() == null || request.templateId().isBlank())) {
             throw new ResponseStatusException(
@@ -223,19 +233,20 @@ public class AiCreateController {
         return ResponseEntity.ok(toResponse(session));
     }
 
-    @PostMapping("/sessions/{sessionId}/fields")
-    public ResponseEntity<StreamingResponseBody> fillFields(
-            @PathVariable String sessionId, HttpServletRequest request) {
+    @POST
+    @Path("/sessions/{sessionId}/fields")
+    public ResponseEntity<StreamingResponseBody> fillFields(@RestPath String sessionId,
+            @Context HttpServletRequest request) {
         sessionService.getSessionForCurrentUser(sessionId);
         log.info("AI create fillFields sessionId={}", sessionId);
         return proxy("POST", "/api/create/sessions/" + sessionId + "/fields", request, false);
     }
 
-    @GetMapping(
-            value = "/sessions/{sessionId}/stream",
-            produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public ResponseEntity<StreamingResponseBody> stream(
-            @PathVariable String sessionId, HttpServletRequest request) {
+    @GET
+    @Path("/sessions/{sessionId}/stream")
+    @Produces(MediaType.TEXT_EVENT_STREAM_VALUE)
+    public ResponseEntity<StreamingResponseBody> stream(@RestPath String sessionId,
+            @Context HttpServletRequest request) {
         sessionService.getSessionForCurrentUser(sessionId);
         return proxy("GET", "/api/create/sessions/" + sessionId + "/stream", request, true);
     }

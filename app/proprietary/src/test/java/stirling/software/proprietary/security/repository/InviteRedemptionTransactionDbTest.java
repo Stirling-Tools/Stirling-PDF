@@ -11,28 +11,24 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+
+import stirling.software.proprietary.data.TransactionSynchronizationManager;
 import stirling.software.proprietary.security.model.InviteToken;
 import stirling.software.proprietary.security.service.InviteRedemptionService;
 import stirling.software.proprietary.security.service.UserService;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
+import stirling.software.proprietary.testsupport.jpa.MockBean;
 
-@DataJpaTest
-@ContextConfiguration(classes = InviteTokenRepositoryDbTest.TestApp.class)
-@Import(InviteRedemptionService.class)
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@JpaTest
+@Transactional(Transactional.TxType.NOT_SUPPORTED)
 class InviteRedemptionTransactionDbTest {
 
-    @Autowired private InviteTokenRepository repository;
-    @Autowired private InviteRedemptionService redemptionService;
-    @MockitoBean private UserService userService;
+    @Inject private InviteTokenRepository repository;
+    @Inject private InviteRedemptionService redemptionService;
+    @MockBean private UserService userService;
 
     @Test
     void checkedCreationFailureRollsBackConsumptionAndAllowsRetry() throws Exception {

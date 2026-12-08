@@ -22,16 +22,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.PDFWithPageNums;
 import stirling.software.SPDF.model.api.general.RearrangePagesRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class RearrangePagesPDFControllerTest {
@@ -58,8 +58,8 @@ class RearrangePagesPDFControllerTest {
                         });
     }
 
-    private MockMultipartFile createMockPdf() {
-        return new MockMultipartFile(
+    private InMemoryMultipartFile createMockPdf() {
+        return new InMemoryMultipartFile(
                 "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, new byte[] {1, 2, 3});
     }
 
@@ -97,7 +97,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testDeletePages_Success() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         PDFWithPageNums request = new PDFWithPageNums();
         request.setFileInput(file);
         request.setPageNumbers("1,3");
@@ -116,7 +116,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void deletePages_outOfRangePageIsAnError() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         PDFWithPageNums request = new PDFWithPageNums();
         request.setFileInput(file);
         request.setPageNumbers("99");
@@ -150,7 +150,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void deletePages_refusesToRemoveEveryPage() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         PDFWithPageNums request = new PDFWithPageNums();
         request.setFileInput(file);
         // pageNumbers omitted: the shared default is "all".
@@ -165,7 +165,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_ReverseOrder() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -192,7 +192,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void unknownCustomModeIsAClearErrorNamingTheModes() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -211,7 +211,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_RemoveFirst() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -233,7 +233,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_RemoveLast() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -255,7 +255,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_RemoveFirstAndLast() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -278,7 +278,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_DuplexSort() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -297,7 +297,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_BookletSort() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -316,7 +316,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_OddEvenSplit() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -335,7 +335,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_OddEvenMerge_EvenPageCount() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -361,7 +361,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_OddEvenMerge_OddPageCount() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -388,7 +388,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_OddEvenSplitThenMerge_RestoresOrder() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest splitRequest = new RearrangePagesRequest();
         splitRequest.setFileInput(file);
         splitRequest.setPageNumbers("");
@@ -420,8 +420,8 @@ class RearrangePagesPDFControllerTest {
                 splitBytes = baos.toByteArray();
             }
 
-            MockMultipartFile splitFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile splitFile =
+                    new InMemoryMultipartFile(
                             "fileInput", "split.pdf", MediaType.APPLICATION_PDF_VALUE, splitBytes);
             RearrangePagesRequest mergeRequest = new RearrangePagesRequest();
             mergeRequest.setFileInput(splitFile);
@@ -452,7 +452,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_OddEvenMerge_SinglePage() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -474,7 +474,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_OddEvenMerge_TwoPages() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -497,7 +497,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_CustomPageOrder() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("3,1,2");
@@ -521,7 +521,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_Duplicate() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("3");
@@ -545,7 +545,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_DuplicateRejectsTooManyOutputPages() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         // Within the per-page limit (3 x 1000), but 1000 x 101 = 101,000 pages in total
@@ -566,7 +566,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_UnknownCustomModeIsRejected() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setCustomMode("NOT_A_MODE");
@@ -584,7 +584,7 @@ class RearrangePagesPDFControllerTest {
 
     @Test
     void testRearrangePages_SideStitchBooklet() throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
@@ -604,7 +604,7 @@ class RearrangePagesPDFControllerTest {
     @Test
     void testRearrangePages_SideStitchBooklet_RepeatedPaddingPagesAreDistinctNodes()
             throws IOException {
-        MockMultipartFile file = createMockPdf();
+        InMemoryMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");

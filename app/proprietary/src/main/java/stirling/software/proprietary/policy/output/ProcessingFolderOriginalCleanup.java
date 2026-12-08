@@ -22,8 +22,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
+import io.quarkus.scheduler.Scheduled;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +43,7 @@ import stirling.software.proprietary.policy.store.PolicyStore;
  * persist that observation across restarts without changing the originals' timestamps. A complete
  * directory listing is required; unavailable folders and in-flight work never authorize deletion.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
 public class ProcessingFolderOriginalCleanup {
@@ -59,7 +60,10 @@ public class ProcessingFolderOriginalCleanup {
     private final ProcessedLedger processedLedger;
 
     /** Pausing processing preserves the folder's ownership of its backups and their retention. */
-    @Scheduled(fixedDelay = 300_000, initialDelay = 60_000)
+    @Scheduled(
+            every = "5m",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
+            delayed = "1m")
     public void sweep() {
         sweep(Instant.now());
     }

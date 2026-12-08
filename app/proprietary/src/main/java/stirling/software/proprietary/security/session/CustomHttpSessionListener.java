@@ -1,13 +1,12 @@
 package stirling.software.proprietary.security.session;
 
-import org.springframework.stereotype.Component;
-
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.servlet.http.HttpSessionEvent;
 import jakarta.servlet.http.HttpSessionListener;
 
 import lombok.extern.slf4j.Slf4j;
 
-@Component
+@ApplicationScoped
 @Slf4j
 public class CustomHttpSessionListener implements HttpSessionListener {
 

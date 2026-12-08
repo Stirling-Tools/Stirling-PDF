@@ -19,12 +19,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.mock.web.MockMultipartFile;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.InMemoryMultipartFile;
 import stirling.software.proprietary.cluster.s3.S3Clients;
 import stirling.software.proprietary.security.model.User;
 
@@ -61,8 +61,8 @@ class S3StorageProviderRetryTest {
             throws Exception {
         startStub(checksumMode);
         List<NoMarkInputStream> opened = new CopyOnWriteArrayList<>();
-        MockMultipartFile file =
-                new MockMultipartFile("file", "retry.pdf", "application/pdf", PAYLOAD) {
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("file", "retry.pdf", "application/pdf", PAYLOAD) {
                     @Override
                     public InputStream getInputStream() {
                         NoMarkInputStream stream =
@@ -86,8 +86,9 @@ class S3StorageProviderRetryTest {
     void store_inputStreamFailure_surfacesOriginalIOException() throws Exception {
         startStub("WHEN_SUPPORTED");
         IOException cause = new IOException("disk gone");
-        MockMultipartFile file =
-                new MockMultipartFile("file", "broken.pdf", "application/pdf", PAYLOAD) {
+        stirling.software.common.web.MultipartFile file =
+                new stirling.software.proprietary.testsupport.web.MockMultipartFile(
+                        "file", "broken.pdf", "application/pdf", PAYLOAD) {
                     @Override
                     public InputStream getInputStream() throws IOException {
                         throw cause;

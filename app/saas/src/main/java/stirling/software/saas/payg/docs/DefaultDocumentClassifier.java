@@ -1,5 +1,7 @@
 package stirling.software.saas.payg.docs;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -9,9 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,8 +38,8 @@ import stirling.software.saas.payg.policy.PricingPolicy;
  * "non-empty input → at least 1 unit".
  */
 @Slf4j
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class DefaultDocumentClassifier implements DocumentClassifier {
 

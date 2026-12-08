@@ -1,5 +1,7 @@
 package stirling.software.saas.accountlink;
 
+import stirling.software.saas.test.TestAuth;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -22,9 +24,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.security.core.Authentication;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.saas.test.MockHttpServletRequest;
+import stirling.software.common.security.Authentication;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.saas.accountlink.ConnectController.CreateBody;
@@ -141,7 +143,7 @@ class ConnectControllerTest {
         pendingRequest(ConnectRequest.Mode.LINK);
         when(leaderTeams.resolve(auth)).thenReturn(new LeaderTeam(1L, 2L, null));
 
-        var body = controller.view("req-1", auth).getBody();
+        var body = TestAuth.as(auth, () -> controller.view("req-1")).getBody();
 
         assertThat(body).isNotNull();
         assertThat(body.canApprove()).isTrue();
@@ -154,7 +156,7 @@ class ConnectControllerTest {
         when(leaderTeams.resolve(auth))
                 .thenReturn(new LeaderTeam(null, null, HttpStatus.FORBIDDEN));
 
-        var response = controller.view("req-1", auth);
+        var response = TestAuth.as(auth, () -> controller.view("req-1"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         var body = response.getBody();
@@ -169,7 +171,7 @@ class ConnectControllerTest {
         pendingRequest(ConnectRequest.Mode.REAUTH);
         when(leaderTeams.resolve(auth)).thenReturn(new LeaderTeam(1L, 2L, null));
 
-        var body = controller.view("req-1", auth).getBody();
+        var body = TestAuth.as(auth, () -> controller.view("req-1")).getBody();
 
         assertThat(body).isNotNull();
         assertThat(body.canApprove()).isTrue();
@@ -182,7 +184,7 @@ class ConnectControllerTest {
         pendingRequest(ConnectRequest.Mode.REAUTH);
         when(leaderTeams.resolve(auth)).thenReturn(new LeaderTeam(teamId, userId, null));
 
-        var body = controller.view("req-1", auth).getBody();
+        var body = TestAuth.as(auth, () -> controller.view("req-1")).getBody();
 
         assertThat(body).isNotNull();
         assertThat(body.canApprove()).isFalse();
@@ -195,11 +197,11 @@ class ConnectControllerTest {
         when(leaderTeams.resolve(auth))
                 .thenReturn(new LeaderTeam(null, null, HttpStatus.FORBIDDEN));
 
-        var body = controller.view("req-1", auth).getBody();
+        var body = TestAuth.as(auth, () -> controller.view("req-1")).getBody();
         assertThat(body).isNotNull();
         assertThat(body.canApprove()).isFalse();
         assertThat(body.canDeny()).isFalse();
-        assertThat(controller.approve("req-1", auth).getStatusCode())
+        assertThat(TestAuth.as(auth, () -> controller.approve("req-1")).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
         verify(service, never()).approve(anyString(), any(), any());
     }
@@ -241,10 +243,10 @@ class ConnectControllerTest {
                         accountLinkService,
                         applicationProperties);
 
-        var approval = realController.approve("req-1", auth);
+        var approval = TestAuth.as(auth, () -> realController.approve("req-1"));
         assertThat(approval.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(approval.getBody()).isEqualTo(java.util.Map.of("error", "WRONG_ACCOUNT"));
-        assertThat(realController.deny("req-1", auth).getStatusCode())
+        assertThat(TestAuth.as(auth, () -> realController.deny("req-1")).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(row.getStatus()).isEqualTo(ConnectRequest.Status.PENDING);
         verify(repo, never()).save(any());
@@ -286,8 +288,8 @@ class ConnectControllerTest {
                 new ConnectController(
                         realService, leaderTeams, accountLinkService, applicationProperties);
 
-        assertThat(realController.view("req-1", auth).getBody().canApprove()).isTrue();
-        assertThat(realController.approve("req-1", auth).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(TestAuth.as(auth, () -> realController.view("req-1")).getBody().canApprove()).isTrue();
+        assertThat(TestAuth.as(auth, () -> realController.approve("req-1")).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(row.getApprovedByUserId()).isEqualTo(3L);
         var claimed = realService.claim("req-1", "claim-secret");
         assertThat(claimed.outcome()).isEqualTo(ConnectRequestService.ClaimOutcome.CONFIRMED);

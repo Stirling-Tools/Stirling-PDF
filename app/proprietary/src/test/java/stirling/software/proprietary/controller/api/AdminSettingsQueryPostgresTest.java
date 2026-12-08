@@ -4,55 +4,52 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.security.core.Authentication;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
 
+import stirling.software.common.security.Authentication;
 import stirling.software.proprietary.access.repository.ResourceGrantRepository;
 import stirling.software.proprietary.controller.api.AdminSettingsPerfHarness.Measure;
 import stirling.software.proprietary.security.database.repository.SessionRepository;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.repository.TeamMembershipRepository;
 import stirling.software.proprietary.security.repository.TeamRepository;
+import stirling.software.proprietary.testsupport.jpa.JpaProperties;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /** Admin-roster queries + index DDL on real Postgres (skipped without Docker). */
-@DataJpaTest
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@JpaTest
 @Testcontainers(disabledWithoutDocker = true)
 class AdminSettingsQueryPostgresTest {
 
     @Container
     static PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
-    @DynamicPropertySource
-    static void datasource(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
-        registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
-        registry.add("spring.jpa.properties.hibernate.default_batch_fetch_size", () -> "100");
+    @JpaProperties
+    static java.util.Map<String, String> datasource() {
+        java.util.Map<String, String> props = new java.util.LinkedHashMap<>();
+        props.put("spring.datasource.url", String.valueOf(POSTGRES.getJdbcUrl()));
+        props.put("spring.datasource.username", String.valueOf(POSTGRES.getUsername()));
+        props.put("spring.datasource.password", String.valueOf(POSTGRES.getPassword()));
+        props.put("spring.datasource.driver-class-name", String.valueOf("org.postgresql.Driver"));
+        props.put("spring.jpa.hibernate.ddl-auto", String.valueOf("create-drop"));
+        props.put(
+                "spring.jpa.properties.hibernate.default_batch_fetch_size", String.valueOf("100"));
+        return props;
     }
 
-    @Autowired private UserRepository userRepository;
-    @Autowired private SessionRepository sessionRepository;
-    @Autowired private TeamRepository teamRepository;
-    @Autowired private TeamMembershipRepository teamMembershipRepository;
-    @Autowired private ResourceGrantRepository resourceGrantRepository;
-    @Autowired private EntityManagerFactory emf;
+    @Inject private UserRepository userRepository;
+    @Inject private SessionRepository sessionRepository;
+    @Inject private TeamRepository teamRepository;
+    @Inject private TeamMembershipRepository teamMembershipRepository;
+    @Inject private ResourceGrantRepository resourceGrantRepository;
+    @Inject private EntityManagerFactory emf;
 
     @PersistenceContext private EntityManager em;
 
@@ -91,19 +88,4 @@ class AdminSettingsQueryPostgresTest {
                         + ")");
         assertEquals(0, large.updates(), "no writes during the GET on Postgres");
     }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model",
-                "stirling.software.proprietary.access.model"
-            })
-    @EnableJpaRepositories(
-            basePackages = {
-                "stirling.software.proprietary.security.database.repository",
-                "stirling.software.proprietary.security.repository",
-                "stirling.software.proprietary.access.repository"
-            })
-    static class TestApp {}
 }

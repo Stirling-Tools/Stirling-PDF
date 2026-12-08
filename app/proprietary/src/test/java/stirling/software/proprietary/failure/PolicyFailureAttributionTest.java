@@ -23,8 +23,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
-import org.springframework.core.io.ByteArrayResource;
 
+import stirling.software.common.io.ByteArrayResource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.InternalApiClient;

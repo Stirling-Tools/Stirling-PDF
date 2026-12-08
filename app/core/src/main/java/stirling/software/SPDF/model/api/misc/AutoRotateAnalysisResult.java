@@ -2,7 +2,7 @@ package stirling.software.SPDF.model.api.misc;
 
 import java.util.List;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -61,7 +61,7 @@ public class AutoRotateAnalysisResult {
 
         @Schema(
                 description = "How the orientation was determined",
-                allowableValues = {"text", "osd", "inferred", "none"})
+                enumeration = {"text", "osd", "inferred", "none"})
         private String method;
 
         @Schema(description = "Whether the correction will be (or was) applied")

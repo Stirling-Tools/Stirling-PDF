@@ -20,17 +20,17 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.general.BookletImpositionRequest;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class BookletImpositionControllerTest {
@@ -67,7 +67,7 @@ class BookletImpositionControllerTest {
                         });
     }
 
-    private MockMultipartFile createRealPdf(int numPages) throws IOException {
+    private InMemoryMultipartFile createRealPdf(int numPages) throws IOException {
         Path path = tempDir.resolve("test.pdf");
         try (PDDocument doc = new PDDocument()) {
             for (int i = 0; i < numPages; i++) {
@@ -75,11 +75,11 @@ class BookletImpositionControllerTest {
             }
             doc.save(path.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, Files.readAllBytes(path));
     }
 
-    private BookletImpositionRequest createRequest(MockMultipartFile file) {
+    private BookletImpositionRequest createRequest(InMemoryMultipartFile file) {
         BookletImpositionRequest req = new BookletImpositionRequest();
         req.setFileInput(file);
         req.setPagesPerSheet(2);
@@ -88,7 +88,7 @@ class BookletImpositionControllerTest {
 
     @Test
     void createBookletImposition_basicSuccess() throws IOException {
-        MockMultipartFile file = createRealPdf(4);
+        InMemoryMultipartFile file = createRealPdf(4);
         BookletImpositionRequest request = createRequest(file);
 
         PDDocument sourceDoc = Loader.loadPDF(file.getBytes());
@@ -107,7 +107,7 @@ class BookletImpositionControllerTest {
 
     @Test
     void createBookletImposition_invalidPagesPerSheet() throws IOException {
-        MockMultipartFile file = createRealPdf(4);
+        InMemoryMultipartFile file = createRealPdf(4);
         BookletImpositionRequest request = createRequest(file);
         request.setPagesPerSheet(4);
 
@@ -118,7 +118,7 @@ class BookletImpositionControllerTest {
 
     @Test
     void createBookletImposition_withBorder() throws IOException {
-        MockMultipartFile file = createRealPdf(4);
+        InMemoryMultipartFile file = createRealPdf(4);
         BookletImpositionRequest request = createRequest(file);
         request.setAddBorder(true);
 
@@ -135,7 +135,7 @@ class BookletImpositionControllerTest {
 
     @Test
     void createBookletImposition_rightSpine() throws IOException {
-        MockMultipartFile file = createRealPdf(4);
+        InMemoryMultipartFile file = createRealPdf(4);
         BookletImpositionRequest request = createRequest(file);
         request.setSpineLocation("RIGHT");
 
@@ -151,7 +151,7 @@ class BookletImpositionControllerTest {
 
     @Test
     void createBookletImposition_withGutter() throws IOException {
-        MockMultipartFile file = createRealPdf(4);
+        InMemoryMultipartFile file = createRealPdf(4);
         BookletImpositionRequest request = createRequest(file);
         request.setAddGutter(true);
         request.setGutterSize(20f);
@@ -168,7 +168,7 @@ class BookletImpositionControllerTest {
 
     @Test
     void createBookletImposition_doubleSidedFirstPass() throws IOException {
-        MockMultipartFile file = createRealPdf(8);
+        InMemoryMultipartFile file = createRealPdf(8);
         BookletImpositionRequest request = createRequest(file);
         request.setDoubleSided(true);
         request.setDuplexPass("FIRST");
@@ -185,7 +185,7 @@ class BookletImpositionControllerTest {
 
     @Test
     void createBookletImposition_doubleSidedSecondPass() throws IOException {
-        MockMultipartFile file = createRealPdf(8);
+        InMemoryMultipartFile file = createRealPdf(8);
         BookletImpositionRequest request = createRequest(file);
         request.setDoubleSided(true);
         request.setDuplexPass("SECOND");
@@ -202,7 +202,7 @@ class BookletImpositionControllerTest {
 
     @Test
     void createBookletImposition_flipOnShortEdge() throws IOException {
-        MockMultipartFile file = createRealPdf(4);
+        InMemoryMultipartFile file = createRealPdf(4);
         BookletImpositionRequest request = createRequest(file);
         request.setDoubleSided(true);
         request.setFlipOnShortEdge(true);
@@ -219,7 +219,7 @@ class BookletImpositionControllerTest {
 
     @Test
     void createBookletImposition_singlePage() throws IOException {
-        MockMultipartFile file = createRealPdf(1);
+        InMemoryMultipartFile file = createRealPdf(1);
         BookletImpositionRequest request = createRequest(file);
 
         PDDocument sourceDoc = Loader.loadPDF(file.getBytes());
@@ -234,7 +234,7 @@ class BookletImpositionControllerTest {
 
     @Test
     void createBookletImposition_ioException() throws IOException {
-        MockMultipartFile file = createRealPdf(4);
+        InMemoryMultipartFile file = createRealPdf(4);
         BookletImpositionRequest request = createRequest(file);
 
         when(pdfDocumentFactory.load(file)).thenThrow(new IOException("load error"));
@@ -245,7 +245,7 @@ class BookletImpositionControllerTest {
 
     @Test
     void createBookletImposition_negativeGutterClamped() throws IOException {
-        MockMultipartFile file = createRealPdf(4);
+        InMemoryMultipartFile file = createRealPdf(4);
         BookletImpositionRequest request = createRequest(file);
         request.setAddGutter(true);
         request.setGutterSize(-10f);

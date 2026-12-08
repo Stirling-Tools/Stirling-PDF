@@ -3,23 +3,23 @@ package stirling.software.proprietary.accountlink;
 import java.io.IOException;
 import java.util.Map;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import io.quarkus.arc.properties.UnlessBuildProperty;
 
-import io.swagger.v3.oas.annotations.Hidden;
-
+import jakarta.enterprise.inject.Instance;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
 
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.annotations.api.HiddenApi;
+import stirling.software.common.security.PreAuthorize;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Same-origin account-link surface on the self-hosted instance (combined billing).
@@ -29,10 +29,10 @@ import lombok.extern.slf4j.Slf4j;
  * Linking and unlinking recheck ownership under the service's lock.
  */
 @Slf4j
-@Hidden
-@RestController
-@RequestMapping("/api/v1/account-link")
-@Profile("!saas")
+@HiddenApi
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/account-link")
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @PreAuthorize("hasRole('ADMIN') and @orgOwnerService.isCurrentUser(authentication)")
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
@@ -44,14 +44,14 @@ public class AccountLinkController {
     private final ConnectService connectService;
     private final LocalUsageService localUsageService;
     private final FreeTierUsageService freeTierUsageService;
-    private final ObjectProvider<UsageSyncService> syncServiceProvider;
+    private final Instance<UsageSyncService> syncServiceProvider;
 
     public AccountLinkController(
             AccountLinkService service,
             ConnectService connectService,
             LocalUsageService localUsageService,
             FreeTierUsageService freeTierUsageService,
-            ObjectProvider<UsageSyncService> syncServiceProvider) {
+            Instance<UsageSyncService> syncServiceProvider) {
         this.service = service;
         this.connectService = connectService;
         this.localUsageService = localUsageService;
@@ -68,9 +68,10 @@ public class AccountLinkController {
     /**
      * Opens a browser-mediated link handshake and returns the approval URL to send the admin to.
      */
-    @PostMapping("/connect/start")
+    @POST
+    @Path("/connect/start")
     public ResponseEntity<?> connectStart(
-            @RequestBody(required = false) ConnectStartRequest req, HttpServletRequest http) {
+            ConnectStartRequest req, @Context HttpServletRequest http) {
         try {
             return ResponseEntity.ok(
                     connectService.start(req != null ? req.name() : null, callbackHint(req, http)));
@@ -87,9 +88,10 @@ public class AccountLinkController {
     }
 
     /** Re-establishes the admin's SaaS session for a server that is already linked. */
-    @PostMapping("/connect/reauth")
+    @POST
+    @Path("/connect/reauth")
     public ResponseEntity<?> connectReauth(
-            @RequestBody(required = false) ConnectStartRequest req, HttpServletRequest http) {
+            ConnectStartRequest req, @Context HttpServletRequest http) {
         try {
             return ResponseEntity.ok(connectService.startReauth(callbackHint(req, http)));
         } catch (AccountLinkClient.UpstreamException e) {
@@ -104,13 +106,14 @@ public class AccountLinkController {
     }
 
     /** Finishes the link, then reports seats after the credential transaction has committed. */
-    @PostMapping("/connect/complete")
+    @POST
+    @Path("/connect/complete")
     public ResponseEntity<ConnectService.ConnectStatus> connectComplete(
-            @RequestBody(required = false) ConnectCompleteRequest req) {
+            ConnectCompleteRequest req) {
         ConnectService.ConnectStatus result =
                 connectService.complete(req != null ? req.nonce() : null);
         if (result.phase() == ConnectService.Phase.LINKED) {
-            UsageSyncService sync = syncServiceProvider.getIfAvailable();
+            UsageSyncService sync = Beans.getIfAvailable(syncServiceProvider);
             if (sync != null) {
                 try {
                     sync.syncNow();
@@ -159,25 +162,29 @@ public class AccountLinkController {
         return first.isEmpty() ? null : first;
     }
 
-    @GetMapping("/status")
+    @GET
+    @Path("/status")
     public ResponseEntity<AccountLinkService.LinkStatus> status() {
         return ResponseEntity.ok(service.status());
     }
 
     /** Any admin, not only the owner: the AI settings page needs it and a bare flag is harmless. */
-    @GetMapping("/linked")
+    @GET
+    @Path("/linked")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Boolean>> linked() {
         return ResponseEntity.ok(Map.of("linked", service.isLinked()));
     }
 
     /** Refreshes cloud entitlement without changing the linked account. */
-    @PostMapping("/recheck")
+    @POST
+    @Path("/recheck")
     public ResponseEntity<AccountLinkService.LinkStatus> recheck() {
         return ResponseEntity.ok(service.recheck());
     }
 
-    @PostMapping("/unlink")
+    @POST
+    @Path("/unlink")
     public ResponseEntity<Void> unlink() {
         service.unlink();
         return ResponseEntity.noContent().build();
@@ -187,7 +194,8 @@ public class AccountLinkController {
      * Locally accrued usage not yet reported to SaaS — the portal adds it to the SaaS-synced spend
      * so "current usage" includes work done since the last daily sync.
      */
-    @GetMapping("/usage")
+    @GET
+    @Path("/usage")
     public ResponseEntity<LocalUsageService.LocalUsage> usage() {
         return ResponseEntity.ok(localUsageService.currentPeriodUnsynced());
     }
@@ -196,15 +204,17 @@ public class AccountLinkController {
      * The instance's own monthly grant. Reported even while linked, where it is dormant but is what
      * unlinking resumes on.
      */
-    @GetMapping("/free-tier")
+    @GET
+    @Path("/free-tier")
     public ResponseEntity<FreeTierUsageService.FreeTierBalance> freeTier() {
         return ResponseEntity.ok(freeTierUsageService.balance());
     }
 
     /** Forces an immediate usage sync to SaaS — the same work the daily scheduler does. */
-    @PostMapping("/sync-now")
+    @POST
+    @Path("/sync-now")
     public ResponseEntity<Void> syncNow() {
-        UsageSyncService sync = syncServiceProvider.getIfAvailable();
+        UsageSyncService sync = Beans.getIfAvailable(syncServiceProvider);
         if (sync == null) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }

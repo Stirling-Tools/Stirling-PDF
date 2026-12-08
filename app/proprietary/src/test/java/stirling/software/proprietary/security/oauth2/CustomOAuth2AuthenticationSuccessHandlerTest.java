@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.util.List;
 import java.util.Map;
@@ -19,27 +20,27 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
-import org.springframework.security.web.savedrequest.SavedRequest;
 
+import jakarta.enterprise.inject.Instance;
 import jakarta.servlet.http.Cookie;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.OAuth2AuthenticationToken;
+import stirling.software.common.security.SavedRequest;
+import stirling.software.common.security.SimpleGrantedAuthority;
 import stirling.software.proprietary.accountlink.EntitlementCache;
 import stirling.software.proprietary.model.UserLicenseSettings;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
 import stirling.software.proprietary.security.model.AuthenticationType;
+import stirling.software.proprietary.security.oauth2.client.DefaultOAuth2User;
 import stirling.software.proprietary.security.repository.UserLicenseSettingsRepository;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.service.UserLicenseSettingsService;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
+import stirling.software.proprietary.testsupport.web.MockHttpServletResponse;
 
 @ExtendWith(MockitoExtension.class)
 class CustomOAuth2AuthenticationSuccessHandlerTest {
@@ -75,7 +76,7 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
         when(jwtService.isJwtEnabled()).thenReturn(true);
         when(jwtService.generateToken(
                         org.mockito.Mockito.any(
-                                org.springframework.security.core.Authentication.class),
+                                stirling.software.common.security.Authentication.class),
                         org.mockito.Mockito.anyMap()))
                 .thenReturn("jwt");
 
@@ -138,7 +139,7 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
         when(userService.isUserDisabled("user")).thenReturn(false);
         when(jwtService.isJwtEnabled()).thenReturn(true);
         when(jwtService.generateToken(
-                        any(org.springframework.security.core.Authentication.class),
+                        any(stirling.software.common.security.Authentication.class),
                         org.mockito.Mockito.anyMap()))
                 .thenReturn("jwt");
 
@@ -237,9 +238,9 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
         JwtServiceInterface jwtService = mock(JwtServiceInterface.class);
         UserLicenseSettingsRepository repository = mock(UserLicenseSettingsRepository.class);
         @SuppressWarnings("unchecked")
-        ObjectProvider<LicenseKeyChecker> checkerProvider = mock(ObjectProvider.class);
+        Instance<LicenseKeyChecker> checkerProvider = mock(Instance.class);
         @SuppressWarnings("unchecked")
-        ObjectProvider<EntitlementCache> entitlementProvider = mock(ObjectProvider.class);
+        Instance<EntitlementCache> entitlementProvider = mock(Instance.class);
         LicenseKeyChecker checker = mock(LicenseKeyChecker.class);
         ApplicationProperties properties = new ApplicationProperties();
         ApplicationProperties.Security.OAUTH2 oauth2 = properties.getSecurity().getOauth2();
@@ -257,7 +258,7 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
             when(repository.findSettings()).thenReturn(Optional.of(settings));
             licenseSettingsService.validateSettingsIntegrity();
             when(userService.getTotalUsersCount()).thenReturn(userCount);
-            when(checkerProvider.getIfAvailable()).thenReturn(checker);
+            stubAvailable(checkerProvider, checker);
             when(checker.getLicenseKeyResult()).thenReturn(license);
         }
 

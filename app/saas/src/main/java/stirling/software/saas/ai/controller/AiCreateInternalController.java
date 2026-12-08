@@ -1,21 +1,19 @@
 package stirling.software.saas.ai.controller;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import org.jboss.resteasy.reactive.RestPath;
+import stirling.software.common.annotations.api.HiddenApi;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,11 +27,12 @@ import stirling.software.saas.payg.model.FeatureGate;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
-@RestController
-@Profile("saas")
-@RequestMapping("/api/v1/ai/create/internal")
+
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/ai/create/internal")
 @Tag(name = "AI")
-@Hidden
+@HiddenApi
 @RequiredArgsConstructor
 @RequiresFeature(FeatureGate.AI_SUPPORT)
 @Slf4j
@@ -44,17 +43,18 @@ public class AiCreateInternalController {
     // bean in the context. Stateless usage, so a fresh instance per controller is fine.
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @GetMapping("/sessions/{sessionId}")
-    public ResponseEntity<AiCreateController.AiCreateSessionResponse> getSession(
-            @PathVariable String sessionId) {
+    @GET
+    @Path("/sessions/{sessionId}")
+    public ResponseEntity<AiCreateController.AiCreateSessionResponse> getSession(@RestPath String sessionId) {
         log.info("AI create internal getSession sessionId={}", sessionId);
         AiCreateSession session = sessionService.getSession(sessionId);
         return ResponseEntity.ok(toResponse(session));
     }
 
-    @PostMapping("/sessions/{sessionId}/update")
-    public ResponseEntity<AiCreateController.AiCreateSessionResponse> updateSession(
-            @PathVariable String sessionId, @RequestBody UpdateSessionRequest request) {
+    @POST
+    @Path("/sessions/{sessionId}/update")
+    public ResponseEntity<AiCreateController.AiCreateSessionResponse> updateSession(@RestPath String sessionId,
+            UpdateSessionRequest request) {
         log.info("AI create internal updateSession sessionId={}", sessionId);
         String outlineConstraintsPayload = null;
         if (request.outlineConstraints() != null) {

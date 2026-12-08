@@ -1,11 +1,11 @@
 package stirling.software.proprietary.security.oauth2;
 
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
-import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
-import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
-import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
-
 import jakarta.servlet.http.HttpServletRequest;
+
+import stirling.software.proprietary.security.oauth2.client.ClientRegistrationRepository;
+import stirling.software.proprietary.security.oauth2.client.DefaultOAuth2AuthorizationRequestResolver;
+import stirling.software.proprietary.security.oauth2.client.OAuth2AuthorizationRequest;
+import stirling.software.proprietary.security.oauth2.client.OAuth2AuthorizationRequestResolver;
 
 public class TauriAuthorizationRequestResolver implements OAuth2AuthorizationRequestResolver {
 

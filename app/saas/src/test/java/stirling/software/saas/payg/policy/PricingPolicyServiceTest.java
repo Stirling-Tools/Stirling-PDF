@@ -16,7 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
-import org.springframework.context.ApplicationEventPublisher;
+import jakarta.enterprise.event.Event;
 
 import stirling.software.saas.payg.repository.PaygTeamExtensionsRepository;
 import stirling.software.saas.payg.repository.PricingPolicyRepository;
@@ -29,7 +29,8 @@ class PricingPolicyServiceTest {
 
     private PricingPolicyRepository policyRepo;
     private PaygTeamExtensionsRepository extensionsRepo;
-    private ApplicationEventPublisher events;
+    @SuppressWarnings("unchecked")
+    private Event<Object> events;
     private PricingPolicyService service;
 
     private PricingPolicy defaultPolicy;
@@ -39,7 +40,7 @@ class PricingPolicyServiceTest {
     void setUp() {
         policyRepo = Mockito.mock(PricingPolicyRepository.class);
         extensionsRepo = Mockito.mock(PaygTeamExtensionsRepository.class);
-        events = Mockito.mock(ApplicationEventPublisher.class);
+        events = Mockito.mock(Event.class);
         service = new PricingPolicyService(policyRepo, extensionsRepo, events);
 
         defaultPolicy = policy(1L, "v1-default", true);
@@ -169,7 +170,7 @@ class PricingPolicyServiceTest {
         assertThatThrownBy(() -> service.create(draft))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("must not carry a policy_id");
-        verify(events, never()).publishEvent(any());
+        verify(events, never()).fire(any());
     }
 
     @Test
@@ -178,7 +179,7 @@ class PricingPolicyServiceTest {
         assertThatThrownBy(() -> service.create(draft))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("setDefault");
-        verify(events, never()).publishEvent(any());
+        verify(events, never()).fire(any());
     }
 
     @Test
@@ -191,7 +192,7 @@ class PricingPolicyServiceTest {
 
         assertThat(result).isEqualTo(saved);
         ArgumentCaptor<PolicyChangedEvent> evt = ArgumentCaptor.forClass(PolicyChangedEvent.class);
-        verify(events).publishEvent(evt.capture());
+        verify(events).fire(evt.capture());
         assertThat(evt.getValue().getPayload()).contains("create:3");
     }
 
@@ -209,7 +210,7 @@ class PricingPolicyServiceTest {
         verify(policyRepo).clearDefaultFlag();
         assertThat(overridePolicy.getTeamIncludedUnits()).isEqualTo(2700L);
         assertThat(result.getIsDefault()).isTrue();
-        verify(events, atLeastOnce()).publishEvent(any(PolicyChangedEvent.class));
+        verify(events, atLeastOnce()).fire(any(PolicyChangedEvent.class));
     }
 
     @Test
@@ -222,7 +223,7 @@ class PricingPolicyServiceTest {
         assertThat(result).isEqualTo(defaultPolicy);
         verify(policyRepo, never()).clearDefaultFlag();
         verify(policyRepo, never()).save(any(PricingPolicy.class));
-        verify(events, never()).publishEvent(any());
+        verify(events, never()).fire(any());
     }
 
     @Test
@@ -232,7 +233,7 @@ class PricingPolicyServiceTest {
         assertThatThrownBy(() -> service.setDefault(999L))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("No pricing_policy with id 999");
-        verify(events, never()).publishEvent(any());
+        verify(events, never()).fire(any());
     }
 
     @Test
@@ -246,7 +247,7 @@ class PricingPolicyServiceTest {
 
         assertThat(ext.getPricingPolicyId()).isEqualTo(2L);
         verify(extensionsRepo).save(ext);
-        verify(events).publishEvent(any(PolicyChangedEvent.class));
+        verify(events).fire(any(PolicyChangedEvent.class));
     }
 
     @Test
@@ -271,7 +272,7 @@ class PricingPolicyServiceTest {
                 .hasMessageContaining("No pricing_policy with id 999");
 
         verify(extensionsRepo, never()).save(any(PaygTeamExtensions.class));
-        verify(events, never()).publishEvent(any());
+        verify(events, never()).fire(any());
     }
 
     @Test

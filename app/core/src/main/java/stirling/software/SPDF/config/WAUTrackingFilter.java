@@ -2,9 +2,7 @@ package stirling.software.SPDF.config;
 
 import java.io.IOException;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
-
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -16,12 +14,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.service.WeeklyActiveUsersService;
+import stirling.software.common.annotations.ConditionalOnProperty;
 
 /**
  * Filter to track browser IDs for Weekly Active Users (WAU) counting. Only active when security is
  * disabled (no-login mode).
  */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "security.enableLogin", havingValue = "false")
 @RequiredArgsConstructor
 @Slf4j

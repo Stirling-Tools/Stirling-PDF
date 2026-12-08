@@ -1,25 +1,26 @@
 package stirling.software.saas.procurement.api;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestQuery;
+import stirling.software.common.annotations.api.HiddenApi;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.Authentication;
 
-import io.swagger.v3.oas.annotations.Hidden;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -53,10 +54,12 @@ import tools.jackson.databind.ObjectMapper;
  * trusted from the request. Mutations require the team leader.
  */
 @Slf4j
-@Hidden
-@RestController
-@RequestMapping("/api/v1/procurement")
-@Profile("saas")
+@HiddenApi
+
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/procurement")
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class ProcurementController {
 
     // Local mapper to parse the stored line-items JSON; the saas context exposes no injectable
@@ -277,9 +280,10 @@ public class ProcurementController {
      * empty snapshot ({@code dealId == null}) so the portal can render the "start" state without
      * special-casing an empty body.
      */
-    @GetMapping
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<SnapshotResponse> snapshot(Authentication auth) {
+    @GET
+    @RolesAllowed({"**"})
+    public ResponseEntity<SnapshotResponse> snapshot() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Optional<User> caller = currentUser(auth);
         Optional<Long> callerTeam = caller.flatMap(userTeamResolver::teamId);
         if (callerTeam.isEmpty()) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -304,9 +308,11 @@ public class ProcurementController {
      * air-gapped deployment from the trial licence onward. 404 when there's no licence yet or the
      * deployment isn't air-gapped, so we don't leak that a licence exists.
      */
-    @GetMapping("/license/file")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<String> licenseFile(Authentication auth) {
+    @GET
+    @Path("/license/file")
+    @RolesAllowed({"**"})
+    public ResponseEntity<String> licenseFile() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         // Leader-only: the offline .lic is the team's portable entitlement, not a member artefact.
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
@@ -324,18 +330,21 @@ public class ProcurementController {
     }
 
     /** Mark the account as looking at enterprise. Idempotent; never disturbs an existing deal. */
-    @PostMapping("/interest")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<SnapshotResponse> recordInterest(Authentication auth) {
+    @POST
+    @Path("/interest")
+    @RolesAllowed({"**"})
+    public ResponseEntity<SnapshotResponse> recordInterest() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return ResponseEntity.ok(toSnapshot(procurement.recordInterest(teamId), true));
     }
 
-    @PostMapping("/trial/start")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<SnapshotResponse> startTrial(
-            @RequestBody(required = false) StartTrialRequest request, Authentication auth) {
+    @POST
+    @Path("/trial/start")
+    @RolesAllowed({"**"})
+    public ResponseEntity<SnapshotResponse> startTrial(StartTrialRequest request) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         // Body is optional so an older client (no setup step) still starts a cloud trial.
@@ -365,9 +374,11 @@ public class ProcurementController {
         return ResponseEntity.ok(toSnapshot(deal, true));
     }
 
-    @PostMapping("/trial/extend")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<SnapshotResponse> extendTrial(Authentication auth) {
+    @POST
+    @Path("/trial/extend")
+    @RolesAllowed({"**"})
+    public ResponseEntity<SnapshotResponse> extendTrial() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         try {
@@ -380,10 +391,11 @@ public class ProcurementController {
     /** Staff grants use the same trial and licence as the customer-facing procurement journey. */
     public record GrantTrialRequest(long teamId, java.time.LocalDateTime endsAt, String reason) {}
 
-    @PostMapping("/trial/grant")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<SnapshotResponse> grantTrial(
-            @RequestBody GrantTrialRequest request, Authentication auth) {
+    @POST
+    @Path("/trial/grant")
+    @RolesAllowed({"ROLE_ADMIN"})
+    public ResponseEntity<SnapshotResponse> grantTrial(GrantTrialRequest request) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (request.teamId() <= 0) return ResponseEntity.badRequest().build();
         try {
             return ResponseEntity.ok(
@@ -401,9 +413,11 @@ public class ProcurementController {
         }
     }
 
-    @PostMapping("/quote")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<?> buildQuote(@RequestBody QuoteRequest request, Authentication auth) {
+    @POST
+    @Path("/quote")
+    @RolesAllowed({"**"})
+    public ResponseEntity<?> buildQuote(QuoteRequest request) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         try {
@@ -432,9 +446,11 @@ public class ProcurementController {
     /**
      * Advance an issued quote to the agreement (security) stage, where the buyer reviews + agrees.
      */
-    @PostMapping("/agreement")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<SnapshotResponse> startAgreement(Authentication auth) {
+    @POST
+    @Path("/agreement")
+    @RolesAllowed({"**"})
+    public ResponseEntity<SnapshotResponse> startAgreement() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         try {
@@ -448,9 +464,11 @@ public class ProcurementController {
      * The filled Stirling Enterprise Agreement (MSA + Order Form + DPA) for the team's current
      * quote, as markdown, for the buyer to review before signing. 404 when there's no quote yet.
      */
-    @GetMapping("/agreement/document")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<AgreementDocumentResponse> agreementDocument(Authentication auth) {
+    @GET
+    @Path("/agreement/document")
+    @RolesAllowed({"**"})
+    public ResponseEntity<AgreementDocumentResponse> agreementDocument() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return procurement
@@ -474,12 +492,12 @@ public class ProcurementController {
      * the exact document version + content hash + variable snapshot, and store the rendered PDF
      * (best-effort). The caller then proceeds to accept the quote as before.
      */
-    @PostMapping("/agreement/sign")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<SignAgreementResponse> signAgreement(
-            @RequestBody SignAgreementRequest request,
-            Authentication auth,
-            HttpServletRequest http) {
+    @POST
+    @Path("/agreement/sign")
+    @RolesAllowed({"**"})
+    public ResponseEntity<SignAgreementResponse> signAgreement(SignAgreementRequest request,
+            @Context HttpServletRequest http) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         if (request == null
@@ -507,9 +525,11 @@ public class ProcurementController {
     }
 
     /** Download the stored signed-agreement PDF for the team. 404 if none was rendered/stored. */
-    @GetMapping("/agreement/signature/pdf")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<byte[]> signaturePdf(Authentication auth) {
+    @GET
+    @Path("/agreement/signature/pdf")
+    @RolesAllowed({"**"})
+    public ResponseEntity<byte[]> signaturePdf() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return procurement
@@ -530,9 +550,11 @@ public class ProcurementController {
      * Download the current (unsigned) agreement as a PDF — the document shown at the sign step. 404
      * when there's no quote yet or the render runtime is unavailable.
      */
-    @GetMapping("/agreement/document/pdf")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<byte[]> agreementDocumentPdf(Authentication auth) {
+    @GET
+    @Path("/agreement/document/pdf")
+    @RolesAllowed({"**"})
+    public ResponseEntity<byte[]> agreementDocumentPdf() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return procurement
@@ -550,10 +572,11 @@ public class ProcurementController {
     }
 
     /** Grants access through the verified invoice due date; the payment step remains visible. */
-    @PostMapping("/provision")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> provision(
-            @RequestParam("teamId") long teamId, @RequestBody ContractPeriod period) {
+    @POST
+    @Path("/provision")
+    @RolesAllowed({"ROLE_ADMIN"})
+    public ResponseEntity<Void> provision(@NotNull @RestQuery Long teamId,
+            ContractPeriod period) {
         try {
             procurement.provisionLicense(teamId, period);
             return ResponseEntity.ok().build();
@@ -567,12 +590,12 @@ public class ProcurementController {
      * Applies a paid service period. A missing or mismatched agreement returns 409 for retry or
      * operator reconciliation.
      */
-    @PostMapping("/activate")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> activate(
-            @RequestParam("teamId") long teamId,
-            @RequestParam(value = "invoiceId") String invoiceId,
-            @RequestBody ContractPeriod period) {
+    @POST
+    @Path("/activate")
+    @RolesAllowed({"ROLE_ADMIN"})
+    public ResponseEntity<Void> activate(@NotNull @RestQuery Long teamId,
+            @NotNull @RestQuery String invoiceId,
+            ContractPeriod period) {
         try {
             procurement.markLive(teamId, invoiceId, period);
         } catch (IllegalStateException e) {
@@ -582,11 +605,11 @@ public class ProcurementController {
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/end-access")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> endAccess(
-            @RequestParam("teamId") long teamId,
-            @RequestParam("subscriptionId") String subscriptionId) {
+    @POST
+    @Path("/end-access")
+    @RolesAllowed({"ROLE_ADMIN"})
+    public ResponseEntity<Void> endAccess(@NotNull @RestForm Long teamId,
+            @NotNull @RestForm String subscriptionId) {
         procurement.endAccess(teamId, subscriptionId);
         return ResponseEntity.ok().build();
     }
@@ -595,9 +618,11 @@ public class ProcurementController {
      * Demo/manual stand-in for the {@code invoice.paid} webhook: mark the deal live (issue the
      * annual licence, advance to active). Production go-live runs through {@code /activate}.
      */
-    @PostMapping("/go-live")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<SnapshotResponse> goLive(Authentication auth) {
+    @POST
+    @Path("/go-live")
+    @RolesAllowed({"**"})
+    public ResponseEntity<SnapshotResponse> goLive() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (!config.isDemoControlsEnabled()) return ResponseEntity.notFound().build();
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
@@ -609,9 +634,11 @@ public class ProcurementController {
     }
 
     /** Reset the team's procurement (delete the deal + quotes); returns the empty snapshot. */
-    @PostMapping("/reset")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<SnapshotResponse> reset(Authentication auth) {
+    @POST
+    @Path("/reset")
+    @RolesAllowed({"**"})
+    public ResponseEntity<SnapshotResponse> reset() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (!config.isDemoControlsEnabled()) return ResponseEntity.notFound().build();
         Long teamId = requireLeader(auth);
         if (teamId == null) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();

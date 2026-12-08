@@ -110,7 +110,7 @@ cleanup() {
     wait "$AOT_GEN_PID" 2>/dev/null || true
   fi
 
-  # Signal Java to shut down gracefully, Spring Boot handles SIGTERM cleanly
+  # Signal Java to shut down gracefully, Quarkus handles SIGTERM cleanly
   if [ -n "${JAVA_PID:-}" ] && kill -0 "$JAVA_PID" 2>/dev/null; then
     kill -TERM "$JAVA_PID" 2>/dev/null || true
     # Wait up to 30s for graceful shutdown before forcing
@@ -260,7 +260,7 @@ compute_dynamic_memory() {
 
 # ---------- Project Leyden AOT Cache (JEP 483 + 514 + 515) ----------
 # Replaces legacy AppCDS with JDK 25's AOT cache. Uses the three-step workflow:
-#   1. RECORD , runs Spring context init, captures class loading + method profiles
+#   1. RECORD , boots the app until ready, captures class loading + method profiles
 #   2. CREATE , builds the AOT cache file (does NOT start the app)
 #   3. RUNTIME, java -XX:AOTCache=... starts with pre-linked classes + compiled methods
 # Constraints:
@@ -304,34 +304,59 @@ generate_aot_cache() {
   log "AOT: COMPACT_HEADERS='${COMPACT_HEADERS_FLAG:-<none>}' COMPRESSED_OOPS='${COMPRESSED_OOPS_FLAG}'"
   log "AOT: Phase 1/2, Recording class loading + method profiles..."
 
-  # RECORD, starts Spring context, observes class loading + collects method profiles (JEP 515).
-  # Non-zero exit is expected: -Dspring.context.exit=onRefresh triggers controlled shutdown.
-  # Uses in-memory H2 to avoid file-lock conflicts with the running app.
+  # RECORD: boots the full app on a random port (Quarkus has no exit-after-start flag for
+  # a custom @QuarkusMain), then SIGTERMs it once ready; the JVM writes the config on exit.
+  # In-memory H2 and no file logging keep it off the live app's DB locks and /logs files.
   # COMPACT_HEADERS_FLAG/COMPRESSED_OOPS_FLAG must exactly match the runtime invocation.
   # Clear all JVM option env vars so external settings (e.g. _JAVA_OPTIONS=-Xms14G) cannot
   # conflict with the explicit -Xmx we pass here. Training uses its own minimal flag set.
   local record_exit=0
-  if command_exists timeout; then
-    JAVA_TOOL_OPTIONS= JDK_JAVA_OPTIONS= _JAVA_OPTIONS= \
-    timeout "${record_timeout}s" \
-      java "-Xmx${record_xmx}" ${COMPACT_HEADERS_FLAG:-} ${COMPRESSED_OOPS_FLAG} \
-           -Xlog:aot=error \
-           -XX:AOTMode=record \
-           -XX:AOTConfiguration="$aot_conf" \
-           -Dspring.main.banner-mode=off \
-           -Dspring.context.exit=onRefresh \
-           -Dstirling.datasource.url="jdbc:h2:mem:aottraining;DB_CLOSE_DELAY=-1;MODE=PostgreSQL" \
-           "$@" >/tmp/aot-record.log 2>&1 || record_exit=$?
-  else
-    JAVA_TOOL_OPTIONS= JDK_JAVA_OPTIONS= _JAVA_OPTIONS= \
+  local record_log=/tmp/aot-record.log
+  JAVA_TOOL_OPTIONS= JDK_JAVA_OPTIONS= _JAVA_OPTIONS= \
     java "-Xmx${record_xmx}" ${COMPACT_HEADERS_FLAG:-} ${COMPRESSED_OOPS_FLAG} \
          -Xlog:aot=error \
          -XX:AOTMode=record \
          -XX:AOTConfiguration="$aot_conf" \
-         -Dspring.main.banner-mode=off \
-         -Dspring.context.exit=onRefresh \
+         -Dquarkus.banner.enabled=false \
+         -Dquarkus.http.port=0 \
+         -Dquarkus.log.file.enabled=false \
+         -Dquarkus.log.handler.file.AUTHLOG.enabled=false \
          -Dstirling.datasource.url="jdbc:h2:mem:aottraining;DB_CLOSE_DELAY=-1;MODE=PostgreSQL" \
-         "$@" >/tmp/aot-record.log 2>&1 || record_exit=$?
+         "$@" >"$record_log" 2>&1 &
+  local record_pid=$!
+  # Do not orphan the training JVM if this background job is stopped
+  trap 'kill -TERM "$record_pid" 2>/dev/null; exit 143' TERM
+
+  local waited=0 ready=false
+  while [ "$waited" -lt "$record_timeout" ]; do
+    if grep -q -E 'Stirling-PDF running on port:|Listening on: ' "$record_log" 2>/dev/null; then
+      ready=true
+      break
+    fi
+    kill -0 "$record_pid" 2>/dev/null || break
+    sleep 1
+    waited=$((waited + 1))
+  done
+
+  if [ "$ready" = true ]; then
+    # Let post-start work (schedulers, first lazy beans) load before stopping
+    sleep 10
+  elif kill -0 "$record_pid" 2>/dev/null; then
+    record_exit=124
+  fi
+  kill -TERM "$record_pid" 2>/dev/null || true
+  local stop_wait=0
+  while kill -0 "$record_pid" 2>/dev/null && [ "$stop_wait" -lt 60 ]; do
+    sleep 1
+    stop_wait=$((stop_wait + 1))
+  done
+  kill -KILL "$record_pid" 2>/dev/null || true
+  local rc=0
+  wait "$record_pid" 2>/dev/null || rc=$?
+  trap - TERM
+  # Exit 143 is our own SIGTERM; only keep the JVM's code when it died before readiness
+  if [ "$record_exit" -eq 0 ] && [ "$ready" = false ]; then
+    record_exit=$rc
   fi
 
   if [ "$record_exit" -eq 124 ]; then
@@ -418,12 +443,10 @@ compute_aot_fingerprint() {
   fp+="compact:${COMPACT_HEADERS_FLAG:-none};"
   fp+="oops:${COMPRESSED_OOPS_FLAG:-none};"
   # App identity: size+mtime is fast (avoids hashing 200MB JARs)
-  if [ -f /app/app.jar ]; then
-    fp+="app:$(stat -c '%s-%Y' /app/app.jar 2>/dev/null || echo unknown);"
+  if [ -f /app/quarkus-run.jar ]; then
+    fp+="app:$(ls -laR /app/app /app/lib /app/quarkus 2>/dev/null | md5sum 2>/dev/null | cut -c1-16 || echo unknown);"
   elif [ -f /app.jar ]; then
     fp+="app:$(stat -c '%s-%Y' /app.jar 2>/dev/null || echo unknown);"
-  elif [ -d /app/lib ]; then
-    fp+="app:$(ls -la /app/lib/ 2>/dev/null | md5sum 2>/dev/null | cut -c1-16 || echo unknown);"
   fi
   fp+="ver:${VERSION_TAG:-unknown};"
   if command_exists md5sum; then
@@ -514,7 +537,7 @@ if [ -z "${JAVA_BASE_OPTS:-}" ]; then
     JAVA_BASE_OPTS="${STRIPPED_JVM_OPTS} -XX:ConcGCThreads=${CONC_GC_THREADS}"
   else
     log "JAVA_BASE_OPTS and _JVM_OPTS unset; applying fallback defaults."
-    JAVA_BASE_OPTS="-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp/stirling-pdf/heap_dumps -XX:+UnlockExperimentalVMOptions -XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational -XX:ShenandoahGCHeuristics=adaptive -XX:ShenandoahUncommitDelay=1000 -XX:ShenandoahGuaranteedYoungGCInterval=10000 -XX:ShenandoahGuaranteedOldGCInterval=30000 -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:+ExplicitGCInvokesConcurrent -XX:ConcGCThreads=${CONC_GC_THREADS} -XX:ReservedCodeCacheSize=96m -XX:CICompilerCount=2 -XX:-UseBASE64Intrinsics -Dspring.threads.virtual.enabled=true -Djava.awt.headless=true"
+    JAVA_BASE_OPTS="-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp/stirling-pdf/heap_dumps -XX:+UnlockExperimentalVMOptions -XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational -XX:ShenandoahGCHeuristics=adaptive -XX:ShenandoahUncommitDelay=1000 -XX:ShenandoahGuaranteedYoungGCInterval=10000 -XX:ShenandoahGuaranteedOldGCInterval=30000 -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:+ExplicitGCInvokesConcurrent -XX:ConcGCThreads=${CONC_GC_THREADS} -XX:ReservedCodeCacheSize=96m -XX:CICompilerCount=2 -XX:-UseBASE64Intrinsics -Djava.awt.headless=true"
   fi
 
   # Strip any hardcoded memory/CDS/AOT flags from the options (managed dynamically)
@@ -722,16 +745,15 @@ JAVA_CMD=(
   -Djava.io.tmpdir=/tmp/stirling-pdf
 )
 
-if [ -f "/app.jar" ]; then
+if [ -f "/app/quarkus-run.jar" ]; then
+  # Quarkus fast-jar layout (lib/, app/, quarkus/ beside quarkus-run.jar)
+  JAVA_CMD+=("-jar" "/app/quarkus-run.jar")
+elif [ -f "/app.jar" ]; then
+  # Quarkus uber-jar (ultra-lite image)
   JAVA_CMD+=("-jar" "/app.jar")
-elif [ -f "/app/app.jar" ]; then
-  # Spring Boot 4 layered JAR structure (exploded via extract --layers).
-  # Use -cp (not -jar) so the classpath matches the AOT cache exactly.
-  JAVA_CMD+=("-cp" "/app/app.jar:/app/lib/*" "stirling.software.SPDF.SPDFApplication")
 else
-  # Legacy fallback for Spring Boot 3 layered layout
-  export JAVA_MAIN_CLASS=org.springframework.boot.loader.launch.JarLauncher
-  JAVA_CMD+=("org.springframework.boot.loader.launch.JarLauncher")
+  log "Neither /app/quarkus-run.jar nor /app.jar found; cannot start Stirling PDF."
+  exit 1
 fi
 
 # ---------- AI engine ----------
@@ -817,7 +839,7 @@ if [ "$AOT_GENERATE_BACKGROUND" = true ]; then
 
   if [ "$CONTAINER_MEM_MB" -gt "$_aot_min_mem" ] || [ "$CONTAINER_MEM_MB" -eq 0 ]; then
     (
-      # Wait for Spring Boot to finish initializing before competing for CPU/memory.
+      # Wait for the app to finish initializing before competing for CPU/memory.
       # ARM devices (Raspberry Pi 4, Ampere) need extra time, 90s vs 45s on x86_64.
       _startup_wait=45
       if [ "$(uname -m)" = "aarch64" ]; then
@@ -836,15 +858,10 @@ if [ "$AOT_GENERATE_BACKGROUND" = true ]; then
       while [ "$_attempt" -le "$_max_attempts" ]; do
         log "AOT: Background cache generation attempt ${_attempt}/${_max_attempts}..."
         _gen_rc=0
-        if [ -f /app/app.jar ] && [ -d /app/lib ]; then
-          generate_aot_cache "$AOT_CACHE" \
-            -cp "/app/app.jar:/app/lib/*" stirling.software.SPDF.SPDFApplication || _gen_rc=$?
+        if [ -f /app/quarkus-run.jar ]; then
+          generate_aot_cache "$AOT_CACHE" -jar /app/quarkus-run.jar || _gen_rc=$?
         elif [ -f /app.jar ]; then
           generate_aot_cache "$AOT_CACHE" -jar /app.jar || _gen_rc=$?
-        elif [ -d /app/BOOT-INF ]; then
-          # Spring Boot exploded layer layout, mirror the exact JAVA_CMD classpath
-          generate_aot_cache "$AOT_CACHE" \
-            -cp /app org.springframework.boot.loader.launch.JarLauncher || _gen_rc=$?
         else
           log "AOT: Cannot determine JAR layout; skipping cache generation."
           exit 0

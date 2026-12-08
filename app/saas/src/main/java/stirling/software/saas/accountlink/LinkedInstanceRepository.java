@@ -4,11 +4,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.transaction.annotation.Transactional;
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Modifying;
+import stirling.software.proprietary.data.Query;
+import stirling.software.proprietary.data.Param;
+import jakarta.transaction.Transactional;
 
 /**
  * Data access for {@link LinkedInstance}. Plain Spring Data JPA against {@code stirling_pdf} —

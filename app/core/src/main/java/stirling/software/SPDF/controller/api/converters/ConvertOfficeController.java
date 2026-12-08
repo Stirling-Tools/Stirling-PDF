@@ -12,22 +12,22 @@ import java.util.Locale;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.github.pixee.security.Filenames;
-import io.swagger.v3.oas.annotations.Operation;
+
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.service.OfficeToPdfService;
 import stirling.software.common.annotations.AutoJobPostMapping;
-import stirling.software.common.annotations.api.ConvertApi;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.GeneralFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
@@ -39,8 +39,24 @@ import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
-@ConvertApi
+@stirling.software.common.web.FormOrQueryParams
+@jakarta.ws.rs.Path("/api/v1/convert")
+@Tag(
+        name = "Convert",
+        description =
+                """
+                Convert PDFs to and from other formats (Word, images, HTML, Markdown, PDF/A, CBZ/CBR, EML, etc.).
+
+                Typical uses:
+                • Turn PDFs into Word or text for editing
+                • Convert office files, images, HTML, or email (EML) into PDFs
+                • Create PDF/A for long-term archiving
+                • Export PDFs as images, HTML, CSV, or Markdown for search, analysis, or reuse
+                """)
 @RequiredArgsConstructor
 @Slf4j
 public class ConvertOfficeController {
@@ -138,10 +154,10 @@ public class ConvertOfficeController {
         }
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/file/pdf",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+    @POST
+    @jakarta.ws.rs.Path("/file/pdf")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.LARGE_WEIGHT)
     @ToolIO(accepts = ToolFormat.ANY, produces = ToolFormat.PDF)
     @Operation(
             summary = "Convert office documents (Word, Excel, PowerPoint, OpenDocument) to PDF",
@@ -149,7 +165,7 @@ public class ConvertOfficeController {
                     "Converts Word, Excel, PowerPoint, OpenDocument, RTF, CSV and text"
                             + " files with Stirling Office Convert. For web pages use"
                             + " html-to-pdf.")
-    public ResponseEntity<Resource> processFileToPDF(@ModelAttribute GeneralFile generalFile)
+    public ResponseEntity<Resource> processFileToPDF(@BeanParam GeneralFile generalFile)
             throws Exception {
         MultipartFile inputFile = generalFile.getFileInput();
         File file = null;

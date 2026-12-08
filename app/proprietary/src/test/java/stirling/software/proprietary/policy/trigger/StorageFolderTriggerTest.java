@@ -3,6 +3,7 @@ package stirling.software.proprietary.policy.trigger;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static stirling.software.proprietary.testsupport.TestMocks.mockEvent;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -18,11 +19,12 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.dao.DataAccessResourceFailureException;
 
+import jakarta.enterprise.event.Event;
+
+import stirling.software.common.io.ByteArrayResource;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.data.UncategorizedDataAccessException;
 import stirling.software.proprietary.failure.PolicyFailureRecorder;
 import stirling.software.proprietary.policy.config.PolicyAccessGuard;
 import stirling.software.proprietary.policy.engine.PolicyEngine;
@@ -62,7 +64,7 @@ class StorageFolderTriggerTest {
     private final InProcessSourceStore sources = new InProcessSourceStore();
     private final InProcessProcessedLedger ledger = spy(new InProcessProcessedLedger());
     private final PolicyEngine engine = mock(PolicyEngine.class);
-    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final Event<Object> events = mockEvent();
     private final StoredFileRepository files = mock(StoredFileRepository.class);
     private final FolderRepository folders = mock(FolderRepository.class);
     private final StorageProvider blobs = mock(StorageProvider.class);
@@ -114,7 +116,7 @@ class StorageFolderTriggerTest {
                             return null;
                         })
                 .when(events)
-                .publishEvent(any(SourceBatchSettledEvent.class));
+                .fire(any(SourceBatchSettledEvent.class));
         when(engine.runPolicy(any(), any(), any(), any(), any(), any()))
                 .thenAnswer(
                         inv -> {
@@ -296,7 +298,7 @@ class StorageFolderTriggerTest {
         upload(1);
         upload(2);
         upload(3);
-        doThrow(new DataAccessResourceFailureException("ledger unavailable"))
+        doThrow(new UncategorizedDataAccessException("ledger unavailable", null))
                 .doCallRealMethod()
                 .when(ledger)
                 .claim(eq(policy.id()), eq("storage:2"), anyString(), any(), any());
@@ -515,7 +517,7 @@ class StorageFolderTriggerTest {
             finishBatch();
 
             verify(files, timeout(5000).times(4)).findAllByFolderIdAndOwner(folder.getId(), owner);
-            verify(events, times(3)).publishEvent(any(SourceBatchSettledEvent.class));
+            verify(events, times(3)).fire(any(SourceBatchSettledEvent.class));
             assertEquals(205, processed.stream().distinct().count());
         } finally {
             trigger.stop();
@@ -559,7 +561,7 @@ class StorageFolderTriggerTest {
 
             finishBatch();
 
-            verify(events).publishEvent(any(SourceBatchSettledEvent.class));
+            verify(events).fire(any(SourceBatchSettledEvent.class));
             verify(trigger, after(750).times(1)).sweep(folder.getId());
             assertEquals(100, processed.size());
         } finally {

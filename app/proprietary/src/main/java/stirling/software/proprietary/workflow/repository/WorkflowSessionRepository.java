@@ -3,13 +3,12 @@ package stirling.software.proprietary.workflow.repository;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-
 import jakarta.persistence.LockModeType;
 
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Lock;
+import stirling.software.proprietary.data.Param;
+import stirling.software.proprietary.data.Query;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.workflow.model.WorkflowSession;
 import stirling.software.proprietary.workflow.model.WorkflowStatus;

@@ -22,15 +22,10 @@ import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.slf4j.LoggerFactory;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.SsrfProtectionService;
-
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
+import stirling.software.common.test.LogCapture;
 
 class OfficeDocumentSanitizerTest {
 
@@ -196,23 +191,14 @@ class OfficeDocumentSanitizerTest {
         Map<String, byte[]> entries = new LinkedHashMap<>();
         entries.put("content.xml", content.toString().getBytes(StandardCharsets.UTF_8));
 
-        Logger logger = (Logger) LoggerFactory.getLogger(OfficeDocumentSanitizer.class);
-        Level previousLevel = logger.getLevel();
-        logger.setLevel(Level.INFO);
-        ListAppender<ILoggingEvent> appender = new ListAppender<>();
-        appender.start();
-        logger.addAppender(appender);
-        try {
+        try (LogCapture logs =
+                LogCapture.attach(OfficeDocumentSanitizer.class, java.util.logging.Level.INFO)) {
             byte[] cleaned = sanitizer.sanitize(zip(entries), "odt");
 
             String result = new String(unzip(cleaned).get("content.xml"), StandardCharsets.UTF_8);
             assertFalse(result.contains(EXTERNAL_URL));
-            assertEquals(1, appender.list.size(), () -> appender.list.toString());
-            assertTrue(appender.list.get(0).getFormattedMessage().contains("1000"));
-        } finally {
-            logger.detachAppender(appender);
-            appender.stop();
-            logger.setLevel(previousLevel);
+            assertEquals(1, logs.messages().size(), () -> logs.messages().toString());
+            assertTrue(logs.messages().get(0).contains("1000"));
         }
     }
 

@@ -15,17 +15,17 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.converters.ConvertPdfToEpubRequest;
 import stirling.software.SPDF.model.api.converters.ConvertPdfToEpubRequest.OutputFormat;
 import stirling.software.SPDF.model.api.converters.ConvertPdfToEpubRequest.TargetDevice;
 import stirling.software.SPDF.service.OfficeConversionService;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.officeconvert.EbookOptions;
 import stirling.software.officeconvert.OfficeConvert;
 
@@ -49,7 +49,7 @@ class ConvertPDFToEpubControllerTest {
     private static ConvertPdfToEpubRequest request(String name) {
         ConvertPdfToEpubRequest request = new ConvertPdfToEpubRequest();
         request.setFileInput(
-                new MockMultipartFile("fileInput", name, "application/pdf", "%PDF".getBytes()));
+                new InMemoryMultipartFile("fileInput", name, "application/pdf", "%PDF".getBytes()));
         return request;
     }
 

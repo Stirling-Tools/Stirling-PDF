@@ -16,8 +16,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.JobStore;
@@ -26,6 +24,8 @@ import stirling.software.common.cluster.JobStoreEntry.JobState;
 import stirling.software.common.model.job.JobResult;
 import stirling.software.common.model.job.JobStats;
 import stirling.software.common.model.job.ResultFile;
+import stirling.software.common.test.ReflectionTestUtils;
+import stirling.software.common.web.MediaType;
 
 class TaskManagerTest {
 

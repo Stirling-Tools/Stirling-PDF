@@ -6,12 +6,8 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
@@ -20,6 +16,7 @@ import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.model.TeamMembership;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * Pins the resolution rule the billing/read endpoints depend on, against a real (H2) database
@@ -31,12 +28,12 @@ import stirling.software.proprietary.security.model.User;
  * memberships are what a mocked unit test cannot produce, and they are why the endpoints must read
  * {@code users.team_id}: the oldest membership is permanently the home team.
  */
-@DataJpaTest
+@JpaTest
 class BillingTeamResolutionDbTest {
 
-    @Autowired private UserRepository userRepository;
-    @Autowired private TeamRepository teamRepository;
-    @Autowired private TeamMembershipRepository membershipRepository;
+    @Inject private UserRepository userRepository;
+    @Inject private TeamRepository teamRepository;
+    @Inject private TeamMembershipRepository membershipRepository;
 
     @PersistenceContext private EntityManager em;
 
@@ -103,17 +100,4 @@ class BillingTeamResolutionDbTest {
                 .setParameter("id", m.getMembershipId())
                 .executeUpdate();
     }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model"
-            })
-    @EnableJpaRepositories(
-            basePackages = {
-                "stirling.software.proprietary.security.database.repository",
-                "stirling.software.proprietary.security.repository"
-            })
-    static class TestApp {}
 }

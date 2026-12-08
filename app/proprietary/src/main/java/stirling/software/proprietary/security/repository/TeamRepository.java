@@ -3,17 +3,15 @@ package stirling.software.proprietary.security.repository;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Query;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.model.dto.TeamWithUserCountDTO;
 
 public interface TeamRepository extends JpaRepository<Team, Long> {
-    @org.springframework.data.jpa.repository.Lock(
-            jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @stirling.software.proprietary.data.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM Team t WHERE t.id = :id")
-    Optional<Team> lockById(@org.springframework.data.repository.query.Param("id") Long id);
+    Optional<Team> lockById(@stirling.software.proprietary.data.Param("id") Long id);
 
     // teams.name is not unique, so peers cold-booting a shared DB can commit two "Default" rows.
     // A derived Optional finder would then throw on every call; lowest id keeps all nodes agreeing.

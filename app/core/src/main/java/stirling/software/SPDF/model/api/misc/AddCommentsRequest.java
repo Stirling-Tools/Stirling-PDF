@@ -1,7 +1,7 @@
 package stirling.software.SPDF.model.api.misc;
 
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,6 +19,7 @@ import stirling.software.common.model.api.PDFFile;
 @EqualsAndHashCode(callSuper = true)
 public class AddCommentsRequest extends PDFFile {
 
+    @RestForm
     @Schema(
             description =
                     "JSON array of comment specs. Each element has: {pageIndex, x, y, width,"
@@ -28,6 +29,6 @@ public class AddCommentsRequest extends PDFFile {
                     "[{\"pageIndex\":0,\"x\":72,\"y\":720,\"width\":20,\"height\":20,"
                             + "\"text\":\"Check this paragraph\",\"author\":\"Reviewer\","
                             + "\"subject\":\"Unclear wording\"}]",
-            requiredMode = RequiredMode.REQUIRED)
+            required = true)
     private String comments;
 }

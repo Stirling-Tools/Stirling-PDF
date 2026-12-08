@@ -3,20 +3,19 @@ package stirling.software.proprietary.automation;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.eclipse.microprofile.openapi.annotations.Operation;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.Operation;
-
+import jakarta.enterprise.inject.Instance;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.api.HiddenApi;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.audit.AuditContext;
 import stirling.software.proprietary.billing.DocumentUnitCalculator.FileSize;
 
@@ -27,9 +26,9 @@ import stirling.software.proprietary.billing.DocumentUnitCalculator.FileSize;
  * itself.
  */
 @Slf4j
-@Hidden
-@RestController
-@RequestMapping("/api/v1/automation")
+@HiddenApi
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/automation")
 public class AutomationMeterController {
 
     /** Cap on input documents accepted per call, guarding against a hostile client payload. */
@@ -38,13 +37,14 @@ public class AutomationMeterController {
     /** Cap on operations recorded for the audit label. */
     private static final int MAX_OPERATIONS = 1_000;
 
-    private final ObjectProvider<AutomationRunBiller> biller;
+    private final Instance<AutomationRunBiller> biller;
 
-    public AutomationMeterController(ObjectProvider<AutomationRunBiller> biller) {
+    public AutomationMeterController(Instance<AutomationRunBiller> biller) {
         this.biller = biller;
     }
 
-    @PostMapping("/meter")
+    @POST
+    @Path("/meter")
     @Operation(
             summary = "Meter a client-side automation run",
             description =
@@ -52,8 +52,7 @@ public class AutomationMeterController {
                             + " Automate tool or the local classification pass). Does no processing"
                             + " itself. Dispatched by the frontend, not for direct use.")
     public ResponseEntity<Void> meterAutomationRun(
-            @RequestBody(required = false) AutomationMeterRequest body,
-            HttpServletRequest request) {
+            AutomationMeterRequest body, @Context HttpServletRequest request) {
         List<FileSize> inputs = sanitizeInputs(body);
         if (inputs.isEmpty()) {
             // No billable input set - nothing to charge (an empty run still returns 202).
@@ -70,7 +69,7 @@ public class AutomationMeterController {
         request.setAttribute(AuditContext.REQ_ATTR_POLICY_NAME, automationName);
         request.setAttribute(AuditContext.REQ_ATTR_POLICY_STEPS, steps);
 
-        AutomationRunBiller runBiller = biller.getIfAvailable();
+        AutomationRunBiller runBiller = Beans.getIfAvailable(biller);
         if (runBiller != null) {
             try {
                 runBiller.recordAutomationRun(

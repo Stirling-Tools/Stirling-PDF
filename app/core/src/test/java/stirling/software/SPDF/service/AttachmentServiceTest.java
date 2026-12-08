@@ -14,11 +14,11 @@ import java.util.zip.ZipInputStream;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.misc.AttachmentInfo;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 class AttachmentServiceTest {
 
@@ -133,7 +133,7 @@ class AttachmentServiceTest {
         attachmentService = new AttachmentService(1024 * 1024, 5 * 1024 * 1024);
         try (var document = new PDDocument()) {
             var maliciousAttachment =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file",
                             "..\\evil/../../tricky.txt",
                             MediaType.TEXT_PLAIN_VALUE,
@@ -161,7 +161,7 @@ class AttachmentServiceTest {
         attachmentService = new AttachmentService(4, 10);
         try (var document = new PDDocument()) {
             var oversizedAttachment =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file",
                             "large.bin",
                             MediaType.APPLICATION_OCTET_STREAM_VALUE,
@@ -177,10 +177,10 @@ class AttachmentServiceTest {
         attachmentService = new AttachmentService(10, 9);
         try (var document = new PDDocument()) {
             var first =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "first.txt", MediaType.TEXT_PLAIN_VALUE, "12345".getBytes());
             var second =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "second.txt", MediaType.TEXT_PLAIN_VALUE, "67890".getBytes());
             attachmentService.addAttachment(document, List.of(first, second));
             Optional<byte[]> extracted = attachmentService.extractAttachments(document);
@@ -210,10 +210,10 @@ class AttachmentServiceTest {
         attachmentService = new AttachmentService(1024 * 1024, 5 * 1024 * 1024);
         try (var document = new PDDocument()) {
             var file1 =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "a.txt", MediaType.TEXT_PLAIN_VALUE, "aaa".getBytes());
             var file2 =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "b.txt", MediaType.TEXT_PLAIN_VALUE, "bbb".getBytes());
             attachmentService.addAttachment(document, List.of(file1, file2));
             Optional<byte[]> extracted = attachmentService.extractAttachments(document);
@@ -240,10 +240,10 @@ class AttachmentServiceTest {
     void listAttachments_WithAttachments() throws IOException {
         try (var document = new PDDocument()) {
             var file1 =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "doc.pdf", MediaType.APPLICATION_PDF_VALUE, "pdf".getBytes());
             var file2 =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "text.txt", MediaType.TEXT_PLAIN_VALUE, "text".getBytes());
             attachmentService.addAttachment(document, List.of(file1, file2));
             List<AttachmentInfo> result = attachmentService.listAttachments(document);
@@ -259,7 +259,7 @@ class AttachmentServiceTest {
     void listAttachments_ChecksAttachmentInfoFields() throws IOException {
         try (var document = new PDDocument()) {
             var file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file",
                             "report.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -279,7 +279,7 @@ class AttachmentServiceTest {
     void renameAttachment_Success() throws IOException {
         try (var document = new PDDocument()) {
             var file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "old.txt", MediaType.TEXT_PLAIN_VALUE, "data".getBytes());
             attachmentService.addAttachment(document, List.of(file));
             PDDocument result = attachmentService.renameAttachment(document, "old.txt", "new.txt");
@@ -294,7 +294,7 @@ class AttachmentServiceTest {
     void renameAttachment_NotFoundThrowsException() throws IOException {
         try (var document = new PDDocument()) {
             var file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "exists.txt", MediaType.TEXT_PLAIN_VALUE, "data".getBytes());
             attachmentService.addAttachment(document, List.of(file));
             assertThrows(
@@ -307,7 +307,7 @@ class AttachmentServiceTest {
     void renameAttachment_MatchesCaseInsensitively() throws IOException {
         try (var document = new PDDocument()) {
             var file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file",
                             "Report.PDF",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -326,7 +326,7 @@ class AttachmentServiceTest {
     void extractSingleAttachment_ReturnsMatchingBytes() throws IOException {
         try (var document = new PDDocument()) {
             var file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "notes.txt", MediaType.TEXT_PLAIN_VALUE, "hello".getBytes());
             attachmentService.addAttachment(document, List.of(file));
             Optional<byte[]> extracted =
@@ -342,12 +342,12 @@ class AttachmentServiceTest {
             attachmentService.addAttachment(
                     document,
                     List.of(
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "file",
                                     "dir/report.pdf",
                                     MediaType.APPLICATION_PDF_VALUE,
                                     "dir".getBytes()),
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "file",
                                     "report.pdf",
                                     MediaType.APPLICATION_PDF_VALUE,
@@ -365,12 +365,12 @@ class AttachmentServiceTest {
             attachmentService.addAttachment(
                     document,
                     List.of(
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "file",
                                     "REPORT.PDF",
                                     MediaType.APPLICATION_PDF_VALUE,
                                     "upper".getBytes()),
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "file",
                                     "Report.pdf",
                                     MediaType.APPLICATION_PDF_VALUE,
@@ -388,12 +388,12 @@ class AttachmentServiceTest {
             attachmentService.addAttachment(
                     document,
                     List.of(
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "file",
                                     "Report.pdf",
                                     MediaType.APPLICATION_PDF_VALUE,
                                     "mixed".getBytes()),
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "file",
                                     "REPORT.PDF",
                                     MediaType.APPLICATION_PDF_VALUE,
@@ -408,7 +408,7 @@ class AttachmentServiceTest {
             attachmentService.addAttachment(
                     document,
                     List.of(
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "file",
                                     "a+b.txt",
                                     MediaType.TEXT_PLAIN_VALUE,
@@ -423,7 +423,7 @@ class AttachmentServiceTest {
             attachmentService.addAttachment(
                     document,
                     List.of(
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "file",
                                     "a+b.txt",
                                     MediaType.TEXT_PLAIN_VALUE,
@@ -441,12 +441,12 @@ class AttachmentServiceTest {
             attachmentService.addAttachment(
                     document,
                     List.of(
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "file",
                                     "a/report.pdf",
                                     MediaType.APPLICATION_PDF_VALUE,
                                     "a".getBytes()),
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "file",
                                     "b/report.pdf",
                                     MediaType.APPLICATION_PDF_VALUE,
@@ -459,7 +459,7 @@ class AttachmentServiceTest {
     void extractSingleAttachment_EmptyWhenNameNotFound() throws IOException {
         try (var document = new PDDocument()) {
             var file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "notes.txt", MediaType.TEXT_PLAIN_VALUE, "hello".getBytes());
             attachmentService.addAttachment(document, List.of(file));
             Optional<byte[]> extracted =
@@ -472,7 +472,7 @@ class AttachmentServiceTest {
     void renameAttachment_EmptyDocumentThrowsException() throws IOException {
         try (var document = new PDDocument()) {
             var file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "temp.txt", MediaType.TEXT_PLAIN_VALUE, "x".getBytes());
             attachmentService.addAttachment(document, List.of(file));
             attachmentService.deleteAttachment(document, "temp.txt");
@@ -486,7 +486,7 @@ class AttachmentServiceTest {
     void deleteAttachment_Success() throws IOException {
         try (var document = new PDDocument()) {
             var file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "delete_me.txt", MediaType.TEXT_PLAIN_VALUE, "bye".getBytes());
             attachmentService.addAttachment(document, List.of(file));
             PDDocument result = attachmentService.deleteAttachment(document, "delete_me.txt");
@@ -500,7 +500,7 @@ class AttachmentServiceTest {
     void deleteAttachment_NotFoundThrowsException() throws IOException {
         try (var document = new PDDocument()) {
             var file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "keep.txt", MediaType.TEXT_PLAIN_VALUE, "stay".getBytes());
             attachmentService.addAttachment(document, List.of(file));
             assertThrows(
@@ -513,10 +513,10 @@ class AttachmentServiceTest {
     void deleteAttachment_OneOfMultiple() throws IOException {
         try (var document = new PDDocument()) {
             var file1 =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "keep.txt", MediaType.TEXT_PLAIN_VALUE, "keep".getBytes());
             var file2 =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "remove.txt", MediaType.TEXT_PLAIN_VALUE, "remove".getBytes());
             attachmentService.addAttachment(document, List.of(file1, file2));
             attachmentService.deleteAttachment(document, "remove.txt");
@@ -531,7 +531,7 @@ class AttachmentServiceTest {
         attachmentService = new AttachmentService(1024 * 1024, 5 * 1024 * 1024);
         try (var document = new PDDocument()) {
             var file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file",
                             "roundtrip.txt",
                             MediaType.TEXT_PLAIN_VALUE,

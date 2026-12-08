@@ -1,11 +1,10 @@
 package stirling.software.saas.security;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import java.util.Objects;
 
-import org.springframework.context.annotation.Primary;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
@@ -14,9 +13,10 @@ import stirling.software.proprietary.audit.PortalAuditScopeResolver;
 import stirling.software.proprietary.security.repository.TeamMembershipRepository;
 
 /** SaaS audit visibility: admins see the server; team LEADERs see their team (by member email). */
-@Component
-@Primary
-@Profile("saas")
+@ApplicationScoped
+@jakarta.enterprise.inject.Alternative
+@jakarta.annotation.Priority(1)
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class SaasPortalAuditScopeResolver implements PortalAuditScopeResolver {
 

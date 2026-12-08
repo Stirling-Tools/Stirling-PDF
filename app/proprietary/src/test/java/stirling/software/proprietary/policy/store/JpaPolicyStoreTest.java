@@ -17,7 +17,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.slf4j.LoggerFactory;
 
 import stirling.software.proprietary.policy.model.EditorConfig;
 import stirling.software.proprietary.policy.model.OutputSpec;
@@ -26,11 +25,8 @@ import stirling.software.proprietary.policy.model.PipelineStep;
 import stirling.software.proprietary.policy.model.Policy;
 import stirling.software.proprietary.policy.model.PolicyBinding;
 import stirling.software.proprietary.policy.model.TriggerConfig;
+import stirling.software.proprietary.testsupport.forkc.LogCapture;
 
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -268,20 +264,17 @@ class JpaPolicyStoreTest {
         entity.setName("foreign");
         entity.setPolicyJson("U6bfuXYZ==");
         when(repository.findAllOrdered()).thenReturn(List.of(entity));
-        Logger storeLogger = (Logger) LoggerFactory.getLogger(JpaPolicyStore.class);
-        ListAppender<ILoggingEvent> appender = new ListAppender<>();
-        appender.start();
-        storeLogger.addAppender(appender);
+        LogCapture appender = LogCapture.attach(JpaPolicyStore.class);
         try {
             assertTrue(store.all().isEmpty());
             assertTrue(store.all().isEmpty());
             assertTrue(store.all().isEmpty());
         } finally {
-            storeLogger.detachAppender(appender);
+            appender.detach();
         }
 
-        List<ILoggingEvent> errors =
-                appender.list.stream().filter(e -> e.getLevel() == Level.ERROR).toList();
+        List<LogCapture.Event> errors =
+                appender.list.stream().filter(e -> e.getLevel() == LogCapture.Level.ERROR).toList();
         assertEquals(1, errors.size());
         assertTrue(errors.get(0).getFormattedMessage().contains("p-foreign"));
     }
@@ -293,18 +286,17 @@ class JpaPolicyStoreTest {
         entity.setName("empty");
         entity.setPolicyJson("null");
         when(repository.findAllOrdered()).thenReturn(List.of(entity));
-        Logger storeLogger = (Logger) LoggerFactory.getLogger(JpaPolicyStore.class);
-        ListAppender<ILoggingEvent> appender = new ListAppender<>();
-        appender.start();
-        storeLogger.addAppender(appender);
+        LogCapture appender = LogCapture.attach(JpaPolicyStore.class);
         try {
             assertTrue(store.all().isEmpty());
             assertTrue(store.all().isEmpty());
         } finally {
-            storeLogger.detachAppender(appender);
+            appender.detach();
         }
 
-        assertEquals(1, appender.list.stream().filter(e -> e.getLevel() == Level.ERROR).count());
+        assertEquals(
+                1,
+                appender.list.stream().filter(e -> e.getLevel() == LogCapture.Level.ERROR).count());
     }
 
     private Policy readLegacy(String policyJson) {

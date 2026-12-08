@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,12 +12,15 @@ import stirling.software.common.model.api.PDFFile;
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class SplitPdfByChaptersRequest extends PDFFile {
+    @RestForm
     @Schema(description = "Whether to include Metadata or not", defaultValue = "false")
     private Boolean includeMetadata = false;
 
+    @RestForm
     @Schema(description = "Whether to allow duplicates or not", defaultValue = "false")
     private Boolean allowDuplicates = false;
 
+    @RestForm
     @Schema(
             description =
                     "Maximum bookmark nesting level to split on: 0 splits on top-level bookmarks"

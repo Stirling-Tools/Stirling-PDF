@@ -5,13 +5,14 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.model.enumeration.TeamRole;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.model.TeamMembership;
 import stirling.software.proprietary.security.model.User;
@@ -24,7 +25,7 @@ import stirling.software.proprietary.security.repository.TeamRepository;
  * last-leader guards) via SaasTeamService, so these mutations no-op on the saas profile to avoid
  * corrupting its accounting.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class TeamMembershipService {
 
@@ -96,7 +97,7 @@ public class TeamMembershipService {
     }
 
     /** Owner user ids for a team. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<Long> ownerUserIds(Long teamId) {
         return membershipRepository.findByTeamIdAndRole(teamId, TeamRole.LEADER).stream()
                 .map(row -> row.getUser().getId())

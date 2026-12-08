@@ -1,8 +1,8 @@
 package stirling.software.saas.security;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.proprietary.policy.config.PolicyManagementAuthority;
@@ -13,8 +13,8 @@ import stirling.software.proprietary.policy.config.PolicyManagementAuthority;
  * SaaS (a single global admin exists for the whole deployment, never per-org) — and the admin gets
  * no cross-team escape: scoping binds them like everyone else.
  */
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class TeamLeaderPolicyManagementAuthority implements PolicyManagementAuthority {
 

@@ -23,9 +23,6 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.converters.ConvertToImageRequest;
@@ -35,6 +32,9 @@ import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Additional branch coverage for {@link ConvertImgPDFController}: the getMediaType fallback, the
@@ -105,10 +105,10 @@ class ConvertImgPDFControllerMoreTest {
         @Test
         @DisplayName("blank colorType and empty fitOption fall back to color/fillPage")
         void blankDefaults() throws Exception {
-            MockMultipartFile img =
-                    new MockMultipartFile("fileInput", "p.jpg", "image/jpeg", "x".getBytes());
+            InMemoryMultipartFile img =
+                    new InMemoryMultipartFile("fileInput", "p.jpg", "image/jpeg", "x".getBytes());
             ConvertToPdfRequest request = new ConvertToPdfRequest();
-            request.setFileInput(new MockMultipartFile[] {img});
+            request.setFileInput(new InMemoryMultipartFile[] {img});
             request.setColorType("   ");
             request.setFitOption("");
             request.setAutoRotate(null);
@@ -124,7 +124,9 @@ class ConvertImgPDFControllerMoreTest {
                 pu.when(
                                 () ->
                                         PdfUtils.imageToPdf(
-                                                any(MockMultipartFile[].class),
+                                                any(
+                                                        stirling.software.common.web.MultipartFile[]
+                                                                .class),
                                                 eq("fillPage"),
                                                 eq(false),
                                                 eq("color"),
@@ -141,7 +143,7 @@ class ConvertImgPDFControllerMoreTest {
                 pu.verify(
                         () ->
                                 PdfUtils.imageToPdf(
-                                        any(MockMultipartFile[].class),
+                                        any(stirling.software.common.web.MultipartFile[].class),
                                         eq("fillPage"),
                                         eq(false),
                                         eq("color"),
@@ -152,12 +154,14 @@ class ConvertImgPDFControllerMoreTest {
         @Test
         @DisplayName("multiple images use the first filename for the output")
         void multipleImagesUseFirstName() throws Exception {
-            MockMultipartFile a =
-                    new MockMultipartFile("fileInput", "first.png", "image/png", "a".getBytes());
-            MockMultipartFile b =
-                    new MockMultipartFile("fileInput", "second.png", "image/png", "b".getBytes());
+            InMemoryMultipartFile a =
+                    new InMemoryMultipartFile(
+                            "fileInput", "first.png", "image/png", "a".getBytes());
+            InMemoryMultipartFile b =
+                    new InMemoryMultipartFile(
+                            "fileInput", "second.png", "image/png", "b".getBytes());
             ConvertToPdfRequest request = new ConvertToPdfRequest();
-            request.setFileInput(new MockMultipartFile[] {a, b});
+            request.setFileInput(new InMemoryMultipartFile[] {a, b});
             request.setColorType("color");
             request.setFitOption("fillPage");
             request.setAutoRotate(false);
@@ -173,7 +177,9 @@ class ConvertImgPDFControllerMoreTest {
                 pu.when(
                                 () ->
                                         PdfUtils.imageToPdf(
-                                                any(MockMultipartFile[].class),
+                                                any(
+                                                        stirling.software.common.web.MultipartFile[]
+                                                                .class),
                                                 eq("fillPage"),
                                                 eq(false),
                                                 eq("color"),
@@ -200,8 +206,8 @@ class ConvertImgPDFControllerMoreTest {
         @DisplayName("a specific page-number list is parsed and rendered")
         void specificPageList() throws Exception {
             byte[] pdfBytes = tinyPdfBytes(3);
-            MockMultipartFile file =
-                    new MockMultipartFile("fileInput", "src.pdf", "application/pdf", pdfBytes);
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile("fileInput", "src.pdf", "application/pdf", pdfBytes);
 
             ConvertToImageRequest request = new ConvertToImageRequest();
             request.setFileInput(file);
@@ -213,7 +219,7 @@ class ConvertImgPDFControllerMoreTest {
             request.setIncludeAnnotations(false);
 
             // rearrangePdfPages loads a real document and selects pages 1 and 3.
-            Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
+            Mockito.when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class)))
                     .thenReturn(tinyDoc(3));
 
             byte[] imageBytes = "img".getBytes();

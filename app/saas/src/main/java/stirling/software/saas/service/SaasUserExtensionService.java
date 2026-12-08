@@ -1,10 +1,10 @@
 package stirling.software.saas.service;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.time.LocalDateTime;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,8 +17,8 @@ import stirling.software.saas.repository.SaasUserExtensionsRepository;
  * Read/write access to {@link SaasUserExtensions}. Reads return safe defaults when no row exists
  * for the user; writes create the row lazily.
  */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 @Slf4j
 public class SaasUserExtensionService {

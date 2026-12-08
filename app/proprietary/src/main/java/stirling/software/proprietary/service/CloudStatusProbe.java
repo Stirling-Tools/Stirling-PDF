@@ -7,8 +7,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
  * Stirling outage apart from a broken link, which look the same from the gateway.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 public class CloudStatusProbe {
 
     static final String STATUS_PATH = "/api/v1/info/status";
@@ -25,7 +25,7 @@ public class CloudStatusProbe {
     private final HttpClient httpClient;
     private final AiEngineRouter router;
 
-    @Autowired
+    @Inject
     public CloudStatusProbe(AiEngineRouter router) {
         this(
                 HttpClient.newBuilder()

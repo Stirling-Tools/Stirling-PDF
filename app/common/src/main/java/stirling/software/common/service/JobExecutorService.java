@@ -15,27 +15,33 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import io.quarkus.runtime.Startup;
+
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.job.JobResponse;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.ExecutorFactory;
 import stirling.software.common.util.RegexPatternUtils;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.StreamingResponseBody;
 
 /** Service for executing jobs asynchronously or synchronously */
-@Service
+@Startup
+@ApplicationScoped
 @Slf4j
 public class JobExecutorService {
 
@@ -55,8 +61,14 @@ public class JobExecutorService {
     private final ExecutorService executor = ExecutorFactory.newVirtualThreadExecutor();
     private final long effectiveTimeoutMs;
 
-    @Autowired(required = false)
     private JobOwnershipService jobOwnershipService;
+
+    @Inject Instance<JobOwnershipService> jobOwnershipServiceInstance;
+
+    @PostConstruct
+    void resolveOptionalBeans() {
+        jobOwnershipService = Beans.getIfAvailable(jobOwnershipServiceInstance);
+    }
 
     public JobExecutorService(
             TaskManager taskManager,
@@ -64,8 +76,10 @@ public class JobExecutorService {
             HttpServletRequest request,
             ResourceMonitor resourceMonitor,
             JobQueue jobQueue,
-            @Value("${spring.mvc.async.request-timeout:1200000}") long asyncRequestTimeoutMs,
-            @Value("${server.servlet.session.timeout:30m}") String sessionTimeout) {
+            @ConfigProperty(name = "spring.mvc.async.request-timeout", defaultValue = "1200000")
+                    long asyncRequestTimeoutMs,
+            @ConfigProperty(name = "server.servlet.session.timeout", defaultValue = "30m")
+                    String sessionTimeout) {
         this.taskManager = taskManager;
         this.fileStorage = fileStorage;
         this.request = request;
@@ -240,8 +254,17 @@ public class JobExecutorService {
                 for (Throwable nested = e;
                         nested != null && seen.add(nested);
                         nested = nested.getCause()) {
-                    if (nested instanceof org.springframework.web.ErrorResponseException response) {
+                    if (nested
+                            instanceof
+                            stirling.software.common.web.ResponseStatusException response) {
                         throw response;
+                    }
+                    if (nested instanceof jakarta.ws.rs.WebApplicationException response) {
+                        throw response;
+                    }
+                    // Client input errors keep their 400 mapping instead of "Job failed" 500
+                    if (isClientInputError(nested)) {
+                        throw (RuntimeException) nested;
                     }
                 }
                 Throwable cause = e.getCause();
@@ -266,6 +289,11 @@ public class JobExecutorService {
                 stirling.software.common.util.JobContext.clear();
             }
         }
+    }
+
+    private static boolean isClientInputError(Throwable t) {
+        return t instanceof jakarta.validation.ConstraintViolationException
+                || t instanceof stirling.software.common.web.error.MethodArgumentNotValidException;
     }
 
     private void processJobResult(String jobId, Object result) {

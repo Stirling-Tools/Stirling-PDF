@@ -3,12 +3,12 @@ package stirling.software.proprietary.workflow.service;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.FileShare;
 import stirling.software.proprietary.storage.model.ShareAccessRole;
@@ -25,10 +25,10 @@ import stirling.software.proprietary.workflow.repository.WorkflowParticipantRepo
  * <p>This service bridges the gap between the file sharing infrastructure and workflow-specific
  * access control.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
-@Transactional(readOnly = true)
+@ReadOnlyTransactional
 public class UnifiedAccessControlService {
 
     private final FileShareRepository fileShareRepository;

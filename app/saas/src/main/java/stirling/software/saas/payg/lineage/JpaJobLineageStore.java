@@ -1,5 +1,7 @@
 package stirling.software.saas.payg.lineage;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -11,10 +13,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.data.domain.Limit;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import stirling.software.proprietary.data.PageRequest;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
@@ -32,8 +32,8 @@ import stirling.software.saas.payg.repository.JobArtifactHashRepository;
  * <p>Signatures are persisted using {@link LineageSignature#asStorageKey()} ({@code "type:value"})
  * so multiple signature types coexist on the same column without a schema change.
  */
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class JpaJobLineageStore implements JobLineageStore {
 
@@ -74,7 +74,7 @@ public class JpaJobLineageStore implements JobLineageStore {
 
         List<LineageMatch> matches =
                 hashRepository.findOpenJobsForSignatures(
-                        userId, JobStatus.OPEN, since, storageKeys, Limit.of(1));
+                        userId, JobStatus.OPEN, since, storageKeys, PageRequest.of(0, 1));
         return matches.isEmpty() ? Optional.empty() : Optional.of(matches.getFirst());
     }
 
@@ -92,7 +92,7 @@ public class JpaJobLineageStore implements JobLineageStore {
         LocalDateTime since = LocalDateTime.now().minus(workflowWindow);
         List<LineageMatch> matches =
                 hashRepository.findOpenJobsForSignaturesInRun(
-                        userId, JobStatus.OPEN, since, storageKeys, runId, Limit.of(1));
+                        userId, JobStatus.OPEN, since, storageKeys, runId, PageRequest.of(0, 1));
         return matches.isEmpty() ? Optional.empty() : Optional.of(matches.get(0));
     }
 

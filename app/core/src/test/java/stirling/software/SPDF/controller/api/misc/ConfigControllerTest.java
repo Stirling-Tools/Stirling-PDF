@@ -11,10 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationContext;
-import org.springframework.core.env.Environment;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -22,13 +18,18 @@ import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.config.EndpointConfiguration.DisableReason;
 import stirling.software.SPDF.config.EndpointConfiguration.EndpointAvailability;
 import stirling.software.SPDF.config.ExternalAppDepConfig;
+import stirling.software.SPDF.testutil.TestInstances;
 import stirling.software.common.configuration.AppConfig;
+import stirling.software.common.configuration.ApplicationContext;
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.configuration.interfaces.ShowAdminInterface;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.System;
 import stirling.software.common.service.LicenseServiceInterface;
 import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class ConfigControllerTest {
@@ -50,10 +51,10 @@ class ConfigControllerTest {
                         applicationProperties,
                         applicationContext,
                         endpointConfiguration,
-                        serverCertificateService,
-                        userService,
-                        showAdmin,
-                        licenseService,
+                        TestInstances.of(serverCertificateService),
+                        TestInstances.of(userService),
+                        TestInstances.of(showAdmin),
+                        TestInstances.of(licenseService),
                         mock(stirling.software.SPDF.config.ExternalAppDepConfig.class));
     }
 
@@ -94,7 +95,12 @@ class ConfigControllerTest {
         ApplicationContext context = mock(ApplicationContext.class);
         ExternalAppDepConfig externalAppDepConfig = mock(ExternalAppDepConfig.class);
         Environment environment = mock(Environment.class);
-        AppConfig appConfig = new AppConfig(environment, properties);
+        AppConfig appConfig =
+                new AppConfig(
+                        mock(org.eclipse.microprofile.config.Config.class),
+                        properties,
+                        "/",
+                        "8080");
 
         when(context.getBean(AppConfig.class)).thenReturn(appConfig);
         when(context.getEnvironment()).thenReturn(environment);
@@ -104,10 +110,10 @@ class ConfigControllerTest {
                 properties,
                 context,
                 endpointConfiguration,
-                serverCertificateService,
-                userService,
-                showAdmin,
-                licenseService,
+                TestInstances.of(serverCertificateService),
+                TestInstances.of(userService),
+                TestInstances.of(showAdmin),
+                TestInstances.of(licenseService),
                 externalAppDepConfig);
     }
 
@@ -319,8 +325,7 @@ class ConfigControllerTest {
         when(appConfig.getBackendUrl()).thenReturn("http://localhost");
         when(appConfig.getServerPort()).thenReturn("0");
 
-        org.springframework.core.env.Environment environment =
-                mock(org.springframework.core.env.Environment.class);
+        Environment environment = mock(Environment.class);
         when(applicationContext.getEnvironment()).thenReturn(environment);
         when(environment.getProperty("local.server.port")).thenReturn("54321");
 
@@ -335,8 +340,7 @@ class ConfigControllerTest {
         AppConfig appConfig = mock(AppConfig.class);
         when(appConfig.getServerPort()).thenReturn("0");
 
-        org.springframework.core.env.Environment environment =
-                mock(org.springframework.core.env.Environment.class);
+        Environment environment = mock(Environment.class);
         when(applicationContext.getEnvironment()).thenReturn(environment);
         when(environment.getProperty("local.server.port")).thenReturn("54321");
 

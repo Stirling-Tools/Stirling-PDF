@@ -1,5 +1,7 @@
 package stirling.software.saas.payg.api;
 
+import stirling.software.saas.test.TestAuth;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -15,12 +17,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.jwt.Jwt;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.AnonymousAuthenticationToken;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.security.Jwt;
 
 import stirling.software.common.model.enumeration.TeamRole;
 import stirling.software.proprietary.model.Team;
@@ -69,7 +71,7 @@ class PaygPaymentMethodControllerTest {
                         "anonymousUser",
                         List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
 
-        ResponseEntity<PaymentMethodResponse> resp = controller.get(anon);
+        ResponseEntity<PaymentMethodResponse> resp = TestAuth.as(anon, () -> controller.get());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         verifyNoInteractions(paymentMethodDao, extRepo, memberRepo);
@@ -80,7 +82,7 @@ class PaygPaymentMethodControllerTest {
         User user = userWithId(5L, UUID.randomUUID());
         when(userRepository.findBySupabaseId(any())).thenReturn(Optional.of(user));
 
-        ResponseEntity<PaymentMethodResponse> resp = controller.get(jwtAuth(user.getSupabaseId()));
+        ResponseEntity<PaymentMethodResponse> resp = TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.get());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(resp.getBody()).isNotNull();
@@ -98,7 +100,7 @@ class PaygPaymentMethodControllerTest {
         when(ext.getStripeCustomerId()).thenReturn(null);
         when(extRepo.findById(60L)).thenReturn(Optional.of(ext));
 
-        ResponseEntity<PaymentMethodResponse> resp = controller.get(jwtAuth(user.getSupabaseId()));
+        ResponseEntity<PaymentMethodResponse> resp = TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.get());
 
         assertThat(resp.getBody()).isNotNull();
         assertThat(resp.getBody().present()).isFalse();
@@ -117,7 +119,7 @@ class PaygPaymentMethodControllerTest {
         when(paymentMethodDao.findDefaultCard("cus_123"))
                 .thenReturn(Optional.of(new CardSummary("visa", "4242", 8, 2027)));
 
-        ResponseEntity<PaymentMethodResponse> resp = controller.get(jwtAuth(user.getSupabaseId()));
+        ResponseEntity<PaymentMethodResponse> resp = TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.get());
 
         PaymentMethodResponse body = resp.getBody();
         assertThat(body).isNotNull();
@@ -139,7 +141,7 @@ class PaygPaymentMethodControllerTest {
         when(extRepo.findById(80L)).thenReturn(Optional.of(ext));
         when(paymentMethodDao.findDefaultCard("cus_456")).thenReturn(Optional.empty());
 
-        ResponseEntity<PaymentMethodResponse> resp = controller.get(jwtAuth(user.getSupabaseId()));
+        ResponseEntity<PaymentMethodResponse> resp = TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.get());
 
         assertThat(resp.getBody()).isNotNull();
         assertThat(resp.getBody().present()).isFalse();

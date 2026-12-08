@@ -18,9 +18,9 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
 
+import stirling.software.common.io.FileSystemResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.proprietary.document.DocumentFacts;
 import stirling.software.proprietary.document.conditions.Condition;

@@ -30,18 +30,18 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.general.MergePdfsRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * End-to-end coverage for {@link MergeController#mergePdfs} using real in-memory PDFs and the real
@@ -93,21 +93,21 @@ class MergeControllerMoreTest {
         }
     }
 
-    private static MockMultipartFile pdf(String name, int pages) throws IOException {
-        return new MockMultipartFile(
+    private static InMemoryMultipartFile pdf(String name, int pages) throws IOException {
+        return new InMemoryMultipartFile(
                 "fileInput", name, MediaType.APPLICATION_PDF_VALUE, buildPdf(pages, null, null));
     }
 
-    private static MockMultipartFile pdf(String name, int pages, String title, Long modMillis)
+    private static InMemoryMultipartFile pdf(String name, int pages, String title, Long modMillis)
             throws IOException {
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput",
                 name,
                 MediaType.APPLICATION_PDF_VALUE,
                 buildPdf(pages, title, modMillis));
     }
 
-    private static MockMultipartFile png(String name) throws IOException {
+    private static InMemoryMultipartFile png(String name) throws IOException {
         BufferedImage image = new BufferedImage(120, 80, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
         graphics.setColor(Color.ORANGE);
@@ -115,12 +115,12 @@ class MergeControllerMoreTest {
         graphics.dispose();
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         ImageIO.write(image, "png", baos);
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", name, MediaType.IMAGE_PNG_VALUE, baos.toByteArray());
     }
 
     private static MergePdfsRequest request(
-            MockMultipartFile[] files, String sortType, boolean removeCertSign, boolean toc) {
+            InMemoryMultipartFile[] files, String sortType, boolean removeCertSign, boolean toc) {
         MergePdfsRequest req = new MergePdfsRequest();
         req.setFileInput(files);
         req.setSortType(sortType);
@@ -147,7 +147,7 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("merges two PDFs and sums the page counts")
         void mergesTwoFiles() throws Exception {
-            MockMultipartFile[] files = {pdf("a.pdf", 2), pdf("b.pdf", 3)};
+            InMemoryMultipartFile[] files = {pdf("a.pdf", 2), pdf("b.pdf", 3)};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(request(files, "orderProvided", false, false), null);
             try (PDDocument result = readResponse(response)) {
@@ -158,7 +158,7 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("merges three PDFs preserving total pages")
         void mergesThreeFiles() throws Exception {
-            MockMultipartFile[] files = {pdf("a.pdf", 1), pdf("b.pdf", 2), pdf("c.pdf", 1)};
+            InMemoryMultipartFile[] files = {pdf("a.pdf", 1), pdf("b.pdf", 2), pdf("c.pdf", 1)};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(request(files, "orderProvided", false, false), null);
             try (PDDocument result = readResponse(response)) {
@@ -169,7 +169,7 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("merging a single file returns its pages")
         void mergesSingleFile() throws Exception {
-            MockMultipartFile[] files = {pdf("solo.pdf", 4)};
+            InMemoryMultipartFile[] files = {pdf("solo.pdf", 4)};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(request(files, "orderProvided", false, false), null);
             try (PDDocument result = readResponse(response)) {
@@ -194,7 +194,8 @@ class MergeControllerMoreTest {
         void emptyFileArray() throws Exception {
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(
-                            request(new MockMultipartFile[0], "orderProvided", false, false), null);
+                            request(new InMemoryMultipartFile[0], "orderProvided", false, false),
+                            null);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         }
     }
@@ -215,7 +216,7 @@ class MergeControllerMoreTest {
                 })
         @DisplayName("every sort mode produces a valid merged document")
         void allSortModes(String sortType) throws Exception {
-            MockMultipartFile[] files = {
+            InMemoryMultipartFile[] files = {
                 pdf("charlie.pdf", 1, "Gamma", 3_000L),
                 pdf("alpha.pdf", 1, "Alpha", 1_000L),
                 pdf("bravo.pdf", 1, "Beta", 2_000L)
@@ -230,12 +231,12 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("byFileName orders the first output filename deterministically")
         void byFileNameUsesFirstAlphabetical() throws Exception {
-            MockMultipartFile[] files = {pdf("zebra.pdf", 1), pdf("apple.pdf", 1)};
+            InMemoryMultipartFile[] files = {pdf("zebra.pdf", 1), pdf("apple.pdf", 1)};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(request(files, "byFileName", false, false), null);
             String disposition =
                     response.getHeaders()
-                            .getFirst(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION);
+                            .getFirst(stirling.software.common.web.HttpHeaders.CONTENT_DISPOSITION);
             // apple.pdf sorts first so it seeds the generated merged filename
             assertThat(disposition).contains("apple");
         }
@@ -248,13 +249,13 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("fileOrder param overrides sortType and drives the merge order")
         void fileOrderOverridesSort() throws Exception {
-            MockMultipartFile[] files = {pdf("first.pdf", 1), pdf("second.pdf", 2)};
+            InMemoryMultipartFile[] files = {pdf("first.pdf", 1), pdf("second.pdf", 2)};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(
                             request(files, "byFileName", false, false), "second.pdf\nfirst.pdf");
             String disposition =
                     response.getHeaders()
-                            .getFirst(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION);
+                            .getFirst(stirling.software.common.web.HttpHeaders.CONTENT_DISPOSITION);
             assertThat(disposition).contains("second");
             try (PDDocument result = readResponse(response)) {
                 assertThat(result.getNumberOfPages()).isEqualTo(3);
@@ -264,7 +265,7 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("blank fileOrder falls through to the sortType branch")
         void blankFileOrderUsesSort() throws Exception {
-            MockMultipartFile[] files = {pdf("a.pdf", 1), pdf("b.pdf", 1)};
+            InMemoryMultipartFile[] files = {pdf("a.pdf", 1), pdf("b.pdf", 1)};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(request(files, "orderProvided", false, false), "   ");
             try (PDDocument result = readResponse(response)) {
@@ -280,7 +281,7 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("generateToc adds a document outline keyed by filename")
         void generatesToc() throws Exception {
-            MockMultipartFile[] files = {pdf("intro.pdf", 1), pdf("body.pdf", 2)};
+            InMemoryMultipartFile[] files = {pdf("intro.pdf", 1), pdf("body.pdf", 2)};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(request(files, "orderProvided", false, true), null);
             try (PDDocument result = readResponse(response)) {
@@ -293,13 +294,13 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("a blank filename falls back to a generated Document N title")
         void tocBlankFilenameFallback() throws Exception {
-            MockMultipartFile blankName =
-                    new MockMultipartFile(
+            InMemoryMultipartFile blankName =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "",
                             MediaType.APPLICATION_PDF_VALUE,
                             buildPdf(1, null, null));
-            MockMultipartFile[] files = {blankName, pdf("named.pdf", 1)};
+            InMemoryMultipartFile[] files = {blankName, pdf("named.pdf", 1)};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(request(files, "orderProvided", false, true), null);
             try (PDDocument result = readResponse(response)) {
@@ -315,7 +316,7 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("removeCertSign with no signatures skips the flatten pass but still merges")
         void removeCertSignNoSignatures() throws Exception {
-            MockMultipartFile[] files = {pdf("a.pdf", 1), pdf("b.pdf", 1)};
+            InMemoryMultipartFile[] files = {pdf("a.pdf", 1), pdf("b.pdf", 1)};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(request(files, "orderProvided", true, false), null);
             try (PDDocument result = readResponse(response)) {
@@ -326,7 +327,7 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("removeCertSign=false copies the merged output directly")
         void removeCertSignFalse() throws Exception {
-            MockMultipartFile[] files = {pdf("a.pdf", 2), pdf("b.pdf", 1)};
+            InMemoryMultipartFile[] files = {pdf("a.pdf", 2), pdf("b.pdf", 1)};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(request(files, "orderProvided", false, false), null);
             try (PDDocument result = readResponse(response)) {
@@ -347,15 +348,15 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("a non-PDF payload exercises the pre-validate and merge error branch")
         void corruptedPayloadHandled() throws Exception {
-            MockMultipartFile good = pdf("good.pdf", 1);
-            MockMultipartFile bad =
-                    new MockMultipartFile(
+            InMemoryMultipartFile good = pdf("good.pdf", 1);
+            InMemoryMultipartFile bad =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "broken.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
                             "this is not a pdf at all".getBytes());
             MergePdfsRequest req =
-                    request(new MockMultipartFile[] {good, bad}, "orderProvided", false, false);
+                    request(new InMemoryMultipartFile[] {good, bad}, "orderProvided", false, false);
             try {
                 ResponseEntity<Resource> response = mergeController.mergePdfs(req, null);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -367,11 +368,11 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("an entirely empty payload still runs through the merge pipeline")
         void emptyPayloadHandled() throws Exception {
-            MockMultipartFile empty =
-                    new MockMultipartFile(
+            InMemoryMultipartFile empty =
+                    new InMemoryMultipartFile(
                             "fileInput", "empty.pdf", MediaType.APPLICATION_PDF_VALUE, new byte[0]);
             MergePdfsRequest req =
-                    request(new MockMultipartFile[] {empty}, "orderProvided", false, false);
+                    request(new InMemoryMultipartFile[] {empty}, "orderProvided", false, false);
             try {
                 ResponseEntity<Resource> response = mergeController.mergePdfs(req, null);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -388,7 +389,7 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("merges a PNG with a PDF, rendering the image on the first page")
         void mergesImageWithPdf() throws Exception {
-            MockMultipartFile[] files = {png("scan.png"), pdf("doc.pdf", 2)};
+            InMemoryMultipartFile[] files = {png("scan.png"), pdf("doc.pdf", 2)};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(request(files, "orderProvided", false, false), null);
             try (PDDocument result = readResponse(response)) {
@@ -401,7 +402,7 @@ class MergeControllerMoreTest {
         @Test
         @DisplayName("merges two images into a two-page PDF, rendering both")
         void mergesTwoImages() throws Exception {
-            MockMultipartFile[] files = {png("a.png"), png("b.png")};
+            InMemoryMultipartFile[] files = {png("a.png"), png("b.png")};
             ResponseEntity<Resource> response =
                     mergeController.mergePdfs(request(files, "orderProvided", false, false), null);
             try (PDDocument result = readResponse(response)) {

@@ -9,14 +9,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.proprietary.policy.remote.CloudDrive;
 import stirling.software.proprietary.policy.remote.ContentHasher;
 
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class MicrosoftCloudDrive implements CloudDrive<MicrosoftDriveConfig, DriveFile> {
 

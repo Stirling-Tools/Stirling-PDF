@@ -35,15 +35,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.ScannerEffectRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -76,20 +76,20 @@ class ScannerEffectControllerTest {
     // Helpers
     // ---------------------------------------------------------------------
 
-    private static MockMultipartFile pdfFile(String filename, int pageCount, PDRectangle pageSize)
-            throws IOException {
+    private static InMemoryMultipartFile pdfFile(
+            String filename, int pageCount, PDRectangle pageSize) throws IOException {
         try (PDDocument doc = new PDDocument()) {
             for (int i = 0; i < pageCount; i++) {
                 doc.addPage(new PDPage(pageSize));
             }
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             doc.save(baos);
-            return new MockMultipartFile(
+            return new InMemoryMultipartFile(
                     "fileInput", filename, "application/pdf", baos.toByteArray());
         }
     }
 
-    private static ScannerEffectRequest baseRequest(MockMultipartFile file) {
+    private static ScannerEffectRequest baseRequest(InMemoryMultipartFile file) {
         ScannerEffectRequest request = new ScannerEffectRequest();
         request.setFileInput(file);
         // Advanced enabled so quality presets do not override our resolution.
@@ -144,7 +144,7 @@ class ScannerEffectControllerTest {
         @Test
         @DisplayName("produces a valid single-page PDF response for a one-page input")
         void singlePageHappyPath() throws Exception {
-            MockMultipartFile file = pdfFile("input.pdf", 1, PDRectangle.A6);
+            InMemoryMultipartFile file = pdfFile("input.pdf", 1, PDRectangle.A6);
             stubFactoryLoad(file.getBytes());
             ScannerEffectRequest request = baseRequest(file);
 
@@ -168,7 +168,7 @@ class ScannerEffectControllerTest {
         @Test
         @DisplayName("preserves page count for a multi-page input")
         void multiPageKeepsPageCount() throws Exception {
-            MockMultipartFile file = pdfFile("multi.pdf", 3, PDRectangle.A6);
+            InMemoryMultipartFile file = pdfFile("multi.pdf", 3, PDRectangle.A6);
             stubFactoryLoad(file.getBytes());
             ScannerEffectRequest request = baseRequest(file);
 
@@ -183,7 +183,7 @@ class ScannerEffectControllerTest {
         @Test
         @DisplayName("applies colour effects (color colorspace, blur, noise, yellowish, rotation)")
         void richEffectsStillProduceValidPdf() throws Exception {
-            MockMultipartFile file = pdfFile("rich.pdf", 1, PDRectangle.A6);
+            InMemoryMultipartFile file = pdfFile("rich.pdf", 1, PDRectangle.A6);
             stubFactoryLoad(file.getBytes());
             ScannerEffectRequest request = baseRequest(file);
             request.setColorspace(ScannerEffectRequest.Colorspace.color);
@@ -207,7 +207,7 @@ class ScannerEffectControllerTest {
         @Test
         @DisplayName("non-advanced request applies the quality preset without error")
         void qualityPresetPath() throws Exception {
-            MockMultipartFile file = pdfFile("preset.pdf", 1, PDRectangle.A6);
+            InMemoryMultipartFile file = pdfFile("preset.pdf", 1, PDRectangle.A6);
             stubFactoryLoad(file.getBytes());
             ScannerEffectRequest request = baseRequest(file);
             request.setAdvancedEnabled(false);
@@ -225,7 +225,7 @@ class ScannerEffectControllerTest {
         @Test
         @DisplayName("rejects a DPI above the safe maximum with IllegalArgumentException")
         void dpiAboveLimitIsRejected() throws Exception {
-            MockMultipartFile file = pdfFile("highdpi.pdf", 1, PDRectangle.A6);
+            InMemoryMultipartFile file = pdfFile("highdpi.pdf", 1, PDRectangle.A6);
             stubFactoryLoad(file.getBytes());
             ScannerEffectRequest request = baseRequest(file);
             // No application context in tests -> maxSafeDpi defaults to 500.
@@ -240,7 +240,7 @@ class ScannerEffectControllerTest {
         @DisplayName("rejects an empty (zero-page) document with IllegalArgumentException")
         void emptyDocumentIsRejected() throws Exception {
             // A real 1-page file on disk, but the factory returns an empty document.
-            MockMultipartFile file = pdfFile("empty.pdf", 1, PDRectangle.A6);
+            InMemoryMultipartFile file = pdfFile("empty.pdf", 1, PDRectangle.A6);
             ScannerEffectRequest request = baseRequest(file);
 
             lenient()
@@ -258,7 +258,7 @@ class ScannerEffectControllerTest {
         @Test
         @DisplayName("propagates IOException from the document factory")
         void factoryIOExceptionPropagates() throws Exception {
-            MockMultipartFile file = pdfFile("io.pdf", 1, PDRectangle.A6);
+            InMemoryMultipartFile file = pdfFile("io.pdf", 1, PDRectangle.A6);
             ScannerEffectRequest request = baseRequest(file);
 
             lenient()

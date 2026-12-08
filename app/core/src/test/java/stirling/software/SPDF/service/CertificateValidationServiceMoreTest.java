@@ -41,8 +41,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
 
+import stirling.software.SPDF.testutil.TestInstances;
+import stirling.software.common.io.ClassPathResource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.ServerCertificateServiceInterface;
 
@@ -401,7 +402,8 @@ class CertificateValidationServiceMoreTest {
 
             ApplicationProperties props = defaultProps();
             props.getSecurity().getValidation().getTrust().setServerAsAnchor(true);
-            CertificateValidationService svc = new CertificateValidationService(serverSvc, props);
+            CertificateValidationService svc =
+                    new CertificateValidationService(TestInstances.of(serverSvc), props);
             initTrustStore(svc);
 
             assertThat(svc.getSigningTrustStore().size()).isEqualTo(1);
@@ -418,7 +420,8 @@ class CertificateValidationServiceMoreTest {
 
             ApplicationProperties props = defaultProps();
             props.getSecurity().getValidation().getTrust().setServerAsAnchor(true);
-            CertificateValidationService svc = new CertificateValidationService(serverSvc, props);
+            CertificateValidationService svc =
+                    new CertificateValidationService(TestInstances.of(serverSvc), props);
             initTrustStore(svc);
 
             assertThat(svc.getSigningTrustStore().size()).isZero();

@@ -1,13 +1,13 @@
 package stirling.software.saas.payg.lineage;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import io.quarkus.scheduler.Scheduled;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -21,8 +21,8 @@ import lombok.extern.slf4j.Slf4j;
  * WHERE created_at < cutoff}, the second seeing zero rows to delete. Idempotent, wasted IO at
  * worst.
  */
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @Slf4j
 public class LineagePruneScheduler {
 
@@ -30,7 +30,7 @@ public class LineagePruneScheduler {
     private final Duration retention;
 
     public LineagePruneScheduler(
-            JobLineageStore store, @Value("${payg.lineage.retention:PT1H}") Duration retention) {
+            JobLineageStore store, @ConfigProperty(name = "payg.lineage.retention", defaultValue = "PT1H") Duration retention) {
         this.store = Objects.requireNonNull(store, "store");
         Objects.requireNonNull(retention, "retention");
         if (retention.isNegative() || retention.isZero()) {
@@ -40,7 +40,7 @@ public class LineagePruneScheduler {
         this.retention = retention;
     }
 
-    @Scheduled(cron = "${payg.lineage.prune-cron:0 0 * * * *}", zone = "UTC")
+    @Scheduled(cron = "${payg.lineage.prune-cron:0 0 * * * *}", timeZone = "UTC")
     public void prune() {
         Instant cutoff = Instant.now().minus(retention);
         int deleted = store.pruneOlderThan(cutoff);

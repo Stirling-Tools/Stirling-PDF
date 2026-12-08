@@ -20,15 +20,14 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.springframework.core.io.AbstractResource;
-import org.springframework.core.io.Resource;
-import org.springframework.web.multipart.MultipartFile;
-
 import com.google.crypto.tink.subtle.AesGcmHkdfStreaming;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.AbstractResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.provider.StorageProvider;
 import stirling.software.proprietary.storage.provider.StoredObject;

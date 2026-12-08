@@ -36,15 +36,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.general.PosterPdfRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -80,11 +80,11 @@ class PosterPdfControllerTest {
                         });
     }
 
-    private MockMultipartFile createRealPdf(int numPages, String name) throws IOException {
+    private InMemoryMultipartFile createRealPdf(int numPages, String name) throws IOException {
         return createRealPdf(numPages, name, PDRectangle.A4, 0);
     }
 
-    private MockMultipartFile createRealPdf(
+    private InMemoryMultipartFile createRealPdf(
             int numPages, String name, PDRectangle size, int rotation) throws IOException {
         try (PDDocument doc = new PDDocument()) {
             for (int i = 0; i < numPages; i++) {
@@ -94,12 +94,12 @@ class PosterPdfControllerTest {
             }
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             doc.save(baos);
-            return new MockMultipartFile(
+            return new InMemoryMultipartFile(
                     "fileInput", name, MediaType.APPLICATION_PDF_VALUE, baos.toByteArray());
         }
     }
 
-    private PosterPdfRequest createRequest(MockMultipartFile file) {
+    private PosterPdfRequest createRequest(InMemoryMultipartFile file) {
         PosterPdfRequest req = new PosterPdfRequest();
         req.setFileInput(file);
         return req;
@@ -125,7 +125,7 @@ class PosterPdfControllerTest {
         }
     }
 
-    private void stubFactory(MockMultipartFile file) throws IOException {
+    private void stubFactory(InMemoryMultipartFile file) throws IOException {
         PDDocument sourceDoc = Loader.loadPDF(file.getBytes());
         PDDocument outputDoc = new PDDocument();
         when(pdfDocumentFactory.load(file)).thenReturn(sourceDoc);
@@ -140,7 +140,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("Default 2x2 grid on single page yields a ZIP with a 4-page PDF")
         void defaultGrid_singlePage() throws Exception {
-            MockMultipartFile file = createRealPdf(1, "doc.pdf");
+            InMemoryMultipartFile file = createRealPdf(1, "doc.pdf");
             PosterPdfRequest request = createRequest(file);
             stubFactory(file);
 
@@ -165,7 +165,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("ZIP entry is named <base>.pdf")
         void zipEntryNamedAfterBase() throws Exception {
-            MockMultipartFile file = createRealPdf(1, "report.pdf");
+            InMemoryMultipartFile file = createRealPdf(1, "report.pdf");
             PosterPdfRequest request = createRequest(file);
             stubFactory(file);
 
@@ -182,7 +182,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("Multi-page source multiplies output page count by grid size")
         void multiPageSource() throws Exception {
-            MockMultipartFile file = createRealPdf(3, "multi.pdf");
+            InMemoryMultipartFile file = createRealPdf(3, "multi.pdf");
             PosterPdfRequest request = createRequest(file);
             request.setXFactor(2);
             request.setYFactor(3);
@@ -200,7 +200,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("1x1 grid produces one output page per source page")
         void oneByOneGrid() throws Exception {
-            MockMultipartFile file = createRealPdf(2, "one.pdf");
+            InMemoryMultipartFile file = createRealPdf(2, "one.pdf");
             PosterPdfRequest request = createRequest(file);
             request.setXFactor(1);
             request.setYFactor(1);
@@ -217,7 +217,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("Right-to-left ordering still produces the full grid")
         void rightToLeft() throws Exception {
-            MockMultipartFile file = createRealPdf(1, "rtl.pdf");
+            InMemoryMultipartFile file = createRealPdf(1, "rtl.pdf");
             PosterPdfRequest request = createRequest(file);
             request.setRightToLeft(true);
             stubFactory(file);
@@ -233,7 +233,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("Rotated source page (90 degrees) is handled without error")
         void rotatedSourcePage() throws Exception {
-            MockMultipartFile file = createRealPdf(1, "rot.pdf", PDRectangle.A4, 90);
+            InMemoryMultipartFile file = createRealPdf(1, "rot.pdf", PDRectangle.A4, 90);
             PosterPdfRequest request = createRequest(file);
             stubFactory(file);
 
@@ -249,7 +249,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("Filename without extension is preserved in output names")
         void filenameWithoutExtension() throws Exception {
-            MockMultipartFile file = createRealPdf(1, "noext");
+            InMemoryMultipartFile file = createRealPdf(1, "noext");
             PosterPdfRequest request = createRequest(file);
             stubFactory(file);
 
@@ -268,8 +268,8 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("Null original filename falls back to default base name")
         void nullOriginalFilename() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             null,
                             MediaType.APPLICATION_PDF_VALUE,
@@ -280,7 +280,7 @@ class PosterPdfControllerTest {
             ResponseEntity<Resource> response = controller.posterPdf(request);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            // MockMultipartFile maps a null name to "", so the base is empty.
+            // InMemoryMultipartFile maps a null name to "", so the base is empty.
             assertThat(response.getHeaders().getContentDisposition().getFilename())
                     .isEqualTo(".zip");
         }
@@ -294,7 +294,7 @@ class PosterPdfControllerTest {
         @DisplayName("Each supported page size produces a valid ZIP")
         void supportedSizes() throws Exception {
             for (String size : new String[] {"A4", "Letter", "A3", "A5", "Legal", "Tabloid"}) {
-                MockMultipartFile file = createRealPdf(1, "s.pdf");
+                InMemoryMultipartFile file = createRealPdf(1, "s.pdf");
                 PosterPdfRequest request = createRequest(file);
                 request.setPageSize(size);
                 stubFactory(file);
@@ -311,7 +311,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("Invalid page size throws IllegalArgumentException")
         void invalidPageSize() throws Exception {
-            MockMultipartFile file = createRealPdf(1, "bad.pdf");
+            InMemoryMultipartFile file = createRealPdf(1, "bad.pdf");
             PosterPdfRequest request = createRequest(file);
             request.setPageSize("NotAPageSize");
             stubFactory(file);
@@ -380,7 +380,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("IOException from load propagates to caller")
         void loadIoException() throws Exception {
-            MockMultipartFile file = createRealPdf(1, "io.pdf");
+            InMemoryMultipartFile file = createRealPdf(1, "io.pdf");
             PosterPdfRequest request = createRequest(file);
             when(pdfDocumentFactory.load(file)).thenThrow(new IOException("load failed"));
 
@@ -392,7 +392,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("Rejects a grid that would produce more than 100000 pages")
         void rejectsTooManyOutputPages() throws Exception {
-            MockMultipartFile file = createRealPdf(1001, "big.pdf");
+            InMemoryMultipartFile file = createRealPdf(1001, "big.pdf");
             PosterPdfRequest request = createRequest(file);
             request.setXFactor(10);
             request.setYFactor(10);
@@ -411,7 +411,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("RuntimeException from createNewDocument propagates and closes zip temp file")
         void createNewDocumentRuntimeException() throws Exception {
-            MockMultipartFile file = createRealPdf(1, "rt.pdf");
+            InMemoryMultipartFile file = createRealPdf(1, "rt.pdf");
             PosterPdfRequest request = createRequest(file);
             PDDocument sourceDoc = Loader.loadPDF(file.getBytes());
             when(pdfDocumentFactory.load(file)).thenReturn(sourceDoc);
@@ -433,7 +433,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("Both load and createNewDocumentBasedOnOldDocument are invoked")
         void factoryCalled() throws Exception {
-            MockMultipartFile file = createRealPdf(1, "calls.pdf");
+            InMemoryMultipartFile file = createRealPdf(1, "calls.pdf");
             PosterPdfRequest request = createRequest(file);
             PDDocument sourceDoc = Loader.loadPDF(file.getBytes());
             PDDocument outputDoc = new PDDocument();
@@ -450,7 +450,7 @@ class PosterPdfControllerTest {
         @Test
         @DisplayName("Zip temp file is never created when load fails before zip work")
         void noOutputWhenLoadFails() throws Exception {
-            MockMultipartFile file = createRealPdf(1, "fail.pdf");
+            InMemoryMultipartFile file = createRealPdf(1, "fail.pdf");
             PosterPdfRequest request = createRequest(file);
             when(pdfDocumentFactory.load(file)).thenThrow(new IOException("nope"));
 

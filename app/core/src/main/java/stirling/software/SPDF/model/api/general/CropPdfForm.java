@@ -3,9 +3,10 @@ package stirling.software.SPDF.model.api.general;
 import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
-
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,7 +21,7 @@ public class CropPdfForm extends PDFWithPageNums {
     // Legacy clients omit pageNumbers; keep them cropping every page rather than
     // falling back to parsePageList's single-first-page default.
     @Override
-    @Hidden
+    @Operation(hidden = true)
     public List<Integer> getPageNumbersList(PDDocument doc, boolean oneBased) {
         String pageNumbers = getPageNumbers();
         GeneralUtils.requireValidPageSelection(pageNumbers, doc.getNumberOfPages());
@@ -35,33 +36,40 @@ public class CropPdfForm extends PDFWithPageNums {
     @Schema(
             description =
                     "Pages to crop (e.g. '1, 3, 5-8' or 'all'). Omit or leave blank for all pages.",
-            defaultValue = "all",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            defaultValue = "all")
     public String getPageNumbers() {
         return super.getPageNumbers();
     }
 
+    @RestForm
     @Schema(
             description = "The x-coordinate of the top-left corner of the crop area",
-            type = "number")
+            type = SchemaType.NUMBER)
     private Float x;
 
+    @RestForm
     @Schema(
             description = "The y-coordinate of the top-left corner of the crop area",
-            type = "number")
+            type = SchemaType.NUMBER)
     private Float y;
 
-    @Schema(description = "The width of the crop area", type = "number")
+    @RestForm
+    @Schema(description = "The width of the crop area", type = SchemaType.NUMBER)
     private Float width;
 
-    @Schema(description = "The height of the crop area", type = "number")
+    @RestForm
+    @Schema(description = "The height of the crop area", type = SchemaType.NUMBER)
     private Float height;
 
+    @RestForm
     @Schema(
             description = "Whether to remove text outside the crop area (keeps images)",
-            type = "boolean")
+            type = SchemaType.BOOLEAN)
     private boolean removeDataOutsideCrop = true;
 
-    @Schema(description = "Enable auto-crop to detect and remove white space", type = "boolean")
+    @RestForm
+    @Schema(
+            description = "Enable auto-crop to detect and remove white space",
+            type = SchemaType.BOOLEAN)
     private boolean autoCrop = false;
 }

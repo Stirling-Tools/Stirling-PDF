@@ -1,19 +1,24 @@
 package stirling.software.common.model.api;
 
-import org.springframework.web.multipart.MultipartFile;
-
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
 
 @Data
 @EqualsAndHashCode
 public class GeneralFile {
 
-    @Schema(
-            description = "The input file",
-            requiredMode = Schema.RequiredMode.REQUIRED,
-            format = "binary")
-    private MultipartFile fileInput;
+    @RestForm
+    @Schema(description = "The input file", required = true, format = "binary")
+    private FileUpload fileInput;
+
+    public MultipartFile getFileInput() {
+        return MultipartFiles.of(fileInput);
+    }
 }

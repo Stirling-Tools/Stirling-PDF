@@ -14,12 +14,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import io.quarkus.arc.All;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.proprietary.data.TransactionSynchronization;
+import stirling.software.proprietary.data.TransactionSynchronizationManager;
 import stirling.software.proprietary.integration.crypto.CredentialEncryption;
 import stirling.software.proprietary.policy.remote.ExpiringTokenCache;
 import stirling.software.proprietary.security.model.User;
@@ -29,7 +31,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 @Slf4j
-@Service
+@ApplicationScoped
 public class ConnectedAccountService {
 
     static final Duration STATE_LIFETIME = Duration.ofMinutes(10);
@@ -42,7 +44,7 @@ public class ConnectedAccountService {
     private final Map<Long, Object> refreshLocks = new ConcurrentHashMap<>();
 
     public ConnectedAccountService(
-            ConnectedAccountRepository accounts, List<CloudOAuthClient> clients) {
+            ConnectedAccountRepository accounts, @All List<CloudOAuthClient> clients) {
         this.accounts = accounts;
         for (CloudOAuthClient client : clients) {
             this.clients.put(client.provider(), client);

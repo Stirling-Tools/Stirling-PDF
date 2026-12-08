@@ -3,17 +3,19 @@ package stirling.software.proprietary.service;
 import java.io.IOException;
 import java.util.Objects;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.accountlink.*;
 import stirling.software.proprietary.model.OrgOwner;
 import stirling.software.proprietary.security.database.repository.UserRepository;
@@ -23,14 +25,14 @@ import stirling.software.proprietary.security.repository.OrgOwnerRepository;
 /**
  * Pins the local successor and server link until live cloud leadership permits local completion.
  */
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @RequiredArgsConstructor
 public class OwnershipHandoverService {
     private final OrgOwnerRepository owners;
     private final UserRepository users;
     private final DeviceCredentialRepository credentials;
-    private final ObjectProvider<AccountLinkClient> client;
+    private final Instance<AccountLinkClient> client;
 
     public record Status(
             Long targetId,
@@ -396,7 +398,7 @@ public class OwnershipHandoverService {
     }
 
     private AccountLinkClient requireClient() {
-        AccountLinkClient upstream = client.getIfAvailable();
+        AccountLinkClient upstream = Beans.getIfAvailable(client);
         if (upstream == null) throw conflict("ACCOUNT_LINK_DISABLED");
         return upstream;
     }

@@ -2,13 +2,7 @@ package stirling.software.SPDF.config;
 
 import java.io.IOException;
 
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,9 +10,14 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.annotations.Order;
+import stirling.software.common.annotations.Ordered;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.MobileScannerService;
 import stirling.software.common.util.RequestUriUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.OncePerRequestFilter;
 
 /**
  * Rejects mobile scanner uploads before their body is read. The upload endpoint needs no login, and
@@ -26,7 +25,7 @@ import stirling.software.common.util.RequestUriUtils;
  * session or one larger than a session can hold would otherwise cost up to the global multipart
  * limit in disk space first.
  */
-@Component
+@ApplicationScoped
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RequiredArgsConstructor
 public class MobileScannerUploadFilter extends OncePerRequestFilter {

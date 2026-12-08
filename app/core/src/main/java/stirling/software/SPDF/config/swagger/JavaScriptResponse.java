@@ -5,10 +5,11 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
 
 /**
  * API response annotation for JavaScript extraction from PDFs. Use for endpoints that extract
@@ -16,9 +17,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
-@ApiResponses(
+@APIResponses(
         value = {
-            @ApiResponse(
+            @APIResponse(
                     responseCode = "200",
                     description = "JavaScript extracted successfully from PDF",
                     content =
@@ -26,7 +27,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
                                     mediaType = "text/plain",
                                     schema =
                                             @Schema(
-                                                    type = "string",
+                                                    type = SchemaType.STRING,
                                                     format = "binary",
                                                     description =
                                                             "JavaScript code extracted from PDF")))

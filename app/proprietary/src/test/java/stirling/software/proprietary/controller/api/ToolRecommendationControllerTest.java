@@ -11,8 +11,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcRequestBuilders.get;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.status;
 
 import java.util.List;
 import java.util.Optional;
@@ -24,11 +24,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.ResponseEntity;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.controller.api.ToolRecommendationController.RecommendationsResponse;
 import stirling.software.proprietary.controller.api.ToolRecommendationController.UsageRequest;
 import stirling.software.proprietary.controller.api.ToolRecommendationController.WorkflowsResponse;
@@ -37,6 +35,8 @@ import stirling.software.proprietary.service.ToolRecommendationService.ToolRecom
 import stirling.software.proprietary.service.ToolRecommendationService.ToolWorkflow;
 import stirling.software.proprietary.service.ToolRecommendationService.WorkflowScope;
 import stirling.software.proprietary.service.ToolUsageTrackingService;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvc;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
 class ToolRecommendationControllerTest {

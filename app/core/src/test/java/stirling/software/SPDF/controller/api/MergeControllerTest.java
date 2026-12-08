@@ -21,11 +21,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 @ExtendWith(MockitoExtension.class)
 class MergeControllerTest {
@@ -34,9 +34,9 @@ class MergeControllerTest {
 
     @InjectMocks private MergeController mergeController;
 
-    private MockMultipartFile mockFile1;
-    private MockMultipartFile mockFile2;
-    private MockMultipartFile mockFile3;
+    private InMemoryMultipartFile mockFile1;
+    private InMemoryMultipartFile mockFile2;
+    private InMemoryMultipartFile mockFile3;
     private PDDocument mockMergedDocument;
     private PDDocumentCatalog mockCatalog;
     private PDPage mockPage1;
@@ -45,19 +45,19 @@ class MergeControllerTest {
     @BeforeEach
     void setUp() {
         mockFile1 =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "file1",
                         "document1.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
                         "PDF content 1".getBytes());
         mockFile2 =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "file2",
                         "document2.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
                         "PDF content 2".getBytes());
         mockFile3 =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "file3",
                         "chapter3.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -206,8 +206,8 @@ class MergeControllerTest {
     @Test
     void testAddTableOfContents_FilenameWithoutExtension_UsesFullName() throws Exception {
         // Given
-        MockMultipartFile fileWithoutExtension =
-                new MockMultipartFile(
+        InMemoryMultipartFile fileWithoutExtension =
+                new InMemoryMultipartFile(
                         "file",
                         "document_no_ext",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -308,8 +308,8 @@ class MergeControllerTest {
 
     @Test
     void isImageFile_detectsByContentType() throws Exception {
-        MockMultipartFile jpg =
-                new MockMultipartFile(
+        InMemoryMultipartFile jpg =
+                new InMemoryMultipartFile(
                         "file", "scan", MediaType.IMAGE_JPEG_VALUE, new byte[] {1, 2, 3});
         assertTrue(invokeIsImageFile(jpg));
     }
@@ -317,7 +317,8 @@ class MergeControllerTest {
     @Test
     void isImageFile_detectsByExtension_whenContentTypeMissing() throws Exception {
         // Uppercase extension and no content type: extension check must still match.
-        MockMultipartFile png = new MockMultipartFile("file", "photo.PNG", null, new byte[] {1});
+        InMemoryMultipartFile png =
+                new InMemoryMultipartFile("file", "photo.PNG", null, new byte[] {1});
         assertTrue(invokeIsImageFile(png));
     }
 
@@ -328,8 +329,8 @@ class MergeControllerTest {
 
     @Test
     void isImageFile_returnsFalseWhenNoExtensionAndNotImageContentType() throws Exception {
-        MockMultipartFile noExt =
-                new MockMultipartFile(
+        InMemoryMultipartFile noExt =
+                new InMemoryMultipartFile(
                         "file", "document_no_ext", MediaType.APPLICATION_PDF_VALUE, new byte[] {1});
         assertFalse(invokeIsImageFile(noExt));
     }

@@ -24,12 +24,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 /**
  * Gap-filling tests for {@link CbzUtils#convertCbzToPdf} that build real in-memory CBZ (ZIP)
@@ -80,7 +80,7 @@ class CbzUtilsMoreTest {
     }
 
     private static MultipartFile cbz(byte[] bytes) {
-        return new MockMultipartFile("file", "comic.cbz", "application/x-cbz", bytes);
+        return new InMemoryMultipartFile("file", "comic.cbz", "application/x-cbz", bytes);
     }
 
     @Nested

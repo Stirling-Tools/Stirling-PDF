@@ -2,15 +2,16 @@ package stirling.software.proprietary.failure;
 
 import java.util.List;
 
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientResponseException;
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.web.RestClientResponseException;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -25,7 +26,8 @@ import tools.jackson.databind.ObjectMapper;
  * record.
  */
 @Slf4j
-@Service
+@Startup
+@ApplicationScoped
 @RequiredArgsConstructor
 public class FailureClassifier {
 

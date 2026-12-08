@@ -2,7 +2,8 @@ package stirling.software.SPDF.model.api.misc;
 
 import java.util.Map;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -13,82 +14,83 @@ import stirling.software.common.model.api.PDFFile;
 @EqualsAndHashCode(callSuper = true)
 public class MetadataRequest extends PDFFile {
 
+    @RestForm
     @Schema(
             description = "True removes all metadata, including XMP, and ignores the other fields",
             defaultValue = "false",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+            required = true)
     private Boolean deleteAll = false;
 
+    @RestForm
     @Schema(
             description =
                     "True keeps the current value of every standard field left out, instead of"
                             + " removing it",
-            defaultValue = "false",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            defaultValue = "false")
     private Boolean keepOmitted = false;
 
+    @RestForm
     @Schema(
             description = "The author of the document. Omit to remove it unless keepOmitted=true.",
-            example = "author",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            example = "author")
     private String author;
 
+    @RestForm
     @Schema(
             description =
                     "The creation date of the document (format: yyyy/MM/dd HH:mm:ss). Omit to"
                             + " remove it unless keepOmitted=true.",
             pattern = "yyyy/MM/dd HH:mm:ss",
-            example = "2023/10/01 12:00:00",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            example = "2023/10/01 12:00:00")
     private String creationDate;
 
+    @RestForm
     @Schema(
             description = "The creator of the document. Omit to remove it unless keepOmitted=true.",
-            example = "creator",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            example = "creator")
     private String creator;
 
+    @RestForm
     @Schema(
             description =
                     "The keywords for the document. Omit to remove it unless keepOmitted=true.",
-            example = "keywords",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            example = "keywords")
     private String keywords;
 
+    @RestForm
     @Schema(
             description =
                     "The modification date of the document (format: yyyy/MM/dd HH:mm:ss). Omit to"
                             + " remove it unless keepOmitted=true.",
             pattern = "yyyy/MM/dd HH:mm:ss",
-            example = "2023/10/01 12:00:00",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            example = "2023/10/01 12:00:00")
     private String modificationDate;
 
+    @RestForm
     @Schema(
             description =
                     "The producer of the document. Omit to remove it unless keepOmitted=true.",
-            example = "producer",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            example = "producer")
     private String producer;
 
+    @RestForm
     @Schema(
             description = "The subject of the document. Omit to remove it unless keepOmitted=true.",
-            example = "subject",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            example = "subject")
     private String subject;
 
+    @RestForm
     @Schema(
             description = "The title of the document. Omit to remove it unless keepOmitted=true.",
-            example = "title",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            example = "title")
     private String title;
 
     @Schema(
             description =
                     "The trapped status of the document. Omit to remove it unless keepOmitted=true;"
                             + " readers treat a missing value as Unknown.",
-            allowableValues = {"True", "False", "Unknown"},
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            enumeration = {"True", "False", "Unknown"})
+    @RestForm
     private String trapped;
 
     @Schema(

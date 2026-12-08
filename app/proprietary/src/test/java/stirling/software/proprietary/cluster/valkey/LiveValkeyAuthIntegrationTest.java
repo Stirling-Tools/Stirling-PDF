@@ -7,8 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.Container;
 import org.testcontainers.containers.GenericContainer;
@@ -19,7 +17,8 @@ import stirling.software.common.model.ApplicationProperties;
 
 /**
  * Live AUTH coverage: {@link LiveValkeyIntegrationTest} runs no-auth, so the credential-bearing URL
- * path is otherwise unexercised. Drives the real {@code valkeyConnectionFactory()} bean.
+ * path is otherwise unexercised. Drives the real {@code ValkeyConnectionConfiguration.connect()}
+ * path.
  */
 @Testcontainers
 @EnabledIf("isDockerAvailable")
@@ -69,17 +68,12 @@ class LiveValkeyAuthIntegrationTest {
     @DisplayName("password-only URL (redis://:pw@host) authenticates and round-trips a key")
     void passwordOnlyAuthWorks() {
         String url = "redis://:" + PASSWORD + "@" + host() + ":" + port();
-        LettuceConnectionFactory factory =
-                new ValkeyConnectionConfiguration(propsWithUrl(url)).valkeyConnectionFactory();
-        try {
-            StringRedisTemplate t = new StringRedisTemplate(factory);
-            t.opsForValue().set("auth:pwonly", "v1");
+        try (ValkeyTemplate t = new ValkeyConnectionConfiguration(propsWithUrl(url)).connect()) {
+            t.execute(c -> c.set("auth:pwonly", "v1"));
             assertEquals(
                     "v1",
-                    t.opsForValue().get("auth:pwonly"),
+                    t.execute(c -> c.get("auth:pwonly")),
                     "password-only AUTH must succeed and the key must round-trip");
-        } finally {
-            factory.destroy();
         }
     }
 
@@ -102,17 +96,12 @@ class LiveValkeyAuthIntegrationTest {
         assertEquals(0, res.getExitCode(), "ACL SETUSER failed: " + res.getStderr());
 
         String url = "redis://alice:alicepass@" + host() + ":" + port();
-        LettuceConnectionFactory factory =
-                new ValkeyConnectionConfiguration(propsWithUrl(url)).valkeyConnectionFactory();
-        try {
-            StringRedisTemplate t = new StringRedisTemplate(factory);
-            t.opsForValue().set("auth:named", "v2");
+        try (ValkeyTemplate t = new ValkeyConnectionConfiguration(propsWithUrl(url)).connect()) {
+            t.execute(c -> c.set("auth:named", "v2"));
             assertEquals(
                     "v2",
-                    t.opsForValue().get("auth:named"),
+                    t.execute(c -> c.get("auth:named")),
                     "named-user AUTH must succeed and the key must round-trip");
-        } finally {
-            factory.destroy();
         }
     }
 
@@ -124,8 +113,7 @@ class LiveValkeyAuthIntegrationTest {
         ValkeyConnectionConfiguration cfg = new ValkeyConnectionConfiguration(propsWithUrl(url));
 
         long start = System.nanoTime();
-        IllegalStateException ex =
-                assertThrows(IllegalStateException.class, cfg::valkeyConnectionFactory);
+        IllegalStateException ex = assertThrows(IllegalStateException.class, cfg::connect);
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
 
         assertTrue(

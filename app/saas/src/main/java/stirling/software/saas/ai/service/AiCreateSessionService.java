@@ -1,18 +1,20 @@
 package stirling.software.saas.ai.service;
 
+import stirling.software.common.annotations.OptionalBean;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-import org.springframework.web.server.ResponseStatusException;
+import stirling.software.proprietary.data.Pageable;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ServletRequestAttributes;
+import stirling.software.common.web.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -26,8 +28,8 @@ import stirling.software.saas.ai.model.AiCreateSessionStatus;
 import stirling.software.saas.ai.repository.AiCreateSessionRepository;
 import stirling.software.saas.util.AuthenticationUtils;
 
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 @Slf4j
 public class AiCreateSessionService {
@@ -35,7 +37,7 @@ public class AiCreateSessionService {
 
     private final AiCreateSessionRepository repository;
 
-    private final Optional<UserServiceInterface> userService;
+    @OptionalBean private final Optional<UserServiceInterface> userService;
 
     public AiCreateSession createSession(
             String prompt,

@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.*;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
 
 @DisplayName("SignatureValidationRequest")
 class SignatureValidationRequestTest {
@@ -13,7 +14,7 @@ class SignatureValidationRequestTest {
     @DisplayName("certFile and inherited fields round-trip")
     void roundTrip() {
         SignatureValidationRequest req = new SignatureValidationRequest();
-        MockMultipartFile cert = new MockMultipartFile("c", new byte[] {1, 2});
+        InMemoryMultipartFile cert = new InMemoryMultipartFile("c", new byte[] {1, 2});
         req.setCertFile(cert);
         req.setFileId("file-3");
 
@@ -24,7 +25,7 @@ class SignatureValidationRequestTest {
     @Test
     @DisplayName("equals/hashCode for equal pair sharing the same certFile")
     void equalPair() {
-        MockMultipartFile cert = new MockMultipartFile("c", new byte[] {1});
+        InMemoryMultipartFile cert = new InMemoryMultipartFile("c", new byte[] {1});
         SignatureValidationRequest a = new SignatureValidationRequest();
         a.setCertFile(cert);
         SignatureValidationRequest b = new SignatureValidationRequest();

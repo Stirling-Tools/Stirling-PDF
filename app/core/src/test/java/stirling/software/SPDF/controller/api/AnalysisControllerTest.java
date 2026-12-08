@@ -24,12 +24,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class AnalysisControllerTest {
@@ -37,12 +37,12 @@ class AnalysisControllerTest {
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
     @InjectMocks private AnalysisController analysisController;
 
-    private MockMultipartFile mockFile;
+    private InMemoryMultipartFile mockFile;
 
     @BeforeEach
     void setUp() {
         mockFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", "application/pdf", "fake-pdf".getBytes());
     }
 

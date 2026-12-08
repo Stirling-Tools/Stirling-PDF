@@ -6,11 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.core.io.AbstractResource;
-import org.springframework.core.io.Resource;
-
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.AbstractResource;
+import stirling.software.common.io.Resource;
 import stirling.software.proprietary.policy.input.InputSource;
 import stirling.software.proprietary.policy.input.ResolveContext;
 import stirling.software.proprietary.policy.input.ResolvedInput;
@@ -23,6 +22,11 @@ public abstract class CloudDriveInputSource<L extends CloudLocation, F extends C
         implements InputSource {
 
     private final CloudDrive<L, F> drive;
+
+    // For CDI client proxies only
+    protected CloudDriveInputSource() {
+        this(null);
+    }
 
     protected CloudDriveInputSource(CloudDrive<L, F> drive) {
         this.drive = drive;

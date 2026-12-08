@@ -1,5 +1,9 @@
 package stirling.software.saas.procurement.service;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -7,9 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -49,8 +51,8 @@ import tools.jackson.databind.ObjectMapper;
  * issues the annual licence. All amounts are minor units (cents).
  */
 @Slf4j
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class ProcurementService {
 
     // Local mapper for the line-items JSON snapshot; the saas context exposes no injectable
@@ -115,7 +117,7 @@ public class ProcurementService {
                 .orElse(null);
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<ProcurementDeal> getDeal(Long teamId) {
         return dealRepo.findByTeamId(teamId);
     }
@@ -127,7 +129,7 @@ public class ProcurementService {
                 || ProcurementDeal.STAGE_TRIAL.equals(stage);
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<ProcurementQuote> quotesForDeal(Long dealId) {
         return quoteRepo.findByDealIdOrderByCreatedAtDesc(dealId);
     }
@@ -435,7 +437,7 @@ public class ProcurementService {
     }
 
     /** The quote a team is currently transacting on: its accepted quote, else the most recent. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<ProcurementQuote> currentQuote(Long teamId) {
         return dealRepo.findByTeamId(teamId)
                 .flatMap(
@@ -455,7 +457,7 @@ public class ProcurementService {
     /**
      * The filled enterprise agreement for a team's current quote, rendered for review (unsigned).
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<AssembledAgreement> agreementDocument(Long teamId) {
         return currentQuote(teamId).map(q -> agreementAssembler.assemble(q, null));
     }
@@ -465,7 +467,7 @@ public class ProcurementService {
      * there's no quote yet or the render runtime is unavailable. The signed PDF (with the signature
      * block filled) is a separate artifact recorded at signing (see {@link #latestSignature}).
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<byte[]> agreementDocumentPdf(Long teamId) {
         return currentQuote(teamId)
                 .map(q -> agreementAssembler.assemble(q, null))
@@ -533,7 +535,7 @@ public class ProcurementService {
     }
 
     /** The latest recorded signature for a team's deal, if any (for the signed-PDF download). */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<ProcurementAgreementSignature> latestSignature(Long teamId) {
         return dealRepo.findByTeamId(teamId)
                 .flatMap(
@@ -550,7 +552,7 @@ public class ProcurementService {
      * <p>Deliberately not conditional on a stored PDF: download re-renders from the pinned document
      * version on demand, so the action works whether or not the render succeeded at signing time.
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<String> signedAgreementLabel(Long dealId) {
         return signatureRepo.findSignedLabels(dealId).stream().findFirst();
     }
@@ -560,7 +562,7 @@ public class ProcurementService {
      * render runtime was unavailable then — re-rendered now from the signature's details. Empty
      * when the team has no signature or the render runtime is still unavailable.
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<byte[]> signedAgreementPdf(Long teamId) {
         return latestSignature(teamId)
                 .flatMap(
@@ -768,7 +770,7 @@ public class ProcurementService {
      * checked out against the committed annual licence — so the self-expiry above no longer bounded
      * it.
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<String> offlineLicenseFile(Long teamId) {
         ProcurementDeal deal = dealRepo.findByTeamId(teamId).orElse(null);
         if (deal == null || deal.getLicenseRef() == null) return Optional.empty();

@@ -25,16 +25,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.web.server.ResponseStatusException;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.JwtAuthenticationToken;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.FilePurpose;
@@ -639,8 +639,8 @@ class FileStorageServiceMoreTest {
         @Test
         void emptyFile_throwsBadRequest() {
             User owner = user(1L);
-            MockMultipartFile empty =
-                    new MockMultipartFile("file", "f.pdf", "application/pdf", new byte[0]);
+            InMemoryMultipartFile empty =
+                    new InMemoryMultipartFile("file", "f.pdf", "application/pdf", new byte[0]);
 
             assertThatThrownBy(() -> service.storeFile(owner, empty))
                     .isInstanceOf(ResponseStatusException.class)
@@ -651,8 +651,8 @@ class FileStorageServiceMoreTest {
         @Test
         void blockedContentType_throwsBadRequest() {
             User owner = user(1L);
-            MockMultipartFile jar =
-                    new MockMultipartFile(
+            InMemoryMultipartFile jar =
+                    new InMemoryMultipartFile(
                             "file", "evil.jar", "application/java-archive", new byte[] {1});
 
             assertThatThrownBy(() -> service.storeFile(owner, jar))
@@ -736,8 +736,8 @@ class FileStorageServiceMoreTest {
         void storeWorkflowFile_setsPurposeAndSession() throws IOException {
             when(storageProperties.getQuotas()).thenReturn(null);
             User owner = user(1L);
-            MockMultipartFile file =
-                    new MockMultipartFile("file", "f.pdf", "application/pdf", new byte[] {1});
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile("file", "f.pdf", "application/pdf", new byte[] {1});
             when(storageProvider.store(any(), any()))
                     .thenReturn(
                             stirling.software.proprietary.storage.provider.StoredObject.builder()

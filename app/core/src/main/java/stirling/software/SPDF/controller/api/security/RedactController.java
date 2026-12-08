@@ -11,16 +11,15 @@ import java.util.stream.Collectors;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageTree;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.WebDataBinder;
-import org.springframework.web.bind.annotation.InitBinder;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.github.pixee.security.Filenames;
-import io.swagger.v3.oas.annotations.Operation;
+
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,8 +33,8 @@ import stirling.software.SPDF.model.api.security.RedactExecuteRequest.RedactStyl
 import stirling.software.SPDF.model.api.security.RedactExecuteRequest.TextRange;
 import stirling.software.SPDF.model.api.security.RedactPdfRequest;
 import stirling.software.common.annotations.AutoJobPostMapping;
-import stirling.software.common.annotations.api.SecurityApi;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.security.RedactionArea;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
@@ -47,8 +46,10 @@ import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
-import stirling.software.common.util.propertyeditor.JsonListPropertyEditor;
-import stirling.software.common.util.propertyeditor.JsonObjectPropertyEditor;
+import stirling.software.common.web.FormFields;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.jpdfium.redact.PdfRedactor;
 import stirling.software.jpdfium.redact.RedactOptions;
@@ -56,7 +57,22 @@ import stirling.software.jpdfium.redact.RedactResult;
 
 import tools.jackson.core.type.TypeReference;
 
-@SecurityApi
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/security")
+@Tag(
+        name = "Security",
+        description =
+                """
+                Protect and clean PDFs: passwords, digital signatures, redaction, and sanitizing.
+                These endpoints help you control who can open a file, what they can do with it, and remove sensitive content when needed.
+
+                Typical uses:
+                • Add or remove a password on a PDF
+                • Redact personal or confidential information (manually or automatically)
+                • Validate or remove digital signatures
+                • Sanitize a PDF to strip scripts and embedded content
+                """)
 @Slf4j
 @RequiredArgsConstructor
 public class RedactController {
@@ -71,28 +87,10 @@ public class RedactController {
         return stirling.software.common.util.GeneralUtils.removeExtension(filename);
     }
 
-    @InitBinder
-    public void initBinder(WebDataBinder binder) {
-        binder.registerCustomEditor(
-                List.class,
-                "redactions",
-                new JsonListPropertyEditor<>(new TypeReference<List<RedactionArea>>() {}));
-        binder.registerCustomEditor(
-                List.class,
-                "ranges",
-                new JsonListPropertyEditor<>(new TypeReference<List<TextRange>>() {}));
-        binder.registerCustomEditor(
-                List.class,
-                "imageBoxes",
-                new JsonListPropertyEditor<>(new TypeReference<List<ImageBox>>() {}));
-        binder.registerCustomEditor(
-                RedactStyle.class, "style", new JsonObjectPropertyEditor<>(RedactStyle.class));
-    }
-
-    @AutoJobPostMapping(
-            value = "/redact",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
+    @POST
+    @Path("/redact")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
     @StandardPdfResponse
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
@@ -103,8 +101,12 @@ public class RedactController {
                             + " pages. An affected page may be rasterized if native region removal"
                             + " cannot safely clear it. convertPDFToImage=true rasterizes every"
                             + " output page.")
-    public ResponseEntity<Resource> redactPDF(@ModelAttribute ManualRedactPdfRequest request)
+    public ResponseEntity<Resource> redactPDF(@BeanParam ManualRedactPdfRequest request)
             throws IOException {
+        if (request.getRedactions() == null) {
+            request.setRedactions(
+                    FormFields.jsonList("redactions", new TypeReference<List<RedactionArea>>() {}));
+        }
 
         MultipartFile file = request.getFileInput();
 
@@ -137,10 +139,10 @@ public class RedactController {
         }
     }
 
-    @AutoJobPostMapping(
-            value = "/auto-redact",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+    @POST
+    @Path("/auto-redact")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.LARGE_WEIGHT)
     @StandardPdfResponse
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
@@ -151,7 +153,7 @@ public class RedactController {
                             + " in native word/regex removal reject the request. Other native failures"
                             + " fall back to region content removal or rasterization."
                             + " convertPDFToImage=true rasterizes every output page.")
-    public ResponseEntity<Resource> redactPdf(@ModelAttribute RedactPdfRequest request)
+    public ResponseEntity<Resource> redactPdf(@BeanParam RedactPdfRequest request)
             throws ToolFailedException {
         if (request.getFileInput() == null || request.getFileInput().isEmpty()) {
             log.error("File input is null or empty");
@@ -309,10 +311,10 @@ public class RedactController {
         }
     }
 
-    @AutoJobPostMapping(
-            value = "/redact-execute",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+    @POST
+    @Path("/redact-execute")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.LARGE_WEIGHT)
     @StandardPdfResponse
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
@@ -325,8 +327,9 @@ public class RedactController {
                             + " whole-page wipes still remove page content. style.convertToImage=true"
                             + " or IMAGE_FINALIZE rasterizes every output page. Verification failures"
                             + " in native word/regex removal reject the request.")
-    public ResponseEntity<Resource> executeRedaction(@ModelAttribute RedactExecuteRequest request)
+    public ResponseEntity<Resource> executeRedaction(@BeanParam RedactExecuteRequest request)
             throws IOException {
+        bindJsonFields(request);
 
         if (request.getFileInput() == null) {
             throw ExceptionUtils.createFileNullOrEmptyException();
@@ -357,5 +360,27 @@ public class RedactController {
                             h.set(MATCHES_HEADER, Long.toString(matches));
                         })
                 .body(response.getBody());
+    }
+
+    // Main bound these JSON form fields with @InitBinder editors; absent fields keep defaults.
+    static void bindJsonFields(RedactExecuteRequest request) {
+        List<TextRange> ranges =
+                FormFields.jsonList("ranges", new TypeReference<List<TextRange>>() {});
+        if (ranges != null) {
+            request.setRanges(ranges);
+        }
+        List<ImageBox> imageBoxes =
+                FormFields.jsonList("imageBoxes", new TypeReference<List<ImageBox>>() {});
+        if (imageBoxes != null) {
+            request.setImageBoxes(imageBoxes);
+        }
+        RedactStyle style = FormFields.jsonObject("style", RedactStyle.class);
+        if (style != null) {
+            request.setStyle(style);
+        }
+        // Null skips image redaction; an empty list means every page
+        if (!FormFields.present("redactImagePages")) {
+            request.setRedactImagePages(null);
+        }
     }
 }

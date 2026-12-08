@@ -2,8 +2,6 @@ package stirling.software.proprietary.policy.source;
 
 import java.io.Serializable;
 
-import org.springframework.data.domain.Persistable;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -13,6 +11,8 @@ import jakarta.persistence.Transient;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import stirling.software.proprietary.data.Persistable;
 
 /**
  * A source's lifetime document total, denormalized so the overview reads the all-time count in one

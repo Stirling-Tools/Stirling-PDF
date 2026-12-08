@@ -1,6 +1,6 @@
 package stirling.software.proprietary.security.model.api.user;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -9,6 +9,6 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode
 public class Username {
 
-    @Schema(description = "username of user", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "username of user", required = true)
     private String username;
 }

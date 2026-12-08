@@ -8,12 +8,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
+
+import jakarta.enterprise.event.Event;
 
 @ExtendWith(MockitoExtension.class)
 class TeamEntityListenerTest {
 
-    @Mock private ApplicationEventPublisher publisher;
+    @Mock private Event<Object> publisher;
 
     private static Team team(Long id, String name) {
         Team team = new Team();
@@ -30,7 +31,7 @@ class TeamEntityListenerTest {
         listener.onCreate(team(5L, "Acme"));
 
         ArgumentCaptor<TeamCreatedEvent> event = ArgumentCaptor.forClass(TeamCreatedEvent.class);
-        org.mockito.Mockito.verify(publisher).publishEvent(event.capture());
+        org.mockito.Mockito.verify(publisher).fire(event.capture());
         assertThat(event.getValue().teamId()).isEqualTo(5L);
         assertThat(event.getValue().teamName()).isEqualTo("Acme");
     }

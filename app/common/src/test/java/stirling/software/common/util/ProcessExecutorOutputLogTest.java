@@ -24,34 +24,24 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
 import org.mockito.Mockito;
-import org.slf4j.LoggerFactory;
 
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
+import stirling.software.common.test.LogCapture;
 
 class ProcessExecutorOutputLogTest {
 
     private static final int PRINTED_LINES = 5_000;
 
-    private final Logger logger = (Logger) LoggerFactory.getLogger(ProcessExecutor.class);
-    private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    private LogCapture logs;
     private final Map<ProcessExecutor.Processes, ProcessExecutor> replaced = new HashMap<>();
-    private Level previousLevel;
 
     @BeforeEach
     void captureLog() {
-        previousLevel = logger.getLevel();
-        logger.setLevel(Level.DEBUG);
-        appender.start();
-        logger.addAppender(appender);
+        logs = LogCapture.attach(ProcessExecutor.class, java.util.logging.Level.FINE);
     }
 
     @AfterEach
     void releaseLog() {
-        logger.detachAppender(appender);
-        logger.setLevel(previousLevel);
+        logs.close();
     }
 
     private static String lines(int count) {
@@ -84,8 +74,7 @@ class ProcessExecutorOutputLogTest {
     }
 
     private int loggedOutputLines() {
-        return appender.list.stream()
-                .map(ILoggingEvent::getFormattedMessage)
+        return logs.messages().stream()
                 .filter(message -> !message.startsWith("Running command"))
                 .mapToInt(message -> message.split("\n", -1).length)
                 .sum();
@@ -93,18 +82,14 @@ class ProcessExecutorOutputLogTest {
 
     /** How many of the tool's own lines reached the log, wherever they were logged. */
     private long loggedToolLines() {
-        return appender.list.stream()
-                .map(ILoggingEvent::getFormattedMessage)
+        return logs.messages().stream()
                 .flatMap(message -> Stream.of(message.split("\n", -1)))
                 .filter(line -> line.matches("(qpdf succeeded with warnings: )?line \\d+"))
                 .count();
     }
 
     private long messagesStartingWith(String prefix) {
-        return appender.list.stream()
-                .map(ILoggingEvent::getFormattedMessage)
-                .filter(message -> message.startsWith(prefix))
-                .count();
+        return logs.messages().stream().filter(message -> message.startsWith(prefix)).count();
     }
 
     /** A new executor, because getInstance keeps the first one made for each type. */
@@ -169,9 +154,7 @@ class ProcessExecutorOutputLogTest {
         }
 
         assertThat(loggedOutputLines()).isLessThanOrEqualTo(ProcessExecutor.MAX_LOGGED_LINES + 2);
-        assertThat(appender.list)
-                .extracting(ILoggingEvent::getFormattedMessage)
-                .anyMatch(message -> message.contains("more"));
+        assertThat(logs.messages()).anyMatch(message -> message.contains("more"));
     }
 
     @Test

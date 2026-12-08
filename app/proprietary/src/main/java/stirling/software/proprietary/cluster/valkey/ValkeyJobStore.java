@@ -10,14 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.core.Cursor;
-import org.springframework.data.redis.core.ScanOptions;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.DefaultRedisScript;
-import org.springframework.data.redis.core.script.RedisScript;
-import org.springframework.stereotype.Component;
+import io.lettuce.core.SetArgs;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,9 +26,7 @@ import tools.jackson.databind.ObjectMapper;
  * One hash per job plus a fileId to jobId index. Atomic on standalone/sentinel via one Lua script;
  * on cluster those keys are cross-slot, so writes are separate and hash-first to keep tears benign.
  */
-@Component
 @RequiredArgsConstructor
-@ConditionalOnValkeyBackplane
 @Slf4j
 public class ValkeyJobStore implements JobStore {
 
@@ -49,34 +40,31 @@ public class ValkeyJobStore implements JobStore {
             new TypeReference<Map<String, String>>() {};
 
     // Atomic HSET+PEXPIRE: the hash must never exist without a TTL.
-    private static final RedisScript<Long> HSET_WITH_TTL =
-            new DefaultRedisScript<>(
+    private static final ValkeyScript HSET_WITH_TTL =
+            ValkeyScript.of(
                     "redis.call('HSET', KEYS[1], unpack(ARGV, 2));"
-                            + " redis.call('PEXPIRE', KEYS[1], ARGV[1]); return 1",
-                    Long.class);
+                            + " redis.call('PEXPIRE', KEYS[1], ARGV[1]); return 1");
 
     // Value-guarded delete: never removes an index row a newer job already owns.
-    private static final RedisScript<Long> DEL_INDEX_IF_OWNER =
-            new DefaultRedisScript<>(
+    private static final ValkeyScript DEL_INDEX_IF_OWNER =
+            ValkeyScript.of(
                     "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1])"
-                            + " else return 0 end",
-                    Long.class);
+                            + " else return 0 end");
 
     // Non-cluster put(): hash, TTL and index rows in one round trip, so no torn write.
     // KEYS[1]=hash, KEYS[2..]=index rows; ARGV[1]=ttlMs, ARGV[2]=jobId, ARGV[3..]=fields.
-    private static final RedisScript<Long> PUT_ATOMIC =
-            new DefaultRedisScript<>(
+    private static final ValkeyScript PUT_ATOMIC =
+            ValkeyScript.of(
                     "redis.call('HSET', KEYS[1], unpack(ARGV, 3));"
                             + " redis.call('PEXPIRE', KEYS[1], ARGV[1]);"
                             + " for i = 2, #KEYS do"
                             + " redis.call('SET', KEYS[i], ARGV[2], 'PX', ARGV[1]) end;"
-                            + " return 1",
-                    Long.class);
+                            + " return 1");
 
     // Non-cluster delete(): hash read, DEL and the value-guarded index deletes in one round trip.
     // ARGV[1]=jobId, ARGV[2]=index prefix; malformed fileIds JSON must not error the script.
-    private static final RedisScript<Long> DELETE_JOB_AND_INDEX =
-            new DefaultRedisScript<>(
+    private static final ValkeyScript DELETE_JOB_AND_INDEX =
+            ValkeyScript.of(
                     "local ids = redis.call('HGET', KEYS[1], 'fileIds');"
                             + " redis.call('DEL', KEYS[1]);"
                             + " if not ids then return 0 end;"
@@ -88,15 +76,13 @@ public class ValkeyJobStore implements JobStore {
                             + " local k = ARGV[2] .. decoded[i];"
                             + " if redis.call('GET', k) == ARGV[1] then"
                             + " n = n + redis.call('DEL', k) end end end;"
-                            + " return n",
-                    Long.class);
+                            + " return n");
 
-    private final StringRedisTemplate template;
+    private final ValkeyTemplate template;
 
     // Cluster rejects a script spanning the job key and its index keys: they hash to other slots.
     private boolean isClusterAware() {
-        RedisConnectionFactory factory = template.getConnectionFactory();
-        return factory instanceof LettuceConnectionFactory lettuce && lettuce.isClusterAware();
+        return template.isClusterAware();
     }
 
     @Override
@@ -109,11 +95,11 @@ public class ValkeyJobStore implements JobStore {
             if (entry.fileIds() != null) {
                 for (String fileId : entry.fileIds()) {
                     // Value-guarded like delete(): never drop a row a newer job already owns.
-                    template.execute(
+                    template.executeScript(
                             DEL_INDEX_IF_OWNER, List.of(FILE_INDEX_PREFIX + fileId), entry.jobId());
                 }
             }
-            template.delete(key);
+            template.execute(c -> c.del(key));
             return;
         }
         Map<String, String> fields = new LinkedHashMap<>();
@@ -153,7 +139,7 @@ public class ValkeyJobStore implements JobStore {
             args.add(Long.toString(ttlMs));
             args.add(entry.jobId());
             args.addAll(fieldArgs);
-            template.execute(PUT_ATOMIC, keys, args.toArray());
+            template.executeScript(PUT_ATOMIC, keys, args.toArray(String[]::new));
             return;
         }
         // Cluster only: hash first, so a torn write leaves an unindexed job rather than an index
@@ -161,9 +147,9 @@ public class ValkeyJobStore implements JobStore {
         List<String> args = new ArrayList<>(1 + fieldArgs.size());
         args.add(Long.toString(ttlMs));
         args.addAll(fieldArgs);
-        template.execute(HSET_WITH_TTL, List.of(key), args.toArray());
+        template.executeScript(HSET_WITH_TTL, List.of(key), args.toArray(String[]::new));
         for (String indexKey : indexKeys) {
-            template.opsForValue().set(indexKey, entry.jobId(), ttl);
+            template.execute(c -> c.set(indexKey, entry.jobId(), SetArgs.Builder.px(ttlMs)));
         }
     }
 
@@ -180,46 +166,43 @@ public class ValkeyJobStore implements JobStore {
     public void delete(String jobId) {
         String jobKey = JOB_PREFIX + jobId;
         if (!isClusterAware()) {
-            template.execute(DELETE_JOB_AND_INDEX, List.of(jobKey), jobId, FILE_INDEX_PREFIX);
+            template.executeScript(DELETE_JOB_AND_INDEX, List.of(jobKey), jobId, FILE_INDEX_PREFIX);
             return;
         }
-        String fileIdsJson = (String) template.opsForHash().get(jobKey, "fileIds");
-        template.delete(jobKey);
+        String fileIdsJson = template.execute(c -> c.hget(jobKey, "fileIds"));
+        template.execute(c -> c.del(jobKey));
         if (fileIdsJson == null) {
             return;
         }
         for (String fileId : readJsonList(fileIdsJson, jobKey)) {
-            template.execute(DEL_INDEX_IF_OWNER, List.of(FILE_INDEX_PREFIX + fileId), jobId);
+            template.executeScript(DEL_INDEX_IF_OWNER, List.of(FILE_INDEX_PREFIX + fileId), jobId);
         }
     }
 
     @Override
     public boolean exists(String jobId) {
-        Boolean exists = template.hasKey(JOB_PREFIX + jobId);
-        return Boolean.TRUE.equals(exists);
+        Long exists = template.execute(c -> c.exists(JOB_PREFIX + jobId));
+        return exists != null && exists > 0;
     }
 
     @Override
     public Optional<String> findJobIdByFileId(String fileId) {
-        return Optional.ofNullable(template.opsForValue().get(FILE_INDEX_PREFIX + fileId));
+        return Optional.ofNullable(template.execute(c -> c.get(FILE_INDEX_PREFIX + fileId)));
     }
 
     @Override
     public Collection<JobStoreEntry> all() {
         // SCAN, not KEYS - KEYS blocks the Valkey server for the duration of the walk. On Cluster
         // Lettuce walks every master, so this is a best-effort snapshot, not a point-in-time one.
-        ScanOptions options = ScanOptions.scanOptions().match(JOB_PREFIX + "*").count(256).build();
         List<JobStoreEntry> result = new ArrayList<>();
-        try (Cursor<String> cursor = template.scan(options)) {
-            while (cursor.hasNext()) {
-                readEntry(cursor.next()).ifPresent(result::add);
-            }
+        for (String key : template.scanKeys(JOB_PREFIX + "*", 256)) {
+            readEntry(key).ifPresent(result::add);
         }
         return result;
     }
 
     private Optional<JobStoreEntry> readEntry(String key) {
-        Map<Object, Object> entries = template.opsForHash().entries(key);
+        Map<String, String> entries = template.execute(c -> c.hgetall(key));
         if (entries == null || entries.isEmpty()) {
             return Optional.empty();
         }

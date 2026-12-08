@@ -12,17 +12,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.GeneralUtils;
 
 /** Fetches chat-app attachments, only from allowlisted HTTPS hosts on public addresses. */
 @Slf4j
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpFileUrlFetcher {
 

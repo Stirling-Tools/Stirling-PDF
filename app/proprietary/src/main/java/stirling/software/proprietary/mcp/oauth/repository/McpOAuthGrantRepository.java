@@ -4,16 +4,14 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Modifying;
+import stirling.software.proprietary.data.Param;
+import stirling.software.proprietary.data.Query;
 import stirling.software.proprietary.mcp.oauth.model.McpOAuthGrant;
 
-@Repository
 public interface McpOAuthGrantRepository extends JpaRepository<McpOAuthGrant, Long> {
 
     Optional<McpOAuthGrant> findByUsernameAndClientId(String username, String clientId);

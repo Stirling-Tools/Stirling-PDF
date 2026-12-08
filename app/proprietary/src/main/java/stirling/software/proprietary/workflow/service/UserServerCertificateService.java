@@ -23,21 +23,23 @@ import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.operator.ContentSigner;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.workflow.model.CertificateType;
 import stirling.software.proprietary.workflow.model.UserServerCertificateEntity;
 import stirling.software.proprietary.workflow.repository.UserServerCertificateRepository;
 
-@Service
+@ApplicationScoped
 @Slf4j
 @RequiredArgsConstructor
 public class UserServerCertificateService {
@@ -207,7 +209,7 @@ public class UserServerCertificateService {
     }
 
     /** Get user's KeyStore for signing operations */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public KeyStore getUserKeyStore(Long userId) throws Exception {
         UserServerCertificateEntity cert =
                 certificateRepository
@@ -223,7 +225,7 @@ public class UserServerCertificateService {
     }
 
     /** Get user's keystore password */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public String getUserKeystorePassword(Long userId) {
         UserServerCertificateEntity cert =
                 certificateRepository
@@ -240,13 +242,13 @@ public class UserServerCertificateService {
     }
 
     /** Check if user has certificate */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public boolean hasUserCertificate(Long userId) {
         return certificateRepository.findByUserId(userId).isPresent();
     }
 
     /** Get certificate info (without keystore data) */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<UserServerCertificateEntity> getCertificateInfo(Long userId) {
         return certificateRepository.findByUserId(userId);
     }

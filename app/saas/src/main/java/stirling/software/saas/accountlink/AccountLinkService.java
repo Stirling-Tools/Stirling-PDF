@@ -1,5 +1,9 @@
 package stirling.software.saas.accountlink;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -11,17 +15,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import jakarta.transaction.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
 
 /** Account-link instance registration + lifecycle (combined billing). */
 @Slf4j
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.billing.account-link.enabled", havingValue = "true")
 public class AccountLinkService {
 
@@ -66,7 +68,7 @@ public class AccountLinkService {
     /**
      * All instances for a team, newest first (includes revoked, for the "Linked instances" list).
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<LinkedInstance> list(Long teamId) {
         return repo.findByTeamIdOrderByCreatedAtDesc(teamId);
     }
@@ -98,7 +100,7 @@ public class AccountLinkService {
     /**
      * Resolves an active instance from a device credential, or empty if it does not authenticate.
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<LinkedInstance> resolveActiveInstance(String deviceId, String deviceSecret) {
         if (deviceId == null || deviceSecret == null) {
             return Optional.empty();

@@ -36,12 +36,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.service.ServerCertificateServiceInterface;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
 import stirling.software.proprietary.workflow.model.WorkflowParticipant;
@@ -85,7 +85,7 @@ class SigningFinalizationServiceMoreTest {
         props.getAutomaticallyGenerated().setKey("signing-regression-test-key");
         MetadataEncryptionService encryption = new MetadataEncryptionService(props);
         service =
-                new SigningFinalizationService(
+                finalizationService(
                         participantRepository,
                         pdfDocumentFactory,
                         objectMapper,
@@ -136,7 +136,7 @@ class SigningFinalizationServiceMoreTest {
         props.getAutomaticallyGenerated().setKey("signing-regression-test-key");
         MetadataEncryptionService encryption = new MetadataEncryptionService(props);
         service =
-                new SigningFinalizationService(
+                finalizationService(
                         participantRepository,
                         pdfDocumentFactory,
                         objectMapper,
@@ -166,7 +166,7 @@ class SigningFinalizationServiceMoreTest {
     @BeforeEach
     void setUp() {
         service =
-                new SigningFinalizationService(
+                finalizationService(
                         participantRepository,
                         pdfDocumentFactory,
                         objectMapper,
@@ -841,5 +841,25 @@ class SigningFinalizationServiceMoreTest {
             assertThat(result).isEqualTo("ok".getBytes());
             verify(metadataEncryptionService).decrypt("enc:token");
         }
+    }
+
+    // Optional cert services are field-injected now; set them as the @PostConstruct would
+    private static SigningFinalizationService finalizationService(
+            stirling.software.proprietary.workflow.repository.WorkflowParticipantRepository
+                    participants,
+            stirling.software.common.service.CustomPDFDocumentFactory documents,
+            tools.jackson.databind.ObjectMapper mapper,
+            stirling.software.common.service.PdfSigningService signing,
+            MetadataEncryptionService encryption,
+            stirling.software.common.service.ServerCertificateServiceInterface serverCertificates,
+            UserServerCertificateService userCertificates) {
+        SigningFinalizationService service =
+                new SigningFinalizationService(
+                        participants, documents, mapper, signing, encryption);
+        stirling.software.proprietary.testsupport.ReflectionTestUtils.setField(
+                service, "serverCertificateService", serverCertificates);
+        stirling.software.proprietary.testsupport.ReflectionTestUtils.setField(
+                service, "userServerCertificateService", userCertificates);
+        return service;
     }
 }

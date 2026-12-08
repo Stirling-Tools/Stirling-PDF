@@ -1,5 +1,7 @@
 package stirling.software.saas.payg.filter;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -12,8 +14,6 @@ import java.util.Objects;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -42,8 +42,8 @@ import stirling.software.common.util.TempFileManager;
  * by the wrapper and is NOT in the returned list when extraction takes the direct-PDF path.
  */
 @Slf4j
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class PaygOutputExtractor {
 
     /** {@code %PDF-} in ASCII. */

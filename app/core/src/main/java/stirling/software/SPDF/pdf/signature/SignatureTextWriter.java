@@ -16,9 +16,10 @@ import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
-import org.springframework.core.io.ClassPathResource;
 
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.io.ClassPathResource;
 
 /**
  * Writes visible-signature text in any script the bundled Noto fonts cover. Each character is drawn

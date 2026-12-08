@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
+import stirling.software.common.web.HttpStatus;
 
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.saas.security.UserTeamResolver;

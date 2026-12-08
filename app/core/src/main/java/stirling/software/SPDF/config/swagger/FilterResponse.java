@@ -5,10 +5,11 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
 
 /**
  * API response annotation for filter operations that conditionally return the original file. Use
@@ -17,9 +18,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
-@ApiResponses(
+@APIResponses(
         value = {
-            @ApiResponse(
+            @APIResponse(
                     responseCode = "200",
                     description = "Filter condition met - returns the original PDF file",
                     content =
@@ -27,28 +28,28 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
                                     mediaType = "application/pdf",
                                     schema =
                                             @Schema(
-                                                    type = "string",
+                                                    type = SchemaType.STRING,
                                                     format = "binary",
                                                     description = "The original PDF file"))),
-            @ApiResponse(
+            @APIResponse(
                     responseCode = "204",
                     description = "Filter condition not met - no content returned",
                     content = @Content()),
-            @ApiResponse(
+            @APIResponse(
                     responseCode = "400",
                     description = "Bad request - Invalid filter parameters or corrupted PDF",
                     content =
                             @Content(
                                     mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(
+            @APIResponse(
                     responseCode = "413",
                     description = "Payload too large - File exceeds maximum allowed size",
                     content =
                             @Content(
                                     mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(
+            @APIResponse(
                     responseCode = "422",
                     description =
                             "Unprocessable entity - PDF is valid but cannot be analyzed for filtering",
@@ -56,7 +57,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
                             @Content(
                                     mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(
+            @APIResponse(
                     responseCode = "500",
                     description = "Internal server error - Unexpected error during PDF analysis",
                     content =

@@ -11,13 +11,12 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
-import org.springframework.web.multipart.MultipartFile;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.FileSystemResource;
+import stirling.software.common.io.Resource;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.security.model.User;
 
 @Slf4j

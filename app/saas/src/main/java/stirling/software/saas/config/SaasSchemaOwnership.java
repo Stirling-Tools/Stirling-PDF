@@ -99,6 +99,11 @@ public final class SaasSchemaOwnership {
                     "integration_configs",
                     "invite_tokens",
                     "jwt_signing_keys",
+                    // MCP built-in OAuth tables: the Quarkus unit maps all of proprietary, SaaS too
+                    "mcp_oauth_authorization_requests",
+                    "mcp_oauth_clients",
+                    "mcp_oauth_grants",
+                    "mcp_oauth_refresh_tokens",
                     "policies",
                     "policy_assets",
                     "policy_completed_migrations",

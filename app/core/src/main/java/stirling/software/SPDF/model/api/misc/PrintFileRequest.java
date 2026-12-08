@@ -1,6 +1,6 @@
 package stirling.software.SPDF.model.api.misc;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,8 +11,6 @@ import stirling.software.common.model.api.PDFFile;
 @EqualsAndHashCode(callSuper = true)
 public class PrintFileRequest extends PDFFile {
 
-    @Schema(
-            description = "Name of printer to match against",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "Name of printer to match against", required = true)
     private String printerName;
 }

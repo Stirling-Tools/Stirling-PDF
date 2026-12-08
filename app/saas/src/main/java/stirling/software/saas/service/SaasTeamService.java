@@ -1,14 +1,13 @@
 package stirling.software.saas.service;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +24,7 @@ import stirling.software.proprietary.security.repository.TeamRepository;
 import stirling.software.proprietary.service.UserLicenseSettingsService;
 import stirling.software.saas.accountlink.LinkedInstanceRepository;
 import stirling.software.saas.billing.repository.BillingSubscriptionRepository;
+import stirling.software.saas.config.SaasHttpClient;
 import stirling.software.saas.config.SupabaseConfigurationProperties;
 import stirling.software.saas.model.TeamInvitation;
 import stirling.software.saas.repository.SaasTeamExtensionsRepository;
@@ -32,8 +32,8 @@ import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.repository.TeamInvitationRepository;
 
 /** SaaS-only team management: invitations, personal teams, seat caps, paid-subscription gating. */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 @Slf4j
 public class SaasTeamService {
@@ -44,7 +44,7 @@ public class SaasTeamService {
     private final TeamInvitationRepository invitationRepository;
     private final UserRepository userRepository;
     private final BillingSubscriptionRepository billingSubscriptionRepository;
-    private final RestTemplate restTemplate;
+    private final SaasHttpClient httpClient;
     private final RateLimitService rateLimitService;
     private final SupabaseConfigurationProperties supabaseConfig;
     private final UserRoleService userRoleService;
@@ -742,15 +742,12 @@ public class SaasTeamService {
                             invitation.getInvitationToken());
 
             // Create headers with authorization
-            org.springframework.http.HttpHeaders headers =
-                    new org.springframework.http.HttpHeaders();
+            stirling.software.common.web.HttpHeaders headers =
+                    new stirling.software.common.web.HttpHeaders();
             headers.set("Authorization", "Bearer " + edgeFunctionSecret);
-            headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+            headers.setContentType(stirling.software.common.web.MediaType.APPLICATION_JSON);
 
-            org.springframework.http.HttpEntity<EmailInvitationRequest> entity =
-                    new org.springframework.http.HttpEntity<>(requestBody, headers);
-
-            restTemplate.postForEntity(url, entity, String.class);
+            httpClient.postJson(url, requestBody, headers);
 
             log.info(
                     "Sent invitation email to {} for team {}",

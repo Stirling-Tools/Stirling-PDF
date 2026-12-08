@@ -14,8 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Meter;
@@ -25,6 +23,8 @@ import io.micrometer.core.instrument.search.Search;
 import stirling.software.SPDF.config.EndpointInspector;
 import stirling.software.SPDF.service.WeeklyActiveUsersService;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Covers MetricsController paths not exercised by the original test: unique user counts, per

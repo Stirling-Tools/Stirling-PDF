@@ -35,18 +35,18 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.security.AddWatermarkRequest;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @DisplayName("WatermarkController Tests")
 @ExtendWith(MockitoExtension.class)
@@ -108,8 +108,8 @@ class WatermarkControllerTest {
         @Test
         @DisplayName("Should add text watermark with default alphabet")
         void testAddTextWatermark_DefaultAlphabet() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -141,8 +141,8 @@ class WatermarkControllerTest {
         @Test
         @DisplayName("Should handle color without hash prefix")
         void testAddTextWatermark_ColorWithoutHash() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -171,8 +171,8 @@ class WatermarkControllerTest {
         @Test
         @DisplayName("Should handle invalid color string gracefully")
         void testAddTextWatermark_InvalidColor() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -201,8 +201,8 @@ class WatermarkControllerTest {
         @Test
         @DisplayName("Should handle multi-line watermark text")
         void testAddTextWatermark_MultiLine() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -231,8 +231,8 @@ class WatermarkControllerTest {
         @Test
         @DisplayName("Should handle zero rotation")
         void testAddTextWatermark_ZeroRotation() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -266,8 +266,8 @@ class WatermarkControllerTest {
         @Test
         @DisplayName("Should reject PDF filename with path traversal")
         void testWatermark_PathTraversalInPdfFilename() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "../etc/passwd.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -292,8 +292,8 @@ class WatermarkControllerTest {
         @Test
         @DisplayName("Should reject PDF filename starting with /")
         void testWatermark_AbsolutePathInPdfFilename() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "/etc/passwd",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -318,15 +318,15 @@ class WatermarkControllerTest {
         @Test
         @DisplayName("Should reject watermark image with path traversal")
         void testWatermark_PathTraversalInWatermarkImage() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
                             simplePdfBytes);
 
-            MockMultipartFile watermarkImage =
-                    new MockMultipartFile(
+            InMemoryMultipartFile watermarkImage =
+                    new InMemoryMultipartFile(
                             "watermarkImage",
                             "../malicious.png",
                             "image/png",
@@ -367,8 +367,8 @@ class WatermarkControllerTest {
                 multiPagePdf = baos.toByteArray();
             }
 
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "multi.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -411,7 +411,7 @@ class WatermarkControllerTest {
 
             AddWatermarkRequest request = new AddWatermarkRequest();
             request.setFileInput(
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "multi.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -464,15 +464,15 @@ class WatermarkControllerTest {
         @Test
         @DisplayName("Should handle null watermark image filename")
         void testWatermark_NullImageFilename() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
                             simplePdfBytes);
 
-            MockMultipartFile watermarkImage =
-                    new MockMultipartFile(
+            InMemoryMultipartFile watermarkImage =
+                    new InMemoryMultipartFile(
                             "watermarkImage", null, "image/png", new byte[] {1, 2, 3});
 
             AddWatermarkRequest request = new AddWatermarkRequest();
@@ -499,8 +499,8 @@ class WatermarkControllerTest {
         @Test
         @DisplayName("Should handle null PDF filename")
         void testWatermark_NullPdfFilename() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput", null, MediaType.APPLICATION_PDF_VALUE, simplePdfBytes);
 
             AddWatermarkRequest request = new AddWatermarkRequest();
@@ -526,8 +526,8 @@ class WatermarkControllerTest {
         @Test
         @DisplayName("Should handle max opacity")
         void testAddTextWatermark_MaxOpacity() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,

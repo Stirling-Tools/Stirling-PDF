@@ -109,7 +109,7 @@ class EmbeddedS3CredentialMigrationTest {
                                                 "secretAccessKey", "shh")),
                                 7L));
 
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         // Same bucket + credentials on both rows: exactly one connection extracted.
         verify(connections, times(1)).save(any());
@@ -135,7 +135,7 @@ class EmbeddedS3CredentialMigrationTest {
         when(teamRepository.findById(7L)).thenReturn(Optional.of(team));
         sourceStore.save(s3Source("teamed", 7L));
 
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         verify(connections)
                 .save(
@@ -149,7 +149,7 @@ class EmbeddedS3CredentialMigrationTest {
     void teamlessRowsBecomeServerScopedConnections() {
         sourceStore.save(s3Source("solo", null));
 
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         verify(connections)
                 .save(
@@ -161,8 +161,8 @@ class EmbeddedS3CredentialMigrationTest {
     void aSecondRunFindsNothingToDo() {
         sourceStore.save(s3Source("once", null));
 
-        migration.migrate();
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         // One connection from the first run; the rewritten source no longer embeds credentials.
         verify(connections, times(1)).save(any());
@@ -191,7 +191,7 @@ class EmbeddedS3CredentialMigrationTest {
                                 "alice",
                                 null));
 
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         verify(connections, times(0)).save(any());
         assertEquals(

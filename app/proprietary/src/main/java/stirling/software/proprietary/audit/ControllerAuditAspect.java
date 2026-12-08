@@ -5,27 +5,24 @@ import java.lang.reflect.Method;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
-import org.aspectj.lang.ProceedingJoinPoint;
-import org.aspectj.lang.annotation.Around;
-import org.aspectj.lang.annotation.Aspect;
-import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
-import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
+import jakarta.annotation.Priority;
+import jakarta.interceptor.AroundInvoke;
+import jakarta.interceptor.Interceptor;
+import jakarta.interceptor.InvocationContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.ws.rs.HttpMethod;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.AutoJobPostMapping;
+import stirling.software.common.annotations.HttpEndpoint;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ServletRequestAttributes;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.service.AuditService;
 
@@ -33,63 +30,39 @@ import stirling.software.proprietary.service.AuditService;
  * Aspect for automatically auditing controller methods with web mappings (GetMapping, PostMapping,
  * etc.)
  */
-@Aspect
-@Component
+@HttpEndpoint
+@Interceptor
+// outermost: runs before AutoJobInterceptor to populate MDC
+@Priority(Interceptor.Priority.APPLICATION)
 @Slf4j
 @RequiredArgsConstructor
-@org.springframework.core.annotation.Order(
-        0) // Highest precedence - runs BEFORE AutoJobAspect to populate MDC
 public class ControllerAuditAspect {
 
     private final AuditService auditService;
     private final AuditConfigurationProperties auditConfig;
 
-    @Around(
-            "execution(* org.springframework.web.servlet.resource.ResourceHttpRequestHandler.handleRequest(..))")
-    public Object auditStaticResource(ProceedingJoinPoint jp) throws Throwable {
-        return auditController(jp, "GET");
+    @AroundInvoke
+    public Object auditEndpoint(InvocationContext joinPoint) throws Exception {
+        String httpMethod = httpMethodOf(joinPoint.getMethod());
+        if (httpMethod == null) {
+            return joinPoint.proceed();
+        }
+        return auditController(joinPoint, httpMethod);
     }
 
-    /** Intercept all methods with GetMapping annotation */
-    @Around("@annotation(org.springframework.web.bind.annotation.GetMapping)")
-    public Object auditGetMethod(ProceedingJoinPoint joinPoint) throws Throwable {
-        return auditController(joinPoint, "GET");
+    private static String httpMethodOf(Method method) {
+        for (Annotation a : method.getAnnotations()) {
+            HttpMethod hm = a.annotationType().getAnnotation(HttpMethod.class);
+            if (hm != null) {
+                return hm.value();
+            }
+        }
+        return method.isAnnotationPresent(AutoJobPostMapping.class) ? "POST" : null;
     }
 
-    /** Intercept all methods with PostMapping annotation */
-    @Around("@annotation(org.springframework.web.bind.annotation.PostMapping)")
-    public Object auditPostMethod(ProceedingJoinPoint joinPoint) throws Throwable {
-        return auditController(joinPoint, "POST");
-    }
-
-    /** Intercept all methods with PutMapping annotation */
-    @Around("@annotation(org.springframework.web.bind.annotation.PutMapping)")
-    public Object auditPutMethod(ProceedingJoinPoint joinPoint) throws Throwable {
-        return auditController(joinPoint, "PUT");
-    }
-
-    /** Intercept all methods with DeleteMapping annotation */
-    @Around("@annotation(org.springframework.web.bind.annotation.DeleteMapping)")
-    public Object auditDeleteMethod(ProceedingJoinPoint joinPoint) throws Throwable {
-        return auditController(joinPoint, "DELETE");
-    }
-
-    /** Intercept all methods with PatchMapping annotation */
-    @Around("@annotation(org.springframework.web.bind.annotation.PatchMapping)")
-    public Object auditPatchMethod(ProceedingJoinPoint joinPoint) throws Throwable {
-        return auditController(joinPoint, "PATCH");
-    }
-
-    /** Intercept all methods with AutoJobPostMapping annotation */
-    @Around("@annotation(stirling.software.common.annotations.AutoJobPostMapping)")
-    public Object auditAutoJobMethod(ProceedingJoinPoint joinPoint) throws Throwable {
-        return auditController(joinPoint, "POST");
-    }
-
-    private Object auditController(ProceedingJoinPoint joinPoint, String httpMethod)
-            throws Throwable {
-        MethodSignature sig = (MethodSignature) joinPoint.getSignature();
-        Method method = sig.getMethod();
+    private Object auditController(InvocationContext joinPoint, String httpMethod)
+            throws Exception {
+        Method method = joinPoint.getMethod();
 
         // Resolve the event type up front so the enterprise gate can be type-aware: document
         // processing events (the Documents tab's data source) are audited without an Enterprise
@@ -275,25 +248,11 @@ public class ControllerAuditAspect {
             }
         }
 
-        // Fallback: reconstruct from annotations when not in web context
-        String base = "";
-        RequestMapping cm = method.getDeclaringClass().getAnnotation(RequestMapping.class);
-        if (cm != null && cm.value().length > 0) base = cm.value()[0];
-        String mp = "";
-        Annotation ann =
-                switch (httpMethod) {
-                    case "GET" -> method.getAnnotation(GetMapping.class);
-                    case "POST" -> method.getAnnotation(PostMapping.class);
-                    case "PUT" -> method.getAnnotation(PutMapping.class);
-                    case "DELETE" -> method.getAnnotation(DeleteMapping.class);
-                    case "PATCH" -> method.getAnnotation(PatchMapping.class);
-                    default -> null;
-                };
-        if (ann instanceof GetMapping gm && gm.value().length > 0) mp = gm.value()[0];
-        if (ann instanceof PostMapping pm && pm.value().length > 0) mp = pm.value()[0];
-        if (ann instanceof PutMapping pum && pum.value().length > 0) mp = pum.value()[0];
-        if (ann instanceof DeleteMapping dm && dm.value().length > 0) mp = dm.value()[0];
-        if (ann instanceof PatchMapping pam && pam.value().length > 0) mp = pam.value()[0];
+        // Fallback: reconstruct from @Path annotations when not in web context
+        Path classPath = method.getDeclaringClass().getAnnotation(Path.class);
+        Path methodPath = method.getAnnotation(Path.class);
+        String base = classPath != null ? classPath.value() : "";
+        String mp = methodPath != null ? methodPath.value() : "";
         return base + mp;
     }
 

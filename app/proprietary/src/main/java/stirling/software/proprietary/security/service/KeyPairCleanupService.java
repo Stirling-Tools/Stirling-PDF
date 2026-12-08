@@ -7,18 +7,18 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import io.quarkus.runtime.Startup;
+import io.quarkus.scheduler.Scheduled;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.cluster.DistributedLock;
 import stirling.software.common.cluster.DistributedLock.LockHandle;
 import stirling.software.common.configuration.InstallationPathConfig;
@@ -26,8 +26,9 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.model.JwtVerificationKey;
 
 @Slf4j
-@Service
-@ConditionalOnBooleanProperty("v2")
+@Startup
+@ApplicationScoped
+@ConditionalOnProperty(name = "v2", havingValue = "true")
 public class KeyPairCleanupService {
 
     // Cluster-wide single-writer: keys live in the shared DB, so only one node may prune + rotate
@@ -39,7 +40,7 @@ public class KeyPairCleanupService {
     private final ApplicationProperties.Security.Jwt jwtProperties;
     private final DistributedLock distributedLock;
 
-    @Autowired
+    @Inject
     public KeyPairCleanupService(
             KeyPersistenceService keyPersistenceService,
             ApplicationProperties applicationProperties,
@@ -51,7 +52,7 @@ public class KeyPairCleanupService {
 
     @Transactional
     @PostConstruct
-    @Scheduled(fixedDelay = 1, timeUnit = TimeUnit.DAYS)
+    @Scheduled(every = "24h", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     public void cleanup() {
         if (!jwtProperties.isEnableKeyCleanup() || !keyPersistenceService.isKeystoreEnabled()) {
             return;

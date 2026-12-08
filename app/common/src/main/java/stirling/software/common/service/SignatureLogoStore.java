@@ -15,11 +15,11 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import stirling.software.common.configuration.InstallationPathConfig;
+import stirling.software.common.io.ClassPathResource;
 import stirling.software.common.util.ExceptionUtils;
 
 /**
@@ -28,7 +28,7 @@ import stirling.software.common.util.ExceptionUtils;
  * upgrades. Uploads are PNG or JPEG, decoded and re-encoded so the stored file carries no metadata
  * and every reader gets a plain PNG.
  */
-@Service
+@ApplicationScoped
 public class SignatureLogoStore {
 
     static final int MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
@@ -37,7 +37,7 @@ public class SignatureLogoStore {
 
     private final Path file;
 
-    @Autowired
+    @Inject
     public SignatureLogoStore() {
         this(Path.of(InstallationPathConfig.getCustomFilesPath(), "signature", "logo.png"));
     }

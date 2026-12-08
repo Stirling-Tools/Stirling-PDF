@@ -3,20 +3,19 @@ package stirling.software.proprietary.security;
 import java.io.IOException;
 import java.util.Optional;
 
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.authentication.InternalAuthenticationServiceException;
-import org.springframework.security.authentication.LockedException;
-import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
-
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.security.AuthenticationException;
+import stirling.software.common.security.BadCredentialsException;
+import stirling.software.common.security.DisabledException;
+import stirling.software.common.security.InternalAuthenticationServiceException;
+import stirling.software.common.security.LockedException;
+import stirling.software.common.security.UsernameNotFoundException;
+import stirling.software.common.security.web.SimpleUrlAuthenticationFailureHandler;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;

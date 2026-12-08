@@ -11,18 +11,19 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.OptionalBean;
 import stirling.software.common.cluster.KeyValueCache;
+import stirling.software.proprietary.data.PageRequest;
+import stirling.software.proprietary.data.Pageable;
 import stirling.software.proprietary.model.ToolChainStat;
 import stirling.software.proprietary.repository.ToolChainStatRepository;
 import stirling.software.proprietary.repository.ToolUsageStatRepository;
@@ -41,7 +42,7 @@ import stirling.software.proprietary.security.repository.TeamMembershipRepositor
  * its own scan per TTL, which is what it would have done anyway.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 public class ToolUsageSignalService {
 
     static final String CACHE_NAME = "toolRecommendationSignals";
@@ -85,9 +86,9 @@ public class ToolUsageSignalService {
     public ToolUsageSignalService(
             ToolUsageStatRepository usageRepository,
             ToolChainStatRepository chainRepository,
-            Optional<UserRepository> userRepository,
-            Optional<TeamMembershipRepository> membershipRepository,
-            Optional<KeyValueCache> sharedCache) {
+            @OptionalBean Optional<UserRepository> userRepository,
+            @OptionalBean Optional<TeamMembershipRepository> membershipRepository,
+            @OptionalBean Optional<KeyValueCache> sharedCache) {
         this.usageRepository = usageRepository;
         this.chainRepository = chainRepository;
         this.userRepository = userRepository;

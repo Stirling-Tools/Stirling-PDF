@@ -2,83 +2,67 @@ package stirling.software.common.cluster;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+
+import io.quarkus.arc.DefaultBean;
+
+import jakarta.enterprise.inject.Produces;
 
 import stirling.software.common.cluster.inprocess.InProcessClusterConfiguration;
 import stirling.software.common.model.ApplicationProperties;
 
+/**
+ * The Spring conditions became CDI {@code @DefaultBean} producers: in-process beans wire unless a
+ * distributed backplane supplies its own. Without a CDI container, check both halves directly.
+ */
 class InProcessConfigurationConditionalTest {
 
-    private final ApplicationContextRunner runner =
-            new ApplicationContextRunner()
-                    .withConfiguration(
-                            org.springframework.boot.autoconfigure.AutoConfigurations.of(
-                                    PropertyPlaceholderAutoConfiguration.class))
-                    .withUserConfiguration(
-                            TestAppPropertiesConfig.class,
-                            ClusterConfig.class,
-                            InProcessClusterConfiguration.class);
+    private static final List<Class<?>> CLUSTER_TYPES =
+            List.of(
+                    ClusterBackplane.class,
+                    JobStore.class,
+                    RateLimitStore.class,
+                    DistributedLock.class,
+                    KeyValueCache.class,
+                    InstanceRegistry.class);
 
     @Test
     void inProcessBeansWireWhenClusterDisabled() {
-        runner.run(
-                context ->
-                        assertThat(context)
-                                .hasNotFailed()
-                                .hasSingleBean(ClusterBackplane.class)
-                                .hasSingleBean(JobStore.class)
-                                .hasSingleBean(RateLimitStore.class)
-                                .hasSingleBean(DistributedLock.class)
-                                .hasSingleBean(KeyValueCache.class)
-                                .hasSingleBean(InstanceRegistry.class));
+        InProcessClusterConfiguration config = new InProcessClusterConfiguration();
+        assertThat(config.clusterBackplane(new ApplicationProperties())).isNotNull();
+        assertThat(config.jobStore()).isNotNull();
+        assertThat(config.rateLimitStore()).isNotNull();
+        assertThat(config.distributedLock()).isNotNull();
+        assertThat(config.keyValueCache()).isNotNull();
+        assertThat(config.instanceRegistry()).isNotNull();
     }
 
     @Test
     void inProcessBeansWireWhenEnabledWithInProcessBackplane() {
-        runner.withPropertyValues("cluster.enabled=true", "cluster.backplane=inprocess")
-                .run(
-                        context ->
-                                assertThat(context)
-                                        .hasNotFailed()
-                                        .hasSingleBean(ClusterBackplane.class)
-                                        .hasSingleBean(JobStore.class)
-                                        .hasSingleBean(RateLimitStore.class)
-                                        .hasSingleBean(DistributedLock.class)
-                                        .hasSingleBean(KeyValueCache.class)
-                                        .hasSingleBean(InstanceRegistry.class));
+        // One producer per cluster interface, so each resolves to a single bean
+        List<Method> producers = producers();
+        for (Class<?> type : CLUSTER_TYPES) {
+            assertThat(producers.stream().filter(m -> m.getReturnType() == type)).hasSize(1);
+        }
     }
 
     @Test
     void inProcessBeansSkippedWhenEnabledWithDistributedBackplane() {
-        runner.withPropertyValues(
-                        "cluster.enabled=true",
-                        "cluster.backplane=valkey",
-                        "cluster.valkey.url=redis://localhost:6379")
-                .run(
-                        context ->
-                                assertThat(context)
-                                        .hasNotFailed()
-                                        .doesNotHaveBean(ClusterBackplane.class)
-                                        .doesNotHaveBean(JobStore.class)
-                                        .doesNotHaveBean(RateLimitStore.class)
-                                        .doesNotHaveBean(DistributedLock.class)
-                                        .doesNotHaveBean(KeyValueCache.class)
-                                        .doesNotHaveBean(InstanceRegistry.class));
+        // @DefaultBean steps aside when a distributed backplane produces the same type
+        for (Method producer : producers()) {
+            assertThat(producer.isAnnotationPresent(DefaultBean.class))
+                    .as(producer.getName())
+                    .isTrue();
+        }
     }
 
-    /**
-     * Defaults-only bean: the production class loads YAML in {@code @PostConstruct}, which the
-     * slice runner cannot do.
-     */
-    @Configuration
-    static class TestAppPropertiesConfig {
-        @Bean
-        ApplicationProperties applicationProperties() {
-            return new ApplicationProperties();
-        }
+    private static List<Method> producers() {
+        return Arrays.stream(InProcessClusterConfiguration.class.getDeclaredMethods())
+                .filter(m -> m.isAnnotationPresent(Produces.class))
+                .toList();
     }
 }

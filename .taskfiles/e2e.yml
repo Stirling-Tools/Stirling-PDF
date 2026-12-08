@@ -36,7 +36,7 @@ tasks:
   live:
     desc: "Run live E2E tests"
     summary: |
-      Auto-spawns a Spring Boot backend with isolated state under
+      Auto-spawns a backend with isolated state under
       .test-state/playwright/ (purged on every run) so the suite doesn't
       touch your local DB, settings.yml, backups or customFiles. The
       backend is stopped automatically when the runner exits.
@@ -53,7 +53,7 @@ tasks:
     vars:
       BASE_DIR: '{{.ROOT_DIR}}/.test-state/playwright'
     # COVERAGE=1 in the calling environment attaches the JaCoCo agent to
-    # the bootRun JVM and writes to BASE_DIR/jacoco.exec on shutdown.
+    # the runApp JVM and writes to BASE_DIR/jacoco.exec on shutdown.
     # Off by default to keep local dev runs uninstrumented; CI flips it.
     env:
       STIRLING_BASE_PATH: '{{.BASE_DIR}}'
@@ -72,15 +72,15 @@ tasks:
           set -e
           rm -rf "{{.BASE_DIR}}"
           mkdir -p "{{.BASE_DIR}}"
-          GRADLE_ARGS=":stirling-pdf:bootRun"
+          GRADLE_ARGS=":stirling-pdf:runApp"
           if [ -n "${COVERAGE:-}" ]; then
-            # copyJacocoAgent is wired as a dependency of bootRun when
+            # copyJacocoAgent is wired as a dependency of runApp when
             # -PjacocoAgent=true, so we do not need to invoke it separately.
             GRADLE_ARGS="$GRADLE_ARGS -PjacocoAgent=true -PjacocoExec={{.BASE_DIR}}/jacoco.exec"
             echo "JaCoCo coverage enabled, writing to {{.BASE_DIR}}/jacoco.exec"
           fi
           # Background gradle and record its PID so the runner can clean up
-          # the exact process tree (wrapper + forked Spring Boot JVM) without
+          # the exact process tree (wrapper + forked app JVM) without
           # resorting to fuzzy `pkill -f` patterns. `wait` keeps this script
           # alive for the lifetime of gradle so Task'"'"'s parallel deps stay
           # synchronised.
@@ -103,7 +103,7 @@ tasks:
       - |
         bash -c '
           set +e
-          # bootRun forks a separate Spring Boot JVM as a child of the gradle
+          # runApp forks a separate app JVM as a child of the gradle
           # wrapper; killing only the wrapper leaves that JVM orphaned holding
           # :8080. Walk the recorded PID'"'"'s process tree via pgrep so we kill
           # every descendant, then lsof as a last-resort backstop.

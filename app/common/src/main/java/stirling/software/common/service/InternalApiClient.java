@@ -1,41 +1,54 @@
 package stirling.software.common.service;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.URLConnection;
 import java.net.URLDecoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.slf4j.MDC;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.env.Environment;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.*;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RequestCallback;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestTemplate;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.servlet.ServletContext;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.configuration.Environment;
+import stirling.software.common.io.FileSystemResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatusCode;
+import stirling.software.common.web.HttpStatusCodeException;
+import stirling.software.common.web.MultiValueMap;
+import stirling.software.common.web.ResponseEntity;
+
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Dispatches HTTP POST requests to internal Stirling API endpoints via loopback. Used by
  * PipelineProcessor and AiWorkflowService to execute tool operations programmatically without
  * leaving the JVM network stack.
  */
-@Service
+@ApplicationScoped
 @Slf4j
 public class InternalApiClient {
 
@@ -86,16 +99,20 @@ public class InternalApiClient {
     private final TempFileManager tempFileManager;
     private final Environment environment;
     private final Duration readTimeout;
-    private final RestTemplate restTemplate;
+    private final HttpClient httpClient;
+    private final Instance<io.quarkus.vertx.http.HttpServer> httpServer;
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     public InternalApiClient(
             ServletContext servletContext,
-            @Autowired(required = false) UserServiceInterface userService,
+            Instance<UserServiceInterface> userService,
             TempFileManager tempFileManager,
             Environment environment,
-            ApplicationProperties applicationProperties) {
+            ApplicationProperties applicationProperties,
+            Instance<io.quarkus.vertx.http.HttpServer> httpServer) {
+        this.httpServer = httpServer;
         this.servletContext = servletContext;
-        this.userService = userService;
+        this.userService = Beans.getIfAvailable(userService);
         this.tempFileManager = tempFileManager;
         this.environment = environment;
         ApplicationProperties.InternalApi internalApi = applicationProperties.getInternalApi();
@@ -104,10 +121,12 @@ public class InternalApiClient {
         // because this is a loopback call; if connecting takes longer than a few seconds the
         // local server is itself unhealthy.
         this.readTimeout = Duration.ofSeconds(internalApi.getReadTimeoutSeconds());
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(internalApi.getConnectTimeoutSeconds()));
-        factory.setReadTimeout(readTimeout);
-        this.restTemplate = new RestTemplate(factory);
+        this.httpClient =
+                HttpClient.newBuilder()
+                        .version(HttpClient.Version.HTTP_1_1)
+                        .followRedirects(HttpClient.Redirect.NEVER)
+                        .connectTimeout(Duration.ofSeconds(internalApi.getConnectTimeoutSeconds()))
+                        .build();
     }
 
     /**
@@ -160,57 +179,145 @@ public class InternalApiClient {
             }
         }
 
-        // This dispatcher sends multipart forms. Without a Resource part, RestTemplate would
-        // choose urlencoded instead, even for generators such as /api/v1/convert/url/pdf.
-        boolean hasFilePart =
-                body.values().stream()
-                        .flatMap(java.util.List::stream)
-                        .anyMatch(Resource.class::isInstance);
-        if (!hasFilePart) {
-            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-        }
-        HttpEntity<MultiValueMap<String, Object>> entity = new HttpEntity<>(body, headers);
-        RequestCallback requestCallback = restTemplate.httpEntityCallback(entity, Resource.class);
+        String boundary = "stirling-" + UUID.randomUUID();
+        HttpRequest request =
+                HttpRequest.newBuilder(URI.create(url))
+                        .timeout(readTimeout)
+                        .headers(flatten(headers))
+                        .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                        .POST(multipartBody(body, boundary))
+                        .build();
 
+        HttpResponse<InputStream> response;
         try {
-            return restTemplate.execute(
-                    url,
-                    HttpMethod.POST,
-                    requestCallback,
-                    response -> {
-                        try {
-                            TempFile tempFile =
-                                    tempFileManager.createManagedTempFile("internal-api");
-                            try {
-                                Files.copy(
-                                        response.getBody(),
-                                        tempFile.getPath(),
-                                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                                String filename = extractFilename(response.getHeaders());
-                                TempFileResource resource =
-                                        new TempFileResource(tempFile, filename);
-                                return ResponseEntity.status(response.getStatusCode())
-                                        .headers(response.getHeaders())
-                                        .body(resource);
-                            } catch (IOException | RuntimeException e) {
-                                // The caller never receives this file, so nobody else can delete it
-                                tempFile.close();
-                                throw e;
-                            }
-                        } catch (IOException e) {
-                            throw new UncheckedIOException(e);
-                        }
-                    });
-        } catch (ResourceAccessException e) {
-            // RestTemplate wraps low-level I/O failures in ResourceAccessException. Only the
-            // SocketTimeoutException-rooted case is a real timeout; other I/O failures (connection
-            // refused, DNS, etc.) propagate as-is so the upstream generic handler can describe
-            // them accurately.
-            if (e.getCause() instanceof java.net.SocketTimeoutException) {
-                throw new InternalApiTimeoutException(endpointPath, readTimeout, e);
-            }
-            throw e;
+            response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        } catch (HttpTimeoutException e) {
+            throw new InternalApiTimeoutException(endpointPath, readTimeout, e);
+        } catch (IOException e) {
+            throw new UncheckedIOException("I/O error on POST request for \"" + url + "\"", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted calling " + endpointPath, e);
         }
+
+        HttpHeaders responseHeaders = new HttpHeaders();
+        response.headers()
+                .map()
+                .forEach(
+                        (name, values) -> {
+                            if (!name.startsWith(":")) {
+                                values.forEach(v -> responseHeaders.add(name, v));
+                            }
+                        });
+        HttpStatusCode status = HttpStatusCode.valueOf(response.statusCode());
+        try (InputStream in = response.body()) {
+            if (status.isError()) {
+                byte[] errorBody = in.readAllBytes();
+                stirling.software.common.web.HttpStatus known =
+                        stirling.software.common.web.HttpStatus.resolve(status.value());
+                throw HttpStatusCodeException.of(
+                        status,
+                        known == null ? "" : known.getReasonPhrase(),
+                        responseHeaders,
+                        errorBody,
+                        StandardCharsets.UTF_8);
+            }
+            TempFile tempFile = tempFileManager.createManagedTempFile("internal-api");
+            try {
+                Files.copy(
+                        in, tempFile.getPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                String filename = extractFilename(responseHeaders);
+                TempFileResource resource = new TempFileResource(tempFile, filename);
+                return ResponseEntity.status(status).headers(responseHeaders).body(resource);
+            } catch (IOException | RuntimeException e) {
+                // The caller never receives this file, so nobody else can delete it
+                tempFile.close();
+                throw e;
+            }
+        } catch (HttpTimeoutException e) {
+            throw new InternalApiTimeoutException(endpointPath, readTimeout, e);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String[] flatten(HttpHeaders headers) {
+        List<String> out = new ArrayList<>();
+        headers.forEach(
+                (name, values) -> {
+                    for (String v : values) {
+                        out.add(name);
+                        out.add(v);
+                    }
+                });
+        return out.toArray(new String[0]);
+    }
+
+    /** Streams files and writes scalars as text, other objects as JSON (as RestTemplate did). */
+    static HttpRequest.BodyPublisher multipartBody(
+            MultiValueMap<String, Object> body, String boundary) {
+        List<HttpRequest.BodyPublisher> parts = new ArrayList<>();
+        for (Map.Entry<String, List<Object>> entry : body.entrySet()) {
+            for (Object value : entry.getValue()) {
+                if (value == null) {
+                    continue;
+                }
+                StringBuilder head = new StringBuilder();
+                head.append("--").append(boundary).append("\r\n");
+                head.append("Content-Disposition: form-data; name=\"")
+                        .append(escapeQuoted(entry.getKey()))
+                        .append('"');
+                if (value instanceof Resource resource) {
+                    String filename = resource.getFilename();
+                    if (filename != null) {
+                        head.append("; filename=\"").append(escapeQuoted(filename)).append('"');
+                    }
+                    String type =
+                            filename == null
+                                    ? null
+                                    : URLConnection.guessContentTypeFromName(filename);
+                    head.append("\r\nContent-Type: ")
+                            .append(type == null ? "application/octet-stream" : type)
+                            .append("\r\n\r\n");
+                    parts.add(
+                            HttpRequest.BodyPublishers.ofString(
+                                    head.toString(), StandardCharsets.UTF_8));
+                    parts.add(
+                            HttpRequest.BodyPublishers.ofInputStream(
+                                    () -> {
+                                        try {
+                                            return resource.getInputStream();
+                                        } catch (IOException e) {
+                                            throw new UncheckedIOException(e);
+                                        }
+                                    }));
+                } else {
+                    boolean scalar =
+                            value instanceof CharSequence
+                                    || value instanceof Number
+                                    || value instanceof Boolean
+                                    || value instanceof Enum<?>;
+                    String text = scalar ? value.toString() : JSON.writeValueAsString(value);
+                    head.append("\r\nContent-Type: ")
+                            .append(scalar ? "text/plain;charset=UTF-8" : "application/json")
+                            .append("\r\n\r\n")
+                            .append(text);
+                    parts.add(
+                            HttpRequest.BodyPublishers.ofString(
+                                    head.toString(), StandardCharsets.UTF_8));
+                }
+                parts.add(HttpRequest.BodyPublishers.ofString("\r\n"));
+            }
+        }
+        parts.add(HttpRequest.BodyPublishers.ofString("--" + boundary + "--\r\n"));
+        return HttpRequest.BodyPublishers.concat(parts.toArray(new HttpRequest.BodyPublisher[0]));
+    }
+
+    private static String escapeQuoted(String value) {
+        return value.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\r", "")
+                .replace("\n", "");
     }
 
     /**
@@ -237,12 +344,13 @@ public class InternalApiClient {
     }
 
     private String getBaseUrl() {
-        // Resolve the port lazily so desktop mode (server.port=0, OS-assigned) dispatches to the
-        // actual bound port. Spring publishes local.server.port once the web server is up; fall
-        // back to the configured server.port for early calls (tests, non-web contexts).
-        String port = environment.getProperty("local.server.port");
+        // Lazy so desktop mode (port 0) and tests dispatch to the port actually bound
+        String port = null;
+        if (httpServer != null && httpServer.isResolvable() && httpServer.get().getPort() > 0) {
+            port = String.valueOf(httpServer.get().getPort());
+        }
         if (port == null) {
-            port = environment.getProperty("server.port", "8080");
+            port = environment.getProperty("quarkus.http.port", "8080");
         }
         return "http://localhost:" + port + servletContext.getContextPath();
     }

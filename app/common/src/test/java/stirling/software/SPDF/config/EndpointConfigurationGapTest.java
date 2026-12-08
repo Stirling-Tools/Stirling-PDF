@@ -40,7 +40,10 @@ class EndpointConfigurationGapTest {
     private EndpointConfiguration build(
             boolean runningProOrHigher, PdfaLevelAServiceInterface pdfaLevelAService) {
         return new EndpointConfiguration(
-                applicationProperties, runningProOrHigher, pdfaLevelAService, null);
+                applicationProperties,
+                runningProOrHigher,
+                stirling.software.common.test.Instances.of(pdfaLevelAService),
+                null);
     }
 
     /** Default config: not pro, no removals, url-to-pdf disabled (default System flag is false). */

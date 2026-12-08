@@ -27,17 +27,18 @@ import org.apache.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecifica
 import org.apache.pdfbox.pdmodel.common.filespecification.PDEmbeddedFile;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import io.github.pixee.security.Filenames;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.web.MultipartFile;
 
 @Slf4j
-@Service
+@ApplicationScoped
 public class PortfolioService implements PortfolioServiceInterface {
 
     private static final COSName COLLECTION = COSName.getPDFName("Collection");

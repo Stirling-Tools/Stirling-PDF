@@ -3,28 +3,29 @@ package stirling.software.proprietary.service;
 import java.time.LocalDateTime;
 import java.util.*;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.*;
-import org.springframework.web.server.ResponseStatusException;
-
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
+import stirling.software.proprietary.data.*;
+import stirling.software.proprietary.data.DataIntegrityViolationException;
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+import stirling.software.proprietary.data.TransactionDefinition;
 import stirling.software.proprietary.model.OrgOwner;
 import stirling.software.proprietary.security.database.repository.*;
 import stirling.software.proprietary.security.model.*;
@@ -32,7 +33,7 @@ import stirling.software.proprietary.security.repository.OrgOwnerRepository;
 import stirling.software.proprietary.security.service.DatabaseServiceInterface;
 
 /** Ownership reads never elect. Writers serialize on the singleton before checking authority. */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
 public class OrgOwnerService {
@@ -42,17 +43,17 @@ public class OrgOwnerService {
     private final Environment environment;
     private final EntityManager entityManager;
     private final PlatformTransactionManager transactions;
-    private final ObjectProvider<DatabaseServiceInterface> database;
-    private final ObjectProvider<AuditService> audit;
+    private final Instance<DatabaseServiceInterface> database;
+    private final Instance<AuditService> audit;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private OwnershipHandoverService handovers;
+    // Not built into saas
+    @Inject Instance<OwnershipHandoverService> handoverService;
 
     private boolean saas() {
-        return environment.acceptsProfiles(Profiles.of("saas"));
+        return environment.acceptsProfiles("saas");
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<Long> ownerId() {
         if (saas()) return Optional.empty();
         return repository
@@ -74,7 +75,7 @@ public class OrgOwnerService {
      * Holds the ownership lock through the caller's mutation; stale admin sessions grant no
      * ownership.
      */
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    @Transactional(Transactional.TxType.MANDATORY)
     public OrgOwner requireCurrentOwner(Authentication authentication) {
         OrgOwner row =
                 lockedOwner()
@@ -244,7 +245,7 @@ public class OrgOwnerService {
                 .ifPresent(o -> o.setOwnerUsername(username));
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackOn = Exception.class)
     public void transfer(Long targetId, Authentication authentication) {
         if (saas()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         OrgOwner row =
@@ -278,6 +279,7 @@ public class OrgOwnerService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Choose an enabled user who has completed first login.");
+        OwnershipHandoverService handovers = Beans.getIfAvailable(handoverService);
         if (handovers != null) handovers.validateCompletion(row, targetId);
         promote(target);
         assign(row, target, "TRANSFER", authentication.getName());
@@ -302,7 +304,7 @@ public class OrgOwnerService {
         row.setAssignedAt(LocalDateTime.now());
         row.setAssignedReason(reason);
         OwnershipHandoverService.clear(row);
-        audit.getObject().audit(actor, AuditEventType.ORG_OWNERSHIP_CHANGE, data, AuditLevel.BASIC);
+        audit.get().audit(actor, AuditEventType.ORG_OWNERSHIP_CHANGE, data, AuditLevel.BASIC);
         log.info("Organization owner is {} ({})", target.getUsername(), reason);
         // Boot-time reconcile always lands on a fresh admin; only warn on deliberate handovers
         if (target.isFirstLogin() && !"RECONCILE".equals(reason))
@@ -314,7 +316,7 @@ public class OrgOwnerService {
                     @Override
                     public void afterCommit() {
                         try {
-                            database.getObject().exportDatabase();
+                            database.get().exportDatabase();
                         } catch (Exception e) {
                             log.warn("Ownership committed but database backup failed", e);
                         }

@@ -19,8 +19,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.Container;
 import org.testcontainers.containers.GenericContainer;
@@ -28,10 +26,12 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import io.lettuce.core.RedisClient;
+import io.lettuce.core.RedisURI;
 
 import stirling.software.common.cluster.ClusterNode;
 import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.testsupport.ReflectionTestUtils;
 
 // Lettuce takes the primary's address from the SENTINEL'S REPLY, not from the seed URI, so the
 // announced address must resolve identically inside the container and on the host.
@@ -65,8 +65,7 @@ class LiveValkeySentinelModeTest {
         return DockerClientFactory.instance().isDockerAvailable();
     }
 
-    private static LettuceConnectionFactory factory;
-    private static StringRedisTemplate template;
+    private static ValkeyTemplate template;
 
     @BeforeAll
     static void monitorPrimaryAndConnect() throws Exception {
@@ -89,14 +88,13 @@ class LiveValkeySentinelModeTest {
         valkey.setMode("sentinel");
         valkey.getSentinel().setMaster(MASTER);
         valkey.getSentinel().setNodes(List.of(announceIp + ":" + SENTINEL_PORT));
-        factory = new ValkeyConnectionConfiguration(p).valkeyConnectionFactory();
-        template = new StringRedisTemplate(factory);
+        template = new ValkeyConnectionConfiguration(p).connect();
     }
 
     @AfterAll
     static void disconnect() {
-        if (factory != null) {
-            factory.destroy();
+        if (template != null) {
+            template.close();
         }
         VALKEY.stop();
     }
@@ -155,8 +153,9 @@ class LiveValkeySentinelModeTest {
     @Test
     @DisplayName("sentinel mode wires a standalone client against the sentinel-resolved primary")
     void sentinelModeUsesSentinelAwareFactory() {
-        assertTrue(factory.isRedisSentinelAware(), "the factory must hold a sentinel config");
-        assertInstanceOf(RedisClient.class, factory.getNativeClient());
+        RedisClient client = assertInstanceOf(RedisClient.class, template.nativeClient());
+        RedisURI uri = (RedisURI) ReflectionTestUtils.getField(client, "redisURI");
+        assertFalse(uri.getSentinels().isEmpty(), "the client must hold a sentinel config");
     }
 
     @Test
@@ -193,8 +192,7 @@ class LiveValkeySentinelModeTest {
         assertEquals(NODE_ID, seen.get().owningNodeId());
         assertEquals(jobId, store.findJobIdByFileId(fileId).orElse(null));
         assertTrue(
-                template.getExpire("stirling:job:" + jobId, java.util.concurrent.TimeUnit.SECONDS)
-                        > 0,
+                template.execute(c -> c.ttl("stirling:job:" + jobId)) > 0,
                 "the single-key script must arm the TTL through sentinel too");
         // Proves the sentinel-announced address is the container's primary, not some other server.
         assertEquals(
@@ -221,9 +219,7 @@ class LiveValkeySentinelModeTest {
         assertEquals("10.0.0.9:8080", looked.get().internalAddress());
         assertTrue(registry.activeNodes().stream().anyMatch(n -> nodeId.equals(n.nodeId())));
         assertTrue(
-                template.getExpire(
-                                "stirling:nodes:" + nodeId, java.util.concurrent.TimeUnit.SECONDS)
-                        > 0,
+                template.execute(c -> c.ttl("stirling:nodes:" + nodeId)) > 0,
                 "a node hash without a TTL would mask a dead node as alive forever");
 
         registry.deregister(nodeId);

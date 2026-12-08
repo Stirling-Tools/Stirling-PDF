@@ -21,15 +21,16 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.enterprise.event.Event;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.Storage;
 import stirling.software.common.model.ApplicationProperties.Storage.Signing;
 import stirling.software.common.service.LicenseServiceInterface;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.crypto.StorageKeyRevokedException;
@@ -63,7 +64,7 @@ class WorkflowSessionServiceTest {
     @Mock private ObjectMapper objectMapper;
     @Mock private ApplicationProperties applicationProperties;
     @Mock private MetadataEncryptionService metadataEncryptionService;
-    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private Event<Object> eventPublisher;
 
     @Mock private LicenseServiceInterface licenseService;
     @Mock private stirling.software.common.service.CustomPDFDocumentFactory pdfDocumentFactory;
@@ -215,7 +216,7 @@ class WorkflowSessionServiceTest {
                 ArgumentCaptor.forClass(WorkflowParticipant.class);
         verify(workflowParticipantRepository).save(captor.capture());
         assertThat(captor.getValue().getStatus()).isEqualTo(ParticipantStatus.SIGNED);
-        verify(eventPublisher).publishEvent(new SigningResponseEvent(5L, null));
+        verify(eventPublisher).fire(new SigningResponseEvent(5L, null));
     }
 
     // -------------------------------------------------------------------------
@@ -296,7 +297,7 @@ class WorkflowSessionServiceTest {
         req.setCertType("PKCS12");
         req.setPassword("changeit");
         req.setP12File(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "p12File", "valid-test.p12", "application/x-pkcs12", p12Bytes));
 
         svc.signDocument("s7", user, req);
@@ -440,8 +441,8 @@ class WorkflowSessionServiceTest {
 
     @Test
     void createSession_emptyFile_throwsBadRequest() {
-        MockMultipartFile empty =
-                new MockMultipartFile("file", "test.pdf", "application/pdf", new byte[0]);
+        InMemoryMultipartFile empty =
+                new InMemoryMultipartFile("file", "test.pdf", "application/pdf", new byte[0]);
         WorkflowCreationRequest request = new WorkflowCreationRequest();
         request.setWorkflowType(WorkflowType.SIGNING);
 
@@ -453,8 +454,8 @@ class WorkflowSessionServiceTest {
 
     @Test
     void createSession_nullWorkflowType_throwsBadRequest() {
-        MockMultipartFile file =
-                new MockMultipartFile("file", "test.pdf", "application/pdf", new byte[] {1});
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("file", "test.pdf", "application/pdf", new byte[] {1});
         WorkflowCreationRequest request = new WorkflowCreationRequest();
         request.setWorkflowType(null);
 
@@ -467,13 +468,13 @@ class WorkflowSessionServiceTest {
     @Test
     void createSession_validRequest_sessionSavedWithOwnerAndInProgressStatus() throws IOException {
         User owner = user("alice");
-        MockMultipartFile file =
-                new MockMultipartFile("file", "doc.pdf", "application/pdf", new byte[] {1, 2});
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("file", "doc.pdf", "application/pdf", new byte[] {1, 2});
         WorkflowCreationRequest request = new WorkflowCreationRequest();
         request.setWorkflowType(WorkflowType.SIGNING);
         request.setParticipantEmails(List.of("signer@example.test"));
         when(pdfDocumentFactory.load(
-                        any(org.springframework.web.multipart.MultipartFile.class), eq(true)))
+                        any(stirling.software.common.web.MultipartFile.class), eq(true)))
                 .thenAnswer(
                         invocation -> {
                             var document = new org.apache.pdfbox.pdmodel.PDDocument();
@@ -511,13 +512,14 @@ class WorkflowSessionServiceTest {
     @Test
     void createSession_documentNameFromRequest() throws IOException {
         User owner = user("alice");
-        MockMultipartFile file =
-                new MockMultipartFile("file", "original.pdf", "application/pdf", new byte[] {1});
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
+                        "file", "original.pdf", "application/pdf", new byte[] {1});
         WorkflowCreationRequest request = new WorkflowCreationRequest();
         request.setWorkflowType(WorkflowType.SIGNING);
         request.setParticipantEmails(List.of("signer@example.test"));
         when(pdfDocumentFactory.load(
-                        any(org.springframework.web.multipart.MultipartFile.class), eq(true)))
+                        any(stirling.software.common.web.MultipartFile.class), eq(true)))
                 .thenAnswer(
                         invocation -> {
                             var document = new org.apache.pdfbox.pdmodel.PDDocument();
@@ -551,13 +553,14 @@ class WorkflowSessionServiceTest {
     @Test
     void createSession_documentNameFallsBackToOriginalFilename() throws IOException {
         User owner = user("alice");
-        MockMultipartFile file =
-                new MockMultipartFile("file", "uploaded.pdf", "application/pdf", new byte[] {1});
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
+                        "file", "uploaded.pdf", "application/pdf", new byte[] {1});
         WorkflowCreationRequest request = new WorkflowCreationRequest();
         request.setWorkflowType(WorkflowType.SIGNING);
         request.setParticipantEmails(List.of("signer@example.test"));
         when(pdfDocumentFactory.load(
-                        any(org.springframework.web.multipart.MultipartFile.class), eq(true)))
+                        any(stirling.software.common.web.MultipartFile.class), eq(true)))
                 .thenAnswer(
                         invocation -> {
                             var document = new org.apache.pdfbox.pdmodel.PDDocument();
@@ -590,14 +593,14 @@ class WorkflowSessionServiceTest {
 
     @Test
     void createSession_invitesEveryParticipantOnceSaved() throws IOException {
-        MockMultipartFile file =
-                new MockMultipartFile("file", "doc.pdf", "application/pdf", new byte[] {1});
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("file", "doc.pdf", "application/pdf", new byte[] {1});
         WorkflowCreationRequest request = new WorkflowCreationRequest();
         request.setWorkflowType(WorkflowType.SIGNING);
         request.setParticipantUserIds(List.of(20L));
         request.setParticipantEmails(List.of("guest@example.com"));
         when(pdfDocumentFactory.load(
-                        any(org.springframework.web.multipart.MultipartFile.class), eq(true)))
+                        any(stirling.software.common.web.MultipartFile.class), eq(true)))
                 .thenAnswer(
                         invocation -> {
                             var document = new org.apache.pdfbox.pdmodel.PDDocument();
@@ -630,7 +633,7 @@ class WorkflowSessionServiceTest {
 
         service.createSession(user("alice"), file, request);
 
-        verify(eventPublisher).publishEvent(new SigningInvitationEvent("s-3", List.of(100L, 101L)));
+        verify(eventPublisher).fire(new SigningInvitationEvent("s-3", List.of(100L, 101L)));
     }
 
     // -------------------------------------------------------------------------

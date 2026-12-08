@@ -1,22 +1,18 @@
 package stirling.software.saas.serverregistration;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
+import stirling.software.common.annotations.api.HiddenApi;
 import java.time.Duration;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ProblemDetail;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 
-import io.swagger.v3.oas.annotations.Hidden;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -31,10 +27,11 @@ import stirling.software.proprietary.serverregistration.ServerRegistrationProtoc
  * Public transport with proof/credential authentication inside each operation, never a user
  * session.
  */
-@Hidden
-@RestController
-@Profile("saas")
-@RequestMapping(ServerRegistrationProtocol.PATH)
+@HiddenApi
+
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
+@stirling.software.common.annotations.HttpEndpoint
+@Path(ServerRegistrationProtocol.PATH)
 @ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class ServerLicenseRegistrationController {
     private final KeygenServerLicenseVerifier verifier;
@@ -51,36 +48,48 @@ public class ServerLicenseRegistrationController {
     }
 
     /** Validates live license ownership before any tracking record can be created. */
-    @PostMapping
-    public Receipt register(
-            @Valid @RequestBody RegistrationRequest request, HttpServletRequest http) {
+    @POST
+    public Receipt register(@Valid RegistrationRequest request,
+            @Context HttpServletRequest http) {
         rateLimit("bootstrap", http.getRemoteAddr(), 30);
         return store.register(
                 request, verifier.verify(request.licenseProof(), request.machineFingerprint()));
     }
 
     /** Accepts sequenced counts only from the persisted registration credential. */
-    @PostMapping("/sync")
-    public Receipt sync(@Valid @RequestBody SyncRequest request, HttpServletRequest http) {
+    @POST
+    @Path("/sync")
+    public Receipt sync(@Valid SyncRequest request,
+            @Context HttpServletRequest http) {
         rateLimit("sync", http.getRemoteAddr(), 120);
         return store.sync(request);
     }
 
     /** Rejects malformed bodies without rendering credential-bearing field errors. */
-    @ExceptionHandler({
-        MethodArgumentNotValidException.class,
-        HttpMessageNotReadableException.class
-    })
     public ProblemDetail invalidRequest() {
         return ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, "Invalid registration request");
     }
 
+    // Quarkus forms of Spring's MethodArgumentNotValid / HttpMessageNotReadable exceptions.
+    @org.jboss.resteasy.reactive.server.ServerExceptionMapper({
+        jakarta.validation.ConstraintViolationException.class,
+        tools.jackson.core.JacksonException.class,
+        jakarta.ws.rs.BadRequestException.class
+    })
+    public jakarta.ws.rs.core.Response invalidRequestMapping(Throwable e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(invalidRequest(), 200);
+    }
+
     /** Exposes recovery information only after the store authenticates the tracking credential. */
-    @ExceptionHandler(ServerLicenseRegistrationStore.SequenceConflictException.class)
     public ResponseEntity<ServerRegistrationProtocol.SequenceConflict> sequenceConflict(
             ServerLicenseRegistrationStore.SequenceConflictException failure) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(failure.conflict());
+    }
+
+    @org.jboss.resteasy.reactive.server.ServerExceptionMapper(ServerLicenseRegistrationStore.SequenceConflictException.class)
+    public jakarta.ws.rs.core.Response sequenceConflictMapping(ServerLicenseRegistrationStore.SequenceConflictException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(sequenceConflict(e), 200);
     }
 
     private void rateLimit(String operation, String address, long capacity) {

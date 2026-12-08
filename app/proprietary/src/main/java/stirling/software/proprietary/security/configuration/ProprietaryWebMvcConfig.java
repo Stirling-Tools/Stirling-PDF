@@ -1,14 +1,14 @@
 package stirling.software.proprietary.security.configuration;
 
-import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.web.mvc.InterceptorRegistry;
+import stirling.software.common.web.mvc.WebMvcConfigurer;
 import stirling.software.proprietary.security.filter.ParticipantRateLimitInterceptor;
 
-@Configuration
+@ApplicationScoped
 @RequiredArgsConstructor
 public class ProprietaryWebMvcConfig implements WebMvcConfigurer {
 

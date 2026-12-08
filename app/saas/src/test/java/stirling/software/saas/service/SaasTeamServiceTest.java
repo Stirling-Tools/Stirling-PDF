@@ -75,7 +75,7 @@ class SaasTeamServiceTest {
     @Mock private TeamInvitationRepository invitationRepository;
     @Mock private UserRepository userRepository;
     @Mock private BillingSubscriptionRepository billingSubscriptionRepository;
-    @Mock private org.springframework.web.client.RestTemplate restTemplate;
+    @Mock private stirling.software.saas.config.SaasHttpClient httpClient;
     @Mock private RateLimitService rateLimitService;
     @Mock private SupabaseConfigurationProperties supabaseConfig;
     @Mock private UserRoleService userRoleService;
@@ -503,7 +503,7 @@ class SaasTeamServiceTest {
 
         @Test
         @DisplayName("creates a PENDING invitation with token+expiry and sends the email (success)")
-        void success_existingFreeInvitee() {
+        void success_existingFreeInvitee() throws Exception {
             Team t = team(teamId, "Acme");
             User inviter = user(1L, "a@x.com", "alice");
             User invitee = user(2L, "b@x.com", "bob");
@@ -523,7 +523,7 @@ class SaasTeamServiceTest {
             when(invitationRepository.save(any(TeamInvitation.class)))
                     .thenAnswer(inv -> inv.getArgument(0));
             // Edge function unconfigured so sendInvitationEmail short-circuits without
-            // RestTemplate.
+            // an HTTP call.
             when(supabaseConfig.isEdgeFunctionConfigured()).thenReturn(false);
 
             TeamInvitation result = service.inviteUserToTeam(teamId, "b@x.com", inviter);
@@ -532,7 +532,7 @@ class SaasTeamServiceTest {
             assertThat(result.getInvitationToken()).isNotBlank();
             assertThat(result.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(6));
             assertThat(result.getInviteeUser()).isSameAs(invitee);
-            verify(restTemplate, never()).postForEntity(any(String.class), any(), any());
+            verify(httpClient, never()).postJson(any(), any(), any());
         }
 
         @Test
@@ -560,8 +560,8 @@ class SaasTeamServiceTest {
         }
 
         @Test
-        @DisplayName("sends the email via RestTemplate when the edge function is configured")
-        void success_sendsEmailWhenConfigured() {
+        @DisplayName("sends the email via the HTTP client when the edge function is configured")
+        void success_sendsEmailWhenConfigured() throws Exception {
             Team t = team(teamId, "Acme");
             User inviter = user(1L, "a@x.com", "alice");
             when(teamRepository.findById(teamId)).thenReturn(Optional.of(t));
@@ -582,13 +582,13 @@ class SaasTeamServiceTest {
             service.inviteUserToTeam(teamId, "new@x.com", inviter);
 
             ArgumentCaptor<String> urlCap = ArgumentCaptor.forClass(String.class);
-            verify(restTemplate).postForEntity(urlCap.capture(), any(), eq(String.class));
+            verify(httpClient).postJson(urlCap.capture(), any(), any());
             assertThat(urlCap.getValue()).isEqualTo("https://edge.example/team-invitation-email");
         }
 
         @Test
-        @DisplayName("swallows a RestTemplate failure so the saved invitation is still returned")
-        void emailFailure_swallowedInvitationReturned() {
+        @DisplayName("swallows an HTTP client failure so the saved invitation is still returned")
+        void emailFailure_swallowedInvitationReturned() throws Exception {
             Team t = team(teamId, "Acme");
             User inviter = user(1L, "a@x.com", "alice");
             when(teamRepository.findById(teamId)).thenReturn(Optional.of(t));
@@ -605,7 +605,7 @@ class SaasTeamServiceTest {
             when(supabaseConfig.isEdgeFunctionConfigured()).thenReturn(true);
             when(supabaseConfig.getEdgeFunctionUrl()).thenReturn("https://edge.example");
             when(supabaseConfig.getEdgeFunctionSecret()).thenReturn("secret");
-            when(restTemplate.postForEntity(any(String.class), any(), eq(String.class)))
+            when(httpClient.postJson(any(), any(), any()))
                     .thenThrow(new RuntimeException("network down"));
 
             TeamInvitation result = service.inviteUserToTeam(teamId, "new@x.com", inviter);

@@ -9,21 +9,20 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.cluster.KeyValueCache;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.FileStorage;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.ServletUriComponentsBuilder;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.UserService;
@@ -35,7 +34,7 @@ import stirling.software.proprietary.storage.service.FileStorageService;
 
 /** MCP files: the user's temporary stored files when storage is usable, else the temp store. */
 @Slf4j
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpFiles {
 
@@ -59,7 +58,7 @@ public class McpFiles {
     public McpFiles(
             FileStorageService storage,
             FileStorage tempStore,
-            @Lazy UserService userService,
+            UserService userService,
             ApplicationProperties applicationProperties,
             KeyValueCache cache) {
         this.storage = storage;

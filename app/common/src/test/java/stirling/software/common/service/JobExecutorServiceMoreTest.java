@@ -26,18 +26,18 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import stirling.software.common.model.job.JobResponse;
+import stirling.software.common.test.ReflectionTestUtils;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.web.ContentDisposition;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.StreamingResponseBody;
 
 /** Additional coverage for JobExecutorService branches not exercised by JobExecutorServiceTest. */
 @ExtendWith(MockitoExtension.class)
@@ -164,7 +164,7 @@ class JobExecutorServiceMoreTest {
         @DisplayName("MultipartFile result is streamed back with its own content type")
         void multipartBecomesResponse() {
             MultipartFile file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "f", "orig.txt", MediaType.TEXT_PLAIN_VALUE, "hi".getBytes());
             ResponseEntity<?> response = service.runJobGeneric(false, () -> file);
 
@@ -307,7 +307,7 @@ class JobExecutorServiceMoreTest {
         @DisplayName("MultipartFile result is stored via storeFile")
         void multipartStored() throws Exception {
             MultipartFile file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "f", "m.pdf", MediaType.APPLICATION_PDF_VALUE, "m".getBytes());
             when(fileStorage.storeFile(any(MultipartFile.class))).thenReturn("mp-id");
 

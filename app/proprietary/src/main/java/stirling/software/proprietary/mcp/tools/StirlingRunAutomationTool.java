@@ -2,10 +2,11 @@ package stirling.software.proprietary.mcp.tools;
 
 import java.util.List;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.util.Beans;
 import stirling.software.proprietary.mcp.McpAutomations;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.McpTool;
@@ -16,7 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Runs a saved automation for real; marked destructive so hosts ask before it runs. */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class StirlingRunAutomationTool implements McpTool {
 
@@ -26,12 +27,12 @@ public class StirlingRunAutomationTool implements McpTool {
 
     private final ObjectMapper mapper;
     private final McpAutomations automations;
-    private final ObjectProvider<McpAutomationTrigger> trigger;
+    private final Instance<McpAutomationTrigger> trigger;
 
     public StirlingRunAutomationTool(
             ObjectMapper mapper,
             McpAutomations automations,
-            ObjectProvider<McpAutomationTrigger> trigger) {
+            Instance<McpAutomationTrigger> trigger) {
         this.mapper = mapper;
         this.automations = automations;
         this.trigger = trigger;
@@ -99,7 +100,7 @@ public class StirlingRunAutomationTool implements McpTool {
 
     @Override
     public ObjectNode call(JsonNode arguments, McpCallContext context) {
-        McpAutomationTrigger runner = trigger.getIfAvailable();
+        McpAutomationTrigger runner = Beans.getIfAvailable(trigger);
         if (!automations.enabled() || runner == null) {
             return McpResponses.error(
                     mapper, "Automations (Pipelines) are turned off on this server.");

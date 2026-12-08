@@ -17,12 +17,12 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
+import stirling.software.common.io.InputStreamResource;
 import stirling.software.common.model.api.misc.HighContrastColorCombination;
 import stirling.software.common.model.api.misc.ReplaceAndInvert;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 /**
  * Gap-filling tests for {@link CustomColorReplaceStrategy#replace()} that run the full restyle loop
@@ -60,7 +60,7 @@ class CustomColorReplaceStrategyMoreTest {
     }
 
     private static MultipartFile pdf(byte[] bytes) {
-        return new MockMultipartFile("file", "input.pdf", "application/pdf", bytes);
+        return new InMemoryMultipartFile("file", "input.pdf", "application/pdf", bytes);
     }
 
     private static int pageCount(InputStreamResource resource) throws IOException {

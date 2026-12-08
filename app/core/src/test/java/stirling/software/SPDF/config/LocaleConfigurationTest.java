@@ -1,58 +1,61 @@
 package stirling.software.SPDF.config;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.web.servlet.LocaleResolver;
-import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
-import org.springframework.web.servlet.i18n.SessionLocaleResolver;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.RequestLocale;
 
 class LocaleConfigurationTest {
 
     @Test
-    void localeChangeInterceptorUsesLangParam() {
+    void localeChangeInterceptorUsesLangParam() throws Exception {
         LocaleConfiguration config = createConfig(null);
-        LocaleChangeInterceptor lci = config.localeChangeInterceptor();
-        assertEquals("lang", lci.getParamName());
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        HttpSession session = mock(HttpSession.class);
+        when(request.getParameter("lang")).thenReturn("de_DE");
+        when(request.getSession(true)).thenReturn(session);
+
+        assertTrue(
+                config.localeChangeInterceptor()
+                        .preHandle(request, mock(HttpServletResponse.class), new Object()));
+        verify(session).setAttribute(RequestLocale.SESSION_ATTRIBUTE, Locale.GERMANY);
     }
 
     @Test
-    void localeResolverDefaultsToUKWhenNoLocaleConfigured() {
-        LocaleConfiguration config = createConfig(null);
-        LocaleResolver resolver = config.localeResolver();
-        assertNotNull(resolver);
-        assertTrue(resolver instanceof SessionLocaleResolver);
+    void localeResolverDefaultsToUSWhenNoLocaleConfigured() {
+        assertEquals(Locale.US, createConfig(null).defaultLocale());
     }
 
     @Test
-    void localeResolverDefaultsToUKWhenEmptyLocale() {
-        LocaleConfiguration config = createConfig("");
-        LocaleResolver resolver = config.localeResolver();
-        assertNotNull(resolver);
+    void localeResolverDefaultsToUSWhenEmptyLocale() {
+        assertEquals(Locale.US, createConfig("").defaultLocale());
     }
 
     @Test
     void localeResolverAcceptsValidLocale() {
-        LocaleConfiguration config = createConfig("de-DE");
-        LocaleResolver resolver = config.localeResolver();
-        assertNotNull(resolver);
+        assertEquals(Locale.GERMANY, createConfig("de-DE").defaultLocale());
     }
 
     @Test
     void localeResolverHandlesUnderscoreLocale() {
-        LocaleConfiguration config = createConfig("fr_FR");
-        LocaleResolver resolver = config.localeResolver();
-        assertNotNull(resolver);
+        assertNotNull(createConfig("fr_FR").defaultLocale());
     }
 
     @Test
     void localeResolverFallsBackForInvalidLocale() {
         // An invalid tag that doesn't round-trip
-        LocaleConfiguration config = createConfig("invalid!!locale");
-        LocaleResolver resolver = config.localeResolver();
-        assertNotNull(resolver);
+        assertEquals(Locale.US, createConfig("invalid!!locale").defaultLocale());
     }
 
     @Test
@@ -63,9 +66,7 @@ class LocaleConfigurationTest {
 
     @Test
     void localeResolverHandlesJapaneseLocale() {
-        LocaleConfiguration config = createConfig("ja-JP");
-        LocaleResolver resolver = config.localeResolver();
-        assertNotNull(resolver);
+        assertEquals(Locale.JAPAN, createConfig("ja-JP").defaultLocale());
     }
 
     private LocaleConfiguration createConfig(String locale) {

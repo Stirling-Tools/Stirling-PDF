@@ -1,34 +1,39 @@
 package stirling.software.proprietary.cluster;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Configuration;
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+
 /**
  * Runtime license gate for cluster mode. Cluster mode requires a SERVER or ENTERPRISE license; the
- * SaaS flavor bypasses (no {@code runningProOrHigher} bean is published). The Valkey connection
- * config {@code @DependsOn} this bean, so it runs before any Valkey bean is constructed.
+ * SaaS flavor bypasses (no {@code runningProOrHigher} bean is published). It starts early (priority
+ * 100) so it runs before any Valkey bean is constructed.
  */
-@Configuration
+@Startup(100) // before any Valkey bean is built
+@ApplicationScoped
 @ConditionalOnProperty(name = "cluster.enabled", havingValue = "true")
 @Slf4j
 public class ClusterLicenseGate {
 
-    @Autowired(required = false)
-    @Qualifier("runningProOrHigher")
-    private Boolean runningProOrHigher;
+    @Inject
+    @Named("runningProOrHigher")
+    jakarta.enterprise.inject.Instance<Boolean> runningProOrHigherInstance;
 
-    @Autowired
+    @Inject
     private stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker
             licenseChecker;
 
     @PostConstruct
     void verifyLicense() {
+        Boolean runningProOrHigher =
+                stirling.software.common.util.Beans.getIfAvailable(runningProOrHigherInstance);
         if (runningProOrHigher == null) {
             return; // saas flavor - licensed via Stripe elsewhere
         }

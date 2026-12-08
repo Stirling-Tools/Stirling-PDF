@@ -1,5 +1,14 @@
 package stirling.software.saas.payg.api;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PATCH;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import stirling.software.common.annotations.api.HiddenApi;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -12,20 +21,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.Authentication;
+import jakarta.transaction.Transactional;
 
-import io.swagger.v3.oas.annotations.Hidden;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -83,10 +83,11 @@ import stirling.software.saas.util.AuthenticationUtils;
  * subscription-created webhook hasn't landed yet (see {@code TeamBillingService.compute}).
  */
 @Slf4j
-@Hidden
-@RestController
-@RequestMapping("/api/v1/payg")
-@Profile("saas")
+@HiddenApi
+
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/payg")
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class PaygWalletController {
 
     static final String STATUS_FREE = "free";
@@ -151,10 +152,12 @@ public class PaygWalletController {
     }
 
     /** The single wallet fetch the frontend makes; every figure on the Plan page comes from it. */
-    @GetMapping("/wallet")
-    @PreAuthorize("isAuthenticated()")
-    @Transactional(readOnly = true)
-    public ResponseEntity<WalletSnapshotResponse> getWallet(Authentication auth) {
+    @GET
+    @Path("/wallet")
+    @RolesAllowed({"**"})
+    @ReadOnlyTransactional
+    public ResponseEntity<WalletSnapshotResponse> getWallet() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         User user;
         try {
             user = AuthenticationUtils.getCurrentUser(auth, userRepository);
@@ -400,11 +403,12 @@ public class PaygWalletController {
     }
 
     /** Leader-only. The cap is enforced in the application layer; Stripe is never called. */
-    @PatchMapping("/cap")
-    @PreAuthorize("isAuthenticated()")
+    @PATCH
+    @Path("/cap")
+    @RolesAllowed({"**"})
     @Transactional
-    public ResponseEntity<Void> updateCap(
-            @Valid @RequestBody UpdateCapRequest req, Authentication auth) {
+    public ResponseEntity<Void> updateCap(@Valid UpdateCapRequest req) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         User user;
         try {
             user = AuthenticationUtils.getCurrentUser(auth, userRepository);
@@ -470,9 +474,11 @@ public class PaygWalletController {
      * here rather than waiting out the ~30s TTL. Team-scoped to the caller: a client can only
      * refresh its own team, and a no-team caller is a cheap no-op.
      */
-    @PostMapping("/wallet/refresh")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Void> refreshWallet(Authentication auth) {
+    @POST
+    @Path("/wallet/refresh")
+    @RolesAllowed({"**"})
+    public ResponseEntity<Void> refreshWallet() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         User user;
         try {
             user = AuthenticationUtils.getCurrentUser(auth, userRepository);

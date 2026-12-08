@@ -9,29 +9,26 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.TestPropertySource;
+
+import jakarta.inject.Inject;
 
 import stirling.software.proprietary.integration.crypto.CredentialEncryption;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * {@link JpaPolicyAssetStore} on a real (H2) database: proves the entity (including its LOB column)
  * creates via ddl-auto, that bytes round-trip while sitting encrypted in the column, and that the
  * metadata projections select every field in the right order.
  */
-@DataJpaTest
-@Import(CredentialEncryption.class)
-@TestPropertySource(
+@JpaTest(
         properties =
                 "stirling.security.credentialEncryptionKey="
                         + "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
 class JpaPolicyAssetStoreDbTest {
 
-    @Autowired private PolicyAssetRepository repository;
+    @Inject private PolicyAssetRepository repository;
+    // Built for its @PostConstruct, which installs the key (was @Import)
+    @Inject private CredentialEncryption credentialEncryption;
 
     @Test
     void savesAndReadsBackMetadataAndContent() {
@@ -120,8 +117,4 @@ class JpaPolicyAssetStoreDbTest {
         assertFalse(store.get(saved.id()).isPresent());
         assertFalse(store.delete(saved.id()));
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage
-    static class TestApp {}
 }

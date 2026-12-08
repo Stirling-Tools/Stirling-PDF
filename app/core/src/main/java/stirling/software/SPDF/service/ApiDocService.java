@@ -3,14 +3,8 @@ package stirling.software.SPDF.service;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
-
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.servlet.ServletContext;
 
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +13,7 @@ import stirling.software.SPDF.SPDFApplication;
 import stirling.software.SPDF.model.ApiEndpoint;
 import stirling.software.common.model.enumeration.Role;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.util.Beans;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -30,7 +25,7 @@ import tools.jackson.databind.ObjectMapper;
  * and served by {@code ToolIORegistry}, which reads the annotations directly rather than parsing
  * them back out of the description prose.
  */
-@Service
+@ApplicationScoped
 @Slf4j
 public class ApiDocService {
 
@@ -44,10 +39,10 @@ public class ApiDocService {
     public ApiDocService(
             ObjectMapper objectMapper,
             ServletContext servletContext,
-            @Autowired(required = false) UserServiceInterface userService) {
+            Instance<UserServiceInterface> userService) {
         this.objectMapper = objectMapper;
         this.servletContext = servletContext;
-        this.userService = userService;
+        this.userService = Beans.getIfAvailable(userService);
     }
 
     private String getApiDocsUrl() {
@@ -55,6 +50,8 @@ public class ApiDocService {
         String port = SPDFApplication.getStaticPort();
         return "http://localhost:" + port + contextPath + "/v1/api-docs";
     }
+
+    private static final java.net.http.HttpClient HTTP = java.net.http.HttpClient.newHttpClient();
 
     private String getApiKeyForUser() {
         if (userService == null) return "";
@@ -65,16 +62,20 @@ public class ApiDocService {
     private synchronized void loadApiDocumentation() {
         String apiDocsJson = "";
         try {
-            HttpHeaders headers = new HttpHeaders();
+            java.net.http.HttpRequest.Builder request =
+                    java.net.http.HttpRequest.newBuilder(java.net.URI.create(getApiDocsUrl()))
+                            .GET();
             String apiKey = getApiKeyForUser();
             if (!apiKey.isEmpty()) {
-                headers.set("X-API-KEY", apiKey);
+                request.header("X-API-KEY", apiKey);
             }
-            HttpEntity<String> entity = new HttpEntity<>(headers);
-            RestTemplate restTemplate = new RestTemplate();
-            ResponseEntity<String> response =
-                    restTemplate.exchange(getApiDocsUrl(), HttpMethod.GET, entity, String.class);
-            apiDocsJson = response.getBody();
+            java.net.http.HttpResponse<String> response =
+                    HTTP.send(request.build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() / 100 != 2) {
+                // RestTemplate threw on non-2xx; the catch below logs it the same way
+                throw new IllegalStateException("HTTP " + response.statusCode());
+            }
+            apiDocsJson = response.body();
             apiDocsJsonRootNode = objectMapper.readTree(apiDocsJson);
             JsonNode paths = apiDocsJsonRootNode.path("paths");
             paths.propertyStream()

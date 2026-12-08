@@ -6,7 +6,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.data.jpa.repository.Query;
+import stirling.software.proprietary.data.Query;
 
 class FleetSeatQueriesTest {
     @Test

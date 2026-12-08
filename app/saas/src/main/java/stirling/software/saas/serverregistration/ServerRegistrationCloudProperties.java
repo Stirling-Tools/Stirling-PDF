@@ -1,10 +1,10 @@
 package stirling.software.saas.serverregistration;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Set;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
+import stirling.software.common.annotations.ConfigurationProperties;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -15,8 +15,8 @@ import lombok.Setter;
  */
 @Getter
 @Setter
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConfigurationProperties(prefix = "stirling.server-registration")
 public class ServerRegistrationCloudProperties {
     private Set<String> serverProductIds = Set.of();

@@ -7,18 +7,15 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.test.annotation.DirtiesContext;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 
+import stirling.software.proprietary.data.PageRequest;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.StoredFile;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * The encrypt-existing migration's queries against a real database. The service-level tests mock
@@ -26,12 +23,11 @@ import stirling.software.proprietary.storage.model.StoredFile;
  * the three compare-and-swap updates would never actually execute — a wrong CAS predicate would
  * pass every mocked test and then silently skip every file in production.
  */
-@DataJpaTest
-@DirtiesContext
+@JpaTest
 class StoredFileMigrationQueriesDbTest {
 
-    @Autowired private StoredFileRepository repository;
-    @Autowired private EntityManager entityManager;
+    @Inject private StoredFileRepository repository;
+    @Inject private EntityManager entityManager;
 
     private User owner;
 
@@ -141,8 +137,4 @@ class StoredFileMigrationQueriesDbTest {
                 .extracting(StoredFile::getId)
                 .containsExactly(file.getId());
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage(basePackages = "stirling.software.proprietary")
-    static class TestApp {}
 }

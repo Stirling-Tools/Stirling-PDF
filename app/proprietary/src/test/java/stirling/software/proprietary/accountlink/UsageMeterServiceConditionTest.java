@@ -1,12 +1,16 @@
 package stirling.software.proprietary.accountlink;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
+import java.util.Map;
+
+import org.eclipse.microprofile.config.ConfigProvider;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.context.annotation.Configuration;
+
+import stirling.software.common.configuration.Conditions;
+import stirling.software.common.configuration.RelaxedConfigBinder;
+import stirling.software.proprietary.testsupport.forkb.TestConfig;
 
 /**
  * A stock install sets no metering property, so the bean condition and the bound default have to
@@ -15,45 +19,34 @@ import org.springframework.context.annotation.Configuration;
  */
 class UsageMeterServiceConditionTest {
 
-    private final ApplicationContextRunner runner =
-            new ApplicationContextRunner()
-                    .withBean(
-                            UsageCounterRepository.class, () -> mock(UsageCounterRepository.class))
-                    .withBean(
-                            MeteredInputSignatureRepository.class,
-                            () -> mock(MeteredInputSignatureRepository.class))
-                    .withUserConfiguration(BoundProperties.class, UsageMeterService.class);
+    @AfterEach
+    void resetConditions() {
+        Conditions.reset();
+    }
 
     @Test
     void metersWhenThePropertyIsAbsent() {
-        runner.run(
-                context -> {
-                    assertThat(context).hasNotFailed().hasSingleBean(UsageMeterService.class);
-                    assertThat(
-                                    context.getBean(AccountLinkProperties.class)
-                                            .getMetering()
-                                            .isEnabled())
-                            .isTrue();
-                });
+        try (var ignored = TestConfig.with(Map.of())) {
+            Conditions.reset();
+            assertThat(Conditions.isActive(UsageMeterService.class)).isTrue();
+            assertThat(boundProperties().getMetering().isEnabled()).isTrue();
+        }
     }
 
     @Test
     void turnsOffTogether() {
-        runner.withPropertyValues("stirling.billing.account-link.metering.enabled=false")
-                .run(
-                        context -> {
-                            assertThat(context)
-                                    .hasNotFailed()
-                                    .doesNotHaveBean(UsageMeterService.class);
-                            assertThat(
-                                            context.getBean(AccountLinkProperties.class)
-                                                    .getMetering()
-                                                    .isEnabled())
-                                    .isFalse();
-                        });
+        try (var ignored =
+                TestConfig.with(
+                        Map.of("stirling.billing.account-link.metering.enabled", "false"))) {
+            Conditions.reset();
+            assertThat(Conditions.isActive(UsageMeterService.class)).isFalse();
+            assertThat(boundProperties().getMetering().isEnabled()).isFalse();
+        }
     }
 
-    @Configuration(proxyBeanMethods = false)
-    @EnableConfigurationProperties(AccountLinkProperties.class)
-    static class BoundProperties {}
+    /** What the ConfigurationPropertiesBinder interceptor does to the bean after construction. */
+    private static AccountLinkProperties boundProperties() {
+        return new RelaxedConfigBinder(ConfigProvider.getConfig())
+                .bind("stirling.billing.account-link", new AccountLinkProperties());
+    }
 }

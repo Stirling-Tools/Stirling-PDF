@@ -31,12 +31,10 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.service.OfficeToPdfService;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.GeneralFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
@@ -46,6 +44,8 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.common.util.ZipBombGuard;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 /** Unit tests for {@link ConvertOfficeController}; the in-process converter is mocked. */
 @DisplayName("ConvertOfficeController tests")
@@ -92,8 +92,8 @@ class ConvertOfficeControllerTest {
                 "No method " + methodName + " with " + args.length + " args");
     }
 
-    private MockMultipartFile docxFile(byte[] content) {
-        return new MockMultipartFile(
+    private InMemoryMultipartFile docxFile(byte[] content) {
+        return new InMemoryMultipartFile(
                 "fileInput",
                 "report.docx",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -160,8 +160,8 @@ class ConvertOfficeControllerTest {
         @Test
         @DisplayName("blank filename throws file-no-name exception")
         void blankFilename() {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "", "application/octet-stream", "x".getBytes());
             assertThatThrownBy(() -> controller.convertToPdf(file))
                     .isInstanceOf(IllegalArgumentException.class);
@@ -170,8 +170,8 @@ class ConvertOfficeControllerTest {
         @Test
         @DisplayName("invalid extension throws invalid-extension exception")
         void invalidExtension() {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "archive.toolong",
                             "application/octet-stream",
@@ -183,8 +183,8 @@ class ConvertOfficeControllerTest {
         @Test
         @DisplayName("a format the converter does not read is refused before any work")
         void unsupportedFormat() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "letter.wpd", "application/octet-stream", "x".getBytes());
             Set<Path> before = officeWorkDirs();
 
@@ -348,8 +348,8 @@ class ConvertOfficeControllerTest {
         @DisplayName("a renamed OLE2 file is copied as-is, skipping the ZIP sanitizer")
         void ole2SkipsSanitizer() throws Exception {
             when(officeDocumentSanitizer.isSanitizableExtension("xlsx")).thenReturn(true);
-            MockMultipartFile renamed =
-                    new MockMultipartFile("fileInput", "book.xlsx", "application/msword", OLE2);
+            InMemoryMultipartFile renamed =
+                    new InMemoryMultipartFile("fileInput", "book.xlsx", "application/msword", OLE2);
             Mockito.doAnswer(
                             inv -> {
                                 Path in = inv.getArgument(0);
@@ -375,7 +375,7 @@ class ConvertOfficeControllerTest {
 
             File pdf =
                     controller.convertToPdf(
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "fileInput", "report.doc", "application/msword", OLE2));
 
             assertThat(Files.readString(pdf.toPath())).isEqualTo("%PDF in process");

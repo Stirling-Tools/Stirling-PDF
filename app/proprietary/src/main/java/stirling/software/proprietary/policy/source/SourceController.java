@@ -4,27 +4,27 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import io.quarkus.arc.All;
+
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.annotations.api.HiddenApi;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ProblemDetail;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.policy.config.FolderAccessDeniedException;
 import stirling.software.proprietary.policy.config.PolicyAccessGuard;
 import stirling.software.proprietary.policy.config.PolicyManagementAuthority;
@@ -42,9 +42,9 @@ import stirling.software.proprietary.util.SecretMasker;
  * reports how many reference each one. Editing follows the same team-leader rule as policies, and
  * everything is scoped to the caller's team.
  */
-@RestController
-@RequestMapping("/api/v1/sources")
-@Hidden
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/sources")
+@HiddenApi
 @RequiredArgsConstructor
 @Tag(name = "Sources", description = "Reusable policy input connections")
 public class SourceController {
@@ -66,10 +66,10 @@ public class SourceController {
     private final PolicyManagementAuthority policyManagementAuthority;
     private final PolicyTriggerManager policyTriggerManager;
     private final ApplicationProperties applicationProperties;
-    private final List<InputSource> inputSources;
-    private final List<PolicyOutputSink> outputSinks;
+    @All private final List<InputSource> inputSources;
+    @All private final List<PolicyOutputSink> outputSinks;
 
-    @GetMapping
+    @GET
     @Operation(
             summary = "Sources overview",
             description =
@@ -79,13 +79,14 @@ public class SourceController {
         return overviewService.overview();
     }
 
-    @GetMapping("/{sourceId}")
+    @GET
+    @Path("/{sourceId}")
     @Operation(
             summary = "Get a source by id",
             description =
                     "Secret-bearing options are returned as a redaction sentinel, never their"
                             + " stored values; an edit that sends the sentinel back keeps them.")
-    public ResponseEntity<Source> get(@PathVariable String sourceId) {
+    public ResponseEntity<Source> get(@RestPath String sourceId) {
         return sourceStore
                 .get(sourceId)
                 .filter(sourceAccessGuard::canAccess)
@@ -94,13 +95,14 @@ public class SourceController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @GetMapping("/{sourceId}/document-counts")
+    @GET
+    @Path("/{sourceId}/document-counts")
     @Operation(
             summary = "Daily document counts for a source",
             description =
                     "The trailing 30-day per-day document series (oldest first) for the source's"
                             + " sparkline.")
-    public ResponseEntity<List<Long>> documentCounts(@PathVariable String sourceId) {
+    public ResponseEntity<List<Long>> documentCounts(@RestPath String sourceId) {
         // The editor is virtual: its series is tracked per team, not against a persisted source.
         if (EditorSource.ID.equals(sourceId)) {
             return ResponseEntity.ok(overviewService.editorDailySeries());
@@ -112,14 +114,15 @@ public class SourceController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Create or update a source",
             description =
                     "Stores an input connection (type + config). A blank id is assigned; owner and"
                             + " team are stamped server-side. The config is validated against the"
                             + " matching source type.")
-    public ResponseEntity<Source> save(@RequestBody Source source) {
+    public ResponseEntity<Source> save(Source source) {
         requireSourceEditingAllowed();
         requireNotEditor(source.id(), source.type());
         boolean isCreate = source.id() == null || source.id().isBlank();
@@ -140,13 +143,14 @@ public class SourceController {
         return ResponseEntity.ok(revealOnCreate(saved, isCreate));
     }
 
-    @DeleteMapping("/{sourceId}")
+    @DELETE
+    @Path("/{sourceId}")
     @Operation(
             summary = "Delete a source",
             description =
                     "Removes a source that no policy references. A source still in use returns 409"
                             + " so the connection can't be pulled out from under a live policy.")
-    public ResponseEntity<Void> delete(@PathVariable String sourceId) {
+    public ResponseEntity<Void> delete(@RestPath String sourceId) {
         requireSourceEditingAllowed();
         requireNotEditor(sourceId, null);
         Source source = sourceStore.get(sourceId).filter(sourceAccessGuard::canAccess).orElse(null);
@@ -172,7 +176,6 @@ public class SourceController {
      * settings, while other guard rejections (SaaS mode, the protected config dir) fall through to
      * the global handler as plain 400s the admin can't fix by editing the allowlist.
      */
-    @ExceptionHandler(FolderAccessDeniedException.class)
     public ResponseEntity<ProblemDetail> handleFolderAccessDenied(FolderAccessDeniedException ex) {
         ProblemDetail problem =
                 ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
@@ -180,6 +183,13 @@ public class SourceController {
         return ResponseEntity.badRequest()
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
+    }
+
+    @org.jboss.resteasy.reactive.server.ServerExceptionMapper(FolderAccessDeniedException.class)
+    public jakarta.ws.rs.core.Response handleFolderAccessDeniedMapping(
+            FolderAccessDeniedException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleFolderAccessDenied(e), 200);
     }
 
     /**

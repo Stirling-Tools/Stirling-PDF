@@ -16,11 +16,11 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.core.io.Resource;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
+import stirling.software.common.io.InputStreamResource;
+import stirling.software.common.io.Resource;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.FileEncryptionKey;
@@ -62,7 +62,7 @@ class EncryptingStorageProviderTest {
     }
 
     private static MultipartFile upload() {
-        return new MockMultipartFile("file", "test.pdf", "application/pdf", PLAINTEXT);
+        return new InMemoryMultipartFile("file", "test.pdf", "application/pdf", PLAINTEXT);
     }
 
     @Test
@@ -233,7 +233,8 @@ class EncryptingStorageProviderTest {
         }
         StoredObject stored =
                 provider.store(
-                        owner, new MockMultipartFile("file", "big.bin", "application/pdf", big));
+                        owner,
+                        new InMemoryMultipartFile("file", "big.bin", "application/pdf", big));
         assertThat(stored.getSizeBytes()).isEqualTo(big.length);
         try (InputStream in = provider.load(stored.getStorageKey()).getInputStream()) {
             assertThat(in.readAllBytes()).isEqualTo(big);
@@ -292,7 +293,8 @@ class EncryptingStorageProviderTest {
     void load_tinyLegacyBlob_shorterThanHeader_passesThrough() throws IOException {
         byte[] tiny = "hi".getBytes(StandardCharsets.UTF_8);
         StoredObject legacy =
-                inner.store(owner, new MockMultipartFile("file", "tiny.txt", "text/plain", tiny));
+                inner.store(
+                        owner, new InMemoryMultipartFile("file", "tiny.txt", "text/plain", tiny));
         try (InputStream in = provider.load(legacy.getStorageKey()).getInputStream()) {
             assertThat(in.readAllBytes()).isEqualTo(tiny);
         }
@@ -368,7 +370,7 @@ class EncryptingStorageProviderTest {
     @Test
     void store_uploadMisreportingSize_failsInsteadOfCorruptingContentLength() {
         MultipartFile lying =
-                new MockMultipartFile("file", "test.pdf", "application/pdf", PLAINTEXT) {
+                new InMemoryMultipartFile("file", "test.pdf", "application/pdf", PLAINTEXT) {
                     @Override
                     public long getSize() {
                         return PLAINTEXT.length + 5;

@@ -3,13 +3,12 @@ package stirling.software.proprietary.security.database.repository;
 import java.time.Instant;
 import java.util.List;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-
 import jakarta.transaction.Transactional;
 
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Modifying;
+import stirling.software.proprietary.data.Param;
+import stirling.software.proprietary.data.Query;
 import stirling.software.proprietary.security.model.SessionEntity;
 
 public interface SessionRepository extends JpaRepository<SessionEntity, String> {

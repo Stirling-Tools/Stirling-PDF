@@ -19,13 +19,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.enterprise.event.Event;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.SecurityContext;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.event.StorageFolderArrivalEvent;
 import stirling.software.proprietary.storage.model.Folder;
@@ -45,7 +46,7 @@ import stirling.software.proprietary.storage.repository.StoredFileRepository;
  * </ul>
  *
  * Hibernate is mocked: this is a pure-Mockito unit test, not a slice test. Adequate for the
- * service-layer behaviors above; full DB integration belongs in a separate {@code @DataJpaTest}.
+ * service-layer behaviors above; full DB integration belongs in a separate {@code @JpaTest}.
  */
 @ExtendWith(MockitoExtension.class)
 class FolderServiceTest {
@@ -56,7 +57,7 @@ class FolderServiceTest {
     @Mock private ApplicationProperties.Security security;
     @Mock private ApplicationProperties.Storage storage;
 
-    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private Event<Object> eventPublisher;
 
     private FolderService service;
     private User user;
@@ -309,7 +310,7 @@ class FolderServiceTest {
 
         service.bulkMoveFilesToFolder(target.getId(), java.util.List.of(1L, 2L));
 
-        verify(eventPublisher).publishEvent(new StorageFolderArrivalEvent(target.getId()));
+        verify(eventPublisher).fire(new StorageFolderArrivalEvent(target.getId()));
     }
 
     @Test
@@ -323,7 +324,7 @@ class FolderServiceTest {
 
         service.bulkMoveFilesToFolder(target.getId(), java.util.List.of(9L));
 
-        verify(eventPublisher, never()).publishEvent(any(StorageFolderArrivalEvent.class));
+        verify(eventPublisher, never()).fire(any(StorageFolderArrivalEvent.class));
     }
 
     // ─── helpers ────────────────────────────────────────────────────────────────

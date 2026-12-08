@@ -1,5 +1,8 @@
 package stirling.software.saas.legal;
 
+import io.quarkus.runtime.Startup;
+
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -10,8 +13,7 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.stereotype.Service;
+import stirling.software.common.io.ClassPathResource;
 
 import jakarta.annotation.PostConstruct;
 
@@ -35,7 +37,8 @@ import tools.jackson.databind.ObjectMapper;
  * agreement's Order Form) fill the rest.
  */
 @Slf4j
-@Service
+@Startup
+@ApplicationScoped
 public class LegalDocumentRegistry {
 
     private static final String MANIFEST = "legal/manifest.json";

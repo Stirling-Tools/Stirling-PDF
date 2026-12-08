@@ -6,31 +6,67 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-import org.springframework.context.annotation.Conditional;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.common.annotations.api.DatabaseApi;
+import stirling.software.common.annotations.Conditional;
+import stirling.software.common.io.InputStreamResource;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.security.database.H2SQLCondition;
 import stirling.software.proprietary.security.service.DatabaseService;
 
 @Slf4j
-@DatabaseApi
-@PreAuthorize("hasRole('ADMIN')")
+@stirling.software.common.web.FormOrQueryParams
+@jakarta.ws.rs.Path("/api/v1/database")
+@Tag(
+        name = "Database",
+        description =
+                """
+                Database operations for data protection and business continuity management.
+
+                This endpoint group provides essential database operations for organizations requiring
+                reliable data protection and recovery capabilities.
+
+                Common use cases:
+                • Regular data backup, disaster recovery, and business continuity planning
+                • System migration, compliance management, and development environment support
+                • Operational troubleshooting and scheduled maintenance operations
+
+                Business applications:
+                • Risk management, regulatory compliance, and operational resilience
+                • Data governance, change management, and quality assurance support
+
+                Operational scenarios:
+                • Routine backup, emergency recovery, and system maintenance preparation
+                • Data migration projects and performance monitoring
+
+                Target users: Operations teams, system administrators, and organizations requiring
+                reliable data protection and operational database management.
+                """)
+@RolesAllowed({"ROLE_ADMIN"})
 @Conditional(H2SQLCondition.class)
+// DatabaseService is not built into saas, as Spring never activated it there
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @RequiredArgsConstructor
 public class DatabaseController {
 
@@ -39,12 +75,16 @@ public class DatabaseController {
     @Operation(
             summary = "Import a database backup file",
             description = "Uploads and imports a database backup SQL file.")
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE, value = "import-database")
+    @POST
+    @jakarta.ws.rs.Path("import-database")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> importDatabase(
-            @Parameter(description = "SQL file to import", required = true)
-                    @RequestParam("fileInput")
-                    MultipartFile file)
+            @NotNull
+                    @Parameter(description = "SQL file to import", required = true)
+                    @RestForm("fileInput")
+                    FileUpload fileUpload)
             throws IOException {
+        MultipartFile file = MultipartFiles.of(fileUpload);
         if (file == null || file.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(
@@ -87,13 +127,14 @@ public class DatabaseController {
         }
     }
 
-    @Hidden
     @Operation(
+            hidden = true,
             summary = "Import database backup by filename",
             description = "Imports a database backup file from the server using its file name.")
-    @GetMapping("/import-database-file/{fileName}")
+    @GET
+    @jakarta.ws.rs.Path("/import-database-file/{fileName}")
     public ResponseEntity<?> importDatabaseFromBackupUI(
-            @Parameter(description = "Name of the file to import", required = true) @PathVariable
+            @Parameter(description = "Name of the file to import", required = true) @RestPath
                     String fileName) {
         if (fileName == null || fileName.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -137,13 +178,14 @@ public class DatabaseController {
                                 "Failed to import database file"));
     }
 
-    @Hidden
     @Operation(
+            hidden = true,
             summary = "Delete a database backup file",
             description = "Deletes a specified database backup file from the server.")
-    @GetMapping("/delete/{fileName}")
+    @GET
+    @jakarta.ws.rs.Path("/delete/{fileName}")
     public ResponseEntity<?> deleteFile(
-            @Parameter(description = "Name of the file to delete", required = true) @PathVariable
+            @Parameter(description = "Name of the file to delete", required = true) @RestPath
                     String fileName) {
         if (fileName == null || fileName.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -180,13 +222,14 @@ public class DatabaseController {
         }
     }
 
-    @Hidden
     @Operation(
+            hidden = true,
             summary = "Download a database backup file",
             description = "Downloads the specified database backup file from the server.")
-    @GetMapping("/download/{fileName}")
+    @GET
+    @jakarta.ws.rs.Path("/download/{fileName}")
     public ResponseEntity<?> downloadFile(
-            @Parameter(description = "Name of the file to download", required = true) @PathVariable
+            @Parameter(description = "Name of the file to download", required = true) @RestPath
                     String fileName) {
         if (fileName == null || fileName.isEmpty()) {
             throw new IllegalArgumentException("File must not be null or empty");
@@ -228,7 +271,8 @@ public class DatabaseController {
     @Operation(
             summary = "Create a database backup",
             description = "This endpoint triggers the creation of a database backup.")
-    @GetMapping("/createDatabaseBackup")
+    @GET
+    @jakarta.ws.rs.Path("/createDatabaseBackup")
     public ResponseEntity<?> createDatabaseBackup() {
         log.info("Starting database backup creation...");
         databaseService.exportDatabase();

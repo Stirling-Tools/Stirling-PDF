@@ -11,10 +11,10 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.misc.AttachmentInfo;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 class PortfolioServiceTest {
 
@@ -29,8 +29,10 @@ class PortfolioServiceTest {
 
     private List<MultipartFile> sampleFiles() {
         return List.of(
-                new MockMultipartFile("files", "notes.txt", "text/plain", "hello world".getBytes()),
-                new MockMultipartFile("files", "data.csv", "text/csv", "a,b,c\n1,2,3".getBytes()));
+                new InMemoryMultipartFile(
+                        "files", "notes.txt", "text/plain", "hello world".getBytes()),
+                new InMemoryMultipartFile(
+                        "files", "data.csv", "text/csv", "a,b,c\n1,2,3".getBytes()));
     }
 
     @Test

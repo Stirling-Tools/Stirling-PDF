@@ -1,7 +1,3 @@
-// Configure bootRun to disable it or point to a main class
-bootRun {
-    enabled = false
-}
 // -PjpdfiumPlatforms / -PjpdfiumNativePlatforms = auto|all|none|<csv of linux-x64,linux-arm64,linux-musl-x64,linux-musl-arm64,darwin-x64,darwin-arm64,windows-x64,windows-arm64>
 def resolveJpdfiumPlatforms = { String propertyName ->
     def jpdfiumPlatformsProp = (project.findProperty(propertyName) ?: 'auto').toString().trim()
@@ -42,8 +38,23 @@ dependencies {
     // keeping it off modules that don't need it (e.g. saas).
     api 'io.github.pixee:java-security-toolkit:1.2.3'
     api "com.google.guava:guava:${guavaVersion}"
-    api 'org.springframework.boot:spring-boot-starter-webmvc'
-    api 'org.springframework.boot:spring-boot-starter-aspectj'
+    // Web stack: Quarkus REST runs inside the servlet container so servlet filters,
+    // HttpServletRequest and HttpSession apply to every REST route.
+    api 'io.quarkus:quarkus-rest-jackson'
+    api 'io.quarkus:quarkus-rest-servlet'
+    api 'io.quarkus:quarkus-undertow'
+    api 'io.quarkus:quarkus-rest-client-jackson'
+    api 'io.quarkus:quarkus-smallrye-openapi'
+    api 'io.quarkus:quarkus-security'
+    api 'io.quarkus:quarkus-elytron-security-common'
+    api 'io.quarkus:quarkus-scheduler'
+    api 'io.quarkus:quarkus-cache'
+    api 'io.quarkus:quarkus-smallrye-health'
+    api 'io.quarkus:quarkus-micrometer-registry-prometheus'
+    api 'io.quarkus:quarkus-hibernate-validator'
+    // Routes Log4j 2 API calls (office convert, PDFBox tools) into JBoss LogManager
+    runtimeOnly 'org.jboss.logmanager:log4j2-jboss-logmanager'
+    api 'tools.jackson.dataformat:jackson-dataformat-yaml'
     api 'com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20260924.2'
     api 'com.fathzer:javaluator:3.0.6'
     api 'com.posthog.java:posthog:1.2.0'
@@ -57,9 +68,7 @@ dependencies {
     api "org.apache.pdfbox:xmpbox:$pdfboxVersion"
     api "org.apache.pdfbox:preflight:$pdfboxVersion"
     api 'com.github.junrar:junrar:8.0.0' // RAR archive support for CBR files
-    api 'jakarta.servlet:jakarta.servlet-api:6.1.0'
     api 'org.snakeyaml:snakeyaml-engine:3.1.1'
-    api "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0"
     // Simple Java Mail for EML/MSG parsing (replaces direct Angus Mail usage)
     api 'org.simplejavamail:simple-java-mail:9.3.10'
     // MSG file support; exclude commons-math3 (only HSSF/formula needs it, MSG parsing doesn't)

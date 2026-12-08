@@ -2,7 +2,6 @@ package stirling.software.SPDF.controller.api.security;
 
 import java.awt.*;
 import java.awt.geom.AffineTransform;
-import java.beans.PropertyEditorSupport;
 import java.io.*;
 import java.security.*;
 import java.security.cert.Certificate;
@@ -64,23 +63,20 @@ import org.bouncycastle.operator.InputDecryptorProvider;
 import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.pkcs.PKCS8EncryptedPrivateKeyInfo;
 import org.bouncycastle.pkcs.PKCSException;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.WebDataBinder;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.bind.annotation.InitBinder;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.micrometer.common.util.StringUtils;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 
+import jakarta.enterprise.inject.Instance;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -96,19 +92,25 @@ import stirling.software.SPDF.pdf.signature.StampStyle;
 import stirling.software.SPDF.service.HardwareKeyStoreService;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.common.service.SignatureLogoStore;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
-@RestController
-@RequestMapping("/api/v1/security")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/security")
 @Slf4j
 @Tag(name = "Security", description = "Security APIs")
 public class CertSignController {
@@ -119,18 +121,6 @@ public class CertSignController {
         Security.addProvider(new BouncyCastleProvider());
     }
 
-    @InitBinder
-    public void initBinder(WebDataBinder binder) {
-        binder.registerCustomEditor(
-                MultipartFile.class,
-                new PropertyEditorSupport() {
-                    @Override
-                    public void setAsText(String text) throws IllegalArgumentException {
-                        setValue(null);
-                    }
-                });
-    }
-
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final ServerCertificateServiceInterface serverCertificateService;
     private final TempFileManager tempFileManager;
@@ -139,18 +129,20 @@ public class CertSignController {
 
     public CertSignController(
             CustomPDFDocumentFactory pdfDocumentFactory,
-            @Autowired(required = false) ServerCertificateServiceInterface serverCertificateService,
+            Instance<ServerCertificateServiceInterface> serverCertificateService,
             TempFileManager tempFileManager,
             HardwareKeyStoreService hardwareKeyStoreService,
             SignatureLogoStore signatureLogoStore) {
         this.pdfDocumentFactory = pdfDocumentFactory;
-        this.serverCertificateService = serverCertificateService;
+        this.serverCertificateService = Beans.getIfAvailable(serverCertificateService);
         this.tempFileManager = tempFileManager;
         this.hardwareKeyStoreService = hardwareKeyStoreService;
         this.signatureLogoStore = signatureLogoStore;
     }
 
-    @GetMapping(value = "/cert-sign/logo", produces = MediaType.IMAGE_PNG_VALUE)
+    @GET
+    @Path("/cert-sign/logo")
+    @Produces(MediaType.IMAGE_PNG_VALUE)
     @Operation(
             summary = "Get the signature watermark logo",
             description =
@@ -165,7 +157,8 @@ public class CertSignController {
                 .body(signatureLogoStore.effective());
     }
 
-    @GetMapping("/cert-sign/server-certificate")
+    @GET
+    @Path("/cert-sign/server-certificate")
     @Operation(
             summary = "Describe the server signing certificate",
             description =
@@ -452,13 +445,10 @@ public class CertSignController {
         }
     }
 
-    @AutoJobPostMapping(
-            consumes = {
-                MediaType.MULTIPART_FORM_DATA_VALUE,
-                MediaType.APPLICATION_FORM_URLENCODED_VALUE
-            },
-            value = "/cert-sign",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+    @POST
+    @Path("/cert-sign")
+    @Consumes({MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_FORM_URLENCODED_VALUE})
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.LARGE_WEIGHT)
     @StandardPdfResponse
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
@@ -478,7 +468,7 @@ public class CertSignController {
                             + " fieldName, at x/y/width/height on pageNumber, or by default 36pt"
                             + " in from the bottom-right corner of pageNumber.")
     public ResponseEntity<Resource> signPDFWithCert(
-            @ModelAttribute SignPDFWithCertRequest request, HttpServletRequest httpRequest)
+            @BeanParam SignPDFWithCertRequest request, @Context HttpServletRequest httpRequest)
             throws Exception {
         MultipartFile pdf = request.getFileInput();
         String certType = request.getCertType();

@@ -21,17 +21,17 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.InternalApiClient;
+import stirling.software.common.web.HttpClientErrorException;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpServerErrorException;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultiValueMap;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.catalog.OperationCategory;
 import stirling.software.proprietary.mcp.catalog.OperationMeta;
@@ -541,8 +541,8 @@ class McpOperationExecutorTest {
     static class BookmarkEndpoint {
         @SuppressWarnings("unused")
         public void extract(
-                @org.springframework.web.bind.annotation.RequestParam("file")
-                        org.springframework.web.multipart.MultipartFile file) {}
+                @org.jboss.resteasy.reactive.RestForm("file")
+                        stirling.software.common.web.MultipartFile file) {}
     }
 
     @Test
@@ -557,11 +557,11 @@ class McpOperationExecutorTest {
                         "mcp.tools.write",
                         OperationMeta.Target.JAVA_ENDPOINT,
                         "/api/v1/general/extract-bookmarks",
-                        new org.springframework.web.method.HandlerMethod(
-                                new BookmarkEndpoint(),
+                        new stirling.software.common.web.mvc.HandlerMethod(
+                                BookmarkEndpoint.class,
                                 BookmarkEndpoint.class.getMethod(
                                         "extract",
-                                        org.springframework.web.multipart.MultipartFile.class)));
+                                        stirling.software.common.web.MultipartFile.class)));
 
         executor.execute(op, base64Args(), context);
 

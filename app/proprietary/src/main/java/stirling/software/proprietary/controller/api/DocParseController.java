@@ -8,23 +8,20 @@ import java.nio.file.Files;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
@@ -33,6 +30,10 @@ import stirling.software.common.model.tool.ToolIOWhen;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 import stirling.software.proprietary.model.docparse.DocChunk;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
@@ -46,8 +47,9 @@ import tools.jackson.databind.node.ObjectNode;
  * Public DocParse ingestion API. Thin HTTP layer over {@link DocParseService}, which owns the
  * engine wire contract; this class owns the pipeline step shape (report header, export ZIP).
  */
-@RestController
-@RequestMapping("/api/v1/docparse")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/docparse")
 @RequiredArgsConstructor
 @Tag(
         name = "DocParse",
@@ -61,16 +63,17 @@ public class DocParseController {
     private final ObjectMapper objectMapper;
     private final TempFileManager tempFileManager;
 
-    @GetMapping("/capabilities")
+    @GET
+    @Path("/capabilities")
     @Operation(summary = "Current ingestion and indexing readiness for guided policy setup")
     public DocParseService.Capabilities capabilities() {
         return docParseService.capabilities();
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/ingest",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+    @POST
+    @Path("/ingest")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.LARGE_WEIGHT)
     @ToolIO(
             produces = ToolFormat.PDF,
             arity = ToolArity.SIMO,
@@ -106,8 +109,7 @@ public class DocParseController {
                             + " when includeOriginal is true and any selected markdown or chunks"
                             + " JSONL exports. Pipelines unpack the ZIP for the next step. The"
                             + " X-Stirling-Tool-Report header contains the ingest summary JSON.")
-    public ResponseEntity<Resource> ingest(@ModelAttribute IngestApiRequest request)
-            throws IOException {
+    public ResponseEntity<Resource> ingest(@BeanParam IngestApiRequest request) throws IOException {
         if (!request.isIncludeOriginal()
                 && !request.isExportMarkdown()
                 && !request.isExportChunksJsonl()) {

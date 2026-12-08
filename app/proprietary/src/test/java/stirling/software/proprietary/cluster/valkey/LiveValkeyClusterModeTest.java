@@ -17,8 +17,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.Container;
 import org.testcontainers.containers.GenericContainer;
@@ -61,8 +59,7 @@ class LiveValkeyClusterModeTest {
         return DockerClientFactory.instance().isDockerAvailable();
     }
 
-    private static LettuceConnectionFactory factory;
-    private static StringRedisTemplate template;
+    private static ValkeyTemplate template;
 
     @BeforeAll
     static void formClusterAndConnect() throws Exception {
@@ -82,14 +79,13 @@ class LiveValkeyClusterModeTest {
         p.getCluster().getNode().setId(NODE_ID);
         p.getCluster().getValkey().setMode("cluster");
         p.getCluster().getValkey().setNodes(List.of(announceIp + ":" + port));
-        factory = new ValkeyConnectionConfiguration(p).valkeyConnectionFactory();
-        template = new StringRedisTemplate(factory);
+        template = new ValkeyConnectionConfiguration(p).connect();
     }
 
     @AfterAll
     static void disconnect() {
-        if (factory != null) {
-            factory.destroy();
+        if (template != null) {
+            template.close();
         }
         VALKEY.stop();
     }
@@ -123,7 +119,7 @@ class LiveValkeyClusterModeTest {
     @Test
     @DisplayName("cluster mode wires a RedisClusterClient, not a standalone client")
     void clusterModeUsesClusterClient() {
-        assertInstanceOf(RedisClusterClient.class, factory.getNativeClient());
+        assertInstanceOf(RedisClusterClient.class, template.nativeClient());
     }
 
     @Test
@@ -159,8 +155,7 @@ class LiveValkeyClusterModeTest {
         assertEquals(jobId, store.findJobIdByFileId(fileId).orElse(null));
         // Both keys hash to different slots, so this also proves nothing needs a shared key tag.
         assertTrue(
-                template.getExpire("stirling:job:" + jobId, java.util.concurrent.TimeUnit.SECONDS)
-                        > 0,
+                template.execute(c -> c.ttl("stirling:job:" + jobId)) > 0,
                 "the single-key script must arm the TTL on Cluster too");
         assertTrue(store.all().stream().anyMatch(e -> jobId.equals(e.jobId())), "SCAN must work");
 
@@ -185,9 +180,7 @@ class LiveValkeyClusterModeTest {
         assertEquals("10.0.0.5:8080", looked.get().internalAddress());
         assertTrue(registry.activeNodes().stream().anyMatch(n -> nodeId.equals(n.nodeId())));
         assertTrue(
-                template.getExpire(
-                                "stirling:nodes:" + nodeId, java.util.concurrent.TimeUnit.SECONDS)
-                        > 0,
+                template.execute(c -> c.ttl("stirling:nodes:" + nodeId)) > 0,
                 "a node hash without a TTL would mask a dead node as alive forever");
 
         registry.deregister(nodeId);
@@ -197,8 +190,7 @@ class LiveValkeyClusterModeTest {
     @Test
     @DisplayName("RateLimitStore boots on Cluster and enforces capacity (used to throw at startup)")
     void rateLimitStoreWorksOnCluster() {
-        ValkeyRateLimitStore store = new ValkeyRateLimitStore(factory);
-        store.initProxyManager();
+        ValkeyRateLimitStore store = new ValkeyRateLimitStore(template);
         try {
             String key = "cl-rl-" + RUN;
             int allowed = 0;

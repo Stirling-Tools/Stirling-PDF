@@ -12,17 +12,18 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.mcp.McpCallContext;
 
 /** Page count and a small first-page thumbnail for the MCP result card. */
 @Slf4j
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpPreview {
 

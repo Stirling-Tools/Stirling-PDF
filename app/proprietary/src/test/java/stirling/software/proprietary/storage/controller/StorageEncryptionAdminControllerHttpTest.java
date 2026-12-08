@@ -3,10 +3,10 @@ package stirling.software.proprietary.storage.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcRequestBuilders.get;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcRequestBuilders.post;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.jsonPath;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.status;
 
 import java.time.Instant;
 import java.util.Base64;
@@ -15,9 +15,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import jakarta.annotation.security.RolesAllowed;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.model.Team;
@@ -30,6 +29,8 @@ import stirling.software.proprietary.storage.crypto.StorageEncryptionAuditListen
 import stirling.software.proprietary.storage.crypto.StorageEncryptionState;
 import stirling.software.proprietary.storage.repository.StoredFileRepository;
 import stirling.software.proprietary.storage.service.StorageEncryptionMigrationService;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvc;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvcBuilders;
 
 /**
  * Drives the admin API over HTTP rather than as Java calls: path mappings, status codes and — the
@@ -37,8 +38,8 @@ import stirling.software.proprietary.storage.service.StorageEncryptionMigrationS
  * that Jackson cannot render would pass every direct-invocation test and fail the first request.
  *
  * <p>Note {@code standaloneSetup} deliberately does not install the security filter chain, so this
- * cannot prove {@code @PreAuthorize} enforcement; {@link #controller_isAdminOnly()} pins the
- * annotation instead (method security is enabled globally in {@code SecurityConfiguration}).
+ * cannot prove {@code @RolesAllowed} enforcement; {@link #controller_isAdminOnly()} pins the
+ * annotation instead (enforced by Quarkus security).
  */
 class StorageEncryptionAdminControllerHttpTest {
 
@@ -187,10 +188,10 @@ class StorageEncryptionAdminControllerHttpTest {
 
     @Test
     void controller_isAdminOnly() {
-        PreAuthorize preAuthorize =
-                StorageEncryptionAdminController.class.getAnnotation(PreAuthorize.class);
-        assertThat(preAuthorize).as("admin API must be role-gated").isNotNull();
-        assertThat(preAuthorize.value()).isEqualTo("hasRole('ADMIN')");
+        RolesAllowed rolesAllowed =
+                StorageEncryptionAdminController.class.getAnnotation(RolesAllowed.class);
+        assertThat(rolesAllowed).as("admin API must be role-gated").isNotNull();
+        assertThat(rolesAllowed.value()).containsExactly("ROLE_ADMIN");
     }
 
     @Test
@@ -199,11 +200,7 @@ class StorageEncryptionAdminControllerHttpTest {
         // handler method maps a DELETE.
         boolean anyDelete =
                 java.util.Arrays.stream(StorageEncryptionAdminController.class.getMethods())
-                        .anyMatch(
-                                m ->
-                                        m.isAnnotationPresent(
-                                                org.springframework.web.bind.annotation
-                                                        .DeleteMapping.class));
+                        .anyMatch(m -> m.isAnnotationPresent(jakarta.ws.rs.DELETE.class));
         assertThat(anyDelete).as("no endpoint may delete key material").isFalse();
     }
 }

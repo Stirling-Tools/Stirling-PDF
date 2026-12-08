@@ -55,7 +55,7 @@ class AiEngineConfigSyncTest {
     void startupPushSkippedWhenPushDisabled() throws Exception {
         applicationProperties.getAiEngine().setPushConfigToEngine(false);
 
-        sync.pushConfigOnStartup();
+        sync.pushConfigOnStartup(new io.quarkus.runtime.StartupEvent());
 
         // Returns synchronously before spawning the push thread, so no interaction ever happens.
         verify(aiEngineClient, never()).post(anyString(), anyString(), isNull());
@@ -65,14 +65,14 @@ class AiEngineConfigSyncTest {
     void startupPushSkippedWhenDisabled() throws Exception {
         applicationProperties.getAiEngine().setEnabled(false);
 
-        sync.pushConfigOnStartup();
+        sync.pushConfigOnStartup(new io.quarkus.runtime.StartupEvent());
 
         verify(aiEngineClient, never()).post(anyString(), anyString(), isNull());
     }
 
     @Test
     void startupPushSentWhenEnabledAndPushOn() throws Exception {
-        sync.pushConfigOnStartup();
+        sync.pushConfigOnStartup(new io.quarkus.runtime.StartupEvent());
 
         // Push runs on a virtual thread; wait for the single POST to /api/v1/config.
         verify(aiEngineClient, timeout(3000)).post(eq("/api/v1/config"), anyString(), isNull());
@@ -117,7 +117,7 @@ class AiEngineConfigSyncTest {
         ai.getLimits().setModelMaxConcurrency(9);
 
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        sync.pushConfigOnStartup();
+        sync.pushConfigOnStartup(new io.quarkus.runtime.StartupEvent());
         verify(aiEngineClient, timeout(3000)).post(eq("/api/v1/config"), body.capture(), isNull());
 
         JsonNode root = JsonMapper.builder().build().readTree(body.getValue());
@@ -158,7 +158,7 @@ class AiEngineConfigSyncTest {
         // All defaults, no credentials: the push must NOT override the engine's env-configured
         // provider/model/embedder, so the identity fields are blanked ("keep env" on the engine).
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        sync.pushConfigOnStartup();
+        sync.pushConfigOnStartup(new io.quarkus.runtime.StartupEvent());
         verify(aiEngineClient, timeout(3000)).post(eq("/api/v1/config"), body.capture(), isNull());
 
         JsonNode root = JsonMapper.builder().build().readTree(body.getValue());
@@ -176,7 +176,7 @@ class AiEngineConfigSyncTest {
         applicationProperties.getAiEngine().getModels().setProvider("openai");
 
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        sync.pushConfigOnStartup();
+        sync.pushConfigOnStartup(new io.quarkus.runtime.StartupEvent());
         verify(aiEngineClient, timeout(3000)).post(eq("/api/v1/config"), body.capture(), isNull());
 
         JsonNode models = JsonMapper.builder().build().readTree(body.getValue()).get("models");
@@ -189,7 +189,7 @@ class AiEngineConfigSyncTest {
         applicationProperties.getAiEngine().getModels().setApiKey("sk-real-key");
 
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        sync.pushConfigOnStartup();
+        sync.pushConfigOnStartup(new io.quarkus.runtime.StartupEvent());
         verify(aiEngineClient, timeout(3000)).post(eq("/api/v1/config"), body.capture(), isNull());
 
         JsonNode models = JsonMapper.builder().build().readTree(body.getValue()).get("models");
@@ -261,7 +261,7 @@ class AiEngineConfigSyncTest {
                 .getAiEngine()
                 .setMode(ApplicationProperties.AiEngine.AiEngineMode.CLOUD);
 
-        sync.pushConfigOnStartup();
+        sync.pushConfigOnStartup(new io.quarkus.runtime.StartupEvent());
 
         // Stirling Cloud chooses its own models, and its gateway does not forward /api/v1/config.
         verify(aiEngineClient, never()).post(eq("/api/v1/config"), anyString(), any());

@@ -7,9 +7,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.job.ResultFile;
 import stirling.software.proprietary.mcp.McpAutomations;
 import stirling.software.proprietary.mcp.McpCallContext;
@@ -23,7 +23,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Recent automation runs and why any failed, so "did last night's run work?" has an answer. */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class StirlingAutomationRunsTool implements McpTool {
 

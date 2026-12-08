@@ -21,18 +21,18 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.PDFWithPageNums;
 import stirling.software.SPDF.service.OfficeConversionService;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class ConvertPDFToExcelControllerTest {
@@ -65,8 +65,8 @@ class ConvertPDFToExcelControllerTest {
 
     @Test
     void pdfToExcel_noTablesReturnsNoContent() throws Exception {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", "data.pdf", "application/pdf", "pdf-content".getBytes());
 
         PDFWithPageNums request = new PDFWithPageNums();

@@ -21,18 +21,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
 import stirling.software.proprietary.security.service.UserService;
-
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
+import stirling.software.proprietary.testsupport.forkc.LogCapture;
+import stirling.software.proprietary.testsupport.forkc.LogCapture.Level;
+import stirling.software.proprietary.testsupport.forkc.TestBeans;
 
 class LegacyServerRegistrationServiceTest {
     private static final Instant NOW = Instant.parse("2026-11-16T12:00:00Z");
@@ -43,10 +41,7 @@ class LegacyServerRegistrationServiceTest {
     private final ApplicationProperties application = new ApplicationProperties();
     private final ServerRegistrationProperties properties = new ServerRegistrationProperties();
     private final Clock clock = mock(Clock.class);
-    private final Logger logger =
-            (Logger) LoggerFactory.getLogger(LegacyServerRegistrationService.class);
-    private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
-    private Level previousLevel;
+    private LogCapture logs;
     private LegacyServerRegistrationService service;
     private ServerRegistrationState state;
 
@@ -54,12 +49,8 @@ class LegacyServerRegistrationServiceTest {
     @SuppressWarnings("unchecked")
     void setup() {
         when(clock.instant()).thenReturn(NOW);
-        previousLevel = logger.getLevel();
-        logger.setLevel(Level.INFO);
-        logs.start();
-        logger.addAppender(logs);
-        ObjectProvider<UserService> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(users);
+        logs = LogCapture.attach(LegacyServerRegistrationService.class, Level.INFO);
+        Instance<UserService> provider = TestBeans.instance(UserService.class, users);
         service =
                 new LegacyServerRegistrationService(
                         licenses,
@@ -80,9 +71,7 @@ class LegacyServerRegistrationServiceTest {
 
     @AfterEach
     void restoreLogger() {
-        logger.detachAppender(logs);
-        logger.setLevel(previousLevel);
-        logs.stop();
+        logs.detach();
     }
 
     @Test
@@ -262,7 +251,7 @@ class LegacyServerRegistrationServiceTest {
                             assertThat(event.getLevel()).isEqualTo(Level.WARN);
                             assertThat(event.getFormattedMessage())
                                     .contains("HTTP " + status, "check registration configuration");
-                            assertThat(event.getThrowableProxy()).isNull();
+                            assertThat(event.getThrowable()).isNull();
                         });
         assertThat(application.getPremium().getKey()).isEqualTo("test-license");
         assertThat(application.getPremium().getMaxUsers()).isZero();
@@ -303,7 +292,7 @@ class LegacyServerRegistrationServiceTest {
                                             timeout ? "request timed out" : "IOException",
                                             "next attempt no earlier than")
                                     .doesNotContain("test-license", state.getRegistrationSecret());
-                            assertThat(event.getThrowableProxy()).isNull();
+                            assertThat(event.getThrowable()).isNull();
                         });
         verify(states, never()).acknowledge(any(), any());
     }
@@ -377,7 +366,7 @@ class LegacyServerRegistrationServiceTest {
         service.reportNow();
         verify(client, times(5)).register(any());
         assertThat(logs.list)
-                .extracting(ILoggingEvent::getLevel)
+                .extracting(LogCapture.Event::getLevel)
                 .containsExactly(Level.WARN, Level.INFO, Level.WARN);
         assertThat(logs.list.get(1).getFormattedMessage()).contains("recovered");
     }
@@ -416,7 +405,7 @@ class LegacyServerRegistrationServiceTest {
                             assertThat(event.getFormattedMessage())
                                     .contains("counting users", "IllegalStateException")
                                     .doesNotContain("test-license");
-                            assertThat(event.getThrowableProxy()).isNull();
+                            assertThat(event.getThrowable()).isNull();
                         });
     }
 
@@ -434,7 +423,7 @@ class LegacyServerRegistrationServiceTest {
                             assertThat(event.getFormattedMessage())
                                     .contains("reading license", "NoSuchFileException")
                                     .doesNotContain(directory.toString(), "private-license-key");
-                            assertThat(event.getThrowableProxy()).isNull();
+                            assertThat(event.getThrowable()).isNull();
                         });
     }
 

@@ -7,11 +7,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.web.servlet.HandlerInterceptor;
-import org.springframework.web.servlet.ModelAndView;
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import stirling.software.common.web.mvc.HandlerInterceptor;
+import stirling.software.common.web.mvc.ModelAndView;
 
 public class CleanUrlInterceptor implements HandlerInterceptor {
 

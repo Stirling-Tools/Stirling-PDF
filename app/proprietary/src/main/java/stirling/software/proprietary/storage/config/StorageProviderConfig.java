@@ -6,22 +6,25 @@ import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.DependsOn;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionOperations;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.cluster.s3.S3Clients;
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionDefinition;
+import stirling.software.proprietary.data.TransactionOperations;
+import stirling.software.proprietary.data.TransactionTemplate;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
 import stirling.software.proprietary.service.AuditService;
@@ -39,8 +42,7 @@ import stirling.software.proprietary.storage.provider.StorageProvider;
 import stirling.software.proprietary.storage.repository.FileEncryptionKeyRepository;
 import stirling.software.proprietary.storage.repository.StoredFileBlobRepository;
 
-@Configuration
-@DependsOn("runningProOrHigher")
+@ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
 public class StorageProviderConfig {
@@ -59,14 +61,20 @@ public class StorageProviderConfig {
      * loudly, never stream ciphertext). Turning the flag off or losing the licence only stops
      * encrypting new writes; decryption stays available.
      */
-    @Bean
+    @Produces
+    @Singleton
     public StorageEncryptionState storageEncryptionState(
-            @Value("${stirling.security.fileEncryptionKey:}") String configuredFileEncryptionKey,
-            @Value("${stirling.security.fileEncryptionKeyPrevious:}")
-                    String previousFileEncryptionKey,
-            @Value("${stirling.security.fileEncryptionKeyVersion:1}") int fileEncryptionKeyVersion,
-            @Value("${cluster.enabled:false}") boolean clusterEnabled,
+            @ConfigProperty(name = "stirling.security.fileEncryptionKey")
+                    Optional<String> configuredFileEncryptionKeyOpt,
+            @ConfigProperty(name = "stirling.security.fileEncryptionKeyPrevious")
+                    Optional<String> previousFileEncryptionKeyOpt,
+            @ConfigProperty(name = "stirling.security.fileEncryptionKeyVersion", defaultValue = "1")
+                    int fileEncryptionKeyVersion,
+            @ConfigProperty(name = "cluster.enabled", defaultValue = "false")
+                    boolean clusterEnabled,
             PlatformTransactionManager transactionManager) {
+        String previousFileEncryptionKey = previousFileEncryptionKeyOpt.orElse("");
+        String configuredFileEncryptionKey = configuredFileEncryptionKeyOpt.orElse("");
         boolean writeEnabled = applicationProperties.getStorage().getEncryption().isEnabled();
         if (writeEnabled) {
             licenseKeyChecker.requireProOrEnterprise("storage.encryption");
@@ -137,12 +145,15 @@ public class StorageProviderConfig {
         return keyService;
     }
 
-    @Bean(destroyMethod = "close")
+    @Produces
+    @Singleton
     public StorageProvider storageProvider(
-            StorageEncryptionState encryptionState, Optional<TempFileManager> tempFileManager) {
+            StorageEncryptionState encryptionState, Instance<TempFileManager> tempFileManager) {
         StorageProvider provider =
                 new EncryptingStorageProvider(
-                        innerStorageProvider(), encryptionState, tempFileManager.orElse(null));
+                        innerStorageProvider(),
+                        encryptionState,
+                        Beans.getIfAvailable(tempFileManager));
         String providerName =
                 Optional.ofNullable(applicationProperties.getStorage().getProvider())
                         .orElse("local")

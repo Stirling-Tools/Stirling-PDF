@@ -72,7 +72,8 @@ class LicenseKeyCheckerTest {
                 new LicenseKeyChecker(verifier, properties, userLicenseSettingsService);
 
         assertEquals(License.SERVER, checker.premiumTier());
-        checker.onEntitlementRefreshed();
+        checker.onEntitlementRefreshed(
+                new stirling.software.proprietary.accountlink.EntitlementRefreshedEvent());
         assertEquals(License.SERVER, checker.premiumTier());
 
         verify(userLicenseSettingsService, times(3)).refreshLinkedTeamUsers();
@@ -317,7 +318,7 @@ class LicenseKeyCheckerTest {
         checker.init();
         assertEquals(License.NORMAL, checker.getPremiumLicenseEnabledResult());
 
-        checker.onApplicationReady();
+        checker.onApplicationReady(new io.quarkus.runtime.StartupEvent());
 
         assertEquals(License.SERVER, checker.getPremiumLicenseEnabledResult());
         verify(userLicenseSettingsService).updateLicenseMaxUsers();
@@ -344,7 +345,8 @@ class LicenseKeyCheckerTest {
         // What the sync's event stands for: the plan is now readable and says 100 users.
         reset(userLicenseSettingsService);
         when(userLicenseSettingsService.refreshLinkedTeamUsers()).thenReturn(100);
-        checker.onEntitlementRefreshed();
+        checker.onEntitlementRefreshed(
+                new stirling.software.proprietary.accountlink.EntitlementRefreshedEvent());
 
         assertEquals(License.SERVER, checker.getPremiumLicenseEnabledResult());
         // Still no Keygen round trip: the whole point is that this is the cheap path.
@@ -365,7 +367,8 @@ class LicenseKeyCheckerTest {
 
         reset(userLicenseSettingsService);
         when(userLicenseSettingsService.refreshLinkedTeamUsers()).thenReturn(null);
-        checker.onEntitlementRefreshed();
+        checker.onEntitlementRefreshed(
+                new stirling.software.proprietary.accountlink.EntitlementRefreshedEvent());
 
         assertEquals(License.NORMAL, checker.getPremiumLicenseEnabledResult());
     }
@@ -384,7 +387,8 @@ class LicenseKeyCheckerTest {
         reset(userLicenseSettingsService);
         when(userLicenseSettingsService.refreshLinkedTeamUsers())
                 .thenThrow(new IllegalStateException("SaaS unreachable"));
-        checker.onEntitlementRefreshed();
+        checker.onEntitlementRefreshed(
+                new stirling.software.proprietary.accountlink.EntitlementRefreshedEvent());
 
         assertEquals(License.SERVER, checker.getPremiumLicenseEnabledResult());
     }

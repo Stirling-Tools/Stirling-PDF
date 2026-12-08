@@ -1,7 +1,6 @@
 package stirling.software.proprietary.mcp.tools;
 
-import org.springframework.http.HttpHeaders;
-
+import stirling.software.common.web.HttpHeaders;
 import stirling.software.proprietary.mcp.catalog.OperationMeta;
 
 import tools.jackson.databind.JsonNode;

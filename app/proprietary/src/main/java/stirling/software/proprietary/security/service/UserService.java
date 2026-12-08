@@ -19,36 +19,38 @@ import java.util.function.Supplier;
 import org.hibernate.KeyType;
 import org.hibernate.Session;
 import org.slf4j.MDC;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.MessageSource;
-import org.springframework.context.i18n.LocaleContextHolder;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.core.user.OAuth2User;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.i18n.LocaleContextHolder;
+import stirling.software.common.i18n.MessageSource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
 import stirling.software.common.model.exception.UnsupportedProviderException;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.GrantedAuthority;
+import stirling.software.common.security.OAuth2User;
+import stirling.software.common.security.PasswordEncoder;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.SessionInformation;
+import stirling.software.common.security.UserDetails;
+import stirling.software.common.security.UsernameNotFoundException;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.util.Beans;
 import stirling.software.proprietary.access.model.PrincipalType;
 import stirling.software.proprietary.access.model.ResourceType;
 import stirling.software.proprietary.access.repository.ResourceGrantRepository;
 import stirling.software.proprietary.connectedaccount.ConnectedAccountService;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+import stirling.software.proprietary.data.TransactionSynchronization;
+import stirling.software.proprietary.data.TransactionSynchronizationManager;
 import stirling.software.proprietary.integration.model.IntegrationConfig;
 import stirling.software.proprietary.integration.repository.IntegrationConfigRepository;
 import stirling.software.proprietary.model.Team;
@@ -77,7 +79,7 @@ import stirling.software.proprietary.workflow.repository.WorkflowParticipantRepo
 import stirling.software.proprietary.workflow.repository.WorkflowSessionRepository;
 import stirling.software.proprietary.workflow.service.UserServerCertificateService;
 
-@Service
+@ApplicationScoped
 @Slf4j
 @RequiredArgsConstructor
 public class UserService implements UserServiceInterface {
@@ -121,7 +123,7 @@ public class UserService implements UserServiceInterface {
     // users, and saveUserCore needs it back to enforce the limit. Same pattern that service already
     // uses for LicenseKeyChecker. Absent outside the security profile, in which case there is no
     // licence to enforce.
-    private final ObjectProvider<UserLicenseSettingsService> licenseSettingsService;
+    private final Instance<UserLicenseSettingsService> licenseSettingsService;
 
     @Transactional
     public void processSSOPostLogin(
@@ -389,7 +391,7 @@ public class UserService implements UserServiceInterface {
         return userCount > 0;
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackOn = Exception.class)
     public void updateUserSettings(String username, Map<String, String> updates)
             throws SQLException, UnsupportedProviderException {
         Optional<User> userOpt = findByUsernameIgnoreCaseWithSettings(username);
@@ -412,7 +414,7 @@ public class UserService implements UserServiceInterface {
         }
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<User> findByUsername(String username) {
         User user = entityManager.unwrap(Session.class).find(User.class, username, KeyType.NATURAL);
         return Optional.ofNullable(user);
@@ -446,7 +448,7 @@ public class UserService implements UserServiceInterface {
         return authorityRepository.findByUserId(user.getId());
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackOn = Exception.class)
     public void changeUsername(User user, String newUsername)
             throws IllegalArgumentException, SQLException, UnsupportedProviderException {
         if (!isUsernameValid(newUsername)) {
@@ -465,7 +467,7 @@ public class UserService implements UserServiceInterface {
         exportAfterCommit();
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackOn = Exception.class)
     public void changePassword(User user, String newPassword)
             throws SQLException, UnsupportedProviderException {
         orgOwnerService.protect(user.getId(), true);
@@ -481,7 +483,7 @@ public class UserService implements UserServiceInterface {
         databaseService.exportDatabase();
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackOn = Exception.class)
     public void changeRole(User user, String newRole)
             throws SQLException, UnsupportedProviderException {
         if (!Role.ADMIN.getRoleId().equals(newRole)) orgOwnerService.protect(user.getId(), false);
@@ -491,7 +493,7 @@ public class UserService implements UserServiceInterface {
         exportAfterCommit();
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackOn = Exception.class)
     public void changeUserEnabled(User user, Boolean enbeled)
             throws SQLException, UnsupportedProviderException {
         if (Boolean.FALSE.equals(enbeled)) orgOwnerService.protect(user.getId(), false);
@@ -558,7 +560,7 @@ public class UserService implements UserServiceInterface {
      * @throws SQLException If a database error occurs
      * @throws UnsupportedProviderException If an unsupported provider is specified
      */
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackOn = Exception.class)
     public User saveUserCore(SaveUserRequest request)
             throws IllegalArgumentException, SQLException, UnsupportedProviderException {
 
@@ -677,7 +679,7 @@ public class UserService implements UserServiceInterface {
         if (request.isBypassUserLimit()) {
             return;
         }
-        UserLicenseSettingsService settings = licenseSettingsService.getIfAvailable();
+        UserLicenseSettingsService settings = Beans.getIfAvailable(licenseSettingsService);
         if (settings == null) {
             return;
         }

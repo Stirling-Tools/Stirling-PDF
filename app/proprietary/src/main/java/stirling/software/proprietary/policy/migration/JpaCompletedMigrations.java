@@ -2,11 +2,12 @@ package stirling.software.proprietary.policy.migration;
 
 import java.time.Instant;
 
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.proprietary.data.DataIntegrityViolationException;
 
 /**
  * Durable {@link CompletedMigrations} backed by JPA; the runtime bean. {@code markDone} relies on
@@ -15,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
  * rather than propagated, so it never disturbs the migration that called it.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class JpaCompletedMigrations implements CompletedMigrations {
 

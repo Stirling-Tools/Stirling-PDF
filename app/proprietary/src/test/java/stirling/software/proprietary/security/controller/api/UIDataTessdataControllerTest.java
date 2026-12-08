@@ -1,9 +1,9 @@
 package stirling.software.proprietary.security.controller.api;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcRequestBuilders.get;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcRequestBuilders.post;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.jsonPath;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.status;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,11 +13,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import stirling.software.common.configuration.RuntimePathConfig;
+import stirling.software.common.web.MediaType;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvc;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvcBuilders;
 
 import tools.jackson.databind.json.JsonMapper;
 

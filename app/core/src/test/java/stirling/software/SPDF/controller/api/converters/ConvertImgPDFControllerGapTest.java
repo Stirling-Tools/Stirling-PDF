@@ -26,10 +26,6 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.converters.ConvertCbrToPdfRequest;
@@ -37,6 +33,7 @@ import stirling.software.SPDF.model.api.converters.ConvertCbzToPdfRequest;
 import stirling.software.SPDF.model.api.converters.ConvertPdfToCbrRequest;
 import stirling.software.SPDF.model.api.converters.ConvertPdfToCbzRequest;
 import stirling.software.SPDF.model.api.converters.ConvertToImageRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.CbrUtils;
 import stirling.software.common.util.CbzUtils;
@@ -48,6 +45,9 @@ import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Gap coverage for {@link ConvertImgPDFController}, exercising the comic-book and image converters
@@ -85,8 +85,8 @@ class ConvertImgPDFControllerGapTest {
         return doc;
     }
 
-    private static MockMultipartFile pdfFile(String name, byte[] bytes) {
-        return new MockMultipartFile("fileInput", name, "application/pdf", bytes);
+    private static InMemoryMultipartFile pdfFile(String name, byte[] bytes) {
+        return new InMemoryMultipartFile("fileInput", name, "application/pdf", bytes);
     }
 
     @Nested
@@ -96,8 +96,8 @@ class ConvertImgPDFControllerGapTest {
         @Test
         @DisplayName("disables ebook optimization when Ghostscript is not enabled")
         void disablesOptimizationWhenGhostscriptMissing() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "book.cbz", "application/zip", new byte[] {1});
             ConvertCbzToPdfRequest request = new ConvertCbzToPdfRequest();
             request.setFileInput(file);
@@ -142,8 +142,8 @@ class ConvertImgPDFControllerGapTest {
         @Test
         @DisplayName("keeps ebook optimization when Ghostscript is enabled")
         void keepsOptimizationWhenGhostscriptEnabled() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "book.cbz", "application/zip", new byte[] {1});
             ConvertCbzToPdfRequest request = new ConvertCbzToPdfRequest();
             request.setFileInput(file);
@@ -188,8 +188,8 @@ class ConvertImgPDFControllerGapTest {
         @Test
         @DisplayName("falls back to the default comic name when the original filename is null")
         void usesDefaultNameWhenFilenameNull() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile("fileInput", null, "application/zip", new byte[] {1});
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile("fileInput", null, "application/zip", new byte[] {1});
             ConvertCbzToPdfRequest request = new ConvertCbzToPdfRequest();
             request.setFileInput(file);
             request.setOptimizeForEbook(false);
@@ -221,8 +221,8 @@ class ConvertImgPDFControllerGapTest {
         @Test
         @DisplayName("disables ebook optimization when Ghostscript is not enabled")
         void disablesOptimizationWhenGhostscriptMissing() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "book.cbr", "application/x-rar", new byte[] {1});
             ConvertCbrToPdfRequest request = new ConvertCbrToPdfRequest();
             request.setFileInput(file);
@@ -266,8 +266,8 @@ class ConvertImgPDFControllerGapTest {
         @Test
         @DisplayName("keeps ebook optimization when Ghostscript is enabled")
         void keepsOptimizationWhenGhostscriptEnabled() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "story.cbr", "application/x-rar", new byte[] {1});
             ConvertCbrToPdfRequest request = new ConvertCbrToPdfRequest();
             request.setFileInput(file);
@@ -309,7 +309,7 @@ class ConvertImgPDFControllerGapTest {
         @Test
         @DisplayName("passes the requested DPI through and returns a zip response")
         void passesThroughRequestedDpi() throws Exception {
-            MockMultipartFile file = pdfFile("doc.pdf", tinyPdfBytes(1));
+            InMemoryMultipartFile file = pdfFile("doc.pdf", tinyPdfBytes(1));
             ConvertPdfToCbzRequest request = new ConvertPdfToCbzRequest();
             request.setFileInput(file);
             request.setDpi(200);
@@ -344,7 +344,7 @@ class ConvertImgPDFControllerGapTest {
         @Test
         @DisplayName("defaults DPI to 300 when a non-positive value is supplied")
         void defaultsDpiWhenNonPositive() throws Exception {
-            MockMultipartFile file = pdfFile("doc.pdf", tinyPdfBytes(1));
+            InMemoryMultipartFile file = pdfFile("doc.pdf", tinyPdfBytes(1));
             ConvertPdfToCbzRequest request = new ConvertPdfToCbzRequest();
             request.setFileInput(file);
             request.setDpi(0);
@@ -392,7 +392,7 @@ class ConvertImgPDFControllerGapTest {
         @Test
         @DisplayName("passes the requested DPI and wraps bytes as an octet-stream response")
         void passesThroughRequestedDpi() throws Exception {
-            MockMultipartFile file = pdfFile("doc.pdf", tinyPdfBytes(1));
+            InMemoryMultipartFile file = pdfFile("doc.pdf", tinyPdfBytes(1));
             ConvertPdfToCbrRequest request = new ConvertPdfToCbrRequest();
             request.setFileInput(file);
             request.setDpi(150);
@@ -428,7 +428,7 @@ class ConvertImgPDFControllerGapTest {
         @Test
         @DisplayName("defaults DPI to 300 when a non-positive value is supplied")
         void defaultsDpiWhenNonPositive() throws Exception {
-            MockMultipartFile file = pdfFile("doc.pdf", tinyPdfBytes(1));
+            InMemoryMultipartFile file = pdfFile("doc.pdf", tinyPdfBytes(1));
             ConvertPdfToCbrRequest request = new ConvertPdfToCbrRequest();
             request.setFileInput(file);
             request.setDpi(-5);
@@ -470,14 +470,14 @@ class ConvertImgPDFControllerGapTest {
     @DisplayName("convertToImage")
     class ConvertToImage {
 
-        private MockMultipartFile imagePdf(byte[] bytes) {
+        private InMemoryMultipartFile imagePdf(byte[] bytes) {
             return pdfFile("source.pdf", bytes);
         }
 
         @Test
         @DisplayName("omitted dpi falls back to the documented default instead of throwing")
         void nullDpiUsesDefault() throws Exception {
-            MockMultipartFile file = imagePdf(tinyPdfBytes(1));
+            InMemoryMultipartFile file = imagePdf(tinyPdfBytes(1));
 
             ConvertToImageRequest request = new ConvertToImageRequest();
             request.setFileInput(file);
@@ -488,7 +488,7 @@ class ConvertImgPDFControllerGapTest {
             request.setPageNumbers("all");
             request.setIncludeAnnotations(false);
 
-            Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
+            Mockito.when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
             byte[] imageBytes = "png-image".getBytes();
@@ -526,7 +526,7 @@ class ConvertImgPDFControllerGapTest {
         @DisplayName("single-image PNG path returns the rendered bytes")
         void singleImagePng() throws Exception {
             byte[] pdfBytes = tinyPdfBytes(1);
-            MockMultipartFile file = imagePdf(pdfBytes);
+            InMemoryMultipartFile file = imagePdf(pdfBytes);
 
             ConvertToImageRequest request = new ConvertToImageRequest();
             request.setFileInput(file);
@@ -538,7 +538,7 @@ class ConvertImgPDFControllerGapTest {
             request.setIncludeAnnotations(false);
 
             // rearrangePdfPages loads a real document; convertFromPdf is the boundary we stub.
-            Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
+            Mockito.when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
             byte[] imageBytes = "png-image".getBytes();
@@ -578,7 +578,7 @@ class ConvertImgPDFControllerGapTest {
         @DisplayName("multiple-image path zips the rendered output with octet-stream type")
         void multipleImagesZip() throws Exception {
             byte[] pdfBytes = tinyPdfBytes(2);
-            MockMultipartFile file = imagePdf(pdfBytes);
+            InMemoryMultipartFile file = imagePdf(pdfBytes);
 
             ConvertToImageRequest request = new ConvertToImageRequest();
             request.setFileInput(file);
@@ -589,7 +589,7 @@ class ConvertImgPDFControllerGapTest {
             request.setPageNumbers("all");
             request.setIncludeAnnotations(true);
 
-            Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
+            Mockito.when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class)))
                     .thenReturn(tinyDocument(2));
 
             byte[] zipBytes = "zip-bytes".getBytes();
@@ -630,7 +630,7 @@ class ConvertImgPDFControllerGapTest {
         @DisplayName("blackwhite color type maps to BINARY image type")
         void blackwhiteMapsToBinary() throws Exception {
             byte[] pdfBytes = tinyPdfBytes(1);
-            MockMultipartFile file = imagePdf(pdfBytes);
+            InMemoryMultipartFile file = imagePdf(pdfBytes);
 
             ConvertToImageRequest request = new ConvertToImageRequest();
             request.setFileInput(file);
@@ -641,7 +641,7 @@ class ConvertImgPDFControllerGapTest {
             request.setPageNumbers("all");
             request.setIncludeAnnotations(false);
 
-            Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
+            Mockito.when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
             byte[] imageBytes = "bw-image".getBytes();
@@ -681,7 +681,7 @@ class ConvertImgPDFControllerGapTest {
         @DisplayName("null page numbers fall back to all pages")
         void nullPageNumbersDefaultsToAll() throws Exception {
             byte[] pdfBytes = tinyPdfBytes(1);
-            MockMultipartFile file = imagePdf(pdfBytes);
+            InMemoryMultipartFile file = imagePdf(pdfBytes);
 
             ConvertToImageRequest request = new ConvertToImageRequest();
             request.setFileInput(file);
@@ -692,7 +692,7 @@ class ConvertImgPDFControllerGapTest {
             request.setPageNumbers(null);
             request.setIncludeAnnotations(null);
 
-            Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
+            Mockito.when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
             byte[] imageBytes = "png-image".getBytes();
@@ -733,7 +733,7 @@ class ConvertImgPDFControllerGapTest {
         @DisplayName("webp requested without Python throws the python-required IOException")
         void webpWithoutPythonThrows() throws Exception {
             byte[] pdfBytes = tinyPdfBytes(1);
-            MockMultipartFile file = imagePdf(pdfBytes);
+            InMemoryMultipartFile file = imagePdf(pdfBytes);
 
             ConvertToImageRequest request = new ConvertToImageRequest();
             request.setFileInput(file);
@@ -744,7 +744,7 @@ class ConvertImgPDFControllerGapTest {
             request.setPageNumbers("all");
             request.setIncludeAnnotations(false);
 
-            Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
+            Mockito.when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
             try (MockedStatic<PdfUtils> pu = Mockito.mockStatic(PdfUtils.class);
@@ -778,8 +778,8 @@ class ConvertImgPDFControllerGapTest {
         @Test
         @DisplayName("strips only the trailing extension from a multi-dot filename")
         void stripsTrailingExtensionOnly() throws Exception {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "my.archive.cbz", "application/zip", new byte[] {1});
             ConvertCbzToPdfRequest request = new ConvertCbzToPdfRequest();
             request.setFileInput(file);
@@ -808,8 +808,9 @@ class ConvertImgPDFControllerGapTest {
         @DisplayName("uses the default comic name when stripping leaves a blank base name")
         void fallsBackToComicWhenBaseNameBlank() throws Exception {
             // ".cbz" strips to an empty base, which the controller replaces with "comic".
-            MockMultipartFile file =
-                    new MockMultipartFile("fileInput", ".cbz", "application/zip", new byte[] {1});
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
+                            "fileInput", ".cbz", "application/zip", new byte[] {1});
             ConvertCbzToPdfRequest request = new ConvertCbzToPdfRequest();
             request.setFileInput(file);
             request.setOptimizeForEbook(false);

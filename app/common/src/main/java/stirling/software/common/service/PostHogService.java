@@ -15,21 +15,22 @@ import java.util.Map;
 import java.util.TimeZone;
 
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Service;
 
 import com.posthog.java.PostHog;
 
 import jakarta.annotation.PreDestroy;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Named;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.configuration.PostHogClientFactory;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.Beans;
 
-@Service
+@ApplicationScoped
 @Slf4j
 public class PostHogService {
     private final PostHogClientFactory postHogClientFactory;
@@ -47,17 +48,17 @@ public class PostHogService {
 
     public PostHogService(
             PostHogClientFactory postHogClientFactory,
-            @Qualifier("UUID") String uuid,
-            @Qualifier("configDirMounted") boolean configDirMounted,
-            @Qualifier("appVersion") String appVersion,
+            @Named("UUID") String uuid,
+            @Named("configDirMounted") boolean configDirMounted,
+            @Named("appVersion") String appVersion,
             ApplicationProperties applicationProperties,
-            @Autowired(required = false) UserServiceInterface userService,
+            Instance<UserServiceInterface> userService,
             Environment env) {
         this.postHogClientFactory = postHogClientFactory;
         this.uniqueId = uuid;
         this.appVersion = appVersion;
         this.applicationProperties = applicationProperties;
-        this.userService = userService;
+        this.userService = Beans.getIfAvailable(userService);
         this.env = env;
         this.configDirMounted = configDirMounted;
         captureSystemInfo();

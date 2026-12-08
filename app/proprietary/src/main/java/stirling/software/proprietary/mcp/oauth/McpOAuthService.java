@@ -18,19 +18,21 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.annotation.Conditional;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
+import io.quarkus.scheduler.Scheduled;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.transaction.Transactional;
+
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.Conditional;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.Beans;
+import stirling.software.proprietary.data.PageRequest;
 import stirling.software.proprietary.mcp.oauth.model.McpAuthorizationRequest;
 import stirling.software.proprietary.mcp.oauth.model.McpOAuthClient;
 import stirling.software.proprietary.mcp.oauth.model.McpOAuthGrant;
@@ -47,7 +49,7 @@ import stirling.software.proprietary.security.model.User;
  * codes, consent, and token issue/refresh. Scopes are fixed so an admin configures nothing.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @Conditional(McpBuiltinModeCondition.class)
 public class McpOAuthService {
 
@@ -82,7 +84,7 @@ public class McpOAuthService {
     private final McpRefreshTokenRepository refreshTokens;
     private final McpTokenMinter tokenMinter;
     private final McpClientMetadataFetcher metadataFetcher;
-    private final ObjectProvider<UserRepository> users;
+    private final Instance<UserRepository> users;
     private final Cache<String, Long> activeGrants =
             Caffeine.newBuilder()
                     .maximumSize(10_000)
@@ -97,7 +99,7 @@ public class McpOAuthService {
             McpRefreshTokenRepository refreshTokens,
             McpTokenMinter tokenMinter,
             McpClientMetadataFetcher metadataFetcher,
-            ObjectProvider<UserRepository> users) {
+            Instance<UserRepository> users) {
         this.applicationProperties = applicationProperties;
         this.clients = clients;
         this.authorizations = authorizations;
@@ -451,7 +453,7 @@ public class McpOAuthService {
 
     /** The grant's account still exists, is enabled and is the same account that consented. */
     private boolean accountStillOwns(McpOAuthGrant grant) {
-        UserRepository repository = users.getIfAvailable();
+        UserRepository repository = Beans.getIfAvailable(users);
         if (repository == null) {
             return false;
         }
@@ -462,7 +464,7 @@ public class McpOAuthService {
     }
 
     private Long currentUserId(String username) {
-        UserRepository repository = users.getIfAvailable();
+        UserRepository repository = Beans.getIfAvailable(users);
         return repository == null
                 ? null
                 : repository.findByUsernameIgnoreCase(username).map(User::getId).orElse(null);
@@ -569,7 +571,7 @@ public class McpOAuthService {
 
     /** Authorization-code grant with PKCE verification. */
     // A replayed code revokes what it issued, and that revocation must commit.
-    @Transactional(noRollbackFor = McpOAuthException.class)
+    @Transactional(dontRollbackOn = McpOAuthException.class)
     public Map<String, Object> exchangeCode(
             String code, String clientId, String redirectUri, String codeVerifier) {
         McpAuthorizationRequest request =
@@ -638,7 +640,7 @@ public class McpOAuthService {
 
     /** Refresh-token grant. The presented token is rotated out. */
     // Revocations made before an OAuth error must still commit.
-    @Transactional(noRollbackFor = McpOAuthException.class)
+    @Transactional(dontRollbackOn = McpOAuthException.class)
     public Map<String, Object> refresh(String refreshToken, String clientId) {
         String hash = sha256Hex(refreshToken == null ? "" : refreshToken);
         McpRefreshToken stored =
@@ -776,7 +778,10 @@ public class McpOAuthService {
     }
 
     /** Expired codes and refresh tokens are dead weight; clear them hourly. */
-    @Scheduled(fixedDelay = 3_600_000L, initialDelay = 600_000L)
+    @Scheduled(
+            every = "1h",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
+            delayed = "10m")
     @Transactional
     public void purgeExpired() {
         Instant now = Instant.now();

@@ -13,32 +13,29 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
 import stirling.software.common.service.PostHogService;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ServletRequestAttributes;
 import stirling.software.proprietary.mcp.catalog.McpToolCatalog;
 import stirling.software.proprietary.mcp.catalog.OperationCategory;
 import stirling.software.proprietary.mcp.catalog.OperationMeta;
@@ -54,6 +51,8 @@ import stirling.software.proprietary.mcp.tools.StirlingPagesTool;
 import stirling.software.proprietary.mcp.tools.StirlingSecurityTool;
 import stirling.software.proprietary.mcp.tools.StirlingSelectFileTool;
 import stirling.software.proprietary.mcp.tools.StirlingUploadTool;
+import stirling.software.proprietary.testsupport.web.JaxrsHttpHeaders;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -74,8 +73,8 @@ class McpServerControllerTest {
         props.getAutomaticallyGenerated().setAppVersion("test-version");
         props.getSystem().setEnableAnalytics(true);
         appProps = props;
-        ObjectProvider<McpToolCatalog> emptyCatalog = emptyProvider();
-        ObjectProvider<McpOperationExecutor> emptyExecutor = emptyProvider();
+        Instance<McpToolCatalog> emptyCatalog = emptyProvider();
+        Instance<McpOperationExecutor> emptyExecutor = emptyProvider();
         List<McpTool> tools =
                 List.of(
                         new DescribeOperationTool(mapper, emptyCatalog),
@@ -85,8 +84,8 @@ class McpServerControllerTest {
                         new StirlingSecurityTool(mapper, emptyCatalog, emptyExecutor),
                         new StirlingAiTool(mapper, emptyCatalog, emptyExecutor));
         @SuppressWarnings("unchecked")
-        ObjectProvider<PostHogService> postHogProvider = mock(ObjectProvider.class);
-        when(postHogProvider.getIfAvailable()).thenReturn(postHog);
+        Instance<PostHogService> postHogProvider = mock(Instance.class);
+        stubAvailable(postHogProvider, postHog);
         // Tools see no catalog (error paths); analytics knows compress-pdf only.
         when(analyticsCatalog.findByOperationId("compress-pdf"))
                 .thenReturn(
@@ -101,55 +100,22 @@ class McpServerControllerTest {
                                         "/api/v1/misc/compress-pdf",
                                         null)));
         @SuppressWarnings("unchecked")
-        ObjectProvider<McpToolCatalog> catalogProvider = mock(ObjectProvider.class);
-        when(catalogProvider.getIfAvailable()).thenReturn(analyticsCatalog);
+        Instance<McpToolCatalog> catalogProvider = mock(Instance.class);
+        stubAvailable(catalogProvider, analyticsCatalog);
         analytics = new McpAnalytics(postHogProvider, catalogProvider, props);
         return new McpServerController(
                 mapper, props, tools, new McpWidget(mapper, props), analytics);
     }
 
-    private static <T> ObjectProvider<T> emptyProvider() {
-        return new ObjectProvider<>() {
-            @Override
-            public T getObject() {
-                throw new UnsupportedOperationException("no bean in unit tests");
-            }
-
-            @Override
-            public T getObject(Object... args) {
-                return getObject();
-            }
-
-            @Override
-            public T getIfAvailable() {
-                return null;
-            }
-
-            @Override
-            public T getIfUnique() {
-                return null;
-            }
-
-            @Override
-            public T getIfAvailable(Supplier<T> defaultSupplier) {
-                return defaultSupplier == null ? null : defaultSupplier.get();
-            }
-
-            @Override
-            public void ifAvailable(Consumer<T> dependencyConsumer) {}
-
-            @Override
-            public Iterator<T> iterator() {
-                return java.util.Collections.emptyIterator();
-            }
-        };
+    private static <T> Instance<T> emptyProvider() {
+        return stirling.software.common.util.Beans.empty();
     }
 
     @Test
     void toolsList_listsTheCategoryToolsAndHidesAiWithoutAnEngine() throws Exception {
         JsonNode body = mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
 
-        ResponseEntity<?> response = controller.handle(body, new HttpHeaders());
+        ResponseEntity<?> response = controller.handle(body, new JaxrsHttpHeaders());
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         JsonNode tools = mapper.valueToTree(response.getBody()).get("result").get("tools");
@@ -177,7 +143,7 @@ class McpServerControllerTest {
     void initialize_returnsServerInfoAndProtocolVersion() throws Exception {
         JsonNode body = mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}");
 
-        ResponseEntity<?> response = controller.handle(body, new HttpHeaders());
+        ResponseEntity<?> response = controller.handle(body, new JaxrsHttpHeaders());
 
         JsonNode result = mapper.valueToTree(response.getBody()).get("result");
         assertNotNull(result.get("protocolVersion"));
@@ -198,7 +164,7 @@ class McpServerControllerTest {
                                 + "{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{}}}");
 
         String instructions =
-                mapper.valueToTree(controller.handle(body, new HttpHeaders()).getBody())
+                mapper.valueToTree(controller.handle(body, new JaxrsHttpHeaders()).getBody())
                         .get("result")
                         .get("instructions")
                         .asText();
@@ -232,7 +198,7 @@ class McpServerControllerTest {
     void ping_returnsEmptyResult() throws Exception {
         JsonNode body = mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"ping\"}");
 
-        ResponseEntity<?> response = controller.handle(body, new HttpHeaders());
+        ResponseEntity<?> response = controller.handle(body, new JaxrsHttpHeaders());
 
         JsonNode out = mapper.valueToTree(response.getBody());
         assertEquals(7, out.get("id").asInt());
@@ -246,7 +212,7 @@ class McpServerControllerTest {
         JsonNode body =
                 mapper.readTree("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
 
-        ResponseEntity<?> response = controller.handle(body, new HttpHeaders());
+        ResponseEntity<?> response = controller.handle(body, new JaxrsHttpHeaders());
 
         assertEquals(HttpStatus.ACCEPTED, response.getStatusCode());
         assertNull(response.getBody());
@@ -257,7 +223,7 @@ class McpServerControllerTest {
         JsonNode body =
                 mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"does/not/exist\"}");
 
-        ResponseEntity<?> response = controller.handle(body, new HttpHeaders());
+        ResponseEntity<?> response = controller.handle(body, new JaxrsHttpHeaders());
 
         JsonNode error = mapper.valueToTree(response.getBody()).get("error");
         assertEquals(-32601, error.get("code").asInt());
@@ -271,7 +237,7 @@ class McpServerControllerTest {
                         "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\","
                                 + "\"params\":{\"name\":\"stirling_does_not_exist\",\"arguments\":{}}}");
 
-        ResponseEntity<?> response = controller.handle(body, new HttpHeaders());
+        ResponseEntity<?> response = controller.handle(body, new JaxrsHttpHeaders());
 
         JsonNode error = mapper.valueToTree(response.getBody()).get("error");
         assertEquals(-32602, error.get("code").asInt());
@@ -286,7 +252,7 @@ class McpServerControllerTest {
                                 + "\"params\":{\"name\":\"stirling_describe_operation\","
                                 + "\"arguments\":{\"operation\":\"compress-pdf\"}}}");
 
-        ResponseEntity<?> response = controller.handle(body, new HttpHeaders());
+        ResponseEntity<?> response = controller.handle(body, new JaxrsHttpHeaders());
 
         JsonNode result = mapper.valueToTree(response.getBody()).get("result");
         assertTrue(result.get("isError").asBoolean());
@@ -299,7 +265,7 @@ class McpServerControllerTest {
         // Valid JSON but not a JSON-RPC request object -> Invalid Request (-32600).
         JsonNode body = mapper.readTree("{\"not\":\"a json-rpc frame\"}");
 
-        ResponseEntity<?> response = controller.handle(body, new HttpHeaders());
+        ResponseEntity<?> response = controller.handle(body, new JaxrsHttpHeaders());
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         JsonNode error = mapper.valueToTree(response.getBody()).get("error");
@@ -314,7 +280,7 @@ class McpServerControllerTest {
                         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\","
                                 + "\"params\":{\"protocolVersion\":\"2025-03-26\"}}");
 
-        ResponseEntity<?> response = controller.handle(body, new HttpHeaders());
+        ResponseEntity<?> response = controller.handle(body, new JaxrsHttpHeaders());
 
         JsonNode result = mapper.valueToTree(response.getBody()).get("result");
         assertEquals("2025-03-26", result.get("protocolVersion").asText());
@@ -327,7 +293,7 @@ class McpServerControllerTest {
                         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\","
                                 + "\"params\":{\"protocolVersion\":\"1999-01-01\"}}");
 
-        ResponseEntity<?> response = controller.handle(body, new HttpHeaders());
+        ResponseEntity<?> response = controller.handle(body, new JaxrsHttpHeaders());
 
         JsonNode result = mapper.valueToTree(response.getBody()).get("result");
         assertEquals("2025-11-25", result.get("protocolVersion").asText());
@@ -338,7 +304,7 @@ class McpServerControllerTest {
         JsonNode body = mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
 
         JsonNode tools =
-                mapper.valueToTree(controller.handle(body, new HttpHeaders()).getBody())
+                mapper.valueToTree(controller.handle(body, new JaxrsHttpHeaders()).getBody())
                         .get("result")
                         .get("tools");
 
@@ -359,7 +325,7 @@ class McpServerControllerTest {
         JsonNode body = mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
 
         JsonNode tools =
-                mapper.valueToTree(controller.handle(body, new HttpHeaders()).getBody())
+                mapper.valueToTree(controller.handle(body, new JaxrsHttpHeaders()).getBody())
                         .get("result")
                         .get("tools");
 
@@ -384,7 +350,7 @@ class McpServerControllerTest {
         JsonNode body = mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}");
 
         JsonNode caps =
-                mapper.valueToTree(controller.handle(body, new HttpHeaders()).getBody())
+                mapper.valueToTree(controller.handle(body, new JaxrsHttpHeaders()).getBody())
                         .get("result")
                         .get("capabilities");
 
@@ -407,7 +373,7 @@ class McpServerControllerTest {
                                 + "\"}}");
 
         JsonNode content =
-                mapper.valueToTree(controller.handle(body, new HttpHeaders()).getBody())
+                mapper.valueToTree(controller.handle(body, new JaxrsHttpHeaders()).getBody())
                         .get("result")
                         .get("contents")
                         .get(0);
@@ -424,7 +390,7 @@ class McpServerControllerTest {
                         "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://nope\"}}");
 
         JsonNode error =
-                mapper.valueToTree(controller.handle(body, new HttpHeaders()).getBody())
+                mapper.valueToTree(controller.handle(body, new JaxrsHttpHeaders()).getBody())
                         .get("error");
 
         assertEquals(-32002, error.get("code").asInt());
@@ -463,7 +429,7 @@ class McpServerControllerTest {
                                 off.handle(
                                                 mapper.readTree(
                                                         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"),
-                                                new HttpHeaders())
+                                                new JaxrsHttpHeaders())
                                         .getBody())
                         .get("result")
                         .get("tools");
@@ -476,7 +442,7 @@ class McpServerControllerTest {
                         off.handle(
                                         mapper.readTree(
                                                 "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}"),
-                                        new HttpHeaders())
+                                        new JaxrsHttpHeaders())
                                 .getBody());
         assertNull(init.get("result").get("capabilities").get("extensions"));
 
@@ -485,7 +451,7 @@ class McpServerControllerTest {
                         off.handle(
                                         mapper.readTree(
                                                 "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/list\"}"),
-                                        new HttpHeaders())
+                                        new JaxrsHttpHeaders())
                                 .getBody());
         assertEquals(0, resources.get("result").get("resources").size());
     }
@@ -525,7 +491,7 @@ class McpServerControllerTest {
                                         .handle(
                                                 mapper.readTree(
                                                         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"),
-                                                new HttpHeaders())
+                                                new JaxrsHttpHeaders())
                                         .getBody())
                         .get("result")
                         .get("tools")
@@ -554,7 +520,7 @@ class McpServerControllerTest {
                                         .handle(
                                                 mapper.readTree(
                                                         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}"),
-                                                new HttpHeaders())
+                                                new JaxrsHttpHeaders())
                                         .getBody())
                         .get("result")
                         .get("serverInfo");
@@ -590,7 +556,7 @@ class McpServerControllerTest {
         JsonNode body = mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
 
         JsonNode tools =
-                mapper.valueToTree(withFiles.handle(body, new HttpHeaders()).getBody())
+                mapper.valueToTree(withFiles.handle(body, new JaxrsHttpHeaders()).getBody())
                         .get("result")
                         .get("tools");
 
@@ -620,7 +586,7 @@ class McpServerControllerTest {
         JsonNode body = mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
 
         JsonNode tools =
-                mapper.valueToTree(withUpload.handle(body, new HttpHeaders()).getBody())
+                mapper.valueToTree(withUpload.handle(body, new JaxrsHttpHeaders()).getBody())
                         .get("result")
                         .get("tools");
 
@@ -642,7 +608,7 @@ class McpServerControllerTest {
         JsonNode body = mapper.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
 
         JsonNode tools =
-                mapper.valueToTree(controller.handle(body, new HttpHeaders()).getBody())
+                mapper.valueToTree(controller.handle(body, new JaxrsHttpHeaders()).getBody())
                         .get("result")
                         .get("tools");
 
@@ -961,6 +927,6 @@ class McpServerControllerTest {
     }
 
     private static ResponseEntity<?> call(McpServerController target, JsonNode body) {
-        return target.handle(body, new HttpHeaders());
+        return target.handle(body, new JaxrsHttpHeaders());
     }
 }

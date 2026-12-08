@@ -1,8 +1,8 @@
 package stirling.software.saas.payg.filter;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
+import stirling.software.common.annotations.ConfigurationProperties;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -21,8 +21,8 @@ import lombok.Setter;
  *       OUTPUT recording in {@code afterCompletion}. {@code null} = unbounded.
  * </ul>
  */
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConfigurationProperties(prefix = "payg.filter")
 @Getter
 @Setter

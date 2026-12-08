@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.general;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -12,6 +13,7 @@ import stirling.software.SPDF.model.api.PDFWithPageNums;
 @EqualsAndHashCode(callSuper = true)
 public class RearrangePagesRequest extends PDFWithPageNums {
 
+    @RestForm
     @Schema(
             implementation = SortTypes.class,
             description =

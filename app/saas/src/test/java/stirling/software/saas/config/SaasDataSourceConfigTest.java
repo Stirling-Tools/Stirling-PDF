@@ -1,118 +1,112 @@
 package stirling.software.saas.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-import javax.sql.DataSource;
+import java.util.HashMap;
+import java.util.Map;
 
-import org.junit.jupiter.api.AfterEach;
+import org.eclipse.microprofile.config.spi.ConfigSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedConstruction;
-import org.mockito.Mockito;
-import org.springframework.boot.jdbc.DatabaseDriver;
-import org.springframework.test.util.ReflectionTestUtils;
 
-import com.zaxxer.hikari.HikariConfig;
-import com.zaxxer.hikari.HikariDataSource;
+import io.smallrye.config.ConfigSourceContext;
+import io.smallrye.config.ConfigValue;
+
+import stirling.software.proprietary.data.support.DatabaseConfigSource;
 
 /**
- * Unit tests for {@link SaasDataSourceConfig}.
- *
- * <p>The config's {@code @Value} fields are populated via {@link ReflectionTestUtils} so the {@code
- * saasDataSource()} bean method can be exercised without a Spring context. The returned {@link
- * HikariDataSource} is created lazily (no real connection until first use), so we can assert its
- * wiring and then close it in {@code @AfterEach}.
+ * The SaaS datasource wiring formerly built by {@code SaasDataSourceConfig} (Hikari) now lives in
+ * {@link DatabaseConfigSource}'s saas branch, which maps the same keys onto the Agroal pool.
  */
 class SaasDataSourceConfigTest {
 
-    private final SaasDataSourceConfig config = new SaasDataSourceConfig();
-    private DataSource created;
+    private static final String DS = "quarkus.datasource.\"postgresql\".";
 
-    @AfterEach
-    void closePool() {
-        if (created instanceof HikariDataSource hikari) {
-            hikari.close();
-        }
-    }
+    private final Map<String, String> config = new HashMap<>();
 
     private void wireDefaults() {
-        ReflectionTestUtils.setField(config, "username", "postgres");
-        ReflectionTestUtils.setField(config, "password", "secret");
-        ReflectionTestUtils.setField(config, "maximumPoolSize", 20);
-        ReflectionTestUtils.setField(config, "minimumIdle", 5);
-        ReflectionTestUtils.setField(config, "idleTimeout", 600000L);
-        ReflectionTestUtils.setField(config, "maxLifetime", 1800000L);
-        ReflectionTestUtils.setField(config, "keepaliveTime", 300000L);
-        ReflectionTestUtils.setField(config, "applicationName", "StirlingPDF-SaaS");
-        ReflectionTestUtils.setField(
-                config, "connectionInitSql", "SET search_path TO stirling_pdf, auth, public");
+        config.put("stirling.flavor", "saas");
+        config.put("spring.datasource.username", "postgres");
+        config.put("spring.datasource.password", "secret");
+        config.put("spring.datasource.hikari.maximum-pool-size", "20");
+        config.put("spring.datasource.hikari.minimum-idle", "5");
+        config.put("spring.datasource.hikari.idle-timeout", "600000");
+        config.put("spring.datasource.hikari.max-lifetime", "1800000");
+        config.put("spring.datasource.hikari.keepalive-time", "300000");
+        config.put(
+                "spring.datasource.hikari.data-source-properties.ApplicationName",
+                "StirlingPDF-SaaS");
+        config.put(
+                "spring.datasource.hikari.connection-init-sql",
+                "SET search_path TO stirling_pdf, auth, public");
+    }
+
+    private ConfigSource build() {
+        ConfigSourceContext context = mock(ConfigSourceContext.class);
+        when(context.getValue(anyString()))
+                .thenAnswer(
+                        inv -> {
+                            String key = inv.getArgument(0);
+                            return ConfigValue.builder()
+                                    .withName(key)
+                                    .withValue(config.get(key))
+                                    .withConfigSourceOrdinal(1000)
+                                    .build();
+                        });
+        return new DatabaseConfigSource().getConfigSources(context).iterator().next();
     }
 
     @Nested
-    @DisplayName("saasDataSource - missing url guard")
+    @DisplayName("saas datasource - missing url guard")
     class MissingUrl {
 
         @Test
-        @DisplayName("throws IllegalStateException when url is null")
-        void nullUrl_throws() {
+        @DisplayName("leaves the jdbc url unset when url is null, so boot fails asking for one")
+        void nullUrl_unset() {
             wireDefaults();
-            ReflectionTestUtils.setField(config, "url", null);
 
-            assertThatThrownBy(config::saasDataSource)
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("spring.datasource.url is required");
+            ConfigSource source = build();
+
+            assertThat(source.getValue(DS + "jdbc.url")).isNull();
+            assertThat(source.getValue("stirling.persistence-unit")).isEqualTo("postgresql");
         }
 
         @Test
-        @DisplayName("throws IllegalStateException when url is blank")
-        void blankUrl_throws() {
+        @DisplayName("leaves the jdbc url unset when url is blank")
+        void blankUrl_unset() {
             wireDefaults();
-            ReflectionTestUtils.setField(config, "url", "   ");
+            config.put("spring.datasource.url", "   ");
 
-            assertThatThrownBy(config::saasDataSource)
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("saas profile");
+            assertThat(build().getValue(DS + "jdbc.url")).isNull();
         }
     }
 
     @Nested
-    @DisplayName("saasDataSource - successful wiring")
+    @DisplayName("saas datasource - successful wiring")
     class SuccessfulWiring {
 
-        // new HikariDataSource(config) eagerly opens the pool, so intercept construction and assert
-        // on the HikariConfig the bean built instead of connecting to a real Postgres.
-        private HikariConfig capture(Runnable build) {
-            HikariConfig[] holder = new HikariConfig[1];
-            try (MockedConstruction<HikariDataSource> mocked =
-                    Mockito.mockConstruction(
-                            HikariDataSource.class,
-                            (mock, ctx) -> holder[0] = (HikariConfig) ctx.arguments().get(0))) {
-                build.run();
-            }
-            return holder[0];
-        }
-
         @Test
-        @DisplayName("builds a Hikari pool with the configured properties")
+        @DisplayName("builds the pool with the configured properties")
         void buildsPool() {
             wireDefaults();
-            ReflectionTestUtils.setField(
-                    config, "url", "jdbc:postgresql://localhost:5432/stirling");
+            config.put("spring.datasource.url", "jdbc:postgresql://localhost:5432/stirling");
 
-            HikariConfig hikari = capture(config::saasDataSource);
+            ConfigSource source = build();
 
-            assertThat(hikari.getUsername()).isEqualTo("postgres");
-            assertThat(hikari.getPassword()).isEqualTo("secret");
-            assertThat(hikari.getMaximumPoolSize()).isEqualTo(20);
-            assertThat(hikari.getMinimumIdle()).isEqualTo(5);
-            assertThat(hikari.getIdleTimeout()).isEqualTo(600000L);
-            assertThat(hikari.getMaxLifetime()).isEqualTo(1800000L);
-            assertThat(hikari.getKeepaliveTime()).isEqualTo(300000L);
-            assertThat(hikari.getDriverClassName())
-                    .isEqualTo(DatabaseDriver.POSTGRESQL.getDriverClassName());
-            assertThat(hikari.getConnectionInitSql())
+            assertThat(source.getValue(DS + "username")).isEqualTo("postgres");
+            assertThat(source.getValue(DS + "password")).isEqualTo("secret");
+            assertThat(source.getValue(DS + "jdbc.max-size")).isEqualTo("20");
+            assertThat(source.getValue(DS + "jdbc.min-size")).isEqualTo("5");
+            assertThat(source.getValue(DS + "jdbc.idle-removal-interval")).isEqualTo("PT600.0S");
+            assertThat(source.getValue(DS + "jdbc.max-lifetime")).isEqualTo("PT1800.0S");
+            assertThat(source.getValue(DS + "jdbc.background-validation-interval"))
+                    .isEqualTo("PT300.0S");
+            assertThat(source.getValue(DS + "active")).isEqualTo("true");
+            assertThat(source.getValue(DS + "jdbc.new-connection-sql"))
                     .isEqualTo("SET search_path TO stirling_pdf, auth, public");
         }
 
@@ -120,38 +114,33 @@ class SaasDataSourceConfigTest {
         @DisplayName("appends ApplicationName to a url that has no query string")
         void appendsApplicationName_noQuery() {
             wireDefaults();
-            ReflectionTestUtils.setField(
-                    config, "url", "jdbc:postgresql://localhost:5432/stirling");
+            config.put("spring.datasource.url", "jdbc:postgresql://localhost:5432/stirling");
 
-            HikariConfig hikari = capture(config::saasDataSource);
-
-            assertThat(hikari.getJdbcUrl()).contains("?ApplicationName=StirlingPDF-SaaS");
+            assertThat(build().getValue(DS + "jdbc.url"))
+                    .contains("?ApplicationName=StirlingPDF-SaaS");
         }
 
         @Test
         @DisplayName("appends ApplicationName with '&' when url already has a query string")
         void appendsApplicationName_existingQuery() {
             wireDefaults();
-            ReflectionTestUtils.setField(
-                    config, "url", "jdbc:postgresql://localhost:5432/stirling?sslmode=require");
+            config.put(
+                    "spring.datasource.url",
+                    "jdbc:postgresql://localhost:5432/stirling?sslmode=require");
 
-            HikariConfig hikari = capture(config::saasDataSource);
-
-            assertThat(hikari.getJdbcUrl()).contains("&ApplicationName=StirlingPDF-SaaS");
+            assertThat(build().getValue(DS + "jdbc.url"))
+                    .contains("&ApplicationName=StirlingPDF-SaaS");
         }
 
         @Test
         @DisplayName("does not duplicate ApplicationName when already present (case-insensitive)")
         void doesNotDuplicateApplicationName() {
             wireDefaults();
-            ReflectionTestUtils.setField(
-                    config,
-                    "url",
+            config.put(
+                    "spring.datasource.url",
                     "jdbc:postgresql://localhost:5432/stirling?applicationname=Existing");
 
-            HikariConfig hikari = capture(config::saasDataSource);
-
-            assertThat(hikari.getJdbcUrl())
+            assertThat(build().getValue(DS + "jdbc.url"))
                     .isEqualTo(
                             "jdbc:postgresql://localhost:5432/stirling?applicationname=Existing");
         }
@@ -160,26 +149,21 @@ class SaasDataSourceConfigTest {
         @DisplayName("skips connection-init-sql when blank")
         void blankConnectionInitSql_notSet() {
             wireDefaults();
-            ReflectionTestUtils.setField(
-                    config, "url", "jdbc:postgresql://localhost:5432/stirling");
-            ReflectionTestUtils.setField(config, "connectionInitSql", "   ");
+            config.put("spring.datasource.url", "jdbc:postgresql://localhost:5432/stirling");
+            config.put("spring.datasource.hikari.connection-init-sql", "   ");
 
-            HikariConfig hikari = capture(config::saasDataSource);
-
-            assertThat(hikari.getConnectionInitSql()).isNull();
+            assertThat(build().getValue(DS + "jdbc.new-connection-sql")).isNull();
         }
 
         @Test
-        @DisplayName("skips connection-init-sql when null")
-        void nullConnectionInitSql_notSet() {
+        @DisplayName("uses the default connection-init-sql when unset")
+        void nullConnectionInitSql_default() {
             wireDefaults();
-            ReflectionTestUtils.setField(
-                    config, "url", "jdbc:postgresql://localhost:5432/stirling");
-            ReflectionTestUtils.setField(config, "connectionInitSql", null);
+            config.put("spring.datasource.url", "jdbc:postgresql://localhost:5432/stirling");
+            config.remove("spring.datasource.hikari.connection-init-sql");
 
-            HikariConfig hikari = capture(config::saasDataSource);
-
-            assertThat(hikari.getConnectionInitSql()).isNull();
+            assertThat(build().getValue(DS + "jdbc.new-connection-sql"))
+                    .isEqualTo("SET search_path TO stirling_pdf, auth, public");
         }
     }
 }

@@ -25,15 +25,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -74,8 +74,8 @@ class ToSinglePageControllerTest {
     }
 
     private PDFFile requestFor(String filename, byte[] pdfBytes) {
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", filename, MediaType.APPLICATION_PDF_VALUE, pdfBytes);
         PDFFile request = new PDFFile();
         request.setFileInput(file);
@@ -253,7 +253,7 @@ class ToSinglePageControllerTest {
 
             String disposition =
                     response.getHeaders()
-                            .getFirst(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION);
+                            .getFirst(stirling.software.common.web.HttpHeaders.CONTENT_DISPOSITION);
             assertNotNull(disposition);
             assertTrue(
                     disposition.contains("MyReport.pdf"),
@@ -264,9 +264,9 @@ class ToSinglePageControllerTest {
         @DisplayName("Null original filename does not throw and yields a default name")
         void nullOriginalFilename() throws Exception {
             byte[] pdfBytes = createPdf(PDRectangle.A4);
-            // MockMultipartFile with a null original filename.
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            // InMemoryMultipartFile with a null original filename.
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", null, MediaType.APPLICATION_PDF_VALUE, pdfBytes);
             PDFFile request = new PDFFile();
             request.setFileInput(file);
@@ -276,10 +276,11 @@ class ToSinglePageControllerTest {
 
             assertEquals(200, response.getStatusCode().value());
             assertNotNull(response.getBody());
-            // MockMultipartFile maps a null name to "", so the base is empty -> leading underscore.
+            // InMemoryMultipartFile maps a null name to "", so the base is empty -> leading
+            // underscore.
             String disposition =
                     response.getHeaders()
-                            .getFirst(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION);
+                            .getFirst(stirling.software.common.web.HttpHeaders.CONTENT_DISPOSITION);
             assertNotNull(disposition);
             assertTrue(
                     disposition.contains("filename=\".pdf\""),

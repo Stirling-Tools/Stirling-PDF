@@ -13,30 +13,30 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestQuery;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.audit.AuditEventType;
+import stirling.software.proprietary.data.Page;
+import stirling.software.proprietary.data.PageRequest;
+import stirling.software.proprietary.data.Pageable;
+import stirling.software.proprietary.data.Sort;
 import stirling.software.proprietary.model.api.audit.AuditDataRequest;
 import stirling.software.proprietary.model.api.audit.AuditDataResponse;
 import stirling.software.proprietary.model.api.audit.AuditExportRequest;
@@ -50,9 +50,10 @@ import tools.jackson.databind.ObjectMapper;
 
 /** REST endpoints for the audit dashboard. */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/audit")
-@PreAuthorize("hasRole('ADMIN')")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/audit")
+@RolesAllowed({"ROLE_ADMIN"})
 @RequiredArgsConstructor
 @EnterpriseEndpoint
 @Tag(name = "Audit", description = "Only Enterprise - Audit related operations")
@@ -62,9 +63,10 @@ public class AuditDashboardController {
     private final ObjectMapper objectMapper;
 
     /** Get audit events data for the dashboard tables. */
-    @GetMapping("/data")
+    @GET
+    @Path("/data")
     @Operation(summary = "Get audit events data")
-    public AuditDataResponse getAuditData(@ParameterObject AuditDataRequest request) {
+    public AuditDataResponse getAuditData(@BeanParam AuditDataRequest request) {
 
         Pageable pageable =
                 PageRequest.of(
@@ -114,14 +116,16 @@ public class AuditDashboardController {
     }
 
     /** Get statistics for charts (last X days). Existing behavior preserved. */
-    @GetMapping("/stats")
+    @GET
+    @Path("/stats")
     @Operation(summary = "Get audit statistics for the last N days")
     public AuditStatsResponse getAuditStats(
             @Schema(
                             description = "Number of days to look back for audit events",
                             example = "7",
-                            requiredMode = Schema.RequiredMode.REQUIRED)
-                    @RequestParam(value = "days", defaultValue = "7")
+                            required = true)
+                    @RestQuery
+                    @DefaultValue("7")
                     int days) {
 
         // Get events from the last X days
@@ -199,7 +203,8 @@ public class AuditDashboardController {
     // }
 
     /** Get all unique event types from the database for filtering. */
-    @GetMapping("/types")
+    @GET
+    @Path("/types")
     @Operation(summary = "Get all unique audit event types")
     public List<String> getAuditTypes() {
         // Get distinct event types from the database
@@ -218,9 +223,10 @@ public class AuditDashboardController {
     }
 
     /** Export audit data as CSV. */
-    @GetMapping("/export/csv")
+    @GET
+    @Path("/export/csv")
     @Operation(summary = "Export audit data as CSV")
-    public ResponseEntity<byte[]> exportAuditData(@ParameterObject AuditExportRequest request) {
+    public ResponseEntity<byte[]> exportAuditData(@BeanParam AuditExportRequest request) {
 
         List<PersistentAuditEvent> events = getAuditEventsByCriteria(request);
 
@@ -249,9 +255,10 @@ public class AuditDashboardController {
     }
 
     /** Export audit data as JSON. */
-    @GetMapping("/export/json")
+    @GET
+    @Path("/export/json")
     @Operation(summary = "Export audit data as JSON")
-    public ResponseEntity<byte[]> exportAuditDataJson(@ParameterObject AuditExportRequest request) {
+    public ResponseEntity<byte[]> exportAuditDataJson(@BeanParam AuditExportRequest request) {
 
         List<PersistentAuditEvent> events = getAuditEventsByCriteria(request);
 
@@ -309,17 +316,19 @@ public class AuditDashboardController {
     // }
 
     /** Cleanup endpoints data before a certain date */
-    @DeleteMapping("/cleanup/before")
+    @DELETE
+    @Path("/cleanup/before")
     @Operation(
             summary = "Cleanup audit events before a certain date",
             description = "Deletes all audit events before the specified date.")
     public Map<String, Object> cleanupBefore(
-            @RequestParam(value = "date", required = true)
+            @NotNull
                     @Schema(
                             description = "The cutoff date for cleanup",
                             example = "2025-01-01",
                             format = "date")
-                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                    @NotNull
+                    @RestQuery
                     LocalDate date) {
         if (date != null && !date.isAfter(LocalDate.now())) {
             Instant cutoff = date.atStartOfDay(ZoneId.systemDefault()).toInstant();

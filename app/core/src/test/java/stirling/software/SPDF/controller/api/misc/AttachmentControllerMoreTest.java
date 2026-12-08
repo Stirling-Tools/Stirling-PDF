@@ -28,13 +28,6 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.controller.api.converters.ConvertPDFToPDFA;
 import stirling.software.SPDF.model.api.misc.AttachmentInfo;
@@ -43,10 +36,17 @@ import stirling.software.SPDF.model.api.misc.ExtractAttachmentsRequest;
 import stirling.software.SPDF.model.api.misc.ListAttachmentsRequest;
 import stirling.software.SPDF.model.api.misc.RenameAttachmentRequest;
 import stirling.software.SPDF.service.AttachmentServiceInterface;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -95,8 +95,8 @@ class AttachmentControllerMoreTest {
                         });
     }
 
-    private static MockMultipartFile pdf() {
-        return new MockMultipartFile(
+    private static InMemoryMultipartFile pdf() {
+        return new InMemoryMultipartFile(
                 "fileInput", "doc.pdf", MediaType.APPLICATION_PDF_VALUE, "pdf".getBytes());
     }
 
@@ -342,7 +342,7 @@ class AttachmentControllerMoreTest {
         @DisplayName("rejects an empty attachment entry")
         void emptyAttachmentEntryThrows() {
             MultipartFile empty =
-                    new MockMultipartFile("attachment", "empty.txt", "text/plain", new byte[0]);
+                    new InMemoryMultipartFile("attachment", "empty.txt", "text/plain", new byte[0]);
             stirling.software.SPDF.model.api.misc.AddAttachmentRequest request =
                     new stirling.software.SPDF.model.api.misc.AddAttachmentRequest();
             request.setFileInput(pdf());

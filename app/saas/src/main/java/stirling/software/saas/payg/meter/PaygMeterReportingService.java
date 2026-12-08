@@ -1,17 +1,16 @@
 package stirling.software.saas.payg.meter;
 
+import java.util.Optional;
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.saas.config.SaasHttpClient;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -40,14 +39,14 @@ import stirling.software.saas.payg.repository.PaygMeterEventLogRepository;
  * blank, this service no-ops at WARN-debug level — useful for SaaS smoke tests that don't want to
  * touch the real edge function.
  */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @Slf4j
 public class PaygMeterReportingService {
 
     private final String endpoint;
     private final String authToken;
-    private final RestTemplate restTemplate;
+    private final SaasHttpClient httpClient;
     private final PaygMeterEventLogRepository eventLogRepository;
     private final Counter errorsCounter;
 
@@ -55,14 +54,16 @@ public class PaygMeterReportingService {
     private static final int MAX_ERROR_BODY = 4000;
 
     public PaygMeterReportingService(
-            @Value("${payg.meter.endpoint:}") String endpoint,
-            @Value("${payg.meter.auth-token:}") String authToken,
-            RestTemplate saasRestTemplate,
+            @ConfigProperty(name = "payg.meter.endpoint") Optional<String> endpointOpt,
+            @ConfigProperty(name = "payg.meter.auth-token") Optional<String> authTokenOpt,
+            SaasHttpClient httpClient,
             PaygMeterEventLogRepository eventLogRepository,
             MeterRegistry meterRegistry) {
+        String authToken = authTokenOpt.orElse("");
+        String endpoint = endpointOpt.orElse("");
         this.endpoint = endpoint;
         this.authToken = authToken;
-        this.restTemplate = saasRestTemplate;
+        this.httpClient = httpClient;
         this.eventLogRepository = eventLogRepository;
         this.errorsCounter =
                 Counter.builder("payg.meter.errors")
@@ -172,11 +173,7 @@ public class PaygMeterReportingService {
                             Map.of("category", category == null ? "UNKNOWN" : category.name()));
 
             ResponseEntity<String> response =
-                    restTemplate.exchange(
-                            endpoint,
-                            HttpMethod.POST,
-                            new HttpEntity<>(body, headers),
-                            String.class);
+                    httpClient.postJson(endpoint, body, headers);
 
             if (response.getStatusCode().is2xxSuccessful()) {
                 return PostOutcome.ok();

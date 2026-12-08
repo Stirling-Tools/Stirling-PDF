@@ -25,10 +25,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.stereotype.Service;
+
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +39,7 @@ import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.config.EndpointConfiguration.DisableReason;
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.proprietary.formdetection.catalog.ModelCatalogService;
 import stirling.software.proprietary.formdetection.inference.UnloadableModel;
@@ -49,7 +52,8 @@ import stirling.software.proprietary.formdetection.model.ModelStatusResponse;
  * published by atomic rename into a mounted volume so it survives container restarts.
  */
 @Slf4j
-@Service
+@Startup
+@ApplicationScoped
 @RequiredArgsConstructor
 public class FormDetectionModelManager {
 
@@ -100,7 +104,7 @@ public class FormDetectionModelManager {
      * Resolved lazily and by interface: the ONNX engine is absent from builds without onnxruntime,
      * and an eager or concrete-typed dependency would fail startup there.
      */
-    private final ObjectProvider<UnloadableModel> engineProvider;
+    private final Instance<UnloadableModel> engineProvider;
 
     private final AtomicBoolean installing = new AtomicBoolean(false);
     private volatile FormDetectionStatus state = FormDetectionStatus.NOT_INSTALLED;
@@ -433,7 +437,7 @@ public class FormDetectionModelManager {
      * unchanged, so without this the engine keeps serving the pre-swap session.
      */
     private void invalidateEngine() {
-        engineProvider.ifAvailable(UnloadableModel::unload);
+        Beans.ifAvailable(engineProvider, UnloadableModel::unload);
     }
 
     /** SHA-256 of an existing model file as lowercase hex, or {@code null} if it cannot be read. */

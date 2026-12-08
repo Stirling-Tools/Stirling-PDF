@@ -26,9 +26,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
-import org.springframework.beans.factory.ObjectProvider;
 
 import com.sun.net.httpserver.HttpServer;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.config.EndpointConfiguration.DisableReason;
@@ -50,8 +51,8 @@ class FormDetectionModelManagerTest {
 
     /** Stands in for a build with no ONNX engine bean, which is the default packaging. */
     @SuppressWarnings("unchecked")
-    private static ObjectProvider<UnloadableModel> noEngine() {
-        return Mockito.mock(ObjectProvider.class);
+    private static Instance<UnloadableModel> noEngine() {
+        return Mockito.mock(Instance.class);
     }
 
     @BeforeEach

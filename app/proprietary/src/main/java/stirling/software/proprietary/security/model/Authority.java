@@ -5,7 +5,6 @@ import java.io.Serializable;
 
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
-import org.springframework.security.core.GrantedAuthority;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -22,6 +21,8 @@ import jakarta.persistence.Table;
 
 import lombok.Getter;
 import lombok.Setter;
+
+import stirling.software.common.security.GrantedAuthority;
 
 @Entity
 @Table(

@@ -5,8 +5,9 @@ import static org.assertj.core.api.Assertions.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("OverlayImageRequest")
 class OverlayImageRequestTest {
@@ -35,7 +36,7 @@ class OverlayImageRequestTest {
         void allFieldsRoundTrip() {
             OverlayImageRequest req = new OverlayImageRequest();
             MultipartFile image =
-                    new MockMultipartFile("imageFile", "o.png", "image/png", new byte[] {7});
+                    new InMemoryMultipartFile("imageFile", "o.png", "image/png", new byte[] {7});
             req.setImageFile(image);
             req.setX(12.5f);
             req.setY(34.25f);

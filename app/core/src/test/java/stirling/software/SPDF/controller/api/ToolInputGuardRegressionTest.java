@@ -7,7 +7,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.controller.api.misc.StampController;
 import stirling.software.SPDF.controller.api.security.WatermarkController;
@@ -16,6 +15,7 @@ import stirling.software.SPDF.model.api.misc.AddStampRequest;
 import stirling.software.SPDF.model.api.security.AddWatermarkRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
 
 class ToolInputGuardRegressionTest {
     private final CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
@@ -27,9 +27,10 @@ class ToolInputGuardRegressionTest {
     void emptyStampImageIsAnInputError(String type) {
         AddStampRequest request = new AddStampRequest();
         request.setFileInput(
-                new MockMultipartFile("fileInput", "in.pdf", "application/pdf", new byte[] {1}));
+                new InMemoryMultipartFile(
+                        "fileInput", "in.pdf", "application/pdf", new byte[] {1}));
         request.setStampType(type);
-        request.setStampImage(new MockMultipartFile("stampImage", new byte[0]));
+        request.setStampImage(new InMemoryMultipartFile("stampImage", new byte[0]));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new StampController(factory, temps).addStamp(request));
@@ -42,9 +43,10 @@ class ToolInputGuardRegressionTest {
     void emptyWatermarkImageIsAnInputError(String type) {
         AddWatermarkRequest request = new AddWatermarkRequest();
         request.setFileInput(
-                new MockMultipartFile("fileInput", "in.pdf", "application/pdf", new byte[] {1}));
+                new InMemoryMultipartFile(
+                        "fileInput", "in.pdf", "application/pdf", new byte[] {1}));
         request.setWatermarkType(type);
-        request.setWatermarkImage(new MockMultipartFile("watermarkImage", new byte[0]));
+        request.setWatermarkImage(new InMemoryMultipartFile("watermarkImage", new byte[0]));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new WatermarkController(factory, temps).addWatermark(request));

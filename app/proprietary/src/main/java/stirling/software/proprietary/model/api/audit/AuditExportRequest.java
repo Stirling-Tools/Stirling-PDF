@@ -1,6 +1,7 @@
 package stirling.software.proprietary.model.api.audit;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestQuery;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -17,10 +18,11 @@ import stirling.software.proprietary.security.config.EnterpriseEndpoint;
 @EqualsAndHashCode(callSuper = true)
 public class AuditExportRequest extends AuditDateExportRequest {
 
+    @RestQuery
     @Schema(
             description = "Audit event type to filter by",
             example = "USER_LOGIN",
-            allowableValues = {
+            enumeration = {
                 "USER_LOGIN",
                 "USER_LOGOUT",
                 "USER_FAILED_LOGIN",
@@ -32,6 +34,7 @@ public class AuditExportRequest extends AuditDateExportRequest {
             })
     private String type;
 
+    @RestQuery
     @Schema(description = "Principal (username) to filter by", example = "admin")
     private String principal;
 }

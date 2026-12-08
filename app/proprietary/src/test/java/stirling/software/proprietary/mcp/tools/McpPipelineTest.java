@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -24,18 +25,19 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.enterprise.inject.Instance;
+
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.InternalApiClient;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultiValueMap;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.mcp.McpAutomations;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.catalog.McpToolCatalog;
@@ -82,7 +84,7 @@ class McpPipelineTest {
                     provider(null),
                     provider(null),
                     provider(null),
-                    new org.springframework.core.env.StandardEnvironment());
+                    new stirling.software.proprietary.testsupport.MockEnvironment());
 
     @BeforeEach
     void setUp() throws Exception {
@@ -347,7 +349,7 @@ class McpPipelineTest {
         when(policies.listPolicies()).thenReturn(List.of(policy));
         when(policies.trigger("p1"))
                 .thenReturn(
-                        org.springframework.http.ResponseEntity.ok(
+                        stirling.software.common.web.ResponseEntity.ok(
                                 new stirling.software.proprietary.policy.engine.SweepOutcome(
                                         List.of(), 3, 3, 0, 0, 0)));
         McpAutomationTrigger trigger =
@@ -912,9 +914,9 @@ class McpPipelineTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> ObjectProvider<T> provider(T bean) {
-        ObjectProvider<T> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(bean);
+    private static <T> Instance<T> provider(T bean) {
+        Instance<T> provider = mock(Instance.class);
+        stubAvailable(provider, bean);
         return provider;
     }
 

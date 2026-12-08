@@ -20,15 +20,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.general.RotatePDFRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 public class RotationControllerTest {
@@ -57,8 +57,8 @@ public class RotationControllerTest {
     @Test
     public void testRotatePDF() throws IOException {
         // Create a mock file
-        MockMultipartFile mockFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile mockFile =
+                new InMemoryMultipartFile(
                         "file", "test.pdf", MediaType.APPLICATION_PDF_VALUE, new byte[] {1, 2, 3});
         RotatePDFRequest request = new RotatePDFRequest();
         request.setFileInput(mockFile);
@@ -86,8 +86,8 @@ public class RotationControllerTest {
     @Test
     public void testRotatePDFInvalidAngle() {
         // Create a mock file
-        MockMultipartFile mockFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile mockFile =
+                new InMemoryMultipartFile(
                         "file", "test.pdf", MediaType.APPLICATION_PDF_VALUE, new byte[] {1, 2, 3});
         RotatePDFRequest request = new RotatePDFRequest();
         request.setFileInput(mockFile);

@@ -4,22 +4,26 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.regex.Pattern;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.model.api.ai.Verdict;
 import stirling.software.proprietary.service.AiFeatureGate;
 import stirling.software.proprietary.service.AiToolInputValidator;
@@ -42,8 +46,9 @@ import stirling.software.proprietary.service.MathAuditorOrchestrator;
  * <p>The raw PDF never leaves Java. Python receives only structured text and CSV data.
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/ai/tools")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/ai/tools")
 @RequiredArgsConstructor
 @Tag(name = "AI Tools", description = "Dispatchable AI-backed tools.")
 public class MathAuditorAgentController {
@@ -52,7 +57,9 @@ public class MathAuditorAgentController {
     private final MathAuditorOrchestrator orchestrator;
     private final AiFeatureGate aiFeatureGate;
 
-    @PostMapping(value = "/math-auditor-agent", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/math-auditor-agent")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Validate mathematical calculations in a PDF",
             description =
@@ -70,15 +77,18 @@ public class MathAuditorAgentController {
                     caller.
                     """)
     public ResponseEntity<Verdict> mathAuditorAgent(
-            @Parameter(description = "The PDF document to audit", required = true)
-                    @RequestParam("fileInput")
-                    MultipartFile fileInput,
+            @NotNull
+                    @Parameter(description = "The PDF document to audit", required = true)
+                    @RestForm("fileInput")
+                    FileUpload fileInputUpload,
             @Parameter(
                             description =
                                     "Arithmetic tolerance — differences smaller than this are"
                                             + " ignored (default: 0.01)")
-                    @RequestParam(value = "tolerance", defaultValue = "0.01")
+                    @RestForm
+                    @DefaultValue("0.01")
                     BigDecimal tolerance) {
+        MultipartFile fileInput = MultipartFiles.of(fileInputUpload);
         aiFeatureGate.requireMathAuditor();
 
         AiToolInputValidator.validatePdfUpload(fileInput);

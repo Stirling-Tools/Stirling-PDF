@@ -32,16 +32,16 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.AddPageNumbersRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class PageNumbersControllerTest {
@@ -73,7 +73,7 @@ class PageNumbersControllerTest {
 
     // ---- helpers ----------------------------------------------------------
 
-    private MockMultipartFile createPdf(int pages, String filename) throws IOException {
+    private InMemoryMultipartFile createPdf(int pages, String filename) throws IOException {
         Path path = tempDir.resolve("source-" + System.nanoTime() + ".pdf");
         try (PDDocument doc = new PDDocument()) {
             for (int i = 0; i < pages; i++) {
@@ -81,11 +81,11 @@ class PageNumbersControllerTest {
             }
             doc.save(path.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", filename, MediaType.APPLICATION_PDF_VALUE, Files.readAllBytes(path));
     }
 
-    private AddPageNumbersRequest baseRequest(MockMultipartFile file) {
+    private AddPageNumbersRequest baseRequest(InMemoryMultipartFile file) {
         AddPageNumbersRequest request = new AddPageNumbersRequest();
         request.setFileInput(file);
         request.setFontSize(12f);
@@ -112,7 +112,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Single-page PDF returns OK with a non-empty PDF body")
         void singlePage_returnsOkWithBody() throws Exception {
-            MockMultipartFile file = createPdf(1, "doc.pdf");
+            InMemoryMultipartFile file = createPdf(1, "doc.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
 
@@ -131,7 +131,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Numbers use one embedded font subset and are tagged as pagination artifacts")
         void embedsSubsetFontAndTagsArtifact() throws Exception {
-            MockMultipartFile file = createPdf(3, "doc.pdf");
+            InMemoryMultipartFile file = createPdf(3, "doc.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
 
@@ -162,7 +162,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Worded labels in an untagged PDF are left unmarked")
         void wordedLabelUntaggedIsUnmarked() throws Exception {
-            MockMultipartFile file = createPdf(1, "doc.pdf");
+            InMemoryMultipartFile file = createPdf(1, "doc.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setCustomText("ABC{n}");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -176,7 +176,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("A numeric filename label is still tagged as a pagination artifact")
         void numericFilenameLabelIsArtifact() throws Exception {
-            MockMultipartFile file = createPdf(1, "2026.pdf");
+            InMemoryMultipartFile file = createPdf(1, "2026.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setCustomText("{filename}-{n}");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -190,7 +190,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Multi-page PDF with default 'all' pages numbers every page")
         void multiPage_allPages() throws Exception {
-            MockMultipartFile file = createPdf(5, "multi.pdf");
+            InMemoryMultipartFile file = createPdf(5, "multi.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             PDDocument doc = Loader.loadPDF(file.getBytes());
             when(pdfDocumentFactory.load(file)).thenReturn(doc);
@@ -208,7 +208,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Content-Disposition attachment filename carries the source name")
         void responseHasAttachmentFilename() throws Exception {
-            MockMultipartFile file = createPdf(1, "report.pdf");
+            InMemoryMultipartFile file = createPdf(1, "report.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
 
@@ -230,7 +230,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Explicit subset of pages still returns all pages in output")
         void specificPages() throws Exception {
-            MockMultipartFile file = createPdf(4, "sel.pdf");
+            InMemoryMultipartFile file = createPdf(4, "sel.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setPagesToNumber("1,3");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -246,7 +246,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Range expression is accepted")
         void rangeExpression() throws Exception {
-            MockMultipartFile file = createPdf(6, "range.pdf");
+            InMemoryMultipartFile file = createPdf(6, "range.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setPagesToNumber("2-4");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -260,7 +260,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Null pagesToNumber defaults to 'all'")
         void nullPagesDefaultsToAll() throws Exception {
-            MockMultipartFile file = createPdf(2, "nullpages.pdf");
+            InMemoryMultipartFile file = createPdf(2, "nullpages.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setPagesToNumber(null);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -274,7 +274,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Empty pagesToNumber defaults to 'all'")
         void emptyPagesDefaultsToAll() throws Exception {
-            MockMultipartFile file = createPdf(2, "emptypages.pdf");
+            InMemoryMultipartFile file = createPdf(2, "emptypages.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setPagesToNumber("");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -296,7 +296,7 @@ class PageNumbersControllerTest {
         @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9})
         @DisplayName("All nine positions render successfully")
         void allPositions(int position) throws Exception {
-            MockMultipartFile file = createPdf(1, "pos.pdf");
+            InMemoryMultipartFile file = createPdf(1, "pos.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setPosition(position);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -311,7 +311,7 @@ class PageNumbersControllerTest {
         @ValueSource(ints = {-5, 0, 10, 100})
         @DisplayName("Out-of-range positions are clamped and still render")
         void outOfRangePositionsClamped(int position) throws Exception {
-            MockMultipartFile file = createPdf(1, "posclamp.pdf");
+            InMemoryMultipartFile file = createPdf(1, "posclamp.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setPosition(position);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -333,7 +333,7 @@ class PageNumbersControllerTest {
         @ValueSource(strings = {"small", "medium", "large", "x-large", "X-LARGE", "unknown"})
         @DisplayName("Known and unknown margins are accepted")
         void margins(String margin) throws Exception {
-            MockMultipartFile file = createPdf(1, "margin.pdf");
+            InMemoryMultipartFile file = createPdf(1, "margin.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setCustomMargin(margin);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -347,7 +347,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Null margin falls back to default factor")
         void nullMargin() throws Exception {
-            MockMultipartFile file = createPdf(1, "nullmargin.pdf");
+            InMemoryMultipartFile file = createPdf(1, "nullmargin.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setCustomMargin(null);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -369,7 +369,7 @@ class PageNumbersControllerTest {
         @ValueSource(strings = {"helvetica", "courier", "times", "TIMES", "anythingelse"})
         @DisplayName("Known and unknown font types render (unknown falls back to Helvetica)")
         void fontTypes(String font) throws Exception {
-            MockMultipartFile file = createPdf(1, "font.pdf");
+            InMemoryMultipartFile file = createPdf(1, "font.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setFontType(font);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -383,7 +383,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Null font type falls back to Helvetica")
         void nullFontType() throws Exception {
-            MockMultipartFile file = createPdf(1, "nullfont.pdf");
+            InMemoryMultipartFile file = createPdf(1, "nullfont.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setFontType(null);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -404,7 +404,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Valid hex color renders")
         void validHexColor() throws Exception {
-            MockMultipartFile file = createPdf(1, "color.pdf");
+            InMemoryMultipartFile file = createPdf(1, "color.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setFontColor("#FF0000");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -418,7 +418,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Invalid hex color falls back to black and still renders")
         void invalidHexColorFallsBackToBlack() throws Exception {
-            MockMultipartFile file = createPdf(1, "badcolor.pdf");
+            InMemoryMultipartFile file = createPdf(1, "badcolor.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setFontColor("not-a-color");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -432,7 +432,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Null font color uses default black")
         void nullColor() throws Exception {
-            MockMultipartFile file = createPdf(1, "nullcolor.pdf");
+            InMemoryMultipartFile file = createPdf(1, "nullcolor.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setFontColor(null);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -446,7 +446,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Blank/whitespace font color uses default black")
         void blankColor() throws Exception {
-            MockMultipartFile file = createPdf(1, "blankcolor.pdf");
+            InMemoryMultipartFile file = createPdf(1, "blankcolor.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setFontColor("   ");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -467,7 +467,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Null custom text defaults to {n}")
         void nullCustomText() throws Exception {
-            MockMultipartFile file = createPdf(2, "nulltext.pdf");
+            InMemoryMultipartFile file = createPdf(2, "nulltext.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setCustomText(null);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -481,7 +481,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Empty custom text defaults to {n}")
         void emptyCustomText() throws Exception {
-            MockMultipartFile file = createPdf(2, "emptytext.pdf");
+            InMemoryMultipartFile file = createPdf(2, "emptytext.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setCustomText("");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -495,7 +495,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Custom text with {n}, {total} and {filename} placeholders renders")
         void placeholders() throws Exception {
-            MockMultipartFile file = createPdf(3, "myfile.pdf");
+            InMemoryMultipartFile file = createPdf(3, "myfile.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setCustomText("Page {n} of {total} - {filename}");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -511,7 +511,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Literal custom text without placeholders renders")
         void literalText() throws Exception {
-            MockMultipartFile file = createPdf(1, "literal.pdf");
+            InMemoryMultipartFile file = createPdf(1, "literal.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setCustomText("Confidential");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -532,7 +532,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Zero-pad width produces Bates-style padded numbers without error")
         void zeroPadBatesStamping() throws Exception {
-            MockMultipartFile file = createPdf(3, "bates.pdf");
+            InMemoryMultipartFile file = createPdf(3, "bates.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setZeroPad(5);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -546,7 +546,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Zero zero-pad uses unpadded numbers")
         void zeroPadDisabled() throws Exception {
-            MockMultipartFile file = createPdf(2, "nopad.pdf");
+            InMemoryMultipartFile file = createPdf(2, "nopad.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setZeroPad(0);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -560,7 +560,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Custom starting number is honored")
         void customStartingNumber() throws Exception {
-            MockMultipartFile file = createPdf(3, "start.pdf");
+            InMemoryMultipartFile file = createPdf(3, "start.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             request.setStartingNumber(100);
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -581,7 +581,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("Filename without extension is handled for {filename} placeholder")
         void filenameWithoutExtension() throws Exception {
-            MockMultipartFile file = createPdf(1, "no_extension");
+            InMemoryMultipartFile file = createPdf(1, "no_extension");
             AddPageNumbersRequest request = baseRequest(file);
             request.setCustomText("{filename}");
             when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
@@ -602,7 +602,7 @@ class PageNumbersControllerTest {
         @Test
         @DisplayName("IOException from document load propagates")
         void loadIOExceptionPropagates() throws Exception {
-            MockMultipartFile file = createPdf(1, "err.pdf");
+            InMemoryMultipartFile file = createPdf(1, "err.pdf");
             AddPageNumbersRequest request = baseRequest(file);
             when(pdfDocumentFactory.load(file)).thenThrow(new IOException("corrupt pdf"));
 

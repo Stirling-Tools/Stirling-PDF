@@ -24,13 +24,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import jakarta.mail.MessagingException;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionDefinition;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.EmailService;
 import stirling.software.proprietary.storage.model.ShareAccessRole;
@@ -63,7 +62,9 @@ class SigningNotificationListenerTest {
     void setUp() {
         lenient()
                 .when(transactionManager.getTransaction(any()))
-                .thenReturn(new SimpleTransactionStatus());
+                .thenReturn(
+                        org.mockito.Mockito.mock(
+                                stirling.software.proprietary.data.TransactionStatus.class));
         properties.getSystem().setFrontendUrl(BASE + "/");
         listener =
                 new SigningNotificationListener(

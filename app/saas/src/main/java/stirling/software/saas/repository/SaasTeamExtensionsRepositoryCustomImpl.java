@@ -3,12 +3,12 @@ package stirling.software.saas.repository;
 import org.hibernate.query.NativeQuery;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 
 /** See {@link SaasTeamExtensionsRepositoryCustom}. */
+@jakarta.enterprise.context.ApplicationScoped
 class SaasTeamExtensionsRepositoryCustomImpl implements SaasTeamExtensionsRepositoryCustom {
 
-    @PersistenceContext private EntityManager entityManager;
+    @jakarta.inject.Inject private EntityManager entityManager;
 
     @Override
     public int incrementSeatsUsed(Long teamId) {

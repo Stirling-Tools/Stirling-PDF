@@ -17,9 +17,7 @@ import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.aspectj.lang.ProceedingJoinPoint;
-import org.aspectj.lang.Signature;
-import org.aspectj.lang.reflect.MethodSignature;
+import org.jboss.resteasy.reactive.RestQuery;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -32,8 +30,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
+
+import jakarta.interceptor.InvocationContext;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
@@ -45,6 +47,7 @@ import stirling.software.proprietary.service.AuditService;
 import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
+@Path("")
 class ControllerAuditAspectTest {
 
     @Mock private AuditService auditService;
@@ -64,14 +67,12 @@ class ControllerAuditAspectTest {
         MDC.clear();
     }
 
-    private ProceedingJoinPoint joinPointFor(String methodName) throws Exception {
-        ProceedingJoinPoint jp = mock(ProceedingJoinPoint.class);
-        MethodSignature sig = mock(MethodSignature.class);
+    private InvocationContext joinPointFor(String methodName) throws Exception {
+        InvocationContext jp = mock(InvocationContext.class);
         Method method = SampleController.class.getMethod(methodName);
-        lenient().when(jp.getSignature()).thenReturn((Signature) sig);
-        lenient().when(sig.getMethod()).thenReturn(method);
+        lenient().when(jp.getMethod()).thenReturn(method);
         lenient().when(jp.getTarget()).thenReturn(new SampleController());
-        lenient().when(jp.getArgs()).thenReturn(new Object[0]);
+        lenient().when(jp.getParameters()).thenReturn(new Object[0]);
         return jp;
     }
 
@@ -86,14 +87,11 @@ class ControllerAuditAspectTest {
         var writer = new CustomAuditEventRepository(persisted, JsonMapper.builder().build());
         var service = new AuditService(writer, config, true, null, null);
         var realAspect = new ControllerAuditAspect(service, config);
-        var jp = mock(ProceedingJoinPoint.class);
-        var sig = mock(MethodSignature.class);
-        when(jp.getSignature()).thenReturn(sig);
-        when(sig.getMethod())
+        var jp = mock(InvocationContext.class);
+        when(jp.getMethod())
                 .thenReturn(
                         SampleController.class.getMethod(
                                 "passwordEndpoint", String.class, Map.class));
-        when(sig.getParameterNames()).thenReturn(new String[] {"password", "request"});
         when(jp.getTarget()).thenReturn(new SampleController());
         var request =
                 Map.of(
@@ -103,14 +101,14 @@ class ControllerAuditAspectTest {
                         256,
                         "nested",
                         Map.of("sourcePassword", "source-secret"));
-        when(jp.getArgs()).thenReturn(new Object[] {"restore-secret", request});
+        when(jp.getParameters()).thenReturn(new Object[] {"restore-secret", request});
         if (fail) {
             when(jp.proceed()).thenThrow(new IllegalArgumentException("Invalid PDF"));
-            assertThatThrownBy(() -> realAspect.auditPostMethod(jp))
+            assertThatThrownBy(() -> realAspect.auditEndpoint(jp))
                     .isInstanceOf(IllegalArgumentException.class);
         } else {
             when(jp.proceed()).thenReturn("done");
-            assertThat(realAspect.auditPostMethod(jp)).isEqualTo("done");
+            assertThat(realAspect.auditEndpoint(jp)).isEqualTo("done");
         }
 
         var captor = ArgumentCaptor.forClass(PersistentAuditEvent.class);
@@ -128,12 +126,12 @@ class ControllerAuditAspectTest {
         @Test
         @DisplayName("shouldAudit false proceeds without recording")
         void skipsWhenShouldAuditFalse() throws Throwable {
-            ProceedingJoinPoint jp = joinPointFor("getEndpoint");
+            InvocationContext jp = joinPointFor("getEndpoint");
             when(auditService.shouldAudit(any(), any(Method.class), eq(auditConfig)))
                     .thenReturn(false);
             when(jp.proceed()).thenReturn("ok");
 
-            Object result = aspect.auditGetMethod(jp);
+            Object result = aspect.auditEndpoint(jp);
 
             assertThat(result).isEqualTo("ok");
             verify(jp).proceed();
@@ -155,7 +153,7 @@ class ControllerAuditAspectTest {
         @Test
         @DisplayName("records success outcome and returns result")
         void recordsSuccess() throws Throwable {
-            ProceedingJoinPoint jp = joinPointFor("postEndpoint");
+            InvocationContext jp = joinPointFor("postEndpoint");
             when(auditService.shouldAudit(any(), any(Method.class), eq(auditConfig)))
                     .thenReturn(true);
             when(auditService.captureCurrentPrincipal()).thenReturn("alice");
@@ -167,7 +165,7 @@ class ControllerAuditAspectTest {
                     .thenReturn(AuditEventType.PDF_PROCESS);
             when(jp.proceed()).thenReturn("done");
 
-            Object result = aspect.auditPostMethod(jp);
+            Object result = aspect.auditEndpoint(jp);
 
             assertThat(result).isEqualTo("done");
 
@@ -188,7 +186,7 @@ class ControllerAuditAspectTest {
         void reusesMdcContext() throws Throwable {
             MDC.put("auditPrincipal", "fromMdc");
             MDC.put("auditOrigin", "API");
-            ProceedingJoinPoint jp = joinPointFor("postEndpoint");
+            InvocationContext jp = joinPointFor("postEndpoint");
             when(auditService.shouldAudit(any(), any(Method.class), eq(auditConfig)))
                     .thenReturn(true);
             when(auditService.createBaseAuditData(eq(jp), any(AuditLevel.class)))
@@ -198,7 +196,7 @@ class ControllerAuditAspectTest {
                     .thenReturn(AuditEventType.PDF_PROCESS);
             when(jp.proceed()).thenReturn("done");
 
-            aspect.auditPostMethod(jp);
+            aspect.auditEndpoint(jp);
 
             // Principal/origin already in MDC, so service capture must not be called
             verify(auditService, never()).captureCurrentPrincipal();
@@ -221,7 +219,7 @@ class ControllerAuditAspectTest {
         @Test
         @DisplayName("records failure outcome and rethrows")
         void recordsFailureAndRethrows() throws Throwable {
-            ProceedingJoinPoint jp = joinPointFor("postEndpoint");
+            InvocationContext jp = joinPointFor("postEndpoint");
             when(auditService.shouldAudit(any(), any(Method.class), eq(auditConfig)))
                     .thenReturn(true);
             when(auditService.captureCurrentPrincipal()).thenReturn("alice");
@@ -233,7 +231,7 @@ class ControllerAuditAspectTest {
                     .thenReturn(AuditEventType.PDF_PROCESS);
             when(jp.proceed()).thenThrow(new IllegalStateException("boom"));
 
-            assertThatThrownBy(() -> aspect.auditPostMethod(jp))
+            assertThatThrownBy(() -> aspect.auditEndpoint(jp))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("boom");
 
@@ -255,13 +253,13 @@ class ControllerAuditAspectTest {
         @Test
         @DisplayName("failure while capturing context leaves nothing in the MDC")
         void captureFailureRestoresMdc() throws Throwable {
-            ProceedingJoinPoint jp = joinPointFor("postEndpoint");
+            InvocationContext jp = joinPointFor("postEndpoint");
             when(auditService.shouldAudit(any(), any(Method.class), eq(auditConfig)))
                     .thenReturn(true);
             when(auditService.captureCurrentPrincipal()).thenReturn("alice");
             when(auditService.captureCurrentOrigin()).thenThrow(new IllegalStateException("boom"));
 
-            assertThatThrownBy(() -> aspect.auditPostMethod(jp))
+            assertThatThrownBy(() -> aspect.auditEndpoint(jp))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("boom");
 
@@ -278,14 +276,14 @@ class ControllerAuditAspectTest {
         @Test
         @DisplayName("annotated method proceeds without double-auditing")
         void annotatedMethodSkips() throws Throwable {
-            ProceedingJoinPoint jp = joinPointFor("annotatedEndpoint");
+            InvocationContext jp = joinPointFor("annotatedEndpoint");
             when(auditService.shouldAudit(any(), any(Method.class), eq(auditConfig)))
                     .thenReturn(true);
             when(auditService.captureCurrentPrincipal()).thenReturn("alice");
             when(auditService.captureCurrentOrigin()).thenReturn("WEB");
             when(jp.proceed()).thenReturn("ok");
 
-            Object result = aspect.auditPostMethod(jp);
+            Object result = aspect.auditEndpoint(jp);
 
             assertThat(result).isEqualTo("ok");
             // @Audited methods are handled by AuditAspect, so this aspect must not record
@@ -307,7 +305,7 @@ class ControllerAuditAspectTest {
         @Test
         @DisplayName("captures result when enabled and non-UI type")
         void capturesResult() throws Throwable {
-            ProceedingJoinPoint jp = joinPointFor("postEndpoint");
+            InvocationContext jp = joinPointFor("postEndpoint");
             when(auditService.shouldAudit(any(), any(Method.class), eq(auditConfig)))
                     .thenReturn(true);
             when(auditService.captureCurrentPrincipal()).thenReturn("alice");
@@ -321,7 +319,7 @@ class ControllerAuditAspectTest {
             when(auditService.safeToString(eq("done"), anyInt())).thenReturn("done");
             when(jp.proceed()).thenReturn("done");
 
-            aspect.auditPostMethod(jp);
+            aspect.auditEndpoint(jp);
 
             ArgumentCaptor<Map<String, Object>> dataCaptor = mapCaptor();
             verify(auditService)
@@ -338,7 +336,7 @@ class ControllerAuditAspectTest {
         @Test
         @DisplayName("UI_DATA result is not captured")
         void uiDataResultSkipped() throws Throwable {
-            ProceedingJoinPoint jp = joinPointFor("getEndpoint");
+            InvocationContext jp = joinPointFor("getEndpoint");
             when(auditService.shouldAudit(any(), any(Method.class), eq(auditConfig)))
                     .thenReturn(true);
             when(auditService.captureCurrentPrincipal()).thenReturn("alice");
@@ -351,7 +349,7 @@ class ControllerAuditAspectTest {
             lenient().when(auditService.shouldCaptureOperationResults()).thenReturn(true);
             when(jp.proceed()).thenReturn("payload");
 
-            aspect.auditGetMethod(jp);
+            aspect.auditEndpoint(jp);
 
             ArgumentCaptor<Map<String, Object>> dataCaptor = mapCaptor();
             verify(auditService)
@@ -374,22 +372,27 @@ class ControllerAuditAspectTest {
     /** Sample controller whose methods carry the web-mapping annotations the aspect inspects. */
     public static class SampleController {
 
-        @PostMapping("/api/v1/security/restore-pdf-protection")
-        public String passwordEndpoint(String password, Map<String, Object> request) {
+        @POST
+        @Path("/api/v1/security/restore-pdf-protection")
+        public String passwordEndpoint(
+                @RestQuery String password, @BeanParam Map<String, Object> request) {
             return "done";
         }
 
-        @GetMapping("/api/v1/sample")
+        @GET
+        @Path("/api/v1/sample")
         public String getEndpoint() {
             return "get";
         }
 
-        @PostMapping("/api/v1/sample")
+        @POST
+        @Path("/api/v1/sample")
         public String postEndpoint() {
             return "post";
         }
 
-        @PostMapping("/api/v1/annotated")
+        @POST
+        @Path("/api/v1/annotated")
         @Audited(type = AuditEventType.USER_PROFILE_UPDATE, level = AuditLevel.BASIC)
         public String annotatedEndpoint() {
             return "annotated";

@@ -4,11 +4,11 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,13 +31,13 @@ import stirling.software.proprietary.security.database.repository.UserRepository
  * carry {@code source=null} and are excluded from these counts.
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/usage")
-@PreAuthorize("hasRole('ADMIN')")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/usage")
+@RolesAllowed({"ROLE_ADMIN"})
 @RequiredArgsConstructor
 // Self-hosted only: counts are server-wide. On SaaS this endpoint is owned by the team-scoped
 // SaasFleetUsageController (@Profile("saas")) so one backend can't leak another tenant's usage.
-@Profile("!saas")
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 public class FleetUsageController {
 
     private static final List<String> PDF_TYPES = List.of("PDF_PROCESS", "FILE_OPERATION");
@@ -46,7 +46,8 @@ public class FleetUsageController {
     private final UserRepository userRepository;
     private final AuditConfigurationProperties auditConfig;
 
-    @GetMapping("/fleet-stats")
+    @GET
+    @Path("/fleet-stats")
     public FleetUsageStats fleetStats() {
         // Exclude the reserved INTERNAL_API_USER row that InitialSecuritySetup creates on every
         // install, so a fresh single-admin instance reads 1 editor, not 2.

@@ -11,24 +11,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.bind.annotation.ValueConstants;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Schema;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Reflection-based JSON Schema generator for controller request-body classes. {@link MultipartFile}
- * fields are emitted as {@code "type":"string"} with a {@code "format":"file-id"} hint.
+ * Reflection-based JSON Schema generator for controller request-body classes. File upload fields
+ * are emitted as {@code "type":"string"} with a {@code "format":"file-id"} hint.
  */
 public final class SimpleSchemaGenerator {
 
@@ -48,8 +43,8 @@ public final class SimpleSchemaGenerator {
     }
 
     /**
-     * Schema from a handler's plain {@code @RequestParam}s and text {@code @RequestPart}s (such as
-     * a JSON payload); null when it has none.
+     * Schema from a handler's plain form/query parameters and text parts (such as a JSON payload);
+     * null when it has none.
      */
     public ObjectNode forRequestParams(Method method) {
         ObjectNode schema = mapper.createObjectNode();
@@ -58,15 +53,14 @@ public final class SimpleSchemaGenerator {
         ObjectNode properties = schema.putObject("properties");
         ArrayNode required = mapper.createArrayNode();
         for (java.lang.reflect.Parameter p : method.getParameters()) {
-            if (textPart(p, properties, required)) {
+            String name = FormParams.name(p);
+            if (name == null || FormParams.isFile(p.getParameterizedType())) {
                 continue;
             }
-            RequestParam param = p.getAnnotation(RequestParam.class);
-            if (param == null || isFile(p.getType())) {
-                continue;
-            }
-            String name = !param.name().isEmpty() ? param.name() : param.value();
-            if (name.isEmpty()) {
+            if (FormParams.isPart(p)) {
+                if (FormParams.isTextPart(p)) {
+                    textPart(p, name, properties, required);
+                }
                 continue;
             }
             ObjectNode property = typeSchema(p.getParameterizedType(), new HashSet<>());
@@ -74,10 +68,10 @@ public final class SimpleSchemaGenerator {
             if (doc != null && !doc.description().isBlank()) {
                 property.put("description", doc.description().strip());
             }
-            boolean hasDefault = !ValueConstants.DEFAULT_NONE.equals(param.defaultValue());
-            if (hasDefault) {
-                setTyped(property, "default", param.defaultValue(), property.path("type").asText());
-            } else if (param.required()) {
+            String defaultValue = FormParams.defaultValue(p);
+            if (defaultValue != null) {
+                setTyped(property, "default", defaultValue, property.path("type").asText());
+            } else if (FormParams.isRequired(p)) {
                 required.add(name);
             }
             properties.set(name, property);
@@ -91,17 +85,9 @@ public final class SimpleSchemaGenerator {
         return schema;
     }
 
-    /** A {@code @RequestPart} carried as text, e.g. form-fill's JSON field values. */
-    private boolean textPart(
-            java.lang.reflect.Parameter p, ObjectNode properties, ArrayNode required) {
-        RequestPart part = p.getAnnotation(RequestPart.class);
-        if (part == null || !(p.getType() == byte[].class || p.getType() == String.class)) {
-            return part != null;
-        }
-        String name = !part.name().isEmpty() ? part.name() : part.value();
-        if (name.isEmpty()) {
-            return true;
-        }
+    /** A part carried as text, e.g. form-fill's JSON field values. */
+    private void textPart(
+            java.lang.reflect.Parameter p, String name, ObjectNode properties, ArrayNode required) {
         ObjectNode property = properties.putObject(name);
         property.put("type", "string");
         Parameter doc = p.getAnnotation(Parameter.class);
@@ -111,16 +97,9 @@ public final class SimpleSchemaGenerator {
         if (doc != null && !doc.example().isBlank()) {
             property.putArray("examples").add(doc.example());
         }
-        if (part.required()) {
+        if (FormParams.isRequired(p)) {
             required.add(name);
         }
-        return true;
-    }
-
-    private static boolean isFile(Class<?> type) {
-        return MultipartFile.class.isAssignableFrom(type)
-                || (type.isArray()
-                        && MultipartFile.class.isAssignableFrom(type.getComponentType()));
     }
 
     private ObjectNode toSchema(Class<?> type, Set<Class<?>> visited) {
@@ -216,7 +195,7 @@ public final class SimpleSchemaGenerator {
             return true;
         }
         Schema doc = field.getAnnotation(Schema.class);
-        if (doc != null && doc.requiredMode() == Schema.RequiredMode.REQUIRED) {
+        if (doc != null && doc.required()) {
             return true;
         }
         return field.isAnnotationPresent(jakarta.validation.constraints.NotNull.class)
@@ -244,10 +223,10 @@ public final class SimpleSchemaGenerator {
                 "array".equals(type) && property.get("items") instanceof ObjectNode items
                         ? items
                         : property;
-        if (doc.allowableValues().length > 0 && !target.has("enum")) {
+        if (doc.enumeration().length > 0 && !target.has("enum")) {
             ArrayNode values = target.putArray("enum");
             String valueType = target.path("type").asText();
-            for (String value : doc.allowableValues()) {
+            for (String value : doc.enumeration()) {
                 addTyped(values, value, valueType);
             }
         } else if (doc.implementation().isEnum()
@@ -353,7 +332,7 @@ public final class SimpleSchemaGenerator {
     }
 
     private void populatePrimitive(ObjectNode out, Class<?> c, Set<Class<?>> visited) {
-        if (MultipartFile.class.isAssignableFrom(c)) {
+        if (FormParams.isFileClass(c)) {
             out.put("type", "string");
             out.put("format", "file-id");
             out.put("description", FILE_HINT);

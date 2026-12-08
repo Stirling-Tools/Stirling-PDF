@@ -1,5 +1,7 @@
 package stirling.software.saas.ai.service;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -8,9 +10,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -19,8 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.service.UserService;
 
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @Slf4j
 public class AiCreateProxyService {
 
@@ -33,7 +33,7 @@ public class AiCreateProxyService {
     private final UserService userService;
 
     public AiCreateProxyService(
-            @Value("${app.ai.service-base-url:" + DEFAULT_AI_BASE_URL + "}")
+            @ConfigProperty(name = "app.ai.service-base-url", defaultValue = "\" + DEFAULT_AI_BASE_URL + \"")
                     String aiServiceBaseUrl,
             UserRepository userRepository,
             UserService userService) {

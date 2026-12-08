@@ -33,20 +33,20 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.converters.ConvertEbookToPdfRequest;
 import stirling.software.SPDF.service.OfficeToPdfService;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.OfficeDocumentSanitizer;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.officeconvert.topdf.OfficeToPdf;
 
 @ExtendWith(MockitoExtension.class)
@@ -99,7 +99,7 @@ class ConvertEbookToPDFControllerTest {
     private static ConvertEbookToPdfRequest request(String name, byte[] content) {
         ConvertEbookToPdfRequest request = new ConvertEbookToPdfRequest();
         request.setFileInput(
-                new MockMultipartFile("fileInput", name, "application/octet-stream", content));
+                new InMemoryMultipartFile("fileInput", name, "application/octet-stream", content));
         return request;
     }
 

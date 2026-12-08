@@ -7,14 +7,13 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-
 import stirling.software.common.model.api.security.UserSummaryDTO;
+import stirling.software.proprietary.data.EntityGraph;
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Modifying;
+import stirling.software.proprietary.data.Pageable;
+import stirling.software.proprietary.data.Param;
+import stirling.software.proprietary.data.Query;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.model.User;
 

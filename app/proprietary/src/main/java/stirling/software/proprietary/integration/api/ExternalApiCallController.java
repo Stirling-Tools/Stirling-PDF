@@ -7,31 +7,36 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestHeader;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import io.github.pixee.security.Filenames;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.AutomationRunContext;
 import stirling.software.common.service.InternalApiClient;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.service.AiToolResponseHeaders;
 
 import tools.jackson.core.type.TypeReference;
@@ -62,8 +67,9 @@ import tools.jackson.databind.node.ObjectNode;
  * </ul>
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/integration")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/integration")
 @RequiredArgsConstructor
 @Tag(name = "Integrations", description = "Third-party integration steps.")
 public class ExternalApiCallController {
@@ -93,7 +99,9 @@ public class ExternalApiCallController {
 
     // The document is forwarded as bytes and never parsed, and in 'replace' mode the response
     // becomes the document, so neither side can be pinned to a format.
-    @PostMapping(value = "/external-api-call", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/external-api-call")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @ToolIO(accepts = ToolFormat.ANY, produces = ToolFormat.ANY)
     @Operation(
             summary = "Send the document to an external API",
@@ -104,27 +112,26 @@ public class ExternalApiCallController {
                             + " {{document.*}}, {{classification.*}}, {{sensitivityLabel.*}} and"
                             + " {{run.*}}.")
     public ResponseEntity<Resource> call(
-            @RequestParam("fileInput") MultipartFile fileInput,
-            @RequestParam("connectionId") String connectionId,
-            @RequestParam(value = "path", required = false) String path,
-            @RequestParam(value = "method", defaultValue = "POST") String method,
-            @RequestParam(value = "bodyMode", defaultValue = BODY_MULTIPART) String bodyMode,
-            @RequestParam(value = "fileFieldName", defaultValue = "file") String fileFieldName,
-            @RequestParam(value = "responseMode", defaultValue = MODE_REPORT) String responseMode,
-            @RequestParam(value = "resultUrlPath", required = false) String resultUrlPath,
-            @RequestParam(value = "resultUrlHeader", required = false) String resultUrlHeader,
-            @RequestParam(value = "responseSelect", required = false) String responseSelect,
-            @RequestParam(value = "requireTrue", required = false) String requireTrue,
-            @RequestParam(value = "fields", required = false) String fields,
-            @RequestParam(value = "bodyTemplate", required = false) String bodyTemplate,
-            @RequestParam(value = "headers", required = false) String headers,
-            @RequestParam(value = "includeContext", defaultValue = "false") boolean includeContext,
-            @RequestParam(value = "includeFile", defaultValue = "true") boolean includeFile,
-            @RequestHeader(value = InternalApiClient.POLICY_NAME_HEADER, required = false)
-                    String policyName,
-            @RequestHeader(value = AutomationRunContext.RUN_ID_HEADER, required = false)
-                    String runId)
+            @NotNull @RestForm("fileInput") FileUpload fileInputUpload,
+            @NotNull @RestForm String connectionId,
+            @RestForm String path,
+            @RestForm @DefaultValue("POST") String method,
+            @RestForm @DefaultValue(BODY_MULTIPART) String bodyMode,
+            @RestForm @DefaultValue("file") String fileFieldName,
+            @RestForm @DefaultValue(MODE_REPORT) String responseMode,
+            @RestForm String resultUrlPath,
+            @RestForm String resultUrlHeader,
+            @RestForm String responseSelect,
+            @RestForm String requireTrue,
+            @RestForm String fields,
+            @RestForm String bodyTemplate,
+            @RestForm String headers,
+            @RestForm @DefaultValue("false") boolean includeContext,
+            @RestForm @DefaultValue("true") boolean includeFile,
+            @RestHeader(InternalApiClient.POLICY_NAME_HEADER) String policyName,
+            @RestHeader(AutomationRunContext.RUN_ID_HEADER) String runId)
             throws IOException {
+        MultipartFile fileInput = MultipartFiles.of(fileInputUpload);
 
         String mode = normalise(responseMode, MODE_REPORT, MODE_REPORT, MODE_REPLACE);
         String body = normalise(bodyMode, BODY_MULTIPART, BODY_MULTIPART, BODY_JSON, BODY_BINARY);

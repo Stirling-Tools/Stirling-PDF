@@ -2,19 +2,20 @@ package stirling.software.proprietary.security.filter;
 
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
-import org.springframework.web.servlet.HandlerInterceptor;
+import io.quarkus.scheduler.Scheduled;
 
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.mvc.HandlerInterceptor;
+
 /** Per-IP rate limiter for the unauthenticated participant token endpoints. */
 @Slf4j
-@Component
+@ApplicationScoped
 public class ParticipantRateLimitInterceptor implements HandlerInterceptor {
 
     private static final int MAX_REQUESTS_PER_MINUTE = 20;
@@ -65,7 +66,7 @@ public class ParticipantRateLimitInterceptor implements HandlerInterceptor {
         return request.getRemoteAddr();
     }
 
-    @Scheduled(fixedDelay = 300_000)
+    @Scheduled(every = "5m", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     public void cleanupExpiredWindows() {
         long cutoff = System.currentTimeMillis() - WINDOW_MS;
         requestCounts.entrySet().removeIf(e -> e.getValue()[1] < cutoff);

@@ -27,10 +27,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.pdf.MarkdownBlock;
@@ -38,6 +34,10 @@ import stirling.software.common.pdf.MarkdownBlocks;
 import stirling.software.common.pdf.PdfMarkdownExtractor;
 import stirling.software.common.service.UserServiceInterface;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
 
@@ -79,7 +79,8 @@ class DocParseServiceTest {
                         properties,
                         jsonMapper,
                         fileIdStrategy,
-                        userService);
+                        stirling.software.proprietary.testsupport.forkc.TestBeans.instance(
+                                UserServiceInterface.class, userService));
     }
 
     @Test
@@ -123,7 +124,8 @@ class DocParseServiceTest {
     }
 
     private MultipartFile pdfFile() throws IOException {
-        return new MockMultipartFile("fileInput", "invoice.pdf", "application/pdf", pdfBytes(2));
+        return new InMemoryMultipartFile(
+                "fileInput", "invoice.pdf", "application/pdf", pdfBytes(2));
     }
 
     /** The conversion seam is stubbed; opening the temp copy is the real jpdfium path. */
@@ -279,7 +281,8 @@ class DocParseServiceTest {
     }
 
     /** A servlet part spooled to disk: transferTo moves the backing file, leaving it unreadable. */
-    private static final class SpendableMultipartFile extends MockMultipartFile {
+    private static final class SpendableMultipartFile
+            extends stirling.software.proprietary.testsupport.web.MockMultipartFile {
 
         private boolean spent;
 
@@ -334,7 +337,7 @@ class DocParseServiceTest {
     @Test
     void fileNameFallsBackWhenMissing() throws IOException {
         MultipartFile nameless =
-                new MockMultipartFile("fileInput", "", "application/pdf", new byte[] {1});
+                new InMemoryMultipartFile("fileInput", "", "application/pdf", new byte[] {1});
         assertEquals("document.pdf", DocParseService.fileName(nameless));
         assertEquals("invoice.pdf", DocParseService.fileName(pdfFile()));
     }

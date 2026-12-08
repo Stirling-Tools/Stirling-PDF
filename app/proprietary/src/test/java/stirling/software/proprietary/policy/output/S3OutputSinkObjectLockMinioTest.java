@@ -13,12 +13,12 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ByteArrayResource;
 import org.testcontainers.containers.MinIOContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
+import stirling.software.common.io.ByteArrayResource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.ResultFile;
 import stirling.software.proprietary.policy.ledger.InProcessProcessedLedger;
@@ -175,7 +175,7 @@ class S3OutputSinkObjectLockMinioTest {
         return new OutputSpec("s3", options);
     }
 
-    private static org.springframework.core.io.Resource output(String name, String content) {
+    private static stirling.software.common.io.Resource output(String name, String content) {
         return new ByteArrayResource(content.getBytes(StandardCharsets.UTF_8)) {
             @Override
             public String getFilename() {

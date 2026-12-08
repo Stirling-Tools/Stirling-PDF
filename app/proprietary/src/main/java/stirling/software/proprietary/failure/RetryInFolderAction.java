@@ -3,7 +3,7 @@ package stirling.software.proprietary.failure;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +21,7 @@ import stirling.software.proprietary.policy.store.PolicyStore;
  * PolicyAccessGuard#canAccess} on the caller, not the row's actor, is the whole check.
  */
 @Slf4j
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class RetryInFolderAction implements FailureAction {
 

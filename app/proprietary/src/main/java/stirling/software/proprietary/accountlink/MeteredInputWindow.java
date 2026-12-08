@@ -3,9 +3,9 @@ package stirling.software.proprietary.accountlink;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
-import org.springframework.dao.DataIntegrityViolationException;
-
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.proprietary.data.DataIntegrityViolationException;
 
 /**
  * Groups successful steps by run/document key until the step limit or workflow window is reached.

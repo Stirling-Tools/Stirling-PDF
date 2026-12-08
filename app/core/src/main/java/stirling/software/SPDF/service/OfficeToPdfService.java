@@ -9,11 +9,12 @@ import java.time.Duration;
 import java.util.stream.Collectors;
 import java.util.zip.ZipException;
 
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.stereotype.Service;
+import io.quarkus.runtime.Startup;
+import io.quarkus.runtime.StartupEvent;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +30,8 @@ import stirling.software.officeconvert.topdf.io.PoiXml;
 
 /** Office to PDF in process through Stirling Office Convert. */
 @Slf4j
-@Service
+@Startup
+@ApplicationScoped
 @RequiredArgsConstructor
 public class OfficeToPdfService {
 
@@ -83,8 +85,7 @@ public class OfficeToPdfService {
     }
 
     /** Loads the converter and scans fonts off the request path, so a first conversion is fast. */
-    @EventListener(ApplicationReadyEvent.class)
-    public void warmUp() {
+    public void warmUp(@Observes StartupEvent startupEvent) {
         Thread.ofPlatform()
                 .name("office-to-pdf-warm-up")
                 .daemon()

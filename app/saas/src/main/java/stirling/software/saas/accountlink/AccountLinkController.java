@@ -1,21 +1,19 @@
 package stirling.software.saas.accountlink;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PATCH;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import org.jboss.resteasy.reactive.RestPath;
+import stirling.software.common.annotations.api.HiddenApi;
 import java.util.List;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.Authentication;
 
-import io.swagger.v3.oas.annotations.Hidden;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
@@ -26,10 +24,11 @@ import stirling.software.saas.accountlink.LeaderTeamResolver.LeaderTeam;
 
 /** Team-wide management of linked instances (combined billing). */
 @Slf4j
-@Hidden
-@RestController
-@RequestMapping("/api/v1/account-link")
-@Profile("saas")
+@HiddenApi
+
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/account-link")
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.billing.account-link.enabled", havingValue = "true")
 public class AccountLinkController {
 
@@ -51,9 +50,11 @@ public class AccountLinkController {
             Integer seatCount,
             String seatsReportedAt) {}
 
-    @GetMapping("/instances")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<InstanceRow>> list(Authentication auth) {
+    @GET
+    @Path("/instances")
+    @RolesAllowed({"**"})
+    public ResponseEntity<List<InstanceRow>> list() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         LeaderTeam lt = leaderTeams.resolve(auth);
         if (lt.error() != null) {
             return ResponseEntity.status(lt.error()).build();
@@ -81,9 +82,11 @@ public class AccountLinkController {
         return ResponseEntity.ok(rows);
     }
 
-    @PostMapping("/instances/{instanceId}/revoke")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Void> revoke(@PathVariable Long instanceId, Authentication auth) {
+    @POST
+    @Path("/instances/{instanceId}/revoke")
+    @RolesAllowed({"**"})
+    public ResponseEntity<Void> revoke(@RestPath Long instanceId) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         LeaderTeam lt = leaderTeams.resolve(auth);
         if (lt.error() != null) {
             return ResponseEntity.status(lt.error()).build();
@@ -94,11 +97,11 @@ public class AccountLinkController {
 
     public record RenameRequest(@Size(max = 255) String name) {}
 
-    @PatchMapping("/instances/{instanceId}")
-    public ResponseEntity<Void> rename(
-            @PathVariable Long instanceId,
-            @Valid @RequestBody RenameRequest request,
-            Authentication auth) {
+    @PATCH
+    @Path("/instances/{instanceId}")
+    public ResponseEntity<Void> rename(@RestPath Long instanceId,
+            @Valid RenameRequest request) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         LeaderTeam lt = leaderTeams.resolve(auth);
         if (lt.error() != null) {
             return ResponseEntity.status(lt.error()).build();

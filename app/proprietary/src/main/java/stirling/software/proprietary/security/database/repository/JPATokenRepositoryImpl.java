@@ -2,10 +2,10 @@ package stirling.software.proprietary.security.database.repository;
 
 import java.util.Date;
 
-import org.springframework.security.web.authentication.rememberme.PersistentRememberMeToken;
-import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
+import stirling.software.common.security.PersistentRememberMeToken;
+import stirling.software.common.security.PersistentTokenRepository;
 import stirling.software.proprietary.security.model.PersistentLogin;
 
 public class JPATokenRepositoryImpl implements PersistentTokenRepository {

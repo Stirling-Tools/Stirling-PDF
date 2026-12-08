@@ -8,14 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.slf4j.LoggerFactory;
 
 import stirling.software.proprietary.formdetection.model.ModelCatalogEntry;
-
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
+import stirling.software.proprietary.testsupport.forkc.LogCapture;
+import stirling.software.proprietary.testsupport.forkc.LogCapture.Level;
 
 class YoloTest {
 
@@ -126,12 +122,7 @@ class YoloTest {
 
     @Test
     void nmsCapDoesNotLogPerPage() {
-        Logger yoloLogger = (Logger) LoggerFactory.getLogger(Yolo.class);
-        Level original = yoloLogger.getLevel();
-        ListAppender<ILoggingEvent> appender = new ListAppender<>();
-        appender.start();
-        yoloLogger.setLevel(Level.TRACE);
-        yoloLogger.addAppender(appender);
+        LogCapture appender = LogCapture.attach(Yolo.class, Level.TRACE);
         try {
             List<Yolo.Detection> dets = new ArrayList<>();
             for (int i = 0; i < Yolo.MAX_NMS_CANDIDATES + 1; i++) {
@@ -146,8 +137,7 @@ class YoloTest {
                     .as("a per-page cap must not shout once per page")
                     .noneMatch(e -> e.getLevel().isGreaterOrEqual(Level.INFO));
         } finally {
-            yoloLogger.detachAppender(appender);
-            yoloLogger.setLevel(original);
+            appender.detach();
         }
     }
 }

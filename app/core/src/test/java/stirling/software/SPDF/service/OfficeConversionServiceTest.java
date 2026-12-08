@@ -25,14 +25,14 @@ import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 class OfficeConversionServiceTest {
 
@@ -55,7 +55,7 @@ class OfficeConversionServiceTest {
         when(factory.load(any(MultipartFile.class))).thenThrow(new IOException("not a pdf"));
         var uploads = new OfficeConversionService(properties, factory, tempFiles);
         var upload =
-                new MockMultipartFile("fileInput", "in.pdf", "application/pdf", new byte[] {1});
+                new InMemoryMultipartFile("fileInput", "in.pdf", "application/pdf", new byte[] {1});
 
         assertThatThrownBy(
                         () ->

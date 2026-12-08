@@ -1,9 +1,10 @@
 package stirling.software.proprietary.policy.google;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-@Component
+import jakarta.enterprise.context.ApplicationScoped;
+
+@ApplicationScoped
 public class GoogleEndpoints {
 
     private final String authorizeUrl;
@@ -13,15 +14,25 @@ public class GoogleEndpoints {
     private final String uploadUrl;
 
     public GoogleEndpoints(
-            @Value("${stirling.google.authorize-url:https://accounts.google.com/o/oauth2/v2/auth}")
+            @ConfigProperty(
+                            name = "stirling.google.authorize-url",
+                            defaultValue = "https://accounts.google.com/o/oauth2/v2/auth")
                     String authorizeUrl,
-            @Value("${stirling.google.token-url:https://oauth2.googleapis.com/token}")
+            @ConfigProperty(
+                            name = "stirling.google.token-url",
+                            defaultValue = "https://oauth2.googleapis.com/token")
                     String tokenUrl,
-            @Value("${stirling.google.revoke-url:https://oauth2.googleapis.com/revoke}")
+            @ConfigProperty(
+                            name = "stirling.google.revoke-url",
+                            defaultValue = "https://oauth2.googleapis.com/revoke")
                     String revokeUrl,
-            @Value("${stirling.google.drive-url:https://www.googleapis.com/drive/v3}")
+            @ConfigProperty(
+                            name = "stirling.google.drive-url",
+                            defaultValue = "https://www.googleapis.com/drive/v3")
                     String driveUrl,
-            @Value("${stirling.google.upload-url:https://www.googleapis.com/upload/drive/v3}")
+            @ConfigProperty(
+                            name = "stirling.google.upload-url",
+                            defaultValue = "https://www.googleapis.com/upload/drive/v3")
                     String uploadUrl) {
         this.authorizeUrl = authorizeUrl;
         this.tokenUrl = tokenUrl;

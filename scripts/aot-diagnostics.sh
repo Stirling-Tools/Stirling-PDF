@@ -7,7 +7,7 @@
 # Usage:
 #   aot-diagnostics.sh [--test] [--cache PATH]
 #
-#   --test         Run a quick AOT RECORD smoke test (~10-30s). Shows exactly
+#   --test         Run an AOT RECORD smoke test (~30-120s). Shows exactly
 #                  what error the JVM produces, useful for ARM debugging.
 #   --cache PATH   Override the AOT cache path (default: /configs/cache/stirling.aot)
 #
@@ -87,7 +87,7 @@ if ! command_exists java; then
   exit 1
 fi
 
-JDK_VER="$(JAVA_TOOL_OPTIONS= JDK_JAVA_OPTIONS= _JAVA_OPTIONS= java -version 2>&1 | head -1)"
+JDK_VER="$(JAVA_TOOL_OPTIONS= JDK_JAVA_OPTIONS= _JAVA_OPTIONS= java -version 2>&1 | head -1 || true)"
 info "JDK:          ${JDK_VER}"
 info "java binary:  $(command -v java)"
 
@@ -210,16 +210,14 @@ if [ -f "${AOT_FP}" ]; then
 
   # Recompute fingerprint using the same logic as init-without-ocr.sh
   FP=""
-  FP+="jdk:$(JAVA_TOOL_OPTIONS= JDK_JAVA_OPTIONS= _JAVA_OPTIONS= java -version 2>&1 | head -1);"
+  FP+="jdk:$(JAVA_TOOL_OPTIONS= JDK_JAVA_OPTIONS= _JAVA_OPTIONS= java -version 2>&1 | head -1 || true);"
   FP+="arch:${ARCH};"
   FP+="compact:${COMPACT_HEADERS_FLAG:-none};"
   FP+="oops:${COMPRESSED_OOPS_FLAG:-none};"
-  if [ -f /app/app.jar ]; then
-    FP+="app:$(stat -c '%s-%Y' /app/app.jar 2>/dev/null || echo unknown);"
+  if [ -f /app/quarkus-run.jar ]; then
+    FP+="app:$(ls -laR /app/app /app/lib /app/quarkus 2>/dev/null | md5sum 2>/dev/null | cut -c1-16 || echo unknown);"
   elif [ -f /app.jar ]; then
     FP+="app:$(stat -c '%s-%Y' /app.jar 2>/dev/null || echo unknown);"
-  elif [ -d /app/lib ]; then
-    FP+="app:$(ls -la /app/lib/ 2>/dev/null | md5sum 2>/dev/null | cut -c1-16 || echo unknown);"
   fi
   FP+="ver:${VERSION_TAG:-unknown};"
   if command_exists md5sum; then
@@ -252,23 +250,18 @@ fi
 
 # ── Section 5: JAR Layout Detection ──────────────────────────────────────────
 hdr "JAR Layout"
-if [ -f /app/app.jar ] && [ -d /app/lib ]; then
-  pass "Spring Boot 4 layered layout: /app/app.jar + /app/lib/"
-  info "  Classpath: -cp /app/app.jar:/app/lib/* stirling.software.SPDF.SPDFApplication"
-  JAR_LAYOUT="layered"
+if [ -f /app/quarkus-run.jar ]; then
+  pass "Quarkus fast-jar layout: /app/quarkus-run.jar + /app/{lib,app,quarkus}/"
+  info "  Invocation: -jar /app/quarkus-run.jar"
+  JAR_LAYOUT="fast-jar"
 elif [ -f /app.jar ]; then
-  pass "Single JAR layout: /app.jar"
+  pass "Quarkus uber-jar layout: /app.jar"
   info "  Invocation: -jar /app.jar"
   JAR_LAYOUT="single"
-elif [ -d /app/BOOT-INF ]; then
-  pass "Exploded Spring Boot 3 layout: /app/BOOT-INF"
-  info "  Classpath: -cp /app org.springframework.boot.loader.launch.JarLauncher"
-  JAR_LAYOUT="exploded"
 else
   fail "No recognisable JAR layout found. Looked for:"
-  fail "  /app/app.jar + /app/lib/   (Spring Boot 4 layered)"
-  fail "  /app.jar                   (single fat JAR)"
-  fail "  /app/BOOT-INF/             (Spring Boot 3 exploded)"
+  fail "  /app/quarkus-run.jar   (Quarkus fast-jar)"
+  fail "  /app.jar               (Quarkus uber-jar)"
   JAR_LAYOUT="unknown"
 fi
 
@@ -299,37 +292,67 @@ if [ "$RUN_SMOKE_TEST" = true ]; then
   elif [ "$JAR_LAYOUT" = "unknown" ]; then
     warn "Skipping smoke test — could not determine JAR layout"
   else
-    info "Running minimal AOT RECORD phase (this may take 10-30s on ARM)..."
+    info "Running AOT RECORD phase: boots the app on a random port, stops it once ready (30-120s)..."
     SMOKE_CONF="/tmp/aot-diag-smoke.aotconf"
     SMOKE_LOG="/tmp/aot-diag-smoke.log"
+    SMOKE_TIMEOUT=180
     rm -f "$SMOKE_CONF" "$SMOKE_LOG"
 
-    SMOKE_CMD=(java -Xmx256m ${COMPACT_HEADERS_FLAG:-} ${COMPRESSED_OOPS_FLAG}
+    SMOKE_CMD=(java -Xmx512m ${COMPACT_HEADERS_FLAG:-} ${COMPRESSED_OOPS_FLAG}
       -Xlog:aot=info
       -XX:AOTMode=record
       -XX:AOTConfiguration="$SMOKE_CONF"
-      -Dspring.main.banner-mode=off
-      -Dspring.context.exit=onRefresh
+      -Dquarkus.banner.enabled=false
+      -Dquarkus.http.port=0
+      -Dquarkus.log.file.enabled=false
+      -Dquarkus.log.handler.file.AUTHLOG.enabled=false
       -Dstirling.datasource.url="jdbc:h2:mem:aotsmoke;DB_CLOSE_DELAY=-1;MODE=PostgreSQL")
 
     case "$JAR_LAYOUT" in
-      layered)  SMOKE_CMD+=(-cp "/app/app.jar:/app/lib/*" stirling.software.SPDF.SPDFApplication) ;;
+      fast-jar) SMOKE_CMD+=(-jar /app/quarkus-run.jar) ;;
       single)   SMOKE_CMD+=(-jar /app.jar) ;;
-      exploded) SMOKE_CMD+=(-cp /app org.springframework.boot.loader.launch.JarLauncher) ;;
     esac
 
     info "Command: ${SMOKE_CMD[*]}"
+    # Quarkus has no exit-after-start switch for our @QuarkusMain, so SIGTERM it once ready;
+    # the JVM writes the AOT configuration on exit.
+    JAVA_TOOL_OPTIONS= JDK_JAVA_OPTIONS= _JAVA_OPTIONS= \
+      "${SMOKE_CMD[@]}" >"$SMOKE_LOG" 2>&1 &
+    SMOKE_PID=$!
     SMOKE_EXIT=0
-    if command_exists timeout; then
-      JAVA_TOOL_OPTIONS= JDK_JAVA_OPTIONS= _JAVA_OPTIONS= \
-        timeout 120s "${SMOKE_CMD[@]}" >"$SMOKE_LOG" 2>&1 || SMOKE_EXIT=$?
-    else
-      JAVA_TOOL_OPTIONS= JDK_JAVA_OPTIONS= _JAVA_OPTIONS= \
-        "${SMOKE_CMD[@]}" >"$SMOKE_LOG" 2>&1 || SMOKE_EXIT=$?
+    SMOKE_READY=false
+    _waited=0
+    while [ "$_waited" -lt "$SMOKE_TIMEOUT" ]; do
+      if grep -q -E 'Stirling-PDF running on port:|Listening on: ' "$SMOKE_LOG" 2>/dev/null; then
+        SMOKE_READY=true
+        break
+      fi
+      kill -0 "$SMOKE_PID" 2>/dev/null || break
+      sleep 1
+      _waited=$((_waited + 1))
+    done
+    if [ "$SMOKE_READY" = false ] && kill -0 "$SMOKE_PID" 2>/dev/null; then
+      SMOKE_EXIT=124
+    fi
+    kill -TERM "$SMOKE_PID" 2>/dev/null || true
+    _waited=0
+    while kill -0 "$SMOKE_PID" 2>/dev/null && [ "$_waited" -lt 60 ]; do
+      sleep 1
+      _waited=$((_waited + 1))
+    done
+    kill -KILL "$SMOKE_PID" 2>/dev/null || true
+    _rc=0
+    wait "$SMOKE_PID" 2>/dev/null || _rc=$?
+    # 143 after readiness is our own SIGTERM, i.e. success
+    if [ "$SMOKE_READY" = true ]; then
+      SMOKE_EXIT=0
+    elif [ "$SMOKE_EXIT" -eq 0 ]; then
+      SMOKE_EXIT=$_rc
+      [ "$SMOKE_EXIT" -ne 0 ] || SMOKE_EXIT=1
     fi
 
     case "$SMOKE_EXIT" in
-      0|1)
+      0)
         if [ -f "$SMOKE_CONF" ] && [ -s "$SMOKE_CONF" ]; then
           CONF_SIZE="$(du -h "$SMOKE_CONF" | cut -f1)"
           pass "RECORD phase succeeded (exit=${SMOKE_EXIT}, conf=${CONF_SIZE})"
@@ -343,7 +366,7 @@ if [ "$RUN_SMOKE_TEST" = true ]; then
         fi
         ;;
       124)
-        fail "RECORD phase timed out after 120s"
+        fail "RECORD phase: app not ready after ${SMOKE_TIMEOUT}s"
         warn "  On ARM under QEMU or slow storage this can happen."
         warn "  Try running with more memory or on native ARM hardware."
         ;;

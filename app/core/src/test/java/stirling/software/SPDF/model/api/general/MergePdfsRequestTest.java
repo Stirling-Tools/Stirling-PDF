@@ -5,16 +5,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("MergePdfsRequest")
 class MergePdfsRequestTest {
 
     private static MultipartFile[] files() {
         return new MultipartFile[] {
-            new MockMultipartFile("fileInput", "a.pdf", "application/pdf", new byte[] {1}),
-            new MockMultipartFile("fileInput", "b.pdf", "application/pdf", new byte[] {2})
+            new InMemoryMultipartFile("fileInput", "a.pdf", "application/pdf", new byte[] {1}),
+            new InMemoryMultipartFile("fileInput", "b.pdf", "application/pdf", new byte[] {2})
         };
     }
 
@@ -50,7 +51,7 @@ class MergePdfsRequestTest {
             req.setGenerateToc(true);
             req.setClientFileIds("[\"x\",\"y\"]");
 
-            assertThat(req.getFileInput()).isSameAs(f);
+            assertThat(req.getFileInput()).containsExactly(f);
             assertThat(req.getSortType()).isEqualTo("byFileName");
             assertThat(req.getRemoveCertSign()).isTrue();
             assertThat(req.isGenerateToc()).isTrue();

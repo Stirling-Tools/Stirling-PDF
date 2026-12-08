@@ -6,17 +6,19 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.annotation.Profile;
-import org.springframework.scheduling.annotation.SchedulingConfigurer;
-import org.springframework.scheduling.config.FixedDelayTask;
-import org.springframework.scheduling.config.ScheduledTaskRegistrar;
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.enterprise.inject.Instance;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.scheduling.FixedDelayTask;
+import stirling.software.common.scheduling.ScheduledTaskRegistrar;
+import stirling.software.common.scheduling.SchedulingConfigurer;
+import stirling.software.common.util.Beans;
 import stirling.software.proprietary.billing.BillingCategory;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.service.UserLicenseSettingsService;
@@ -32,8 +34,8 @@ import stirling.software.proprietary.service.UserLicenseSettingsService;
  * between syncs.
  */
 @Slf4j
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
         havingValue = "true",
@@ -49,8 +51,8 @@ public class UsageSyncService implements SchedulingConfigurer {
     private final AccountLinkClient client;
     private final EntitlementCache entitlementCache;
     private final AccountLinkProperties properties;
-    private final ApplicationEventPublisher events;
-    private final ObjectProvider<UserService> users;
+    private final Event<Object> events;
+    private final Instance<UserService> users;
     private final UserLicenseSettingsService licenseSettings;
 
     public UsageSyncService(
@@ -60,8 +62,8 @@ public class UsageSyncService implements SchedulingConfigurer {
             AccountLinkClient client,
             EntitlementCache entitlementCache,
             AccountLinkProperties properties,
-            ApplicationEventPublisher events,
-            ObjectProvider<UserService> users,
+            Event<Object> events,
+            Instance<UserService> users,
             UserLicenseSettingsService licenseSettings) {
         this.counters = counters;
         this.syncState = syncState;
@@ -104,7 +106,7 @@ public class UsageSyncService implements SchedulingConfigurer {
         if (cred.isEmpty()) {
             return; // not linked
         }
-        UserService localUsers = users.getIfAvailable();
+        UserService localUsers = Beans.getIfAvailable(users);
         if (localUsers == null) return;
         int seatCount =
                 licenseSettings.hasLicenseKeyPaidTier()
@@ -138,7 +140,7 @@ public class UsageSyncService implements SchedulingConfigurer {
             entitlementCache.accept(
                     cred.get().getDeviceId(),
                     new InstanceEntitlement(false, 0, 0, 0L, EntitlementState.REVOKED));
-            events.publishEvent(new EntitlementRefreshedEvent());
+            events.fire(new EntitlementRefreshedEvent());
             return;
         }
         // Adopt the freshest entitlement the sync returned, saving the cache a redundant fetch.
@@ -146,7 +148,7 @@ public class UsageSyncService implements SchedulingConfigurer {
         if (latest != null) {
             // Only when a reply actually arrived. accept() no-ops on null, so announcing a refresh
             // here would tell listeners the plan had been re-read when every period had failed.
-            events.publishEvent(new EntitlementRefreshedEvent());
+            events.fire(new EntitlementRefreshedEvent());
         }
     }
 

@@ -14,8 +14,8 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.TempFileManager;
@@ -42,7 +42,7 @@ class DefaultDocumentClassifierMoreTest {
         byte[] bytes = pdfBytes(60);
         Path onDisk = dir.resolve("report.pdf");
         Files.write(onDisk, bytes);
-        MultipartFile pdf = new MockMultipartFile("file", "report.pdf", "application/pdf", bytes);
+        MultipartFile pdf = new InMemoryMultipartFile("file", "report.pdf", "application/pdf", bytes);
 
         DocumentMetrics metrics = classifier.classify(pdf, onDisk, DEFAULT_POLICY);
 
@@ -58,7 +58,7 @@ class DefaultDocumentClassifierMoreTest {
         byte[] junk = "%PDF-broken".getBytes();
         Path onDisk = dir.resolve("broken.pdf");
         Files.write(onDisk, junk);
-        MultipartFile pdf = new MockMultipartFile("file", "broken.pdf", "application/pdf", junk);
+        MultipartFile pdf = new InMemoryMultipartFile("file", "broken.pdf", "application/pdf", junk);
 
         DocumentMetrics metrics = classifier.classify(pdf, onDisk, DEFAULT_POLICY);
 
@@ -75,8 +75,8 @@ class DefaultDocumentClassifierMoreTest {
         Path pb = dir.resolve("b.pdf");
         Files.write(pa, a);
         Files.write(pb, b);
-        MultipartFile fa = new MockMultipartFile("file", "a.pdf", "application/pdf", a);
-        MultipartFile fb = new MockMultipartFile("file", "b.pdf", "application/pdf", b);
+        MultipartFile fa = new InMemoryMultipartFile("file", "a.pdf", "application/pdf", a);
+        MultipartFile fb = new InMemoryMultipartFile("file", "b.pdf", "application/pdf", b);
 
         DocumentMetrics metrics =
                 classifier.classify(List.of(fa, fb), List.of(pa, pb), DEFAULT_POLICY);
@@ -89,8 +89,8 @@ class DefaultDocumentClassifierMoreTest {
     @Test
     @DisplayName("multi-file: null materialisedPaths is allowed and reads from the multiparts")
     void multiFile_nullMaterialisedPaths_readsFromMultipart() throws IOException {
-        MultipartFile fa = new MockMultipartFile("file", "a.pdf", "application/pdf", pdfBytes(25));
-        MultipartFile fb = new MockMultipartFile("file", "b.pdf", "application/pdf", pdfBytes(25));
+        MultipartFile fa = new InMemoryMultipartFile("file", "a.pdf", "application/pdf", pdfBytes(25));
+        MultipartFile fb = new InMemoryMultipartFile("file", "b.pdf", "application/pdf", pdfBytes(25));
 
         DocumentMetrics metrics = classifier.classify(List.of(fa, fb), null, DEFAULT_POLICY);
 
@@ -101,8 +101,8 @@ class DefaultDocumentClassifierMoreTest {
     @Test
     @DisplayName("multi-file: a materialisedPaths size mismatch is rejected")
     void multiFile_sizeMismatchRejected(@TempDir Path dir) throws IOException {
-        MultipartFile fa = new MockMultipartFile("file", "a.pdf", "application/pdf", pdfBytes(1));
-        MultipartFile fb = new MockMultipartFile("file", "b.pdf", "application/pdf", pdfBytes(1));
+        MultipartFile fa = new InMemoryMultipartFile("file", "a.pdf", "application/pdf", pdfBytes(1));
+        MultipartFile fb = new InMemoryMultipartFile("file", "b.pdf", "application/pdf", pdfBytes(1));
         Path pa = dir.resolve("a.pdf");
         Files.write(pa, pdfBytes(1));
 
@@ -114,7 +114,7 @@ class DefaultDocumentClassifierMoreTest {
     @Test
     @DisplayName("classify(file, null, policy) overload falls through to the multipart read")
     void singleFile_nullPathOverload() throws IOException {
-        MultipartFile pdf = new MockMultipartFile("file", "x.pdf", "application/pdf", pdfBytes(30));
+        MultipartFile pdf = new InMemoryMultipartFile("file", "x.pdf", "application/pdf", pdfBytes(30));
 
         DocumentMetrics metrics = classifier.classify(pdf, null, DEFAULT_POLICY);
 

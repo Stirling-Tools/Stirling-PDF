@@ -2,29 +2,22 @@ package stirling.software.SPDF.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.junit.jupiter.api.BeforeEach;
+import org.eclipse.microprofile.openapi.OASFactory;
+import org.eclipse.microprofile.openapi.models.Components;
+import org.eclipse.microprofile.openapi.models.OpenAPI;
+import org.eclipse.microprofile.openapi.models.media.Schema;
+import org.eclipse.microprofile.openapi.models.media.Schema.SchemaType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springdoc.core.customizers.OpenApiCustomizer;
-
-import io.swagger.v3.oas.models.Components;
-import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.media.ComposedSchema;
-import io.swagger.v3.oas.models.media.Schema;
-
-import stirling.software.common.model.ApplicationProperties;
 
 @DisplayName("OpenApiConfig")
 class OpenApiConfigTest {
 
-    private ApplicationProperties applicationProperties;
-    private OpenApiConfig config;
-
-    @BeforeEach
-    void setUp() {
-        applicationProperties = new ApplicationProperties();
-        config = new OpenApiConfig(applicationProperties);
+    private static OpenAPI build(boolean loginEnabled) {
+        OpenAPI openAPI = OASFactory.createOpenAPI();
+        OpenApiConfig.customOpenAPI(openAPI, loginEnabled);
+        return openAPI;
     }
 
     @Nested
@@ -34,7 +27,7 @@ class OpenApiConfigTest {
         @Test
         @DisplayName("builds OpenAPI with title, version and 3.0.3 spec")
         void buildsBaseOpenApi() {
-            OpenAPI openAPI = config.customOpenAPI();
+            OpenAPI openAPI = build(false);
 
             assertThat(openAPI).isNotNull();
             assertThat(openAPI.getOpenapi()).isEqualTo("3.0.3");
@@ -47,7 +40,7 @@ class OpenApiConfigTest {
         @Test
         @DisplayName("sets license, contact and terms of service")
         void setsLicenseAndContact() {
-            OpenAPI openAPI = config.customOpenAPI();
+            OpenAPI openAPI = build(false);
 
             assertThat(openAPI.getInfo().getLicense()).isNotNull();
             assertThat(openAPI.getInfo().getLicense().getName()).contains("MIT");
@@ -61,7 +54,7 @@ class OpenApiConfigTest {
         @Test
         @DisplayName("registers the global AI tag")
         void registersAiTag() {
-            OpenAPI openAPI = config.customOpenAPI();
+            OpenAPI openAPI = build(false);
 
             assertThat(openAPI.getTags()).isNotNull();
             assertThat(openAPI.getTags())
@@ -71,7 +64,7 @@ class OpenApiConfigTest {
         @Test
         @DisplayName("adds a server item and an ErrorResponse schema")
         void addsServerAndErrorSchema() {
-            OpenAPI openAPI = config.customOpenAPI();
+            OpenAPI openAPI = build(false);
 
             assertThat(openAPI.getServers()).isNotEmpty();
             assertThat(openAPI.getServers().get(0).getUrl()).isNotBlank();
@@ -79,7 +72,7 @@ class OpenApiConfigTest {
             Components components = openAPI.getComponents();
             assertThat(components).isNotNull();
             assertThat(components.getSchemas()).containsKey("ErrorResponse");
-            Schema<?> errorSchema = components.getSchemas().get("ErrorResponse");
+            Schema errorSchema = components.getSchemas().get("ErrorResponse");
             assertThat(errorSchema.getProperties())
                     .containsKeys("timestamp", "status", "error", "message", "path");
         }
@@ -89,7 +82,7 @@ class OpenApiConfigTest {
         void usesRelativeServerWhenEnvAbsent() {
             // The test JVM does not set SWAGGER_SERVER_URL so the relative branch runs.
             if (System.getenv("SWAGGER_SERVER_URL") == null) {
-                OpenAPI openAPI = config.customOpenAPI();
+                OpenAPI openAPI = build(false);
                 assertThat(openAPI.getServers().get(0).getUrl()).isEqualTo("/");
                 assertThat(openAPI.getServers().get(0).getDescription())
                         .isEqualTo("Current Server");
@@ -99,9 +92,7 @@ class OpenApiConfigTest {
         @Test
         @DisplayName("omits API-key security scheme when login is disabled")
         void noSecuritySchemeWhenLoginDisabled() {
-            applicationProperties.getSecurity().setEnableLogin(false);
-
-            OpenAPI openAPI = config.customOpenAPI();
+            OpenAPI openAPI = build(false);
 
             assertThat(openAPI.getComponents().getSecuritySchemes()).isNullOrEmpty();
             assertThat(openAPI.getSecurity()).isNullOrEmpty();
@@ -110,38 +101,31 @@ class OpenApiConfigTest {
         @Test
         @DisplayName("adds API-key security scheme when login is enabled")
         void addsSecuritySchemeWhenLoginEnabled() {
-            applicationProperties.getSecurity().setEnableLogin(true);
-
-            OpenAPI openAPI = config.customOpenAPI();
+            OpenAPI openAPI = build(true);
 
             assertThat(openAPI.getComponents().getSecuritySchemes()).containsKey("apiKey");
             assertThat(openAPI.getSecurity()).isNotEmpty();
-            assertThat(openAPI.getSecurity().get(0)).containsKey("apiKey");
+            assertThat(openAPI.getSecurity().get(0).hasScheme("apiKey")).isTrue();
         }
     }
 
     @Nested
-    @DisplayName("pdfFileOneOfCustomizer")
+    @DisplayName("pdfFileOneOf")
     class PdfFileOneOfCustomizer {
 
         @Test
         @DisplayName("replaces PDFFile schema with a oneOf and registers upload/ref shapes")
         void replacesPdfFileSchema() {
-            OpenApiCustomizer customizer = config.pdfFileOneOfCustomizer();
-            assertThat(customizer).isNotNull();
-
             // Seed an OpenAPI with an existing PDFFile schema to be replaced.
-            OpenAPI openApi = new OpenAPI().components(new Components());
-            openApi.getComponents().addSchemas("PDFFile", new Schema<>().type("string"));
+            OpenAPI openApi = OASFactory.createOpenAPI().components(OASFactory.createComponents());
+            openApi.getComponents()
+                    .addSchema("PDFFile", OASFactory.createSchema().addType(SchemaType.STRING));
 
-            customizer.customise(openApi);
+            OpenApiConfig.pdfFileOneOf(openApi);
 
             var schemas = openApi.getComponents().getSchemas();
             assertThat(schemas).containsKeys("PDFFileUpload", "PDFFileRef", "PDFFile");
-            assertThat(schemas.get("PDFFile")).isInstanceOf(ComposedSchema.class);
-
-            ComposedSchema oneOf = (ComposedSchema) schemas.get("PDFFile");
-            assertThat(oneOf.getOneOf()).hasSize(2);
+            assertThat(schemas.get("PDFFile").getOneOf()).hasSize(2);
             assertThat(schemas.get("PDFFileUpload").getRequired()).contains("fileInput");
             assertThat(schemas.get("PDFFileRef").getRequired()).contains("fileId");
         }

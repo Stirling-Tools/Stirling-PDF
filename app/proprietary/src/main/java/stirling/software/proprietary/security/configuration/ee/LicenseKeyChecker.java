@@ -5,13 +5,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
+import io.quarkus.runtime.Startup;
+import io.quarkus.runtime.StartupEvent;
+import io.quarkus.scheduler.Scheduled;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -22,7 +22,8 @@ import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVeri
 import stirling.software.proprietary.service.UserLicenseSettingsService;
 
 @Slf4j
-@Component
+@Startup
+@ApplicationScoped
 public class LicenseKeyChecker {
 
     private static final String FILE_PREFIX = "file:";
@@ -52,7 +53,7 @@ public class LicenseKeyChecker {
     public LicenseKeyChecker(
             KeygenLicenseVerifier licenseService,
             ApplicationProperties applicationProperties,
-            @Lazy UserLicenseSettingsService licenseSettingsService) {
+            UserLicenseSettingsService licenseSettingsService) {
         this.licenseService = licenseService;
         this.applicationProperties = applicationProperties;
         this.licenseSettingsService = licenseSettingsService;
@@ -64,15 +65,13 @@ public class LicenseKeyChecker {
     }
 
     /** Refreshes persisted entitlement without repeating Keygen verification. */
-    @EventListener(ApplicationReadyEvent.class)
-    public void onApplicationReady() {
+    public void onApplicationReady(@Observes StartupEvent startupEvent) {
         applyTeamPlanPromotion();
         synchronizeLicenseSettings();
     }
 
     /** Applies a newly synced Team entitlement. */
-    @EventListener(EntitlementRefreshedEvent.class)
-    public void onEntitlementRefreshed() {
+    public void onEntitlementRefreshed(@Observes EntitlementRefreshedEvent event) {
         try {
             applyTeamPlanPromotion();
         } catch (RuntimeException e) {
@@ -80,7 +79,7 @@ public class LicenseKeyChecker {
         }
     }
 
-    @Scheduled(initialDelay = 604800000, fixedRate = 604800000) // 7 days in milliseconds
+    @Scheduled(every = "168h", delayed = "168h") // 7 days in milliseconds
     public void checkLicensePeriodically() {
         try {
             evaluateLicense();

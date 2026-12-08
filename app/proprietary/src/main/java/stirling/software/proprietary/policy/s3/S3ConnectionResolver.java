@@ -3,17 +3,17 @@ package stirling.software.proprietary.policy.s3;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.UserDetails;
 import stirling.software.proprietary.access.model.ResourceType;
 import stirling.software.proprietary.access.service.OwnershipService;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 import stirling.software.proprietary.integration.model.IntegrationConfig;
 import stirling.software.proprietary.integration.model.IntegrationType;
 import stirling.software.proprietary.integration.repository.IntegrationConfigRepository;
@@ -35,9 +35,9 @@ import tools.jackson.databind.ObjectMapper;
  * referencing source or policy was access-checked when it was saved.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@ReadOnlyTransactional
 public class S3ConnectionResolver {
 
     static final String CONNECTION_ID_OPTION = "connectionId";

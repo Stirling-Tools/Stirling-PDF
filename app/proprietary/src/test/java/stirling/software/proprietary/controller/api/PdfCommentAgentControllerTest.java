@@ -7,29 +7,27 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcRequestBuilders.multipart;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.content;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.header;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.annotation.ResponseStatusExceptionResolver;
-import org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver;
 
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.service.AiFeatureGate;
 import stirling.software.proprietary.service.PdfCommentAgentOrchestrator;
 import stirling.software.proprietary.service.PdfCommentAgentOrchestrator.AnnotatedPdf;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvc;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvcBuilders;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -50,21 +48,13 @@ class PdfCommentAgentControllerTest {
         PdfCommentAgentController controller =
                 new PdfCommentAgentController(
                         orchestrator, JsonMapper.builder().build(), aiFeatureGate);
-        mockMvc =
-                MockMvcBuilders.standaloneSetup(controller)
-                        // standaloneSetup's defaults don't handle ResponseStatusException; wire up
-                        // both the ResponseStatusException resolver (for orchestrator 400s) and
-                        // DefaultHandlerExceptionResolver (so missing @RequestParam still 400s).
-                        .setHandlerExceptionResolvers(
-                                new ResponseStatusExceptionResolver(),
-                                new DefaultHandlerExceptionResolver())
-                        .build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
     @Test
     void acceptsValidPdfAndReturnsAnnotatedBytes() throws Exception {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput",
                         "input.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -95,8 +85,8 @@ class PdfCommentAgentControllerTest {
     void propagatesOrchestratorBadRequestForNonPdfUpload() throws Exception {
         // The controller delegates validation to the orchestrator; a ResponseStatusException
         // thrown by the orchestrator should propagate to Spring as a 400.
-        MockMultipartFile notPdf =
-                new MockMultipartFile(
+        InMemoryMultipartFile notPdf =
+                new InMemoryMultipartFile(
                         "fileInput", "input.txt", MediaType.TEXT_PLAIN_VALUE, "hello".getBytes());
         when(orchestrator.applyComments(any(MultipartFile.class), eq("whatever")))
                 .thenThrow(
@@ -126,8 +116,8 @@ class PdfCommentAgentControllerTest {
         doThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE))
                 .when(aiFeatureGate)
                 .requirePdfComment();
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput",
                         "input.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -144,8 +134,8 @@ class PdfCommentAgentControllerTest {
 
     @Test
     void rejectsMissingPromptParameter() throws Exception {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput",
                         "input.pdf",
                         MediaType.APPLICATION_PDF_VALUE,

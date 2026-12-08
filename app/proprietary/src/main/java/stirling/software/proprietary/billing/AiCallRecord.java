@@ -1,7 +1,7 @@
 package stirling.software.proprietary.billing;
 
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
+import stirling.software.common.web.RequestAttributes;
+import stirling.software.common.web.RequestContextHolder;
 
 /**
  * Where a request's AI work actually ran, set by the engine client and read by the meter. Records

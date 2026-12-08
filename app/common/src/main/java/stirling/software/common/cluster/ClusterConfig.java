@@ -1,8 +1,9 @@
 package stirling.software.common.cluster;
 
-import org.springframework.context.annotation.Configuration;
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -11,7 +12,8 @@ import stirling.software.common.model.ApplicationProperties.Cluster;
 
 /** Validates cluster config consistency. All guards are skipped when cluster.enabled=false. */
 @Slf4j
-@Configuration
+@Startup
+@ApplicationScoped
 public class ClusterConfig {
 
     private static final String MISSING_URL_MESSAGE =

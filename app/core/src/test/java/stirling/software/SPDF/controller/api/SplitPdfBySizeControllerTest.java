@@ -35,15 +35,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.general.SplitPdfBySizeOrCountRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -108,8 +108,8 @@ class SplitPdfBySizeControllerTest {
     @DisplayName("Should split by page count into 2-page chunks")
     void shouldSplitByPageCount() throws Exception {
         byte[] pdfBytes = createPdf(5);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
         SplitPdfBySizeOrCountRequest request = new SplitPdfBySizeOrCountRequest();
         request.setFileInput(file);
@@ -130,8 +130,8 @@ class SplitPdfBySizeControllerTest {
     @DisplayName("Should split by document count into 3 even documents")
     void shouldSplitByDocCount() throws Exception {
         byte[] pdfBytes = createPdf(6);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
         SplitPdfBySizeOrCountRequest request = new SplitPdfBySizeOrCountRequest();
         request.setFileInput(file);
@@ -150,8 +150,8 @@ class SplitPdfBySizeControllerTest {
     @DisplayName("Should split by document count distributing extras")
     void shouldSplitByDocCountWithRemainder() throws Exception {
         byte[] pdfBytes = createPdf(7);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
         SplitPdfBySizeOrCountRequest request = new SplitPdfBySizeOrCountRequest();
         request.setFileInput(file);
@@ -206,8 +206,8 @@ class SplitPdfBySizeControllerTest {
     @DisplayName("Should preserve AcroForm when splitting form PDF by page count")
     void shouldPreserveFormFieldsWhenSplitting() throws Exception {
         byte[] pdfBytes = createPdfWithForm(4);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
         SplitPdfBySizeOrCountRequest request = new SplitPdfBySizeOrCountRequest();
         request.setFileInput(file);
@@ -228,8 +228,8 @@ class SplitPdfBySizeControllerTest {
     @DisplayName("Should split by size into multiple files")
     void shouldSplitBySize() throws Exception {
         byte[] pdfBytes = createPdf(20);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
         SplitPdfBySizeOrCountRequest request = new SplitPdfBySizeOrCountRequest();
         request.setFileInput(file);

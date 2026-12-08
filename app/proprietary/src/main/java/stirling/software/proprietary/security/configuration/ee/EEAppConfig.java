@@ -2,19 +2,22 @@ package stirling.software.proprietary.security.configuration.ee;
 
 import static stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.DependsOn;
-import org.springframework.context.annotation.Profile;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
+import io.quarkus.arc.properties.IfBuildProperty;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
+import stirling.software.common.annotations.Order;
+import stirling.software.common.annotations.Ordered;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.EnterpriseEdition;
 import stirling.software.common.model.ApplicationProperties.Premium;
 
-@Configuration
+@ApplicationScoped
 @Order(Ordered.HIGHEST_PRECEDENCE)
+@io.quarkus.runtime.Startup(10)
 public class EEAppConfig {
 
     private final ApplicationProperties applicationProperties;
@@ -29,31 +32,36 @@ public class EEAppConfig {
     }
 
     /** Team entitlement is stored in the configured database. */
-    @Profile("security & !saas")
-    @Bean(name = "runningProOrHigher")
-    @DependsOn("entityManagerFactory")
+    @IfBuildProperty(name = "stirling.flavor", stringValue = "proprietary")
+    @Produces
+    @Singleton
+    @Named("runningProOrHigher")
     public boolean runningProOrHigher() {
         License license = licenseKeyChecker.premiumTier();
         return license == License.SERVER || license == License.ENTERPRISE;
     }
 
-    @Profile("security & !saas")
-    @Bean(name = "license")
-    @DependsOn("entityManagerFactory")
+    @IfBuildProperty(name = "stirling.flavor", stringValue = "proprietary")
+    @Produces
+    @Singleton
+    @Named("license")
     public String licenseType() {
         return licenseKeyChecker.premiumTier().name();
     }
 
     /** Never promoted: Enterprise is contracted, so this stays what the licence key itself says. */
-    @Profile("security & !saas")
-    @Bean(name = "runningEE")
-    @DependsOn("entityManagerFactory")
+    @IfBuildProperty(name = "stirling.flavor", stringValue = "proprietary")
+    @Produces
+    @Singleton
+    @Named("runningEE")
     public boolean runningEnterprise() {
         return licenseKeyChecker.premiumTier() == License.ENTERPRISE;
     }
 
-    @Profile("security & !saas")
-    @Bean(name = "SSOAutoLogin")
+    @IfBuildProperty(name = "stirling.flavor", stringValue = "proprietary")
+    @Produces
+    @Singleton
+    @Named("SSOAutoLogin")
     public boolean ssoAutoLogin() {
         return applicationProperties.getSecurity().isSsoAutoLogin();
     }

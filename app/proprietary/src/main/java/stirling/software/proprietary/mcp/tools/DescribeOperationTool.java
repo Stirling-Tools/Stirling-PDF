@@ -2,12 +2,13 @@ package stirling.software.proprietary.mcp.tools;
 
 import java.util.Set;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import org.eclipse.microprofile.openapi.annotations.Operation;
 
-import io.swagger.v3.oas.annotations.Operation;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.util.Beans;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.McpTool;
 import stirling.software.proprietary.mcp.McpToolAnnotations;
@@ -21,7 +22,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Returns the JSON Schema for one operation's parameters, from the live {@link McpToolCatalog}. */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class DescribeOperationTool implements McpTool {
 
@@ -29,9 +30,9 @@ public class DescribeOperationTool implements McpTool {
     private static final Set<String> MAIN_INPUT = Set.of("fileInput", "fileId", "fileUrl");
 
     private final ObjectMapper mapper;
-    private final ObjectProvider<McpToolCatalog> catalogProvider;
+    private final Instance<McpToolCatalog> catalogProvider;
 
-    public DescribeOperationTool(ObjectMapper mapper, ObjectProvider<McpToolCatalog> catalog) {
+    public DescribeOperationTool(ObjectMapper mapper, Instance<McpToolCatalog> catalog) {
         this.mapper = mapper;
         this.catalogProvider = catalog;
     }
@@ -88,7 +89,7 @@ public class DescribeOperationTool implements McpTool {
             return McpResponses.error(mapper, "Missing required argument: operation");
         }
         String opId = opNode.asText();
-        McpToolCatalog catalog = catalogProvider.getIfAvailable();
+        McpToolCatalog catalog = Beans.getIfAvailable(catalogProvider);
         if (catalog == null) {
             return McpResponses.error(mapper, "MCP catalog is not available");
         }

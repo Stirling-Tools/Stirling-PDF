@@ -8,13 +8,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 import stirling.software.proprietary.service.ToolUsageSignalService.TeamScope;
 import stirling.software.proprietary.service.ToolUsageSignalService.ToolChainSummary;
 
@@ -23,7 +23,7 @@ import stirling.software.proprietary.service.ToolUsageSignalService.ToolChainSum
  * usage, their team's, and the whole install's. Scoring itself is cheap and uncached; the costly
  * aggregates are cached inside {@link ToolUsageSignalService} and shared by everyone.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class ToolRecommendationService {
 
@@ -76,7 +76,7 @@ public class ToolRecommendationService {
      * team's and the install's. Chains already seen at a narrower scope are not repeated, so each
      * entry answers "who does this" as well as "what is it".
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<ToolWorkflow> getWorkflows(String principal, int minLength, int limit) {
         if (!ToolUsageTrackingService.isUsageDataAllowed(applicationProperties)
                 || principal == null) {
@@ -132,7 +132,7 @@ public class ToolRecommendationService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<ToolRecommendation> getRecommendations(
             String principal, String currentTool, int limit) {
         // Serving a ranking built from tracked history needs the same consent that recorded it.

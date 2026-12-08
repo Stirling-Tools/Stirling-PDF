@@ -15,34 +15,32 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
-import org.springframework.boot.SpringApplication;
-import org.springframework.context.ApplicationContext;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.util.HtmlUtils;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.RestQuery;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.validation.Valid;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.common.annotations.api.AdminApi;
+import stirling.software.common.configuration.ApplicationContext;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.AppArgsCapture;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.JarPathUtil;
 import stirling.software.common.util.RegexPatternUtils;
+import stirling.software.common.web.HtmlUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.mcp.security.McpIdpPreflightService;
 import stirling.software.proprietary.security.model.api.admin.SettingValueResponse;
 import stirling.software.proprietary.security.model.api.admin.UpdateSettingValueRequest;
@@ -53,9 +51,36 @@ import stirling.software.proprietary.service.AiEngineConfigSync;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
-@AdminApi
+@jakarta.ws.rs.Path("/api/v1/admin/settings")
+@Tag(
+        name = "Admin Settings",
+        description =
+                """
+                System administration and configuration management for enterprise deployments.
+
+                This endpoint group provides administrative control for organizations deploying
+                Stirling PDF in production environments with multi-user scenarios.
+
+                Common use cases:
+                • Enterprise deployment configuration and multi-tenant environment management
+                • Security policy enforcement, compliance monitoring, and capacity planning
+                • Operational maintenance, troubleshooting, and enterprise infrastructure integration
+                • Disaster recovery and business continuity preparation
+
+                Business applications:
+                • Corporate IT governance, policy enforcement, and compliance reporting
+                • Cost optimization, SLA monitoring, and vendor management oversight
+                • Risk management and security incident response
+
+                Operational scenarios:
+                • 24/7 production monitoring, scheduled maintenance, and system updates
+                • Emergency response, change management, and performance optimization
+
+                Target users: IT administrators, system engineers, and operations teams
+                responsible for enterprise-grade document processing infrastructure.
+                """)
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+@RolesAllowed({"ROLE_ADMIN"})
 @Slf4j
 public class AdminSettingsController {
 
@@ -93,22 +118,20 @@ public class AdminSettingsController {
                             "enterprisekey",
                             "licensekey"));
 
-    @GetMapping
+    @GET
     @Operation(
             summary = "Get all application settings",
             description =
                     "Retrieve all current application settings. Use includePending=true to include"
                             + " settings that will take effect after restart. Admin access required.")
-    @ApiResponses(
+    @APIResponses(
             value = {
-                @ApiResponse(responseCode = "200", description = "Settings retrieved successfully"),
-                @ApiResponse(
+                @APIResponse(responseCode = "200", description = "Settings retrieved successfully"),
+                @APIResponse(
                         responseCode = "403",
                         description = "Access denied - Admin role required")
             })
-    public ResponseEntity<?> getSettings(
-            @RequestParam(value = "includePending", defaultValue = "false")
-                    boolean includePending) {
+    public ResponseEntity<?> getSettings(@RestQuery @DefaultValue("false") boolean includePending) {
         log.debug("Admin requested all application settings (includePending={})", includePending);
 
         // Convert ApplicationProperties to Map
@@ -127,18 +150,19 @@ public class AdminSettingsController {
         return ResponseEntity.ok(maskedSettings);
     }
 
-    @GetMapping("/delta")
+    @GET
+    @jakarta.ws.rs.Path("/delta")
     @Operation(
             summary = "Get pending settings changes",
             description =
                     "Retrieve settings that have been modified but not yet applied (require"
                             + " restart). Admin access required.")
-    @ApiResponses(
+    @APIResponses(
             value = {
-                @ApiResponse(
+                @APIResponse(
                         responseCode = "200",
                         description = "Pending changes retrieved successfully"),
-                @ApiResponse(
+                @APIResponse(
                         responseCode = "403",
                         description = "Access denied - Admin role required")
             })
@@ -153,25 +177,25 @@ public class AdminSettingsController {
         return ResponseEntity.ok(response);
     }
 
-    @PutMapping
+    @PUT
     @Operation(
             summary = "Update application settings (delta updates)",
             description =
                     "Update specific application settings using dot notation keys. Only sends"
                             + " changed values. Changes take effect on restart. Admin access required.")
-    @ApiResponses(
+    @APIResponses(
             value = {
-                @ApiResponse(responseCode = "200", description = "Settings updated successfully"),
-                @ApiResponse(responseCode = "400", description = "Invalid setting key or value"),
-                @ApiResponse(
+                @APIResponse(responseCode = "200", description = "Settings updated successfully"),
+                @APIResponse(responseCode = "400", description = "Invalid setting key or value"),
+                @APIResponse(
                         responseCode = "403",
                         description = "Access denied - Admin role required"),
-                @ApiResponse(
+                @APIResponse(
                         responseCode = "500",
                         description = "Failed to save settings to configuration file")
             })
     public ResponseEntity<Map<String, Object>> updateSettings(
-            @Valid @RequestBody UpdateSettingsRequest request) {
+            @Valid UpdateSettingsRequest request) {
         try {
             Map<String, Object> settings = request.getSettings();
             if (settings == null || settings.isEmpty()) {
@@ -263,25 +287,25 @@ public class AdminSettingsController {
         }
     }
 
-    @GetMapping("/section/{sectionName}")
+    @GET
+    @jakarta.ws.rs.Path("/section/{sectionName}")
     @Operation(
             summary = "Get specific settings section",
             description =
                     "Retrieve settings for a specific section (e.g., security, system, ui). "
                             + "By default includes pending changes with awaitingRestart flags. Admin access required.")
-    @ApiResponses(
+    @APIResponses(
             value = {
-                @ApiResponse(
+                @APIResponse(
                         responseCode = "200",
                         description = "Section settings retrieved successfully"),
-                @ApiResponse(responseCode = "400", description = "Invalid section name"),
-                @ApiResponse(
+                @APIResponse(responseCode = "400", description = "Invalid section name"),
+                @APIResponse(
                         responseCode = "403",
                         description = "Access denied - Admin role required")
             })
     public ResponseEntity<?> getSettingsSection(
-            @PathVariable String sectionName,
-            @RequestParam(defaultValue = "true") boolean includePending) {
+            @RestPath String sectionName, @RestQuery @DefaultValue("true") boolean includePending) {
         try {
             Object sectionData = getSectionData(sectionName);
             if (sectionData == null) {
@@ -324,23 +348,24 @@ public class AdminSettingsController {
         }
     }
 
-    @PutMapping("/section/{sectionName}")
+    @PUT
+    @jakarta.ws.rs.Path("/section/{sectionName}")
     @Operation(
             summary = "Update specific settings section",
             description = "Update all settings within a specific section. Admin access required.")
-    @ApiResponses(
+    @APIResponses(
             value = {
-                @ApiResponse(
+                @APIResponse(
                         responseCode = "200",
                         description = "Section settings updated successfully"),
-                @ApiResponse(responseCode = "400", description = "Invalid section name or data"),
-                @ApiResponse(
+                @APIResponse(responseCode = "400", description = "Invalid section name or data"),
+                @APIResponse(
                         responseCode = "403",
                         description = "Access denied - Admin role required"),
-                @ApiResponse(responseCode = "500", description = "Failed to save settings")
+                @APIResponse(responseCode = "500", description = "Failed to save settings")
             })
     public ResponseEntity<Map<String, Object>> updateSettingsSection(
-            @PathVariable String sectionName, @Valid @RequestBody Map<String, Object> sectionData) {
+            @RestPath String sectionName, @Valid Map<String, Object> sectionData) {
         try {
             if (sectionData == null || sectionData.isEmpty()) {
                 return ResponseEntity.badRequest()
@@ -423,23 +448,24 @@ public class AdminSettingsController {
         }
     }
 
-    @GetMapping("/key/{key}")
+    @GET
+    @jakarta.ws.rs.Path("/key/{key}")
     @Operation(
             summary = "Get specific setting value",
             description =
                     "Retrieve value for a specific setting key using dot notation. Admin access"
                             + " required.")
-    @ApiResponses(
+    @APIResponses(
             value = {
-                @ApiResponse(
+                @APIResponse(
                         responseCode = "200",
                         description = "Setting value retrieved successfully"),
-                @ApiResponse(responseCode = "400", description = "Invalid setting key"),
-                @ApiResponse(
+                @APIResponse(responseCode = "400", description = "Invalid setting key"),
+                @APIResponse(
                         responseCode = "403",
                         description = "Access denied - Admin role required")
             })
-    public ResponseEntity<?> getSettingValue(@PathVariable String key) {
+    public ResponseEntity<?> getSettingValue(@RestPath String key) {
         try {
             if (!isValidSettingKey(key)) {
                 return ResponseEntity.badRequest()
@@ -471,23 +497,24 @@ public class AdminSettingsController {
         }
     }
 
-    @PutMapping("/key/{key}")
+    @PUT
+    @jakarta.ws.rs.Path("/key/{key}")
     @Operation(
             summary = "Update specific setting value",
             description =
                     "Update value for a specific setting key using dot notation. Admin access"
                             + " required.")
-    @ApiResponses(
+    @APIResponses(
             value = {
-                @ApiResponse(responseCode = "200", description = "Setting updated successfully"),
-                @ApiResponse(responseCode = "400", description = "Invalid setting key or value"),
-                @ApiResponse(
+                @APIResponse(responseCode = "200", description = "Setting updated successfully"),
+                @APIResponse(responseCode = "400", description = "Invalid setting key or value"),
+                @APIResponse(
                         responseCode = "403",
                         description = "Access denied - Admin role required"),
-                @ApiResponse(responseCode = "500", description = "Failed to save setting")
+                @APIResponse(responseCode = "500", description = "Failed to save setting")
             })
     public ResponseEntity<String> updateSettingValue(
-            @PathVariable String key, @Valid @RequestBody UpdateSettingValueRequest request) {
+            @RestPath String key, @Valid UpdateSettingValueRequest request) {
         try {
             if (!isValidSettingKey(key)) {
                 return ResponseEntity.badRequest()
@@ -535,15 +562,16 @@ public class AdminSettingsController {
         }
     }
 
-    @GetMapping("/mcp/preflight")
+    @GET
+    @jakarta.ws.rs.Path("/mcp/preflight")
     @Operation(
             summary = "Check whether MCP clients can connect",
             description =
                     "Probes the current MCP configuration, and the external IdP when one is used, for what OAuth-only clients such as ChatGPT and Claude need: reachable metadata, client registration, PKCE, signing keys, token audience and account binding. Admin access required.")
-    @ApiResponses(
+    @APIResponses(
             value = {
-                @ApiResponse(responseCode = "200", description = "Preflight result"),
-                @ApiResponse(
+                @APIResponse(responseCode = "200", description = "Preflight result"),
+                @APIResponse(
                         responseCode = "403",
                         description = "Access denied - Admin role required")
             })
@@ -551,28 +579,29 @@ public class AdminSettingsController {
         return ResponseEntity.ok(mcpPreflightService.run());
     }
 
-    @PostMapping("/check-issuer")
+    @POST
+    @jakarta.ws.rs.Path("/check-issuer")
     @Operation(
             summary = "Check an OpenID Connect issuer answers discovery",
             description =
                     "Fetches <issuer>/.well-known/openid-configuration so a mistyped or"
                             + " unreachable issuer is caught before it is saved. Admin access"
                             + " required.")
-    @ApiResponses(
+    @APIResponses(
             value = {
-                @ApiResponse(responseCode = "200", description = "Check completed"),
-                @ApiResponse(
+                @APIResponse(responseCode = "200", description = "Check completed"),
+                @APIResponse(
                         responseCode = "403",
                         description = "Access denied - Admin role required")
             })
-    public ResponseEntity<Map<String, Object>> checkIssuer(
-            @RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, Object>> checkIssuer(Map<String, String> request) {
         String issuer = request.get("issuer");
         return ResponseEntity.ok(
                 Map.of("reachable", issuerDiscoveryProbe.answersDiscovery(issuer)));
     }
 
-    @PostMapping("/setup-complete")
+    @POST
+    @jakarta.ws.rs.Path("/setup-complete")
     @Operation(
             summary = "Mark first-run setup as complete",
             description =
@@ -580,10 +609,10 @@ public class AdminSettingsController {
                             + " shown again. Applies immediately, without a restart. Admin access"
                             + " required. The response says whether it also reached the settings"
                             + " file; when it did not, setup is complete until the next restart.")
-    @ApiResponses(
+    @APIResponses(
             value = {
-                @ApiResponse(responseCode = "200", description = "Setup marked complete"),
-                @ApiResponse(
+                @APIResponse(responseCode = "200", description = "Setup marked complete"),
+                @APIResponse(
                         responseCode = "403",
                         description = "Access denied - Admin role required")
             })
@@ -608,18 +637,19 @@ public class AdminSettingsController {
         return ResponseEntity.ok(Map.of("message", "Setup marked complete.", "persisted", true));
     }
 
-    @PostMapping("/restart")
+    @POST
+    @jakarta.ws.rs.Path("/restart")
     @Operation(
             summary = "Restart the application",
             description =
                     "Triggers a graceful restart of the Spring Boot application to apply pending settings changes. Uses a restart helper to ensure proper restart. Admin access required.")
-    @ApiResponses(
+    @APIResponses(
             value = {
-                @ApiResponse(responseCode = "200", description = "Restart initiated successfully"),
-                @ApiResponse(
+                @APIResponse(responseCode = "200", description = "Restart initiated successfully"),
+                @APIResponse(
                         responseCode = "403",
                         description = "Access denied - Admin role required"),
-                @ApiResponse(responseCode = "500", description = "Failed to initiate restart")
+                @APIResponse(responseCode = "500", description = "Failed to initiate restart")
             })
     public ResponseEntity<Map<String, Object>> restartApplication() {
         try {
@@ -690,7 +720,7 @@ public class AdminSettingsController {
                                 try {
                                     Thread.sleep(1000);
                                     log.info("Shutting down for restart...");
-                                    SpringApplication.exit(applicationContext, () -> 0);
+                                    // The JVM shutdown hook runs Quarkus graceful shutdown.
                                     System.exit(0);
                                 } catch (InterruptedException e) {
                                     log.error("Restart interrupted: {}", e.getMessage(), e);

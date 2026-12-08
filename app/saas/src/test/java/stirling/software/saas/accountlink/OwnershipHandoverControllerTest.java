@@ -1,13 +1,15 @@
 package stirling.software.saas.accountlink;
 
+import stirling.software.saas.test.TestAuth;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.server.ResponseStatusException;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.web.ResponseStatusException;
 
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
@@ -26,7 +28,7 @@ class OwnershipHandoverControllerTest {
 
     @Test
     void candidateReadIsScopedToTheDeviceTeam() {
-        controller.candidates(new LinkedInstanceAuthenticationToken(4L, 9L));
+        TestAuth.as(new LinkedInstanceAuthenticationToken(4L, 9L), () -> controller.candidates());
         verify(handovers).candidates(9L);
         verifyNoInteractions(links, users);
     }
@@ -35,7 +37,7 @@ class OwnershipHandoverControllerTest {
     void humanSessionCannotReadCandidatesThroughTheDeviceEndpoint() {
         assertEquals(
                 403,
-                assertThrows(ResponseStatusException.class, () -> controller.candidates(auth))
+                assertThrows(ResponseStatusException.class, () -> TestAuth.as(auth, () -> controller.candidates()))
                         .getStatusCode()
                         .value());
         verifyNoInteractions(handovers, links, users);
@@ -48,8 +50,8 @@ class OwnershipHandoverControllerTest {
                 assertThrows(
                         ResponseStatusException.class,
                         () ->
-                                controller.change(
-                                        "transfer", "device", "wrong-secret", request, auth));
+                                TestAuth.as(auth, () -> controller.change(
+                                        "transfer", "device", "wrong-secret", request)));
         assertEquals(403, error.getStatusCode().value());
         verifyNoInteractions(handovers, users);
     }
@@ -65,7 +67,7 @@ class OwnershipHandoverControllerTest {
             authentication
                     .when(() -> AuthenticationUtils.getCurrentUser(auth, users))
                     .thenReturn(owner);
-            controller.change("transfer", "device", "secret", request, auth);
+            TestAuth.as(auth, () -> controller.change("transfer", "device", "secret", request));
         }
         verify(handovers)
                 .changeFromInstance(instance, "successor@example.com", 1L, owner, "transfer", null);

@@ -6,17 +6,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.ResultFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MediaTypeFactory;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.policy.input.StoredFileBacked;
 import stirling.software.proprietary.policy.ledger.ProcessedLedger;
 import stirling.software.proprietary.policy.ledger.StorageFileIdentities;
@@ -39,7 +39,7 @@ import stirling.software.proprietary.storage.service.FileStorageService;
  * existing files and destination folders must belong to that user before anything is written.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class StorageOutputSink implements PolicyOutputSink {
 

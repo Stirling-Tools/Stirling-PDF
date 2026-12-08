@@ -2,7 +2,7 @@ package stirling.software.proprietary.security.model.api.admin;
 
 import java.util.Map;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

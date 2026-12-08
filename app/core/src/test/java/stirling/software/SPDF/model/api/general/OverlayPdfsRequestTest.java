@@ -5,15 +5,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("OverlayPdfsRequest")
 class OverlayPdfsRequestTest {
 
     private static MultipartFile[] overlays() {
         return new MultipartFile[] {
-            new MockMultipartFile("overlayFiles", "o.pdf", "application/pdf", new byte[] {9})
+            new InMemoryMultipartFile("overlayFiles", "o.pdf", "application/pdf", new byte[] {9})
         };
     }
 
@@ -42,7 +43,7 @@ class OverlayPdfsRequestTest {
         @DisplayName("setters round-trip every field including inherited")
         void setters() {
             OverlayPdfsRequest req = new OverlayPdfsRequest();
-            MultipartFile base = new MockMultipartFile("fileInput", new byte[] {1});
+            MultipartFile base = new InMemoryMultipartFile("fileInput", new byte[] {1});
             MultipartFile[] ov = overlays();
             int[] counts = {1, 2, 3};
             req.setFileInput(base);
@@ -52,7 +53,7 @@ class OverlayPdfsRequestTest {
             req.setOverlayPosition(1);
 
             assertThat(req.getFileInput()).isSameAs(base);
-            assertThat(req.getOverlayFiles()).isSameAs(ov);
+            assertThat(req.getOverlayFiles()).containsExactly(ov);
             assertThat(req.getOverlayMode()).isEqualTo("InterleavedOverlay");
             assertThat(req.getCounts()).containsExactly(1, 2, 3);
             assertThat(req.getOverlayPosition()).isEqualTo(1);

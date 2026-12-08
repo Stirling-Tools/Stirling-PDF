@@ -3,10 +3,10 @@ package stirling.software.saas.ai.repository;
 import java.time.Instant;
 import java.util.List;
 
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import stirling.software.proprietary.data.Pageable;
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Query;
+import stirling.software.proprietary.data.Param;
 
 import stirling.software.saas.ai.model.AiCreateSession;
 import stirling.software.saas.ai.model.AiCreateSessionStatus;

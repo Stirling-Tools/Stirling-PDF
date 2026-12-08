@@ -6,12 +6,12 @@ import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-import io.swagger.v3.oas.annotations.Operation;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,8 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.SPDF.model.api.PDFWithPageNums;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.annotations.AutoJobPostMapping;
-import stirling.software.common.annotations.api.ConvertApi;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -28,10 +28,25 @@ import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.officeconvert.OfficeConvert;
 import stirling.software.officeconvert.PdfToXlsx;
 
-@ConvertApi
+@stirling.software.common.web.FormOrQueryParams
+@jakarta.ws.rs.Path("/api/v1/convert")
+@Tag(
+        name = "Convert",
+        description =
+                """
+                Convert PDFs to and from other formats (Word, images, HTML, Markdown, PDF/A, CBZ/CBR, EML, etc.).
+
+                Typical uses:
+                • Turn PDFs into Word or text for editing
+                • Convert office files, images, HTML, or email (EML) into PDFs
+                • Create PDF/A for long-term archiving
+                • Export PDFs as images, HTML, CSV, or Markdown for search, analysis, or reuse
+                """)
 @Slf4j
 @RequiredArgsConstructor
 public class ConvertPDFToExcelController {
@@ -40,10 +55,10 @@ public class ConvertPDFToExcelController {
     private final TempFileManager tempFileManager;
     private final OfficeConversionService officeConversionService;
 
-    @AutoJobPostMapping(
-            value = "/pdf/xlsx",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+    @POST
+    @jakarta.ws.rs.Path("/pdf/xlsx")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.LARGE_WEIGHT)
     @ToolIO(produces = ToolFormat.EXCEL)
     @Operation(
             summary = "Convert a PDF to an Excel spreadsheet (XLSX)",
@@ -52,7 +67,7 @@ public class ConvertPDFToExcelController {
                             + " workbook, one sheet per table. Tables are found with or without"
                             + " ruled borders, and a table that continues across pages stays on"
                             + " one sheet. Scanned pages need OCR first.")
-    public ResponseEntity<Resource> pdfToExcel(@ModelAttribute PDFWithPageNums request)
+    public ResponseEntity<Resource> pdfToExcel(@BeanParam PDFWithPageNums request)
             throws Exception {
         String baseName =
                 GeneralUtils.removeExtension(request.getFileInput().getOriginalFilename());

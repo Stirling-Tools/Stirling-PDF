@@ -16,32 +16,31 @@ import java.util.stream.IntStream;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
-import org.aspectj.lang.ProceedingJoinPoint;
-import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.actuate.audit.AuditEvent;
-import org.springframework.boot.actuate.audit.AuditEventRepository;
-import org.springframework.http.MediaType;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
+import jakarta.interceptor.InvocationContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.api.PDFFile;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.InternalApiClient;
 import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.common.util.RequestUriUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ServletRequestAttributes;
 import stirling.software.proprietary.accountlink.BillableOperationClassifier;
 import stirling.software.proprietary.audit.AuditContext;
+import stirling.software.proprietary.audit.AuditEvent;
+import stirling.software.proprietary.audit.AuditEventRepository;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;
@@ -55,7 +54,7 @@ import stirling.software.proprietary.util.SecretMasker;
  * with data collection utilities for comprehensive audit trail management.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 public class AuditService {
 
     private final AuditEventRepository repository;
@@ -67,7 +66,7 @@ public class AuditService {
     public AuditService(
             AuditEventRepository repository,
             AuditConfigurationProperties auditConfig,
-            @Qualifier("runningEE") boolean runningEE,
+            @Named("runningEE") boolean runningEE,
             CustomPDFDocumentFactory pdfDocumentFactory,
             JwtServiceInterface jwtService) {
         this.repository = repository;
@@ -267,7 +266,7 @@ public class AuditService {
      * @return A map with standard audit data
      */
     public Map<String, Object> createBaseAuditData(
-            ProceedingJoinPoint joinPoint, AuditLevel auditLevel) {
+            InvocationContext joinPoint, AuditLevel auditLevel) {
         Map<String, Object> data = new HashMap<>();
 
         // Common data for all levels
@@ -286,9 +285,7 @@ public class AuditService {
         // Add class name and method name only at VERBOSE level
         if (auditLevel.includes(AuditLevel.VERBOSE)) {
             data.put("className", joinPoint.getTarget().getClass().getName());
-            data.put(
-                    "methodName",
-                    ((MethodSignature) joinPoint.getSignature()).getMethod().getName());
+            data.put("methodName", joinPoint.getMethod().getName());
         }
 
         return data;
@@ -368,12 +365,12 @@ public class AuditService {
      * @param auditLevel The current audit level
      */
     public void addFileData(
-            Map<String, Object> data, ProceedingJoinPoint joinPoint, AuditLevel auditLevel) {
+            Map<String, Object> data, InvocationContext joinPoint, AuditLevel auditLevel) {
         if (auditLevel.includes(AuditLevel.STANDARD)) {
             List<MultipartFile> files = new ArrayList<>();
 
             // Extract files from multiple sources:
-            for (Object arg : joinPoint.getArgs()) {
+            for (Object arg : joinPoint.getParameters()) {
                 // 1. Direct MultipartFile arguments
                 if (arg instanceof MultipartFile) {
                     files.add((MultipartFile) arg);
@@ -542,11 +539,13 @@ public class AuditService {
      * @param auditLevel The current audit level
      */
     public void addMethodArguments(
-            Map<String, Object> data, ProceedingJoinPoint joinPoint, AuditLevel auditLevel) {
+            Map<String, Object> data, InvocationContext joinPoint, AuditLevel auditLevel) {
         if (auditLevel.includes(AuditLevel.VERBOSE)) {
-            MethodSignature sig = (MethodSignature) joinPoint.getSignature();
-            String[] names = sig.getParameterNames();
-            Object[] vals = joinPoint.getArgs();
+            String[] names =
+                    java.util.Arrays.stream(joinPoint.getMethod().getParameters())
+                            .map(java.lang.reflect.Parameter::getName)
+                            .toArray(String[]::new);
+            Object[] vals = joinPoint.getParameters();
             if (names != null && vals != null) {
                 IntStream.range(0, names.length)
                         .forEach(

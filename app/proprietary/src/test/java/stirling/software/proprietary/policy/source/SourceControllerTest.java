@@ -19,12 +19,12 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.UserServiceInterface;
 import stirling.software.common.util.FileReadinessChecker;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.document.conditions.Condition;
 import stirling.software.proprietary.document.conditions.ConditionInput;
 import stirling.software.proprietary.policy.config.PolicyAccessGuard;

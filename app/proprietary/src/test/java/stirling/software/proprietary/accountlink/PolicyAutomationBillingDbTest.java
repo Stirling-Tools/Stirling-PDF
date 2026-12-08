@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -25,27 +26,22 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.mock.web.MockMultipartHttpServletRequest;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.MultiValueMap;
 
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.AutomationRunContext;
 import stirling.software.common.service.InternalApiClient;
 import stirling.software.common.service.ToolMetadataService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultiValueMap;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.billing.UnitCalcPolicy;
 import stirling.software.proprietary.policy.engine.PolicyExecutionResult;
 import stirling.software.proprietary.policy.engine.PolicyExecutor;
@@ -54,12 +50,15 @@ import stirling.software.proprietary.policy.model.PipelineDefinition;
 import stirling.software.proprietary.policy.model.PipelineStep;
 import stirling.software.proprietary.policy.model.PolicyInputs;
 import stirling.software.proprietary.policy.progress.PolicyProgressListener;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
+import stirling.software.proprietary.testsupport.web.MockHttpServletResponse;
+import stirling.software.proprietary.testsupport.web.MockMultipartHttpServletRequest;
 
 import tools.jackson.databind.json.JsonMapper;
 
 /** Exercises workflow file propagation through the real interceptor and persisted usage meter. */
-@DataJpaTest(showSql = false)
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@JpaTest
+@Transactional(Transactional.TxType.NOT_SUPPORTED)
 @ExtendWith(MockitoExtension.class)
 class PolicyAutomationBillingDbTest {
 
@@ -68,14 +67,14 @@ class PolicyAutomationBillingDbTest {
     private static final String MERGE = "/api/v1/general/merge-pdfs";
     private static final LocalDateTime PERIOD = LocalDateTime.of(2026, 6, 1, 0, 0);
 
-    @Autowired private UsageCounterRepository counters;
-    @Autowired private MeteredInputSignatureRepository signatures;
+    @Inject private UsageCounterRepository counters;
+    @Inject private MeteredInputSignatureRepository signatures;
     @Mock private InternalApiClient internalApiClient;
     @Mock private ToolMetadataService metadata;
     @Mock private InstanceEntitlementGate gate;
     @Mock private FreeTierUsageService freeTierUsageService;
     @Mock private EntitlementCache entitlementCache;
-    @Mock private ObjectProvider<UsageMeterService> meterProvider;
+    @Mock private Instance<UsageMeterService> meterProvider;
     @TempDir Path tempDir;
 
     private PolicyExecutor executor;
@@ -98,9 +97,9 @@ class PolicyAutomationBillingDbTest {
                         gate, entitlementCache, meterProvider, freeTierUsageService, tempFiles);
         when(gate.evaluate(anyBoolean(), anyBoolean()))
                 .thenReturn(GateDecision.allow(GateDecision.Reason.ENTITLED));
-        when(meterProvider.getIfAvailable())
-                .thenReturn(
-                        new UsageMeterService(counters, signatures, new AccountLinkProperties()));
+        stubAvailable(
+                meterProvider,
+                new UsageMeterService(counters, signatures, new AccountLinkProperties()));
         when(metadata.isMultiInput(anyString()))
                 .thenAnswer(invocation -> MERGE.equals(invocation.getArgument(0)));
         when(metadata.shouldUnpackZipResponse(anyString()))
@@ -238,7 +237,7 @@ class PolicyAutomationBillingDbTest {
                 if (input instanceof Resource resource) {
                     try (var stream = resource.getInputStream()) {
                         request.addFile(
-                                new MockMultipartFile(
+                                new InMemoryMultipartFile(
                                         field.getKey(),
                                         resource.getFilename(),
                                         "application/octet-stream",
@@ -255,6 +254,7 @@ class PolicyAutomationBillingDbTest {
                     case MERGE -> file("merged.bin", new byte[] {1, 2});
                     default -> answerWith((Resource) body.getFirst("fileInput"));
                 };
+        interceptor.postHandle(request, response, this, null);
         interceptor.afterCompletion(request, response, this, null);
         return ResponseEntity.ok(output);
     }
@@ -292,8 +292,4 @@ class PolicyAutomationBillingDbTest {
     private Integer stepCount(String key) {
         return signatures.findByPeriodStartAndSignature(PERIOD, key).orElseThrow().getStepCount();
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage
-    static class TestApp {}
 }

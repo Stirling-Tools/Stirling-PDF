@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.forka.AsUser.as;
 
 import java.time.Duration;
 import java.util.List;
@@ -22,17 +23,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.AuthorityUtils;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
+import stirling.software.common.security.AnonymousAuthenticationToken;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.service.AuditService;
 import stirling.software.proprietary.storage.model.FileShare;
@@ -310,7 +310,11 @@ class FileStorageControllerMoreTest {
             when(fileStorageService.getShareByToken("tok")).thenReturn(share);
             when(fileStorageService.canAccessShareLink(share, authentication)).thenReturn(false);
 
-            assertThatThrownBy(() -> controller.downloadShareLink("tok", authentication, false))
+            assertThatThrownBy(
+                            () ->
+                                    as(
+                                            authentication,
+                                            () -> controller.downloadShareLink("tok", false)))
                     .isInstanceOf(ResponseStatusException.class)
                     .extracting(e -> ((ResponseStatusException) e).getStatusCode().value())
                     .isEqualTo(403);
@@ -323,7 +327,7 @@ class FileStorageControllerMoreTest {
             when(fileStorageService.getShareByToken("tok")).thenReturn(share);
             when(fileStorageService.canAccessShareLink(share, null)).thenReturn(false);
 
-            assertThatThrownBy(() -> controller.downloadShareLink("tok", null, false))
+            assertThatThrownBy(() -> as(null, () -> controller.downloadShareLink("tok", false)))
                     .isInstanceOf(ResponseStatusException.class)
                     .extracting(e -> ((ResponseStatusException) e).getStatusCode().value())
                     .isEqualTo(401);
@@ -344,7 +348,7 @@ class FileStorageControllerMoreTest {
             when(fileStorageService.loadFile(f)).thenReturn(resource);
 
             ResponseEntity<Resource> response =
-                    controller.downloadShareLink("tok", authentication, false);
+                    as(authentication, () -> controller.downloadShareLink("tok", false));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             verify(fileStorageService).recordShareAccess(share, authentication, false);
@@ -370,7 +374,8 @@ class FileStorageControllerMoreTest {
         when(fileStorageService.canAccessShareLink(share, authentication)).thenReturn(true);
         when(fileStorageService.isOwnedByCaller(f, authentication)).thenReturn(true);
 
-        ShareLinkMetadataResponse response = controller.getShareLinkMetadata("tok", authentication);
+        ShareLinkMetadataResponse response =
+                as(authentication, () -> controller.getShareLinkMetadata("tok"));
 
         assertThat(response.getShareToken()).isEqualTo("tok");
         assertThat(response.getFileId()).isEqualTo(77L);
@@ -391,7 +396,8 @@ class FileStorageControllerMoreTest {
         when(fileStorageService.getShareByToken("tok")).thenReturn(share);
         when(fileStorageService.canAccessShareLink(share, authentication)).thenReturn(true);
 
-        ShareLinkMetadataResponse response = controller.getShareLinkMetadata("tok", authentication);
+        ShareLinkMetadataResponse response =
+                as(authentication, () -> controller.getShareLinkMetadata("tok"));
 
         assertThat(response.getOwner()).isEqualTo("alice");
         assertThat(response.getFileId()).isEqualTo(77L);
@@ -410,11 +416,15 @@ class FileStorageControllerMoreTest {
                 new AnonymousAuthenticationToken(
                         "key",
                         "anonymousUser",
-                        AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS"));
+                        java.util.List.of(
+                                new stirling.software.common.security.SimpleGrantedAuthority(
+                                        "ROLE_ANONYMOUS")));
         when(fileStorageService.getShareByToken("tok")).thenReturn(share);
-        when(fileStorageService.canAccessShareLink(share, anonymous)).thenReturn(true);
+        // The security context reports an anonymous token as no authentication at all.
+        when(fileStorageService.canAccessShareLink(share, null)).thenReturn(true);
 
-        ShareLinkMetadataResponse response = controller.getShareLinkMetadata("tok", anonymous);
+        ShareLinkMetadataResponse response =
+                as(anonymous, () -> controller.getShareLinkMetadata("tok"));
 
         assertThat(response.getShareToken()).isEqualTo("tok");
         assertThat(response.getFileName()).isEqualTo("doc.pdf");
@@ -433,7 +443,7 @@ class FileStorageControllerMoreTest {
         when(fileStorageService.getShareByToken("tok")).thenReturn(share);
         when(fileStorageService.canAccessShareLink(share, null)).thenReturn(false);
 
-        assertThatThrownBy(() -> controller.getShareLinkMetadata("tok", null))
+        assertThatThrownBy(() -> as(null, () -> controller.getShareLinkMetadata("tok")))
                 .isInstanceOf(ResponseStatusException.class)
                 .extracting(e -> ((ResponseStatusException) e).getStatusCode().value())
                 .isEqualTo(401);

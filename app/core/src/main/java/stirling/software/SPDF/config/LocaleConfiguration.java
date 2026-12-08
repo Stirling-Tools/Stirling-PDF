@@ -2,19 +2,22 @@ package stirling.software.SPDF.config;
 
 import java.util.Locale;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.LocaleResolver;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
-import org.springframework.web.servlet.i18n.SessionLocaleResolver;
+import io.quarkus.runtime.StartupEvent;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.RequestLocale;
+import stirling.software.common.web.mvc.HandlerInterceptor;
+import stirling.software.common.web.mvc.InterceptorRegistry;
+import stirling.software.common.web.mvc.WebMvcConfigurer;
 
-@Configuration
+@ApplicationScoped
 @RequiredArgsConstructor
 public class LocaleConfiguration implements WebMvcConfigurer {
 
@@ -26,16 +29,22 @@ public class LocaleConfiguration implements WebMvcConfigurer {
         registry.addInterceptor(new CleanUrlInterceptor());
     }
 
-    @Bean
-    public LocaleChangeInterceptor localeChangeInterceptor() {
-        LocaleChangeInterceptor lci = new LocaleChangeInterceptor();
-        lci.setParamName("lang");
-        return lci;
+    public HandlerInterceptor localeChangeInterceptor() {
+        return new HandlerInterceptor() {
+            @Override
+            public boolean preHandle(
+                    HttpServletRequest request, HttpServletResponse response, Object handler) {
+                RequestLocale.applyLangParam(request);
+                return true;
+            }
+        };
     }
 
-    @Bean
-    public LocaleResolver localeResolver() {
-        SessionLocaleResolver slr = new SessionLocaleResolver();
+    void onStart(@Observes StartupEvent event) {
+        RequestLocale.setDefaultLocale(defaultLocale());
+    }
+
+    public Locale defaultLocale() {
         String appLocaleEnv = applicationProperties.getSystem().getDefaultLocale();
         Locale defaultLocale = // Fallback to US locale if environment variable is not set
                 Locale.US;
@@ -55,7 +64,6 @@ public class LocaleConfiguration implements WebMvcConfigurer {
                 }
             }
         }
-        slr.setDefaultLocale(defaultLocale);
-        return slr;
+        return defaultLocale;
     }
 }

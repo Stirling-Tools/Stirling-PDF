@@ -6,12 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.AnonymousAuthenticationToken;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
 
 class PrincipalPolicyTest {
 

@@ -6,15 +6,15 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.PathMatchingResourcePatternResolver;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 
-@Service
+@ApplicationScoped
 @Slf4j
 public class LanguageService {
 

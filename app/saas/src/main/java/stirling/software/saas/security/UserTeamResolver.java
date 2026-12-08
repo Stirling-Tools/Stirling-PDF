@@ -1,9 +1,9 @@
 package stirling.software.saas.security;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,8 +27,8 @@ import stirling.software.proprietary.security.repository.TeamMembershipRepositor
  * joined member was shown, and their leader could edit, the home team's wallet and spend cap while
  * being billed against the joined one.
  */
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 @Slf4j
 public class UserTeamResolver {

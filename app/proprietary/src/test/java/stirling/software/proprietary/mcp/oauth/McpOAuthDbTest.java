@@ -21,17 +21,14 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
+
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionTemplate;
 import stirling.software.proprietary.mcp.oauth.model.McpAuthorizationRequest;
 import stirling.software.proprietary.mcp.oauth.model.McpOAuthClient;
 import stirling.software.proprietary.mcp.oauth.model.McpRefreshToken;
@@ -41,9 +38,11 @@ import stirling.software.proprietary.mcp.oauth.repository.McpOAuthGrantRepositor
 import stirling.software.proprietary.mcp.oauth.repository.McpRefreshTokenRepository;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.testsupport.forkc.TestBeans;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /** The OAuth entities and queries against a real (H2) schema, driven through the service. */
-@DataJpaTest
+@JpaTest
 class McpOAuthDbTest {
 
     private static final String USER = "alice";
@@ -52,13 +51,13 @@ class McpOAuthDbTest {
     private static final String REDIRECT = "https://chatgpt.com/connector_platform_oauth_redirect";
     private static final String VERIFIER = "verifier-verifier-verifier-verifier-1234567";
 
-    @Autowired private McpOAuthClientRepository clients;
-    @Autowired private McpAuthorizationRequestRepository authorizations;
-    @Autowired private McpOAuthGrantRepository grants;
-    @Autowired private McpRefreshTokenRepository refreshTokens;
+    @Inject private McpOAuthClientRepository clients;
+    @Inject private McpAuthorizationRequestRepository authorizations;
+    @Inject private McpOAuthGrantRepository grants;
+    @Inject private McpRefreshTokenRepository refreshTokens;
 
     private McpOAuthService service;
-    @Autowired private PlatformTransactionManager transactions;
+    @Inject private PlatformTransactionManager transactions;
 
     @BeforeEach
     void setUp() {
@@ -246,7 +245,7 @@ class McpOAuthDbTest {
     }
 
     @Test
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     void twoTransactionsCannotConsumeTheSameRefreshToken() throws Exception {
         var tx = new TransactionTemplate(transactions);
         String hash = "concurrent-refresh-hash";
@@ -336,17 +335,12 @@ class McpOAuthDbTest {
         }
     }
 
-    @SpringBootConfiguration
-    @AutoConfigurationPackage
-    static class TestApp {}
-
     @SuppressWarnings("unchecked")
-    private static ObjectProvider<UserRepository> enabledUsers() {
+    private static Instance<UserRepository> enabledUsers() {
         UserRepository repository = mock(UserRepository.class);
         when(repository.findByUsernameIgnoreCase(anyString()))
                 .thenAnswer(call -> Optional.of(new User()));
-        ObjectProvider<UserRepository> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(repository);
+        Instance<UserRepository> provider = TestBeans.instance(UserRepository.class, repository);
         return provider;
     }
 }

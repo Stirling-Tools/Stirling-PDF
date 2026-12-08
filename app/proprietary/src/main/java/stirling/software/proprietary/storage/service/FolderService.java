@@ -10,19 +10,20 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.proprietary.data.DataIntegrityViolationException;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.event.StorageFolderArrivalEvent;
 import stirling.software.proprietary.storage.model.Folder;
@@ -37,7 +38,7 @@ import stirling.software.proprietary.storage.repository.StoredFileRepository;
  * Phase A folder operations. Each call is scoped to the authenticated user - folders are private to
  * their owner. Folder-level sharing is a Phase 3 feature.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
 public class FolderService {
@@ -68,7 +69,7 @@ public class FolderService {
     private final FolderRepository folderRepository;
     private final StoredFileRepository storedFileRepository;
     private final ApplicationProperties applicationProperties;
-    private final ApplicationEventPublisher eventPublisher;
+    private final Event<Object> eventPublisher;
 
     /**
      * Gate every public method on storage being enabled, mirroring {@code
@@ -87,7 +88,7 @@ public class FolderService {
     }
 
     /** List every folder owned by the current user, alphabetical. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<FolderResponse> listFolders() {
         ensureStorageEnabled();
         User user = requireAuthenticatedUser();
@@ -263,7 +264,7 @@ public class FolderService {
                                                 "File not found or not owned by current user"));
         file.setFolder(resolveOwnedFolder(folderId, user));
         storedFileRepository.save(file);
-        eventPublisher.publishEvent(new StorageFolderArrivalEvent(folderId));
+        eventPublisher.fire(new StorageFolderArrivalEvent(folderId));
     }
 
     /**
@@ -305,7 +306,7 @@ public class FolderService {
 
         List<Long> moved = owned.stream().map(StoredFile::getId).toList();
         if (!moved.isEmpty()) {
-            eventPublisher.publishEvent(new StorageFolderArrivalEvent(folderId));
+            eventPublisher.fire(new StorageFolderArrivalEvent(folderId));
         }
         List<Long> skipped = fileIds.stream().filter(id -> !ownedIds.contains(id)).toList();
         if (!skipped.isEmpty()) {

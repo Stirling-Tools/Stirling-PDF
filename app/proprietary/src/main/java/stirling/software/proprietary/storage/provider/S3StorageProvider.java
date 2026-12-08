@@ -11,13 +11,12 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.web.multipart.MultipartFile;
-
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.InputStreamResource;
+import stirling.software.common.io.Resource;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.security.model.User;
 
 import software.amazon.awssdk.core.ResponseInputStream;

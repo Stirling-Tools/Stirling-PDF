@@ -19,7 +19,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.mock.web.MockMultipartFile;
+import stirling.software.common.web.InMemoryMultipartFile;
 
 import stirling.software.common.util.TempFileManager;
 import stirling.software.saas.payg.billing.TeamBillingService;
@@ -213,7 +213,7 @@ class SupportingFileBillingTest {
         Path path = tempDir.resolve(name + ".bin");
         Files.write(path, contents);
         return new JobInput(
-                new MockMultipartFile(field, name + ".bin", "application/octet-stream", contents),
+                new InMemoryMultipartFile(field, name + ".bin", "application/octet-stream", contents),
                 path);
     }
 

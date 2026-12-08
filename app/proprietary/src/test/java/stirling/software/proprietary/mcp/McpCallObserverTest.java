@@ -9,14 +9,16 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.ObjectProvider;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.cluster.RateLimitStore;
 import stirling.software.common.cluster.inprocess.InProcessRateLimitStore;
@@ -120,9 +122,9 @@ class McpCallObserverTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> ObjectProvider<T> provider(T bean) {
-        ObjectProvider<T> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(bean);
+    private static <T> Instance<T> provider(T bean) {
+        Instance<T> provider = mock(Instance.class);
+        stubAvailable(provider, bean);
         return provider;
     }
 }

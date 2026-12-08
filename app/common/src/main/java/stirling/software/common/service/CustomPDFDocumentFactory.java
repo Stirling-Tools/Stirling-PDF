@@ -32,19 +32,20 @@ import org.apache.pdfbox.io.RandomAccessReadBufferedFile;
 import org.apache.pdfbox.io.RandomAccessStreamCache.StreamCacheCreateFunction;
 import org.apache.pdfbox.io.ScratchFile;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.InputStreamSource;
-import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.InputStreamSource;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.util.DeletingRandomAccessFile;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.MultipartFile;
 
-@Component
+@ApplicationScoped
 @Slf4j
 public class CustomPDFDocumentFactory {
 
@@ -54,8 +55,8 @@ public class CustomPDFDocumentFactory {
     // class without a full Spring context. When null, falls back to Files.createTempFile().
     private final TempFileManager tempFileManager;
 
-    /** Primary constructor used by Spring. Both collaborators are required in production. */
-    @Autowired
+    /** Primary constructor used by CDI. Both collaborators are required in production. */
+    @Inject
     public CustomPDFDocumentFactory(
             PdfMetadataService pdfMetadataService, TempFileManager tempFileManager) {
         this.pdfMetadataService = pdfMetadataService;

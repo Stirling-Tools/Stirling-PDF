@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
 
+import stirling.software.SPDF.testutil.TestInstances;
 import stirling.software.common.configuration.interfaces.ShowAdminInterface;
 import stirling.software.common.model.ApplicationProperties;
 
@@ -29,7 +30,7 @@ class AppUpdateServiceTest {
         ApplicationProperties props = createProps(true);
         ShowAdminInterface showAdmin = mock(ShowAdminInterface.class);
         when(showAdmin.getShowUpdateOnlyAdmins()).thenReturn(true);
-        AppUpdateService service = new AppUpdateService(props, showAdmin);
+        AppUpdateService service = new AppUpdateService(props, TestInstances.of(showAdmin));
         assertTrue(service.shouldShow());
     }
 
@@ -38,7 +39,7 @@ class AppUpdateServiceTest {
         ApplicationProperties props = createProps(true);
         ShowAdminInterface showAdmin = mock(ShowAdminInterface.class);
         when(showAdmin.getShowUpdateOnlyAdmins()).thenReturn(false);
-        AppUpdateService service = new AppUpdateService(props, showAdmin);
+        AppUpdateService service = new AppUpdateService(props, TestInstances.of(showAdmin));
         assertFalse(service.shouldShow());
     }
 
@@ -47,7 +48,7 @@ class AppUpdateServiceTest {
         ApplicationProperties props = createProps(false);
         ShowAdminInterface showAdmin = mock(ShowAdminInterface.class);
         when(showAdmin.getShowUpdateOnlyAdmins()).thenReturn(true);
-        AppUpdateService service = new AppUpdateService(props, showAdmin);
+        AppUpdateService service = new AppUpdateService(props, TestInstances.of(showAdmin));
         assertFalse(service.shouldShow());
     }
 
@@ -56,7 +57,7 @@ class AppUpdateServiceTest {
         ApplicationProperties props = createProps(false);
         ShowAdminInterface showAdmin = mock(ShowAdminInterface.class);
         when(showAdmin.getShowUpdateOnlyAdmins()).thenReturn(false);
-        AppUpdateService service = new AppUpdateService(props, showAdmin);
+        AppUpdateService service = new AppUpdateService(props, TestInstances.of(showAdmin));
         assertFalse(service.shouldShow());
     }
 

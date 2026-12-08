@@ -1,10 +1,10 @@
 package stirling.software.saas.service;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,8 +19,8 @@ import stirling.software.saas.model.SupabaseUser;
 import stirling.software.saas.util.LogRedactionUtils;
 
 /** Saas user lifecycle operations driven by Stripe/Supabase webhooks. */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 @Slf4j
 public class SaasUserAccountService {

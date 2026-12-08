@@ -3,14 +3,13 @@ package stirling.software.proprietary.repository;
 import java.util.Collection;
 import java.util.List;
 
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Modifying;
+import stirling.software.proprietary.data.Pageable;
+import stirling.software.proprietary.data.Param;
+import stirling.software.proprietary.data.Query;
 import stirling.software.proprietary.model.ToolChainStat;
 import stirling.software.proprietary.model.ToolChainStatId;
 
@@ -18,7 +17,6 @@ import stirling.software.proprietary.model.ToolChainStatId;
  * Aggregates return rows of [chainKey, chainLength, totalCount] ordered by count, so the caller can
  * take the top N workflows without loading the table.
  */
-@Repository
 public interface ToolChainStatRepository
         extends JpaRepository<ToolChainStat, ToolChainStatId>, ToolChainStatRepositoryCustom {
 

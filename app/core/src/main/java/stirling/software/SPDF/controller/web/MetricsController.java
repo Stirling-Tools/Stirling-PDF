@@ -6,17 +6,17 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestQuery;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -26,10 +26,38 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.SPDF.config.EndpointInspector;
 import stirling.software.SPDF.config.StartupApplicationListener;
 import stirling.software.SPDF.service.WeeklyActiveUsersService;
-import stirling.software.common.annotations.api.InfoApi;
+import stirling.software.common.annotations.OptionalBean;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
-@InfoApi
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/info")
+@Tag(
+        name = "Info",
+        description =
+                """
+                System information and operational insights for monitoring and performance management.
+
+                This endpoint group provides system information and operational metrics for organizations
+                operating Stirling PDF in production environments.
+
+                Common use cases:
+                • System health monitoring, performance optimization, and capacity planning
+                • Troubleshooting, compliance monitoring, and SLA reporting
+                • Cost optimization, usage analysis, and security monitoring
+
+                Business applications:
+                • Operational cost management, business continuity monitoring, and vendor management
+                • Compliance reporting, strategic planning, and customer service tracking
+
+                Operational scenarios:
+                • 24/7 monitoring, scheduled maintenance, and emergency response coordination
+                • System upgrade planning and capacity scaling decisions
+
+                Target users: Operations teams, system administrators, and management teams requiring
+                operational insights and system performance visibility.
+                """)
 @Slf4j
 @RequiredArgsConstructor
 public class MetricsController {
@@ -37,7 +65,7 @@ public class MetricsController {
     private final ApplicationProperties applicationProperties;
     private final MeterRegistry meterRegistry;
     private final EndpointInspector endpointInspector;
-    private final Optional<WeeklyActiveUsersService> wauService;
+    @OptionalBean private final Optional<WeeklyActiveUsersService> wauService;
     private boolean metricsEnabled;
 
     @PostConstruct
@@ -45,7 +73,8 @@ public class MetricsController {
         metricsEnabled = applicationProperties.getMetrics().isEnabled();
     }
 
-    @GetMapping("/status")
+    @GET
+    @Path("/status")
     @Operation(
             summary = "Application status and version",
             description =
@@ -54,7 +83,8 @@ public class MetricsController {
         return getApplicationStatus();
     }
 
-    @GetMapping("/health")
+    @GET
+    @Path("/health")
     @Operation(
             summary = "Application health check",
             description =
@@ -87,14 +117,14 @@ public class MetricsController {
         return null;
     }
 
-    @GetMapping("/load")
+    @GET
+    @Path("/load")
     @Operation(
             summary = "GET request count",
             description =
                     "This endpoint returns the total count of GET requests for a specific endpoint or all endpoints.")
     public ResponseEntity<?> getPageLoads(
-            @RequestParam(required = false, name = "endpoint") @Parameter(description = "endpoint")
-                    Optional<String> endpoint) {
+            @Parameter(description = "endpoint") @RestQuery Optional<String> endpoint) {
         if (!metricsEnabled) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("This endpoint is disabled.");
         }
@@ -106,14 +136,14 @@ public class MetricsController {
         }
     }
 
-    @GetMapping("/load/unique")
+    @GET
+    @Path("/load/unique")
     @Operation(
             summary = "Unique users count for GET requests",
             description =
                     "This endpoint returns the count of unique users for GET requests for a specific endpoint or all endpoints.")
     public ResponseEntity<?> getUniquePageLoads(
-            @RequestParam(required = false, name = "endpoint") @Parameter(description = "endpoint")
-                    Optional<String> endpoint) {
+            @Parameter(description = "endpoint") @RestQuery Optional<String> endpoint) {
         if (!metricsEnabled) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("This endpoint is disabled.");
         }
@@ -125,7 +155,8 @@ public class MetricsController {
         }
     }
 
-    @GetMapping("/load/all")
+    @GET
+    @Path("/load/all")
     @Operation(
             summary = "GET requests count for all endpoints",
             description = "This endpoint returns the count of GET requests for each endpoint.")
@@ -141,7 +172,8 @@ public class MetricsController {
         }
     }
 
-    @GetMapping("/load/all/unique")
+    @GET
+    @Path("/load/all/unique")
     @Operation(
             summary = "Unique users count for GET requests for all endpoints",
             description =
@@ -158,14 +190,14 @@ public class MetricsController {
         }
     }
 
-    @GetMapping("/requests")
+    @GET
+    @Path("/requests")
     @Operation(
             summary = "POST request count",
             description =
                     "This endpoint returns the total count of POST requests for a specific endpoint or all endpoints.")
     public ResponseEntity<?> getTotalRequests(
-            @RequestParam(required = false, name = "endpoint") @Parameter(description = "endpoint")
-                    Optional<String> endpoint) {
+            @Parameter(description = "endpoint") @RestQuery Optional<String> endpoint) {
         if (!metricsEnabled) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("This endpoint is disabled.");
         }
@@ -177,14 +209,14 @@ public class MetricsController {
         }
     }
 
-    @GetMapping("/requests/unique")
+    @GET
+    @Path("/requests/unique")
     @Operation(
             summary = "Unique users count for POST requests",
             description =
                     "This endpoint returns the count of unique users for POST requests for a specific endpoint or all endpoints.")
     public ResponseEntity<?> getUniqueTotalRequests(
-            @RequestParam(required = false, name = "endpoint") @Parameter(description = "endpoint")
-                    Optional<String> endpoint) {
+            @Parameter(description = "endpoint") @RestQuery Optional<String> endpoint) {
         if (!metricsEnabled) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("This endpoint is disabled.");
         }
@@ -196,7 +228,8 @@ public class MetricsController {
         }
     }
 
-    @GetMapping("/requests/all")
+    @GET
+    @Path("/requests/all")
     @Operation(
             summary = "POST requests count for all endpoints",
             description = "This endpoint returns the count of POST requests for each endpoint.")
@@ -212,7 +245,8 @@ public class MetricsController {
         }
     }
 
-    @GetMapping("/requests/all/unique")
+    @GET
+    @Path("/requests/all/unique")
     @Operation(
             summary = "Unique users count for POST requests for all endpoints",
             description =
@@ -371,7 +405,8 @@ public class MetricsController {
                 .toList();
     }
 
-    @GetMapping("/uptime")
+    @GET
+    @Path("/uptime")
     public ResponseEntity<?> getUptime() {
         if (!metricsEnabled) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("This endpoint is disabled.");
@@ -381,7 +416,8 @@ public class MetricsController {
         return ResponseEntity.ok(formatDuration(uptime));
     }
 
-    @GetMapping("/wau")
+    @GET
+    @Path("/wau")
     @Operation(
             summary = "Weekly Active Users statistics",
             description =

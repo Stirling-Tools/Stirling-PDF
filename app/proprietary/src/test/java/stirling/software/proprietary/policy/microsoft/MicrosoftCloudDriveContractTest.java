@@ -8,9 +8,9 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.SecurityContextHolder;
 import stirling.software.proprietary.access.service.OwnershipService;
 import stirling.software.proprietary.connectedaccount.CloudProvider;
 import stirling.software.proprietary.connectedaccount.ConnectedAccountAccess;

@@ -6,14 +6,16 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.proprietary.data.DataIntegrityViolationException;
+import stirling.software.proprietary.data.PageRequest;
+import stirling.software.proprietary.data.Pageable;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 
 /**
  * Durable store for recorded incidents. Who may act lives in {@link FileRunEventService}.
@@ -24,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
  * Distinct files keep distinct rows, so a reviewer can still act on any one of them.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class FileRunEventStore {
 
@@ -126,7 +128,7 @@ public class FileRunEventStore {
      * <p>{@code actor} narrows to one person's own failures, or reads the whole team when null. Who
      * gets which is the service's decision, not this method's.
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<FileRunEvent> list(
             Long teamId,
             FileRunEventStatus status,
@@ -144,7 +146,7 @@ public class FileRunEventStore {
         return rows.stream().map(FileRunEvent::of).toList();
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<FileRunEvent> find(String id, Long teamId) {
         return repository.findByIdAndTeam(id, teamId).map(FileRunEvent::of);
     }

@@ -111,7 +111,7 @@ if [ "$SKIP_BUILD" = false ] || ! ls $JAR_GLOB >/dev/null 2>&1 || [ ! -f "$JRE_J
   echo ""
   echo "=== Building backend JAR ==="
   cd "$REPO_ROOT"
-  DISABLE_ADDITIONAL_FEATURES=true ./gradlew bootJar -x test --no-daemon 2>&1 | tail -3
+  DISABLE_ADDITIONAL_FEATURES=true ./gradlew :stirling-pdf:quarkusBuild -x test --no-daemon 2>&1 | tail -3
 
   BUILT_JAR=$(ls -t app/core/build/libs/stirling-pdf-*.jar 2>/dev/null | head -1 || true)
   if [ -z "$BUILT_JAR" ]; then echo "Error: JAR not found"; exit 1; fi
@@ -126,7 +126,7 @@ if [ "$SKIP_BUILD" = false ] || ! ls $JAR_GLOB >/dev/null 2>&1 || [ ! -f "$JRE_J
     echo ""
     echo "=== Building JRE with jlink ==="
     rm -rf "$TAURI_DIR/runtime/jre"
-    MODULES="java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.unsupported,jdk.charsets,jdk.localedata"
+    MODULES="java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.unsupported,jdk.charsets,jdk.localedata,jdk.zipfs"
     jlink \
       --add-modules "$MODULES" \
       --strip-debug \

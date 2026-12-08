@@ -4,7 +4,8 @@ import java.io.IOException;
 import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.MultipartFile;
 
 public interface PortfolioServiceInterface {
 

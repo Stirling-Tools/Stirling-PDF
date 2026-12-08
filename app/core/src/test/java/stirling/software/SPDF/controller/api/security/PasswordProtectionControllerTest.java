@@ -22,21 +22,21 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.SPDF.model.api.security.AddPasswordRequest;
 import stirling.software.SPDF.model.api.security.PDFPasswordRequest;
 import stirling.software.SPDF.model.api.security.RemovePasswordRequest;
 import stirling.software.SPDF.service.PdfPasswordRoles;
 import stirling.software.SPDF.service.PdfSessionPermissions;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.jpdfium.doc.PdfSecurity;
 import stirling.software.jpdfium.exception.JPDFiumException;
 
@@ -283,8 +283,8 @@ class PasswordProtectionControllerTest {
         }
     }
 
-    private MockMultipartFile upload(byte[] bytes) {
-        return new MockMultipartFile("fileInput", "document.pdf", "application/pdf", bytes);
+    private InMemoryMultipartFile upload(byte[] bytes) {
+        return new InMemoryMultipartFile("fileInput", "document.pdf", "application/pdf", bytes);
     }
 
     private byte[] protectedPdf(String reader, String owner, int bits, AccessPermission permissions)

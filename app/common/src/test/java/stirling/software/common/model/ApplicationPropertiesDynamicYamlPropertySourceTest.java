@@ -2,17 +2,18 @@ package stirling.software.common.model;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
+import org.eclipse.microprofile.config.spi.ConfigSource;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
-import org.springframework.core.env.ConfigurableEnvironment;
-import org.springframework.core.env.StandardEnvironment;
 
 import stirling.software.common.configuration.InstallationPathConfig;
+import stirling.software.common.configuration.SettingsConfigSourceProvider;
 
 class ApplicationPropertiesDynamicYamlPropertySourceTest {
 
@@ -32,28 +33,37 @@ class ApplicationPropertiesDynamicYamlPropertySourceTest {
         try (MockedStatic<InstallationPathConfig> mocked =
                 Mockito.mockStatic(InstallationPathConfig.class)) {
             mocked.when(InstallationPathConfig::getSettingsPath).thenReturn(tmp.toString());
+            mocked.when(InstallationPathConfig::getCustomSettingsPath)
+                    .thenReturn(tmp.resolveSibling("missing-custom.yml").toString());
 
-            ConfigurableEnvironment env = new StandardEnvironment();
-            ApplicationProperties props = new ApplicationProperties();
+            // settings.yml is now a MicroProfile config source instead of a Spring property source
+            ConfigSource env = settingsSources().get(0);
 
-            props.dynamicYamlPropertySource(env);
-
-            assertEquals("My App", env.getProperty("ui.appName"));
-            assertEquals("true", env.getProperty("system.enableAnalytics"));
+            assertEquals("My App", env.getValue("ui.appName"));
+            assertEquals("true", env.getValue("system.enableAnalytics"));
+        } finally {
+            Files.deleteIfExists(tmp);
         }
     }
 
     @Test
-    void throws_when_settings_file_missing() {
+    void empty_source_when_settings_file_missing() {
+        // A missing file now yields an empty source (logged) rather than an IOException
         String missing = "/path/does/not/exist/spdf.yml";
         try (MockedStatic<InstallationPathConfig> mocked =
                 Mockito.mockStatic(InstallationPathConfig.class)) {
             mocked.when(InstallationPathConfig::getSettingsPath).thenReturn(missing);
+            mocked.when(InstallationPathConfig::getCustomSettingsPath).thenReturn(missing);
 
-            ConfigurableEnvironment env = new StandardEnvironment();
-            ApplicationProperties props = new ApplicationProperties();
+            ConfigSource env = settingsSources().get(0);
 
-            assertThrows(IOException.class, () -> props.dynamicYamlPropertySource(env));
+            assertTrue(env.getPropertyNames().isEmpty());
         }
+    }
+
+    private static List<ConfigSource> settingsSources() {
+        List<ConfigSource> sources = new ArrayList<>();
+        new SettingsConfigSourceProvider().getConfigSources(null).forEach(sources::add);
+        return sources;
     }
 }

@@ -2,9 +2,9 @@ package stirling.software.proprietary.mcp.tools;
 
 import java.util.List;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.proprietary.mcp.McpAutomations;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.McpTool;
@@ -15,7 +15,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Saves a step list as a team automation, shown in Stirling PDF's Pipelines. */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class StirlingSaveAutomationTool implements McpTool {
 

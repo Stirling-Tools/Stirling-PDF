@@ -3,7 +3,8 @@ package stirling.software.proprietary.security.oauth2;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpServletRequest;
+
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
 
 class TauriOAuthUtilsTest {
 

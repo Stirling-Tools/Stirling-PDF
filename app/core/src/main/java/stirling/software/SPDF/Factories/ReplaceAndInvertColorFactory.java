@@ -1,7 +1,6 @@
 package stirling.software.SPDF.Factories;
 
-import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -13,8 +12,9 @@ import stirling.software.common.util.misc.ColorSpaceConversionStrategy;
 import stirling.software.common.util.misc.CustomColorReplaceStrategy;
 import stirling.software.common.util.misc.InvertFullColorStrategy;
 import stirling.software.common.util.misc.ReplaceAndInvertColorStrategy;
+import stirling.software.common.web.MultipartFile;
 
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class ReplaceAndInvertColorFactory {
 

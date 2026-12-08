@@ -5,30 +5,31 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.policy.microsoft.ConnectedDriveWriter;
 import stirling.software.proprietary.security.model.User;
 
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/connected-accounts")
+@stirling.software.common.web.FormOrQueryParams
+@jakarta.ws.rs.Path("/api/v1/connected-accounts")
 @RequiredArgsConstructor
 @Tag(name = "Connected accounts", description = "Users' own OneDrive, SharePoint and Google Drive")
 public class ConnectedDriveController {
@@ -37,16 +38,21 @@ public class ConnectedDriveController {
     private final ConnectedDriveWriter writer;
     private final ApplicationProperties applicationProperties;
 
-    @PostMapping(value = "/{id}/drive/save", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @jakarta.ws.rs.Path("/{id}/drive/save")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> save(
-            @PathVariable long id,
-            @RequestParam("fileInput") MultipartFile file,
-            @RequestParam("driveId") String driveId,
-            @RequestParam(value = "itemId", required = false) String itemId,
-            @RequestParam(value = "eTag", required = false) String eTag,
-            @RequestParam(value = "parentId", required = false) String parentId,
-            @RequestParam(value = "name", required = false) String name,
-            @AuthenticationPrincipal User user) {
+            @RestPath long id,
+            @NotNull @RestForm("fileInput") FileUpload fileUpload,
+            @NotNull @RestForm String driveId,
+            @RestForm String itemId,
+            @RestForm String eTag,
+            @RestForm String parentId,
+            @RestForm String name) {
+        MultipartFile file = MultipartFiles.of(fileUpload);
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         if (user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }

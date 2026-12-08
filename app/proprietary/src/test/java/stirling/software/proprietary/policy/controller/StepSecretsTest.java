@@ -8,13 +8,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.server.ResponseStatusException;
 
-import io.swagger.v3.oas.annotations.media.Schema;
-
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.mvc.HandlerMethod;
 import stirling.software.proprietary.policy.model.PipelineStep;
 import stirling.software.proprietary.util.SecretMasker;
 
@@ -115,7 +114,7 @@ class StepSecretsTest {
     void readsPasswordFieldsFromTheRequestModelAndItsSuperclasses() throws Exception {
         HandlerMethod handler =
                 new HandlerMethod(
-                        new PasswordTool(),
+                        PasswordTool.class,
                         PasswordTool.class.getMethod(
                                 "protect", ProtectRequest.class, String.class));
 

@@ -2,13 +2,19 @@ package stirling.software.SPDF.service;
 
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
+import io.quarkus.runtime.Startup;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.enterprise.inject.Typed;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.util.Beans;
 
 /**
  * Service to manage job ownership and access control for PDF JSON operations. When security is
@@ -16,13 +22,21 @@ import stirling.software.common.service.UserServiceInterface;
  * accessible.
  */
 @Slf4j
-@Service
+@Startup
+@ApplicationScoped
+@Typed(JobOwnershipServiceImpl.class)
 @ConditionalOnProperty(name = "security.enable-login", havingValue = "true", matchIfMissing = false)
 public class JobOwnershipServiceImpl
         implements stirling.software.common.service.JobOwnershipService {
 
-    @Autowired(required = false)
     private UserServiceInterface userService;
+
+    @Inject Instance<UserServiceInterface> userServiceInstance;
+
+    @PostConstruct
+    void resolveOptionalBeans() {
+        userService = Beans.getIfAvailable(userServiceInstance);
+    }
 
     /**
      * Get the current authenticated user's identifier. Returns empty if no user is authenticated.

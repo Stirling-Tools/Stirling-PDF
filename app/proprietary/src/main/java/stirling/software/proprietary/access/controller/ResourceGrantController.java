@@ -4,22 +4,21 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.RestQuery;
 
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.access.model.AccessPermission;
 import stirling.software.proprietary.access.model.PrincipalType;
 import stirling.software.proprietary.access.model.ResourceGrant;
@@ -30,10 +29,10 @@ import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.repository.TeamRepository;
 
 /** Admin endpoints to grant/revoke access to gated resources (the portal, integration configs). */
-@RestController
-@RequestMapping("/api/v1/admin/access")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/admin/access")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+@RolesAllowed({"ROLE_ADMIN"})
 @Tag(name = "Access Control", description = "Manage resource access grants (portal, integrations)")
 public class ResourceGrantController {
 
@@ -41,25 +40,30 @@ public class ResourceGrantController {
     private final UserRepository userRepository;
     private final TeamRepository teamRepository;
 
-    @GetMapping("/grants")
+    @GET
+    @Path("/grants")
     public ResponseEntity<?> list(
-            @RequestParam ResourceType resourceType,
-            @RequestParam(required = false, defaultValue = "") String resourceId) {
+            @NotNull @RestQuery ResourceType resourceType,
+            @RestQuery @DefaultValue("") String resourceId) {
         List<ResourceGrant> grants = accessService.listGrants(resourceType, resourceId);
         return ResponseEntity.ok(grants.stream().map(this::toDto).toList());
     }
 
-    @GetMapping("/grants/by-principal")
+    @GET
+    @Path("/grants/by-principal")
     public ResponseEntity<?> listByPrincipal(
-            @RequestParam PrincipalType principalType, @RequestParam Long principalId) {
+            @NotNull @RestQuery PrincipalType principalType, @NotNull @RestQuery Long principalId) {
         List<ResourceGrant> grants =
                 accessService.listGrantsForPrincipal(principalType, principalId);
         return ResponseEntity.ok(grants.stream().map(this::toDto).toList());
     }
 
-    @PostMapping("/grants")
-    public ResponseEntity<?> create(
-            @RequestBody GrantRequest request, @AuthenticationPrincipal User admin) {
+    @POST
+    @Path("/grants")
+    public ResponseEntity<?> create(GrantRequest request) {
+        User admin =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         if (request.resourceType() == null
                 || request.principalType() == null
                 || request.principalId() == null) {
@@ -94,8 +98,9 @@ public class ResourceGrantController {
         return ResponseEntity.ok(toDto(grant));
     }
 
-    @DeleteMapping("/grants/{id}")
-    public ResponseEntity<?> delete(@PathVariable Long id) {
+    @DELETE
+    @Path("/grants/{id}")
+    public ResponseEntity<?> delete(@RestPath Long id) {
         accessService.revoke(id);
         return ResponseEntity.ok(Map.of("message", "Grant revoked"));
     }

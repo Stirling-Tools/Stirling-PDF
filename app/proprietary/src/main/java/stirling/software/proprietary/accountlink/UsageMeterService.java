@@ -2,15 +2,16 @@ package stirling.software.proprietary.accountlink;
 
 import java.time.LocalDateTime;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.proprietary.billing.BillingCategory;
 import stirling.software.proprietary.billing.BillingStepLimit;
+import stirling.software.proprietary.data.DataIntegrityViolationException;
 
 /**
  * Accrues a linked team's metered usage into the durable per-(period, category) {@link
@@ -22,8 +23,8 @@ import stirling.software.proprietary.billing.BillingStepLimit;
  * logged and never affect the completed operation's response.
  */
 @Slf4j
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.metering.enabled",
         havingValue = "true",

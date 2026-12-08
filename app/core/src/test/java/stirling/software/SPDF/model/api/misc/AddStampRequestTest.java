@@ -5,8 +5,9 @@ import static org.assertj.core.api.Assertions.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("AddStampRequest")
 class AddStampRequestTest {
@@ -43,7 +44,7 @@ class AddStampRequestTest {
         void allFieldsRoundTrip() {
             AddStampRequest req = new AddStampRequest();
             MultipartFile image =
-                    new MockMultipartFile("stampImage", "s.png", "image/png", new byte[] {9});
+                    new InMemoryMultipartFile("stampImage", "s.png", "image/png", new byte[] {9});
             req.setStampType("image");
             req.setStampText("Confidential");
             req.setStampImage(image);

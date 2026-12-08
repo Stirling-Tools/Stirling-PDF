@@ -24,14 +24,14 @@ import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructur
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.controller.api.EditTableOfContentsController;
 import stirling.software.SPDF.controller.api.security.GetInfoOnPDF;
 import stirling.software.SPDF.service.AttachmentService;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -57,8 +57,8 @@ class SharedReferenceWalkTest {
     @Test
     void extractBookmarksStopsAtAnOutlineCycle() throws Exception {
         CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "file", "x.pdf", MediaType.APPLICATION_PDF_VALUE, new byte[1]);
         when(factory.load(file)).thenReturn(selfLinkedOutline());
         EditTableOfContentsController controller =

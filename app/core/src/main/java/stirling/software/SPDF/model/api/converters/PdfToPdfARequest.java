@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.converters;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -17,13 +18,15 @@ public class PdfToPdfARequest extends PDFFile {
                             + " pdfa-3, pdfa-3b = PDF/A-3b (allows attachments, e.g. e-invoice XML);"
                             + " pdfa-1a/2a/3a also tag, else fall back to level B (strict=true errors"
                             + " instead); pdfx = PDF/X.",
-            requiredMode = Schema.RequiredMode.REQUIRED,
-            allowableValues = {
+            required = true,
+            enumeration = {
                 "pdfa", "pdfa-1", "pdfa-2", "pdfa-2b", "pdfa-3", "pdfa-3b", "pdfa-1a", "pdfa-2a",
                 "pdfa-3a", "pdfx"
             })
+    @RestForm
     private String outputFormat;
 
+    @RestForm
     @Schema(
             description =
                     "Also declare PDF/UA accessibility alongside PDF/A. Only applies to the level A"
@@ -31,6 +34,7 @@ public class PdfToPdfARequest extends PDFFile {
             defaultValue = "false")
     private Boolean pdfUa = false;
 
+    @RestForm
     @Schema(
             description =
                     "If true, the conversion will fail if the output is not perfectly compliant")

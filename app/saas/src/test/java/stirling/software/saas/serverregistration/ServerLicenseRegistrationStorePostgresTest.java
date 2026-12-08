@@ -11,12 +11,11 @@ import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.server.ResponseStatusException;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.proprietary.data.JdbcTemplate;
+import stirling.software.proprietary.data.TransactionTemplate;
+import stirling.software.saas.test.TxDataSource;
+import stirling.software.common.web.ResponseStatusException;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -39,10 +38,10 @@ class ServerLicenseRegistrationStorePostgresTest {
     @BeforeEach
     void setup() {
         var dataSource =
-                new DriverManagerDataSource(
+                new TxDataSource(
                         POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         jdbc = new JdbcTemplate(dataSource);
-        transactions = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        transactions = new TransactionTemplate(dataSource.transactionManager());
         store = new ServerLicenseRegistrationStore(jdbc);
         // Constraint and RLS coverage uses the real migration in the SaaS repository's PGlite test.
         jdbc.execute(

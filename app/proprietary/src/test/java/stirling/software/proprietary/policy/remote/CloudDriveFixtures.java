@@ -5,10 +5,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Supplier;
 
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
 import stirling.software.proprietary.policy.input.ResolveContext;
 import stirling.software.proprietary.policy.ledger.InProcessProcessedLedger;
 import stirling.software.proprietary.security.model.User;

@@ -3,15 +3,15 @@ package stirling.software.saas.payg.repository;
 import java.util.UUID;
 
 import org.hibernate.query.NativeQuery;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 
 /** See {@link PaygMeterEventLogRepositoryCustom}. */
+@jakarta.enterprise.context.ApplicationScoped
 class PaygMeterEventLogRepositoryCustomImpl implements PaygMeterEventLogRepositoryCustom {
 
-    @PersistenceContext private EntityManager entityManager;
+    @jakarta.inject.Inject private EntityManager entityManager;
 
     /**
      * Idempotent pending insert. The two meter triggers (charge-completion + stale-close) share the

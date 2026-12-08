@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,7 +25,7 @@ import stirling.software.proprietary.storage.repository.StoredFileRepository;
  * Derived on read rather than stored: one source today, and a table would need a write path,
  * retention and a per-user read model first. Each source scopes its own rows, so this cannot widen.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class NotificationService {
 

@@ -4,18 +4,21 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
+import io.quarkus.runtime.Startup;
+import io.quarkus.runtime.StartupEvent;
+import io.quarkus.scheduler.Scheduled;
+import io.quarkus.scheduler.Scheduler;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +34,8 @@ import stirling.software.common.util.TempFileRegistry;
  * and directories.
  */
 @Slf4j
-@Service
+@Startup
+@ApplicationScoped
 @RequiredArgsConstructor
 public class TempFileCleanupService {
 
@@ -39,8 +43,8 @@ public class TempFileCleanupService {
     private final TempFileManager tempFileManager;
     private final ApplicationProperties applicationProperties;
 
-    @Autowired
-    @Qualifier("machineType")
+    @Inject
+    @Named("machineType")
     private String machineType;
 
     // Maximum recursion depth for directory traversal
@@ -121,10 +125,23 @@ public class TempFileCleanupService {
     }
 
     /** Scheduled task to clean up old temporary files. Runs at the configured interval. */
-    @Scheduled(
-            fixedDelayString =
-                    "#{applicationProperties.system.tempFileManagement.cleanupIntervalMinutes}",
-            timeUnit = TimeUnit.MINUTES)
+    void scheduleCleanup(@Observes StartupEvent event, Scheduler scheduler) {
+        // Interval comes from settings.yml, which a static @Scheduled expression cannot read
+        long minutes =
+                Math.max(
+                        1,
+                        applicationProperties
+                                .getSystem()
+                                .getTempFileManagement()
+                                .getCleanupIntervalMinutes());
+        scheduler
+                .newJob(TempFileCleanupService.class.getName() + ".scheduledCleanup")
+                .setInterval(minutes + "m")
+                .setConcurrentExecution(Scheduled.ConcurrentExecution.SKIP)
+                .setTask(execution -> scheduledCleanup())
+                .schedule();
+    }
+
     public void scheduledCleanup() {
         log.debug("Running scheduled temporary file cleanup");
         long maxAgeMillis = tempFileManager.getMaxAgeMillis();

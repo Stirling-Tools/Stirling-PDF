@@ -3,16 +3,16 @@ package stirling.software.proprietary.service;
 import java.net.URI;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.AiEngine.AiEngineMode;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.accountlink.AccountLinkProperties;
 import stirling.software.proprietary.accountlink.DeviceCredential;
 import stirling.software.proprietary.accountlink.DeviceCredentialStore;
@@ -21,7 +21,7 @@ import stirling.software.proprietary.accountlink.DeviceCredentialStore;
  * Picks where an AI engine call goes: the configured engine with the shared secret, or Stirling
  * Cloud's gateway with this server's account-link device credential.
  */
-@Service
+@ApplicationScoped
 public class AiEngineRouter {
 
     /** Under {@code /api/v1/instance}, the only prefix the device credential authenticates on. */
@@ -32,15 +32,15 @@ public class AiEngineRouter {
     static final String HEADER_DEVICE_SECRET = "X-Device-Secret";
 
     private final ApplicationProperties applicationProperties;
-    private final ObjectProvider<DeviceCredentialStore> credentialStore;
-    private final ObjectProvider<AccountLinkProperties> accountLinkProperties;
+    private final Instance<DeviceCredentialStore> credentialStore;
+    private final Instance<AccountLinkProperties> accountLinkProperties;
     private final String engineSharedSecret;
 
-    @Autowired
+    @Inject
     public AiEngineRouter(
             ApplicationProperties applicationProperties,
-            ObjectProvider<DeviceCredentialStore> credentialStore,
-            ObjectProvider<AccountLinkProperties> accountLinkProperties) {
+            Instance<DeviceCredentialStore> credentialStore,
+            Instance<AccountLinkProperties> accountLinkProperties) {
         this(
                 applicationProperties,
                 credentialStore,
@@ -50,8 +50,8 @@ public class AiEngineRouter {
 
     public AiEngineRouter(
             ApplicationProperties applicationProperties,
-            ObjectProvider<DeviceCredentialStore> credentialStore,
-            ObjectProvider<AccountLinkProperties> accountLinkProperties,
+            Instance<DeviceCredentialStore> credentialStore,
+            Instance<AccountLinkProperties> accountLinkProperties,
             String engineSharedSecret) {
         this.applicationProperties = applicationProperties;
         this.credentialStore = credentialStore;
@@ -65,13 +65,8 @@ public class AiEngineRouter {
         return new AiEngineRouter(applicationProperties, absent(), absent(), engineSharedSecret);
     }
 
-    private static <T> ObjectProvider<T> absent() {
-        return new ObjectProvider<>() {
-            @Override
-            public Stream<T> stream() {
-                return Stream.empty();
-            }
-        };
+    private static <T> Instance<T> absent() {
+        return Beans.empty();
     }
 
     public boolean isCloudMode() {
@@ -92,7 +87,7 @@ public class AiEngineRouter {
             return selfHostedTarget();
         }
         DeviceCredential credential =
-                Optional.ofNullable(credentialStore.getIfAvailable())
+                Optional.ofNullable(Beans.getIfAvailable(credentialStore))
                         .flatMap(DeviceCredentialStore::get)
                         .orElseThrow(
                                 () ->
@@ -133,7 +128,7 @@ public class AiEngineRouter {
     public String cloudHost() {
         String host = trimTrailingSlashes(applicationProperties.getAiEngine().getCloudBaseUrl());
         if (host.isEmpty()) {
-            AccountLinkProperties linkProperties = accountLinkProperties.getIfAvailable();
+            AccountLinkProperties linkProperties = Beans.getIfAvailable(accountLinkProperties);
             host =
                     linkProperties == null
                             ? ""

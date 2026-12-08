@@ -1,8 +1,8 @@
 package stirling.software.proprietary.failure;
 
-import org.springframework.web.client.RestClientResponseException;
-
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.web.RestClientResponseException;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;

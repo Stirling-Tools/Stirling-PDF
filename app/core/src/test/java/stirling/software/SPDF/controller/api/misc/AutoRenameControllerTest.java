@@ -23,17 +23,17 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.ExtractHeaderRequest;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class AutoRenameControllerTest {
@@ -70,7 +70,8 @@ class AutoRenameControllerTest {
                         });
     }
 
-    private MockMultipartFile createPdfWithText(String text, float fontSize) throws IOException {
+    private InMemoryMultipartFile createPdfWithText(String text, float fontSize)
+            throws IOException {
         Path path = tempDir.resolve("test.pdf");
         try (PDDocument doc = new PDDocument()) {
             PDPage page = new PDPage(PDRectangle.LETTER);
@@ -84,11 +85,11 @@ class AutoRenameControllerTest {
             }
             doc.save(path.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, Files.readAllBytes(path));
     }
 
-    private ExtractHeaderRequest createRequest(MockMultipartFile file, boolean fallback) {
+    private ExtractHeaderRequest createRequest(InMemoryMultipartFile file, boolean fallback) {
         ExtractHeaderRequest req = new ExtractHeaderRequest();
         req.setFileInput(file);
         req.setUseFirstTextAsFallback(fallback);
@@ -97,7 +98,7 @@ class AutoRenameControllerTest {
 
     @Test
     void extractHeader_withLargeTitle() throws Exception {
-        MockMultipartFile file = createPdfWithText("My Document Title", 24f);
+        InMemoryMultipartFile file = createPdfWithText("My Document Title", 24f);
         ExtractHeaderRequest request = createRequest(file, false);
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
@@ -118,8 +119,8 @@ class AutoRenameControllerTest {
             doc.addPage(new PDPage());
             doc.save(path.toFile());
         }
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput",
                         "empty.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -136,7 +137,7 @@ class AutoRenameControllerTest {
 
     @Test
     void extractHeader_useFirstTextAsFallback() throws Exception {
-        MockMultipartFile file = createPdfWithText("Some body text", 12f);
+        InMemoryMultipartFile file = createPdfWithText("Some body text", 12f);
         ExtractHeaderRequest request = createRequest(file, true);
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
@@ -149,7 +150,7 @@ class AutoRenameControllerTest {
 
     @Test
     void extractHeader_ioException() throws Exception {
-        MockMultipartFile file = createPdfWithText("test", 12f);
+        InMemoryMultipartFile file = createPdfWithText("test", 12f);
         ExtractHeaderRequest request = createRequest(file, false);
 
         when(pdfDocumentFactory.load(file)).thenThrow(new IOException("corrupt"));
@@ -179,8 +180,8 @@ class AutoRenameControllerTest {
             }
             doc.save(path.toFile());
         }
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput",
                         "multi.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -202,7 +203,7 @@ class AutoRenameControllerTest {
     void extractHeader_longTitle_fallsBackToOriginalFilename() throws Exception {
         // Create text longer than 255 chars
         String longText = "A".repeat(300);
-        MockMultipartFile file = createPdfWithText(longText, 24f);
+        InMemoryMultipartFile file = createPdfWithText(longText, 24f);
         ExtractHeaderRequest request = createRequest(file, false);
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
@@ -218,7 +219,7 @@ class AutoRenameControllerTest {
 
     @Test
     void extractHeader_withSpecialCharacters() throws Exception {
-        MockMultipartFile file = createPdfWithText("Title: Test/Doc*File", 24f);
+        InMemoryMultipartFile file = createPdfWithText("Title: Test/Doc*File", 24f);
         ExtractHeaderRequest request = createRequest(file, false);
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
@@ -239,8 +240,8 @@ class AutoRenameControllerTest {
             doc.addPage(new PDPage());
             doc.save(path.toFile());
         }
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput",
                         "original_name.pdf",
                         MediaType.APPLICATION_PDF_VALUE,

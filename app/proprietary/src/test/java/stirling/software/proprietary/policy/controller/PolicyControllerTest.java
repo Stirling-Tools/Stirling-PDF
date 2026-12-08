@@ -32,11 +32,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import stirling.software.common.cluster.JobStore;
 import stirling.software.common.cluster.JobStoreEntry;
@@ -47,6 +42,10 @@ import stirling.software.common.model.tool.ToolDiagnostic;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.policy.config.PolicyAccessGuard;
 import stirling.software.proprietary.policy.config.PolicyManagementAuthority;
 import stirling.software.proprietary.policy.engine.PolicyRunHandle;
@@ -272,7 +271,7 @@ class PolicyControllerTest {
                     .thenReturn(handle("run-1"));
 
             ResponseEntity<JobResponse<Void>> response =
-                    controller.run(requestWithStep(), null, new PolicyRunFiles());
+                    controller.run(requestWithStep(), null, runFiles());
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             assertThat(response.getBody().getJobId()).isEqualTo("run-1");
@@ -300,8 +299,7 @@ class PolicyControllerTest {
             when(policyRunner.runAdHoc(any(), any(), eq(PolicyProgressListener.NOOP)))
                     .thenReturn(handle("run-1"));
 
-            controller.run(
-                    mapper.readValue(json, AdHocRunRequest.class), null, new PolicyRunFiles());
+            controller.run(mapper.readValue(json, AdHocRunRequest.class), null, runFiles());
 
             ArgumentCaptor<PipelineDefinition> submitted =
                     ArgumentCaptor.forClass(PipelineDefinition.class);
@@ -316,7 +314,7 @@ class PolicyControllerTest {
                     .thenReturn(handle("run-1"));
             when(sourceAccessGuard.currentTeamId()).thenReturn(3L);
 
-            controller.run(requestWithStep(), null, new PolicyRunFiles());
+            controller.run(requestWithStep(), null, runFiles());
 
             verify(docCounter).record(EditorSource.counterKey(3L), 0L);
         }
@@ -351,10 +349,10 @@ class PolicyControllerTest {
         }
 
         private PolicyRunFiles oneUpload() {
-            PolicyRunFiles files = new PolicyRunFiles();
+            PolicyRunFiles files = runFiles();
             files.setFileInput(
                     List.of(
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "fileInput", "a.pdf", "application/pdf", "pdf".getBytes())));
             return files;
         }
@@ -364,7 +362,7 @@ class PolicyControllerTest {
         void rejectsEmptyPipeline() {
             AdHocRunRequest empty = new AdHocRunRequest("pipe", List.of(), List.of());
 
-            assertThatThrownBy(() -> controller.run(empty, null, new PolicyRunFiles()))
+            assertThatThrownBy(() -> controller.run(empty, null, runFiles()))
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(
                             e ->
@@ -379,7 +377,7 @@ class PolicyControllerTest {
                     .when(policyValidator)
                     .validateRunnableSteps(any());
 
-            assertThatThrownBy(() -> controller.run(requestWithStep(), null, new PolicyRunFiles()))
+            assertThatThrownBy(() -> controller.run(requestWithStep(), null, runFiles()))
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(
                             e -> {
@@ -404,7 +402,7 @@ class PolicyControllerTest {
                     .when(policyValidator)
                     .validateOutput(any(), any());
 
-            assertThatThrownBy(() -> controller.run(request, null, new PolicyRunFiles()))
+            assertThatThrownBy(() -> controller.run(request, null, runFiles()))
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(
                             e ->
@@ -424,7 +422,7 @@ class PolicyControllerTest {
             when(policyRunner.runAdHoc(any(), any(), eq(PolicyProgressListener.NOOP)))
                     .thenReturn(handle("run-1"));
 
-            controller.run(requestWithStep(), "pol-1", new PolicyRunFiles());
+            controller.run(requestWithStep(), "pol-1", runFiles());
 
             verify(assetResolver).resolve(eq(p), any());
         }
@@ -440,7 +438,7 @@ class PolicyControllerTest {
             when(policyRunner.runAdHoc(any(), any(), eq(PolicyProgressListener.NOOP)))
                     .thenReturn(handle("run-1"));
 
-            controller.run(requestWithStep(), "pol-1", new PolicyRunFiles());
+            controller.run(requestWithStep(), "pol-1", runFiles());
 
             verify(assetResolver, never()).resolve(any(), any());
             verify(policyStore, never()).get(any());
@@ -458,7 +456,7 @@ class PolicyControllerTest {
             when(policyRunner.runAdHoc(any(), any(), eq(PolicyProgressListener.NOOP)))
                     .thenReturn(handle("run-1"));
 
-            controller.run(requestWithStep(), "pol-1", new PolicyRunFiles());
+            controller.run(requestWithStep(), "pol-1", runFiles());
 
             verify(assetResolver).resolve(eq(p), any());
         }
@@ -478,7 +476,7 @@ class PolicyControllerTest {
                     new AdHocRunRequest(
                             "pipe", List.of(addPasswordStep(SecretMasker.REDACTED)), List.of()),
                     "pol-1",
-                    new PolicyRunFiles());
+                    runFiles());
 
             ArgumentCaptor<PipelineDefinition> submitted =
                     ArgumentCaptor.forClass(PipelineDefinition.class);
@@ -496,7 +494,7 @@ class PolicyControllerTest {
                     new AdHocRunRequest(
                             "pipe", List.of(addPasswordStep(SecretMasker.REDACTED)), List.of());
 
-            assertThatThrownBy(() -> controller.run(copied, "pol-1", new PolicyRunFiles()))
+            assertThatThrownBy(() -> controller.run(copied, "pol-1", runFiles()))
                     .isInstanceOfSatisfying(
                             ResponseStatusException.class,
                             e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
@@ -514,8 +512,8 @@ class PolicyControllerTest {
         void returnsEmitter() throws Exception {
             when(policyRunner.runAdHoc(any(), any(), any())).thenReturn(handle("run-2"));
 
-            SseEmitter emitter =
-                    controller.runStream(requestWithStep(), null, new PolicyRunFiles());
+            io.smallrye.mutiny.Multi<jakarta.ws.rs.sse.OutboundSseEvent> emitter =
+                    controller.runStream(requestWithStep(), null, runFiles());
 
             assertThat(emitter).isNotNull();
         }
@@ -525,7 +523,7 @@ class PolicyControllerTest {
         void rejectsEmpty() {
             AdHocRunRequest empty = new AdHocRunRequest("pipe", List.of(), List.of());
 
-            assertThatThrownBy(() -> controller.runStream(empty, null, new PolicyRunFiles()))
+            assertThatThrownBy(() -> controller.runStream(empty, null, runFiles()))
                     .isInstanceOf(ResponseStatusException.class);
         }
     }
@@ -1095,14 +1093,14 @@ class PolicyControllerTest {
 
         /** What an editor sends: the documents, plus its own id for a single one of them. */
         private PolicyRunFiles filesWith(String fileId, int documents) {
-            PolicyRunFiles files = new PolicyRunFiles();
+            PolicyRunFiles files = runFiles();
             files.setFileId(fileId);
             files.setFileInput(
                     java.util.stream.IntStream.range(0, documents)
                             .mapToObj(
                                     i ->
-                                            (org.springframework.web.multipart.MultipartFile)
-                                                    new MockMultipartFile(
+                                            (stirling.software.common.web.MultipartFile)
+                                                    new InMemoryMultipartFile(
                                                             "fileInput",
                                                             "doc" + i + ".pdf",
                                                             "application/pdf",
@@ -1135,7 +1133,7 @@ class PolicyControllerTest {
                     .when(policyValidator)
                     .validateEditorOutput(p);
 
-            assertThatThrownBy(() -> controller.runStoredPolicy("a", new PolicyRunFiles()))
+            assertThatThrownBy(() -> controller.runStoredPolicy("a", runFiles()))
                     .isInstanceOfSatisfying(
                             ResponseStatusException.class,
                             error -> {
@@ -1156,7 +1154,7 @@ class PolicyControllerTest {
                     .thenReturn(handle("run-9"));
 
             ResponseEntity<JobResponse<Void>> response =
-                    controller.runStoredPolicy("a", new PolicyRunFiles());
+                    controller.runStoredPolicy("a", runFiles());
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             assertThat(response.getBody().getJobId()).isEqualTo("run-9");
@@ -1195,7 +1193,7 @@ class PolicyControllerTest {
             when(policyAccessGuard.canAccess(p)).thenReturn(true);
             when(sourceStore.get("other-team")).thenReturn(Optional.of(destination));
             when(sourceAccessGuard.canAccess(destination)).thenReturn(false);
-            assertThatThrownBy(() -> controller.runStoredPolicy("a", new PolicyRunFiles()))
+            assertThatThrownBy(() -> controller.runStoredPolicy("a", runFiles()))
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(
                             e ->
@@ -1210,11 +1208,11 @@ class PolicyControllerTest {
             // An empty part resolves to no input at all, so this once fell to the several-documents
             // guard and filed the failure against no document. The bell lists only rows naming one,
             // so the row a reader could see least of became the row they were not shown.
-            PolicyRunFiles files = new PolicyRunFiles();
+            PolicyRunFiles files = runFiles();
             files.setFileId("editor-file-1");
             files.setFileInput(
                     List.of(
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "fileInput", "empty.pdf", "application/pdf", new byte[0])));
 
             assertThat(documentReferenceOf(files)).isEqualTo("editor-file-1");
@@ -1237,7 +1235,7 @@ class PolicyControllerTest {
         void notFound() {
             when(policyStore.get("a")).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> controller.runStoredPolicy("a", new PolicyRunFiles()))
+            assertThatThrownBy(() -> controller.runStoredPolicy("a", runFiles()))
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(
                             e ->
@@ -1358,11 +1356,18 @@ class PolicyControllerTest {
                     .thenReturn(handle("run-9"));
 
             ResponseEntity<JobResponse<Void>> response =
-                    assertDoesNotThrow(() -> controller.runStoredPolicy("a", new PolicyRunFiles()));
+                    assertDoesNotThrow(() -> controller.runStoredPolicy("a", runFiles()));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             verify(policyManagementAuthority, never()).canTriggerPolicies();
             verify(policyManagementAuthority, never()).canEditPolicies();
         }
+    }
+
+    // No multipart request here, so start from Spring's empty asset list
+    private static PolicyRunFiles runFiles() {
+        PolicyRunFiles files = new PolicyRunFiles();
+        files.setAssets(new java.util.ArrayList<>());
+        return files;
     }
 }

@@ -20,22 +20,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.slf4j.LoggerFactory;
-import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
-import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
-import org.springframework.security.oauth2.client.registration.ClientRegistration;
-import org.springframework.security.oauth2.core.AuthorizationGrantType;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-import org.springframework.security.oauth2.core.oidc.IdTokenClaimNames;
-import org.springframework.security.oauth2.core.oidc.OidcIdToken;
-import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 
 import stirling.software.common.model.ApplicationProperties;
-
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
+import stirling.software.common.security.OAuth2AuthenticationException;
+import stirling.software.proprietary.security.oauth2.client.AuthorizationGrantType;
+import stirling.software.proprietary.security.oauth2.client.ClientRegistration;
+import stirling.software.proprietary.security.oauth2.client.DefaultOidcUser;
+import stirling.software.proprietary.security.oauth2.client.IdTokenClaimNames;
+import stirling.software.proprietary.security.oauth2.client.OidcIdToken;
+import stirling.software.proprietary.security.oauth2.client.OidcUserRequest;
+import stirling.software.proprietary.security.oauth2.client.OidcUserService;
+import stirling.software.proprietary.testsupport.forkb.LogCapture;
 
 /**
  * Verifies the opt-in OAuth2/OIDC claim-dump diagnostic logging added to {@link
@@ -49,23 +44,17 @@ class CustomOAuth2UserServiceDebugLoggingTest {
     @Mock private LoginAttemptService loginAttemptService;
     @Mock private OidcUserRequest userRequest;
 
-    private ListAppender<ILoggingEvent> appender;
-    private Logger serviceLogger;
+    private LogCapture appender;
 
     @BeforeEach
     void attachLogCapture() {
-        serviceLogger = (Logger) LoggerFactory.getLogger(CustomOAuth2UserService.class);
-        appender = new ListAppender<>();
-        appender.start();
-        serviceLogger.addAppender(appender);
-        // Make sure INFO-level dumps reach the appender even if the default config is WARN+.
-        serviceLogger.setLevel(Level.DEBUG);
+        // Captures every level, so INFO dumps are seen even if the default config is WARN+.
+        appender = LogCapture.of(CustomOAuth2UserService.class);
     }
 
     @AfterEach
     void detachLogCapture() {
-        serviceLogger.detachAppender(appender);
-        appender.stop();
+        appender.close();
     }
 
     @Test
@@ -84,9 +73,9 @@ class CustomOAuth2UserServiceDebugLoggingTest {
 
         assertThrows(OAuth2AuthenticationException.class, () -> service.loadUser(userRequest));
 
-        assertThat(appender.list)
+        assertThat(appender.messages())
                 .as("no debug dump should appear when debugLogging=false")
-                .noneMatch(e -> e.getFormattedMessage().contains("[OAUTH2 DEBUG]"));
+                .noneMatch(e -> e.contains("[OAUTH2 DEBUG]"));
     }
 
     @Test
@@ -107,14 +96,11 @@ class CustomOAuth2UserServiceDebugLoggingTest {
 
         assertThrows(OAuth2AuthenticationException.class, () -> service.loadUser(userRequest));
 
-        List<ILoggingEvent> dumps =
-                appender.list.stream()
-                        .filter(e -> e.getFormattedMessage().contains("[OAUTH2 DEBUG]"))
-                        .toList();
+        List<String> dumps =
+                appender.messages().stream().filter(e -> e.contains("[OAUTH2 DEBUG]")).toList();
         assertThat(dumps).as("expected at least one debug-dump log line").isNotEmpty();
 
-        String combined =
-                String.join("\n", dumps.stream().map(ILoggingEvent::getFormattedMessage).toList());
+        String combined = String.join("\n", dumps);
         assertThat(combined)
                 .contains("Provider registrationId : demarest")
                 .contains("Configured useAsUsername: email")
@@ -150,9 +136,9 @@ class CustomOAuth2UserServiceDebugLoggingTest {
         // We deliberately do NOT emit the claim dump in this case (we have no resolved
         // usernameAttributeKey to compare against, and the IllegalArgumentException message
         // already explains the misconfiguration).
-        assertThat(appender.list)
+        assertThat(appender.messages())
                 .as("no claim dump when useAsUsername itself is invalid")
-                .noneMatch(e -> e.getFormattedMessage().contains("[OAUTH2 DEBUG]"));
+                .noneMatch(e -> e.contains("[OAUTH2 DEBUG]"));
     }
 
     // ---------- helpers ----------

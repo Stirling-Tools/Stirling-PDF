@@ -12,25 +12,20 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.model.ToolChainStat;
 import stirling.software.proprietary.model.ToolUsageStat;
 import stirling.software.proprietary.repository.ToolChainStatRepository;
 import stirling.software.proprietary.repository.ToolUsageStatRepository;
+import stirling.software.proprietary.testsupport.jpa.JpaProperties;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * Multi-node safety: several application instances share one Postgres, so every write path has to
@@ -39,8 +34,7 @@ import stirling.software.proprietary.repository.ToolUsageStatRepository;
  * count = count + 1} - is database-specific and cannot be trusted from H2 alone. Skipped when
  * Docker is unavailable.
  */
-@DataJpaTest
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@JpaTest
 @Testcontainers(disabledWithoutDocker = true)
 class ToolUsagePostgresConcurrencyTest {
 
@@ -56,17 +50,19 @@ class ToolUsagePostgresConcurrencyTest {
     @Container
     static PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
-    @DynamicPropertySource
-    static void datasource(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
-        registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
+    @JpaProperties
+    static java.util.Map<String, String> datasource() {
+        java.util.Map<String, String> props = new java.util.LinkedHashMap<>();
+        props.put("spring.datasource.url", String.valueOf(POSTGRES.getJdbcUrl()));
+        props.put("spring.datasource.username", String.valueOf(POSTGRES.getUsername()));
+        props.put("spring.datasource.password", String.valueOf(POSTGRES.getPassword()));
+        props.put("spring.datasource.driver-class-name", String.valueOf("org.postgresql.Driver"));
+        props.put("spring.jpa.hibernate.ddl-auto", String.valueOf("create-drop"));
+        return props;
     }
 
-    @Autowired private ToolUsageStatRepository usageRepository;
-    @Autowired private ToolChainStatRepository chainRepository;
+    @Inject private ToolUsageStatRepository usageRepository;
+    @Inject private ToolChainStatRepository chainRepository;
 
     private ToolUsageTrackingService trackingService;
 
@@ -104,7 +100,7 @@ class ToolUsagePostgresConcurrencyTest {
     }
 
     @Test
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     @DisplayName("simultaneous nodes creating the day's first row lose no counts")
     void concurrentFirstRunOfDayKeepsEveryCount() throws InterruptedException {
         usageRepository.deleteAll();
@@ -123,7 +119,7 @@ class ToolUsagePostgresConcurrencyTest {
     }
 
     @Test
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     @DisplayName("sustained concurrent writes tally exactly, with no lost updates")
     void concurrentIncrementsAreLossless() throws InterruptedException {
         usageRepository.deleteAll();
@@ -146,7 +142,7 @@ class ToolUsagePostgresConcurrencyTest {
     }
 
     @Test
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     @DisplayName("chain rows survive the same first-of-day insert race as usage rows")
     void concurrentChainWritesKeepEveryCount() throws InterruptedException {
         chainRepository.deleteAll();
@@ -165,7 +161,7 @@ class ToolUsagePostgresConcurrencyTest {
     }
 
     @Test
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     @DisplayName("the native chain insert matches the schema Hibernate generates on Postgres")
     void nativeChainInsertMatchesGeneratedSchema() {
         chainRepository.deleteAll();
@@ -180,7 +176,7 @@ class ToolUsagePostgresConcurrencyTest {
     }
 
     @Test
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     @DisplayName("the retention sweep is idempotent when every node runs it together")
     void concurrentRetentionSweepsAreIdempotent() throws InterruptedException {
         usageRepository.deleteAll();
@@ -197,7 +193,7 @@ class ToolUsagePostgresConcurrencyTest {
     }
 
     @Test
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     @DisplayName("the native insert matches the schema Hibernate generates on Postgres")
     void nativeInsertMatchesGeneratedSchema() {
         usageRepository.deleteAll();
@@ -209,14 +205,4 @@ class ToolUsagePostgresConcurrencyTest {
         assertThat(rows).hasSize(1);
         assertThat(rows.get(0).getCount()).isEqualTo(3);
     }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model",
-                "stirling.software.proprietary.access.model"
-            })
-    @EnableJpaRepositories(basePackages = {"stirling.software.proprietary.repository"})
-    static class TestApp {}
 }

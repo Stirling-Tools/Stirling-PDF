@@ -8,11 +8,11 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.PrintFileRequest;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class PrintFileControllerTest {
@@ -22,8 +22,8 @@ class PrintFileControllerTest {
     @Test
     void printFile_pathTraversal_throwsException() {
         PrintFileRequest request = new PrintFileRequest();
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "../../../etc/passwd", "application/pdf", "data".getBytes());
         request.setFileInput(file);
         request.setPrinterName("test-printer");
@@ -37,8 +37,8 @@ class PrintFileControllerTest {
         String absPath = Path.of("/etc/passwd").toString();
         // Only test on systems where /etc/passwd is absolute
         if (Path.of(absPath).isAbsolute()) {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", absPath, "application/pdf", "data".getBytes());
             request.setFileInput(file);
             request.setPrinterName("test-printer");
@@ -50,8 +50,8 @@ class PrintFileControllerTest {
     @Test
     void printFile_normalFilename_doesNotThrowPathValidation() throws IOException {
         PrintFileRequest request = new PrintFileRequest();
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "document.pdf", "application/pdf", "data".getBytes());
         request.setFileInput(file);
         request.setPrinterName("nonexistent-printer");
@@ -69,8 +69,8 @@ class PrintFileControllerTest {
     @Test
     void printFile_nullFilename_doesNotThrowPathValidation() throws IOException {
         PrintFileRequest request = new PrintFileRequest();
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", null, "application/pdf", "data".getBytes());
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("fileInput", null, "application/pdf", "data".getBytes());
         request.setFileInput(file);
         request.setPrinterName("nonexistent-printer");
 
@@ -86,8 +86,8 @@ class PrintFileControllerTest {
     @Test
     void printFile_dotDotInFilename_throwsException() {
         PrintFileRequest request = new PrintFileRequest();
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "some..file.pdf", "application/pdf", "data".getBytes());
         request.setFileInput(file);
         request.setPrinterName("test-printer");

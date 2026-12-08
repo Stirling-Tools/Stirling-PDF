@@ -45,11 +45,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.SPDF.model.api.converters.PdfToPdfARequest;
 import stirling.software.SPDF.model.api.security.PDFVerificationResult;
@@ -58,11 +53,10 @@ import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.PdfaLevelAServiceInterface;
 import stirling.software.common.util.TempFileManager;
-
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseStatusException;
 
 /**
  * Gap-filling unit tests for {@link ConvertPDFToPDFA}. Focuses on validation/option/error branches
@@ -85,7 +79,7 @@ class ConvertPDFToPDFAGapTest {
         return new ConvertPDFToPDFA(
                 runtimePathConfig,
                 veraPDFService,
-                pdfaLevelAService,
+                stirling.software.SPDF.testutil.TestInstances.of(pdfaLevelAService),
                 tempFileManager,
                 new ApplicationProperties(),
                 mock(stirling.software.SPDF.service.OfficeConversionService.class));
@@ -754,8 +748,8 @@ class ConvertPDFToPDFAGapTest {
         @Test
         @DisplayName("non-PDF content type throws PDF-required exception before any conversion")
         void nonPdfContentTypeRejected() {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "input.txt",
                             MediaType.TEXT_PLAIN_VALUE,
@@ -776,8 +770,8 @@ class ConvertPDFToPDFAGapTest {
         @Test
         @DisplayName("null content type is also rejected as not-a-PDF")
         void nullContentTypeRejected() {
-            MockMultipartFile file =
-                    new MockMultipartFile("fileInput", "input.bin", null, "data".getBytes());
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile("fileInput", "input.bin", null, "data".getBytes());
             PdfToPdfARequest request = new PdfToPdfARequest();
             request.setFileInput(file);
             request.setOutputFormat("pdfa");
@@ -972,12 +966,26 @@ class ConvertPDFToPDFAGapTest {
         @Test
         @DisplayName("many annotations without appearance are removed in one pass with one warning")
         void manyAnnotationsRemovedWithOneWarning() throws Exception {
-            Logger logger = (Logger) LoggerFactory.getLogger(ConvertPDFToPDFA.class);
-            Level previousLevel = logger.getLevel();
-            logger.setLevel(Level.INFO);
-            ListAppender<ILoggingEvent> appender = new ListAppender<>();
-            appender.start();
-            logger.addAppender(appender);
+            java.util.logging.Logger logger =
+                    java.util.logging.Logger.getLogger(ConvertPDFToPDFA.class.getName());
+            java.util.logging.Level previousLevel = logger.getLevel();
+            logger.setLevel(java.util.logging.Level.INFO);
+            List<String> messages = new java.util.concurrent.CopyOnWriteArrayList<>();
+            java.util.logging.Handler appender =
+                    new java.util.logging.Handler() {
+                        @Override
+                        public void publish(java.util.logging.LogRecord record) {
+                            messages.add(
+                                    new java.util.logging.SimpleFormatter().formatMessage(record));
+                        }
+
+                        @Override
+                        public void flush() {}
+
+                        @Override
+                        public void close() {}
+                    };
+            logger.addHandler(appender);
             try (PDDocument document = simplePdf()) {
                 PDPage page = document.getPage(0);
                 COSArray annots = new COSArray();
@@ -1001,17 +1009,16 @@ class ConvertPDFToPDFAGapTest {
                 COSArray remaining = page.getCOSObject().getCOSArray(COSName.ANNOTS);
                 assertThat(remaining.size()).isEqualTo(1);
                 assertThat(remaining.getObject(0)).isSameAs(keptLink);
-                assertThat(appender.list)
+                assertThat(messages)
                         .singleElement()
                         .satisfies(
                                 e ->
-                                        assertThat(e.getFormattedMessage())
+                                        assertThat(e)
                                                 .contains("200000")
                                                 .hasSizeLessThan(200)
                                                 .doesNotContain("\n"));
             } finally {
-                logger.detachAppender(appender);
-                appender.stop();
+                logger.removeHandler(appender);
                 logger.setLevel(previousLevel);
             }
         }

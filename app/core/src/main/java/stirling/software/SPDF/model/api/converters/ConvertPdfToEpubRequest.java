@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.converters;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -12,21 +13,24 @@ import stirling.software.common.model.api.PDFFile;
 @EqualsAndHashCode(callSuper = true)
 public class ConvertPdfToEpubRequest extends PDFFile {
 
+    @RestForm
     @Schema(
             description = "Detect headings that look like chapters and insert EPUB page breaks.",
-            allowableValues = {"true", "false"},
+            enumeration = {"true", "false"},
             defaultValue = "true")
     private Boolean detectChapters = Boolean.TRUE;
 
+    @RestForm
     @Schema(
             description = "Choose an output profile optimized for the reader device.",
-            allowableValues = {"TABLET_PHONE_IMAGES", "KINDLE_EINK_TEXT"},
+            enumeration = {"TABLET_PHONE_IMAGES", "KINDLE_EINK_TEXT"},
             defaultValue = "TABLET_PHONE_IMAGES")
     private TargetDevice targetDevice = TargetDevice.TABLET_PHONE_IMAGES;
 
+    @RestForm
     @Schema(
             description = "Choose the output format for the ebook.",
-            allowableValues = {"EPUB", "AZW3"},
+            enumeration = {"EPUB", "AZW3"},
             defaultValue = "EPUB")
     private OutputFormat outputFormat = OutputFormat.EPUB;
 

@@ -14,7 +14,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.test.util.ReflectionTestUtils;
+import stirling.software.saas.test.ReflectionTestUtils;
 
 import stirling.software.common.model.enumeration.Role;
 import stirling.software.proprietary.security.database.repository.AuthorityRepository;

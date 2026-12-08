@@ -3,8 +3,6 @@ package stirling.software.common.util;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
-import org.springframework.web.util.UriUtils;
-
 public class RequestUriUtils {
 
     // Share tokens are 36-char lowercase UUIDs (UUID.randomUUID().toString()); match exactly
@@ -246,9 +244,9 @@ public class RequestUriUtils {
     }
 
     public static String normalizeUri(String contextPath, String requestURI) {
-        String decodedUri = UriUtils.decode(requestURI, StandardCharsets.UTF_8);
+        String decodedUri = uriDecode(requestURI);
         if (contextPath != null && !contextPath.isBlank()) {
-            String decodedContextPath = UriUtils.decode(contextPath, StandardCharsets.UTF_8);
+            String decodedContextPath = uriDecode(contextPath);
             if (decodedUri.startsWith(decodedContextPath)) {
                 return decodedUri.substring(decodedContextPath.length());
             }
@@ -270,5 +268,40 @@ public class RequestUriUtils {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    /**
+     * Percent-decodes UTF-8 like Spring's UriUtils.decode: '+' stays literal, bad escapes throw.
+     */
+    static String uriDecode(String source) {
+        if (source.indexOf('%') < 0) {
+            return source;
+        }
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(source.length());
+        for (int i = 0; i < source.length(); i++) {
+            char ch = source.charAt(i);
+            if (ch == '%') {
+                if (i + 2 >= source.length()) {
+                    throw new IllegalArgumentException(
+                            "Invalid encoded sequence \"" + source + "\"");
+                }
+                int hi = Character.digit(source.charAt(i + 1), 16);
+                int lo = Character.digit(source.charAt(i + 2), 16);
+                if (hi < 0 || lo < 0) {
+                    throw new IllegalArgumentException(
+                            "Invalid encoded sequence \"" + source + "\"");
+                }
+                out.write((hi << 4) + lo);
+                i += 2;
+            } else {
+                byte[] bytes = String.valueOf(ch).getBytes(StandardCharsets.UTF_8);
+                if (Character.isHighSurrogate(ch) && i + 1 < source.length()) {
+                    bytes = source.substring(i, i + 2).getBytes(StandardCharsets.UTF_8);
+                    i++;
+                }
+                out.write(bytes, 0, bytes.length);
+            }
+        }
+        return out.toString(StandardCharsets.UTF_8);
     }
 }

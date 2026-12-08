@@ -25,7 +25,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.env.StandardEnvironment;
 
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
@@ -34,6 +33,7 @@ import stirling.software.proprietary.policy.config.FolderAccessGuard;
 import stirling.software.proprietary.policy.ledger.InProcessProcessedLedger;
 import stirling.software.proprietary.policy.model.InputSpec;
 import stirling.software.proprietary.policy.source.InProcessSourceStore;
+import stirling.software.proprietary.testsupport.MockEnvironment;
 
 /**
  * Tests for {@link FolderInputSource}: consume mode tracks files in place through the ledger,
@@ -63,7 +63,7 @@ class FolderInputSourceTest {
                 new FolderAccessGuard(
                         properties,
                         new RuntimePathConfig(properties),
-                        new StandardEnvironment(),
+                        new MockEnvironment(),
                         new InProcessSourceStore());
         source = new FolderInputSource(readinessChecker, guard);
         ledger = new InProcessProcessedLedger();
@@ -325,7 +325,7 @@ class FolderInputSourceTest {
                         new FolderAccessGuard(
                                 properties,
                                 new RuntimePathConfig(properties),
-                                new StandardEnvironment(),
+                                new MockEnvironment(),
                                 new InProcessSourceStore()));
         Path victimDir = Files.createDirectories(storage.resolve("4"));
         Files.writeString(victimDir.resolve("secret.pdf"), "victim");

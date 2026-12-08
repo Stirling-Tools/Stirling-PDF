@@ -15,7 +15,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.servlet.HandlerMapping;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
@@ -23,6 +22,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+
+import stirling.software.common.web.mvc.HandlerMapping;
 
 class MetricsFilterTest {
 

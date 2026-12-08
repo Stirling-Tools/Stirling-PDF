@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -27,7 +28,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.invocation.InvocationOnMock;
-import org.springframework.beans.factory.ObjectProvider;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.mcp.oauth.model.McpAuthorizationRequest;
@@ -60,7 +62,7 @@ class McpOAuthServiceTest {
     private McpTokenMinter tokenMinter;
     private McpClientMetadataFetcher metadataFetcher;
     private UserRepository userRepository;
-    private ObjectProvider<UserRepository> users;
+    private Instance<UserRepository> users;
     private User alice;
     private McpOAuthService service;
 
@@ -122,9 +124,9 @@ class McpOAuthServiceTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static ObjectProvider<UserRepository> providerOf(UserRepository repository) {
-        ObjectProvider<UserRepository> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(repository);
+    private static Instance<UserRepository> providerOf(UserRepository repository) {
+        Instance<UserRepository> provider = mock(Instance.class);
+        stubAvailable(provider, repository);
         return provider;
     }
 

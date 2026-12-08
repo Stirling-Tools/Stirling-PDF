@@ -6,29 +6,34 @@ import java.util.List;
 import java.util.Optional;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import io.github.pixee.security.Filenames;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.integration.api.ApiConnectionResolver;
 import stirling.software.proprietary.integration.model.IntegrationType;
 import stirling.software.proprietary.integration.purview.SensitivityLabel.AssignmentMethod;
@@ -49,8 +54,9 @@ import tools.jackson.databind.node.ObjectNode;
  * since it labels documents but does not process them.
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/integration")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/integration")
 @RequiredArgsConstructor
 @Tag(name = "Integrations", description = "Third-party integration steps.")
 public class PurviewLabelController {
@@ -60,7 +66,9 @@ public class PurviewLabelController {
     private final TempFileManager tempFileManager;
     private final ObjectMapper objectMapper;
 
-    @PostMapping(value = "/purview-apply-label", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/purview-apply-label")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
             summary = "Apply a Microsoft Purview sensitivity label",
@@ -69,13 +77,14 @@ public class PurviewLabelController {
                             + " Purview-aware tools recognise the label. Applies the label only;"
                             + " it cannot encrypt, which requires the Microsoft client.")
     public ResponseEntity<Resource> applyLabel(
-            @RequestParam("fileInput") MultipartFile fileInput,
-            @RequestParam("connectionId") String connectionId,
-            @RequestParam("labelId") String labelId,
-            @RequestParam(value = "labelName", required = false) String labelName,
-            @RequestParam(value = "method", defaultValue = "STANDARD") String method,
-            @RequestParam(value = "contentBits", required = false) Integer contentBits)
+            @NotNull @RestForm("fileInput") FileUpload fileInputUpload,
+            @NotNull @RestForm String connectionId,
+            @NotNull @RestForm String labelId,
+            @RestForm String labelName,
+            @RestForm @DefaultValue("STANDARD") String method,
+            @RestForm Integer contentBits)
             throws IOException {
+        MultipartFile fileInput = MultipartFiles.of(fileInputUpload);
 
         PurviewConnectionSettings settings = settings(connectionId);
         AssignmentMethod assignment = parseMethod(method);
@@ -96,7 +105,9 @@ public class PurviewLabelController {
         }
     }
 
-    @PostMapping(value = "/purview-read-label", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/purview-read-label")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
             summary = "Read the Microsoft Purview sensitivity label on a PDF",
@@ -104,9 +115,10 @@ public class PurviewLabelController {
                     "Reports the Purview labels a PDF already carries so a policy can act on"
                             + " them. The document passes through unchanged.")
     public ResponseEntity<Resource> readLabel(
-            @RequestParam("fileInput") MultipartFile fileInput,
-            @RequestParam("connectionId") String connectionId)
+            @NotNull @RestForm("fileInput") FileUpload fileInputUpload,
+            @NotNull @RestForm String connectionId)
             throws IOException {
+        MultipartFile fileInput = MultipartFiles.of(fileInputUpload);
 
         PurviewConnectionSettings settings = settings(connectionId);
 

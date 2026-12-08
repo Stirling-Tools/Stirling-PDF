@@ -2,10 +2,11 @@ package stirling.software.proprietary.mcp.tools;
 
 import java.util.List;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.util.Beans;
 import stirling.software.proprietary.mcp.McpAutomations;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.McpTool;
@@ -16,18 +17,18 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Runs several operations on one input in a single call, or a saved automation's steps. */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class StirlingRunPipelineTool implements McpTool {
 
     private final ObjectMapper mapper;
     private final McpAutomations automations;
-    private final ObjectProvider<McpOperationExecutor> executor;
+    private final Instance<McpOperationExecutor> executor;
 
     public StirlingRunPipelineTool(
             ObjectMapper mapper,
             McpAutomations automations,
-            ObjectProvider<McpOperationExecutor> executor) {
+            Instance<McpOperationExecutor> executor) {
         this.mapper = mapper;
         this.automations = automations;
         this.executor = executor;
@@ -115,7 +116,7 @@ public class StirlingRunPipelineTool implements McpTool {
                     "Automations (Pipelines) are turned off on this server; run the operations"
                             + " one at a time.");
         }
-        McpOperationExecutor runner = executor.getIfAvailable();
+        McpOperationExecutor runner = Beans.getIfAvailable(executor);
         if (runner == null) {
             return McpResponses.error(mapper, "MCP execution is not available.");
         }

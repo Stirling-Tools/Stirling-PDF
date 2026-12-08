@@ -35,12 +35,12 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 /**
  * Further gap-filling tests for {@link PdfUtils}, complementing {@code PdfUtilsTest} and {@code
@@ -381,8 +381,8 @@ class PdfUtilsMoreTest {
             CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
             when(factory.createNewDocument()).thenReturn(new PDDocument());
 
-            MockMultipartFile tiff =
-                    new MockMultipartFile("file", "scan.tiff", "image/tiff", multiFrameTiff());
+            InMemoryMultipartFile tiff =
+                    new InMemoryMultipartFile("file", "scan.tiff", "image/tiff", multiFrameTiff());
 
             byte[] pdfOut =
                     PdfUtils.imageToPdf(
@@ -400,8 +400,8 @@ class PdfUtilsMoreTest {
             CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
             when(factory.createNewDocument()).thenReturn(new PDDocument());
 
-            MockMultipartFile tiff =
-                    new MockMultipartFile("file", "scan", "image/tiff", multiFrameTiff());
+            InMemoryMultipartFile tiff =
+                    new InMemoryMultipartFile("file", "scan", "image/tiff", multiFrameTiff());
 
             byte[] pdfOut =
                     PdfUtils.imageToPdf(
@@ -418,8 +418,8 @@ class PdfUtilsMoreTest {
             CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
             when(factory.createNewDocument()).thenReturn(new PDDocument());
 
-            MockMultipartFile tiff =
-                    new MockMultipartFile(
+            InMemoryMultipartFile tiff =
+                    new InMemoryMultipartFile(
                             "file", "scan", "image/tiff; application=foo", multiFrameTiff());
 
             byte[] pdfOut =
@@ -437,8 +437,8 @@ class PdfUtilsMoreTest {
             CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
             when(factory.createNewDocument()).thenReturn(new PDDocument());
 
-            MockMultipartFile tif =
-                    new MockMultipartFile(
+            InMemoryMultipartFile tif =
+                    new InMemoryMultipartFile(
                             "file",
                             "scan.tif",
                             MediaType.APPLICATION_OCTET_STREAM_VALUE,

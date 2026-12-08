@@ -31,19 +31,19 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.service.EditorFontReader.ReadFace;
 import stirling.software.common.configuration.InstallationPathConfig;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.PathMatchingResourcePatternResolver;
+import stirling.software.common.io.Resource;
 
 @Slf4j
-@Service
+@ApplicationScoped
 public class EditorFontRegistry {
 
     static final String BUNDLED_FONTS = "classpath:static/fonts/*";
@@ -112,7 +112,7 @@ public class EditorFontRegistry {
     private volatile Snapshot snapshot = emptySnapshot();
     private volatile Instant lastScan = Instant.MIN;
 
-    @Autowired
+    @Inject
     public EditorFontRegistry() {
         this(
                 Path.of(InstallationPathConfig.getStaticPath(), "fonts"),

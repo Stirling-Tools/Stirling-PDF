@@ -4,11 +4,14 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 
 /**
  * Secure-at-rest persistence for this instance's device credential. Thin wrapper over the
@@ -16,8 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Gated + {@code @Profile("!saas")}: only the self-hosted profile links outward to a SaaS team.
  */
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
         havingValue = "true",
@@ -26,19 +29,18 @@ public class DeviceCredentialStore {
 
     private final DeviceCredentialRepository repo;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private stirling.software.proprietary.security.repository.OrgOwnerRepository owners;
+    @Inject private stirling.software.proprietary.security.repository.OrgOwnerRepository owners;
 
     public DeviceCredentialStore(DeviceCredentialRepository repo) {
         this.repo = repo;
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<DeviceCredential> get() {
         return repo.findCredential();
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public boolean isLinked() {
         return repo.findCredential().isPresent();
     }
@@ -60,7 +62,7 @@ public class DeviceCredentialStore {
     }
 
     /** Commits successful contact independently of the caller's work or transaction rollback. */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
     public void recordEntitlementContact(
             String deviceId, Instant at, boolean revoked, Integer fleetUserLimit) {
         repo.recordEntitlementContact(deviceId, at, revoked, revoked ? null : fleetUserLimit);
@@ -83,8 +85,8 @@ public class DeviceCredentialStore {
                 .ifPresent(
                         owner -> {
                             if (owner.getHandoverTargetId() != null) {
-                                throw new org.springframework.web.server.ResponseStatusException(
-                                        org.springframework.http.HttpStatus.CONFLICT,
+                                throw new stirling.software.common.web.ResponseStatusException(
+                                        stirling.software.common.web.HttpStatus.CONFLICT,
                                         "Finish or cancel the ownership transfer before changing the account link.");
                             }
                         });

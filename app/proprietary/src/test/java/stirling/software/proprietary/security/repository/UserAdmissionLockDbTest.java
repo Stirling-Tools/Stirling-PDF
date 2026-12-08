@@ -11,19 +11,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionTemplate;
 import stirling.software.proprietary.model.UserLicenseSettings;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * Admission against the licensed user limit is a count followed by an insert. Unless the two are
@@ -35,15 +32,15 @@ import stirling.software.proprietary.security.model.User;
  * the loser observe the winner's insert, so the seat count settles on the cap rather than one past
  * it.
  */
-@DataJpaTest
-@Transactional(propagation = Propagation.NOT_SUPPORTED) // each thread runs its own transaction
+@JpaTest
+@Transactional(Transactional.TxType.NOT_SUPPORTED) // each thread runs its own transaction
 class UserAdmissionLockDbTest {
 
     private static final int CAP = 2;
 
-    @Autowired private UserLicenseSettingsRepository settingsRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private PlatformTransactionManager txManager;
+    @Inject private UserLicenseSettingsRepository settingsRepository;
+    @Inject private UserRepository userRepository;
+    @Inject private PlatformTransactionManager txManager;
 
     @BeforeEach
     void seedLicenceRowAndFillToOneFreeSeat() {
@@ -99,17 +96,4 @@ class UserAdmissionLockDbTest {
         u.setUsername(username);
         return u;
     }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model"
-            })
-    @EnableJpaRepositories(
-            basePackages = {
-                "stirling.software.proprietary.security.database.repository",
-                "stirling.software.proprietary.security.repository"
-            })
-    static class TestApp {}
 }

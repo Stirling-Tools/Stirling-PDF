@@ -1,29 +1,26 @@
 package stirling.software.proprietary.cluster.valkey;
 
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Component;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.model.ApplicationProperties;
 
+/** Built by {@link ValkeyBackplaneConfiguration} when {@code cluster.backplane=valkey}. */
 @Slf4j
-@Component
 @RequiredArgsConstructor
-@ConditionalOnValkeyBackplane
 public class ValkeyClusterBackplane implements ClusterBackplane {
 
     private final ApplicationProperties applicationProperties;
-    private final StringRedisTemplate template;
+    private final ValkeyTemplate template;
 
     @Override
     public boolean isHealthy() {
         try {
-            // Single-key EXISTS, not PING: on Cluster spring-data fans PING to every node and
-            // fails if any is down. The key need not exist; a completed round trip is the signal.
-            return template.hasKey("stirling:health:" + localNodeId()) != null;
+            // Single-key EXISTS, not PING: a cluster-wide PING fails if any node is down. The key
+            // need not exist; a completed round trip is the signal.
+            String key = "stirling:health:" + localNodeId();
+            return template.execute(c -> c.exists(key)) != null;
         } catch (RuntimeException ex) {
             log.warn("Valkey backplane health check failed: {}", ex.getMessage());
             return false;

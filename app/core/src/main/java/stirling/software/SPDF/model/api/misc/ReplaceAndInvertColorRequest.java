@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.misc;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -13,11 +14,12 @@ import stirling.software.common.model.api.misc.ReplaceAndInvert;
 @EqualsAndHashCode(callSuper = true)
 public class ReplaceAndInvertColorRequest extends PDFFile {
 
+    @RestForm
     @Schema(
             description = "Replace and Invert color options of a pdf.",
-            requiredMode = Schema.RequiredMode.REQUIRED,
+            required = true,
             defaultValue = "HIGH_CONTRAST_COLOR",
-            allowableValues = {
+            enumeration = {
                 "HIGH_CONTRAST_COLOR",
                 "CUSTOM_COLOR",
                 "FULL_INVERSION",
@@ -25,12 +27,13 @@ public class ReplaceAndInvertColorRequest extends PDFFile {
             })
     private ReplaceAndInvert replaceAndInvertOption = ReplaceAndInvert.HIGH_CONTRAST_COLOR;
 
+    @RestForm
     @Schema(
             description =
                     "If HIGH_CONTRAST_COLOR option selected, then pick the default color option for text and background.",
-            requiredMode = Schema.RequiredMode.REQUIRED,
+            required = true,
             defaultValue = "WHITE_TEXT_ON_BLACK",
-            allowableValues = {
+            enumeration = {
                 "WHITE_TEXT_ON_BLACK",
                 "BLACK_TEXT_ON_WHITE",
                 "YELLOW_TEXT_ON_BLACK",
@@ -39,12 +42,14 @@ public class ReplaceAndInvertColorRequest extends PDFFile {
     private HighContrastColorCombination highContrastColorCombination =
             HighContrastColorCombination.WHITE_TEXT_ON_BLACK;
 
+    @RestForm
     @Schema(
             description =
                     "If CUSTOM_COLOR option selected, then pick the custom color for background. "
                             + "Expected color value should be 24bit decimal value of a color")
     private String backGroundColor;
 
+    @RestForm
     @Schema(
             description =
                     "If CUSTOM_COLOR option selected, then pick the custom color for text. "

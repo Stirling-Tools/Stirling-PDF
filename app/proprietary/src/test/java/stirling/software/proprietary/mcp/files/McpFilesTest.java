@@ -25,12 +25,12 @@ import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.web.context.request.RequestContextHolder;
 
 import stirling.software.common.cluster.KeyValueCache;
+import stirling.software.common.io.ByteArrayResource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.FileStorage;
+import stirling.software.common.web.RequestContextHolder;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.storage.model.FileShare;

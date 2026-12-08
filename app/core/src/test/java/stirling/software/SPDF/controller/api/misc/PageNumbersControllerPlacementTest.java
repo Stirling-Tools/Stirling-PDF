@@ -27,15 +27,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.AddPageNumbersRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Where a page label ends up on the page as a reader sees it, found by rendering the output: the
@@ -106,7 +106,7 @@ class PageNumbersControllerPlacementTest {
                 .isLessThanOrEqualTo(2);
     }
 
-    private Ink labelAndRender(MockMultipartFile file, int position) throws Exception {
+    private Ink labelAndRender(InMemoryMultipartFile file, int position) throws Exception {
         AddPageNumbersRequest request = new AddPageNumbersRequest();
         request.setFileInput(file);
         request.setFontSize(36f);
@@ -127,7 +127,7 @@ class PageNumbersControllerPlacementTest {
         }
     }
 
-    private static MockMultipartFile singlePagePdf(
+    private static InMemoryMultipartFile singlePagePdf(
             PDRectangle mediaBox, int rotation, PDRectangle cropBox) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (PDDocument doc = new PDDocument()) {
@@ -139,7 +139,7 @@ class PageNumbersControllerPlacementTest {
             doc.addPage(page);
             doc.save(bytes);
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", "page.pdf", MediaType.APPLICATION_PDF_VALUE, bytes.toByteArray());
     }
 

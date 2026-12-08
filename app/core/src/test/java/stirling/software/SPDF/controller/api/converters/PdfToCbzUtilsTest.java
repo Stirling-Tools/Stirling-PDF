@@ -9,11 +9,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.PdfToCbzUtils;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
 
 public class PdfToCbzUtilsTest {
 
@@ -27,12 +27,12 @@ public class PdfToCbzUtilsTest {
 
     @Test
     public void testIsPdfFile() {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile("test", "test.pdf", "application/pdf", new byte[10]);
-        MockMultipartFile nonPdfFile =
-                new MockMultipartFile("test", "test.txt", "text/plain", new byte[10]);
-        MockMultipartFile noNameFile =
-                new MockMultipartFile("test", null, "application/pdf", new byte[10]);
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile("test", "test.pdf", "application/pdf", new byte[10]);
+        InMemoryMultipartFile nonPdfFile =
+                new InMemoryMultipartFile("test", "test.txt", "text/plain", new byte[10]);
+        InMemoryMultipartFile noNameFile =
+                new InMemoryMultipartFile("test", null, "application/pdf", new byte[10]);
 
         Assertions.assertTrue(PdfToCbzUtils.isPdfFile(pdfFile));
         Assertions.assertFalse(PdfToCbzUtils.isPdfFile(nonPdfFile));
@@ -52,8 +52,8 @@ public class PdfToCbzUtilsTest {
 
     @Test
     public void testConvertPdfToCbz_EmptyFile() {
-        MockMultipartFile emptyFile =
-                new MockMultipartFile("test", "test.pdf", "application/pdf", new byte[0]);
+        InMemoryMultipartFile emptyFile =
+                new InMemoryMultipartFile("test", "test.pdf", "application/pdf", new byte[0]);
 
         IllegalArgumentException exception =
                 Assertions.assertThrows(
@@ -66,8 +66,8 @@ public class PdfToCbzUtilsTest {
 
     @Test
     public void testConvertPdfToCbz_NonPdfFile() {
-        MockMultipartFile nonPdfFile =
-                new MockMultipartFile("test", "test.txt", "text/plain", new byte[10]);
+        InMemoryMultipartFile nonPdfFile =
+                new InMemoryMultipartFile("test", "test.txt", "text/plain", new byte[10]);
 
         IllegalArgumentException exception =
                 Assertions.assertThrows(
@@ -81,8 +81,8 @@ public class PdfToCbzUtilsTest {
     @Test
     public void testConvertPdfToCbz_ValidPdf() throws IOException {
         // Create a simple mock PDF
-        MockMultipartFile pdfFile =
-                new MockMultipartFile("test", "test.pdf", "application/pdf", new byte[100]);
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile("test", "test.pdf", "application/pdf", new byte[100]);
 
         // Mock the PDF document
         PDDocument mockDocument = Mockito.mock(PDDocument.class);

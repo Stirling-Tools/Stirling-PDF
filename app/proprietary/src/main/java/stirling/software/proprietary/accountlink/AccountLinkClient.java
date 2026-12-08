@@ -8,13 +8,14 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.proprietary.billing.UnitCalcPolicy;
 
 import tools.jackson.databind.JsonNode;
@@ -26,8 +27,8 @@ import tools.jackson.databind.node.ObjectNode;
  * A").
  */
 @Slf4j
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
         havingValue = "true",
@@ -41,7 +42,7 @@ public class AccountLinkClient {
     private final ObjectMapper mapper;
     private final HttpClient httpClient;
 
-    @Autowired
+    @Inject
     public AccountLinkClient(AccountLinkProperties properties, ObjectMapper mapper) {
         this(
                 properties,

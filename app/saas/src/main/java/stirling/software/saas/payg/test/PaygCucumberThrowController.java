@@ -1,18 +1,21 @@
 package stirling.software.saas.payg.test;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
+import stirling.software.common.annotations.api.HiddenApi;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.MultipartFile;
 
-import io.swagger.v3.oas.annotations.Hidden;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.annotations.AutoJobPostMapping;
+import stirling.software.common.annotations.Conditional;
 import stirling.software.common.enumeration.ResourceWeight;
 
 /**
@@ -53,18 +56,19 @@ import stirling.software.common.enumeration.ResourceWeight;
  * 500 reach the wire.
  */
 @Slf4j
-@RestController
-@Profile("payg-cucumber")
-@RequestMapping("/api/v1/payg-cucumber")
-@Hidden
+@Conditional(PaygCucumberProfileCondition.class)
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/payg-cucumber")
+@HiddenApi
 public class PaygCucumberThrowController {
 
-    @AutoJobPostMapping(
-            value = "/throw-500",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.SMALL_WEIGHT)
-    public ResponseEntity<Void> throw500(
-            @RequestParam(value = "fileInput", required = false) MultipartFile fileInput) {
+    @POST
+    @Path("/throw-500")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.SMALL_WEIGHT)
+    public ResponseEntity<Void> throw500(@RestForm("fileInput") FileUpload fileInputUpload) {
+        MultipartFile fileInput = MultipartFiles.of(fileInputUpload);
         // The file is read by the PAYG filter via getMultiFileMap() before we get here; the
         // controller param is just to keep Spring's multipart binding happy. We don't touch it.
         log.warn(

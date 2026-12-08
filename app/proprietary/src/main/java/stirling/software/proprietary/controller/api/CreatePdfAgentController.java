@@ -5,31 +5,33 @@ import java.nio.file.Files;
 import java.time.Duration;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
 
 import io.github.pixee.security.Filenames;
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.api.HiddenApi;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.FileToPdf;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.model.api.ai.create.AiDocument;
 import stirling.software.proprietary.service.AiDocumentHtmlRenderer;
 import stirling.software.proprietary.service.AiFeatureGate;
@@ -45,9 +47,10 @@ import tools.jackson.databind.ObjectMapper;
  * structured fields; the HTML is built here from a fixed template.
  */
 @Slf4j
-@Hidden
-@RestController
-@RequestMapping("/api/v1/ai/tools")
+@HiddenApi
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/ai/tools")
 @RequiredArgsConstructor
 @Tag(name = "AI Tools", description = "Dispatchable AI-backed tools.")
 public class CreatePdfAgentController {
@@ -64,9 +67,9 @@ public class CreatePdfAgentController {
     private final AiDocumentHtmlRenderer htmlRenderer;
     private final AiFeatureGate aiFeatureGate;
 
-    @PostMapping(
-            value = "/create-pdf-from-html-agent",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/create-pdf-from-html-agent")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary =
                     "Lay out a designed PDF (invoice, letter, report) from a JSON document; no"
@@ -76,7 +79,8 @@ public class CreatePdfAgentController {
                             + " HTML or plain text) through a fixed template and returns a PDF."
                             + " Dispatched by the AI workflow orchestrator as a plan step.")
     public ResponseEntity<Resource> createPdf(
-            @Parameter(
+            @NotNull
+                    @Parameter(
                             description =
                                     "JSON text, not HTML: {title, subtitle?, referenceNumber?,"
                                             + " style?: {primaryColor, backgroundColor,"
@@ -85,13 +89,16 @@ public class CreatePdfAgentController {
                                             + " (pairs: [[k,v]]), line_items (columns, rows:"
                                             + " [[...]], totalRow?), bullet_list (items) or"
                                             + " signature (signatories)")
-                    @RequestParam("document")
+                    @NotNull
+                    @RestForm
                     String document,
-            @Parameter(
+            @NotNull
+                    @Parameter(
                             description =
                                     "Name for the PDF, e.g. invoice-1042.pdf. Must end in .pdf,"
                                             + " otherwise generated-document.pdf is used.")
-                    @RequestParam("filename")
+                    @NotNull
+                    @RestForm
                     String filename)
             throws Exception {
         if (!applicationProperties.getAiEngine().isEnabled()) {

@@ -3,9 +3,9 @@ package stirling.software.saas.procurement.repository;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Query;
+import stirling.software.proprietary.data.Param;
 
 import stirling.software.saas.procurement.model.ProcurementAgreementSignature;
 

@@ -6,24 +6,24 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import io.quarkus.arc.All;
+
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.mcp.jsonrpc.JsonRpcError;
 import stirling.software.proprietary.mcp.jsonrpc.JsonRpcRequest;
 import stirling.software.proprietary.mcp.jsonrpc.JsonRpcResponse;
@@ -36,8 +36,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /** Streamable-HTTP MCP server endpoint serving JSON-RPC 2.0 frames on {@code POST /mcp}. */
 @Slf4j
-@RestController
-@RequestMapping
+@stirling.software.common.annotations.HttpEndpoint
+@Path("")
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpServerController {
 
@@ -75,27 +75,33 @@ public class McpServerController {
     public McpServerController(
             ObjectMapper mapper,
             ApplicationProperties applicationProperties,
-            List<McpTool> tools,
+            @All List<McpTool> tools,
             McpWidget widget,
             McpAnalytics analytics) {
         this(mapper, applicationProperties, tools, widget, (McpCallObserver) null, analytics);
     }
 
-    @Autowired
+    @Inject
     public McpServerController(
             ObjectMapper mapper,
             ApplicationProperties applicationProperties,
-            List<McpTool> tools,
+            @All List<McpTool> tools,
             McpWidget widget,
-            ObjectProvider<McpCallObserver> observer,
+            Instance<McpCallObserver> observer,
             McpAnalytics analytics) {
-        this(mapper, applicationProperties, tools, widget, observer.getIfAvailable(), analytics);
+        this(
+                mapper,
+                applicationProperties,
+                tools,
+                widget,
+                Beans.getIfAvailable(observer),
+                analytics);
     }
 
     McpServerController(
             ObjectMapper mapper,
             ApplicationProperties applicationProperties,
-            List<McpTool> tools,
+            @All List<McpTool> tools,
             McpWidget widget,
             McpCallObserver observer,
             McpAnalytics analytics) {
@@ -118,12 +124,14 @@ public class McpServerController {
                 toolsByName.keySet());
     }
 
-    @PostMapping(
-            path = "/mcp",
-            consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/mcp")
+    @Consumes(MediaType.APPLICATION_JSON_VALUE)
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> handle(
-            @RequestBody JsonNode body, @RequestHeader HttpHeaders headers) {
+            JsonNode body,
+            @jakarta.ws.rs.core.Context jakarta.ws.rs.core.HttpHeaders headersJaxrs) {
+        HttpHeaders headers = stirling.software.common.web.RequestParams.headers(headersJaxrs);
         JsonRpcRequest request = decode(body);
         if (request == null) {
             // Valid JSON but not a JSON-RPC request -> Invalid Request, not Parse error.
@@ -199,13 +207,14 @@ public class McpServerController {
     }
 
     /** Wrap malformed-JSON failures (caught before {@link #handle}) as a JSON-RPC Parse error. */
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<JsonRpcResponse> handleUnreadable(HttpMessageNotReadableException ex) {
-        return ResponseEntity.badRequest()
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(
+    @org.jboss.resteasy.reactive.server.ServerExceptionMapper
+    public jakarta.ws.rs.core.Response handleUnreadable(tools.jackson.core.JacksonException ex) {
+        return jakarta.ws.rs.core.Response.status(400)
+                .type(jakarta.ws.rs.core.MediaType.APPLICATION_JSON)
+                .entity(
                         JsonRpcResponse.failure(
-                                null, JsonRpcError.parseError("Request body is not valid JSON")));
+                                null, JsonRpcError.parseError("Request body is not valid JSON")))
+                .build();
     }
 
     private static String sanitizeForLog(String value) {
@@ -597,8 +606,8 @@ public class McpServerController {
             log.debug("MCP client capabilities: {}", capabilityNames(declared));
         }
         JsonNode inputResponses = modern ? params.get("inputResponses") : null;
-        org.springframework.security.core.Authentication auth =
-                org.springframework.security.core.context.SecurityContextHolder.getContext()
+        stirling.software.common.security.Authentication auth =
+                stirling.software.common.security.SecurityContextHolder.getContext()
                         .getAuthentication();
         // Fail closed: no/unauthenticated principal yields an empty context so scoped ops are
         // refused.
@@ -606,7 +615,7 @@ public class McpServerController {
             return new McpCallContext(null, Set.of(), scopesEnabled, capabilities, inputResponses);
         }
         java.util.Set<String> scopes = new java.util.HashSet<>();
-        for (org.springframework.security.core.GrantedAuthority ga : auth.getAuthorities()) {
+        for (stirling.software.common.security.GrantedAuthority ga : auth.getAuthorities()) {
             String authority = ga.getAuthority();
             if (authority != null && authority.startsWith("SCOPE_")) {
                 scopes.add(authority.substring("SCOPE_".length()));

@@ -36,15 +36,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.SplitPagesRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -157,8 +157,8 @@ class SplitPDFControllerTest {
     @DisplayName("Should split 6-page PDF at page 3 into 2 parts")
     void shouldSplitAtPage3() throws Exception {
         byte[] pdfBytes = createPdf(6);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPagesRequest request = new SplitPagesRequest();
@@ -177,8 +177,8 @@ class SplitPDFControllerTest {
     @DisplayName("Should split all pages individually")
     void shouldSplitAllPages() throws Exception {
         byte[] pdfBytes = createPdf(3);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPagesRequest request = new SplitPagesRequest();
@@ -197,8 +197,8 @@ class SplitPDFControllerTest {
     @DisplayName("Should handle single page PDF")
     void shouldHandleSinglePage() throws Exception {
         byte[] pdfBytes = createPdf(1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPagesRequest request = new SplitPagesRequest();
@@ -217,8 +217,8 @@ class SplitPDFControllerTest {
     @DisplayName("Should split with multiple split points")
     void shouldSplitWithRange() throws Exception {
         byte[] pdfBytes = createPdf(10);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPagesRequest request = new SplitPagesRequest();
@@ -237,8 +237,8 @@ class SplitPDFControllerTest {
     @DisplayName("Should split 4-page PDF into 2 documents")
     void shouldSplitIntoTwoDocs() throws Exception {
         byte[] pdfBytes = createPdf(4);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPagesRequest request = new SplitPagesRequest();
@@ -259,8 +259,8 @@ class SplitPDFControllerTest {
     @DisplayName("Should split 5-page PDF at last page boundary")
     void shouldSplitAtLastPage() throws Exception {
         byte[] pdfBytes = createPdf(5);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPagesRequest request = new SplitPagesRequest();
@@ -279,8 +279,8 @@ class SplitPDFControllerTest {
     @DisplayName("Should handle PDF with all keyword")
     void shouldHandleAllKeyword() throws Exception {
         byte[] pdfBytes = createPdf(3);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPagesRequest request = new SplitPagesRequest();
@@ -299,8 +299,8 @@ class SplitPDFControllerTest {
     @DisplayName("Should preserve AcroForm and per-page widgets when splitting form PDF")
     void shouldSplitFormPdf() throws Exception {
         byte[] pdfBytes = createPdfWithForm(4);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPagesRequest request = new SplitPagesRequest();

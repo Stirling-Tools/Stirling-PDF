@@ -1,30 +1,31 @@
 package stirling.software.saas.accountlink;
 
+import stirling.software.common.annotations.api.HiddenApi;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.jboss.resteasy.reactive.RestHeader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.web.StreamingResponseBody;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -39,11 +40,12 @@ import stirling.software.saas.payg.model.FeatureGate;
  * only prefix the device credential authenticates on, so a leaked one reaches nothing user-facing.
  */
 @Slf4j
-@RestController
-@RequestMapping(InstanceAiController.PREFIX)
-@Profile("saas")
+
+@stirling.software.common.annotations.HttpEndpoint
+@Path(InstanceAiController.PREFIX)
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.billing.account-link.enabled", havingValue = "true")
-@Hidden
+@HiddenApi
 @Tag(name = "Instance AI")
 // Same plan gate as SaaS AI. The charge interceptor skips routes without multipart input, so
 // InstanceAiUsageService stays the only meter.
@@ -59,49 +61,50 @@ public class InstanceAiController {
     public InstanceAiController(
             InstanceAiGatewayService gateway,
             InstanceAiUsageService usageService,
-            @Value("${stirling.cloud-ai.sharing-enabled:false}") boolean sharingEnabled) {
+            @ConfigProperty(name = "stirling.cloud-ai.sharing-enabled", defaultValue = "false") boolean sharingEnabled) {
         this.gateway = gateway;
         this.usageService = usageService;
         this.sharingEnabled = sharingEnabled;
     }
 
     /** Answers even with sharing off, so an instance can tell switched off from down. */
-    @GetMapping("/status")
-    @PreAuthorize("hasRole('LINKED_INSTANCE')")
+    @GET
+    @Path("/status")
+    @RolesAllowed({"ROLE_LINKED_INSTANCE"})
     public InstanceAiStatus status() {
         return new InstanceAiStatus(sharingEnabled, sharingEnabled && gateway.engineReachable());
     }
 
     public record InstanceAiStatus(boolean sharingEnabled, boolean engineReachable) {}
 
-    @GetMapping("/**")
-    @PreAuthorize("hasRole('LINKED_INSTANCE')")
-    public ResponseEntity<StreamingResponseBody> get(
-            HttpServletRequest request,
-            Authentication auth,
-            @RequestHeader(value = "X-User-Id", required = false) String instanceUserId)
+    @GET
+    @Path("/{path: .*}")
+    @RolesAllowed({"ROLE_LINKED_INSTANCE"})
+    public ResponseEntity<StreamingResponseBody> get(@Context HttpServletRequest request,
+            @RestHeader("X-User-Id") String instanceUserId)
             throws IOException, InterruptedException {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         return proxy("GET", request, auth, instanceUserId, null);
     }
 
-    @PostMapping("/**")
-    @PreAuthorize("hasRole('LINKED_INSTANCE')")
-    public ResponseEntity<StreamingResponseBody> post(
-            HttpServletRequest request,
-            Authentication auth,
-            @RequestHeader(value = "X-User-Id", required = false) String instanceUserId,
-            @RequestBody(required = false) String body)
+    @POST
+    @Path("/{path: .*}")
+    @RolesAllowed({"ROLE_LINKED_INSTANCE"})
+    public ResponseEntity<StreamingResponseBody> post(@Context HttpServletRequest request,
+            @RestHeader("X-User-Id") String instanceUserId,
+            String body)
             throws IOException, InterruptedException {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         return proxy("POST", request, auth, instanceUserId, body);
     }
 
-    @DeleteMapping("/**")
-    @PreAuthorize("hasRole('LINKED_INSTANCE')")
-    public ResponseEntity<StreamingResponseBody> delete(
-            HttpServletRequest request,
-            Authentication auth,
-            @RequestHeader(value = "X-User-Id", required = false) String instanceUserId)
+    @DELETE
+    @Path("/{path: .*}")
+    @RolesAllowed({"ROLE_LINKED_INSTANCE"})
+    public ResponseEntity<StreamingResponseBody> delete(@Context HttpServletRequest request,
+            @RestHeader("X-User-Id") String instanceUserId)
             throws IOException, InterruptedException {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         return proxy("DELETE", request, auth, instanceUserId, null);
     }
 

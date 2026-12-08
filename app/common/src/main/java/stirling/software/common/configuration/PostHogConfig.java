@@ -1,15 +1,17 @@
 package stirling.software.common.configuration;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import com.posthog.java.HttpSender;
 import com.posthog.java.PostHog;
 import com.posthog.java.QueueManager;
 import com.posthog.java.Sender;
 
-@Configuration
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
+
+@ApplicationScoped
 public class PostHogConfig {
 
     /**
@@ -23,10 +25,11 @@ public class PostHogConfig {
      * is what allows the poll interval override; the sender keeps the same configuration the plain
      * builder would produce.
      */
-    @Bean
+    @Produces
+    @Singleton
     public PostHogClientFactory postHogClientFactory(
-            @Value("${posthog.api.key}") String apiKey,
-            @Value("${posthog.host}") String host,
+            @ConfigProperty(name = "posthog.api.key") String apiKey,
+            @ConfigProperty(name = "posthog.host") String host,
             PostHogLoggerImpl postHogLogger) {
         return () -> {
             Sender sender = new HttpSender.Builder(apiKey).host(host).logger(postHogLogger).build();

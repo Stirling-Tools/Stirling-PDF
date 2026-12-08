@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.general;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,6 +12,7 @@ import stirling.software.SPDF.model.api.PDFWithPageSize;
 @EqualsAndHashCode(callSuper = true)
 public class ScalePagesRequest extends PDFWithPageSize {
 
+    @RestForm
     @Schema(
             minimum = "0",
             defaultValue = "1",
@@ -25,6 +27,7 @@ public class ScalePagesRequest extends PDFWithPageSize {
             description =
                     "Width of the output pages in customUnit. Required when pageSize is CUSTOM;"
                             + " between 3 points (about 1.06 mm) and 200 inches.")
+    @RestForm
     private Float customWidth;
 
     @Schema(
@@ -33,11 +36,13 @@ public class ScalePagesRequest extends PDFWithPageSize {
             description =
                     "Height of the output pages in customUnit. Required when pageSize is CUSTOM;"
                             + " between 3 points (about 1.06 mm) and 200 inches.")
+    @RestForm
     private Float customHeight;
 
+    @RestForm
     @Schema(
             defaultValue = "mm",
-            allowableValues = {"mm", "cm", "in"},
+            enumeration = {"mm", "cm", "in"},
             description = "Unit of customWidth and customHeight.")
     private String customUnit = "mm";
 }

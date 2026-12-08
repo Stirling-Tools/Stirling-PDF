@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -16,9 +17,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+
+import jakarta.enterprise.inject.Instance;
+
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * The local (self-hosted) account-link controller's error mapping. Every upstream or transport
@@ -30,7 +33,7 @@ class AccountLinkControllerTest {
     private AccountLinkService service;
     private ConnectService connectService;
     private UsageSyncService syncService;
-    private ObjectProvider<UsageSyncService> syncProvider;
+    private Instance<UsageSyncService> syncProvider;
     private FreeTierUsageService freeTierService;
     private AccountLinkController controller;
 
@@ -40,7 +43,7 @@ class AccountLinkControllerTest {
         service = mock(AccountLinkService.class);
         connectService = mock(ConnectService.class);
         syncService = mock(UsageSyncService.class);
-        syncProvider = mock(ObjectProvider.class);
+        syncProvider = mock(Instance.class);
         freeTierService = mock(FreeTierUsageService.class);
         controller =
                 new AccountLinkController(
@@ -90,14 +93,14 @@ class AccountLinkControllerTest {
 
     /** Minimal request: the controller only reads Origin and the forwarded/host details from it. */
     private static jakarta.servlet.http.HttpServletRequest request() {
-        return new org.springframework.mock.web.MockHttpServletRequest();
+        return new stirling.software.proprietary.testsupport.web.MockHttpServletRequest();
     }
 
     @Test
     void connectComplete_reportsSeatsAfterTheLinkCommits() {
         var linked = new ConnectService.ConnectStatus(ConnectService.Phase.LINKED, null, null, 42L);
         when(connectService.complete("nonce")).thenReturn(linked);
-        when(syncProvider.getIfAvailable()).thenReturn(syncService);
+        stubAvailable(syncProvider, syncService);
 
         var response =
                 controller.connectComplete(
@@ -119,7 +122,7 @@ class AccountLinkControllerTest {
 
         controller.connectComplete(new AccountLinkController.ConnectCompleteRequest("nonce"));
 
-        verify(syncProvider, never()).getIfAvailable();
+        verify(syncProvider, never()).getHandle();
         verify(syncService, never()).syncNow();
     }
 
@@ -127,7 +130,7 @@ class AccountLinkControllerTest {
     void connectComplete_keepsTheCommittedLinkWhenInitialSyncFails() {
         var linked = new ConnectService.ConnectStatus(ConnectService.Phase.LINKED, null, null, 42L);
         when(connectService.complete("nonce")).thenReturn(linked);
-        when(syncProvider.getIfAvailable()).thenReturn(syncService);
+        stubAvailable(syncProvider, syncService);
         doThrow(new IllegalStateException("Sync unavailable")).when(syncService).syncNow();
 
         var response =
@@ -152,7 +155,7 @@ class AccountLinkControllerTest {
 
     @Test
     void syncNow_triggersSyncWhenMeteringOn() {
-        when(syncProvider.getIfAvailable()).thenReturn(syncService);
+        stubAvailable(syncProvider, syncService);
 
         ResponseEntity<Void> resp = controller.syncNow();
 
@@ -178,7 +181,7 @@ class AccountLinkControllerTest {
 
     @Test
     void syncNow_returns409WhenSyncUnavailable() {
-        when(syncProvider.getIfAvailable()).thenReturn(null);
+        stubAvailable(syncProvider, null);
 
         ResponseEntity<Void> resp = controller.syncNow();
 

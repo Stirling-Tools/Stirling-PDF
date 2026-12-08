@@ -27,15 +27,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.enterprise.event.Event;
+
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.Storage;
 import stirling.software.common.model.ApplicationProperties.Storage.Signing;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.StoredFile;
@@ -74,7 +75,7 @@ class WorkflowSessionServiceMoreTest {
     @Mock private ApplicationProperties applicationProperties;
     @Mock private MetadataEncryptionService metadataEncryptionService;
     @Mock private CertificateSubmissionValidator certificateSubmissionValidator;
-    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private Event<Object> eventPublisher;
 
     @InjectMocks private WorkflowSessionService service;
 
@@ -295,7 +296,7 @@ class WorkflowSessionServiceMoreTest {
 
             service.addParticipants("s1", List.of(notified, quiet), owner);
 
-            verify(eventPublisher).publishEvent(new SigningInvitationEvent("s1", List.of(10L)));
+            verify(eventPublisher).fire(new SigningInvitationEvent("s1", List.of(10L)));
         }
 
         @Test
@@ -502,7 +503,7 @@ class WorkflowSessionServiceMoreTest {
             assertThat(s.isFinalized()).isTrue();
             assertThat(s.getStatus()).isEqualTo(WorkflowStatus.COMPLETED);
             verify(workflowSessionRepository).save(s);
-            verify(eventPublisher).publishEvent(new SigningCompletionEvent("s1"));
+            verify(eventPublisher).fire(new SigningCompletionEvent("s1"));
         }
     }
 
@@ -866,7 +867,7 @@ class WorkflowSessionServiceMoreTest {
 
             assertThat(p.getStatus()).isEqualTo(ParticipantStatus.DECLINED);
             verify(workflowParticipantRepository).save(p);
-            verify(eventPublisher).publishEvent(new SigningResponseEvent(7L, null));
+            verify(eventPublisher).fire(new SigningResponseEvent(7L, null));
         }
     }
 }

@@ -17,14 +17,14 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import org.springframework.context.annotation.Conditional;
-import org.springframework.stereotype.Component;
-
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.Conditional;
 import stirling.software.common.util.GeneralUtils;
 
 import tools.jackson.databind.JsonNode;
@@ -35,7 +35,7 @@ import tools.jackson.databind.ObjectMapper;
  * Fetches are SSRF-guarded (https, public addresses only, capped size, revalidated redirects).
  */
 @Slf4j
-@Component
+@ApplicationScoped
 @Conditional(McpBuiltinModeCondition.class)
 public class McpClientMetadataFetcher {
 

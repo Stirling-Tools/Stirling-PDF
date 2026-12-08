@@ -8,34 +8,40 @@ import java.util.Map;
 import java.util.TreeSet;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import io.github.pixee.security.Filenames;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+
+import jakarta.enterprise.inject.Instance;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOCase;
 import stirling.software.common.model.tool.ToolIOWhen;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.FormUtils;
 import stirling.software.common.util.FormUtils.NewFormFieldDefinition;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.formdetection.model.DetectedField;
 import stirling.software.proprietary.formdetection.render.PageRasterizer;
 import stirling.software.proprietary.formdetection.service.FormDetectionService;
@@ -47,8 +53,9 @@ import tools.jackson.databind.ObjectMapper;
  * installed. Returns detected fields, or the applied PDF when {@code applyToPdf=true}.
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/form/form-detection")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/form/form-detection")
 @RequiredArgsConstructor
 @Tag(name = "Auto Form Detection")
 public class FormDetectionController {
@@ -60,13 +67,15 @@ public class FormDetectionController {
      * Resolved by interface and lazily: the pipeline is absent from builds without onnxruntime, and
      * an eager or concrete-typed dependency would keep this endpoint out of the OpenAPI spec.
      */
-    private final ObjectProvider<FormDetectionService> detectionProvider;
+    private final Instance<FormDetectionService> detectionProvider;
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final TempFileManager tempFileManager;
     private final ObjectMapper objectMapper;
 
-    @PostMapping(value = "/detect", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/detect")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @ToolIO(
             produces = ToolFormat.PDF,
             cases = {
@@ -82,18 +91,18 @@ public class FormDetectionController {
                             + " detected fields added. With applyToPdf=false, returns the field"
                             + " rectangles as JSON instead, in PDF points.")
     public ResponseEntity<?> detect(
-            @RequestParam("file") MultipartFile file,
-            @RequestParam(value = "confThreshold", required = false) Float confThreshold,
-            @RequestParam(value = "applyToPdf", required = false, defaultValue = "true")
-                    boolean applyToPdf)
+            @NotNull @RestForm("file") FileUpload fileUpload,
+            @RestForm Float confThreshold,
+            @RestForm @DefaultValue("true") boolean applyToPdf)
             throws IOException {
+        MultipartFile file = MultipartFiles.of(fileUpload);
 
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(Map.of("reason", "INVALID_PDF", "message", "The uploaded file is empty"));
         }
 
-        FormDetectionService detection = detectionProvider.getIfAvailable();
+        FormDetectionService detection = Beans.getIfAvailable(detectionProvider);
         if (detection == null) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .body(

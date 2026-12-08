@@ -11,15 +11,15 @@ import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.Beans;
 import stirling.software.proprietary.accountlink.EntitlementCache;
 import stirling.software.proprietary.accountlink.InstanceEntitlement;
 import stirling.software.proprietary.model.UserLicenseSettings;
@@ -41,7 +41,7 @@ import stirling.software.proprietary.security.service.UserService;
  *   <li>Without pro license: grandfathered limit
  * </ul>
  */
-@Service
+@ApplicationScoped
 @Slf4j
 @RequiredArgsConstructor
 public class UserLicenseSettingsService {
@@ -59,10 +59,10 @@ public class UserLicenseSettingsService {
     private final UserLicenseSettingsRepository settingsRepository;
     private final UserService userService;
     private final ApplicationProperties applicationProperties;
-    private final ObjectProvider<LicenseKeyChecker> licenseKeyChecker;
+    private final Instance<LicenseKeyChecker> licenseKeyChecker;
 
     /** Absent unless this instance is linked to SaaS (account-link disabled by default). */
-    private final ObjectProvider<EntitlementCache> entitlementCache;
+    private final Instance<EntitlementCache> entitlementCache;
 
     /**
      * Gets the current user license settings, creating them if they don't exist.
@@ -317,7 +317,7 @@ public class UserLicenseSettingsService {
         // whatever it granted, and a customer worse off under it can simply remove it.
         if (!hasLicenseKeyPaidTier()) {
             Integer fromSaas = linkedTeamAllowance();
-            EntitlementCache cache = entitlementCache.getIfAvailable();
+            EntitlementCache cache = Beans.getIfAvailable(entitlementCache);
             Integer fleetLimit = cache == null ? null : cache.fleetUserLimit();
             if (fleetLimit != null
                     && cache != null
@@ -362,7 +362,7 @@ public class UserLicenseSettingsService {
 
     /** Only a previously purchased Team grant permits infrastructure to boot in recovery mode. */
     public boolean isTeamOfflineExpired() {
-        EntitlementCache cache = entitlementCache.getIfAvailable();
+        EntitlementCache cache = Beans.getIfAvailable(entitlementCache);
         if (cache == null) return false;
         cache.current();
         var settings = getOrCreateSettings();
@@ -377,14 +377,14 @@ public class UserLicenseSettingsService {
      * believe the plan just changed; the ordinary path waits out the cache's own TTL.
      */
     public void forgetEntitlement() {
-        EntitlementCache cache = entitlementCache.getIfAvailable();
+        EntitlementCache cache = Beans.getIfAvailable(entitlementCache);
         if (cache != null) {
             cache.invalidate();
         }
     }
 
     private Optional<InstanceEntitlement> currentEntitlement() {
-        EntitlementCache cache = entitlementCache.getIfAvailable();
+        EntitlementCache cache = Beans.getIfAvailable(entitlementCache);
         return cache == null ? Optional.empty() : cache.current();
     }
 
@@ -405,7 +405,7 @@ public class UserLicenseSettingsService {
      */
     public Integer refreshLinkedTeamUsers() {
         UserLicenseSettings settings = getOrCreateSettings();
-        EntitlementCache cache = entitlementCache.getIfAvailable();
+        EntitlementCache cache = Beans.getIfAvailable(entitlementCache);
         String deviceId = cache == null ? null : cache.linkedDeviceId();
         if (!Objects.equals(deviceId, settings.getLinkedTeamDeviceId())
                 || (deviceId == null && settings.getLinkedTeamUsers() != null)) {
@@ -477,7 +477,7 @@ public class UserLicenseSettingsService {
      * transaction of its own the lock would be released immediately and admission would silently go
      * back to being racy.
      */
-    @Transactional(propagation = Propagation.MANDATORY)
+    @Transactional(Transactional.TxType.MANDATORY)
     public void lockForUserAdmission() {
         settingsRepository.lockSettings();
     }
@@ -618,7 +618,7 @@ public class UserLicenseSettingsService {
 
     /** Whether the effective tier includes Server features. */
     public boolean hasPaidLicense() {
-        LicenseKeyChecker checker = licenseKeyChecker.getIfAvailable();
+        LicenseKeyChecker checker = Beans.getIfAvailable(licenseKeyChecker);
         if (checker == null) {
             return false;
         }
@@ -639,7 +639,7 @@ public class UserLicenseSettingsService {
      */
     /** Whether installed license capacity is independent of the linked Team subscription. */
     public boolean hasLicenseKeyPaidTier() {
-        LicenseKeyChecker checker = licenseKeyChecker.getIfAvailable();
+        LicenseKeyChecker checker = Beans.getIfAvailable(licenseKeyChecker);
         if (checker == null) {
             return false;
         }
@@ -654,7 +654,7 @@ public class UserLicenseSettingsService {
      * @return true if ENTERPRISE license is active
      */
     private boolean hasEnterpriseLicense() {
-        LicenseKeyChecker checker = licenseKeyChecker.getIfAvailable();
+        LicenseKeyChecker checker = Beans.getIfAvailable(licenseKeyChecker);
         if (checker == null) {
             return false;
         }

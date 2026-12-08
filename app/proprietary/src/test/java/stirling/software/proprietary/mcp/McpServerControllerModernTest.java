@@ -9,23 +9,20 @@ import static org.mockito.Mockito.mock;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.mcp.catalog.McpToolCatalog;
 import stirling.software.proprietary.mcp.tools.DescribeOperationTool;
 import stirling.software.proprietary.mcp.tools.McpResponses;
 import stirling.software.proprietary.mcp.tools.StirlingSelectFileTool;
+import stirling.software.proprietary.testsupport.web.JaxrsHttpHeaders;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -42,7 +39,7 @@ class McpServerControllerModernTest {
     private McpServerController build() {
         ApplicationProperties props = new ApplicationProperties();
         props.getAutomaticallyGenerated().setAppVersion("test-version");
-        ObjectProvider<McpToolCatalog> none = emptyProvider();
+        Instance<McpToolCatalog> none = emptyProvider();
         return new McpServerController(
                 mapper,
                 props,
@@ -67,8 +64,8 @@ class McpServerControllerModernTest {
         return body;
     }
 
-    private static HttpHeaders headers(String version, String method, String name) {
-        HttpHeaders h = new HttpHeaders();
+    private static JaxrsHttpHeaders headers(String version, String method, String name) {
+        JaxrsHttpHeaders h = new JaxrsHttpHeaders();
         if (version != null) h.add(McpModernProtocol.VERSION_HEADER, version);
         if (method != null) h.add(McpModernProtocol.METHOD_HEADER, method);
         if (name != null) h.add(McpModernProtocol.NAME_HEADER, name);
@@ -286,7 +283,7 @@ class McpServerControllerModernTest {
         legacy.putObject("params").put("uri", "ui://nope");
         assertEquals(
                 -32002,
-                body(controller.handle(legacy, new HttpHeaders()))
+                body(controller.handle(legacy, new JaxrsHttpHeaders()))
                         .get("error")
                         .get("code")
                         .asInt());
@@ -296,7 +293,7 @@ class McpServerControllerModernTest {
     void legacyClientsWithAnOldVersionHeader_keepTheOldShape() {
         ObjectNode legacy = mapper.createObjectNode();
         legacy.put("jsonrpc", "2.0").put("id", 1).put("method", "tools/list");
-        HttpHeaders h = new HttpHeaders();
+        JaxrsHttpHeaders h = new JaxrsHttpHeaders();
         h.add(McpModernProtocol.VERSION_HEADER, "2025-11-25");
 
         JsonNode result = body(controller.handle(legacy, h)).get("result");
@@ -306,40 +303,7 @@ class McpServerControllerModernTest {
         assertEquals(2, result.get("tools").size());
     }
 
-    private static <T> ObjectProvider<T> emptyProvider() {
-        return new ObjectProvider<>() {
-            @Override
-            public T getObject() {
-                throw new UnsupportedOperationException("no bean in unit tests");
-            }
-
-            @Override
-            public T getObject(Object... args) {
-                return getObject();
-            }
-
-            @Override
-            public T getIfAvailable() {
-                return null;
-            }
-
-            @Override
-            public T getIfUnique() {
-                return null;
-            }
-
-            @Override
-            public T getIfAvailable(Supplier<T> defaultSupplier) {
-                return defaultSupplier == null ? null : defaultSupplier.get();
-            }
-
-            @Override
-            public void ifAvailable(Consumer<T> dependencyConsumer) {}
-
-            @Override
-            public Iterator<T> iterator() {
-                return Collections.emptyIterator();
-            }
-        };
+    private static <T> Instance<T> emptyProvider() {
+        return stirling.software.common.util.Beans.empty();
     }
 }

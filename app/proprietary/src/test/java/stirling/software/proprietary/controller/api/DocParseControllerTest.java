@@ -23,13 +23,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 import stirling.software.proprietary.model.docparse.DocChunk;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
@@ -62,7 +62,8 @@ class DocParseControllerTest {
     private static IngestApiRequest request(boolean markdown, boolean chunksJsonl) {
         IngestApiRequest request = new IngestApiRequest();
         request.setFileInput(
-                new MockMultipartFile("fileInput", "invoice.pdf", "application/pdf", PDF_BYTES));
+                new InMemoryMultipartFile(
+                        "fileInput", "invoice.pdf", "application/pdf", PDF_BYTES));
         request.setExportMarkdown(markdown);
         request.setExportChunksJsonl(chunksJsonl);
         return request;

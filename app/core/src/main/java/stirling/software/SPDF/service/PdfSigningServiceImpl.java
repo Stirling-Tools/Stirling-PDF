@@ -4,7 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.security.KeyStore;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import stirling.software.SPDF.controller.api.security.CertSignController;
 import stirling.software.SPDF.pdf.signature.StampStyle;
@@ -13,7 +13,7 @@ import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.service.SignatureLogoStore;
 
 /** Core implementation of {@link PdfSigningService} backed by {@link CertSignController}. */
-@Service
+@ApplicationScoped
 public class PdfSigningServiceImpl implements PdfSigningService {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
@@ -65,7 +65,7 @@ public class PdfSigningServiceImpl implements PdfSigningService {
 
     /** Minimal MultipartFile wrapper for passing raw PDF bytes to CertSignController.sign(). */
     private static class ByteArrayMultipartFile
-            implements org.springframework.web.multipart.MultipartFile {
+            implements stirling.software.common.web.MultipartFile {
         private final byte[] content;
         private final String filename;
         private final String contentType;

@@ -14,12 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.policy.config.PolicyAccessGuard;
 import stirling.software.proprietary.policy.config.PolicyManagementAuthority;
 import stirling.software.proprietary.policy.model.OutputSpec;
@@ -237,7 +237,7 @@ class PolicyAssetControllerTest {
                 OutputSpec.inline());
     }
 
-    private static MockMultipartFile file(String name, String contentType, String content) {
-        return new MockMultipartFile("file", name, contentType, content.getBytes());
+    private static InMemoryMultipartFile file(String name, String contentType, String content) {
+        return new InMemoryMultipartFile("file", name, contentType, content.getBytes());
     }
 }

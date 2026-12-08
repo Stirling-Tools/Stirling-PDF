@@ -1,18 +1,18 @@
 package stirling.software.saas.config;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.annotation.Profile;
-import org.springframework.context.event.EventListener;
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Component;
+import io.quarkus.runtime.StartupEvent;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import stirling.software.common.annotations.Conditional;
+import stirling.software.common.configuration.Environment;
 
 import lombok.extern.slf4j.Slf4j;
 
 /** Logs which Supabase project this backend is talking to, and its schema policy. */
 @Slf4j
-@Component
-@Profile({"dev", "staging"})
+@ApplicationScoped
+@Conditional(DevOrStagingProfileCondition.class)
 public class SaasProjectNotice {
 
     private final Environment environment;
@@ -21,15 +21,14 @@ public class SaasProjectNotice {
 
     public SaasProjectNotice(
             Environment environment,
-            @Value("${app.supabase.project-ref:unknown}") String projectRef,
-            @Value("${spring.jpa.hibernate.ddl-auto:none}") String ddlAuto) {
+            @ConfigProperty(name = "app.supabase.project-ref") java.util.Optional<String> projectRef,
+            @ConfigProperty(name = "spring.jpa.hibernate.ddl-auto", defaultValue = "none") String ddlAuto) {
         this.environment = environment;
-        this.projectRef = projectRef;
+        this.projectRef = projectRef.orElse("unknown");
         this.ddlAuto = ddlAuto;
     }
 
-    @EventListener(ApplicationReadyEvent.class)
-    public void announceProject() {
+    public void announceProject(@Observes StartupEvent startupEvent) {
         boolean staging = environment.matchesProfiles("staging");
         if (staging) {
             log.info(

@@ -3,30 +3,36 @@ package stirling.software.proprietary.security.controller.api.enterprise;
 import java.util.List;
 
 import org.apache.commons.lang3.tuple.Pair;
-import org.springframework.context.annotation.Conditional;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.*;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.Conditional;
 import stirling.software.common.model.FileInfo;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.security.config.EnterpriseEndpoint;
 import stirling.software.proprietary.security.database.H2SQLCondition;
 import stirling.software.proprietary.security.service.DatabaseService;
 
 @Slf4j
-@Controller
-@RequestMapping("/api/v1/database")
-@PreAuthorize("hasRole('ADMIN')")
+@ApplicationScoped
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/database")
+@RolesAllowed({"ROLE_ADMIN"})
 @EnterpriseEndpoint
 @Conditional(H2SQLCondition.class)
+// DatabaseService is not built into saas, as Spring never activated it there
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @Tag(name = "Database", description = "Database APIs for backup, import, and management")
 @RequiredArgsConstructor
 public class DatabaseControllerEnterprise {
@@ -37,7 +43,8 @@ public class DatabaseControllerEnterprise {
             summary = "Delete the last database backup file",
             description =
                     "Only Enterprise - Deletes the last database backup file from the server.")
-    @DeleteMapping("/deleteLast")
+    @DELETE
+    @Path("/deleteLast")
     public ResponseEntity<?> deleteLastFile() {
         log.info("Deleting last database backup file...");
         List<Pair<FileInfo, Boolean>> results = databaseService.deleteLastBackup();
@@ -47,7 +54,8 @@ public class DatabaseControllerEnterprise {
     @Operation(
             summary = "Delete all database backup files",
             description = "Only Enterprise - Deletes all database backup files from the server.")
-    @DeleteMapping("/deleteAll")
+    @DELETE
+    @Path("/deleteAll")
     public ResponseEntity<?> deleteAllFiles() {
         log.info("Deleting all database backup files...");
         List<Pair<FileInfo, Boolean>> results = databaseService.deleteAllBackups();

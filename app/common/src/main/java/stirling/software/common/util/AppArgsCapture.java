@@ -3,9 +3,7 @@ package stirling.software.common.util;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -14,16 +12,14 @@ import lombok.extern.slf4j.Slf4j;
  * operations. This allows the application to restart with the same configuration.
  */
 @Slf4j
-@Component
-public class AppArgsCapture implements ApplicationRunner {
+@ApplicationScoped
+public class AppArgsCapture {
 
     public static final AtomicReference<List<String>> APP_ARGS = new AtomicReference<>(List.of());
 
-    @Override
-    public void run(ApplicationArguments args) {
-        APP_ARGS.set(List.of(args.getSourceArgs()));
-        log.debug(
-                "Captured {} application arguments for restart capability",
-                args.getSourceArgs().length);
+    /** Called from the application main method with the raw command-line arguments. */
+    public void run(String... args) {
+        APP_ARGS.set(List.of(args));
+        log.debug("Captured {} application arguments for restart capability", args.length);
     }
 }

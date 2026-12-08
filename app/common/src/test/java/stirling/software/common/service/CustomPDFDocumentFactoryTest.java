@@ -17,10 +17,10 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.model.api.PDFFile;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -94,8 +94,9 @@ class CustomPDFDocumentFactoryTest {
     @CsvSource({"5,MEMORY_ONLY", "20,MIXED", "60,TEMP_FILE"})
     void testStrategy_MultipartFile(int sizeMB, StrategyType expected) throws IOException {
         byte[] inflated = inflatePdf(basePdfBytes, sizeMB);
-        MockMultipartFile multipart =
-                new MockMultipartFile("file", "doc.pdf", MediaType.APPLICATION_PDF_VALUE, inflated);
+        InMemoryMultipartFile multipart =
+                new InMemoryMultipartFile(
+                        "file", "doc.pdf", MediaType.APPLICATION_PDF_VALUE, inflated);
         factory.load(multipart);
         Assertions.assertEquals(expected, factory.lastStrategyUsed);
     }
@@ -133,7 +134,7 @@ class CustomPDFDocumentFactoryTest {
     //        try (InputStream is = getClass().getResourceAsStream("/protected.pdf")) {
     //            assertNotNull(is, "protected.pdf must be present in src/test/resources");
     //            byte[] bytes = is.readAllBytes();
-    //            MockMultipartFile file = new MockMultipartFile("file", "protected.pdf",
+    //            InMemoryMultipartFile file = new InMemoryMultipartFile("file", "protected.pdf",
     // "application/pdf", bytes);
     //            try (PDDocument doc = factory.load(file, "test123")) {
     //                assertNotNull(doc);
@@ -203,8 +204,9 @@ class CustomPDFDocumentFactoryTest {
     @CsvSource({"5,MEMORY_ONLY", "20,MIXED", "60,TEMP_FILE"})
     void testStrategy_PDFFile(int sizeMB, StrategyType expected) throws IOException {
         byte[] inflated = inflatePdf(basePdfBytes, sizeMB);
-        MockMultipartFile multipart =
-                new MockMultipartFile("file", "doc.pdf", MediaType.APPLICATION_PDF_VALUE, inflated);
+        InMemoryMultipartFile multipart =
+                new InMemoryMultipartFile(
+                        "file", "doc.pdf", MediaType.APPLICATION_PDF_VALUE, inflated);
         PDFFile pdfFile = new PDFFile();
         pdfFile.setFileInput(multipart);
         factory.load(pdfFile);

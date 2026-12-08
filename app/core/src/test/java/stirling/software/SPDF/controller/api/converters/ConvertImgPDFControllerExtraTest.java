@@ -27,9 +27,6 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.converters.ConvertToImageRequest;
@@ -41,6 +38,9 @@ import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Extra branch coverage for {@link ConvertImgPDFController#convertToImage} not exercised by the
@@ -78,8 +78,8 @@ class ConvertImgPDFControllerExtraTest {
         return doc;
     }
 
-    private static MockMultipartFile pdfFile(byte[] bytes) {
-        return new MockMultipartFile("fileInput", "source.pdf", "application/pdf", bytes);
+    private static InMemoryMultipartFile pdfFile(byte[] bytes) {
+        return new InMemoryMultipartFile("fileInput", "source.pdf", "application/pdf", bytes);
     }
 
     private ConvertToImageRequest baseRequest(byte[] pdf, String format) {
@@ -104,7 +104,7 @@ class ConvertImgPDFControllerExtraTest {
             byte[] pdfBytes = tinyPdfBytes(1);
             ConvertToImageRequest request = baseRequest(pdfBytes, "png");
 
-            Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
+            Mockito.when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
             @SuppressWarnings("unchecked")
@@ -150,7 +150,7 @@ class ConvertImgPDFControllerExtraTest {
             byte[] pdfBytes = tinyPdfBytes(1);
             ConvertToImageRequest request = baseRequest(pdfBytes, "webp");
 
-            Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
+            Mockito.when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
             // ProcessExecutor instance + result are mocked; the empty output dir drives the

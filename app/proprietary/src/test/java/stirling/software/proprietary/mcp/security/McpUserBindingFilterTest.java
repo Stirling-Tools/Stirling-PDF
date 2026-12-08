@@ -13,16 +13,16 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockFilterChain;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.JwtAuthenticationToken;
+import stirling.software.common.security.SecurityContextHolder;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.UserService;
+import stirling.software.proprietary.testsupport.web.MockFilterChain;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
+import stirling.software.proprietary.testsupport.web.MockHttpServletResponse;
 
 /** Which Stirling account an MCP token is bound to. */
 class McpUserBindingFilterTest {

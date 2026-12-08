@@ -3,9 +3,9 @@ package stirling.software.proprietary.security.controller.api;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcRequestBuilders.multipart;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.content;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.status;
 
 import java.util.stream.Stream;
 
@@ -17,14 +17,14 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.MailSendException;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jakarta.mail.MessagingException;
 
+import stirling.software.proprietary.mail.MailSendException;
 import stirling.software.proprietary.security.model.api.Email;
 import stirling.software.proprietary.security.service.EmailService;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvc;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
 class EmailControllerTest {
@@ -81,7 +81,7 @@ class EmailControllerTest {
                         "Failed to send email: Failed to send email"),
                 // missing 'to' results in MailSendException
                 Arguments.of(
-                        new MailSendException("Invalid Addresses"),
+                        new MailSendException("Invalid Addresses", null),
                         false,
                         500,
                         "Invalid Addresses"),

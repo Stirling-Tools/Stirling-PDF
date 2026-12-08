@@ -20,27 +20,27 @@ import java.util.zip.ZipOutputStream;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import com.opencsv.CSVWriter;
 
 import io.github.pixee.security.Filenames;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.tags.Tag;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.POST;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.FormFieldWithCoordinates;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.CsvSanitizer;
@@ -49,12 +49,16 @@ import stirling.software.common.util.FormUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
-@RestController
-@RequestMapping("/api/v1/form")
+@stirling.software.common.web.FormOrQueryParams
+@jakarta.ws.rs.Path("/api/v1/form")
 @Tag(
         name = "Forms",
         description =
@@ -184,28 +188,33 @@ public class FormFillController {
         }
     }
 
-    private static String decodePart(byte[] payload) {
-        if (payload == null || payload.length == 0) {
-            return null;
-        }
-        return new String(payload, StandardCharsets.UTF_8);
+    // Plain String: Quarkus would otherwise pick a reader from the part's own content type
+    private static String decodePart(String payload) {
+        return payload == null || payload.isEmpty() ? null : payload;
     }
 
-    @PostMapping(value = "/fields", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @jakarta.ws.rs.Path("/fields")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Inspect PDF form fields",
             description = "Returns metadata describing each field in the provided PDF form")
     public ResponseEntity<FormUtils.FormFieldExtraction> listFields(
-            @Parameter(
+            @NotNull
+                    @Parameter(
                             description = "The input PDF file",
                             required = true,
                             content =
                                     @Content(
                                             mediaType = MediaType.APPLICATION_PDF_VALUE,
-                                            schema = @Schema(type = "string", format = "binary")))
-                    @RequestParam("file")
-                    MultipartFile file)
+                                            schema =
+                                                    @Schema(
+                                                            type = SchemaType.STRING,
+                                                            format = "binary")))
+                    @RestForm("file")
+                    FileUpload fileUpload)
             throws IOException {
+        MultipartFile file = MultipartFiles.of(fileUpload);
 
         requirePdf(file);
         try (PDDocument document = pdfDocumentFactory.load(file, true)) {
@@ -216,23 +225,30 @@ public class FormFillController {
         }
     }
 
-    @PostMapping(value = "/fields-with-coordinates", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @jakarta.ws.rs.Path("/fields-with-coordinates")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Inspect PDF form fields with widget coordinates",
             description =
                     "Returns metadata describing each field in the provided PDF form, "
                             + "including precise widget coordinates for interactive rendering")
     public ResponseEntity<List<FormFieldWithCoordinates>> listFieldsWithCoordinates(
-            @Parameter(
+            @NotNull
+                    @Parameter(
                             description = "The input PDF file",
                             required = true,
                             content =
                                     @Content(
                                             mediaType = MediaType.APPLICATION_PDF_VALUE,
-                                            schema = @Schema(type = "string", format = "binary")))
-                    @RequestParam("file")
-                    MultipartFile file)
+                                            schema =
+                                                    @Schema(
+                                                            type = SchemaType.STRING,
+                                                            format = "binary")))
+                    @RestForm("file")
+                    FileUpload fileUpload)
             throws IOException {
+        MultipartFile file = MultipartFiles.of(fileUpload);
 
         requirePdf(file);
         try (PDDocument document = pdfDocumentFactory.load(file, true)) {
@@ -243,23 +259,31 @@ public class FormFillController {
         }
     }
 
-    @PostMapping(value = "/extract-csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @jakarta.ws.rs.Path("/extract-csv")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Extract form fields as CSV",
             description =
                     "Returns a CSV file containing all form field names and their current values")
     public ResponseEntity<byte[]> extractCsv(
-            @Parameter(
+            @NotNull
+                    @Parameter(
                             description = "The input PDF file",
                             required = true,
                             content =
                                     @Content(
                                             mediaType = MediaType.APPLICATION_PDF_VALUE,
-                                            schema = @Schema(type = "string", format = "binary")))
-                    @RequestParam("file")
-                    MultipartFile file,
-            @RequestParam(value = "data", required = false) MultipartFile data)
+                                            schema =
+                                                    @Schema(
+                                                            type = SchemaType.STRING,
+                                                            format = "binary")))
+                    @RestForm("file")
+                    FileUpload fileUpload,
+            @RestForm("data") FileUpload dataUpload)
             throws IOException {
+        MultipartFile file = MultipartFiles.of(fileUpload);
+        MultipartFile data = MultipartFiles.of(dataUpload);
 
         requirePdf(file);
         try (PDDocument document = pdfDocumentFactory.load(file, true);
@@ -296,23 +320,31 @@ public class FormFillController {
         }
     }
 
-    @PostMapping(value = "/extract-xlsx", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @jakarta.ws.rs.Path("/extract-xlsx")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Extract form fields as XLSX",
             description =
                     "Returns an Excel (XLSX) file containing all form field names and their current values")
     public ResponseEntity<byte[]> extractXlsx(
-            @Parameter(
+            @NotNull
+                    @Parameter(
                             description = "The input PDF file",
                             required = true,
                             content =
                                     @Content(
                                             mediaType = MediaType.APPLICATION_PDF_VALUE,
-                                            schema = @Schema(type = "string", format = "binary")))
-                    @RequestParam("file")
-                    MultipartFile file,
-            @RequestParam(value = "data", required = false) MultipartFile data)
+                                            schema =
+                                                    @Schema(
+                                                            type = SchemaType.STRING,
+                                                            format = "binary")))
+                    @RestForm("file")
+                    FileUpload fileUpload,
+            @RestForm("data") FileUpload dataUpload)
             throws IOException {
+        MultipartFile file = MultipartFiles.of(fileUpload);
+        MultipartFile data = MultipartFiles.of(dataUpload);
 
         requirePdf(file);
         try (PDDocument document = pdfDocumentFactory.load(file, true);
@@ -358,29 +390,36 @@ public class FormFillController {
         }
     }
 
-    @PostMapping(value = "/add-fields", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @jakarta.ws.rs.Path("/add-fields")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Add new form fields",
             description =
                     "Creates new form fields in the provided PDF and returns the updated file")
     public ResponseEntity<Resource> addFields(
-            @Parameter(
+            @NotNull
+                    @Parameter(
                             description = "The input PDF file",
                             required = true,
                             content =
                                     @Content(
                                             mediaType = MediaType.APPLICATION_PDF_VALUE,
-                                            schema = @Schema(type = "string", format = "binary")))
-                    @RequestParam("file")
-                    MultipartFile file,
+                                            schema =
+                                                    @Schema(
+                                                            type = SchemaType.STRING,
+                                                            format = "binary")))
+                    @RestForm("file")
+                    FileUpload fileUpload,
             @Parameter(
                             description = "JSON array of new field definitions",
                             example =
                                     "[{\"name\":\"NewField\",\"type\":\"text\",\"pageIndex\":0,"
                                             + "\"x\":50,\"y\":700,\"width\":200,\"height\":20}]")
-                    @RequestPart(value = "fields", required = false)
-                    byte[] fieldsPayload)
+                    @RestForm("fields")
+                    String fieldsPayload)
             throws IOException {
+        MultipartFile file = MultipartFiles.of(fileUpload);
 
         String rawFields = decodePart(fieldsPayload);
         List<FormUtils.NewFormFieldDefinition> definitions =
@@ -403,22 +442,28 @@ public class FormFillController {
                 skipped);
     }
 
-    @PostMapping(value = "/edit-fields", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @jakarta.ws.rs.Path("/edit-fields")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Apply a batch of form field edits",
             description =
                     "Adds, modifies, and deletes form fields in a single request (one document"
                             + " load/save) and returns the updated file")
     public ResponseEntity<Resource> editFields(
-            @Parameter(
+            @NotNull
+                    @Parameter(
                             description = "The input PDF file",
                             required = true,
                             content =
                                     @Content(
                                             mediaType = MediaType.APPLICATION_PDF_VALUE,
-                                            schema = @Schema(type = "string", format = "binary")))
-                    @RequestParam("file")
-                    MultipartFile file,
+                                            schema =
+                                                    @Schema(
+                                                            type = SchemaType.STRING,
+                                                            format = "binary")))
+                    @RestForm("file")
+                    FileUpload fileUpload,
             @Parameter(
                             description =
                                     "JSON object with optional 'add', 'modify' and 'delete'"
@@ -427,16 +472,18 @@ public class FormFillController {
                                     "{\"add\":[{\"name\":\"f\",\"type\":\"text\",\"pageIndex\":0,"
                                             + "\"x\":50,\"y\":700,\"width\":200,\"height\":20}],"
                                             + "\"modify\":[],\"delete\":[]}")
-                    @RequestPart(value = "edits", required = false)
-                    byte[] editsPayload,
+                    @RestForm("edits")
+                    String editsPayload,
             @Parameter(
                             description =
                                     "Return a ZIP holding the updated PDF plus the field list it"
                                             + " produced, instead of the bare PDF. Saves re-uploading"
                                             + " the result just to read its fields back.")
-                    @RequestParam(value = "includeFields", defaultValue = "false")
+                    @RestForm
+                    @DefaultValue("false")
                     boolean includeFields)
             throws IOException {
+        MultipartFile file = MultipartFiles.of(fileUpload);
 
         String rawEdits = decodePart(editsPayload);
         FormUtils.FieldEditBatch batch = FormPayloadParser.parseFieldEdits(objectMapper, rawEdits);
@@ -462,23 +509,30 @@ public class FormFillController {
                 skipped);
     }
 
-    @PostMapping(value = "/modify-fields", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @jakarta.ws.rs.Path("/modify-fields")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Modify existing form fields",
             description =
                     "Updates existing fields in the provided PDF and returns the updated file")
     public ResponseEntity<Resource> modifyFields(
-            @Parameter(
+            @NotNull
+                    @Parameter(
                             description = "The input PDF file",
                             required = true,
                             content =
                                     @Content(
                                             mediaType = MediaType.APPLICATION_PDF_VALUE,
-                                            schema = @Schema(type = "string", format = "binary")))
-                    @RequestParam("file")
-                    MultipartFile file,
-            @RequestPart(value = "updates", required = false) byte[] updatesPayload)
+                                            schema =
+                                                    @Schema(
+                                                            type = SchemaType.STRING,
+                                                            format = "binary")))
+                    @RestForm("file")
+                    FileUpload fileUpload,
+            @RestForm("updates") String updatesPayload)
             throws IOException {
+        MultipartFile file = MultipartFiles.of(fileUpload);
 
         String rawUpdates = decodePart(updatesPayload);
         List<FormUtils.ModifyFormFieldDefinition> modifications =
@@ -501,28 +555,35 @@ public class FormFillController {
                 skipped);
     }
 
-    @PostMapping(value = "/delete-fields", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @jakarta.ws.rs.Path("/delete-fields")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Delete form fields",
             description = "Removes the specified fields from the PDF and returns the updated file")
     public ResponseEntity<Resource> deleteFields(
-            @Parameter(
+            @NotNull
+                    @Parameter(
                             description = "The input PDF file",
                             required = true,
                             content =
                                     @Content(
                                             mediaType = MediaType.APPLICATION_PDF_VALUE,
-                                            schema = @Schema(type = "string", format = "binary")))
-                    @RequestParam("file")
-                    MultipartFile file,
+                                            schema =
+                                                    @Schema(
+                                                            type = SchemaType.STRING,
+                                                            format = "binary")))
+                    @RestForm("file")
+                    FileUpload fileUpload,
             @Parameter(
                             description =
                                     "JSON array of field names or objects with a name property,"
                                             + " matching the /fields response format",
                             example = "[{\"name\":\"Field1\"}]")
-                    @RequestPart(value = "names", required = false)
-                    byte[] namesPayload)
+                    @RestForm("names")
+                    String namesPayload)
             throws IOException {
+        MultipartFile file = MultipartFiles.of(fileUpload);
 
         String rawNames = decodePart(namesPayload);
         List<String> names = FormPayloadParser.parseNameList(objectMapper, rawNames);
@@ -540,29 +601,36 @@ public class FormFillController {
                 skipped);
     }
 
-    @PostMapping(value = "/fill", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @jakarta.ws.rs.Path("/fill")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Fill PDF form fields",
             description =
                     "Populates the supplied PDF form using values from the provided JSON payload"
                             + " and returns the filled PDF")
     public ResponseEntity<Resource> fillForm(
-            @Parameter(
+            @NotNull
+                    @Parameter(
                             description = "The input PDF file",
                             required = true,
                             content =
                                     @Content(
                                             mediaType = MediaType.APPLICATION_PDF_VALUE,
-                                            schema = @Schema(type = "string", format = "binary")))
-                    @RequestParam("file")
-                    MultipartFile file,
+                                            schema =
+                                                    @Schema(
+                                                            type = SchemaType.STRING,
+                                                            format = "binary")))
+                    @RestForm("file")
+                    FileUpload fileUpload,
             @Parameter(
                             description = "JSON object of field-value pairs to apply",
                             example = "{\"field\":\"value\"}")
-                    @RequestPart(value = "data", required = false)
-                    byte[] valuesPayload,
-            @RequestParam(value = "flatten", defaultValue = "false") boolean flatten)
+                    @RestForm("data")
+                    String valuesPayload,
+            @RestForm @DefaultValue("false") boolean flatten)
             throws IOException {
+        MultipartFile file = MultipartFiles.of(fileUpload);
 
         String rawValues = decodePart(valuesPayload);
         Map<String, Object> values = FormPayloadParser.parseValueMap(objectMapper, rawValues);

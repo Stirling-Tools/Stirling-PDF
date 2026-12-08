@@ -20,10 +20,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.ResponseEntity;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import stirling.software.common.service.ResourceMonitor.ResourceStatus;
+import stirling.software.common.test.ReflectionTestUtils;
+import stirling.software.common.web.ResponseEntity;
 
 /** Additional coverage for JobQueue branches not exercised by JobQueueTest. */
 @ExtendWith(MockitoExtension.class)
@@ -80,9 +80,15 @@ class JobQueueMoreTest {
 
         @Test
         @DisplayName("phase and auto-startup expose lifecycle ordering")
-        void phaseAndAutoStartup() {
-            assertThat(jobQueue.getPhase()).isEqualTo(10);
-            assertThat(jobQueue.isAutoStartup()).isTrue();
+        void phaseAndAutoStartup() throws Exception {
+            // Phase 10 is now the @Priority on the StartupEvent observer
+            java.lang.reflect.Method onStart =
+                    JobQueue.class.getDeclaredMethod(
+                            "onStart", io.quarkus.runtime.StartupEvent.class);
+            jakarta.annotation.Priority priority =
+                    onStart.getParameters()[0].getAnnotation(jakarta.annotation.Priority.class);
+            assertThat(priority).isNotNull();
+            assertThat(priority.value()).isEqualTo(10);
         }
 
         @Test

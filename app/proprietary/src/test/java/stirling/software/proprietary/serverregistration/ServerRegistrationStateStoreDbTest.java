@@ -17,36 +17,33 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataAccessException;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import com.sun.net.httpserver.HttpServer;
 
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.accountlink.AccountLinkProperties;
+import stirling.software.proprietary.data.DataAccessException;
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionTemplate;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
 import stirling.software.proprietary.security.service.UserService;
+import stirling.software.proprietary.testsupport.forkc.TestBeans;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-@DataJpaTest(properties = "stirling.server-registration.enabled=true")
-@Import(ServerRegistrationStateStore.class)
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@JpaTest(properties = {"stirling.server-registration.enabled=true"})
+@Transactional(Transactional.TxType.NOT_SUPPORTED)
 class ServerRegistrationStateStoreDbTest {
-    @Autowired private ServerRegistrationStateStore store;
-    @Autowired private ServerRegistrationStateRepository repository;
-    @Autowired private PlatformTransactionManager transactionManager;
+    @Inject private ServerRegistrationStateStore store;
+    @Inject private ServerRegistrationStateRepository repository;
+    @Inject private PlatformTransactionManager transactionManager;
 
     @BeforeEach
     void clearState() {
@@ -133,8 +130,7 @@ class ServerRegistrationStateStoreDbTest {
             when(licenses.getLicenseKeyResult()).thenReturn(License.SERVER);
             var users = mock(UserService.class);
             when(users.getTotalUsersCount()).thenReturn(100L, 150L, 200L, 201L);
-            ObjectProvider<UserService> provider = mock(ObjectProvider.class);
-            when(provider.getIfAvailable()).thenReturn(users);
+            Instance<UserService> provider = TestBeans.instance(UserService.class, users);
             var properties = new AccountLinkProperties();
             properties.setSaasBaseUrl("http://127.0.0.1:" + cloud.getAddress().getPort());
             for (int attempt = 0; attempt < 4; attempt++) {
@@ -260,8 +256,7 @@ class ServerRegistrationStateStoreDbTest {
             when(licenses.getLicenseKeyResult()).thenReturn(License.SERVER);
             var users = mock(UserService.class);
             when(users.getTotalUsersCount()).thenReturn(200L, 201L);
-            ObjectProvider<UserService> provider = mock(ObjectProvider.class);
-            when(provider.getIfAvailable()).thenReturn(users);
+            Instance<UserService> provider = TestBeans.instance(UserService.class, users);
             var application = new ApplicationProperties();
             application.getPremium().setKey("test-license");
             application.getPremium().setMaxUsers(100);
@@ -326,8 +321,4 @@ class ServerRegistrationStateStoreDbTest {
                                 new ServerRegistrationProtocol.SequenceConflict(id, sequence)))
                 .isFalse();
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage(basePackages = "stirling.software.proprietary.serverregistration")
-    static class TestApp {}
 }

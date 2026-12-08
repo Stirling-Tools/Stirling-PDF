@@ -12,14 +12,11 @@ import static org.mockito.Mockito.when;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
-import stirling.software.common.service.LicenseServiceInterface;
 import stirling.software.proprietary.security.configuration.ee.DynamicLicenseService;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
@@ -34,7 +31,6 @@ class InstanceEntitlementGateWiringTest {
     private FreeTierUsageService freeTier;
     private AccountLinkSyncStateRepository syncState;
     private LicenseKeyChecker licenseChecker;
-    private AnnotationConfigApplicationContext context;
     private InstanceEntitlementGate gate;
 
     @BeforeEach
@@ -47,23 +43,14 @@ class InstanceEntitlementGateWiringTest {
         freeTier = mock(FreeTierUsageService.class);
         syncState = mock(AccountLinkSyncStateRepository.class);
         licenseChecker = mock(LicenseKeyChecker.class);
-        context = new AnnotationConfigApplicationContext();
-        context.registerBean(AccountLinkProperties.class, () -> properties);
-        context.registerBean(DeviceCredentialStore.class, () -> store);
-        context.registerBean(EntitlementCache.class, () -> cache);
-        context.registerBean(AccountLinkSyncStateRepository.class, () -> syncState);
-        context.registerBean(LocalUsageService.class, () -> localUsage);
-        context.registerBean(FreeTierUsageService.class, () -> freeTier);
-        context.registerBean(
-                LicenseServiceInterface.class, () -> new DynamicLicenseService(licenseChecker));
-        context.registerBean(InstanceEntitlementGate.class);
-        context.refresh();
-        gate = context.getBean(InstanceEntitlementGate.class);
-    }
-
-    @AfterEach
-    void tearDown() {
-        context.close();
+        gate =
+                new InstanceEntitlementGate(
+                        properties,
+                        store,
+                        cache,
+                        localUsage,
+                        freeTier,
+                        new DynamicLicenseService(licenseChecker));
     }
 
     @Test

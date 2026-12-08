@@ -1,24 +1,31 @@
 package stirling.software.common.util;
 
-import org.springframework.beans.BeansException;
-import org.springframework.context.ApplicationContext;
-import org.springframework.context.ApplicationContextAware;
-import org.springframework.stereotype.Component;
+import io.quarkus.runtime.StartupEvent;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.configuration.ApplicationContext;
 
 /**
  * Utility class to access Spring managed beans from non-Spring managed classes. This is especially
  * useful for classes that are instantiated by frameworks or created dynamically.
  */
-@Component
+@ApplicationScoped
 @Slf4j
-public class SpringContextHolder implements ApplicationContextAware {
+public class SpringContextHolder {
 
     private static ApplicationContext applicationContext;
 
-    @Override
-    public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
+    void onStart(
+            @Observes @jakarta.annotation.Priority(1) StartupEvent event,
+            ApplicationContext context) {
+        setApplicationContext(context);
+    }
+
+    public void setApplicationContext(ApplicationContext applicationContext) {
         SpringContextHolder.applicationContext = applicationContext;
         log.debug("Spring context holder initialized");
     }
@@ -40,7 +47,7 @@ public class SpringContextHolder implements ApplicationContextAware {
 
         try {
             return applicationContext.getBean(beanClass);
-        } catch (BeansException e) {
+        } catch (RuntimeException e) {
             log.error("Error getting bean of type {}: {}", beanClass.getName(), e.getMessage());
             return null;
         }
@@ -65,7 +72,7 @@ public class SpringContextHolder implements ApplicationContextAware {
             @SuppressWarnings("unchecked")
             T bean = (T) applicationContext.getBean(beanName);
             return bean;
-        } catch (BeansException e) {
+        } catch (RuntimeException e) {
             log.error("Error getting bean '{}': {}", beanName, e.getMessage());
             return null;
         }

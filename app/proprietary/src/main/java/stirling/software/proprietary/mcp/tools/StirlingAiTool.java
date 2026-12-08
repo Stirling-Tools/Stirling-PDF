@@ -1,23 +1,23 @@
 package stirling.software.proprietary.mcp.tools;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.proprietary.mcp.catalog.McpToolCatalog;
 import stirling.software.proprietary.mcp.catalog.OperationCategory;
 
 import tools.jackson.databind.ObjectMapper;
 
 /** Exposes the {@code /api/v1/ai/tools/*} namespace, billed and authorized like any call. */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class StirlingAiTool extends AbstractCategoryTool {
 
     public StirlingAiTool(
             ObjectMapper mapper,
-            ObjectProvider<McpToolCatalog> catalog,
-            ObjectProvider<McpOperationExecutor> executor) {
+            Instance<McpToolCatalog> catalog,
+            Instance<McpOperationExecutor> executor) {
         super(mapper, catalog, executor);
     }
 

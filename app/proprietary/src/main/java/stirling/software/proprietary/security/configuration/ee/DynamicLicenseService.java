@@ -1,6 +1,6 @@
 package stirling.software.proprietary.security.configuration.ee;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -15,7 +15,7 @@ import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVeri
  * <p>Linked Team entitlement is evaluated on access, including unlink and revocation; installed
  * licences retain their own validation lifecycle.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class DynamicLicenseService implements LicenseServiceInterface {
 

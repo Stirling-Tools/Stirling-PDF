@@ -2,8 +2,8 @@ package stirling.software.proprietary.security.model;
 
 import java.util.Collection;
 
-import org.springframework.security.authentication.AbstractAuthenticationToken;
-import org.springframework.security.core.GrantedAuthority;
+import stirling.software.common.security.AbstractAuthenticationToken;
+import stirling.software.common.security.GrantedAuthority;
 
 /** Authentication produced from an {@code X-API-KEY} header; runs as the key's owner. */
 public class ApiKeyAuthenticationToken extends AbstractAuthenticationToken {

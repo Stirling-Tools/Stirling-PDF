@@ -1,5 +1,7 @@
 package stirling.software.saas.accountlink;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -14,12 +16,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.inject.Inject;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,8 +37,8 @@ import tools.jackson.databind.node.ObjectNode;
  * The engine treats owners as opaque, so that prefix keeps tenants apart.
  */
 @Slf4j
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.billing.account-link.enabled", havingValue = "true")
 public class InstanceAiGatewayService {
 
@@ -55,7 +55,7 @@ public class InstanceAiGatewayService {
     private final HttpClient httpClient;
     private volatile Routes routes = new Routes(List.of(), Instant.MIN);
 
-    @Autowired
+    @Inject
     public InstanceAiGatewayService(
             ApplicationProperties applicationProperties, AiEngineRouter router) {
         this(

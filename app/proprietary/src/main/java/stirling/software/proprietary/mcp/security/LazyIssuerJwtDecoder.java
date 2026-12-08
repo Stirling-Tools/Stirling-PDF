@@ -6,12 +6,12 @@ import java.time.Instant;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
-import org.springframework.security.oauth2.jwt.BadJwtException;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
-
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.security.BadJwtException;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.JwtDecoder;
+import stirling.software.common.security.JwtException;
 
 /** Builds the issuer decoder on first use, so an unreachable issuer stops MCP sign-in, not boot. */
 @Slf4j

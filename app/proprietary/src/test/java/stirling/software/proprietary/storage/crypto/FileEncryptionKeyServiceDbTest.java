@@ -6,18 +6,17 @@ import java.util.Base64;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionTemplate;
 
+import jakarta.inject.Inject;
+
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionDefinition;
+import stirling.software.proprietary.data.TransactionTemplate;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.FileEncryptionKey;
 import stirling.software.proprietary.storage.repository.FileEncryptionKeyRepository;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * Key-creation against a real database and real transaction boundaries. The Mockito race test
@@ -26,14 +25,14 @@ import stirling.software.proprietary.storage.repository.FileEncryptionKeyReposit
  * INSERT defers to the outer flush, so without REQUIRES_NEW the duplicate-key error would surface
  * at commit — far from the recovery catch — with the outer transaction already rollback-only.
  */
-@DataJpaTest
+@JpaTest
 class FileEncryptionKeyServiceDbTest {
 
     private static final String MASTER =
             Base64.getEncoder().encodeToString("0123456789abcdef0123456789abcdef".getBytes());
 
-    @Autowired private FileEncryptionKeyRepository repository;
-    @Autowired private PlatformTransactionManager transactionManager;
+    @Inject private FileEncryptionKeyRepository repository;
+    @Inject private PlatformTransactionManager transactionManager;
 
     @AfterEach
     void wipe() {
@@ -107,7 +106,4 @@ class FileEncryptionKeyServiceDbTest {
 
     // The key entity/repository live in sibling packages, so point the JPA slice at the whole
     // proprietary tree (the entity graph pulls in User/Team either way).
-    @SpringBootConfiguration
-    @AutoConfigurationPackage(basePackages = "stirling.software.proprietary")
-    static class TestApp {}
 }

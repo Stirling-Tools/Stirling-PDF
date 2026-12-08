@@ -6,9 +6,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.All;
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -21,12 +23,13 @@ import lombok.extern.slf4j.Slf4j;
  * action the server runs for some documents still needs one, for the rows that reach it.
  */
 @Slf4j
-@Service
+@Startup
+@ApplicationScoped
 public class FailureActionRegistry {
 
     private final Map<FailureActionId, FailureAction> byId = new EnumMap<>(FailureActionId.class);
 
-    public FailureActionRegistry(List<FailureAction> actions) {
+    public FailureActionRegistry(@All List<FailureAction> actions) {
         for (FailureAction action : actions) {
             if (!action.id().canRunOnServer()) {
                 throw new IllegalStateException(

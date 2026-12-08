@@ -1,5 +1,9 @@
 package stirling.software.saas.accountlink;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -10,17 +14,15 @@ import java.util.Base64;
 import java.util.Locale;
 import java.util.Optional;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import jakarta.transaction.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
 
 /** The "connect this server" handshake, SaaS side. */
 @Slf4j
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.billing.account-link.enabled", havingValue = "true")
 public class ConnectRequestService {
 
@@ -186,7 +188,7 @@ public class ConnectRequestService {
     }
 
     /** The approver's view of a handshake. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<ConnectView> lookup(String requestId) {
         return repo.findByRequestId(requestId)
                 .filter(r -> !r.isExpired(LocalDateTime.now()))

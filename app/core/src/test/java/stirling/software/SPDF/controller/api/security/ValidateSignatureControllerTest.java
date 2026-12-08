@@ -22,15 +22,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.security.SignatureValidationRequest;
 import stirling.software.SPDF.model.api.security.SignatureValidationResult;
 import stirling.software.SPDF.service.CertificateValidationService;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @DisplayName("ValidateSignatureController Tests")
 @ExtendWith(MockitoExtension.class)
@@ -61,8 +61,8 @@ class ValidateSignatureControllerTest {
         @Test
         @DisplayName("Should return empty results for unsigned PDF")
         void testValidateSignature_UnsignedPdf() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -85,8 +85,8 @@ class ValidateSignatureControllerTest {
         @Test
         @DisplayName("Should handle request without cert file")
         void testValidateSignature_NoCertFile() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -109,15 +109,15 @@ class ValidateSignatureControllerTest {
         @Test
         @DisplayName("Should handle request with empty cert file")
         void testValidateSignature_EmptyCertFile() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
                             simplePdfBytes);
 
-            MockMultipartFile emptyCert =
-                    new MockMultipartFile(
+            InMemoryMultipartFile emptyCert =
+                    new InMemoryMultipartFile(
                             "certFile", "cert.pem", "application/x-pem-file", new byte[0]);
 
             SignatureValidationRequest request = new SignatureValidationRequest();
@@ -136,15 +136,15 @@ class ValidateSignatureControllerTest {
         @Test
         @DisplayName("Should throw on invalid cert file content")
         void testValidateSignature_InvalidCertFile() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
                             simplePdfBytes);
 
-            MockMultipartFile invalidCert =
-                    new MockMultipartFile(
+            InMemoryMultipartFile invalidCert =
+                    new InMemoryMultipartFile(
                             "certFile",
                             "cert.pem",
                             "application/x-pem-file",
@@ -162,8 +162,8 @@ class ValidateSignatureControllerTest {
         @Test
         @DisplayName("Should handle IOException from PDF loading")
         void testValidateSignature_IOException() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -192,8 +192,8 @@ class ValidateSignatureControllerTest {
                 multiPagePdf = baos.toByteArray();
             }
 
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "multi.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -210,19 +210,6 @@ class ValidateSignatureControllerTest {
 
             assertNotNull(response.getBody());
             assertTrue(response.getBody().isEmpty());
-        }
-    }
-
-    @Nested
-    @DisplayName("InitBinder Tests")
-    class InitBinderTests {
-
-        @Test
-        @DisplayName("Should not throw when initBinder is called")
-        void testInitBinder() {
-            org.springframework.web.bind.WebDataBinder binder =
-                    new org.springframework.web.bind.WebDataBinder(null);
-            assertDoesNotThrow(() -> validateSignatureController.initBinder(binder));
         }
     }
 }

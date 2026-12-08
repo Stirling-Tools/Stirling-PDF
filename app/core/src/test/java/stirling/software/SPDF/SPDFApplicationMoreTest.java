@@ -1,8 +1,6 @@
 package stirling.software.SPDF;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Method;
@@ -17,10 +15,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.core.env.Environment;
 
 import stirling.software.common.configuration.AppConfig;
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.model.ApplicationProperties;
 
 /** Static URL helpers and lifecycle branches of SPDFApplication that need no Spring context. */
@@ -206,14 +203,19 @@ class SPDFApplicationMoreTest {
     class Lifecycle {
 
         @Test
-        @DisplayName("onApplicationReady picks up the runtime local.server.port")
-        void onApplicationReadyUsesRuntimePort() {
-            ApplicationReadyEvent event = mock(ApplicationReadyEvent.class, RETURNS_DEEP_STUBS);
-            when(event.getApplicationContext().getEnvironment().getProperty("local.server.port"))
-                    .thenReturn("44444");
-
-            SPDFApplication app = new SPDFApplication(appConfig, env, applicationProperties);
-            app.onApplicationReady(event);
+        @DisplayName("onHttpStart picks up the runtime quarkus.http.port")
+        void onStartUsesRuntimePort() {
+            when(appConfig.getBackendUrl()).thenReturn("http://localhost");
+            when(appConfig.getContextPath()).thenReturn("/");
+            when(appConfig.getServerPort()).thenReturn("0");
+            System.setProperty("quarkus.http.port", "44444");
+            try {
+                SPDFApplication app = new SPDFApplication(appConfig, env);
+                app.onStart(null);
+                app.onHttpStart(null);
+            } finally {
+                System.clearProperty("quarkus.http.port");
+            }
 
             assertThat(SPDFApplication.getStaticPort()).isEqualTo("44444");
         }
@@ -227,7 +229,7 @@ class SPDFApplicationMoreTest {
             when(appConfig.getServerPort()).thenReturn("8080");
             when(env.getProperty(BROWSER_OPEN)).thenReturn("false");
 
-            SPDFApplication app = new SPDFApplication(appConfig, env, applicationProperties);
+            SPDFApplication app = new SPDFApplication(appConfig, env);
             app.init();
 
             assertThat(SPDFApplication.getStaticBaseUrl()).isEqualTo("http://localhost:8080");

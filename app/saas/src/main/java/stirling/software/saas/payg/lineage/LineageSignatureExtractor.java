@@ -10,7 +10,7 @@ import java.util.Set;
  *
  * <p>The default {@link ByteHashSignatureExtractor} returns a single SHA-256 of the bytes. A future
  * format-aware extractor (e.g. for PDFs, opening with jpdfium to read {@code /ID[0]} or a
- * content-stream hash) is just another {@link org.springframework.stereotype.Component} bean
+ * content-stream hash) is just another CDI bean
  * implementing this interface — no changes to the detector or the store. Multiple extractors can be
  * composed; the detector unions their signatures and matches on any of them.
  *

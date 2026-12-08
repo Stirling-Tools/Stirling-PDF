@@ -26,7 +26,8 @@ import java.lang.annotation.Target;
  * }
  * }</pre>
  */
-@Target(ElementType.METHOD)
+@jakarta.interceptor.InterceptorBinding
+@Target({ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Audited {
 
@@ -36,6 +37,7 @@ public @interface Audited {
      *
      * <p>If both type() and typeString() are specified, type() takes precedence.
      */
+    @jakarta.enterprise.util.Nonbinding
     AuditEventType type() default AuditEventType.HTTP_REQUEST;
 
     /**
@@ -44,14 +46,18 @@ public @interface Audited {
      *
      * <p>If both type() and typeString() are specified, type() takes precedence.
      */
+    @jakarta.enterprise.util.Nonbinding
     String typeString() default "";
 
     /** The audit level at which this event should be logged */
+    @jakarta.enterprise.util.Nonbinding
     AuditLevel level() default AuditLevel.STANDARD;
 
     /** Should method arguments be included in the audit event */
+    @jakarta.enterprise.util.Nonbinding
     boolean includeArgs() default true;
 
     /** Should the method return value be included in the audit event */
+    @jakarta.enterprise.util.Nonbinding
     boolean includeResult() default false;
 }

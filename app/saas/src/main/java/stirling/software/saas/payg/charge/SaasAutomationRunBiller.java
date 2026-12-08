@@ -1,11 +1,11 @@
 package stirling.software.saas.payg.charge;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,8 +29,8 @@ import stirling.software.saas.util.AuthenticationUtils;
  * with the team's effective {@link PricingPolicy} - so a browser-run workflow costs the same as the
  * equivalent server-side policy over the same inputs.
  */
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class SaasAutomationRunBiller implements AutomationRunBiller {
 

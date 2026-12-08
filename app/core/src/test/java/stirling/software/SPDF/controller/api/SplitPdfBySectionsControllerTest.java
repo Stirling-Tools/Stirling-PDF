@@ -31,15 +31,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.SplitPdfBySectionsRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -95,8 +95,8 @@ class SplitPdfBySectionsControllerTest {
     @DisplayName("Should split all pages into halves with merge")
     void shouldSplitAllPagesHalvesMerged() throws Exception {
         byte[] pdfBytes = createPdf(2);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
@@ -118,8 +118,8 @@ class SplitPdfBySectionsControllerTest {
     @DisplayName("Should split all pages into quarters without merge")
     void shouldSplitAllPagesQuartersNoMerge() throws Exception {
         byte[] pdfBytes = createPdf(1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
@@ -140,8 +140,8 @@ class SplitPdfBySectionsControllerTest {
     @DisplayName("Should split with SPLIT_ALL mode")
     void shouldSplitAllMode() throws Exception {
         byte[] pdfBytes = createPdf(2);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
@@ -162,8 +162,8 @@ class SplitPdfBySectionsControllerTest {
     @DisplayName("Should split with SPLIT_ALL_EXCEPT_FIRST mode")
     void shouldSplitExceptFirst() throws Exception {
         byte[] pdfBytes = createPdf(3);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
@@ -184,8 +184,8 @@ class SplitPdfBySectionsControllerTest {
     @DisplayName("Should split with SPLIT_ALL_EXCEPT_LAST mode")
     void shouldSplitExceptLast() throws Exception {
         byte[] pdfBytes = createPdf(3);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
@@ -206,8 +206,8 @@ class SplitPdfBySectionsControllerTest {
     @DisplayName("Should split with SPLIT_ALL_EXCEPT_FIRST_AND_LAST mode")
     void shouldSplitExceptFirstAndLast() throws Exception {
         byte[] pdfBytes = createPdf(4);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
@@ -228,8 +228,8 @@ class SplitPdfBySectionsControllerTest {
     @DisplayName("Should split custom pages without merge")
     void shouldSplitCustomPagesNoMerge() throws Exception {
         byte[] pdfBytes = createPdf(3);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
@@ -251,8 +251,8 @@ class SplitPdfBySectionsControllerTest {
     @DisplayName("Should throw for CUSTOM mode with no page numbers")
     void shouldThrowForCustomModeNoPages() throws Exception {
         byte[] pdfBytes = createPdf(2);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
@@ -274,8 +274,8 @@ class SplitPdfBySectionsControllerTest {
     void shouldRejectTooManyOutputPages(boolean merge) throws Exception {
         // 39 pages x 51 x 51 sections = 101,439
         byte[] pdfBytes = createPdf(39);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
@@ -299,8 +299,8 @@ class SplitPdfBySectionsControllerTest {
     @DisplayName("Should handle single page PDF with merge")
     void shouldHandleSinglePageMerge() throws Exception {
         byte[] pdfBytes = createPdf(1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
@@ -320,8 +320,8 @@ class SplitPdfBySectionsControllerTest {
     @DisplayName("Should split into thirds vertically")
     void shouldSplitThirdsVertically() throws Exception {
         byte[] pdfBytes = createPdf(1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();

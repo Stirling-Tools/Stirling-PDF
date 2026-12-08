@@ -13,8 +13,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
 
+import stirling.software.common.io.ClassPathResource;
 import stirling.software.common.util.GeneralUtils;
 
 /**

@@ -4,14 +4,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
+import io.quarkus.runtime.StartupEvent;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.Order;
 import stirling.software.proprietary.policy.migration.CompletedMigrations;
 import stirling.software.proprietary.policy.model.OutputSpec;
 import stirling.software.proprietary.policy.model.Policy;
@@ -33,7 +34,7 @@ import stirling.software.proprietary.policy.store.PolicyStore;
  * can at worst create a redundant (unreferenced) source row, never corrupt a policy.
  */
 @Slf4j
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class PolicyInlineOutputMigration {
 
@@ -61,8 +62,7 @@ public class PolicyInlineOutputMigration {
     // transaction: each store write is its own (idempotent) commit, so a crash mid-run just re-runs
     // next boot, and the marker below is written only once the whole pass succeeds.
     @Order(2)
-    @EventListener(ApplicationReadyEvent.class)
-    public void migrate() {
+    public void migrate(@Observes StartupEvent startupEvent) {
         if (completedMigrations.isDone(MIGRATION_ID)) {
             return;
         }

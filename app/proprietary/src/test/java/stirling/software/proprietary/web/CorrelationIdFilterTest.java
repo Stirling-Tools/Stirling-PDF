@@ -9,13 +9,14 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.*;
 import org.slf4j.MDC;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
+
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
+import stirling.software.proprietary.testsupport.web.MockHttpServletResponse;
 
 /**
  * Tests for {@link CorrelationIdFilter}.

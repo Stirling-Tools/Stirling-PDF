@@ -20,8 +20,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -32,7 +32,7 @@ import stirling.software.proprietary.policy.remote.CloudHttp;
 import tools.jackson.databind.JsonNode;
 
 @Slf4j
-@Component
+@ApplicationScoped
 public class GraphDriveClient {
 
     static final long SIMPLE_UPLOAD_LIMIT = 4L * 1024 * 1024;
@@ -45,7 +45,7 @@ public class GraphDriveClient {
     private final HttpClient http;
     private final Map<String, DriveRoot> roots = new ConcurrentHashMap<>();
 
-    @Autowired
+    @Inject
     public GraphDriveClient(GraphEndpoints endpoints, GraphTokenProvider tokens) {
         this(endpoints, tokens, CloudHttp.newClient());
     }

@@ -1,33 +1,38 @@
 package stirling.software.proprietary.cluster.valkey;
 
-import org.springframework.boot.health.contributor.Health;
-import org.springframework.boot.health.contributor.HealthIndicator;
-import org.springframework.stereotype.Component;
+import org.eclipse.microprofile.health.HealthCheck;
+import org.eclipse.microprofile.health.HealthCheckResponse;
+import org.eclipse.microprofile.health.HealthCheckResponseBuilder;
 
 import lombok.RequiredArgsConstructor;
 
-/**
- * Publishes backplane reachability as the {@code valkeyBackplane} contributor of {@code
- * /actuator/health}. Without it a node whose Valkey is dead still reports UP, so a load balancer
- * keeps sending it traffic it cannot serve.
- */
-@Component
-@RequiredArgsConstructor
-@ConditionalOnValkeyBackplane
-public class ValkeyBackplaneHealthIndicator implements HealthIndicator {
+import stirling.software.common.cluster.ClusterBackplane;
 
-    private final ValkeyClusterBackplane backplane;
+/**
+ * {@code valkeyBackplane} readiness check, so a node with dead Valkey stops getting LB traffic.
+ * Registered by {@link ValkeyBackplaneConfiguration} in Valkey mode only.
+ */
+@RequiredArgsConstructor
+public class ValkeyBackplaneHealthIndicator implements HealthCheck {
+
+    static final String NAME = "valkeyBackplane";
+
+    private final ClusterBackplane backplane;
 
     @Override
-    public Health health() {
+    public HealthCheckResponse call() {
+        HealthCheckResponseBuilder builder = HealthCheckResponse.named(NAME);
         try {
-            Health.Builder builder = backplane.isHealthy() ? Health.up() : Health.down();
-            return builder.withDetail("backplane", backplane.backplaneType())
-                    .withDetail("nodeId", backplane.localNodeId())
+            return builder.status(backplane.isHealthy())
+                    .withData("backplane", backplane.backplaneType())
+                    .withData("nodeId", backplane.localNodeId())
                     .build();
         } catch (RuntimeException ex) {
             // isHealthy() swallows its own probe errors; this covers node-id resolution failing.
-            return Health.down(ex).withDetail("backplane", backplane.backplaneType()).build();
+            return builder.down()
+                    .withData("backplane", backplane.backplaneType())
+                    .withData("error", ex.getClass().getName() + ": " + ex.getMessage())
+                    .build();
         }
     }
 }

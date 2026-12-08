@@ -37,19 +37,19 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.security.ManualRedactPdfRequest;
 import stirling.software.SPDF.model.api.security.RedactExecuteRequest;
 import stirling.software.SPDF.model.api.security.RedactPdfRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.security.RedactionArea;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils.ToolFailedException;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.jpdfium.exception.RedactUnverifiableException;
 import stirling.software.jpdfium.redact.PdfRedactor;
 import stirling.software.jpdfium.redact.RedactOptions;
@@ -178,8 +178,8 @@ class RedactControllerMoreTest {
         }
     }
 
-    private MockMultipartFile pdfFile(byte[] bytes) {
-        return new MockMultipartFile("fileInput", "doc.pdf", "application/pdf", bytes);
+    private InMemoryMultipartFile pdfFile(byte[] bytes) {
+        return new InMemoryMultipartFile("fileInput", "doc.pdf", "application/pdf", bytes);
     }
 
     private byte[] drainBody(ResponseEntity<Resource> response) throws IOException {

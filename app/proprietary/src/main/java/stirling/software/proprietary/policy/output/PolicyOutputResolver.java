@@ -3,7 +3,7 @@ package stirling.software.proprietary.policy.output;
 import java.util.List;
 import java.util.Objects;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,7 +17,7 @@ import stirling.software.proprietary.policy.source.SourceStore;
  * Resolves saved destinations at dispatch; unavailable references fail instead of returning files
  * inline.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class PolicyOutputResolver {
 

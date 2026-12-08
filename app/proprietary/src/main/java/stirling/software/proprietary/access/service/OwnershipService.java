@@ -3,25 +3,25 @@ package stirling.software.proprietary.access.service;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.access.model.OwnedResource;
 import stirling.software.proprietary.access.model.OwnerScope;
 import stirling.software.proprietary.access.model.ResourceType;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.repository.TeamRepository;
 
 /** Ownership and access checks for {@link OwnedResource}, backed by the resource-grant ACL. */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@ReadOnlyTransactional
 public class OwnershipService {
 
     private final ResourceAccessService accessService;

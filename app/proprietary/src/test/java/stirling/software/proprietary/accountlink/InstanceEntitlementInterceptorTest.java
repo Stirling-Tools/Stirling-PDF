@@ -14,6 +14,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.io.ByteArrayOutputStream;
 import java.lang.reflect.Method;
@@ -33,33 +34,38 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.mock.web.MockMultipartHttpServletRequest;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-import org.springframework.web.method.HandlerMethod;
+
+import jakarta.enterprise.inject.Instance;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
 
 import stirling.software.common.annotations.AutoJobPostMapping;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.SimpleGrantedAuthority;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ServletRequestAttributes;
+import stirling.software.common.web.mvc.HandlerMethod;
 import stirling.software.proprietary.billing.AiCallRecord;
 import stirling.software.proprietary.billing.BillingCategory;
 import stirling.software.proprietary.billing.UnitCalcPolicy;
 import stirling.software.proprietary.security.model.ApiKeyAuthenticationToken;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
+import stirling.software.proprietary.testsupport.web.MockHttpServletResponse;
+import stirling.software.proprietary.testsupport.web.MockMultipartHttpServletRequest;
 
 @ExtendWith(MockitoExtension.class)
+@jakarta.ws.rs.Path("")
 class InstanceEntitlementInterceptorTest {
 
     @Mock private InstanceEntitlementGate gate;
     @Mock private EntitlementCache entitlementCache;
-    @Mock private ObjectProvider<UsageMeterService> meterProvider;
+    @Mock private Instance<UsageMeterService> meterProvider;
     @Mock private FreeTierUsageService freeTierUsageService;
     @Mock private TempFileManager tempFileManager;
 
@@ -102,6 +108,7 @@ class InstanceEntitlementInterceptorTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         assertTrue(interceptor.preHandle(request, response, toolHandler()));
+        interceptor.postHandle(request, response, toolHandler(), null);
         interceptor.afterCompletion(request, response, toolHandler(), null);
 
         verifyNoInteractions(
@@ -171,6 +178,7 @@ class InstanceEntitlementInterceptorTest {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/ai/tools/x");
         MockHttpServletResponse response = new MockHttpServletResponse();
         assertTrue(interceptor.preHandle(request, response, new Object()));
+        interceptor.postHandle(request, response, new Object(), null);
         interceptor.afterCompletion(request, response, new Object(), null);
         verifyNoInteractions(
                 freeTierUsageService, entitlementCache, meterProvider, tempFileManager);
@@ -188,6 +196,7 @@ class InstanceEntitlementInterceptorTest {
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, new Object());
         engineCalled(req, AiCallRecord.Where.LOCAL);
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         verify(freeTierUsageService).accrue(eq(BillingCategory.AI), eq(1L), isNull());
@@ -206,6 +215,7 @@ class InstanceEntitlementInterceptorTest {
         MockHttpServletResponse resp = new MockHttpServletResponse();
 
         interceptor.preHandle(req, resp, new Object());
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         verify(freeTierUsageService).accrue(BillingCategory.AUTOMATION, 1L, "run-1:0");
@@ -221,6 +231,7 @@ class InstanceEntitlementInterceptorTest {
         MockHttpServletResponse resp = new MockHttpServletResponse();
 
         interceptor.preHandle(req, resp, new Object());
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         verifyNoInteractions(freeTierUsageService, entitlementCache, meterProvider);
@@ -235,6 +246,7 @@ class InstanceEntitlementInterceptorTest {
         MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/v1/rotate-pdf");
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, new Object());
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         verifyNoInteractions(freeTierUsageService, entitlementCache, meterProvider);
@@ -249,6 +261,7 @@ class InstanceEntitlementInterceptorTest {
         MockMultipartHttpServletRequest req = fileRequest("/api/v1/ai/tools/x");
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, new Object());
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         verifyNoInteractions(freeTierUsageService, entitlementCache, meterProvider);
@@ -270,7 +283,7 @@ class InstanceEntitlementInterceptorTest {
         when(gate.evaluate(anyBoolean(), anyBoolean()))
                 .thenReturn(GateDecision.allow(GateDecision.Reason.ENTITLED));
         UsageMeterService meter = mock(UsageMeterService.class);
-        when(meterProvider.getIfAvailable()).thenReturn(meter);
+        stubAvailable(meterProvider, meter);
         UnitCalcPolicy policy = new UnitCalcPolicy(1, 1_048_576L, 1, 1000);
         LocalDateTime period = LocalDateTime.of(2026, 6, 1, 0, 0);
         when(entitlementCache.current()).thenReturn(Optional.of(entitled(policy, period)));
@@ -280,6 +293,7 @@ class InstanceEntitlementInterceptorTest {
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, new Object()); // stashes AI category
         engineCalled(req, AiCallRecord.Where.LOCAL);
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         // A tiny non-PDF input bills the 1-unit byte floor; a standalone op has a null key.
@@ -296,10 +310,11 @@ class InstanceEntitlementInterceptorTest {
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, new Object());
         engineCalled(req, AiCallRecord.Where.REMOTE);
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         // Nothing downstream is even consulted: the skip happens before any meter is resolved.
-        verify(meterProvider, never()).getIfAvailable();
+        verify(meterProvider, never()).getHandle();
         verifyNoInteractions(freeTierUsageService);
     }
 
@@ -313,10 +328,11 @@ class InstanceEntitlementInterceptorTest {
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, new Object());
         // No engineCalled(...) on purpose: the route returned without reaching the engine.
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         // Nothing downstream is even consulted: the skip happens before any meter is resolved.
-        verify(meterProvider, never()).getIfAvailable();
+        verify(meterProvider, never()).getHandle();
         verifyNoInteractions(freeTierUsageService);
     }
 
@@ -327,7 +343,7 @@ class InstanceEntitlementInterceptorTest {
         when(gate.evaluate(anyBoolean(), anyBoolean()))
                 .thenReturn(GateDecision.allow(GateDecision.Reason.ENTITLED));
         UsageMeterService meter = mock(UsageMeterService.class);
-        when(meterProvider.getIfAvailable()).thenReturn(meter);
+        stubAvailable(meterProvider, meter);
         UnitCalcPolicy policy = new UnitCalcPolicy(1, 1_048_576L, 1, 1000);
         LocalDateTime period = LocalDateTime.of(2026, 6, 1, 0, 0);
         when(entitlementCache.current()).thenReturn(Optional.of(entitled(policy, period)));
@@ -337,6 +353,7 @@ class InstanceEntitlementInterceptorTest {
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, new Object());
         engineCalled(req, AiCallRecord.Where.LOCAL);
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         verify(meter, never()).accrue(any(), any(), anyLong(), any(), eq(10));
@@ -347,7 +364,7 @@ class InstanceEntitlementInterceptorTest {
         when(gate.evaluate(anyBoolean(), anyBoolean()))
                 .thenReturn(GateDecision.allow(GateDecision.Reason.ENTITLED));
         UsageMeterService meter = mock(UsageMeterService.class);
-        when(meterProvider.getIfAvailable()).thenReturn(meter);
+        stubAvailable(meterProvider, meter);
         // docPagesPerUnit=1, docBytesPerUnit=1MB → a tiny 5-page PDF costs 5 on the page axis but
         // only 1 on the byte axis: page-counting (via jpdfium) is what makes this bill correctly.
         UnitCalcPolicy policy = new UnitCalcPolicy(1, 1_048_576L, 1, 1000);
@@ -362,10 +379,11 @@ class InstanceEntitlementInterceptorTest {
         InstanceEntitlementInterceptor interceptor = interceptor();
         MockMultipartHttpServletRequest req = new MockMultipartHttpServletRequest();
         req.setRequestURI("/api/v1/ai/tools/x");
-        req.addFile(new MockMultipartFile("file", "doc.pdf", "application/pdf", fivePagePdf()));
+        req.addFile(new InMemoryMultipartFile("file", "doc.pdf", "application/pdf", fivePagePdf()));
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, new Object());
         engineCalled(req, AiCallRecord.Where.LOCAL);
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         // 5 pages, and a null key: a standalone op (no run) is its own charge - never deduped.
@@ -380,7 +398,7 @@ class InstanceEntitlementInterceptorTest {
         when(gate.evaluate(anyBoolean(), anyBoolean()))
                 .thenReturn(GateDecision.allow(GateDecision.Reason.ENTITLED));
         UsageMeterService meter = mock(UsageMeterService.class);
-        when(meterProvider.getIfAvailable()).thenReturn(meter);
+        stubAvailable(meterProvider, meter);
         UnitCalcPolicy policy = new UnitCalcPolicy(1, 1_048_576L, 1, 1000);
         LocalDateTime period = LocalDateTime.of(2026, 6, 1, 0, 0);
         when(entitlementCache.current()).thenReturn(Optional.of(entitled(policy, period)));
@@ -391,6 +409,7 @@ class InstanceEntitlementInterceptorTest {
             MockMultipartHttpServletRequest req = fileRequest("/api/v1/general/merge");
             MockHttpServletResponse resp = new MockHttpServletResponse();
             interceptor.preHandle(req, resp, toolHandler());
+            interceptor.postHandle(req, resp, toolHandler(), null);
             interceptor.afterCompletion(req, resp, toolHandler(), null);
         }
 
@@ -402,13 +421,14 @@ class InstanceEntitlementInterceptorTest {
     void doesNotMeterWhenMeteringSwitchOff() throws Exception {
         when(gate.evaluate(anyBoolean(), anyBoolean()))
                 .thenReturn(GateDecision.allow(GateDecision.Reason.ENTITLED));
-        when(meterProvider.getIfAvailable()).thenReturn(null); // metering.enabled = false
+        stubAvailable(meterProvider, null); // metering.enabled = false
 
         InstanceEntitlementInterceptor interceptor = interceptor();
         MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/v1/ai/tools/x");
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, new Object());
         engineCalled(req, AiCallRecord.Where.LOCAL);
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         // Meter absent → no entitlement lookup, no accrual.
@@ -445,6 +465,7 @@ class InstanceEntitlementInterceptorTest {
                 new MockHttpServletRequest("POST", "/api/v1/policies/pol-1/run");
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, new Object());
+        interceptor.postHandle(req, resp, new Object(), null);
         interceptor.afterCompletion(req, resp, new Object(), null);
 
         verifyNoInteractions(meterProvider, freeTierUsageService);
@@ -455,7 +476,7 @@ class InstanceEntitlementInterceptorTest {
         when(gate.evaluate(anyBoolean(), anyBoolean()))
                 .thenReturn(GateDecision.allow(GateDecision.Reason.ENTITLED));
         UsageMeterService meter = mock(UsageMeterService.class);
-        when(meterProvider.getIfAvailable()).thenReturn(meter);
+        stubAvailable(meterProvider, meter);
         UnitCalcPolicy policy = new UnitCalcPolicy(1, 1_048_576L, 1, 1000);
         LocalDateTime period = LocalDateTime.of(2026, 6, 1, 0, 0);
         when(entitlementCache.current()).thenReturn(Optional.of(entitled(policy, period)));
@@ -465,6 +486,7 @@ class InstanceEntitlementInterceptorTest {
         MockMultipartHttpServletRequest req = fileRequest("/api/v1/general/merge");
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, toolHandler());
+        interceptor.postHandle(req, resp, toolHandler(), null);
         interceptor.afterCompletion(req, resp, toolHandler(), null);
 
         verify(meter).accrue(eq(period), eq(BillingCategory.API), eq(1L), isNull(), eq(10));
@@ -483,6 +505,7 @@ class InstanceEntitlementInterceptorTest {
                 new MockHttpServletRequest("GET", "/api/v1/general/files/some-id");
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, plainHandler());
+        interceptor.postHandle(req, resp, plainHandler(), null);
         interceptor.afterCompletion(req, resp, plainHandler(), null);
 
         verifyNoInteractions(meterProvider, freeTierUsageService);
@@ -493,7 +516,7 @@ class InstanceEntitlementInterceptorTest {
         when(gate.evaluate(anyBoolean(), anyBoolean()))
                 .thenReturn(GateDecision.allow(GateDecision.Reason.ENTITLED));
         UsageMeterService meter = mock(UsageMeterService.class);
-        when(meterProvider.getIfAvailable()).thenReturn(meter);
+        stubAvailable(meterProvider, meter);
         UnitCalcPolicy policy = new UnitCalcPolicy(1, 1_048_576L, 1, 1000);
         LocalDateTime period = LocalDateTime.of(2026, 6, 1, 0, 0);
         when(entitlementCache.current())
@@ -519,6 +542,7 @@ class InstanceEntitlementInterceptorTest {
             req.addHeader("X-Stirling-Run-Id", "run-1");
             MockHttpServletResponse resp = new MockHttpServletResponse();
             interceptor.preHandle(req, resp, new Object());
+            interceptor.postHandle(req, resp, new Object(), null);
             interceptor.afterCompletion(req, resp, new Object(), null);
         }
 
@@ -560,7 +584,7 @@ class InstanceEntitlementInterceptorTest {
         when(gate.evaluate(anyBoolean(), anyBoolean()))
                 .thenReturn(GateDecision.allow(GateDecision.Reason.ENTITLED));
         UsageMeterService meter = mock(UsageMeterService.class);
-        when(meterProvider.getIfAvailable()).thenReturn(meter);
+        stubAvailable(meterProvider, meter);
         UnitCalcPolicy policy = new UnitCalcPolicy(1, 1_048_576L, 1, 1000);
         LocalDateTime period = LocalDateTime.of(2026, 6, 1, 0, 0);
         when(entitlementCache.current()).thenReturn(Optional.of(entitled(policy, period)));
@@ -571,6 +595,7 @@ class InstanceEntitlementInterceptorTest {
         req.addHeader("X-Stirling-Run-Id", "forged");
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, toolHandler());
+        interceptor.postHandle(req, resp, toolHandler(), null);
         interceptor.afterCompletion(req, resp, toolHandler(), null);
 
         verify(meter).accrue(eq(period), eq(BillingCategory.API), anyLong(), isNull(), eq(10));
@@ -585,7 +610,7 @@ class InstanceEntitlementInterceptorTest {
         when(gate.evaluate(anyBoolean(), anyBoolean()))
                 .thenReturn(GateDecision.allow(GateDecision.Reason.ENTITLED));
         UsageMeterService meter = mock(UsageMeterService.class);
-        when(meterProvider.getIfAvailable()).thenReturn(meter);
+        stubAvailable(meterProvider, meter);
         UnitCalcPolicy policy = new UnitCalcPolicy(1, 1_048_576L, 1, 1000);
         LocalDateTime period = LocalDateTime.of(2026, 6, 1, 0, 0);
         when(entitlementCache.current()).thenReturn(Optional.of(entitled(policy, period)));
@@ -598,6 +623,7 @@ class InstanceEntitlementInterceptorTest {
             req.addHeader("X-Stirling-Document-Id", docId);
             MockHttpServletResponse resp = new MockHttpServletResponse();
             interceptor.preHandle(req, resp, new Object());
+            interceptor.postHandle(req, resp, new Object(), null);
             interceptor.afterCompletion(req, resp, new Object(), null);
         }
 
@@ -624,7 +650,7 @@ class InstanceEntitlementInterceptorTest {
         req.setRequestURI(uri);
         // A tiny non-PDF part: no page-count temp needed, and it bills the 1-unit byte floor.
         req.addFile(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "doc.bin", "application/octet-stream", "x".getBytes()));
         return req;
     }
@@ -649,14 +675,17 @@ class InstanceEntitlementInterceptorTest {
     private static HandlerMethod handlerMethod(String name) {
         try {
             Method m = Fixture.class.getDeclaredMethod(name);
-            return new HandlerMethod(new Fixture(), m);
+            return new HandlerMethod(Fixture.class, m);
         } catch (NoSuchMethodException e) {
             throw new RuntimeException(e);
         }
     }
 
     static class Fixture {
-        @AutoJobPostMapping(value = "/tool", resourceWeight = 1)
+        @POST
+        @jakarta.ws.rs.Path("/tool")
+        @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+        @AutoJobPostMapping(resourceWeight = 1)
         public void tool() {}
 
         public void plain() {}

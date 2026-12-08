@@ -21,15 +21,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.security.PDFVerificationResult;
 import stirling.software.SPDF.service.VeraPDFService;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @DisplayName("ValidateComplianceController Tests")
 @ExtendWith(MockitoExtension.class)
@@ -53,8 +53,8 @@ class ValidateComplianceControllerTest {
     }
 
     private PDFFile request(String filename) {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", filename, MediaType.APPLICATION_PDF_VALUE, simplePdfBytes);
 
         PDFFile request = new PDFFile();
@@ -295,7 +295,7 @@ class ValidateComplianceControllerTest {
         void testEmptyFile() {
             PDFFile request = new PDFFile();
             request.setFileInput(
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "empty.pdf",
                             MediaType.APPLICATION_PDF_VALUE,

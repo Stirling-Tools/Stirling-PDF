@@ -4,12 +4,10 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
+import io.quarkus.scheduler.Scheduled;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,12 +15,14 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.common.cluster.DistributedLock;
 import stirling.software.common.cluster.DistributedLock.LockHandle;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.data.PageRequest;
+import stirling.software.proprietary.data.Pageable;
 import stirling.software.proprietary.storage.model.StoredFile;
 import stirling.software.proprietary.storage.repository.StoredFileRepository;
 
 /** Deletes expired temporary files; each delete is its own transaction via the service proxy. */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class StorageExpiryPurger {
 
@@ -35,7 +35,7 @@ public class StorageExpiryPurger {
     private final ApplicationProperties applicationProperties;
     private final DistributedLock distributedLock;
 
-    @Scheduled(fixedDelay = 10, timeUnit = TimeUnit.MINUTES)
+    @Scheduled(every = "10m", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     public void purgeExpiredFiles() {
         if (!applicationProperties.getStorage().isEnabled()) {
             return;

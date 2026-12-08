@@ -1,8 +1,8 @@
 package stirling.software.proprietary.failure;
 
-import org.springframework.http.HttpStatus;
-
 import lombok.Getter;
+
+import stirling.software.common.web.HttpStatus;
 
 /** Carries a {@link Reason} rather than an HTTP status, so the service stays web-agnostic. */
 @Getter

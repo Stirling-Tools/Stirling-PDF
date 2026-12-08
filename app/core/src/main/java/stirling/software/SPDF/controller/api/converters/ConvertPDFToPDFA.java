@@ -42,17 +42,15 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationHighlight;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary;
 import org.apache.pdfbox.preflight.Format;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.github.pixee.security.Filenames;
-import io.swagger.v3.oas.annotations.Operation;
+
+import jakarta.enterprise.inject.Instance;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -60,23 +58,42 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.SPDF.model.api.converters.PdfToPdfARequest;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.annotations.AutoJobPostMapping;
-import stirling.software.common.annotations.api.ConvertApi;
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.PdfaLevelAServiceInterface;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.officeconvert.pdfa.PdfALevel;
 import stirling.software.officeconvert.pdfa.PdfToPdfA;
 
-@ConvertApi
+@stirling.software.common.web.FormOrQueryParams
+@jakarta.ws.rs.Path("/api/v1/convert")
+@Tag(
+        name = "Convert",
+        description =
+                """
+                Convert PDFs to and from other formats (Word, images, HTML, Markdown, PDF/A, CBZ/CBR, EML, etc.).
+
+                Typical uses:
+                • Turn PDFs into Word or text for editing
+                • Convert office files, images, HTML, or email (EML) into PDFs
+                • Create PDF/A for long-term archiving
+                • Export PDFs as images, HTML, CSV, or Markdown for search, analysis, or reuse
+                """)
 @Slf4j
 public class ConvertPDFToPDFA {
 
@@ -93,14 +110,14 @@ public class ConvertPDFToPDFA {
     public ConvertPDFToPDFA(
             RuntimePathConfig runtimePathConfig,
             stirling.software.SPDF.service.VeraPDFService veraPDFService,
-            @Autowired(required = false) PdfaLevelAServiceInterface pdfaLevelAService,
+            Instance<PdfaLevelAServiceInterface> pdfaLevelAService,
             TempFileManager tempFileManager,
             ApplicationProperties applicationProperties,
             OfficeConversionService officeConversionService) {
         this.runtimePathConfig = runtimePathConfig;
         this.officeConversionService = officeConversionService;
         this.veraPDFService = veraPDFService;
-        this.pdfaLevelAService = pdfaLevelAService;
+        this.pdfaLevelAService = Beans.getIfAvailable(pdfaLevelAService);
         this.tempFileManager = tempFileManager;
         this.maxConversionPages =
                 Math.max(0, applicationProperties.getSystem().getMaxPdfaConversionPages());
@@ -227,10 +244,10 @@ public class ConvertPDFToPDFA {
         return command;
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/pdf/pdfa",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+    @POST
+    @jakarta.ws.rs.Path("/pdf/pdfa")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.LARGE_WEIGHT)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
             summary = "Convert a PDF to a PDF/A or PDF/X",
@@ -238,7 +255,7 @@ public class ConvertPDFToPDFA {
                     "This endpoint converts a PDF file to PDF/A using Stirling Office Convert, or to"
                             + " PDF/X using Ghostscript. PDF/A is a format designed for long-term"
                             + " archiving, while PDF/X is optimized for print production.")
-    public ResponseEntity<Resource> pdfToPdfA(@ModelAttribute PdfToPdfARequest request)
+    public ResponseEntity<Resource> pdfToPdfA(@BeanParam PdfToPdfARequest request)
             throws Exception {
         MultipartFile inputFile = request.getFileInput();
         String outputFormat = request.getOutputFormat();

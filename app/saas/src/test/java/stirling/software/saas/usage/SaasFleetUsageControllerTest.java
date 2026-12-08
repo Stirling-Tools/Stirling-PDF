@@ -1,5 +1,7 @@
 package stirling.software.saas.usage;
 
+import stirling.software.saas.test.TestAuth;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -21,9 +23,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.Authentication;
 
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
@@ -107,7 +109,7 @@ class SaasFleetUsageControllerTest {
                 .thenReturn(88L);
 
         Instant earliest = Instant.now().minus(30, ChronoUnit.DAYS);
-        ResponseEntity<FleetUsageStats> res = controller.fleetStats(auth);
+        ResponseEntity<FleetUsageStats> res = TestAuth.as(auth, () -> controller.fleetStats());
         FleetUsageStats stats = res.getBody();
 
         assertThat(stats).isNotNull();
@@ -138,7 +140,7 @@ class SaasFleetUsageControllerTest {
         when(memberRepo.findByTeamId(42L)).thenReturn(List.of(leader));
         when(auditConfig.isLevelEnabled(AuditLevel.BASIC)).thenReturn(false);
 
-        FleetUsageStats stats = controller.fleetStats(auth).getBody();
+        FleetUsageStats stats = TestAuth.as(auth, () -> controller.fleetStats()).getBody();
 
         assertThat(stats).isNotNull();
         assertThat(stats.editorsDeployed()).isEqualTo(1L);
@@ -166,7 +168,7 @@ class SaasFleetUsageControllerTest {
                         anyList(), eq("WEB"), anyList(), any(Instant.class)))
                 .thenReturn(10L);
 
-        FleetUsageStats stats = controller.fleetStats(auth).getBody();
+        FleetUsageStats stats = TestAuth.as(auth, () -> controller.fleetStats()).getBody();
 
         assertThat(stats).isNotNull();
         assertThat(stats.activeThisMonth()).isEqualTo(1L);
@@ -177,7 +179,7 @@ class SaasFleetUsageControllerTest {
     void noTeamReturnsEmpty() {
         Authentication auth = authFor(1L);
 
-        FleetUsageStats stats = controller.fleetStats(auth).getBody();
+        FleetUsageStats stats = TestAuth.as(auth, () -> controller.fleetStats()).getBody();
 
         assertThat(stats).isNotNull();
         assertThat(stats.editorsDeployed()).isEqualTo(0L);
@@ -188,7 +190,7 @@ class SaasFleetUsageControllerTest {
     @Test
     @DisplayName("an unauthenticated request is 401")
     void unauthenticatedIs401() {
-        ResponseEntity<FleetUsageStats> res = controller.fleetStats(null);
+        ResponseEntity<FleetUsageStats> res = TestAuth.as(null, () -> controller.fleetStats());
 
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }

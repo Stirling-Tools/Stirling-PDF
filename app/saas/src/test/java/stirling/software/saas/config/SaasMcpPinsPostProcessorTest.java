@@ -2,59 +2,65 @@ package stirling.software.saas.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.springframework.boot.WebApplicationType;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 
-/** SaaS MCP pins must beat the generated settings.yml, while deploy settings still win. */
+import io.smallrye.config.PropertiesConfigSource;
+import io.smallrye.config.SmallRyeConfig;
+import io.smallrye.config.SmallRyeConfigBuilder;
+
+import stirling.software.common.configuration.ProfilePropertiesConfigSourceFactory;
+
+/**
+ * SaaS MCP pins must beat the generated settings.yml, while deploy settings still win. The pins
+ * now come from {@link ProfilePropertiesConfigSourceFactory} (was SaasMcpPinsPostProcessor).
+ */
 class SaasMcpPinsPostProcessorTest {
 
-    @Configuration
-    static class Empty {}
-
-    @TempDir Path dir;
+    // SettingsConfigSourceProvider's ordinal for settings.yml
+    private static final int SETTINGS_ORDINAL = 275;
 
     @Test
-    void saasPinsBeatTheGeneratedSettingsFile() throws Exception {
-        try (ConfigurableApplicationContext ctx = boot()) {
-            Environment env = ctx.getEnvironment();
-            assertEquals("https://abc.supabase.co/auth/v1", env.getProperty("mcp.auth.issuerUri"));
-            assertEquals("authenticated", env.getProperty("mcp.auth.acceptedAudiences"));
-            assertEquals("email", env.getProperty("mcp.auth.usernameClaim"));
-            assertEquals("false", env.getProperty("mcp.scopesEnabled"));
-        }
+    void saasPinsBeatTheGeneratedSettingsFile() {
+        SmallRyeConfig config = boot();
+        assertEquals(
+                "https://abc.supabase.co/auth/v1",
+                config.getValue("mcp.auth.issuerUri", String.class));
+        assertEquals("authenticated", config.getValue("mcp.auth.acceptedAudiences", String.class));
+        assertEquals("email", config.getValue("mcp.auth.usernameClaim", String.class));
+        assertEquals("false", config.getValue("mcp.scopesEnabled", String.class));
     }
 
     @Test
-    void systemPropertiesStillOverrideThePins() throws Exception {
+    void systemPropertiesStillOverrideThePins() {
         System.setProperty("mcp.auth.usernameClaim", "preferred_username");
-        try (ConfigurableApplicationContext ctx = boot()) {
+        try {
             assertEquals(
                     "preferred_username",
-                    ctx.getEnvironment().getProperty("mcp.auth.usernameClaim"));
+                    boot().getValue("mcp.auth.usernameClaim", String.class));
         } finally {
             System.clearProperty("mcp.auth.usernameClaim");
         }
     }
 
-    private ConfigurableApplicationContext boot() throws Exception {
-        Path settings = dir.resolve("settings.yml");
-        Files.writeString(
-                settings,
-                "mcp:\n  scopesEnabled: true\n  auth:\n    issuerUri: ''\n    usernameClaim: sub\n");
-        return new SpringApplicationBuilder(Empty.class)
-                .web(WebApplicationType.NONE)
-                .profiles("saas")
-                .properties(
-                        "spring.config.additional-location=file:" + settings,
-                        "SAAS_DB_PROJECT_REF=abc")
-                .run();
+    private SmallRyeConfig boot() {
+        // The generated settings.yml, flattened as SettingsConfigSourceProvider loads it
+        Map<String, String> settings =
+                Map.of(
+                        "mcp.scopesEnabled", "true",
+                        "mcp.auth.issuerUri", "",
+                        "mcp.auth.usernameClaim", "sub");
+        return new SmallRyeConfigBuilder()
+                .addDefaultInterceptors()
+                .addSystemSources()
+                .withSources(
+                        new PropertiesConfigSource(
+                                Map.of("stirling.flavor", "saas", "SAAS_DB_PROJECT_REF", "abc"),
+                                "defaults",
+                                100))
+                .withSources(new PropertiesConfigSource(settings, "settings.yml", SETTINGS_ORDINAL))
+                .withSources(new ProfilePropertiesConfigSourceFactory())
+                .build();
     }
 }

@@ -5,11 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
+import org.jboss.resteasy.reactive.RestForm;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.multipart.MultipartFile;
 
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.mvc.HandlerMethod;
 import stirling.software.proprietary.mcp.catalog.OperationCategory;
 import stirling.software.proprietary.mcp.catalog.OperationMeta;
 
@@ -20,13 +20,13 @@ class McpFileParametersTest {
 
     @SuppressWarnings("unused")
     static class Handlers {
-        public void plainFile(@RequestParam("fileInput") MultipartFile file) {}
+        public void plainFile(@RestForm("fileInput") MultipartFile file) {}
 
         public void fileInRequest(WithFile request) {}
 
         public void fileListInRequest(WithFileList request) {}
 
-        public void noFile(@RequestParam("document") String document, NoFile request) {}
+        public void noFile(@RestForm("document") String document, NoFile request) {}
     }
 
     @SuppressWarnings("unused")
@@ -58,7 +58,7 @@ class McpFileParametersTest {
 
     private static OperationMeta meta(String method, Class<?>... types) throws Exception {
         HandlerMethod handler =
-                new HandlerMethod(new Handlers(), Handlers.class.getMethod(method, types));
+                new HandlerMethod(Handlers.class, Handlers.class.getMethod(method, types));
         return new OperationMeta(
                 method,
                 OperationCategory.MISC,

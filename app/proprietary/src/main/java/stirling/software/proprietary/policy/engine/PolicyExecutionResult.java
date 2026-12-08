@@ -2,8 +2,7 @@ package stirling.software.proprietary.policy.engine;
 
 import java.util.List;
 
-import org.springframework.core.io.Resource;
-
+import stirling.software.common.io.Resource;
 import stirling.software.common.util.TempFile;
 
 import tools.jackson.databind.JsonNode;

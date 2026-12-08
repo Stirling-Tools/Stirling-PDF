@@ -1,6 +1,6 @@
 package stirling.software.proprietary.mcp.catalog;
 
-import org.springframework.web.method.HandlerMethod;
+import stirling.software.common.web.mvc.HandlerMethod;
 
 import tools.jackson.databind.node.ObjectNode;
 

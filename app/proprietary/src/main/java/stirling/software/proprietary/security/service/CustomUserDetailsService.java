@@ -2,20 +2,20 @@ package stirling.software.proprietary.security.service;
 
 import java.util.Locale;
 
-import org.springframework.security.authentication.LockedException;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.LockedException;
+import stirling.software.common.security.UserDetails;
+import stirling.software.common.security.UserDetailsService;
+import stirling.software.common.security.UsernameNotFoundException;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.AuthenticationType;
 import stirling.software.proprietary.security.model.User;
 
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class CustomUserDetailsService implements UserDetailsService {
 

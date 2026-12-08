@@ -3,13 +3,12 @@ package stirling.software.proprietary.repository;
 import java.util.Collection;
 import java.util.List;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Modifying;
+import stirling.software.proprietary.data.Param;
+import stirling.software.proprietary.data.Query;
 import stirling.software.proprietary.model.ToolUsageStat;
 import stirling.software.proprietary.model.ToolUsageStatId;
 
@@ -22,7 +21,6 @@ import stirling.software.proprietary.model.ToolUsageStatId;
  * "what follows X" for every X. Filtering per source tool would mean one scan - and one cache entry
  * - per distinct value a caller asks about, which is a scan the caller gets to trigger.
  */
-@Repository
 public interface ToolUsageStatRepository
         extends JpaRepository<ToolUsageStat, ToolUsageStatId>, ToolUsageStatRepositoryCustom {
 

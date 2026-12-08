@@ -1,57 +1,43 @@
 package stirling.software.SPDF.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import org.junit.jupiter.api.BeforeEach;
+import java.util.Map;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import jakarta.servlet.MultipartConfigElement;
-
-import stirling.software.SPDF.controller.web.UploadLimitService;
-
 class MultipartConfigurationTest {
 
-    private UploadLimitService uploadLimitService;
-    private MultipartConfiguration configuration;
-
-    @BeforeEach
-    void setUp() throws Exception {
-        // Manually constructed config with a mocked service, so Spring env overrides do not apply.
-        uploadLimitService = mock(UploadLimitService.class);
-        configuration = new MultipartConfiguration(uploadLimitService);
-    }
-
     @Nested
-    @DisplayName("multipartConfigElement")
+    @DisplayName("resolveLimit")
     class ConfigElement {
 
         @Test
         @DisplayName("uses the configured upload limit when positive")
         void usesConfiguredLimit() {
             long limit = 50L * 1024 * 1024;
-            when(uploadLimitService.getUploadLimit()).thenReturn(limit);
-            when(uploadLimitService.getReadableUploadLimit()).thenReturn("50.0 MB");
 
-            MultipartConfigElement element = configuration.multipartConfigElement();
-
-            assertThat(element.getMaxFileSize()).isEqualTo(limit);
-            assertThat(element.getMaxRequestSize()).isEqualTo(limit);
+            assertThat(MultipartConfiguration.resolveLimit(Map.of(), "50MB")).isEqualTo(limit);
         }
 
         @Test
         @DisplayName("falls back to 2000MB default when no limit configured")
         void usesDefaultWhenZero() {
-            when(uploadLimitService.getUploadLimit()).thenReturn(0L);
-
-            MultipartConfigElement element = configuration.multipartConfigElement();
-
             long expectedDefault = 2000L * 1024 * 1024;
-            assertThat(element.getMaxFileSize()).isEqualTo(expectedDefault);
-            assertThat(element.getMaxRequestSize()).isEqualTo(expectedDefault);
+
+            assertThat(MultipartConfiguration.resolveLimit(Map.of(), null))
+                    .isEqualTo(expectedDefault);
+        }
+
+        @Test
+        @DisplayName("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE wins over the setting")
+        void springEnvWins() {
+            Map<String, String> env = Map.of("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", "10MB");
+
+            assertThat(MultipartConfiguration.resolveLimit(env, "50MB"))
+                    .isEqualTo(10L * 1024 * 1024);
         }
     }
 }

@@ -23,12 +23,9 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.api.GeneralFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -38,6 +35,9 @@ import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class ConvertMarkdownToPdfTest {
@@ -87,8 +87,9 @@ class ConvertMarkdownToPdfTest {
 
     @Test
     void markdownToPdf_invalidExtensionThrows() {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "test.txt", "text/plain", "content".getBytes());
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
+                        "fileInput", "test.txt", "text/plain", "content".getBytes());
         GeneralFile generalFile = new GeneralFile();
         generalFile.setFileInput(file);
 
@@ -101,8 +102,8 @@ class ConvertMarkdownToPdfTest {
         byte[] pdfBytes = "pdf-content".getBytes();
         byte[] processedPdf = "processed-pdf".getBytes();
 
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "readme.md", "text/markdown", mdContent);
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("fileInput", "readme.md", "text/markdown", mdContent);
         GeneralFile generalFile = new GeneralFile();
         generalFile.setFileInput(file);
         when(pdfDocumentFactory.createNewBytesBasedOnOldDocument(any(byte[].class)))
@@ -134,8 +135,8 @@ class ConvertMarkdownToPdfTest {
 
     @Test
     void markdownToPdf_nullFilenameThrows() {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", null, "text/markdown", "# Title".getBytes());
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("fileInput", null, "text/markdown", "# Title".getBytes());
         GeneralFile generalFile = new GeneralFile();
         generalFile.setFileInput(file);
 

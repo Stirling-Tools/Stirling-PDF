@@ -25,10 +25,10 @@ import java.util.Random;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.Resource;
-import org.springframework.security.core.context.SecurityContextHolder;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.SecurityContextHolder;
 import stirling.software.proprietary.access.service.OwnershipService;
 import stirling.software.proprietary.connectedaccount.CloudProvider;
 import stirling.software.proprietary.connectedaccount.ConnectedAccount;

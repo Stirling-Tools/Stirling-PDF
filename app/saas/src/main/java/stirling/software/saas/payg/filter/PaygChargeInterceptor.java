@@ -1,5 +1,7 @@
 package stirling.software.saas.payg.filter;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -11,17 +13,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.core.annotation.AnnotationUtils;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.multipart.MultipartHttpServletRequest;
-import org.springframework.web.servlet.AsyncHandlerInterceptor;
-import org.springframework.web.servlet.HandlerMapping;
+import stirling.software.common.util.Annotations;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.MultiValueMap;
+import stirling.software.common.web.mvc.HandlerMethod;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartRequests;
+import stirling.software.common.web.mvc.AsyncHandlerInterceptor;
+import stirling.software.common.web.mvc.HandlerMapping;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -77,8 +77,9 @@ import stirling.software.saas.util.AuthenticationUtils;
  * normal {@code afterCompletion} fires when the async work resolves.
  */
 @Slf4j
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
+@jakarta.ws.rs.Path("")
 public class PaygChargeInterceptor implements AsyncHandlerInterceptor {
 
     static final String ATTR_JOB_ID = PaygChargeInterceptor.class.getName() + ".JOB_ID";
@@ -191,13 +192,13 @@ public class PaygChargeInterceptor implements AsyncHandlerInterceptor {
             // these the interceptor short-circuits — admin / info / static routes never run
             // determineCategory.
             boolean hasAutoJobPostMapping =
-                    AnnotationUtils.findAnnotation(hm.getMethod(), AutoJobPostMapping.class) != null
-                            || AnnotationUtils.findAnnotation(
+                    Annotations.find(hm.getMethod(), AutoJobPostMapping.class) != null
+                            || Annotations.find(
                                             hm.getBeanType(), AutoJobPostMapping.class)
                                     != null;
             boolean hasRequiresFeature =
-                    AnnotationUtils.findAnnotation(hm.getMethod(), RequiresFeature.class) != null
-                            || AnnotationUtils.findAnnotation(
+                    Annotations.find(hm.getMethod(), RequiresFeature.class) != null
+                            || Annotations.find(
                                             hm.getBeanType(), RequiresFeature.class)
                                     != null;
             // AI document tools (/api/v1/ai/tools/**) live in the proprietary module and can't
@@ -245,12 +246,8 @@ public class PaygChargeInterceptor implements AsyncHandlerInterceptor {
             return;
         }
 
-        if (!(request instanceof MultipartHttpServletRequest mreq)) {
-            callsShortCircuit.increment();
-            return;
-        }
-
-        MultiValueMap<String, MultipartFile> map = mreq.getMultiFileMap();
+        // Non-multipart requests yield an empty map and short-circuit below.
+        MultiValueMap<String, MultipartFile> map = MultipartRequests.getMultiFileMap(request);
         List<MultipartFile> nonEmpty = new ArrayList<>();
         for (List<MultipartFile> bucket : map.values()) {
             for (MultipartFile mp : bucket) {
@@ -575,9 +572,9 @@ public class PaygChargeInterceptor implements AsyncHandlerInterceptor {
             return BillingCategory.AUTOMATION;
         }
         RequiresFeature ann =
-                AnnotationUtils.findAnnotation(handler.getMethod(), RequiresFeature.class);
+                Annotations.find(handler.getMethod(), RequiresFeature.class);
         if (ann == null) {
-            ann = AnnotationUtils.findAnnotation(handler.getBeanType(), RequiresFeature.class);
+            ann = Annotations.find(handler.getBeanType(), RequiresFeature.class);
         }
         if (ann != null) {
             boolean ai = false;

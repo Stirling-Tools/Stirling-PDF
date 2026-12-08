@@ -38,9 +38,6 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
-import org.springframework.http.InvalidMediaTypeException;
-import org.springframework.http.MediaType;
-import org.springframework.web.multipart.MultipartFile;
 
 import io.github.pixee.security.Filenames;
 
@@ -49,6 +46,8 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 @Slf4j
 @UtilityClass
@@ -546,7 +545,7 @@ public class PdfUtils {
             return "image".equals(mediaType.getType())
                     && ("tiff".equals(mediaType.getSubtype())
                             || "x-tiff".equals(mediaType.getSubtype()));
-        } catch (InvalidMediaTypeException e) {
+        } catch (IllegalArgumentException e) {
             return false;
         }
     }

@@ -7,12 +7,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.core.io.AbstractResource;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.AbstractResource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.ledger.StorageFileIdentities;
 import stirling.software.proprietary.policy.model.InputSpec;
@@ -36,7 +36,7 @@ import stirling.software.proprietary.storage.repository.StoredFileRepository;
  * <p>Options: {@code folderId} — the storage folder's UUID.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class StorageFolderInputSource implements InputSource {
 

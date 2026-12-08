@@ -2,6 +2,8 @@ package stirling.software.proprietary.workflow.dto;
 
 import java.util.List;
 
+import org.jboss.resteasy.reactive.RestForm;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -18,26 +20,26 @@ import stirling.software.proprietary.workflow.model.WorkflowType;
 public class WorkflowCreationRequest {
 
     /** Type of workflow to create (SIGNING, REVIEW, APPROVAL) */
-    private WorkflowType workflowType;
+    @RestForm private WorkflowType workflowType;
 
     /** Display name for the document in the workflow */
-    private String documentName;
+    @RestForm private String documentName;
 
     /** Owner's email address (optional, used for notifications) */
-    private String ownerEmail;
+    @RestForm private String ownerEmail;
 
     /** Message/instructions for participants */
-    private String message;
+    @RestForm private String message;
 
     /** Due date for workflow completion (flexible string format) */
-    private String dueDate;
+    @RestForm private String dueDate;
 
     /** List of participant user IDs (for registered users) */
-    private List<Long> participantUserIds;
+    @RestForm private List<Long> participantUserIds;
 
     /** List of participant email addresses (for external/unregistered users) */
-    private List<String> participantEmails;
+    @RestForm private List<String> participantEmails;
 
     /** Workflow-specific metadata (JSON string) */
-    private String workflowMetadata;
+    @RestForm private String workflowMetadata;
 }

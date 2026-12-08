@@ -1,13 +1,14 @@
 package stirling.software.proprietary.security.supabase;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.Data;
 
+import stirling.software.common.annotations.ConfigurationProperties;
+
 /** Config for the optional Supabase login on proprietary deployments. */
 @Data
-@Component
+@ApplicationScoped
 @ConfigurationProperties(prefix = "security.supabase.user-login")
 public class SupabaseUserLoginProperties {
 

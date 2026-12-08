@@ -10,12 +10,13 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.policy.microsoft.GraphEndpoints;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.testsupport.forka.AsUser;
 
 class ConnectedAccountCallbackTest {
 
@@ -70,7 +71,7 @@ class ConnectedAccountCallbackTest {
 
     @Test
     void redirectUrisUseTheConfiguredFrontendUrl() {
-        assertThat(controller().redirectUris(new User()))
+        assertThat(AsUser.as(signedIn(new User()), () -> controller().redirectUris()))
                 .containsEntry(
                         "microsoft",
                         "https://stirling.example/api/v1/connected-accounts/callback/microsoft")
@@ -84,10 +85,18 @@ class ConnectedAccountCallbackTest {
         ResponseStatusException failure =
                 assertThrows(
                         ResponseStatusException.class,
-                        () -> controller().connect("google", new User()));
+                        () ->
+                                AsUser.as(
+                                        signedIn(new User()),
+                                        () -> controller().connect("google")));
 
         assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(failure.getReason())
                 .isEqualTo("Google account connections are not set up on this server.");
+    }
+
+    private static stirling.software.common.security.Authentication signedIn(User user) {
+        return stirling.software.common.security.UsernamePasswordAuthenticationToken.authenticated(
+                user, null, java.util.List.of());
     }
 }

@@ -1,10 +1,12 @@
 package stirling.software.proprietary.accountlink;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.web.mvc.InterceptorRegistry;
+import stirling.software.common.web.mvc.WebMvcConfigurer;
 
 /**
  * Registers the account-link entitlement gate. Path patterns cover the billable API surface; the
@@ -17,8 +19,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * <p>A desktop bundle registers nothing either: desktop work belongs to the server it connects to,
  * not to the backend Tauri runs in-process.
  */
-@Configuration
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
         havingValue = "true",

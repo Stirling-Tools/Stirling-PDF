@@ -2,12 +2,12 @@ package stirling.software.proprietary.policy.microsoft;
 
 import java.util.Map;
 
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import stirling.software.proprietary.integration.model.IntegrationType;
 import stirling.software.proprietary.integration.service.IntegrationConfigValidator;
 
-@Component
+@ApplicationScoped
 public class MicrosoftIntegrationValidator implements IntegrationConfigValidator {
 
     @Override

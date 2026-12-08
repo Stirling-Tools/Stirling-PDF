@@ -14,12 +14,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.Beans;
 import stirling.software.proprietary.mcp.oauth.McpTokenMinter;
 
 import tools.jackson.databind.JsonNode;
@@ -30,7 +31,7 @@ import tools.jackson.databind.ObjectMapper;
  * silent ways a setup fails show up as a checklist instead of a client-side error.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 public class McpIdpPreflightService {
 
     private static final int MAX_BODY_BYTES = 256 * 1024;
@@ -55,7 +56,7 @@ public class McpIdpPreflightService {
     private static final String RESOURCE_METADATA = "/.well-known/oauth-protected-resource";
 
     private final ApplicationProperties applicationProperties;
-    private final ObjectProvider<McpTokenMinter> tokenMinter;
+    private final Instance<McpTokenMinter> tokenMinter;
     private final HttpClient httpClient =
             HttpClient.newBuilder()
                     .connectTimeout(Duration.ofSeconds(5))
@@ -63,8 +64,7 @@ public class McpIdpPreflightService {
                     .build();
 
     public McpIdpPreflightService(
-            ApplicationProperties applicationProperties,
-            ObjectProvider<McpTokenMinter> tokenMinter) {
+            ApplicationProperties applicationProperties, Instance<McpTokenMinter> tokenMinter) {
         this.applicationProperties = applicationProperties;
         this.tokenMinter = tokenMinter;
     }
@@ -174,7 +174,7 @@ public class McpIdpPreflightService {
     }
 
     private Check signingKeyCheck() {
-        McpTokenMinter minter = tokenMinter.getIfAvailable();
+        McpTokenMinter minter = Beans.getIfAvailable(tokenMinter);
         if (minter == null) {
             return Check.warn(
                     "signing-key",

@@ -23,14 +23,10 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.service.OfficeToPdfService;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.converters.EmlToPdfRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.CustomHtmlSanitizer;
@@ -38,6 +34,10 @@ import stirling.software.common.util.EmlToPdf;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class ConvertEmlToPDFTest {
@@ -78,8 +78,8 @@ class ConvertEmlToPDFTest {
 
     @Test
     void convertEmlToPdf_emptyFileReturnsBadRequest() throws java.io.IOException {
-        MockMultipartFile emptyFile =
-                new MockMultipartFile("fileInput", "test.eml", "message/rfc822", new byte[0]);
+        InMemoryMultipartFile emptyFile =
+                new InMemoryMultipartFile("fileInput", "test.eml", "message/rfc822", new byte[0]);
 
         EmlToPdfRequest request = new EmlToPdfRequest();
         request.setFileInput(emptyFile);
@@ -94,8 +94,9 @@ class ConvertEmlToPDFTest {
 
     @Test
     void convertEmlToPdf_nullFilenameReturnsBadRequest() throws java.io.IOException {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", null, "message/rfc822", "content".getBytes());
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
+                        "fileInput", null, "message/rfc822", "content".getBytes());
 
         EmlToPdfRequest request = new EmlToPdfRequest();
         request.setFileInput(file);
@@ -109,8 +110,9 @@ class ConvertEmlToPDFTest {
 
     @Test
     void convertEmlToPdf_emptyFilenameReturnsBadRequest() {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "   ", "message/rfc822", "content".getBytes());
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
+                        "fileInput", "   ", "message/rfc822", "content".getBytes());
 
         EmlToPdfRequest request = new EmlToPdfRequest();
         request.setFileInput(file);
@@ -122,8 +124,9 @@ class ConvertEmlToPDFTest {
 
     @Test
     void convertEmlToPdf_invalidFileTypeReturnsBadRequest() throws java.io.IOException {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "test.txt", "text/plain", "content".getBytes());
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
+                        "fileInput", "test.txt", "text/plain", "content".getBytes());
 
         EmlToPdfRequest request = new EmlToPdfRequest();
         request.setFileInput(file);
@@ -139,8 +142,8 @@ class ConvertEmlToPDFTest {
     @Test
     void convertEmlToPdf_successfulPdfConversion() throws Exception {
         byte[] pdfBytes = "fake-pdf-content".getBytes();
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.eml", "message/rfc822", "email content".getBytes());
 
         EmlToPdfRequest request = new EmlToPdfRequest();
@@ -178,8 +181,8 @@ class ConvertEmlToPDFTest {
     @Test
     void convertEmlToPdf_downloadHtmlMode() throws Exception {
         String htmlContent = "<html><body>email</body></html>";
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.eml", "message/rfc822", "email content".getBytes());
 
         EmlToPdfRequest request = new EmlToPdfRequest();
@@ -215,8 +218,8 @@ class ConvertEmlToPDFTest {
 
     @Test
     void convertEmlToPdf_htmlConversionFailureReturnsError() throws Exception {
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.eml", "message/rfc822", "email content".getBytes());
 
         EmlToPdfRequest request = new EmlToPdfRequest();
@@ -248,8 +251,8 @@ class ConvertEmlToPDFTest {
 
     @Test
     void convertEmlToPdf_nullPdfOutputReturnsError() throws Exception {
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.eml", "message/rfc822", "email content".getBytes());
 
         EmlToPdfRequest request = new EmlToPdfRequest();
@@ -272,8 +275,8 @@ class ConvertEmlToPDFTest {
     @Test
     void convertEmlToPdf_msgFileAccepted() throws Exception {
         byte[] pdfBytes = "fake-pdf".getBytes();
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput",
                         "outlook.msg",
                         "application/vnd.ms-outlook",
@@ -305,8 +308,8 @@ class ConvertEmlToPDFTest {
 
     @Test
     void convertEmlToPdf_interruptedExceptionReturnsError() throws Exception {
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.eml", "message/rfc822", "email content".getBytes());
 
         EmlToPdfRequest request = new EmlToPdfRequest();

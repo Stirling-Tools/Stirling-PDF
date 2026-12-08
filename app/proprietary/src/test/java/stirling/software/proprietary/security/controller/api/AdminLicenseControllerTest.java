@@ -25,14 +25,14 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
 
@@ -54,11 +54,11 @@ class AdminLicenseControllerTest {
     void setUp() {
         applicationProperties = new ApplicationProperties();
         controller = new AdminLicenseController();
-        org.springframework.test.util.ReflectionTestUtils.setField(
+        stirling.software.proprietary.testsupport.ReflectionTestUtils.setField(
                 controller, "licenseKeyChecker", licenseKeyChecker);
-        org.springframework.test.util.ReflectionTestUtils.setField(
+        stirling.software.proprietary.testsupport.ReflectionTestUtils.setField(
                 controller, "keygenLicenseVerifier", keygenLicenseVerifier);
-        org.springframework.test.util.ReflectionTestUtils.setField(
+        stirling.software.proprietary.testsupport.ReflectionTestUtils.setField(
                 controller, "applicationProperties", applicationProperties);
     }
 
@@ -147,7 +147,7 @@ class AdminLicenseControllerTest {
         @Test
         @DisplayName("returns 500 when license checker is unavailable")
         void checkerUnavailable_returnsError() {
-            org.springframework.test.util.ReflectionTestUtils.setField(
+            stirling.software.proprietary.testsupport.ReflectionTestUtils.setField(
                     controller, "licenseKeyChecker", null);
 
             ResponseEntity<Map<String, Object>> response =
@@ -181,7 +181,7 @@ class AdminLicenseControllerTest {
         @Test
         @DisplayName("returns 500 when checker unavailable")
         void checkerUnavailable_returnsError() {
-            org.springframework.test.util.ReflectionTestUtils.setField(
+            stirling.software.proprietary.testsupport.ReflectionTestUtils.setField(
                     controller, "licenseKeyChecker", null);
 
             ResponseEntity<Map<String, Object>> response = controller.resyncLicense();
@@ -260,7 +260,7 @@ class AdminLicenseControllerTest {
         @Test
         @DisplayName("returns NORMAL with hasKey false when no checker and no key")
         void noCheckerNoKey_returnsNormal() {
-            org.springframework.test.util.ReflectionTestUtils.setField(
+            stirling.software.proprietary.testsupport.ReflectionTestUtils.setField(
                     controller, "licenseKeyChecker", null);
 
             ResponseEntity<Map<String, Object>> response = controller.getLicenseInfo();
@@ -279,7 +279,8 @@ class AdminLicenseControllerTest {
         @Test
         @DisplayName("empty file returns 400")
         void emptyFile_returnsBadRequest() {
-            MultipartFile file = new MockMultipartFile("file", "license.lic", null, new byte[0]);
+            MultipartFile file =
+                    new InMemoryMultipartFile("file", "license.lic", null, new byte[0]);
 
             ResponseEntity<Map<String, Object>> response = controller.uploadLicenseFile(file);
 
@@ -291,7 +292,7 @@ class AdminLicenseControllerTest {
         @DisplayName("filename with path separators is rejected")
         void pathTraversalFilename_rejected() {
             MultipartFile file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "../evil.lic", null, "data".getBytes(StandardCharsets.UTF_8));
 
             ResponseEntity<Map<String, Object>> response = controller.uploadLicenseFile(file);
@@ -304,7 +305,7 @@ class AdminLicenseControllerTest {
         @DisplayName("invalid extension is rejected")
         void invalidExtension_rejected() {
             MultipartFile file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "license.txt", null, "data".getBytes(StandardCharsets.UTF_8));
 
             ResponseEntity<Map<String, Object>> response = controller.uploadLicenseFile(file);
@@ -317,7 +318,7 @@ class AdminLicenseControllerTest {
         @DisplayName("file over 1MB is rejected")
         void tooLarge_rejected() {
             byte[] large = new byte[1_048_577];
-            MultipartFile file = new MockMultipartFile("file", "license.cert", null, large);
+            MultipartFile file = new InMemoryMultipartFile("file", "license.cert", null, large);
 
             ResponseEntity<Map<String, Object>> response = controller.uploadLicenseFile(file);
 
@@ -329,7 +330,7 @@ class AdminLicenseControllerTest {
         @DisplayName("content without certificate header is rejected")
         void invalidHeader_rejected() {
             MultipartFile file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file",
                             "license.lic",
                             null,
@@ -346,7 +347,7 @@ class AdminLicenseControllerTest {
         void validFile_savedAndActivated(@TempDir Path tempDir) throws IOException {
             String content = "-----BEGIN LICENSE FILE-----\nABC123\n-----END LICENSE FILE-----";
             MultipartFile file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "license.lic", null, content.getBytes(StandardCharsets.UTF_8));
             when(licenseKeyChecker.getPremiumLicenseEnabledResult()).thenReturn(License.SERVER);
 
@@ -372,7 +373,7 @@ class AdminLicenseControllerTest {
 
             String content = "-----BEGIN LICENSE FILE-----\nNEW\n-----END LICENSE FILE-----";
             MultipartFile file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "license.cert", null, content.getBytes(StandardCharsets.UTF_8));
             when(licenseKeyChecker.getPremiumLicenseEnabledResult()).thenReturn(License.SERVER);
 
@@ -393,7 +394,7 @@ class AdminLicenseControllerTest {
         void activationThrows_returnsBadRequest(@TempDir Path tempDir) throws IOException {
             String content = "-----BEGIN LICENSE FILE-----\nX\n-----END LICENSE FILE-----";
             MultipartFile file =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "license.lic", null, content.getBytes(StandardCharsets.UTF_8));
             doThrow(new RuntimeException("bad license"))
                     .when(licenseKeyChecker)

@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.security;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,39 +12,39 @@ import stirling.software.common.model.api.PDFFile;
 @EqualsAndHashCode(callSuper = true)
 public class SanitizePdfRequest extends PDFFile {
 
+    @RestForm
     @Schema(
             description = "Remove JavaScript actions from the PDF",
             defaultValue = "true",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+            required = true)
     private Boolean removeJavaScript = true;
 
+    @RestForm
     @Schema(
             description = "Remove embedded files from the PDF",
             defaultValue = "true",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+            required = true)
     private Boolean removeEmbeddedFiles = true;
 
+    @RestForm
     @Schema(
             description = "Remove XMP metadata from the PDF",
             defaultValue = "false",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+            required = true)
     private Boolean removeXMPMetadata = false;
 
+    @RestForm
     @Schema(
             description = "Remove document info metadata from the PDF",
             defaultValue = "false",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+            required = true)
     private Boolean removeMetadata = false;
 
-    @Schema(
-            description = "Remove links from the PDF",
-            defaultValue = "false",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+    @RestForm
+    @Schema(description = "Remove links from the PDF", defaultValue = "false", required = true)
     private Boolean removeLinks = false;
 
-    @Schema(
-            description = "Remove fonts from the PDF",
-            defaultValue = "false",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+    @RestForm
+    @Schema(description = "Remove fonts from the PDF", defaultValue = "false", required = true)
     private Boolean removeFonts = false;
 }

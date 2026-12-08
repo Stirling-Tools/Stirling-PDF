@@ -18,21 +18,22 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.context.ApplicationContext;
-import org.springframework.core.env.Environment;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.config.ExternalAppDepConfig;
+import stirling.software.SPDF.testutil.TestInstances;
 import stirling.software.common.configuration.AppConfig;
+import stirling.software.common.configuration.ApplicationContext;
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.configuration.interfaces.ShowAdminInterface;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.LicenseServiceInterface;
 import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Exercises getAppConfig and the dynamic license/EE helpers, which the original
@@ -72,10 +73,10 @@ class ConfigControllerMoreTest {
                 applicationProperties,
                 applicationContext,
                 endpointConfiguration,
-                serverCertificateService,
-                userService,
-                showAdmin,
-                licenseService,
+                TestInstances.of(serverCertificateService),
+                TestInstances.of(userService),
+                TestInstances.of(showAdmin),
+                TestInstances.of(licenseService),
                 externalAppDepConfig);
     }
 

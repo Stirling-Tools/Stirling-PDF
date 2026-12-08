@@ -1,12 +1,16 @@
 package stirling.software.saas.accountlink;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import org.jboss.resteasy.reactive.RestHeader;
+import org.jboss.resteasy.reactive.RestPath;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.web.ResponseStatusException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,10 +21,12 @@ import stirling.software.saas.service.SaasOwnershipHandoverService;
 import stirling.software.saas.util.AuthenticationUtils;
 
 /** Device reads cannot grant cloud ownership; mutations require the current human cloud leader. */
-@RestController
-@Profile("saas")
+
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.billing.account-link.enabled", havingValue = "true")
 @RequiredArgsConstructor
+@stirling.software.common.annotations.HttpEndpoint
+@Path("")
 public class OwnershipHandoverController {
     private final AccountLinkService links;
     private final SaasOwnershipHandoverService handovers;
@@ -32,32 +38,36 @@ public class OwnershipHandoverController {
         }
     }
 
-    @GetMapping("/api/v1/instance/ownership/members")
-    @PreAuthorize("hasRole('LINKED_INSTANCE')")
-    public CloudOwnershipCandidates candidates(Authentication auth) {
+    @GET
+    @Path("/api/v1/instance/ownership/members")
+    @RolesAllowed({"ROLE_LINKED_INSTANCE"})
+    public CloudOwnershipCandidates candidates() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (!(auth instanceof LinkedInstanceAuthenticationToken token)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         return handovers.candidates(token.getTeamId());
     }
 
-    @PostMapping("/api/v1/instance/ownership/status")
-    @PreAuthorize("hasRole('LINKED_INSTANCE')")
-    public CloudOwnershipStatus status(@RequestBody Request request, Authentication auth) {
+    @POST
+    @Path("/api/v1/instance/ownership/status")
+    @RolesAllowed({"ROLE_LINKED_INSTANCE"})
+    public CloudOwnershipStatus status(Request request) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (!(auth instanceof LinkedInstanceAuthenticationToken token)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         return handovers.status(token.getTeamId(), request.email(), request.expectedTargetId());
     }
 
-    @PostMapping("/api/v1/account-link/ownership/{action:invite|transfer}")
-    @PreAuthorize("isAuthenticated()")
-    public CloudOwnershipStatus change(
-            @PathVariable String action,
-            @RequestHeader("X-Device-Id") String deviceId,
-            @RequestHeader("X-Device-Secret") String secret,
-            @RequestBody Request request,
-            Authentication auth) {
+    @POST
+    @Path("/api/v1/account-link/ownership/{action:invite|transfer}")
+    @RolesAllowed({"**"})
+    public CloudOwnershipStatus change(@RestPath String action,
+            @RestHeader("X-Device-Id") String deviceId,
+            @RestHeader("X-Device-Secret") String secret,
+            Request request) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         LinkedInstance instance =
                 links.resolveActiveInstance(deviceId, secret)
                         .orElseThrow(

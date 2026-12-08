@@ -9,11 +9,11 @@ import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
 
 import jakarta.servlet.FilterChain;
 
+import stirling.software.SPDF.testutil.FakeHttpServletRequest;
+import stirling.software.SPDF.testutil.FakeHttpServletResponse;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.MobileScannerService;
 
@@ -37,7 +37,7 @@ class MobileScannerUploadFilterTest {
 
     @Test
     void passesUploadToLiveSessionWithinLimit() throws Exception {
-        MockHttpServletResponse response = run(upload("live", 1024));
+        FakeHttpServletResponse response = run(upload("live", 1024));
 
         assertEquals(200, response.getStatus());
         verify(chain).doFilter(any(), any());
@@ -45,7 +45,7 @@ class MobileScannerUploadFilterTest {
 
     @Test
     void rejectsUnknownSessionBeforeReadingBody() throws Exception {
-        MockHttpServletResponse response = run(upload("unknown", 1024));
+        FakeHttpServletResponse response = run(upload("unknown", 1024));
 
         assertEquals(400, response.getStatus());
         verify(chain, never()).doFilter(any(), any());
@@ -53,7 +53,7 @@ class MobileScannerUploadFilterTest {
 
     @Test
     void rejectsBodyLargerThanTheSessionsRemainingRoom() throws Exception {
-        MockHttpServletResponse response = run(upload("live", ROOM + OVERHEAD + 1));
+        FakeHttpServletResponse response = run(upload("live", ROOM + OVERHEAD + 1));
 
         assertEquals(413, response.getStatus());
         verify(chain, never()).doFilter(any(), any());
@@ -66,7 +66,7 @@ class MobileScannerUploadFilterTest {
 
     @Test
     void rejectsBodyWithoutContentLength() throws Exception {
-        MockHttpServletResponse response = run(upload("live", -1));
+        FakeHttpServletResponse response = run(upload("live", -1));
 
         assertEquals(411, response.getStatus());
         verify(chain, never()).doFilter(any(), any());
@@ -74,7 +74,7 @@ class MobileScannerUploadFilterTest {
 
     @Test
     void handlesContextPath() throws Exception {
-        MockHttpServletRequest request = upload("unknown", 1024);
+        FakeHttpServletRequest request = upload("unknown", 1024);
         request.setContextPath("/app");
         request.setRequestURI("/app/api/v1/mobile-scanner/upload/unknown");
 
@@ -83,10 +83,10 @@ class MobileScannerUploadFilterTest {
 
     @Test
     void ignoresOtherRequests() throws Exception {
-        MockHttpServletRequest get =
-                new MockHttpServletRequest("GET", "/api/v1/mobile-scanner/upload/unknown");
-        MockHttpServletRequest other =
-                new MockHttpServletRequest("POST", "/api/v1/mobile-scanner/create-session/x");
+        FakeHttpServletRequest get =
+                new FakeHttpServletRequest("GET", "/api/v1/mobile-scanner/upload/unknown");
+        FakeHttpServletRequest other =
+                new FakeHttpServletRequest("POST", "/api/v1/mobile-scanner/create-session/x");
 
         assertEquals(200, run(get).getStatus());
         assertEquals(200, run(other).getStatus());
@@ -101,18 +101,16 @@ class MobileScannerUploadFilterTest {
         verify(chain).doFilter(any(), any());
     }
 
-    private static MockHttpServletRequest upload(String sessionId, long contentLength) {
-        // The mock derives its length from its content, so large bodies are only declared.
-        return new MockHttpServletRequest("POST", "/api/v1/mobile-scanner/upload/" + sessionId) {
-            @Override
-            public long getContentLengthLong() {
-                return contentLength;
-            }
-        };
+    private static FakeHttpServletRequest upload(String sessionId, long contentLength) {
+        // Large bodies are only declared, never materialised.
+        FakeHttpServletRequest request =
+                new FakeHttpServletRequest("POST", "/api/v1/mobile-scanner/upload/" + sessionId);
+        request.setContentLength(contentLength);
+        return request;
     }
 
-    private MockHttpServletResponse run(MockHttpServletRequest request) throws Exception {
-        MockHttpServletResponse response = new MockHttpServletResponse();
+    private FakeHttpServletResponse run(FakeHttpServletRequest request) throws Exception {
+        FakeHttpServletResponse response = new FakeHttpServletResponse();
         filter.doFilter(request, response, chain);
         return response;
     }

@@ -12,8 +12,8 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.TempFileManager;
@@ -61,7 +61,7 @@ class DefaultDocumentClassifierTest {
         PricingPolicy bytesy = new PricingPolicy(25, 10L * 1024, 1, 1000); // 10 KiB per unit
         // 30 KiB / 10 KiB = 3 units.
         byte[] payload = new byte[30 * 1024];
-        MultipartFile blob = new MockMultipartFile("file", "scan.tiff", "image/tiff", payload);
+        MultipartFile blob = new InMemoryMultipartFile("file", "scan.tiff", "image/tiff", payload);
 
         DocumentMetrics metrics = classifier.classify(blob, bytesy);
 
@@ -76,7 +76,7 @@ class DefaultDocumentClassifierTest {
         // 200 KiB → 20 raw units; per-file cap pins to 10.
         byte[] payload = new byte[200 * 1024];
         MultipartFile blob =
-                new MockMultipartFile("file", "huge.bin", "application/octet-stream", payload);
+                new InMemoryMultipartFile("file", "huge.bin", "application/octet-stream", payload);
 
         DocumentMetrics metrics = classifier.classify(blob, tightCap);
 
@@ -86,7 +86,7 @@ class DefaultDocumentClassifierTest {
     @Test
     void emptyFile_chargesTheOneUnitFloor() {
         MultipartFile empty =
-                new MockMultipartFile("file", "empty.pdf", "application/pdf", new byte[0]);
+                new InMemoryMultipartFile("file", "empty.pdf", "application/pdf", new byte[0]);
 
         DocumentMetrics metrics = classifier.classify(empty, DEFAULT_POLICY);
 
@@ -97,7 +97,7 @@ class DefaultDocumentClassifierTest {
     @Test
     void malformedPdf_fallsBackToBytesOnlyClassification() {
         byte[] junk = "%PDF-not-really-a-pdf-but-claims-to-be".getBytes();
-        MultipartFile bad = new MockMultipartFile("file", "broken.pdf", "application/pdf", junk);
+        MultipartFile bad = new InMemoryMultipartFile("file", "broken.pdf", "application/pdf", junk);
 
         DocumentMetrics metrics = classifier.classify(bad, DEFAULT_POLICY);
 
@@ -109,7 +109,7 @@ class DefaultDocumentClassifierTest {
     void encryptedPdf_isStillClassifiable() throws Exception {
         byte[] bytes = encryptedPdfBytes(5, "ownerpwd", "userpwd");
         MultipartFile encrypted =
-                new MockMultipartFile("file", "secret.pdf", "application/pdf", bytes);
+                new InMemoryMultipartFile("file", "secret.pdf", "application/pdf", bytes);
 
         DocumentMetrics metrics = classifier.classify(encrypted, DEFAULT_POLICY);
 
@@ -122,7 +122,7 @@ class DefaultDocumentClassifierTest {
     @Test
     void nullContentType_defaultsToOctetStream() {
         MultipartFile noType =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "file", "unknown.dat", /* contentType= */ null, new byte[100]);
 
         DocumentMetrics metrics = classifier.classify(noType, DEFAULT_POLICY);
@@ -134,7 +134,7 @@ class DefaultDocumentClassifierTest {
     void pdfDetectedByExtension_whenContentTypeIsGeneric() throws Exception {
         byte[] pdfBytes = pdfBytes(50);
         MultipartFile pdf =
-                new MockMultipartFile("file", "report.pdf", "application/octet-stream", pdfBytes);
+                new InMemoryMultipartFile("file", "report.pdf", "application/octet-stream", pdfBytes);
 
         DocumentMetrics metrics = classifier.classify(pdf, DEFAULT_POLICY);
 
@@ -171,8 +171,8 @@ class DefaultDocumentClassifierTest {
 
         byte[] big = new byte[50 * 1024]; // 50 KiB → 50 raw units
         byte[] small = new byte[1 * 1024]; // 1 KiB → 1 raw unit
-        MultipartFile a = new MockMultipartFile("file", "a.bin", "application/octet-stream", big);
-        MultipartFile b = new MockMultipartFile("file", "b.bin", "application/octet-stream", small);
+        MultipartFile a = new InMemoryMultipartFile("file", "a.bin", "application/octet-stream", big);
+        MultipartFile b = new InMemoryMultipartFile("file", "b.bin", "application/octet-stream", small);
 
         DocumentMetrics metrics = classifier.classify(List.of(a, b), policy);
 
@@ -193,7 +193,7 @@ class DefaultDocumentClassifierTest {
     // --- Fixture helpers ------------------------------------------------------------------------
 
     private static MultipartFile pdf(String name, int pages) throws IOException {
-        return new MockMultipartFile("file", name, "application/pdf", pdfBytes(pages));
+        return new InMemoryMultipartFile("file", name, "application/pdf", pdfBytes(pages));
     }
 
     private static byte[] pdfBytes(int pages) throws IOException {

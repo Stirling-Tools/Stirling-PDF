@@ -2,9 +2,8 @@ package stirling.software.proprietary.integration.repository;
 
 import java.util.List;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import stirling.software.proprietary.access.model.OwnerScope;
+import stirling.software.proprietary.data.JpaRepository;
 import stirling.software.proprietary.integration.model.IntegrationConfig;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.model.User;

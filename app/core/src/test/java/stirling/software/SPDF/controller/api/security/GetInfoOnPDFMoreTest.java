@@ -41,15 +41,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.service.VeraPDFService;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.XmpUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -76,8 +76,8 @@ class GetInfoOnPDFMoreTest {
         doc.save(out);
         doc.close();
         byte[] bytes = out.toByteArray();
-        MockMultipartFile mf =
-                new MockMultipartFile("fileInput", "test.pdf", "application/pdf", bytes);
+        InMemoryMultipartFile mf =
+                new InMemoryMultipartFile("fileInput", "test.pdf", "application/pdf", bytes);
         PDFFile request = new PDFFile();
         request.setFileInput(mf);
         when(pdfDocumentFactory.load(any(MultipartFile.class), eq(true)))

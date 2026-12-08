@@ -30,20 +30,20 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.SPDF.model.api.misc.AddCommentsRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfAnnotationService;
 import stirling.software.common.util.PdfTextLocator;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -88,7 +88,7 @@ class AddCommentsControllerTest {
 
     @Test
     void appliesEachCommentSpecAsStickyNote() throws Exception {
-        MockMultipartFile file = pdf("doc.pdf", twoPagePdfBytes());
+        InMemoryMultipartFile file = pdf("doc.pdf", twoPagePdfBytes());
         when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(file.getBytes()));
 
@@ -117,7 +117,7 @@ class AddCommentsControllerTest {
     @Test
     void anchorsStickyNoteAtLocatedTextWhenAnchorTextMatches() throws Exception {
         byte[] pdfBytes = singlePagePdfWithLine("Revenue: $215,000");
-        MockMultipartFile file = pdf("doc.pdf", pdfBytes);
+        InMemoryMultipartFile file = pdf("doc.pdf", pdfBytes);
         when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(file.getBytes()));
 
@@ -150,7 +150,7 @@ class AddCommentsControllerTest {
     @Test
     void fallsBackToAbsoluteCoordsWhenAnchorTextMisses() throws Exception {
         byte[] pdfBytes = singlePagePdfWithLine("Revenue: $215,000");
-        MockMultipartFile file = pdf("doc.pdf", pdfBytes);
+        InMemoryMultipartFile file = pdf("doc.pdf", pdfBytes);
         when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(file.getBytes()));
 
@@ -215,7 +215,7 @@ class AddCommentsControllerTest {
         // An empty JSON array is a valid payload — nothing to annotate, but the caller
         // should still get back the input PDF without any error so pipelines that
         // produce zero comments don't have to special-case the empty result.
-        MockMultipartFile file = pdf("doc.pdf", twoPagePdfBytes());
+        InMemoryMultipartFile file = pdf("doc.pdf", twoPagePdfBytes());
         when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(file.getBytes()));
 
@@ -234,8 +234,8 @@ class AddCommentsControllerTest {
 
     // --- helpers ---
 
-    private static MockMultipartFile pdf(String name, byte[] bytes) {
-        return new MockMultipartFile("fileInput", name, MediaType.APPLICATION_PDF_VALUE, bytes);
+    private static InMemoryMultipartFile pdf(String name, byte[] bytes) {
+        return new InMemoryMultipartFile("fileInput", name, MediaType.APPLICATION_PDF_VALUE, bytes);
     }
 
     private static byte[] twoPagePdfBytes() throws Exception {

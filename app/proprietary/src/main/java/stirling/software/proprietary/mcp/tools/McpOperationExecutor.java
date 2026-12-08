@@ -10,22 +10,22 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Component;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.util.UriComponentsBuilder;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.AutomationRunContext;
 import stirling.software.common.service.InternalApiClient;
 import stirling.software.common.service.InternalApiTimeoutException;
+import stirling.software.common.web.LinkedMultiValueMap;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultiValueMap;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.RestClientResponseException;
+import stirling.software.common.web.UriComponentsBuilder;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.McpJobs;
 import stirling.software.proprietary.mcp.catalog.OperationMeta;
@@ -42,7 +42,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /** Runs an operation over the loopback and stores the result as a temporary file. */
 @Slf4j
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpOperationExecutor {
 

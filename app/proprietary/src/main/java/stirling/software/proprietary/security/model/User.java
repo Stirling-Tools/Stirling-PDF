@@ -12,7 +12,6 @@ import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.proxy.HibernateProxy;
-import org.springframework.security.core.userdetails.UserDetails;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -21,6 +20,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.UserDetails;
 import stirling.software.proprietary.model.Team;
 
 @Entity

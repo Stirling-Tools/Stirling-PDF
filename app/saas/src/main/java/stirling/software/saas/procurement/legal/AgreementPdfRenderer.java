@@ -1,5 +1,6 @@
 package stirling.software.saas.procurement.legal;
 
+import jakarta.enterprise.context.ApplicationScoped;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -9,7 +10,6 @@ import org.commonmark.ext.gfm.tables.TablesExtension;
 import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
-import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,7 +27,7 @@ import stirling.software.common.util.TempFileManager;
  * returns {@code null} if the conversion fails, so the signature is still recorded and the buyer
  * keeps the on-the-fly download.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class AgreementPdfRenderer {
 

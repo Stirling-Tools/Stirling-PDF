@@ -3,7 +3,7 @@ package stirling.software.proprietary.policy.config;
 import java.util.List;
 import java.util.Objects;
 
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -23,7 +23,7 @@ import stirling.software.proprietary.policy.store.PolicyStore;
  * PolicyController#requirePolicyEditingAllowed} → team leader). Enforced only when login is
  * enabled; single-user deployments (login disabled) pass every check.
  */
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class PolicyAccessGuard {
 

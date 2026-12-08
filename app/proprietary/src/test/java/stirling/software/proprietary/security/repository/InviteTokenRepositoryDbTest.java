@@ -7,22 +7,20 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+
+import jakarta.inject.Inject;
 
 import stirling.software.proprietary.security.model.InviteToken;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * Exercises the conditional consume against a real (H2) database, so the {@code used = false}
  * predicate that makes a single-use link single-use is actually run rather than mocked.
  */
-@DataJpaTest
+@JpaTest
 class InviteTokenRepositoryDbTest {
 
-    @Autowired private InviteTokenRepository repository;
+    @Inject private InviteTokenRepository repository;
 
     private InviteToken storedInvite() {
         InviteToken invite = new InviteToken();
@@ -60,14 +58,4 @@ class InviteTokenRepositoryDbTest {
     void consumeIfUnusedReportsNothingForAnUnknownToken() {
         assertEquals(0, repository.consumeIfUnused(999_999L, LocalDateTime.now()));
     }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model",
-                "stirling.software.proprietary.access.model"
-            })
-    @EnableJpaRepositories(basePackageClasses = InviteTokenRepository.class)
-    static class TestApp {}
 }

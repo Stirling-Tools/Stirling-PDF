@@ -5,12 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.core.env.Environment;
-import org.springframework.security.oauth2.jwt.BadJwtException;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
 
+import jakarta.enterprise.inject.Instance;
+
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.BadJwtException;
+import stirling.software.common.security.JwtDecoder;
 import stirling.software.proprietary.security.service.UserService;
 
 class McpJwtDecoderTest {
@@ -23,9 +24,11 @@ class McpJwtDecoderTest {
                 new McpSecurityConfig(
                         properties,
                         mock(UserService.class),
-                        mock(ObjectProvider.class),
+                        mock(Instance.class),
+                        mock(Instance.class),
+                        mock(Instance.class),
                         mock(Environment.class));
-        return config.mcpJwtDecoder(mock(ObjectProvider.class), mock(ObjectProvider.class));
+        return config.mcpJwtDecoder();
     }
 
     @Test

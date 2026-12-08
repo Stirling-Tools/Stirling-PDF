@@ -2,16 +2,17 @@ package stirling.software.proprietary.serverregistration;
 
 import java.time.Duration;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.Getter;
 import lombok.Setter;
 
+import stirling.software.common.annotations.ConfigurationProperties;
+
 /** Independent rollout switch; enabling reporting never enables migration or Team billing. */
 @Getter
 @Setter
-@Component
+@ApplicationScoped
 @ConfigurationProperties(prefix = "stirling.server-registration")
 public class ServerRegistrationProperties {
     private boolean enabled = false;

@@ -17,14 +17,14 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.ServletRequestAttributes;
 import stirling.software.proprietary.billing.AiCallRecord;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
 
 /**
  * Verifies that AiEngineClient surfaces network-layer failures as structured HTTP statuses so every

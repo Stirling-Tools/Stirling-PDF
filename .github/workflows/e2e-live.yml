@@ -56,7 +56,7 @@ jobs:
       - name: Run live E2E tests (chromium) with coverage
         id: live-tests
         env:
-          # Attaches the JaCoCo agent to the bootRun JVM (see
+          # Attaches the JaCoCo agent to the runApp JVM (see
           # .taskfiles/e2e.yml live:backend). The .exec gets flushed on
           # graceful shutdown when the runner traps EXIT/INT/TERM, so the
           # report step below sees a populated file.

@@ -5,19 +5,19 @@ import java.time.Duration;
 import java.util.HexFormat;
 import java.util.concurrent.TimeUnit;
 
-import org.springframework.context.annotation.Conditional;
-import org.springframework.stereotype.Component;
-
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
+import stirling.software.common.annotations.Conditional;
 import stirling.software.common.model.ApplicationProperties;
 
 /** Per-IP cap on anonymous dynamic client registrations, a brake against row flooding. */
-@Component
+@ApplicationScoped
 @Conditional(McpBuiltinModeCondition.class)
 public class McpOAuthRegistrationLimiter {
 

@@ -27,18 +27,18 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @DisplayName("RemoveCertSignController Tests")
 @ExtendWith(MockitoExtension.class)
@@ -92,8 +92,8 @@ class RemoveCertSignControllerTest {
         @Test
         @DisplayName("Should process PDF without signatures")
         void testRemoveCertSign_NoSignatures() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -115,8 +115,8 @@ class RemoveCertSignControllerTest {
         @Test
         @DisplayName("Should process PDF with no AcroForm")
         void testRemoveCertSign_NoAcroForm() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -146,8 +146,8 @@ class RemoveCertSignControllerTest {
                 pdfWithAcroForm = baos.toByteArray();
             }
 
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -179,8 +179,8 @@ class RemoveCertSignControllerTest {
                 pdfWithSig = baos.toByteArray();
             }
 
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfWithSig);
 
             PDFFile request = new PDFFile();
@@ -196,8 +196,8 @@ class RemoveCertSignControllerTest {
         @Test
         @DisplayName("Should produce correct filename suffix")
         void testRemoveCertSign_FilenameSuffix() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "signed_doc.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -217,8 +217,8 @@ class RemoveCertSignControllerTest {
         @Test
         @DisplayName("Should handle null original filename")
         void testRemoveCertSign_NullFilename() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput", null, MediaType.APPLICATION_PDF_VALUE, simplePdfBytes);
 
             PDFFile request = new PDFFile();
@@ -244,8 +244,8 @@ class RemoveCertSignControllerTest {
                 multiPagePdf = baos.toByteArray();
             }
 
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "multi.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -264,8 +264,8 @@ class RemoveCertSignControllerTest {
         @Test
         @DisplayName("Should handle IOException from factory")
         void testRemoveCertSign_IOException() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,

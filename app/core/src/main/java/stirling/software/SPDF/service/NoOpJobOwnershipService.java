@@ -2,17 +2,20 @@ package stirling.software.SPDF.service;
 
 import java.util.Optional;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Typed;
 
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
 
 /**
  * No-op implementation of job ownership service when security is disabled. All jobs are globally
  * accessible without authentication.
  */
 @Slf4j
-@Service
+@ApplicationScoped
+@Typed(NoOpJobOwnershipService.class)
 @ConditionalOnProperty(name = "security.enable-login", havingValue = "false", matchIfMissing = true)
 public class NoOpJobOwnershipService
         implements stirling.software.common.service.JobOwnershipService {

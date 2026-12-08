@@ -5,14 +5,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("ConvertCbrToPdfRequest")
 class ConvertCbrToPdfRequestTest {
 
     private static MultipartFile file() {
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", "comic.cbr", "application/x-cbr", new byte[] {1, 2, 3});
     }
 

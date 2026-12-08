@@ -1,20 +1,22 @@
 package stirling.software.proprietary.security.supabase;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.security.JwtDecoder;
+import stirling.software.proprietary.security.resource.NimbusJwtDecoder;
 
 /**
  * Produces a {@link JwtDecoder} bean for the proprietary Supabase login path. Only registered when
  * {@code security.supabase.user-login.enabled=true}.
  */
 @Slf4j
-@Configuration
+@ApplicationScoped
 @ConditionalOnProperty(
         prefix = "security.supabase.user-login",
         name = "enabled",
@@ -24,7 +26,8 @@ public class SupabaseJwtDecoderFactory {
 
     private final SupabaseUserLoginProperties properties;
 
-    @Bean
+    @Produces
+    @Singleton
     public JwtDecoder supabaseUserLoginJwtDecoder() {
         if (!properties.isJwtConfigured()) {
             log.warn(
@@ -32,7 +35,7 @@ public class SupabaseJwtDecoderFactory {
                             + " producing a fail-closed JwtDecoder that rejects every token."
                             + " Set security.supabase.user-login.issuer to enable real verification.");
             return token -> {
-                throw new org.springframework.security.oauth2.jwt.JwtException(
+                throw new stirling.software.common.security.JwtException(
                         "Supabase user-login issuer not configured");
             };
         }

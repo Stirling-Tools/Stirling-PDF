@@ -1,12 +1,14 @@
 package stirling.software.saas.procurement.service;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,8 +18,8 @@ import stirling.software.saas.procurement.repository.ProcurementDealRepository;
 import stirling.software.saas.procurement.repository.ProcurementQuoteRepository;
 
 /** Resolves time-bounded Enterprise access independently of the procurement journey stage. */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class EnterpriseEntitlementService {
     private final ProcurementDealRepository deals;
@@ -35,7 +37,7 @@ public class EnterpriseEntitlementService {
     /**
      * Reads current access without caching so expiry and staff changes apply on the next request.
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<Entitlement> findActive(Long teamId) {
         if (teamId == null) return Optional.empty();
         return deals.findByTeamId(teamId)

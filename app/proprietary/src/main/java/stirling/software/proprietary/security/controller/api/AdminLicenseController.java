@@ -8,26 +8,30 @@ import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
@@ -36,20 +40,28 @@ import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker
  * Admin controller for license management. Provides installation ID for Stripe checkout metadata
  * and endpoints for managing license keys.
  */
-@RestController
 @Slf4j
-@RequestMapping("/api/v1/admin")
-@PreAuthorize("hasRole('ADMIN')")
+@stirling.software.common.web.FormOrQueryParams
+@jakarta.ws.rs.Path("/api/v1/admin")
+@RolesAllowed({"ROLE_ADMIN"})
 @Tag(name = "Admin License Management", description = "Admin-only License Management APIs")
 public class AdminLicenseController {
 
-    @Autowired(required = false)
     private LicenseKeyChecker licenseKeyChecker;
 
-    @Autowired(required = false)
+    @Inject Instance<LicenseKeyChecker> licenseKeyCheckerInstance;
+
     private KeygenLicenseVerifier keygenLicenseVerifier;
 
-    @Autowired private ApplicationProperties applicationProperties;
+    @Inject Instance<KeygenLicenseVerifier> keygenLicenseVerifierInstance;
+
+    @PostConstruct
+    void resolveOptionalBeans() {
+        licenseKeyChecker = Beans.getIfAvailable(licenseKeyCheckerInstance);
+        keygenLicenseVerifier = Beans.getIfAvailable(keygenLicenseVerifierInstance);
+    }
+
+    @Inject private ApplicationProperties applicationProperties;
 
     /**
      * Get the installation ID (machine fingerprint) for this self-hosted instance. This ID is used
@@ -57,7 +69,8 @@ public class AdminLicenseController {
      *
      * @return Map containing the installation ID
      */
-    @GetMapping("/installation-id")
+    @GET
+    @jakarta.ws.rs.Path("/installation-id")
     @Operation(
             summary = "Get installation ID",
             description =
@@ -82,14 +95,14 @@ public class AdminLicenseController {
      * @param request Map containing the license key
      * @return Response with success status, license type, and whether restart is required
      */
-    @PostMapping("/license-key")
+    @POST
+    @jakarta.ws.rs.Path("/license-key")
     @Operation(
             summary = "Save and activate license key",
             description =
                     "Accepts a license key and activates it on the backend. Returns the activated"
                             + " license type.")
-    public ResponseEntity<Map<String, Object>> saveLicenseKey(
-            @RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, Object>> saveLicenseKey(Map<String, String> request) {
         String licenseKey = request.get("licenseKey");
 
         // Reject null but allow empty string to clear license
@@ -161,7 +174,8 @@ public class AdminLicenseController {
      *
      * @return Response with updated license information
      */
-    @PostMapping("/license/resync")
+    @POST
+    @jakarta.ws.rs.Path("/license/resync")
     @Operation(
             summary = "Resync entitlements",
             description =
@@ -221,7 +235,8 @@ public class AdminLicenseController {
      *
      * @return Map containing license information
      */
-    @GetMapping("/license-info")
+    @GET
+    @jakarta.ws.rs.Path("/license-info")
     @Operation(
             summary = "Get license information",
             description =
@@ -273,14 +288,17 @@ public class AdminLicenseController {
      * @param file The license certificate file to upload
      * @return Response with success status, license type, and file information
      */
-    @PostMapping(value = "/license-file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @jakarta.ws.rs.Path("/license-file")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Upload license certificate file",
             description =
                     "Upload a license certificate file (.lic, .cert) for offline activation."
                             + " Validates the file format and activates the license.")
     public ResponseEntity<Map<String, Object>> uploadLicenseFile(
-            @RequestParam("file") MultipartFile file) {
+            @NotNull @RestForm("file") FileUpload fileUpload) {
+        MultipartFile file = MultipartFiles.of(fileUpload);
 
         // Validate file exists
         if (file == null || file.isEmpty()) {

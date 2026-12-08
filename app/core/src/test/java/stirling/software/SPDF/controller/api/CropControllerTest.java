@@ -27,17 +27,17 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.general.CropPdfForm;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("CropController Tests")
@@ -80,7 +80,7 @@ class CropControllerTest {
     private static class CropRequestBuilder {
         private final CropPdfForm form = new CropPdfForm();
 
-        CropRequestBuilder withFile(MockMultipartFile file) {
+        CropRequestBuilder withFile(InMemoryMultipartFile file) {
             form.setFileInput(file);
             return this;
         }
@@ -117,15 +117,16 @@ class CropControllerTest {
         private static final PDType1Font HELVETICA =
                 new PDType1Font(Standard14Fonts.FontName.HELVETICA);
 
-        MockMultipartFile createStandardPdf(String filename) throws IOException {
+        InMemoryMultipartFile createStandardPdf(String filename) throws IOException {
             return createPdf(filename, PDRectangle.LETTER, null);
         }
 
-        MockMultipartFile createPdfWithContent(String filename, String content) throws IOException {
+        InMemoryMultipartFile createPdfWithContent(String filename, String content)
+                throws IOException {
             return createPdf(filename, PDRectangle.LETTER, content);
         }
 
-        MockMultipartFile createMultiPagePdf(String filename, int pages) throws IOException {
+        InMemoryMultipartFile createMultiPagePdf(String filename, int pages) throws IOException {
             Path testPdfPath = tempDir.resolve(filename);
 
             try (PDDocument doc = new PDDocument()) {
@@ -144,18 +145,19 @@ class CropControllerTest {
                 doc.save(testPdfPath.toFile());
             }
 
-            return new MockMultipartFile(
+            return new InMemoryMultipartFile(
                     "fileInput",
                     filename,
                     MediaType.APPLICATION_PDF_VALUE,
                     Files.readAllBytes(testPdfPath));
         }
 
-        MockMultipartFile createPdfWithSize(String filename, PDRectangle size) throws IOException {
+        InMemoryMultipartFile createPdfWithSize(String filename, PDRectangle size)
+                throws IOException {
             return createPdf(filename, size, null);
         }
 
-        MockMultipartFile createPdf(String filename, PDRectangle pageSize, String content)
+        InMemoryMultipartFile createPdf(String filename, PDRectangle pageSize, String content)
                 throws IOException {
             Path testPdfPath = tempDir.resolve(filename);
 
@@ -176,14 +178,14 @@ class CropControllerTest {
                 doc.save(testPdfPath.toFile());
             }
 
-            return new MockMultipartFile(
+            return new InMemoryMultipartFile(
                     "fileInput",
                     filename,
                     MediaType.APPLICATION_PDF_VALUE,
                     Files.readAllBytes(testPdfPath));
         }
 
-        MockMultipartFile createPdfWithCenteredContent(String filename, String content)
+        InMemoryMultipartFile createPdfWithCenteredContent(String filename, String content)
                 throws IOException {
             Path testPdfPath = tempDir.resolve(filename);
             PDRectangle pageSize = PDRectangle.LETTER;
@@ -207,7 +209,7 @@ class CropControllerTest {
                 doc.save(testPdfPath.toFile());
             }
 
-            return new MockMultipartFile(
+            return new InMemoryMultipartFile(
                     "fileInput",
                     filename,
                     MediaType.APPLICATION_PDF_VALUE,
@@ -223,7 +225,7 @@ class CropControllerTest {
         @DisplayName(
                 "Should successfully crop PDF using PDFBox when removeDataOutsideCrop is false")
         void shouldCropPdfSuccessfullyWithPDFBox() throws IOException {
-            MockMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
+            InMemoryMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
             CropPdfForm request =
                     new CropRequestBuilder()
                             .withFile(testFile)
@@ -260,7 +262,7 @@ class CropControllerTest {
         @DisplayName("Should handle various coordinate sets correctly")
         void shouldHandleVariousCoordinates(float x, float y, float width, float height)
                 throws IOException {
-            MockMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
+            InMemoryMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
             CropPdfForm request =
                     new CropRequestBuilder()
                             .withFile(testFile)
@@ -289,7 +291,7 @@ class CropControllerTest {
         @Test
         @DisplayName("Should reject a page selection that matches no page")
         void shouldRejectEmptyPageSelection() throws IOException {
-            MockMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
+            InMemoryMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
             CropPdfForm request =
                     new CropRequestBuilder()
                             .withFile(testFile)
@@ -324,7 +326,7 @@ class CropControllerTest {
         @Test
         @DisplayName("Should auto-crop PDF with content successfully")
         void shouldAutoCropPdfSuccessfully() throws IOException {
-            MockMultipartFile testFile =
+            InMemoryMultipartFile testFile =
                     autoCropPdfFactory.createPdfWithCenteredContent(
                             "test_autocrop.pdf", "Test Content for Auto Crop");
             CropPdfForm request =
@@ -356,7 +358,7 @@ class CropControllerTest {
         @Test
         @DisplayName("Should handle PDF with minimal content")
         void shouldHandleMinimalContentPdf() throws IOException {
-            MockMultipartFile testFile =
+            InMemoryMultipartFile testFile =
                     autoCropPdfFactory.createPdfWithContent("minimal.pdf", "X");
             CropPdfForm request =
                     new CropRequestBuilder().withFile(testFile).withAutoCrop(true).build();
@@ -610,8 +612,8 @@ class CropControllerTest {
         @Test
         @DisplayName("Should throw exception for corrupt PDF file")
         void shouldThrowExceptionForCorruptPdf() throws IOException {
-            MockMultipartFile corruptFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile corruptFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "corrupt.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -637,7 +639,7 @@ class CropControllerTest {
         @Test
         @DisplayName("Should throw exception when coordinates are missing for manual crop")
         void shouldThrowExceptionForMissingCoordinates() throws IOException {
-            MockMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
+            InMemoryMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
             CropPdfForm request =
                     new CropRequestBuilder().withFile(testFile).withAutoCrop(false).build();
 
@@ -650,7 +652,7 @@ class CropControllerTest {
         @Test
         @DisplayName("Should handle negative coordinates gracefully")
         void shouldHandleNegativeCoordinates() throws IOException {
-            MockMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
+            InMemoryMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
             CropPdfForm request =
                     new CropRequestBuilder()
                             .withFile(testFile)
@@ -674,7 +676,7 @@ class CropControllerTest {
         @Test
         @DisplayName("Should reject zero width or height instead of blanking the pages")
         void shouldRejectZeroDimensions() throws IOException {
-            MockMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
+            InMemoryMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
             CropPdfForm request =
                     new CropRequestBuilder()
                             .withFile(testFile)
@@ -706,7 +708,7 @@ class CropControllerTest {
         @Test
         @DisplayName("Should produce PDF with correct dimensions after crop")
         void shouldProducePdfWithCorrectDimensions() throws IOException {
-            MockMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
+            InMemoryMultipartFile testFile = pdfFactory.createStandardPdf("test.pdf");
             float expectedWidth = 400f;
             float expectedHeight = 500f;
 
@@ -742,7 +744,7 @@ class CropControllerTest {
         void shouldHandleDifferentPageSizes(String filename, String pageSizeName)
                 throws IOException {
             PDRectangle pageSize = getPageSize(pageSizeName);
-            MockMultipartFile testFile = pdfFactory.createPdfWithSize(filename, pageSize);
+            InMemoryMultipartFile testFile = pdfFactory.createPdfWithSize(filename, pageSize);
 
             CropPdfForm request =
                     new CropRequestBuilder()
@@ -774,7 +776,7 @@ class CropControllerTest {
         @Test
         @DisplayName("Only the selected page is cropped; the rest keep their original size")
         void shouldCropOnlySelectedPage() throws IOException {
-            MockMultipartFile testFile = pdfFactory.createMultiPagePdf("multi.pdf", 3);
+            InMemoryMultipartFile testFile = pdfFactory.createMultiPagePdf("multi.pdf", 3);
             CropPdfForm request =
                     new CropRequestBuilder()
                             .withFile(testFile)
@@ -817,7 +819,7 @@ class CropControllerTest {
         @Test
         @DisplayName("Legacy clients that omit pageNumbers still crop every page")
         void shouldCropAllPagesWhenPageNumbersOmitted() throws IOException {
-            MockMultipartFile testFile = pdfFactory.createMultiPagePdf("multi.pdf", 3);
+            InMemoryMultipartFile testFile = pdfFactory.createMultiPagePdf("multi.pdf", 3);
             CropPdfForm request =
                     new CropRequestBuilder()
                             .withFile(testFile)

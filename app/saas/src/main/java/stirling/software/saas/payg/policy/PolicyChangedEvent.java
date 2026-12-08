@@ -1,6 +1,6 @@
 package stirling.software.saas.payg.policy;
 
-import org.springframework.context.ApplicationEvent;
+import java.util.EventObject;
 
 /**
  * Fires after a successful admin write to a {@code pricing_policy*} or {@code
@@ -11,7 +11,7 @@ import org.springframework.context.ApplicationEvent;
  * <p>{@code payload} is informational only ({@code "create:42"}, {@code "setDefault:7"}, etc.) —
  * the invalidation strategy is "blow the whole cache" regardless of what changed.
  */
-public class PolicyChangedEvent extends ApplicationEvent {
+public class PolicyChangedEvent extends EventObject {
 
     private static final long serialVersionUID = 1L;
 

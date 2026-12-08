@@ -5,14 +5,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("RotatePDFRequest")
 class RotatePDFRequestTest {
 
     private static MultipartFile file() {
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", "in.pdf", "application/pdf", new byte[] {1, 2, 3});
     }
 

@@ -14,10 +14,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.io.DefaultResourceLoader;
-import org.springframework.core.io.Resource;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.io.DefaultResourceLoader;
+import stirling.software.common.io.Resource;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 /**
  * Gap-coverage tests for {@link GeneralUtils}. Targets the public methods NOT already exercised by
@@ -214,7 +215,8 @@ class GeneralUtilsGapTest {
         void convertWritesContent() throws IOException {
             byte[] content = "hello world".getBytes(StandardCharsets.UTF_8);
             MultipartFile mf =
-                    new MockMultipartFile("file", "input.bin", "application/octet-stream", content);
+                    new InMemoryMultipartFile(
+                            "file", "input.bin", "application/octet-stream", content);
 
             File out = GeneralUtils.convertMultipartFileToFile(mf);
             try {
@@ -229,7 +231,7 @@ class GeneralUtilsGapTest {
         @DisplayName("convertMultipartFileToFile handles empty input")
         void convertEmpty() throws IOException {
             MultipartFile mf =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "empty.bin", "application/octet-stream", new byte[0]);
 
             File out = GeneralUtils.convertMultipartFileToFile(mf);
@@ -245,7 +247,8 @@ class GeneralUtilsGapTest {
         @DisplayName("multipartToFile writes content to a .pdf temp file")
         void multipartToFileWritesContent() throws IOException {
             byte[] content = "%PDF-1.7 minimal".getBytes(StandardCharsets.UTF_8);
-            MultipartFile mf = new MockMultipartFile("file", "doc.pdf", "application/pdf", content);
+            MultipartFile mf =
+                    new InMemoryMultipartFile("file", "doc.pdf", "application/pdf", content);
 
             File out = GeneralUtils.multipartToFile(mf);
             try {

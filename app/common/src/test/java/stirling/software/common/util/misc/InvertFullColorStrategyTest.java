@@ -21,12 +21,12 @@ import org.apache.pdfbox.pdmodel.graphics.color.PDColor;
 import org.apache.pdfbox.pdmodel.graphics.color.PDDeviceRGB;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
+import stirling.software.common.io.InputStreamResource;
 import stirling.software.common.model.api.misc.ReplaceAndInvert;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 class InvertFullColorStrategyTest {
 
@@ -58,7 +58,7 @@ class InvertFullColorStrategyTest {
         // Create a simple PDF document for testing
         byte[] pdfBytes = createSimplePdfWithRectangle();
         MultipartFile mockPdfFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "file", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         // Create the strategy instance

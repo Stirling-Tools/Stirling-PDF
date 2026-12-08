@@ -1,5 +1,7 @@
 package stirling.software.saas.accountlink;
 
+import stirling.software.saas.test.TestAuth;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -17,10 +19,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.saas.test.MockHttpServletRequest;
+import stirling.software.common.web.StreamingResponseBody;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -102,7 +104,7 @@ class InstanceAiSharingTest {
     @Test
     void sharingOffRefusesBeforeTheEngineIsEverDialled() throws Exception {
         ResponseEntity<StreamingResponseBody> reply =
-                controller(false).get(capabilitiesRequest(), instance(), "user-1");
+                TestAuth.as(instance(), () -> controller(false).get(capabilitiesRequest(), "user-1"));
 
         assertThat(reply.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
         assertThat(bodyText(reply)).contains("sharing is not enabled");
@@ -113,7 +115,7 @@ class InstanceAiSharingTest {
 
     @Test
     void sharingOnForwardsAsBefore() throws Exception {
-        ResponseEntity<?> reply = controller(true).get(capabilitiesRequest(), instance(), "user-1");
+        ResponseEntity<?> reply = TestAuth.as(instance(), () -> controller(true).get(capabilitiesRequest(), "user-1"));
 
         assertThat(reply.getStatusCode().value()).isEqualTo(200);
         assertThat(engineCalls.get()).isEqualTo(1);
@@ -126,7 +128,7 @@ class InstanceAiSharingTest {
                 .when(usageService)
                 .recordCall(anyLong(), anyLong(), anyString());
 
-        ResponseEntity<?> reply = controller(true).get(capabilitiesRequest(), instance(), "user-1");
+        ResponseEntity<?> reply = TestAuth.as(instance(), () -> controller(true).get(capabilitiesRequest(), "user-1"));
 
         assertThat(reply.getStatusCode().value()).isEqualTo(200);
         assertThat(engineCalls.get()).isEqualTo(1);

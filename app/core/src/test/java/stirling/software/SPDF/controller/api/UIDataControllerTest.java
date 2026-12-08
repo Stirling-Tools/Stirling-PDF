@@ -11,12 +11,12 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.io.DefaultResourceLoader;
-import org.springframework.http.ResponseEntity;
 
 import stirling.software.SPDF.service.SharedSignatureService;
 import stirling.software.common.configuration.RuntimePathConfig;
+import stirling.software.common.io.DefaultResourceLoader;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.ResponseEntity;
 
 import tools.jackson.databind.ObjectMapper;
 

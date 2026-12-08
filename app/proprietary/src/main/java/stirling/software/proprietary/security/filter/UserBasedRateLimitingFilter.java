@@ -3,15 +3,10 @@ package stirling.software.proprietary.security.filter;
 import java.io.IOException;
 import java.time.Duration;
 
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
+import io.quarkus.arc.properties.UnlessBuildProperty;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,13 +16,18 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.RateLimitStore;
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.GrantedAuthority;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.OncePerRequestFilter;
 
 /**
  * Per-role daily POST quota, counted through {@link RateLimitStore} so a cluster enforces one quota
  * across every node. Refill is greedy, per that contract, not all-at-once every 24h.
  */
-@Component
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @Slf4j
 public class UserBasedRateLimitingFilter extends OncePerRequestFilter {
 
@@ -37,7 +37,7 @@ public class UserBasedRateLimitingFilter extends OncePerRequestFilter {
     private final RateLimitStore rateLimitStore;
 
     public UserBasedRateLimitingFilter(
-            @Qualifier("rateLimit") boolean rateLimit, RateLimitStore rateLimitStore) {
+            @Named("rateLimit") boolean rateLimit, RateLimitStore rateLimitStore) {
         this.rateLimit = rateLimit;
         this.rateLimitStore = rateLimitStore;
     }

@@ -39,9 +39,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
@@ -50,9 +47,12 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 
 import stirling.software.SPDF.model.api.misc.AutoSplitPdfRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -151,7 +151,7 @@ class AutoSplitPdfControllerTest {
     private static AutoSplitPdfRequest request(byte[] pdfBytes, Boolean duplex) {
         AutoSplitPdfRequest req = new AutoSplitPdfRequest();
         req.setFileInput(
-                new org.springframework.mock.web.MockMultipartFile(
+                new stirling.software.common.web.InMemoryMultipartFile(
                         "fileInput", "input.pdf", "application/pdf", pdfBytes));
         req.setDuplexMode(duplex);
         return req;
@@ -588,7 +588,7 @@ class AutoSplitPdfControllerTest {
 
             AutoSplitPdfRequest req = new AutoSplitPdfRequest();
             req.setFileInput(
-                    new org.springframework.mock.web.MockMultipartFile(
+                    new stirling.software.common.web.InMemoryMultipartFile(
                             "fileInput", "myfile", "application/pdf", pdf));
             req.setDuplexMode(false);
 

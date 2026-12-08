@@ -6,10 +6,10 @@ import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+
+import jakarta.inject.Inject;
+
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * Exercises {@link JpaSourceDocCounter} against a real (H2) database so the daily-aggregate query
@@ -17,7 +17,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
  * not just asserted against a mock. The unit-level window math lives in {@link
  * InProcessSourceDocCounterTest}.
  */
-@DataJpaTest
+@JpaTest
 class JpaSourceDocCounterDbTest {
 
     // Pinned "now" so seeding and statsFor agree regardless of when the test runs (no hour-tick
@@ -25,8 +25,8 @@ class JpaSourceDocCounterDbTest {
     private static final Instant NOW = Instant.parse("2026-06-30T12:00:00Z");
     private static final long NOW_HOUR = NOW.getEpochSecond() / 3600;
 
-    @Autowired private SourceDocCountRepository repository;
-    @Autowired private SourceDocTotalRepository totalRepository;
+    @Inject private SourceDocCountRepository repository;
+    @Inject private SourceDocTotalRepository totalRepository;
 
     private JpaSourceDocCounter counter() {
         return new JpaSourceDocCounter(repository, totalRepository, () -> NOW);
@@ -86,8 +86,4 @@ class JpaSourceDocCounterDbTest {
     void aSourceWithNoRecordedDocsIsZero() {
         assertEquals(DocStats.ZERO, counter().statsFor(List.of("unknown")).get("unknown"));
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage
-    static class TestApp {}
 }

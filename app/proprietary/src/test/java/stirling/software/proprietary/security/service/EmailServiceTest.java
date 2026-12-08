@@ -14,8 +14,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.mail.BodyPart;
 import jakarta.mail.MessagingException;
@@ -26,6 +24,8 @@ import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.proprietary.mail.JavaMailSender;
 import stirling.software.proprietary.security.model.api.Email;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,7 +42,7 @@ public class EmailServiceTest {
     @InjectMocks private EmailService emailService;
 
     @Test
-    void testSendEmailWithAttachment() throws MessagingException {
+    void testSendEmailWithAttachment() throws Exception {
         // Mock the values returned by ApplicationProperties
         when(applicationProperties.getMail()).thenReturn(mailProperties);
         when(mailProperties.getFrom()).thenReturn("no-reply@stirling-software.com");
@@ -56,6 +56,8 @@ public class EmailServiceTest {
 
         // Mock MultipartFile behavior
         when(fileInput.getOriginalFilename()).thenReturn("testFile.txt");
+        // The helper buffers the attachment up front, unlike Spring's lazy source
+        when(fileInput.getInputStream()).thenReturn(new java.io.ByteArrayInputStream(new byte[0]));
 
         // Mock MimeMessage
         MimeMessage mimeMessage = mock(MimeMessage.class);

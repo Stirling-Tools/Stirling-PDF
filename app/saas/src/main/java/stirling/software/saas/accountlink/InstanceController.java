@@ -1,22 +1,22 @@
 package stirling.software.saas.accountlink;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import stirling.software.common.annotations.api.HiddenApi;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.Authentication;
+import jakarta.transaction.Transactional;
 
-import io.swagger.v3.oas.annotations.Hidden;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -49,10 +49,11 @@ import stirling.software.saas.repository.SaasTeamExtensionsRepository;
  * <p>Gated behind {@code stirling.billing.account-link.enabled}: off → beans absent → 404.
  */
 @Slf4j
-@Hidden
-@RestController
-@RequestMapping("/api/v1/instance")
-@Profile("saas")
+@HiddenApi
+
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/instance")
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.billing.account-link.enabled", havingValue = "true")
 public class InstanceController {
 
@@ -115,9 +116,11 @@ public class InstanceController {
             long prepaidRemainingUnits,
             Integer fleetUserLimit) {}
 
-    @GetMapping("/whoami")
-    @PreAuthorize("hasRole('LINKED_INSTANCE')")
-    public ResponseEntity<WhoAmIResponse> whoami(Authentication auth) {
+    @GET
+    @Path("/whoami")
+    @RolesAllowed({"ROLE_LINKED_INSTANCE"})
+    public ResponseEntity<WhoAmIResponse> whoami() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (!(auth instanceof LinkedInstanceAuthenticationToken token)) {
             // Belt-and-braces: hasRole already guarantees this, but never leak a non-instance
             // principal.
@@ -131,9 +134,11 @@ public class InstanceController {
      * session logs itself out. Called by the proprietary backend on local unlink so the SaaS row
      * gets {@code revoked_at} set; idempotent (already-revoked → still 204).
      */
-    @PostMapping("/revoke-self")
-    @PreAuthorize("hasRole('LINKED_INSTANCE')")
-    public ResponseEntity<Void> revokeSelf(Authentication auth) {
+    @POST
+    @Path("/revoke-self")
+    @RolesAllowed({"ROLE_LINKED_INSTANCE"})
+    public ResponseEntity<Void> revokeSelf() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (!(auth instanceof LinkedInstanceAuthenticationToken token)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
@@ -141,10 +146,12 @@ public class InstanceController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/entitlement")
-    @PreAuthorize("hasRole('LINKED_INSTANCE')")
-    @Transactional(readOnly = true)
-    public ResponseEntity<EntitlementResponse> entitlement(Authentication auth) {
+    @GET
+    @Path("/entitlement")
+    @RolesAllowed({"ROLE_LINKED_INSTANCE"})
+    @ReadOnlyTransactional
+    public ResponseEntity<EntitlementResponse> entitlement() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (!(auth instanceof LinkedInstanceAuthenticationToken token)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
@@ -175,11 +182,12 @@ public class InstanceController {
      * returns the fresh entitlement — so one round-trip both reports usage and refreshes the gate
      * state.
      */
-    @PostMapping("/sync")
-    @PreAuthorize("hasRole('LINKED_INSTANCE')")
+    @POST
+    @Path("/sync")
+    @RolesAllowed({"ROLE_LINKED_INSTANCE"})
     @Transactional
-    public ResponseEntity<EntitlementResponse> sync(
-            Authentication auth, @RequestBody UsageSyncRequest req) {
+    public ResponseEntity<EntitlementResponse> sync(UsageSyncRequest req) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (!(auth instanceof LinkedInstanceAuthenticationToken token)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

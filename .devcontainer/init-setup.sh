@@ -12,7 +12,7 @@ set -e
 # Instructions for future developers:
 #
 # - To start the application, use:
-#     ./gradlew bootRun --no-daemon -Dspring-boot.run.fork=true -Dserver.address=0.0.0.0
+#     ./gradlew :stirling-pdf:runApp --no-daemon
 #
 # - To run tests, use:
 #     ./gradlew test
@@ -59,7 +59,7 @@ echo "=================================================================="
 echo "Available commands:"
 echo ""
 echo "  To start the application: "
-echo -e "\e[34m    gradle bootRun\e[0m"
+echo -e "\e[34m    gradle :stirling-pdf:runApp\e[0m"
 echo ""
 echo "  To run tests: "
 echo -e "\e[34m    gradle test\e[0m"

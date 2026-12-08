@@ -21,20 +21,20 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.converters.SvgToPdfRequest;
 import stirling.software.SPDF.utils.SvgToPdf;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.SvgSanitizer;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class ConvertSvgToPDFTest {
@@ -88,7 +88,7 @@ class ConvertSvgToPDFTest {
     @Test
     void convertSvgToPdf_emptyFilesArrayReturnsBadRequest() {
         SvgToPdfRequest request = new SvgToPdfRequest();
-        request.setFileInput(new MockMultipartFile[0]);
+        request.setFileInput(new InMemoryMultipartFile[0]);
 
         ResponseEntity<Resource> response = controller.convertSvgToPdf(request);
 
@@ -97,11 +97,12 @@ class ConvertSvgToPDFTest {
 
     @Test
     void convertSvgToPdf_nonSvgFileSkipped() throws IOException {
-        MockMultipartFile txtFile =
-                new MockMultipartFile("fileInput", "test.txt", "text/plain", "content".getBytes());
+        InMemoryMultipartFile txtFile =
+                new InMemoryMultipartFile(
+                        "fileInput", "test.txt", "text/plain", "content".getBytes());
 
         SvgToPdfRequest request = new SvgToPdfRequest();
-        request.setFileInput(new MockMultipartFile[] {txtFile});
+        request.setFileInput(new InMemoryMultipartFile[] {txtFile});
         request.setCombineIntoSinglePdf(false);
 
         ResponseEntity<Resource> response = controller.convertSvgToPdf(request);
@@ -113,11 +114,11 @@ class ConvertSvgToPDFTest {
 
     @Test
     void convertSvgToPdf_emptyFileSkipped() throws IOException {
-        MockMultipartFile emptyFile =
-                new MockMultipartFile("fileInput", "test.svg", "image/svg+xml", new byte[0]);
+        InMemoryMultipartFile emptyFile =
+                new InMemoryMultipartFile("fileInput", "test.svg", "image/svg+xml", new byte[0]);
 
         SvgToPdfRequest request = new SvgToPdfRequest();
-        request.setFileInput(new MockMultipartFile[] {emptyFile});
+        request.setFileInput(new InMemoryMultipartFile[] {emptyFile});
         request.setCombineIntoSinglePdf(false);
 
         ResponseEntity<Resource> response = controller.convertSvgToPdf(request);
@@ -132,11 +133,11 @@ class ConvertSvgToPDFTest {
         byte[] pdfBytes = "pdf-output".getBytes();
         byte[] processedPdf = "processed-pdf".getBytes();
 
-        MockMultipartFile svgFile =
-                new MockMultipartFile("fileInput", "drawing.svg", "image/svg+xml", svgContent);
+        InMemoryMultipartFile svgFile =
+                new InMemoryMultipartFile("fileInput", "drawing.svg", "image/svg+xml", svgContent);
 
         SvgToPdfRequest request = new SvgToPdfRequest();
-        request.setFileInput(new MockMultipartFile[] {svgFile});
+        request.setFileInput(new InMemoryMultipartFile[] {svgFile});
         request.setCombineIntoSinglePdf(false);
 
         when(svgSanitizer.sanitize(svgContent)).thenReturn(sanitizedSvg);
@@ -176,13 +177,13 @@ class ConvertSvgToPDFTest {
         byte[] combinedPdf = "combined-pdf".getBytes();
         byte[] processedPdf = "processed-combined".getBytes();
 
-        MockMultipartFile svgFile1 =
-                new MockMultipartFile("fileInput", "a.svg", "image/svg+xml", svgContent1);
-        MockMultipartFile svgFile2 =
-                new MockMultipartFile("fileInput", "b.svg", "image/svg+xml", svgContent2);
+        InMemoryMultipartFile svgFile1 =
+                new InMemoryMultipartFile("fileInput", "a.svg", "image/svg+xml", svgContent1);
+        InMemoryMultipartFile svgFile2 =
+                new InMemoryMultipartFile("fileInput", "b.svg", "image/svg+xml", svgContent2);
 
         SvgToPdfRequest request = new SvgToPdfRequest();
-        request.setFileInput(new MockMultipartFile[] {svgFile1, svgFile2});
+        request.setFileInput(new InMemoryMultipartFile[] {svgFile1, svgFile2});
         request.setCombineIntoSinglePdf(true);
 
         when(svgSanitizer.sanitize(svgContent1)).thenReturn(sanitizedSvg1);
@@ -216,11 +217,11 @@ class ConvertSvgToPDFTest {
 
     @Test
     void convertSvgToPdf_nullFilenameSkipped() throws IOException {
-        MockMultipartFile nullNameFile =
-                new MockMultipartFile("fileInput", null, "image/svg+xml", "svg".getBytes());
+        InMemoryMultipartFile nullNameFile =
+                new InMemoryMultipartFile("fileInput", null, "image/svg+xml", "svg".getBytes());
 
         SvgToPdfRequest request = new SvgToPdfRequest();
-        request.setFileInput(new MockMultipartFile[] {nullNameFile});
+        request.setFileInput(new InMemoryMultipartFile[] {nullNameFile});
         request.setCombineIntoSinglePdf(false);
 
         ResponseEntity<Resource> response = controller.convertSvgToPdf(request);
@@ -231,11 +232,11 @@ class ConvertSvgToPDFTest {
     @Test
     void convertSvgToPdf_sanitizationFailureSkipsFile() throws IOException {
         byte[] svgContent = "<svg>bad</svg>".getBytes();
-        MockMultipartFile svgFile =
-                new MockMultipartFile("fileInput", "bad.svg", "image/svg+xml", svgContent);
+        InMemoryMultipartFile svgFile =
+                new InMemoryMultipartFile("fileInput", "bad.svg", "image/svg+xml", svgContent);
 
         SvgToPdfRequest request = new SvgToPdfRequest();
-        request.setFileInput(new MockMultipartFile[] {svgFile});
+        request.setFileInput(new InMemoryMultipartFile[] {svgFile});
         request.setCombineIntoSinglePdf(false);
 
         when(svgSanitizer.sanitize(svgContent)).thenThrow(new IOException("sanitization error"));

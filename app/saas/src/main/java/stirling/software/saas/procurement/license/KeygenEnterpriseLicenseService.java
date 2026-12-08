@@ -1,5 +1,9 @@
 package stirling.software.saas.procurement.license;
 
+import jakarta.enterprise.inject.Typed;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -12,9 +16,7 @@ import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
+import stirling.software.common.annotations.ConditionalOnProperty;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -35,8 +37,9 @@ import tools.jackson.databind.ObjectMapper;
  * licence key returned is stored on the deal as its {@code license_ref}.
  */
 @Slf4j
-@Service
-@Profile("saas")
+@ApplicationScoped
+@Typed(KeygenEnterpriseLicenseService.class)
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.keygen.enabled", havingValue = "true")
 public class KeygenEnterpriseLicenseService implements EnterpriseLicenseService {
 

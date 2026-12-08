@@ -8,14 +8,11 @@ import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.regex.Pattern;
 
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.config.BeanDefinition;
-import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
-import org.springframework.core.type.filter.RegexPatternTypeFilter;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import stirling.software.SPDF.testutil.ClassScanner;
 
 /**
  * A documented {@code @Schema} default must be what the API really uses when the field is omitted.
@@ -31,13 +28,10 @@ class SchemaDefaultsMatchModelsTest {
 
     @Test
     void everyDocumentedDefaultIsTheFieldsInitialValue() throws Exception {
-        ClassPathScanningCandidateComponentProvider scanner =
-                new ClassPathScanningCandidateComponentProvider(false);
-        scanner.addIncludeFilter(new RegexPatternTypeFilter(Pattern.compile(".*")));
         Set<String> mismatches = new TreeSet<>();
         for (String pkg : PACKAGES) {
-            for (BeanDefinition definition : scanner.findCandidateComponents(pkg)) {
-                Object instance = instantiate(definition.getBeanClassName());
+            for (Class<?> candidate : ClassScanner.classesIn(pkg)) {
+                Object instance = instantiate(candidate.getName());
                 if (instance != null) {
                     collect(instance, mismatches);
                 }

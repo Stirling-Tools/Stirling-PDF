@@ -3,12 +3,12 @@ package stirling.software.proprietary.mcp.tools;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MediaTypeFactory;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.McpTool;
 import stirling.software.proprietary.mcp.McpToolAnnotations;
@@ -19,7 +19,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Returns a stored file inline as base64, for clients that cannot open a link. */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class StirlingDownloadTool implements McpTool {
 

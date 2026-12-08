@@ -4,14 +4,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
+import io.quarkus.runtime.StartupEvent;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.Order;
 import stirling.software.proprietary.access.model.DefaultAccessPolicy;
 import stirling.software.proprietary.access.model.OwnerScope;
 import stirling.software.proprietary.integration.model.IntegrationConfig;
@@ -42,7 +43,7 @@ import tools.jackson.databind.ObjectMapper;
  * team, server-scoped otherwise (single-operator self-hosted).
  */
 @Slf4j
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class EmbeddedS3CredentialMigration {
 
@@ -68,8 +69,7 @@ public class EmbeddedS3CredentialMigration {
     // its own idempotent commit (dedup by credential key), so a crash mid-run just re-runs next
     // boot; the completion marker below is written only once the whole pass succeeds.
     @Order(1)
-    @EventListener(ApplicationReadyEvent.class)
-    public void migrate() {
+    public void migrate(@Observes StartupEvent startupEvent) {
         if (completedMigrations.isDone(MIGRATION_ID)) {
             return;
         }

@@ -29,15 +29,10 @@ import org.bouncycastle.openssl.jcajce.JceOpenSSLPKCS8DecryptorProviderBuilder;
 import org.bouncycastle.openssl.jcajce.JcePEMDecryptorProviderBuilder;
 import org.bouncycastle.operator.InputDecryptorProvider;
 import org.bouncycastle.pkcs.PKCS8EncryptedPrivateKeyInfo;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,6 +40,12 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.LicenseServiceInterface;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+import stirling.software.proprietary.data.TransactionSynchronization;
+import stirling.software.proprietary.data.TransactionSynchronizationManager;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.crypto.StorageEncryptionErrors;
@@ -79,7 +80,7 @@ import tools.jackson.databind.ObjectMapper;
  * <p>Delegates file storage to FileStorageService/StorageProvider and integrates with the file
  * sharing infrastructure.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
 @Transactional
@@ -96,7 +97,7 @@ public class WorkflowSessionService {
     private final CertificateSubmissionValidator certificateSubmissionValidator;
     private final LicenseServiceInterface licenseService;
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final ApplicationEventPublisher eventPublisher;
+    private final Event<Object> eventPublisher;
 
     /**
      * Personal account certificates require a paid entitlement; organization certificates do not.
@@ -166,7 +167,7 @@ public class WorkflowSessionService {
     }
 
     /** Locks a session for the remainder of the caller's transaction. */
-    @Transactional(propagation = Propagation.MANDATORY)
+    @Transactional(Transactional.TxType.MANDATORY)
     public WorkflowSession lockSession(String sessionId) {
         return workflowSessionRepository
                 .findBySessionIdForUpdate(sessionId)
@@ -177,7 +178,7 @@ public class WorkflowSessionService {
     }
 
     /** Locks an owner's session before checking whether it can still be changed. */
-    @Transactional(propagation = Propagation.MANDATORY)
+    @Transactional(Transactional.TxType.MANDATORY)
     public WorkflowSession lockActiveSessionForOwner(String sessionId, User owner) {
         WorkflowSession session = lockSession(sessionId);
         if (!session.getOwner().equals(owner)) {
@@ -191,7 +192,7 @@ public class WorkflowSessionService {
     /**
      * Resolves a token under the same session lock used by authenticated signing and finalization.
      */
-    @Transactional(propagation = Propagation.MANDATORY)
+    @Transactional(Transactional.TxType.MANDATORY)
     public WorkflowParticipant lockParticipantByToken(String token) {
         String sessionId =
                 workflowParticipantRepository
@@ -436,7 +437,7 @@ public class WorkflowSessionService {
             workflowParticipantRepository.save(participant);
         }
         if (!invited.isEmpty()) {
-            eventPublisher.publishEvent(
+            eventPublisher.fire(
                     new SigningInvitationEvent(
                             session.getSessionId(),
                             invited.stream().map(WorkflowParticipant::getId).toList()));
@@ -480,7 +481,7 @@ public class WorkflowSessionService {
     }
 
     /** Retrieves a workflow session by session ID. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public WorkflowSession getSession(String sessionId) {
         return workflowSessionRepository
                 .findBySessionId(sessionId)
@@ -492,7 +493,7 @@ public class WorkflowSessionService {
     }
 
     /** Retrieves a workflow session with authorization check. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public WorkflowSession getSessionForOwner(String sessionId, User owner) {
         WorkflowSession session = getSession(sessionId);
         if (!session.getOwner().equals(owner)) {
@@ -503,7 +504,7 @@ public class WorkflowSessionService {
     }
 
     /** Retrieves a workflow session with participants eagerly loaded for finalization. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public WorkflowSession getSessionWithParticipants(String sessionId) {
         return workflowSessionRepository
                 .findBySessionIdWithParticipants(sessionId)
@@ -515,7 +516,7 @@ public class WorkflowSessionService {
     }
 
     /** Retrieves a workflow session with participants, with authorization check. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public WorkflowSession getSessionWithParticipantsForOwner(String sessionId, User owner) {
         WorkflowSession session = getSessionWithParticipants(sessionId);
         if (!session.getOwner().equals(owner)) {
@@ -526,13 +527,13 @@ public class WorkflowSessionService {
     }
 
     /** Lists all workflow sessions owned by a user. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<WorkflowSession> listUserSessions(User owner) {
         return workflowSessionRepository.findByOwnerOrderByCreatedAtDesc(owner);
     }
 
     /** Lists active workflow sessions for a user. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<WorkflowSession> listActiveSessions(User owner) {
         return workflowSessionRepository.findActiveSessionsByOwner(owner);
     }
@@ -646,13 +647,13 @@ public class WorkflowSessionService {
         session.setFinalized(true);
         session.setStatus(WorkflowStatus.COMPLETED);
         workflowSessionRepository.save(session);
-        eventPublisher.publishEvent(new SigningCompletionEvent(sessionId));
+        eventPublisher.fire(new SigningCompletionEvent(sessionId));
 
         log.info("Finalized workflow session {}", sessionId);
     }
 
     /** Retrieves the processed file data for a workflow session. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public byte[] getProcessedFile(String sessionId, User owner) throws IOException {
         WorkflowSession session = getSessionForOwner(sessionId, owner);
 
@@ -683,7 +684,7 @@ public class WorkflowSessionService {
      * the link in the completion email delivers it, otherwise the original. Resolves the token in
      * its own transaction because the participant's session is lazy and open-in-view is off.
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public ParticipantDocument getParticipantDocument(String shareToken) throws IOException {
         WorkflowParticipant participant =
                 workflowParticipantRepository
@@ -711,7 +712,7 @@ public class WorkflowSessionService {
     public record ParticipantDocument(byte[] content, String filename) {}
 
     /** Retrieves the original file data for a workflow session. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public byte[] getOriginalFile(String sessionId) throws IOException {
         WorkflowSession session = getSession(sessionId);
         if (session.getOriginalFile() == null) {
@@ -786,7 +787,7 @@ public class WorkflowSessionService {
      * @param user The participant user
      * @return List of sign request summaries
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<stirling.software.proprietary.workflow.dto.SignRequestSummaryDTO> listSignRequests(
             User user) {
         List<WorkflowParticipant> participations =
@@ -896,7 +897,7 @@ public class WorkflowSessionService {
      * @param user The participant user
      * @return PDF document bytes
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public byte[] getSignRequestDocument(String sessionId, User user) {
         WorkflowSession session = getSession(sessionId);
         requireUnexpiredAccess(getParticipantForUser(session, user));
@@ -1107,7 +1108,7 @@ public class WorkflowSessionService {
         // 5. Update participant status
         participant.setStatus(ParticipantStatus.SIGNED);
         workflowParticipantRepository.save(participant);
-        eventPublisher.publishEvent(new SigningResponseEvent(participant.getId(), null));
+        eventPublisher.fire(new SigningResponseEvent(participant.getId(), null));
 
         log.info(
                 "User {} signed document in session {} - certificate and signature data stored",
@@ -1129,7 +1130,7 @@ public class WorkflowSessionService {
 
         participant.setStatus(ParticipantStatus.DECLINED);
         workflowParticipantRepository.save(participant); // updatedAt is auto-updated
-        eventPublisher.publishEvent(new SigningResponseEvent(participant.getId(), null));
+        eventPublisher.fire(new SigningResponseEvent(participant.getId(), null));
 
         log.info("User {} declined sign request for session {}", user.getUsername(), sessionId);
     }

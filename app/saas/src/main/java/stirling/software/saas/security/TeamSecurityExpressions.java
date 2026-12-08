@@ -1,12 +1,13 @@
 package stirling.software.saas.security;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,8 +25,9 @@ import stirling.software.proprietary.security.service.UserService;
  * principal. Only a principal that is not a {@link User} is looked up: a guest's raw Jwt via {@link
  * UserService#findBySupabaseId(UUID)}, a bare username via {@link UserService#findByUsername}.
  */
-@Component("teamSecurity")
-@Profile("saas")
+@ApplicationScoped
+@Named("teamSecurity")
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class TeamSecurityExpressions {
 

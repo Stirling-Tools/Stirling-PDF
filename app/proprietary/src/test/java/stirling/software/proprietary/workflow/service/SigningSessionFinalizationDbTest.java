@@ -19,41 +19,30 @@ import java.util.concurrent.TimeoutException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
-import org.springframework.http.HttpStatus;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
 
-import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.io.ByteArrayResource;
 import stirling.software.common.service.LicenseServiceInterface;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionTemplate;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.ShareAccessRole;
 import stirling.software.proprietary.storage.model.StoredFile;
 import stirling.software.proprietary.storage.provider.StorageProvider;
 import stirling.software.proprietary.storage.provider.StoredObject;
-import stirling.software.proprietary.storage.repository.StoredFileRepository;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
+import stirling.software.proprietary.testsupport.jpa.MockBean;
 import stirling.software.proprietary.workflow.dto.SignDocumentRequest;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
 import stirling.software.proprietary.workflow.model.WorkflowParticipant;
 import stirling.software.proprietary.workflow.model.WorkflowSession;
 import stirling.software.proprietary.workflow.model.WorkflowType;
-import stirling.software.proprietary.workflow.repository.WorkflowParticipantRepository;
 import stirling.software.proprietary.workflow.repository.WorkflowSessionRepository;
 
 import tools.jackson.databind.ObjectMapper;
@@ -62,27 +51,25 @@ import tools.jackson.databind.ObjectMapper;
  * Exercises commit, rollback and concurrent requests using real session rows and Spring
  * transactions.
  */
-@DataJpaTest(
-        showSql = false,
-        properties =
-                "spring.datasource.url=jdbc:h2:mem:signing-finalization;MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@JpaTest(
+        properties = {
+            "spring.datasource.url=jdbc:h2:mem:signing-finalization;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"
+        })
+@Transactional(Transactional.TxType.NOT_SUPPORTED)
 class SigningSessionFinalizationDbTest {
-    @Autowired private SigningSessionFinalizationService finalization;
-    @Autowired private WorkflowSessionService workflows;
-    @Autowired private WorkflowSessionRepository sessions;
-    @Autowired private EntityManager entityManager;
-    @Autowired private PlatformTransactionManager transactionManager;
-    @MockitoBean private SigningFinalizationService signer;
-    @MockitoBean private StorageProvider storage;
-    @MockitoBean private UserRepository users;
-    @MockitoBean private MetadataEncryptionService encryption;
-    @MockitoBean private CertificateSubmissionValidator validator;
-    @MockitoBean private LicenseServiceInterface license;
+    @Inject private SigningSessionFinalizationService finalization;
+    @Inject private WorkflowSessionService workflows;
+    @Inject private WorkflowSessionRepository sessions;
+    @Inject private EntityManager entityManager;
+    @Inject private PlatformTransactionManager transactionManager;
+    @MockBean private SigningFinalizationService signer;
+    @MockBean private StorageProvider storage;
+    @MockBean private UserRepository users;
+    @MockBean private MetadataEncryptionService encryption;
+    @MockBean private CertificateSubmissionValidator validator;
+    @MockBean private LicenseServiceInterface license;
 
-    @MockitoBean
-    private stirling.software.common.service.CustomPDFDocumentFactory pdfDocumentFactory;
+    @MockBean private stirling.software.common.service.CustomPDFDocumentFactory pdfDocumentFactory;
 
     private TransactionTemplate transactions;
     private User owner;
@@ -267,25 +254,8 @@ class SigningSessionFinalizationDbTest {
                 });
     }
 
-    @SpringBootConfiguration
-    @EntityScan("stirling.software.proprietary")
-    @EnableJpaRepositories(basePackageClasses = WorkflowParticipantRepository.class)
-    @Import({WorkflowSessionService.class, SigningSessionFinalizationService.class})
-    static class TestApp {
-        @Bean
-        StoredFileRepository storedFiles(EntityManager entityManager) {
-            return new JpaRepositoryFactory(entityManager)
-                    .getRepository(StoredFileRepository.class);
-        }
-
-        @Bean
-        ApplicationProperties properties() {
-            return new ApplicationProperties();
-        }
-
-        @Bean
-        ObjectMapper objectMapper() {
-            return new ObjectMapper();
-        }
+    @jakarta.enterprise.inject.Produces
+    static ObjectMapper objectMapper() {
+        return new ObjectMapper();
     }
 }

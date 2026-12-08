@@ -1,0 +1,3 @@
+stirling.software.common.configuration.SettingsConfigSourceProvider
+stirling.software.common.configuration.ProfilePropertiesConfigSourceFactory
+stirling.software.common.configuration.LoggingLevelConfigSourceFactory

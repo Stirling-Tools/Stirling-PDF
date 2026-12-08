@@ -13,15 +13,15 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.job.ResultFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MediaTypeFactory;
 import stirling.software.proprietary.policy.ledger.ProcessedLedger;
 import stirling.software.proprietary.policy.model.OutputSpec;
 import stirling.software.proprietary.policy.s3.S3Config;
@@ -52,7 +52,7 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
  * conditional-write support fall back to an existence check per candidate.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class S3OutputSink implements PolicyOutputSink {
 

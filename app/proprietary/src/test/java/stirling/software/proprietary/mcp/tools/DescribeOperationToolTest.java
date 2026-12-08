@@ -5,16 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.util.Optional;
 import java.util.Set;
 
+import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.web.method.HandlerMethod;
 
-import io.swagger.v3.oas.annotations.Operation;
+import jakarta.enterprise.inject.Instance;
 
+import stirling.software.common.web.mvc.HandlerMethod;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.catalog.McpToolCatalog;
 import stirling.software.proprietary.mcp.catalog.OperationCategory;
@@ -32,7 +33,7 @@ class DescribeOperationToolTest {
         @Operation(
                 summary = "Auto split",
                 description = "Splits only at QR divider sheets; otherwise use split-pages.")
-        public void split(org.springframework.web.multipart.MultipartFile fileInput) {}
+        public void split(stirling.software.common.web.MultipartFile fileInput) {}
     }
 
     @Test
@@ -48,9 +49,9 @@ class DescribeOperationToolTest {
                                 """);
         HandlerMethod handler =
                 new HandlerMethod(
-                        new SplitController(),
+                        SplitController.class,
                         SplitController.class.getMethod(
-                                "split", org.springframework.web.multipart.MultipartFile.class));
+                                "split", stirling.software.common.web.MultipartFile.class));
         OperationMeta meta =
                 new OperationMeta(
                         "auto-split-pdf",
@@ -63,8 +64,8 @@ class DescribeOperationToolTest {
                         handler);
         McpToolCatalog catalog = mock(McpToolCatalog.class);
         when(catalog.findByOperationId("auto-split-pdf")).thenReturn(Optional.of(meta));
-        ObjectProvider<McpToolCatalog> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(catalog);
+        Instance<McpToolCatalog> provider = mock(Instance.class);
+        stubAvailable(provider, catalog);
         DescribeOperationTool tool = new DescribeOperationTool(mapper, provider);
         ObjectNode args = mapper.createObjectNode().put("operation", "auto-split-pdf");
 

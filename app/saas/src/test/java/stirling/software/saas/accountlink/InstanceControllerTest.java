@@ -1,5 +1,7 @@
 package stirling.software.saas.accountlink;
 
+import stirling.software.saas.test.TestAuth;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -21,11 +23,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.AnonymousAuthenticationToken;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SimpleGrantedAuthority;
 
 import stirling.software.proprietary.billing.UnitCalcPolicy;
 import stirling.software.proprietary.service.UserLicenseSettingsService;
@@ -88,7 +90,7 @@ class InstanceControllerTest {
                 .thenReturn(snapshot(EntitlementState.WARNED, 90L, 1250L));
         when(pricingPolicyService.getEffectivePolicy(42L)).thenReturn(policy());
 
-        ResponseEntity<EntitlementResponse> resp = controller().entitlement(token);
+        ResponseEntity<EntitlementResponse> resp = TestAuth.as(token, () -> controller().entitlement());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
         EntitlementResponse body = resp.getBody();
@@ -122,7 +124,7 @@ class InstanceControllerTest {
         when(pricingPolicyService.getEffectivePolicy(42L)).thenReturn(policy);
 
         EntitlementResponse body =
-                controller().entitlement(new LinkedInstanceAuthenticationToken(1L, 42L)).getBody();
+                TestAuth.as(new LinkedInstanceAuthenticationToken(1L, 42L), () -> controller().entitlement()).getBody();
 
         assertThat(body).isNotNull();
         assertThat(body.automationStepLimit()).isEqualTo(limit != null && limit > 0 ? limit : 10);
@@ -136,7 +138,7 @@ class InstanceControllerTest {
                 .thenReturn(snapshot(EntitlementState.FULL, 0L, null));
         when(pricingPolicyService.getEffectivePolicy(7L)).thenReturn(policy());
 
-        ResponseEntity<EntitlementResponse> resp = controller().entitlement(token);
+        ResponseEntity<EntitlementResponse> resp = TestAuth.as(token, () -> controller().entitlement());
 
         EntitlementResponse body = resp.getBody();
         assertThat(body).isNotNull();
@@ -158,12 +160,12 @@ class InstanceControllerTest {
         SaasTeamExtensions free = new SaasTeamExtensions();
         free.setMaxSeats(UserLicenseSettingsService.DEFAULT_USER_LIMIT);
         when(teamExtensionsRepository.findByTeamId(9L)).thenReturn(Optional.of(free));
-        assertThat(controller().entitlement(token).getBody().licensedUsers()).isNull();
+        assertThat(TestAuth.as(token, () -> controller().entitlement()).getBody().licensedUsers()).isNull();
 
         SaasTeamExtensions purchased = new SaasTeamExtensions();
         purchased.setMaxSeats(300);
         when(teamExtensionsRepository.findByTeamId(9L)).thenReturn(Optional.of(purchased));
-        assertThat(controller().entitlement(token).getBody().licensedUsers()).isEqualTo(300);
+        assertThat(TestAuth.as(token, () -> controller().entitlement()).getBody().licensedUsers()).isEqualTo(300);
     }
 
     @Test
@@ -176,7 +178,7 @@ class InstanceControllerTest {
                 .thenReturn(snapshot(EntitlementState.DEGRADED, 1300L, 1250L));
         when(pricingPolicyService.getEffectivePolicy(8L)).thenReturn(policy());
 
-        EntitlementResponse body = controller().entitlement(token).getBody();
+        EntitlementResponse body = TestAuth.as(token, () -> controller().entitlement()).getBody();
 
         assertThat(body).isNotNull();
         assertThat(body.state()).isEqualTo("OVER_LIMIT");
@@ -190,7 +192,7 @@ class InstanceControllerTest {
                         "anonymousUser",
                         List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
 
-        ResponseEntity<EntitlementResponse> resp = controller().entitlement(anon);
+        ResponseEntity<EntitlementResponse> resp = TestAuth.as(anon, () -> controller().entitlement());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         verifyNoInteractions(entitlementService, billingService);
@@ -214,7 +216,7 @@ class InstanceControllerTest {
                         period,
                         new InstanceController.UsageSyncRequest.CategoryUnits(12, 4, 8));
 
-        ResponseEntity<EntitlementResponse> resp = controller().sync(token, req);
+        ResponseEntity<EntitlementResponse> resp = TestAuth.as(token, () -> controller().sync(req));
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
         @SuppressWarnings("unchecked")
@@ -243,7 +245,7 @@ class InstanceControllerTest {
                         period.plusYears(5),
                         new InstanceController.UsageSyncRequest.CategoryUnits(99, 0, 0));
 
-        ResponseEntity<EntitlementResponse> resp = controller().sync(token, req);
+        ResponseEntity<EntitlementResponse> resp = TestAuth.as(token, () -> controller().sync(req));
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         verifyNoInteractions(usageIngestService);
@@ -253,7 +255,7 @@ class InstanceControllerTest {
     void revokeSelf_callsServiceWithTokenIdentityAndReturns204() {
         Authentication token = new LinkedInstanceAuthenticationToken(11L, 22L);
 
-        ResponseEntity<Void> resp = controller().revokeSelf(token);
+        ResponseEntity<Void> resp = TestAuth.as(token, () -> controller().revokeSelf());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         verify(accountLinkService).revoke(22L, 11L);
@@ -267,7 +269,7 @@ class InstanceControllerTest {
                         "anonymousUser",
                         List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
 
-        ResponseEntity<Void> resp = controller().revokeSelf(anon);
+        ResponseEntity<Void> resp = TestAuth.as(anon, () -> controller().revokeSelf());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         verifyNoInteractions(accountLinkService);
@@ -277,7 +279,7 @@ class InstanceControllerTest {
     void whoami_returnsResolvedInstanceAndTeam() {
         Authentication token = new LinkedInstanceAuthenticationToken(5L, 9L);
 
-        ResponseEntity<InstanceController.WhoAmIResponse> resp = controller().whoami(token);
+        ResponseEntity<InstanceController.WhoAmIResponse> resp = TestAuth.as(token, () -> controller().whoami());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(resp.getBody().instanceId()).isEqualTo(5L);
@@ -352,10 +354,7 @@ class InstanceControllerTest {
         when(pricingPolicyService.getEffectivePolicy(42L)).thenReturn(policy());
         when(fleetSeats.allowance(42L, 1L)).thenReturn(17);
         var response =
-                controller()
-                        .sync(
-                                new LinkedInstanceAuthenticationToken(1L, 42L),
-                                new InstanceController.UsageSyncRequest(0, null, null, 7));
+                TestAuth.as(new LinkedInstanceAuthenticationToken(1L, 42L), () -> controller().sync(new InstanceController.UsageSyncRequest(0, null, null, 7)));
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody().fleetUserLimit()).isEqualTo(17);
         verify(fleetSeats).report(42L, 1L, 7);
@@ -366,18 +365,12 @@ class InstanceControllerTest {
     void negativeSeatsAndPartialUsageAreRejected() {
         var token = new LinkedInstanceAuthenticationToken(1L, 42L);
         assertThat(
-                        controller()
-                                .sync(
-                                        token,
-                                        new InstanceController.UsageSyncRequest(0, null, null, -1))
+                        TestAuth.as(token, () -> controller().sync(new InstanceController.UsageSyncRequest(0, null, null, -1)))
                                 .getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(
-                        controller()
-                                .sync(
-                                        token,
-                                        new InstanceController.UsageSyncRequest(
-                                                0, LocalDateTime.now(), null, 7))
+                        TestAuth.as(token, () -> controller().sync(new InstanceController.UsageSyncRequest(
+                                                0, LocalDateTime.now(), null, 7)))
                                 .getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
         verifyNoInteractions(fleetSeats, usageIngestService);

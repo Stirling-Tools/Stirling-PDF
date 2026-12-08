@@ -4,7 +4,7 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
-import org.springframework.core.io.AbstractResource;
+import stirling.software.common.io.AbstractResource;
 
 /**
  * A policy input backed by a remote file, streamed on demand. Each read opens its own short-lived

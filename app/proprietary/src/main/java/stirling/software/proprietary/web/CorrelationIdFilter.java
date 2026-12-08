@@ -4,12 +4,10 @@ import java.io.IOException;
 import java.util.UUID;
 
 import org.slf4j.MDC;
-import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
-import org.springframework.web.filter.OncePerRequestFilter;
 
 import io.github.pixee.security.Newlines;
 
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,9 +15,11 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.web.OncePerRequestFilter;
+
 /** Guarantees every request carries a stable X-Request-Id; propagates to MDC. */
 @Slf4j
-@Component
+@ApplicationScoped
 public class CorrelationIdFilter extends OncePerRequestFilter {
 
     public static final String HEADER = "X-Request-Id";
@@ -32,7 +32,7 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
 
         try {
             String id = req.getHeader(HEADER);
-            if (!StringUtils.hasText(id)) {
+            if (!org.apache.commons.lang3.StringUtils.isNotBlank(id)) {
                 id = UUID.randomUUID().toString();
             }
             req.setAttribute(MDC_KEY, id);

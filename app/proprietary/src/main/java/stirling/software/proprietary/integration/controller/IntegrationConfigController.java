@@ -2,32 +2,29 @@ package stirling.software.proprietary.integration.controller;
 
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
 
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.security.PreAuthorize;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.integration.dto.IntegrationConfigRequest;
 import stirling.software.proprietary.integration.dto.IntegrationConfigResponse;
 import stirling.software.proprietary.integration.service.IntegrationConfigService;
 import stirling.software.proprietary.security.model.User;
 
 /** CRUD for S3/MCP/API integration configs. Secrets are never returned. */
-@RestController
-@RequestMapping("/api/v1/integrations")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/integrations")
 @RequiredArgsConstructor
 // Portal-exclusive: server-side portal-access boundary, not just isAuthenticated. Per-config
 // ownership is still enforced in the service layer.
@@ -37,17 +34,21 @@ public class IntegrationConfigController {
 
     private final IntegrationConfigService service;
 
-    @GetMapping
-    public ResponseEntity<List<IntegrationConfigResponse>> list(
-            @AuthenticationPrincipal User user) {
+    @GET
+    public ResponseEntity<List<IntegrationConfigResponse>> list() {
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         requireUser(user);
         return ResponseEntity.ok(
                 service.listVisible(user).stream().map(c -> service.toResponse(c, user)).toList());
     }
 
-    @PostMapping
-    public ResponseEntity<IntegrationConfigResponse> create(
-            @RequestBody IntegrationConfigRequest request, @AuthenticationPrincipal User user) {
+    @POST
+    public ResponseEntity<IntegrationConfigResponse> create(IntegrationConfigRequest request) {
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         requireUser(user);
         return ResponseEntity.ok(service.toResponse(service.create(request, user), user));
     }
@@ -58,9 +59,12 @@ public class IntegrationConfigController {
      * inferred client-side: hiding a button is presentation, and the service still refuses the call
      * regardless of what the client believed.
      */
-    @GetMapping("/capabilities")
-    public ResponseEntity<IntegrationCapabilitiesResponse> capabilities(
-            @AuthenticationPrincipal User user) {
+    @GET
+    @Path("/capabilities")
+    public ResponseEntity<IntegrationCapabilitiesResponse> capabilities() {
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         requireUser(user);
         return ResponseEntity.ok(
                 new IntegrationCapabilitiesResponse(service.canAuthorCustomApi(user)));
@@ -71,24 +75,33 @@ public class IntegrationConfigController {
      */
     public record IntegrationCapabilitiesResponse(boolean customApi) {}
 
-    @GetMapping("/{id}")
-    public ResponseEntity<IntegrationConfigResponse> get(
-            @PathVariable Long id, @AuthenticationPrincipal User user) {
+    @GET
+    @Path("/{id}")
+    public ResponseEntity<IntegrationConfigResponse> get(@RestPath Long id) {
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         requireUser(user);
         return ResponseEntity.ok(service.toResponse(service.getForUse(id, user), user));
     }
 
-    @PutMapping("/{id}")
+    @PUT
+    @Path("/{id}")
     public ResponseEntity<IntegrationConfigResponse> update(
-            @PathVariable Long id,
-            @RequestBody IntegrationConfigRequest request,
-            @AuthenticationPrincipal User user) {
+            @RestPath Long id, IntegrationConfigRequest request) {
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         requireUser(user);
         return ResponseEntity.ok(service.toResponse(service.update(id, request, user), user));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id, @AuthenticationPrincipal User user) {
+    @DELETE
+    @Path("/{id}")
+    public ResponseEntity<Void> delete(@RestPath Long id) {
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         requireUser(user);
         service.delete(id, user);
         return ResponseEntity.noContent().build();

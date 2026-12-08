@@ -14,20 +14,14 @@ import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
+import jakarta.transaction.Transactional;
 
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionTemplate;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.policy.store.PolicyEntity;
 import stirling.software.proprietary.policy.store.PolicyRepository;
@@ -35,8 +29,9 @@ import stirling.software.proprietary.repository.ToolUsageStatRepository;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.repository.TeamRepository;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
-@DataJpaTest(
+@JpaTest(
         properties = {
             "spring.jpa.properties.hibernate.cache.use_second_level_cache=true",
             "spring.jpa.properties.hibernate.cache.use_query_cache=false",
@@ -46,22 +41,22 @@ import stirling.software.proprietary.security.repository.TeamRepository;
             "spring.jpa.properties.hibernate.generate_statistics=true",
             "spring.jpa.properties.jakarta.persistence.sharedCache.mode=ENABLE_SELECTIVE"
         })
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@Transactional(Transactional.TxType.NOT_SUPPORTED)
 class HibernateSecondLevelCacheTest {
 
-    @Autowired private PolicyRepository policyRepository;
+    @Inject private PolicyRepository policyRepository;
 
-    @Autowired private UserRepository userRepository;
+    @Inject private UserRepository userRepository;
 
-    @Autowired private TeamRepository teamRepository;
+    @Inject private TeamRepository teamRepository;
 
-    @Autowired private ToolUsageStatRepository toolUsageStatRepository;
+    @Inject private ToolUsageStatRepository toolUsageStatRepository;
 
-    @Autowired private EntityManagerFactory entityManagerFactory;
+    @Inject private EntityManagerFactory entityManagerFactory;
 
-    @Autowired private EntityManager entityManager;
+    @Inject private EntityManager entityManager;
 
-    @Autowired private PlatformTransactionManager transactionManager;
+    @Inject private PlatformTransactionManager transactionManager;
 
     private SessionFactory sessionFactory;
     private Statistics statistics;
@@ -420,10 +415,4 @@ class HibernateSecondLevelCacheTest {
                 .as("a warm natural-id lookup is answered entirely from the caches")
                 .isZero();
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage
-    @EntityScan(basePackages = "stirling.software.proprietary")
-    @EnableJpaRepositories(basePackages = "stirling.software.proprietary")
-    static class TestApp {}
 }

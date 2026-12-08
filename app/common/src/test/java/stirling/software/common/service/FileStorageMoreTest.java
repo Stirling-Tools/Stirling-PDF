@@ -17,14 +17,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import stirling.software.common.cluster.inprocess.LocalDiskFileStore;
+import stirling.software.common.io.FileSystemResource;
 import stirling.software.common.service.FileStorage.StoredFile;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.StreamingResponseBody;
 
 class FileStorageMoreTest {
 
@@ -80,10 +80,10 @@ class FileStorageMoreTest {
             // A MultipartFile whose getResource() reports isFile()=true exercises the
             // file-to-file copy branch in storeFile.
             MultipartFile multipart =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "upload.pdf", MediaType.APPLICATION_PDF_VALUE, payload) {
                         @Override
-                        public org.springframework.core.io.Resource getResource() {
+                        public stirling.software.common.io.Resource getResource() {
                             return new FileSystemResource(onDisk);
                         }
                     };
@@ -98,7 +98,7 @@ class FileStorageMoreTest {
         void inMemoryFallback() throws IOException {
             byte[] payload = "memory-content".getBytes(StandardCharsets.UTF_8);
             MultipartFile multipart =
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "file", "m.pdf", MediaType.APPLICATION_PDF_VALUE, payload);
             String id = fileStorage.storeFile(multipart);
             assertThat(fileStorage.retrieveBytes(id)).isEqualTo(payload);

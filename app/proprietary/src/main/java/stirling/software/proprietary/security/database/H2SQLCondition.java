@@ -2,9 +2,11 @@ package stirling.software.proprietary.security.database;
 
 import java.util.Arrays;
 
-import org.springframework.context.annotation.Condition;
-import org.springframework.context.annotation.ConditionContext;
-import org.springframework.core.type.AnnotatedTypeMetadata;
+import stirling.software.common.annotations.AnnotatedTypeMetadata;
+import stirling.software.common.annotations.Condition;
+import stirling.software.common.annotations.ConditionContext;
+import stirling.software.proprietary.data.support.ActivePersistenceUnit;
+import stirling.software.proprietary.data.support.DatabaseConfigSource;
 
 /** Returns {@code true} when the active deployment is genuinely on H2. */
 public class H2SQLCondition implements Condition {
@@ -17,18 +19,8 @@ public class H2SQLCondition implements Condition {
             return false;
         }
 
-        // Legacy custom-DB block, if explicitly enabled, is authoritative.
-        boolean enableCustomDatabase =
-                env.getProperty("system.datasource.enableCustomDatabase", Boolean.class, false);
-        if (enableCustomDatabase) {
-            String dataSourceType = env.getProperty("system.datasource.type", String.class, "");
-            return "h2".equalsIgnoreCase(dataSourceType);
-        }
-
-        String springDsUrl = env.getProperty("spring.datasource.url", String.class, "");
-        if (springDsUrl == null || springDsUrl.isBlank()) {
-            return true;
-        }
-        return springDsUrl.startsWith("jdbc:h2:");
+        // DatabaseConfigSource resolves the active unit from system.datasource.* and overrides.
+        return DatabaseConfigSource.H2.equals(
+                env.getProperty(ActivePersistenceUnit.UNIT_PROPERTY, DatabaseConfigSource.H2));
     }
 }

@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.security;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,6 +12,7 @@ import stirling.software.common.model.api.PDFFile;
 @EqualsAndHashCode(callSuper = true)
 public class TimestampPdfRequest extends PDFFile {
 
+    @RestForm
     @Schema(
             description =
                     "URL of the RFC 3161 Time Stamp Authority (TSA) server."
@@ -19,7 +21,6 @@ public class TimestampPdfRequest extends PDFFile {
                             + " settings.yml (security.timestamp.customTsaUrls)."
                             + " If omitted, the server default is used"
                             + " (security.timestamp.defaultTsaUrl, DigiCert unless changed).",
-            example = "http://timestamp.digicert.com",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            example = "http://timestamp.digicert.com")
     private String tsaUrl;
 }

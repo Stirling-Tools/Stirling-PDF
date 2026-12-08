@@ -9,16 +9,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.stereotype.Component;
-
 import com.hubspot.jinjava.Jinjava;
 import com.hubspot.jinjava.JinjavaConfig;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
+import stirling.software.common.io.ClassPathResource;
 import stirling.software.proprietary.model.api.ai.create.AiDocument;
 
 /** Renders an {@link AiDocument} to HTML using a Jinja template loaded from the classpath. */
-@Component
+@ApplicationScoped
 public class AiDocumentHtmlRenderer {
 
     private static final String TEMPLATE_PATH = "templates/ai/create/document.html.jinja2";

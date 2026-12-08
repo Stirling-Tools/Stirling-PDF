@@ -16,10 +16,10 @@ import java.util.Base64;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.InvalidDataAccessResourceUsageException;
-import org.springframework.transaction.PlatformTransactionManager;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.data.InvalidDataAccessResourceUsageException;
+import stirling.software.proprietary.data.PlatformTransactionManager;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
@@ -47,7 +47,8 @@ class StorageProviderConfigTest {
     private final PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
 
     private StorageEncryptionState newState(StorageProviderConfig cfg) {
-        return cfg.storageEncryptionState(MASTER, "", 1, false, txManager);
+        return cfg.storageEncryptionState(
+                Optional.of(MASTER), Optional.of(""), 1, false, txManager);
     }
 
     // ---- decorator installation matrix -------------------------------------------------
@@ -57,7 +58,8 @@ class StorageProviderConfigTest {
         StorageProviderConfig cfg = newConfig("local", License.NORMAL, false);
         StorageEncryptionState state = newState(cfg);
 
-        StorageProvider provider = cfg.storageProvider(state, Optional.empty());
+        StorageProvider provider =
+                cfg.storageProvider(state, stirling.software.common.util.Beans.empty());
         assertThat(provider).isInstanceOf(EncryptingStorageProvider.class);
         assertThat(state.isWriteEnabled()).isFalse();
         // Nothing encrypted can exist -> the S3 fast path stays available.
@@ -69,7 +71,8 @@ class StorageProviderConfigTest {
         StorageProviderConfig cfg = newConfig("local", License.SERVER, true);
         StorageEncryptionState state = newState(cfg);
 
-        StorageProvider provider = cfg.storageProvider(state, Optional.empty());
+        StorageProvider provider =
+                cfg.storageProvider(state, stirling.software.common.util.Beans.empty());
         assertThat(provider)
                 .isInstanceOf(
                         stirling.software.proprietary.storage.provider.LicensedStorageProvider
@@ -97,7 +100,7 @@ class StorageProviderConfigTest {
         StorageProviderConfig cfg = newConfig("local", License.NORMAL, false, true);
         StorageEncryptionState state = newState(cfg);
 
-        assertThat(cfg.storageProvider(state, Optional.empty()))
+        assertThat(cfg.storageProvider(state, stirling.software.common.util.Beans.empty()))
                 .isInstanceOf(EncryptingStorageProvider.class);
         assertThat(state.isWriteEnabled()).isFalse();
         // Encrypted content may exist -> presigned URLs must be suppressed on this node too.
@@ -118,7 +121,14 @@ class StorageProviderConfigTest {
     void encryption_enabled_wrongLengthKey_failsStartup() {
         StorageProviderConfig cfg = newConfig("local", License.SERVER, true);
         String shortKey = Base64.getEncoder().encodeToString("only16bytes-yes!".getBytes());
-        assertThatThrownBy(() -> cfg.storageEncryptionState(shortKey, "", 1, false, txManager))
+        assertThatThrownBy(
+                        () ->
+                                cfg.storageEncryptionState(
+                                        Optional.of(shortKey),
+                                        Optional.of(""),
+                                        1,
+                                        false,
+                                        txManager))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("32 bytes");
     }
@@ -141,7 +151,7 @@ class StorageProviderConfigTest {
         StorageProviderConfig cfg = newConfig("local", License.NORMAL, false);
         StorageEncryptionState state = newState(cfg);
 
-        assertThat(cfg.storageProvider(state, Optional.empty()))
+        assertThat(cfg.storageProvider(state, stirling.software.common.util.Beans.empty()))
                 .isInstanceOf(EncryptingStorageProvider.class);
     }
 
@@ -173,7 +183,10 @@ class StorageProviderConfigTest {
         StorageEncryptionState state = newState(cfg);
 
         // License check must throw BEFORE S3Clients.build tries to validate endpoint / bucket.
-        assertThatThrownBy(() -> cfg.storageProvider(state, Optional.empty()))
+        assertThatThrownBy(
+                        () ->
+                                cfg.storageProvider(
+                                        state, stirling.software.common.util.Beans.empty()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("storage.provider=s3 requires a Pro or Enterprise license");
     }
@@ -183,7 +196,10 @@ class StorageProviderConfigTest {
         StorageProviderConfig cfg = newConfig("database", License.NORMAL, false);
         StorageEncryptionState state = newState(cfg);
 
-        assertThatThrownBy(() -> cfg.storageProvider(state, Optional.empty()))
+        assertThatThrownBy(
+                        () ->
+                                cfg.storageProvider(
+                                        state, stirling.software.common.util.Beans.empty()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining(
                         "storage.provider=database requires a Pro or Enterprise license");
@@ -193,7 +209,10 @@ class StorageProviderConfigTest {
     void provider_database_serverLicense_builds() {
         StorageProviderConfig cfg = newConfig("database", License.SERVER, false);
         StorageEncryptionState state = newState(cfg);
-        assertThatCode(() -> cfg.storageProvider(state, Optional.empty()))
+        assertThatCode(
+                        () ->
+                                cfg.storageProvider(
+                                        state, stirling.software.common.util.Beans.empty()))
                 .doesNotThrowAnyException();
     }
 
@@ -204,7 +223,10 @@ class StorageProviderConfigTest {
 
         // Valid license, but no bucket/endpoint configured - so we expect a CONFIG error,
         // not a license error.
-        assertThatThrownBy(() -> cfg.storageProvider(state, Optional.empty()))
+        assertThatThrownBy(
+                        () ->
+                                cfg.storageProvider(
+                                        state, stirling.software.common.util.Beans.empty()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageNotContaining("Pro or Enterprise license");
     }
@@ -214,7 +236,10 @@ class StorageProviderConfigTest {
         StorageProviderConfig cfg = newConfig("magic", License.NORMAL, false);
         StorageEncryptionState state = newState(cfg);
 
-        assertThatThrownBy(() -> cfg.storageProvider(state, Optional.empty()))
+        assertThatThrownBy(
+                        () ->
+                                cfg.storageProvider(
+                                        state, stirling.software.common.util.Beans.empty()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Storage provider not supported: magic")
                 .hasMessageNotContaining("license");

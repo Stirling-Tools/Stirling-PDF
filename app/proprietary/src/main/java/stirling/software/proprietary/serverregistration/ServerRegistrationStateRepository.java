@@ -1,9 +1,9 @@
 package stirling.software.proprietary.serverregistration;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-
 import jakarta.persistence.LockModeType;
+
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Lock;
 
 /**
  * Local state only; this repository never accesses cloud registration or Team entitlement tables.

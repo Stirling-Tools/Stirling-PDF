@@ -2,11 +2,7 @@ package stirling.software.SPDF.config;
 
 import java.util.List;
 
-import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.multipart.MultipartHttpServletRequest;
-import org.springframework.web.servlet.HandlerInterceptor;
-
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -14,13 +10,33 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.service.PdfMetricsService;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartRequests;
+import stirling.software.common.web.mvc.HandlerInterceptor;
 
-@Component
+@ApplicationScoped
 @Slf4j
 @RequiredArgsConstructor
 public class PdfMetricsInterceptor implements HandlerInterceptor {
 
+    private static final String FILE_COUNT = PdfMetricsInterceptor.class.getName() + ".FILES";
+
     private final PdfMetricsService pdfMetricsService;
+
+    // The parsed form is only reachable while the resource runs, so count files up front
+    @Override
+    public boolean preHandle(
+            HttpServletRequest request, HttpServletResponse response, Object handler) {
+        String type = request.getContentType();
+        if (type != null && type.toLowerCase(java.util.Locale.ROOT).startsWith("multipart/")) {
+            int fileCount = 0;
+            for (List<MultipartFile> bucket : MultipartRequests.getMultiFileMap(request).values()) {
+                fileCount += bucket.size();
+            }
+            request.setAttribute(FILE_COUNT, fileCount);
+        }
+        return true;
+    }
 
     @Override
     public void afterCompletion(
@@ -42,16 +58,11 @@ public class PdfMetricsInterceptor implements HandlerInterceptor {
             if (path == null || !path.contains("/api/v1/")) {
                 return;
             }
-            if (!(request instanceof MultipartHttpServletRequest multipart)) {
+            if (!(request.getAttribute(FILE_COUNT) instanceof Integer fileCount)) {
                 return;
             }
             if (isFromEditor(request)) {
                 return;
-            }
-
-            int fileCount = 0;
-            for (List<MultipartFile> bucket : multipart.getMultiFileMap().values()) {
-                fileCount += bucket.size();
             }
             if (fileCount == 0) {
                 return;

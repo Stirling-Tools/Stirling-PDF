@@ -11,11 +11,12 @@ import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-import org.springframework.security.oauth2.core.OAuth2Error;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import stirling.software.common.security.OAuth2AuthenticationException;
+import stirling.software.common.security.OAuth2Error;
 
 /** The resource_metadata URL must reflect the public host behind a reverse proxy. */
 class McpAuthenticationEntryPointTest {

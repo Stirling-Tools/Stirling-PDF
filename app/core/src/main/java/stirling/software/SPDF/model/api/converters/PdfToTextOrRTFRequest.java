@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.converters;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,9 +12,10 @@ import stirling.software.common.model.api.PDFFile;
 @EqualsAndHashCode(callSuper = true)
 public class PdfToTextOrRTFRequest extends PDFFile {
 
+    @RestForm
     @Schema(
             description = "The output Text or RTF format",
-            requiredMode = Schema.RequiredMode.REQUIRED,
-            allowableValues = {"rtf", "txt"})
+            required = true,
+            enumeration = {"rtf", "txt"})
     private String outputFormat;
 }

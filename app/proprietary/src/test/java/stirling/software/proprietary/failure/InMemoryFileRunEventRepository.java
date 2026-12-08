@@ -8,9 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
 
-import org.springframework.data.domain.Pageable;
+import stirling.software.proprietary.data.Pageable;
 
 /**
  * Minimal stand-in for the JPA repository: enough to exercise the store's branching without a
@@ -196,7 +195,7 @@ class InMemoryFileRunEventRepository implements FileRunEventRepository {
         }
         boolean isInsert = !rows.containsKey(entity.getId());
         if (isInsert && clashesOnDedupKey(entity)) {
-            throw new org.springframework.dao.DataIntegrityViolationException(
+            throw new stirling.software.proprietary.data.DataIntegrityViolationException(
                     "uk_file_run_events_dedup violated for " + entity.getDedupKey());
         }
         rows.put(entity.getId(), entity);
@@ -239,30 +238,7 @@ class InMemoryFileRunEventRepository implements FileRunEventRepository {
     public void deleteAllInBatch() {}
 
     @Override
-    public FileRunEventEntity getOne(String id) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public FileRunEventEntity getById(String id) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
     public FileRunEventEntity getReferenceById(String id) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public <S extends FileRunEventEntity> List<S> findAll(
-            org.springframework.data.domain.Example<S> example) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public <S extends FileRunEventEntity> List<S> findAll(
-            org.springframework.data.domain.Example<S> example,
-            org.springframework.data.domain.Sort sort) {
         throw new UnsupportedOperationException();
     }
 
@@ -318,48 +294,12 @@ class InMemoryFileRunEventRepository implements FileRunEventRepository {
     }
 
     @Override
-    public List<FileRunEventEntity> findAll(org.springframework.data.domain.Sort sort) {
+    public List<FileRunEventEntity> findAll(stirling.software.proprietary.data.Sort sort) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public org.springframework.data.domain.Page<FileRunEventEntity> findAll(Pageable pageable) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public <S extends FileRunEventEntity> Optional<S> findOne(
-            org.springframework.data.domain.Example<S> example) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public <S extends FileRunEventEntity> org.springframework.data.domain.Page<S> findAll(
-            org.springframework.data.domain.Example<S> example, Pageable pageable) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public <S extends FileRunEventEntity> long count(
-            org.springframework.data.domain.Example<S> example) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public <S extends FileRunEventEntity> boolean exists(
-            org.springframework.data.domain.Example<S> example) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public <S extends FileRunEventEntity, R> R findBy(
-            org.springframework.data.domain.Example<S> example,
-            Function<
-                            org.springframework.data.repository.query.FluentQuery
-                                            .FetchableFluentQuery<
-                                    S>,
-                            R>
-                    queryFunction) {
+    public stirling.software.proprietary.data.Page<FileRunEventEntity> findAll(Pageable pageable) {
         throw new UnsupportedOperationException();
     }
 }

@@ -21,13 +21,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.service.OfficeToPdfService;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.api.converters.EmlToPdfRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -37,6 +33,10 @@ import stirling.software.common.util.CustomHtmlSanitizer;
 import stirling.software.common.util.EmlParser;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 class OfficeEmailConversionTest {
     @TempDir Path dir;
@@ -148,7 +148,7 @@ class OfficeEmailConversionTest {
     private static EmlToPdfRequest request(byte[] input, String extension) {
         var request = new EmlToPdfRequest();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "message." + extension, "application/octet-stream", input));
         return request;
     }

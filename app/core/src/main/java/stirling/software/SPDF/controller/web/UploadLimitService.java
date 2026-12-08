@@ -2,13 +2,13 @@ package stirling.software.SPDF.controller.web;
 
 import java.util.Locale;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
 
-@Service
+@ApplicationScoped
 @Slf4j
 public class UploadLimitService {
 
@@ -23,6 +23,11 @@ public class UploadLimitService {
                 applicationProperties.getSystem().getFileUploadLimit() != null
                         ? applicationProperties.getSystem().getFileUploadLimit()
                         : "";
+        return parseLimit(raw);
+    }
+
+    /** Parses {@code 0-999} followed by KB/MB/GB; anything else gives 0. */
+    public static long parseLimit(String raw) {
         if (raw == null || raw.isEmpty()) {
             return 0L;
         }

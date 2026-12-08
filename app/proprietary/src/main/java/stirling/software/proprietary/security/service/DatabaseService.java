@@ -27,12 +27,10 @@ import java.util.regex.Pattern;
 import javax.sql.DataSource;
 
 import org.apache.commons.lang3.tuple.Pair;
-import org.springframework.context.annotation.Profile;
-import org.springframework.jdbc.CannotGetJdbcConnectionException;
-import org.springframework.jdbc.datasource.DataSourceUtils;
-import org.springframework.jdbc.datasource.init.CannotReadScriptException;
-import org.springframework.jdbc.datasource.init.ScriptException;
-import org.springframework.stereotype.Service;
+
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -43,8 +41,8 @@ import stirling.software.proprietary.security.database.DatabaseNotificationServi
 import stirling.software.proprietary.security.model.exception.BackupNotFoundException;
 
 @Slf4j
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 public class DatabaseService implements DatabaseServiceInterface {
 
     public static final String BACKUP_PREFIX = "backup_";
@@ -113,14 +111,14 @@ public class DatabaseService implements DatabaseServiceInterface {
     private final ApplicationProperties.Datasource datasourceProps;
     private final DataSource dataSource;
     private volatile Boolean h2Database;
-    private final org.springframework.context.ApplicationEventPublisher events;
+    private final jakarta.enterprise.event.Event<Object> events;
     private final DatabaseNotificationServiceInterface backupNotificationService;
 
     public DatabaseService(
             ApplicationProperties.Datasource datasourceProps,
             DataSource dataSource,
             DatabaseNotificationServiceInterface backupNotificationService,
-            org.springframework.context.ApplicationEventPublisher events) {
+            jakarta.enterprise.event.Event<Object> events) {
         this.BACKUP_DIR = Path.of(InstallationPathConfig.getBackupPath()).normalize();
         this.datasourceProps = datasourceProps;
         this.dataSource = dataSource;
@@ -274,7 +272,7 @@ public class DatabaseService implements DatabaseServiceInterface {
                         BACKUP_PREFIX + "user_" + dateNow.format(myFormatObj) + SQL_SUFFIX);
         Files.copy(tempTemplatePath, insertOutputFilePath);
         Files.deleteIfExists(tempTemplatePath);
-        events.publishEvent(new stirling.software.proprietary.service.DatabaseRestored());
+        events.fire(new stirling.software.proprietary.service.DatabaseRestored());
         return true;
     }
 
@@ -300,12 +298,12 @@ public class DatabaseService implements DatabaseServiceInterface {
             try {
                 Connection conn = null;
                 try {
-                    conn = DataSourceUtils.getConnection(dataSource);
+                    conn = dataSource.getConnection();
                     try (PreparedStatement stmt = conn.prepareStatement(query)) {
                         stmt.setString(1, pendingBackup.toString());
                         stmt.execute();
                     }
-                } catch (SQLException | CannotGetJdbcConnectionException e) {
+                } catch (SQLException e) {
                     log.error("Error during database export: {}", e.getMessage(), e);
                     backupNotificationService.notifyBackupsFailure(
                             "Database backup export failed",
@@ -314,17 +312,8 @@ public class DatabaseService implements DatabaseServiceInterface {
                                     + " Message: "
                                     + e.getMessage());
                     return;
-                } catch (CannotReadScriptException e) {
-                    log.error("Error during database export: File {} not found", pendingBackup);
-                    backupNotificationService.notifyBackupsFailure(
-                            "Database backup export failed",
-                            "Error during database export: File "
-                                    + insertOutputFilePath.getFileName()
-                                    + " not found. Message: "
-                                    + e.getMessage());
-                    return;
                 } finally {
-                    DataSourceUtils.releaseConnection(conn, dataSource);
+                    closeQuietly(conn);
                 }
 
                 if (!verifyBackup(pendingBackup)) {
@@ -503,19 +492,19 @@ public class DatabaseService implements DatabaseServiceInterface {
         }
         Connection conn = null;
         try {
-            conn = DataSourceUtils.getConnection(dataSource);
+            conn = dataSource.getConnection();
             String product = conn.getMetaData().getDatabaseProductName();
             boolean h2 = product != null && product.toLowerCase().contains("h2");
             h2Database = h2;
             return h2;
-        } catch (SQLException | CannotGetJdbcConnectionException e) {
+        } catch (SQLException e) {
             log.warn(
                     "Could not read DatabaseMetaData to determine driver; assuming non-H2 to avoid"
                             + " issuing H2-only SQL against another database: {}",
                     e.getMessage());
             return false;
         } finally {
-            DataSourceUtils.releaseConnection(conn, dataSource);
+            closeQuietly(conn);
         }
     }
 
@@ -577,8 +566,6 @@ public class DatabaseService implements DatabaseServiceInterface {
                 stmt.execute();
             } catch (SQLException e) {
                 log.error("Error during database import: {}", e.getMessage(), e);
-            } catch (ScriptException e) {
-                log.error("Error: File {} not found", scriptPath.toString(), e);
             }
         }
 
@@ -681,5 +668,15 @@ public class DatabaseService implements DatabaseServiceInterface {
                 && !fileName.contains("<")
                 && !fileName.contains(">")
                 && !fileName.contains("|");
+    }
+
+    private static void closeQuietly(Connection conn) {
+        if (conn != null) {
+            try {
+                conn.close();
+            } catch (SQLException e) {
+                log.debug("Failed to close connection", e);
+            }
+        }
     }
 }

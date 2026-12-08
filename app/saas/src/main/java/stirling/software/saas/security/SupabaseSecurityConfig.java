@@ -1,5 +1,14 @@
 package stirling.software.saas.security;
 
+import jakarta.inject.Inject;
+import java.util.Optional;
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+import jakarta.servlet.Filter;
+import stirling.software.common.util.Beans;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Duration;
@@ -10,40 +19,34 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
-import org.springframework.core.annotation.Order;
-import org.springframework.core.env.Environment;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
-import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.oauth2.core.OAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
-import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
-import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import jakarta.enterprise.inject.Instance;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import stirling.software.common.configuration.Environment;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.security.AbstractAuthenticationToken;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.GrantedAuthority;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.OAuth2Error;
+import stirling.software.common.security.oauth2.OAuth2TokenValidator;
+import stirling.software.common.security.oauth2.OAuth2TokenValidatorResult;
+import stirling.software.common.security.oauth2.SignatureAlgorithm;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.JwtDecoder;
+import stirling.software.proprietary.security.resource.NimbusJwtDecoder;
+import stirling.software.common.security.oauth2.BearerTokenAuthenticationEntryPoint;
+import stirling.software.common.security.oauth2.BearerTokenAccessDeniedHandler;
+import stirling.software.common.security.oauth2.BearerTokenAuthenticationFilter;
+import stirling.software.common.security.JwtException;
+import stirling.software.common.security.web.AuthorizationFilter;
+import stirling.software.common.security.web.RequestMatcher;
+import stirling.software.common.security.web.SecurityChainBuilder;
+import stirling.software.common.security.web.SecurityFilterChain;
+import stirling.software.common.security.web.SecurityFilterChainProvider;
+import stirling.software.common.security.web.CorsConfiguration;
+import stirling.software.common.security.web.CorsConfigurationSource;
+import stirling.software.common.security.web.UrlBasedCorsConfigurationSource;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -61,13 +64,13 @@ import stirling.software.saas.service.SupabaseUserService;
 
 /** Stateless Supabase-JWT security chain. */
 @Slf4j
-@Configuration
-@EnableWebSecurity
-@EnableMethodSecurity
-@Profile("saas")
-@Order(1)
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
-public class SupabaseSecurityConfig {
+public class SupabaseSecurityConfig implements SecurityFilterChainProvider {
+
+    /** Main's {@code @Order(1)}: after the MCP chain (0), which claims only /mcp. */
+    static final int ORDER = 1;
 
     private final UserService userService;
     private final TeamService teamService;
@@ -76,121 +79,125 @@ public class SupabaseSecurityConfig {
     private final ApplicationProperties applicationProperties;
     private final ApiKeyAuthenticationService apiKeyAuthenticationService;
     private final Environment environment;
+    private final Instance<DeviceCredentialAuthenticationFilter> deviceCredentialFilterProvider;
 
-    @Value("${app.supabase.issuer:}")
+    @Named("jwtDecoder")
+    private final Instance<JwtDecoder> jwtDecoderProvider;
+
+    private final Instance<CorsConfigurationSource> corsConfigurationSourceProvider;
+
     private String issuer;
 
+    // Empty means unset in MicroProfile Config, so read it as optional
+    @Inject
+    void initIssuer(@ConfigProperty(name = "app.supabase.issuer") Optional<String> value) {
+        issuer = value.orElse("");
+    }
+
     /** Optional audience claim to enforce. Empty means do not validate the {@code aud} claim. */
-    @Value("${app.supabase.expected-aud:}")
     private String expectedAud;
 
+    // Empty means unset in MicroProfile Config, so read it as optional
+    @Inject
+    void initExpectedAud(@ConfigProperty(name = "app.supabase.expected-aud") Optional<String> value) {
+        expectedAud = value.orElse("");
+    }
+
     /** Clock skew tolerance (seconds) applied to the {@code exp} claim. */
-    @Value("${app.supabase.clock-skew-seconds:120}")
+    @ConfigProperty(name = "app.supabase.clock-skew-seconds", defaultValue = "120")
     private long clockSkewSeconds;
 
-    @Value("${stirling.billing.account-link.enabled:false}")
+    @ConfigProperty(name = "stirling.billing.account-link.enabled", defaultValue = "false")
     private boolean accountLinkEnabled;
 
-    @Bean
-    SecurityFilterChain saasSecurityFilterChain(
-            HttpSecurity http,
-            JwtDecoder jwtDecoder,
-            ObjectProvider<DeviceCredentialAuthenticationFilter> deviceCredentialFilterProvider)
-            throws Exception {
+    @Override
+    public List<SecurityFilterChain> securityFilterChains() {
+        return List.of(saasSecurityFilterChain(jwtDecoderProvider.get()));
+    }
+
+    SecurityFilterChain saasSecurityFilterChain(JwtDecoder jwtDecoder) {
         // CSRF protection intentionally disabled: this chain is bearer-token only (Supabase JWT in
-        // Authorization header / X-API-KEY) with SessionCreationPolicy.STATELESS, so there is no
+        // Authorization header / X-API-KEY) with a stateless context, so there is no
         // cookie- or session-bound credential a cross-site request could ride on. Re-enabling CSRF
         // would require synchronizer tokens which don't make sense for a stateless JSON API.
         // lgtm[java/spring-disabled-csrf-protection]
-        http.csrf(AbstractHttpConfigurer::disable)
-                .cors(Customizer.withDefaults())
-                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .formLogin(AbstractHttpConfigurer::disable)
-                .httpBasic(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(
-                        auth ->
-                                auth.requestMatchers(HttpMethod.OPTIONS, "/**")
-                                        .permitAll()
-                                        .requestMatchers(
-                                                "/actuator/health",
-                                                "/api/v1/config/**",
-                                                OpenAiAppsChallengeController.PATH)
-                                        .permitAll()
-                                        // Account-link connect handshake: an instance calls these
-                                        // before it holds any credential, so there is nothing to
-                                        // authenticate with yet. Neither grants anything on its
-                                        // own — /request records an intent a human must approve,
-                                        // and /claim requires a secret only the instance that
-                                        // created the request has ever held.
-                                        .requestMatchers(
-                                                HttpMethod.POST,
-                                                "/api/v1/account-link/connect/request",
-                                                "/api/v1/account-link/connect/claim")
-                                        .permitAll()
-                                        // These tracking endpoints verify a license proof or a
-                                        // scoped registration secret without creating a user
-                                        // session.
-                                        .requestMatchers(
-                                                HttpMethod.POST,
-                                                "/api/v1/server-license/registrations",
-                                                "/api/v1/server-license/registrations/sync")
-                                        .permitAll()
-                                        // Static legal documents, read before agreeing to them,
-                                        // which can be before the reader has an account.
-                                        .requestMatchers(HttpMethod.GET, "/api/v1/legal/*")
-                                        .permitAll()
-                                        .requestMatchers(
-                                                req ->
-                                                        RequestUriUtils.isStaticResource(
-                                                                        req.getContextPath(),
-                                                                        req.getRequestURI())
-                                                                || RequestUriUtils
-                                                                        .isPublicAuthEndpoint(
-                                                                                req.getRequestURI(),
-                                                                                req
-                                                                                        .getContextPath())
-                                                                || RequestUriUtils.isFrontendRoute(
-                                                                        req.getContextPath(),
-                                                                        req.getRequestURI()))
-                                        .permitAll()
-                                        .anyRequest()
-                                        .authenticated())
-                .addFilterBefore(
-                        new SupabaseAuthenticationFilter(
-                                teamService,
-                                userService,
-                                supabaseUserService,
-                                saasTeamService,
-                                jwtDecoder,
-                                apiKeyAuthenticationService),
-                        BearerTokenAuthenticationFilter.class)
-                .exceptionHandling(
-                        ex ->
-                                ex.authenticationEntryPoint(
-                                                new BearerTokenAuthenticationEntryPoint())
-                                        .accessDeniedHandler(new BearerTokenAccessDeniedHandler()))
-                .oauth2ResourceServer(
-                        oauth ->
-                                oauth.jwt(
-                                        jwt ->
-                                                jwt.decoder(jwtDecoder)
-                                                        .jwtAuthenticationConverter(
-                                                                SupabaseSecurityConfig
-                                                                        ::toAuthentication)));
-
+        List<Filter> authentication = new ArrayList<>();
+        authentication.add(
+                new SupabaseAuthenticationFilter(
+                        teamService,
+                        userService,
+                        supabaseUserService,
+                        saasTeamService,
+                        jwtDecoder,
+                        apiKeyAuthenticationService));
         // Device-credential auth for linked self-hosted instances (combined billing).
         // The filter bean exists only when stirling.billing.account-link.enabled=true; when off it
         // is absent here, so the instance surface cannot authenticate at all until release.
         DeviceCredentialAuthenticationFilter deviceFilter =
-                deviceCredentialFilterProvider.getIfAvailable();
+                Beans.getIfAvailable(deviceCredentialFilterProvider);
         if (deviceFilter != null) {
-            http.addFilterBefore(deviceFilter, BearerTokenAuthenticationFilter.class);
+            authentication.add(deviceFilter);
         }
+        authentication.add(
+                new BearerTokenAuthenticationFilter(
+                        jwtDecoder, SupabaseSecurityConfig::toAuthentication));
 
-        return http.build();
+        CorsConfigurationSource cors = Beans.getIfAvailable(corsConfigurationSourceProvider);
+        // Stateless: the builder's default repository keeps the context per request only.
+        return SecurityChainBuilder.chain("saas", ORDER, RequestMatcher.any())
+                .cors(cors != null ? cors : corsConfigurationSource())
+                .authenticate(authentication.toArray(Filter[]::new))
+                .exceptionHandling(
+                        new BearerTokenAuthenticationEntryPoint(),
+                        new BearerTokenAccessDeniedHandler())
+                .authorize(authorization())
+                .build();
     }
 
-    @Bean
+    static AuthorizationFilter authorization() {
+        return new AuthorizationFilter()
+                .rule(RequestMatcher.method("OPTIONS", "/**"), AuthorizationFilter.PERMIT_ALL)
+                .rule(
+                        RequestMatcher.paths(
+                                "/actuator/health",
+                                "/api/v1/config/**",
+                                OpenAiAppsChallengeController.PATH),
+                        AuthorizationFilter.PERMIT_ALL)
+                // Account-link connect handshake: an instance calls these before it holds any
+                // credential. /request records an intent a human must approve, and /claim
+                // requires a secret only the instance that created the request has ever held.
+                .rule(
+                        RequestMatcher.method(
+                                "POST",
+                                "/api/v1/account-link/connect/request",
+                                "/api/v1/account-link/connect/claim"),
+                        AuthorizationFilter.PERMIT_ALL)
+                // These tracking endpoints verify a license proof or a scoped registration secret
+                // without creating a user session.
+                .rule(
+                        RequestMatcher.method(
+                                "POST",
+                                "/api/v1/server-license/registrations",
+                                "/api/v1/server-license/registrations/sync"),
+                        AuthorizationFilter.PERMIT_ALL)
+                // Static legal documents, read before agreeing to them, which can be before the
+                // reader has an account.
+                .rule(RequestMatcher.method("GET", "/api/v1/legal/*"), AuthorizationFilter.PERMIT_ALL)
+                .rule(
+                        req ->
+                                RequestUriUtils.isStaticResource(
+                                                req.getContextPath(), req.getRequestURI())
+                                        || RequestUriUtils.isPublicAuthEndpoint(
+                                                req.getRequestURI(), req.getContextPath())
+                                        || RequestUriUtils.isFrontendRoute(
+                                                req.getContextPath(), req.getRequestURI()),
+                        AuthorizationFilter.PERMIT_ALL)
+                .rule(RequestMatcher.any(), AuthorizationFilter.AUTHENTICATED);
+    }
+
+    @Produces
+    @Singleton
+    @Named("jwtDecoder")
     JwtDecoder jwtDecoder() {
         String issuerError = validateIssuer(issuer);
         if (issuerError != null) {
@@ -202,7 +209,7 @@ public class SupabaseSecurityConfig {
             // open when configuration is incomplete.
             final String reason = issuerError;
             return token -> {
-                throw new org.springframework.security.oauth2.jwt.JwtException(reason);
+                throw new JwtException(reason);
             };
         }
         String jwks = issuer + "/.well-known/jwks.json";
@@ -361,7 +368,8 @@ public class SupabaseSecurityConfig {
         return false;
     }
 
-    @Bean
+    @Produces
+    @Singleton
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration cfg = new CorsConfiguration();
         boolean operatorOverride =
@@ -477,7 +485,8 @@ public class SupabaseSecurityConfig {
      */
     private static CorsConfiguration linkedInstanceCors() {
         CorsConfiguration cfg = new CorsConfiguration();
-        cfg.setAllowedOrigins(List.of(CorsConfiguration.ALL));
+        // Common's CorsConfiguration has no setAllowedOrigins; "*" echoes the origin instead.
+        cfg.setAllowedOriginPatterns(List.of("*"));
         cfg.setAllowedMethods(List.of("GET", "POST", "PATCH", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
         cfg.setAllowCredentials(false);

@@ -10,23 +10,25 @@ import java.util.List;
 
 import javax.sql.DataSource;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.SmartInitializingSingleton;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.lifecycle.SmartInitializingSingleton;
+import stirling.software.common.util.Beans;
+
 @Slf4j
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class IntegrationTypeColumnWidening implements SmartInitializingSingleton {
 
-    private final ObjectProvider<DataSource> dataSource;
+    private final Instance<DataSource> dataSource;
 
     @Override
     public void afterSingletonsInstantiated() {
-        DataSource source = dataSource.getIfAvailable();
+        DataSource source = Beans.getIfAvailable(dataSource);
         if (source == null) {
             return;
         }

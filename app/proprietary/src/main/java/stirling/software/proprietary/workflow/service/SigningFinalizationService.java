@@ -30,18 +30,24 @@ import org.bouncycastle.asn1.x500.RDN;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.style.BCStyle;
 import org.bouncycastle.asn1.x500.style.IETFUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+
+import io.quarkus.runtime.Startup;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.ClassPathResource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.service.ServerCertificateServiceInterface;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.workflow.dto.CertificateSubmission;
 import stirling.software.proprietary.workflow.dto.WetSignatureMetadata;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
@@ -57,7 +63,8 @@ import tools.jackson.databind.node.ObjectNode;
  * (wet signatures, summary page, digital certificate application) that was previously spread across
  * the controller.
  */
-@Service
+@Startup
+@ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
 public class SigningFinalizationService {
@@ -68,11 +75,19 @@ public class SigningFinalizationService {
     private final PdfSigningService pdfSigningService;
     private final MetadataEncryptionService metadataEncryptionService;
 
-    @Autowired(required = false)
-    private final ServerCertificateServiceInterface serverCertificateService;
+    private ServerCertificateServiceInterface serverCertificateService;
 
-    @Autowired(required = false)
-    private final UserServerCertificateService userServerCertificateService;
+    @Inject Instance<ServerCertificateServiceInterface> serverCertificateServiceInstance;
+
+    private UserServerCertificateService userServerCertificateService;
+
+    @Inject Instance<UserServerCertificateService> userServerCertificateServiceInstance;
+
+    @PostConstruct
+    void resolveOptionalBeans() {
+        serverCertificateService = Beans.getIfAvailable(serverCertificateServiceInstance);
+        userServerCertificateService = Beans.getIfAvailable(userServerCertificateServiceInstance);
+    }
 
     // ===== PUBLIC API =====
 

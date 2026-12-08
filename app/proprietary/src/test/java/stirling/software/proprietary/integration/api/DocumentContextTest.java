@@ -10,9 +10,9 @@ import java.util.Base64;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.service.PdfMetadataService;
+import stirling.software.common.web.InMemoryMultipartFile;
 import stirling.software.proprietary.integration.purview.PdfSensitivityLabels;
 import stirling.software.proprietary.integration.purview.SensitivityLabel;
 import stirling.software.proprietary.integration.purview.SensitivityLabel.AssignmentMethod;
@@ -41,8 +41,8 @@ class DocumentContextTest {
     }
 
     private ObjectNode contextOf(byte[] content, String filename, String policyName, String runId) {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", filename, "application/pdf", content);
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("fileInput", filename, "application/pdf", content);
         return DocumentContext.build(file, content, policyName, runId, objectMapper);
     }
 
@@ -150,8 +150,8 @@ class DocumentContextTest {
     @Test
     void aNonPdfStillGetsTheBasics() {
         byte[] content = "just text".getBytes();
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "notes.txt", "text/plain", content);
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("fileInput", "notes.txt", "text/plain", content);
 
         ObjectNode context = DocumentContext.build(file, content, null, null, objectMapper);
 
@@ -166,8 +166,8 @@ class DocumentContextTest {
     @Test
     void unparseableBytesClaimingToBeAPdfDoNotFailTheStep() {
         byte[] content = "%PDF-1.7 but truncated".getBytes();
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "broken.pdf", "application/pdf", content);
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("fileInput", "broken.pdf", "application/pdf", content);
 
         ObjectNode context = DocumentContext.build(file, content, null, null, objectMapper);
 

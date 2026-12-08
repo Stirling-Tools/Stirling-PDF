@@ -8,15 +8,13 @@ import java.util.Set;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-import io.swagger.v3.oas.annotations.Operation;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 
@@ -26,8 +24,8 @@ import stirling.software.SPDF.model.api.converters.PdfToTextOrRTFRequest;
 import stirling.software.SPDF.model.api.converters.PdfToWordRequest;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.annotations.AutoJobPostMapping;
-import stirling.software.common.annotations.api.ConvertApi;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
@@ -40,8 +38,27 @@ import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 
-@ConvertApi
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/convert")
+@Tag(
+        name = "Convert",
+        description =
+                """
+                Convert PDFs to and from other formats (Word, images, HTML, Markdown, PDF/A, CBZ/CBR, EML, etc.).
+
+                Typical uses:
+                • Turn PDFs into Word or text for editing
+                • Convert office files, images, HTML, or email (EML) into PDFs
+                • Create PDF/A for long-term archiving
+                • Export PDFs as images, HTML, CSV, or Markdown for search, analysis, or reuse
+                """)
 @RequiredArgsConstructor
 public class ConvertPDFToOffice {
 
@@ -50,16 +67,16 @@ public class ConvertPDFToOffice {
     private final OfficeConversionService officeConversionService;
     private final EndpointConfiguration endpointConfiguration;
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/pdf/presentation",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+    @POST
+    @Path("/pdf/presentation")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.LARGE_WEIGHT)
     @ToolIO(produces = ToolFormat.PPT)
     @Operation(
             summary = "Convert PDF to Presentation format",
             description = "This endpoint converts a given PDF file to a Presentation format.")
     public ResponseEntity<Resource> processPdfToPresentation(
-            @ModelAttribute PdfToPresentationRequest request) throws IOException {
+            @BeanParam PdfToPresentationRequest request) throws IOException {
         MultipartFile inputFile = request.getFileInput();
         String outputFormat = request.getOutputFormat();
         return convert(
@@ -69,10 +86,10 @@ public class ConvertPDFToOffice {
                 MediaType.APPLICATION_OCTET_STREAM);
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/pdf/text",
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
+    @POST
+    @Path("/pdf/text")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
     @ToolIO(
             produces = ToolFormat.TEXT,
             cases =
@@ -83,8 +100,8 @@ public class ConvertPDFToOffice {
     @Operation(
             summary = "Convert PDF to Text or RTF format",
             description = "This endpoint converts a given PDF file to Text or RTF format.")
-    public ResponseEntity<Resource> processPdfToRTForTXT(
-            @ModelAttribute PdfToTextOrRTFRequest request) throws IOException {
+    public ResponseEntity<Resource> processPdfToRTForTXT(@BeanParam PdfToTextOrRTFRequest request)
+            throws IOException {
         MultipartFile inputFile = request.getFileInput();
         String outputFormat = request.getOutputFormat();
         boolean plainText = "txt".equals(outputFormat);
@@ -109,15 +126,15 @@ public class ConvertPDFToOffice {
         return convert(inputFile, outputFormat, Set.of("rtf"), MediaType.APPLICATION_OCTET_STREAM);
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/pdf/word",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+    @POST
+    @Path("/pdf/word")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.LARGE_WEIGHT)
     @ToolIO(produces = ToolFormat.WORD)
     @Operation(
             summary = "Convert PDF to Word document",
             description = "This endpoint converts a given PDF file to a Word document format.")
-    public ResponseEntity<Resource> processPdfToWord(@ModelAttribute PdfToWordRequest request)
+    public ResponseEntity<Resource> processPdfToWord(@BeanParam PdfToWordRequest request)
             throws IOException {
         MultipartFile inputFile = request.getFileInput();
         String outputFormat = request.getOutputFormat();
@@ -130,15 +147,15 @@ public class ConvertPDFToOffice {
                 inputFile, outputFormat, Set.of("docx", "odt"), MediaType.APPLICATION_OCTET_STREAM);
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/pdf/xml",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+    @POST
+    @Path("/pdf/xml")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.LARGE_WEIGHT)
     @ToolIO(produces = ToolFormat.XML)
     @Operation(
             summary = "Convert PDF to XML",
             description = "This endpoint converts a PDF file to an XML file.")
-    public ResponseEntity<Resource> processPdfToXML(@ModelAttribute PDFFile file) throws Exception {
+    public ResponseEntity<Resource> processPdfToXML(@BeanParam PDFFile file) throws Exception {
         MultipartFile inputFile = file.getFileInput();
         return convert(inputFile, "xml", Set.of("xml"), MediaType.APPLICATION_XML);
     }

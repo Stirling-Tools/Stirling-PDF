@@ -3,18 +3,18 @@ package stirling.software.proprietary.mcp.files;
 import java.io.IOException;
 import java.util.Map;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.web.util.UrlPathHelper;
-
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.annotations.Order;
+import stirling.software.common.annotations.Ordered;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.OncePerRequestFilter;
+import stirling.software.common.web.UrlPathHelper;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -24,7 +24,7 @@ import tools.jackson.databind.ObjectMapper;
  * disk for any made-up token. Runs ahead of every other filter because a {@code getParameter} call
  * on a multipart request is enough to trigger that parse.
  */
-@Component
+@ApplicationScoped
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpUploadGateFilter extends OncePerRequestFilter {

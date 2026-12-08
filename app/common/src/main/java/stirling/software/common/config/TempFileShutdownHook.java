@@ -5,8 +5,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
 
-import org.springframework.beans.factory.DisposableBean;
-import org.springframework.stereotype.Component;
+import jakarta.annotation.PreDestroy;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -18,11 +19,12 @@ import stirling.software.common.util.TempFileRegistry;
  * interface to ensure cleanup happens during normal application shutdown.
  */
 @Slf4j
-@Component
-public class TempFileShutdownHook implements DisposableBean {
+@ApplicationScoped
+public class TempFileShutdownHook {
 
     private final TempFileRegistry registry;
 
+    @Inject
     public TempFileShutdownHook(TempFileRegistry registry) {
         this.registry = registry;
 
@@ -32,7 +34,7 @@ public class TempFileShutdownHook implements DisposableBean {
     }
 
     /** Spring's DisposableBean interface method. Called during normal application shutdown. */
-    @Override
+    @PreDestroy
     public void destroy() {
         log.info("Application shutting down, cleaning up temporary files");
         cleanupTempFiles();

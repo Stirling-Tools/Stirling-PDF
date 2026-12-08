@@ -1,9 +1,10 @@
 package stirling.software.proprietary.mcp.tools;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.util.Beans;
 import stirling.software.proprietary.mcp.McpToolAnnotations;
 import stirling.software.proprietary.mcp.catalog.McpToolCatalog;
 import stirling.software.proprietary.mcp.catalog.OperationCategory;
@@ -12,14 +13,14 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /** Exposes the {@code /api/v1/security/*} namespace as a single MCP tool. */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class StirlingSecurityTool extends AbstractCategoryTool {
 
     public StirlingSecurityTool(
             ObjectMapper mapper,
-            ObjectProvider<McpToolCatalog> catalog,
-            ObjectProvider<McpOperationExecutor> executor) {
+            Instance<McpToolCatalog> catalog,
+            Instance<McpOperationExecutor> executor) {
         super(mapper, catalog, executor);
     }
 
@@ -52,7 +53,7 @@ public class StirlingSecurityTool extends AbstractCategoryTool {
 
     /** True when cert-sign offers this server's own certificate here. */
     private boolean serverCertificateOffered() {
-        McpToolCatalog catalog = catalogProvider.getIfAvailable();
+        McpToolCatalog catalog = Beans.getIfAvailable(catalogProvider);
         if (catalog == null) {
             return false;
         }

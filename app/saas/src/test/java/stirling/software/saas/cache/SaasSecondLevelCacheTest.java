@@ -6,57 +6,63 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
+import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
+
+import stirling.software.proprietary.data.TransactionTemplate;
 
 import jakarta.persistence.EntityManagerFactory;
 
 import stirling.software.saas.legal.LegalConsent;
 import stirling.software.saas.legal.LegalConsentRepository;
+import stirling.software.saas.test.TestJpa;
 
 /**
  * Boots the SaaS entities under the same fail-fast cache strategy production uses. A typo in a SaaS
  * {@code @Cache} region would otherwise pass the proprietary suite and fail only in a SaaS runtime,
  * and an uncached SaaS entity would silently skip the second-level cache.
  */
-@DataJpaTest(
-        properties = {
-            "spring.jpa.properties.hibernate.cache.use_second_level_cache=true",
-            "spring.jpa.properties.hibernate.cache.use_query_cache=false",
-            "spring.jpa.properties.hibernate.cache.region.factory_class=org.hibernate.cache.jcache.internal.JCacheRegionFactory",
-            "spring.jpa.properties.hibernate.javax.cache.provider=com.github.benmanes.caffeine.jcache.spi.CaffeineCachingProvider",
-            "spring.jpa.properties.hibernate.javax.cache.missing_cache_strategy=fail",
-            "spring.jpa.properties.hibernate.generate_statistics=true",
-            "spring.jpa.properties.jakarta.persistence.sharedCache.mode=ENABLE_SELECTIVE"
-        })
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SaasSecondLevelCacheTest {
 
-    @Autowired private LegalConsentRepository consentRepository;
-
-    @Autowired private EntityManagerFactory entityManagerFactory;
-
-    @Autowired private PlatformTransactionManager transactionManager;
+    private TestJpa jpa;
+    private LegalConsentRepository consentRepository;
+    private EntityManagerFactory entityManagerFactory;
 
     private Statistics statistics;
     private TransactionTemplate txTemplate;
 
     @BeforeEach
     void setUp() {
+        // SaaS entities associate back to proprietary ones, so both join one unit as at runtime
+        jpa =
+                TestJpa.boot(
+                        Map.of(
+                                "hibernate.cache.use_second_level_cache", "true",
+                                "hibernate.cache.use_query_cache", "false",
+                                "hibernate.cache.region.factory_class",
+                                        "org.hibernate.cache.jcache.internal.JCacheRegionFactory",
+                                "hibernate.javax.cache.provider",
+                                        "com.github.benmanes.caffeine.jcache.spi.CaffeineCachingProvider",
+                                "hibernate.javax.cache.missing_cache_strategy", "fail",
+                                "hibernate.javax.cache.cache_manager", TestJpa.declaredRegions(),
+                                "hibernate.generate_statistics", "true",
+                                "jakarta.persistence.sharedCache.mode", "ENABLE_SELECTIVE"),
+                        "stirling.software.saas",
+                        "stirling.software.proprietary");
+        consentRepository = jpa.repository(LegalConsentRepository.class);
+        entityManagerFactory = jpa.emf();
         statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         statistics.setStatisticsEnabled(true);
-        txTemplate = new TransactionTemplate(transactionManager);
+        txTemplate = new TransactionTemplate(jpa.platformTransactionManager());
         statistics.clear();
+    }
+
+    @AfterEach
+    void tearDown() {
+        jpa.close();
     }
 
     @Test
@@ -93,11 +99,4 @@ class SaasSecondLevelCacheTest {
         assertThat(statistics.getSecondLevelCacheHitCount()).isGreaterThan(hitsBefore);
     }
 
-    @SpringBootConfiguration
-    @AutoConfigurationPackage
-    // SaaS entities associate back to proprietary ones (e.g. TeamInvitation.inviteeUser), so
-    // both packages join one persistence unit exactly like the SaaS runtime.
-    @EntityScan(basePackages = {"stirling.software.saas", "stirling.software.proprietary"})
-    @EnableJpaRepositories(basePackages = "stirling.software.saas.legal")
-    static class TestApp {}
 }

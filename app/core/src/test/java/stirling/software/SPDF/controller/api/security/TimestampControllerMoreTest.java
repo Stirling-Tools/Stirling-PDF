@@ -27,14 +27,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.security.TimestampPdfRequest;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
 
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -124,14 +124,15 @@ class TimestampControllerMoreTest {
         // Allow the loopback mock-server URL through the SSRF allowlist.
         tsConfig.setCustomTsaUrls(new ArrayList<>(List.of(url)));
 
-        MockMultipartFile pdf =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdf =
+                new InMemoryMultipartFile(
                         "fileInput",
                         "input.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
                         new byte[] {0x25, 0x50, 0x44, 0x46});
 
-        when(pdfDocumentFactory.load(any(MockMultipartFile.class))).thenReturn(realPdfDocument());
+        when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class)))
+                .thenReturn(realPdfDocument());
 
         TimestampPdfRequest request = new TimestampPdfRequest();
         request.setFileInput(pdf);
@@ -233,8 +234,8 @@ class TimestampControllerMoreTest {
         @DisplayName("URL not in the allowlist is rejected before any HTTP call")
         void rejectsNonAllowlistedUrl() {
             // No custom URL configured -> arbitrary URL must be rejected.
-            MockMultipartFile pdf =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdf =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "input.pdf",
                             MediaType.APPLICATION_PDF_VALUE,

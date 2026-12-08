@@ -53,21 +53,21 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 import stirling.software.SPDF.model.api.security.SignPDFWithCertRequest;
 import stirling.software.SPDF.service.HardwareKeyStoreService;
+import stirling.software.common.io.ClassPathResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.SignatureLogoStore;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class CertSignStampPlacementTest {
@@ -269,7 +269,7 @@ class CertSignStampPlacementTest {
         SignPDFWithCertRequest request = request(blankLetter(0, null));
         request.setStampGraphic("IMAGE");
         request.setSignatureImage(
-                new MockMultipartFile("signatureImage", "sig.png", "image/png", png(120, 40)));
+                new InMemoryMultipartFile("signatureImage", "sig.png", "image/png", png(120, 40)));
         try (PDDocument doc = Loader.loadPDF(sign(request))) {
             List<PDImageXObject> images = images(doc);
             assertEquals(1, images.size());
@@ -284,7 +284,7 @@ class CertSignStampPlacementTest {
         request.setStampGraphic("NONE");
         request.setShowWatermark(true);
         request.setSignatureImage(
-                new MockMultipartFile("signatureImage", "sig.png", "image/png", png(120, 40)));
+                new InMemoryMultipartFile("signatureImage", "sig.png", "image/png", png(120, 40)));
         try (PDDocument doc = Loader.loadPDF(sign(request))) {
             List<PDImageXObject> images = images(doc);
             assertEquals(1, images.size());
@@ -307,7 +307,7 @@ class CertSignStampPlacementTest {
         SignPDFWithCertRequest request = request(blankLetter(0, null));
         request.setStampGraphic("IMAGE");
         request.setSignatureImage(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "signatureImage", "sig.gif", "image/gif", "GIF89a....".getBytes()));
         IllegalArgumentException error =
                 assertThrows(
@@ -452,11 +452,11 @@ class CertSignStampPlacementTest {
     private SignPDFWithCertRequest request(byte[] pdf) {
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdf));
         request.setCertType("PFX");
         request.setP12File(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "p12File", "test-cert.pfx", "application/x-pkcs12", pfxBytes));
         request.setPassword("password");
         request.setShowSignature(true);

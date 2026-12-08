@@ -22,11 +22,12 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+
+import stirling.software.proprietary.data.Pageable;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Limit;
 
 import stirling.software.saas.payg.job.JobArtifactHash;
 import stirling.software.saas.payg.job.JobArtifactHash.JobArtifactHashId;
@@ -127,7 +128,7 @@ class JpaJobLineageStoreTest {
         }
 
         @Test
-        @DisplayName("delegates to the repository with OPEN status, storage keys, and Limit.of(1)")
+        @DisplayName("delegates to the repository with OPEN status, storage keys, and a page of 1")
         void delegatesWithExpectedParams() {
             LocalDateTime now = LocalDateTime.now();
             LineageMatch match = new LineageMatch(JOB_ID, ArtifactKind.INPUT, now);
@@ -148,7 +149,7 @@ class JpaJobLineageStoreTest {
             ArgumentCaptor<List<String>> keysCaptor = ArgumentCaptor.forClass(List.class);
             ArgumentCaptor<LocalDateTime> sinceCaptor =
                     ArgumentCaptor.forClass(LocalDateTime.class);
-            ArgumentCaptor<Limit> limitCaptor = ArgumentCaptor.forClass(Limit.class);
+            ArgumentCaptor<Pageable> limitCaptor = ArgumentCaptor.forClass(Pageable.class);
             verify(hashRepository)
                     .findOpenJobsForSignatures(
                             eq(7L),
@@ -158,7 +159,7 @@ class JpaJobLineageStoreTest {
                             limitCaptor.capture());
 
             assertThat(keysCaptor.getValue()).containsExactlyInAnyOrder("sha256:v1", "pdf-id:v2");
-            assertThat(limitCaptor.getValue().max()).isEqualTo(1);
+            assertThat(limitCaptor.getValue().getPageSize()).isEqualTo(1);
             // since ≈ now − window; allow a generous slack for test execution.
             assertThat(sinceCaptor.getValue())
                     .isBefore(LocalDateTime.now().minusHours(1).minusMinutes(50));

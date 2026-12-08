@@ -2,8 +2,7 @@ package stirling.software.proprietary.workflow.notification;
 
 import java.util.List;
 
-import org.springframework.web.util.HtmlUtils;
-
+import stirling.software.common.web.HtmlUtils;
 import stirling.software.proprietary.security.service.EmailService;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
 

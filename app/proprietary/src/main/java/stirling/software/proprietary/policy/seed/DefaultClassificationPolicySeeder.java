@@ -4,11 +4,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
+import io.quarkus.runtime.StartupEvent;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.event.TransactionPhase;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +27,7 @@ import stirling.software.proprietary.security.service.TeamService;
  * unowned: nobody created it, and an owner here would have to name a real user.
  */
 @Slf4j
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class DefaultClassificationPolicySeeder {
 
@@ -45,8 +45,8 @@ public class DefaultClassificationPolicySeeder {
 
     // The default team is created during startup, before the entity event listener is guaranteed
     // wired, so ensure it once the context is fully ready (self-hosted first boot).
-    @EventListener(ApplicationReadyEvent.class)
-    public void seedDefaultTeamOnStartup() {
+
+    public void seedDefaultTeamOnStartup(@Observes StartupEvent startupEvent) {
         teamRepository
                 .findFirstByNameOrderByIdAsc(TeamService.DEFAULT_TEAM_NAME)
                 .ifPresent(team -> seedIfMissing(team.getId(), team.getName()));
@@ -54,8 +54,9 @@ public class DefaultClassificationPolicySeeder {
 
     // Seeds inside the new team's own transaction: rollback leaves no policy behind, and the
     // store's pessimistic lock needs a live transaction, which AFTER_COMMIT cannot offer.
-    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
-    public void onTeamCreated(TeamCreatedEvent event) {
+
+    public void onTeamCreated(
+            @Observes(during = TransactionPhase.BEFORE_COMPLETION) TeamCreatedEvent event) {
         seedIfMissing(event.teamId(), event.teamName());
     }
 

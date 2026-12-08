@@ -8,13 +8,13 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
-import org.springframework.core.io.Resource;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.Resource;
 import stirling.software.proprietary.audit.AuditEventType;
+import stirling.software.proprietary.data.PageRequest;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.service.AuditService;
 import stirling.software.proprietary.storage.crypto.ResourceUpload;
@@ -34,7 +34,7 @@ import stirling.software.proprietary.storage.repository.StoredFileRepository;
  * never a lost file, and re-runs are idempotent because selection is {@code encryptionKeyId IS
  * NULL} (only stamped by the final main-blob swap).
  */
-@Service
+@ApplicationScoped
 @Slf4j
 public class StorageEncryptionMigrationService {
 

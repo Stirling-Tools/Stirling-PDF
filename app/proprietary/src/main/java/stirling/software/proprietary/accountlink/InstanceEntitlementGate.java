@@ -2,18 +2,19 @@ package stirling.software.proprietary.accountlink;
 
 import java.util.Optional;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.properties.UnlessBuildProperty;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.service.LicenseServiceInterface;
 
 /**
  * Enforces cloud processing allowance and the shared offline deadline. Manual tools and direct PDF
  * tool API calls covered by a Server licence do not consume processing credits.
  */
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
         havingValue = "true",

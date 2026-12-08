@@ -4,23 +4,23 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.lang.reflect.Field;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationContext;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import stirling.software.common.web.EndpointRegistry;
 
 class EndpointInspectorTest {
 
-    private ApplicationContext applicationContext;
+    private EndpointRegistry endpointRegistry;
     private EndpointInspector inspector;
 
     @BeforeEach
     void setUp() {
-        applicationContext = mock(ApplicationContext.class);
-        inspector = new EndpointInspector(applicationContext);
+        endpointRegistry = mock(EndpointRegistry.class);
+        inspector = new EndpointInspector(endpointRegistry);
     }
 
     @Test
@@ -70,8 +70,7 @@ class EndpointInspectorTest {
 
     @Test
     void discoverEndpointsAddsFallbackWhenNoMappingsFound() {
-        when(applicationContext.getBeansOfType(RequestMappingHandlerMapping.class))
-                .thenReturn(new HashMap<>());
+        when(endpointRegistry.getEndpoints()).thenReturn(List.of());
         Set<String> endpoints = inspector.getValidGetEndpoints();
         assertTrue(endpoints.contains("/"));
         assertTrue(endpoints.contains("/**"));
@@ -94,10 +93,6 @@ class EndpointInspectorTest {
      * endpoints as discovered.
      */
     private void addEndpoints(String... endpoints) throws Exception {
-        // First trigger discovery with empty context so fallback doesn't interfere
-        when(applicationContext.getBeansOfType(RequestMappingHandlerMapping.class))
-                .thenReturn(new HashMap<>());
-
         Field validGetEndpointsField =
                 EndpointInspector.class.getDeclaredField("validGetEndpoints");
         validGetEndpointsField.setAccessible(true);

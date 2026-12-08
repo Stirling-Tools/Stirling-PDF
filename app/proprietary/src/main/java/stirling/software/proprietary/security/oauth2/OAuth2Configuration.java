@@ -1,8 +1,8 @@
 package stirling.software.proprietary.security.oauth2;
 
-import static org.springframework.security.oauth2.core.AuthorizationGrantType.AUTHORIZATION_CODE;
 import static stirling.software.common.util.ProviderUtils.validateProvider;
 import static stirling.software.common.util.ValidationUtils.isStringEmpty;
+import static stirling.software.proprietary.security.oauth2.client.AuthorizationGrantType.AUTHORIZATION_CODE;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -11,21 +11,13 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.authority.mapping.GrantedAuthoritiesMapper;
-import org.springframework.security.oauth2.client.registration.ClientRegistration;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
-import org.springframework.security.oauth2.client.registration.ClientRegistrations;
-import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
-import org.springframework.security.oauth2.core.user.OAuth2UserAuthority;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.Security.OAUTH2;
 import stirling.software.common.model.ApplicationProperties.Security.OAUTH2.Client;
@@ -34,14 +26,22 @@ import stirling.software.common.model.oauth2.GitHubProvider;
 import stirling.software.common.model.oauth2.GoogleProvider;
 import stirling.software.common.model.oauth2.KeycloakProvider;
 import stirling.software.common.model.oauth2.Provider;
+import stirling.software.common.security.GrantedAuthoritiesMapper;
+import stirling.software.common.security.GrantedAuthority;
+import stirling.software.common.security.SimpleGrantedAuthority;
 import stirling.software.proprietary.security.model.Authority;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.model.exception.NoProviderFoundException;
+import stirling.software.proprietary.security.oauth2.client.ClientRegistration;
+import stirling.software.proprietary.security.oauth2.client.ClientRegistrationRepository;
+import stirling.software.proprietary.security.oauth2.client.ClientRegistrations;
+import stirling.software.proprietary.security.oauth2.client.InMemoryClientRegistrationRepository;
+import stirling.software.proprietary.security.oauth2.client.OAuth2UserAuthority;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.util.RedirectBaseUrl;
 
 @Slf4j
-@Configuration
+@ApplicationScoped
 @ConditionalOnProperty(prefix = "security", name = "oauth2.enabled", havingValue = "true")
 public class OAuth2Configuration {
 
@@ -49,10 +49,10 @@ public class OAuth2Configuration {
     public static final String REDIRECT_URI_PATH = "{baseUrl}" + CALLBACK_PATH;
 
     private final ApplicationProperties applicationProperties;
-    @Lazy private final UserService userService;
+    private final UserService userService;
 
     public OAuth2Configuration(
-            ApplicationProperties applicationProperties, @Lazy UserService userService) {
+            ApplicationProperties applicationProperties, UserService userService) {
         this.userService = userService;
         this.applicationProperties = applicationProperties;
         log.info(
@@ -60,7 +60,8 @@ public class OAuth2Configuration {
                 applicationProperties.getSecurity().getOauth2().getEnabled());
     }
 
-    @Bean
+    @Produces
+    @Singleton
     public ClientRegistrationRepository clientRegistrationRepository()
             throws NoProviderFoundException {
         logRedirectBaseUrl();
@@ -282,7 +283,8 @@ public class OAuth2Configuration {
     This is required for the internal; 'hasRole()' function to give out the correct role.
      */
 
-    @Bean
+    @Produces
+    @Singleton
     @ConditionalOnProperty(value = "security.oauth2.enabled", havingValue = "true")
     GrantedAuthoritiesMapper userAuthoritiesMapper() {
         return (authorities) -> {

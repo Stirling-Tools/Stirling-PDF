@@ -2,8 +2,9 @@ package stirling.software.proprietary.mcp.tools;
 
 import java.util.List;
 
-import org.springframework.beans.factory.ObjectProvider;
+import jakarta.enterprise.inject.Instance;
 
+import stirling.software.common.util.Beans;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.McpTool;
 import stirling.software.proprietary.mcp.McpToolAnnotations;
@@ -23,13 +24,18 @@ import tools.jackson.databind.node.ObjectNode;
 abstract class AbstractCategoryTool implements McpTool {
 
     protected final ObjectMapper mapper;
-    protected final ObjectProvider<McpToolCatalog> catalogProvider;
-    protected final ObjectProvider<McpOperationExecutor> executorProvider;
+    protected final Instance<McpToolCatalog> catalogProvider;
+    protected final Instance<McpOperationExecutor> executorProvider;
+
+    // For CDI client proxies only
+    protected AbstractCategoryTool() {
+        this(null, null, null);
+    }
 
     protected AbstractCategoryTool(
             ObjectMapper mapper,
-            ObjectProvider<McpToolCatalog> catalog,
-            ObjectProvider<McpOperationExecutor> executor) {
+            Instance<McpToolCatalog> catalog,
+            Instance<McpOperationExecutor> executor) {
         this.mapper = mapper;
         this.catalogProvider = catalog;
         this.executorProvider = executor;
@@ -53,7 +59,7 @@ abstract class AbstractCategoryTool implements McpTool {
     }
 
     protected List<OperationMeta> enabledOperations() {
-        McpToolCatalog catalog = catalogProvider.getIfAvailable();
+        McpToolCatalog catalog = Beans.getIfAvailable(catalogProvider);
         if (catalog == null) {
             return List.of();
         }
@@ -119,7 +125,7 @@ abstract class AbstractCategoryTool implements McpTool {
             return operationListError(null);
         }
         String opId = opNode.asText();
-        McpToolCatalog catalog = catalogProvider.getIfAvailable();
+        McpToolCatalog catalog = Beans.getIfAvailable(catalogProvider);
         if (catalog == null) {
             return McpResponses.error(mapper, "MCP catalog is not available");
         }
@@ -146,7 +152,7 @@ abstract class AbstractCategoryTool implements McpTool {
                     "Insufficient scope: this operation requires '" + meta.requiredScope() + "'.",
                     McpResponses.Failure.INSUFFICIENT_SCOPE);
         }
-        McpOperationExecutor executor = executorProvider.getIfAvailable();
+        McpOperationExecutor executor = Beans.getIfAvailable(executorProvider);
         if (executor == null) {
             return McpResponses.error(mapper, "MCP execution is not available.");
         }

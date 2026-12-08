@@ -4,21 +4,26 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Properties;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.mail.autoconfigure.MailProperties;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.mail.JavaMailSender;
+import stirling.software.proprietary.mail.JavaMailSenderImpl;
 import stirling.software.proprietary.security.configuration.MailConfig;
+import stirling.software.proprietary.testsupport.ReflectionTestUtils;
+import stirling.software.proprietary.testsupport.forkb.TestConfig;
 
 class MailConfigTest {
 
     private ApplicationProperties.Mail mailProps;
-    private MailProperties springMail;
+    private final Map<String, String> springMail = new LinkedHashMap<>();
+    private TestConfig config;
 
     @BeforeEach
     void initMailProperties() {
@@ -32,8 +37,20 @@ class MailConfigTest {
         when(mailProps.getSslEnable()).thenReturn(null);
         when(mailProps.getSslTrust()).thenReturn(null);
         when(mailProps.getSslCheckServerIdentity()).thenReturn(null);
-        springMail = new MailProperties();
-        springMail.getProperties().put("mail.smtp.timeout", "30000");
+        springMail.put("spring.mail.properties.mail.smtp.timeout", "30000");
+    }
+
+    @AfterEach
+    void releaseConfig() {
+        if (config != null) {
+            config.close();
+        }
+    }
+
+    /** spring.mail.properties now come from MicroProfile Config, not a bound bean. */
+    private MailConfig mailConfig(ApplicationProperties appProps) {
+        config = TestConfig.with(springMail);
+        return new MailConfig(appProps);
     }
 
     @Test
@@ -41,7 +58,7 @@ class MailConfigTest {
         ApplicationProperties appProps = mock(ApplicationProperties.class);
         when(appProps.getMail()).thenReturn(mailProps);
 
-        MailConfig config = new MailConfig(appProps, springMail);
+        MailConfig config = mailConfig(appProps);
         JavaMailSender sender = config.javaMailSender();
 
         assertInstanceOf(JavaMailSenderImpl.class, sender);
@@ -51,10 +68,12 @@ class MailConfigTest {
 
         assertAll(
                 "SMTP configuration",
-                () -> assertEquals("smtp.example.com", impl.getHost()),
-                () -> assertEquals(587, impl.getPort()),
-                () -> assertEquals("user@example.com", impl.getUsername()),
-                () -> assertEquals("password", impl.getPassword()),
+                () -> assertEquals("smtp.example.com", ReflectionTestUtils.getField(impl, "host")),
+                () -> assertEquals(587, ReflectionTestUtils.getField(impl, "port")),
+                () ->
+                        assertEquals(
+                                "user@example.com", ReflectionTestUtils.getField(impl, "username")),
+                () -> assertEquals("password", ReflectionTestUtils.getField(impl, "password")),
                 () -> assertEquals("UTF-8", impl.getDefaultEncoding()),
                 () -> assertEquals("true", props.getProperty("mail.smtp.auth")),
                 () -> assertEquals("true", props.getProperty("mail.smtp.starttls.enable")),
@@ -73,7 +92,7 @@ class MailConfigTest {
         when(mailProps.getSslCheckServerIdentity()).thenReturn(true);
         when(appProps.getMail()).thenReturn(mailProps);
 
-        MailConfig config = new MailConfig(appProps, springMail);
+        MailConfig config = mailConfig(appProps);
         JavaMailSenderImpl impl = (JavaMailSenderImpl) config.javaMailSender();
 
         Properties props = impl.getJavaMailProperties();
@@ -88,12 +107,12 @@ class MailConfigTest {
 
     @Test
     void springMailPropertiesReachTheSender() {
-        springMail.getProperties().put("mail.smtp.connectiontimeout", "45000");
+        springMail.put("spring.mail.properties.mail.smtp.connectiontimeout", "45000");
         ApplicationProperties appProps = mock(ApplicationProperties.class);
         when(appProps.getMail()).thenReturn(mailProps);
 
         Properties props =
-                ((JavaMailSenderImpl) new MailConfig(appProps, springMail).javaMailSender())
+                ((JavaMailSenderImpl) mailConfig(appProps).javaMailSender())
                         .getJavaMailProperties();
 
         assertAll(

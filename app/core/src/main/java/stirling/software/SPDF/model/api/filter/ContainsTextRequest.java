@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.filter;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,9 +12,7 @@ import stirling.software.SPDF.model.api.PDFWithPageNums;
 @EqualsAndHashCode(callSuper = true)
 public class ContainsTextRequest extends PDFWithPageNums {
 
-    @Schema(
-            description = "The text to check for",
-            example = "Confidential",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+    @RestForm
+    @Schema(description = "The text to check for", example = "Confidential", required = true)
     private String text;
 }

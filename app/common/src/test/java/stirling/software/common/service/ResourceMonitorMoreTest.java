@@ -18,10 +18,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import stirling.software.common.service.ResourceMonitor.ResourceMetrics;
 import stirling.software.common.service.ResourceMonitor.ResourceStatus;
+import stirling.software.common.test.ReflectionTestUtils;
 
 /** Additional coverage for ResourceMonitor branches not exercised by ResourceMonitorTest. */
 @ExtendWith(MockitoExtension.class)

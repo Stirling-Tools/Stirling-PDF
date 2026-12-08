@@ -21,8 +21,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import stirling.software.proprietary.connectedaccount.OAuthHttp;
 import stirling.software.proprietary.policy.remote.CloudDrive;
@@ -32,7 +32,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-@Component
+@ApplicationScoped
 public class GoogleDriveClient {
 
     static final long SIMPLE_UPLOAD_LIMIT = 5L * 1024 * 1024;
@@ -49,7 +49,7 @@ public class GoogleDriveClient {
     private final HttpClient http;
     private final Map<String, String> folderIds = new ConcurrentHashMap<>();
 
-    @Autowired
+    @Inject
     public GoogleDriveClient(GoogleEndpoints endpoints, GoogleTokenProvider tokens) {
         this(endpoints, tokens, CloudHttp.newClient());
     }

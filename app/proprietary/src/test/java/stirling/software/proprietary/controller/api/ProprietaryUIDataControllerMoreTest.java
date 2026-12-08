@@ -16,14 +16,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.OAuth2User;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.access.service.ResourceAccessService;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.controller.api.ProprietaryUIDataController.AccountData;
@@ -40,6 +39,7 @@ import stirling.software.proprietary.security.database.repository.SessionReposit
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.Authority;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.security.oauth2.client.DefaultOAuth2User;
 import stirling.software.proprietary.security.repository.TeamMembershipRepository;
 import stirling.software.proprietary.security.repository.TeamRepository;
 import stirling.software.proprietary.security.saml2.CustomSaml2AuthenticatedPrincipal;
@@ -213,7 +213,9 @@ class ProprietaryUIDataControllerMoreTest {
         @Test
         @DisplayName("returns 401 when authentication is null")
         void nullAuth() {
-            ResponseEntity<AccountData> response = controller.getAccountData(null);
+            ResponseEntity<AccountData> response =
+                    stirling.software.proprietary.testsupport.forka.AsUser.as(
+                            null, controller::getAccountData);
 
             assertThat(response.getStatusCode().value()).isEqualTo(401);
         }
@@ -224,7 +226,9 @@ class ProprietaryUIDataControllerMoreTest {
             Authentication auth =
                     new UsernamePasswordAuthenticationToken("plain-string", null, List.of());
 
-            ResponseEntity<AccountData> response = controller.getAccountData(auth);
+            ResponseEntity<AccountData> response =
+                    stirling.software.proprietary.testsupport.forka.AsUser.as(
+                            auth, controller::getAccountData);
 
             assertThat(response.getStatusCode().value()).isEqualTo(401);
         }
@@ -238,7 +242,9 @@ class ProprietaryUIDataControllerMoreTest {
             Authentication auth =
                     new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
 
-            ResponseEntity<AccountData> response = controller.getAccountData(auth);
+            ResponseEntity<AccountData> response =
+                    stirling.software.proprietary.testsupport.forka.AsUser.as(
+                            auth, controller::getAccountData);
 
             assertThat(response.getStatusCode().value()).isEqualTo(404);
         }
@@ -258,7 +264,9 @@ class ProprietaryUIDataControllerMoreTest {
             Authentication auth =
                     new UsernamePasswordAuthenticationToken(oAuth2User, null, List.of());
 
-            ResponseEntity<AccountData> response = controller.getAccountData(auth);
+            ResponseEntity<AccountData> response =
+                    stirling.software.proprietary.testsupport.forka.AsUser.as(
+                            auth, controller::getAccountData);
 
             assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
             assertThat(response.getBody().isOAuth2Login()).isTrue();
@@ -276,7 +284,9 @@ class ProprietaryUIDataControllerMoreTest {
             Authentication auth =
                     new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
 
-            ResponseEntity<AccountData> response = controller.getAccountData(auth);
+            ResponseEntity<AccountData> response =
+                    stirling.software.proprietary.testsupport.forka.AsUser.as(
+                            auth, controller::getAccountData);
 
             assertThat(response.getBody().getSettings())
                     .doesNotContain("JBSWY3DPEHPK3PXP")
@@ -298,7 +308,9 @@ class ProprietaryUIDataControllerMoreTest {
             Authentication auth =
                     new UsernamePasswordAuthenticationToken(principal, null, List.of());
 
-            ResponseEntity<AccountData> response = controller.getAccountData(auth);
+            ResponseEntity<AccountData> response =
+                    stirling.software.proprietary.testsupport.forka.AsUser.as(
+                            auth, controller::getAccountData);
 
             assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
             assertThat(response.getBody().isSaml2Login()).isTrue();
@@ -328,7 +340,9 @@ class ProprietaryUIDataControllerMoreTest {
 
             Authentication auth = new UsernamePasswordAuthenticationToken("bob", null, List.of());
 
-            ResponseEntity<AdminSettingsData> response = controller.getAdminSettingsData(auth);
+            ResponseEntity<AdminSettingsData> response =
+                    stirling.software.proprietary.testsupport.forka.AsUser.as(
+                            auth, controller::getAdminSettingsData);
 
             assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
             AdminSettingsData data = response.getBody();

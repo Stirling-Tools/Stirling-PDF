@@ -1,5 +1,6 @@
 package stirling.software.saas.payg.test;
 
+import org.eclipse.microprofile.openapi.annotations.Operation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -7,12 +8,11 @@ import java.lang.reflect.Method;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
-import io.swagger.v3.oas.annotations.Hidden;
 
 import stirling.software.common.annotations.AutoJobPostMapping;
 
@@ -29,7 +29,7 @@ class PaygCucumberThrowControllerTest {
     @DisplayName("always throws IllegalStateException when given a file")
     void throws_withFile() {
         MultipartFile file =
-                new MockMultipartFile("fileInput", "in.pdf", "application/pdf", new byte[] {1, 2});
+                new InMemoryMultipartFile("fileInput", "in.pdf", "application/pdf", new byte[] {1, 2});
         assertThatThrownBy(() -> controller.throw500(file))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("PAYG cucumber forced 500");
@@ -46,19 +46,20 @@ class PaygCucumberThrowControllerTest {
     @Test
     @DisplayName("declares ResponseEntity<Void> so the advice's 500 reaches the wire")
     void returnTypeIsResponseEntity() throws NoSuchMethodException {
-        Method m = PaygCucumberThrowController.class.getMethod("throw500", MultipartFile.class);
+        Method m = PaygCucumberThrowController.class.getMethod("throw500", org.jboss.resteasy.reactive.multipart.FileUpload.class);
         assertThat(m.getReturnType()).isEqualTo(ResponseEntity.class);
     }
 
     @Test
-    @DisplayName("is @Hidden and uses AutoJobPostMapping consuming multipart/form-data")
+    @DisplayName("is @HiddenApi and uses AutoJobPostMapping consuming multipart/form-data")
     void mappingMetadata() throws NoSuchMethodException {
-        assertThat(PaygCucumberThrowController.class.isAnnotationPresent(Hidden.class)).isTrue();
+        assertThat(PaygCucumberThrowController.class.isAnnotationPresent(stirling.software.common.annotations.api.HiddenApi.class)).isTrue();
 
-        Method m = PaygCucumberThrowController.class.getMethod("throw500", MultipartFile.class);
+        Method m = PaygCucumberThrowController.class.getMethod("throw500", org.jboss.resteasy.reactive.multipart.FileUpload.class);
         AutoJobPostMapping mapping = m.getAnnotation(AutoJobPostMapping.class);
         assertThat(mapping).isNotNull();
-        assertThat(mapping.value()).containsExactly("/throw-500");
-        assertThat(mapping.consumes()).contains(MediaType.MULTIPART_FORM_DATA_VALUE);
+        assertThat(m.getAnnotation(jakarta.ws.rs.Path.class).value()).isEqualTo("/throw-500");
+        assertThat(m.getAnnotation(jakarta.ws.rs.Consumes.class).value())
+                .contains(MediaType.MULTIPART_FORM_DATA_VALUE);
     }
 }

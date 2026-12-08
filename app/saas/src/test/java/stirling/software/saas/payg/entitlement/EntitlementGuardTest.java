@@ -1,5 +1,8 @@
 package stirling.software.saas.payg.entitlement;
 
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -19,14 +22,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.method.HandlerMethod;
+import stirling.software.common.web.MediaType;
+import stirling.software.saas.test.MockHttpServletRequest;
+import stirling.software.saas.test.MockHttpServletResponse;
+import stirling.software.common.security.AnonymousAuthenticationToken;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.web.mvc.HandlerMethod;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -53,6 +56,7 @@ import tools.jackson.databind.ObjectMapper;
  * billable → 401, anonymous manual → pass, authenticated FULL → pass, authenticated DEGRADED for a
  * billable route → 402.
  */
+@Path("")
 class EntitlementGuardTest {
 
     private EntitlementService entitlementService;
@@ -739,9 +743,7 @@ class EntitlementGuardTest {
         Class<stirling.software.proprietary.security.controller.api.UserController> type =
                 stirling.software.proprietary.security.controller.api.UserController.class;
         HandlerMethod handler =
-                new HandlerMethod(
-                        Mockito.mock(type),
-                        type.getMethod("updateApiKey", java.security.Principal.class));
+                new HandlerMethod(type, type.getMethod("updateApiKey"));
         MockHttpServletResponse response = new MockHttpServletResponse();
         assertThat(guard.preHandle(new MockHttpServletRequest(), response, handler)).isFalse();
         assertThat(json.readTree(response.getContentAsString()).get("category").asText())
@@ -829,30 +831,39 @@ class EntitlementGuardTest {
 
     private static HandlerMethod handlerFor(String methodName) throws NoSuchMethodException {
         Method m = TestController.class.getDeclaredMethod(methodName);
-        return new HandlerMethod(new TestController(), m);
+        return new HandlerMethod(TestController.class, m);
     }
 
     private static HandlerMethod handlerForClassLevel(String methodName)
             throws NoSuchMethodException {
         Method m = ClassLevelAiController.class.getDeclaredMethod(methodName);
-        return new HandlerMethod(new ClassLevelAiController(), m);
+        return new HandlerMethod(ClassLevelAiController.class, m);
     }
 
     /** Fixture mounting route shapes the guard's resolver needs to discriminate. */
     static class TestController {
 
-        @AutoJobPostMapping("/manual")
+        @POST
+        @Path("/manual")
+        @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+        @AutoJobPostMapping
         public String manualTool() {
             return "ok";
         }
 
-        @AutoJobPostMapping("/automation")
+        @POST
+        @Path("/automation")
+        @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+        @AutoJobPostMapping
         @RequiresFeature(FeatureGate.AUTOMATION)
         public String automationOnly() {
             return "ok";
         }
 
-        @AutoJobPostMapping("/ai")
+        @POST
+        @Path("/ai")
+        @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+        @AutoJobPostMapping
         @RequiresFeature(FeatureGate.AI_SUPPORT)
         public String aiOnly() {
             return "ok";
@@ -863,7 +874,10 @@ class EntitlementGuardTest {
             return "ok";
         }
 
-        /** AI-controller shape: @RequiresFeature with NO @AutoJobPostMapping (JSON body). */
+        /** AI-controller shape: @RequiresFeature with NO @POST
+ @Path(JSON body)
+ @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+ @AutoJobPostMapping. */
         @RequiresFeature(FeatureGate.AI_SUPPORT)
         public String aiOnlyNoAutoJobPostMapping() {
             return "ok";

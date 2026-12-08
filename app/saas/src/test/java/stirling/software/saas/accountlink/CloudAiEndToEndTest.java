@@ -1,5 +1,9 @@
 package stirling.software.saas.accountlink;
 
+import stirling.software.saas.test.Instances;
+import stirling.software.saas.test.TestAuth;
+
+import stirling.software.common.util.Beans;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -23,11 +27,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import jakarta.enterprise.inject.Instance;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.saas.test.MockHttpServletRequest;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.StreamingResponseBody;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -143,11 +147,11 @@ class CloudAiEndToEndTest {
                         String userId = exchange.getRequestHeaders().getFirst("X-User-Id");
                         ResponseEntity<StreamingResponseBody> reply =
                                 switch (exchange.getRequestMethod()) {
-                                    case "GET" -> controller.get(request, auth, userId);
-                                    case "DELETE" -> controller.delete(request, auth, userId);
+                                    case "GET" -> TestAuth.as(auth, () -> controller.get(request, userId));
+                                    case "DELETE" -> TestAuth.as(auth, () -> controller.delete(request, userId));
                                     default ->
-                                            controller.post(
-                                                    request, auth, userId, bodyOf(exchange));
+                                            TestAuth.as(auth, () -> controller.post(
+                                                    request, userId, bodyOf(exchange)));
                                 };
                         ByteArrayOutputStream drained = new ByteArrayOutputStream();
                         if (reply.getBody() != null) {
@@ -196,11 +200,8 @@ class CloudAiEndToEndTest {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> ObjectProvider<T> providing(T value) {
-        ObjectProvider<T> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(value);
-        return provider;
+    private static <T> Instance<T> providing(T value) {
+        return Instances.of(value);
     }
 
     private AiEngineClient clientWith(DeviceCredentialStore store) {

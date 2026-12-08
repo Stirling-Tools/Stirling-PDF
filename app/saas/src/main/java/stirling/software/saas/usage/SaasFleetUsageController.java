@@ -1,19 +1,20 @@
 package stirling.software.saas.usage;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.Authentication;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,9 +46,10 @@ import stirling.software.saas.util.AuthenticationUtils;
  * null (rendered "N/A") when document recording is disabled or below BASIC.
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/usage")
-@Profile("saas")
+
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/usage")
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class SaasFleetUsageController {
 
@@ -59,10 +61,12 @@ public class SaasFleetUsageController {
     private final PersistentAuditEventRepository auditRepository;
     private final AuditConfigurationProperties auditConfig;
 
-    @GetMapping("/fleet-stats")
-    @PreAuthorize("isAuthenticated()")
-    @Transactional(readOnly = true)
-    public ResponseEntity<FleetUsageStats> fleetStats(Authentication auth) {
+    @GET
+    @Path("/fleet-stats")
+    @RolesAllowed({"**"})
+    @ReadOnlyTransactional
+    public ResponseEntity<FleetUsageStats> fleetStats() {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         User user;
         try {
             user = AuthenticationUtils.getCurrentUser(auth, userRepository);

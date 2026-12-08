@@ -16,12 +16,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.ResourceLoader;
-import org.springframework.core.io.support.ResourcePatternUtils;
-import org.springframework.web.multipart.MultipartFile;
-
 import com.fathzer.soft.javaluator.DoubleEvaluator;
 
 import io.github.pixee.security.HostValidator;
@@ -31,6 +25,10 @@ import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.configuration.InstallationPathConfig;
+import stirling.software.common.io.ClassPathResource;
+import stirling.software.common.io.Resource;
+import stirling.software.common.io.ResourceLoader;
+import stirling.software.common.web.MultipartFile;
 
 @Slf4j
 @UtilityClass
@@ -263,8 +261,7 @@ public class GeneralUtils {
             Path normalizePath = Path.of(rawPath).normalize();
             pattern = "file:" + normalizePath.toString().replace("\\", "/") + "/*";
         }
-        return ResourcePatternUtils.getResourcePatternResolver(resourceLoader)
-                .getResources(pattern);
+        return resourceLoader.getResources(pattern);
     }
 
     /**

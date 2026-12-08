@@ -12,19 +12,19 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Semaphore;
 
 import org.slf4j.MDC;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientResponseException;
+
+import io.quarkus.arc.All;
 
 import jakarta.annotation.PreDestroy;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.job.ResultFile;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
 import stirling.software.common.service.AutomationRunContext;
 import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.InternalApiClient;
@@ -35,6 +35,8 @@ import stirling.software.common.service.ResourceMonitor;
 import stirling.software.common.service.TaskManager;
 import stirling.software.common.util.ExecutorFactory;
 import stirling.software.common.util.JobContext;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.RestClientResponseException;
 import stirling.software.proprietary.document.DocumentFacts;
 import stirling.software.proprietary.document.conditions.ConditionEvaluator;
 import stirling.software.proprietary.failure.DownstreamProblemDetail;
@@ -72,7 +74,7 @@ import tools.jackson.databind.json.JsonMapper;
  * control so heavy runs queue under load.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class PolicyEngine {
 
@@ -91,7 +93,7 @@ public class PolicyEngine {
     private final PolicyFailureRecorder failureRecorder;
     private final FileStorage fileStorage;
     private final JobOwnershipService jobOwnershipService;
-    private final List<PolicyOutputSink> outputSinks;
+    @All private final List<PolicyOutputSink> outputSinks;
     private final PolicyOutputResolver outputResolver;
     private final ResourceMonitor resourceMonitor;
     private final JobQueue jobQueue;

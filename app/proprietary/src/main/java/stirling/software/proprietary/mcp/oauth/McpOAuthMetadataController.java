@@ -4,20 +4,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.context.annotation.Conditional;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 
-import io.swagger.v3.oas.annotations.Hidden;
-
+import stirling.software.common.annotations.Conditional;
+import stirling.software.common.annotations.api.HiddenApi;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /** RFC 8414 metadata and the signing JWKS; public because clients read them before any login. */
-@Hidden
-@RestController
+@HiddenApi
 @Conditional(McpBuiltinModeCondition.class)
+@stirling.software.common.annotations.HttpEndpoint
+@Path("")
 public class McpOAuthMetadataController {
 
     public static final String METADATA_PATH = "/.well-known/oauth-authorization-server";
@@ -47,7 +48,9 @@ public class McpOAuthMetadataController {
         return issuer;
     }
 
-    @GetMapping(value = METADATA_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GET
+    @Path(METADATA_PATH)
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> authorizationServerMetadata() {
         String issuer = oauthService.issuer();
         ApplicationProperties.Mcp.Auth.Builtin builtin =
@@ -73,12 +76,16 @@ public class McpOAuthMetadataController {
     }
 
     /** Same document under the OIDC path, which some clients probe first. */
-    @GetMapping(value = OPENID_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GET
+    @Path(OPENID_PATH)
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> openidConfiguration() {
         return authorizationServerMetadata();
     }
 
-    @GetMapping(value = JWKS_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GET
+    @Path(JWKS_PATH)
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> jwks() {
         return ResponseEntity.ok(tokenMinter.publicJwks().toJSONObject(true));
     }

@@ -1,9 +1,10 @@
 package stirling.software.common.cluster.inprocess;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import io.quarkus.arc.DefaultBean;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -20,45 +21,48 @@ import stirling.software.common.model.ApplicationProperties;
  * cluster mode is off or {@code cluster.backplane=inprocess}.
  */
 @Slf4j
-@Configuration
-@ConditionalOnExpression(
-        "!${cluster.enabled:false} ||"
-                + " '${cluster.backplane:inprocess}'.equalsIgnoreCase('inprocess')")
+@ApplicationScoped
 public class InProcessClusterConfiguration {
 
-    @Bean
-    @ConditionalOnMissingBean
+    @Produces
+    @Singleton
+    @DefaultBean
     public ClusterBackplane clusterBackplane(ApplicationProperties applicationProperties) {
         log.debug("Cluster backplane: in-process (single node)");
         return new InProcessClusterBackplane(applicationProperties);
     }
 
-    @Bean
-    @ConditionalOnMissingBean
+    @Produces
+    @Singleton
+    @DefaultBean
     public JobStore jobStore() {
         return new InProcessJobStore();
     }
 
-    @Bean
-    @ConditionalOnMissingBean
+    @Produces
+    @Singleton
+    @DefaultBean
     public RateLimitStore rateLimitStore() {
         return new InProcessRateLimitStore();
     }
 
-    @Bean
-    @ConditionalOnMissingBean
+    @Produces
+    @Singleton
+    @DefaultBean
     public DistributedLock distributedLock() {
         return new InProcessDistributedLock();
     }
 
-    @Bean
-    @ConditionalOnMissingBean
+    @Produces
+    @Singleton
+    @DefaultBean
     public KeyValueCache keyValueCache() {
         return new InProcessKeyValueCache();
     }
 
-    @Bean
-    @ConditionalOnMissingBean
+    @Produces
+    @Singleton
+    @DefaultBean
     public InstanceRegistry instanceRegistry() {
         return new InProcessInstanceRegistry();
     }

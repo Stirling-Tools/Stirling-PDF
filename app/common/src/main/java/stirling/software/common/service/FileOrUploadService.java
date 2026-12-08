@@ -5,18 +5,20 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.*;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.InputStreamSource;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
-@Service
+import stirling.software.common.io.InputStreamSource;
+import stirling.software.common.web.MultipartFile;
+
+@ApplicationScoped
 @RequiredArgsConstructor
 public class FileOrUploadService {
 
-    @Value("${stirling.tempDir:/tmp/stirling-files}")
+    @ConfigProperty(name = "stirling.tempDir", defaultValue = "/tmp/stirling-files")
     private String tempDirPath;
 
     public Path resolveFilePath(String fileId) {

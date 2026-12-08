@@ -5,17 +5,18 @@ import java.io.IOException;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.github.pixee.security.Filenames;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
+
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 
@@ -26,8 +27,8 @@ import stirling.software.SPDF.model.api.filter.FileSizeRequest;
 import stirling.software.SPDF.model.api.filter.PageRotationRequest;
 import stirling.software.SPDF.model.api.filter.PageSizeRequest;
 import stirling.software.common.annotations.AutoJobPostMapping;
-import stirling.software.common.annotations.api.FilterApi;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -35,31 +36,49 @@ import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
-@FilterApi
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/filter")
+@Tag(
+        name = "Filter",
+        description =
+                """
+                Check basic properties of PDFs before you process them: page count, file size, page size/rotation, and whether they contain text or images.
+                Use these endpoints as a "pre-check" step to decide what to do with a file next.
+
+                Typical uses:
+                • Reject files that are too big or too small
+                • Detect image-only PDFs that should go through OCR
+                • Ensure a document has enough pages before it enters a workflow
+                • Check orientation of pages before printing or merging
+                """)
 @RequiredArgsConstructor
 public class FilterController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final TempFileManager tempFileManager;
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/filter-contains-text",
-            resourceWeight = ResourceWeight.SMALL_WEIGHT)
+    @POST
+    @Path("/filter-contains-text")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.SMALL_WEIGHT)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(summary = "Checks if a PDF contains set text, returns true if does")
-    @ApiResponses({
-        @ApiResponse(
+    @APIResponses({
+        @APIResponse(
                 responseCode = "200",
                 description = "PDF passed filter",
                 content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE)),
-        @ApiResponse(
+        @APIResponse(
                 responseCode = "204",
                 description = "PDF did not pass filter",
                 content = @Content())
     })
-    public ResponseEntity<Resource> containsText(@ModelAttribute ContainsTextRequest request)
+    public ResponseEntity<Resource> containsText(@BeanParam ContainsTextRequest request)
             throws IOException, InterruptedException {
         MultipartFile inputFile = request.getFileInput();
         String text = request.getText();
@@ -76,23 +95,23 @@ public class FilterController {
         return ResponseEntity.noContent().build();
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/filter-contains-image",
-            resourceWeight = ResourceWeight.SMALL_WEIGHT)
+    @POST
+    @Path("/filter-contains-image")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.SMALL_WEIGHT)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(summary = "Checks if a PDF contains an image")
-    @ApiResponses({
-        @ApiResponse(
+    @APIResponses({
+        @APIResponse(
                 responseCode = "200",
                 description = "PDF passed filter",
                 content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE)),
-        @ApiResponse(
+        @APIResponse(
                 responseCode = "204",
                 description = "PDF did not pass filter",
                 content = @Content())
     })
-    public ResponseEntity<Resource> containsImage(@ModelAttribute PDFWithPageNums request)
+    public ResponseEntity<Resource> containsImage(@BeanParam PDFWithPageNums request)
             throws IOException, InterruptedException {
         MultipartFile inputFile = request.getFileInput();
         String pageNumber = request.getPageNumbers();
@@ -108,23 +127,23 @@ public class FilterController {
         return ResponseEntity.noContent().build();
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/filter-page-count",
-            resourceWeight = ResourceWeight.SMALL_WEIGHT)
+    @POST
+    @Path("/filter-page-count")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.SMALL_WEIGHT)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(summary = "Checks if a PDF is greater, less or equal to a setPageCount")
-    @ApiResponses({
-        @ApiResponse(
+    @APIResponses({
+        @APIResponse(
                 responseCode = "200",
                 description = "PDF passed filter",
                 content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE)),
-        @ApiResponse(
+        @APIResponse(
                 responseCode = "204",
                 description = "PDF did not pass filter",
                 content = @Content())
     })
-    public ResponseEntity<byte[]> pageCount(@ModelAttribute PDFComparisonAndCount request)
+    public ResponseEntity<byte[]> pageCount(@BeanParam PDFComparisonAndCount request)
             throws IOException, InterruptedException {
         MultipartFile inputFile = request.getFileInput();
         int pageCount = request.getPageCount();
@@ -141,23 +160,23 @@ public class FilterController {
                 : ResponseEntity.noContent().build();
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/filter-page-size",
-            resourceWeight = ResourceWeight.SMALL_WEIGHT)
+    @POST
+    @Path("/filter-page-size")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.SMALL_WEIGHT)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(summary = "Checks if a PDF is of a certain size")
-    @ApiResponses({
-        @ApiResponse(
+    @APIResponses({
+        @APIResponse(
                 responseCode = "200",
                 description = "PDF passed filter",
                 content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE)),
-        @ApiResponse(
+        @APIResponse(
                 responseCode = "204",
                 description = "PDF did not pass filter",
                 content = @Content())
     })
-    public ResponseEntity<byte[]> pageSize(@ModelAttribute PageSizeRequest request)
+    public ResponseEntity<byte[]> pageSize(@BeanParam PageSizeRequest request)
             throws IOException, InterruptedException {
         MultipartFile inputFile = request.getFileInput();
         String standardPageSize = request.getStandardPageSize();
@@ -180,23 +199,23 @@ public class FilterController {
                 : ResponseEntity.noContent().build();
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/filter-file-size",
-            resourceWeight = ResourceWeight.SMALL_WEIGHT)
+    @POST
+    @Path("/filter-file-size")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.SMALL_WEIGHT)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(summary = "Checks if a PDF is a set file size")
-    @ApiResponses({
-        @ApiResponse(
+    @APIResponses({
+        @APIResponse(
                 responseCode = "200",
                 description = "PDF passed filter",
                 content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE)),
-        @ApiResponse(
+        @APIResponse(
                 responseCode = "204",
                 description = "PDF did not pass filter",
                 content = @Content())
     })
-    public ResponseEntity<byte[]> fileSize(@ModelAttribute FileSizeRequest request)
+    public ResponseEntity<byte[]> fileSize(@BeanParam FileSizeRequest request)
             throws IOException, InterruptedException {
         MultipartFile inputFile = request.getFileInput();
         long fileSize = request.getFileSize();
@@ -210,23 +229,23 @@ public class FilterController {
                 : ResponseEntity.noContent().build();
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/filter-page-rotation",
-            resourceWeight = ResourceWeight.SMALL_WEIGHT)
+    @POST
+    @Path("/filter-page-rotation")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.SMALL_WEIGHT)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(summary = "Checks if a PDF is of a certain rotation")
-    @ApiResponses({
-        @ApiResponse(
+    @APIResponses({
+        @APIResponse(
                 responseCode = "200",
                 description = "PDF passed filter",
                 content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE)),
-        @ApiResponse(
+        @APIResponse(
                 responseCode = "204",
                 description = "PDF did not pass filter",
                 content = @Content())
     })
-    public ResponseEntity<byte[]> pageRotation(@ModelAttribute PageRotationRequest request)
+    public ResponseEntity<byte[]> pageRotation(@BeanParam PageRotationRequest request)
             throws IOException, InterruptedException {
         MultipartFile inputFile = request.getFileInput();
         int rotation = request.getRotation();

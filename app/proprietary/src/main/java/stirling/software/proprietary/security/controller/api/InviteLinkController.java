@@ -4,19 +4,28 @@ import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.*;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestPath;
 
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.common.annotations.api.InviteApi;
+import stirling.software.common.annotations.OptionalBean;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.model.InviteToken;
 import stirling.software.proprietary.security.repository.InviteTokenRepository;
@@ -28,7 +37,25 @@ import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.util.EmailAddresses;
 import stirling.software.proprietary.service.UserLicenseSettingsService;
 
-@InviteApi
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/invite")
+@Tag(
+        name = "Invite",
+        description =
+                """
+                Invite-link generation and acceptance endpoints for onboarding new users.
+
+                Provides the ability to issue invitation tokens, send optional email invites,
+                validate and accept invite links, and manage pending invitations for teams.
+
+                Typical use cases include:
+                • Admin workflows for issuing time-limited invitations to external users
+                • Self-service invite acceptance and team assignment
+                • License limit enforcement when provisioning new accounts
+
+                Target users: administrators and automation scripts orchestrating user onboarding.
+                """)
 @Slf4j
 @RequiredArgsConstructor
 public class InviteLinkController {
@@ -37,7 +64,7 @@ public class InviteLinkController {
     private final TeamRepository teamRepository;
     private final UserService userService;
     private final ApplicationProperties applicationProperties;
-    private final Optional<EmailService> emailService;
+    @OptionalBean private final Optional<EmailService> emailService;
     private final UserLicenseSettingsService userLicenseSettingsService;
     private final InviteRedemptionService inviteRedemptionService;
 
@@ -53,17 +80,19 @@ public class InviteLinkController {
      * @param request The HTTP request
      * @return ResponseEntity with the invite link or error
      */
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/generate")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/generate")
     public ResponseEntity<?> generateInviteLink(
-            @RequestParam(name = "email", required = false) String email,
-            @RequestParam(name = "role", defaultValue = "ROLE_USER") String role,
-            @RequestParam(name = "teamId", required = false) Long teamId,
-            @RequestParam(name = "expiryHours", required = false) Integer expiryHours,
-            @RequestParam(name = "sendEmail", defaultValue = "false") boolean sendEmail,
-            @RequestParam(name = "frontendBaseUrl", required = false) String frontendBaseUrl,
-            Principal principal,
-            HttpServletRequest request) {
+            @RestForm String email,
+            @RestForm @DefaultValue("ROLE_USER") String role,
+            @RestForm Long teamId,
+            @RestForm Integer expiryHours,
+            @RestForm @DefaultValue("false") boolean sendEmail,
+            @RestForm String frontendBaseUrl,
+            @Context HttpServletRequest request) {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
 
         try {
             // Check if email invites are enabled
@@ -261,8 +290,9 @@ public class InviteLinkController {
      *
      * @return List of active invite tokens
      */
-    @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping("/list")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @GET
+    @Path("/list")
     public ResponseEntity<?> listInviteLinks() {
         try {
             List<InviteToken> activeInvites =
@@ -301,9 +331,10 @@ public class InviteLinkController {
      * @param inviteId The invite token ID to revoke
      * @return Success or error response
      */
-    @PreAuthorize("hasRole('ADMIN')")
-    @DeleteMapping("/revoke/{inviteId}")
-    public ResponseEntity<?> revokeInviteLink(@PathVariable Long inviteId) {
+    @RolesAllowed({"ROLE_ADMIN"})
+    @DELETE
+    @Path("/revoke/{inviteId}")
+    public ResponseEntity<?> revokeInviteLink(@RestPath Long inviteId) {
         try {
             Optional<InviteToken> inviteOpt = inviteTokenRepository.findById(inviteId);
             if (inviteOpt.isEmpty()) {
@@ -328,8 +359,9 @@ public class InviteLinkController {
      *
      * @return Number of deleted tokens
      */
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/cleanup")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/cleanup")
     public ResponseEntity<?> cleanupExpiredInvites() {
         try {
             List<InviteToken> expiredInvites =
@@ -357,8 +389,9 @@ public class InviteLinkController {
      * @param token The invite token to validate
      * @return Invite details if valid, error otherwise
      */
-    @GetMapping("/validate/{token}")
-    public ResponseEntity<?> validateInviteToken(@PathVariable String token) {
+    @GET
+    @Path("/validate/{token}")
+    public ResponseEntity<?> validateInviteToken(@RestPath String token) {
         try {
             Optional<InviteToken> inviteOpt = inviteTokenRepository.findByToken(token);
 
@@ -404,11 +437,10 @@ public class InviteLinkController {
      * @param password The password to set for the new account
      * @return Success or error response
      */
-    @PostMapping("/accept/{token}")
+    @POST
+    @Path("/accept/{token}")
     public ResponseEntity<?> acceptInvite(
-            @PathVariable String token,
-            @RequestParam(name = "email", required = false) String email,
-            @RequestParam(name = "password") String password) {
+            @RestPath String token, @RestForm String email, @NotNull @RestForm String password) {
         try {
             // Validate password
             if (password == null || password.isEmpty()) {

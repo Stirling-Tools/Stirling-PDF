@@ -6,9 +6,8 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
-import org.springframework.core.io.Resource;
-import org.springframework.web.multipart.MultipartFile;
-
+import stirling.software.common.io.Resource;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.security.model.User;
 
 /** Stops new paid storage writes while keeping existing content readable after entitlement loss. */

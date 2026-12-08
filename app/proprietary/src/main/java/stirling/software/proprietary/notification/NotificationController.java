@@ -2,30 +2,29 @@ package stirling.software.proprietary.notification;
 
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.RestQuery;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.annotations.api.HiddenApi;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.failure.FailureActionException;
 
 /**
  * Open to any authenticated user: each source scopes its own rows. An action runs wherever the
  * document is, so the writes here are a client reporting a fix and a server-run action.
  */
-@RestController
-@RequestMapping("/api/v1/notifications")
-@Hidden
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/notifications")
+@HiddenApi
 @RequiredArgsConstructor
 @Tag(name = "Notifications", description = "Things worth telling the caller about")
 public class NotificationController {
@@ -38,13 +37,13 @@ public class NotificationController {
 
     private final NotificationService notifications;
 
-    @GetMapping
+    @GET
     @Operation(
             summary = "List the caller's notifications",
             description =
                     "Newest first. Derived from the sources that produce them, so there is nothing"
                             + " to mark read here yet: the client tracks what it has shown.")
-    public NotificationsResponse list(@RequestParam(required = false) Integer limit) {
+    public NotificationsResponse list(@RestQuery Integer limit) {
         int capped = Math.min(limit == null ? DEFAULT_LIMIT : Math.max(1, limit), MAX_LIMIT);
         return new NotificationsResponse(
                 notifications.list(capped),
@@ -52,14 +51,15 @@ public class NotificationController {
                 notifications.callerViewerKey());
     }
 
-    @PostMapping("/{notificationId}/resolved")
+    @POST
+    @Path("/{notificationId}/resolved")
     @Operation(
             summary = "Record that a client-side retry fixed what a notification was about",
             description =
                     "Takes the prefixed notification id, not the producing row's id. Not an action:"
                             + " nobody is offered a resolve button, and a recurrence brings the"
                             + " notification back.")
-    public NotificationView resolved(@PathVariable String notificationId) {
+    public NotificationView resolved(@RestPath String notificationId) {
         try {
             return notifications.resolve(notificationId);
         } catch (IllegalArgumentException e) {
@@ -70,15 +70,15 @@ public class NotificationController {
         }
     }
 
-    @PostMapping("/{notificationId}/actions/{actionId}")
+    @POST
+    @Path("/{notificationId}/actions/{actionId}")
     @Operation(
             summary = "Run one of a notification's server-side actions",
             description =
                     "Takes the prefixed notification id, not the producing row's id. Only actions"
                             + " the row already offers this caller can be run; the producing"
                             + " service re-checks that, and the action authorises its own effects.")
-    public NotificationView act(
-            @PathVariable String notificationId, @PathVariable String actionId) {
+    public NotificationView act(@RestPath String notificationId, @RestPath String actionId) {
         try {
             return notifications.act(notificationId, actionId);
         } catch (IllegalArgumentException e) {

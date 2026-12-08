@@ -41,17 +41,17 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.general.ScalePagesRequest;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class ScalePagesControllerTest {
@@ -113,8 +113,8 @@ class ScalePagesControllerTest {
     @Test
     void testScalePages_A4ToA3() throws Exception {
         byte[] pdfBytes = createRealPdf(PDRectangle.A4, 1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -135,8 +135,8 @@ class ScalePagesControllerTest {
     @Test
     void testScalePages_KeepSize() throws Exception {
         byte[] pdfBytes = createRealPdf(PDRectangle.A4, 2);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -155,8 +155,8 @@ class ScalePagesControllerTest {
     @Test
     void testScalePages_WithScaleFactor() throws Exception {
         byte[] pdfBytes = createRealPdf(PDRectangle.A4, 1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -175,8 +175,8 @@ class ScalePagesControllerTest {
     @Test
     void testScalePages_Letter() throws Exception {
         byte[] pdfBytes = createRealPdf(PDRectangle.A4, 1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -195,8 +195,8 @@ class ScalePagesControllerTest {
     @Test
     void testScalePages_Legal() throws Exception {
         byte[] pdfBytes = createRealPdf(PDRectangle.A4, 1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -215,8 +215,8 @@ class ScalePagesControllerTest {
     @Test
     void testScalePages_InvalidPageSize() throws Exception {
         byte[] pdfBytes = createRealPdf(PDRectangle.A4, 1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -232,8 +232,8 @@ class ScalePagesControllerTest {
     @Test
     void testScalePages_MultiplePages() throws Exception {
         byte[] pdfBytes = createRealPdf(PDRectangle.A4, 5);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -252,8 +252,8 @@ class ScalePagesControllerTest {
     @Test
     void testScalePages_LandscapeSize() throws Exception {
         byte[] pdfBytes = createRealPdf(PDRectangle.A4, 1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -274,8 +274,8 @@ class ScalePagesControllerTest {
     void testScalePages_KeepWithEmptyDoc() throws Exception {
         // Create a PDF then load it, but mock factory to return empty doc for KEEP check
         byte[] pdfBytes = createRealPdf(PDRectangle.A4, 1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -294,8 +294,8 @@ class ScalePagesControllerTest {
     @Test
     void testScalePages_OmittedPageSizeKeepsPageSize() throws Exception {
         byte[] pdfBytes = createRealPdf(PDRectangle.LETTER, 2);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -325,8 +325,8 @@ class ScalePagesControllerTest {
             doc.save(pdfPath.toFile());
             pdfBytes = Files.readAllBytes(pdfPath);
         }
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "mixed.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -353,8 +353,8 @@ class ScalePagesControllerTest {
     @Test
     void testScalePages_BlankPageSizeKeepsPageSize() throws Exception {
         byte[] pdfBytes = createRealPdf(PDRectangle.A5, 1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -374,8 +374,8 @@ class ScalePagesControllerTest {
     @Test
     void testScalePages_A0Size() throws Exception {
         byte[] pdfBytes = createRealPdf(PDRectangle.A4, 1);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         ScalePagesRequest request = new ScalePagesRequest();
@@ -450,7 +450,7 @@ class ScalePagesControllerTest {
             throws IOException {
         ScalePagesRequest request = new ScalePagesRequest();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput",
                         "test.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -597,7 +597,7 @@ class ScalePagesControllerTest {
             throws Exception {
         ScalePagesRequest request = new ScalePagesRequest();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "signed.pdf", MediaType.APPLICATION_PDF_VALUE, bytes));
         request.setPageSize(size);
         request.setOrientation(orientation);

@@ -10,30 +10,23 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
+import stirling.software.proprietary.testsupport.forkc.LogCapture;
+import stirling.software.proprietary.testsupport.forkc.LogCapture.Level;
 
 class UnreadableRowLogTest {
 
-    private Logger logger;
-    private ListAppender<ILoggingEvent> appender;
+    private LogCapture appender;
     private UnreadableRowLog rows;
 
     @BeforeEach
     void setUp() {
-        logger = (Logger) LoggerFactory.getLogger(UnreadableRowLogTest.class);
-        logger.setLevel(Level.DEBUG);
-        appender = new ListAppender<>();
-        appender.start();
-        logger.addAppender(appender);
-        rows = new UnreadableRowLog(logger, "policy");
+        appender = LogCapture.attach(UnreadableRowLogTest.class, Level.DEBUG);
+        rows = new UnreadableRowLog(LoggerFactory.getLogger(UnreadableRowLogTest.class), "policy");
     }
 
     @AfterEach
     void tearDown() {
-        logger.detachAppender(appender);
+        appender.detach();
     }
 
     @Test
@@ -88,6 +81,6 @@ class UnreadableRowLogTest {
     }
 
     private List<Level> levels() {
-        return appender.list.stream().map(ILoggingEvent::getLevel).toList();
+        return appender.list.stream().map(LogCapture.Event::getLevel).toList();
     }
 }

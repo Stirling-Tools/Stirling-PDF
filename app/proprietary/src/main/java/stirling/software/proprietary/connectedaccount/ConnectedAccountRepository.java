@@ -3,7 +3,7 @@ package stirling.software.proprietary.connectedaccount;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import stirling.software.proprietary.data.JpaRepository;
 
 public interface ConnectedAccountRepository extends JpaRepository<ConnectedAccount, Long> {
 

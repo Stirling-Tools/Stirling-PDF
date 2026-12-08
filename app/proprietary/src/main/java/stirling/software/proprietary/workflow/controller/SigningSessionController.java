@@ -4,38 +4,40 @@ import java.io.IOException;
 import java.security.Principal;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
-
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
+import stirling.software.common.security.PreAuthorize;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.workflow.dto.CertificateInfo;
@@ -51,8 +53,9 @@ import stirling.software.proprietary.workflow.service.WorkflowSessionService;
 import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/security")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/security")
 @PreAuthorize("@principalPolicy.isHumanUser(authentication)")
 @Tag(
         name = "Signing Sessions",
@@ -67,9 +70,12 @@ public class SigningSessionController {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Operation(summary = "List all signing sessions for current user")
-    @Transactional(readOnly = true)
-    @GetMapping(value = "/cert-sign/sessions")
-    public ResponseEntity<?> listSessions(Principal principal) {
+    @ReadOnlyTransactional
+    @GET
+    @Path("/cert-sign/sessions")
+    public ResponseEntity<?> listSessions() {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authentication required");
@@ -92,21 +98,22 @@ public class SigningSessionController {
         }
     }
 
-    @PostMapping(
-            consumes = {MediaType.MULTIPART_FORM_DATA_VALUE},
-            value = "/cert-sign/sessions",
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/cert-sign/sessions")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Create a shared signing session",
             description =
                     "Starts a collaboration session, distributes share links, and optionally notifies"
                             + " participants.")
     public ResponseEntity<?> createSession(
-            @org.springframework.web.bind.annotation.RequestParam("file")
-                    org.springframework.web.multipart.MultipartFile file,
-            @ModelAttribute WorkflowCreationRequest request,
-            Principal principal)
+            @NotNull @RestForm("file") FileUpload fileUpload,
+            @BeanParam WorkflowCreationRequest request)
             throws Exception {
+        MultipartFile file = MultipartFiles.of(fileUpload);
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authentication required");
@@ -124,10 +131,12 @@ public class SigningSessionController {
     }
 
     @Operation(summary = "Fetch signing session details")
-    @Transactional(readOnly = true)
-    @GetMapping(value = "/cert-sign/sessions/{sessionId}")
-    public ResponseEntity<?> getSession(
-            @PathVariable("sessionId") @NotBlank String sessionId, Principal principal) {
+    @ReadOnlyTransactional
+    @GET
+    @Path("/cert-sign/sessions/{sessionId}")
+    public ResponseEntity<?> getSession(@NotBlank @RestPath String sessionId) {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authentication required");
@@ -147,9 +156,11 @@ public class SigningSessionController {
     }
 
     @Operation(summary = "Delete a signing session")
-    @DeleteMapping(value = "/cert-sign/sessions/{sessionId}")
-    public ResponseEntity<?> deleteSession(
-            @PathVariable("sessionId") @NotBlank String sessionId, Principal principal) {
+    @DELETE
+    @Path("/cert-sign/sessions/{sessionId}")
+    public ResponseEntity<?> deleteSession(@NotBlank @RestPath String sessionId) {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authentication required");
@@ -168,11 +179,12 @@ public class SigningSessionController {
     }
 
     @Operation(summary = "Add participants to an existing session")
-    @PostMapping(value = "/cert-sign/sessions/{sessionId}/participants")
+    @POST
+    @Path("/cert-sign/sessions/{sessionId}/participants")
     public ResponseEntity<?> addParticipants(
-            @PathVariable("sessionId") @NotBlank String sessionId,
-            @RequestBody List<ParticipantRequest> participants,
-            Principal principal) {
+            @NotBlank @RestPath String sessionId, List<ParticipantRequest> participants) {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authentication required");
@@ -194,11 +206,12 @@ public class SigningSessionController {
     }
 
     @Operation(summary = "Remove a participant from a session")
-    @DeleteMapping(value = "/cert-sign/sessions/{sessionId}/participants/{participantId}")
+    @DELETE
+    @Path("/cert-sign/sessions/{sessionId}/participants/{participantId}")
     public ResponseEntity<?> removeParticipant(
-            @PathVariable("sessionId") @NotBlank String sessionId,
-            @PathVariable("participantId") Long participantId,
-            Principal principal) {
+            @NotBlank @RestPath String sessionId, @RestPath Long participantId) {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authentication required");
@@ -215,9 +228,11 @@ public class SigningSessionController {
     }
 
     @Operation(summary = "Get session PDF for participant view")
-    @GetMapping(value = "/cert-sign/sessions/{sessionId}/pdf")
-    public ResponseEntity<byte[]> getSessionPdf(
-            @PathVariable("sessionId") @NotBlank String sessionId, Principal principal) {
+    @GET
+    @Path("/cert-sign/sessions/{sessionId}/pdf")
+    public ResponseEntity<byte[]> getSessionPdf(@NotBlank @RestPath String sessionId) {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -233,16 +248,18 @@ public class SigningSessionController {
         }
     }
 
-    @PostMapping(value = "/cert-sign/sessions/{sessionId}/finalize")
+    @POST
+    @Path("/cert-sign/sessions/{sessionId}/finalize")
     @Operation(
             summary = "Finalize signing session",
             description =
                     "Applies collected wet signatures and digital certificates, then returns the"
                             + " signed document.")
     @StandardPdfResponse
-    public ResponseEntity<byte[]> finalizeSession(
-            @PathVariable("sessionId") @NotBlank String sessionId, Principal principal)
+    public ResponseEntity<byte[]> finalizeSession(@NotBlank @RestPath String sessionId)
             throws Exception {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -261,10 +278,12 @@ public class SigningSessionController {
     }
 
     @Operation(summary = "Get signed PDF from finalized session")
-    @GetMapping(value = "/cert-sign/sessions/{sessionId}/signed-pdf")
+    @GET
+    @Path("/cert-sign/sessions/{sessionId}/signed-pdf")
     @StandardPdfResponse
-    public ResponseEntity<byte[]> getSignedPdf(
-            @PathVariable("sessionId") @NotBlank String sessionId, Principal principal) {
+    public ResponseEntity<byte[]> getSignedPdf(@NotBlank @RestPath String sessionId) {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -288,21 +307,22 @@ public class SigningSessionController {
     // ===== SIGN REQUESTS (Participant View) =====
 
     @Operation(summary = "List sign requests for authenticated user")
-    @ApiResponse(
+    @APIResponse(
             responseCode = "200",
             description = "Participant requests, including finalized, declined and expired access",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            array =
-                                    @ArraySchema(
-                                            schema =
-                                                    @Schema(
-                                                            implementation =
-                                                                    SignRequestSummaryDTO.class))))
-    @Transactional(readOnly = true)
-    @GetMapping(value = "/cert-sign/sign-requests")
-    public ResponseEntity<?> listSignRequests(Principal principal) {
+                            schema =
+                                    @Schema(
+                                            type = SchemaType.ARRAY,
+                                            implementation = SignRequestSummaryDTO.class)))
+    @ReadOnlyTransactional
+    @GET
+    @Path("/cert-sign/sign-requests")
+    public ResponseEntity<?> listSignRequests() {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authentication required");
@@ -318,7 +338,7 @@ public class SigningSessionController {
     }
 
     @Operation(summary = "Get sign request detail for participant")
-    @ApiResponse(
+    @APIResponse(
             responseCode = "200",
             description = "Participant request with submitted signature previews and progress",
             content =
@@ -329,9 +349,11 @@ public class SigningSessionController {
                                             implementation =
                                                     stirling.software.proprietary.workflow.dto
                                                             .SignRequestDetailDTO.class)))
-    @GetMapping(value = "/cert-sign/sign-requests/{sessionId}")
-    public ResponseEntity<?> getSignRequestDetail(
-            @PathVariable("sessionId") @NotBlank String sessionId, Principal principal) {
+    @GET
+    @Path("/cert-sign/sign-requests/{sessionId}")
+    public ResponseEntity<?> getSignRequestDetail(@NotBlank @RestPath String sessionId) {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authentication required");
@@ -347,9 +369,11 @@ public class SigningSessionController {
     }
 
     @Operation(summary = "Get document for sign request")
-    @GetMapping(value = "/cert-sign/sign-requests/{sessionId}/document")
-    public ResponseEntity<byte[]> getSignRequestDocument(
-            @PathVariable("sessionId") @NotBlank String sessionId, Principal principal) {
+    @GET
+    @Path("/cert-sign/sign-requests/{sessionId}/document")
+    public ResponseEntity<byte[]> getSignRequestDocument(@NotBlank @RestPath String sessionId) {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -365,16 +389,14 @@ public class SigningSessionController {
     }
 
     @Operation(summary = "Sign a document with certificate and optional wet signature")
-    @PostMapping(
-            value = "/cert-sign/sign-requests/{sessionId}/sign",
-            consumes = {
-                MediaType.MULTIPART_FORM_DATA_VALUE,
-                MediaType.APPLICATION_FORM_URLENCODED_VALUE
-            })
+    @POST
+    @Path("/cert-sign/sign-requests/{sessionId}/sign")
+    @Consumes({MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_FORM_URLENCODED_VALUE})
     public ResponseEntity<?> signDocument(
-            @PathVariable("sessionId") @NotBlank String sessionId,
-            @ModelAttribute stirling.software.proprietary.workflow.dto.SignDocumentRequest request,
-            Principal principal) {
+            @NotBlank @RestPath String sessionId,
+            @BeanParam stirling.software.proprietary.workflow.dto.SignDocumentRequest request) {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authentication required");
@@ -396,9 +418,11 @@ public class SigningSessionController {
     }
 
     @Operation(summary = "Decline a sign request")
-    @PostMapping(value = "/cert-sign/sign-requests/{sessionId}/decline")
-    public ResponseEntity<?> declineSignRequest(
-            @PathVariable("sessionId") @NotBlank String sessionId, Principal principal) {
+    @POST
+    @Path("/cert-sign/sign-requests/{sessionId}/decline")
+    public ResponseEntity<?> declineSignRequest(@NotBlank @RestPath String sessionId) {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authentication required");
@@ -422,18 +446,23 @@ public class SigningSessionController {
                     "Validates that the provided certificate is loadable, not expired, and can "
                             + "successfully sign a document. Returns validation details so the "
                             + "user can confirm the correct certificate before committing.")
-    @PostMapping(
-            value = "/cert-sign/validate-certificate",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/cert-sign/validate-certificate")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<CertificateValidationResponse> validateCertificate(
-            @RequestParam("certType") String certType,
-            @RequestParam(value = "password", required = false) String password,
-            @RequestParam(value = "p12File", required = false) MultipartFile p12File,
-            @RequestParam(value = "privateKeyFile", required = false) MultipartFile privateKeyFile,
-            @RequestParam(value = "certFile", required = false) MultipartFile certFile,
-            @RequestParam(value = "jksFile", required = false) MultipartFile jksFile,
-            Principal principal) {
+            @NotNull @RestForm String certType,
+            @RestForm String password,
+            @RestForm("p12File") FileUpload p12FileUpload,
+            @RestForm("privateKeyFile") FileUpload privateKeyFileUpload,
+            @RestForm("certFile") FileUpload certFileUpload,
+            @RestForm("jksFile") FileUpload jksFileUpload) {
+        MultipartFile p12File = MultipartFiles.of(p12FileUpload);
+        MultipartFile privateKeyFile = MultipartFiles.of(privateKeyFileUpload);
+        MultipartFile certFile = MultipartFiles.of(certFileUpload);
+        MultipartFile jksFile = MultipartFiles.of(jksFileUpload);
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
 
         workflowSessionService.ensureSigningEnabled();
         if (principal == null) {

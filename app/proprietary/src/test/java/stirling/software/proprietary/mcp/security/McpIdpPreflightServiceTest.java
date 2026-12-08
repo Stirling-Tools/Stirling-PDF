@@ -14,10 +14,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.model.ApplicationProperties;
 
@@ -121,7 +122,7 @@ class McpIdpPreflightServiceTest {
 
     @SuppressWarnings("unchecked")
     private McpIdpPreflightService service() {
-        return new McpIdpPreflightService(props, mock(ObjectProvider.class));
+        return new McpIdpPreflightService(props, mock(Instance.class));
     }
 
     @SuppressWarnings("unchecked")

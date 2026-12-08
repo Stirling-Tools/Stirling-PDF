@@ -7,11 +7,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
 
 @ExtendWith(MockitoExtension.class)
 class ConvertPDFToHtmlTest {
@@ -29,8 +29,8 @@ class ConvertPDFToHtmlTest {
     @Test
     void processPdfToHTML_requestContainsFile() {
         PDFFile file = new PDFFile();
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", "doc.pdf", "application/pdf", "content".getBytes());
         file.setFileInput(pdfFile);
 

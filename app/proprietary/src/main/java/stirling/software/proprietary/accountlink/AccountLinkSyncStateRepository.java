@@ -1,6 +1,6 @@
 package stirling.software.proprietary.accountlink;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import stirling.software.proprietary.data.JpaRepository;
 
 /** Persistence for the singleton {@link AccountLinkSyncState} (combined billing). */
 public interface AccountLinkSyncStateRepository extends JpaRepository<AccountLinkSyncState, Long> {}

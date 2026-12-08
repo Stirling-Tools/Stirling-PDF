@@ -1,5 +1,9 @@
 package stirling.software.saas.billing.service;
 
+import jakarta.inject.Inject;
+import java.util.Optional;
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -8,9 +12,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -23,15 +25,21 @@ import tools.jackson.databind.ObjectMapper;
  * Function. Only credits consumed above the free tier flow through {@link #reportUsageToStripe}.
  */
 @Slf4j
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class StripeUsageReportingService {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final SupabaseConfigurationProperties supabaseConfig;
 
-    @Value("${supabase.url:}")
     private String supabaseUrl;
+
+
+    // Empty means unset in MicroProfile Config, so read it as optional
+    @Inject
+    void initSupabaseUrl(@ConfigProperty(name = "supabase.url") Optional<String> value) {
+        supabaseUrl = value.orElse("");
+    }
 
     private final HttpClient httpClient =
             HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();

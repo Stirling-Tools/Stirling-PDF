@@ -13,9 +13,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.security.oauth2.jwt.BadJwtException;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
+
+import stirling.software.common.security.BadJwtException;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.JwtDecoder;
 
 class LazyIssuerJwtDecoderTest {
 

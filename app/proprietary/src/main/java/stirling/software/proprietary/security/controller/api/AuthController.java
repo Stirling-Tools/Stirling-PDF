@@ -3,31 +3,30 @@ package stirling.software.proprietary.security.controller.api;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
 
-import io.swagger.v3.oas.annotations.tags.Tag;
-
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.constants.JwtConstants;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.AuthenticationException;
+import stirling.software.common.security.PreAuthorize;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.UserDetails;
+import stirling.software.common.security.UsernameNotFoundException;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.access.service.ResourceAccessService;
 import stirling.software.proprietary.access.service.TeamLeadLookup;
 import stirling.software.proprietary.audit.AuditEventType;
@@ -49,8 +48,8 @@ import stirling.software.proprietary.security.util.DesktopClientUtils;
 import stirling.software.proprietary.service.AiUserDataService;
 
 /** REST API Controller for authentication operations. */
-@RestController
-@RequestMapping("/api/v1/auth")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/auth")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Authentication", description = "Endpoints for user authentication and registration")
@@ -79,12 +78,13 @@ public class AuthController {
      * @return User and session information
      */
     @PreAuthorize("!hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/login")
+    @POST
+    @Path("/login")
     @Audited(type = AuditEventType.USER_LOGIN, level = AuditLevel.BASIC)
     public ResponseEntity<?> login(
-            @RequestBody UsernameAndPassMfa request,
-            HttpServletRequest httpRequest,
-            HttpServletResponse response) {
+            UsernameAndPassMfa request,
+            @Context HttpServletRequest httpRequest,
+            @Context HttpServletResponse response) {
         try {
             // Check if username/password authentication is allowed
             if (!securityProperties.isUserPass()) {
@@ -257,7 +257,8 @@ public class AuthController {
      * @return Current authenticated user information
      */
     @PreAuthorize("!hasAuthority('ROLE_DEMO_USER')")
-    @GetMapping("/me")
+    @GET
+    @Path("/me")
     public ResponseEntity<?> getCurrentUser() {
         try {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -292,8 +293,10 @@ public class AuthController {
      */
     @PreAuthorize(
             "!@principalPolicy.isInternalApiUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/logout")
-    public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) {
+    @POST
+    @Path("/logout")
+    public ResponseEntity<?> logout(
+            @Context HttpServletRequest request, @Context HttpServletResponse response) {
         try {
             String username = jwtService.extractUsernameFromRequestAllowExpired(request);
             SecurityContextHolder.clearContext();
@@ -319,8 +322,10 @@ public class AuthController {
      */
     @PreAuthorize(
             "!@principalPolicy.isInternalApiUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/refresh")
-    public ResponseEntity<?> refresh(HttpServletRequest request, HttpServletResponse response) {
+    @POST
+    @Path("/refresh")
+    public ResponseEntity<?> refresh(
+            @Context HttpServletRequest request, @Context HttpServletResponse response) {
         try {
             String token = jwtService.extractToken(request);
 
@@ -428,8 +433,11 @@ public class AuthController {
     }
 
     @PreAuthorize("@principalPolicy.isHumanUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @GetMapping("/mfa/setup")
-    public ResponseEntity<?> setupMfa(Authentication authentication) {
+    @GET
+    @Path("/mfa/setup")
+    public ResponseEntity<?> setupMfa() {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Not authenticated"));
@@ -464,9 +472,11 @@ public class AuthController {
     }
 
     @PreAuthorize("@principalPolicy.isHumanUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/mfa/enable")
-    public ResponseEntity<?> enableMfa(
-            @RequestBody MfaCodeRequest request, Authentication authentication) {
+    @POST
+    @Path("/mfa/enable")
+    public ResponseEntity<?> enableMfa(MfaCodeRequest request) {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Not authenticated"));
@@ -516,9 +526,11 @@ public class AuthController {
     }
 
     @PreAuthorize("@principalPolicy.isHumanUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/mfa/disable")
-    public ResponseEntity<?> disableMfa(
-            @RequestBody MfaCodeRequest request, Authentication authentication) {
+    @POST
+    @Path("/mfa/disable")
+    public ResponseEntity<?> disableMfa(MfaCodeRequest request) {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Not authenticated"));
@@ -571,8 +583,11 @@ public class AuthController {
     }
 
     @PreAuthorize("@principalPolicy.isHumanUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/mfa/setup/cancel")
-    public ResponseEntity<?> cancelMfaSetup(Authentication authentication) {
+    @POST
+    @Path("/mfa/setup/cancel")
+    public ResponseEntity<?> cancelMfaSetup() {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Not authenticated"));
@@ -605,9 +620,10 @@ public class AuthController {
      * @param username Username of the user to disable MFA for
      * @return Response indicating success or failure
      */
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/mfa/disable/admin/{username}")
-    public ResponseEntity<?> disableMfaByAdmin(@PathVariable String username) {
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/mfa/disable/admin/{username}")
+    public ResponseEntity<?> disableMfaByAdmin(@RestPath String username) {
         try {
             User user =
                     userService

@@ -121,7 +121,7 @@ jobs:
         # jacocoReportFromExec only needs the compiled .class files
         # under each subproject's build/classes/java/main/. `classes`
         # (compileJava + processResources) is enough; we skipped the
-        # heavier `assemble` to avoid building bootJar / fat jars that
+        # heavier `assemble` to avoid building the uber-jar that
         # add 60+ seconds per run for no gain to the report.
         if: steps.inventory.outputs.found_all == 'true'
         run: ./gradlew classes -PnoSpotless

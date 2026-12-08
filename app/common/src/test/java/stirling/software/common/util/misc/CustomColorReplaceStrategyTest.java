@@ -7,12 +7,12 @@ import java.lang.reflect.Method;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.model.api.misc.HighContrastColorCombination;
 import stirling.software.common.model.api.misc.ReplaceAndInvert;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 class CustomColorReplaceStrategyTest {
 
@@ -23,7 +23,7 @@ class CustomColorReplaceStrategyTest {
     void setUp() {
         // Create a mock file
         mockFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "file",
                         "test.pdf",
                         MediaType.APPLICATION_PDF_VALUE,

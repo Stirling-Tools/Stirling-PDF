@@ -8,12 +8,8 @@ import java.util.UUID;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
@@ -22,18 +18,19 @@ import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.model.Authority;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.repository.TeamRepository;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * {@code findBySupabaseId} runs on every authenticated SaaS request. Both of {@link User}'s
  * associations are EAGER, so without a fetch plan Hibernate resolves them in separate statements —
  * three transatlantic round trips where one would do.
  */
-@DataJpaTest
+@JpaTest
 class UserLookupFetchPlanTest {
 
-    @Autowired private UserRepository userRepository;
-    @Autowired private TeamRepository teamRepository;
-    @Autowired private EntityManagerFactory emf;
+    @Inject private UserRepository userRepository;
+    @Inject private TeamRepository teamRepository;
+    @Inject private EntityManagerFactory emf;
 
     @PersistenceContext private EntityManager em;
 
@@ -117,17 +114,4 @@ class UserLookupFetchPlanTest {
         em.clear();
         return supabaseId;
     }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model"
-            })
-    @EnableJpaRepositories(
-            basePackages = {
-                "stirling.software.proprietary.security.database.repository",
-                "stirling.software.proprietary.security.repository"
-            })
-    static class TestApp {}
 }

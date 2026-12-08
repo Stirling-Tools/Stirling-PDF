@@ -5,14 +5,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.context.ApplicationContext;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestQuery;
+import org.jboss.resteasy.reactive.Separator;
 
-import io.swagger.v3.oas.annotations.Hidden;
-
+import jakarta.enterprise.inject.Instance;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -20,16 +22,45 @@ import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.config.EndpointConfiguration.EndpointAvailability;
 import stirling.software.SPDF.config.InitialSetup;
 import stirling.software.SPDF.controller.api.security.TimestampController;
-import stirling.software.common.annotations.api.ConfigApi;
+import stirling.software.common.annotations.api.HiddenApi;
 import stirling.software.common.configuration.AppConfig;
+import stirling.software.common.configuration.ApplicationContext;
 import stirling.software.common.configuration.interfaces.ShowAdminInterface;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.web.ResponseEntity;
 
-@ConfigApi
-@Hidden
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/config")
+@Tag(
+        name = "Config",
+        description =
+                """
+                System configuration management for deployment optimization and operational control.
+
+                This endpoint group provides system configuration capabilities for organizations
+                deploying and operating Stirling PDF in various environments.
+
+                Common use cases:
+                • Environment-specific deployment and performance tuning for varying workloads
+                • Resource optimization, cost management, and infrastructure integration
+                • Compliance configuration, disaster recovery, and multi-environment standardization
+
+                Business applications:
+                • Operational cost optimization, SLA compliance, and risk management
+                • Vendor integration, change management, and capacity planning
+
+                Operational scenarios:
+                • System deployment, performance troubleshooting, and emergency changes
+                • Planned maintenance and multi-site deployment coordination
+
+                Target users: System administrators, DevOps engineers, and IT operations teams
+                responsible for deployment configuration and system optimization.
+                """)
+@HiddenApi
 @Slf4j
 public class ConfigController {
 
@@ -46,22 +77,18 @@ public class ConfigController {
             ApplicationProperties applicationProperties,
             ApplicationContext applicationContext,
             EndpointConfiguration endpointConfiguration,
-            @org.springframework.beans.factory.annotation.Autowired(required = false)
-                    ServerCertificateServiceInterface serverCertificateService,
-            @org.springframework.beans.factory.annotation.Autowired(required = false)
-                    UserServiceInterface userService,
-            @org.springframework.beans.factory.annotation.Autowired(required = false)
-                    ShowAdminInterface showAdmin,
-            @org.springframework.beans.factory.annotation.Autowired(required = false)
-                    stirling.software.common.service.LicenseServiceInterface licenseService,
+            Instance<ServerCertificateServiceInterface> serverCertificateService,
+            Instance<UserServiceInterface> userService,
+            Instance<ShowAdminInterface> showAdmin,
+            Instance<stirling.software.common.service.LicenseServiceInterface> licenseService,
             stirling.software.SPDF.config.ExternalAppDepConfig externalAppDepConfig) {
         this.applicationProperties = applicationProperties;
         this.applicationContext = applicationContext;
         this.endpointConfiguration = endpointConfiguration;
-        this.serverCertificateService = serverCertificateService;
-        this.userService = userService;
-        this.showAdmin = showAdmin;
-        this.licenseService = licenseService;
+        this.serverCertificateService = Beans.getIfAvailable(serverCertificateService);
+        this.userService = Beans.getIfAvailable(userService);
+        this.showAdmin = Beans.getIfAvailable(showAdmin);
+        this.licenseService = Beans.getIfAvailable(licenseService);
         this.externalAppDepConfig = externalAppDepConfig;
     }
 
@@ -170,8 +197,9 @@ public class ConfigController {
         return null;
     }
 
-    @GetMapping("/app-config")
-    public ResponseEntity<Map<String, Object>> getAppConfig(HttpServletRequest request) {
+    @GET
+    @Path("/app-config")
+    public ResponseEntity<Map<String, Object>> getAppConfig(@Context HttpServletRequest request) {
         Map<String, Object> configData = new HashMap<>();
 
         try {
@@ -497,16 +525,17 @@ public class ConfigController {
         }
     }
 
-    @GetMapping("/endpoint-enabled")
-    public ResponseEntity<Boolean> isEndpointEnabled(
-            @RequestParam(name = "endpoint") String endpoint) {
+    @GET
+    @Path("/endpoint-enabled")
+    public ResponseEntity<Boolean> isEndpointEnabled(@NotNull @RestQuery String endpoint) {
         boolean enabled = endpointConfiguration.isEndpointEnabled(endpoint);
         return ResponseEntity.ok(enabled);
     }
 
-    @GetMapping("/endpoints-enabled")
+    @GET
+    @Path("/endpoints-enabled")
     public ResponseEntity<Map<String, Boolean>> areEndpointsEnabled(
-            @RequestParam(name = "endpoints") String endpoints) {
+            @NotNull @RestQuery String endpoints) {
         Map<String, Boolean> result = new HashMap<>();
         String[] endpointArray = endpoints.split(",");
         for (String endpoint : endpointArray) {
@@ -516,9 +545,10 @@ public class ConfigController {
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/endpoints-availability")
+    @GET
+    @Path("/endpoints-availability")
     public ResponseEntity<Map<String, EndpointAvailability>> getEndpointAvailability(
-            @RequestParam(name = "endpoints", required = false) List<String> endpoints) {
+            @RestQuery @Separator(",") List<String> endpoints) {
         Collection<String> toCheck =
                 (endpoints == null || endpoints.isEmpty())
                         ? endpointConfiguration.getAllEndpoints()
@@ -533,8 +563,9 @@ public class ConfigController {
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/group-enabled")
-    public ResponseEntity<Boolean> isGroupEnabled(@RequestParam(name = "group") String group) {
+    @GET
+    @Path("/group-enabled")
+    public ResponseEntity<Boolean> isGroupEnabled(@NotNull @RestQuery String group) {
         boolean enabled = endpointConfiguration.isGroupEnabled(group);
         return ResponseEntity.ok(enabled);
     }

@@ -25,12 +25,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.data.domain.Pageable;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
+import stirling.software.common.io.InputStreamResource;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.audit.AuditEventType;
+import stirling.software.proprietary.data.Pageable;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.service.AuditService;
@@ -135,7 +135,7 @@ class StorageEncryptionMigrationServiceTest {
         StoredObject main =
                 inner.store(
                         owner,
-                        new MockMultipartFile(
+                        new InMemoryMultipartFile(
                                 "file", "doc" + id + ".pdf", "application/pdf", CONTENT));
         StoredFile f = new StoredFile();
         f.setId(id);
@@ -148,7 +148,7 @@ class StorageEncryptionMigrationServiceTest {
             StoredObject hist =
                     inner.store(
                             owner,
-                            new MockMultipartFile(
+                            new InMemoryMultipartFile(
                                     "file", "hist" + id + ".zip", "application/zip", CONTENT));
             f.setHistoryStorageKey(hist.getStorageKey());
             f.setHistoryFilename("hist" + id + ".zip");
@@ -277,7 +277,7 @@ class StorageEncryptionMigrationServiceTest {
                     }
 
                     @Override
-                    public org.springframework.core.io.Resource load(String key)
+                    public stirling.software.common.io.Resource load(String key)
                             throws java.io.IOException {
                         return inner.load(key);
                     }
@@ -353,7 +353,7 @@ class StorageEncryptionMigrationServiceTest {
             }
 
             @Override
-            public org.springframework.core.io.Resource load(String key)
+            public stirling.software.common.io.Resource load(String key)
                     throws java.io.IOException {
                 return new InputStreamResource(inner.load(key).getInputStream());
             }

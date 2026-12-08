@@ -4,17 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.AiEngine.AiEngineMode;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.accountlink.AccountLinkProperties;
 import stirling.software.proprietary.accountlink.DeviceCredential;
 import stirling.software.proprietary.accountlink.DeviceCredentialStore;
@@ -31,9 +33,9 @@ class AiEngineRouterTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> ObjectProvider<T> providing(T value) {
-        ObjectProvider<T> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(value);
+    private static <T> Instance<T> providing(T value) {
+        Instance<T> provider = mock(Instance.class);
+        stubAvailable(provider, value);
         return provider;
     }
 

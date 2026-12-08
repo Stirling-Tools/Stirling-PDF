@@ -11,9 +11,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.annotation.Conditional;
-import org.springframework.scheduling.annotation.Scheduled;
 
+import io.quarkus.scheduler.Scheduled;
+
+import stirling.software.common.annotations.Conditional;
 import stirling.software.common.model.exception.UnsupportedProviderException;
 import stirling.software.proprietary.security.service.DatabaseServiceInterface;
 
@@ -52,11 +53,11 @@ class ScheduledTasksTest {
     void hasScheduledAnnotation_withSpELCron() throws Exception {
         Method m = ScheduledTasks.class.getDeclaredMethod("performBackup");
         Scheduled scheduled = m.getAnnotation(Scheduled.class);
-        assertNotNull(scheduled, "@Scheduled annotation missing on performBackup()");
+        assertNotNull(scheduled, "@Scheduled() annotation missing on performBackup()");
         assertEquals(
-                "#{applicationProperties.system.databaseBackup.cron}",
+                "${system.databaseBackup.cron:0 0 0 * * ?}",
                 scheduled.cron(),
-                "Unexpected cron SpEL expression");
+                "Unexpected cron config expression");
     }
 
     @Test

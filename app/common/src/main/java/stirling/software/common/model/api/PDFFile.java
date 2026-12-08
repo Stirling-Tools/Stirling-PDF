@@ -1,9 +1,8 @@
 package stirling.software.common.model.api;
 
-import org.springframework.http.MediaType;
-import org.springframework.web.multipart.MultipartFile;
-
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import jakarta.validation.constraints.AssertTrue;
 
@@ -11,17 +10,19 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+
 @Data
 @NoArgsConstructor
 @EqualsAndHashCode
 public class PDFFile {
 
-    @Schema(
-            description = "The input PDF file",
-            contentMediaType = MediaType.APPLICATION_PDF_VALUE,
-            format = "binary")
-    private MultipartFile fileInput;
+    @RestForm
+    @Schema(description = "The input PDF file", format = "binary")
+    private FileUpload fileInput;
 
+    @RestForm
     @Schema(
             description =
                     "File ID for server-side files (can be used instead of fileInput if job was previously done on file in async mode)")
@@ -32,5 +33,9 @@ public class PDFFile {
     private boolean isValid() {
         return (fileInput != null && (fileId == null || fileId.trim().isEmpty()))
                 || (fileId != null && !fileId.trim().isEmpty() && fileInput == null);
+    }
+
+    public MultipartFile getFileInput() {
+        return MultipartFiles.of(fileInput);
     }
 }

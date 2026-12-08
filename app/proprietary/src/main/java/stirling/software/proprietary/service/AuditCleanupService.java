@@ -3,23 +3,24 @@ package stirling.software.proprietary.service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import io.quarkus.scheduler.Scheduled;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
+import jakarta.transaction.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.proprietary.config.AuditConfigurationProperties;
+import stirling.software.proprietary.data.PageRequest;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+import stirling.software.proprietary.data.Sort;
 import stirling.software.proprietary.repository.PersistentAuditEventRepository;
 
 /** Service to periodically clean up old audit events based on retention policy. */
 @Slf4j
-@Service
+@ApplicationScoped
 public class AuditCleanupService {
 
     private final PersistentAuditEventRepository auditRepository;
@@ -39,7 +40,7 @@ public class AuditCleanupService {
     public AuditCleanupService(
             PersistentAuditEventRepository auditRepository,
             AuditConfigurationProperties auditConfig,
-            @Qualifier("runningEE") boolean runningEE) {
+            @Named("runningEE") boolean runningEE) {
         this.auditRepository = auditRepository;
         this.auditConfig = auditConfig;
         this.runningEE = runningEE;
@@ -49,7 +50,10 @@ public class AuditCleanupService {
      * Scheduled task that runs daily to clean up old audit events. The retention period is
      * configurable in settings.yml.
      */
-    @Scheduled(fixedDelay = 1, initialDelay = 1, timeUnit = TimeUnit.DAYS)
+    @Scheduled(
+            every = "24h",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
+            delayed = "24h")
     public void cleanupOldAuditEvents() {
         if (!auditConfig.isEnabled()) {
             return;
@@ -117,7 +121,7 @@ public class AuditCleanupService {
     }
 
     /** Finds a batch of IDs to delete. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     private List<Long> findBatchOfIdsToDelete(Instant cutoffDate) {
         PageRequest pageRequest = PageRequest.of(0, BATCH_SIZE, Sort.by("id"));
         return auditRepository.findIdsForBatchDeletion(cutoffDate, pageRequest);

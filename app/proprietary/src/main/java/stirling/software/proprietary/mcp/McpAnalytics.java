@@ -13,21 +13,22 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
+import io.quarkus.scheduler.Scheduled;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.servlet.http.HttpServletRequest;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
 import stirling.software.common.service.PostHogService;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ServletRequestAttributes;
 import stirling.software.proprietary.mcp.catalog.McpToolCatalog;
 
 import tools.jackson.databind.JsonNode;
@@ -38,7 +39,7 @@ import tools.jackson.databind.node.ObjectNode;
  * Java server. Never sends arguments, responses, free text or per-user identifiers.
  */
 @Slf4j
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpAnalytics {
 
@@ -55,8 +56,8 @@ public class McpAnalytics {
     private static final Pattern SAFE_TOKEN =
             Pattern.compile("[A-Za-z0-9][A-Za-z0-9 ._/()-]{0,63}");
 
-    private final ObjectProvider<PostHogService> postHog;
-    private final ObjectProvider<McpToolCatalog> catalog;
+    private final Instance<PostHogService> postHog;
+    private final Instance<McpToolCatalog> catalog;
     private final ApplicationProperties applicationProperties;
     // Usernames seen today per auth method, in memory only and sent as counts.
     // Per node and lost on restart, so multi-node totals overcount users seen on several nodes.
@@ -75,8 +76,8 @@ public class McpAnalytics {
     private record ClientInfo(String name, String version) {}
 
     public McpAnalytics(
-            ObjectProvider<PostHogService> postHog,
-            ObjectProvider<McpToolCatalog> catalog,
+            Instance<PostHogService> postHog,
+            Instance<McpToolCatalog> catalog,
             ApplicationProperties applicationProperties) {
         this.postHog = postHog;
         this.catalog = catalog;
@@ -199,7 +200,7 @@ public class McpAnalytics {
 
     // Only catalog ids are sent, so free text typed as an operation never leaves the server.
     private boolean isCatalogOperation(String id) {
-        McpToolCatalog c = id == null ? null : catalog.getIfAvailable();
+        McpToolCatalog c = id == null ? null : Beans.getIfAvailable(catalog);
         return c != null && c.findByOperationId(id).isPresent();
     }
 
@@ -236,7 +237,7 @@ public class McpAnalytics {
     }
 
     private void capture(String event, Map<String, Object> props) {
-        PostHogService service = postHog.getIfAvailable();
+        PostHogService service = Beans.getIfAvailable(postHog);
         if (service == null) {
             return;
         }

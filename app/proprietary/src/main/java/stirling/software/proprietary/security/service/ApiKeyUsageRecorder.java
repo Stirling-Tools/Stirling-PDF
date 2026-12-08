@@ -3,11 +3,12 @@ package stirling.software.proprietary.security.service;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.annotations.Async;
 
 /**
  * Records per-key usage off the request thread. Kept a separate bean so the {@code @Async} proxy is
@@ -16,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
  * transaction and a first-write race can't drop a count.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class ApiKeyUsageRecorder {
 

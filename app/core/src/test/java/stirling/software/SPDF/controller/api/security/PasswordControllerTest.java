@@ -7,8 +7,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -37,22 +35,20 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.security.AddPasswordRequest;
 import stirling.software.SPDF.model.api.security.RemovePasswordRequest;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @DisplayName("PasswordController Tests")
 @ExtendWith(MockitoExtension.class)
@@ -129,8 +125,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should remove password from a protected PDF")
         void testRemovePassword_Success() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -153,8 +149,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should include correct filename suffix in response")
         void testRemovePassword_FilenameSuffix() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "document.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -176,8 +172,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should handle IOException that is a password error")
         void testRemovePassword_PasswordError() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -196,8 +192,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should handle generic IOException")
         void testRemovePassword_GenericIOException() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -216,8 +212,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should handle empty password")
         void testRemovePassword_EmptyPassword() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -237,8 +233,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should handle null original filename")
         void testRemovePassword_NullFilename() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput", null, MediaType.APPLICATION_PDF_VALUE, simplePdfBytes);
 
             RemovePasswordRequest request = new RemovePasswordRequest();
@@ -340,8 +336,8 @@ class PasswordControllerTest {
             return drainBody(controller.removePassword(request));
         }
 
-        private MockMultipartFile pdfFile(byte[] bytes) {
-            return new MockMultipartFile(
+        private InMemoryMultipartFile pdfFile(byte[] bytes) {
+            return new InMemoryMultipartFile(
                     "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, bytes);
         }
 
@@ -363,17 +359,16 @@ class PasswordControllerTest {
 
     @Nested
     class MultipartRemovalContract {
-        private MockMvc mvc;
+        private PasswordController controller;
         private byte[] protectedBytes;
 
         @BeforeEach
         void useRealController() throws Exception {
-            var controller =
+            controller =
                     new PasswordController(
                             new CustomPDFDocumentFactory(mock(PdfMetadataService.class)),
                             tempFileManager,
                             new stirling.software.common.model.ApplicationProperties());
-            mvc = MockMvcBuilders.standaloneSetup(controller).build();
             try (var document = Loader.loadPDF(simplePdfBytes);
                     var output = new ByteArrayOutputStream()) {
                 var permissions = new AccessPermission();
@@ -386,22 +381,41 @@ class PasswordControllerTest {
             }
         }
 
+        private InMemoryMultipartFile upload() {
+            return new InMemoryMultipartFile(
+                    "fileInput", "test.pdf", "application/pdf", protectedBytes);
+        }
+
+        private byte[] remove(java.util.function.Consumer<RemovePasswordRequest> form)
+                throws Exception {
+            var request = new RemovePasswordRequest();
+            request.setFileInput(upload());
+            form.accept(request);
+            ResponseEntity<Resource> response = controller.removePassword(request);
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            return drainBody(response);
+        }
+
+        private byte[] add(java.util.function.Consumer<AddPasswordRequest> form) throws Exception {
+            var request = new AddPasswordRequest();
+            request.setFileInput(upload());
+            form.accept(request);
+            ResponseEntity<Resource> response = controller.addPassword(request);
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            return drainBody(response);
+        }
+
+        private int removeStatus(java.util.function.Consumer<RemovePasswordRequest> form) {
+            var error =
+                    assertThrows(
+                            stirling.software.common.web.ResponseStatusException.class,
+                            () -> remove(form));
+            return error.getStatusCode().value();
+        }
+
         @Test
         void passwordOnlyRetainsLegacyBehaviour() throws Exception {
-            byte[] output =
-                    mvc.perform(
-                                    multipart("/api/v1/security/remove-password")
-                                            .file(
-                                                    new MockMultipartFile(
-                                                            "fileInput",
-                                                            "test.pdf",
-                                                            "application/pdf",
-                                                            protectedBytes))
-                                            .param("password", "reader"))
-                            .andExpect(status().isOk())
-                            .andReturn()
-                            .getResponse()
-                            .getContentAsByteArray();
+            byte[] output = remove(r -> r.setPassword("reader"));
             try (var document = Loader.loadPDF(output)) {
                 assertTrue(document.isEncrypted());
                 assertFalse(document.getCurrentAccessPermission().canPrint());
@@ -411,20 +425,11 @@ class PasswordControllerTest {
         @Test
         void sourceCredentialRemovesOpeningPasswordAndRetainsOwner() throws Exception {
             byte[] output =
-                    mvc.perform(
-                                    multipart("/api/v1/security/remove-password")
-                                            .file(
-                                                    new MockMultipartFile(
-                                                            "fileInput",
-                                                            "test.pdf",
-                                                            "application/pdf",
-                                                            protectedBytes))
-                                            .param("password", "reader")
-                                            .param("sourcePassword", "owner"))
-                            .andExpect(status().isOk())
-                            .andReturn()
-                            .getResponse()
-                            .getContentAsByteArray();
+                    remove(
+                            r -> {
+                                r.setPassword("reader");
+                                r.setSourcePassword("owner");
+                            });
             try (var reader = Loader.loadPDF(output);
                     var owner = Loader.loadPDF(output, "owner")) {
                 assertFalse(reader.getCurrentAccessPermission().canPrint());
@@ -435,20 +440,11 @@ class PasswordControllerTest {
         @Test
         void ownerSelectionRetainsOpeningPassword() throws Exception {
             byte[] output =
-                    mvc.perform(
-                                    multipart("/api/v1/security/remove-password")
-                                            .file(
-                                                    new MockMultipartFile(
-                                                            "fileInput",
-                                                            "test.pdf",
-                                                            "application/pdf",
-                                                            protectedBytes))
-                                            .param("ownerPassword", "owner")
-                                            .param("retainedOpeningPassword", "reader"))
-                            .andExpect(status().isOk())
-                            .andReturn()
-                            .getResponse()
-                            .getContentAsByteArray();
+                    remove(
+                            r -> {
+                                r.setOwnerPassword("owner");
+                                r.setRetainedOpeningPassword("reader");
+                            });
             assertThrows(
                     org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException.class,
                     () -> Loader.loadPDF(output));
@@ -458,76 +454,50 @@ class PasswordControllerTest {
         }
 
         @Test
-        void emptySelectiveFieldsCannotFallBackToLegacyRemoval() throws Exception {
-            mvc.perform(
-                            multipart("/api/v1/security/remove-password")
-                                    .file(
-                                            new MockMultipartFile(
-                                                    "fileInput",
-                                                    "test.pdf",
-                                                    "application/pdf",
-                                                    protectedBytes))
-                                    .param("password", "")
-                                    .param("ownerPassword", "")
-                                    .param("sourcePassword", "owner"))
-                    .andExpect(status().isBadRequest());
+        void emptySelectiveFieldsCannotFallBackToLegacyRemoval() {
+            int status =
+                    removeStatus(
+                            r -> {
+                                r.setPassword("");
+                                r.setOwnerPassword("");
+                                r.setSourcePassword("owner");
+                            });
+            assertEquals(400, status);
         }
 
         @Test
         void explicitRemovalClearsAllProtectionUsingSourceCredential() throws Exception {
             byte[] output =
-                    mvc.perform(
-                                    multipart("/api/v1/security/remove-password")
-                                            .file(
-                                                    new MockMultipartFile(
-                                                            "fileInput",
-                                                            "test.pdf",
-                                                            "application/pdf",
-                                                            protectedBytes))
-                                            .param("sourcePassword", "owner")
-                                            .param("removeAll", "true"))
-                            .andExpect(status().isOk())
-                            .andReturn()
-                            .getResponse()
-                            .getContentAsByteArray();
+                    remove(
+                            r -> {
+                                r.setSourcePassword("owner");
+                                r.setRemoveAll(true);
+                            });
             try (var result = Loader.loadPDF(output)) {
                 assertFalse(result.isEncrypted());
             }
         }
 
         @Test
-        void explicitRemovalHonorsOwnerPasswordPolicy() throws Exception {
-            mvc.perform(
-                            multipart("/api/v1/security/remove-password")
-                                    .file(
-                                            new MockMultipartFile(
-                                                    "fileInput",
-                                                    "test.pdf",
-                                                    "application/pdf",
-                                                    protectedBytes))
-                                    .param("password", "reader")
-                                    .param("removeAll", "true"))
-                    .andExpect(status().isForbidden());
+        void explicitRemovalHonorsOwnerPasswordPolicy() {
+            int status =
+                    removeStatus(
+                            r -> {
+                                r.setPassword("reader");
+                                r.setRemoveAll(true);
+                            });
+            assertEquals(403, status);
         }
 
         @Test
         void permissionUpdateRetainsBothCredentialsThroughAddPassword() throws Exception {
             byte[] output =
-                    mvc.perform(
-                                    multipart("/api/v1/security/add-password")
-                                            .file(
-                                                    new MockMultipartFile(
-                                                            "fileInput",
-                                                            "test.pdf",
-                                                            "application/pdf",
-                                                            protectedBytes))
-                                            .param("sourcePassword", "owner")
-                                            .param("preserveExisting", "true")
-                                            .param("preventModify", "true"))
-                            .andExpect(status().isOk())
-                            .andReturn()
-                            .getResponse()
-                            .getContentAsByteArray();
+                    add(
+                            r -> {
+                                r.setSourcePassword("owner");
+                                r.setPreserveExisting(true);
+                                r.setPreventModify(true);
+                            });
             try (var reader = Loader.loadPDF(output, "reader");
                     var owner = Loader.loadPDF(output, "owner")) {
                 assertFalse(reader.getCurrentAccessPermission().canModify());
@@ -538,22 +508,13 @@ class PasswordControllerTest {
         @Test
         void replacementAuthenticatesSourceSeparatelyFromNewPasswords() throws Exception {
             byte[] output =
-                    mvc.perform(
-                                    multipart("/api/v1/security/add-password")
-                                            .file(
-                                                    new MockMultipartFile(
-                                                            "fileInput",
-                                                            "test.pdf",
-                                                            "application/pdf",
-                                                            protectedBytes))
-                                            .param("sourcePassword", "owner")
-                                            .param("password", "new-reader")
-                                            .param("ownerPassword", "new-owner")
-                                            .param("preventPrinting", "true"))
-                            .andExpect(status().isOk())
-                            .andReturn()
-                            .getResponse()
-                            .getContentAsByteArray();
+                    add(
+                            r -> {
+                                r.setSourcePassword("owner");
+                                r.setPassword("new-reader");
+                                r.setOwnerPassword("new-owner");
+                                r.setPreventPrinting(true);
+                            });
             try (var reader = Loader.loadPDF(output, "new-reader");
                     var owner = Loader.loadPDF(output, "new-owner")) {
                 assertFalse(reader.getCurrentAccessPermission().canPrint());
@@ -572,8 +533,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should add password with owner and user passwords")
         void testAddPassword_BothPasswords() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -597,8 +558,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should add password with only owner password")
         void testAddPassword_OnlyOwnerPassword() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -634,8 +595,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should add permissions only when no passwords")
         void testAddPassword_PermissionsOnly() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -659,8 +620,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should add password with null passwords (permissions only)")
         void testAddPassword_NullPasswords() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -682,8 +643,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should set all permission flags correctly")
         void testAddPassword_AllPermissionFlags() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -714,8 +675,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should handle null permission boolean flags (treated as false)")
         void testAddPassword_NullPermissionFlags() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -738,8 +699,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should use 40 bit key length")
         void testAddPassword_40BitKeyLength() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -761,8 +722,8 @@ class PasswordControllerTest {
         @Test
         @DisplayName("Should handle only user password set")
         void testAddPassword_OnlyUserPassword() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,

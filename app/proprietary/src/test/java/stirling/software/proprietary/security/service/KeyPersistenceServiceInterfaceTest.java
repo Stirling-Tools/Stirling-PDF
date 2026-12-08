@@ -23,11 +23,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.cache.CacheManager;
-import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
 import stirling.software.common.model.ApplicationProperties;
-import stirling.software.proprietary.security.configuration.CacheConfig;
 import stirling.software.proprietary.security.model.JwtSigningKeyEntity;
 import stirling.software.proprietary.security.model.JwtVerificationKey;
 import stirling.software.proprietary.security.repository.JwtSigningKeyRepository;
@@ -41,8 +38,6 @@ class KeyPersistenceServiceInterfaceTest {
     @Mock private ApplicationProperties.Security.Jwt jwtConfig;
     @Mock private JwtSigningKeyRepository keyRepository;
 
-    private CacheManager cacheManager;
-
     private KeyPersistenceService keyPersistenceService;
     private KeyPair testKeyPair;
 
@@ -51,7 +46,6 @@ class KeyPersistenceServiceInterfaceTest {
         KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
         keyPairGenerator.initialize(2048);
         testKeyPair = keyPairGenerator.generateKeyPair();
-        cacheManager = new ConcurrentMapCacheManager(CacheConfig.SIGNING_KEYS_CACHE);
 
         lenient().when(applicationProperties.getSecurity()).thenReturn(security);
         lenient().when(security.getJwt()).thenReturn(jwtConfig);
@@ -59,7 +53,7 @@ class KeyPersistenceServiceInterfaceTest {
         lenient().when(keyRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         // clusterEnabled=true so the convergence-reload path is exercised.
         keyPersistenceService =
-                new KeyPersistenceService(applicationProperties, cacheManager, keyRepository, true);
+                new KeyPersistenceService(applicationProperties, keyRepository, true);
     }
 
     private JwtSigningKeyEntity entityFrom(String keyId) {
@@ -156,8 +150,7 @@ class KeyPersistenceServiceInterfaceTest {
     @Test
     void reloadDoesNothingOffCluster() {
         KeyPersistenceService singleNode =
-                new KeyPersistenceService(
-                        applicationProperties, cacheManager, keyRepository, false);
+                new KeyPersistenceService(applicationProperties, keyRepository, false);
 
         singleNode.reloadActiveKeyFromDb();
 

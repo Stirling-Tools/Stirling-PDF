@@ -16,21 +16,21 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
-
 import jakarta.annotation.PreDestroy;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.JobStore;
 import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.JobStoreEntry.JobState;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.SecurityContext;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.util.Beans;
 import stirling.software.proprietary.mcp.tools.McpResponses;
 
 import tools.jackson.databind.ObjectMapper;
@@ -41,7 +41,7 @@ import tools.jackson.databind.node.ObjectNode;
  * live in the cluster {@link JobStore}, so any node can answer the poll.
  */
 @Slf4j
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpJobs {
 
@@ -52,7 +52,7 @@ public class McpJobs {
     private static final int BUSY_RETRY_SECONDS = 10;
 
     private final JobStore jobStore;
-    private final ObjectProvider<ClusterBackplane> backplane;
+    private final Instance<ClusterBackplane> backplane;
     private final ObjectMapper mapper;
     private final ApplicationProperties applicationProperties;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -60,7 +60,7 @@ public class McpJobs {
 
     public McpJobs(
             JobStore jobStore,
-            ObjectProvider<ClusterBackplane> backplane,
+            Instance<ClusterBackplane> backplane,
             ObjectMapper mapper,
             ApplicationProperties applicationProperties) {
         this.jobStore = jobStore;
@@ -227,7 +227,7 @@ public class McpJobs {
     private void put(
             String jobId, JobState state, Instant started, String error, Map<String, String> meta) {
         Instant completed = state == JobState.RUNNING ? null : Instant.now();
-        ClusterBackplane node = backplane.getIfAvailable();
+        ClusterBackplane node = Beans.getIfAvailable(backplane);
         try {
             jobStore.put(
                     new JobStoreEntry(

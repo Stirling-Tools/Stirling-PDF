@@ -1,5 +1,9 @@
 package stirling.software.saas.payg.entitlement;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -7,9 +11,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -41,8 +43,8 @@ import stirling.software.saas.procurement.service.EnterpriseEntitlementService;
  * immediately on the originating instance.
  */
 @Slf4j
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class EntitlementService {
 
     static final int CACHE_TTL_SECONDS = 30;
@@ -122,7 +124,7 @@ public class EntitlementService {
         return snapshotCache.estimatedSize();
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     EntitlementSnapshot computeSnapshot(Long teamId) {
         TeamBillingContext billing = teamBillingService.forTeam(teamId);
         Optional<WalletPolicy> walletPolicyOpt = walletPolicyRepository.findByTeamId(teamId);

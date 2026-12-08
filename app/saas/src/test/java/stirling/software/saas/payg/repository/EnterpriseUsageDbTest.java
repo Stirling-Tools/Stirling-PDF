@@ -4,34 +4,36 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDateTime;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.context.annotation.ComponentScan;
-import org.springframework.context.annotation.FilterType;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 
 import stirling.software.saas.payg.model.BillingCategory;
 import stirling.software.saas.payg.model.LedgerBucket;
 import stirling.software.saas.payg.model.LedgerEntryType;
 import stirling.software.saas.payg.model.ReferenceType;
 import stirling.software.saas.payg.wallet.WalletLedgerEntry;
+import stirling.software.saas.test.TestJpa;
 
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@DataJpaTest(
-        properties = {
-            "spring.datasource.url=jdbc:h2:mem:enterpriseUsage;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-            "spring.jpa.hibernate.ddl-auto=create-drop"
-        })
 class EnterpriseUsageDbTest {
-    @Autowired private WalletLedgerRepository ledger;
-    @PersistenceContext private EntityManager em;
+    private TestJpa jpa;
+    private WalletLedgerRepository ledger;
+    private EntityManager em;
+
+    @BeforeEach
+    void boot() {
+        jpa = TestJpa.boot(WalletLedgerEntry.class.getPackageName());
+        ledger = jpa.repository(WalletLedgerRepository.class);
+        em = jpa.em();
+        jpa.begin();
+    }
+
+    @AfterEach
+    void close() {
+        jpa.close();
+    }
 
     @Test
     void agreementCountsIncludedDocumentsAndExcludesRefundsOtherTeamsAndOtherPeriods() {
@@ -62,14 +64,4 @@ class EnterpriseUsageDbTest {
                 .setParameter("id", entry.getId())
                 .executeUpdate();
     }
-
-    @SpringBootConfiguration
-    @EntityScan(basePackageClasses = WalletLedgerEntry.class)
-    @EnableJpaRepositories(
-            basePackageClasses = WalletLedgerRepository.class,
-            includeFilters =
-                    @ComponentScan.Filter(
-                            type = FilterType.ASSIGNABLE_TYPE,
-                            classes = WalletLedgerRepository.class))
-    static class TestApp {}
 }

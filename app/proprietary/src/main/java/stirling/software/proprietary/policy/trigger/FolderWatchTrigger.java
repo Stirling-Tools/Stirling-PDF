@@ -20,7 +20,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.All;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +51,7 @@ import stirling.software.proprietary.policy.store.PolicyStore;
  * <p>Watch state is in memory, so this assumes a single node and rebuilds registrations on restart.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class FolderWatchTrigger implements PolicyTrigger {
 
@@ -57,7 +59,7 @@ public class FolderWatchTrigger implements PolicyTrigger {
 
     private final PolicyStore policyStore;
     private final PolicyRunner policyRunner;
-    private final List<InputSource> inputSources;
+    @All private final List<InputSource> inputSources;
     private final SourceStore sourceStore;
     private final ApplicationProperties applicationProperties;
 

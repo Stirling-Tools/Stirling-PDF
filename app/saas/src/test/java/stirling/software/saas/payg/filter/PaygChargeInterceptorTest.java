@@ -1,5 +1,10 @@
 package stirling.software.saas.payg.filter;
 
+import stirling.software.common.web.MediaType;
+
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -19,14 +24,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.mock.web.MockMultipartHttpServletRequest;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.method.HandlerMethod;
+import stirling.software.saas.test.MockHttpServletRequest;
+import stirling.software.saas.test.MockHttpServletResponse;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.saas.test.MockMultipartHttpServletRequest;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.mvc.HandlerMethod;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -46,6 +51,7 @@ import stirling.software.saas.payg.model.JobStepStatus;
  * Pure-Mockito tests for {@link PaygChargeInterceptor}. Real {@link TempFileManager} but mocked
  * downstream charge/job services so the test runs without a Spring context.
  */
+@Path("")
 class PaygChargeInterceptorTest {
 
     private JobChargeService chargeService;
@@ -104,7 +110,7 @@ class PaygChargeInterceptorTest {
     @Test
     void preHandle_noAuth_isShortCircuitNoop() throws Exception {
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "hi".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "hi".getBytes()));
 
         boolean cont =
                 interceptor.preHandle(
@@ -137,7 +143,7 @@ class PaygChargeInterceptorTest {
                 .thenReturn(new ChargeOutcome(jobId, 4, ChargeOutcome.Disposition.OPENED));
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
 
         boolean cont =
                 interceptor.preHandle(
@@ -159,7 +165,7 @@ class PaygChargeInterceptorTest {
         when(chargeService.openProcess(any(), anyList())).thenThrow(new RuntimeException("boom"));
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
 
         boolean cont =
                 interceptor.preHandle(
@@ -178,7 +184,7 @@ class PaygChargeInterceptorTest {
                 .thenReturn(new ChargeOutcome(jobId, 1, ChargeOutcome.Disposition.OPENED));
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         MockHttpServletResponse res = new MockHttpServletResponse();
         res.setStatus(200);
         res.setContentType("application/pdf");
@@ -219,7 +225,7 @@ class PaygChargeInterceptorTest {
                 .thenReturn(new ChargeOutcome(jobId, 0, ChargeOutcome.Disposition.JOINED));
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         MockHttpServletResponse res = new MockHttpServletResponse();
         res.setStatus(200);
 
@@ -237,7 +243,7 @@ class PaygChargeInterceptorTest {
                 .thenReturn(new ChargeOutcome(jobId, 1, ChargeOutcome.Disposition.OPENED));
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         MockHttpServletResponse res = new MockHttpServletResponse();
         res.setStatus(503);
 
@@ -262,7 +268,7 @@ class PaygChargeInterceptorTest {
                 .thenReturn(new ChargeOutcome(jobId, 0, ChargeOutcome.Disposition.JOINED));
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         MockHttpServletResponse res = new MockHttpServletResponse();
         res.setStatus(500);
 
@@ -281,7 +287,7 @@ class PaygChargeInterceptorTest {
                 .thenReturn(new ChargeOutcome(jobId, 1, ChargeOutcome.Disposition.OPENED));
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         MockHttpServletResponse res = new MockHttpServletResponse();
         res.setStatus(422);
 
@@ -306,7 +312,7 @@ class PaygChargeInterceptorTest {
                 .thenReturn(new ChargeOutcome(jobId, 0, ChargeOutcome.Disposition.JOINED));
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         MockHttpServletResponse res = new MockHttpServletResponse();
         res.setStatus(422);
 
@@ -348,7 +354,7 @@ class PaygChargeInterceptorTest {
                 .thenReturn(new ChargeOutcome(jobId, 1, ChargeOutcome.Disposition.OPENED));
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         MockHttpServletResponse res = new MockHttpServletResponse();
         res.setStatus(200);
         res.setContentType("application/pdf");
@@ -378,7 +384,7 @@ class PaygChargeInterceptorTest {
                         stirling.software.saas.payg.charge.ChargeContext.class);
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         req.addHeader("X-Stirling-Client", "desktop");
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForFakeController());
@@ -401,9 +407,9 @@ class PaygChargeInterceptorTest {
         // Raw URI contains a path variable; the matched pattern is what audit rollups want.
         req.setRequestURI("/api/v1/security/add-password/extra/segment");
         req.setAttribute(
-                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE,
+                stirling.software.common.web.mvc.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE,
                 "/api/v1/security/add-password");
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForFakeController());
 
@@ -424,7 +430,7 @@ class PaygChargeInterceptorTest {
         String oversized = "/api/v1/" + "x".repeat(200);
         req.setRequestURI(oversized);
         // No matching pattern attribute — falls back to URI.
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForFakeController());
 
@@ -445,7 +451,7 @@ class PaygChargeInterceptorTest {
                         stirling.software.saas.payg.charge.ChargeContext.class);
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         req.addHeader("X-Stirling-Automation", "true");
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForFakeController());
@@ -468,7 +474,7 @@ class PaygChargeInterceptorTest {
                         stirling.software.saas.payg.charge.ChargeContext.class);
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         req.addHeader("X-Stirling-Automation", "true");
         req.addHeader("X-Stirling-Run-Id", "run-abc");
 
@@ -492,7 +498,7 @@ class PaygChargeInterceptorTest {
                         stirling.software.saas.payg.charge.ChargeContext.class);
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         req.addHeader("X-Stirling-Run-Id", "run-spoofed");
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForFakeController());
@@ -511,7 +517,7 @@ class PaygChargeInterceptorTest {
         authenticateWithUser(makeUser(7L, 42L));
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
 
         boolean cont =
                 interceptor.preHandle(
@@ -535,7 +541,7 @@ class PaygChargeInterceptorTest {
                         stirling.software.saas.payg.charge.ChargeContext.class);
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForFakeController());
 
@@ -556,7 +562,7 @@ class PaygChargeInterceptorTest {
                         stirling.software.saas.payg.charge.ChargeContext.class);
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForAutomation());
 
@@ -577,7 +583,7 @@ class PaygChargeInterceptorTest {
                         stirling.software.saas.payg.charge.ChargeContext.class);
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForAi());
 
@@ -599,7 +605,7 @@ class PaygChargeInterceptorTest {
         MockMultipartHttpServletRequest req = newMultipart();
         // No file parts — emulates a JSON-bodied AI controller request that happens to be wrapped
         // as multipart. doPreHandle short-circuits with no openProcess call.
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", new byte[0]));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", new byte[0]));
 
         boolean cont =
                 interceptor.preHandle(
@@ -624,7 +630,7 @@ class PaygChargeInterceptorTest {
                         stirling.software.saas.payg.charge.ChargeContext.class);
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForAiNoAutoJob());
 
@@ -647,7 +653,7 @@ class PaygChargeInterceptorTest {
                         stirling.software.saas.payg.charge.ChargeContext.class);
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForClassLevelAi());
 
@@ -669,7 +675,7 @@ class PaygChargeInterceptorTest {
                         stirling.software.saas.payg.charge.ChargeContext.class);
 
         MockMultipartHttpServletRequest req = newMultipart();
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
         req.addHeader("X-Stirling-Automation", "true");
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForAi());
@@ -695,7 +701,7 @@ class PaygChargeInterceptorTest {
         MockMultipartHttpServletRequest req = newMultipart();
         req.setRequestURI("/api/v1/ai/tools/pdf-comment-agent");
         req.addFile(
-                new MockMultipartFile("fileInput", "x.pdf", "application/pdf", "abc".getBytes()));
+                new InMemoryMultipartFile("fileInput", "x.pdf", "application/pdf", "abc".getBytes()));
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForPlain());
 
@@ -719,7 +725,7 @@ class PaygChargeInterceptorTest {
         MockMultipartHttpServletRequest req = newMultipart();
         req.setRequestURI("/api/v1/ai/tools/pdf-comment-agent");
         req.addFile(
-                new MockMultipartFile("fileInput", "x.pdf", "application/pdf", "abc".getBytes()));
+                new InMemoryMultipartFile("fileInput", "x.pdf", "application/pdf", "abc".getBytes()));
         req.addHeader("X-Stirling-Automation", "true");
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForPlain());
@@ -737,7 +743,7 @@ class PaygChargeInterceptorTest {
         authenticateWithUser(makeUser(7L, 42L));
 
         MockMultipartHttpServletRequest req = newMultipart(); // URI = /api/v1/security/test-tool
-        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        req.addFile(new InMemoryMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
 
         boolean cont =
                 interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForPlain());
@@ -762,7 +768,7 @@ class PaygChargeInterceptorTest {
         MockMultipartHttpServletRequest req = newMultipart();
         req.setRequestURI("/api/v1/integration/external-api-call");
         req.addFile(
-                new MockMultipartFile("fileInput", "x.pdf", "application/pdf", "abc".getBytes()));
+                new InMemoryMultipartFile("fileInput", "x.pdf", "application/pdf", "abc".getBytes()));
         req.addHeader("X-Stirling-Automation", "true");
 
         interceptor.preHandle(req, new MockHttpServletResponse(), handlerMethodForPlain());
@@ -817,7 +823,7 @@ class PaygChargeInterceptorTest {
     private static HandlerMethod handlerMethodForFakeController() {
         try {
             Method m = FakeController.class.getDeclaredMethod("handleAuto");
-            return new HandlerMethod(new FakeController(), m);
+            return new HandlerMethod(FakeController.class, m);
         } catch (NoSuchMethodException e) {
             throw new RuntimeException(e);
         }
@@ -826,7 +832,7 @@ class PaygChargeInterceptorTest {
     private static HandlerMethod handlerMethodForPlain() {
         try {
             Method m = FakeController.class.getDeclaredMethod("handlePlain");
-            return new HandlerMethod(new FakeController(), m);
+            return new HandlerMethod(FakeController.class, m);
         } catch (NoSuchMethodException e) {
             throw new RuntimeException(e);
         }
@@ -835,7 +841,7 @@ class PaygChargeInterceptorTest {
     private static HandlerMethod handlerMethodForAutomation() {
         try {
             Method m = FakeController.class.getDeclaredMethod("handleAutomation");
-            return new HandlerMethod(new FakeController(), m);
+            return new HandlerMethod(FakeController.class, m);
         } catch (NoSuchMethodException e) {
             throw new RuntimeException(e);
         }
@@ -844,7 +850,7 @@ class PaygChargeInterceptorTest {
     private static HandlerMethod handlerMethodForAi() {
         try {
             Method m = FakeController.class.getDeclaredMethod("handleAi");
-            return new HandlerMethod(new FakeController(), m);
+            return new HandlerMethod(FakeController.class, m);
         } catch (NoSuchMethodException e) {
             throw new RuntimeException(e);
         }
@@ -853,7 +859,7 @@ class PaygChargeInterceptorTest {
     private static HandlerMethod handlerMethodForAiNoAutoJob() {
         try {
             Method m = FakeController.class.getDeclaredMethod("handleAiNoAutoJob");
-            return new HandlerMethod(new FakeController(), m);
+            return new HandlerMethod(FakeController.class, m);
         } catch (NoSuchMethodException e) {
             throw new RuntimeException(e);
         }
@@ -862,7 +868,7 @@ class PaygChargeInterceptorTest {
     private static HandlerMethod handlerMethodForClassLevelAi() {
         try {
             Method m = ClassLevelAiController.class.getDeclaredMethod("classLevelAi");
-            return new HandlerMethod(new ClassLevelAiController(), m);
+            return new HandlerMethod(ClassLevelAiController.class, m);
         } catch (NoSuchMethodException e) {
             throw new RuntimeException(e);
         }
@@ -876,17 +882,26 @@ class PaygChargeInterceptorTest {
     }
 
     static class FakeController {
-        @AutoJobPostMapping(value = "/x", resourceWeight = 1)
+        @POST
+        @Path("/x")
+        @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+        @AutoJobPostMapping(resourceWeight = 1)
         public void handleAuto() {}
 
         public void handlePlain() {}
 
-        @AutoJobPostMapping(value = "/auto", resourceWeight = 1)
+        @POST
+        @Path("/auto")
+        @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+        @AutoJobPostMapping(resourceWeight = 1)
         @stirling.software.saas.payg.cap.RequiresFeature(
                 stirling.software.saas.payg.model.FeatureGate.AUTOMATION)
         public void handleAutomation() {}
 
-        @AutoJobPostMapping(value = "/ai", resourceWeight = 1)
+        @POST
+        @Path("/ai")
+        @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+        @AutoJobPostMapping(resourceWeight = 1)
         @stirling.software.saas.payg.cap.RequiresFeature(
                 stirling.software.saas.payg.model.FeatureGate.AI_SUPPORT)
         public void handleAi() {}

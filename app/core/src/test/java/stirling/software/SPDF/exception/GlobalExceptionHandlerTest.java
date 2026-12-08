@@ -16,24 +16,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.MessageSource;
-import org.springframework.core.env.Environment;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.HttpMediaTypeNotAcceptableException;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
-import org.springframework.web.bind.MissingServletRequestParameterException;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import org.springframework.web.multipart.support.MissingServletRequestPartException;
-import org.springframework.web.servlet.NoHandlerFoundException;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import stirling.software.common.configuration.Environment;
+import stirling.software.common.i18n.MessageSource;
 import stirling.software.common.util.ExceptionUtils.*;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ProblemDetail;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.error.HttpMediaTypeNotAcceptableException;
+import stirling.software.common.web.error.HttpRequestMethodNotSupportedException;
+import stirling.software.common.web.error.MaxUploadSizeExceededException;
+import stirling.software.common.web.error.MissingServletRequestParameterException;
+import stirling.software.common.web.error.MissingServletRequestPartException;
+import stirling.software.common.web.error.NoHandlerFoundException;
+import stirling.software.common.web.error.NoResourceFoundException;
 
 @ExtendWith(MockitoExtension.class)
 class GlobalExceptionHandlerTest {
@@ -224,7 +223,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void handleNotFound_returns_404() {
-        NoHandlerFoundException ex = new NoHandlerFoundException("GET", "/api/missing", null);
+        NoHandlerFoundException ex = new NoHandlerFoundException("GET", "/api/missing");
         ResponseEntity<ProblemDetail> resp = handler.handleNotFound(ex, request);
         assertEquals(HttpStatus.NOT_FOUND, resp.getStatusCode());
     }
@@ -236,7 +235,7 @@ class GlobalExceptionHandlerTest {
     void handleNoResourceFound_returns_404_not_500() {
         when(request.getMethod()).thenReturn("GET");
         NoResourceFoundException ex =
-                new NoResourceFoundException(HttpMethod.GET, "/api/v1/storage/folders", "");
+                new NoResourceFoundException("GET", "/api/v1/storage/folders");
         ResponseEntity<ProblemDetail> resp = handler.handleNoResourceFound(ex, request);
         assertEquals(HttpStatus.NOT_FOUND, resp.getStatusCode());
         assertEquals("GET", resp.getBody().getProperties().get("method"));
@@ -385,7 +384,9 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void handleMediaTypeNotAcceptable_writes_json_directly() throws Exception {
-        HttpMediaTypeNotAcceptableException ex = new HttpMediaTypeNotAcceptableException("not ok");
+        HttpMediaTypeNotAcceptableException ex =
+                new HttpMediaTypeNotAcceptableException(
+                        List.of(stirling.software.common.web.MediaType.APPLICATION_JSON));
         StringWriter sw = new StringWriter();
         PrintWriter pw = new PrintWriter(sw);
         when(response.getWriter()).thenReturn(pw);

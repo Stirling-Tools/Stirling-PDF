@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,7 +15,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.beans.factory.ObjectProvider;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.service.ServerCertificateServiceInterface;
@@ -28,9 +30,9 @@ class McpSchemaAdjusterTest {
     private final ObjectMapper mapper = new ObjectMapper();
 
     @SuppressWarnings("unchecked")
-    private static <T> ObjectProvider<T> provider(T value) {
-        ObjectProvider<T> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(value);
+    private static <T> Instance<T> provider(T value) {
+        Instance<T> provider = mock(Instance.class);
+        stubAvailable(provider, value);
         return provider;
     }
 

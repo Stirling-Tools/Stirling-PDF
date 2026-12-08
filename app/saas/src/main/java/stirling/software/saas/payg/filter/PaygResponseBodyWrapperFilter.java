@@ -1,10 +1,10 @@
 package stirling.software.saas.payg.filter;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
+import stirling.software.common.web.OncePerRequestFilter;
 
 import jakarta.servlet.AsyncEvent;
 import jakarta.servlet.AsyncListener;
@@ -32,8 +32,8 @@ import stirling.software.common.util.TempFileManager;
  * idempotent so a defensive call by the interceptor's {@code afterCompletion} is harmless.
  */
 @Slf4j
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class PaygResponseBodyWrapperFilter extends OncePerRequestFilter {
 
     /** Request-attribute key under which the wrapper is exposed to the interceptor. */
@@ -47,6 +47,13 @@ public class PaygResponseBodyWrapperFilter extends OncePerRequestFilter {
             TempFileManager tempFileManager, PaygFilterProperties properties) {
         this.tempFileManager = tempFileManager;
         this.properties = properties;
+    }
+
+    /** Spring registered this filter for the {@code /api/*} servlet pattern only. */
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return !(path.equals("/api") || path.startsWith("/api/"));
     }
 
     @Override

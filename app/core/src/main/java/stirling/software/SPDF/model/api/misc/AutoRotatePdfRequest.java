@@ -2,7 +2,8 @@ package stirling.software.SPDF.model.api.misc;
 
 import java.util.List;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -21,10 +22,12 @@ public class AutoRotatePdfRequest extends PDFFile {
                     "Detection method. 'auto' tries embedded-text direction first and falls back"
                             + " to Tesseract OSD for pages without usable text; 'text' uses only"
                             + " embedded-text direction; 'osd' forces Tesseract OSD for every page",
-            allowableValues = {"auto", "text", "osd"},
+            enumeration = {"auto", "text", "osd"},
             defaultValue = "auto")
+    @RestForm
     private String detectionMode = "auto";
 
+    @RestForm
     @Schema(
             description =
                     "Minimum Tesseract OSD orientation confidence required before a correction is"
@@ -38,8 +41,10 @@ public class AutoRotatePdfRequest extends PDFFile {
             description =
                     "If true, no rotation is applied; returns a JSON report of the per-page"
                             + " detection results instead of a PDF")
+    @RestForm
     private boolean dryRun;
 
+    @RestForm
     @Schema(
             description =
                     "When a page cannot be decided on its own but the pages that could be decided"

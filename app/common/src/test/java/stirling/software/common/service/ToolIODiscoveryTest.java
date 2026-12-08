@@ -9,14 +9,11 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.context.support.StaticWebApplicationContext;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
@@ -24,6 +21,8 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOCase;
 import stirling.software.common.model.tool.ToolIOSpec;
 import stirling.software.common.model.tool.ToolIOWhen;
+import stirling.software.common.web.EndpointRegistry;
+import stirling.software.common.web.MediaType;
 
 /**
  * The registry reads real {@code @ToolIO} annotations off real handler mappings. Everything else
@@ -32,23 +31,25 @@ import stirling.software.common.model.tool.ToolIOWhen;
  */
 class ToolIODiscoveryTest {
 
-    @RestController
-    @RequestMapping("/api/v1/fixture")
+    @Path("/api/v1/fixture")
     static class FixtureController {
 
-        @PostMapping("/rotate")
+        @POST
+        @Path("/rotate")
         @ToolIO(produces = ToolFormat.PDF)
         public String rotate() {
             return "";
         }
 
-        @PostMapping("/split")
+        @POST
+        @Path("/split")
         @ToolIO(produces = ToolFormat.PDF, arity = ToolArity.SIMO)
         public String split() {
             return "";
         }
 
-        @PostMapping("/add-password")
+        @POST
+        @Path("/add-password")
         @ToolIO(
                 produces = ToolFormat.PDF_ENCRYPTED,
                 cases =
@@ -63,48 +64,58 @@ class ToolIODiscoveryTest {
             return "";
         }
 
-        @PostMapping("/undeclared")
+        @POST
+        @Path("/undeclared")
         public String undeclared() {
             return "";
         }
     }
 
-    @RestController
-    @RequestMapping("/api/v1/misc")
+    @Path("/api/v1/misc")
     static class DispatchableFixtureController {
 
-        @PostMapping("/fixture-session/{sessionId}/finalize")
+        @POST
+        @Path("/fixture-session/{sessionId}/finalize")
         @ToolIO(produces = ToolFormat.PDF)
         public String finalizeSession() {
             return "";
         }
 
-        @PostMapping("/fixture-undeclared")
+        @POST
+        @Path("/fixture-undeclared")
         public String undeclared() {
             return "";
         }
 
-        @GetMapping("/fixture-get-only")
+        @GET
+        @Path("/fixture-get-only")
         public String getOnly() {
             return "";
         }
 
-        @PostMapping(value = "/fixture-json", consumes = MediaType.APPLICATION_JSON_VALUE)
+        @POST
+        @Path("/fixture-json")
+        @Consumes(MediaType.APPLICATION_JSON_VALUE)
         public String json() {
             return "";
         }
 
-        @PostMapping("/fixture-request-body")
-        public String requestBody(@RequestBody Map<String, String> body) {
+        @POST
+        @Path("/fixture-request-body")
+        public String requestBody(Map<String, String> body) {
             return "";
         }
 
-        @PostMapping(value = "/fixture-generator", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+        @POST
+        @Path("/fixture-generator")
+        @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
         public String generator() {
             return "";
         }
 
-        @PostMapping(value = "/fixture-any-content", consumes = MediaType.ALL_VALUE)
+        @POST
+        @Path("/fixture-any-content")
+        @Consumes(MediaType.ALL_VALUE)
         public String anyContent() {
             return "";
         }
@@ -114,17 +125,10 @@ class ToolIODiscoveryTest {
 
     @BeforeAll
     static void discover() {
-        StaticWebApplicationContext context = new StaticWebApplicationContext();
-        context.registerSingleton("fixtureController", FixtureController.class);
-        context.registerSingleton(
-                "dispatchableFixtureController", DispatchableFixtureController.class);
-        RequestMappingHandlerMapping mapping = new RequestMappingHandlerMapping();
-        mapping.setApplicationContext(context);
-        mapping.afterPropertiesSet();
-        context.getBeanFactory().registerSingleton("requestMappingHandlerMapping", mapping);
-
-        registry = new ToolIORegistry(context);
-        registry.discoverToolIO();
+        registry = new ToolIORegistry(null);
+        registry.discoverToolIO(
+                EndpointRegistry.scan(
+                        List.of(FixtureController.class, DispatchableFixtureController.class)));
     }
 
     @Test

@@ -1,5 +1,11 @@
 package stirling.software.saas.payg.filter;
 
+import stirling.software.common.web.MediaType;
+
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import stirling.software.common.util.Beans;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -23,16 +29,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.mock.web.MockMultipartHttpServletRequest;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-import org.springframework.web.method.HandlerMethod;
+import jakarta.enterprise.inject.Instance;
+import stirling.software.saas.test.MockHttpServletResponse;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.saas.test.MockMultipartHttpServletRequest;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ServletRequestAttributes;
+import stirling.software.common.web.mvc.HandlerMethod;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
@@ -68,6 +74,7 @@ import stirling.software.saas.payg.job.JobService;
  * It is deliberately one shared value today; if a deployment is ever meant to diverge, give that
  * row a per-deployment expectation here - an explicit, reviewed edit, not a silent drift.
  */
+@Path("")
 class PaygBillingParityTest {
 
     private enum Handler {
@@ -204,7 +211,7 @@ class PaygBillingParityTest {
         MockMultipartHttpServletRequest saasReq = new MockMultipartHttpServletRequest();
         saasReq.setRequestURI("/api/v1/security/add-password");
         saasReq.addFile(
-                new MockMultipartFile("fileInput", "x.pdf", "application/pdf", "abc".getBytes()));
+                new InMemoryMultipartFile("fileInput", "x.pdf", "application/pdf", "abc".getBytes()));
         saasReq.addHeader("X-Stirling-Automation", "true");
         saasReq.addHeader("X-Stirling-Run-Id", runId);
         saas.preHandle(saasReq, new MockHttpServletResponse(), handler(Handler.TOOL));
@@ -232,12 +239,14 @@ class PaygBillingParityTest {
         MockMultipartHttpServletRequest shReq = new MockMultipartHttpServletRequest();
         shReq.setRequestURI("/api/v1/security/add-password");
         shReq.addFile(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "doc.bin", "application/octet-stream", "x".getBytes()));
         shReq.addHeader("X-Stirling-Automation", "true");
         shReq.addHeader("X-Stirling-Run-Id", runId);
         MockHttpServletResponse shResp = new MockHttpServletResponse();
         selfHosted.preHandle(shReq, shResp, handler(Handler.TOOL));
+        // Uploads are now sized in postHandle, while Quarkus still holds them
+        selfHosted.postHandle(shReq, shResp, handler(Handler.TOOL), null);
         selfHosted.afterCompletion(shReq, shResp, handler(Handler.TOOL), null);
         verify(meter)
                 .accrue(
@@ -291,7 +300,7 @@ class PaygBillingParityTest {
         MockMultipartHttpServletRequest req = new MockMultipartHttpServletRequest();
         req.setRequestURI(op.uri());
         req.addFile(
-                new MockMultipartFile("fileInput", "x.pdf", "application/pdf", "abc".getBytes()));
+                new InMemoryMultipartFile("fileInput", "x.pdf", "application/pdf", "abc".getBytes()));
         if (op.automationHeader()) {
             req.addHeader("X-Stirling-Automation", "true");
         }
@@ -338,13 +347,14 @@ class PaygBillingParityTest {
         MockMultipartHttpServletRequest req = new MockMultipartHttpServletRequest();
         req.setRequestURI(op.uri());
         req.addFile(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "doc.bin", "application/octet-stream", "x".getBytes()));
         if (op.automationHeader()) {
             req.addHeader("X-Stirling-Automation", "true");
         }
         MockHttpServletResponse resp = new MockHttpServletResponse();
         interceptor.preHandle(req, resp, handler(op.handler()));
+        interceptor.postHandle(req, resp, handler(op.handler()), null);
         // The self-hosted meter bills AI only after an engine call, so record one like a real op.
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(req));
         try {
@@ -374,17 +384,14 @@ class PaygBillingParityTest {
                 true, 0, 0, 100L, EntitlementState.OK, policy, period, period.plusMonths(1), null);
     }
 
-    @SuppressWarnings("unchecked")
-    private static ObjectProvider<UsageMeterService> meterProviderOf(UsageMeterService meter) {
-        ObjectProvider<UsageMeterService> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(meter);
-        return provider;
+    private static Instance<UsageMeterService> meterProviderOf(UsageMeterService meter) {
+        return stirling.software.saas.test.Instances.of(meter);
     }
 
     private static HandlerMethod handler(Handler kind) {
         try {
             Method m = Fixture.class.getDeclaredMethod(kind == Handler.TOOL ? "tool" : "plain");
-            return new HandlerMethod(new Fixture(), m);
+            return new HandlerMethod(Fixture.class, m);
         } catch (NoSuchMethodException e) {
             throw new RuntimeException(e);
         }
@@ -403,7 +410,10 @@ class PaygBillingParityTest {
     }
 
     static class Fixture {
-        @AutoJobPostMapping(value = "/tool", resourceWeight = 1)
+        @POST
+        @Path("/tool")
+        @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+        @AutoJobPostMapping(resourceWeight = 1)
         public void tool() {}
 
         public void plain() {}

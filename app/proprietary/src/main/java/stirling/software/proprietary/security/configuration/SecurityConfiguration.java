@@ -1,45 +1,53 @@
 package stirling.software.proprietary.security.configuration;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.DependsOn;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.context.annotation.Profile;
-import org.springframework.core.annotation.Order;
-import org.springframework.security.authentication.ProviderManager;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.CorsConfigurer;
-import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
-import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.FrameOptionsConfig;
-import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.authority.mapping.GrantedAuthoritiesMapper;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
-import org.springframework.security.saml2.provider.service.authentication.OpenSaml5AuthenticationProvider;
-import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistrationRepository;
-import org.springframework.security.saml2.provider.service.web.authentication.OpenSaml5AuthenticationRequestResolver;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
-import org.springframework.security.web.firewall.HttpFirewall;
-import org.springframework.security.web.firewall.StrictHttpFirewall;
-import org.springframework.security.web.savedrequest.NullRequestCache;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+import jakarta.servlet.Filter;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.LogoutHandler;
+import stirling.software.common.security.PasswordEncoder;
+import stirling.software.common.security.PersistentTokenRepository;
+import stirling.software.common.security.ProviderManager;
+import stirling.software.common.security.web.AccessDeniedHandlerImpl;
+import stirling.software.common.security.web.AuthorizationFilter;
+import stirling.software.common.security.web.BrowserRequestMatcher;
+import stirling.software.common.security.web.CookieClearingLogoutHandler;
+import stirling.software.common.security.web.CorsConfiguration;
+import stirling.software.common.security.web.CorsConfigurationSource;
+import stirling.software.common.security.web.DaoAuthenticationProvider;
+import stirling.software.common.security.web.DelegatingAuthenticationEntryPoint;
+import stirling.software.common.security.web.DelegatingSecurityContextRepository;
+import stirling.software.common.security.web.HeaderWriterFilter;
+import stirling.software.common.security.web.HttpSessionSecurityContextRepository;
+import stirling.software.common.security.web.LoginUrlAuthenticationEntryPoint;
+import stirling.software.common.security.web.LogoutFilter;
+import stirling.software.common.security.web.PersistentTokenBasedRememberMeServices;
+import stirling.software.common.security.web.RememberMeAuthenticationFilter;
+import stirling.software.common.security.web.RequestAttributeSecurityContextRepository;
+import stirling.software.common.security.web.RequestMatcher;
+import stirling.software.common.security.web.SecurityChainBuilder;
+import stirling.software.common.security.web.SecurityContextLogoutHandler;
+import stirling.software.common.security.web.SecurityContextRepository;
+import stirling.software.common.security.web.SecurityFilterChain;
+import stirling.software.common.security.web.SecurityFilterChainProvider;
+import stirling.software.common.security.web.SessionAuthenticationStrategy;
+import stirling.software.common.security.web.SimpleUrlLogoutSuccessHandler;
+import stirling.software.common.security.web.StrictHttpFirewall;
+import stirling.software.common.security.web.UrlBasedCorsConfigurationSource;
+import stirling.software.common.security.web.UsernamePasswordAuthenticationFilter;
 import stirling.software.common.util.RequestUriUtils;
 import stirling.software.proprietary.security.CustomAuthenticationFailureHandler;
 import stirling.software.proprietary.security.CustomAuthenticationSuccessHandler;
@@ -50,115 +58,87 @@ import stirling.software.proprietary.security.database.repository.PersistentLogi
 import stirling.software.proprietary.security.filter.IPRateLimitingFilter;
 import stirling.software.proprietary.security.filter.JwtAuthenticationFilter;
 import stirling.software.proprietary.security.filter.UserAuthenticationFilter;
-import stirling.software.proprietary.security.oauth2.CustomOAuth2AuthenticationFailureHandler;
-import stirling.software.proprietary.security.oauth2.CustomOAuth2AuthenticationSuccessHandler;
-import stirling.software.proprietary.security.oauth2.TauriAuthorizationRequestResolver;
-import stirling.software.proprietary.security.saml2.CustomSaml2AuthenticationFailureHandler;
-import stirling.software.proprietary.security.saml2.CustomSaml2AuthenticationSuccessHandler;
-import stirling.software.proprietary.security.saml2.CustomSaml2ResponseAuthenticationConverter;
+import stirling.software.proprietary.security.oauth2.OAuth2LoginFilters;
+import stirling.software.proprietary.security.saml2.Saml2LoginFilters;
 import stirling.software.proprietary.security.scim.ScimTokenFilter;
 import stirling.software.proprietary.security.service.ApiKeyAuthenticationService;
-import stirling.software.proprietary.security.service.CustomOAuth2UserService;
 import stirling.software.proprietary.security.service.CustomUserDetailsService;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.UserService;
-import stirling.software.proprietary.security.session.SessionPersistentRegistry;
+import stirling.software.proprietary.service.AiUserDataService;
 
+/**
+ * Self-hosted security: the SAML chain (order 1) and the app chain (order 2), built the way main's
+ * Spring {@code HttpSecurity} configuration built them.
+ */
 @Slf4j
-@Configuration
-@EnableWebSecurity
-@EnableMethodSecurity
-@DependsOn("runningProOrHigher")
-@Profile("!saas")
-public class SecurityConfiguration {
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
+public class SecurityConfiguration implements SecurityFilterChainProvider {
+
+    private static final int REMEMBER_ME_SECONDS = 14 * 24 * 60 * 60;
 
     private final CustomUserDetailsService userDetailsService;
     private final UserService userService;
     private final boolean loginEnabledValue;
-    private final boolean runningProOrHigher;
-
     private final ApplicationProperties applicationProperties;
     private final ApplicationProperties.Security securityProperties;
     private final UserAuthenticationFilter userAuthenticationFilter;
     private final JwtServiceInterface jwtService;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final LoginAttemptService loginAttemptService;
-    private final SessionPersistentRegistry sessionRegistry;
     private final PersistentLoginRepository persistentLoginRepository;
-    private final GrantedAuthoritiesMapper oAuth2userAuthoritiesMapper;
-    private final RelyingPartyRegistrationRepository saml2RelyingPartyRegistrations;
-    private final OpenSaml5AuthenticationRequestResolver saml2AuthenticationRequestResolver;
-    private final stirling.software.proprietary.service.UserLicenseSettingsService
-            licenseSettingsService;
-    private final ClientRegistrationRepository clientRegistrationRepository;
     private final PasswordEncoder passwordEncoder;
-    private final stirling.software.proprietary.service.AiUserDataService aiUserDataService;
+    private final AiUserDataService aiUserDataService;
+    private final Instance<JwtAuthenticationFilter> jwtAuthenticationFilter;
+    private final Instance<OAuth2LoginFilters> oauth2Login;
+    private final Instance<Saml2LoginFilters> saml2Login;
 
     public SecurityConfiguration(
             PersistentLoginRepository persistentLoginRepository,
             CustomUserDetailsService userDetailsService,
-            @Lazy UserService userService,
-            @Qualifier("loginEnabled") boolean loginEnabledValue,
-            @Qualifier("runningProOrHigher") boolean runningProOrHigher,
+            UserService userService,
+            @Named("loginEnabled") boolean loginEnabledValue,
             ApplicationProperties applicationProperties,
             ApplicationProperties.Security securityProperties,
             UserAuthenticationFilter userAuthenticationFilter,
             JwtServiceInterface jwtService,
             JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
             LoginAttemptService loginAttemptService,
-            SessionPersistentRegistry sessionRegistry,
-            @Autowired(required = false) GrantedAuthoritiesMapper oAuth2userAuthoritiesMapper,
-            @Autowired(required = false)
-                    RelyingPartyRegistrationRepository saml2RelyingPartyRegistrations,
-            @Autowired(required = false)
-                    OpenSaml5AuthenticationRequestResolver saml2AuthenticationRequestResolver,
-            @Autowired(required = false) ClientRegistrationRepository clientRegistrationRepository,
-            stirling.software.proprietary.service.UserLicenseSettingsService licenseSettingsService,
             PasswordEncoder passwordEncoder,
-            stirling.software.proprietary.service.AiUserDataService aiUserDataService) {
+            AiUserDataService aiUserDataService,
+            Instance<JwtAuthenticationFilter> jwtAuthenticationFilter,
+            Instance<OAuth2LoginFilters> oauth2Login,
+            Instance<Saml2LoginFilters> saml2Login) {
         this.userDetailsService = userDetailsService;
         this.userService = userService;
         this.loginEnabledValue = loginEnabledValue;
-        this.runningProOrHigher = runningProOrHigher;
         this.applicationProperties = applicationProperties;
         this.securityProperties = securityProperties;
         this.userAuthenticationFilter = userAuthenticationFilter;
         this.jwtService = jwtService;
         this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
         this.loginAttemptService = loginAttemptService;
-        this.sessionRegistry = sessionRegistry;
         this.persistentLoginRepository = persistentLoginRepository;
-        this.oAuth2userAuthoritiesMapper = oAuth2userAuthoritiesMapper;
-        this.saml2RelyingPartyRegistrations = saml2RelyingPartyRegistrations;
-        this.saml2AuthenticationRequestResolver = saml2AuthenticationRequestResolver;
-        this.clientRegistrationRepository = clientRegistrationRepository;
-        this.licenseSettingsService = licenseSettingsService;
         this.passwordEncoder = passwordEncoder;
         this.aiUserDataService = aiUserDataService;
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.oauth2Login = oauth2Login;
+        this.saml2Login = saml2Login;
     }
 
     /**
-     * Configures HttpFirewall to allow non-ASCII characters in header values. This fixes issues
-     * with reverse proxies (like Authelia) that may set headers with non-ASCII characters (e.g.,
-     * "Remote-User: Dvořák").
-     *
-     * <p>By default, StrictHttpFirewall rejects header values containing non-ASCII characters. This
-     * configuration allows valid UTF-8 encoded characters while maintaining security.
-     *
-     * @return Configured HttpFirewall that allows non-ASCII characters in headers
+     * Allows non-ASCII header values (e.g. "Remote-User: Dvořák" from Authelia) while still
+     * rejecting control characters; parameter values may also carry newlines.
      */
-    @Bean
-    public HttpFirewall httpFirewall() {
+    @Produces
+    @Singleton
+    public StrictHttpFirewall httpFirewall() {
         StrictHttpFirewall firewall = new StrictHttpFirewall();
-        // Allow non-ASCII characters but continue to reject control characters such as newlines.
-        // Pattern adapted from Spring Security's StrictHttpFirewall documentation.
         Pattern allowedChars = Pattern.compile("[\\p{IsAssigned}&&[^\\p{IsControl}]]*");
-
         firewall.setAllowedHeaderValues(
                 headerValue -> headerValue != null && allowedChars.matcher(headerValue).matches());
-
-        // Allow non-ASCII characters and newlines in parameter values.
         Pattern allowedParamChars = Pattern.compile("[\\p{IsAssigned}&&[^\\p{IsControl}]\\r\\n]*");
         firewall.setAllowedParameterValues(
                 parameterValue ->
@@ -167,7 +147,8 @@ public class SecurityConfiguration {
         return firewall;
     }
 
-    @Bean
+    @Produces
+    @Singleton
     public CorsConfigurationSource corsConfigurationSource() {
         List<String> configuredOrigins = null;
         if (applicationProperties.getSystem() != null) {
@@ -181,16 +162,12 @@ public class SecurityConfiguration {
                     "CORS configured with allowed origin patterns from settings.yml: {}",
                     configuredOrigins);
         } else {
-            // Default to allowing all origins when nothing is configured
             cfg.setAllowedOriginPatterns(List.of("*"));
             log.info(
                     "No CORS allowed origins configured in settings.yml"
                             + " (system.corsAllowedOrigins); allowing all origins.");
         }
-
-        // Explicitly configure supported HTTP methods (include OPTIONS for preflight)
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-
         cfg.setAllowedHeaders(
                 List.of(
                         "Authorization",
@@ -201,17 +178,10 @@ public class SecurityConfiguration {
                         "X-API-KEY",
                         "X-CSRF-TOKEN",
                         "X-XSRF-TOKEN",
-                        "X-Browser-Id",
-                        // MCP Streamable HTTP headers, for browser-based MCP clients
-                        "MCP-Protocol-Version",
-                        "Mcp-Method",
-                        "Mcp-Name",
-                        "Mcp-Session-Id"));
-
+                        "X-Browser-Id"));
         cfg.setExposedHeaders(
                 List.of(
                         "WWW-Authenticate",
-                        "Mcp-Session-Id",
                         "X-Total-Count",
                         "X-Page-Number",
                         "X-Page-Size",
@@ -220,7 +190,6 @@ public class SecurityConfiguration {
                         "X-Stirling-Skipped-Field-Edits",
                         "X-Stirling-Skipped-Field-Edits-Total",
                         "X-Stirling-Detected-Fields"));
-
         cfg.setAllowCredentials(true);
         cfg.setMaxAge(3600L);
 
@@ -229,270 +198,224 @@ public class SecurityConfiguration {
         return source;
     }
 
-    @Bean
-    @Order(1)
-    public SecurityFilterChain samlFilterChain(
-            HttpSecurity http,
-            @Lazy IPRateLimitingFilter rateLimitingFilter,
-            @Lazy JwtAuthenticationFilter jwtAuthenticationFilter)
-            throws Exception {
-        http.securityMatcher("/saml2/**", "/login/saml2/**");
-
-        SessionCreationPolicy sessionPolicy =
-                securityProperties.isSaml2Active()
-                        ? SessionCreationPolicy.IF_REQUIRED
-                        : SessionCreationPolicy.STATELESS;
-
-        return configureSecurity(http, rateLimitingFilter, jwtAuthenticationFilter, sessionPolicy);
-    }
-
-    @Bean
-    @Order(2)
-    public SecurityFilterChain filterChain(
-            HttpSecurity http,
-            @Lazy IPRateLimitingFilter rateLimitingFilter,
-            @Lazy JwtAuthenticationFilter jwtAuthenticationFilter)
-            throws Exception {
-        SessionCreationPolicy sessionPolicy = SessionCreationPolicy.STATELESS;
-        return configureSecurity(http, rateLimitingFilter, jwtAuthenticationFilter, sessionPolicy);
+    @Override
+    public List<SecurityFilterChain> securityFilterChains() {
+        boolean samlStateful = loginEnabledValue && securityProperties.isSaml2Active();
+        return List.of(
+                configureSecurity(
+                        "saml",
+                        1,
+                        RequestMatcher.paths("/saml2/**", "/login/saml2/**"),
+                        samlStateful),
+                configureSecurity("app", 2, RequestMatcher.any(), false));
     }
 
     private SecurityFilterChain configureSecurity(
-            HttpSecurity http,
-            @Lazy IPRateLimitingFilter rateLimitingFilter,
-            @Lazy JwtAuthenticationFilter jwtAuthenticationFilter,
-            SessionCreationPolicy sessionPolicy)
-            throws Exception {
-        // Enable CORS only if we have configured origins
-        CorsConfigurationSource corsSource = corsConfigurationSource();
-        if (corsSource != null) {
-            http.cors(cors -> cors.configurationSource(corsSource));
-        } else {
-            // Explicitly disable CORS when no origins are configured
-            http.cors(CorsConfigurer::disable);
-        }
+            String name, int order, RequestMatcher matcher, boolean stateful) {
+        SecurityChainBuilder chain =
+                SecurityChainBuilder.chain(name, order, matcher)
+                        .cors(corsConfigurationSource())
+                        .frameOptions(frameOptions());
 
-        http.csrf(CsrfConfigurer::disable);
-
-        // Configure X-Frame-Options based on settings.yml configuration
-        // When login is disabled, automatically disable X-Frame-Options to allow embedding
         if (!loginEnabledValue) {
-            http.headers(headers -> headers.frameOptions(FrameOptionsConfig::disable));
-        } else {
-            String xFrameOption = securityProperties.getXFrameOptions();
-            if (xFrameOption != null) {
-                http.headers(
-                        headers -> {
-                            if ("DISABLED".equalsIgnoreCase(xFrameOption)) {
-                                headers.frameOptions(FrameOptionsConfig::disable);
-                            } else if ("SAMEORIGIN".equalsIgnoreCase(xFrameOption)) {
-                                headers.frameOptions(FrameOptionsConfig::sameOrigin);
-                            } else {
-                                // Default to DENY
-                                headers.frameOptions(FrameOptionsConfig::deny);
-                            }
-                        });
-            } else {
-                // If not configured, use default DENY
-                http.headers(headers -> headers.frameOptions(FrameOptionsConfig::deny));
-            }
-        }
-
-        if (loginEnabledValue) {
-
-            http.addFilterBefore(
-                            userAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                    // TODO: IPRateLimitingFilter disabled (limit is 1M, no-op) and raw Filter
-                    // impl causes Spring Security async dispatch bug (response already committed
-                    // errors on StreamingResponseBody endpoints). Re-enable once converted to
-                    // OncePerRequestFilter with proper config-driven limits.
-                    // .addFilterBefore(rateLimitingFilter,
-                    // UsernamePasswordAuthenticationFilter.class)
-                    // Same order as the JWT filter; registered first so SCIM's bearer token wins.
-                    .addFilterBefore(
-                            new ScimTokenFilter(securityProperties), UserAuthenticationFilter.class)
-                    .addFilterBefore(jwtAuthenticationFilter, UserAuthenticationFilter.class);
-
-            http.sessionManagement(
-                    sessionManagement -> sessionManagement.sessionCreationPolicy(sessionPolicy));
-            http.authenticationProvider(daoAuthenticationProvider());
-            http.requestCache(requestCache -> requestCache.requestCache(new NullRequestCache()));
-
-            // Configure exception handling for API endpoints
-            http.exceptionHandling(
-                    exceptions ->
-                            exceptions.defaultAuthenticationEntryPointFor(
-                                    jwtAuthenticationEntryPoint,
-                                    request ->
-                                            RequestUriUtils.isApiRequest(
-                                                    request.getContextPath(),
-                                                    request.getRequestURI())));
-
-            http.logout(
-                    logout ->
-                            logout.logoutRequestMatcher(
-                                            PathPatternRequestMatcher.withDefaults()
-                                                    .matcher("/logout"))
-                                    .logoutSuccessHandler(
-                                            new CustomLogoutSuccessHandler(
-                                                    securityProperties,
-                                                    jwtService,
-                                                    aiUserDataService,
-                                                    applicationProperties))
-                                    .clearAuthentication(true)
-                                    .invalidateHttpSession(true)
-                                    .deleteCookies("JSESSIONID", "remember-me", "stirling_jwt"));
-            http.rememberMe(
-                    rememberMeConfigurer -> // Use the configurator directly
-                    rememberMeConfigurer
-                                    .tokenRepository(persistentTokenRepository())
-                                    .tokenValiditySeconds( // 14 days
-                                            14 * 24 * 60 * 60)
-                                    .userDetailsService( // Your existing UserDetailsService
-                                            userDetailsService)
-                                    .useSecureCookie( // Enable secure cookie
-                                            true)
-                                    .rememberMeParameter( // Form parameter name
-                                            "remember-me")
-                                    .rememberMeCookieName( // Cookie name
-                                            "remember-me")
-                                    .alwaysRemember(false));
-            http.authorizeHttpRequests(
-                    authz ->
-                            authz.requestMatchers(
-                                            req -> {
-                                                String uri = req.getRequestURI();
-                                                String contextPath = req.getContextPath();
-                                                return RequestUriUtils.isStaticResource(
-                                                                contextPath, uri)
-                                                        || RequestUriUtils.isPublicAuthEndpoint(
-                                                                uri, contextPath)
-                                                        || RequestUriUtils.isFrontendRoute(
-                                                                contextPath, uri);
-                                            })
-                                    .permitAll()
-                                    .anyRequest()
-                                    .authenticated());
-            // Handle User/Password Logins
-            if (securityProperties.isUserPass()) {
-                // v2: Authentication is handled via API (/api/v1/auth/login), not form login
-                // We configure form login to handle Spring Security redirects,
-                // but use /perform_login as the processing URL so /login remains a React route
-                http.formLogin(
-                        formLogin ->
-                                formLogin
-                                        .loginPage("/login") // Redirect here when unauthenticated
-                                        .loginProcessingUrl(
-                                                "/perform_login") // Process form posts here (not
-                                        // /login)
-                                        .successHandler(
-                                                new CustomAuthenticationSuccessHandler(
-                                                        loginAttemptService,
-                                                        userService,
-                                                        jwtService))
-                                        .failureHandler(
-                                                new CustomAuthenticationFailureHandler(
-                                                        loginAttemptService, userService))
-                                        .permitAll());
-            }
-            // Handle OAUTH2 Logins
-            if (securityProperties.isOauth2Active()) {
-                http.oauth2Login(
-                        oauth2 ->
-                                oauth2.loginPage("/login")
-                                        .authorizationEndpoint(
-                                                authorizationEndpoint -> {
-                                                    if (clientRegistrationRepository != null) {
-                                                        authorizationEndpoint
-                                                                .authorizationRequestResolver(
-                                                                        new TauriAuthorizationRequestResolver(
-                                                                                clientRegistrationRepository));
-                                                    }
-                                                })
-                                        .successHandler(
-                                                new CustomOAuth2AuthenticationSuccessHandler(
-                                                        loginAttemptService,
-                                                        securityProperties.getOauth2(),
-                                                        userService,
-                                                        jwtService,
-                                                        licenseSettingsService,
-                                                        applicationProperties))
-                                        .failureHandler(
-                                                new CustomOAuth2AuthenticationFailureHandler())
-                                        // Add existing Authorities from the database
-                                        .userInfoEndpoint(
-                                                userInfoEndpoint ->
-                                                        userInfoEndpoint
-                                                                .oidcUserService(
-                                                                        new CustomOAuth2UserService(
-                                                                                securityProperties
-                                                                                        .getOauth2(),
-                                                                                userService,
-                                                                                loginAttemptService))
-                                                                .userAuthoritiesMapper(
-                                                                        oAuth2userAuthoritiesMapper))
-                                        .permitAll());
-            }
-            // Handle SAML
-            if (securityProperties.isSaml2Active()) {
-                OpenSaml5AuthenticationProvider authenticationProvider =
-                        new OpenSaml5AuthenticationProvider();
-                authenticationProvider.setResponseAuthenticationConverter(
-                        new CustomSaml2ResponseAuthenticationConverter(userService));
-                http.authenticationProvider(authenticationProvider)
-                        .saml2Login(
-                                saml2 -> {
-                                    try {
-                                        saml2.loginPage("/login")
-                                                .relyingPartyRegistrationRepository(
-                                                        saml2RelyingPartyRegistrations)
-                                                .authenticationManager(
-                                                        new ProviderManager(authenticationProvider))
-                                                .successHandler(
-                                                        new CustomSaml2AuthenticationSuccessHandler(
-                                                                loginAttemptService,
-                                                                securityProperties.getSaml2(),
-                                                                userService,
-                                                                jwtService,
-                                                                licenseSettingsService,
-                                                                applicationProperties))
-                                                .failureHandler(
-                                                        new CustomSaml2AuthenticationFailureHandler())
-                                                .authenticationRequestResolver(
-                                                        saml2AuthenticationRequestResolver);
-                                    } catch (Exception e) {
-                                        log.error("Error configuring SAML 2 login", e);
-                                        throw new RuntimeException(e);
-                                    }
-                                })
-                        .saml2Metadata(metadata -> {});
-            }
-        } else {
             log.debug("Login is not enabled.");
-            http.authorizeHttpRequests(authz -> authz.anyRequest().permitAll());
+            // Spring's default HttpSecurity: session-backed context and the stock /logout.
+            SecurityContextRepository repository =
+                    new DelegatingSecurityContextRepository(
+                            new RequestAttributeSecurityContextRepository(),
+                            new HttpSessionSecurityContextRepository());
+            SecurityContextLogoutHandler contextLogout = new SecurityContextLogoutHandler();
+            contextLogout.setSecurityContextRepository(repository);
+            SimpleUrlLogoutSuccessHandler loggedOut = new SimpleUrlLogoutSuccessHandler();
+            loggedOut.setDefaultTargetUrl("/login?logout");
+            return chain.repository(repository)
+                    .logout(
+                            new LogoutFilter(
+                                    defaultLogoutMatcher(), loggedOut, List.of(contextLogout)))
+                    .authorize(
+                            new AuthorizationFilter()
+                                    .rule(RequestMatcher.any(), AuthorizationFilter.PERMIT_ALL))
+                    .build();
         }
-        return http.build();
+
+        SecurityContextRepository repository =
+                stateful
+                        ? new DelegatingSecurityContextRepository(
+                                new RequestAttributeSecurityContextRepository(),
+                                new HttpSessionSecurityContextRepository())
+                        : new RequestAttributeSecurityContextRepository();
+        SessionAuthenticationStrategy sessionStrategy =
+                stateful
+                        ? SessionAuthenticationStrategy.CHANGE_SESSION_ID
+                        : SessionAuthenticationStrategy.NONE;
+        chain.repository(repository);
+
+        PersistentTokenBasedRememberMeServices rememberMe =
+                new PersistentTokenBasedRememberMeServices(
+                        UUID.randomUUID().toString(),
+                        userDetailsService,
+                        persistentTokenRepository());
+        rememberMe.setTokenValiditySeconds(REMEMBER_ME_SECONDS);
+        rememberMe.setUseSecureCookie(true);
+        rememberMe.setParameter("remember-me");
+        rememberMe.setCookieName("remember-me");
+        rememberMe.setAlwaysRemember(false);
+
+        SecurityContextLogoutHandler contextLogout = new SecurityContextLogoutHandler();
+        contextLogout.setClearAuthentication(true);
+        contextLogout.setInvalidateHttpSession(true);
+        contextLogout.setSecurityContextRepository(repository);
+        List<LogoutHandler> logoutHandlers =
+                List.of(
+                        new CookieClearingLogoutHandler(
+                                "JSESSIONID", "remember-me", "stirling_jwt"),
+                        rememberMe,
+                        contextLogout);
+        chain.logout(
+                new LogoutFilter(
+                        RequestMatcher.paths("/logout"),
+                        new CustomLogoutSuccessHandler(
+                                securityProperties,
+                                jwtService,
+                                aiUserDataService,
+                                applicationProperties),
+                        logoutHandlers));
+
+        List<LoginProtocolFilters> protocols = new ArrayList<>();
+        if (securityProperties.isOauth2Active()) {
+            protocols.add(oauth2Login.get());
+        }
+        if (securityProperties.isSaml2Active()) {
+            protocols.add(saml2Login.get());
+        }
+        // Spring order: IdP redirects, IdP responses, then the custom and form filters.
+        List<Filter> authentication = new ArrayList<>();
+        protocols.forEach(p -> authentication.addAll(p.requestFilters()));
+        protocols.forEach(
+                p -> authentication.addAll(p.responseFilters(repository, sessionStrategy)));
+        // Main: SCIM before JWT, both before UserAuthenticationFilter, so SCIM's bearer wins.
+        authentication.add(new ScimTokenFilter(securityProperties));
+        authentication.add(jwtAuthenticationFilter.get());
+        authentication.add(userAuthenticationFilter);
+        List<String> permitted = new ArrayList<>();
+        if (securityProperties.isUserPass()) {
+            // v2 logs in through /api/v1/auth/login; /perform_login keeps /login a React route.
+            UsernamePasswordAuthenticationFilter formLogin =
+                    new UsernamePasswordAuthenticationFilter(
+                            "/perform_login",
+                            new ProviderManager(
+                                    List.of(
+                                            new DaoAuthenticationProvider(
+                                                    userDetailsService, passwordEncoder))));
+            formLogin.setAuthenticationSuccessHandler(
+                    new CustomAuthenticationSuccessHandler(
+                            loginAttemptService, userService, jwtService));
+            formLogin.setAuthenticationFailureHandler(
+                    new CustomAuthenticationFailureHandler(loginAttemptService, userService));
+            formLogin.setRememberMeServices(rememberMe);
+            formLogin.setSessionAuthenticationStrategy(sessionStrategy);
+            formLogin.setSecurityContextRepository(repository);
+            authentication.add(formLogin);
+            permitted.addAll(List.of("/login", "/perform_login", "/login?error"));
+        }
+        protocols.forEach(p -> permitted.addAll(p.permittedPaths()));
+        chain.authenticate(authentication.toArray(Filter[]::new));
+        chain.rememberMe(new RememberMeAuthenticationFilter(rememberMe, repository));
+
+        // API requests get the JWT entry point; browsers go to /login; the first mapping is
+        // default.
+        DelegatingAuthenticationEntryPoint entryPoint =
+                new DelegatingAuthenticationEntryPoint()
+                        .add(
+                                request ->
+                                        RequestUriUtils.isApiRequest(
+                                                request.getContextPath(), request.getRequestURI()),
+                                jwtAuthenticationEntryPoint);
+        if (securityProperties.isUserPass() || !protocols.isEmpty()) {
+            entryPoint.add(
+                    new BrowserRequestMatcher(), new LoginUrlAuthenticationEntryPoint("/login"));
+        }
+        entryPoint.defaultEntryPoint(jwtAuthenticationEntryPoint);
+        chain.exceptionHandling(entryPoint, new AccessDeniedHandlerImpl());
+
+        AuthorizationFilter authorization = new AuthorizationFilter();
+        if (!permitted.isEmpty()) {
+            authorization.rule(exactUrls(permitted), AuthorizationFilter.PERMIT_ALL);
+        }
+        authorization
+                .rule(
+                        req -> {
+                            String uri = req.getRequestURI();
+                            String contextPath = req.getContextPath();
+                            return RequestUriUtils.isStaticResource(contextPath, uri)
+                                    || RequestUriUtils.isPublicAuthEndpoint(uri, contextPath)
+                                    || RequestUriUtils.isFrontendRoute(contextPath, uri);
+                        },
+                        AuthorizationFilter.PERMIT_ALL)
+                .rule(RequestMatcher.any(), AuthorizationFilter.AUTHENTICATED);
+        return chain.authorize(authorization).build();
     }
 
-    public DaoAuthenticationProvider daoAuthenticationProvider() {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
-        provider.setPasswordEncoder(passwordEncoder);
-        return provider;
+    // Spring's permitAll() login URLs: exact path, or path plus query when the URL has one.
+    private static RequestMatcher exactUrls(List<String> urls) {
+        return request -> {
+            String path = RequestMatcher.pathWithinApplication(request);
+            String query = request.getQueryString();
+            for (String url : urls) {
+                if (url.contains("?") || url.contains("*")) {
+                    if (url.contains("*") && RequestMatcher.pathMatches(url, path)) {
+                        return true;
+                    }
+                    if (query != null && url.equals(path + "?" + query)) {
+                        return true;
+                    }
+                } else if (url.equals(path)) {
+                    return true;
+                }
+            }
+            return false;
+        };
     }
 
-    @Bean
+    // Spring's default logout with CSRF off: GET, POST, PUT or DELETE on /logout.
+    private static RequestMatcher defaultLogoutMatcher() {
+        return RequestMatcher.method("GET", "/logout")
+                .or(RequestMatcher.method("POST", "/logout"))
+                .or(RequestMatcher.method("PUT", "/logout"))
+                .or(RequestMatcher.method("DELETE", "/logout"));
+    }
+
+    // Login disabled turns X-Frame-Options off so the UI can be embedded.
+    private HeaderWriterFilter.FrameOptions frameOptions() {
+        if (!loginEnabledValue) {
+            return HeaderWriterFilter.FrameOptions.DISABLED;
+        }
+        String xFrameOption = securityProperties.getXFrameOptions();
+        if ("DISABLED".equalsIgnoreCase(xFrameOption)) {
+            return HeaderWriterFilter.FrameOptions.DISABLED;
+        }
+        if ("SAMEORIGIN".equalsIgnoreCase(xFrameOption)) {
+            return HeaderWriterFilter.FrameOptions.SAMEORIGIN;
+        }
+        return HeaderWriterFilter.FrameOptions.DENY;
+    }
+
+    @Produces
+    @Singleton
     public IPRateLimitingFilter rateLimitingFilter() {
         // Example limit TODO add config level
         int maxRequestsPerIp = 1000000;
         return new IPRateLimitingFilter(maxRequestsPerIp, maxRequestsPerIp);
     }
 
-    @Bean
+    @Produces
+    @Singleton
     public PersistentTokenRepository persistentTokenRepository() {
         return new JPATokenRepositoryImpl(persistentLoginRepository);
     }
 
-    @Bean
+    @Produces
+    @Singleton
     public JwtAuthenticationFilter jwtAuthenticationFilter(
             ApiKeyAuthenticationService apiKeyAuthenticationService) {
         return new JwtAuthenticationFilter(

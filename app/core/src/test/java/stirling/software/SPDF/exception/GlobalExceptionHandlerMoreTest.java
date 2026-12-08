@@ -19,23 +19,19 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.context.MessageSource;
-import org.springframework.core.MethodParameter;
-import org.springframework.core.env.Environment;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.http.server.ServletServerHttpRequest;
-import org.springframework.validation.BeanPropertyBindingResult;
-import org.springframework.validation.BindingResult;
-import org.springframework.validation.FieldError;
-import org.springframework.web.HttpMediaTypeNotSupportedException;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletRequest;
+
+import stirling.software.common.configuration.Environment;
+import stirling.software.common.i18n.MessageSource;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ProblemDetail;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.error.HttpMediaTypeNotSupportedException;
+import stirling.software.common.web.error.HttpMessageNotReadableException;
+import stirling.software.common.web.error.MethodArgumentNotValidException;
 
 /**
  * Covers GlobalExceptionHandler branches not exercised by the original test: validation field
@@ -74,10 +70,8 @@ class GlobalExceptionHandlerMoreTest {
         @Test
         @DisplayName("returns 400 with a flattened errors list")
         void returns400WithErrors() throws Exception {
-            BindingResult br = new BeanPropertyBindingResult(new Object(), "target");
-            br.rejectValue(null, "code", "must not be null");
-            MethodParameter mp = mock(MethodParameter.class);
-            MethodArgumentNotValidException ex = new MethodArgumentNotValidException(mp, br);
+            // An object-level error carries no field errors
+            MethodArgumentNotValidException ex = new MethodArgumentNotValidException(List.of());
 
             ResponseEntity<ProblemDetail> resp = handler.handleMethodArgumentNotValid(ex, request);
 
@@ -89,10 +83,11 @@ class GlobalExceptionHandlerMoreTest {
         @Test
         @DisplayName("names each failing field in the detail")
         void detailNamesFailingFields() throws Exception {
-            BindingResult br = new BeanPropertyBindingResult(new Object(), "target");
-            br.addError(new FieldError("target", "fontSize", "Font size must be at least 1.0"));
-            MethodParameter mp = mock(MethodParameter.class);
-            MethodArgumentNotValidException ex = new MethodArgumentNotValidException(mp, br);
+            MethodArgumentNotValidException ex =
+                    new MethodArgumentNotValidException(
+                            List.of(
+                                    new MethodArgumentNotValidException.FieldError(
+                                            "fontSize", "Font size must be at least 1.0")));
 
             ResponseEntity<ProblemDetail> resp = handler.handleMethodArgumentNotValid(ex, request);
 
@@ -123,15 +118,11 @@ class GlobalExceptionHandlerMoreTest {
     @DisplayName("handleMessageNotReadable")
     class MessageNotReadable {
 
-        private ServletServerHttpRequest httpInput() {
-            return new ServletServerHttpRequest(request);
-        }
-
         @Test
         @DisplayName("returns 400 for malformed body without a cause")
         void noCause() {
             HttpMessageNotReadableException ex =
-                    new HttpMessageNotReadableException("bad json", httpInput());
+                    new HttpMessageNotReadableException("bad json", null);
 
             ResponseEntity<ProblemDetail> resp = handler.handleMessageNotReadable(ex, request);
 
@@ -143,7 +134,7 @@ class GlobalExceptionHandlerMoreTest {
         void withCause() {
             HttpMessageNotReadableException ex =
                     new HttpMessageNotReadableException(
-                            "bad json", new RuntimeException("unexpected token"), httpInput());
+                            "bad json", new RuntimeException("unexpected token"));
 
             ResponseEntity<ProblemDetail> resp = handler.handleMessageNotReadable(ex, request);
 
@@ -191,9 +182,9 @@ class GlobalExceptionHandlerMoreTest {
         void nonApiPath() {
             when(request.getRequestURI()).thenReturn("/favicon.ico");
             when(request.getMethod()).thenReturn("GET");
-            org.springframework.web.servlet.resource.NoResourceFoundException ex =
-                    new org.springframework.web.servlet.resource.NoResourceFoundException(
-                            org.springframework.http.HttpMethod.GET, "/favicon.ico", "");
+            stirling.software.common.web.error.NoResourceFoundException ex =
+                    new stirling.software.common.web.error.NoResourceFoundException(
+                            "GET", "/favicon.ico");
 
             ResponseEntity<ProblemDetail> resp = handler.handleNoResourceFound(ex, request);
 

@@ -8,19 +8,21 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.scheduling.annotation.SchedulingConfigurer;
-import org.springframework.scheduling.config.FixedDelayTask;
-import org.springframework.scheduling.config.ScheduledTaskRegistrar;
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.scheduling.FixedDelayTask;
+import stirling.software.common.scheduling.ScheduledTaskRegistrar;
+import stirling.software.common.scheduling.SchedulingConfigurer;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
@@ -30,15 +32,15 @@ import stirling.software.proprietary.security.service.UserService;
  * Reports installed Server licenses independently of Team linking, billing and entitlement refresh.
  */
 @Slf4j
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class LegacyServerRegistrationService implements SchedulingConfigurer {
     private static final Duration MIN_FAILURE_BACKOFF = Duration.ofMinutes(15);
     private static final Duration MAX_FAILURE_BACKOFF = Duration.ofHours(24);
     private final LicenseKeyChecker licenses;
     private final ApplicationProperties application;
-    private final ObjectProvider<UserService> users;
+    private final Instance<UserService> users;
     private final ServerRegistrationStateStore states;
     private final ServerRegistrationClient client;
     private final ServerRegistrationProperties properties;
@@ -49,22 +51,22 @@ public class LegacyServerRegistrationService implements SchedulingConfigurer {
     private Instant nextWarningAt = Instant.MIN;
     private String lastFailure;
 
-    @Autowired
+    @Inject
     public LegacyServerRegistrationService(
             LicenseKeyChecker licenses,
             ApplicationProperties application,
-            ObjectProvider<UserService> users,
+            Instance<UserService> users,
             ServerRegistrationStateStore states,
             ServerRegistrationClient client,
             ServerRegistrationProperties properties,
-            @Qualifier("appVersion") String version) {
+            @Named("appVersion") String version) {
         this(licenses, application, users, states, client, properties, version, Clock.systemUTC());
     }
 
     LegacyServerRegistrationService(
             LicenseKeyChecker licenses,
             ApplicationProperties application,
-            ObjectProvider<UserService> users,
+            Instance<UserService> users,
             ServerRegistrationStateStore states,
             ServerRegistrationClient client,
             ServerRegistrationProperties properties,
@@ -106,7 +108,7 @@ public class LegacyServerRegistrationService implements SchedulingConfigurer {
                 return;
             }
             operation = "counting users";
-            UserService localUsers = users.getIfAvailable();
+            UserService localUsers = Beans.getIfAvailable(users);
             if (localUsers == null) {
                 recordFailure(operation, "user service unavailable", false, null);
                 return;

@@ -1,5 +1,7 @@
 package stirling.software.saas.payg.charge;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -9,12 +11,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.web.multipart.MultipartFile;
+import jakarta.transaction.Transactional;
+import stirling.software.proprietary.data.TransactionSynchronization;
+import stirling.software.proprietary.data.TransactionSynchronizationManager;
+import stirling.software.common.web.MultipartFile;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -59,8 +59,8 @@ import stirling.software.saas.procurement.service.EnterpriseEntitlementService;
  * credit engine has been removed, so there is no legacy debit to compare against and {@code
  * diffPct} stays {@code 0}. The shadow row captures the PAYG units only.
  */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @Slf4j
 public class JobChargeService {
 

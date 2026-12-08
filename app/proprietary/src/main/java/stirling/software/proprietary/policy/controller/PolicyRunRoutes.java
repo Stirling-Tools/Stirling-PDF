@@ -1,8 +1,8 @@
 package stirling.software.proprietary.policy.controller;
 
-import org.springframework.web.servlet.HandlerMapping;
-
 import jakarta.servlet.http.HttpServletRequest;
+
+import stirling.software.common.web.mvc.HandlerMapping;
 
 /**
  * Policy execute-route namespace under {@code /api/v1/policies} - the paths that actually run an

@@ -7,8 +7,9 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
-import org.springframework.security.oauth2.jwt.Jwt;
+
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.oauth2.OAuth2TokenValidatorResult;
 
 /** RFC 8707 audience validator: token {@code aud} must list the resource id; blank fails closed. */
 class McpAudienceValidatorTest {

@@ -11,8 +11,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.core.io.ByteArrayResource;
 
+import stirling.software.common.io.ByteArrayResource;
 import stirling.software.common.service.FileStorage;
 import stirling.software.proprietary.integration.api.ApiConnectionResolver;
 import stirling.software.proprietary.integration.api.VectorDbIntegrationValidator;
@@ -91,7 +91,7 @@ class VectorDbOutputSinkTest {
                         "policy",
                         PolicyInputs.of(
                                 List.of(
-                                        new org.springframework.core.io.FileSystemResource(
+                                        new stirling.software.common.io.FileSystemResource(
                                                 "/tmp/upload-one"))),
                         null,
                         "user:alice/document");
@@ -101,7 +101,7 @@ class VectorDbOutputSinkTest {
                         "policy",
                         PolicyInputs.of(
                                 List.of(
-                                        new org.springframework.core.io.FileSystemResource(
+                                        new stirling.software.common.io.FileSystemResource(
                                                 "/tmp/upload-two"))),
                         null,
                         "user:alice/document");

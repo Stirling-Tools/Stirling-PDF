@@ -8,14 +8,15 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
+import io.quarkus.scheduler.Scheduled;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.data.DataIntegrityViolationException;
 import stirling.software.proprietary.model.ToolChainStat;
 import stirling.software.proprietary.model.ToolUsageStat;
 import stirling.software.proprietary.repository.ToolChainStatRepository;
@@ -32,7 +33,7 @@ import stirling.software.proprietary.repository.ToolUsageStatRepository;
  * pairs cannot tell {@code A->B->C} on one document from {@code A->B} and {@code B->C} on two.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class ToolUsageTrackingService {
 

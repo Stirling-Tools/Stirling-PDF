@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.security;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -17,6 +18,7 @@ public class RemovePasswordRequest extends PDFPasswordRequest {
             description =
                     "Explicitly remove all passwords and restrictions, subject to the server owner-password policy. The password or sourcePassword authenticates the source; selective removal fields do not apply.",
             defaultValue = "false")
+    @RestForm
     private boolean removeAll;
 
     @Schema(
@@ -24,6 +26,7 @@ public class RemovePasswordRequest extends PDFPasswordRequest {
                     "Permissions password to remove. Supplying this field enables selective removal;"
                             + " leave blank to retain the permissions password.",
             format = "password")
+    @RestForm
     @ToString.Exclude
     private String ownerPassword;
 
@@ -34,9 +37,11 @@ public class RemovePasswordRequest extends PDFPasswordRequest {
                             + " opening password to remove and ownerPassword selects the permissions"
                             + " password to remove. Blank selection fields keep their passwords.",
             format = "password")
+    @RestForm
     @ToString.Exclude
     private String sourcePassword;
 
+    @RestForm
     @Schema(
             description =
                     "Opening password to retain when removing only the permissions password."

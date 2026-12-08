@@ -11,7 +11,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.env.StandardEnvironment;
 
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.configuration.RuntimePathConfig;
@@ -23,6 +22,7 @@ import stirling.software.proprietary.policy.model.Policy;
 import stirling.software.proprietary.policy.source.InProcessSourceStore;
 import stirling.software.proprietary.policy.source.Source;
 import stirling.software.proprietary.policy.source.SourceStore;
+import stirling.software.proprietary.testsupport.MockEnvironment;
 
 /**
  * Tests for {@link FolderAccessGuard}: folder access is fail-closed, confined to the configured
@@ -40,7 +40,7 @@ class FolderAccessGuardTest {
         ApplicationProperties properties = new ApplicationProperties();
         properties.getSecurity().setEnableLogin(true);
         properties.getPolicies().setAllowedFolderRoots(allowedRoots);
-        StandardEnvironment environment = new StandardEnvironment();
+        MockEnvironment environment = new MockEnvironment();
         environment.setActiveProfiles(activeProfiles);
         return new FolderAccessGuard(
                 properties, new RuntimePathConfig(properties), environment, sourceStore);
@@ -56,10 +56,7 @@ class FolderAccessGuardTest {
         storage.setProvider(provider);
         storage.getLocal().setBasePath(basePath);
         return new FolderAccessGuard(
-                properties,
-                new RuntimePathConfig(properties),
-                new StandardEnvironment(),
-                sourceStore);
+                properties, new RuntimePathConfig(properties), new MockEnvironment(), sourceStore);
     }
 
     private FolderAccessGuard guardWithWatchedFolder(String watchedDir, List<String> allowedRoots) {
@@ -72,10 +69,7 @@ class FolderAccessGuardTest {
                 .getPipeline()
                 .setWatchedFoldersDirs(List.of(watchedDir));
         return new FolderAccessGuard(
-                properties,
-                new RuntimePathConfig(properties),
-                new StandardEnvironment(),
-                sourceStore);
+                properties, new RuntimePathConfig(properties), new MockEnvironment(), sourceStore);
     }
 
     @Test
@@ -136,10 +130,7 @@ class FolderAccessGuardTest {
     private FolderAccessGuard guardWithLoginOff() {
         ApplicationProperties properties = new ApplicationProperties();
         return new FolderAccessGuard(
-                properties,
-                new RuntimePathConfig(properties),
-                new StandardEnvironment(),
-                sourceStore);
+                properties, new RuntimePathConfig(properties), new MockEnvironment(), sourceStore);
     }
 
     /** Runs the body with the flag the desktop sidecar sets, restoring whatever was there. */

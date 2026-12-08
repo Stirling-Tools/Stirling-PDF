@@ -34,10 +34,10 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.core.io.ByteArrayResource;
 
+import jakarta.enterprise.event.Event;
+
+import stirling.software.common.io.ByteArrayResource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.UserServiceInterface;
 import stirling.software.proprietary.failure.FailureKind;
@@ -65,11 +65,9 @@ import stirling.software.proprietary.policy.source.InProcessSourceStore;
 import stirling.software.proprietary.policy.source.Source;
 import stirling.software.proprietary.policy.source.SourceDocCounter;
 import stirling.software.proprietary.policy.source.SourceStore;
+import stirling.software.proprietary.testsupport.forkc.LogCapture;
+import stirling.software.proprietary.testsupport.forkc.LogCapture.Level;
 
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
@@ -81,7 +79,7 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 class PolicyRunnerTest {
 
     @Mock private PolicyEngine policyEngine;
-    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private Event<Object> eventPublisher;
 
     @Mock
     private stirling.software.proprietary.security.configuration.ee.DatabaseLicenseGuard
@@ -271,16 +269,13 @@ class PolicyRunnerTest {
                 .thenThrow(new IllegalArgumentException("Unknown or inaccessible storage folder"))
                 .thenReturn(List.of())
                 .thenThrow(new IllegalArgumentException("Unknown or inaccessible storage folder"));
-        Logger runnerLogger = (Logger) LoggerFactory.getLogger(PolicyRunner.class);
-        ListAppender<ILoggingEvent> appender = new ListAppender<>();
-        appender.start();
-        runnerLogger.addAppender(appender);
+        LogCapture appender = LogCapture.attach(PolicyRunner.class);
         try {
             for (int sweep = 0; sweep < 4; sweep++) {
                 runner.run(policy);
             }
         } finally {
-            runnerLogger.detachAppender(appender);
+            appender.detach();
         }
 
         long warnings =
@@ -300,16 +295,13 @@ class PolicyRunnerTest {
                 .thenThrow(accessDenied("7GV1A"))
                 .thenThrow(accessDenied("9QXZ2"))
                 .thenThrow(accessDenied("K3PL8"));
-        Logger runnerLogger = (Logger) LoggerFactory.getLogger(PolicyRunner.class);
-        ListAppender<ILoggingEvent> appender = new ListAppender<>();
-        appender.start();
-        runnerLogger.addAppender(appender);
+        LogCapture appender = LogCapture.attach(PolicyRunner.class);
         try {
             for (int sweep = 0; sweep < 3; sweep++) {
                 runner.run(policy);
             }
         } finally {
-            runnerLogger.detachAppender(appender);
+            appender.detach();
         }
 
         long warnings =
@@ -453,7 +445,7 @@ class PolicyRunnerTest {
                             return null;
                         })
                 .when(eventPublisher)
-                .publishEvent(any(SourceBatchSettledEvent.class));
+                .fire(any(SourceBatchSettledEvent.class));
         runner.run(policy);
         PolicyRun run = mock(PolicyRun.class);
         when(run.getStatus()).thenReturn(PolicyRunStatus.COMPLETED);
@@ -464,7 +456,7 @@ class PolicyRunnerTest {
 
         assertEquals(2, settledAtNotification.get());
         verify(eventPublisher)
-                .publishEvent(
+                .fire(
                         new SourceBatchSettledEvent(
                                 policy.id(), policy.inputs().getFirst().sourceId()));
     }
@@ -502,7 +494,7 @@ class PolicyRunnerTest {
 
         assertEquals(3, settled.get());
         verify(eventPublisher)
-                .publishEvent(
+                .fire(
                         new SourceBatchSettledEvent(
                                 policy.id(), policy.inputs().getFirst().sourceId()));
     }
@@ -538,7 +530,7 @@ class PolicyRunnerTest {
         second.complete(run);
 
         verify(eventPublisher)
-                .publishEvent(
+                .fire(
                         new SourceBatchSettledEvent(
                                 policy.id(), policy.inputs().getFirst().sourceId()));
     }

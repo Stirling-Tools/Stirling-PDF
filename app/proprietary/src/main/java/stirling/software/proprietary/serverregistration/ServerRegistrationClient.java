@@ -13,11 +13,12 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.properties.UnlessBuildProperty;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.proprietary.accountlink.AccountLinkProperties;
 
 import tools.jackson.databind.ObjectMapper;
@@ -25,8 +26,8 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Bounded, nonredirecting transport. Neither license proofs nor upstream bodies enter exceptions.
  */
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class ServerRegistrationClient {
     private final URI base;
@@ -35,7 +36,7 @@ public class ServerRegistrationClient {
     private final HttpClient http;
     private final Clock clock;
 
-    @Autowired
+    @Inject
     public ServerRegistrationClient(AccountLinkProperties properties, ObjectMapper mapper) {
         this(
                 properties,

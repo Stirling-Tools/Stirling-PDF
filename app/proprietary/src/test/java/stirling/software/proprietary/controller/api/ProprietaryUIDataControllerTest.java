@@ -12,11 +12,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.access.service.ResourceAccessService;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.controller.api.ProprietaryUIDataController.AccountData;
@@ -128,7 +128,9 @@ class ProprietaryUIDataControllerTest {
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
 
-        ResponseEntity<AccountData> response = controller.getAccountData(authentication);
+        ResponseEntity<AccountData> response =
+                stirling.software.proprietary.testsupport.forka.AsUser.as(
+                        authentication, controller::getAccountData);
 
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
         AccountData data = response.getBody();

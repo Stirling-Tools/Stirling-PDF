@@ -3,10 +3,11 @@ package stirling.software.proprietary.accountlink;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.properties.UnlessBuildProperty;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.proprietary.billing.BillingCategory;
 
 /**
@@ -17,8 +18,8 @@ import stirling.software.proprietary.billing.BillingCategory;
  * the current period so prior-period leftovers don't inflate it. Zeros when the period is unknown
  * or metering is off.
  */
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
         havingValue = "true",

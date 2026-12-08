@@ -3,37 +3,27 @@ package stirling.software.common.config;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
-import stirling.software.common.util.TempFileRegistry;
 
 /**
  * Configuration for the temporary file management system. Sets up the necessary beans and
  * configures system properties.
  */
 @Slf4j
-@Configuration
+@Startup
+@ApplicationScoped
 @RequiredArgsConstructor
 public class TempFileConfiguration {
 
     private final ApplicationProperties applicationProperties;
-
-    /**
-     * Create the TempFileRegistry bean.
-     *
-     * @return A new TempFileRegistry instance
-     */
-    @Bean
-    public TempFileRegistry tempFileRegistry() {
-        return new TempFileRegistry();
-    }
 
     @PostConstruct
     public void initTempFileConfig() {

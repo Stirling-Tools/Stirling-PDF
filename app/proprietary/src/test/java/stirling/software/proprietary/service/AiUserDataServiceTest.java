@@ -13,8 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 
 /**
  * Tests the wiring of {@link AiUserDataService}: the path/userId combination forwarded to the

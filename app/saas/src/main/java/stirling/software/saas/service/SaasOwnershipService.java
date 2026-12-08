@@ -1,12 +1,12 @@
 package stirling.software.saas.service;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.util.*;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import stirling.software.common.web.HttpStatus;
+import jakarta.transaction.Transactional;
+import stirling.software.common.web.ResponseStatusException;
 
 import jakarta.persistence.EntityManager;
 
@@ -22,8 +22,8 @@ import stirling.software.saas.accountlink.LinkedInstance;
 import stirling.software.saas.accountlink.LinkedInstanceRepository;
 
 /** Transfers an existing team's leadership without moving wallets, subscriptions or identities. */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class SaasOwnershipService {
     private final TeamRepository teams;

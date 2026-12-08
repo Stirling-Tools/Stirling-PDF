@@ -1,5 +1,7 @@
 package stirling.software.saas.payg.entitlement;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
@@ -9,16 +11,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.core.annotation.AnnotationUtils;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.HandlerInterceptor;
+import stirling.software.common.util.Annotations;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.mvc.HandlerMethod;
+import stirling.software.common.web.mvc.HandlerInterceptor;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -71,8 +71,8 @@ import tools.jackson.databind.ObjectMapper;
  * billing or usage tracking; billable Processor features require an account.
  */
 @Slf4j
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class EntitlementGuard implements HandlerInterceptor {
 
     private static final FeatureGate[] DEFAULT_REQUIRED_GATES = {FeatureGate.OFFSITE_PROCESSING};
@@ -146,13 +146,13 @@ public class EntitlementGuard implements HandlerInterceptor {
         // declare @RequiresFeature (e.g. AI controllers — JSON-bodied, no AutoJobPostMapping).
         // Admin / info / config endpoints carry neither annotation and never trip the guard.
         boolean hasAutoJobPostMapping =
-                AnnotationUtils.findAnnotation(hm.getMethod(), AutoJobPostMapping.class) != null
-                        || AnnotationUtils.findAnnotation(
+                Annotations.find(hm.getMethod(), AutoJobPostMapping.class) != null
+                        || Annotations.find(
                                         hm.getBeanType(), AutoJobPostMapping.class)
                                 != null;
         boolean hasRequiresFeature =
-                AnnotationUtils.findAnnotation(hm.getMethod(), RequiresFeature.class) != null
-                        || AnnotationUtils.findAnnotation(hm.getBeanType(), RequiresFeature.class)
+                Annotations.find(hm.getMethod(), RequiresFeature.class) != null
+                        || Annotations.find(hm.getBeanType(), RequiresFeature.class)
                                 != null;
         // AI document tools (/api/v1/ai/tools/**) live in the proprietary module and can't carry
         // @RequiresFeature; recognise them by path so they're gated on AI_SUPPORT — see
@@ -237,9 +237,9 @@ public class EntitlementGuard implements HandlerInterceptor {
     }
 
     static FeatureGate[] resolveRequiredGates(HandlerMethod hm) {
-        RequiresFeature ann = AnnotationUtils.findAnnotation(hm.getMethod(), RequiresFeature.class);
+        RequiresFeature ann = Annotations.find(hm.getMethod(), RequiresFeature.class);
         if (ann == null) {
-            ann = AnnotationUtils.findAnnotation(hm.getBeanType(), RequiresFeature.class);
+            ann = Annotations.find(hm.getBeanType(), RequiresFeature.class);
         }
         if (ann != null && ann.value().length > 0) {
             return ann.value();

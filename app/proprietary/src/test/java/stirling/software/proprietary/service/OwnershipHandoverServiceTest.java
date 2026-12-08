@@ -2,6 +2,7 @@ package stirling.software.proprietary.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.io.IOException;
 import java.util.Optional;
@@ -10,11 +11,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.accountlink.*;
 import stirling.software.proprietary.accountlink.CloudOwnershipStatus.State;
 import stirling.software.proprietary.model.OrgOwner;
@@ -27,7 +29,7 @@ class OwnershipHandoverServiceTest {
     private final UserRepository users = mock(UserRepository.class);
     private final DeviceCredentialRepository credentials = mock(DeviceCredentialRepository.class);
     private final AccountLinkClient cloud = mock(AccountLinkClient.class);
-    private ObjectProvider<AccountLinkClient> provider;
+    private Instance<AccountLinkClient> provider;
     private OwnershipHandoverService service;
     private OrgOwner owner;
     private User successor;
@@ -37,8 +39,8 @@ class OwnershipHandoverServiceTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setup() {
-        provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(cloud);
+        provider = mock(Instance.class);
+        stubAvailable(provider, cloud);
         service = new OwnershipHandoverService(owners, users, credentials, provider);
         owner = new OrgOwner();
         owner.setOwnerUserId(1L);
@@ -68,7 +70,7 @@ class OwnershipHandoverServiceTest {
     @Test
     void disabledLinkingWithCredentialHasAnExplicitRecoveryReason() throws IOException {
         when(credentials.findCredential()).thenReturn(Optional.of(credential));
-        when(provider.getIfAvailable()).thenReturn(null);
+        stubAvailable(provider, null);
         assertEquals(
                 "ACCOUNT_LINK_DISABLED",
                 assertThrows(ResponseStatusException.class, () -> service.prepare(2L, auth))
@@ -82,14 +84,14 @@ class OwnershipHandoverServiceTest {
         assertNull(owner.getHandoverTargetId());
         verifyNoInteractions(cloud);
         verify(credentials, never()).deleteAll();
-        when(provider.getIfAvailable()).thenReturn(cloud);
+        stubAvailable(provider, cloud);
         linked(State.READY, false);
         assertNotNull(service.prepare(2L, auth).candidates());
     }
 
     @Test
     void disabledLinkingWithoutCredentialStillAllowsLocalTransfer() {
-        when(provider.getIfAvailable()).thenReturn(null);
+        stubAvailable(provider, null);
         assertDoesNotThrow(() -> service.validateCompletion(owner, 2L));
         assertNull(service.prepare(2L, auth).cloud());
         assertDoesNotThrow(() -> service.validateCompletion(owner, 2L));

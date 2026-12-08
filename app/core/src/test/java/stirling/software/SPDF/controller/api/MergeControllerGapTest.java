@@ -31,11 +31,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 /**
  * Gap tests for {@link MergeController} private helper logic reachable via reflection. Focuses on
@@ -50,20 +50,20 @@ class MergeControllerGapTest {
 
     @InjectMocks private MergeController mergeController;
 
-    private MockMultipartFile fileA;
-    private MockMultipartFile fileB;
-    private MockMultipartFile fileC;
+    private InMemoryMultipartFile fileA;
+    private InMemoryMultipartFile fileB;
+    private InMemoryMultipartFile fileC;
 
     @BeforeEach
     void setUp() {
         fileA =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "Apple.pdf", MediaType.APPLICATION_PDF_VALUE, "a".getBytes());
         fileB =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "banana.pdf", MediaType.APPLICATION_PDF_VALUE, "b".getBytes());
         fileC =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "Cherry.pdf", MediaType.APPLICATION_PDF_VALUE, "c".getBytes());
     }
 
@@ -391,8 +391,8 @@ class MergeControllerGapTest {
         @Test
         @DisplayName("returns first match index when duplicates exist")
         void returnsFirstMatch() throws Exception {
-            MockMultipartFile dup =
-                    new MockMultipartFile(
+            InMemoryMultipartFile dup =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "Apple.pdf",
                             MediaType.APPLICATION_PDF_VALUE,

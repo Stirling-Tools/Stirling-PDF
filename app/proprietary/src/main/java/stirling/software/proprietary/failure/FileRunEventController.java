@@ -5,23 +5,23 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.RestQuery;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.annotations.api.HiddenApi;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 
 /**
  * Read and triage recorded failures. Note the absence of a team parameter: the team comes from the
@@ -32,9 +32,9 @@ import lombok.extern.slf4j.Slf4j;
  * do what, so the two cannot drift apart.
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/file-run-events")
-@Hidden
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/file-run-events")
+@HiddenApi
 @RequiredArgsConstructor
 @Tag(name = "File run events", description = "Recorded policy and pipeline failures")
 public class FileRunEventController {
@@ -46,20 +46,20 @@ public class FileRunEventController {
 
     private final FileRunEventService service;
 
-    @GetMapping
+    @GET
     @Operation(
             summary = "List recorded failures",
             description =
                     "Failures the caller may see, newest first: their team's for a leader, their own"
                             + " for everyone else. Each row carries its available actions already"
                             + " resolved.")
-    public FileRunEventsResponse list(
-            // Spring's converter 400s on a value outside the enum, so no hand-rolled parse.
-            @RequestParam(required = false) FileRunEventStatus status,
-            // The settled rows rather than the open queue; an explicit status wins over it.
-            @RequestParam(defaultValue = "false") boolean closed,
-            @RequestParam(required = false) String kindId,
-            @RequestParam(required = false) Integer limit) {
+    public FileRunEventsResponse
+            list( // Spring's converter 400s on a value outside the enum, so no hand-rolled parse.
+                    @RestQuery FileRunEventStatus status,
+                    // The settled rows rather than the open queue; an explicit status wins over it.
+                    @RestQuery @DefaultValue("false") boolean closed,
+                    @RestQuery String kindId,
+                    @RestQuery Integer limit) {
         // No role gate: the service scopes the read instead, so a member gets their own failures
         // and a leader the team's.
         int cappedLimit = Math.min(limit == null ? DEFAULT_LIMIT : Math.max(1, limit), MAX_LIMIT);
@@ -75,7 +75,8 @@ public class FileRunEventController {
         return new FileRunEventsResponse(events);
     }
 
-    @PostMapping("/{eventId}/actions/{actionId}")
+    @POST
+    @Path("/{eventId}/actions/{actionId}")
     @Operation(
             summary = "Apply an action to a recorded failure",
             description =
@@ -84,9 +85,7 @@ public class FileRunEventController {
                             + " action that makes no sense for a given failure nor one the server"
                             + " cannot perform can be applied.")
     public FileRunEventView act(
-            @PathVariable String eventId,
-            @PathVariable String actionId,
-            @RequestBody(required = false) ActionRequest request) {
+            @RestPath String eventId, @RestPath String actionId, ActionRequest request) {
         // No role gate: the service decides, which lets someone close their own failure while
         // still keeping a colleague's out of reach.
         Map<String, String> inputs = request == null ? Map.of() : request.safeInputs();
@@ -99,7 +98,8 @@ public class FileRunEventController {
         }
     }
 
-    @PostMapping("/reports")
+    @POST
+    @Path("/reports")
     @Operation(
             summary = "Report a failure hit in the editor",
             description =
@@ -107,7 +107,7 @@ public class FileRunEventController {
                             + " Open to any authenticated user: whoever's work failed can say so, and"
                             + " reads it back scoped to themselves. Rejected with 400 if it names"
                             + " more files than one report may carry.")
-    public ResponseEntity<Void> report(@RequestBody EditorFailureReport report) {
+    public ResponseEntity<Void> report(EditorFailureReport report) {
         if (report == null || !report.hasOperation()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "operation is required to report a failure");
@@ -130,20 +130,22 @@ public class FileRunEventController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/removed-files")
+    @POST
+    @Path("/removed-files")
     @Operation(
             summary = "Close the incidents about files deleted from the editor",
             description =
                     "Deleting the document leaves nothing to act on, so its incidents drop out of"
                             + " the queue while the rows stay for audit. Applies only to the"
                             + " caller's own editor rows, however senior they are.")
-    public ResponseEntity<Void> filesRemoved(@RequestBody(required = false) RemovedFiles request) {
+    public ResponseEntity<Void> filesRemoved(RemovedFiles request) {
         service.forgetFiles(request == null ? List.of() : request.safeFileIds());
         // No body: the editor is telling the server, not asking it anything.
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/kinds")
+    @GET
+    @Path("/kinds")
     @Operation(
             summary = "List known failure kinds",
             description =

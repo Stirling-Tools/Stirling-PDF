@@ -1,20 +1,19 @@
 package stirling.software.proprietary.security.service;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.Async;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.io.ClassPathResource;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.proprietary.mail.JavaMailSender;
+import stirling.software.proprietary.mail.MimeMessageHelper;
 import stirling.software.proprietary.security.model.api.Email;
 
 /**
@@ -23,7 +22,7 @@ import stirling.software.proprietary.security.model.api.Email;
  * attachments.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 @ConditionalOnProperty(value = "mail.enabled", havingValue = "true", matchIfMissing = false)
 public class EmailService {

@@ -40,14 +40,14 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import org.jetbrains.annotations.NotNull;
-import org.springframework.http.MediaType;
-import org.springframework.web.multipart.MultipartFile;
 
 import lombok.Data;
 import lombok.Getter;
 import lombok.experimental.UtilityClass;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 @UtilityClass
 public class PdfAttachmentHandler {

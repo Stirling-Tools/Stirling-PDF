@@ -1,17 +1,23 @@
 package stirling.software.saas.controller;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
+import stirling.software.common.security.PreAuthorize;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
-import org.springframework.web.bind.annotation.*;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.proprietary.data.TransactionAspectSupport;
 
 import jakarta.transaction.Transactional;
 
@@ -19,7 +25,6 @@ import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.common.annotations.api.TeamApi;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.model.TeamMembership;
 import stirling.software.proprietary.security.database.repository.UserRepository;
@@ -35,8 +40,34 @@ import stirling.software.saas.service.SaasTeamExtensionService;
 import stirling.software.saas.service.SaasTeamService;
 
 /** SaaS-only team endpoints: invitations, personal teams, billing-aware lookups. */
-@TeamApi
-@Profile("saas")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/team")
+@Tag(
+        name = "Team",
+        description =
+                """
+                Team management and collaboration services for organized document processing workflows.
+
+                This endpoint group enables organizations to structure collaborative document processing
+                activities through team-based organization and resource management.
+
+                Common use cases:
+                • Department-based processing, project collaboration, and cross-functional coordination
+                • Client-specific team isolation, temporary project teams, and training coordination
+                • Compliance team coordination for regulatory processing
+
+                Business applications:
+                • Matrix organization support, client service delivery, and cost center allocation
+                • Scalable collaboration, knowledge management, and team-based quality assurance
+
+                Operational scenarios:
+                • Large-scale processing coordination and temporary team formation
+                • M&A integration, remote collaboration, and knowledge transfer management
+
+                Target users: Team leaders, project managers, and organizations requiring structured
+                collaborative environments for document processing activities.
+                """)
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @Slf4j
 @RequiredArgsConstructor
 public class SaasTeamController {
@@ -57,9 +88,10 @@ public class SaasTeamController {
     // ========== NEW TEAM INVITATION ENDPOINTS ==========
 
     /** Invite user to team (team leader only) */
-    @PostMapping("/invite")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<?> inviteUser(@RequestBody InviteUserRequest request) {
+    @POST
+    @Path("/invite")
+    @RolesAllowed({"**"})
+    public ResponseEntity<?> inviteUser(InviteUserRequest request) {
         try {
             User currentUser = getCurrentUser();
 
@@ -85,10 +117,11 @@ public class SaasTeamController {
     }
 
     /** Accept team invitation */
-    @PostMapping("/invitations/{token}/accept")
-    @PreAuthorize("isAuthenticated()")
+    @POST
+    @Path("/invitations/{token}/accept")
+    @RolesAllowed({"**"})
     @Transactional
-    public ResponseEntity<?> acceptInvitation(@PathVariable String token) {
+    public ResponseEntity<?> acceptInvitation(@RestPath String token) {
         try {
             User currentUser = getCurrentUser();
             saasTeamService.acceptInvitationAndGrantRole(token, currentUser);
@@ -109,9 +142,10 @@ public class SaasTeamController {
     }
 
     /** Reject team invitation */
-    @PostMapping("/invitations/{token}/reject")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<?> rejectInvitation(@PathVariable String token) {
+    @POST
+    @Path("/invitations/{token}/reject")
+    @RolesAllowed({"**"})
+    public ResponseEntity<?> rejectInvitation(@RestPath String token) {
         try {
             User currentUser = getCurrentUser();
             TeamInvitation invitation =
@@ -152,9 +186,10 @@ public class SaasTeamController {
     }
 
     /** Cancel team invitation (team leader only) */
-    @DeleteMapping("/invitations/{invitationId}")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<?> cancelInvitation(@PathVariable Long invitationId) {
+    @DELETE
+    @Path("/invitations/{invitationId}")
+    @RolesAllowed({"**"})
+    public ResponseEntity<?> cancelInvitation(@RestPath Long invitationId) {
         try {
             User currentUser = getCurrentUser();
             TeamInvitation invitation =
@@ -202,8 +237,9 @@ public class SaasTeamController {
     }
 
     /** Get pending invitations for current user */
-    @GetMapping("/invitations/pending")
-    @PreAuthorize("isAuthenticated()")
+    @GET
+    @Path("/invitations/pending")
+    @RolesAllowed({"**"})
     public ResponseEntity<?> getPendingInvitations() {
         try {
             User currentUser = getCurrentUser();
@@ -223,8 +259,9 @@ public class SaasTeamController {
     }
 
     /** Get all teams for current user */
-    @GetMapping("/my")
-    @PreAuthorize("isAuthenticated()")
+    @GET
+    @Path("/my")
+    @RolesAllowed({"**"})
     public ResponseEntity<?> getMyTeams() {
         try {
             User currentUser = getCurrentUser();
@@ -309,9 +346,10 @@ public class SaasTeamController {
     }
 
     /** Get team members (team members only) */
-    @GetMapping("/{teamId}/members")
+    @GET
+    @Path("/{teamId}/members")
     @PreAuthorize("@teamSecurity.isTeamMember(#teamId)")
-    public ResponseEntity<?> getTeamMembers(@PathVariable Long teamId) {
+    public ResponseEntity<?> getTeamMembers(@RestPath Long teamId) {
         try {
             List<TeamMembership> memberships = membershipRepository.findByTeamId(teamId);
             return ResponseEntity.ok(toTeamMemberDTOs(memberships));
@@ -323,9 +361,10 @@ public class SaasTeamController {
     }
 
     /** Get team invitations (team leaders only) */
-    @GetMapping("/{teamId}/invitations")
+    @GET
+    @Path("/{teamId}/invitations")
     @PreAuthorize("@teamSecurity.isTeamLeader(#teamId)")
-    public ResponseEntity<?> getTeamInvitations(@PathVariable Long teamId) {
+    public ResponseEntity<?> getTeamInvitations(@RestPath Long teamId) {
         try {
             List<TeamInvitation> invitations = invitationRepository.findByTeamId(teamId);
             List<InvitationDTO> dtos =
@@ -338,29 +377,32 @@ public class SaasTeamController {
         }
     }
 
-    @PostMapping("/{teamId}/claim-leadership")
+    @POST
+    @Path("/{teamId}/claim-leadership")
     @PreAuthorize("@teamSecurity.isTeamMember(#teamId)")
-    public ResponseEntity<?> claimLeadership(@PathVariable Long teamId) {
+    public ResponseEntity<?> claimLeadership(@RestPath Long teamId) {
         User caller = getCurrentUser();
         ownershipService.transfer(teamId, caller.getId(), caller);
         return ResponseEntity.ok(Map.of("message", "Team ownership recovered."));
     }
 
     /** Members may recover an ownerless team only by claiming it themselves. */
-    @PostMapping("/{teamId}/members/{memberId}/transfer-leadership")
+    @POST
+    @Path("/{teamId}/members/{memberId}/transfer-leadership")
     @PreAuthorize("@teamSecurity.isTeamMember(#teamId)")
-    public ResponseEntity<?> transferLeadership(
-            @PathVariable Long teamId, @PathVariable Long memberId) {
+    public ResponseEntity<?> transferLeadership(@RestPath Long teamId,
+            @RestPath Long memberId) {
         ownershipService.transfer(teamId, memberId, getCurrentUser());
         return ResponseEntity.ok(Map.of("message", "Team ownership transferred."));
     }
 
     /** Remove team member (team leader only) */
-    @DeleteMapping("/{teamId}/members/{memberId}")
+    @DELETE
+    @Path("/{teamId}/members/{memberId}")
     @PreAuthorize("@teamSecurity.isTeamLeader(#teamId)")
     @Transactional
-    public ResponseEntity<?> removeTeamMember(
-            @PathVariable Long teamId, @PathVariable Long memberId) {
+    public ResponseEntity<?> removeTeamMember(@RestPath Long teamId,
+            @RestPath Long memberId) {
         try {
             User currentUser = getCurrentUser();
 
@@ -402,10 +444,11 @@ public class SaasTeamController {
     }
 
     /** Leave team (self-removal) */
-    @PostMapping("/{teamId}/leave")
+    @POST
+    @Path("/{teamId}/leave")
     @PreAuthorize("@teamSecurity.isTeamMember(#teamId)")
     @Transactional
-    public ResponseEntity<?> leaveTeam(@PathVariable Long teamId) {
+    public ResponseEntity<?> leaveTeam(@RestPath Long teamId) {
         try {
             User currentUser = getCurrentUser();
 
@@ -443,10 +486,11 @@ public class SaasTeamController {
     }
 
     /** Rename team (team leader only) */
-    @PostMapping("/{teamId}/rename")
+    @POST
+    @Path("/{teamId}/rename")
     @PreAuthorize("@teamSecurity.isTeamLeader(#teamId)")
-    public ResponseEntity<?> renameTeamByLeader(
-            @PathVariable Long teamId, @RequestBody RenameTeamRequest request) {
+    public ResponseEntity<?> renameTeamByLeader(@RestPath Long teamId,
+            RenameTeamRequest request) {
         try {
             if (request.newName == null || request.newName.trim().isEmpty()) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -596,10 +640,11 @@ public class SaasTeamController {
      *
      * <p>Requires ADMIN_API_KEY authentication
      */
-    @PostMapping("/{teamId}/seats")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> updateTeamSeats(
-            @PathVariable Long teamId, @RequestBody UpdateSeatsRequest request) {
+    @POST
+    @Path("/{teamId}/seats")
+    @RolesAllowed({"ROLE_ADMIN"})
+    public ResponseEntity<?> updateTeamSeats(@RestPath Long teamId,
+            UpdateSeatsRequest request) {
         try {
             saasTeamService.updateTeamSeats(teamId, request.maxSeats);
 
@@ -635,9 +680,10 @@ public class SaasTeamController {
      *
      * <p>Accepts Supabase auth user ID (UUID) and returns the user's primary team information.
      */
-    @GetMapping("/user/supabase/{supabaseUserId}/primary")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> getUserPrimaryTeamBySupabaseId(@PathVariable String supabaseUserId) {
+    @GET
+    @Path("/user/supabase/{supabaseUserId}/primary")
+    @RolesAllowed({"ROLE_ADMIN"})
+    public ResponseEntity<?> getUserPrimaryTeamBySupabaseId(@RestPath String supabaseUserId) {
         try {
             java.util.UUID uuid = java.util.UUID.fromString(supabaseUserId);
             User user =
@@ -673,9 +719,10 @@ public class SaasTeamController {
      *
      * <p>Requires team membership or admin role
      */
-    @GetMapping("/{teamId}")
+    @GET
+    @Path("/{teamId}")
     @PreAuthorize("@teamSecurity.isTeamMember(#teamId) or hasRole('ADMIN')")
-    public ResponseEntity<?> getTeamInfo(@PathVariable Long teamId) {
+    public ResponseEntity<?> getTeamInfo(@RestPath Long teamId) {
         try {
             Team team =
                     teamRepository

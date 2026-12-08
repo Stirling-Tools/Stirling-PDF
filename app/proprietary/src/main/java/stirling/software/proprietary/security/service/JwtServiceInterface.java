@@ -2,9 +2,9 @@ package stirling.software.proprietary.security.service;
 
 import java.util.Map;
 
-import org.springframework.security.core.Authentication;
-
 import jakarta.servlet.http.HttpServletRequest;
+
+import stirling.software.common.security.Authentication;
 
 public interface JwtServiceInterface {
 

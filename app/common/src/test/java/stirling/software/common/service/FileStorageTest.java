@@ -18,12 +18,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.cluster.inprocess.LocalDiskFileStore;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 class FileStorageTest {
 

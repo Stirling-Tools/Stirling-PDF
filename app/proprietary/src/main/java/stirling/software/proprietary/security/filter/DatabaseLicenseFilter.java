@@ -3,11 +3,7 @@ package stirling.software.proprietary.security.filter;
 import java.io.IOException;
 import java.util.Set;
 
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,11 +11,14 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.annotations.Order;
+import stirling.software.common.annotations.Ordered;
 import stirling.software.common.util.RequestUriUtils;
+import stirling.software.common.web.OncePerRequestFilter;
 import stirling.software.proprietary.security.configuration.ee.DatabaseLicenseGuard;
 
 /** Restricts an unlicensed external database to reading, setup and account/licence recovery. */
-@Component
+@ApplicationScoped
 @Order(Ordered.HIGHEST_PRECEDENCE + 21)
 @RequiredArgsConstructor
 public class DatabaseLicenseFilter extends OncePerRequestFilter {

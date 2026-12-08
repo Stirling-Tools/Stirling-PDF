@@ -12,12 +12,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 /**
  * Gap-filling tests for {@link CbrUtils#convertCbrToPdf}. junrar cannot parse synthetic RAR data,
@@ -42,7 +42,7 @@ class CbrUtilsMoreTest {
     }
 
     private static MultipartFile cbr(String filename, byte[] bytes) {
-        return new MockMultipartFile("file", filename, "application/x-cbr", bytes);
+        return new InMemoryMultipartFile("file", filename, "application/x-cbr", bytes);
     }
 
     @Nested

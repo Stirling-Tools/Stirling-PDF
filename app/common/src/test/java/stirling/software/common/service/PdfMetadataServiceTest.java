@@ -34,9 +34,14 @@ class PdfMetadataServiceTest {
         metadata.setAutoUpdateMetadata(true);
         metadata.setAuthor("Our organisation");
         metadata.setCreator("Our editor");
-        PdfMetadataService service = new PdfMetadataService(properties, "Stirling", false, null);
+        PdfMetadataService service =
+                new PdfMetadataService(
+                        properties,
+                        "Stirling",
+                        false,
+                        stirling.software.common.test.Instances.empty());
         LicenseServiceInterface licence = mock(LicenseServiceInterface.class);
-        org.springframework.test.util.ReflectionTestUtils.setField(
+        stirling.software.common.test.ReflectionTestUtils.setField(
                 service, "licenseService", licence);
         for (boolean paid : new boolean[] {false, true, false}) {
             when(licence.isRunningProOrHigher()).thenReturn(paid);
@@ -59,7 +64,11 @@ class PdfMetadataServiceTest {
      * Builds a service whose pro-features are disabled (real ApplicationProperties, all defaults).
      */
     private PdfMetadataService nonProService(UserServiceInterface userService) {
-        return new PdfMetadataService(new ApplicationProperties(), LABEL, false, userService);
+        return new PdfMetadataService(
+                new ApplicationProperties(),
+                LABEL,
+                false,
+                stirling.software.common.test.Instances.of(userService));
     }
 
     @Nested
@@ -363,7 +372,12 @@ class PdfMetadataServiceTest {
             UserServiceInterface userService = mock(UserServiceInterface.class);
             when(userService.getCurrentUsername()).thenReturn("alice");
 
-            PdfMetadataService service = new PdfMetadataService(props, LABEL, true, userService);
+            PdfMetadataService service =
+                    new PdfMetadataService(
+                            props,
+                            LABEL,
+                            true,
+                            stirling.software.common.test.Instances.of(userService));
             PdfMetadata md = PdfMetadata.builder().title("T").build();
 
             try (PDDocument doc = new PDDocument()) {
@@ -381,7 +395,12 @@ class PdfMetadataServiceTest {
             UserServiceInterface userService = mock(UserServiceInterface.class);
             when(userService.getCurrentUsername()).thenReturn(null);
 
-            PdfMetadataService service = new PdfMetadataService(props, LABEL, true, userService);
+            PdfMetadataService service =
+                    new PdfMetadataService(
+                            props,
+                            LABEL,
+                            true,
+                            stirling.software.common.test.Instances.of(userService));
             PdfMetadata md = PdfMetadata.builder().title("T").build();
 
             try (PDDocument doc = new PDDocument()) {

@@ -7,29 +7,30 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.core.annotation.AnnotationUtils;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.multipart.MultipartHttpServletRequest;
-import org.springframework.web.servlet.HandlerInterceptor;
-import org.springframework.web.util.WebUtils;
+import io.quarkus.arc.properties.UnlessBuildProperty;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.annotations.AutoJobPostMapping;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.security.SecurityContextHolder;
 import stirling.software.common.service.AutomationRunContext;
 import stirling.software.common.service.InternalApiClient;
+import stirling.software.common.util.Annotations;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartRequests;
+import stirling.software.common.web.mvc.HandlerInterceptor;
+import stirling.software.common.web.mvc.HandlerMethod;
+import stirling.software.common.web.mvc.ModelAndView;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.proprietary.billing.AiCallRecord;
 import stirling.software.proprietary.billing.BillingCategory;
@@ -51,8 +52,8 @@ import stirling.software.proprietary.security.model.ApiKeyAuthenticationToken;
  * the local ledger even when linked, so it cannot become PAYG spend.
  */
 @Slf4j
-@Component
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
         havingValue = "true",
@@ -63,17 +64,19 @@ public class InstanceEntitlementInterceptor implements HandlerInterceptor {
             InstanceEntitlementInterceptor.class.getName() + ".category";
     private static final String ATTR_REASON =
             InstanceEntitlementInterceptor.class.getName() + ".reason";
+    private static final String ATTR_SIZES =
+            InstanceEntitlementInterceptor.class.getName() + ".sizes";
 
     private final InstanceEntitlementGate gate;
     private final EntitlementCache entitlementCache;
-    private final ObjectProvider<UsageMeterService> meterProvider;
+    private final Instance<UsageMeterService> meterProvider;
     private final FreeTierUsageService freeTierUsageService;
     private final TempFileManager tempFileManager;
 
     public InstanceEntitlementInterceptor(
             InstanceEntitlementGate gate,
             EntitlementCache entitlementCache,
-            ObjectProvider<UsageMeterService> meterProvider,
+            Instance<UsageMeterService> meterProvider,
             FreeTierUsageService freeTierUsageService,
             TempFileManager tempFileManager) {
         this.gate = gate;
@@ -141,9 +144,8 @@ public class InstanceEntitlementInterceptor implements HandlerInterceptor {
         if (!(handler instanceof HandlerMethod hm)) {
             return false;
         }
-        return AnnotationUtils.findAnnotation(hm.getMethod(), AutoJobPostMapping.class) != null
-                || AnnotationUtils.findAnnotation(hm.getBeanType(), AutoJobPostMapping.class)
-                        != null;
+        return Annotations.find(hm.getMethod(), AutoJobPostMapping.class) != null
+                || Annotations.find(hm.getBeanType(), AutoJobPostMapping.class) != null;
     }
 
     /**
@@ -206,7 +208,7 @@ public class InstanceEntitlementInterceptor implements HandlerInterceptor {
                 }
                 return;
             }
-            UsageMeterService meter = meterProvider.getIfAvailable();
+            UsageMeterService meter = Beans.getIfAvailable(meterProvider);
             if (meter == null) {
                 return; // cloud metering switch off
             }
@@ -237,25 +239,12 @@ public class InstanceEntitlementInterceptor implements HandlerInterceptor {
      * must be page-counted to avoid underbilling. No non-empty inputs means no charge.
      */
     private MeteredOp measure(HttpServletRequest request, UnitCalcPolicy policy) {
-        MultipartHttpServletRequest mreq =
-                WebUtils.getNativeRequest(request, MultipartHttpServletRequest.class);
-        if (mreq == null) {
+        @SuppressWarnings("unchecked")
+        List<FileSize> sizes = (List<FileSize>) request.getAttribute(ATTR_SIZES);
+        if (sizes == null || sizes.isEmpty()) {
             return null;
         }
-        List<TempFile> temps = new ArrayList<>();
-        try {
-            List<FileSize> sizes = new ArrayList<>();
-            for (List<MultipartFile> files : mreq.getMultiFileMap().values()) {
-                for (MultipartFile f : files) {
-                    if (f.getSize() <= 0) {
-                        continue; // skip empty parts, matching SaaS's non-empty input filter
-                    }
-                    sizes.add(new FileSize(pageCount(f, temps), f.getSize()));
-                }
-            }
-            if (sizes.isEmpty()) {
-                return null;
-            }
+        {
             // Prefer the per-document key so each source document has its own step allowance;
             // fall back to the whole-run key for automation sub-steps with no document id. A
             // standalone op has no key (null) and always accrues - each call is its own charge.
@@ -265,6 +254,34 @@ public class InstanceEntitlementInterceptor implements HandlerInterceptor {
             }
             long units = DocumentUnitCalculator.unitsForGroup(sizes, policy);
             return new MeteredOp(units, runKey);
+        }
+    }
+
+    /** Sizes the uploads while they still exist; Quarkus deletes them when the request ends. */
+    @Override
+    public void postHandle(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            Object handler,
+            ModelAndView mav) {
+        if (!(request.getAttribute(ATTR_CATEGORY) instanceof BillingCategory category)
+                || category == BillingCategory.BYPASSED) {
+            return;
+        }
+        List<TempFile> temps = new ArrayList<>();
+        try {
+            List<FileSize> sizes = new ArrayList<>();
+            for (List<MultipartFile> files : MultipartRequests.getMultiFileMap(request).values()) {
+                for (MultipartFile f : files) {
+                    if (f.getSize() <= 0) {
+                        continue; // skip empty parts, matching SaaS's non-empty input filter
+                    }
+                    sizes.add(new FileSize(pageCount(f, temps), f.getSize()));
+                }
+            }
+            request.setAttribute(ATTR_SIZES, sizes);
+        } catch (RuntimeException e) {
+            log.debug("Usage sizing failed for {}", request.getRequestURI(), e);
         } finally {
             for (TempFile temp : temps) {
                 try {

@@ -41,18 +41,18 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("RemoveImagesController")
@@ -92,11 +92,11 @@ class RemoveImagesControllerTest {
 
     // ----- helpers -------------------------------------------------------------------------
 
-    private MockMultipartFile multipart(String name, byte[] bytes) {
-        return new MockMultipartFile("fileInput", name, MediaType.APPLICATION_PDF_VALUE, bytes);
+    private InMemoryMultipartFile multipart(String name, byte[] bytes) {
+        return new InMemoryMultipartFile("fileInput", name, MediaType.APPLICATION_PDF_VALUE, bytes);
     }
 
-    private PDFFile request(MockMultipartFile file) {
+    private PDFFile request(InMemoryMultipartFile file) {
         PDFFile req = new PDFFile();
         req.setFileInput(file);
         return req;
@@ -200,7 +200,7 @@ class RemoveImagesControllerTest {
         @DisplayName("returns OK and strips the image from a single-page PDF")
         void singlePageWithImage() throws IOException {
             byte[] bytes = pdfWithImagesBytes(1);
-            MockMultipartFile file = multipart("doc.pdf", bytes);
+            InMemoryMultipartFile file = multipart("doc.pdf", bytes);
             PDFFile req = request(file);
 
             PDDocument loaded = Loader.loadPDF(bytes);
@@ -228,7 +228,7 @@ class RemoveImagesControllerTest {
         @DisplayName("strips images across every page of a multi-page PDF")
         void multiPageWithImages() throws IOException {
             byte[] bytes = pdfWithImagesBytes(3);
-            MockMultipartFile file = multipart("multi.pdf", bytes);
+            InMemoryMultipartFile file = multipart("multi.pdf", bytes);
             PDFFile req = request(file);
 
             PDDocument loaded = Loader.loadPDF(bytes);
@@ -257,7 +257,7 @@ class RemoveImagesControllerTest {
         @DisplayName("removes an image nested inside a form XObject")
         void imageNestedInsideForm() throws IOException {
             byte[] bytes = pdfWithImageInsideFormBytes();
-            MockMultipartFile file = multipart("nested.pdf", bytes);
+            InMemoryMultipartFile file = multipart("nested.pdf", bytes);
             PDFFile req = request(file);
 
             PDDocument loaded = Loader.loadPDF(bytes);
@@ -289,7 +289,7 @@ class RemoveImagesControllerTest {
         @DisplayName("returns OK when the PDF has no images")
         void noImages() throws IOException {
             byte[] bytes = pdfWithoutImagesBytes();
-            MockMultipartFile file = multipart("plain.pdf", bytes);
+            InMemoryMultipartFile file = multipart("plain.pdf", bytes);
             PDFFile req = request(file);
 
             PDDocument loaded = Loader.loadPDF(bytes);
@@ -317,7 +317,7 @@ class RemoveImagesControllerTest {
                 doc.addPage(new PDPage(PDRectangle.LETTER));
                 bytes = saveToBytes(doc);
             }
-            MockMultipartFile file = multipart("bare.pdf", bytes);
+            InMemoryMultipartFile file = multipart("bare.pdf", bytes);
             PDFFile req = request(file);
 
             PDDocument loaded = Loader.loadPDF(bytes);
@@ -340,7 +340,7 @@ class RemoveImagesControllerTest {
         @DisplayName("creates exactly one managed temp file and saves into it")
         void savesIntoManagedTempFile() throws IOException {
             byte[] bytes = pdfWithImagesBytes(1);
-            MockMultipartFile file = multipart("doc.pdf", bytes);
+            InMemoryMultipartFile file = multipart("doc.pdf", bytes);
             PDFFile req = request(file);
 
             when(pdfDocumentFactory.load(req)).thenReturn(Loader.loadPDF(bytes));
@@ -371,7 +371,7 @@ class RemoveImagesControllerTest {
         @DisplayName("keeps the original name")
         void appendsSuffix() throws IOException {
             byte[] bytes = pdfWithImagesBytes(1);
-            MockMultipartFile file = multipart("report.pdf", bytes);
+            InMemoryMultipartFile file = multipart("report.pdf", bytes);
             PDFFile req = request(file);
 
             when(pdfDocumentFactory.load(req)).thenReturn(Loader.loadPDF(bytes));
@@ -397,9 +397,9 @@ class RemoveImagesControllerTest {
         @DisplayName("derives a default name when the original filename is null")
         void nullOriginalFilename() throws IOException {
             byte[] bytes = pdfWithImagesBytes(1);
-            // MockMultipartFile with a null original filename
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            // InMemoryMultipartFile with a null original filename
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", null, MediaType.APPLICATION_PDF_VALUE, bytes);
             PDFFile req = request(file);
 
@@ -433,7 +433,7 @@ class RemoveImagesControllerTest {
         @Test
         @DisplayName("propagates an IOException when loading the PDF fails")
         void loadFailureThrowsIOException() throws IOException {
-            MockMultipartFile file = multipart("broken.pdf", "not a pdf".getBytes());
+            InMemoryMultipartFile file = multipart("broken.pdf", "not a pdf".getBytes());
             PDFFile req = request(file);
 
             when(pdfDocumentFactory.load(req)).thenThrow(new IOException("corrupt"));

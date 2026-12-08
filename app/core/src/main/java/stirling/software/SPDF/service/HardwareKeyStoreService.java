@@ -33,10 +33,9 @@ import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.style.BCStyle;
 import org.bouncycastle.asn1.x500.style.IETFUtils;
 import org.bouncycastle.asn1.x509.CertificatePolicies;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 
 import lombok.extern.slf4j.Slf4j;
@@ -59,7 +58,7 @@ import stirling.software.common.util.ExceptionUtils;
  * native code execution, so PKCS#11 libraries are additionally restricted to an allowlist of
  * detected / configured driver paths.
  */
-@Service
+@ApplicationScoped
 @Slf4j
 public class HardwareKeyStoreService {
 
@@ -79,8 +78,7 @@ public class HardwareKeyStoreService {
 
     private final String machineType;
 
-    public HardwareKeyStoreService(
-            @Autowired(required = false) @Qualifier("machineType") String machineType) {
+    public HardwareKeyStoreService(@Named("machineType") String machineType) {
         this.machineType = machineType;
     }
 

@@ -1,11 +1,13 @@
 package stirling.software.saas.payg.bundle;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,8 +23,8 @@ import lombok.extern.slf4j.Slf4j;
  * discipline as the free-grant deduction, so concurrent same-team charges can't both spend the last
  * unit.
  */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 @Slf4j
 public class PrepaidBundleService {
@@ -110,7 +112,7 @@ public class PrepaidBundleService {
      * soonest expiry. Includes exhausted-but-in-term pools so the "X of Y used" meter keeps the
      * right denominator for the term. Returns {@code null} when the team has no in-term bundle.
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public PrepaidSummary summarize(Long teamId) {
         if (teamId == null) {
             return null;
@@ -137,7 +139,7 @@ public class PrepaidBundleService {
      * The entitlement gate uses this so a team with a live prepaid pool stays entitled even without
      * a metered subscription — paid-for capacity is usable on its own merit.
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public long prepaidRemainingUnits(Long teamId) {
         PrepaidSummary summary = summarize(teamId);
         return summary == null ? 0L : summary.unitsRemaining();

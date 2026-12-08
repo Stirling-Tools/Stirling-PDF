@@ -6,21 +6,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,18 +26,22 @@ import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.JobStore;
 import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.StickyMissRecorder;
+import stirling.software.common.io.InputStreamResource;
 import stirling.software.common.model.job.JobResult;
 import stirling.software.common.model.job.ResultFile;
 import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.service.JobQueue;
 import stirling.software.common.service.TaskManager;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.RegexPatternUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
-@RestController
 @RequiredArgsConstructor
 @Slf4j
-@RequestMapping("/api/v1/general")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/general")
 @Tag(name = "Job Management", description = "Job Management API")
 public class JobController {
 
@@ -55,15 +56,24 @@ public class JobController {
     // HGETALL round-trip on every download retry for the same job.
     private final JobOwnershipCache ownershipCache = new JobOwnershipCache();
 
-    @Autowired(required = false)
     private JobOwnershipService jobOwnershipService;
 
-    @Autowired(required = false)
+    @Inject Instance<JobOwnershipService> jobOwnershipServiceInstance;
+
     private StickyMissRecorder stickyMissRecorder;
 
-    @GetMapping("/job/{jobId}")
+    @Inject Instance<StickyMissRecorder> stickyMissRecorderInstance;
+
+    @PostConstruct
+    void resolveOptionalBeans() {
+        jobOwnershipService = Beans.getIfAvailable(jobOwnershipServiceInstance);
+        stickyMissRecorder = Beans.getIfAvailable(stickyMissRecorderInstance);
+    }
+
+    @GET
+    @Path("/job/{jobId}")
     @Operation(summary = "Get job status")
-    public ResponseEntity<?> getJobStatus(@PathVariable("jobId") String jobId) {
+    public ResponseEntity<?> getJobStatus(@RestPath String jobId) {
         // Sticky-410 must run before user-auth: a 403 here would leak job existence and defeat
         // LB re-routing. The owner node is where the real auth check should happen.
         Optional<ResponseEntity<?>> peerOwned = guardNonOwner(jobId);
@@ -96,9 +106,10 @@ public class JobController {
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/job/{jobId}/result")
+    @GET
+    @Path("/job/{jobId}/result")
     @Operation(summary = "Get job result")
-    public ResponseEntity<?> getJobResult(@PathVariable("jobId") String jobId) {
+    public ResponseEntity<?> getJobResult(@RestPath String jobId) {
         Optional<ResponseEntity<?>> peerOwned = guardNonOwner(jobId);
         if (peerOwned.isPresent()) {
             return peerOwned.get();
@@ -160,9 +171,10 @@ public class JobController {
         return ResponseEntity.ok(result.getResult());
     }
 
-    @DeleteMapping("/job/{jobId}")
+    @DELETE
+    @Path("/job/{jobId}")
     @Operation(summary = "Cancel a job")
-    public ResponseEntity<?> cancelJob(@PathVariable("jobId") String jobId) {
+    public ResponseEntity<?> cancelJob(@RestPath String jobId) {
         log.debug("Request to cancel job: {}", jobId);
 
         Optional<ResponseEntity<?>> peerOwned = guardNonOwner(jobId);
@@ -221,7 +233,8 @@ public class JobController {
      * sweeps every user's jobs and needs ROLE_ADMIN, this one releases only the caller's own and so
      * is safe for any authenticated user. Both run the same sweep inside {@link TaskManager}.
      */
-    @PostMapping("/jobs/cleanup")
+    @POST
+    @Path("/jobs/cleanup")
     @Operation(
             summary = "Release finished jobs and their stored files now",
             description =
@@ -245,9 +258,10 @@ public class JobController {
                         "jobsRetained", summary.jobsRetained()));
     }
 
-    @GetMapping("/job/{jobId}/result/files")
+    @GET
+    @Path("/job/{jobId}/result/files")
     @Operation(summary = "Get job result files")
-    public ResponseEntity<?> getJobFiles(@PathVariable("jobId") String jobId) {
+    public ResponseEntity<?> getJobFiles(@RestPath String jobId) {
         Optional<ResponseEntity<?>> peerOwned = guardNonOwner(jobId);
         if (peerOwned.isPresent()) {
             return peerOwned.get();
@@ -280,9 +294,10 @@ public class JobController {
                         "files", files));
     }
 
-    @GetMapping("/files/{fileId}/metadata")
+    @GET
+    @Path("/files/{fileId}/metadata")
     @Operation(summary = "Get file metadata")
-    public ResponseEntity<?> getFileMetadata(@PathVariable("fileId") String fileId) {
+    public ResponseEntity<?> getFileMetadata(@RestPath String fileId) {
         try {
             String jobKey;
             try {
@@ -337,9 +352,10 @@ public class JobController {
         }
     }
 
-    @GetMapping("/files/{fileId}")
+    @GET
+    @Path("/files/{fileId}")
     @Operation(summary = "Download a file")
-    public ResponseEntity<?> downloadFile(@PathVariable("fileId") String fileId) {
+    public ResponseEntity<?> downloadFile(@RestPath String fileId) {
         try {
             String jobKey;
             try {

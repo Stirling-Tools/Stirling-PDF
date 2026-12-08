@@ -18,26 +18,24 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
 import org.slf4j.MDC;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.policy.config.FolderAccessGuard;
 import stirling.software.proprietary.policy.config.PolicyAccessGuard;
 import stirling.software.proprietary.policy.engine.PolicyEngine;
@@ -80,8 +78,7 @@ import stirling.software.proprietary.storage.service.FileStorageService;
  * team-stamped so engine scoping holds.
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/processing-folders")
+@jakarta.ws.rs.Path("/api/v1/processing-folders")
 @RequiredArgsConstructor
 @Tag(name = "Processing Folders", description = "Folders that process any file added to them.")
 public class ProcessingFolderController {
@@ -159,7 +156,8 @@ public class ProcessingFolderController {
     public record DownloadsSuggestion(
             String directory, boolean available, int pdfCount, int limit) {}
 
-    @GetMapping("/downloads-suggestion")
+    @GET
+    @jakarta.ws.rs.Path("/downloads-suggestion")
     @Operation(
             summary = "The server's Downloads directory and how many PDFs are waiting in it",
             description =
@@ -198,7 +196,7 @@ public class ProcessingFolderController {
         return new DownloadsSuggestion(downloads.toString(), true, pdfCount, DISK_SWEEP_LIMIT);
     }
 
-    @GetMapping
+    @GET
     @Operation(summary = "List the caller's processing folders")
     public List<ProcessingFolderView> list() {
         currentUserOrNull();
@@ -207,15 +205,15 @@ public class ProcessingFolderController {
                 .toList();
     }
 
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Create or update a processing folder",
             description =
                     "Composes the folder's source + pipeline pair, validated like any policy save."
                             + " Creating one immediately processes the folder's existing files (the"
                             + " ledger keeps already-processed files from re-running).")
-    public ResponseEntity<ProcessingFolderView> save(
-            @RequestBody SaveProcessingFolderRequest request) {
+    public ResponseEntity<ProcessingFolderView> save(SaveProcessingFolderRequest request) {
         User user = currentUserOrNull();
         boolean onDisk = request.directory() != null && !request.directory().isBlank();
         if (onDisk == (request.folderId() != null && !request.folderId().isBlank())) {
@@ -359,7 +357,8 @@ public class ProcessingFolderController {
             String state,
             boolean hasOriginal) {}
 
-    @GetMapping("/{id}/files")
+    @GET
+    @jakarta.ws.rs.Path("/{id}/files")
     @Operation(
             summary = "List a processing folder's files with their pipeline state",
             description =
@@ -367,7 +366,7 @@ public class ProcessingFolderController {
                             + " into app storage. A storage-backed folder lists its stored"
                             + " files. Both carry each file's place in the pipeline, from the"
                             + " ledger.")
-    public List<MountedFileView> files(@PathVariable String id) {
+    public List<MountedFileView> files(@RestPath String id) {
         User user = currentUserOrNull();
         Policy policy = requireOwn(id, user);
         Path directory = watchedDirectory(policy);
@@ -519,9 +518,10 @@ public class ProcessingFolderController {
                 .orElse(null);
     }
 
-    @PostMapping("/{id}/sweep")
+    @POST
+    @jakarta.ws.rs.Path("/{id}/sweep")
     @Operation(summary = "Run the folder's pipeline against its current contents now")
-    public ResponseEntity<SweepOutcome> sweep(@PathVariable String id) {
+    public ResponseEntity<SweepOutcome> sweep(@RestPath String id) {
         User user = currentUserOrNull();
         Policy policy = requireOwn(id, user);
         return ResponseEntity.accepted().body(policyRunner.run(policy, SweepKind.USER));
@@ -529,14 +529,15 @@ public class ProcessingFolderController {
 
     public record CancelRunsOutcome(int cancelled) {}
 
-    @PostMapping("/{id}/runs/cancel")
+    @POST
+    @jakarta.ws.rs.Path("/{id}/runs/cancel")
     @Operation(
             summary = "Cancel the folder's in-flight runs",
             description =
                     "Pending runs die immediately; a run already inside a tool call finishes"
                             + " that call and is discarded without delivering. Cancelled"
                             + " files release their claim and read as queued again.")
-    public CancelRunsOutcome cancelRuns(@PathVariable String id) {
+    public CancelRunsOutcome cancelRuns(@RestPath String id) {
         User user = currentUserOrNull();
         Policy policy = requireOwn(id, user);
         return new CancelRunsOutcome(policyRunner.cancelRuns(policy.id()));
@@ -545,7 +546,8 @@ public class ProcessingFolderController {
     /** Per-file retry: the name of the failed file within the folder. */
     public record RetryFileRequest(String name) {}
 
-    @PostMapping("/{id}/files/retry")
+    @POST
+    @jakarta.ws.rs.Path("/{id}/files/retry")
     @Operation(
             summary = "Retry one failed file",
             description =
@@ -553,8 +555,7 @@ public class ProcessingFolderController {
                             + " sweeps so it runs again now. Only the named file is retried:"
                             + " the sweep is a light one, which leaves every other parked"
                             + " failure parked.")
-    public ResponseEntity<SweepOutcome> retryFile(
-            @PathVariable String id, @RequestBody RetryFileRequest request) {
+    public ResponseEntity<SweepOutcome> retryFile(@RestPath String id, RetryFileRequest request) {
         User user = currentUserOrNull();
         Policy policy = requireOwn(id, user);
         if (request == null || request.name() == null || request.name().isBlank()) {
@@ -574,7 +575,8 @@ public class ProcessingFolderController {
     /** Restore request: the file's name within the folder. */
     public record RevertFileRequest(String name) {}
 
-    @PostMapping("/{id}/files/revert")
+    @POST
+    @jakarta.ws.rs.Path("/{id}/files/revert")
     @Operation(
             summary = "Restore a file's archived original",
             description =
@@ -585,8 +587,7 @@ public class ProcessingFolderController {
                             + " forgotten — it reads as waiting until processing resumes."
                             + " Disk-backed folders only: storage-backed replacement keeps no"
                             + " original.")
-    public MountedFileView revertFile(
-            @PathVariable String id, @RequestBody RevertFileRequest request) {
+    public MountedFileView revertFile(@RestPath String id, RevertFileRequest request) {
         User user = currentUserOrNull();
         Policy policy = requireOwn(id, user);
         if (request == null || request.name() == null || request.name().isBlank()) {
@@ -637,7 +638,8 @@ public class ProcessingFolderController {
     /** Outcome of a folder-wide restore: originals brought back, and files left as-is. */
     public record RevertAllOutcome(int restored, int skipped) {}
 
-    @PostMapping("/{id}/files/revert-all")
+    @POST
+    @jakarta.ws.rs.Path("/{id}/files/revert-all")
     @Operation(
             summary = "Restore every archived original in the folder",
             description =
@@ -649,7 +651,7 @@ public class ProcessingFolderController {
                             + " until it resumes. Only files of the watched directory itself"
                             + " are touched, and a file mid-run is skipped rather than"
                             + " raced.")
-    public RevertAllOutcome revertAllFiles(@PathVariable String id) {
+    public RevertAllOutcome revertAllFiles(@RestPath String id) {
         User user = currentUserOrNull();
         Policy policy = requireOwn(id, user);
         Path directory = watchedDirectory(policy);
@@ -762,13 +764,14 @@ public class ProcessingFolderController {
         }
     }
 
-    @DeleteMapping("/{id}")
+    @DELETE
+    @jakarta.ws.rs.Path("/{id}")
     @Operation(
             summary = "Delete a processing folder",
             description =
                     "Removes the pipeline and its source. The storage folder and every file in it"
                             + " are untouched.")
-    public ResponseEntity<Void> delete(@PathVariable String id) {
+    public ResponseEntity<Void> delete(@RestPath String id) {
         User user = currentUserOrNull();
         Policy policy = requireOwn(id, user);
         policyStore.delete(policy.id());

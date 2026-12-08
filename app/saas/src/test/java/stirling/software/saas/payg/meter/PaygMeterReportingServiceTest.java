@@ -10,7 +10,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
 import java.net.ConnectException;
+import java.util.Optional;
 import java.util.Map;
 import java.util.UUID;
 
@@ -18,18 +20,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestTemplate;
+
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
+import stirling.software.saas.config.SaasHttpClient;
 import stirling.software.saas.payg.model.BillingCategory;
 import stirling.software.saas.payg.repository.PaygMeterEventLogRepository;
 
@@ -45,44 +45,42 @@ class PaygMeterReportingServiceTest {
     private static final String TOKEN = "test-service-role-token";
     private static final UUID JOB = UUID.fromString("00000000-0000-0000-0000-0000000000aa");
 
-    private RestTemplate restTemplate;
+    private SaasHttpClient httpClient;
     private PaygMeterEventLogRepository eventLogRepository;
     private MeterRegistry meterRegistry;
     private Counter errorsCounter;
 
     @BeforeEach
     void setUp() {
-        restTemplate = Mockito.mock(RestTemplate.class);
+        httpClient = Mockito.mock(SaasHttpClient.class);
         eventLogRepository = Mockito.mock(PaygMeterEventLogRepository.class);
         meterRegistry = new SimpleMeterRegistry();
         errorsCounter = meterRegistry.counter("payg.meter.errors");
     }
 
-    private PaygMeterReportingService newService(String endpoint, String token) {
+    private PaygMeterReportingService newService(String endpoint, String token) throws Exception {
         return new PaygMeterReportingService(
-                endpoint, token, restTemplate, eventLogRepository, meterRegistry);
+                Optional.ofNullable(endpoint),
+                Optional.ofNullable(token),
+                httpClient,
+                eventLogRepository,
+                meterRegistry);
     }
 
     @Test
-    void recordUsage_happyPath_postsBodyLogsPendingThenPosted() {
-        when(restTemplate.exchange(eq(ENDPOINT), eq(HttpMethod.POST), any(), eq(String.class)))
+    void recordUsage_happyPath_postsBodyLogsPendingThenPosted() throws Exception {
+        when(httpClient.postJson(eq(ENDPOINT), any(), any()))
                 .thenReturn(new ResponseEntity<>("{\"ok\":true}", HttpStatus.OK));
 
         PaygMeterReportingService service = newService(ENDPOINT, TOKEN);
         service.recordUsage(100L, "cus_abc", 5, BillingCategory.API, "process:job1:close", JOB);
 
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<HttpEntity<Map<String, Object>>> entityCaptor =
-                ArgumentCaptor.forClass(HttpEntity.class);
-        verify(restTemplate)
-                .exchange(
-                        eq(ENDPOINT),
-                        eq(HttpMethod.POST),
-                        entityCaptor.capture(),
-                        eq(String.class));
+        ArgumentCaptor<Object> bodyCaptor = ArgumentCaptor.forClass(Object.class);
+        ArgumentCaptor<HttpHeaders> headersCaptor = ArgumentCaptor.forClass(HttpHeaders.class);
+        verify(httpClient).postJson(eq(ENDPOINT), bodyCaptor.capture(), headersCaptor.capture());
 
-        HttpEntity<Map<String, Object>> sent = entityCaptor.getValue();
-        Map<String, Object> body = sent.getBody();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> body = (Map<String, Object>) bodyCaptor.getValue();
         assertThat(body).isNotNull();
         // JSON number — the edge fn type-checks team_id and ignores strings.
         assertThat(body.get("team_id")).isEqualTo(100L);
@@ -91,7 +89,7 @@ class PaygMeterReportingServiceTest {
         assertThat(body.get("idempotency_key")).isEqualTo("process:job1:close");
         assertThat(body.get("metadata")).isEqualTo(Map.of("category", "API"));
 
-        HttpHeaders headers = sent.getHeaders();
+        HttpHeaders headers = headersCaptor.getValue();
         assertThat(headers.getFirst("Authorization")).isEqualTo("Bearer " + TOKEN);
         assertThat(headers.getContentType()).isNotNull();
         assertThat(headers.getContentType().toString()).startsWith("application/json");
@@ -104,8 +102,8 @@ class PaygMeterReportingServiceTest {
     }
 
     @Test
-    void recordUsage_5xxResponse_marksFailedIncrementsErrorCounterAndDoesNotThrow() {
-        when(restTemplate.exchange(eq(ENDPOINT), eq(HttpMethod.POST), any(), eq(String.class)))
+    void recordUsage_5xxResponse_marksFailedIncrementsErrorCounterAndDoesNotThrow() throws Exception {
+        when(httpClient.postJson(eq(ENDPOINT), any(), any()))
                 .thenReturn(new ResponseEntity<>("oops", HttpStatus.INTERNAL_SERVER_ERROR));
 
         PaygMeterReportingService service = newService(ENDPOINT, TOKEN);
@@ -127,9 +125,9 @@ class PaygMeterReportingServiceTest {
     }
 
     @Test
-    void recordUsage_connectionRefused_marksFailedIncrementsErrorCounterAndDoesNotThrow() {
-        when(restTemplate.exchange(eq(ENDPOINT), eq(HttpMethod.POST), any(), eq(String.class)))
-                .thenThrow(new ResourceAccessException("connect refused", new ConnectException()));
+    void recordUsage_connectionRefused_marksFailedIncrementsErrorCounterAndDoesNotThrow() throws Exception {
+        when(httpClient.postJson(eq(ENDPOINT), any(), any()))
+                .thenThrow(new IOException("connect refused", new ConnectException()));
 
         PaygMeterReportingService service = newService(ENDPOINT, TOKEN);
         assertThatCode(
@@ -149,8 +147,8 @@ class PaygMeterReportingServiceTest {
     }
 
     @Test
-    void recordUsage_runtimeException_swallowed() {
-        when(restTemplate.exchange(eq(ENDPOINT), eq(HttpMethod.POST), any(), eq(String.class)))
+    void recordUsage_runtimeException_swallowed() throws Exception {
+        when(httpClient.postJson(eq(ENDPOINT), any(), any()))
                 .thenThrow(new RuntimeException("boom"));
 
         PaygMeterReportingService service = newService(ENDPOINT, TOKEN);
@@ -170,12 +168,12 @@ class PaygMeterReportingServiceTest {
     }
 
     @Test
-    void recordUsage_logPendingFailure_stillPostsAndDoesNotThrow() {
+    void recordUsage_logPendingFailure_stillPostsAndDoesNotThrow() throws Exception {
         // A DB hiccup writing the audit row must not stop us metering the customer.
         Mockito.doThrow(new RuntimeException("db down"))
                 .when(eventLogRepository)
                 .insertPending(any(), any(), any(), anyInt());
-        when(restTemplate.exchange(eq(ENDPOINT), eq(HttpMethod.POST), any(), eq(String.class)))
+        when(httpClient.postJson(eq(ENDPOINT), any(), any()))
                 .thenReturn(new ResponseEntity<>("{}", HttpStatus.OK));
 
         PaygMeterReportingService service = newService(ENDPOINT, TOKEN);
@@ -190,56 +188,49 @@ class PaygMeterReportingServiceTest {
                                         JOB))
                 .doesNotThrowAnyException();
 
-        verify(restTemplate).exchange(eq(ENDPOINT), eq(HttpMethod.POST), any(), eq(String.class));
+        verify(httpClient).postJson(eq(ENDPOINT), any(), any());
     }
 
     @Test
-    void recordUsage_blankEndpoint_noopsAndDoesNotCallRestTemplateOrLog() {
+    void recordUsage_blankEndpoint_noopsAndDoesNotCallHttpClientOrLog() throws Exception {
         PaygMeterReportingService service = newService("", TOKEN);
         service.recordUsage(100L, "cus_abc", 5, BillingCategory.API, "process:job5:close", JOB);
 
-        verify(restTemplate, never()).exchange(any(String.class), any(), any(), any(Class.class));
+        verify(httpClient, never()).postJson(any(), any(), any());
         verify(eventLogRepository, never()).insertPending(any(), any(), any(), anyInt());
         assertThat(errorsCounter.count()).isZero();
     }
 
     @Test
-    void recordUsage_nullEndpoint_noopsAndDoesNotCallRestTemplate() {
+    void recordUsage_nullEndpoint_noopsAndDoesNotCallHttpClient() throws Exception {
         PaygMeterReportingService service = newService(null, TOKEN);
         service.recordUsage(100L, "cus_abc", 5, BillingCategory.API, "process:job6:close", JOB);
 
-        verify(restTemplate, never()).exchange(any(String.class), any(), any(), any(Class.class));
+        verify(httpClient, never()).postJson(any(), any(), any());
         verify(eventLogRepository, never()).insertPending(any(), any(), any(), anyInt());
         assertThat(errorsCounter.count()).isZero();
     }
 
     @Test
-    void recordUsage_zeroUnits_noopsAndDoesNotCallRestTemplateOrLog() {
+    void recordUsage_zeroUnits_noopsAndDoesNotCallHttpClientOrLog() throws Exception {
         PaygMeterReportingService service = newService(ENDPOINT, TOKEN);
         service.recordUsage(100L, "cus_abc", 0, BillingCategory.API, "process:job7:close", JOB);
 
-        verify(restTemplate, never()).exchange(any(String.class), any(), any(), any(Class.class));
+        verify(httpClient, never()).postJson(any(), any(), any());
         verify(eventLogRepository, never()).insertPending(any(), any(), any(), anyInt());
         assertThat(errorsCounter.count()).isZero();
     }
 
     @Test
-    void recordUsage_blankServiceRoleToken_postsWithoutAuthorizationHeader() {
-        when(restTemplate.exchange(eq(ENDPOINT), eq(HttpMethod.POST), any(), eq(String.class)))
+    void recordUsage_blankServiceRoleToken_postsWithoutAuthorizationHeader() throws Exception {
+        when(httpClient.postJson(eq(ENDPOINT), any(), any()))
                 .thenReturn(new ResponseEntity<>("{}", HttpStatus.OK));
 
         PaygMeterReportingService service = newService(ENDPOINT, "");
         service.recordUsage(100L, "cus_abc", 5, BillingCategory.API, "process:job8:close", JOB);
 
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<HttpEntity<Map<String, Object>>> entityCaptor =
-                ArgumentCaptor.forClass(HttpEntity.class);
-        verify(restTemplate, times(1))
-                .exchange(
-                        eq(ENDPOINT),
-                        eq(HttpMethod.POST),
-                        entityCaptor.capture(),
-                        eq(String.class));
-        assertThat(entityCaptor.getValue().getHeaders().getFirst("Authorization")).isNull();
+        ArgumentCaptor<HttpHeaders> headersCaptor = ArgumentCaptor.forClass(HttpHeaders.class);
+        verify(httpClient, times(1)).postJson(eq(ENDPOINT), any(), headersCaptor.capture());
+        assertThat(headersCaptor.getValue().getFirst("Authorization")).isNull();
     }
 }

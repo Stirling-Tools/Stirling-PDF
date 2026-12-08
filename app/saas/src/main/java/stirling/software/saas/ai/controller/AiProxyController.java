@@ -1,23 +1,24 @@
 package stirling.software.saas.ai.controller;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
+import org.jboss.resteasy.reactive.RestPath;
+import stirling.software.common.annotations.api.HiddenApi;
 import java.io.InputStream;
 import java.net.http.HttpResponse;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.StreamingResponseBody;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -27,12 +28,13 @@ import stirling.software.saas.ai.service.AiProxyService;
 import stirling.software.saas.payg.cap.RequiresFeature;
 import stirling.software.saas.payg.model.FeatureGate;
 
-@RestController
-@Profile("saas")
-@RequestMapping("/api/v1/ai")
+
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/ai")
 @RequiresFeature(FeatureGate.AI_SUPPORT)
 @Tag(name = "AI")
-@Hidden
+@HiddenApi
 @Slf4j
 public class AiProxyController {
 
@@ -42,106 +44,124 @@ public class AiProxyController {
         this.aiProxyService = aiProxyService;
     }
 
-    @PostMapping("/generate_section")
-    public ResponseEntity<StreamingResponseBody> generateSection(HttpServletRequest request) {
+    @POST
+    @Path("/generate_section")
+    public ResponseEntity<StreamingResponseBody> generateSection(@Context HttpServletRequest request) {
         return proxy("POST", "/api/generate_section", request, false);
     }
 
-    @PostMapping("/generate_all_sections")
-    public ResponseEntity<StreamingResponseBody> generateAllSections(HttpServletRequest request) {
+    @POST
+    @Path("/generate_all_sections")
+    public ResponseEntity<StreamingResponseBody> generateAllSections(@Context HttpServletRequest request) {
         return proxy("POST", "/api/generate_all_sections", request, false);
     }
 
-    @PostMapping("/intent/check")
-    public ResponseEntity<StreamingResponseBody> intentCheck(HttpServletRequest request) {
+    @POST
+    @Path("/intent/check")
+    public ResponseEntity<StreamingResponseBody> intentCheck(@Context HttpServletRequest request) {
         return proxy("POST", "/api/intent/check", request, false);
     }
 
-    @PostMapping("/chat/route")
-    public ResponseEntity<StreamingResponseBody> chatRoute(HttpServletRequest request) {
+    @POST
+    @Path("/chat/route")
+    public ResponseEntity<StreamingResponseBody> chatRoute(@Context HttpServletRequest request) {
         return proxy("POST", "/api/chat/route", request, false);
     }
 
-    @PostMapping("/chat/create-smart-folder")
-    public ResponseEntity<StreamingResponseBody> createSmartFolder(HttpServletRequest request) {
+    @POST
+    @Path("/chat/create-smart-folder")
+    public ResponseEntity<StreamingResponseBody> createSmartFolder(@Context HttpServletRequest request) {
         return proxy("POST", "/api/chat/create-smart-folder", request, false);
     }
 
-    @PostMapping("/chat/info")
-    public ResponseEntity<StreamingResponseBody> chatInfo(HttpServletRequest request) {
+    @POST
+    @Path("/chat/info")
+    public ResponseEntity<StreamingResponseBody> chatInfo(@Context HttpServletRequest request) {
         return proxy("POST", "/api/chat/info", request, false);
     }
 
-    @PostMapping("/pdf/answer")
-    public ResponseEntity<StreamingResponseBody> pdfAnswer(HttpServletRequest request) {
+    @POST
+    @Path("/pdf/answer")
+    public ResponseEntity<StreamingResponseBody> pdfAnswer(@Context HttpServletRequest request) {
         return proxy("POST", "/api/pdf/answer", request, false);
     }
 
-    @PostMapping("/progressive_render")
-    public ResponseEntity<StreamingResponseBody> progressiveRender(HttpServletRequest request) {
+    @POST
+    @Path("/progressive_render")
+    public ResponseEntity<StreamingResponseBody> progressiveRender(@Context HttpServletRequest request) {
         return proxy("POST", "/api/progressive_render", request, false);
     }
 
-    @GetMapping("/versions/{userId}")
-    public ResponseEntity<StreamingResponseBody> versions(
-            @PathVariable("userId") String userId, HttpServletRequest request) {
+    @GET
+    @Path("/versions/{userId}")
+    public ResponseEntity<StreamingResponseBody> versions(@RestPath String userId,
+            @Context HttpServletRequest request) {
         return proxy("GET", "/api/versions/" + userId, request, false);
     }
 
-    @GetMapping("/style/{userId}")
-    public ResponseEntity<StreamingResponseBody> style(
-            @PathVariable("userId") String userId, HttpServletRequest request) {
+    @GET
+    @Path("/style/{userId}")
+    public ResponseEntity<StreamingResponseBody> style(@RestPath String userId,
+            @Context HttpServletRequest request) {
         return proxy("GET", "/api/style/" + userId, request, false);
     }
 
-    @PostMapping("/style/{userId}")
-    public ResponseEntity<StreamingResponseBody> updateStyle(
-            @PathVariable("userId") String userId, HttpServletRequest request) {
+    @POST
+    @Path("/style/{userId}")
+    public ResponseEntity<StreamingResponseBody> updateStyle(@RestPath String userId,
+            @Context HttpServletRequest request) {
         return proxy("POST", "/api/style/" + userId, request, false);
     }
 
-    @PostMapping("/import_template")
-    public ResponseEntity<StreamingResponseBody> importTemplate(HttpServletRequest request) {
+    @POST
+    @Path("/import_template")
+    public ResponseEntity<StreamingResponseBody> importTemplate(@Context HttpServletRequest request) {
         return proxy("POST", "/api/import_template", request, false);
     }
 
-    @PostMapping("/edit/sessions")
-    public ResponseEntity<StreamingResponseBody> createEditSession(HttpServletRequest request) {
+    @POST
+    @Path("/edit/sessions")
+    public ResponseEntity<StreamingResponseBody> createEditSession(@Context HttpServletRequest request) {
         return proxy("POST", "/api/edit/sessions", request, false);
     }
 
-    @PostMapping("/edit/sessions/{sessionId}/messages")
-    public ResponseEntity<StreamingResponseBody> editSessionMessage(
-            @PathVariable("sessionId") String sessionId, HttpServletRequest request) {
+    @POST
+    @Path("/edit/sessions/{sessionId}/messages")
+    public ResponseEntity<StreamingResponseBody> editSessionMessage(@RestPath String sessionId,
+            @Context HttpServletRequest request) {
         return proxy("POST", "/api/edit/sessions/" + sessionId + "/messages", request, false);
     }
 
-    @PostMapping("/edit/sessions/{sessionId}/attachments")
-    public ResponseEntity<StreamingResponseBody> editSessionAttachment(
-            @PathVariable("sessionId") String sessionId, HttpServletRequest request) {
+    @POST
+    @Path("/edit/sessions/{sessionId}/attachments")
+    public ResponseEntity<StreamingResponseBody> editSessionAttachment(@RestPath String sessionId,
+            @Context HttpServletRequest request) {
         return proxy("POST", "/api/edit/sessions/" + sessionId + "/attachments", request, false);
     }
 
-    @PostMapping(
-            value = "/edit/sessions/{sessionId}/run",
-            produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public ResponseEntity<StreamingResponseBody> runEditSession(
-            @PathVariable("sessionId") String sessionId, HttpServletRequest request) {
+    @POST
+    @Path("/edit/sessions/{sessionId}/run")
+    @Produces(MediaType.TEXT_EVENT_STREAM_VALUE)
+    public ResponseEntity<StreamingResponseBody> runEditSession(@RestPath String sessionId,
+            @Context HttpServletRequest request) {
         return proxy("POST", "/api/edit/sessions/" + sessionId + "/run", request, true);
     }
 
-    @GetMapping("/pdf-editor/document")
-    public ResponseEntity<StreamingResponseBody> pdfEditorDocument(HttpServletRequest request) {
+    @GET
+    @Path("/pdf-editor/document")
+    public ResponseEntity<StreamingResponseBody> pdfEditorDocument(@Context HttpServletRequest request) {
         return proxy("GET", "/api/pdf-editor/document", request, false);
     }
 
-    @PostMapping("/pdf-editor/upload")
-    public ResponseEntity<StreamingResponseBody> pdfEditorUpload(HttpServletRequest request) {
+    @POST
+    @Path("/pdf-editor/upload")
+    public ResponseEntity<StreamingResponseBody> pdfEditorUpload(@Context HttpServletRequest request) {
         return proxy("POST", "/api/pdf-editor/upload", request, false);
     }
 
-    @GetMapping("/output/**")
-    public ResponseEntity<StreamingResponseBody> output(HttpServletRequest request) {
+    @GET
+    @Path("/output/{path: .*}")
+    public ResponseEntity<StreamingResponseBody> output(@Context HttpServletRequest request) {
         String requestUri = request.getRequestURI();
         String prefix = request.getContextPath() + "/api/v1/ai/output/";
         String path = requestUri.startsWith(prefix) ? requestUri.substring(prefix.length()) : "";

@@ -14,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,7 +25,7 @@ import stirling.software.proprietary.policy.remote.ExpiringTokenCache;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class GoogleTokenProvider {
 

@@ -1,16 +1,13 @@
 package stirling.software.proprietary.accountlink;
 
-import static org.mockito.Mockito.RETURNS_SELF;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistration;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+
+import stirling.software.common.web.mvc.InterceptorRegistration;
+import stirling.software.common.web.mvc.InterceptorRegistry;
 
 class AccountLinkWebMvcConfigTest {
 
@@ -18,13 +15,12 @@ class AccountLinkWebMvcConfigTest {
 
     private final InstanceEntitlementInterceptor interceptor =
             mock(InstanceEntitlementInterceptor.class);
-    private final InterceptorRegistry registry = mock(InterceptorRegistry.class);
+    private final InterceptorRegistry registry = new InterceptorRegistry();
 
-    /** The real registry hands back a registration to chain path patterns onto. */
-    @BeforeEach
-    void stubRegistration() {
-        when(registry.addInterceptor(interceptor))
-                .thenReturn(mock(InterceptorRegistration.class, RETURNS_SELF));
+    private boolean gateRegistered() {
+        return registry.getRegistrations().stream()
+                .map(InterceptorRegistration::getInterceptor)
+                .anyMatch(i -> i == interceptor);
     }
 
     @AfterEach
@@ -36,7 +32,7 @@ class AccountLinkWebMvcConfigTest {
     void aServerRegistersTheGate() {
         new AccountLinkWebMvcConfig(interceptor).addInterceptors(registry);
 
-        verify(registry).addInterceptor(interceptor);
+        assertThat(gateRegistered()).isTrue();
     }
 
     @Test
@@ -45,7 +41,7 @@ class AccountLinkWebMvcConfigTest {
 
         new AccountLinkWebMvcConfig(interceptor).addInterceptors(registry);
 
-        verify(registry, never()).addInterceptor(interceptor);
+        assertThat(gateRegistered()).isFalse();
     }
 
     /** A server can present a desktop-looking client, so only the build property counts. */
@@ -55,6 +51,6 @@ class AccountLinkWebMvcConfigTest {
 
         new AccountLinkWebMvcConfig(interceptor).addInterceptors(registry);
 
-        verify(registry).addInterceptor(interceptor);
+        assertThat(gateRegistered()).isTrue();
     }
 }

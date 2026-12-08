@@ -1,15 +1,16 @@
 package stirling.software.proprietary.security;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+import io.quarkus.scheduler.Scheduled;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.proprietary.security.filter.IPRateLimitingFilter;
 
-@Component
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @RequiredArgsConstructor
 public class RateLimitResetScheduler {
 

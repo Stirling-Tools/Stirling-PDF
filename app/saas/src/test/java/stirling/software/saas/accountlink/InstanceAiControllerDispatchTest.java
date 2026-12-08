@@ -9,43 +9,48 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.lang.reflect.Method;
+import java.lang.reflect.ParameterizedType;
 import java.nio.charset.StandardCharsets;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import jakarta.servlet.http.HttpServletRequest;
+
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.StreamingResponseBody;
+import stirling.software.common.web.StreamingResponseBodyWriter;
 import stirling.software.saas.accountlink.InstanceAiGatewayService.EngineReply;
+import stirling.software.saas.test.MockHttpServletRequest;
 
 /**
- * The gateway through Spring's own dispatch, which picks the response writer from the declared
- * return type; calling the controller directly cannot catch a wrong choice there.
+ * The gateway through the resource methods, checking that every proxy method declares a {@link
+ * StreamingResponseBody} the streaming writer accepts and that the streamed reply arrives intact.
  */
 class InstanceAiControllerDispatchTest {
 
     private InstanceAiGatewayService gateway;
     private InstanceAiUsageService usageService;
-    private MockMvc mvc;
+    private InstanceAiController controller;
 
     @BeforeEach
     void setUp() {
         gateway = mock(InstanceAiGatewayService.class);
         usageService = mock(InstanceAiUsageService.class);
-        mvc =
-                MockMvcBuilders.standaloneSetup(
-                                new InstanceAiController(gateway, usageService, true))
-                        .build();
+        controller = new InstanceAiController(gateway, usageService, true);
+        SecurityContextHolder.getContext().setAuthentication(instance());
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
     }
 
     private static LinkedInstanceAuthenticationToken instance() {
@@ -57,6 +62,41 @@ class InstanceAiControllerDispatchTest {
                 status,
                 contentType,
                 new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    private static HttpServletRequest request(String method, String uri) {
+        MockHttpServletRequest request = new MockHttpServletRequest(method, uri);
+        int q = uri.indexOf('?');
+        if (q >= 0) {
+            request.setRequestURI(uri.substring(0, q));
+            request.setQueryString(uri.substring(q + 1));
+        }
+        return request;
+    }
+
+    private static String body(ResponseEntity<StreamingResponseBody> response) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        new StreamingResponseBodyWriter()
+                .writeTo(response.getBody(), StreamingResponseBody.class, null, null, null, null, out);
+        return out.toString(StandardCharsets.UTF_8);
+    }
+
+    private static String contentType(ResponseEntity<?> response) {
+        return response.getHeaders().getFirst(HttpHeaders.CONTENT_TYPE);
+    }
+
+    @Test
+    void everyProxyMethodDeclaresAStreamingBodyTheWriterAccepts() {
+        for (Method m : InstanceAiController.class.getDeclaredMethods()) {
+            if (!java.util.Set.of("get", "post", "delete").contains(m.getName())) continue;
+            ParameterizedType type = (ParameterizedType) m.getGenericReturnType();
+            assertThat(type.getRawType()).isEqualTo(ResponseEntity.class);
+            assertThat(type.getActualTypeArguments()[0]).isEqualTo(StreamingResponseBody.class);
+            assertThat(
+                            new StreamingResponseBodyWriter()
+                                    .isWriteable(StreamingResponseBody.class, null, null, null))
+                    .isTrue();
+        }
     }
 
     @Test
@@ -71,20 +111,13 @@ class InstanceAiControllerDispatchTest {
                         eq("alice")))
                 .thenReturn(reply(200, "application/x-ndjson", frames));
 
-        MvcResult started =
-                mvc.perform(
-                                post("/api/v1/instance/ai/api/v1/orchestrator")
-                                        .principal(instance())
-                                        .header("X-User-Id", "alice")
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content("{}"))
-                        .andExpect(request().asyncStarted())
-                        .andReturn();
+        ResponseEntity<StreamingResponseBody> response =
+                controller.post(
+                        request("POST", "/api/v1/instance/ai/api/v1/orchestrator"), "alice", "{}");
 
-        mvc.perform(asyncDispatch(started))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_NDJSON))
-                .andExpect(content().string(frames));
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(contentType(response)).isEqualTo("application/x-ndjson");
+        assertThat(body(response)).isEqualTo(frames);
 
         verify(usageService).recordCall(99L, 42L, "/api/v1/orchestrator");
     }
@@ -94,18 +127,12 @@ class InstanceAiControllerDispatchTest {
         when(gateway.forward(eq("GET"), eq("/health"), isNull(), isNull(), eq(42L), eq("alice")))
                 .thenReturn(reply(200, "application/json", "{\"status\":\"ok\"}"));
 
-        MvcResult started =
-                mvc.perform(
-                                get("/api/v1/instance/ai/health")
-                                        .principal(instance())
-                                        .header("X-User-Id", "alice"))
-                        .andExpect(request().asyncStarted())
-                        .andReturn();
+        ResponseEntity<StreamingResponseBody> response =
+                controller.get(request("GET", "/api/v1/instance/ai/health"), "alice");
 
-        mvc.perform(asyncDispatch(started))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(content().json("{\"status\":\"ok\"}"));
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(contentType(response)).isEqualTo("application/json");
+        assertThat(body(response)).isEqualTo("{\"status\":\"ok\"}");
     }
 
     @Test
@@ -114,18 +141,11 @@ class InstanceAiControllerDispatchTest {
                         eq("POST"), eq("/api/v1/pdf/edit"), isNull(), anyString(), eq(42L), any()))
                 .thenReturn(reply(422, "application/json", "{\"detail\":\"bad plan\"}"));
 
-        MvcResult started =
-                mvc.perform(
-                                post("/api/v1/instance/ai/api/v1/pdf/edit")
-                                        .principal(instance())
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content("{}"))
-                        .andExpect(request().asyncStarted())
-                        .andReturn();
+        ResponseEntity<StreamingResponseBody> response =
+                controller.post(request("POST", "/api/v1/instance/ai/api/v1/pdf/edit"), null, "{}");
 
-        mvc.perform(asyncDispatch(started))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(content().json("{\"detail\":\"bad plan\"}"));
+        assertThat(response.getStatusCode().value()).isEqualTo(422);
+        assertThat(body(response)).isEqualTo("{\"detail\":\"bad plan\"}");
 
         verify(usageService, never()).recordCall(any(), any(), any());
     }
@@ -142,40 +162,29 @@ class InstanceAiControllerDispatchTest {
                         any()))
                 .thenReturn(reply(200, "application/json", "{\"verdict\":\"ok\"}"));
 
-        MvcResult started =
-                mvc.perform(
-                                post("/api/v1/instance/ai/api/v1/ai/math-auditor-agent/deliberate?tolerance=0.01")
-                                        .principal(instance())
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content("{}"))
-                        .andExpect(request().asyncStarted())
-                        .andReturn();
+        ResponseEntity<StreamingResponseBody> response =
+                controller.post(
+                        request(
+                                "POST",
+                                "/api/v1/instance/ai/api/v1/ai/math-auditor-agent/deliberate?tolerance=0.01"),
+                        null,
+                        "{}");
 
-        mvc.perform(asyncDispatch(started))
-                .andExpect(status().isOk())
-                .andExpect(content().json("{\"verdict\":\"ok\"}"));
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(body(response)).isEqualTo("{\"verdict\":\"ok\"}");
 
         verify(usageService).recordCall(99L, 42L, "/api/v1/ai/math-auditor-agent/deliberate");
     }
 
     @Test
     void sharingOffAnswersPlainlyWithoutDiallingTheEngine() throws Exception {
-        MockMvc off =
-                MockMvcBuilders.standaloneSetup(
-                                new InstanceAiController(gateway, usageService, false))
-                        .build();
+        InstanceAiController off = new InstanceAiController(gateway, usageService, false);
 
-        MvcResult started =
-                off.perform(get("/api/v1/instance/ai/health").principal(instance()))
-                        .andExpect(request().asyncStarted())
-                        .andReturn();
+        ResponseEntity<StreamingResponseBody> response =
+                off.get(request("GET", "/api/v1/instance/ai/health"), null);
 
-        MvcResult done =
-                off.perform(asyncDispatch(started))
-                        .andExpect(status().isServiceUnavailable())
-                        .andReturn();
-
-        assertThat(done.getResponse().getContentAsString()).contains("sharing is not enabled");
+        assertThat(response.getStatusCode().value()).isEqualTo(503);
+        assertThat(body(response)).contains("sharing is not enabled");
         verify(gateway, never()).forward(any(), any(), any(), any(), any(), any());
     }
 }

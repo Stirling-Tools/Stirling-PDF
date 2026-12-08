@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.AbstractPlatformTransactionManager;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
-import org.springframework.transaction.support.DefaultTransactionStatus;
-import org.springframework.transaction.support.TransactionTemplate;
+
+import jakarta.transaction.Status;
+import jakarta.transaction.Transaction;
+import jakarta.transaction.TransactionManager;
+
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionTemplate;
+import stirling.software.proprietary.data.support.JtaPlatformTransactionManager;
 
 /**
  * Verifies finding #18 (acceptInvitation transactional boundary) end-to-end.
@@ -115,26 +117,55 @@ class AcceptInvitationTxnTest {
     }
 
     private static TransactionTemplate newTemplate(AtomicInteger commits, AtomicInteger rollbacks) {
-        PlatformTransactionManager tm =
-                new AbstractPlatformTransactionManager() {
+        // Counting JTA manager behind the production JtaPlatformTransactionManager
+        TransactionManager jta =
+                new TransactionManager() {
+                    private int status = Status.STATUS_NO_TRANSACTION;
+
                     @Override
-                    protected Object doGetTransaction() {
-                        return new Object();
+                    public void begin() {
+                        status = Status.STATUS_ACTIVE;
                     }
 
                     @Override
-                    protected void doBegin(Object tx, TransactionDefinition def) {}
-
-                    @Override
-                    protected void doCommit(DefaultTransactionStatus status) {
+                    public void commit() {
                         commits.incrementAndGet();
+                        status = Status.STATUS_NO_TRANSACTION;
                     }
 
                     @Override
-                    protected void doRollback(DefaultTransactionStatus status) {
+                    public void rollback() {
                         rollbacks.incrementAndGet();
+                        status = Status.STATUS_NO_TRANSACTION;
                     }
+
+                    @Override
+                    public void setRollbackOnly() {
+                        status = Status.STATUS_MARKED_ROLLBACK;
+                    }
+
+                    @Override
+                    public int getStatus() {
+                        return status;
+                    }
+
+                    @Override
+                    public Transaction getTransaction() {
+                        return null;
+                    }
+
+                    @Override
+                    public void setTransactionTimeout(int seconds) {}
+
+                    @Override
+                    public Transaction suspend() {
+                        return null;
+                    }
+
+                    @Override
+                    public void resume(Transaction tobj) {}
                 };
-        return new TransactionTemplate(tm, new DefaultTransactionDefinition());
+        PlatformTransactionManager tm = new JtaPlatformTransactionManager(jta);
+        return new TransactionTemplate(tm);
     }
 }

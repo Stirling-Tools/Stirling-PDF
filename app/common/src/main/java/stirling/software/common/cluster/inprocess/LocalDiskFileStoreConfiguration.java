@@ -1,11 +1,14 @@
 package stirling.software.common.cluster.inprocess;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import io.quarkus.arc.DefaultBean;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.cluster.FileStore;
 
 /**
@@ -13,7 +16,7 @@ import stirling.software.common.cluster.FileStore;
  * cluster.artifactStore=local} (the default; {@code matchIfMissing=true}). The S3 artifact-store
  * supplies its own bean when {@code cluster.artifactStore=s3}.
  */
-@Configuration
+@ApplicationScoped
 @ConditionalOnProperty(
         prefix = "cluster",
         name = "artifactStore",
@@ -21,9 +24,12 @@ import stirling.software.common.cluster.FileStore;
         matchIfMissing = true)
 public class LocalDiskFileStoreConfiguration {
 
-    @Bean
-    @ConditionalOnMissingBean
-    public FileStore fileStore(@Value("${stirling.tempDir:/tmp/stirling-files}") String tempDir) {
+    @Produces
+    @Singleton
+    @DefaultBean
+    public FileStore fileStore(
+            @ConfigProperty(name = "stirling.tempDir", defaultValue = "/tmp/stirling-files")
+                    String tempDir) {
         return new LocalDiskFileStore(tempDir);
     }
 }

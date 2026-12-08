@@ -15,9 +15,11 @@ import org.apache.pdfbox.filter.DecodeOptions;
 import org.apache.pdfbox.filter.DecodeResult;
 import org.apache.pdfbox.filter.Filter;
 import org.apache.pdfbox.filter.FilterFactory;
-import org.springframework.stereotype.Component;
+
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -33,7 +35,8 @@ import lombok.extern.slf4j.Slf4j;
  * request: a page drawing one stream many times decodes it many times.
  */
 @Slf4j
-@Component
+@Startup
+@ApplicationScoped
 public class DecodedStreamLimit {
 
     @PostConstruct

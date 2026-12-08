@@ -39,17 +39,17 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Gap coverage for {@link UnlockPDFFormsController}: the locked-field flag clearing, /Lock removal,
@@ -143,7 +143,7 @@ class UnlockPDFFormsControllerMoreTest {
     private static PDFFile request(byte[] pdf) {
         PDFFile file = new PDFFile();
         file.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "form.pdf", MediaType.APPLICATION_PDF_VALUE, pdf));
         return file;
     }

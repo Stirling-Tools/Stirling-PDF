@@ -1,11 +1,9 @@
 package stirling.software.saas.payg.filter;
 
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
+import stirling.software.common.web.mvc.InterceptorRegistry;
+import stirling.software.common.web.mvc.WebMvcConfigurer;
 
 import lombok.RequiredArgsConstructor;
 
@@ -15,29 +13,20 @@ import stirling.software.saas.payg.entitlement.EntitlementGuard;
  * Wires the PAYG filter + interceptor into Spring MVC. Two registrations:
  *
  * <ul>
- *   <li>{@link PaygResponseBodyWrapperFilter} as a Servlet filter — registered with no explicit
- *       order so it sits at the end of the Spring filter chain (after all security filters). Pure
- *       response-wrapping plumbing.
+ *   <li>{@link PaygResponseBodyWrapperFilter} as a Servlet filter - a CDI filter bean with no
+ *       explicit order, so it sits at the end of the filter chain (after all security filters) and
+ *       limits itself to {@code /api/*}. Pure response-wrapping plumbing.
  *   <li>{@link PaygChargeInterceptor} as a Spring MVC interceptor — intercepts {@code /api/**} with
  *       admin/info/health exclusions.
  * </ul>
  */
-@Configuration
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class PaygWebMvcConfig implements WebMvcConfigurer {
 
     private final PaygChargeInterceptor paygChargeInterceptor;
     private final EntitlementGuard entitlementGuard;
-
-    @Bean
-    public FilterRegistrationBean<PaygResponseBodyWrapperFilter>
-            paygResponseBodyWrapperFilterRegistration(PaygResponseBodyWrapperFilter filter) {
-        FilterRegistrationBean<PaygResponseBodyWrapperFilter> reg =
-                new FilterRegistrationBean<>(filter);
-        reg.addUrlPatterns("/api/*");
-        return reg;
-    }
 
     /**
      * The {@code PaygChargeInterceptor} runs after the {@link #ENTITLEMENT_GUARD_ORDER guard}, so

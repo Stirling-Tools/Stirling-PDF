@@ -35,16 +35,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.SplitPdfByChaptersRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -125,8 +125,8 @@ class SplitPdfByChaptersControllerTest {
     @DisplayName("Should split PDF by chapters")
     void shouldSplitByChapters() throws Exception {
         byte[] pdfBytes = createPdfWithBookmarks(6, "Chapter 1", "Chapter 2", "Chapter 3");
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfByChaptersRequest request = new SplitPdfByChaptersRequest();
@@ -147,8 +147,8 @@ class SplitPdfByChaptersControllerTest {
     @DisplayName("Should split PDF by chapters with duplicates allowed")
     void shouldSplitByChaptersWithDuplicates() throws Exception {
         byte[] pdfBytes = createPdfWithBookmarks(4, "Chapter 1", "Chapter 2");
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfByChaptersRequest request = new SplitPdfByChaptersRequest();
@@ -169,8 +169,8 @@ class SplitPdfByChaptersControllerTest {
     @DisplayName("Should throw for negative bookmark level")
     void shouldThrowForNegativeBookmarkLevel() throws Exception {
         byte[] pdfBytes = createPdfWithBookmarks(2, "Ch1");
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfByChaptersRequest request = new SplitPdfByChaptersRequest();
@@ -191,8 +191,8 @@ class SplitPdfByChaptersControllerTest {
             doc.save(pdfPath.toFile());
             byte[] pdfBytes = Files.readAllBytes(pdfPath);
 
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
             SplitPdfByChaptersRequest request = new SplitPdfByChaptersRequest();
@@ -209,8 +209,8 @@ class SplitPdfByChaptersControllerTest {
     @DisplayName("Should split single chapter PDF")
     void shouldSplitSingleChapter() throws Exception {
         byte[] pdfBytes = createPdfWithBookmarks(3, "Only Chapter");
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfByChaptersRequest request = new SplitPdfByChaptersRequest();
@@ -231,8 +231,8 @@ class SplitPdfByChaptersControllerTest {
     @DisplayName("Should split with metadata included")
     void shouldSplitWithMetadata() throws Exception {
         byte[] pdfBytes = createPdfWithBookmarks(4, "Chapter 1", "Chapter 2");
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfByChaptersRequest request = new SplitPdfByChaptersRequest();
@@ -256,8 +256,8 @@ class SplitPdfByChaptersControllerTest {
     @DisplayName("Should handle bookmark level 0")
     void shouldHandleBookmarkLevel0() throws Exception {
         byte[] pdfBytes = createPdfWithBookmarks(6, "Part 1", "Part 2", "Part 3");
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfByChaptersRequest request = new SplitPdfByChaptersRequest();
@@ -278,8 +278,8 @@ class SplitPdfByChaptersControllerTest {
     @DisplayName("Should handle many chapters")
     void shouldHandleManyChapters() throws Exception {
         byte[] pdfBytes = createPdfWithBookmarks(10, "Ch1", "Ch2", "Ch3", "Ch4", "Ch5");
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SplitPdfByChaptersRequest request = new SplitPdfByChaptersRequest();

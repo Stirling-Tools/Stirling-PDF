@@ -10,7 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpServletResponse;
+import stirling.software.saas.test.MockHttpServletResponse;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.TempFileManager;

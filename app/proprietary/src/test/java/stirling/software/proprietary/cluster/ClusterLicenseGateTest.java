@@ -13,10 +13,16 @@ import org.junit.jupiter.api.Test;
 class ClusterLicenseGateTest {
 
     private void injectRunningProOrHigher(ClusterLicenseGate gate, Boolean value) throws Exception {
-        Field f = ClusterLicenseGate.class.getDeclaredField("runningProOrHigher");
+        // The flag is an optional named Boolean bean now; null means unpublished
+        Field f = ClusterLicenseGate.class.getDeclaredField("runningProOrHigherInstance");
         f.setAccessible(true);
-        f.set(gate, value);
-        org.springframework.test.util.ReflectionTestUtils.setField(
+        f.set(
+                gate,
+                value == null
+                        ? stirling.software.common.util.Beans.empty()
+                        : stirling.software.proprietary.testsupport.forkc.TestBeans.instance(
+                                Boolean.class, value));
+        stirling.software.proprietary.testsupport.ReflectionTestUtils.setField(
                 gate,
                 "licenseChecker",
                 org.mockito.Mockito.mock(
@@ -43,7 +49,8 @@ class ClusterLicenseGateTest {
                         stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker
                                 .class);
         org.mockito.Mockito.when(checker.isTeamOfflineExpired()).thenReturn(true);
-        org.springframework.test.util.ReflectionTestUtils.setField(gate, "licenseChecker", checker);
+        stirling.software.proprietary.testsupport.ReflectionTestUtils.setField(
+                gate, "licenseChecker", checker);
         assertDoesNotThrow(() -> invokeVerify(gate));
     }
 

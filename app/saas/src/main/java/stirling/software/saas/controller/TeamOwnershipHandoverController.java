@@ -1,9 +1,11 @@
 package stirling.software.saas.controller;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import org.jboss.resteasy.reactive.RestPath;
+import stirling.software.common.security.PreAuthorize;
+import stirling.software.common.security.Authentication;
 
 import lombok.RequiredArgsConstructor;
 
@@ -13,9 +15,10 @@ import stirling.software.saas.service.SaasOwnershipHandoverService;
 import stirling.software.saas.util.AuthenticationUtils;
 
 /** Uses the same team-scoped handover checks as a linked server, with human authentication. */
-@RestController
-@Profile("saas")
-@RequestMapping("/api/v1/team/{teamId}/ownership")
+
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/team/{teamId}/ownership")
 @RequiredArgsConstructor
 public class TeamOwnershipHandoverController {
     private final SaasOwnershipHandoverService handovers;
@@ -23,16 +26,20 @@ public class TeamOwnershipHandoverController {
 
     public record Request(String email, Long expectedLeaderId) {}
 
-    @PostMapping("/status")
+    @POST
+    @Path("/status")
     @PreAuthorize("@teamSecurity.isTeamMember(#teamId)")
-    public CloudOwnershipStatus status(@PathVariable Long teamId, @RequestBody Request request) {
+    public CloudOwnershipStatus status(@RestPath Long teamId,
+            Request request) {
         return handovers.status(teamId, request.email());
     }
 
-    @PostMapping("/transfer")
+    @POST
+    @Path("/transfer")
     @PreAuthorize("@teamSecurity.isTeamMember(#teamId)")
-    public CloudOwnershipStatus transfer(
-            @PathVariable Long teamId, @RequestBody Request request, Authentication auth) {
+    public CloudOwnershipStatus transfer(@RestPath Long teamId,
+            Request request) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         return handovers.change(
                 teamId,
                 request.email(),

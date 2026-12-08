@@ -9,13 +9,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
-
 import io.github.pixee.security.Filenames;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -24,8 +21,12 @@ import stirling.software.common.pdf.MarkdownBlock;
 import stirling.software.common.pdf.MarkdownBlocks;
 import stirling.software.common.pdf.PdfMarkdownExtractor;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 import stirling.software.proprietary.model.docparse.DocChunk;
@@ -45,7 +46,7 @@ import tools.jackson.databind.ObjectMapper;
  * for the whole document, so concurrent ingests queue behind each other and behind /pdf/markdown.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 public class DocParseService {
 
     private static final String INGEST_ENDPOINT = "/api/v1/docparse/ingest";
@@ -65,14 +66,14 @@ public class DocParseService {
             ApplicationProperties applicationProperties,
             ObjectMapper objectMapper,
             FileIdStrategy fileIdStrategy,
-            @Autowired(required = false) UserServiceInterface userService) {
+            Instance<UserServiceInterface> userService) {
         this.aiEngineClient = aiEngineClient;
         this.markdownExtractor = markdownExtractor;
         this.tempFileManager = tempFileManager;
         this.applicationProperties = applicationProperties;
         this.objectMapper = objectMapper;
         this.fileIdStrategy = fileIdStrategy;
-        this.userService = userService;
+        this.userService = Beans.getIfAvailable(userService);
     }
 
     /** Throws 503 when the docparse.enabled master switch is off. */

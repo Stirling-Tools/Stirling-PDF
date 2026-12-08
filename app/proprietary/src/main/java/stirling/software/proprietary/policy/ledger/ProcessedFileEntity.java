@@ -2,8 +2,6 @@ package stirling.software.proprietary.policy.ledger;
 
 import java.io.Serializable;
 
-import org.springframework.data.domain.Persistable;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -17,6 +15,8 @@ import jakarta.persistence.Transient;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import stirling.software.proprietary.data.Persistable;
 
 /**
  * One processed-file ledger row: the version a policy last settled a file at, and where it is in

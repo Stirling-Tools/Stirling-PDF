@@ -20,16 +20,15 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.MessageSource;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.transaction.support.TransactionSynchronizationUtils;
 
+import stirling.software.common.i18n.MessageSource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
 import stirling.software.common.model.exception.UnsupportedProviderException;
+import stirling.software.common.security.PasswordEncoder;
 import stirling.software.proprietary.access.repository.ResourceGrantRepository;
+import stirling.software.proprietary.data.TransactionSynchronization;
+import stirling.software.proprietary.data.TransactionSynchronizationManager;
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.repository.ToolChainStatRepository;
 import stirling.software.proprietary.repository.ToolUsageStatRepository;
@@ -89,7 +88,7 @@ class UserServiceTest {
     @Mock private ToolChainStatRepository toolChainStatRepository;
 
     @Mock
-    private org.springframework.beans.factory.ObjectProvider<
+    private jakarta.enterprise.inject.Instance<
                     stirling.software.proprietary.service.UserLicenseSettingsService>
             licenseSettingsService;
 
@@ -104,22 +103,22 @@ class UserServiceTest {
         owner.setUsername("owner");
         owner.addAuthority(new Authority(Role.ADMIN.getRoleId(), owner));
         doThrow(
-                        new org.springframework.web.server.ResponseStatusException(
-                                org.springframework.http.HttpStatus.BAD_REQUEST))
+                        new stirling.software.common.web.ResponseStatusException(
+                                stirling.software.common.web.HttpStatus.BAD_REQUEST))
                 .when(orgOwnerService)
                 .protect(eq(1L), anyBoolean());
         assertThrows(
-                org.springframework.web.server.ResponseStatusException.class,
+                stirling.software.common.web.ResponseStatusException.class,
                 () -> userService.changeRole(owner, Role.USER.getRoleId()));
         assertThrows(
-                org.springframework.web.server.ResponseStatusException.class,
+                stirling.software.common.web.ResponseStatusException.class,
                 () -> userService.changeUserEnabled(owner, false));
         assertThrows(
-                org.springframework.web.server.ResponseStatusException.class,
+                stirling.software.common.web.ResponseStatusException.class,
                 () -> userService.changePassword(owner, "replacement"));
         when(userRepository.findByUsernameIgnoreCase("owner")).thenReturn(Optional.of(owner));
         assertThrows(
-                org.springframework.web.server.ResponseStatusException.class,
+                stirling.software.common.web.ResponseStatusException.class,
                 () -> userService.deleteUser("owner"));
         verify(userRepository, never()).save(any());
         verify(userRepository, never()).delete(any());
@@ -215,7 +214,10 @@ class UserServiceTest {
     void saveUserCore_atLimit_refusesAndDoesNotPersist() {
         stirling.software.proprietary.service.UserLicenseSettingsService settings =
                 mock(stirling.software.proprietary.service.UserLicenseSettingsService.class);
-        when(licenseSettingsService.getIfAvailable()).thenReturn(settings);
+        stirling.software.proprietary.testsupport.forkc.TestBeans.stubAvailable(
+                licenseSettingsService,
+                stirling.software.proprietary.service.UserLicenseSettingsService.class,
+                settings);
         when(settings.calculateMaxAllowedUsers()).thenReturn(100);
         when(userRepository.count()).thenReturn(100L);
         when(userRepository.findByUsernameIgnoreCase(Role.INTERNAL_API_USER.getRoleId()))
@@ -513,10 +515,10 @@ class UserServiceTest {
             }
             verify(databaseService, never()).exportDatabase();
             if (commit) {
-                TransactionSynchronizationUtils.triggerAfterCommit();
+                stirling.software.proprietary.testsupport.forkc.TxSync.triggerAfterCommit();
                 verify(databaseService).exportDatabase();
             } else {
-                TransactionSynchronizationUtils.triggerAfterCompletion(
+                stirling.software.proprietary.testsupport.forkc.TxSync.triggerAfterCompletion(
                         TransactionSynchronization.STATUS_ROLLED_BACK);
                 verify(databaseService, never()).exportDatabase();
             }
@@ -551,7 +553,7 @@ class UserServiceTest {
             verify(userRepository).save(any(User.class));
             verify(databaseService, never()).exportDatabase();
 
-            TransactionSynchronizationUtils.triggerAfterCommit();
+            stirling.software.proprietary.testsupport.forkc.TxSync.triggerAfterCommit();
             verify(databaseService).exportDatabase();
         } finally {
             TransactionSynchronizationManager.clearSynchronization();

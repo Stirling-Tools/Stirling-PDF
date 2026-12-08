@@ -35,32 +35,31 @@ class SimpleSchemaGeneratorTest {
 
         @jakarta.validation.constraints.NotBlank String title;
 
-        @io.swagger.v3.oas.annotations.media.Schema(format = "password")
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(format = "password")
         String password;
 
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(
                 description = "Stamp opacity",
                 defaultValue = "0.5",
                 minimum = "0",
                 maximum = "1")
         float opacity;
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                allowableValues = {"small", "medium", "large"},
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(
+                enumeration = {"small", "medium", "large"},
                 defaultValue = "medium",
-                requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED)
+                required = true)
         String customMargin;
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED)
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true)
         String stampText;
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                allowableValues = {"1", "2", "3"},
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(
+                enumeration = {"1", "2", "3"},
                 defaultValue = "2")
         int position;
 
-        @io.swagger.v3.oas.annotations.media.Schema(hidden = true)
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(hidden = true)
         String internalOnly;
     }
 
@@ -80,7 +79,7 @@ class SimpleSchemaGeneratorTest {
 
         Set<String> required = new HashSet<>();
         schema.get("required").forEach(n -> required.add(n.asText()));
-        assertTrue(required.contains("stampText"), "requiredMode REQUIRED -> required");
+        assertTrue(required.contains("stampText"), "required = true -> required");
         assertFalse(required.contains("customMargin"), "a field with a default is never required");
     }
 
@@ -91,19 +90,20 @@ class SimpleSchemaGeneratorTest {
 
     @SuppressWarnings("unused")
     static class DocumentedRequest {
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(
                 description = "The PKCS12 keystore (required for PKCS12)")
-        org.springframework.web.multipart.MultipartFile p12File;
+        stirling.software.common.web.MultipartFile p12File;
 
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(
                 description = "How to sort",
                 implementation = Mode.class)
         String customMode;
 
-        @io.swagger.v3.oas.annotations.media.Schema(defaultValue = "[\"eng\"]")
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(defaultValue = "[\"eng\"]")
         java.util.List<String> languages;
 
-        @io.swagger.v3.oas.annotations.media.Schema(example = "[{\\\"title\\\":\\\"A\\\"}]")
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(
+                example = "[{\\\"title\\\":\\\"A\\\"}]")
         String bookmarkData;
     }
 
@@ -153,14 +153,15 @@ class SimpleSchemaGeneratorTest {
     @SuppressWarnings("unused")
     static class ParamsController {
         public void handle(
-                @org.springframework.web.bind.annotation.RequestParam("fileInput")
-                        org.springframework.web.multipart.MultipartFile file,
-                @io.swagger.v3.oas.annotations.Parameter(description = "What to write")
-                        @org.springframework.web.bind.annotation.RequestParam("prompt")
+                @org.jboss.resteasy.reactive.RestForm("fileInput")
+                        stirling.software.common.web.MultipartFile file,
+                @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(
+                                description = "What to write")
+                        @org.jboss.resteasy.reactive.RestForm("prompt")
+                        @jakarta.validation.constraints.NotNull
                         String prompt,
-                @org.springframework.web.bind.annotation.RequestParam(
-                                value = "tolerance",
-                                defaultValue = "0.01")
+                @org.jboss.resteasy.reactive.RestForm("tolerance")
+                        @jakarta.ws.rs.DefaultValue("0.01")
                         java.math.BigDecimal tolerance) {}
     }
 
@@ -170,7 +171,7 @@ class SimpleSchemaGeneratorTest {
                 gen.forRequestParams(
                         ParamsController.class.getMethod(
                                 "handle",
-                                org.springframework.web.multipart.MultipartFile.class,
+                                stirling.software.common.web.MultipartFile.class,
                                 String.class,
                                 java.math.BigDecimal.class));
 
@@ -186,18 +187,15 @@ class SimpleSchemaGeneratorTest {
     @SuppressWarnings("unused")
     static class FormController {
         public void fill(
-                @org.springframework.web.bind.annotation.RequestParam("file")
-                        org.springframework.web.multipart.MultipartFile file,
-                @io.swagger.v3.oas.annotations.Parameter(
+                @org.jboss.resteasy.reactive.RestForm("file")
+                        stirling.software.common.web.MultipartFile file,
+                @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(
                                 description = "JSON object of field-value pairs to apply",
                                 example = "{\"field\":\"value\"}")
-                        @org.springframework.web.bind.annotation.RequestPart(
-                                value = "data",
-                                required = false)
+                        @org.jboss.resteasy.reactive.RestForm("data")
                         byte[] values,
-                @org.springframework.web.bind.annotation.RequestParam(
-                                value = "flatten",
-                                defaultValue = "false")
+                @org.jboss.resteasy.reactive.RestForm("flatten")
+                        @jakarta.ws.rs.DefaultValue("false")
                         boolean flatten) {}
     }
 
@@ -207,7 +205,7 @@ class SimpleSchemaGeneratorTest {
                 gen.forRequestParams(
                         FormController.class.getMethod(
                                 "fill",
-                                org.springframework.web.multipart.MultipartFile.class,
+                                stirling.software.common.web.MultipartFile.class,
                                 byte[].class,
                                 boolean.class));
         ObjectNode props = (ObjectNode) schema.get("properties");

@@ -5,13 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.catalog.McpToolCatalog;
@@ -53,11 +55,11 @@ class CategoryToolDispatchTest {
         when(catalog.findByOperationId("compress-pdf")).thenReturn(Optional.of(meta));
         when(catalog.enabledOps(OperationCategory.MISC)).thenReturn(List.of(meta));
         @SuppressWarnings("unchecked")
-        ObjectProvider<McpToolCatalog> catalogProvider = mock(ObjectProvider.class);
-        when(catalogProvider.getIfAvailable()).thenReturn(catalog);
+        Instance<McpToolCatalog> catalogProvider = mock(Instance.class);
+        stubAvailable(catalogProvider, catalog);
         @SuppressWarnings("unchecked")
-        ObjectProvider<McpOperationExecutor> executorProvider = mock(ObjectProvider.class);
-        when(executorProvider.getIfAvailable()).thenReturn(executor);
+        Instance<McpOperationExecutor> executorProvider = mock(Instance.class);
+        stubAvailable(executorProvider, executor);
         return new StirlingMiscTool(mapper, catalogProvider, executorProvider);
     }
 

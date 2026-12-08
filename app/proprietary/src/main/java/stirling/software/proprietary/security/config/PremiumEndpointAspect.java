@@ -1,13 +1,13 @@
 package stirling.software.proprietary.security.config;
 
-import org.aspectj.lang.ProceedingJoinPoint;
-import org.aspectj.lang.annotation.Around;
-import org.aspectj.lang.annotation.Aspect;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.annotation.Priority;
+import jakarta.interceptor.AroundInvoke;
+import jakarta.interceptor.Interceptor;
+import jakarta.interceptor.InvocationContext;
 
 import stirling.software.common.service.LicenseServiceInterface;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 
 /**
  * Refuses {@code @PremiumEndpoint} work below Server.
@@ -18,8 +18,9 @@ import stirling.software.common.service.LicenseServiceInterface;
  * plan bought or cancelled under it. A snapshot grants a cancelled plan until someone restarts, and
  * the customer who stopped paying has no reason to.
  */
-@Aspect
-@Component
+@PremiumEndpoint
+@Interceptor
+@Priority(Interceptor.Priority.PLATFORM_AFTER + 803) // innermost, like an unordered Spring aspect
 public class PremiumEndpointAspect {
 
     private final LicenseServiceInterface licenseService;
@@ -28,9 +29,8 @@ public class PremiumEndpointAspect {
         this.licenseService = licenseService;
     }
 
-    @Around(
-            "@annotation(stirling.software.proprietary.security.config.PremiumEndpoint) || @within(stirling.software.proprietary.security.config.PremiumEndpoint)")
-    public Object checkPremiumAccess(ProceedingJoinPoint joinPoint) throws Throwable {
+    @AroundInvoke
+    public Object checkPremiumAccess(InvocationContext joinPoint) throws Exception {
         if (!licenseService.isRunningProOrHigher()) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "This endpoint requires a Server or Enterprise license");

@@ -3,20 +3,22 @@ package stirling.software.proprietary.controller.api;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestQuery;
 
-import io.swagger.v3.oas.annotations.Operation;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.common.annotations.api.ProprietaryUiDataApi;
+import stirling.software.common.annotations.OptionalBean;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.service.ToolRecommendationService;
 import stirling.software.proprietary.service.ToolRecommendationService.ToolRecommendation;
 import stirling.software.proprietary.service.ToolRecommendationService.ToolWorkflow;
@@ -32,13 +34,39 @@ import stirling.software.proprietary.service.ToolUsageTrackingService;
  * bought would be per-browser anyway - which is what the curated list already gives for free.
  */
 @Slf4j
-@ProprietaryUiDataApi
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/proprietary/ui-data")
+@Tag(
+        name = "Proprietary UI Data",
+        description =
+                """
+                Enterprise user interface data services for commercial deployments and advanced business features.
+
+                This endpoint group provides enhanced data services for commercial and enterprise features,
+                supporting advanced business workflows and professional-grade functionality.
+
+                Common use cases:
+                • Enterprise-grade dashboards, multi-tenant deployment, and business intelligence
+                • Organizational hierarchy management and commercial feature licensing
+                • Professional support integration and advanced workflow automation
+
+                Business applications:
+                • ERP integration, CRM development, and executive reporting dashboards
+                • Multi-subsidiary management, professional service delivery, and compliance interfaces
+
+                Operational scenarios:
+                • Large-scale deployment management and white-label solution development
+                • Advanced system integration and commercial feature rollout
+
+                Target users: Enterprise administrators, business analysts, and organizations utilizing
+                commercial features and advanced business capabilities.
+                """)
 @RequiredArgsConstructor
 public class ToolRecommendationController {
 
     private final ToolUsageTrackingService trackingService;
     private final ToolRecommendationService recommendationService;
-    private final Optional<UserServiceInterface> userService;
+    @OptionalBean private final Optional<UserServiceInterface> userService;
 
     public record RecommendationsResponse(List<ToolRecommendation> recommendations) {}
 
@@ -50,7 +78,8 @@ public class ToolRecommendationController {
      */
     public record UsageRequest(String toolKey, List<List<String>> priorChains) {}
 
-    @GetMapping("/tool-recommendations")
+    @GET
+    @Path("/tool-recommendations")
     @Operation(
             summary = "Get recommended tools",
             description =
@@ -59,8 +88,7 @@ public class ToolRecommendationController {
                             + " current tool. Answers 501 when the install records no usage, or"
                             + " when login is disabled and there is no user to rank for.")
     public ResponseEntity<RecommendationsResponse> getRecommendations(
-            @RequestParam(value = "currentTool", required = false) String currentTool,
-            @RequestParam(value = "limit", defaultValue = "6") int limit) {
+            @RestQuery String currentTool, @RestQuery @DefaultValue("6") int limit) {
         String principal = currentPrincipal();
         if (principal == null || !trackingService.isRecordingEnabled()) {
             return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
@@ -77,7 +105,8 @@ public class ToolRecommendationController {
         }
     }
 
-    @GetMapping("/tool-recommendations/workflows")
+    @GET
+    @Path("/tool-recommendations/workflows")
     @Operation(
             summary = "Get repeated tool workflows",
             description =
@@ -85,8 +114,7 @@ public class ToolRecommendationController {
                             + " caller's own first, then their team's and the install's. Answers"
                             + " 501 when the install records no usage, or when login is disabled.")
     public ResponseEntity<WorkflowsResponse> getWorkflows(
-            @RequestParam(value = "minLength", defaultValue = "2") int minLength,
-            @RequestParam(value = "limit", defaultValue = "6") int limit) {
+            @RestQuery @DefaultValue("2") int minLength, @RestQuery @DefaultValue("6") int limit) {
         String principal = currentPrincipal();
         if (principal == null || !trackingService.isRecordingEnabled()) {
             return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
@@ -101,14 +129,15 @@ public class ToolRecommendationController {
         }
     }
 
-    @PostMapping("/tool-recommendations/usage")
+    @POST
+    @Path("/tool-recommendations/usage")
     @Operation(
             summary = "Record a completed tool run",
             description =
                     "Safe to call fire-and-forget after every tool completion. priorChains carries"
                             + " what each input document had already been through, so transitions"
                             + " and workflows follow the file rather than the click order.")
-    public ResponseEntity<Void> recordUsage(@RequestBody UsageRequest request) {
+    public ResponseEntity<Void> recordUsage(UsageRequest request) {
         if (request == null || !trackingService.isKnownToolKey(request.toolKey())) {
             return ResponseEntity.badRequest().build();
         }

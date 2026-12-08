@@ -2,12 +2,12 @@ package stirling.software.proprietary.mcp.security;
 
 import java.io.IOException;
 
-import org.springframework.web.filter.OncePerRequestFilter;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import stirling.software.common.web.OncePerRequestFilter;
 
 /**
  * Answers OAuth discovery in API-key mode with an honest 404; a 401 there reads to an OAuth-only

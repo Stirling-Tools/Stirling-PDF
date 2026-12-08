@@ -7,29 +7,27 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
 import stirling.software.proprietary.billing.BillingCategory;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * The local ledger against a real database, so the upsert, the {@code SUM} and the guarded roll
  * actually run. A moveable clock stands in for waiting out a month.
  */
-@DataJpaTest
+@JpaTest
 class FreeTierUsageServiceDbTest {
 
     private static final LocalDateTime T0 = LocalDateTime.of(2026, 1, 31, 9, 30);
 
-    @Autowired private FreeTierPeriodRepository periods;
-    @Autowired private FreeTierUsageCounterRepository counters;
-    @Autowired private MeteredInputSignatureRepository signatures;
-    @Autowired private UsageCounterRepository cloudCounters;
+    @Inject private FreeTierPeriodRepository periods;
+    @Inject private FreeTierUsageCounterRepository counters;
+    @Inject private MeteredInputSignatureRepository signatures;
+    @Inject private UsageCounterRepository cloudCounters;
     @PersistenceContext private EntityManager em;
 
     private final AtomicReference<LocalDateTime> now = new AtomicReference<>(T0);
@@ -251,8 +249,4 @@ class FreeTierUsageServiceDbTest {
     void aZeroGrantLeavesNothingToSpend() {
         assertThat(service(0).balance().remainingUnits()).isZero();
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage
-    static class TestApp {}
 }

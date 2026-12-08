@@ -30,13 +30,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfAnnotationService;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.model.api.ai.comments.PdfCommentEngineResponse;
 import stirling.software.proprietary.model.api.ai.comments.PdfCommentInstruction;
 import stirling.software.proprietary.model.api.ai.comments.TextChunk;
@@ -79,7 +79,7 @@ class PdfCommentAgentOrchestratorTest {
 
     @Test
     void happyPathAppliesValidInstructionsOnCorrectPagesAndReturnsBytes() throws IOException {
-        MockMultipartFile input = pdf("doc.pdf");
+        InMemoryMultipartFile input = pdf("doc.pdf");
         byte[] pdfBytes = twoPagePdfBytes();
         when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(pdfBytes));
@@ -117,7 +117,7 @@ class PdfCommentAgentOrchestratorTest {
 
     @Test
     void unknownChunkIdsAreSkippedButValidOnesApplied() throws IOException {
-        MockMultipartFile input = pdf("doc.pdf");
+        InMemoryMultipartFile input = pdf("doc.pdf");
         byte[] pdfBytes = twoPagePdfBytes();
         when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(pdfBytes));
@@ -148,7 +148,7 @@ class PdfCommentAgentOrchestratorTest {
 
     @Test
     void emptyCommentsListReturnsDocumentWithoutAnnotations() throws IOException {
-        MockMultipartFile input = pdf("doc.pdf");
+        InMemoryMultipartFile input = pdf("doc.pdf");
         byte[] pdfBytes = twoPagePdfBytes();
         when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(pdfBytes));
@@ -175,7 +175,7 @@ class PdfCommentAgentOrchestratorTest {
 
     @Test
     void emptyChunksListThrowsBadRequestAndDoesNotCallEngine() throws IOException {
-        MockMultipartFile input = pdf("doc.pdf");
+        InMemoryMultipartFile input = pdf("doc.pdf");
         byte[] pdfBytes = twoPagePdfBytes();
         when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(pdfBytes));
@@ -191,7 +191,7 @@ class PdfCommentAgentOrchestratorTest {
 
     @Test
     void promptTooLongThrowsBadRequestAndDoesNotCallEngine() throws IOException {
-        MockMultipartFile input = pdf("doc.pdf");
+        InMemoryMultipartFile input = pdf("doc.pdf");
         String tooLong = "x".repeat(4001);
 
         ResponseStatusException ex =
@@ -204,7 +204,7 @@ class PdfCommentAgentOrchestratorTest {
 
     @Test
     void blankPromptThrowsBadRequestAndDoesNotCallEngine() throws IOException {
-        MockMultipartFile input = pdf("doc.pdf");
+        InMemoryMultipartFile input = pdf("doc.pdf");
 
         ResponseStatusException ex =
                 assertThrows(
@@ -218,8 +218,8 @@ class PdfCommentAgentOrchestratorTest {
     // Helpers
     // ---------------------------------------------------------------------
 
-    private static MockMultipartFile pdf(String filename) {
-        return new MockMultipartFile(
+    private static InMemoryMultipartFile pdf(String filename) {
+        return new InMemoryMultipartFile(
                 "fileInput",
                 filename,
                 MediaType.APPLICATION_PDF_VALUE,

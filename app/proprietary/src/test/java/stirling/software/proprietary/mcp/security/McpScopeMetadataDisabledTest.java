@@ -1,28 +1,25 @@
 package stirling.software.proprietary.mcp.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
+import stirling.software.common.configuration.Conditions;
 import stirling.software.common.model.ApplicationProperties;
-import stirling.software.proprietary.mcp.McpAnalytics;
-import stirling.software.proprietary.mcp.McpServerController;
-import stirling.software.proprietary.mcp.McpWidget;
-import stirling.software.proprietary.mcp.tools.DescribeOperationTool;
+import stirling.software.common.security.web.CorsConfigurationSource;
+import stirling.software.proprietary.mcp.oauth.McpOAuthService;
+import stirling.software.proprietary.mcp.oauth.McpTokenMinter;
 import stirling.software.proprietary.security.service.UserService;
+import stirling.software.proprietary.testsupport.MockEnvironment;
+import stirling.software.proprietary.testsupport.forkb.Instances;
+import stirling.software.proprietary.testsupport.forkb.McpFixture;
+import stirling.software.proprietary.testsupport.forkb.ServletHarness;
+import stirling.software.proprietary.testsupport.forkb.TestConfig;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
+import stirling.software.proprietary.testsupport.web.MockHttpServletResponse;
 
 /**
  * Regression test for the protected-resource metadata when {@code mcp.scopes-enabled=false} (the
@@ -31,24 +28,42 @@ import stirling.software.proprietary.security.service.UserService;
  * bounced with {@code invalid_request}, so the metadata must omit them when scopes are not
  * enforced.
  */
-@SpringBootTest(
-        classes = McpScopeMetadataDisabledTest.TestApp.class,
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class McpScopeMetadataDisabledTest {
 
     private static final String ISSUER = "https://test-issuer.example.com";
     private static final String RESOURCE_ID = "http://localhost/mcp";
 
-    @LocalServerPort private int port;
+    // McpSecurityConfig's @ConditionalOnProperty("mcp.enabled") reads config, not the properties
+    // bean.
+    private TestConfig config;
+    private ServletHarness server;
 
-    private final HttpClient http = HttpClient.newHttpClient();
+    @BeforeEach
+    void start() {
+        config = McpFixture.enabled();
+        ApplicationProperties props = new ApplicationProperties();
+        props.getMcp().setEnabled(true);
+        props.getMcp().setScopesEnabled(false);
+        props.getMcp().getAuth().setIssuerUri(ISSUER);
+        // No JWKS fetch happens for the permitAll metadata endpoint, so a placeholder is fine.
+        props.getMcp().getAuth().setJwksUri(ISSUER + "/jwks");
+        props.getMcp().getAuth().setResourceId(RESOURCE_ID);
+        props.getAutomaticallyGenerated().setAppVersion("test");
+        server =
+                new ServletHarness(
+                        new McpSecurityConfig(
+                                props,
+                                mock(UserService.class),
+                                Instances.<CorsConfigurationSource>of(null),
+                                Instances.<McpTokenMinter>of(null),
+                                Instances.<McpOAuthService>of(null),
+                                new MockEnvironment()));
+    }
 
-    // McpSecurityConfig is @ConditionalOnProperty("mcp.enabled"); that condition reads the Spring
-    // Environment, so it must be set here (the ApplicationProperties bean alone is not enough to
-    // register the chain).
-    @DynamicPropertySource
-    static void mcpProperties(DynamicPropertyRegistry registry) {
-        registry.add("mcp.enabled", () -> "true");
+    @AfterEach
+    void stop() {
+        config.close();
+        Conditions.reset();
     }
 
     @Test
@@ -70,44 +85,8 @@ class McpScopeMetadataDisabledTest {
     }
 
     private String getMetadata(String path) throws Exception {
-        HttpRequest request =
-                HttpRequest.newBuilder()
-                        .uri(URI.create("http://localhost:" + port + path))
-                        .GET()
-                        .build();
-        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-        assertThat(response.statusCode()).isEqualTo(200);
-        return response.body();
-    }
-
-    @SpringBootConfiguration
-    @EnableAutoConfiguration
-    @Import({
-        McpSecurityConfig.class,
-        McpServerController.class,
-        McpWidget.class,
-        McpAnalytics.class,
-        DescribeOperationTool.class
-    })
-    static class TestApp {
-
-        @Bean
-        ApplicationProperties applicationProperties() {
-            ApplicationProperties props = new ApplicationProperties();
-            props.getMcp().setEnabled(true);
-            props.getMcp().setScopesEnabled(false);
-            props.getMcp().getAuth().setIssuerUri(ISSUER);
-            // No real JWKS fetch happens for the permitAll metadata endpoint; a placeholder URI is
-            // fine because NimbusJwtDecoder.withJwkSetUri(...) resolves the key set lazily.
-            props.getMcp().getAuth().setJwksUri(ISSUER + "/jwks");
-            props.getMcp().getAuth().setResourceId(RESOURCE_ID);
-            props.getAutomaticallyGenerated().setAppVersion("test");
-            return props;
-        }
-
-        @Bean
-        UserService userService() {
-            return org.mockito.Mockito.mock(UserService.class);
-        }
+        MockHttpServletResponse response = server.send(new MockHttpServletRequest("GET", path));
+        assertThat(response.getStatus()).isEqualTo(200);
+        return response.getContentAsString();
     }
 }

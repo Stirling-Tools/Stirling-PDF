@@ -3,25 +3,28 @@ package stirling.software.proprietary.mcp.files;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.util.HtmlUtils;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestHeader;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
-import io.swagger.v3.oas.annotations.Hidden;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.annotations.api.HiddenApi;
+import stirling.software.common.web.HtmlUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.UserService;
 
@@ -30,9 +33,9 @@ import stirling.software.proprietary.security.service.UserService;
  * user, works once and expires, so no sign-in is needed (see {@link McpUploadLinks}).
  */
 @Slf4j
-@Hidden
-@RestController
-@RequestMapping("/api/v1/mcp/uploads")
+@HiddenApi
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/mcp/uploads")
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpUploadController {
 
@@ -43,15 +46,16 @@ public class McpUploadController {
     private final McpFiles files;
     private final UserService userService;
 
-    public McpUploadController(
-            McpUploadLinks links, McpFiles files, @Lazy UserService userService) {
+    public McpUploadController(McpUploadLinks links, McpFiles files, UserService userService) {
         this.links = links;
         this.files = files;
         this.userService = userService;
     }
 
-    @GetMapping(value = "/{token}", produces = MediaType.TEXT_HTML_VALUE)
-    public ResponseEntity<String> page(@PathVariable String token) {
+    @GET
+    @Path("/{token}")
+    @Produces(MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> page(@RestPath String token) {
         Optional<McpUploadLinks.Uploaded> done = links.done(token);
         if (done.isPresent()) {
             return html(HttpStatus.OK, uploadedPage(done.get()));
@@ -63,11 +67,14 @@ public class McpUploadController {
                 .orElseGet(() -> html(HttpStatus.NOT_FOUND, expiredPage()));
     }
 
-    @PostMapping(value = "/{token}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/{token}")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> upload(
-            @PathVariable String token,
-            @RequestParam("file") MultipartFile file,
-            @RequestHeader(value = "Accept", required = false) String accept) {
+            @RestPath String token,
+            @NotNull @RestForm("file") FileUpload fileUpload,
+            @RestHeader("Accept") String accept) {
+        MultipartFile file = MultipartFiles.of(fileUpload);
         boolean browser = accept != null && accept.contains(MediaType.TEXT_HTML_VALUE);
         Optional<String> owner = links.claim(token);
         User user = owner.flatMap(this::enabledUser).orElse(null);

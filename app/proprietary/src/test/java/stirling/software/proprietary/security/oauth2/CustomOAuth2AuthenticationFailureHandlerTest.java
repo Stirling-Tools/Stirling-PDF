@@ -3,10 +3,11 @@ package stirling.software.proprietary.security.oauth2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-import org.springframework.security.oauth2.core.OAuth2Error;
+
+import stirling.software.common.security.OAuth2AuthenticationException;
+import stirling.software.common.security.OAuth2Error;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
+import stirling.software.proprietary.testsupport.web.MockHttpServletResponse;
 
 class CustomOAuth2AuthenticationFailureHandlerTest {
 

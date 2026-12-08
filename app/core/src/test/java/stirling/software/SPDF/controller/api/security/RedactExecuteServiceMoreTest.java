@@ -37,10 +37,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
-import org.springframework.beans.MutablePropertyValues;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.bind.WebDataBinder;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.PDFText;
 import stirling.software.SPDF.model.api.security.RedactExecuteRequest;
@@ -53,6 +49,8 @@ import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils.ToolFailedException;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.jpdfium.exception.RedactUnverifiableException;
 import stirling.software.jpdfium.redact.PdfRedactor;
 import stirling.software.jpdfium.redact.RedactOptions;
@@ -132,7 +130,8 @@ class RedactExecuteServiceMoreTest {
 
     private RedactExecuteRequest requestFor(byte[] pdfBytes) {
         RedactExecuteRequest req = new RedactExecuteRequest();
-        req.setFileInput(new MockMultipartFile("fileInput", "in.pdf", "application/pdf", pdfBytes));
+        req.setFileInput(
+                new InMemoryMultipartFile("fileInput", "in.pdf", "application/pdf", pdfBytes));
         return req;
     }
 
@@ -241,7 +240,7 @@ class RedactExecuteServiceMoreTest {
             RedactExecuteRequest req = new RedactExecuteRequest();
             // Provide a non-null file so we get past that guard and hit the no-targets guard first.
             req.setFileInput(
-                    new org.springframework.mock.web.MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "fileInput", "x.pdf", "application/pdf", new byte[] {1}));
             assertThatThrownBy(() -> service.execute(req))
                     .isInstanceOf(IllegalArgumentException.class);
@@ -378,10 +377,8 @@ class RedactExecuteServiceMoreTest {
             byte[] pdf = singlePageTextPdf("Order 12345 confirmed");
             factoryReturns(pdf);
             RedactExecuteRequest req = requestFor(pdf);
-            MutablePropertyValues values = new MutablePropertyValues();
-            values.add("regexPatterns[1]", "\\d+");
-            WebDataBinder binder = new WebDataBinder(req);
-            binder.bind(values);
+            // What indexed binding of regexPatterns[1] alone produced: a leading null slot
+            req.setRegexPatterns(java.util.Arrays.asList(null, "\\d+"));
             assertThat(req.getRegexPatterns()).containsExactly(null, "\\d+");
 
             try (TempFile out = service.execute(req)) {

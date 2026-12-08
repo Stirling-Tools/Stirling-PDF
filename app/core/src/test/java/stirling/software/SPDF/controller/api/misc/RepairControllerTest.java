@@ -23,19 +23,19 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Unit tests for {@link RepairController}.
@@ -93,7 +93,7 @@ class RepairControllerTest {
         return document;
     }
 
-    private static PDFFile pdfFileFrom(MockMultipartFile multipartFile) {
+    private static PDFFile pdfFileFrom(InMemoryMultipartFile multipartFile) {
         PDFFile pdfFile = new PDFFile();
         pdfFile.setFileInput(multipartFile);
         return pdfFile;
@@ -115,8 +115,8 @@ class RepairControllerTest {
         @Test
         @DisplayName("returns 200 with a non-empty PDF resource body")
         void repairPdf_pdfBoxFallback_returnsOkWithPdf() throws Exception {
-            MockMultipartFile input =
-                    new MockMultipartFile(
+            InMemoryMultipartFile input =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "broken.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -145,8 +145,8 @@ class RepairControllerTest {
         @Test
         @DisplayName("loads the input file exactly once via the factory")
         void repairPdf_pdfBoxFallback_loadsInputOnce() throws Exception {
-            MockMultipartFile input =
-                    new MockMultipartFile(
+            InMemoryMultipartFile input =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "broken.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -162,8 +162,8 @@ class RepairControllerTest {
         @Test
         @DisplayName("does not consult qpdf/ghostscript a second time once disabled")
         void repairPdf_checksToolAvailability() throws Exception {
-            MockMultipartFile input =
-                    new MockMultipartFile(
+            InMemoryMultipartFile input =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "broken.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -183,8 +183,8 @@ class RepairControllerTest {
         @DisplayName("the file passed to the factory exists on disk when loaded")
         void repairPdf_transfersInputToRealTempFile() throws Exception {
             byte[] pdf = buildPdfBytes(3);
-            MockMultipartFile input =
-                    new MockMultipartFile(
+            InMemoryMultipartFile input =
+                    new InMemoryMultipartFile(
                             "fileInput", "broken.pdf", MediaType.APPLICATION_PDF_VALUE, pdf);
 
             // Assert the file handed to load() is a real, non-empty file (transferTo succeeded).
@@ -209,8 +209,8 @@ class RepairControllerTest {
         @Test
         @DisplayName("keeps the input name in the Content-Disposition header")
         void repairPdf_setsRepairedFilename() throws Exception {
-            MockMultipartFile input =
-                    new MockMultipartFile(
+            InMemoryMultipartFile input =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "mydoc.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -231,8 +231,8 @@ class RepairControllerTest {
         @Test
         @DisplayName("filename without extension gets a .pdf extension")
         void repairPdf_filenameWithoutExtension() throws Exception {
-            MockMultipartFile input =
-                    new MockMultipartFile(
+            InMemoryMultipartFile input =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "noext",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -252,9 +252,9 @@ class RepairControllerTest {
         @Test
         @DisplayName("null original filename falls back to 'default'")
         void repairPdf_nullOriginalFilename_usesDefault() throws Exception {
-            // MockMultipartFile with null original filename.
-            MockMultipartFile input =
-                    new MockMultipartFile(
+            // InMemoryMultipartFile with null original filename.
+            InMemoryMultipartFile input =
+                    new InMemoryMultipartFile(
                             "fileInput", null, MediaType.APPLICATION_PDF_VALUE, buildPdfBytes(1));
 
             when(pdfDocumentFactory.load(any(File.class))).thenReturn(newRealDocument(1));
@@ -264,7 +264,7 @@ class RepairControllerTest {
             assertEquals(HttpStatus.OK, response.getStatusCode());
             String disposition = response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION);
             assertNotNull(disposition);
-            // MockMultipartFile maps a null name to "", so the base is empty.
+            // InMemoryMultipartFile maps a null name to "", so the base is empty.
             assertTrue(
                     disposition.contains("filename=\".pdf\""),
                     "expected empty-base repaired filename in: " + disposition);
@@ -278,8 +278,8 @@ class RepairControllerTest {
         @Test
         @DisplayName("IOException from the factory propagates to the caller")
         void repairPdf_loadThrowsIOException_propagates() throws Exception {
-            MockMultipartFile input =
-                    new MockMultipartFile(
+            InMemoryMultipartFile input =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "broken.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -298,8 +298,8 @@ class RepairControllerTest {
         @Test
         @DisplayName("RuntimeException from the factory propagates to the caller")
         void repairPdf_loadThrowsRuntimeException_propagates() throws Exception {
-            MockMultipartFile input =
-                    new MockMultipartFile(
+            InMemoryMultipartFile input =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "broken.pdf",
                             MediaType.APPLICATION_PDF_VALUE,

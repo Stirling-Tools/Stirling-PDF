@@ -1,7 +1,5 @@
 package stirling.software.proprietary.policy.migration;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
+import stirling.software.proprietary.data.JpaRepository;
 
-@Repository
 public interface CompletedMigrationRepository extends JpaRepository<CompletedMigration, String> {}

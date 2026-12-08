@@ -22,13 +22,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.ApplicationContext;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 
+import jakarta.enterprise.inject.Instance;
+
+import stirling.software.common.configuration.ApplicationContext;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.mcp.security.McpIdpPreflightService;
 import stirling.software.proprietary.security.model.api.admin.SettingValueResponse;
 import stirling.software.proprietary.security.model.api.admin.UpdateSettingValueRequest;
@@ -65,8 +66,7 @@ class AdminSettingsControllerTest {
                         applicationContext,
                         aiEngineConfigSync,
                         new McpIdpPreflightService(
-                                applicationProperties,
-                                org.mockito.Mockito.mock(ObjectProvider.class)),
+                                applicationProperties, org.mockito.Mockito.mock(Instance.class)),
                         issuerDiscoveryProbe);
         clearPendingChanges();
     }

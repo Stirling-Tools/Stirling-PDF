@@ -1,9 +1,7 @@
 package stirling.software.proprietary.security.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import java.util.List;
 
@@ -11,18 +9,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.DefaultSecurityFilterChain;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.firewall.HttpFirewall;
-import org.springframework.security.web.firewall.StrictHttpFirewall;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.PasswordEncoder;
+import stirling.software.common.security.web.CorsConfiguration;
+import stirling.software.common.security.web.CorsConfigurationSource;
+import stirling.software.common.security.web.SecurityFilterChain;
+import stirling.software.common.security.web.StrictHttpFirewall;
+import stirling.software.common.security.web.UrlBasedCorsConfigurationSource;
 import stirling.software.proprietary.security.JwtAuthenticationEntryPoint;
 import stirling.software.proprietary.security.database.repository.PersistentLoginRepository;
 import stirling.software.proprietary.security.filter.IPRateLimitingFilter;
@@ -33,14 +27,16 @@ import stirling.software.proprietary.security.service.CustomUserDetailsService;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.UserService;
-import stirling.software.proprietary.security.session.SessionPersistentRegistry;
 import stirling.software.proprietary.service.AiUserDataService;
 import stirling.software.proprietary.service.UserLicenseSettingsService;
+import stirling.software.proprietary.testsupport.forkb.Filters;
+import stirling.software.proprietary.testsupport.web.MockFilterChain;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
+import stirling.software.proprietary.testsupport.web.MockHttpServletResponse;
 
 /**
- * Unit tests for {@link SecurityConfiguration}'s standalone {@code @Bean} factory methods and the
- * login-disabled filter-chain path. All collaborators are mocked; {@link HttpSecurity} uses deep
- * stubs and {@code http.build()} is stubbed to a concrete {@link DefaultSecurityFilterChain}.
+ * Unit tests for {@link SecurityConfiguration}'s standalone producer methods and the login-disabled
+ * filter-chain path. All collaborators are mocked; the chains are run against mock requests.
  */
 @DisplayName("SecurityConfiguration")
 class SecurityConfigurationTest {
@@ -51,7 +47,6 @@ class SecurityConfigurationTest {
     private JwtServiceInterface jwtService;
     private JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private LoginAttemptService loginAttemptService;
-    private SessionPersistentRegistry sessionRegistry;
     private PersistentLoginRepository persistentLoginRepository;
     private UserLicenseSettingsService licenseSettingsService;
     private AiUserDataService aiUserDataService;
@@ -66,21 +61,17 @@ class SecurityConfigurationTest {
                 userDetailsService,
                 userService,
                 loginEnabled,
-                true,
                 applicationProperties,
                 securityProperties,
                 userAuthenticationFilter,
                 jwtService,
                 jwtAuthenticationEntryPoint,
                 loginAttemptService,
-                sessionRegistry,
-                null,
-                null,
-                null,
-                null,
-                licenseSettingsService,
                 passwordEncoder,
-                aiUserDataService);
+                aiUserDataService,
+                null,
+                null,
+                null);
     }
 
     @BeforeEach
@@ -91,7 +82,6 @@ class SecurityConfigurationTest {
         jwtService = mock(JwtServiceInterface.class);
         jwtAuthenticationEntryPoint = mock(JwtAuthenticationEntryPoint.class);
         loginAttemptService = mock(LoginAttemptService.class);
-        sessionRegistry = mock(SessionPersistentRegistry.class);
         persistentLoginRepository = mock(PersistentLoginRepository.class);
         licenseSettingsService = mock(UserLicenseSettingsService.class);
         aiUserDataService = mock(AiUserDataService.class);
@@ -107,7 +97,7 @@ class SecurityConfigurationTest {
         @Test
         @DisplayName("httpFirewall allows non-ASCII header values but rejects control chars")
         void httpFirewall() {
-            HttpFirewall firewall = newConfig(true).httpFirewall();
+            StrictHttpFirewall firewall = newConfig(true).httpFirewall();
             assertThat(firewall).isInstanceOf(StrictHttpFirewall.class);
         }
 
@@ -120,7 +110,7 @@ class SecurityConfigurationTest {
             CorsConfiguration cfg = configFor(source);
             assertThat(cfg.getAllowedOriginPatterns()).containsExactly("*");
             assertThat(cfg.getAllowCredentials()).isTrue();
-            assertThat(cfg.getAllowedMethods()).contains("OPTIONS");
+            assertThat(cfg.checkHttpMethod("OPTIONS")).contains("OPTIONS");
         }
 
         @Test
@@ -132,13 +122,6 @@ class SecurityConfigurationTest {
 
             CorsConfiguration cfg = configFor(newConfig(true).corsConfigurationSource());
             assertThat(cfg.getAllowedOriginPatterns()).containsExactly("https://app.example.com");
-        }
-
-        @Test
-        @DisplayName("daoAuthenticationProvider is built with the configured password encoder")
-        void daoAuthenticationProvider() {
-            DaoAuthenticationProvider provider = newConfig(true).daoAuthenticationProvider();
-            assertThat(provider).isNotNull();
         }
 
         @Test
@@ -175,18 +158,19 @@ class SecurityConfigurationTest {
         @Test
         @DisplayName("builds a permit-all chain when login is disabled")
         void buildsPermitAllChain() throws Exception {
-            HttpSecurity http = mock(HttpSecurity.class, RETURNS_DEEP_STUBS);
-            // http.build() returns DefaultSecurityFilterChain, so stub with that concrete type.
-            DefaultSecurityFilterChain built = mock(DefaultSecurityFilterChain.class);
-            when(http.build()).thenReturn(built);
+            List<SecurityFilterChain> chains = newConfig(false).securityFilterChains();
 
-            IPRateLimitingFilter rateLimitingFilter = mock(IPRateLimitingFilter.class);
-            JwtAuthenticationFilter jwtFilter = mock(JwtAuthenticationFilter.class);
+            assertThat(chains).hasSize(2);
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/anything");
+            SecurityFilterChain app =
+                    chains.stream().filter(c -> c.matches(request)).findFirst().orElseThrow();
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            MockFilterChain terminal = new MockFilterChain();
 
-            SecurityFilterChain chain =
-                    newConfig(false).filterChain(http, rateLimitingFilter, jwtFilter);
+            Filters.run(app.getFilters(), request, response, terminal);
 
-            assertThat(chain).isSameAs(built);
+            assertThat(terminal.getRequest()).as("anonymous request reaches the app").isNotNull();
+            assertThat(response.getStatus()).isEqualTo(200);
         }
     }
 }

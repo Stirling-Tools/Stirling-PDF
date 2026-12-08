@@ -8,14 +8,11 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Stream;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.ResourceLoader;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-import io.swagger.v3.oas.annotations.Operation;
+import jakarta.enterprise.inject.Instance;
+import jakarta.ws.rs.GET;
 
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
@@ -24,20 +21,49 @@ import stirling.software.SPDF.model.Dependency;
 import stirling.software.SPDF.model.SignatureFile;
 import stirling.software.SPDF.service.SharedSignatureService;
 import stirling.software.SPDF.util.NativeLicenseLoader;
-import stirling.software.common.annotations.api.UiDataApi;
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.configuration.RuntimePathConfig;
+import stirling.software.common.io.ClassPathResource;
+import stirling.software.common.io.Resource;
+import stirling.software.common.io.ResourceLoader;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.web.ResponseEntity;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
-@UiDataApi
+@jakarta.ws.rs.Path("/api/v1/ui-data")
+@Tag(
+        name = "UI Data",
+        description =
+                """
+                User interface data services for dynamic frontend applications and user experience customization.
+
+                This endpoint group provides data services for frontend applications to render personalized
+                interfaces and deliver optimized experiences based on system configuration.
+
+                Common use cases:
+                • Dynamic UI customization, multi-language support, and feature configuration
+                • Real-time status delivery, corporate branding, and mobile optimization
+                • Progressive web application (PWA) configuration
+
+                Business applications:
+                • Brand customization, user experience optimization, and accessibility compliance
+                • Multi-tenant customization, training support, and performance optimization
+
+                Operational scenarios:
+                • Frontend deployment, UI A/B testing, and system integration
+                • Mobile synchronization and offline capability enhancement
+
+                Target users: Frontend developers, UI/UX designers, and organizations requiring
+                customizable user interfaces and optimized user experiences.
+                """)
 public class UIDataController {
 
     private final ApplicationProperties applicationProperties;
@@ -50,19 +76,20 @@ public class UIDataController {
     public UIDataController(
             ApplicationProperties applicationProperties,
             SharedSignatureService signatureService,
-            @Autowired(required = false) UserServiceInterface userService,
+            Instance<UserServiceInterface> userService,
             ResourceLoader resourceLoader,
             RuntimePathConfig runtimePathConfig,
             ObjectMapper objectMapper) {
         this.applicationProperties = applicationProperties;
         this.signatureService = signatureService;
-        this.userService = userService;
+        this.userService = Beans.getIfAvailable(userService);
         this.resourceLoader = resourceLoader;
         this.runtimePathConfig = runtimePathConfig;
         this.objectMapper = objectMapper;
     }
 
-    @GetMapping("/footer-info")
+    @GET
+    @jakarta.ws.rs.Path("/footer-info")
     @Operation(summary = "Get public footer configuration data")
     public ResponseEntity<FooterData> getFooterData() {
         FooterData data = new FooterData();
@@ -77,7 +104,8 @@ public class UIDataController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping("/home")
+    @GET
+    @jakarta.ws.rs.Path("/home")
     @Operation(summary = "Get home page data")
     public ResponseEntity<HomeData> getHomeData() {
         String showSurvey = System.getenv("SHOW_SURVEY");
@@ -89,7 +117,8 @@ public class UIDataController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping("/licenses")
+    @GET
+    @jakarta.ws.rs.Path("/licenses")
     @Operation(summary = "Get third-party licenses data")
     public ResponseEntity<LicensesData> getLicensesData() {
         LicensesData data = new LicensesData();
@@ -127,7 +156,8 @@ public class UIDataController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping("/pipeline")
+    @GET
+    @jakarta.ws.rs.Path("/pipeline")
     @Operation(summary = "Get pipeline configuration data")
     public ResponseEntity<PipelineData> getPipelineData() {
         PipelineData data = new PipelineData();
@@ -180,7 +210,8 @@ public class UIDataController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping("/sign")
+    @GET
+    @jakarta.ws.rs.Path("/sign")
     @Operation(summary = "Get signature form data")
     public ResponseEntity<SignData> getSignData() {
         String username = "";
@@ -198,7 +229,8 @@ public class UIDataController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping("/ocr-pdf")
+    @GET
+    @jakarta.ws.rs.Path("/ocr-pdf")
     @Operation(summary = "Get OCR PDF data")
     public ResponseEntity<OcrData> getOcrPdfData() {
         List<String> languages = getAvailableTesseractLanguages();

@@ -17,21 +17,21 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.ReplaceAndInvertColorRequest;
 import stirling.software.SPDF.service.misc.ReplaceAndInvertColorService;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.InputStreamResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.misc.HighContrastColorCombination;
 import stirling.software.common.model.api.misc.ReplaceAndInvert;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class ReplaceAndInvertColorControllerTest {
@@ -52,7 +52,7 @@ class ReplaceAndInvertColorControllerTest {
 
     @InjectMocks private ReplaceAndInvertColorController controller;
 
-    private MockMultipartFile pdfFile;
+    private InMemoryMultipartFile pdfFile;
     private ReplaceAndInvertColorRequest request;
 
     @BeforeEach
@@ -70,7 +70,7 @@ class ReplaceAndInvertColorControllerTest {
                             return tf;
                         });
         pdfFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput",
                         "test.pdf",
                         MediaType.APPLICATION_PDF_VALUE,

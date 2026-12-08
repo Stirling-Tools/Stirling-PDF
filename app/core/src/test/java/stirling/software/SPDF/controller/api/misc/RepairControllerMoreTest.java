@@ -30,13 +30,9 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -46,6 +42,10 @@ import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Additional tests for {@link RepairController} covering the external-tool branches (Ghostscript
@@ -81,14 +81,14 @@ class RepairControllerMoreTest {
         }
     }
 
-    private static PDFFile pdfFileFrom(MockMultipartFile multipartFile) {
+    private static PDFFile pdfFileFrom(InMemoryMultipartFile multipartFile) {
         PDFFile pdfFile = new PDFFile();
         pdfFile.setFileInput(multipartFile);
         return pdfFile;
     }
 
-    private static MockMultipartFile inputPdf(int pages) throws IOException {
-        return new MockMultipartFile(
+    private static InMemoryMultipartFile inputPdf(int pages) throws IOException {
+        return new InMemoryMultipartFile(
                 "fileInput", "broken.pdf", MediaType.APPLICATION_PDF_VALUE, buildPdfBytes(pages));
     }
 

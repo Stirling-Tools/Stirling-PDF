@@ -1,23 +1,12 @@
 package stirling.software.SPDF.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -29,38 +18,23 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.context.annotation.AnnotationConfigUtils;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.CacheControl;
-import org.springframework.http.HttpHeaders;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockServletContext;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.support.GenericWebApplicationContext;
-import org.springframework.web.servlet.config.annotation.CorsRegistration;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.EnableWebMvc;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistration;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistration;
-import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
-import org.springframework.web.servlet.resource.HttpResource;
-import org.springframework.web.servlet.resource.ResourceResolverChain;
 
-import jakarta.servlet.http.HttpServletRequest;
-
+import stirling.software.SPDF.testutil.FakeHttpServletRequest;
+import stirling.software.SPDF.testutil.FakeHttpServletResponse;
 import stirling.software.common.configuration.InstallationPathConfig;
+import stirling.software.common.io.ClassPathResource;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.web.CorsConfiguration;
+import stirling.software.common.web.mvc.InterceptorRegistration;
+import stirling.software.common.web.mvc.InterceptorRegistry;
+import stirling.software.common.web.resource.ResourceHandlerRegistration;
+import stirling.software.common.web.resource.ResourceHandlerRegistry;
+import stirling.software.common.web.resource.StaticResourceServer;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -94,6 +68,17 @@ class WebMvcConfigTest {
         }
     }
 
+    private List<ResourceHandlerRegistration> registrations(Path staticRoot) {
+        ResourceHandlerRegistry registry = new ResourceHandlerRegistry();
+        try (MockedStatic<InstallationPathConfig> paths =
+                mockStatic(InstallationPathConfig.class)) {
+            paths.when(InstallationPathConfig::getStaticPath)
+                    .thenReturn(staticRoot + File.separator);
+            config.addResourceHandlers(registry);
+        }
+        return registry.getRegistrations();
+    }
+
     @Nested
     @DisplayName("addInterceptors")
     class AddInterceptors {
@@ -101,14 +86,13 @@ class WebMvcConfigTest {
         @Test
         @DisplayName("registers both interceptors in order")
         void registersBothInterceptors() {
-            InterceptorRegistry registry = mock(InterceptorRegistry.class);
-            InterceptorRegistration registration = mock(InterceptorRegistration.class);
-            when(registry.addInterceptor(any())).thenReturn(registration);
+            InterceptorRegistry registry = new InterceptorRegistry();
 
             config.addInterceptors(registry);
 
-            verify(registry).addInterceptor(endpointInterceptor);
-            verify(registry).addInterceptor(pdfMetricsInterceptor);
+            assertThat(registry.getRegistrations())
+                    .extracting(InterceptorRegistration::getInterceptor)
+                    .containsExactly(endpointInterceptor, pdfMetricsInterceptor);
         }
     }
 
@@ -118,75 +102,31 @@ class WebMvcConfigTest {
 
         @Test
         @DisplayName("registers every resource handler group")
-        void registersEveryHandlerGroup() {
-            ResourceHandlerRegistry registry = mock(ResourceHandlerRegistry.class);
-            ResourceHandlerRegistration registration =
-                    mock(ResourceHandlerRegistration.class, RETURNS_DEEP_STUBS);
-            when(registry.addResourceHandler(any(String[].class))).thenReturn(registration);
-
-            config.addResourceHandlers(registry);
-
+        void registersEveryHandlerGroup(@TempDir Path root) {
             // SW/PWA, assets, images, fonts, branding root files, 11 branding folders,
             // catch-all = 17 handler registrations.
-            verify(registry, times(17)).addResourceHandler(any(String[].class));
+            assertThat(registrations(root)).hasSize(17);
         }
 
         @Test
         @DisplayName("includes the SPA catch-all and assets patterns")
-        void includesKnownPatterns() {
-            ResourceHandlerRegistry registry = mock(ResourceHandlerRegistry.class);
-            ResourceHandlerRegistration registration =
-                    mock(ResourceHandlerRegistration.class, RETURNS_DEEP_STUBS);
-            when(registry.addResourceHandler(any(String[].class))).thenReturn(registration);
-
-            config.addResourceHandlers(registry);
-
-            ArgumentCaptor<String[]> captor = ArgumentCaptor.forClass(String[].class);
-            verify(registry, atLeastOnce()).addResourceHandler(captor.capture());
+        void includesKnownPatterns(@TempDir Path root) {
             List<String> allPatterns =
-                    captor.getAllValues().stream().flatMap(java.util.Arrays::stream).toList();
+                    registrations(root).stream().flatMap(r -> r.getPatterns().stream()).toList();
             assertThat(allPatterns).contains("/**", "/assets/**", "/sw.js");
         }
 
         @Test
         @DisplayName("revalidates fonts rather than pinning them immutably for a year")
-        void fontsAreRevalidated() {
-            ResourceHandlerRegistry registry = mock(ResourceHandlerRegistry.class);
-            ResourceHandlerRegistration sw =
-                    mock(ResourceHandlerRegistration.class, RETURNS_DEEP_STUBS);
-            ResourceHandlerRegistration assets =
-                    mock(ResourceHandlerRegistration.class, RETURNS_DEEP_STUBS);
-            ResourceHandlerRegistration images =
-                    mock(ResourceHandlerRegistration.class, RETURNS_DEEP_STUBS);
-            ResourceHandlerRegistration media =
-                    mock(ResourceHandlerRegistration.class, RETURNS_DEEP_STUBS);
-            ResourceHandlerRegistration branding =
-                    mock(ResourceHandlerRegistration.class, RETURNS_DEEP_STUBS);
-            ResourceHandlerRegistration catchAll =
-                    mock(ResourceHandlerRegistration.class, RETURNS_DEEP_STUBS);
-            when(registry.addResourceHandler(any(String[].class)))
-                    .thenReturn(sw, assets, images, media, branding, catchAll);
-            // addResourceLocations is the chain link before setCacheControl.
-            when(sw.addResourceLocations(any(String[].class))).thenReturn(sw);
-            when(assets.addResourceLocations(any(String[].class))).thenReturn(assets);
-            when(images.addResourceLocations(any(String[].class))).thenReturn(images);
-            when(media.addResourceLocations(any(String[].class))).thenReturn(media);
-            when(branding.addResourceLocations(any(String[].class))).thenReturn(branding);
-            when(catchAll.addResourceLocations(any(String[].class))).thenReturn(catchAll);
-
-            config.addResourceHandlers(registry);
-
+        void fontsAreRevalidated(@TempDir Path root) {
             // Fourth registration is the fonts group. The names never change
             // across releases, so the tier has to allow revalidation; repeating a
             // 17 MB CJK face is still cheap because an unchanged file answers the
             // conditional request with 304.
-            ArgumentCaptor<String[]> patterns = ArgumentCaptor.forClass(String[].class);
-            verify(registry, times(17)).addResourceHandler(patterns.capture());
-            assertThat(patterns.getAllValues().get(3)).containsExactly("/fonts/**");
+            ResourceHandlerRegistration fonts = registrations(root).get(3);
+            assertThat(fonts.getPatterns()).containsExactly("/fonts/**");
 
-            ArgumentCaptor<CacheControl> caches = ArgumentCaptor.forClass(CacheControl.class);
-            verify(media).setCacheControl(caches.capture());
-            String header = caches.getValue().getHeaderValue();
+            String header = fonts.getCacheControl().getHeaderValue();
             assertThat(header).contains("max-age=86400").doesNotContain("immutable");
         }
 
@@ -202,17 +142,19 @@ class WebMvcConfigTest {
             Files.writeString(
                     Files.createDirectories(root.resolve("js")).resolve("custom.js"), "js");
 
-            MockMvc mvc = resourceMvc(root);
+            StaticResourceServer server = new StaticResourceServer(registrations(root));
 
             for (String prefix : PUBLIC_PREFIXES) {
                 for (String file : List.of("Custom.ttf", "leak.ttf")) {
-                    mvc.perform(get(prefix + "/fonts/" + file)).andExpect(status().isNotFound());
+                    assertThat(get(server, prefix + "/fonts/" + file).getStatus())
+                            .as(prefix + "/fonts/" + file)
+                            .isEqualTo(404);
                 }
             }
-            mvc.perform(get("/css/fonts/bootstrap-icons.woff2")).andExpect(status().isOk());
-            mvc.perform(get("/fonts/DejaVuSans.ttf")).andExpect(status().isOk());
-            mvc.perform(get("/favicon.ico")).andExpect(content().string("custom-icon"));
-            mvc.perform(get("/js/custom.js")).andExpect(content().string("js"));
+            assertThat(get(server, "/css/fonts/bootstrap-icons.woff2").getStatus()).isEqualTo(200);
+            assertThat(get(server, "/fonts/DejaVuSans.ttf").getStatus()).isEqualTo(200);
+            assertThat(get(server, "/favicon.ico").getContentAsString()).isEqualTo("custom-icon");
+            assertThat(get(server, "/js/custom.js").getContentAsString()).isEqualTo("js");
         }
 
         @Test
@@ -226,27 +168,25 @@ class WebMvcConfigTest {
                 }
             }
 
-            MockMvc mvc = resourceMvc(root);
+            StaticResourceServer server = new StaticResourceServer(registrations(root));
 
             for (String alias : FOLDER_ALIASES) {
-                mvc.perform(get(URI.create("/" + alias + "/Custom.ttf")))
-                        .andExpect(status().isNotFound());
+                assertThat(get(server, "/" + alias + "/Custom.ttf").getStatus())
+                        .as(alias)
+                        .isEqualTo(404);
             }
-            mvc.perform(get(URI.create("/%46onts/Custom.ttf"))).andExpect(status().isNotFound());
+            assertThat(get(server, "/%46onts/Custom.ttf").getStatus()).isEqualTo(404);
             int bundledStatus =
                     new ClassPathResource("static/Fonts/DejaVuSans.ttf").exists() ? 200 : 404;
-            mvc.perform(get(URI.create("/Fonts/DejaVuSans.ttf")))
-                    .andExpect(status().is(bundledStatus));
+            assertThat(get(server, "/Fonts/DejaVuSans.ttf").getStatus()).isEqualTo(bundledStatus);
         }
 
         @Test
         @DisplayName("limits every spelling of the fonts folder to bundled locations")
-        void bundledOnlyResolverMatchesEverySpelling(@TempDir Path root) {
-            WebMvcConfig.BundledOnlyFolderResolver resolver =
-                    new WebMvcConfig.BundledOnlyFolderResolver("fonts");
-            Resource custom = new FileSystemResource(root);
-            Resource bundled = new ClassPathResource("static/");
-            List<Resource> locations = List.of(custom, bundled);
+        void bundledOnlyResolverMatchesEverySpelling(@TempDir Path root) throws Exception {
+            Path fonts = Files.createDirectories(root.resolve("fonts"));
+            Files.writeString(fonts.resolve("Custom.ttf"), "custom");
+            StaticResourceServer server = new StaticResourceServer(registrations(root));
 
             for (String path :
                     List.of(
@@ -263,15 +203,17 @@ class WebMvcConfigTest {
                             "Fonts .  /Custom.ttf",
                             "fonts::$INDEX_ALLOCATION/Custom.ttf",
                             "%zzonts/Custom.ttf")) {
-                assertThat(List.<Resource>copyOf(resolver.allowedLocations(path, locations)))
+                String requestPath = path.startsWith("/") ? path : "/" + path;
+                assertThat(server.exists(request(requestPath, null), requestPath))
                         .as(path)
-                        .containsExactly(bundled);
+                        .isFalse();
             }
             for (String path :
                     List.of("index.html", "js/fonts/a.ttf", "fontsx/a.ttf", "myfonts/a.ttf")) {
-                assertThat(List.<Resource>copyOf(resolver.allowedLocations(path, locations)))
-                        .as(path)
-                        .containsExactly(custom, bundled);
+                Path file = root.resolve(path);
+                Files.createDirectories(file.getParent());
+                Files.writeString(file, "custom");
+                assertThat(server.exists(request("/" + path, null), "/" + path)).as(path).isTrue();
             }
         }
 
@@ -293,55 +235,40 @@ class WebMvcConfigTest {
                         "/samples",
                         "/og_images",
                         "/Login");
-
-        private MockMvc resourceMvc(Path staticRoot) throws Exception {
-            when(endpointInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-            when(pdfMetricsInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-            GenericWebApplicationContext context =
-                    new GenericWebApplicationContext(new MockServletContext());
-            AnnotationConfigUtils.registerAnnotationConfigProcessors(context);
-            context.registerBean(ResourceMvc.class);
-            context.getBeanFactory().registerSingleton("webMvcConfig", config);
-            try (MockedStatic<InstallationPathConfig> paths =
-                    mockStatic(InstallationPathConfig.class)) {
-                paths.when(InstallationPathConfig::getStaticPath)
-                        .thenReturn(staticRoot + File.separator);
-                context.refresh();
-            }
-            return MockMvcBuilders.webAppContextSetup(context).build();
-        }
     }
 
-    @Configuration(proxyBeanMethods = false)
-    @EnableWebMvc
-    static class ResourceMvc {}
+    private static FakeHttpServletRequest request(String path, String acceptEncoding) {
+        FakeHttpServletRequest request = new FakeHttpServletRequest("GET", path);
+        if (acceptEncoding != null) {
+            request.addHeader("Accept-Encoding", acceptEncoding);
+        }
+        return request;
+    }
+
+    private static FakeHttpServletResponse get(StaticResourceServer server, String path)
+            throws IOException {
+        FakeHttpServletResponse response = new FakeHttpServletResponse();
+        if (!server.handle(request(path, null), response, path)) {
+            response.setStatus(404);
+        }
+        return response;
+    }
 
     @Nested
-    @DisplayName("addCorsMappings")
+    @DisplayName("corsConfiguration")
     class AddCorsMappings {
-
-        private CorsRegistry registry;
-        private CorsRegistration registration;
-
-        @BeforeEach
-        void initRegistry() {
-            registry = mock(CorsRegistry.class);
-            registration = mock(CorsRegistration.class, RETURNS_DEEP_STUBS);
-            when(registry.addMapping(anyString())).thenReturn(registration);
-        }
 
         @Test
         @DisplayName("Tauri mode adds a mapping with Tauri origin patterns")
         void tauriModeBranch() {
             System.setProperty(TAURI_PROP, "true");
-            // hasConfiguredOrigins is evaluated before the Tauri check, so getSystem() is
-            // consulted.
             when(applicationProperties.getSystem()).thenReturn(system);
             when(system.getCorsAllowedOrigins()).thenReturn(List.of());
 
-            config.addCorsMappings(registry);
+            CorsConfiguration cors = config.corsConfiguration();
 
-            verify(registry).addMapping("/**");
+            assertThat(cors.getAllowedOriginPatterns())
+                    .contains("tauri://localhost", "http://tauri.localhost");
         }
 
         @Test
@@ -351,11 +278,14 @@ class WebMvcConfigTest {
             when(system.getCorsAllowedOrigins())
                     .thenReturn(new java.util.ArrayList<>(List.of("https://app.example.com")));
 
-            config.addCorsMappings(registry);
+            CorsConfiguration cors = config.corsConfiguration();
 
-            verify(registry).addMapping("/**");
-            // origins consulted twice (presence check + value use)
-            verify(system, atLeastOnce()).getCorsAllowedOrigins();
+            assertThat(cors.getAllowedOriginPatterns())
+                    .containsExactly(
+                            "https://app.example.com",
+                            "tauri://localhost",
+                            "http://tauri.localhost",
+                            "https://tauri.localhost");
         }
 
         @Test
@@ -370,9 +300,9 @@ class WebMvcConfigTest {
                                             "http://tauri.localhost",
                                             "https://tauri.localhost")));
 
-            config.addCorsMappings(registry);
+            CorsConfiguration cors = config.corsConfiguration();
 
-            verify(registry).addMapping("/**");
+            assertThat(cors.getAllowedOriginPatterns()).doesNotHaveDuplicates().hasSize(3);
         }
 
         @Test
@@ -381,9 +311,7 @@ class WebMvcConfigTest {
             when(applicationProperties.getSystem()).thenReturn(system);
             when(system.getCorsAllowedOrigins()).thenReturn(List.of());
 
-            config.addCorsMappings(registry);
-
-            verify(registry).addMapping("/**");
+            assertThat(config.corsConfiguration().getAllowedOriginPatterns()).containsExactly("*");
         }
 
         @Test
@@ -391,23 +319,21 @@ class WebMvcConfigTest {
         void defaultBranchWhenSystemNull() {
             lenient().when(applicationProperties.getSystem()).thenReturn(null);
 
-            config.addCorsMappings(registry);
-
-            verify(registry).addMapping("/**");
+            assertThat(config.corsConfiguration().getAllowedOriginPatterns()).containsExactly("*");
         }
     }
 
     @Nested
-    @DisplayName("PreferredEncodingResourceResolver")
+    @DisplayName("precompressed resources")
     class PreferredEncodingResourceResolverTest {
 
         @TempDir Path tempDir;
 
-        private WebMvcConfig.PreferredEncodingResourceResolver resolver;
+        private StaticResourceServer server;
 
         @BeforeEach
         void setUp() throws Exception {
-            resolver = new WebMvcConfig.PreferredEncodingResourceResolver();
+            server = new StaticResourceServer(registrations(tempDir));
             Files.writeString(tempDir.resolve("app.js"), "plain");
         }
 
@@ -434,7 +360,7 @@ class WebMvcConfigTest {
 
         @Test
         @DisplayName("serves the unencoded resource when no coding is accepted")
-        void servesPlainWhenNoCodingAccepted() {
+        void servesPlainWhenNoCodingAccepted() throws IOException {
             assertThat(resolve("identity")).isNull();
         }
 
@@ -464,36 +390,13 @@ class WebMvcConfigTest {
             Files.writeString(tempDir.resolve("app.js.gz"), "gz");
         }
 
-        /** Content-Encoding of the resolved resource, or null when it is unencoded. */
-        private String resolve(String acceptEncoding) {
-            MockHttpServletRequest request = new MockHttpServletRequest();
-            request.addHeader(HttpHeaders.ACCEPT_ENCODING, acceptEncoding);
-            Resource resource =
-                    resolver.resolveResource(
-                            request,
-                            "app.js",
-                            List.of(new FileSystemResource(tempDir)),
-                            new ResourceResolverChain() {
-                                @Override
-                                public Resource resolveResource(
-                                        HttpServletRequest r,
-                                        String path,
-                                        List<? extends Resource> locations) {
-                                    return new FileSystemResource(tempDir.resolve(path));
-                                }
-
-                                @Override
-                                public String resolveUrlPath(
-                                        String resourceUrlPath,
-                                        List<? extends Resource> locations) {
-                                    return resourceUrlPath;
-                                }
-                            });
-            assertThat(resource).isNotNull();
-            if (resource instanceof HttpResource httpResource) {
-                return httpResource.getResponseHeaders().getFirst(HttpHeaders.CONTENT_ENCODING);
-            }
-            return null;
+        /** Content-Encoding of the served resource, or null when it is unencoded. */
+        private String resolve(String acceptEncoding) throws IOException {
+            FakeHttpServletResponse response = new FakeHttpServletResponse();
+            assertThat(server.handle(request("/app.js", acceptEncoding), response, "/app.js"))
+                    .isTrue();
+            assertThat(response.getStatus()).isEqualTo(200);
+            return response.getHeader("Content-Encoding");
         }
     }
 }

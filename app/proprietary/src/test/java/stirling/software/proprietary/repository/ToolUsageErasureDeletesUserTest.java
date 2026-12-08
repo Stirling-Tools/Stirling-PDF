@@ -6,12 +6,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 
 import stirling.software.proprietary.model.ToolChainStat;
@@ -19,22 +15,23 @@ import stirling.software.proprietary.model.ToolUsageStat;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.Authority;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * Replays the statement order of {@code UserService.deleteUser}: the two erasure queries run first,
  * then the same {@code User} instance is deleted. A persistence-context clear inside either erasure
  * would detach that instance and turn the delete into a merge, so this guards the whole sequence.
  */
-@DataJpaTest
+@JpaTest
 class ToolUsageErasureDeletesUserTest {
 
     private static final long DAY = 20_000;
     private static final String NONE = ToolUsageStat.NO_PREVIOUS_TOOL;
 
-    @Autowired private UserRepository userRepository;
-    @Autowired private ToolUsageStatRepository usageRepository;
-    @Autowired private ToolChainStatRepository chainRepository;
-    @Autowired private EntityManager entityManager;
+    @Inject private UserRepository userRepository;
+    @Inject private ToolUsageStatRepository usageRepository;
+    @Inject private ToolChainStatRepository chainRepository;
+    @Inject private EntityManager entityManager;
 
     private Long seedUser(String username) {
         User user = new User();
@@ -116,18 +113,4 @@ class ToolUsageErasureDeletesUserTest {
         assertThat(entityManager.contains(user)).isTrue();
         assertThat(before).isNotEmpty();
     }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model",
-                "stirling.software.proprietary.access.model"
-            })
-    @EnableJpaRepositories(
-            basePackages = {
-                "stirling.software.proprietary.repository",
-                "stirling.software.proprietary.security.database.repository"
-            })
-    static class TestApp {}
 }

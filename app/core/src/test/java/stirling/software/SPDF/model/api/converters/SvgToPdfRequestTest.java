@@ -5,15 +5,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("SvgToPdfRequest")
 class SvgToPdfRequestTest {
 
     private static MultipartFile[] files() {
         return new MultipartFile[] {
-            new MockMultipartFile("fileInput", "a.svg", "image/svg+xml", new byte[] {1})
+            new InMemoryMultipartFile("fileInput", "a.svg", "image/svg+xml", new byte[] {1})
         };
     }
 
@@ -29,7 +30,7 @@ class SvgToPdfRequestTest {
             req.setFileInput(f);
             req.setCombineIntoSinglePdf(Boolean.TRUE);
 
-            assertThat(req.getFileInput()).isSameAs(f).hasSize(1);
+            assertThat(req.getFileInput()).containsExactly(f).hasSize(1);
             assertThat(req.getCombineIntoSinglePdf()).isTrue();
         }
     }

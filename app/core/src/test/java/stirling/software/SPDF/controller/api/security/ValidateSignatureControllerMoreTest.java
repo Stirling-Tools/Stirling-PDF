@@ -37,17 +37,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.security.SignatureValidationRequest;
 import stirling.software.SPDF.model.api.security.SignatureValidationResult;
 import stirling.software.SPDF.service.CertificateValidationService;
+import stirling.software.common.io.ClassPathResource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Exercises the full per-signature loop of {@link ValidateSignatureController} against a real,
@@ -151,8 +151,8 @@ class ValidateSignatureControllerMoreTest {
         }
     }
 
-    private MockMultipartFile signedPdfMultipart() {
-        return new MockMultipartFile(
+    private InMemoryMultipartFile signedPdfMultipart() {
+        return new InMemoryMultipartFile(
                 "fileInput", "signed.pdf", MediaType.APPLICATION_PDF_VALUE, signedPdfBytes);
     }
 
@@ -269,8 +269,8 @@ class ValidateSignatureControllerMoreTest {
         @Test
         @DisplayName("Custom cert that equals the signer yields a valid trusted chain")
         void chainValidWhenCustomCertIsTheAnchor() throws Exception {
-            MockMultipartFile certFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile certFile =
+                    new InMemoryMultipartFile(
                             "certFile", "test-cert.der", "application/pkix-cert", testCertDer);
 
             SignatureValidationRequest request = new SignatureValidationRequest();
@@ -320,8 +320,8 @@ class ValidateSignatureControllerMoreTest {
         @Test
         @DisplayName("Invalid certificate file content throws a runtime exception")
         void invalidCertFileThrows() throws Exception {
-            MockMultipartFile certFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile certFile =
+                    new InMemoryMultipartFile(
                             "certFile",
                             "bad.pem",
                             "application/x-pem-file",
@@ -356,8 +356,8 @@ class ValidateSignatureControllerMoreTest {
                 doc.save(baos);
                 unsigned = baos.toByteArray();
             }
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput", "plain.pdf", MediaType.APPLICATION_PDF_VALUE, unsigned);
             SignatureValidationRequest request = new SignatureValidationRequest();
             request.setFileInput(pdfFile);

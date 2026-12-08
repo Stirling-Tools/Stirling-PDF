@@ -9,24 +9,24 @@ import java.util.List;
 import java.util.Map;
 
 import org.slf4j.MDC;
-import org.springframework.boot.actuate.audit.AuditEvent;
-import org.springframework.boot.actuate.audit.AuditEventRepository;
-import org.springframework.context.annotation.Primary;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.stereotype.Component;
-import org.springframework.util.CollectionUtils;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.Async;
+import stirling.software.proprietary.audit.AuditEvent;
+import stirling.software.proprietary.audit.AuditEventRepository;
 import stirling.software.proprietary.model.security.PersistentAuditEvent;
 import stirling.software.proprietary.repository.PersistentAuditEventRepository;
 import stirling.software.proprietary.util.SecretMasker;
 
 import tools.jackson.databind.ObjectMapper;
 
-@Component
-@Primary
+@ApplicationScoped
+@jakarta.enterprise.inject.Alternative
+@jakarta.annotation.Priority(1)
 @RequiredArgsConstructor
 @Slf4j
 public class CustomAuditEventRepository implements AuditEventRepository {
@@ -46,7 +46,7 @@ public class CustomAuditEventRepository implements AuditEventRepository {
     public void add(AuditEvent ev) {
         try {
             Map<String, Object> clean =
-                    CollectionUtils.isEmpty(ev.getData())
+                    (ev.getData() == null || ev.getData().isEmpty())
                             ? Map.of()
                             : SecretMasker.mask(ev.getData());
 

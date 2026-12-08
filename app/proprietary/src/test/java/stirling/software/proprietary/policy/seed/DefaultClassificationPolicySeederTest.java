@@ -145,7 +145,7 @@ class DefaultClassificationPolicySeederTest {
                 .thenReturn(Optional.of(defaultTeam));
         when(policyStore.findByTeam(1L)).thenReturn(List.of());
 
-        seeder().seedDefaultTeamOnStartup();
+        seeder().seedDefaultTeamOnStartup(new io.quarkus.runtime.StartupEvent());
 
         verify(policyStore).save(any());
     }
@@ -155,7 +155,7 @@ class DefaultClassificationPolicySeederTest {
         when(teamRepository.findFirstByNameOrderByIdAsc(TeamService.DEFAULT_TEAM_NAME))
                 .thenReturn(Optional.empty());
 
-        seeder().seedDefaultTeamOnStartup();
+        seeder().seedDefaultTeamOnStartup(new io.quarkus.runtime.StartupEvent());
 
         verify(policyStore, never()).save(any());
     }

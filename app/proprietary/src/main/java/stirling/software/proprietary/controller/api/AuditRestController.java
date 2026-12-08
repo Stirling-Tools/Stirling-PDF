@@ -9,24 +9,27 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestQuery;
+import org.jboss.resteasy.reactive.Separator;
+
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.common.annotations.api.ProprietaryUiDataApi;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.audit.AuditEventType;
+import stirling.software.proprietary.data.Page;
+import stirling.software.proprietary.data.PageRequest;
+import stirling.software.proprietary.data.Pageable;
+import stirling.software.proprietary.data.Sort;
 import stirling.software.proprietary.model.security.PersistentAuditEvent;
 import stirling.software.proprietary.repository.PersistentAuditEventRepository;
 import stirling.software.proprietary.security.config.EnterpriseEndpoint;
@@ -36,8 +39,34 @@ import tools.jackson.databind.ObjectMapper;
 
 /** REST API controller for audit data used by React frontend. */
 @Slf4j
-@ProprietaryUiDataApi
-@PreAuthorize("hasRole('ADMIN')")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/proprietary/ui-data")
+@Tag(
+        name = "Proprietary UI Data",
+        description =
+                """
+                Enterprise user interface data services for commercial deployments and advanced business features.
+
+                This endpoint group provides enhanced data services for commercial and enterprise features,
+                supporting advanced business workflows and professional-grade functionality.
+
+                Common use cases:
+                • Enterprise-grade dashboards, multi-tenant deployment, and business intelligence
+                • Organizational hierarchy management and commercial feature licensing
+                • Professional support integration and advanced workflow automation
+
+                Business applications:
+                • ERP integration, CRM development, and executive reporting dashboards
+                • Multi-subsidiary management, professional service delivery, and compliance interfaces
+
+                Operational scenarios:
+                • Large-scale deployment management and white-label solution development
+                • Advanced system integration and commercial feature rollout
+
+                Target users: Enterprise administrators, business analysts, and organizations utilizing
+                commercial features and advanced business capabilities.
+                """)
+@RolesAllowed({"ROLE_ADMIN"})
 @RequiredArgsConstructor
 @EnterpriseEndpoint
 public class AuditRestController {
@@ -57,18 +86,15 @@ public class AuditRestController {
      * @param endDate Filter end date
      * @return Paginated audit events response
      */
-    @GetMapping("/audit-events")
+    @GET
+    @Path("/audit-events")
     public ResponseEntity<AuditEventsResponse> getAuditEvents(
-            @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "pageSize", defaultValue = "30") int pageSize,
-            @RequestParam(value = "eventType", required = false) String[] eventTypes,
-            @RequestParam(value = "username", required = false) String[] usernames,
-            @RequestParam(value = "startDate", required = false)
-                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-                    LocalDate startDate,
-            @RequestParam(value = "endDate", required = false)
-                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-                    LocalDate endDate) {
+            @RestQuery @DefaultValue("0") int page,
+            @RestQuery @DefaultValue("30") int pageSize,
+            @RestQuery("eventType") @Separator(",") String[] eventTypes,
+            @RestQuery("username") @Separator(",") String[] usernames,
+            @RestQuery LocalDate startDate,
+            @RestQuery LocalDate endDate) {
 
         Pageable pageable = PageRequest.of(page, pageSize, Sort.by("timestamp").descending());
         Page<PersistentAuditEvent> events;
@@ -138,9 +164,10 @@ public class AuditRestController {
      * @param period Time period for charts (day/week/month)
      * @return Chart data for events by type, user, and over time
      */
-    @GetMapping("/audit-charts")
+    @GET
+    @Path("/audit-charts")
     public ResponseEntity<AuditChartsData> getAuditCharts(
-            @RequestParam(value = "period", defaultValue = "week") String period) {
+            @RestQuery @DefaultValue("week") String period) {
 
         // Calculate days based on period
         int days =
@@ -216,7 +243,8 @@ public class AuditRestController {
      *
      * @return List of unique event types
      */
-    @GetMapping("/audit-event-types")
+    @GET
+    @Path("/audit-event-types")
     public ResponseEntity<List<String>> getEventTypes() {
         // Get distinct event types from the database
         List<String> dbTypes = auditRepository.findDistinctEventTypes();
@@ -240,7 +268,8 @@ public class AuditRestController {
      *
      * @return List of unique usernames
      */
-    @GetMapping("/audit-users")
+    @GET
+    @Path("/audit-users")
     public ResponseEntity<List<String>> getUsers() {
         // Use the countByPrincipal query to get unique principals
         List<Object[]> principalCounts = auditRepository.countByPrincipal();
@@ -257,9 +286,10 @@ public class AuditRestController {
      * @param period Time period for statistics (day/week/month)
      * @return Audit statistics data for dashboard KPI cards and enhanced charts
      */
-    @GetMapping("/audit-stats")
+    @GET
+    @Path("/audit-stats")
     public ResponseEntity<AuditStatsData> getAuditStats(
-            @RequestParam(value = "period", defaultValue = "week") String period) {
+            @RestQuery @DefaultValue("week") String period) {
 
         // Calculate days based on period
         int days =
@@ -495,18 +525,15 @@ public class AuditRestController {
      * @param endDate Filter end date
      * @return File download response
      */
-    @GetMapping("/audit-export")
+    @GET
+    @Path("/audit-export")
     public ResponseEntity<byte[]> exportAuditData(
-            @RequestParam(value = "format", defaultValue = "csv") String format,
-            @RequestParam(value = "fields", required = false) String fields,
-            @RequestParam(value = "eventType", required = false) String[] eventTypes,
-            @RequestParam(value = "username", required = false) String[] usernames,
-            @RequestParam(value = "startDate", required = false)
-                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-                    LocalDate startDate,
-            @RequestParam(value = "endDate", required = false)
-                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-                    LocalDate endDate) {
+            @RestQuery @DefaultValue("csv") String format,
+            @RestQuery String fields,
+            @RestQuery("eventType") @Separator(",") String[] eventTypes,
+            @RestQuery("username") @Separator(",") String[] usernames,
+            @RestQuery LocalDate startDate,
+            @RestQuery LocalDate endDate) {
 
         // Get data with same filtering as getAuditEvents
         List<PersistentAuditEvent> events;
@@ -871,7 +898,8 @@ public class AuditRestController {
      *
      * @return Success response
      */
-    @PostMapping("/audit-clear-all")
+    @POST
+    @Path("/audit-clear-all")
     public ResponseEntity<?> clearAllAuditData() {
         try {
             // Delete all audit events

@@ -9,50 +9,51 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.api.HiddenApi;
+import stirling.software.common.io.FileSystemResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.MobileScannerService;
 import stirling.software.common.service.MobileScannerService.FileMetadata;
 import stirling.software.common.service.MobileScannerService.UploadLimitException;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MediaTypeFactory;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * REST controller for mobile scanner functionality. Allows mobile devices to upload scanned images
  * that can be retrieved by desktop clients via a session-based system. No authentication required
  * for peer-to-peer scanning workflow.
  */
-@RestController
-@RequestMapping("/api/v1/mobile-scanner")
+@stirling.software.common.web.FormOrQueryParams
+@jakarta.ws.rs.Path("/api/v1/mobile-scanner")
 @Tag(
         name = "Mobile Scanner",
         description =
                 "Endpoints for mobile-to-desktop file transfer via QR code scanning. "
                         + "Files are temporarily stored and automatically cleaned up after 10 minutes.")
-@Hidden
+@HiddenApi
 @Slf4j
 public class MobileScannerController {
 
@@ -95,19 +96,20 @@ public class MobileScannerController {
      * @param sessionId Unique session identifier
      * @return Session information with expiry time
      */
-    @PostMapping("/create-session/{sessionId}")
+    @POST
+    @jakarta.ws.rs.Path("/create-session/{sessionId}")
     @Operation(
             summary = "Create a new mobile scanner session",
             description = "Desktop clients call this when generating a QR code")
-    @ApiResponse(
+    @APIResponse(
             responseCode = "200",
             description = "Session created successfully",
             content = @Content(schema = @Schema(implementation = SessionInfoResponse.class)))
-    @ApiResponse(responseCode = "400", description = "Invalid session ID")
-    @ApiResponse(responseCode = "503", description = "Too many active sessions")
-    @ApiResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
+    @APIResponse(responseCode = "400", description = "Invalid session ID")
+    @APIResponse(responseCode = "503", description = "Too many active sessions")
+    @APIResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
     public ResponseEntity<Map<String, Object>> createSession(
-            @Parameter(description = "Session ID for QR code", required = true) @PathVariable
+            @Parameter(description = "Session ID for QR code", required = true) @RestPath
                     String sessionId) {
 
         ResponseEntity<Map<String, Object>> featureCheck = checkFeatureEnabled();
@@ -142,18 +144,19 @@ public class MobileScannerController {
      * @param sessionId Session identifier to validate
      * @return Session information if valid, error if invalid/expired
      */
-    @GetMapping("/validate-session/{sessionId}")
+    @GET
+    @jakarta.ws.rs.Path("/validate-session/{sessionId}")
     @Operation(
             summary = "Validate a mobile scanner session",
             description = "Check if session exists and is not expired")
-    @ApiResponse(
+    @APIResponse(
             responseCode = "200",
             description = "Session is valid",
             content = @Content(schema = @Schema(implementation = SessionInfoResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Session not found or expired")
-    @ApiResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
+    @APIResponse(responseCode = "404", description = "Session not found or expired")
+    @APIResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
     public ResponseEntity<Map<String, Object>> validateSession(
-            @Parameter(description = "Session ID to validate", required = true) @PathVariable
+            @Parameter(description = "Session ID to validate", required = true) @RestPath
                     String sessionId) {
 
         ResponseEntity<Map<String, Object>> featureCheck = checkFeatureEnabled();
@@ -186,26 +189,30 @@ public class MobileScannerController {
      * @param files Files to upload
      * @return Upload status
      */
-    @PostMapping("/upload/{sessionId}")
+    @POST
+    @jakarta.ws.rs.Path("/upload/{sessionId}")
     @Operation(
             summary = "Upload scanned files from mobile device",
             description = "Mobile devices upload scanned images to a temporary session")
-    @ApiResponse(
+    @APIResponse(
             responseCode = "200",
             description = "Files uploaded successfully",
             content = @Content(schema = @Schema(implementation = UploadResponse.class)))
-    @ApiResponse(
+    @APIResponse(
             responseCode = "400",
             description = "Unknown or expired session, invalid session ID or no files")
-    @ApiResponse(responseCode = "413", description = "File or session size limit exceeded")
-    @ApiResponse(responseCode = "503", description = "Server-wide upload capacity reached")
-    @ApiResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
-    @ApiResponse(responseCode = "500", description = "Upload failed")
+    @APIResponse(responseCode = "413", description = "File or session size limit exceeded")
+    @APIResponse(responseCode = "503", description = "Server-wide upload capacity reached")
+    @APIResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
+    @APIResponse(responseCode = "500", description = "Upload failed")
     public ResponseEntity<Map<String, Object>> uploadFiles(
-            @Parameter(description = "Session ID from QR code", required = true) @PathVariable
+            @Parameter(description = "Session ID from QR code", required = true) @RestPath
                     String sessionId,
-            @Parameter(description = "Files to upload", required = true) @RequestParam("files")
-                    List<MultipartFile> files) {
+            @NotEmpty
+                    @Parameter(description = "Files to upload", required = true)
+                    @RestForm("files")
+                    List<FileUpload> filesUpload) {
+        List<MultipartFile> files = MultipartFiles.of(filesUpload);
 
         ResponseEntity<Map<String, Object>> featureCheck = checkFeatureEnabled();
         if (featureCheck != null) {
@@ -246,18 +253,18 @@ public class MobileScannerController {
      * @param sessionId Session identifier
      * @return List of file metadata
      */
-    @GetMapping("/files/{sessionId}")
+    @GET
+    @jakarta.ws.rs.Path("/files/{sessionId}")
     @Operation(
             summary = "Get uploaded files for a session",
             description = "Desktop clients poll this endpoint to check for new uploads")
-    @ApiResponse(
+    @APIResponse(
             responseCode = "200",
             description = "File list retrieved",
             content = @Content(schema = @Schema(implementation = FileListResponse.class)))
-    @ApiResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
+    @APIResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
     public ResponseEntity<Map<String, Object>> getSessionFiles(
-            @Parameter(description = "Session ID", required = true) @PathVariable
-                    String sessionId) {
+            @Parameter(description = "Session ID", required = true) @RestPath String sessionId) {
 
         ResponseEntity<Map<String, Object>> featureCheck = checkFeatureEnabled();
         if (featureCheck != null) {
@@ -281,17 +288,18 @@ public class MobileScannerController {
      * @param filename Filename to download
      * @return File content
      */
-    @GetMapping("/download/{sessionId}/{filename}")
+    @GET
+    @jakarta.ws.rs.Path("/download/{sessionId}/{filename}")
     @Operation(
             summary = "Download a specific file",
             description =
                     "Download a file that was uploaded to a session. File is automatically deleted after download.")
-    @ApiResponse(responseCode = "200", description = "File downloaded successfully")
-    @ApiResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
-    @ApiResponse(responseCode = "404", description = "File or session not found")
+    @APIResponse(responseCode = "200", description = "File downloaded successfully")
+    @APIResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
+    @APIResponse(responseCode = "404", description = "File or session not found")
     public ResponseEntity<Resource> downloadFile(
-            @Parameter(description = "Session ID", required = true) @PathVariable String sessionId,
-            @Parameter(description = "Filename to download", required = true) @PathVariable
+            @Parameter(description = "Session ID", required = true) @RestPath String sessionId,
+            @Parameter(description = "Filename to download", required = true) @RestPath
                     String filename) {
 
         if (!applicationProperties.getSystem().isEnableMobileScanner()
@@ -331,14 +339,15 @@ public class MobileScannerController {
      * @param sessionId Session to delete
      * @return Deletion status
      */
-    @DeleteMapping("/session/{sessionId}")
+    @DELETE
+    @jakarta.ws.rs.Path("/session/{sessionId}")
     @Operation(
             summary = "Delete a session",
             description = "Manually delete a session and all its uploaded files")
-    @ApiResponse(responseCode = "200", description = "Session deleted successfully")
-    @ApiResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
+    @APIResponse(responseCode = "200", description = "Session deleted successfully")
+    @APIResponse(responseCode = "403", description = "Mobile scanner feature not enabled")
     public ResponseEntity<Map<String, Object>> deleteSession(
-            @Parameter(description = "Session ID to delete", required = true) @PathVariable
+            @Parameter(description = "Session ID to delete", required = true) @RestPath
                     String sessionId) {
 
         ResponseEntity<Map<String, Object>> featureCheck = checkFeatureEnabled();

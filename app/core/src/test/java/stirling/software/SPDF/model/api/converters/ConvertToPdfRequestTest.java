@@ -5,16 +5,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("ConvertToPdfRequest")
 class ConvertToPdfRequestTest {
 
     private static MultipartFile[] files() {
         return new MultipartFile[] {
-            new MockMultipartFile("fileInput", "a.png", "image/png", new byte[] {1}),
-            new MockMultipartFile("fileInput", "b.png", "image/png", new byte[] {2})
+            new InMemoryMultipartFile("fileInput", "a.png", "image/png", new byte[] {1}),
+            new InMemoryMultipartFile("fileInput", "b.png", "image/png", new byte[] {2})
         };
     }
 
@@ -32,7 +33,7 @@ class ConvertToPdfRequestTest {
             req.setColorType("greyscale");
             req.setAutoRotate(Boolean.TRUE);
 
-            assertThat(req.getFileInput()).isSameAs(f).hasSize(2);
+            assertThat(req.getFileInput()).containsExactly(f).hasSize(2);
             assertThat(req.getFitOption()).isEqualTo("fitDocumentToImage");
             assertThat(req.getColorType()).isEqualTo("greyscale");
             assertThat(req.getAutoRotate()).isTrue();

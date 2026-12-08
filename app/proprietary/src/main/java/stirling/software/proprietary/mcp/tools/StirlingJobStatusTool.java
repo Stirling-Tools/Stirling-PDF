@@ -1,8 +1,8 @@
 package stirling.software.proprietary.mcp.tools;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.McpJobs;
 import stirling.software.proprietary.mcp.McpTool;
@@ -13,7 +13,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Polls an operation that outlived the tool-call wait (see {@code mcp.syncWaitSeconds}). */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class StirlingJobStatusTool implements McpTool {
 

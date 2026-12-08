@@ -6,14 +6,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.stereotype.Service;
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.ClassPathResource;
 import stirling.software.proprietary.formdetection.model.ModelCatalogEntry;
 
 import tools.jackson.core.type.TypeReference;
@@ -21,7 +22,8 @@ import tools.jackson.databind.ObjectMapper;
 
 /** Loads the curated Auto Form Detection model catalog from a bundled JSON resource. */
 @Slf4j
-@Service
+@Startup
+@ApplicationScoped
 @RequiredArgsConstructor
 public class ModelCatalogService {
 

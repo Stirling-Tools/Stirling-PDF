@@ -39,17 +39,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.RemoveBlankPagesRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ApplicationContextProvider;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Endpoint-level coverage for {@link BlankPageController#removeBlankPages} using real PDFs so the
@@ -85,10 +85,10 @@ class BlankPageControllerMoreTest {
         lenient()
                 .when(
                         pdfDocumentFactory.load(
-                                any(org.springframework.web.multipart.MultipartFile.class)))
+                                any(stirling.software.common.web.MultipartFile.class)))
                 .thenAnswer(
                         inv -> {
-                            org.springframework.web.multipart.MultipartFile mf = inv.getArgument(0);
+                            stirling.software.common.web.MultipartFile mf = inv.getArgument(0);
                             return Loader.loadPDF(mf.getBytes());
                         });
 
@@ -173,7 +173,7 @@ class BlankPageControllerMoreTest {
 
     private static RemoveBlankPagesRequest request(byte[] pdf, int threshold, float whitePercent) {
         RemoveBlankPagesRequest req = new RemoveBlankPagesRequest();
-        req.setFileInput(new MockMultipartFile("fileInput", "in.pdf", "application/pdf", pdf));
+        req.setFileInput(new InMemoryMultipartFile("fileInput", "in.pdf", "application/pdf", pdf));
         req.setThreshold(threshold);
         req.setWhitePercent(whitePercent);
         return req;
@@ -290,8 +290,7 @@ class BlankPageControllerMoreTest {
         @DisplayName("loader IOException is caught and returned as a 500 response")
         void corruptPdfReturnsServerError() throws Exception {
             RemoveBlankPagesRequest req = request("garbage".getBytes(), 10, 99.9f);
-            when(pdfDocumentFactory.load(
-                            any(org.springframework.web.multipart.MultipartFile.class)))
+            when(pdfDocumentFactory.load(any(stirling.software.common.web.MultipartFile.class)))
                     .thenThrow(new IOException("bad pdf"));
 
             // The controller swallows IOException from the loader and maps it to HTTP 500.

@@ -5,7 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
 
 class SecurityRequestsTest {
 
@@ -19,7 +20,7 @@ class SecurityRequestsTest {
             AddWatermarkRequest req = new AddWatermarkRequest();
             req.setWatermarkType("text");
             req.setWatermarkText("DRAFT");
-            req.setWatermarkImage(new MockMultipartFile("img", new byte[] {1}));
+            req.setWatermarkImage(new InMemoryMultipartFile("img", new byte[] {1}));
             req.setAlphabet("roman");
             req.setFontSize(24f);
             req.setRotation(45f);
@@ -65,10 +66,10 @@ class SecurityRequestsTest {
         void roundTrip() {
             SignPDFWithCertRequest req = new SignPDFWithCertRequest();
             req.setCertType("PKCS12");
-            req.setPrivateKeyFile(new MockMultipartFile("k", new byte[] {1}));
-            req.setCertFile(new MockMultipartFile("c", new byte[] {2}));
-            req.setP12File(new MockMultipartFile("p", new byte[] {3}));
-            req.setJksFile(new MockMultipartFile("j", new byte[] {4}));
+            req.setPrivateKeyFile(new InMemoryMultipartFile("k", new byte[] {1}));
+            req.setCertFile(new InMemoryMultipartFile("c", new byte[] {2}));
+            req.setP12File(new InMemoryMultipartFile("p", new byte[] {3}));
+            req.setJksFile(new InMemoryMultipartFile("j", new byte[] {4}));
             req.setPassword("pw");
             req.setShowSignature(true);
             req.setReason("because");

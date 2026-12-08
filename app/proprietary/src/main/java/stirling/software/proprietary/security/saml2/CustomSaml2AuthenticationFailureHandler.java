@@ -2,22 +2,21 @@ package stirling.software.proprietary.security.saml2;
 
 import java.io.IOException;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.security.authentication.ProviderNotFoundException;
-import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.saml2.core.Saml2Error;
-import org.springframework.security.saml2.provider.service.authentication.Saml2AuthenticationException;
-import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.security.AuthenticationException;
+import stirling.software.common.security.ProviderNotFoundException;
+import stirling.software.common.security.web.SimpleUrlAuthenticationFailureHandler;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;
 import stirling.software.proprietary.security.oauth2.TauriOAuthUtils;
+import stirling.software.proprietary.security.saml2.sp.Saml2AuthenticationException;
+import stirling.software.proprietary.security.saml2.sp.Saml2Error;
 
 @Slf4j
 @ConditionalOnProperty(name = "security.saml2.enabled", havingValue = "true")

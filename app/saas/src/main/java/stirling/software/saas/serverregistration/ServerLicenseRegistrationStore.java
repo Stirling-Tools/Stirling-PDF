@@ -1,5 +1,7 @@
 package stirling.software.saas.serverregistration;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -10,13 +12,11 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.proprietary.data.JdbcTemplate;
+import jakarta.transaction.Transactional;
+import stirling.software.common.web.ResponseStatusException;
 
 import stirling.software.proprietary.serverregistration.ServerRegistrationProtocol.PurchaseMapping;
 import stirling.software.proprietary.serverregistration.ServerRegistrationProtocol.Receipt;
@@ -29,8 +29,8 @@ import stirling.software.proprietary.serverregistration.ServerRegistrationProtoc
  * Migration-owned Postgres records only. No Team, license, account or billing mutation is reachable
  * here.
  */
-@Repository
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class ServerLicenseRegistrationStore {
     private final JdbcTemplate jdbc;

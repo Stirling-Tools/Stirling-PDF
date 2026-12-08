@@ -21,14 +21,13 @@ import java.util.function.Predicate;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Service;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import io.github.pixee.security.ZipSecurity;
 
 import jakarta.annotation.PreDestroy;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -39,18 +38,19 @@ import stirling.software.common.cluster.JobStoreEntry.JobState;
 import stirling.software.common.model.job.JobResult;
 import stirling.software.common.model.job.JobStats;
 import stirling.software.common.model.job.ResultFile;
+import stirling.software.common.web.MediaType;
 
 /** Manages async tasks and their results */
-@Service
+@ApplicationScoped
 @Slf4j
 public class TaskManager {
     private final Map<String, JobResult> jobResults = new ConcurrentHashMap<>();
 
-    @Value("${stirling.jobResultExpiryMinutes:30}")
+    @ConfigProperty(name = "stirling.jobResultExpiryMinutes", defaultValue = "30")
     private int jobResultExpiryMinutes = 30;
 
     /** Maximum age of a task that never reached a terminal state. */
-    @Value("${stirling.job.pendingExpiryMinutes:1440}")
+    @ConfigProperty(name = "stirling.job.pendingExpiryMinutes", defaultValue = "1440")
     private int pendingJobExpiryMinutes = 1440;
 
     private final FileStorage fileStorage;
@@ -60,7 +60,7 @@ public class TaskManager {
             Executors.newSingleThreadScheduledExecutor(
                     Thread.ofVirtual().name("task-cleanup-", 0).factory());
 
-    @Autowired
+    @Inject
     public TaskManager(
             FileStorage fileStorage, JobStore jobStore, ClusterBackplane clusterBackplane) {
         this.fileStorage = fileStorage;

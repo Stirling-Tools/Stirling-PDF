@@ -1,21 +1,21 @@
 package stirling.software.saas.controller;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import org.jboss.resteasy.reactive.RestForm;
+import stirling.software.common.annotations.api.HiddenApi;
 import java.security.Principal;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
-import io.swagger.v3.oas.annotations.Hidden;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,10 +33,12 @@ import stirling.software.saas.util.LogRedactionUtils;
  * authenticated via X-API-KEY header with admin privileges. Configure external services (Stripe,
  * etc.) to call these endpoints with your admin API key.
  */
-@Hidden
-@RestController
-@Profile("saas")
-@RequestMapping("/api/v1/user-role")
+@HiddenApi
+
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/user-role")
 @Slf4j
 @RequiredArgsConstructor
 public class UserRoleWebhookController {
@@ -52,9 +54,10 @@ public class UserRoleWebhookController {
      * @param supabaseId The Supabase user ID to upgrade
      * @return ResponseEntity with appropriate status
      */
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/upgrade")
-    public ResponseEntity<String> handleUpgrade(@RequestParam("supabaseId") String supabaseId) {
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/upgrade")
+    public ResponseEntity<String> handleUpgrade(@NotNull @RestForm String supabaseId) {
 
         log.info(
                 "Received upgrade request for Supabase ID: {}",
@@ -84,9 +87,10 @@ public class UserRoleWebhookController {
      * @param supabaseId The Supabase user ID to downgrade
      * @return ResponseEntity with appropriate status
      */
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/downgrade")
-    public ResponseEntity<String> handleDowngrade(@RequestParam("supabaseId") String supabaseId) {
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/downgrade")
+    public ResponseEntity<String> handleDowngrade(@NotNull @RestForm String supabaseId) {
 
         log.info(
                 "Received downgrade request for Supabase ID: {}",
@@ -117,10 +121,10 @@ public class UserRoleWebhookController {
      * @param supabaseId The Supabase user ID
      * @return ResponseEntity with appropriate status
      */
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/enable-metered-billing")
-    public ResponseEntity<String> enableMeteredBilling(
-            @RequestParam("supabaseId") String supabaseId) {
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/enable-metered-billing")
+    public ResponseEntity<String> enableMeteredBilling(@NotNull @RestForm String supabaseId) {
 
         log.info(
                 "Received request to enable metered billing for Supabase ID: {}",
@@ -150,10 +154,10 @@ public class UserRoleWebhookController {
      * @param supabaseId The Supabase user ID
      * @return ResponseEntity with appropriate status
      */
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/disable-metered-billing")
-    public ResponseEntity<String> disableMeteredBilling(
-            @RequestParam("supabaseId") String supabaseId) {
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/disable-metered-billing")
+    public ResponseEntity<String> disableMeteredBilling(@NotNull @RestForm String supabaseId) {
 
         log.info(
                 "Received request to disable metered billing for Supabase ID: {}",
@@ -187,11 +191,11 @@ public class UserRoleWebhookController {
      * @param authMethod the authentication method used (e.g., "email", "google", "github")
      * @return ResponseEntity with success or error message
      */
-    @PreAuthorize("isAuthenticated()")
-    @PostMapping("/promptToAuthUser")
-    public ResponseEntity<Map<String, String>> promptToAuthUser(
-            @RequestParam(value = "authMethod", required = false) String authMethod,
-            Principal principal) {
+    @RolesAllowed({"**"})
+    @POST
+    @Path("/promptToAuthUser")
+    public ResponseEntity<Map<String, String>> promptToAuthUser(@RestForm String authMethod) {
+        Principal principal = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
 
         try {
             // Principal is guaranteed to be non-null due to @PreAuthorize

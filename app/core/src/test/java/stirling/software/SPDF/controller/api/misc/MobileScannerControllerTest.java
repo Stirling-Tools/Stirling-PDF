@@ -13,24 +13,25 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.MobileScannerService;
 import stirling.software.common.service.MobileScannerService.FileMetadata;
 import stirling.software.common.service.MobileScannerService.SessionInfo;
 import stirling.software.common.service.MobileScannerService.UploadLimitException;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class MobileScannerControllerTest {
@@ -157,9 +158,9 @@ class MobileScannerControllerTest {
     @Test
     void uploadFiles_withFiles_returnsOk() throws Exception {
         enableMobileScanner();
-        List<MultipartFile> files =
+        List<FileUpload> files =
                 List.of(
-                        new MockMultipartFile(
+                        new InMemoryMultipartFile(
                                 "files", "scan.jpg", "image/jpeg", new byte[] {1, 2, 3}));
 
         ResponseEntity<Map<String, Object>> response =
@@ -192,9 +193,9 @@ class MobileScannerControllerTest {
     @Test
     void uploadFiles_whenIOException_returns500() throws Exception {
         enableMobileScanner();
-        List<MultipartFile> files =
+        List<FileUpload> files =
                 List.of(
-                        new MockMultipartFile(
+                        new InMemoryMultipartFile(
                                 "files", "scan.jpg", "image/jpeg", new byte[] {1, 2, 3}));
         doThrow(new IOException("Disk full"))
                 .when(mobileScannerService)
@@ -325,7 +326,7 @@ class MobileScannerControllerTest {
     }
 
     private static MultipartFile scan() {
-        return new MockMultipartFile("files", "scan.jpg", "image/jpeg", new byte[] {1, 2, 3});
+        return new InMemoryMultipartFile("files", "scan.jpg", "image/jpeg", new byte[] {1, 2, 3});
     }
 
     // --- getSessionFiles tests ---

@@ -34,16 +34,16 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.security.PDFVerificationResult;
 import stirling.software.SPDF.service.VeraPDFService;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -69,7 +69,7 @@ class GetInfoOnPDFTest {
     }
 
     /** Helper method to load a PDF file from test resources */
-    private MockMultipartFile loadPdfFromResources(String filename) throws IOException {
+    private InMemoryMultipartFile loadPdfFromResources(String filename) throws IOException {
         ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
         if (classLoader == null) {
             classLoader = getClass().getClassLoader();
@@ -79,7 +79,7 @@ class GetInfoOnPDFTest {
             try (InputStream resourceStream = classLoader.getResourceAsStream(filename)) {
                 if (resourceStream != null) {
                     byte[] content = resourceStream.readAllBytes();
-                    return new MockMultipartFile(
+                    return new InMemoryMultipartFile(
                             "file", filename, MediaType.APPLICATION_PDF_VALUE, content);
                 }
             }
@@ -99,7 +99,7 @@ class GetInfoOnPDFTest {
             Path filePath = directory.resolve(filename);
             if (Files.exists(filePath)) {
                 byte[] content = Files.readAllBytes(filePath);
-                return new MockMultipartFile(
+                return new InMemoryMultipartFile(
                         "file", filename, MediaType.APPLICATION_PDF_VALUE, content);
             }
         }
@@ -170,13 +170,13 @@ class GetInfoOnPDFTest {
         return document;
     }
 
-    /** Helper method to convert PDDocument to MockMultipartFile */
-    private MockMultipartFile documentToMultipartFile(PDDocument document, String filename)
+    /** Helper method to convert PDDocument to InMemoryMultipartFile */
+    private InMemoryMultipartFile documentToMultipartFile(PDDocument document, String filename)
             throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         document.save(baos);
         document.close();
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "file", filename, MediaType.APPLICATION_PDF_VALUE, baos.toByteArray());
     }
 
@@ -188,7 +188,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should successfully extract info from a valid PDF")
         void testGetPdfInfo_ValidPdf() throws IOException {
             PDDocument document = createPdfWithMetadata();
-            MockMultipartFile mockFile = documentToMultipartFile(document, "test.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "test.pdf");
 
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
@@ -226,7 +226,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should extract basic info correctly")
         void testGetPdfInfo_BasicInfo() throws IOException {
             PDDocument document = createSimplePdfWithText("Test content with some words");
-            MockMultipartFile mockFile = documentToMultipartFile(document, "basic.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "basic.pdf");
 
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
@@ -262,7 +262,7 @@ class GetInfoOnPDFTest {
             document.addPage(new PDPage(PDRectangle.A4));
             document.addPage(new PDPage(PDRectangle.LETTER));
 
-            MockMultipartFile mockFile = documentToMultipartFile(document, "multipage.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "multipage.pdf");
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
 
@@ -298,7 +298,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should extract all metadata fields")
         void testExtractMetadata_AllFields() throws IOException {
             PDDocument document = createPdfWithMetadata();
-            MockMultipartFile mockFile = documentToMultipartFile(document, "metadata.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "metadata.pdf");
 
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
@@ -332,7 +332,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should handle PDF with missing metadata")
         void testExtractMetadata_MissingFields() throws IOException {
             PDDocument document = createSimplePdfWithText("No metadata");
-            MockMultipartFile mockFile = documentToMultipartFile(document, "no-metadata.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "no-metadata.pdf");
 
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
@@ -367,7 +367,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should detect unencrypted PDF")
         void testEncryption_UnencryptedPdf() throws IOException {
             PDDocument document = createSimplePdfWithText("Not encrypted");
-            MockMultipartFile mockFile = documentToMultipartFile(document, "unencrypted.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "unencrypted.pdf");
 
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
@@ -394,7 +394,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should extract all permissions")
         void testPermissions_AllPermissions() throws IOException {
             PDDocument document = createSimplePdfWithText("Test permissions");
-            MockMultipartFile mockFile = documentToMultipartFile(document, "permissions.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "permissions.pdf");
 
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
@@ -430,7 +430,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should extract form fields section from PDF")
         void testFormFields_Structure() throws IOException {
             PDDocument document = createSimplePdfWithText("Document to test form fields section");
-            MockMultipartFile mockFile = documentToMultipartFile(document, "test-forms.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "test-forms.pdf");
 
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
@@ -458,7 +458,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should handle PDF without form fields")
         void testFormFields_NoFields() throws IOException {
             PDDocument document = createSimplePdfWithText("No form fields");
-            MockMultipartFile mockFile = documentToMultipartFile(document, "no-forms.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "no-forms.pdf");
 
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
@@ -493,7 +493,7 @@ class GetInfoOnPDFTest {
             document.addPage(new PDPage(PDRectangle.A4));
             document.addPage(new PDPage(PDRectangle.LETTER));
 
-            MockMultipartFile mockFile = documentToMultipartFile(document, "dimensions.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "dimensions.pdf");
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
 
@@ -529,7 +529,7 @@ class GetInfoOnPDFTest {
             page.setRotation(90);
             document.addPage(page);
 
-            MockMultipartFile mockFile = documentToMultipartFile(document, "rotated.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "rotated.pdf");
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
 
@@ -559,8 +559,8 @@ class GetInfoOnPDFTest {
         @Test
         @DisplayName("Should reject empty file")
         void testValidation_EmptyFile() throws IOException {
-            MockMultipartFile emptyFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile emptyFile =
+                    new InMemoryMultipartFile(
                             "file", "empty.pdf", MediaType.APPLICATION_PDF_VALUE, new byte[0]);
 
             PDFFile request = new PDFFile();
@@ -608,7 +608,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should process example.pdf from test resources")
         void testRealPdf_Example() {
             try {
-                MockMultipartFile mockFile = loadPdfFromResources("example.pdf");
+                InMemoryMultipartFile mockFile = loadPdfFromResources("example.pdf");
 
                 PDFFile request = new PDFFile();
                 request.setFileInput(mockFile);
@@ -645,7 +645,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should process tables.pdf")
         void testRealPdf_Tables() {
             try {
-                MockMultipartFile mockFile = loadPdfFromResources("tables.pdf");
+                InMemoryMultipartFile mockFile = loadPdfFromResources("tables.pdf");
 
                 PDFFile request = new PDFFile();
                 request.setFileInput(mockFile);
@@ -681,7 +681,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should extract compliance info using VeraPDF")
         void testCompliance_PdfA() throws Exception {
             PDDocument document = createSimplePdfWithText("Test PDF/A");
-            MockMultipartFile mockFile = documentToMultipartFile(document, "pdfa.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "pdfa.pdf");
 
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
@@ -722,7 +722,7 @@ class GetInfoOnPDFTest {
         @DisplayName("Should extract image statistics from PDF")
         void testImageStatistics() throws IOException {
             PDDocument document = createSimplePdfWithText("Document for image statistics");
-            MockMultipartFile mockFile = documentToMultipartFile(document, "no-images.pdf");
+            InMemoryMultipartFile mockFile = documentToMultipartFile(document, "no-images.pdf");
 
             PDFFile request = new PDFFile();
             request.setFileInput(mockFile);
@@ -838,7 +838,7 @@ class GetInfoOnPDFTest {
 
             PDFFile request = new PDFFile();
             request.setFileInput(
-                    new MockMultipartFile("file", "test.pdf", "application/pdf", bytes));
+                    new InMemoryMultipartFile("file", "test.pdf", "application/pdf", bytes));
             ResponseEntity<byte[]> response = getInfoOnPDF.getPdfInfo(request);
 
             String jsonResponse = new String(response.getBody(), StandardCharsets.UTF_8);

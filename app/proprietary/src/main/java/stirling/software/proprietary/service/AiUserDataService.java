@@ -2,12 +2,13 @@ package stirling.software.proprietary.service;
 
 import java.io.IOException;
 
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.annotations.Async;
+import stirling.software.common.web.ResponseStatusException;
 
 /**
  * Lifecycle hooks for a user's AI document data on the Python engine.
@@ -18,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
  * {@code @Async} executor) so an unavailable engine never delays the caller's response.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class AiUserDataService {
 

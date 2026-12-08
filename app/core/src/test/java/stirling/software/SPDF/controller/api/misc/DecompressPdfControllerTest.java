@@ -23,17 +23,17 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class DecompressPdfControllerTest {
@@ -70,7 +70,7 @@ class DecompressPdfControllerTest {
                         });
     }
 
-    private MockMultipartFile createRealPdf(String content) throws IOException {
+    private InMemoryMultipartFile createRealPdf(String content) throws IOException {
         Path path = tempDir.resolve("test.pdf");
         try (PDDocument doc = new PDDocument()) {
             PDPage page = new PDPage(PDRectangle.LETTER);
@@ -86,13 +86,13 @@ class DecompressPdfControllerTest {
             }
             doc.save(path.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, Files.readAllBytes(path));
     }
 
     @Test
     void decompressPdf_basicSuccess() throws IOException {
-        MockMultipartFile file = createRealPdf("Hello World");
+        InMemoryMultipartFile file = createRealPdf("Hello World");
         PDFFile request = new PDFFile();
         request.setFileInput(file);
 
@@ -111,7 +111,7 @@ class DecompressPdfControllerTest {
 
     @Test
     void decompressPdf_emptyPdf() throws IOException {
-        MockMultipartFile file = createRealPdf(null);
+        InMemoryMultipartFile file = createRealPdf(null);
         PDFFile request = new PDFFile();
         request.setFileInput(file);
 
@@ -126,7 +126,7 @@ class DecompressPdfControllerTest {
 
     @Test
     void decompressPdf_ioException() throws IOException {
-        MockMultipartFile file = createRealPdf("test");
+        InMemoryMultipartFile file = createRealPdf("test");
         PDFFile request = new PDFFile();
         request.setFileInput(file);
 
@@ -137,8 +137,8 @@ class DecompressPdfControllerTest {
 
     @Test
     void decompressPdf_resultFilename() throws IOException {
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput",
                         "mydoc.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -173,8 +173,8 @@ class DecompressPdfControllerTest {
             }
             doc.save(path.toFile());
         }
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput",
                         "multi.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -195,7 +195,7 @@ class DecompressPdfControllerTest {
 
     @Test
     void decompressPdf_outputIsLargerThanInput() throws IOException {
-        MockMultipartFile file = createRealPdf("Compressed content test data");
+        InMemoryMultipartFile file = createRealPdf("Compressed content test data");
         PDFFile request = new PDFFile();
         request.setFileInput(file);
 
@@ -211,7 +211,7 @@ class DecompressPdfControllerTest {
 
     @Test
     void decompressPdf_returnsOkContentType() throws IOException {
-        MockMultipartFile file = createRealPdf("test");
+        InMemoryMultipartFile file = createRealPdf("test");
         PDFFile request = new PDFFile();
         request.setFileInput(file);
 

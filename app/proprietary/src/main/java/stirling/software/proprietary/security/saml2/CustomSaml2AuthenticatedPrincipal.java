@@ -4,9 +4,9 @@ import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.security.core.AuthenticatedPrincipal;
-import org.springframework.security.saml2.provider.service.authentication.Saml2ResponseAssertionAccessor;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.security.AuthenticatedPrincipal;
+import stirling.software.proprietary.security.saml2.sp.Saml2ResponseAssertionAccessor;
 
 @ConditionalOnProperty(name = "security.saml2.enabled", havingValue = "true")
 public record CustomSaml2AuthenticatedPrincipal(

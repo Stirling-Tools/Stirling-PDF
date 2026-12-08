@@ -33,22 +33,22 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 import stirling.software.SPDF.model.api.security.SignPDFWithCertRequest;
 import stirling.software.SPDF.service.HardwareKeyStoreService;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.ClassPathResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.SignatureLogoStore;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class CertSignControllerTest {
@@ -169,11 +169,12 @@ class CertSignControllerTest {
 
     @Test
     void testSignPdfWithPfx() throws Exception {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
-        MockMultipartFile pfxFile =
-                new MockMultipartFile("p12File", "test-cert.pfx", "application/x-pkcs12", pfxBytes);
+        InMemoryMultipartFile pfxFile =
+                new InMemoryMultipartFile(
+                        "p12File", "test-cert.pfx", "application/x-pkcs12", pfxBytes);
 
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
         request.setFileInput(pdfFile);
@@ -196,11 +197,12 @@ class CertSignControllerTest {
 
     @Test
     void testSignPdfWithVisibleSignatureAndNoReason() throws Exception {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
-        MockMultipartFile pfxFile =
-                new MockMultipartFile("p12File", "test-cert.pfx", "application/x-pkcs12", pfxBytes);
+        InMemoryMultipartFile pfxFile =
+                new InMemoryMultipartFile(
+                        "p12File", "test-cert.pfx", "application/x-pkcs12", pfxBytes);
 
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
         request.setFileInput(pdfFile);
@@ -223,14 +225,15 @@ class CertSignControllerTest {
 
     @Test
     void testSignPdfFailureIsNotAnsweredWithEmptyPdf() {
-        MockMultipartFile notAPdf =
-                new MockMultipartFile(
+        InMemoryMultipartFile notAPdf =
+                new InMemoryMultipartFile(
                         "fileInput",
                         "test.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
                         "not a pdf".getBytes());
-        MockMultipartFile pfxFile =
-                new MockMultipartFile("p12File", "test-cert.pfx", "application/x-pkcs12", pfxBytes);
+        InMemoryMultipartFile pfxFile =
+                new InMemoryMultipartFile(
+                        "p12File", "test-cert.pfx", "application/x-pkcs12", pfxBytes);
 
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
         request.setFileInput(notAPdf);
@@ -248,11 +251,12 @@ class CertSignControllerTest {
 
     @Test
     void testSignPdfWithPkcs12() throws Exception {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
-        MockMultipartFile p12File =
-                new MockMultipartFile("p12File", "test-cert.p12", "application/x-pkcs12", p12Bytes);
+        InMemoryMultipartFile p12File =
+                new InMemoryMultipartFile(
+                        "p12File", "test-cert.p12", "application/x-pkcs12", p12Bytes);
 
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
         request.setFileInput(pdfFile);
@@ -275,8 +279,8 @@ class CertSignControllerTest {
 
     @Test
     void testSignPdfWithMissingPkcs12FileThrowsError() {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
 
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
@@ -303,15 +307,15 @@ class CertSignControllerTest {
     void wrongKeystorePasswordIsAnInputError(String certType) {
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes));
         request.setCertType(certType);
         if ("JKS".equals(certType)) {
             request.setJksFile(
-                    new MockMultipartFile("jksFile", "c.jks", "application/x", jksBytes));
+                    new InMemoryMultipartFile("jksFile", "c.jks", "application/x", jksBytes));
         } else {
             request.setP12File(
-                    new MockMultipartFile("p12File", "c.p12", "application/x", p12Bytes));
+                    new InMemoryMultipartFile("p12File", "c.p12", "application/x", p12Bytes));
         }
         request.setPassword("not-the-password");
 
@@ -325,11 +329,11 @@ class CertSignControllerTest {
 
     @Test
     void testSignPdfWithJks() throws Exception {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
-        MockMultipartFile jksFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile jksFile =
+                new InMemoryMultipartFile(
                         "jksFile", "test-cert.jks", "application/octet-stream", jksBytes);
 
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
@@ -353,14 +357,14 @@ class CertSignControllerTest {
 
     @Test
     void testSignPdfWithPem() throws Exception {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
-        MockMultipartFile keyFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile keyFile =
+                new InMemoryMultipartFile(
                         "privateKeyFile", "test-key.pem", "application/x-pem-file", pemKeyBytes);
-        MockMultipartFile certFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile certFile =
+                new InMemoryMultipartFile(
                         "certFile", "test-cert.pem", "application/x-pem-file", pemCertBytes);
 
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
@@ -385,14 +389,14 @@ class CertSignControllerTest {
 
     @Test
     void testSignPdfWithCrt() throws Exception {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
-        MockMultipartFile keyFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile keyFile =
+                new InMemoryMultipartFile(
                         "privateKeyFile", "test-key.key", "application/x-pem-file", keyBytes);
-        MockMultipartFile certFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile certFile =
+                new InMemoryMultipartFile(
                         "certFile", "test-cert.crt", "application/x-x509-ca-cert", crtCertBytes);
 
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
@@ -417,14 +421,14 @@ class CertSignControllerTest {
 
     @Test
     void testSignPdfWithCer() throws Exception {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
-        MockMultipartFile keyFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile keyFile =
+                new InMemoryMultipartFile(
                         "privateKeyFile", "test-key.key", "application/x-pem-file", keyBytes);
-        MockMultipartFile certFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile certFile =
+                new InMemoryMultipartFile(
                         "certFile", "test-cert.cer", "application/x-x509-ca-cert", cerCertBytes);
 
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
@@ -449,14 +453,14 @@ class CertSignControllerTest {
 
     @Test
     void testSignPdfWithDer() throws Exception {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
-        MockMultipartFile keyFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile keyFile =
+                new InMemoryMultipartFile(
                         "privateKeyFile", "test-key.key", "application/x-pem-file", keyBytes);
-        MockMultipartFile certFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile certFile =
+                new InMemoryMultipartFile(
                         "certFile", "test-cert.der", "application/x-x509-ca-cert", derCertBytes);
 
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
@@ -529,13 +533,13 @@ class CertSignControllerTest {
     private SignPDFWithCertRequest unencryptedPemRequest(byte[][] pemPair) throws Exception {
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes));
         request.setCertType("PEM");
         request.setPrivateKeyFile(
-                new MockMultipartFile("privateKeyFile", "key.pem", "text/plain", pemPair[0]));
+                new InMemoryMultipartFile("privateKeyFile", "key.pem", "text/plain", pemPair[0]));
         request.setCertFile(
-                new MockMultipartFile("certFile", "cert.pem", "text/plain", pemPair[1]));
+                new InMemoryMultipartFile("certFile", "cert.pem", "text/plain", pemPair[1]));
         request.setShowLogo(false);
         return request;
     }
@@ -634,14 +638,14 @@ class CertSignControllerTest {
             String keyFileName, byte[] keyFileBytes, String password) throws Exception {
         SignPDFWithCertRequest request = new SignPDFWithCertRequest();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes));
         request.setCertType("PEM");
         request.setPrivateKeyFile(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "privateKeyFile", keyFileName, "application/x-pem-file", keyFileBytes));
         request.setCertFile(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "certFile", "test-cert.pem", "application/x-pem-file", pemCertBytes));
         request.setPassword(password);
         request.setShowSignature(false);

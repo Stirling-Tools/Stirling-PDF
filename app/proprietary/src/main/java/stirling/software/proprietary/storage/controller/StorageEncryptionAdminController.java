@@ -5,27 +5,27 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.dao.DataAccessException;
-import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestPath;
 
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.audit.AuditEventType;
+import stirling.software.proprietary.data.DataAccessException;
+import stirling.software.proprietary.data.Sort;
 import stirling.software.proprietary.service.AuditService;
 import stirling.software.proprietary.storage.crypto.FileEncryptionKeyService;
 import stirling.software.proprietary.storage.crypto.StorageEncryptionException;
@@ -41,9 +41,9 @@ import stirling.software.proprietary.storage.service.StorageEncryptionMigrationS
  * switch, the encrypt-existing migration, and master-key rotation. Deliberately no delete endpoint
  * — key material can be disabled but never destroyed through the API.
  */
-@RestController
-@RequestMapping("/api/v1/admin/storage-encryption")
-@PreAuthorize("hasRole('ADMIN')")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/admin/storage-encryption")
+@RolesAllowed({"ROLE_ADMIN"})
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Admin: Storage Encryption", description = "Encryption-at-rest administration")
@@ -61,7 +61,9 @@ public class StorageEncryptionAdminController {
      * than reading the registry when storage is off, because a deployment that never stores files
      * may not have the table at all — the same reason the decorator's boot probe is gated.
      */
-    @GetMapping(value = "/status", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GET
+    @Path("/status")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public StorageEncryptionStatusResponse status() {
         if (!applicationProperties.getStorage().isEnabled()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Storage is disabled");
@@ -125,8 +127,9 @@ public class StorageEncryptionAdminController {
     }
 
     /** Kill switch: content under this key fails closed (403) until re-enabled. Reversible. */
-    @PostMapping("/keys/{keyId}/disable")
-    public StorageEncryptionStatusResponse.KeyInfo disableKey(@PathVariable UUID keyId) {
+    @POST
+    @Path("/keys/{keyId}/disable")
+    public StorageEncryptionStatusResponse.KeyInfo disableKey(@RestPath UUID keyId) {
         FileEncryptionKey row = setStatus(keyId, FileEncryptionKey.Status.DISABLED);
         auditService.audit(
                 AuditEventType.STORAGE_ENCRYPTION,
@@ -140,8 +143,9 @@ public class StorageEncryptionAdminController {
      * readable, but not a second key wrapping new writes. The response carries the resulting
      * status.
      */
-    @PostMapping("/keys/{keyId}/enable")
-    public StorageEncryptionStatusResponse.KeyInfo enableKey(@PathVariable UUID keyId) {
+    @POST
+    @Path("/keys/{keyId}/enable")
+    public StorageEncryptionStatusResponse.KeyInfo enableKey(@RestPath UUID keyId) {
         FileEncryptionKey existing =
                 keyRepository
                         .findById(keyId)
@@ -173,7 +177,8 @@ public class StorageEncryptionAdminController {
         return toKeyInfo(row);
     }
 
-    @PostMapping("/migrate")
+    @POST
+    @Path("/migrate")
     public MigrationStatusResponse startMigration() {
         try {
             return MigrationStatusResponse.from(migrationService.start());
@@ -182,7 +187,9 @@ public class StorageEncryptionAdminController {
         }
     }
 
-    @GetMapping(value = "/migrate/status", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GET
+    @Path("/migrate/status")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public MigrationStatusResponse migrationStatus() {
         return migrationService
                 .status()
@@ -195,7 +202,8 @@ public class StorageEncryptionAdminController {
      * material is never accepted over HTTP — new keys arrive via config/env and a restart; this
      * endpoint only performs the re-wrap step of the rotation runbook.
      */
-    @PostMapping("/master/rotate")
+    @POST
+    @Path("/master/rotate")
     public Map<String, Object> rotateMasterKey() {
         FileEncryptionKeyService keyService = requireKeyService();
         int rewrapped;

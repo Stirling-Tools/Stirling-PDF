@@ -1,13 +1,6 @@
-apply plugin: 'org.springframework.boot'
+apply plugin: 'io.quarkus'
 
 import org.apache.tools.ant.taskdefs.condition.Os
-
-configurations {
-    developmentOnly
-    runtimeClasspath {
-        extendsFrom developmentOnly
-    }
-}
 
 dependencies {
     if (!gradle.ext.disableAdditional) {
@@ -19,10 +12,6 @@ dependencies {
     }
 
     implementation project(':common')
-    implementation 'org.springframework.boot:spring-boot-starter-jetty'
-    implementation 'org.eclipse.jetty.compression:jetty-compression-server'
-    implementation 'org.eclipse.jetty.http2:jetty-http2-server'
-    implementation 'org.eclipse.jetty:jetty-alpn-java-server'
     implementation ('org.telegram:telegrambots:6.9.7.1') {
         // Grizzly server + Jersey JAX-RS stack: only used for webhook mode;
         // Stirling-PDF uses long-polling mode so these are dead weight (~3 MB)
@@ -107,8 +96,6 @@ dependencies {
     // runtimeOnly "com.twelvemonkeys.imageio:imageio-tga:$imageioVersion"
     // runtimeOnly "com.twelvemonkeys.imageio:imageio-thumbsdb:$imageioVersion"
     // runtimeOnly "com.twelvemonkeys.imageio:imageio-xwd:$imageioVersion"
-
-    developmentOnly 'org.springframework.boot:spring-boot-devtools'
 }
 
 sourceSets {
@@ -122,45 +109,6 @@ sourceSets {
 
 }
 
-
-// Disable regular jar
-jar {
-    enabled = false
-}
-
-// Configure and enable bootJar for this project
-bootJar {
-    enabled = true
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    zip64 = true
-
-    // Don't include all dependencies directly like the old jar task did
-    // from {
-    //     configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
-    // }
-
-    // Exclude signature files to prevent "Invalid signature file digest" errors
-    exclude 'META-INF/*.SF'
-    exclude 'META-INF/*.DSA'
-    exclude 'META-INF/*.RSA'
-    exclude 'META-INF/*.EC'
-
-    // Exclude source maps from production JAR, dev-only debugging artifacts, not needed at runtime
-    exclude 'static/**/*.map'
-
-    manifest {
-        attributes(
-            'Implementation-Title': 'Stirling-PDF',
-            'Implementation-Version': project.version,
-            'Enable-Native-Access': 'ALL-UNNAMED'
-        )
-    }
-}
-
-// Configure main class for Spring Boot
-springBoot {
-    mainClass = 'stirling.software.SPDF.SPDFApplication'
-}
 
 // Frontend build tasks - only enabled with -PbuildWithFrontend=true
 def buildWithFrontend = project.hasProperty('buildWithFrontend') && project.property('buildWithFrontend') == 'true'
@@ -378,10 +326,21 @@ if (buildWithFrontend) {
     processResources.dependsOn copyBackendOnlySamples
 }
 
-bootJar.dependsOn ':common:jar'
-if (!gradle.ext.disableAdditional) {
-    bootJar.dependsOn ':proprietary:jar'
+// Flavor is fixed at build time: beans gated with @IfBuildProperty(name = "stirling.flavor") read it.
+def stirlingFlavor = gradle.ext.enableSaas ? 'saas' : (gradle.ext.disableAdditional ? 'core' : 'proprietary')
+def flavorResourcesDir = layout.buildDirectory.dir('generated/flavor-resources')
+def generateFlavorConfig = tasks.register('generateFlavorConfig') {
+    inputs.property('flavor', stirlingFlavor)
+    outputs.dir(flavorResourcesDir)
+    doLast {
+        def f = flavorResourcesDir.get().file('META-INF/microprofile-config.properties').asFile
+        f.parentFile.mkdirs()
+        f.text = "stirling.flavor=${stirlingFlavor}" + System.lineSeparator()
+    }
 }
-if (gradle.ext.enableSaas) {
-    bootJar.dependsOn ':saas:jar'
+sourceSets.main.resources.srcDir(files(flavorResourcesDir).builtBy(generateFlavorConfig))
+
+// The runnable uber-jar is the only artifact in build/libs, as bootJar was
+tasks.named('jar') {
+    enabled = false
 }

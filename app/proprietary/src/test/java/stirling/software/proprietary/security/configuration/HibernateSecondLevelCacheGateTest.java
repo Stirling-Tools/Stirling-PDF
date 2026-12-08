@@ -4,10 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
+import org.eclipse.microprofile.config.spi.ConfigSource;
 import org.junit.jupiter.api.Test;
 
-import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.data.support.DatabaseConfigSource;
+import stirling.software.proprietary.testsupport.ConfigSourceContexts;
 
 /**
  * Pins the second-level cache gate: the process-local regions cannot be invalidated across nodes,
@@ -16,16 +19,27 @@ import stirling.software.common.model.ApplicationProperties;
  */
 class HibernateSecondLevelCacheGateTest {
 
-    private static Map<String, Object> customize(ApplicationProperties properties) {
-        Map<String, Object> hibernateProperties = new HashMap<>();
-        new CacheConfig(properties).hibernateSecondLevelCacheGate().customize(hibernateProperties);
-        return hibernateProperties;
+    private static final String PREFIX = "quarkus.hibernate-orm.\"h2\".unsupported-properties.";
+
+    // The former CacheConfig gate now lives in DatabaseConfigSource as Hibernate properties
+    private static Map<String, Object> customize(Map<String, String> settings) {
+        ConfigSource source = ConfigSourceContexts.first(new DatabaseConfigSource(), settings);
+        return source.getPropertyNames().stream()
+                .filter(name -> name.startsWith(PREFIX))
+                .collect(
+                        Collectors.toMap(
+                                name -> name.substring(PREFIX.length()).replace("\"", ""),
+                                name -> (Object) parse(source.getValue(name))));
+    }
+
+    private static Object parse(String value) {
+        return "false".equals(value) || "true".equals(value) ? Boolean.valueOf(value) : value;
     }
 
     @Test
     void disablesSecondLevelCacheWhenClusterIsEnabled() {
-        ApplicationProperties properties = new ApplicationProperties();
-        properties.getCluster().setEnabled(true);
+        Map<String, String> properties = new HashMap<>();
+        properties.put("cluster.enabled", "true");
 
         assertThat(customize(properties))
                 .containsEntry("hibernate.cache.use_second_level_cache", false)
@@ -34,8 +48,8 @@ class HibernateSecondLevelCacheGateTest {
 
     @Test
     void disablesSecondLevelCacheWhenTurnedOffExplicitly() {
-        ApplicationProperties properties = new ApplicationProperties();
-        properties.getSecondLevelCache().setEnabled(false);
+        Map<String, String> properties = new HashMap<>();
+        properties.put("secondLevelCache.enabled", "false");
 
         assertThat(customize(properties))
                 .containsEntry("hibernate.cache.use_second_level_cache", false)
@@ -44,9 +58,9 @@ class HibernateSecondLevelCacheGateTest {
 
     @Test
     void clusterModeWinsWhenSecondLevelCacheIsTurnedOnExplicitly() {
-        ApplicationProperties properties = new ApplicationProperties();
-        properties.getCluster().setEnabled(true);
-        properties.getSecondLevelCache().setEnabled(true);
+        Map<String, String> properties = new HashMap<>();
+        properties.put("cluster.enabled", "true");
+        properties.put("secondLevelCache.enabled", "true");
 
         assertThat(customize(properties))
                 .containsEntry("hibernate.cache.use_second_level_cache", false);
@@ -54,8 +68,6 @@ class HibernateSecondLevelCacheGateTest {
 
     @Test
     void leavesSecondLevelCacheAloneForSingleNodeDeployments() {
-        ApplicationProperties properties = new ApplicationProperties();
-
-        assertThat(customize(properties)).isEmpty();
+        assertThat(customize(new HashMap<>())).isEmpty();
     }
 }

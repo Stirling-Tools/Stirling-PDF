@@ -4,8 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
+
+import stirling.software.common.security.JwtDecoder;
+import stirling.software.common.security.JwtException;
 
 class SupabaseJwtDecoderFactoryTest {
 

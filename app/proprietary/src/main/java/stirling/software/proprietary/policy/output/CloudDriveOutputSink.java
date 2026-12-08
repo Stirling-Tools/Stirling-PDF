@@ -10,13 +10,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
-
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.job.ResultFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MediaTypeFactory;
 import stirling.software.proprietary.policy.ledger.ProcessedLedger;
 import stirling.software.proprietary.policy.model.OutputSpec;
 import stirling.software.proprietary.policy.remote.CloudDrive;
@@ -32,6 +31,11 @@ public abstract class CloudDriveOutputSink<L extends CloudLocation, F extends Cl
 
     private final CloudDrive<L, F> drive;
     private final ProcessedLedger processedLedger;
+
+    // For CDI client proxies only
+    protected CloudDriveOutputSink() {
+        this(null, null);
+    }
 
     protected CloudDriveOutputSink(CloudDrive<L, F> drive, ProcessedLedger processedLedger) {
         this.drive = drive;

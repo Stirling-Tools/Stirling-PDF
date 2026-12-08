@@ -12,8 +12,8 @@ import java.time.Duration;
 import java.util.Locale;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -21,7 +21,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /** Whether an OpenID Connect issuer answers discovery; setup checks one before saving it. */
-@Service
+@ApplicationScoped
 @Slf4j
 public class IssuerDiscoveryProbe {
 
@@ -33,7 +33,7 @@ public class IssuerDiscoveryProbe {
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
 
-    @Autowired
+    @Inject
     public IssuerDiscoveryProbe(ObjectMapper objectMapper) {
         this(
                 HttpClient.newBuilder()

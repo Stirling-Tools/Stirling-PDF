@@ -36,7 +36,7 @@ class PolicyInlineOutputMigrationTest {
     void migratesAFolderPolicyToAStoredSource() {
         Policy saved = policyStore.save(folderPolicy("Archive", "/out"));
 
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         Policy migrated = policyStore.get(saved.id()).orElseThrow();
         assertEquals(1, migrated.outputIds().size());
@@ -58,7 +58,7 @@ class PolicyInlineOutputMigrationTest {
                                 List.of(new PipelineStep("/api/v1/misc/compress-pdf", Map.of())),
                                 OutputSpec.inline()));
 
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         assertTrue(policyStore.get(saved.id()).orElseThrow().outputIds().isEmpty());
         assertTrue(sourceStore.all().isEmpty());
@@ -68,9 +68,9 @@ class PolicyInlineOutputMigrationTest {
     void isIdempotent() {
         policyStore.save(folderPolicy("Archive", "/out"));
 
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
         int afterFirst = sourceStore.all().size();
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         assertEquals(afterFirst, sourceStore.all().size());
     }
@@ -78,12 +78,12 @@ class PolicyInlineOutputMigrationTest {
     @Test
     void skipsTheScanOnceComplete() {
         // First pass records the completion marker (even with nothing to migrate).
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         // A migratable folder policy created afterwards is left untouched: the marker means the
         // migration never scans again, rather than re-scanning and finding it every boot.
         Policy later = policyStore.save(folderPolicy("Late", "/late"));
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         assertTrue(policyStore.get(later.id()).orElseThrow().outputIds().isEmpty());
         assertTrue(sourceStore.all().isEmpty());
@@ -94,7 +94,7 @@ class PolicyInlineOutputMigrationTest {
         policyStore.save(teamFolderPolicy("A", "/shared", 7L));
         policyStore.save(teamFolderPolicy("B", "/shared", 7L));
 
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         assertEquals(1, sourceStore.all().size());
     }
@@ -115,7 +115,7 @@ class PolicyInlineOutputMigrationTest {
                                 7L));
         Policy saved = policyStore.save(teamFolderPolicy("Writer", "/shared", 7L));
 
-        migration.migrate();
+        migration.migrate(new io.quarkus.runtime.StartupEvent());
 
         assertEquals(1, sourceStore.all().size());
         assertEquals(List.of(existing.id()), policyStore.get(saved.id()).orElseThrow().outputIds());

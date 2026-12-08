@@ -7,13 +7,14 @@ import java.io.IOException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 
 import stirling.software.SPDF.service.SharedSignatureService;
+import stirling.software.SPDF.testutil.TestInstances;
 import stirling.software.common.service.PersonalSignatureServiceInterface;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 class SignatureImageControllerTest {
 
@@ -85,7 +86,9 @@ class SignatureImageControllerTest {
 
         SignatureImageController controller =
                 new SignatureImageController(
-                        sharedSignatureService, personalSignatureService, userService);
+                        sharedSignatureService,
+                        TestInstances.of(personalSignatureService),
+                        TestInstances.of(userService));
 
         ResponseEntity<byte[]> response = controller.getSignature("sig.png");
 
@@ -107,7 +110,9 @@ class SignatureImageControllerTest {
 
         SignatureImageController controller =
                 new SignatureImageController(
-                        sharedSignatureService, personalSignatureService, userService);
+                        sharedSignatureService,
+                        TestInstances.of(personalSignatureService),
+                        TestInstances.of(userService));
 
         ResponseEntity<byte[]> response = controller.getSignature("sig.png");
 
@@ -127,7 +132,9 @@ class SignatureImageControllerTest {
 
         SignatureImageController controller =
                 new SignatureImageController(
-                        sharedSignatureService, personalSignatureService, userService);
+                        sharedSignatureService,
+                        TestInstances.of(personalSignatureService),
+                        TestInstances.of(userService));
 
         ResponseEntity<byte[]> response = controller.getSignature("sig.png");
 

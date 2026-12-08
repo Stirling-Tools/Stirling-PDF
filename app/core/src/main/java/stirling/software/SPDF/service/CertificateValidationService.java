@@ -34,19 +34,23 @@ import org.bouncycastle.cms.SignerInformation;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.tsp.TimeStampToken;
 import org.bouncycastle.util.Store;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 import org.w3c.dom.Document;
 import org.w3c.dom.NodeList;
 
+import io.quarkus.runtime.Startup;
+
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.ServerCertificateServiceInterface;
+import stirling.software.common.util.Beans;
 
-@Service
+@Startup
+@ApplicationScoped
 @Slf4j
 public class CertificateValidationService {
     /**
@@ -93,9 +97,9 @@ public class CertificateValidationService {
     }
 
     public CertificateValidationService(
-            @Autowired(required = false) ServerCertificateServiceInterface serverCertificateService,
+            Instance<ServerCertificateServiceInterface> serverCertificateService,
             ApplicationProperties applicationProperties) {
-        this.serverCertificateService = serverCertificateService;
+        this.serverCertificateService = Beans.getIfAvailable(serverCertificateService);
         this.applicationProperties = applicationProperties;
     }
 

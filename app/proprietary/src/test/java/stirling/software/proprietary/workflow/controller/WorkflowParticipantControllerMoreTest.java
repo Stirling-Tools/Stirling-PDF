@@ -17,12 +17,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.enterprise.event.Event;
+
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.ShareAccessRole;
 import stirling.software.proprietary.workflow.dto.ParticipantResponse;
@@ -48,7 +49,7 @@ class WorkflowParticipantControllerMoreTest {
     @Mock private WorkflowParticipantRepository participantRepository;
     @Mock private MetadataEncryptionService metadataEncryptionService;
     @Mock private CertificateSubmissionValidator certificateSubmissionValidator;
-    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private Event<Object> eventPublisher;
 
     private WorkflowParticipantController controller;
 
@@ -252,7 +253,7 @@ class WorkflowParticipantControllerMoreTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(p.getStatus()).isEqualTo(ParticipantStatus.SIGNED);
-            verify(eventPublisher).publishEvent(new SigningResponseEvent(5L, null));
+            verify(eventPublisher).fire(new SigningResponseEvent(5L, null));
         }
     }
 
@@ -299,7 +300,7 @@ class WorkflowParticipantControllerMoreTest {
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(p.getStatus()).isEqualTo(ParticipantStatus.DECLINED);
             verify(workflowSessionService).addParticipantNotification(5L, "Declined: not me");
-            verify(eventPublisher).publishEvent(new SigningResponseEvent(5L, "not me"));
+            verify(eventPublisher).fire(new SigningResponseEvent(5L, "not me"));
         }
 
         @Test
@@ -312,7 +313,7 @@ class WorkflowParticipantControllerMoreTest {
             controller.declineParticipation(TOKEN, null);
 
             verify(workflowSessionService).addParticipantNotification(5L, "Declined participation");
-            verify(eventPublisher).publishEvent(new SigningResponseEvent(5L, null));
+            verify(eventPublisher).fire(new SigningResponseEvent(5L, null));
         }
     }
 

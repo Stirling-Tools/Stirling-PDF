@@ -23,19 +23,19 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.OverlayImageRequest;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.SvgSanitizer;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class OverlayImageControllerTest {
@@ -57,8 +57,8 @@ class OverlayImageControllerTest {
 
     @InjectMocks private OverlayImageController controller;
 
-    private MockMultipartFile pdfFile;
-    private MockMultipartFile imageFile;
+    private InMemoryMultipartFile pdfFile;
+    private InMemoryMultipartFile imageFile;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -75,13 +75,13 @@ class OverlayImageControllerTest {
                             return tf;
                         });
         pdfFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput",
                         "test.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
                         "PDF content".getBytes());
         imageFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "imageFile",
                         "overlay.png",
                         MediaType.IMAGE_PNG_VALUE,
@@ -224,8 +224,9 @@ class OverlayImageControllerTest {
                         .getBytes();
         when(svgSanitizer.sanitize(maliciousSvg)).thenReturn(sanitized);
 
-        MockMultipartFile svgFile =
-                new MockMultipartFile("imageFile", "overlay.svg", "image/svg+xml", maliciousSvg);
+        InMemoryMultipartFile svgFile =
+                new InMemoryMultipartFile(
+                        "imageFile", "overlay.svg", "image/svg+xml", maliciousSvg);
         OverlayImageRequest request = new OverlayImageRequest();
         request.setFileInput(pdfFile);
         request.setImageFile(svgFile);

@@ -7,17 +7,19 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+
 /** Caches cloud entitlement; callers must also enforce the persisted offline deadline. */
 @Slf4j
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
         havingValue = "true",
@@ -49,7 +51,7 @@ public class EntitlementCache {
     /** Single-flight guard: one thread refreshes while others serve the current snapshot. */
     private final AtomicBoolean refreshing = new AtomicBoolean(false);
 
-    @Autowired
+    @Inject
     public EntitlementCache(
             DeviceCredentialStore credentialStore,
             AccountLinkClient client,

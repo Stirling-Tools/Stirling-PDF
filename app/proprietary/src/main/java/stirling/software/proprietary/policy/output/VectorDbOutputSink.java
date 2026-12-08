@@ -10,11 +10,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.core.io.Resource;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.job.ResultFile;
 import stirling.software.common.service.FileStorage;
 import stirling.software.proprietary.integration.api.ApiConnectionResolver;
@@ -27,7 +27,7 @@ import stirling.software.proprietary.policy.model.PipelineStep;
 
 import tools.jackson.databind.ObjectMapper;
 
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class VectorDbOutputSink implements PolicyOutputSink {
     private final ApiConnectionResolver connectionResolver;

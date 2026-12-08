@@ -20,11 +20,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.core.env.StandardEnvironment;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
 
 import stirling.software.common.configuration.RuntimePathConfig;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.ResultFile;
 import stirling.software.proprietary.policy.config.FolderAccessGuard;
@@ -33,6 +32,7 @@ import stirling.software.proprietary.policy.ledger.InProcessProcessedLedger;
 import stirling.software.proprietary.policy.model.OutputSpec;
 import stirling.software.proprietary.policy.model.PolicyInputs;
 import stirling.software.proprietary.policy.source.InProcessSourceStore;
+import stirling.software.proprietary.testsupport.MockEnvironment;
 
 /**
  * Tests for {@link FolderOutputSink}: outputs are staged hidden, recorded in the ledger, then
@@ -61,7 +61,7 @@ class FolderOutputSinkTest {
                         new FolderAccessGuard(
                                 properties,
                                 new RuntimePathConfig(properties),
-                                new StandardEnvironment(),
+                                new MockEnvironment(),
                                 new InProcessSourceStore()),
                         ledger);
     }
@@ -129,7 +129,7 @@ class FolderOutputSinkTest {
                         new FolderAccessGuard(
                                 properties,
                                 new RuntimePathConfig(properties),
-                                new StandardEnvironment(),
+                                new MockEnvironment(),
                                 new InProcessSourceStore()),
                         orderedLedger);
 

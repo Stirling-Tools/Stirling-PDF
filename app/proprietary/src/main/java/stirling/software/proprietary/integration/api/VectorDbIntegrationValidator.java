@@ -2,7 +2,7 @@ package stirling.software.proprietary.integration.api;
 
 import java.util.Map;
 
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -10,7 +10,7 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.integration.model.IntegrationType;
 import stirling.software.proprietary.integration.service.IntegrationConfigValidator;
 
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class VectorDbIntegrationValidator implements IntegrationConfigValidator {
     private final ApplicationProperties applicationProperties;

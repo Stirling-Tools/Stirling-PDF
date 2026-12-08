@@ -3,12 +3,11 @@ package stirling.software.proprietary.storage.provider;
 import java.io.IOException;
 import java.util.UUID;
 
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.web.multipart.MultipartFile;
-
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.StoredFileBlob;
 import stirling.software.proprietary.storage.repository.StoredFileBlobRepository;

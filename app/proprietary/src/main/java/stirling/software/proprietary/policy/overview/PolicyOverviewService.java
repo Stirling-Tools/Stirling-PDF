@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -26,7 +26,7 @@ import stirling.software.proprietary.policy.store.PolicyStore;
  * record underneath. Only processing folders are excluded - they share the engine but are the
  * editor's own surface.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class PolicyOverviewService {
 

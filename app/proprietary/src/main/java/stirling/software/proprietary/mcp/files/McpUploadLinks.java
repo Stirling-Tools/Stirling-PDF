@@ -7,9 +7,9 @@ import java.util.Base64;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.cluster.DistributedLock;
 import stirling.software.common.cluster.KeyValueCache;
 
@@ -22,7 +22,7 @@ import tools.jackson.databind.node.ObjectNode;
  * file from the user's computer into Stirling: the user opens the link, or an agent that runs
  * commands posts the file to it. Each link belongs to one user, works once and expires.
  */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpUploadLinks {
 

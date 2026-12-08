@@ -1,65 +1,52 @@
 package stirling.software.SPDF.config;
 
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-import java.io.InputStream;
 import java.sql.SQLException;
-import java.util.Objects;
-import java.util.Properties;
+import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.web.ErrorProperties;
-import org.springframework.boot.context.properties.bind.Bindable;
-import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
-import org.springframework.boot.webmvc.autoconfigure.error.BasicErrorController;
-import org.springframework.boot.webmvc.error.DefaultErrorAttributes;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import jakarta.servlet.RequestDispatcher;
+import stirling.software.SPDF.exception.GlobalExceptionHandler;
+import stirling.software.SPDF.testutil.FakeHttpServletRequest;
+import stirling.software.SPDF.testutil.FakeHttpServletResponse;
+import stirling.software.common.configuration.Environment;
+import stirling.software.common.i18n.MessageSource;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ProblemDetail;
+import stirling.software.common.web.ResponseEntity;
 
+import tools.jackson.databind.json.JsonMapper;
+
+/** The catch-all error response must never echo internal exception details to clients. */
 class FallbackErrorResponseTest {
 
     @Test
     void fallbackErrorHidesInternalMessagesEvenWhenRequested() throws Exception {
-        Properties properties = new Properties();
-        try (InputStream input =
-                Objects.requireNonNull(getClass().getResourceAsStream("/application.properties"))) {
-            properties.load(input);
-        }
-        ErrorProperties errorProperties =
-                new Binder(new MapConfigurationPropertySource(properties))
-                        .bind("spring.web.error", Bindable.of(ErrorProperties.class))
-                        .get();
-        MockMvc mvc =
-                MockMvcBuilders.standaloneSetup(
-                                new BasicErrorController(
-                                        new DefaultErrorAttributes(), errorProperties))
-                        .build();
+        MessageSource messageSource = mock(MessageSource.class);
+        when(messageSource.getMessage(anyString(), any(), anyString(), any(Locale.class)))
+                .thenAnswer(inv -> inv.getArgument(2));
+        Environment environment = mock(Environment.class);
+        when(environment.getActiveProfiles()).thenReturn(new String[] {});
+        GlobalExceptionHandler handler = new GlobalExceptionHandler(messageSource, environment);
+
+        FakeHttpServletRequest request = new FakeHttpServletRequest("GET", "/api/v1/auth/me");
+        request.setParameter("message", "true");
+        request.setParameter("trace", "true");
         String internalMessage = "Could not connect to jdbc:postgresql://private-db/internal";
 
-        mvc.perform(
-                        get("/error")
-                                .accept(MediaType.APPLICATION_JSON)
-                                .param("message", "true")
-                                .param("trace", "true")
-                                .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 500)
-                                .requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/api/v1/auth/me")
-                                .requestAttr(RequestDispatcher.ERROR_MESSAGE, internalMessage)
-                                .requestAttr(
-                                        RequestDispatcher.ERROR_EXCEPTION,
-                                        new SQLException(internalMessage)))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.message").doesNotExist())
-                .andExpect(jsonPath("$.trace").doesNotExist())
-                .andExpect(jsonPath("$.exception").doesNotExist())
-                .andExpect(content().string(not(containsString(internalMessage))));
+        ResponseEntity<ProblemDetail> response =
+                handler.handleGenericException(
+                        new SQLException(internalMessage), request, new FakeHttpServletResponse());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        ProblemDetail body = response.getBody();
+        assertThat(body.getProperties()).doesNotContainKeys("trace", "exception", "debugMessage");
+        String json = JsonMapper.builder().build().writeValueAsString(body);
+        assertThat(json).doesNotContain(internalMessage).doesNotContain("SQLException");
     }
 }

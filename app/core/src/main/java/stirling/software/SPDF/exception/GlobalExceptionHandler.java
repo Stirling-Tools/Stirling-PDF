@@ -3,39 +3,65 @@ package stirling.software.SPDF.exception;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
-import org.springframework.context.MessageSource;
-import org.springframework.context.i18n.LocaleContextHolder;
-import org.springframework.core.env.Environment;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.HttpMediaTypeNotAcceptableException;
-import org.springframework.web.HttpMediaTypeNotSupportedException;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.MissingServletRequestParameterException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import org.springframework.web.multipart.support.MissingServletRequestPartException;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.NoHandlerFoundException;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
+import org.jboss.resteasy.reactive.server.core.CurrentRequestManager;
+import org.jboss.resteasy.reactive.server.core.Deployment;
+import org.jboss.resteasy.reactive.server.core.ResteasyReactiveRequestContext;
+import org.jboss.resteasy.reactive.server.core.multipart.FormData;
+import org.jboss.resteasy.reactive.server.handlers.ClassRoutingHandler;
+import org.jboss.resteasy.reactive.server.handlers.RestInitialHandler;
+import org.jboss.resteasy.reactive.server.mapping.RequestMapper;
+import org.jboss.resteasy.reactive.server.mapping.RuntimeResource;
+import org.jboss.resteasy.reactive.server.multipart.FormValue;
+import org.jboss.resteasy.reactive.server.spi.ServerRestHandler;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.FormParam;
+import jakarta.ws.rs.NotAcceptableException;
+import jakarta.ws.rs.NotAllowedException;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.NotSupportedException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.configuration.Environment;
+import stirling.software.common.i18n.LocaleContextHolder;
+import stirling.software.common.i18n.MessageSource;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.ExceptionUtils.*;
 import stirling.software.common.util.RegexPatternUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ProblemDetail;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.error.HttpMediaTypeNotAcceptableException;
+import stirling.software.common.web.error.HttpMediaTypeNotSupportedException;
+import stirling.software.common.web.error.HttpMessageNotReadableException;
+import stirling.software.common.web.error.HttpRequestMethodNotSupportedException;
+import stirling.software.common.web.error.MaxUploadSizeExceededException;
+import stirling.software.common.web.error.MethodArgumentNotValidException;
+import stirling.software.common.web.error.MissingServletRequestParameterException;
+import stirling.software.common.web.error.MissingServletRequestPartException;
+import stirling.software.common.web.error.NoHandlerFoundException;
+import stirling.software.common.web.error.NoResourceFoundException;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -164,15 +190,15 @@ import tools.jackson.databind.ObjectMapper;
  * @see ExceptionUtils
  */
 @Slf4j
-@RestControllerAdvice
+@jakarta.enterprise.context.ApplicationScoped
 @RequiredArgsConstructor
 public class GlobalExceptionHandler {
 
     private final MessageSource messageSource;
     private final Environment environment;
 
-    private static final org.springframework.http.MediaType PROBLEM_JSON =
-            org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON;
+    private static final stirling.software.common.web.MediaType PROBLEM_JSON =
+            stirling.software.common.web.MediaType.APPLICATION_PROBLEM_JSON;
 
     private Boolean isDevelopmentMode;
 
@@ -202,23 +228,36 @@ public class GlobalExceptionHandler {
      * and attempting to do so may trigger a secondary {@code HttpMessageNotWritableException} if
      * the response Content-Type was already committed as a non-JSON type (e.g. image/png).
      */
-    private static boolean isClientDisconnectException(IOException ex) {
-        // Walk the causal chain - Jetty/Tomcat may wrap the low-level SocketException
+    static boolean isClientDisconnectException(IOException ex) {
+        // Walk the causal chain - Jetty/Tomcat/Undertow may wrap the low-level SocketException
         Throwable current = ex;
-        while (current != null) {
+        int depth = 0;
+        while (current != null && depth++ < 20) {
             String msg = current.getMessage();
             if (msg != null) {
                 String lower = msg.toLowerCase(java.util.Locale.ROOT);
-                if (lower.contains("broken pipe")
-                        || lower.contains("connection reset")
-                        || lower.contains("an established connection was aborted")) {
-                    return true;
+                for (String marker : CLIENT_DISCONNECT_MARKERS) {
+                    if (lower.contains(marker)) {
+                        return true;
+                    }
                 }
             }
             current = current.getCause();
         }
         return false;
     }
+
+    // Lower-case markers; the UT0000xx codes are Undertow's wording for a client abort
+    private static final List<String> CLIENT_DISCONNECT_MARKERS =
+            List.of(
+                    "broken pipe",
+                    "connection reset",
+                    "an established connection was aborted",
+                    "ut000127",
+                    "ut000034",
+                    "ut000002",
+                    "response has already been sent",
+                    "response has already been started");
 
     /**
      * Helper method to create a standardized ProblemDetail response for exceptions with error
@@ -325,7 +364,6 @@ public class GlobalExceptionHandler {
      * @return ProblemDetail with HTTP 400 BAD_REQUEST (changed from 422 for better client
      *     compatibility)
      */
-    @ExceptionHandler(PdfPasswordException.class)
     public ResponseEntity<ProblemDetail> handlePdfPassword(
             PdfPasswordException ex, HttpServletRequest request) {
         logException("warn", "PDF password", request, ex, ex.getErrorCode());
@@ -336,6 +374,14 @@ public class GlobalExceptionHandler {
                 ex, HttpStatus.BAD_REQUEST, ErrorTypes.PDF_PASSWORD, title, request);
     }
 
+    @ServerExceptionMapper(PdfPasswordException.class)
+    public Response handlePdfPasswordMapping(PdfPasswordException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handlePdfPassword(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle Ghostscript processing exceptions originating from external binaries.
      *
@@ -343,7 +389,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 500 INTERNAL_SERVER_ERROR (external process failure)
      */
-    @ExceptionHandler(GhostscriptException.class)
     public ResponseEntity<ProblemDetail> handleGhostscriptException(
             GhostscriptException ex, HttpServletRequest request) {
         logException("warn", "Ghostscript", request, ex, ex.getErrorCode());
@@ -355,6 +400,14 @@ public class GlobalExceptionHandler {
                 ex, HttpStatus.INTERNAL_SERVER_ERROR, ErrorTypes.GHOSTSCRIPT, title, request);
     }
 
+    @ServerExceptionMapper(GhostscriptException.class)
+    public Response handleGhostscriptExceptionMapping(GhostscriptException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleGhostscriptException(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle a document that failed the compliance standard it was checked against.
      *
@@ -363,7 +416,6 @@ public class GlobalExceptionHandler {
      * @return ProblemDetail with HTTP 422 UNPROCESSABLE_ENTITY: the request was understood and the
      *     service worked, the document simply does not meet the standard
      */
-    @ExceptionHandler(ComplianceNotMetException.class)
     public ResponseEntity<ProblemDetail> handleComplianceNotMet(
             ComplianceNotMetException ex, HttpServletRequest request) {
         logException("warn", "Compliance", request, ex, ex.getErrorCode());
@@ -375,6 +427,14 @@ public class GlobalExceptionHandler {
                 ex, HttpStatus.UNPROCESSABLE_ENTITY, ErrorTypes.COMPLIANCE_NOT_MET, title, request);
     }
 
+    @ServerExceptionMapper(ComplianceNotMetException.class)
+    public Response handleComplianceNotMetMapping(ComplianceNotMetException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleComplianceNotMet(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle a damaged document that every available repair tool has declined.
      *
@@ -383,7 +443,6 @@ public class GlobalExceptionHandler {
      * @return ProblemDetail with HTTP 422 UNPROCESSABLE_ENTITY: the request was understood and the
      *     tools ran, the document is simply beyond repair
      */
-    @ExceptionHandler(PdfUnrepairableException.class)
     public ResponseEntity<ProblemDetail> handlePdfUnrepairable(
             PdfUnrepairableException ex, HttpServletRequest request) {
         // A verdict on the document, not a fault on this server: without its own handler it fell to
@@ -397,6 +456,14 @@ public class GlobalExceptionHandler {
                 ex, HttpStatus.UNPROCESSABLE_ENTITY, ErrorTypes.PDF_UNREPAIRABLE, title, request);
     }
 
+    @ServerExceptionMapper(PdfUnrepairableException.class)
+    public Response handlePdfUnrepairableMapping(PdfUnrepairableException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handlePdfUnrepairable(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle FFmpeg dependency missing errors when media conversion endpoints are invoked.
      *
@@ -404,7 +471,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 503 SERVICE_UNAVAILABLE
      */
-    @ExceptionHandler(FfmpegRequiredException.class)
     public ResponseEntity<ProblemDetail> handleFfmpegRequired(
             FfmpegRequiredException ex, HttpServletRequest request) {
         logException("warn", "FFmpeg unavailable", request, ex, ex.getErrorCode());
@@ -416,11 +482,18 @@ public class GlobalExceptionHandler {
                 ex, HttpStatus.SERVICE_UNAVAILABLE, ErrorTypes.FFMPEG_REQUIRED, title, request);
     }
 
+    @ServerExceptionMapper(FfmpegRequiredException.class)
+    public Response handleFfmpegRequiredMapping(FfmpegRequiredException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleFfmpegRequired(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * A tool or runtime the deployment lacks: the FFmpeg case generalised. 503, not 500, because
      * only the server is missing something and retries fail until it is installed.
      */
-    @ExceptionHandler(ToolRequiredException.class)
     public ResponseEntity<ProblemDetail> handleToolRequired(
             ToolRequiredException ex, HttpServletRequest request) {
         logException("warn", "Required tool unavailable", request, ex, ex.getErrorCode());
@@ -429,6 +502,14 @@ public class GlobalExceptionHandler {
                 getLocalizedMessage("error.toolRequired.title", ErrorTitles.TOOL_REQUIRED_DEFAULT);
         return createProblemDetailResponse(
                 ex, HttpStatus.SERVICE_UNAVAILABLE, ErrorTypes.TOOL_REQUIRED, title, request);
+    }
+
+    @ServerExceptionMapper(ToolRequiredException.class)
+    public Response handleToolRequiredMapping(ToolRequiredException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleToolRequired(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
     }
 
     /**
@@ -446,11 +527,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with appropriate HTTP status
      */
-    @ExceptionHandler({
-        PdfCorruptedException.class,
-        PdfEncryptionException.class,
-        OutOfMemoryDpiException.class
-    })
     public ResponseEntity<ProblemDetail> handlePdfAndDpiExceptions(
             BaseAppException ex, HttpServletRequest request) {
 
@@ -494,6 +570,18 @@ public class GlobalExceptionHandler {
         return createProblemDetailResponse(ex, status, type, title, request);
     }
 
+    @ServerExceptionMapper({
+        PdfCorruptedException.class,
+        PdfEncryptionException.class,
+        OutOfMemoryDpiException.class
+    })
+    public Response handlePdfAndDpiExceptionsMapping(BaseAppException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handlePdfAndDpiExceptions(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle archive format validation exceptions.
      *
@@ -509,11 +597,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 400 BAD_REQUEST
      */
-    @ExceptionHandler({
-        CbrFormatException.class,
-        CbzFormatException.class,
-        EmlFormatException.class
-    })
     public ResponseEntity<ProblemDetail> handleFormatExceptions(
             BaseValidationException ex, HttpServletRequest request) {
 
@@ -545,6 +628,18 @@ public class GlobalExceptionHandler {
         return createProblemDetailResponse(ex, HttpStatus.BAD_REQUEST, type, title, request);
     }
 
+    @ServerExceptionMapper({
+        CbrFormatException.class,
+        CbzFormatException.class,
+        EmlFormatException.class
+    })
+    public Response handleFormatExceptionsMapping(BaseValidationException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleFormatExceptions(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle generic validation exceptions.
      *
@@ -552,7 +647,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 400 BAD_REQUEST
      */
-    @ExceptionHandler(DecodedStreamTooLargeException.class)
     public ResponseEntity<ProblemDetail> handleDecodedStreamTooLarge(
             DecodedStreamTooLargeException ex, HttpServletRequest request) {
         logException("warn", "Decoded stream too large", request, ex, ex.getErrorCode());
@@ -564,7 +658,14 @@ public class GlobalExceptionHandler {
                 ex, HttpStatus.BAD_REQUEST, ErrorTypes.DECODED_STREAM_TOO_LARGE, title, request);
     }
 
-    @ExceptionHandler(BaseValidationException.class)
+    @ServerExceptionMapper(DecodedStreamTooLargeException.class)
+    public Response handleDecodedStreamTooLargeMapping(DecodedStreamTooLargeException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleDecodedStreamTooLarge(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     public ResponseEntity<ProblemDetail> handleValidation(
             BaseValidationException ex, HttpServletRequest request) {
         logException("warn", "Validation", request, ex, ex.getErrorCode());
@@ -574,6 +675,14 @@ public class GlobalExceptionHandler {
                 ex, HttpStatus.BAD_REQUEST, ErrorTypes.VALIDATION, title, request);
     }
 
+    @ServerExceptionMapper(BaseValidationException.class)
+    public Response handleValidationMapping(BaseValidationException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleValidation(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle all BaseAppException subtypes not handled by specific handlers.
      *
@@ -581,7 +690,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 500 INTERNAL_SERVER_ERROR
      */
-    @ExceptionHandler(BaseAppException.class)
     public ResponseEntity<ProblemDetail> handleBaseApp(
             BaseAppException ex, HttpServletRequest request) {
         logException("error", "Application", request, ex, ex.getErrorCode());
@@ -589,6 +697,13 @@ public class GlobalExceptionHandler {
                 getLocalizedMessage("error.application.title", ErrorTitles.APPLICATION_DEFAULT);
         return createProblemDetailResponse(
                 ex, HttpStatus.INTERNAL_SERVER_ERROR, ErrorTypes.APPLICATION, title, request);
+    }
+
+    @ServerExceptionMapper(BaseAppException.class)
+    public Response handleBaseAppMapping(BaseAppException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleBaseApp(e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
     }
 
     /**
@@ -603,7 +718,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 400 BAD_REQUEST
      */
-    @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpServletRequest request) {
         log.warn(
@@ -648,6 +762,44 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().contentType(PROBLEM_JSON).body(problemDetail);
     }
 
+    // Request validation failures; a return-value violation is a server bug and stays a 500
+    @ServerExceptionMapper(ConstraintViolationException.class)
+    public Response handleMethodArgumentNotValidMapping(ConstraintViolationException e) {
+        if (isReturnValueViolation(e)) {
+            return stirling.software.common.web.ExceptionResponses.toResponse(
+                    handleRuntimeException(
+                            e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                    500);
+        }
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleMethodArgumentNotValid(
+                        MethodArgumentNotValidException.of(e),
+                        stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
+    private static boolean isReturnValueViolation(ConstraintViolationException e) {
+        if (e.getConstraintViolations() == null) {
+            return false;
+        }
+        for (jakarta.validation.ConstraintViolation<?> v : e.getConstraintViolations()) {
+            for (jakarta.validation.Path.Node node : v.getPropertyPath()) {
+                if (node.getKind() == jakarta.validation.ElementKind.RETURN_VALUE) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    @ServerExceptionMapper(MethodArgumentNotValidException.class)
+    public Response handleBindingFailureMapping(MethodArgumentNotValidException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleMethodArgumentNotValid(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle missing request parameters.
      *
@@ -659,7 +811,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 400 BAD_REQUEST
      */
-    @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ProblemDetail> handleMissingParameter(
             MissingServletRequestParameterException ex, HttpServletRequest request) {
         log.warn("Missing parameter at {}: {}", request.getRequestURI(), ex.getParameterName());
@@ -698,6 +849,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().contentType(PROBLEM_JSON).body(problemDetail);
     }
 
+    @ServerExceptionMapper(MissingServletRequestParameterException.class)
+    public Response handleMissingParameterMapping(MissingServletRequestParameterException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleMissingParameter(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle missing multipart file in request.
      *
@@ -711,7 +870,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 400 BAD_REQUEST
      */
-    @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity<ProblemDetail> handleMissingPart(
             MissingServletRequestPartException ex, HttpServletRequest request) {
         log.warn("Missing file part at {}: {}", request.getRequestURI(), ex.getRequestPartName());
@@ -746,6 +904,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().contentType(PROBLEM_JSON).body(problemDetail);
     }
 
+    @ServerExceptionMapper(MissingServletRequestPartException.class)
+    public Response handleMissingPartMapping(MissingServletRequestPartException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleMissingPart(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle file upload size exceeded.
      *
@@ -759,7 +925,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 413 CONTENT_TOO_LARGE
      */
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ProblemDetail> handleMaxUploadSize(
             MaxUploadSizeExceededException ex, HttpServletRequest request) {
         log.warn("File upload size exceeded at {}", request.getRequestURI());
@@ -804,6 +969,14 @@ public class GlobalExceptionHandler {
                 .body(problemDetail);
     }
 
+    @ServerExceptionMapper(MaxUploadSizeExceededException.class)
+    public Response handleMaxUploadSizeMapping(MaxUploadSizeExceededException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleMaxUploadSize(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle HTTP method not supported.
      *
@@ -816,7 +989,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 405 METHOD_NOT_ALLOWED
      */
-    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ProblemDetail> handleMethodNotSupported(
             HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
         log.warn(
@@ -858,6 +1030,30 @@ public class GlobalExceptionHandler {
                 .body(problemDetail);
     }
 
+    @ServerExceptionMapper(NotAllowedException.class)
+    public Response handleMethodNotSupportedMapping(NotAllowedException e) {
+        HttpServletRequest request =
+                stirling.software.common.web.ExceptionResponses.currentRequest();
+        List<String> allowed = allowedMethods(CurrentRequestManager.get());
+        if (allowed.isEmpty()) {
+            allowed = new ArrayList<>(new TreeSet<>(e.getResponse().getAllowedMethods()));
+        }
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleMethodNotSupported(
+                        new HttpRequestMethodNotSupportedException(request.getMethod(), allowed),
+                        request),
+                200);
+    }
+
+    @ServerExceptionMapper(HttpRequestMethodNotSupportedException.class)
+    public Response handleMethodNotSupportedDirectMapping(
+            HttpRequestMethodNotSupportedException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleMethodNotSupported(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
     /**
      * Handle unsupported media type.
      *
@@ -871,20 +1067,26 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 415 UNSUPPORTED_MEDIA_TYPE
      */
-    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ProblemDetail> handleMediaTypeNotSupported(
             HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
         log.warn(
                 "Media type not supported at {}: {}", request.getRequestURI(), ex.getContentType());
 
+        boolean supportedKnown = !ex.getSupportedMediaTypes().isEmpty();
         String message =
-                getLocalizedMessage(
-                        "error.unsupportedMediaType.detail",
-                        String.format(
-                                "Media type '%s' is not supported. Supported media types: %s",
-                                ex.getContentType(), ex.getSupportedMediaTypes()),
-                        String.valueOf(ex.getContentType()),
-                        ex.getSupportedMediaTypes().toString());
+                supportedKnown
+                        ? getLocalizedMessage(
+                                "error.unsupportedMediaType.detail",
+                                String.format(
+                                        "Media type '%s' is not supported. Supported media types: %s",
+                                        ex.getContentType(), ex.getSupportedMediaTypes()),
+                                String.valueOf(ex.getContentType()),
+                                ex.getSupportedMediaTypes().toString())
+                        : getLocalizedMessage(
+                                "error.unsupportedMediaType.detailUnknown",
+                                String.format(
+                                        "Media type '%s' is not supported.", ex.getContentType()),
+                                String.valueOf(ex.getContentType()));
 
         String title =
                 getLocalizedMessage(
@@ -897,7 +1099,9 @@ public class GlobalExceptionHandler {
         problemDetail.setTitle(title);
         problemDetail.setProperty("title", title); // Ensure serialization
         problemDetail.setProperty("contentType", String.valueOf(ex.getContentType()));
-        problemDetail.setProperty("supportedMediaTypes", ex.getSupportedMediaTypes());
+        if (supportedKnown) {
+            problemDetail.setProperty("supportedMediaTypes", ex.getSupportedMediaTypes());
+        }
         addStandardHints(
                 problemDetail,
                 "error.unsupportedMediaType.hints",
@@ -913,6 +1117,27 @@ public class GlobalExceptionHandler {
                 .body(problemDetail);
     }
 
+    @ServerExceptionMapper(NotSupportedException.class)
+    public Response handleMediaTypeNotSupportedMapping(NotSupportedException e) {
+        HttpServletRequest request =
+                stirling.software.common.web.ExceptionResponses.currentRequest();
+        MediaType contentType = parseMediaType(request.getContentType());
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleMediaTypeNotSupported(
+                        new HttpMediaTypeNotSupportedException(
+                                contentType, supportedMediaTypes(CurrentRequestManager.get())),
+                        request),
+                200);
+    }
+
+    private static MediaType parseMediaType(String value) {
+        try {
+            return value == null ? null : MediaType.parseMediaType(value);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     /**
      * Handle 406 Not Acceptable errors when error responses cannot match client Accept header.
      *
@@ -926,7 +1151,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @param response the HTTP servlet response
      */
-    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
     public void handleMediaTypeNotAcceptable(
             HttpMediaTypeNotAcceptableException ex,
             HttpServletRequest request,
@@ -946,6 +1170,14 @@ public class GlobalExceptionHandler {
 
         // Use ObjectMapper to properly escape JSON values and prevent XSS
         ObjectMapper mapper = new ObjectMapper();
+        java.util.Map<String, Object> errorMap = notAcceptableBody(request);
+
+        String errorJson = mapper.writeValueAsString(errorMap);
+        response.getWriter().write(errorJson);
+        response.getWriter().flush();
+    }
+
+    private static java.util.Map<String, Object> notAcceptableBody(HttpServletRequest request) {
         java.util.Map<String, Object> errorMap = new LinkedHashMap<>();
         errorMap.put("type", "about:blank");
         errorMap.put("title", "Not Acceptable");
@@ -961,9 +1193,23 @@ public class GlobalExceptionHandler {
                         "Error responses are always returned as application/json or application/problem+json",
                         "Set Accept header to include application/json for proper error handling"));
 
-        String errorJson = mapper.writeValueAsString(errorMap);
-        response.getWriter().write(errorJson);
-        response.getWriter().flush();
+        return errorMap;
+    }
+
+    // Built as a JSON string so no content negotiation can turn the error itself into a 406 loop
+    @ServerExceptionMapper(NotAcceptableException.class)
+    public Response handleMediaTypeNotAcceptableMapping(NotAcceptableException e) {
+        HttpServletRequest request =
+                stirling.software.common.web.ExceptionResponses.currentRequest();
+        log.warn(
+                "Media type not acceptable at {}: client accepts {}",
+                request.getRequestURI(),
+                request.getHeader("Accept"));
+        String json = new ObjectMapper().writeValueAsString(notAcceptableBody(request));
+        return Response.status(HttpStatus.NOT_ACCEPTABLE.value())
+                .type("application/problem+json")
+                .entity(json)
+                .build();
     }
 
     // ===========================================================================================
@@ -981,7 +1227,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 400 BAD_REQUEST
      */
-    @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ProblemDetail> handleMessageNotReadable(
             HttpMessageNotReadableException ex, HttpServletRequest request) {
         log.warn("Malformed request body at {}: {}", request.getRequestURI(), ex.getMessage());
@@ -1020,6 +1265,47 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().contentType(PROBLEM_JSON).body(problemDetail);
     }
 
+    // Jackson failures while reading the body are 400s; elsewhere they are server errors
+    @ServerExceptionMapper(JacksonException.class)
+    public Response handleMessageNotReadableMapping(JacksonException e) {
+        HttpServletRequest request =
+                stirling.software.common.web.ExceptionResponses.currentRequest();
+        if (!fromBodyReader(e)) {
+            return stirling.software.common.web.ExceptionResponses.toResponse(
+                    handleRuntimeException(e, request), 500);
+        }
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleMessageNotReadable(
+                        new HttpMessageNotReadableException(
+                                "JSON parse error: " + e.getOriginalMessage(), e),
+                        request),
+                200);
+    }
+
+    // Outranks Quarkus's built-in mapper, which answers a bodyless 400
+    @ServerExceptionMapper(tools.jackson.databind.exc.MismatchedInputException.class)
+    public Response handleMismatchedInputMapping(
+            tools.jackson.databind.exc.MismatchedInputException e) {
+        return handleMessageNotReadableMapping(e);
+    }
+
+    @ServerExceptionMapper(HttpMessageNotReadableException.class)
+    public Response handleMessageNotReadableDirectMapping(HttpMessageNotReadableException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleMessageNotReadable(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
+    private static boolean fromBodyReader(Throwable e) {
+        for (StackTraceElement frame : e.getStackTrace()) {
+            if (frame.getClassName().contains("MessageBodyReader")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Handle 404 Not Found errors.
      *
@@ -1031,7 +1317,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 404 NOT_FOUND
      */
-    @ExceptionHandler(NoHandlerFoundException.class)
     public ResponseEntity<ProblemDetail> handleNotFound(
             NoHandlerFoundException ex, HttpServletRequest request) {
         log.warn("Endpoint not found: {} {}", ex.getHttpMethod(), ex.getRequestURL());
@@ -1067,8 +1352,277 @@ public class GlobalExceptionHandler {
                 .body(problemDetail);
     }
 
+    @ServerExceptionMapper(NoHandlerFoundException.class)
+    public Response handleNotFoundMapping(NoHandlerFoundException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleNotFound(e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
+    }
+
+    // No route: 404 under /api/ for every method; elsewhere Spring's static handler 405'd non-GET
+    @ServerExceptionMapper(NotFoundException.class)
+    public Response handleRouteNotFoundMapping(NotFoundException e) {
+        HttpServletRequest request =
+                stirling.software.common.web.ExceptionResponses.currentRequest();
+        if (!isUnmatchedRoute()) {
+            Response converted = parameterFailureResponse(e, request);
+            return converted != null ? converted : e.getResponse();
+        }
+        String method = request.getMethod();
+        if ("GET".equals(method) || "HEAD".equals(method) || isApiPath(request)) {
+            return stirling.software.common.web.ExceptionResponses.toResponse(
+                    handleNoResourceFound(
+                            new NoResourceFoundException(method, request.getRequestURI()), request),
+                    200);
+        }
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleMethodNotSupported(
+                        new HttpRequestMethodNotSupportedException(method, List.of("GET", "HEAD")),
+                        request),
+                200);
+    }
+
+    private static boolean isUnmatchedRoute() {
+        ResteasyReactiveRequestContext context = CurrentRequestManager.get();
+        return context == null || context.getTarget() == null;
+    }
+
+    // Application-thrown JAX-RS exceptions keep the response they carry
+    @ServerExceptionMapper(WebApplicationException.class)
+    public Response handleWebApplicationException(WebApplicationException e) {
+        Response converted =
+                parameterFailureResponse(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest());
+        return converted != null ? converted : e.getResponse();
+    }
+
+    private static boolean isApiPath(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        if (uri != null && contextPath != null && !contextPath.isEmpty()) {
+            uri = uri.startsWith(contextPath) ? uri.substring(contextPath.length()) : uri;
+        }
+        return uri != null && uri.startsWith("/api/");
+    }
+
+    // Spring's 400 for a bare RESTEasy body/parameter conversion failure; null keeps the original
+    // response
+    Response parameterFailureResponse(WebApplicationException e, HttpServletRequest request) {
+        Response original = e.getResponse();
+        if (request == null || e.getCause() == null || (original != null && original.hasEntity())) {
+            return null;
+        }
+        int status = original == null ? 500 : original.getStatus();
+        boolean matchedNotFound = e instanceof NotFoundException && status == 404;
+        if (status != 400 && !matchedNotFound) {
+            return null;
+        }
+        JacksonException jackson = findCause(e, JacksonException.class);
+        if (jackson != null && status == 400) {
+            return stirling.software.common.web.ExceptionResponses.toResponse(
+                    handleMessageNotReadable(
+                            new HttpMessageNotReadableException(
+                                    "JSON parse error: " + jackson.getOriginalMessage(), jackson),
+                            request),
+                    200);
+        }
+        Throwable failure = conversionFailure(e);
+        if (failure == null) {
+            return null;
+        }
+        if (e instanceof BadRequestException) {
+            MethodArgumentNotValidException.FieldError fieldError =
+                    formFieldError(CurrentRequestManager.get(), failure);
+            if (fieldError != null) {
+                return stirling.software.common.web.ExceptionResponses.toResponse(
+                        handleMethodArgumentNotValid(
+                                new MethodArgumentNotValidException(List.of(fieldError)), request),
+                        200);
+            }
+        }
+        IllegalArgumentException argument =
+                failure instanceof IllegalArgumentException iae
+                        ? iae
+                        : new IllegalArgumentException(failure.getMessage(), failure);
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleIllegalArgument(argument, request), 200);
+    }
+
+    private static <T extends Throwable> T findCause(Throwable e, Class<T> type) {
+        Throwable current = e.getCause();
+        for (int depth = 0; current != null && depth < 20; depth++) {
+            if (type.isInstance(current)) {
+                return type.cast(current);
+            }
+            current = current.getCause();
+        }
+        return null;
+    }
+
+    // Deepest conversion error in the chain, so wrappers do not hide "For input string" messages
+    static Throwable conversionFailure(Throwable e) {
+        Throwable found = null;
+        Throwable current = e.getCause();
+        for (int depth = 0; current != null && depth < 20; depth++) {
+            if (current instanceof IllegalArgumentException
+                    || current instanceof java.time.DateTimeException) {
+                found = current;
+            }
+            current = current.getCause();
+        }
+        return found;
+    }
+
+    /**
+     * Finds the {@code @BeanParam} form field whose submitted value appears in the conversion
+     * error, and words it as Spring's binder did. Null unless exactly one field matches.
+     */
+    static MethodArgumentNotValidException.FieldError formFieldError(
+            ResteasyReactiveRequestContext context, Throwable failure) {
+        if (context == null || context.getTarget() == null || failure.getMessage() == null) {
+            return null;
+        }
+        FormData formData = context.getFormData();
+        if (formData == null) {
+            return null;
+        }
+        MethodArgumentNotValidException.FieldError match = null;
+        for (Class<?> parameterType : context.getTarget().getParameterTypes()) {
+            for (Class<?> type = parameterType;
+                    type != null && type != Object.class;
+                    type = type.getSuperclass()) {
+                for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                    String name = formFieldName(field);
+                    if (name == null || field.getType() == String.class) {
+                        continue;
+                    }
+                    FormValue value = formData.getFirst(name);
+                    if (value == null
+                            || value.isFileItem()
+                            || value.getValue() == null
+                            || value.getValue().isEmpty()
+                            || !failure.getMessage().contains(value.getValue())) {
+                        continue;
+                    }
+                    if (match != null) {
+                        return null;
+                    }
+                    match =
+                            new MethodArgumentNotValidException.FieldError(
+                                    name,
+                                    String.format(
+                                            "Failed to convert property value of type"
+                                                    + " 'java.lang.String' to required type '%s'"
+                                                    + " for property '%s'; %s",
+                                            field.getType().getName(), name, failure.getMessage()));
+                }
+            }
+        }
+        return match;
+    }
+
+    private static String formFieldName(java.lang.reflect.Field field) {
+        RestForm restForm = field.getAnnotation(RestForm.class);
+        if (restForm != null) {
+            return restForm.value().isEmpty() ? field.getName() : restForm.value();
+        }
+        FormParam formParam = field.getAnnotation(FormParam.class);
+        return formParam == null ? null : formParam.value();
+    }
+
+    // RESTEasy's 405 carries no Allow header, so re-run its class routing for the request path
+    static List<String> allowedMethods(ResteasyReactiveRequestContext context) {
+        Set<String> methods = new TreeSet<>();
+        for (ClassRoutingMatch match : classRoutingMatches(context)) {
+            for (Map.Entry<String, RequestMapper<RuntimeResource>> entry :
+                    match.handler().getMappers().entrySet()) {
+                if (entry.getKey() != null && entry.getValue().map(match.remaining()) != null) {
+                    methods.add(entry.getKey());
+                }
+            }
+        }
+        return new ArrayList<>(methods);
+    }
+
+    // The 415 check runs before the target is set, so fall back to re-matching the request
+    static List<MediaType> supportedMediaTypes(ResteasyReactiveRequestContext context) {
+        Set<String> types = new LinkedHashSet<>();
+        if (context != null && context.getTarget() != null) {
+            context.getTarget().getConsumes().forEach(type -> types.add(type.toString()));
+        } else {
+            for (ClassRoutingMatch match : classRoutingMatches(context)) {
+                RequestMapper<RuntimeResource> mapper =
+                        match.handler().getMappers().get(context.getMethod());
+                if (mapper == null) {
+                    continue;
+                }
+                RequestMapper.RequestMatch<RuntimeResource> resource =
+                        mapper.map(match.remaining());
+                while (resource != null) {
+                    resource.value.getConsumes().forEach(type -> types.add(type.toString()));
+                    resource = mapper.continueMatching(match.remaining(), resource);
+                }
+            }
+        }
+        List<MediaType> parsed = new ArrayList<>();
+        for (String type : types) {
+            MediaType mediaType = parseMediaType(type);
+            if (mediaType != null) {
+                parsed.add(mediaType);
+            }
+        }
+        return parsed;
+    }
+
+    record ClassRoutingMatch(ClassRoutingHandler handler, String remaining) {}
+
+    private static volatile Map.Entry<Deployment, RequestMapper<RestInitialHandler.InitialMatch>>
+            classMapperCache;
+
+    private static List<ClassRoutingMatch> classRoutingMatches(
+            ResteasyReactiveRequestContext context) {
+        List<ClassRoutingMatch> matches = new ArrayList<>();
+        if (context == null || context.getDeployment() == null) {
+            return matches;
+        }
+        try {
+            RequestMapper<RestInitialHandler.InitialMatch> classMapper =
+                    classMapper(context.getDeployment());
+            String path = context.getPathWithoutPrefix();
+            RequestMapper.RequestMatch<RestInitialHandler.InitialMatch> match =
+                    classMapper.map(path);
+            while (match != null) {
+                String remaining =
+                        match.remaining == null || match.remaining.isEmpty()
+                                ? "/"
+                                : match.remaining;
+                ServerRestHandler[] handlers =
+                        match.value == null ? new ServerRestHandler[0] : match.value.handlers;
+                for (ServerRestHandler handler : handlers) {
+                    if (handler instanceof ClassRoutingHandler routing) {
+                        matches.add(new ClassRoutingMatch(routing, remaining));
+                    }
+                }
+                match = classMapper.continueMatching(path, match);
+            }
+        } catch (RuntimeException ex) {
+            log.debug("Could not re-match the request path for error details", ex);
+        }
+        return matches;
+    }
+
+    private static RequestMapper<RestInitialHandler.InitialMatch> classMapper(
+            Deployment deployment) {
+        Map.Entry<Deployment, RequestMapper<RestInitialHandler.InitialMatch>> cached =
+                classMapperCache;
+        if (cached == null || cached.getKey() != deployment) {
+            cached = Map.entry(deployment, new RequestMapper<>(deployment.getClassMappers()));
+            classMapperCache = cached;
+        }
+        return cached.getValue();
+    }
+
     /** Unmapped path → clean 404 instead of falling through to the generic 500 catch-all. */
-    @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ProblemDetail> handleNoResourceFound(
             NoResourceFoundException ex, HttpServletRequest request) {
         // /api/* miss = likely missing controller (operator-relevant); other paths = favicons,
@@ -1121,7 +1675,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 400 BAD_REQUEST
      */
-    @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ProblemDetail> handleIllegalArgument(
             IllegalArgumentException ex, HttpServletRequest request) {
         log.warn("Invalid argument at {}: {}", request.getRequestURI(), ex.getMessage());
@@ -1147,6 +1700,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().contentType(PROBLEM_JSON).body(problemDetail);
     }
 
+    @ServerExceptionMapper(IllegalArgumentException.class)
+    public Response handleIllegalArgumentMapping(IllegalArgumentException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleIllegalArgument(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                500);
+    }
+
     /**
      * Handle RuntimeException and check for wrapped BaseAppException or BaseValidationException.
      *
@@ -1165,7 +1726,6 @@ public class GlobalExceptionHandler {
      * any other code that throws {@code ResponseStatusException} relies on this handler taking
      * precedence.
      */
-    @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ProblemDetail> handleResponseStatusException(
             ResponseStatusException ex, HttpServletRequest request) {
         HttpStatus status =
@@ -1195,7 +1755,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).contentType(PROBLEM_JSON).body(problemDetail);
     }
 
-    @ExceptionHandler(RuntimeException.class)
+    @ServerExceptionMapper(ResponseStatusException.class)
+    public Response handleResponseStatusExceptionMapping(ResponseStatusException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleResponseStatusException(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                500);
+    }
+
     public ResponseEntity<ProblemDetail> handleRuntimeException(
             RuntimeException ex, HttpServletRequest request) {
 
@@ -1288,6 +1855,14 @@ public class GlobalExceptionHandler {
                 .body(problemDetail);
     }
 
+    @ServerExceptionMapper(RuntimeException.class)
+    public Response handleRuntimeExceptionMapping(RuntimeException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleRuntimeException(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                500);
+    }
+
     /**
      * Handle IOException.
      *
@@ -1302,7 +1877,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 500 INTERNAL_SERVER_ERROR
      */
-    @ExceptionHandler(IOException.class)
     public ResponseEntity<ProblemDetail> handleIOException(
             IOException ex, HttpServletRequest request) {
 
@@ -1383,6 +1957,25 @@ public class GlobalExceptionHandler {
                 .body(problemDetail);
     }
 
+    @ServerExceptionMapper(IOException.class)
+    public Response handleIOExceptionMapping(IOException e) {
+        HttpServletResponse response =
+                stirling.software.common.web.ExceptionResponses.currentResponse();
+        if (response != null && response.isCommitted()) {
+            HttpServletRequest request =
+                    stirling.software.common.web.ExceptionResponses.currentRequest();
+            log.warn(
+                    "IO error after the response was committed at {}: {}",
+                    request == null ? null : request.getRequestURI(),
+                    e.getMessage());
+            return Response.status(HttpStatus.INTERNAL_SERVER_ERROR.value()).build();
+        }
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleIOException(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                500);
+    }
+
     /**
      * Handle generic exceptions as a fallback.
      *
@@ -1395,7 +1988,6 @@ public class GlobalExceptionHandler {
      * @param request the HTTP servlet request
      * @return ProblemDetail with HTTP 500 INTERNAL_SERVER_ERROR
      */
-    @ExceptionHandler(Exception.class)
     public ResponseEntity<ProblemDetail> handleGenericException(
             Exception ex, HttpServletRequest request, HttpServletResponse response) {
         log.error("Unexpected error at {}: {}", request.getRequestURI(), ex.getMessage(), ex);
@@ -1444,6 +2036,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .contentType(PROBLEM_JSON)
                 .body(problemDetail);
+    }
+
+    @ServerExceptionMapper(Exception.class)
+    public Response handleGenericExceptionMapping(Exception e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleGenericException(
+                        e,
+                        stirling.software.common.web.ExceptionResponses.currentRequest(),
+                        stirling.software.common.web.ExceptionResponses.currentResponse()),
+                500);
+    }
+
+    @ServerExceptionMapper(NoResourceFoundException.class)
+    public Response handleNoResourceFoundMapping(NoResourceFoundException e) {
+        return stirling.software.common.web.ExceptionResponses.toResponse(
+                handleNoResourceFound(
+                        e, stirling.software.common.web.ExceptionResponses.currentRequest()),
+                200);
     }
 
     /**

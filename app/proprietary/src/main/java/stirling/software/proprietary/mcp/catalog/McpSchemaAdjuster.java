@@ -8,12 +8,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.service.ServerCertificateServiceInterface;
+import stirling.software.common.util.Beans;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
@@ -23,7 +24,7 @@ import tools.jackson.databind.node.ObjectNode;
  * Fits an operation's schema to this server: options it can't honour are dropped and lists that
  * depend on what is installed are filled in, so a chat model only sees choices that work.
  */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpSchemaAdjuster {
 
@@ -36,12 +37,12 @@ public class McpSchemaAdjuster {
                     "vector-to-pdf", "outputFormat",
                     "merge-pdfs", "clientFileIds");
 
-    private final ObjectProvider<ServerCertificateServiceInterface> serverCertificate;
-    private final ObjectProvider<RuntimePathConfig> paths;
+    private final Instance<ServerCertificateServiceInterface> serverCertificate;
+    private final Instance<RuntimePathConfig> paths;
 
     public McpSchemaAdjuster(
-            ObjectProvider<ServerCertificateServiceInterface> serverCertificate,
-            ObjectProvider<RuntimePathConfig> paths) {
+            Instance<ServerCertificateServiceInterface> serverCertificate,
+            Instance<RuntimePathConfig> paths) {
         this.serverCertificate = serverCertificate;
         this.paths = paths;
     }
@@ -105,7 +106,7 @@ public class McpSchemaAdjuster {
         if (properties == null || !(properties.path("certType").get("enum") instanceof ArrayNode)) {
             return null;
         }
-        ServerCertificateServiceInterface server = serverCertificate.getIfAvailable();
+        ServerCertificateServiceInterface server = Beans.getIfAvailable(serverCertificate);
         boolean serverCert = server != null && server.isEnabled();
         ArrayNode kept = schema.arrayNode();
         for (JsonNode value : properties.path("certType").get("enum")) {
@@ -203,7 +204,7 @@ public class McpSchemaAdjuster {
     }
 
     private List<String> installedOcrLanguages() {
-        RuntimePathConfig config = paths.getIfAvailable();
+        RuntimePathConfig config = Beans.getIfAvailable(paths);
         File[] files =
                 config == null || config.getTessDataPath() == null
                         ? null

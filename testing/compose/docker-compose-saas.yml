@@ -75,7 +75,7 @@ services:
       # build the full schema from the entity graph. The default-pricing-
       # policy row (seeded in production by the Supabase migrations) is
       # re-seeded here by testing/compose/payg/saas-seed.sql.
-      SPRING_JPA_HIBERNATE_DDL_AUTO: "create-drop"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "drop-and-create"
 
       # Disable Supabase JWT enforcement for the test profile. The
       # PaygChargeInterceptor resolves via ApiKey-token authority — that

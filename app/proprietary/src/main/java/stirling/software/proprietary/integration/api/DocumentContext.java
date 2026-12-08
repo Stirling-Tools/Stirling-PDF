@@ -6,8 +6,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 
-import org.springframework.web.multipart.MultipartFile;
-
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.document.DocumentFacts;
 
 import tools.jackson.databind.ObjectMapper;

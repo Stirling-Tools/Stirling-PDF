@@ -2,10 +2,11 @@ package stirling.software.proprietary.policy.microsoft;
 
 import java.net.URI;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-@Component
+import jakarta.enterprise.context.ApplicationScoped;
+
+@ApplicationScoped
 public class GraphEndpoints {
 
     public static final String DEFAULT_GRAPH_URL = "https://graph.microsoft.com/v1.0";
@@ -15,8 +16,14 @@ public class GraphEndpoints {
     private final String loginUrl;
 
     public GraphEndpoints(
-            @Value("${stirling.microsoft.graph-url:" + DEFAULT_GRAPH_URL + "}") String graphUrl,
-            @Value("${stirling.microsoft.login-url:" + DEFAULT_LOGIN_URL + "}") String loginUrl) {
+            @ConfigProperty(
+                            name = "stirling.microsoft.graph-url",
+                            defaultValue = "\" + DEFAULT_GRAPH_URL + \"")
+                    String graphUrl,
+            @ConfigProperty(
+                            name = "stirling.microsoft.login-url",
+                            defaultValue = "\" + DEFAULT_LOGIN_URL + \"")
+                    String loginUrl) {
         this.graphUrl = stripTrailingSlash(graphUrl);
         this.loginUrl = stripTrailingSlash(loginUrl);
     }

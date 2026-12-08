@@ -8,9 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.proprietary.mcp.catalog.McpToolCatalog;
 import stirling.software.proprietary.mcp.security.McpSecurityConfig;
 import stirling.software.proprietary.mcp.tools.DescribeOperationTool;
@@ -57,14 +56,15 @@ class McpConditionalTest {
                     McpTool.class.isAssignableFrom(t),
                     t.getSimpleName() + " must implement McpTool");
             assertNotNull(
-                    t.getAnnotation(org.springframework.stereotype.Component.class),
-                    t.getSimpleName() + " must be @Component");
+                    t.getAnnotation(jakarta.enterprise.context.ApplicationScoped.class),
+                    t.getSimpleName() + " must be @ApplicationScoped");
         }
     }
 
     @Test
     void mcpBeans_areNotSaasProfileRestricted() {
-        // Beans gate on mcp.enabled only; no @Profile, so MCP can run under the saas profile too.
+        // Beans gate on mcp.enabled only; no build-profile gate, so MCP can run under the saas
+        // profile too.
         Class<?>[] beans = {
             McpServerController.class,
             McpSecurityConfig.class,
@@ -82,7 +82,10 @@ class McpConditionalTest {
         };
         for (Class<?> bean : beans) {
             assertNull(
-                    bean.getAnnotation(Profile.class),
+                    bean.getAnnotation(io.quarkus.arc.profile.UnlessBuildProfile.class),
+                    bean.getSimpleName() + " must not be build-profile-restricted");
+            assertNull(
+                    bean.getAnnotation(io.quarkus.arc.profile.IfBuildProfile.class),
                     bean.getSimpleName()
                             + " must not be @Profile-restricted so MCP can run under saas");
         }

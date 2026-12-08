@@ -1,12 +1,12 @@
 package stirling.software.proprietary.config;
 
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.Order;
+import stirling.software.common.annotations.Ordered;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.audit.AuditLevel;
 
@@ -16,7 +16,7 @@ import stirling.software.proprietary.audit.AuditLevel;
  */
 @Slf4j
 @Getter
-@Component
+@ApplicationScoped
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class AuditConfigurationProperties {
 

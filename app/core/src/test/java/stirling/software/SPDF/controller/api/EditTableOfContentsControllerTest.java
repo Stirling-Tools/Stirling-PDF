@@ -26,16 +26,16 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.controller.api.EditTableOfContentsController.BookmarkItem;
 import stirling.software.SPDF.model.api.EditTableOfContentsRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -50,7 +50,7 @@ class EditTableOfContentsControllerTest {
 
     @InjectMocks private EditTableOfContentsController editTableOfContentsController;
 
-    private MockMultipartFile mockFile;
+    private InMemoryMultipartFile mockFile;
     private PDDocument mockDocument;
     private PDDocumentCatalog mockCatalog;
     private PDPageTree mockPages;
@@ -74,7 +74,7 @@ class EditTableOfContentsControllerTest {
                             return tf;
                         });
         mockFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "file",
                         "test.pdf",
                         MediaType.APPLICATION_PDF_VALUE,

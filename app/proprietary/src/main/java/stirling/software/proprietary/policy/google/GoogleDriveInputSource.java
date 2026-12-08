@@ -1,10 +1,10 @@
 package stirling.software.proprietary.policy.google;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import stirling.software.proprietary.policy.remote.CloudDriveInputSource;
 
-@Service
+@ApplicationScoped
 public class GoogleDriveInputSource extends CloudDriveInputSource<GoogleDriveConfig, GoogleFile> {
 
     public static final String TYPE = "googledrive";

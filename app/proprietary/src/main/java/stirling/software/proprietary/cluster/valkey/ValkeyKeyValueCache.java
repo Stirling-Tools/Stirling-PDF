@@ -1,57 +1,48 @@
 package stirling.software.proprietary.cluster.valkey;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.redis.core.Cursor;
-import org.springframework.data.redis.core.ScanOptions;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Component;
+import io.lettuce.core.SetArgs;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.common.cluster.KeyValueCache;
 
-@Component
 @RequiredArgsConstructor
-@ConditionalOnValkeyBackplane
 public class ValkeyKeyValueCache implements KeyValueCache {
 
     private static final String PREFIX = "stirling:kv:";
 
-    private final StringRedisTemplate template;
+    private final ValkeyTemplate template;
 
     @Override
     public void put(String namespace, String key, String value, Duration ttl) {
-        template.opsForValue().set(buildKey(namespace, key), value, ttl);
+        String k = buildKey(namespace, key);
+        template.execute(c -> c.set(k, value, SetArgs.Builder.px(ttl.toMillis())));
     }
 
     @Override
     public Optional<String> get(String namespace, String key) {
-        return Optional.ofNullable(template.opsForValue().get(buildKey(namespace, key)));
+        String k = buildKey(namespace, key);
+        return Optional.ofNullable(template.execute(c -> c.get(k)));
     }
 
     @Override
     public void evict(String namespace, String key) {
-        template.delete(buildKey(namespace, key));
+        String k = buildKey(namespace, key);
+        template.execute(c -> c.del(k));
     }
 
     @Override
     public void evictNamespace(String namespace) {
-        ScanOptions options =
-                ScanOptions.scanOptions().match(PREFIX + namespace + ":*").count(256).build();
-        List<String> keys = new ArrayList<>();
-        try (Cursor<String> cursor = template.scan(options)) {
-            while (cursor.hasNext()) {
-                keys.add(cursor.next());
-            }
-        }
-        // Batched UNLINK, 500 keys a call. On Cluster spring-data splits a cross-slot batch
-        // into one command per key (fanned out per node), so expect n commands there, not n/500.
+        List<String> keys = template.scanKeys(PREFIX + namespace + ":*", 256);
+        // Batched UNLINK, 500 keys a call. On Cluster Lettuce splits a cross-slot batch per
+        // slot (fanned out per node), so expect more commands there than n/500.
         for (int i = 0; i < keys.size(); i += 500) {
-            template.unlink(keys.subList(i, Math.min(i + 500, keys.size())));
+            String[] batch = keys.subList(i, Math.min(i + 500, keys.size())).toArray(String[]::new);
+            template.execute(c -> c.unlink(batch));
         }
     }
 

@@ -4,34 +4,33 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
-
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestHeader;
+import org.jboss.resteasy.reactive.RestPath;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.api.HiddenApi;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.policy.source.Source;
 import stirling.software.proprietary.policy.source.SourceStore;
 import stirling.software.proprietary.policy.trigger.WebhookTrigger;
 
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/webhooks")
-@Hidden
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/webhooks")
+@HiddenApi
 @RequiredArgsConstructor
 @Tag(name = "Webhooks", description = "Inbound webhook source receiver")
 public class WebhookReceiverController {
@@ -45,7 +44,8 @@ public class WebhookReceiverController {
     private final WebhookTrigger webhookTrigger;
     private final ApplicationProperties applicationProperties;
 
-    @PostMapping("/{webhookId}")
+    @POST
+    @Path("/{webhookId}")
     @Operation(
             summary = "Deliver a document to a webhook source",
             description =
@@ -53,10 +53,10 @@ public class WebhookReceiverController {
                             + " 'sha256=<hex>' in the X-Stirling-Signature header. Returns 202 once"
                             + " the document is spooled for the referencing policies.")
     public ResponseEntity<WebhookDeliveryResponse> receive(
-            @PathVariable String webhookId,
-            @RequestHeader(value = SIGNATURE_HEADER, required = false) String signature,
-            @RequestHeader(value = FILENAME_HEADER, required = false) String filename,
-            HttpServletRequest request) {
+            @RestPath String webhookId,
+            @RestHeader(SIGNATURE_HEADER) String signature,
+            @RestHeader(FILENAME_HEADER) String filename,
+            @Context HttpServletRequest request) {
         if (!WebhookIds.isValidId(webhookId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such webhook");
         }

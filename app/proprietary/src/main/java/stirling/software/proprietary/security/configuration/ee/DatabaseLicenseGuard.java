@@ -1,15 +1,15 @@
 package stirling.software.proprietary.security.configuration.ee;
 
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.LicenseServiceInterface;
 
 /** Keeps the configured database available for recovery without granting unlicensed processing. */
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class DatabaseLicenseGuard {
     private final ApplicationProperties properties;

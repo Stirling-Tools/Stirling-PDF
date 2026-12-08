@@ -38,13 +38,13 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.PDFExtractImagesRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
 
 @ExtendWith(MockitoExtension.class)
 class ExtractImagesControllerTest {
@@ -58,7 +58,7 @@ class ExtractImagesControllerTest {
         return Files.createTempFile(tempDir, "test", suffix).toFile();
     }
 
-    private MockMultipartFile createPdfWithImage() throws IOException {
+    private InMemoryMultipartFile createPdfWithImage() throws IOException {
         Path path = tempDir.resolve("withimage.pdf");
         try (PDDocument doc = new PDDocument()) {
             PDPage page = new PDPage(PDRectangle.LETTER);
@@ -70,24 +70,24 @@ class ExtractImagesControllerTest {
             }
             doc.save(path.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, Files.readAllBytes(path));
     }
 
-    private MockMultipartFile createEmptyPdf() throws IOException {
+    private InMemoryMultipartFile createEmptyPdf() throws IOException {
         Path path = tempDir.resolve("empty.pdf");
         try (PDDocument doc = new PDDocument()) {
             doc.addPage(new PDPage());
             doc.save(path.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput",
                 "empty.pdf",
                 MediaType.APPLICATION_PDF_VALUE,
                 Files.readAllBytes(path));
     }
 
-    private MockMultipartFile createPdfRepeatingOneImage(int pageCount) throws IOException {
+    private InMemoryMultipartFile createPdfRepeatingOneImage(int pageCount) throws IOException {
         Path path = tempDir.resolve("repeated.pdf");
         try (PDDocument doc = new PDDocument()) {
             BufferedImage img = new BufferedImage(60, 40, BufferedImage.TYPE_INT_RGB);
@@ -102,14 +102,14 @@ class ExtractImagesControllerTest {
             }
             doc.save(path.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput",
                 "repeated.pdf",
                 MediaType.APPLICATION_PDF_VALUE,
                 Files.readAllBytes(path));
     }
 
-    private MockMultipartFile createPdfWithDistinctImages(int count) throws IOException {
+    private InMemoryMultipartFile createPdfWithDistinctImages(int count) throws IOException {
         Path path = tempDir.resolve("distinct.pdf");
         try (PDDocument doc = new PDDocument()) {
             for (int i = 0; i < count; i++) {
@@ -127,19 +127,19 @@ class ExtractImagesControllerTest {
             }
             doc.save(path.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput",
                 "distinct.pdf",
                 MediaType.APPLICATION_PDF_VALUE,
                 Files.readAllBytes(path));
     }
 
-    private List<String> extractedEntryNames(MockMultipartFile file, String format)
+    private List<String> extractedEntryNames(InMemoryMultipartFile file, String format)
             throws IOException {
         return new ArrayList<>(extractedEntries(file, format).keySet());
     }
 
-    private Map<String, byte[]> extractedEntries(MockMultipartFile file, String format)
+    private Map<String, byte[]> extractedEntries(InMemoryMultipartFile file, String format)
             throws IOException {
         PDFExtractImagesRequest request = new PDFExtractImagesRequest();
         request.setFileInput(file);
@@ -165,7 +165,7 @@ class ExtractImagesControllerTest {
      * The image carries an object graph too large to fingerprint, so extraction falls back to
      * identity rather than treating every occurrence as a new image.
      */
-    private MockMultipartFile createPdfWithUnfingerprintableImage(int pageCount)
+    private InMemoryMultipartFile createPdfWithUnfingerprintableImage(int pageCount)
             throws IOException {
         Path path = tempDir.resolve("unfingerprintable.pdf");
         try (PDDocument doc = new PDDocument()) {
@@ -185,7 +185,7 @@ class ExtractImagesControllerTest {
             }
             doc.save(path.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput",
                 "unfingerprintable.pdf",
                 MediaType.APPLICATION_PDF_VALUE,
@@ -196,7 +196,7 @@ class ExtractImagesControllerTest {
      * Byte-identical images embedded as separate COS objects, as merging two PDFs produces. Each
      * page gets its own PDImageXObject, so identity-based dedup sees them as distinct.
      */
-    private MockMultipartFile createPdfWithDuplicatedImageObjects(int pageCount)
+    private InMemoryMultipartFile createPdfWithDuplicatedImageObjects(int pageCount)
             throws IOException {
         Path path = tempDir.resolve("duplicated.pdf");
         BufferedImage img = new BufferedImage(60, 40, BufferedImage.TYPE_INT_RGB);
@@ -216,7 +216,7 @@ class ExtractImagesControllerTest {
             }
             doc.save(path.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput",
                 "duplicated.pdf",
                 MediaType.APPLICATION_PDF_VALUE,
@@ -240,7 +240,7 @@ class ExtractImagesControllerTest {
 
     @Test
     void extractImages_sameImageOnEveryPage_fingerprintedOncePerDocument() throws IOException {
-        MockMultipartFile file = createPdfRepeatingOneImage(6);
+        InMemoryMultipartFile file = createPdfRepeatingOneImage(6);
         PDFExtractImagesRequest request = new PDFExtractImagesRequest();
         request.setFileInput(file);
         request.setFormat("png");
@@ -275,7 +275,7 @@ class ExtractImagesControllerTest {
 
     @Test
     void extractImages_withImage_returnsZip() throws IOException {
-        MockMultipartFile file = createPdfWithImage();
+        InMemoryMultipartFile file = createPdfWithImage();
         PDFExtractImagesRequest request = new PDFExtractImagesRequest();
         request.setFileInput(file);
         request.setFormat("png");
@@ -292,7 +292,7 @@ class ExtractImagesControllerTest {
 
     @Test
     void extractImages_emptyPdf_returnsZip() throws IOException {
-        MockMultipartFile file = createEmptyPdf();
+        InMemoryMultipartFile file = createEmptyPdf();
         PDFExtractImagesRequest request = new PDFExtractImagesRequest();
         request.setFileInput(file);
         request.setFormat("png");
@@ -309,7 +309,7 @@ class ExtractImagesControllerTest {
 
     @Test
     void extractImages_jpegFormat() throws IOException {
-        MockMultipartFile file = createPdfWithImage();
+        InMemoryMultipartFile file = createPdfWithImage();
         PDFExtractImagesRequest request = new PDFExtractImagesRequest();
         request.setFileInput(file);
         request.setFormat("jpeg");
@@ -326,7 +326,7 @@ class ExtractImagesControllerTest {
 
     @Test
     void extractImages_ioException() throws IOException {
-        MockMultipartFile file = createPdfWithImage();
+        InMemoryMultipartFile file = createPdfWithImage();
         PDFExtractImagesRequest request = new PDFExtractImagesRequest();
         request.setFileInput(file);
         request.setFormat("png");
@@ -340,7 +340,7 @@ class ExtractImagesControllerTest {
 
     @Test
     void extractImages_gifFormat() throws IOException {
-        MockMultipartFile file = createPdfWithImage();
+        InMemoryMultipartFile file = createPdfWithImage();
         PDFExtractImagesRequest request = new PDFExtractImagesRequest();
         request.setFileInput(file);
         request.setFormat("gif");

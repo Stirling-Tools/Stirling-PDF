@@ -10,18 +10,18 @@ import java.time.Duration;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.billing.AiCallRecord;
 
 @Slf4j
-@Service
+@ApplicationScoped
 public class AiEngineClient {
 
     /** The one route that makes Stirling Cloud keep a document past the request. */
@@ -31,7 +31,7 @@ public class AiEngineClient {
     private final HttpClient httpClient;
     private final AiEngineRouter router;
 
-    @Autowired
+    @Inject
     public AiEngineClient(ApplicationProperties applicationProperties, AiEngineRouter router) {
         this(
                 applicationProperties,

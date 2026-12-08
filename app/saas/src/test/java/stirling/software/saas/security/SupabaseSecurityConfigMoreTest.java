@@ -16,19 +16,18 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.env.Environment;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.mock.env.MockEnvironment;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
+import stirling.software.common.configuration.Environment;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpMethod;
+import stirling.software.saas.test.MockEnvironment;
+import stirling.software.saas.test.MockHttpServletRequest;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.JwtDecoder;
+import stirling.software.common.security.JwtException;
+import stirling.software.common.security.web.SecurityFilterChain;
+import stirling.software.saas.test.ReflectionTestUtils;
+import stirling.software.common.security.web.CorsConfiguration;
+import stirling.software.common.security.web.CorsConfigurationSource;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.service.TeamService;
@@ -66,7 +65,10 @@ class SupabaseSecurityConfigMoreTest {
                 saasTeamService,
                 props,
                 apiKeyAuthenticationService,
-                environment);
+                environment,
+                null,
+                null,
+                null);
     }
 
     @Nested
@@ -312,27 +314,14 @@ class SupabaseSecurityConfigMoreTest {
         @Mock private JwtDecoder jwtDecoder;
 
         @Test
-        @DisplayName("builds and returns the SecurityFilterChain from http.build()")
-        @SuppressWarnings("unchecked")
-        void buildsFilterChain() throws Exception {
-            HttpSecurity http = mock(HttpSecurity.class, RETURNS_DEEP_STUBS);
-            // http.build() returns DefaultSecurityFilterChain, so stub with that concrete type.
-            org.springframework.security.web.DefaultSecurityFilterChain built =
-                    mock(org.springframework.security.web.DefaultSecurityFilterChain.class);
-            when(http.build()).thenReturn(built);
-
-            // Device-credential filter is wired via an ObjectProvider; getIfAvailable() returns
-            // null here, so the optional filter is simply not added (fine for a build-only check).
-            org.springframework.beans.factory.ObjectProvider<
-                            stirling.software.saas.accountlink.DeviceCredentialAuthenticationFilter>
-                    deviceFilterProvider =
-                            mock(org.springframework.beans.factory.ObjectProvider.class);
-
+        @DisplayName("builds the SecurityFilterChain; no device filter bean is fine")
+        void buildsFilterChain() {
+            // No device-credential filter or CORS bean is available here, so the optional filter
+            // is simply not added and the config's own CORS source is used.
             SecurityFilterChain result =
-                    config(new ApplicationProperties())
-                            .saasSecurityFilterChain(http, jwtDecoder, deviceFilterProvider);
+                    config(new ApplicationProperties()).saasSecurityFilterChain(jwtDecoder);
 
-            assertThat(result).isSameAs(built);
+            assertThat(result).isNotNull();
         }
     }
 
@@ -414,7 +403,9 @@ class SupabaseSecurityConfigMoreTest {
         void portalReadsAllowAnyOrigin(String path) {
             CorsConfiguration cfg = resolve(source(true), path, SELF_HOSTED);
 
-            assertThat(cfg.checkOrigin(SELF_HOSTED)).isEqualTo("*");
+            // The shim has no literal "*" origin; the any-origin pattern echoes the caller instead
+            assertThat(cfg.getAllowedOriginPatterns()).containsExactly("*");
+            assertThat(cfg.checkOrigin(SELF_HOSTED)).isEqualTo(SELF_HOSTED);
             // The wildcard is only defensible without credentials. These must never both be set:
             // the browser rejects the pair outright, and it would be an open credentialed API.
             assertThat(cfg.getAllowCredentials()).isNotEqualTo(Boolean.TRUE);
@@ -425,7 +416,7 @@ class SupabaseSecurityConfigMoreTest {
         void patchAllowed() {
             CorsConfiguration cfg = resolve(source(true), "/api/v1/payg/cap", SELF_HOSTED);
 
-            assertThat(cfg.checkHttpMethod(HttpMethod.PATCH)).isNotNull();
+            assertThat(cfg.checkHttpMethod("PATCH")).isNotNull();
         }
 
         @ParameterizedTest
@@ -468,7 +459,7 @@ class SupabaseSecurityConfigMoreTest {
             // not allow; handing them that policy breaks the preflight.
             assertThat(cfg.getAllowCredentials()).isTrue();
             assertThat(cfg.checkOrigin(FIRST_PARTY)).isEqualTo(FIRST_PARTY);
-            assertThat(cfg.getAllowedHeaders()).contains("X-Browser-Id");
+            assertThat(cfg.checkHeaders(List.of("X-Browser-Id"))).isNotNull();
         }
 
         @ParameterizedTest
@@ -484,7 +475,7 @@ class SupabaseSecurityConfigMoreTest {
 
             assertThat(cfg.getAllowCredentials()).isTrue();
             assertThat(cfg.checkOrigin(origin)).isEqualTo(origin);
-            assertThat(cfg.getAllowedHeaders()).contains("X-Browser-Id");
+            assertThat(cfg.checkHeaders(List.of("X-Browser-Id"))).isNotNull();
         }
 
         @ParameterizedTest
@@ -503,7 +494,7 @@ class SupabaseSecurityConfigMoreTest {
 
             assertThat(cfg.getAllowCredentials()).isTrue();
             assertThat(cfg.checkOrigin(origin)).isEqualTo(origin);
-            assertThat(cfg.getAllowedHeaders()).contains("X-Browser-Id");
+            assertThat(cfg.checkHeaders(List.of("X-Browser-Id"))).isNotNull();
         }
 
         @ParameterizedTest
@@ -518,9 +509,9 @@ class SupabaseSecurityConfigMoreTest {
             assertThat(cfg.checkOrigin(origin)).isNotNull();
             assertThat(cfg.checkHeaders(List.of("authorization", "content-type", "accept")))
                     .isNotNull();
-            assertThat(cfg.checkHttpMethod(HttpMethod.GET)).isNotNull();
-            assertThat(cfg.checkHttpMethod(HttpMethod.POST)).isNotNull();
-            assertThat(cfg.checkHttpMethod(HttpMethod.PATCH)).isNotNull();
+            assertThat(cfg.checkHttpMethod("GET")).isNotNull();
+            assertThat(cfg.checkHttpMethod("POST")).isNotNull();
+            assertThat(cfg.checkHttpMethod("PATCH")).isNotNull();
         }
 
         @Test

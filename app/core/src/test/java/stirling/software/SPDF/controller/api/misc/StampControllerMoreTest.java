@@ -27,12 +27,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.google.zxing.BinaryBitmap;
 import com.google.zxing.RGBLuminanceSource;
@@ -40,11 +34,17 @@ import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
 
 import stirling.software.SPDF.model.api.misc.AddStampRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * End-to-end coverage for {@link StampController#addStamp} using real in-memory PDFs and a real
@@ -87,13 +87,13 @@ class StampControllerMoreTest {
         }
     }
 
-    private static MockMultipartFile pdfFile(int pageCount) throws IOException {
-        return new MockMultipartFile(
+    private static InMemoryMultipartFile pdfFile(int pageCount) throws IOException {
+        return new InMemoryMultipartFile(
                 "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, buildPdf(pageCount));
     }
 
     /** Build a small PNG image as a multipart file. */
-    private static MockMultipartFile pngImage(String name) throws IOException {
+    private static InMemoryMultipartFile pngImage(String name) throws IOException {
         BufferedImage img = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB);
         java.awt.Graphics2D g = img.createGraphics();
         g.setColor(java.awt.Color.RED);
@@ -101,7 +101,7 @@ class StampControllerMoreTest {
         g.dispose();
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         ImageIO.write(img, "png", baos);
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "stampImage", name, MediaType.IMAGE_PNG_VALUE, baos.toByteArray());
     }
 
@@ -458,8 +458,8 @@ class StampControllerMoreTest {
         @Test
         @DisplayName("QR content expanded past the byte limit by placeholders is rejected")
         void rejectsExpandedContentOverByteLimit() throws Exception {
-            MockMultipartFile longName =
-                    new MockMultipartFile(
+            InMemoryMultipartFile longName =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "a".repeat(200) + ".pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -480,8 +480,8 @@ class StampControllerMoreTest {
         @Test
         @DisplayName("rejects a PDF filename containing a path traversal sequence")
         void rejectsTraversalPdfName() throws Exception {
-            MockMultipartFile bad =
-                    new MockMultipartFile(
+            InMemoryMultipartFile bad =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "../evil.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -494,8 +494,8 @@ class StampControllerMoreTest {
         @Test
         @DisplayName("rejects a PDF filename starting with a slash")
         void rejectsAbsolutePdfName() throws Exception {
-            MockMultipartFile bad =
-                    new MockMultipartFile(
+            InMemoryMultipartFile bad =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "/etc/passwd.pdf",
                             MediaType.APPLICATION_PDF_VALUE,

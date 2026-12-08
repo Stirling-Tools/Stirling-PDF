@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atMost;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -20,10 +20,11 @@ import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Method;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Properties;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 
 import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
 import org.junit.jupiter.api.DisplayName;
@@ -31,30 +32,20 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.data.redis.RedisSystemException;
-import org.springframework.data.redis.connection.ClusterInfo;
-import org.springframework.data.redis.connection.RedisClusterCommands;
-import org.springframework.data.redis.connection.RedisClusterConfiguration;
-import org.springframework.data.redis.connection.RedisClusterConnection;
-import org.springframework.data.redis.connection.RedisConnection;
-import org.springframework.data.redis.connection.RedisKeyCommands;
-import org.springframework.data.redis.connection.RedisNode;
-import org.springframework.data.redis.connection.RedisPassword;
-import org.springframework.data.redis.connection.RedisSentinelConfiguration;
-import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
-import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.connection.lettuce.LettucePoolingClientConfiguration;
 
 import io.lettuce.core.RedisCommandExecutionException;
+import io.lettuce.core.RedisException;
+import io.lettuce.core.RedisURI;
 import io.lettuce.core.SslVerifyMode;
 import io.lettuce.core.api.StatefulConnection;
 import io.lettuce.core.cluster.ClusterClientOptions;
+import io.lettuce.core.cluster.api.sync.RedisClusterCommands;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.Cluster;
 import stirling.software.common.model.ApplicationProperties.Cluster.Valkey;
 import stirling.software.common.model.ApplicationProperties.Cluster.Valkey.ValkeyMode;
+import stirling.software.proprietary.cluster.valkey.ValkeyConnectionConfiguration.ClientSettings;
 import stirling.software.proprietary.cluster.valkey.ValkeyConnectionConfiguration.Endpoint;
 
 // Boot-time connection wiring. WRONGPASS/NOAUTH/NOPERM are unrecoverable, so the handshake
@@ -70,41 +61,59 @@ class ValkeyConnectionConfigurationTest {
         return pool;
     }
 
-    private static LettuceClientConfiguration clientConfig(boolean tls, boolean skipCertVerify) {
-        return ValkeyConnectionConfiguration.buildClientConfiguration(
+    private static ClientSettings clientConfig(boolean tls, boolean skipCertVerify) {
+        return build(
                 tls,
                 skipCertVerify,
                 "stirling-test",
                 TIMEOUT,
-                pooling(true),
+                true,
                 ValkeyMode.STANDALONE,
                 TOPOLOGY);
     }
 
-    private static RedisKeyCommands stubKeyCommands(RedisConnection conn) {
-        RedisKeyCommands keyCommands = mock(RedisKeyCommands.class);
-        when(conn.keyCommands()).thenReturn(keyCommands);
-        return keyCommands;
+    private static ClientSettings build(
+            boolean tls,
+            boolean skip,
+            String name,
+            Duration timeout,
+            boolean pooled,
+            ValkeyMode mode,
+            Duration topology) {
+        return ValkeyConnectionConfiguration.buildClientConfiguration(
+                tls, skip, name, timeout, pooling(pooled), mode, topology, 3);
     }
 
-    private static ClusterInfo clusterInfo(String state, String slotsOk) {
-        Properties p = new Properties();
-        p.setProperty("cluster_state", state);
-        p.setProperty("cluster_slots_ok", slotsOk);
-        return new ClusterInfo(p);
+    @SuppressWarnings("unchecked")
+    private static RedisClusterCommands<String, String> commands() {
+        return mock(RedisClusterCommands.class);
+    }
+
+    /** A template whose shared connection runs every action against {@code commands}. */
+    @SuppressWarnings("unchecked")
+    private static ValkeyTemplate templateOver(RedisClusterCommands<String, String> commands) {
+        ValkeyTemplate template = mock(ValkeyTemplate.class);
+        when(template.execute(any()))
+                .thenAnswer(
+                        inv ->
+                                ((Function<RedisClusterCommands<String, String>, Object>)
+                                                inv.getArgument(0))
+                                        .apply(commands));
+        return template;
+    }
+
+    private static String clusterInfo(String state, String slotsOk) {
+        return "cluster_state:" + state + "\r\ncluster_slots_ok:" + slotsOk + "\r\n";
     }
 
     @Test
     @DisplayName("WRONGPASS surfaces in one attempt (no 30s retry loop)")
     void wrongpass_failsImmediately_withoutRetries() {
-        LettuceConnectionFactory factory = mock(LettuceConnectionFactory.class);
-        RedisConnection conn = mock(RedisConnection.class);
-        when(factory.getConnection()).thenReturn(conn);
-        RedisKeyCommands keyCommands = stubKeyCommands(conn);
+        RedisClusterCommands<String, String> keyCommands = commands();
+        ValkeyTemplate factory = templateOver(keyCommands);
         RedisCommandExecutionException auth =
                 new RedisCommandExecutionException("WRONGPASS invalid username-password pair");
-        when(keyCommands.exists(any(byte[].class)))
-                .thenThrow(new RedisSystemException("Error in execution", auth));
+        when(keyCommands.exists(anyString())).thenThrow(auth);
 
         long start = System.nanoTime();
         IllegalStateException ex =
@@ -115,15 +124,15 @@ class ValkeyConnectionConfigurationTest {
                                         factory, "valkey:6379", false, false, "stirling-test"));
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
 
-        verify(factory, times(1)).getConnection();
-        verify(keyCommands, times(1)).exists(any(byte[].class));
+        verify(factory, times(1)).execute(any());
+        verify(keyCommands, times(1)).exists(anyString());
         assertTrue(
                 elapsedMs < 1500,
                 "Auth failure must short-circuit retries; elapsed=" + elapsedMs + " ms");
         assertTrue(
                 ex.getMessage().contains("Valkey authentication failed"),
                 "Error message must explain the auth failure; got: " + ex.getMessage());
-        verify(factory, atMost(1)).destroy();
+        verify(factory, atMost(1)).close();
     }
 
     @ParameterizedTest
@@ -134,87 +143,72 @@ class ValkeyConnectionConfigurationTest {
             })
     @DisplayName("NOAUTH/NOPERM surface in one attempt")
     void authErrors_failImmediately(String serverError) {
-        LettuceConnectionFactory factory = mock(LettuceConnectionFactory.class);
-        RedisConnection conn = mock(RedisConnection.class);
-        when(factory.getConnection()).thenReturn(conn);
-        RedisKeyCommands keyCommands = stubKeyCommands(conn);
-        when(keyCommands.exists(any(byte[].class)))
-                .thenThrow(
-                        new RedisSystemException(
-                                "Error in execution",
-                                new RedisCommandExecutionException(serverError)));
+        RedisClusterCommands<String, String> keyCommands = commands();
+        ValkeyTemplate factory = templateOver(keyCommands);
+        when(keyCommands.exists(anyString()))
+                .thenThrow(new RedisCommandExecutionException(serverError));
 
         assertThrows(
                 IllegalStateException.class,
                 () ->
                         ValkeyConnectionConfiguration.eagerHandshake(
                                 factory, "v:6379", false, false, "stirling-test"));
-        verify(keyCommands, times(1)).exists(any(byte[].class));
+        verify(keyCommands, times(1)).exists(anyString());
     }
 
     @Test
     @DisplayName("handshake probes with a single-key EXISTS, never PING (cluster fans PING out)")
     void handshakeUsesSingleKeyExistsNotPing() {
-        LettuceConnectionFactory factory = mock(LettuceConnectionFactory.class);
-        RedisConnection conn = mock(RedisConnection.class);
-        when(factory.getConnection()).thenReturn(conn);
-        RedisKeyCommands keyCommands = stubKeyCommands(conn);
-        when(keyCommands.exists(any(byte[].class))).thenReturn(Boolean.FALSE);
+        RedisClusterCommands<String, String> keyCommands = commands();
+        ValkeyTemplate factory = templateOver(keyCommands);
+        when(keyCommands.exists(anyString())).thenReturn(0L);
 
         long start = System.nanoTime();
         ValkeyConnectionConfiguration.eagerHandshake(
                 factory, "valkey:6379", false, false, "stirling-test");
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
 
-        verify(keyCommands, times(1)).exists(any(byte[].class));
-        verify(conn, never()).ping();
-        verify(conn, times(1)).close();
-        verify(factory, never()).destroy();
+        verify(keyCommands, times(1)).exists(anyString());
+        verify(keyCommands, never()).ping();
+        verify(factory, never()).close();
         assertTrue(elapsedMs < 1000, "success must not sleep; elapsed=" + elapsedMs + " ms");
     }
 
     @Test
     @DisplayName("standalone handshake never asks for CLUSTER INFO, even on a cluster connection")
     void standaloneHandshakeSkipsClusterInfo() {
-        LettuceConnectionFactory factory = mock(LettuceConnectionFactory.class);
-        RedisClusterConnection conn = mock(RedisClusterConnection.class);
-        when(factory.getConnection()).thenReturn(conn);
-        when(stubKeyCommands(conn).exists(any(byte[].class))).thenReturn(Boolean.FALSE);
+        RedisClusterCommands<String, String> conn = commands();
+        ValkeyTemplate factory = templateOver(conn);
+        when(conn.exists(anyString())).thenReturn(0L);
 
         ValkeyConnectionConfiguration.eagerHandshake(
                 factory, "valkey:6379", false, false, "stirling-test");
 
-        verify(conn, never()).clusterCommands();
+        verify(conn, never()).clusterInfo();
     }
 
     @Test
     @DisplayName("cluster handshake accepts state=ok with all 16384 slots covered")
     void clusterHandshakeAcceptsHealthyCluster() {
-        LettuceConnectionFactory factory = mock(LettuceConnectionFactory.class);
-        RedisClusterConnection conn = mock(RedisClusterConnection.class);
-        when(factory.getConnection()).thenReturn(conn);
-        when(stubKeyCommands(conn).exists(any(byte[].class))).thenReturn(Boolean.FALSE);
-        RedisClusterCommands clusterCommands = mock(RedisClusterCommands.class);
-        when(conn.clusterCommands()).thenReturn(clusterCommands);
-        when(clusterCommands.clusterGetClusterInfo()).thenReturn(clusterInfo("ok", "16384"));
+        RedisClusterCommands<String, String> clusterCommands = commands();
+        ValkeyTemplate factory = templateOver(clusterCommands);
+        when(clusterCommands.exists(anyString())).thenReturn(0L);
+        when(clusterCommands.clusterInfo()).thenReturn(clusterInfo("ok", "16384"));
 
         ValkeyConnectionConfiguration.eagerHandshake(
                 factory, "nodes=valkey-1:6379", false, true, "stirling-test");
 
-        verify(clusterCommands, times(1)).clusterGetClusterInfo();
-        verify(factory, never()).destroy();
+        verify(clusterCommands, times(1)).clusterInfo();
+        verify(factory, never()).close();
     }
 
     @Test
     @DisplayName("cluster handshake retries while cluster_state is not ok, then fails boot")
     void clusterHandshakeRetriesWhileClusterStateIsNotOk() throws Exception {
-        LettuceConnectionFactory factory = mock(LettuceConnectionFactory.class);
-        RedisClusterConnection conn = mock(RedisClusterConnection.class);
-        when(factory.getConnection()).thenReturn(conn);
-        when(stubKeyCommands(conn).exists(any(byte[].class))).thenReturn(Boolean.FALSE);
-        RedisClusterCommands clusterCommands = mock(RedisClusterCommands.class);
-        when(conn.clusterCommands()).thenReturn(clusterCommands);
-        when(clusterCommands.clusterGetClusterInfo()).thenReturn(clusterInfo("fail", "0"));
+        RedisClusterCommands<String, String> clusterCommands = commands();
+        ValkeyTemplate factory = templateOver(clusterCommands);
+        when(clusterCommands.exists(anyString())).thenReturn(0L);
+        when(clusterCommands.clusterInfo()).thenReturn(clusterInfo("fail", "0"));
 
         // Interrupting mid-backoff exits the retry loop immediately, so the "retries then throws"
         // contract is asserted without waiting out the real 10 x 3s boot budget.
@@ -231,19 +225,16 @@ class ValkeyConnectionConfigurationTest {
         assertTrue(
                 thrown.getMessage().contains("cluster_state is not ok"),
                 "the boot failure must name the cluster-state cause; got: " + thrown.getMessage());
-        verify(factory, times(1)).destroy();
+        verify(factory, times(1)).close();
     }
 
     @Test
     @DisplayName("cluster handshake rejects partial slot coverage even when state=ok")
     void clusterHandshakeRejectsPartialSlotCoverage() throws Exception {
-        LettuceConnectionFactory factory = mock(LettuceConnectionFactory.class);
-        RedisClusterConnection conn = mock(RedisClusterConnection.class);
-        when(factory.getConnection()).thenReturn(conn);
-        when(stubKeyCommands(conn).exists(any(byte[].class))).thenReturn(Boolean.FALSE);
-        RedisClusterCommands clusterCommands = mock(RedisClusterCommands.class);
-        when(conn.clusterCommands()).thenReturn(clusterCommands);
-        when(clusterCommands.clusterGetClusterInfo()).thenReturn(clusterInfo("ok", "10923"));
+        RedisClusterCommands<String, String> clusterCommands = commands();
+        ValkeyTemplate factory = templateOver(clusterCommands);
+        when(clusterCommands.exists(anyString())).thenReturn(0L);
+        when(clusterCommands.clusterInfo()).thenReturn(clusterInfo("ok", "10923"));
 
         Throwable thrown =
                 runInterrupted(
@@ -293,11 +284,11 @@ class ValkeyConnectionConfigurationTest {
     }
 
     @Test
-    @DisplayName("isAuthFailure - wrapped inside RedisSystemException (production path)")
-    void isAuthFailure_wrappedBySpring() {
+    @DisplayName("isAuthFailure - wrapped inside another RedisException")
+    void isAuthFailure_wrapped() {
         assertTrue(
                 ValkeyConnectionConfiguration.isAuthFailure(
-                        new RedisSystemException(
+                        new RedisException(
                                 "Error in execution",
                                 new RedisCommandExecutionException("WRONGPASS bad password"))));
     }
@@ -307,7 +298,7 @@ class ValkeyConnectionConfigurationTest {
     void isAuthFailure_connectionErrorReturnsFalse() {
         assertFalse(
                 ValkeyConnectionConfiguration.isAuthFailure(
-                        new RedisSystemException(
+                        new RedisException(
                                 "Redis connection failed",
                                 new io.lettuce.core.RedisConnectionException(
                                         "Connection refused"))));
@@ -324,25 +315,25 @@ class ValkeyConnectionConfigurationTest {
     @Test
     @DisplayName("TLS on, skipCertVerification=false → useSsl + verifyPeer=FULL (default)")
     void tls_defaultEnforcesFullPeerVerification() {
-        LettuceClientConfiguration cfg = clientConfig(true, false);
-        assertTrue(cfg.isUseSsl(), "TLS must be enabled");
-        assertSame(SslVerifyMode.FULL, cfg.getVerifyMode());
-        assertTrue(cfg.isVerifyPeer());
+        ClientSettings cfg = clientConfig(true, false);
+        assertTrue(cfg.tls(), "TLS must be enabled");
+        assertSame(SslVerifyMode.FULL, cfg.verifyMode());
+        assertTrue(cfg.verifyMode() != SslVerifyMode.NONE);
     }
 
     @Test
     @DisplayName("TLS on, skipCertVerification=true → verifyPeer=NONE (dev override)")
     void tls_skipCertVerificationOptOut() {
-        LettuceClientConfiguration cfg = clientConfig(true, true);
-        assertTrue(cfg.isUseSsl());
-        assertSame(SslVerifyMode.NONE, cfg.getVerifyMode());
+        ClientSettings cfg = clientConfig(true, true);
+        assertTrue(cfg.tls());
+        assertSame(SslVerifyMode.NONE, cfg.verifyMode());
     }
 
     @Test
     @DisplayName("TLS off → no SSL, verify flag default (skipCertVerification ignored)")
     void noTls_ignoresSkipFlag() {
-        LettuceClientConfiguration cfg = clientConfig(false, true);
-        assertFalse(cfg.isUseSsl());
+        ClientSettings cfg = clientConfig(false, true);
+        assertFalse(cfg.tls());
     }
 
     @Nested
@@ -352,7 +343,7 @@ class ValkeyConnectionConfigurationTest {
         @Test
         @DisplayName("pooling on yields a LettucePoolingClientConfiguration")
         void poolingOnProducesPoolingConfiguration() {
-            LettuceClientConfiguration cfg =
+            ClientSettings cfg =
                     ValkeyConnectionConfiguration.buildClientConfiguration(
                             false,
                             false,
@@ -360,14 +351,15 @@ class ValkeyConnectionConfigurationTest {
                             TIMEOUT,
                             pooling(true),
                             ValkeyMode.STANDALONE,
-                            TOPOLOGY);
-            assertInstanceOf(LettucePoolingClientConfiguration.class, cfg);
+                            TOPOLOGY,
+                            3);
+            assertTrue(cfg.pooled());
         }
 
         @Test
         @DisplayName("pooling off yields a plain (non-pooling) client configuration")
         void poolingOffProducesPlainConfiguration() {
-            LettuceClientConfiguration cfg =
+            ClientSettings cfg =
                     ValkeyConnectionConfiguration.buildClientConfiguration(
                             false,
                             false,
@@ -375,16 +367,15 @@ class ValkeyConnectionConfigurationTest {
                             TIMEOUT,
                             pooling(false),
                             ValkeyMode.STANDALONE,
-                            TOPOLOGY);
-            assertFalse(
-                    cfg instanceof LettucePoolingClientConfiguration,
-                    "pool.enabled=false must not silently keep pooling");
+                            TOPOLOGY,
+                            3);
+            assertFalse(cfg.pooled(), "pool.enabled=false must not silently keep pooling");
         }
 
         @Test
         @DisplayName("TLS survives pooling (poolConfig must be applied before useSsl)")
         void tlsSurvivesPooling() {
-            LettuceClientConfiguration cfg =
+            ClientSettings cfg =
                     ValkeyConnectionConfiguration.buildClientConfiguration(
                             true,
                             false,
@@ -392,23 +383,24 @@ class ValkeyConnectionConfigurationTest {
                             TIMEOUT,
                             pooling(true),
                             ValkeyMode.STANDALONE,
-                            TOPOLOGY);
-            assertInstanceOf(LettucePoolingClientConfiguration.class, cfg);
-            assertTrue(cfg.isUseSsl());
-            assertSame(SslVerifyMode.FULL, cfg.getVerifyMode());
+                            TOPOLOGY,
+                            3);
+            assertTrue(cfg.pooled());
+            assertTrue(cfg.tls());
+            assertSame(SslVerifyMode.FULL, cfg.verifyMode());
         }
 
         @Test
         @DisplayName("clientName is set so CLIENT LIST attributes load to a Stirling node")
         void clientNameIsApplied() {
-            LettuceClientConfiguration cfg = clientConfig(false, false);
-            assertEquals("stirling-test", cfg.getClientName().orElse(null));
+            ClientSettings cfg = clientConfig(false, false);
+            assertEquals("stirling-test", cfg.clientName());
         }
 
         @Test
         @DisplayName("commandTimeout comes from the configured value, not Lettuce's 60s default")
         void commandTimeoutIsApplied() {
-            LettuceClientConfiguration cfg =
+            ClientSettings cfg =
                     ValkeyConnectionConfiguration.buildClientConfiguration(
                             false,
                             false,
@@ -416,14 +408,15 @@ class ValkeyConnectionConfigurationTest {
                             Duration.ofMillis(750),
                             pooling(true),
                             ValkeyMode.STANDALONE,
-                            TOPOLOGY);
-            assertEquals(Duration.ofMillis(750), cfg.getCommandTimeout());
+                            TOPOLOGY,
+                            3);
+            assertEquals(Duration.ofMillis(750), cfg.commandTimeout());
         }
 
         @Test
         @DisplayName("cluster mode installs ClusterClientOptions with periodic topology refresh")
         void clusterModeInstallsClusterClientOptions() {
-            LettuceClientConfiguration cfg =
+            ClientSettings cfg =
                     ValkeyConnectionConfiguration.buildClientConfiguration(
                             false,
                             false,
@@ -431,12 +424,13 @@ class ValkeyConnectionConfigurationTest {
                             TIMEOUT,
                             pooling(true),
                             ValkeyMode.CLUSTER,
-                            Duration.ofMillis(15000));
+                            Duration.ofMillis(15000),
+                            3);
             ClusterClientOptions options =
                     assertInstanceOf(
                             ClusterClientOptions.class,
-                            cfg.getClientOptions().orElse(null),
-                            "spring-data drops anything that is not ClusterClientOptions");
+                            cfg.clientOptions(),
+                            "cluster mode needs ClusterClientOptions");
             assertTrue(options.getTopologyRefreshOptions().isPeriodicRefreshEnabled());
             assertEquals(
                     Duration.ofMillis(15000),
@@ -451,7 +445,7 @@ class ValkeyConnectionConfigurationTest {
         @DisplayName("standalone and sentinel do not install ClusterClientOptions")
         void nonClusterModesHaveNoClusterClientOptions() {
             for (ValkeyMode mode : List.of(ValkeyMode.STANDALONE, ValkeyMode.SENTINEL)) {
-                LettuceClientConfiguration cfg =
+                ClientSettings cfg =
                         ValkeyConnectionConfiguration.buildClientConfiguration(
                                 false,
                                 false,
@@ -459,9 +453,10 @@ class ValkeyConnectionConfigurationTest {
                                 TIMEOUT,
                                 pooling(true),
                                 mode,
-                                TOPOLOGY);
+                                TOPOLOGY,
+                                3);
                 assertFalse(
-                        cfg.getClientOptions().orElse(null) instanceof ClusterClientOptions,
+                        cfg.clientOptions() instanceof ClusterClientOptions,
                         mode + " must not carry cluster client options");
             }
         }
@@ -509,19 +504,19 @@ class ValkeyConnectionConfigurationTest {
         @Test
         @DisplayName("host, port and explicit credentials land on the configuration")
         void hostPortAndCredentials() {
-            RedisStandaloneConfiguration cfg =
+            RedisURI cfg =
                     ValkeyConnectionConfiguration.standaloneConfiguration(
                             new Endpoint("valkey", 6380, false, null, null, 0), "alice", "s3cret");
-            assertEquals("valkey", cfg.getHostName());
+            assertEquals("valkey", cfg.getHost());
             assertEquals(6380, cfg.getPort());
-            assertEquals("alice", cfg.getUsername());
-            assertEquals("s3cret", passwordOf(cfg.getPassword()));
+            assertEquals("alice", userOf(cfg));
+            assertEquals("s3cret", passwordOf(pwOf(cfg)));
         }
 
         @Test
         @DisplayName("the parsed database index reaches the connection configuration")
         void databaseIsApplied() {
-            RedisStandaloneConfiguration cfg =
+            RedisURI cfg =
                     ValkeyConnectionConfiguration.standaloneConfiguration(
                             new Endpoint("valkey", 6379, false, null, null, 3), null, null);
             assertEquals(
@@ -533,14 +528,14 @@ class ValkeyConnectionConfigurationTest {
         @Test
         @DisplayName("null credentials leave the configuration unauthenticated")
         void nullCredentialsLeaveNoAuth() {
-            RedisStandaloneConfiguration cfg =
+            RedisURI cfg =
                     ValkeyConnectionConfiguration.standaloneConfiguration(
                             new Endpoint("valkey", 6379, false, "from-url", "from-url-pw", 0),
                             null,
                             null);
-            assertNull(cfg.getUsername());
-            assertFalse(
-                    cfg.getPassword().isPresent(),
+            assertNull(userOf(cfg));
+            assertNull(
+                    pwOf(cfg),
                     "credential merging belongs to the bean method, not to this builder");
         }
     }
@@ -561,11 +556,11 @@ class ValkeyConnectionConfigurationTest {
         @Test
         @DisplayName("master name and every sentinel endpoint are wired")
         void masterAndSentinels() {
-            RedisSentinelConfiguration cfg =
+            RedisURI cfg =
                     ValkeyConnectionConfiguration.sentinelConfiguration(
                             sentinelProps(), null, null);
-            assertEquals("mymaster", cfg.getMaster().getName());
-            Set<RedisNode> sentinels = cfg.getSentinels();
+            assertEquals("mymaster", cfg.getSentinelMasterId());
+            List<RedisURI> sentinels = cfg.getSentinels();
             assertEquals(3, sentinels.size());
             assertTrue(
                     sentinels.stream()
@@ -600,25 +595,29 @@ class ValkeyConnectionConfigurationTest {
             v.getSentinel().setUsername("sentinel-user");
             v.getSentinel().setPassword("sentinel-pw");
 
-            RedisSentinelConfiguration cfg =
+            RedisURI cfg =
                     ValkeyConnectionConfiguration.sentinelConfiguration(v, "data-user", "data-pw");
 
-            assertEquals("data-user", cfg.getUsername());
-            assertEquals("data-pw", passwordOf(cfg.getPassword()));
-            assertEquals("sentinel-user", cfg.getSentinelUsername());
-            assertEquals("sentinel-pw", passwordOf(cfg.getSentinelPassword()));
+            assertEquals("data-user", userOf(cfg));
+            assertEquals("data-pw", passwordOf(pwOf(cfg)));
+            for (RedisURI sentinel : cfg.getSentinels()) {
+                assertEquals("sentinel-user", userOf(sentinel));
+                assertEquals("sentinel-pw", passwordOf(pwOf(sentinel)));
+            }
         }
 
         @Test
         @DisplayName("a blank sentinel password leaves SENTINEL auth unset (data auth untouched)")
         void blankSentinelPasswordIsNotInherited() {
-            RedisSentinelConfiguration cfg =
+            RedisURI cfg =
                     ValkeyConnectionConfiguration.sentinelConfiguration(
                             sentinelProps(), null, "data-pw");
-            assertEquals("data-pw", passwordOf(cfg.getPassword()));
-            assertFalse(
-                    cfg.getSentinelPassword().isPresent(),
-                    "data password must NOT silently become the sentinel password");
+            assertEquals("data-pw", passwordOf(pwOf(cfg)));
+            for (RedisURI sentinel : cfg.getSentinels()) {
+                assertNull(
+                        pwOf(sentinel),
+                        "data password must NOT silently become the sentinel password");
+            }
         }
     }
 
@@ -636,11 +635,11 @@ class ValkeyConnectionConfigurationTest {
         @Test
         @DisplayName("every seed node is parsed into a host/port cluster node")
         void seedNodesAreParsed() {
-            RedisClusterConfiguration cfg =
+            List<RedisURI> cfg =
                     ValkeyConnectionConfiguration.clusterConfiguration(clusterProps(), null, null);
-            assertEquals(3, cfg.getClusterNodes().size());
+            assertEquals(3, cfg.size());
             assertTrue(
-                    cfg.getClusterNodes().stream()
+                    cfg.stream()
                             .anyMatch(
                                     n ->
                                             "valkey-3".equals(n.getHost())
@@ -652,20 +651,29 @@ class ValkeyConnectionConfigurationTest {
         void maxRedirectsIsCarried() {
             Valkey v = clusterProps();
             v.setMaxRedirects(7);
-            assertEquals(
-                    Integer.valueOf(7),
-                    ValkeyConnectionConfiguration.clusterConfiguration(v, null, null)
-                            .getMaxRedirects());
+            ClientSettings cfg =
+                    ValkeyConnectionConfiguration.buildClientConfiguration(
+                            false,
+                            false,
+                            "stirling-n1",
+                            TIMEOUT,
+                            pooling(true),
+                            ValkeyMode.CLUSTER,
+                            TOPOLOGY,
+                            v.getMaxRedirects());
+            assertEquals(7, ((ClusterClientOptions) cfg.clientOptions()).getMaxRedirects());
         }
 
         @Test
         @DisplayName("explicit credentials land on the cluster configuration")
         void credentialsAreApplied() {
-            RedisClusterConfiguration cfg =
+            List<RedisURI> cfg =
                     ValkeyConnectionConfiguration.clusterConfiguration(
                             clusterProps(), "alice", "s3cret");
-            assertEquals("alice", cfg.getUsername());
-            assertEquals("s3cret", passwordOf(cfg.getPassword()));
+            for (RedisURI node : cfg) {
+                assertEquals("alice", userOf(node));
+                assertEquals("s3cret", passwordOf(pwOf(node)));
+            }
         }
     }
 
@@ -937,8 +945,20 @@ class ValkeyConnectionConfigurationTest {
         }
     }
 
-    private static String passwordOf(RedisPassword pw) {
-        return pw.map(String::new).orElse(null);
+    private static String passwordOf(char[] pw) {
+        return pw == null ? null : new String(pw);
+    }
+
+    private static String userOf(RedisURI uri) {
+        io.lettuce.core.RedisCredentials c =
+                uri.getCredentialsProvider().resolveCredentials().block();
+        return c == null ? null : c.getUsername();
+    }
+
+    private static char[] pwOf(RedisURI uri) {
+        io.lettuce.core.RedisCredentials c =
+                uri.getCredentialsProvider().resolveCredentials().block();
+        return c == null ? null : c.getPassword();
     }
 
     @Nested
@@ -1163,13 +1183,13 @@ class ValkeyConnectionConfigurationTest {
     @DisplayName("eviction policy probe")
     class EvictionPolicyProbe {
 
-        private RedisConnection connectionReporting(String policy) {
-            RedisConnection conn = mock(RedisConnection.class, RETURNS_DEEP_STUBS);
-            Properties props = new Properties();
+        private RedisClusterCommands<String, String> connectionReporting(String policy) {
+            RedisClusterCommands<String, String> conn = commands();
+            Map<String, String> props = new HashMap<>();
             if (policy != null) {
-                props.setProperty("maxmemory-policy", policy);
+                props.put("maxmemory-policy", policy);
             }
-            when(conn.serverCommands().getConfig("maxmemory-policy")).thenReturn(props);
+            when(conn.configGet("maxmemory-policy")).thenReturn(props);
             return conn;
         }
 
@@ -1182,8 +1202,8 @@ class ValkeyConnectionConfigurationTest {
             for (String policy : new String[] {"volatile-lru", "allkeys-lru", "noeviction", null}) {
                 ValkeyConnectionConfiguration.warnOnEvictionPolicy(connectionReporting(policy));
             }
-            RedisConnection denied = mock(RedisConnection.class, RETURNS_DEEP_STUBS);
-            when(denied.serverCommands().getConfig("maxmemory-policy"))
+            RedisClusterCommands<String, String> denied = commands();
+            when(denied.configGet("maxmemory-policy"))
                     .thenThrow(new IllegalStateException("NOPERM ... 'config|get'"));
 
             ValkeyConnectionConfiguration.warnOnEvictionPolicy(denied);

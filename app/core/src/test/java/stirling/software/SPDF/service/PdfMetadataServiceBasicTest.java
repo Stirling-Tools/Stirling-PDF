@@ -16,6 +16,7 @@ import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import stirling.software.SPDF.testutil.TestInstances;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.Premium;
 import stirling.software.common.model.ApplicationProperties.Premium.ProFeatures;
@@ -48,7 +49,7 @@ class PdfMetadataServiceBasicTest {
                         applicationProperties,
                         STIRLING_PDF_LABEL,
                         false, // not running Pro or higher
-                        userService);
+                        TestInstances.of(userService));
     }
 
     @Test

@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.misc;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,13 +12,11 @@ import stirling.software.common.model.api.PDFFile;
 @EqualsAndHashCode(callSuper = true)
 public class RenameAttachmentRequest extends PDFFile {
 
-    @Schema(
-            description = "The current name of the attachment to rename",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+    @RestForm
+    @Schema(description = "The current name of the attachment to rename", required = true)
     private String attachmentName;
 
-    @Schema(
-            description = "The new name for the attachment",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+    @RestForm
+    @Schema(description = "The new name for the attachment", required = true)
     private String newName;
 }

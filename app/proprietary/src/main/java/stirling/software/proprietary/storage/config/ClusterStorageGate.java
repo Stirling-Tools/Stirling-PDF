@@ -3,11 +3,12 @@ package stirling.software.proprietary.storage.config;
 import java.util.Locale;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.DependsOn;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,8 +23,8 @@ import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker
  * that any S3-backed configuration ({@code storage.provider=s3} or {@code
  * cluster.artifactStore=s3}) is accompanied by a valid Pro / Enterprise license.
  */
-@Configuration
-@DependsOn("runningProOrHigher")
+@Startup
+@ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
 public class ClusterStorageGate {
@@ -31,10 +32,10 @@ public class ClusterStorageGate {
     private final ApplicationProperties applicationProperties;
     private final LicenseKeyChecker licenseKeyChecker;
 
-    @Value("${cluster.enabled:false}")
+    @ConfigProperty(name = "cluster.enabled", defaultValue = "false")
     private boolean clusterEnabled;
 
-    @Value("${cluster.artifactStore:local}")
+    @ConfigProperty(name = "cluster.artifactStore", defaultValue = "local")
     private String clusterArtifactStore;
 
     @PostConstruct

@@ -16,22 +16,23 @@ import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 
 import stirling.software.SPDF.model.api.security.HardwareCertificateInfo;
 import stirling.software.SPDF.service.HardwareKeyStoreService;
+import stirling.software.SPDF.testutil.TestInstances;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.common.service.SignatureLogoStore;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
 class CertSignServerCertificateTest {
 
     private static CertSignController controller(ServerCertificateServiceInterface service) {
         return new CertSignController(
                 mock(CustomPDFDocumentFactory.class),
-                service,
+                TestInstances.of(service),
                 mock(TempFileManager.class),
                 mock(HardwareKeyStoreService.class),
                 mock(SignatureLogoStore.class));

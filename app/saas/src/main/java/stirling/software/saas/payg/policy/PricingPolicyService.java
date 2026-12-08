@@ -1,16 +1,18 @@
 package stirling.software.saas.payg.policy;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.event.EventListener;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import jakarta.enterprise.event.Event;
+import jakarta.transaction.Transactional;
+import stirling.software.proprietary.data.TransactionSynchronization;
+import stirling.software.proprietary.data.TransactionSynchronizationManager;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -41,7 +43,7 @@ import stirling.software.saas.payg.repository.PricingPolicyRepository;
  * read-only. We accept this rather than wrapping in a DTO to keep the PR small; if mutation becomes
  * a footgun, swap the cache value type for an immutable snapshot.
  */
-@Service
+@ApplicationScoped
 @Slf4j
 public class PricingPolicyService {
 
@@ -50,7 +52,7 @@ public class PricingPolicyService {
 
     private final PricingPolicyRepository policyRepository;
     private final PaygTeamExtensionsRepository teamExtensionsRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final Event<Object> eventPublisher;
 
     /**
      * Cache keyed by {@code teamId}. Null teamId not supported (caller's bug). Value is the
@@ -61,7 +63,7 @@ public class PricingPolicyService {
     public PricingPolicyService(
             PricingPolicyRepository policyRepository,
             PaygTeamExtensionsRepository teamExtensionsRepository,
-            ApplicationEventPublisher eventPublisher) {
+            Event<Object> eventPublisher) {
         this.policyRepository = Objects.requireNonNull(policyRepository, "policyRepository");
         this.teamExtensionsRepository =
                 Objects.requireNonNull(teamExtensionsRepository, "teamExtensionsRepository");
@@ -87,7 +89,7 @@ public class PricingPolicyService {
      * <p>{@link Transactional}({@code readOnly = true}) so the eager-loaded {@code stepLimits} and
      * {@code stripePriceIds} collections initialize inside the same session.
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public PricingPolicy getEffectivePolicy(Long teamId) {
         if (teamId == null) {
             return loadDefaultPolicy();
@@ -96,7 +98,7 @@ public class PricingPolicyService {
     }
 
     /** Bypasses the cache. Useful for admin endpoints that want a fresh read after a mutation. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public PricingPolicy getEffectivePolicyUncached(Long teamId) {
         if (teamId == null) {
             return loadDefaultPolicy();
@@ -105,17 +107,17 @@ public class PricingPolicyService {
     }
 
     /** Lists every policy (admin read). Not cached — admin pages should always see fresh state. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<PricingPolicy> listAll() {
         return policyRepository.findAll();
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<PricingPolicy> findByVersion(String version) {
         return policyRepository.findByVersion(version);
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Optional<PricingPolicy> findById(Long policyId) {
         return policyRepository.findById(policyId);
     }
@@ -203,8 +205,8 @@ public class PricingPolicyService {
      * changed — cache hit rate is already team-scoped so the cost of a clear is bounded by how many
      * active teams there are.
      */
-    @EventListener
-    public void onPolicyChanged(PolicyChangedEvent event) {
+
+    public void onPolicyChanged(@Observes PolicyChangedEvent event) {
         long evicted = byTeamCache.estimatedSize();
         byTeamCache.invalidateAll();
         log.debug(
@@ -230,12 +232,12 @@ public class PricingPolicyService {
                     new TransactionSynchronization() {
                         @Override
                         public void afterCommit() {
-                            eventPublisher.publishEvent(
+                            eventPublisher.fire(
                                     new PolicyChangedEvent(PricingPolicyService.this, payload));
                         }
                     });
         } else {
-            eventPublisher.publishEvent(new PolicyChangedEvent(this, payload));
+            eventPublisher.fire(new PolicyChangedEvent(this, payload));
         }
     }
 

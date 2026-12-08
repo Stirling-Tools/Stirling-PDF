@@ -1,16 +1,17 @@
 package stirling.software.proprietary.controller.api;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestQuery;
 
-import io.swagger.v3.oas.annotations.Operation;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 
-import stirling.software.common.annotations.api.ProprietaryUiDataApi;
+import stirling.software.common.security.PreAuthorize;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.audit.PortalAuditScope;
 import stirling.software.proprietary.audit.PortalDocumentsScopeResolver;
 import stirling.software.proprietary.model.api.documents.PortalDocumentsResponseDto;
@@ -24,7 +25,33 @@ import stirling.software.proprietary.service.PortalDocumentsService;
  * resolved per deployment - self-hosted portal users see the whole server, SaaS users see their
  * team (see {@link PortalDocumentsScopeResolver}).
  */
-@ProprietaryUiDataApi
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/proprietary/ui-data")
+@Tag(
+        name = "Proprietary UI Data",
+        description =
+                """
+                Enterprise user interface data services for commercial deployments and advanced business features.
+
+                This endpoint group provides enhanced data services for commercial and enterprise features,
+                supporting advanced business workflows and professional-grade functionality.
+
+                Common use cases:
+                • Enterprise-grade dashboards, multi-tenant deployment, and business intelligence
+                • Organizational hierarchy management and commercial feature licensing
+                • Professional support integration and advanced workflow automation
+
+                Business applications:
+                • ERP integration, CRM development, and executive reporting dashboards
+                • Multi-subsidiary management, professional service delivery, and compliance interfaces
+
+                Operational scenarios:
+                • Large-scale deployment management and white-label solution development
+                • Advanced system integration and commercial feature rollout
+
+                Target users: Enterprise administrators, business analysts, and organizations utilizing
+                commercial features and advanced business capabilities.
+                """)
 @RequiredArgsConstructor
 @PreAuthorize("@resourceAccess.canUsePortal()")
 public class PortalDocumentsController {
@@ -33,12 +60,12 @@ public class PortalDocumentsController {
     private final PortalDocumentsScopeResolver documentsScopeResolver;
 
     // tier accepted for mock-seam symmetry; ignored (queue isn't tier-scoped).
-    @GetMapping("/documents")
+    @GET
+    @Path("/documents")
     @Operation(
             summary = "Documents review queue",
             description = "Files processed through the org, derived from the audit trail.")
-    public ResponseEntity<PortalDocumentsResponseDto> getDocuments(
-            @RequestParam(value = "tier", required = false) String tier) {
+    public ResponseEntity<PortalDocumentsResponseDto> getDocuments(@RestQuery String tier) {
         PortalAuditScope scope = documentsScopeResolver.resolve();
         if (!scope.allowed()) {
             // SaaS caller with no team has nothing to show; surface an empty tab, not a 500.

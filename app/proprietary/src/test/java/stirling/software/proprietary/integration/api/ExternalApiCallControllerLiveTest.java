@@ -27,17 +27,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.integration.model.IntegrationType;
 import stirling.software.proprietary.integration.purview.PdfSensitivityLabels;
 import stirling.software.proprietary.integration.purview.SensitivityLabel;
@@ -244,7 +244,7 @@ class ExternalApiCallControllerLiveTest {
     }
 
     /** A labelled, classified PDF, so the context has something real to carry. */
-    private static MockMultipartFile pdf() throws IOException {
+    private static InMemoryMultipartFile pdf() throws IOException {
         try (PDDocument document = new PDDocument()) {
             document.addPage(new PDPage());
             document.addPage(new PDPage());
@@ -264,7 +264,7 @@ class ExternalApiCallControllerLiveTest {
                             null));
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             document.save(out);
-            return new MockMultipartFile(
+            return new InMemoryMultipartFile(
                     "fileInput", "claim.pdf", "application/pdf", out.toByteArray());
         }
     }

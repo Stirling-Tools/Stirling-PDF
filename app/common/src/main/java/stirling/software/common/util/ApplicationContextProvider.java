@@ -1,21 +1,28 @@
 package stirling.software.common.util;
 
-import org.springframework.beans.BeansException;
-import org.springframework.context.ApplicationContext;
-import org.springframework.context.ApplicationContextAware;
-import org.springframework.stereotype.Component;
+import io.quarkus.runtime.StartupEvent;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+
+import stirling.software.common.configuration.ApplicationContext;
 
 /**
  * Helper class that provides access to the ApplicationContext. Useful for getting beans in classes
  * that are not managed by Spring.
  */
-@Component
-public class ApplicationContextProvider implements ApplicationContextAware {
+@ApplicationScoped
+public class ApplicationContextProvider {
 
     private static ApplicationContext applicationContext;
 
-    @Override
-    public void setApplicationContext(ApplicationContext context) throws BeansException {
+    void onStart(
+            @Observes @jakarta.annotation.Priority(1) StartupEvent event,
+            ApplicationContext context) {
+        setApplicationContext(context);
+    }
+
+    public void setApplicationContext(ApplicationContext context) {
         applicationContext = context;
     }
 
@@ -32,7 +39,7 @@ public class ApplicationContextProvider implements ApplicationContextAware {
         }
         try {
             return applicationContext.getBean(beanClass);
-        } catch (BeansException e) {
+        } catch (RuntimeException e) {
             return null;
         }
     }
@@ -51,7 +58,7 @@ public class ApplicationContextProvider implements ApplicationContextAware {
         }
         try {
             return applicationContext.getBean(name, beanClass);
-        } catch (BeansException e) {
+        } catch (RuntimeException e) {
             return null;
         }
     }
@@ -69,7 +76,7 @@ public class ApplicationContextProvider implements ApplicationContextAware {
         try {
             applicationContext.getBean(beanClass);
             return true;
-        } catch (BeansException e) {
+        } catch (RuntimeException e) {
             return false;
         }
     }

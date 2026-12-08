@@ -24,15 +24,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.general.MergeMultiplePagesRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Branch coverage for {@link MultiPageLayoutController#mergeMultiplePagesIntoOne} options:
@@ -71,14 +71,14 @@ class MultiPageLayoutControllerMoreTest {
         for (int i = 0; i < pages; i++) {
             source.addPage(new PDPage(PDRectangle.A4));
         }
-        when(pdfDocumentFactory.load(any(org.springframework.web.multipart.MultipartFile.class)))
+        when(pdfDocumentFactory.load(any(stirling.software.common.web.MultipartFile.class)))
                 .thenReturn(source);
         when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(source))
                 .thenReturn(new PDDocument());
     }
 
-    private static MockMultipartFile file() {
-        return new MockMultipartFile("fileInput", "in.pdf", "application/pdf", new byte[] {1});
+    private static InMemoryMultipartFile file() {
+        return new InMemoryMultipartFile("fileInput", "in.pdf", "application/pdf", new byte[] {1});
     }
 
     private static MergeMultiplePagesRequest base() {

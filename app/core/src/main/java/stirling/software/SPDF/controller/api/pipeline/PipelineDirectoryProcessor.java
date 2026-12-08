@@ -26,10 +26,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.io.Resource;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
+import io.quarkus.scheduler.Scheduled;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,7 +36,9 @@ import stirling.software.SPDF.model.PipelineConfig;
 import stirling.software.SPDF.model.PipelineOperation;
 import stirling.software.SPDF.model.PipelineResult;
 import stirling.software.SPDF.service.ApiDocService;
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.configuration.RuntimePathConfig;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.PostHogService;
 import stirling.software.common.service.ToolMetadataService;
 import stirling.software.common.util.FileReadinessChecker;
@@ -45,7 +46,7 @@ import stirling.software.common.util.FileReadinessChecker;
 import tools.jackson.databind.ObjectMapper;
 
 /** Absent from the desktop bundle: that backend is unmetered, so a run there is off the books. */
-@Service
+@ApplicationScoped
 @ConditionalOnProperty(
         name = "STIRLING_PDF_TAURI_MODE",
         havingValue = "false",
@@ -87,7 +88,7 @@ public class PipelineDirectoryProcessor {
         this.finishedFoldersDir = runtimePathConfig.getPipelineFinishedFoldersPath();
     }
 
-    @Scheduled(fixedRate = 60000)
+    @Scheduled(every = "1m")
     public void scanFolders() {
         // Clear the processed directories set for this scan cycle
         processedDirsInScan.get().clear();

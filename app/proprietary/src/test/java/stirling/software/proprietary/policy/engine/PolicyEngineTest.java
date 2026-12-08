@@ -41,15 +41,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
-import org.springframework.core.env.StandardEnvironment;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.client.HttpClientErrorException;
 
 import stirling.software.common.configuration.RuntimePathConfig;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.ResultFile;
 import stirling.software.common.service.FileStorage;
@@ -64,6 +59,10 @@ import stirling.software.common.util.FileReadinessChecker;
 import stirling.software.common.util.JobContext;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.HttpClientErrorException;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.failure.PolicyFailureRecorder;
 import stirling.software.proprietary.policy.asset.InProcessPolicyAssetStore;
 import stirling.software.proprietary.policy.asset.PolicyAssetResolver;
@@ -87,6 +86,7 @@ import stirling.software.proprietary.policy.progress.PolicyProgressListener;
 import stirling.software.proprietary.policy.source.InProcessSourceDocCounter;
 import stirling.software.proprietary.policy.source.InProcessSourceStore;
 import stirling.software.proprietary.policy.source.Source;
+import stirling.software.proprietary.testsupport.MockEnvironment;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -277,7 +277,7 @@ class PolicyEngineTest {
                         new FolderAccessGuard(
                                 properties,
                                 new RuntimePathConfig(properties),
-                                new StandardEnvironment(),
+                                new MockEnvironment(),
                                 sourceStore));
         InProcessProcessedLedger ledger = new InProcessProcessedLedger();
         PolicyRunner runner =
@@ -293,7 +293,7 @@ class PolicyEngineTest {
                                 stirling.software.proprietary.security.configuration.ee
                                         .DatabaseLicenseGuard.class),
                         org.mockito.Mockito.mock(PolicyFailureRecorder.class),
-                        mock(org.springframework.context.ApplicationEventPublisher.class));
+                        stirling.software.proprietary.testsupport.TestMocks.mockEvent());
 
         SweepOutcome outcome = runner.run(policy);
 
@@ -701,7 +701,7 @@ class PolicyEngineTest {
     void runPolicyDispatchesToolCallsAsTheOwner() throws Exception {
         // Billing-attribution regression: the pipeline runs on a background worker thread, but the
         // policy owner must be propagated as the audit principal so InternalApiClient (and thus
-        // PAYG) attributes each tool call to the owner — not the INTERNAL_API_USER fallback.
+        // PAYG) attributes each tool call to the owner - not the INTERNAL_API_USER fallback.
         when(toolMetadataService.isMultiInput(anyString())).thenReturn(false);
         when(toolMetadataService.shouldUnpackZipResponse(anyString())).thenReturn(false);
         int[] counter = {0};

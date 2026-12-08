@@ -29,21 +29,25 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
+
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.misc.AutoRotateAnalysisResult;
 import stirling.software.SPDF.model.api.misc.AutoRotatePdfRequest;
 import stirling.software.SPDF.model.api.misc.PageRotation;
 import stirling.software.common.configuration.RuntimePathConfig;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class AutoRotateControllerTest {
@@ -56,6 +60,8 @@ class AutoRotateControllerTest {
     @Mock private EndpointConfiguration endpointConfiguration;
     @Mock private RuntimePathConfig runtimePathConfig;
     @Mock private ApplicationProperties applicationProperties;
+
+    @Spy private Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
 
     @InjectMocks private AutoRotateController controller;
 
@@ -96,7 +102,7 @@ class AutoRotateControllerTest {
     private AutoRotatePdfRequest request(PDDocument document) throws IOException {
         AutoRotatePdfRequest request = new AutoRotatePdfRequest();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput",
                         "test.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -315,7 +321,11 @@ class AutoRotateControllerTest {
 
     @Test
     void rejectsInvalidDetectionMode() {
+        // A file is needed now that the handler itself runs bean validation first
         AutoRotatePdfRequest request = new AutoRotatePdfRequest();
+        request.setFileInput(
+                new InMemoryMultipartFile(
+                        "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, new byte[] {1}));
         request.setDetectionMode("magic");
 
         assertThatThrownBy(() -> controller.autoRotatePdf(request))

@@ -3,7 +3,8 @@ package stirling.software.proprietary.workflow.dto;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.web.multipart.MultipartFile;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -11,6 +12,9 @@ import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
 
 /**
  * Request object for signing a document. Combines certificate submission data with optional wet
@@ -22,24 +26,25 @@ import lombok.NoArgsConstructor;
 public class SignDocumentRequest {
 
     // Certificate-related fields
+    @RestForm
     @NotNull(message = "Certificate type is required")
     @Pattern(
             regexp = "SERVER|USER_CERT|UPLOAD|PEM|PKCS12|PFX|JKS",
             message = "Invalid certificate type")
     private String certType;
 
-    private MultipartFile p12File;
-    private String password;
-    private MultipartFile privateKeyFile;
-    private MultipartFile certFile;
-    private MultipartFile jksFile;
+    @RestForm private FileUpload p12File;
+    @RestForm private String password;
+    @RestForm private FileUpload privateKeyFile;
+    @RestForm private FileUpload certFile;
+    @RestForm private FileUpload jksFile;
 
     // Signature metadata (participant can override owner defaults)
-    private String reason; // Participant's reason for signing
-    private String location; // Participant's location when signing
+    @RestForm private String reason; // Participant's reason for signing
+    @RestForm private String location; // Participant's location when signing
 
     // Wet signatures as JSON string (from frontend FormData)
-    private String wetSignaturesData;
+    @RestForm private String wetSignaturesData;
 
     // Parsed wet signatures (populated by controller/service)
     private List<WetSignatureMetadata> wetSignatures;
@@ -69,5 +74,21 @@ public class SignDocumentRequest {
         }
 
         return signatures;
+    }
+
+    public MultipartFile getP12File() {
+        return MultipartFiles.of(p12File);
+    }
+
+    public MultipartFile getPrivateKeyFile() {
+        return MultipartFiles.of(privateKeyFile);
+    }
+
+    public MultipartFile getCertFile() {
+        return MultipartFiles.of(certFile);
+    }
+
+    public MultipartFile getJksFile() {
+        return MultipartFiles.of(jksFile);
     }
 }

@@ -13,33 +13,34 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.core.Ordered;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-import org.springframework.http.CacheControl;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.StringHttpMessageConverter;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.servlet.function.RouterFunction;
-import org.springframework.web.servlet.function.RouterFunctions;
-import org.springframework.web.servlet.function.ServerResponse;
-import org.springframework.web.servlet.function.support.RouterFunctionMapping;
-import org.springframework.web.util.HtmlUtils;
-import org.springframework.web.util.JavaScriptUtils;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.resteasy.reactive.RestPath;
+
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.core.Context;
 
 import stirling.software.common.configuration.InstallationPathConfig;
+import stirling.software.common.io.ClassPathResource;
+import stirling.software.common.io.FileSystemResource;
+import stirling.software.common.io.PathMatchingResourcePatternResolver;
+import stirling.software.common.io.Resource;
+import stirling.software.common.web.CacheControl;
+import stirling.software.common.web.HtmlUtils;
+import stirling.software.common.web.JavaScriptUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.error.NoResourceFoundException;
 
-@Controller
+// SPA routes; springdoc left this @Controller out of the docs
+@stirling.software.common.annotations.api.HiddenApi
+@Startup
+@ApplicationScoped
+@jakarta.ws.rs.Path("")
 public class ReactRoutingController {
 
     private static final org.slf4j.Logger log =
@@ -79,11 +80,7 @@ public class ReactRoutingController {
                     "og_images",
                     "samples");
 
-    // After the annotated controllers (order 0), before the resource chain
-    // (LOWEST_PRECEDENCE - 1).
-    private static final int SPA_FALLBACK_ORDER = Ordered.LOWEST_PRECEDENCE - 2;
-
-    @Value("${server.servlet.context-path:/}")
+    @ConfigProperty(name = "server.servlet.context-path", defaultValue = "/")
     private String contextPath;
 
     private String cachedIndexHtml;
@@ -327,10 +324,21 @@ public class ReactRoutingController {
         return Boolean.parseBoolean(System.getProperty("STIRLING_PDF_TAURI_MODE", "false"));
     }
 
-    @GetMapping(
-            value = {"/", "/index.html"},
-            produces = MediaType.TEXT_HTML_VALUE)
-    public ResponseEntity<String> serveRootPage(HttpServletRequest request) {
+    @GET
+    @jakarta.ws.rs.Path("/")
+    @jakarta.ws.rs.Produces(MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> serveRootPage(@Context HttpServletRequest request) {
+        return rootPage(request);
+    }
+
+    @GET
+    @jakarta.ws.rs.Path("/index.html")
+    @jakarta.ws.rs.Produces(MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> serveIndexPage(@Context HttpServletRequest request) {
+        return rootPage(request);
+    }
+
+    private ResponseEntity<String> rootPage(HttpServletRequest request) {
         // Swap ONLY the root page for SaaS. SPA entry points that delegate to serveIndexHtml
         // (/auth/callback, /share/{token}, forwarded routes) keep serving the normal shell.
         if (saasLandingExists && cachedSaasLandingHtml != null) {
@@ -364,18 +372,24 @@ public class ReactRoutingController {
         }
     }
 
-    @GetMapping(value = "/auth/callback", produces = MediaType.TEXT_HTML_VALUE)
-    public ResponseEntity<String> serveAuthCallback(HttpServletRequest request) {
+    @GET
+    @jakarta.ws.rs.Path("/auth/callback")
+    @jakarta.ws.rs.Produces(MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> serveAuthCallback(@Context HttpServletRequest request) {
         return serveIndexHtml(request);
     }
 
-    @GetMapping(value = "/share/{token}", produces = MediaType.TEXT_HTML_VALUE)
-    public ResponseEntity<String> serveShareLinkPage(HttpServletRequest request) {
+    @GET
+    @jakarta.ws.rs.Path("/share/{token}")
+    @jakarta.ws.rs.Produces(MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> serveShareLinkPage(@Context HttpServletRequest request) {
         return serveIndexHtml(request);
     }
 
-    @GetMapping(value = "/mobile-scanner", produces = MediaType.TEXT_HTML_VALUE)
-    public ResponseEntity<String> serveMobileScanner(HttpServletRequest request) {
+    @GET
+    @jakarta.ws.rs.Path("/mobile-scanner")
+    @jakarta.ws.rs.Produces(MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> serveMobileScanner(@Context HttpServletRequest request) {
         if (isDesktopMode() && mobileUploadHtmlExists) {
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.noCache().mustRevalidate())
@@ -385,8 +399,10 @@ public class ReactRoutingController {
         return serveIndexHtml(request);
     }
 
-    @GetMapping(value = "/mobile-sign", produces = MediaType.TEXT_HTML_VALUE)
-    public ResponseEntity<String> serveMobileSign(HttpServletRequest request) {
+    @GET
+    @jakarta.ws.rs.Path("/mobile-sign")
+    @jakarta.ws.rs.Produces(MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> serveMobileSign(@Context HttpServletRequest request) {
         if (isDesktopMode() && mobileSignHtmlExists) {
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.noCache().mustRevalidate())
@@ -396,8 +412,10 @@ public class ReactRoutingController {
         return serveIndexHtml(request);
     }
 
-    @GetMapping(value = "/auth/callback/tauri", produces = MediaType.TEXT_HTML_VALUE)
-    public ResponseEntity<String> serveTauriAuthCallback(HttpServletRequest request) {
+    @GET
+    @jakarta.ws.rs.Path("/auth/callback/tauri")
+    @jakarta.ws.rs.Produces(MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> serveTauriAuthCallback(@Context HttpServletRequest request) {
         // cachedCallbackHtml is always initialized in @PostConstruct
         return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).body(cachedCallbackHtml);
     }
@@ -407,54 +425,39 @@ public class ReactRoutingController {
     // forward to the SPA index.html, which is what FileManagerView expects.
     // (Real storage endpoints live under /api/v1/storage/files, already
     // excluded by the leading `api` token in the same regex.)
-    @GetMapping(
-            "/{path:^(?!api|static|robots\\.txt|favicon\\.ico|manifest.*\\.json|pipeline|pdfjs|pdfium|vendor|fonts|images|css|js|assets|locales|modern-logo|Login|og_images|samples)[^\\.]*$}")
+    // Each template stays inside one segment, as Spring path variables did; dotted names
+    // (robots.txt, favicon.ico, manifest*.json) are already refused by [^./]
+    @GET
+    @jakarta.ws.rs.Path(
+            "/{path:(?!api|static|pipeline|pdfjs|pdfium|vendor|fonts|images|css|js|assets|locales|modern-logo|Login|og_images|samples)[^./]+}")
     public ResponseEntity<String> forwardRootPaths(
-            HttpServletRequest request, @PathVariable("path") String path) throws IOException {
+            @Context HttpServletRequest request, @RestPath String path) throws IOException {
         return servePrerenderedOrIndex(request, path);
     }
 
-    @GetMapping(
-            "/{path:^(?!api|static|pipeline|pdfjs|pdfium|vendor|fonts|images|css|js|assets|locales|modern-logo|Login|og_images|samples)[^\\.]*}/{subpath:^(?!.*\\.).*$}")
+    @GET
+    @jakarta.ws.rs.Path(
+            "/{path:(?!api|static|pipeline|pdfjs|pdfium|vendor|fonts|images|css|js|assets|locales|modern-logo|Login|og_images|samples)[^./]*}/{subpath:[^./]+}")
     public ResponseEntity<String> forwardNestedPaths(
-            HttpServletRequest request,
-            @PathVariable("path") String path,
-            @PathVariable("subpath") String subpath)
+            @Context HttpServletRequest request, @RestPath String path, @RestPath String subpath)
             throws IOException {
         return servePrerenderedOrIndex(request, path, subpath);
     }
 
-    // The regex mappings above only cover 1- and 2-segment paths (Spring path variables cannot
-    // span '/'), so deep SPA links like /processor/pipelines/new 404d on direct navigation.
-    //
-    // Registered as its own mapping rather than exposed as a bare RouterFunction @Bean:
-    // Spring's own RouterFunctionMapping is ordered -1, ahead of the annotated controllers at
-    // order 0, so a plain bean would shadow every dot-free backend route the denylist below
-    // does not name (/v1/api-docs, /error, /actuator, ...). LOWEST_PRECEDENCE - 2 puts it after
-    // the controllers and before the resource chain (LOWEST_PRECEDENCE - 1), which is the only
-    // position where a catch-all fallback is safe.
-    @Bean
-    public RouterFunctionMapping spaDeepLinkFallbackMapping() {
-        RouterFunction<ServerResponse> fallback =
-                RouterFunctions.route(
-                        request -> {
-                            HttpServletRequest servletRequest = request.servletRequest();
-                            return "GET".equals(servletRequest.getMethod())
-                                    && isSpaFallbackRoute(
-                                            stripContextPath(
-                                                    servletRequest.getContextPath(),
-                                                    servletRequest.getRequestURI()));
-                        },
-                        request ->
-                                ServerResponse.ok()
-                                        .cacheControl(CacheControl.noCache().mustRevalidate())
-                                        .contentType(MediaType.TEXT_HTML)
-                                        .body(serveIndexHtml(request.servletRequest()).getBody()));
-        RouterFunctionMapping mapping = new RouterFunctionMapping(fallback);
-        mapping.setOrder(SPA_FALLBACK_ORDER);
-        mapping.setMessageConverters(
-                List.of(new StringHttpMessageConverter(StandardCharsets.UTF_8)));
-        return mapping;
+    // Deep SPA links like /processor/pipelines/new (3+ dot-free segments). Other resource
+    // classes win on their own paths first, so this only sees paths no controller owns.
+    @GET
+    @jakarta.ws.rs.Path("/{deep:[^./]+/[^./]+(?:/[^./]+)+}")
+    @jakarta.ws.rs.Produces(MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> spaDeepLinkFallback(
+            @Context HttpServletRequest request, @RestPath String deep) {
+        if (!isSpaFallbackRoute("/" + deep)) {
+            throw new NoResourceFoundException("GET", request.getRequestURI());
+        }
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noCache().mustRevalidate())
+                .contentType(MediaType.TEXT_HTML)
+                .body(serveIndexHtml(request).getBody());
     }
 
     // Dot-free paths only, so requests for real files still fall through to the resource
@@ -468,13 +471,6 @@ public class ReactRoutingController {
         return segments.length > 0
                 && !segments[0].isEmpty()
                 && !NON_SPA_FIRST_SEGMENTS.contains(segments[0]);
-    }
-
-    private static String stripContextPath(String contextPath, String uri) {
-        if (contextPath != null && !contextPath.isBlank() && uri.startsWith(contextPath)) {
-            return uri.substring(contextPath.length());
-        }
-        return uri;
     }
 
     private String buildFallbackHtml() {

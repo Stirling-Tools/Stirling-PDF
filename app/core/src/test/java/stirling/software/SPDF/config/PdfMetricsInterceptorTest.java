@@ -8,14 +8,15 @@ import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.multipart.MultipartHttpServletRequest;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import stirling.software.SPDF.service.PdfMetricsService;
+import stirling.software.SPDF.testutil.FakeHttpServletRequest;
+import stirling.software.common.web.LinkedMultiValueMap;
+import stirling.software.common.web.MultiValueMap;
+import stirling.software.common.web.MultipartFile;
 
 class PdfMetricsInterceptorTest {
 
@@ -29,18 +30,22 @@ class PdfMetricsInterceptorTest {
         interceptor = new PdfMetricsInterceptor(service);
     }
 
-    private MultipartHttpServletRequest editRequest(int fileParts, String... headers) {
-        MultipartHttpServletRequest request = mock(MultipartHttpServletRequest.class);
-        when(request.getMethod()).thenReturn("POST");
-        when(request.getServletPath()).thenReturn("/api/v1/general/rotate-pdf");
+    // Parsed parts are cached on this attribute by MultipartRequests during the request
+    private static final String FILES_ATTR = "stirling.software.common.web.MultipartRequests.FILES";
+
+    private HttpServletRequest editRequest(int fileParts, String... headers) {
+        FakeHttpServletRequest request =
+                new FakeHttpServletRequest("POST", "/api/v1/general/rotate-pdf");
+        request.setContentType("multipart/form-data; boundary=x");
         for (int i = 0; i + 1 < headers.length; i += 2) {
-            when(request.getHeader(headers[i])).thenReturn(headers[i + 1]);
+            request.addHeader(headers[i], headers[i + 1]);
         }
         MultiValueMap<String, MultipartFile> files = new LinkedMultiValueMap<>();
         for (int i = 0; i < fileParts; i++) {
             files.add("fileInput", mock(MultipartFile.class));
         }
-        when(request.getMultiFileMap()).thenReturn(files);
+        request.setAttribute(FILES_ATTR, files);
+        interceptor.preHandle(request, mock(HttpServletResponse.class), null);
         return request;
     }
 

@@ -21,29 +21,27 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
-import org.springframework.context.annotation.DependsOn;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import io.quarkus.runtime.Startup;
+import io.quarkus.scheduler.Scheduled;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.model.ApplicationProperties;
-import stirling.software.proprietary.security.configuration.CacheConfig;
 import stirling.software.proprietary.security.model.JwtSigningKeyEntity;
 import stirling.software.proprietary.security.model.JwtVerificationKey;
 import stirling.software.proprietary.security.repository.JwtSigningKeyRepository;
 
 /** Persists JWT signing keys in the shared DB so all nodes sign/verify with the same key. */
 @Slf4j
-@Service
+@Startup
+@ApplicationScoped
 // CredentialEncryption must init first: startup persists an encrypted private key.
-@DependsOn("credentialEncryption")
 public class KeyPersistenceService implements KeyPersistenceServiceInterface {
 
     public static final String KEY_SUFFIX = ".key";
@@ -56,17 +54,23 @@ public class KeyPersistenceService implements KeyPersistenceServiceInterface {
     // kid -> KeyPair. Immutable once minted, so this is bounded for exposure, not for staleness:
     // an unbounded map kept every historic key's decrypted private half for the life of the
     // process.
-    private final Cache keyPairCache;
+    private final com.github.benmanes.caffeine.cache.Cache<String, KeyPair> keyPairCache;
 
     private volatile JwtVerificationKey activeKey;
 
     public KeyPersistenceService(
             ApplicationProperties applicationProperties,
-            CacheManager cacheManager,
             JwtSigningKeyRepository keyRepository,
-            @Value("${cluster.enabled:false}") boolean clusterEnabled) {
+            @ConfigProperty(name = "cluster.enabled", defaultValue = "false")
+                    boolean clusterEnabled) {
         this.jwtProperties = applicationProperties.getSecurity().getJwt();
-        this.keyPairCache = cacheManager.getCache(CacheConfig.SIGNING_KEYS_CACHE);
+        // Bounded and idle-expiring so a long-retired kid cannot pin its private half in memory.
+        this.keyPairCache =
+                com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+                        .maximumSize(50)
+                        .expireAfterAccess(java.time.Duration.ofHours(1))
+                        .scheduler(com.github.benmanes.caffeine.cache.Scheduler.systemScheduler())
+                        .build();
         this.keyRepository = keyRepository;
         this.clusterEnabled = clusterEnabled;
     }
@@ -92,7 +96,9 @@ public class KeyPersistenceService implements KeyPersistenceServiceInterface {
      * interval, keeping cluster rotation equivalent to single-node. Cluster-only: a single node
      * always holds its own newest key, so this is skipped entirely off-cluster.
      */
-    @Scheduled(fixedDelayString = "${stirling.security.jwt.activeKeyReloadMs:300000}")
+    @Scheduled(
+            every = "${stirling.security.jwt.activeKeyReloadMs.ms-duration:5m}",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     public void reloadActiveKeyFromDb() {
         if (!clusterEnabled || !isKeystoreEnabled()) {
             return;
@@ -168,7 +174,7 @@ public class KeyPersistenceService implements KeyPersistenceServiceInterface {
         if (!isKeystoreEnabled() || keyId == null) {
             return Optional.empty();
         }
-        KeyPair cached = keyPairCache.get(keyId, KeyPair.class);
+        KeyPair cached = keyPairCache.getIfPresent(keyId);
         if (cached != null) {
             return Optional.of(cached);
         }
@@ -204,7 +210,7 @@ public class KeyPersistenceService implements KeyPersistenceServiceInterface {
     @Override
     public void removeKey(String keyId) {
         keyRepository.deleteById(keyId);
-        keyPairCache.evict(keyId);
+        keyPairCache.invalidate(keyId);
     }
 
     @Override

@@ -6,8 +6,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
+import io.quarkus.scheduler.Scheduled;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -15,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
  * Service for tracking Weekly Active Users (WAU) in no-login mode. Uses in-memory storage with
  * automatic cleanup of old entries.
  */
-@Service
+@ApplicationScoped
 @Slf4j
 public class WeeklyActiveUsersService {
 
@@ -91,7 +92,7 @@ public class WeeklyActiveUsersService {
     }
 
     /** Scheduled cleanup trigger running every hour */
-    @Scheduled(fixedRate = 3600000)
+    @Scheduled(every = "1h")
     public void performCleanup() {
         int sizeBefore = activeBrowsers.size();
         cleanupOldEntries();

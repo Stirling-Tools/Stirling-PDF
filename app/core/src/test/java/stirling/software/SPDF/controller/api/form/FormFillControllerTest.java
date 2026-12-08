@@ -24,16 +24,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.FormUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -107,8 +107,8 @@ class FormFillControllerTest {
         }
     }
 
-    private MockMultipartFile pdfFile() throws IOException {
-        return new MockMultipartFile("file", "test.pdf", "application/pdf", pdfBytes());
+    private InMemoryMultipartFile pdfFile() throws IOException {
+        return new InMemoryMultipartFile("file", "test.pdf", "application/pdf", pdfBytes());
     }
 
     // ── listFields ─────────────────────────────────────────────────────
@@ -120,7 +120,7 @@ class FormFillControllerTest {
         @Test
         @DisplayName("returns OK with field extraction for valid PDF")
         void validPdf() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file), eq(true))).thenReturn(doc);
 
@@ -140,8 +140,8 @@ class FormFillControllerTest {
         @Test
         @DisplayName("throws for empty file")
         void emptyFile() {
-            MockMultipartFile empty =
-                    new MockMultipartFile("file", "test.pdf", "application/pdf", new byte[0]);
+            InMemoryMultipartFile empty =
+                    new InMemoryMultipartFile("file", "test.pdf", "application/pdf", new byte[0]);
             assertThatThrownBy(() -> controller.listFields(empty))
                     .isInstanceOf(IllegalArgumentException.class);
         }
@@ -156,7 +156,7 @@ class FormFillControllerTest {
         @Test
         @DisplayName("returns OK with coordinates for valid PDF")
         void validPdf() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file), eq(true))).thenReturn(doc);
 
@@ -183,7 +183,7 @@ class FormFillControllerTest {
         @Test
         @DisplayName("returns CSV response for valid PDF without data")
         void validPdfNullData() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file), eq(true))).thenReturn(doc);
 
@@ -198,7 +198,7 @@ class FormFillControllerTest {
         @Test
         @DisplayName("keeps a field value a spreadsheet would evaluate as literal text")
         void formulaFieldValueIsQuoted() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createPdfWithTextField("note", "=SUM(A1:A2)");
             when(pdfDocumentFactory.load(eq(file), eq(true))).thenReturn(doc);
 
@@ -225,7 +225,7 @@ class FormFillControllerTest {
         @Test
         @DisplayName("returns XLSX response for valid PDF without data")
         void validPdfNullData() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file), eq(true))).thenReturn(doc);
 
@@ -239,8 +239,8 @@ class FormFillControllerTest {
         @Test
         @DisplayName("throws for empty file")
         void emptyFile() {
-            MockMultipartFile empty =
-                    new MockMultipartFile("file", "test.pdf", "application/pdf", new byte[0]);
+            InMemoryMultipartFile empty =
+                    new InMemoryMultipartFile("file", "test.pdf", "application/pdf", new byte[0]);
             assertThatThrownBy(() -> controller.extractXlsx(empty, null))
                     .isInstanceOf(IllegalArgumentException.class);
         }
@@ -255,11 +255,11 @@ class FormFillControllerTest {
         @Test
         @DisplayName("returns filled PDF for valid input")
         void validInput() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file))).thenReturn(doc);
 
-            byte[] payload = "{\"field1\":\"value1\"}".getBytes();
+            String payload = "{\"field1\":\"value1\"}";
             ResponseEntity<Resource> response = controller.fillForm(file, payload, false);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -269,7 +269,7 @@ class FormFillControllerTest {
         @Test
         @DisplayName("handles null payload gracefully")
         void nullPayload() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file))).thenReturn(doc);
 
@@ -302,18 +302,18 @@ class FormFillControllerTest {
         @Test
         @DisplayName("throws when names payload is empty JSON array")
         void emptyPayload() {
-            assertThatThrownBy(() -> controller.deleteFields(pdfFile(), "[]".getBytes()))
+            assertThatThrownBy(() -> controller.deleteFields(pdfFile(), "[]"))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test
         @DisplayName("processes valid name list")
         void validPayload() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file))).thenReturn(doc);
 
-            byte[] payload = "[\"field1\"]".getBytes();
+            String payload = "[\"field1\"]";
             ResponseEntity<Resource> response = controller.deleteFields(file, payload);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -336,21 +336,21 @@ class FormFillControllerTest {
         @Test
         @DisplayName("throws when updates payload is empty list")
         void emptyPayload() {
-            assertThatThrownBy(() -> controller.modifyFields(pdfFile(), "[]".getBytes()))
+            assertThatThrownBy(() -> controller.modifyFields(pdfFile(), "[]"))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test
         @DisplayName("processes valid modification payload")
         void validPayload() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file))).thenReturn(doc);
 
             String json =
                     "[{\"targetName\":\"f1\",\"name\":null,\"label\":null,\"type\":null,"
                             + "\"required\":null,\"multiSelect\":null,\"options\":null,\"defaultValue\":\"newVal\",\"tooltip\":null}]";
-            ResponseEntity<Resource> response = controller.modifyFields(file, json.getBytes());
+            ResponseEntity<Resource> response = controller.modifyFields(file, json);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         }
@@ -372,21 +372,21 @@ class FormFillControllerTest {
         @Test
         @DisplayName("throws when fields payload is an empty list")
         void emptyPayload() {
-            assertThatThrownBy(() -> controller.addFields(pdfFile(), "[]".getBytes()))
+            assertThatThrownBy(() -> controller.addFields(pdfFile(), "[]"))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test
         @DisplayName("processes a valid new-field payload")
         void validPayload() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file))).thenReturn(doc);
 
             String json =
                     "[{\"name\":\"NewField\",\"type\":\"text\",\"pageIndex\":0,"
                             + "\"x\":50,\"y\":700,\"width\":200,\"height\":20}]";
-            ResponseEntity<Resource> response = controller.addFields(file, json.getBytes());
+            ResponseEntity<Resource> response = controller.addFields(file, json);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).isNotNull();
@@ -413,7 +413,7 @@ class FormFillControllerTest {
                             () ->
                                     controller.editFields(
                                             pdfFile(),
-                                            "{\"add\":[],\"modify\":[],\"delete\":[]}".getBytes(),
+                                            "{\"add\":[],\"modify\":[],\"delete\":[]}",
                                             false))
                     .isInstanceOf(IllegalArgumentException.class);
         }
@@ -421,7 +421,7 @@ class FormFillControllerTest {
         @Test
         @DisplayName("processes a combined add/delete batch")
         void validBatch() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file))).thenReturn(doc);
 
@@ -429,7 +429,7 @@ class FormFillControllerTest {
                     "{\"add\":[{\"name\":\"f\",\"type\":\"text\",\"pageIndex\":0,\"x\":50,"
                             + "\"y\":700,\"width\":200,\"height\":20}],\"modify\":[],"
                             + "\"delete\":[]}";
-            ResponseEntity<Resource> response = controller.editFields(file, json.getBytes(), false);
+            ResponseEntity<Resource> response = controller.editFields(file, json, false);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).isNotNull();
@@ -442,22 +442,22 @@ class FormFillControllerTest {
                     "{\"add\":[{\"name\":\"Customer.Name\",\"type\":\"text\",\"pageIndex\":0,"
                             + "\"x\":50,\"y\":700,\"width\":200,\"height\":20}]}";
 
-            assertThatThrownBy(() -> controller.editFields(pdfFile(), json.getBytes(), false))
+            assertThatThrownBy(() -> controller.editFields(pdfFile(), json, false))
                     .hasMessageContaining("period");
             // Rejected up front, so the document is never even loaded.
-            verify(pdfDocumentFactory, never()).load(any(MockMultipartFile.class));
+            verify(pdfDocumentFactory, never()).load(any(InMemoryMultipartFile.class));
         }
 
         @Test
         @DisplayName("renaming a nested field to its own qualified name is not a rename")
         void allowsUnchangedQualifiedName() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             when(pdfDocumentFactory.load(eq(file))).thenReturn(createMinimalPdf());
 
             String json =
                     "{\"modify\":[{\"targetName\":\"Customer.Name\",\"name\":\"Customer.Name\","
                             + "\"x\":10,\"y\":10}]}";
-            ResponseEntity<Resource> response = controller.editFields(file, json.getBytes(), false);
+            ResponseEntity<Resource> response = controller.editFields(file, json, false);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             // It must get past validation into the edit loop: the only complaint should be that
@@ -475,11 +475,11 @@ class FormFillControllerTest {
         @Test
         @DisplayName("reports a dropped edit as base64 JSON in the skipped-edits header")
         void reportsSkippedEdits() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             when(pdfDocumentFactory.load(eq(file))).thenReturn(createMinimalPdf());
 
             String json = "{\"delete\":[\"noSuchField\"]}";
-            ResponseEntity<Resource> response = controller.editFields(file, json.getBytes(), false);
+            ResponseEntity<Resource> response = controller.editFields(file, json, false);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             String encoded =
@@ -497,13 +497,13 @@ class FormFillControllerTest {
         @Test
         @DisplayName("omits the skipped-edits header when everything applied")
         void noHeaderOnCleanBatch() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             when(pdfDocumentFactory.load(eq(file))).thenReturn(createMinimalPdf());
 
             String json =
                     "{\"add\":[{\"name\":\"clean\",\"type\":\"text\",\"pageIndex\":0,\"x\":50,"
                             + "\"y\":700,\"width\":200,\"height\":20}]}";
-            ResponseEntity<Resource> response = controller.editFields(file, json.getBytes(), false);
+            ResponseEntity<Resource> response = controller.editFields(file, json, false);
 
             assertThat(response.getHeaders().getFirst(FormFillController.SKIPPED_EDITS_HEADER))
                     .isNull();
@@ -522,12 +522,13 @@ class FormFillControllerTest {
             var method =
                     FormFillController.class.getDeclaredMethod(
                             "buildBaseName",
-                            org.springframework.web.multipart.MultipartFile.class,
+                            stirling.software.common.web.MultipartFile.class,
                             String.class);
             method.setAccessible(true);
 
-            MockMultipartFile file =
-                    new MockMultipartFile("file", "report.pdf", "application/pdf", new byte[] {1});
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
+                            "file", "report.pdf", "application/pdf", new byte[] {1});
             String result = (String) method.invoke(null, file, "filled");
             assertThat(result).isEqualTo("report_filled");
         }
@@ -538,12 +539,13 @@ class FormFillControllerTest {
             var method =
                     FormFillController.class.getDeclaredMethod(
                             "buildBaseName",
-                            org.springframework.web.multipart.MultipartFile.class,
+                            stirling.software.common.web.MultipartFile.class,
                             String.class);
             method.setAccessible(true);
 
-            MockMultipartFile file =
-                    new MockMultipartFile("file", "report.docx", "application/pdf", new byte[] {1});
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
+                            "file", "report.docx", "application/pdf", new byte[] {1});
             String result = (String) method.invoke(null, file, "filled");
             assertThat(result).isEqualTo("report.docx_filled");
         }
@@ -554,12 +556,12 @@ class FormFillControllerTest {
             var method =
                     FormFillController.class.getDeclaredMethod(
                             "buildBaseName",
-                            org.springframework.web.multipart.MultipartFile.class,
+                            stirling.software.common.web.MultipartFile.class,
                             String.class);
             method.setAccessible(true);
 
-            MockMultipartFile file =
-                    new MockMultipartFile("file", null, "application/pdf", new byte[] {1});
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile("file", null, "application/pdf", new byte[] {1});
             String result = (String) method.invoke(null, file, "filled");
             assertThat(result).isEqualTo("document_filled");
         }
@@ -571,10 +573,9 @@ class FormFillControllerTest {
     @DisplayName("editFields ?includeFields=true")
     class FieldBundle {
 
-        private byte[] editsPayload() {
+        private String editsPayload() {
             return ("{\"add\":[{\"name\":\"bundled\",\"type\":\"text\",\"pageIndex\":0,"
-                            + "\"x\":50,\"y\":700,\"width\":200,\"height\":20}]}")
-                    .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    + "\"x\":50,\"y\":700,\"width\":200,\"height\":20}]}");
         }
 
         private java.util.Map<String, java.util.zip.ZipEntry> entriesOf(byte[] zipBytes)
@@ -595,7 +596,7 @@ class FormFillControllerTest {
 
         private final java.util.Map<String, byte[]> payloads = new java.util.HashMap<>();
 
-        private byte[] bundleFor(MockMultipartFile file) throws Exception {
+        private byte[] bundleFor(InMemoryMultipartFile file) throws Exception {
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file))).thenReturn(doc);
             ResponseEntity<Resource> response = controller.editFields(file, editsPayload(), true);
@@ -640,8 +641,8 @@ class FormFillControllerTest {
             byte[] bundledPdf = payloads.get("document.pdf");
 
             // Re-ask the endpoint this feature stops re-calling, using the returned bytes.
-            MockMultipartFile saved =
-                    new MockMultipartFile("file", "test.pdf", "application/pdf", bundledPdf);
+            InMemoryMultipartFile saved =
+                    new InMemoryMultipartFile("file", "test.pdf", "application/pdf", bundledPdf);
             try (PDDocument reloaded = org.apache.pdfbox.Loader.loadPDF(bundledPdf)) {
                 when(pdfDocumentFactory.load(eq(saved), eq(true))).thenReturn(reloaded);
                 ResponseEntity<
@@ -663,7 +664,7 @@ class FormFillControllerTest {
         @Test
         @DisplayName("omitting the flag still returns a bare pdf")
         void defaultsToPlainPdf() throws Exception {
-            MockMultipartFile file = pdfFile();
+            InMemoryMultipartFile file = pdfFile();
             PDDocument doc = createMinimalPdf();
             when(pdfDocumentFactory.load(eq(file))).thenReturn(doc);
 

@@ -17,12 +17,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.slf4j.LoggerFactory;
 
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
+import stirling.software.proprietary.testsupport.forkc.LogCapture;
+
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -86,18 +83,17 @@ class JpaSourceStoreTest {
         entity.setName("empty");
         entity.setSourceJson("null");
         when(repository.findAll()).thenReturn(List.of(entity));
-        Logger storeLogger = (Logger) LoggerFactory.getLogger(JpaSourceStore.class);
-        ListAppender<ILoggingEvent> appender = new ListAppender<>();
-        appender.start();
-        storeLogger.addAppender(appender);
+        LogCapture appender = LogCapture.attach(JpaSourceStore.class);
         try {
             assertTrue(store.all().isEmpty());
             assertTrue(store.all().isEmpty());
         } finally {
-            storeLogger.detachAppender(appender);
+            appender.detach();
         }
 
-        assertEquals(1, appender.list.stream().filter(e -> e.getLevel() == Level.ERROR).count());
+        assertEquals(
+                1,
+                appender.list.stream().filter(e -> e.getLevel() == LogCapture.Level.ERROR).count());
     }
 
     @Test

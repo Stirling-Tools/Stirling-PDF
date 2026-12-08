@@ -28,9 +28,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 class CustomPDFDocumentFactoryMoreTest {
 
@@ -161,8 +162,8 @@ class CustomPDFDocumentFactoryMoreTest {
         @Test
         @DisplayName("MultipartFile with positive small size uses byte[] path")
         void smallMultipartLoadsViaBytes() throws IOException {
-            MockMultipartFile multipart =
-                    new MockMultipartFile(
+            InMemoryMultipartFile multipart =
+                    new InMemoryMultipartFile(
                             "file", "s.pdf", MediaType.APPLICATION_PDF_VALUE, basePdfBytes);
             try (PDDocument doc = factory.load(multipart)) {
                 assertThat(doc.getNumberOfPages()).isPositive();

@@ -9,25 +9,23 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.EnableAspectJAutoProxy;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.core.authority.AuthorityUtils;
-import org.springframework.security.core.context.SecurityContextHolder;
+
+import io.quarkus.security.ForbiddenException;
+import io.quarkus.security.UnauthorizedException;
 
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.repository.PersistentAuditEventRepository;
 import stirling.software.proprietary.security.config.EnterpriseEndpointAspect;
 import stirling.software.proprietary.security.database.repository.UserRepository;
+import stirling.software.proprietary.testsupport.forkb.Interceptors;
+import stirling.software.proprietary.testsupport.forkb.RolesAllowedEnforcer;
 
 class FleetUsageSecurityTest {
 
-    private AnnotationConfigApplicationContext context;
     private UserRepository users;
     private PersistentAuditEventRepository events;
     private FleetUsageController controller;
@@ -36,23 +34,20 @@ class FleetUsageSecurityTest {
     void setUp() {
         users = mock(UserRepository.class);
         events = mock(PersistentAuditEventRepository.class);
-        context = new AnnotationConfigApplicationContext();
-        context.register(SecurityConfig.class);
-        context.registerBean(UserRepository.class, () -> users);
-        context.registerBean(PersistentAuditEventRepository.class, () -> events);
-        context.registerBean(
-                AuditConfigurationProperties.class, () -> mock(AuditConfigurationProperties.class));
-        context.registerBean(
-                EnterpriseEndpointAspect.class, () -> new EnterpriseEndpointAspect(false));
-        context.registerBean(FleetUsageController.class);
-        context.refresh();
-        controller = context.getBean(FleetUsageController.class);
+        // The controller behind the method-security interceptors and an unlicensed enterprise gate.
+        controller =
+                Interceptors.proxy(
+                        FleetUsageController.class,
+                        new FleetUsageController(
+                                events, users, mock(AuditConfigurationProperties.class)),
+                        new RolesAllowedEnforcer(),
+                        Interceptors.preAuthorize(),
+                        new EnterpriseEndpointAspect(false));
     }
 
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
-        context.close();
     }
 
     @Test
@@ -67,14 +62,13 @@ class FleetUsageSecurityTest {
     void nonAdminCannotReadInstanceStatistics() {
         authenticate("ROLE_USER");
 
-        assertThatThrownBy(() -> controller.fleetStats()).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> controller.fleetStats()).isInstanceOf(ForbiddenException.class);
         verifyNoInteractions(users, events);
     }
 
     @Test
     void signedOutCannotReadInstanceStatistics() {
-        assertThatThrownBy(() -> controller.fleetStats())
-                .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+        assertThatThrownBy(() -> controller.fleetStats()).isInstanceOf(UnauthorizedException.class);
         verifyNoInteractions(users, events);
     }
 
@@ -82,11 +76,6 @@ class FleetUsageSecurityTest {
         SecurityContextHolder.getContext()
                 .setAuthentication(
                         new UsernamePasswordAuthenticationToken(
-                                "user", null, AuthorityUtils.createAuthorityList(role)));
+                                "user", null, java.util.List.of(new SimpleGrantedAuthority(role))));
     }
-
-    @Configuration
-    @EnableAspectJAutoProxy
-    @EnableMethodSecurity
-    static class SecurityConfig {}
 }

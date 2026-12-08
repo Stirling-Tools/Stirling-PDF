@@ -6,9 +6,10 @@ import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.client.HttpServerErrorException;
+
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpServerErrorException;
+import stirling.software.common.web.HttpStatus;
 
 /**
  * Tests for {@link DownstreamProblemDetail}. Fixtures are real Problem Details bodies, since the

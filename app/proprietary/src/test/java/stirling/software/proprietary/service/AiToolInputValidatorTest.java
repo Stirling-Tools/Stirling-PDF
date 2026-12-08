@@ -7,17 +7,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 
 class AiToolInputValidatorTest {
 
     @Test
     void acceptsValidPdfUpload() {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "a.pdf", "application/pdf", new byte[] {1, 2});
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
+                        "fileInput", "a.pdf", "application/pdf", new byte[] {1, 2});
         assertDoesNotThrow(() -> AiToolInputValidator.validatePdfUpload(file));
     }
 
@@ -32,8 +34,8 @@ class AiToolInputValidatorTest {
 
     @Test
     void rejectsEmptyFile() {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "a.pdf", "application/pdf", new byte[0]);
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("fileInput", "a.pdf", "application/pdf", new byte[0]);
         ResponseStatusException ex =
                 assertThrows(
                         ResponseStatusException.class,
@@ -43,8 +45,8 @@ class AiToolInputValidatorTest {
 
     @Test
     void rejectsNonPdfContentType() {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "a.txt", "text/plain", new byte[] {1, 2});
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("fileInput", "a.txt", "text/plain", new byte[] {1, 2});
         ResponseStatusException ex =
                 assertThrows(
                         ResponseStatusException.class,
@@ -54,8 +56,8 @@ class AiToolInputValidatorTest {
 
     @Test
     void rejectsMissingContentType() {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "a.pdf", null, new byte[] {1, 2});
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("fileInput", "a.pdf", null, new byte[] {1, 2});
         ResponseStatusException ex =
                 assertThrows(
                         ResponseStatusException.class,

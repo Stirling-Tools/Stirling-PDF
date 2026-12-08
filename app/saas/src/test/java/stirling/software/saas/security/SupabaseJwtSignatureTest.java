@@ -15,10 +15,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.mock.env.MockEnvironment;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
-import org.springframework.test.util.ReflectionTestUtils;
+import stirling.software.saas.test.MockEnvironment;
+import stirling.software.common.security.JwtDecoder;
+import stirling.software.common.security.JwtException;
+import stirling.software.saas.test.ReflectionTestUtils;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -78,7 +78,10 @@ class SupabaseJwtSignatureTest {
                         mock(SaasTeamService.class),
                         new ApplicationProperties(),
                         mock(ApiKeyAuthenticationService.class),
-                        new MockEnvironment());
+                        new MockEnvironment(),
+                        null,
+                        null,
+                        null);
         ReflectionTestUtils.setField(config, "issuer", issuer);
         ReflectionTestUtils.setField(config, "expectedAud", "authenticated");
         ReflectionTestUtils.setField(config, "clockSkewSeconds", 0L);

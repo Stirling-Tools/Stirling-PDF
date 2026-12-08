@@ -5,7 +5,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.Optional;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -72,7 +72,7 @@ public final class ToolIOParameterDefaults {
     }
 
     private static boolean isRequired(Field field, Schema schema) {
-        if (schema != null && schema.requiredMode() == Schema.RequiredMode.REQUIRED) {
+        if (schema != null && schema.required()) {
             return true;
         }
         return field.isAnnotationPresent(NotNull.class)

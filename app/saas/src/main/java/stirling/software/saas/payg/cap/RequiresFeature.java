@@ -34,7 +34,7 @@ import stirling.software.saas.payg.model.FeatureGate;
  * <pre>{@code
  * @RequiresFeature(FeatureGate.AUTOMATION)
  * @AutoJobPostMapping("/pipeline")
- * public ResponseEntity<...> runPipeline(@ModelAttribute PipelineRequest req) { ... }
+ * public ResponseEntity<...> runPipeline(PipelineRequest req) { ... }
  * }</pre>
  */
 @Target({ElementType.METHOD, ElementType.TYPE})

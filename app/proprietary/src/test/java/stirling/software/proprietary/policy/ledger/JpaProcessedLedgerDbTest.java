@@ -3,21 +3,21 @@ package stirling.software.proprietary.policy.ledger;
 import java.util.function.Supplier;
 
 import org.junit.jupiter.api.AfterEach;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+
+import jakarta.inject.Inject;
+
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * {@link JpaProcessedLedger} against the shared contract on a real (H2) database. The inherited
- * tests run outside {@code @DataJpaTest}'s per-test transaction (the transaction attribute resolves
+ * tests run outside {@code @JpaTest}'s per-test transaction (the transaction attribute resolves
  * against the declaring class, the plain contract base), so every ledger call commits in its own
  * transaction as at runtime; state is wiped explicitly instead of relying on rollback.
  */
-@DataJpaTest
+@JpaTest
 class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
 
-    @Autowired private ProcessedFileRepository repository;
+    @Inject private ProcessedFileRepository repository;
 
     @AfterEach
     void wipeLedger() {
@@ -29,8 +29,4 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
     ProcessedLedger newLedger(Supplier<Long> nowMillis) {
         return new JpaProcessedLedger(repository, nowMillis);
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage
-    static class TestApp {}
 }

@@ -1,5 +1,7 @@
 package stirling.software.saas.controller;
 
+import stirling.software.saas.test.TestAuth;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -24,8 +26,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
 import stirling.software.proprietary.security.model.AuthenticationType;
 import stirling.software.proprietary.security.model.User;
@@ -276,7 +278,7 @@ class UserRoleWebhookControllerTest {
                 UUID.fromString("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 
         private Principal principal(String name) {
-            Principal p = org.mockito.Mockito.mock(Principal.class);
+            var p = org.mockito.Mockito.mock(stirling.software.common.security.Authentication.class);
             when(p.getName()).thenReturn(name);
             return p;
         }
@@ -315,7 +317,7 @@ class UserRoleWebhookControllerTest {
                     .thenReturn(upgraded);
 
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser("google", principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser("google"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody())
@@ -339,7 +341,7 @@ class UserRoleWebhookControllerTest {
                     .thenReturn(upgraded);
 
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser("  GitHub  ", principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser("  GitHub  "));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             ArgumentCaptor<String> methodCaptor = ArgumentCaptor.forClass(String.class);
@@ -365,7 +367,7 @@ class UserRoleWebhookControllerTest {
                     .thenReturn(upgraded);
 
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser(null, principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser(null));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             verify(saasUserAccountService).synchronizeUserUpgrade(supabaseUser, "a@b.com", null);
@@ -387,7 +389,7 @@ class UserRoleWebhookControllerTest {
                     .thenReturn(upgraded);
 
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser("email", principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser("email"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).containsEntry("email", "fallback-username");
@@ -397,7 +399,7 @@ class UserRoleWebhookControllerTest {
         @DisplayName("invalid auth method returns 400 without touching userService")
         void invalidAuthMethodRejected() {
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser("myspace", principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser("myspace"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(response.getBody()).containsEntry("error", "Invalid authentication method");
@@ -411,7 +413,7 @@ class UserRoleWebhookControllerTest {
             when(userService.findByUsername(USERNAME)).thenReturn(Optional.empty());
 
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser("email", principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser("email"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
             assertThat(response.getBody()).containsEntry("error", "User not found");
@@ -425,7 +427,7 @@ class UserRoleWebhookControllerTest {
             when(userService.findByUsername(USERNAME)).thenReturn(Optional.of(current));
 
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser("email", principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser("email"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(response.getBody())
@@ -443,7 +445,7 @@ class UserRoleWebhookControllerTest {
                     .thenReturn(supabaseUserWithEmail("x@y.com"));
 
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser("email", principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser("email"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(response.getBody())
@@ -469,7 +471,7 @@ class UserRoleWebhookControllerTest {
                     .thenReturn(upgraded);
 
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser("email", principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser("email"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             verify(saasUserAccountService)
@@ -487,7 +489,7 @@ class UserRoleWebhookControllerTest {
             when(supabaseUserService.getUser(LINKED_SUPABASE_ID)).thenReturn(supabaseUser);
 
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser("email", principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser("email"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(response.getBody())
@@ -506,7 +508,7 @@ class UserRoleWebhookControllerTest {
                     .thenThrow(new RuntimeException("db down"));
 
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser("email", principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser("email"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
             assertThat(response.getBody())
@@ -522,7 +524,7 @@ class UserRoleWebhookControllerTest {
                     .thenThrow(new RuntimeException("Supabase user not found"));
 
             ResponseEntity<Map<String, String>> response =
-                    controller.promptToAuthUser("email", principal(USERNAME));
+                    TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser("email"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
             assertThat(response.getBody())
@@ -547,7 +549,7 @@ class UserRoleWebhookControllerTest {
                         .thenReturn(upgraded);
 
                 ResponseEntity<Map<String, String>> response =
-                        controller.promptToAuthUser(method, principal(USERNAME));
+                        TestAuth.as(principal(USERNAME), () -> controller.promptToAuthUser(method));
 
                 assertThat(response.getStatusCode())
                         .as("method %s should be accepted", method)

@@ -2,9 +2,9 @@ package stirling.software.saas.security;
 
 import java.util.Collection;
 
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import stirling.software.common.security.GrantedAuthority;
+import stirling.software.common.security.Jwt;
+import stirling.software.common.security.JwtAuthenticationToken;
 
 import stirling.software.proprietary.security.model.User;
 

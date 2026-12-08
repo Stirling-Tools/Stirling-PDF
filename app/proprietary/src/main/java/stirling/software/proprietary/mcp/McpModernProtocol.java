@@ -6,8 +6,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.http.HttpHeaders;
-
+import stirling.software.common.web.HttpHeaders;
 import stirling.software.proprietary.mcp.jsonrpc.JsonRpcError;
 import stirling.software.proprietary.mcp.jsonrpc.JsonRpcRequest;
 

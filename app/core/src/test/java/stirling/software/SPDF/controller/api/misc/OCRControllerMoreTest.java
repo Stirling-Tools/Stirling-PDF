@@ -41,16 +41,12 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.misc.ProcessPdfWithOcrRequest;
 import stirling.software.common.configuration.RuntimePathConfig;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ProcessExecutor;
@@ -60,6 +56,10 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Additional coverage for {@link OCRController} that exercises the OCRmyPDF and Tesseract command
@@ -109,13 +109,13 @@ class OCRControllerMoreTest {
                         runtimePathConfig);
     }
 
-    /** Build a tiny single-page in-memory PDF as a MockMultipartFile. */
-    private MockMultipartFile pdfMultipartFile(String name) throws IOException {
+    /** Build a tiny single-page in-memory PDF as a InMemoryMultipartFile. */
+    private InMemoryMultipartFile pdfMultipartFile(String name) throws IOException {
         try (PDDocument doc = new PDDocument();
                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             doc.addPage(new PDPage());
             doc.save(out);
-            return new MockMultipartFile(
+            return new InMemoryMultipartFile(
                     "fileInput", name, MediaType.APPLICATION_PDF_VALUE, out.toByteArray());
         }
     }

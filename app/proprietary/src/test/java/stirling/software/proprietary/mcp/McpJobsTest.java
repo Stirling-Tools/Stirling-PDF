@@ -12,7 +12,8 @@ import java.util.concurrent.TimeUnit;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.cluster.inprocess.InProcessJobStore;
 import stirling.software.common.model.ApplicationProperties;
@@ -28,7 +29,7 @@ class McpJobsTest {
 
     @SuppressWarnings("unchecked")
     private final McpJobs jobs =
-            new McpJobs(new InProcessJobStore(), mock(ObjectProvider.class), mapper, props);
+            new McpJobs(new InProcessJobStore(), mock(Instance.class), mapper, props);
 
     @AfterEach
     void stop() {

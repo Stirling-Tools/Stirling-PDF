@@ -2,12 +2,13 @@ package stirling.software.proprietary.mcp.tools;
 
 import java.util.List;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MediaTypeFactory;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.McpTool;
 import stirling.software.proprietary.mcp.McpToolAnnotations;
@@ -21,20 +22,20 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Stores a temporary file and returns its fileId. */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class StirlingUploadTool implements McpTool {
 
     private final ObjectMapper mapper;
     private final McpFiles files;
     private final McpFileUrlFetcher fileUrlFetcher;
-    private final ObjectProvider<McpUploadLinks> links;
+    private final Instance<McpUploadLinks> links;
 
     public StirlingUploadTool(
             ObjectMapper mapper,
             McpFiles files,
             McpFileUrlFetcher fileUrlFetcher,
-            ObjectProvider<McpUploadLinks> links) {
+            Instance<McpUploadLinks> links) {
         this.mapper = mapper;
         this.files = files;
         this.fileUrlFetcher = fileUrlFetcher;
@@ -115,7 +116,7 @@ public class StirlingUploadTool implements McpTool {
         if (McpToolSupport.textArg(arguments, "fileId") != null) {
             return McpResponses.error(mapper, "That file is already stored; reuse its fileId.");
         }
-        McpUploadLinks uploadLinks = links == null ? null : links.getIfAvailable();
+        McpUploadLinks uploadLinks = links == null ? null : Beans.getIfAvailable(links);
         String uploadId = McpToolSupport.textArg(arguments, "uploadId");
         if (uploadLinks != null && uploadId != null) {
             return linkStatus(uploadLinks, uploadId, context);

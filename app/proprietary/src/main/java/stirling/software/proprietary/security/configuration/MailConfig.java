@@ -2,37 +2,36 @@ package stirling.software.proprietary.security.configuration;
 
 import java.util.Properties;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.mail.autoconfigure.MailProperties;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.eclipse.microprofile.config.Config;
+import org.eclipse.microprofile.config.ConfigProvider;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.mail.JavaMailSender;
+import stirling.software.proprietary.mail.JavaMailSenderImpl;
 
 /**
  * This configuration class provides the JavaMailSender bean, which is used to send emails. It reads
  * email server settings from the configuration (ApplicationProperties) and configures the mail
  * client (JavaMailSender).
  */
-@Configuration
+@ApplicationScoped
 @Slf4j
 @AllArgsConstructor
 @ConditionalOnProperty(value = "mail.enabled", havingValue = "true", matchIfMissing = false)
-// Declaring a JavaMailSender bean makes MailSenderAutoConfiguration back off, taking its
-// @EnableConfigurationProperties with it, so spring.mail is bound here instead.
-@EnableConfigurationProperties(MailProperties.class)
 public class MailConfig {
 
     private final ApplicationProperties applicationProperties;
-    private final MailProperties springMailProperties;
 
-    @Bean
+    @Produces
+    @Singleton
     public JavaMailSender javaMailSender() {
 
         ApplicationProperties.Mail mailProperties = applicationProperties.getMail();
@@ -70,7 +69,7 @@ public class MailConfig {
 
         // Everything under spring.mail.properties, so application.properties owns the JavaMail
         // knobs (the SMTP timeouts among them) rather than this class restating them.
-        props.putAll(springMailProperties.getProperties());
+        props.putAll(springMailProperties());
 
         // Only enable SMTP authentication if credentials are provided
         if (hasCredentials) {
@@ -110,5 +109,19 @@ public class MailConfig {
 
         // Returns the configured mail sender, ready to send emails
         return mailSender;
+    }
+
+    /** Everything under {@code spring.mail.properties.}, keys as JavaMail spells them. */
+    static Properties springMailProperties() {
+        String prefix = "spring.mail.properties.";
+        Config config = ConfigProvider.getConfig();
+        Properties out = new Properties();
+        for (String name : config.getPropertyNames()) {
+            if (name.startsWith(prefix)) {
+                config.getOptionalValue(name, String.class)
+                        .ifPresent(v -> out.put(name.substring(prefix.length()), v));
+            }
+        }
+        return out;
     }
 }

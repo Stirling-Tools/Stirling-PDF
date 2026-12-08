@@ -1,13 +1,15 @@
 package stirling.software.SPDF.model.api.security;
 
-import org.springframework.web.multipart.MultipartFile;
-
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import stirling.software.common.model.api.PDFFile;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
 
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -20,7 +22,7 @@ public class SignPDFWithCertRequest extends PDFFile {
                             + " other PDF readers may show it unverified. PEM needs"
                             + " certFile+privateKeyFile, PKCS12/PFX p12File, JKS jksFile."
                             + " WINDOWS_STORE/MACOS_KEYCHAIN/PKCS11: desktop app only.",
-            allowableValues = {
+            enumeration = {
                 "SERVER",
                 "PEM",
                 "PKCS12",
@@ -30,27 +32,33 @@ public class SignPDFWithCertRequest extends PDFFile {
                 "MACOS_KEYCHAIN",
                 "PKCS11"
             },
-            requiredMode = Schema.RequiredMode.REQUIRED)
+            required = true)
+    @RestForm
     private String certType;
 
+    @RestForm
     @Schema(
             description =
                     "Private key for certType PEM, used with certFile: a PEM text file (.pem or"
                             + " .key), unencrypted or password-protected.")
-    private MultipartFile privateKeyFile;
+    private FileUpload privateKeyFile;
 
+    @RestForm
     @Schema(
             description =
                     "Certificate for certType PEM, used with privateKeyFile (.pem, .crt, .cer or"
                             + " .der).")
-    private MultipartFile certFile;
+    private FileUpload certFile;
 
+    @RestForm
     @Schema(description = "PKCS#12 keystore for certType PKCS12 or PFX (.p12 or .pfx).")
-    private MultipartFile p12File;
+    private FileUpload p12File;
 
+    @RestForm
     @Schema(description = "Java KeyStore for certType JKS (.jks).")
-    private MultipartFile jksFile;
+    private FileUpload jksFile;
 
+    @RestForm
     @Schema(
             description =
                     "Password for the PKCS12/PFX or JKS keystore or an encrypted PEM key, or the"
@@ -59,6 +67,7 @@ public class SignPDFWithCertRequest extends PDFFile {
             format = "password")
     private String password;
 
+    @RestForm
     @Schema(
             description =
                     "The alias of the certificate to sign with. Required for WINDOWS_STORE and"
@@ -66,6 +75,7 @@ public class SignPDFWithCertRequest extends PDFFile {
                             + " recommended for PKCS11 tokens holding multiple certificates.")
     private String alias;
 
+    @RestForm
     @Schema(
             description =
                     "MACOS_KEYCHAIN only: refuse unless the alias's key is on a smart card or"
@@ -74,6 +84,7 @@ public class SignPDFWithCertRequest extends PDFFile {
                             + " the login keychain once the token is removed.")
     private Boolean requireToken;
 
+    @RestForm
     @Schema(
             description =
                     "SHA-256 fingerprint (hex) of the certificate the user reviewed, from the"
@@ -81,6 +92,7 @@ public class SignPDFWithCertRequest extends PDFFile {
                             + " refused when the certificate that would sign differs.")
     private String expectedCertificateSha256;
 
+    @RestForm
     @Schema(
             description =
                     "Absolute path to the PKCS#11 driver library (required for PKCS11 type). Must"
@@ -88,25 +100,29 @@ public class SignPDFWithCertRequest extends PDFFile {
                             + " STIRLING_PKCS11_LIBRARIES.")
     private String pkcs11LibraryPath;
 
+    @RestForm
     @Schema(
             description =
                     "Optional PKCS#11 slot index. When omitted the first slot with a token is"
                             + " used.")
     private Integer pkcs11Slot;
 
+    @RestForm
     @Schema(
             description =
                     "Add a visible signature box on pageNumber showing the certificate's name, the"
                             + " date and the reason (if set).",
             defaultValue = "false",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+            required = true)
     private Boolean showSignature = false;
 
+    @RestForm
     @Schema(
             description = "The reason for signing the PDF. Omitted from the signature when not set",
             example = "Signed by SPDF")
     private String reason;
 
+    @RestForm
     @Schema(
             description =
                     "The location where the PDF is signed. Omitted from the signature when not set",
@@ -118,8 +134,10 @@ public class SignPDFWithCertRequest extends PDFFile {
                     "Signer name stored in the signature properties; the visible box shows the"
                             + " certificate's name instead. Omitted when not set.",
             example = "SPDF")
+    @RestForm
     private String name;
 
+    @RestForm
     @Schema(
             description =
                     "Page (1-based) for the visible signature. Only used when showSignature is"
@@ -134,17 +152,22 @@ public class SignPDFWithCertRequest extends PDFFile {
                             + " box offset included). Give x, y, width and height together; when"
                             + " all are omitted the box sits 36pt in from the bottom-right corner"
                             + " of the visible page. The box must lie inside the page's crop box.")
+    @RestForm
     private Float x;
 
     @Schema(description = "Bottom edge of the visible signature box in PDF points; see x.")
+    @RestForm
     private Float y;
 
     @Schema(description = "Width of the visible signature box in PDF points; see x.")
+    @RestForm
     private Float width;
 
     @Schema(description = "Height of the visible signature box in PDF points; see x.")
+    @RestForm
     private Float height;
 
+    @RestForm
     @Schema(
             description =
                     "Fully qualified name of an empty signature field to sign into. The"
@@ -153,27 +176,31 @@ public class SignPDFWithCertRequest extends PDFFile {
                             + " Rejected when the field does not exist or is already signed.")
     private String fieldName;
 
+    @RestForm
     @Schema(
             description = "Older name for showWatermark, used when showWatermark is not set.",
             defaultValue = "true",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+            required = true)
     private Boolean showLogo = true;
 
+    @RestForm
     @Schema(
             description =
                     "What fills the half beside the visible signature's details: NAME (the certificate's name in large type, the"
                             + " default), IMAGE (signatureImage, such as a handwritten signature)"
                             + " or NONE (the details alone fill the box).",
-            allowableValues = {"NAME", "IMAGE", "NONE"})
+            enumeration = {"NAME", "IMAGE", "NONE"})
     private String stampGraphic;
 
+    @RestForm
     @Schema(
             description =
                     "PNG or JPEG drawn beside the details when stampGraphic is IMAGE, up to 2 MB"
                             + " and 4096 pixels on a side.",
             format = "binary")
-    private MultipartFile signatureImage;
+    private FileUpload signatureImage;
 
+    @RestForm
     @Schema(
             description =
                     "Draw the signature logo faded behind the whole visible signature: the"
@@ -181,6 +208,7 @@ public class SignPDFWithCertRequest extends PDFFile {
                             + " PDF logo. Defaults to showLogo.")
     private Boolean showWatermark;
 
+    @RestForm
     @Schema(
             description =
                     "Add a line to the visible signature with the certificate's distinguished"
@@ -188,6 +216,7 @@ public class SignPDFWithCertRequest extends PDFFile {
             defaultValue = "false")
     private Boolean showCertificateDetails = false;
 
+    @RestForm
     @Schema(
             description =
                     "IANA time zone the visible signature's date is written in, as in"
@@ -195,6 +224,7 @@ public class SignPDFWithCertRequest extends PDFFile {
             example = "Europe/Berlin")
     private String timeZone;
 
+    @RestForm
     @Schema(
             description =
                     "The visible signature's first detail line, with {name} exactly once where"
@@ -203,21 +233,44 @@ public class SignPDFWithCertRequest extends PDFFile {
             example = "Digital signiert von {name}")
     private String signedByLabel;
 
+    @RestForm
     @Schema(
             description = "Label before the date on the visible signature. Defaults to \"Date:\".",
             example = "Datum:")
     private String dateLabel;
 
+    @RestForm
     @Schema(
             description =
                     "Label before the reason on the visible signature. Defaults to \"Reason:\".",
             example = "Grund:")
     private String reasonLabel;
 
+    @RestForm
     @Schema(
             description =
                     "Label before the location on the visible signature. Defaults to"
                             + " \"Location:\".",
             example = "Ort:")
     private String locationLabel;
+
+    public MultipartFile getPrivateKeyFile() {
+        return MultipartFiles.of(privateKeyFile);
+    }
+
+    public MultipartFile getCertFile() {
+        return MultipartFiles.of(certFile);
+    }
+
+    public MultipartFile getP12File() {
+        return MultipartFiles.of(p12File);
+    }
+
+    public MultipartFile getJksFile() {
+        return MultipartFiles.of(jksFile);
+    }
+
+    public MultipartFile getSignatureImage() {
+        return MultipartFiles.of(signatureImage);
+    }
 }

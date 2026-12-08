@@ -7,25 +7,23 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
-import org.springframework.security.authentication.LockedException;
-import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
-import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
-import org.springframework.security.oauth2.client.registration.ClientRegistration;
-import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
-import org.springframework.security.oauth2.core.AuthorizationGrantType;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.oauth2.core.oidc.OidcIdToken;
-import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
-import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
-import org.springframework.util.StringUtils;
-
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.UsernameAttribute;
+import stirling.software.common.security.LockedException;
+import stirling.software.common.security.OAuth2AuthenticationException;
+import stirling.software.common.security.OAuth2Error;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.security.oauth2.client.AuthorizationGrantType;
+import stirling.software.proprietary.security.oauth2.client.ClientRegistration;
+import stirling.software.proprietary.security.oauth2.client.DefaultOidcUser;
+import stirling.software.proprietary.security.oauth2.client.OAuth2UserService;
+import stirling.software.proprietary.security.oauth2.client.OidcIdToken;
+import stirling.software.proprietary.security.oauth2.client.OidcUser;
+import stirling.software.proprietary.security.oauth2.client.OidcUserInfo;
+import stirling.software.proprietary.security.oauth2.client.OidcUserRequest;
+import stirling.software.proprietary.security.oauth2.client.OidcUserService;
 
 @Slf4j
 public class CustomOAuth2UserService implements OAuth2UserService<OidcUserRequest, OidcUser> {
@@ -58,7 +56,7 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
         ClientRegistration registration = userRequest.getClientRegistration();
         ClientRegistration.ProviderDetails.UserInfoEndpoint userInfoEndpoint =
                 registration.getProviderDetails().getUserInfoEndpoint();
-        if (!StringUtils.hasLength(userInfoEndpoint.getUri())
+        if (!org.apache.commons.lang3.StringUtils.isNotEmpty(userInfoEndpoint.getUri())
                 || !AuthorizationGrantType.AUTHORIZATION_CODE.equals(
                         registration.getAuthorizationGrantType())) {
             return false;
@@ -70,7 +68,7 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
 
     private String applicationUsernameClaim() {
         String configured = oauth2Properties.getUseAsUsername();
-        if (!StringUtils.hasText(configured)) {
+        if (!org.apache.commons.lang3.StringUtils.isNotBlank(configured)) {
             return null;
         }
         try {
@@ -81,7 +79,9 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
     }
 
     private static boolean hasClaim(OidcIdToken idToken, String claim) {
-        return idToken != null && StringUtils.hasText(claim) && idToken.hasClaim(claim);
+        return idToken != null
+                && org.apache.commons.lang3.StringUtils.isNotBlank(claim)
+                && idToken.hasClaim(claim);
     }
 
     @Override

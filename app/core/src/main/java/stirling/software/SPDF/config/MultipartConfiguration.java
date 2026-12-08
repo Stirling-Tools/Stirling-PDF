@@ -1,82 +1,136 @@
 package stirling.software.SPDF.config;
 
-import org.springframework.boot.servlet.MultipartConfigFactory;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.DependsOn;
-import org.springframework.util.unit.DataSize;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-import jakarta.servlet.MultipartConfigElement;
+import org.eclipse.microprofile.config.spi.ConfigSource;
+
+import io.smallrye.config.ConfigSourceContext;
+import io.smallrye.config.ConfigSourceFactory;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.controller.web.UploadLimitService;
+import stirling.software.common.configuration.LayeredFactoryConfig;
 
 /**
- * Configuration for Spring multipart file upload settings. Synchronizes multipart limits with
- * fileUploadLimit from settings.yml or environment variables (SYSTEMFILEUPLOADLIMIT or
- * SYSTEM_MAXFILESIZE).
+ * Sets the HTTP body limit from SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE, else fileUploadLimit
+ * (settings.yml, SYSTEMFILEUPLOADLIMIT or SYSTEM_MAXFILESIZE), else 2000MB.
  */
-@Configuration
 @Slf4j
-public class MultipartConfiguration {
+public class MultipartConfiguration implements ConfigSourceFactory {
 
-    private final UploadLimitService uploadLimitService;
+    static final String BODY_LIMIT_KEY = "quarkus.http.limits.max-body-size";
+    // Above application.properties, below env vars so QUARKUS_HTTP_LIMITS_MAX_BODY_SIZE wins
+    static final int ORDINAL = 251;
+    static final long DEFAULT_LIMIT = 2000L * 1024 * 1024;
+    private static final Pattern DATA_SIZE = Pattern.compile("^(\\d+)([A-Za-z]{0,2})$");
 
-    public MultipartConfiguration(UploadLimitService uploadLimitService) {
-        this.uploadLimitService = uploadLimitService;
+    @Override
+    public Iterable<ConfigSource> getConfigSources(ConfigSourceContext context) {
+        long bytes = resolveLimit(System.getenv(), settingsValue(context));
+        Map<String, String> values = Map.of(BODY_LIMIT_KEY, Long.toString(bytes));
+        return List.of(new FixedSource(values));
     }
 
-    /**
-     * Creates MultipartConfigElement that respects fileUploadLimit from settings.yml or environment
-     * variables (SYSTEMFILEUPLOADLIMIT or SYSTEM_MAXFILESIZE). Depends on ApplicationProperties
-     * being initialized so @PostConstruct has run.
-     */
-    @Bean
-    @DependsOn("applicationProperties")
-    public MultipartConfigElement multipartConfigElement() {
-        MultipartConfigFactory factory = new MultipartConfigFactory();
+    private static String settingsValue(ConfigSourceContext context) {
+        return new LayeredFactoryConfig(context).get("system.fileUploadLimit");
+    }
 
-        // First check if SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE is explicitly set
-        String springMaxFileSize =
-                java.lang.System.getenv("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE");
-        long uploadLimitBytes = 0;
-
-        if (springMaxFileSize != null && !springMaxFileSize.trim().isEmpty()) {
-            // Parse the Spring property format (e.g., "2000MB")
-            try {
-                DataSize dataSize = DataSize.parse(springMaxFileSize.trim());
-                uploadLimitBytes = dataSize.toBytes();
-                log.info("Using SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: {}", springMaxFileSize);
-            } catch (Exception e) {
-                log.warn(
-                        "Failed to parse SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: {}",
-                        springMaxFileSize,
-                        e);
+    static long resolveLimit(Map<String, String> env, String settingsLimit) {
+        String springMax = env.get("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE");
+        if (springMax != null && !springMax.isBlank()) {
+            long parsed = parseDataSize(springMax.trim());
+            if (parsed > 0) {
+                log.info("Using SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: {}", springMax);
+                return parsed;
             }
+            log.warn("Failed to parse SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: {}", springMax);
+        }
+        long limit = UploadLimitService.parseLimit(fileUploadLimit(env, settingsLimit));
+        if (limit > 0) {
+            log.info("Using fileUploadLimit setting: {} bytes", limit);
+            return limit;
+        }
+        log.info("Using default multipart file upload limit: 2000MB");
+        return DEFAULT_LIMIT;
+    }
+
+    // Mirrors ApplicationProperties.initializeFileUploadLimitFromEnv
+    private static String fileUploadLimit(Map<String, String> env, String settingsLimit) {
+        if (settingsLimit != null && !settingsLimit.isEmpty()) {
+            return settingsLimit;
+        }
+        String limit = env.get("SYSTEMFILEUPLOADLIMIT");
+        if (limit != null && !limit.isBlank()) {
+            return limit.trim();
+        }
+        String maxMb = env.get("SYSTEM_MAXFILESIZE");
+        if (maxMb == null || maxMb.isBlank()) {
+            return null;
+        }
+        try {
+            long mb = Long.parseLong(maxMb.trim());
+            return mb > 0 && mb <= 999 ? mb + "MB" : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** Spring's DataSize format: digits plus optional B/KB/MB/GB/TB, bytes by default. */
+    static long parseDataSize(String text) {
+        Matcher m = DATA_SIZE.matcher(text);
+        if (!m.matches()) {
+            return -1;
+        }
+        long amount;
+        try {
+            amount = Long.parseLong(m.group(1));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+        long unit =
+                switch (m.group(2).toUpperCase(Locale.ROOT)) {
+                    case "", "B" -> 1L;
+                    case "KB" -> 1024L;
+                    case "MB" -> 1024L * 1024;
+                    case "GB" -> 1024L * 1024 * 1024;
+                    case "TB" -> 1024L * 1024 * 1024 * 1024;
+                    default -> -1L;
+                };
+        if (unit < 0) {
+            return -1;
+        }
+        try {
+            return Math.multiplyExact(amount, unit);
+        } catch (ArithmeticException e) {
+            return -1;
+        }
+    }
+
+    private record FixedSource(Map<String, String> values) implements ConfigSource {
+        @Override
+        public Set<String> getPropertyNames() {
+            return values.keySet();
         }
 
-        // If not set via Spring property, use UploadLimitService which reads from
-        // fileUploadLimit (set from SYSTEMFILEUPLOADLIMIT/SYSTEM_MAXFILESIZE or settings.yml)
-        if (uploadLimitBytes == 0) {
-            uploadLimitBytes = uploadLimitService.getUploadLimit();
-            if (uploadLimitBytes > 0) {
-                log.info(
-                        "Using fileUploadLimit setting: {}",
-                        uploadLimitService.getReadableUploadLimit());
-            }
+        @Override
+        public String getValue(String propertyName) {
+            return values.get(propertyName);
         }
 
-        // If still no limit, use default of 2000MB
-        if (uploadLimitBytes == 0) {
-            uploadLimitBytes = 2000L * 1024 * 1024; // 2000MB default
-            log.info("Using default multipart file upload limit: 2000MB");
+        @Override
+        public String getName() {
+            return "stirling-upload-limit";
         }
 
-        // Set max file size and max request size to the same value
-        factory.setMaxFileSize(DataSize.ofBytes(uploadLimitBytes));
-        factory.setMaxRequestSize(DataSize.ofBytes(uploadLimitBytes));
-
-        return factory.createMultipartConfig();
+        @Override
+        public int getOrdinal() {
+            return ORDINAL;
+        }
     }
 }

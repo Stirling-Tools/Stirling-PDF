@@ -1,7 +1,6 @@
 package stirling.software.common.model;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -18,23 +17,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.context.annotation.Bean;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.core.env.ConfigurableEnvironment;
-import org.springframework.core.env.EnumerablePropertySource;
-import org.springframework.core.env.PropertySource;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.EncodedResource;
-import org.springframework.stereotype.Component;
-
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-
-import jakarta.annotation.PostConstruct;
 
 import lombok.Data;
 import lombok.Getter;
@@ -43,8 +27,10 @@ import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.configuration.InstallationPathConfig;
-import stirling.software.common.configuration.YamlPropertySourceFactory;
 import stirling.software.common.constants.JwtConstants;
+import stirling.software.common.io.ClassPathResource;
+import stirling.software.common.io.FileSystemResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.exception.UnsupportedProviderException;
 import stirling.software.common.model.oauth2.GitHubProvider;
 import stirling.software.common.model.oauth2.GoogleProvider;
@@ -55,9 +41,10 @@ import stirling.software.common.util.ValidationUtils;
 
 @Data
 @Slf4j
-@Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
-@ConfigurationProperties(prefix = "")
+/**
+ * Root of {@code settings.yml}. Built and bound once at startup by {@code
+ * ApplicationPropertiesProducer}; admin settings changes mutate this same instance.
+ */
 public class ApplicationProperties {
 
     private Legal legal = new Legal();
@@ -89,7 +76,6 @@ public class ApplicationProperties {
     private SecondLevelCache secondLevelCache = new SecondLevelCache();
     private Policies policies = new Policies();
 
-    @PostConstruct
     public void migrateSsoAutoLoginFromEnvironment() {
         migrateSsoAutoLoginFromEnvironment(java.lang.System.getenv());
     }
@@ -108,49 +94,10 @@ public class ApplicationProperties {
         }
     }
 
-    @Bean
-    public PropertySource<?> dynamicYamlPropertySource(ConfigurableEnvironment environment)
-            throws IOException {
-        String configPath = InstallationPathConfig.getSettingsPath();
-        log.debug("Attempting to load settings from: {}", configPath);
-
-        File file = new File(configPath);
-        if (!file.exists()) {
-            log.error("Warning: Settings file does not exist at: {}", configPath);
-        }
-
-        Resource resource = new FileSystemResource(configPath);
-        if (!resource.exists()) {
-            throw new FileNotFoundException("Settings file not found at: " + configPath);
-        }
-
-        EncodedResource encodedResource = new EncodedResource(resource);
-        PropertySource<?> propertySource =
-                new YamlPropertySourceFactory().createPropertySource(null, encodedResource);
-
-        boolean saasActive = Arrays.asList(environment.getActiveProfiles()).contains("saas");
-        if (saasActive) {
-            // Saas-pinned values in application-saas.properties must beat settings.yml.
-            environment.getPropertySources().addLast(propertySource);
-        } else {
-            environment.getPropertySources().addFirst(propertySource);
-        }
-
-        // Names only: values include secrets such as security.scimToken.
-        log.debug(
-                "Loaded property keys: {}",
-                propertySource instanceof EnumerablePropertySource<?> keys
-                        ? Arrays.toString(keys.getPropertyNames())
-                        : propertySource.getName());
-
-        return propertySource;
-    }
-
     /**
      * Initialize fileUploadLimit from environment variables if not set in settings.yml. Supports
      * SYSTEMFILEUPLOADLIMIT (format: "100MB") and SYSTEM_MAXFILESIZE (format: "100" in MB).
      */
-    @PostConstruct
     public void initializeFileUploadLimitFromEnv() {
         // Only override if fileUploadLimit is not already set in settings.yml
         if (system.getFileUploadLimit() == null || system.getFileUploadLimit().isEmpty()) {

@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.*;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
 
 @DisplayName("EditTableOfContentsRequest")
 class EditTableOfContentsRequestTest {
@@ -16,7 +17,7 @@ class EditTableOfContentsRequestTest {
         req.setBookmarkData("[{\"title\":\"Chapter 1\"}]");
         req.setReplaceExisting(true);
         req.setFileId("file-1");
-        req.setFileInput(new MockMultipartFile("f", new byte[] {1}));
+        req.setFileInput(new InMemoryMultipartFile("f", new byte[] {1}));
 
         assertThat(req.getBookmarkData()).isEqualTo("[{\"title\":\"Chapter 1\"}]");
         assertThat(req.getReplaceExisting()).isTrue();

@@ -32,11 +32,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.model.api.ai.Verdict;
 
 import tools.jackson.databind.ObjectMapper;
@@ -76,7 +76,8 @@ class MathAuditorOrchestratorTest {
                         pdfDocumentFactory,
                         pdfContentExtractor,
                         objectMapper,
-                        userService);
+                        stirling.software.proprietary.testsupport.forkc.TestBeans.instance(
+                                UserServiceInterface.class, userService));
     }
 
     // ------------------------------------------------------------------
@@ -98,7 +99,7 @@ class MathAuditorOrchestratorTest {
             }
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             doc.save(baos);
-            return new MockMultipartFile(
+            return new InMemoryMultipartFile(
                     "file", "ledger.pdf", "application/pdf", baos.toByteArray());
         }
     }

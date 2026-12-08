@@ -26,9 +26,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataIntegrityViolationException;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.data.DataIntegrityViolationException;
 import stirling.software.proprietary.model.ToolChainStat;
 import stirling.software.proprietary.model.ToolUsageStat;
 import stirling.software.proprietary.repository.ToolChainStatRepository;

@@ -3,10 +3,10 @@ package stirling.software.proprietary.accountlink;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpServletRequest;
 
 import stirling.software.common.service.InternalApiClient;
 import stirling.software.proprietary.billing.BillingCategory;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
 
 class BillableOperationClassifierTest {
 

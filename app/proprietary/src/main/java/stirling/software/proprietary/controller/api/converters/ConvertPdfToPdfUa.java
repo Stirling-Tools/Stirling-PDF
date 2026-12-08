@@ -6,27 +6,31 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.multipart.MultipartFile;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.github.pixee.security.Filenames;
-import io.swagger.v3.oas.annotations.Operation;
+
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.annotations.AutoJobPostMapping;
-import stirling.software.common.annotations.api.ConvertApi;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.model.api.converters.PdfToPdfUaRequest;
 import stirling.software.proprietary.model.api.ua.PdfUaConversionOutcome;
 import stirling.software.proprietary.pdf.ua.PdfUaProfile;
@@ -34,7 +38,21 @@ import stirling.software.proprietary.pdf.ua.TaggingOptions;
 import stirling.software.proprietary.service.ua.PdfUaConversionService;
 
 /** Converts a PDF to PDF/UA; response headers say whether the result actually conforms. */
-@ConvertApi
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/convert")
+@Tag(
+        name = "Convert",
+        description =
+                """
+                Convert PDFs to and from other formats (Word, images, HTML, Markdown, PDF/A, CBZ/CBR, EML, etc.).
+
+                Typical uses:
+                • Turn PDFs into Word or text for editing
+                • Convert office files, images, HTML, or email (EML) into PDFs
+                • Create PDF/A for long-term archiving
+                • Export PDFs as images, HTML, CSV, or Markdown for search, analysis, or reuse
+                """)
 @Slf4j
 @RequiredArgsConstructor
 public class ConvertPdfToPdfUa {
@@ -50,10 +68,10 @@ public class ConvertPdfToPdfUa {
     private final PdfUaConversionService conversionService;
     private final TempFileManager tempFileManager;
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/pdf/ua",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+    @POST
+    @Path("/pdf/ua")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.LARGE_WEIGHT)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
             summary = "Make a PDF accessible for screen readers (tagged PDF/UA-1 or PDF/UA-2)",
@@ -62,7 +80,7 @@ public class ConvertPdfToPdfUa {
                             + " fonts, then validates. PDF/UA is declared only if validation passes"
                             + " (see the X-Stirling-UA-Declared header). Figures without alt text"
                             + " block it unless altText is given or figurePolicy=mark-decorative.")
-    public ResponseEntity<Resource> pdfToPdfUa(@ModelAttribute PdfToPdfUaRequest request)
+    public ResponseEntity<Resource> pdfToPdfUa(@BeanParam PdfToPdfUaRequest request)
             throws IOException {
 
         MultipartFile input = request.getFileInput();

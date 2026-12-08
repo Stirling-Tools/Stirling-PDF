@@ -28,7 +28,7 @@ class TeamMembershipServiceTest {
 
     @Mock private TeamMembershipRepository membershipRepository;
     @Mock private TeamRepository teamRepository;
-    @Mock private org.springframework.core.env.Environment environment;
+    @Mock private stirling.software.common.configuration.Environment environment;
 
     @InjectMocks private TeamMembershipService service;
 

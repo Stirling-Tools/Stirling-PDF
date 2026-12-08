@@ -25,17 +25,17 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.FlattenRequest;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class FlattenControllerTest {
@@ -72,7 +72,7 @@ class FlattenControllerTest {
                         });
     }
 
-    private MockMultipartFile createPdf() throws IOException {
+    private InMemoryMultipartFile createPdf() throws IOException {
         Path path = tempDir.resolve("test.pdf");
         try (PDDocument doc = new PDDocument()) {
             PDPage page = new PDPage(PDRectangle.LETTER);
@@ -86,13 +86,13 @@ class FlattenControllerTest {
             }
             doc.save(path.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, Files.readAllBytes(path));
     }
 
     @Test
     void flatten_formsOnly_withAcroForm() throws Exception {
-        MockMultipartFile file = createPdf();
+        InMemoryMultipartFile file = createPdf();
         FlattenRequest request = new FlattenRequest();
         request.setFileInput(file);
         request.setFlattenOnlyForms(true);
@@ -108,7 +108,7 @@ class FlattenControllerTest {
 
     @Test
     void flatten_formsOnly_noAcroForm() throws Exception {
-        MockMultipartFile file = createPdf();
+        InMemoryMultipartFile file = createPdf();
         FlattenRequest request = new FlattenRequest();
         request.setFileInput(file);
         request.setFlattenOnlyForms(true);
@@ -128,7 +128,7 @@ class FlattenControllerTest {
 
     @Test
     void flatten_formsOnly_withEmptyAcroForm() throws Exception {
-        MockMultipartFile file = createPdf();
+        InMemoryMultipartFile file = createPdf();
         FlattenRequest request = new FlattenRequest();
         request.setFileInput(file);
         request.setFlattenOnlyForms(true);
@@ -148,7 +148,7 @@ class FlattenControllerTest {
 
     @Test
     void flatten_ioException() throws Exception {
-        MockMultipartFile file = createPdf();
+        InMemoryMultipartFile file = createPdf();
         FlattenRequest request = new FlattenRequest();
         request.setFileInput(file);
         request.setFlattenOnlyForms(true);
@@ -160,7 +160,7 @@ class FlattenControllerTest {
 
     @Test
     void flatten_formsOnlyNull_treatedAsFalse() throws Exception {
-        MockMultipartFile file = createPdf();
+        InMemoryMultipartFile file = createPdf();
         FlattenRequest request = new FlattenRequest();
         request.setFileInput(file);
         request.setFlattenOnlyForms(null);
@@ -180,7 +180,7 @@ class FlattenControllerTest {
 
     @Test
     void flatten_formsOnlyFalse_fullFlatten() throws Exception {
-        MockMultipartFile file = createPdf();
+        InMemoryMultipartFile file = createPdf();
         FlattenRequest request = new FlattenRequest();
         request.setFileInput(file);
         request.setFlattenOnlyForms(false);
@@ -197,7 +197,7 @@ class FlattenControllerTest {
 
     @Test
     void flatten_fullFlatten_withCustomDpi() throws Exception {
-        MockMultipartFile file = createPdf();
+        InMemoryMultipartFile file = createPdf();
         FlattenRequest request = new FlattenRequest();
         request.setFileInput(file);
         request.setFlattenOnlyForms(false);
@@ -215,7 +215,7 @@ class FlattenControllerTest {
 
     @Test
     void flatten_fullFlatten_lowDpiClampedTo72() throws Exception {
-        MockMultipartFile file = createPdf();
+        InMemoryMultipartFile file = createPdf();
         FlattenRequest request = new FlattenRequest();
         request.setFileInput(file);
         request.setFlattenOnlyForms(false);

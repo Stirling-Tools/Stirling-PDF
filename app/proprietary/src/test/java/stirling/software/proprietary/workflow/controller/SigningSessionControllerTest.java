@@ -8,6 +8,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.forka.AsUser.as;
 
 import java.security.Principal;
 import java.util.ArrayList;
@@ -23,12 +24,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.workflow.dto.CertificateInfo;
@@ -90,45 +91,48 @@ class SigningSessionControllerTest {
 
         @Test
         void listSessions_unauthenticated() {
-            assertThat(controller.listSessions(null).getStatusCode())
+            assertThat(as(null, () -> controller.listSessions()).getStatusCode())
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
         @Test
         void getSession_unauthenticated() {
-            assertThat(controller.getSession("s1", null).getStatusCode())
+            assertThat(as(null, () -> controller.getSession("s1")).getStatusCode())
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
         @Test
         void deleteSession_unauthenticated() {
-            assertThat(controller.deleteSession("s1", null).getStatusCode())
+            assertThat(as(null, () -> controller.deleteSession("s1")).getStatusCode())
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
         @Test
         void addParticipants_unauthenticated() {
-            assertThat(controller.addParticipants("s1", List.of(), null).getStatusCode())
+            assertThat(as(null, () -> controller.addParticipants("s1", List.of())).getStatusCode())
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
         @Test
         void getSessionPdf_unauthenticated() {
-            assertThat(controller.getSessionPdf("s1", null).getStatusCode())
+            assertThat(as(null, () -> controller.getSessionPdf("s1")).getStatusCode())
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
         @Test
         void listSignRequests_unauthenticated() {
-            assertThat(controller.listSignRequests(null).getStatusCode())
+            assertThat(as(null, () -> controller.listSignRequests()).getStatusCode())
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
         @Test
         void validateCertificate_unauthenticated() {
             assertThat(
-                            controller
-                                    .validateCertificate("P12", "pw", null, null, null, null, null)
+                            as(
+                                            null,
+                                            () ->
+                                                    controller.validateCertificate(
+                                                            "P12", "pw", null, null, null, null))
                                     .getStatusCode())
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
@@ -146,7 +150,7 @@ class SigningSessionControllerTest {
         when(workflowSessionService.listUserSessions(owner))
                 .thenReturn(List.of(ownedSession("s1", owner)));
 
-        ResponseEntity<?> response = controller.listSessions(principal("alice"));
+        ResponseEntity<?> response = as(principal("alice"), () -> controller.listSessions());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat((List<?>) response.getBody()).hasSize(1);
@@ -159,7 +163,7 @@ class SigningSessionControllerTest {
         when(workflowSessionService.listUserSessions(any()))
                 .thenThrow(new RuntimeException("db down"));
 
-        ResponseEntity<?> response = controller.listSessions(principal("alice"));
+        ResponseEntity<?> response = as(principal("alice"), () -> controller.listSessions());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
@@ -176,8 +180,11 @@ class SigningSessionControllerTest {
         void unauthenticated_returns401() throws Exception {
             MultipartFile file = mock(MultipartFile.class);
             assertThat(
-                            controller
-                                    .createSession(file, new WorkflowCreationRequest(), null)
+                            as(
+                                            null,
+                                            () ->
+                                                    controller.createSession(
+                                                            file, new WorkflowCreationRequest()))
                                     .getStatusCode())
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
@@ -186,7 +193,7 @@ class SigningSessionControllerTest {
         void success_returnsOk() throws Exception {
             User owner = user("alice");
             MultipartFile file =
-                    new MockMultipartFile("file", "d.pdf", "application/pdf", new byte[] {1});
+                    new InMemoryMultipartFile("file", "d.pdf", "application/pdf", new byte[] {1});
             WorkflowCreationRequest request = new WorkflowCreationRequest();
             WorkflowSession session = ownedSession("s1", owner);
             when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(owner));
@@ -194,7 +201,7 @@ class SigningSessionControllerTest {
                     .thenReturn(session);
 
             ResponseEntity<?> response =
-                    controller.createSession(file, request, principal("alice"));
+                    as(principal("alice"), () -> controller.createSession(file, request));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         }
@@ -203,14 +210,14 @@ class SigningSessionControllerTest {
         void serviceError_returns400() throws Exception {
             User owner = user("alice");
             MultipartFile file =
-                    new MockMultipartFile("file", "d.pdf", "application/pdf", new byte[] {1});
+                    new InMemoryMultipartFile("file", "d.pdf", "application/pdf", new byte[] {1});
             WorkflowCreationRequest request = new WorkflowCreationRequest();
             when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(owner));
             when(workflowSessionService.createSession(any(), any(), any()))
                     .thenThrow(new RuntimeException("bad"));
 
             ResponseEntity<?> response =
-                    controller.createSession(file, request, principal("alice"));
+                    as(principal("alice"), () -> controller.createSession(file, request));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
@@ -231,7 +238,7 @@ class SigningSessionControllerTest {
             when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(owner));
             when(workflowSessionService.getSessionForOwner("s1", owner)).thenReturn(session);
 
-            ResponseEntity<?> response = controller.getSession("s1", principal("alice"));
+            ResponseEntity<?> response = as(principal("alice"), () -> controller.getSession("s1"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         }
@@ -243,7 +250,7 @@ class SigningSessionControllerTest {
             when(workflowSessionService.getSessionForOwner("s1", owner))
                     .thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "nope"));
 
-            ResponseEntity<?> response = controller.getSession("s1", principal("alice"));
+            ResponseEntity<?> response = as(principal("alice"), () -> controller.getSession("s1"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         }
@@ -262,7 +269,8 @@ class SigningSessionControllerTest {
             User owner = user("alice");
             when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(owner));
 
-            ResponseEntity<?> response = controller.deleteSession("s1", principal("alice"));
+            ResponseEntity<?> response =
+                    as(principal("alice"), () -> controller.deleteSession("s1"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
             verify(workflowSessionService).deleteSession("s1", owner);
@@ -276,7 +284,8 @@ class SigningSessionControllerTest {
                     .when(workflowSessionService)
                     .deleteSession("s1", owner);
 
-            ResponseEntity<?> response = controller.deleteSession("s1", principal("alice"));
+            ResponseEntity<?> response =
+                    as(principal("alice"), () -> controller.deleteSession("s1"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(response.getBody()).isEqualTo("finalized");
@@ -290,7 +299,8 @@ class SigningSessionControllerTest {
                     .when(workflowSessionService)
                     .deleteSession("s1", owner);
 
-            ResponseEntity<?> response = controller.deleteSession("s1", principal("alice"));
+            ResponseEntity<?> response =
+                    as(principal("alice"), () -> controller.deleteSession("s1"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
             assertThat(response.getBody()).isEqualTo("Not authorized");
@@ -311,7 +321,7 @@ class SigningSessionControllerTest {
                 .thenReturn(session);
 
         ResponseEntity<?> response =
-                controller.addParticipants("s1", List.of(), principal("alice"));
+                as(principal("alice"), () -> controller.addParticipants("s1", List.of()));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         verify(workflowSessionService).addParticipants(eq("s1"), any(), eq(owner));
@@ -323,7 +333,8 @@ class SigningSessionControllerTest {
         User owner = user("alice");
         when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(owner));
 
-        ResponseEntity<?> response = controller.removeParticipant("s1", 5L, principal("alice"));
+        ResponseEntity<?> response =
+                as(principal("alice"), () -> controller.removeParticipant("s1", 5L));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         verify(workflowSessionService).removeParticipant("s1", 5L, owner);
@@ -332,7 +343,7 @@ class SigningSessionControllerTest {
     @Test
     @DisplayName("removeParticipant unauthenticated returns 401")
     void removeParticipant_unauthenticated() {
-        assertThat(controller.removeParticipant("s1", 5L, null).getStatusCode())
+        assertThat(as(null, () -> controller.removeParticipant("s1", 5L)).getStatusCode())
                 .isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
@@ -345,7 +356,9 @@ class SigningSessionControllerTest {
                 .when(workflowSessionService)
                 .removeParticipant("s1", 5L, owner);
 
-        assertThat(controller.removeParticipant("s1", 5L, principal("alice")).getStatusCode())
+        assertThat(
+                        as(principal("alice"), () -> controller.removeParticipant("s1", 5L))
+                                .getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
     }
 
@@ -362,7 +375,8 @@ class SigningSessionControllerTest {
         when(workflowSessionService.getSessionForOwner("s1", owner)).thenReturn(session);
         when(workflowSessionService.getOriginalFile("s1")).thenReturn(new byte[] {1, 2});
 
-        ResponseEntity<byte[]> response = controller.getSessionPdf("s1", principal("alice"));
+        ResponseEntity<byte[]> response =
+                as(principal("alice"), () -> controller.getSessionPdf("s1"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).containsExactly(1, 2);
@@ -376,7 +390,7 @@ class SigningSessionControllerTest {
         when(workflowSessionService.getSessionForOwner("s1", owner))
                 .thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "nope"));
 
-        assertThat(controller.getSessionPdf("s1", principal("alice")).getStatusCode())
+        assertThat(as(principal("alice"), () -> controller.getSessionPdf("s1")).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
     }
 
@@ -390,7 +404,7 @@ class SigningSessionControllerTest {
 
         @Test
         void unauthenticated_returns401() throws Exception {
-            assertThat(controller.finalizeSession("s1", null).getStatusCode())
+            assertThat(as(null, () -> controller.finalizeSession("s1")).getStatusCode())
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
@@ -404,7 +418,8 @@ class SigningSessionControllerTest {
                             new SigningSessionFinalizationService.FinalizedDocument(
                                     new byte[] {2, 3}, "signed.pdf"));
 
-            ResponseEntity<byte[]> response = controller.finalizeSession("s1", principal("alice"));
+            ResponseEntity<byte[]> response =
+                    as(principal("alice"), () -> controller.finalizeSession("s1"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).containsExactly(2, 3);
@@ -417,7 +432,9 @@ class SigningSessionControllerTest {
             when(signingSessionFinalizationService.finalizeSession("s1", owner))
                     .thenThrow(new RuntimeException("boom"));
 
-            assertThat(controller.finalizeSession("s1", principal("alice")).getStatusCode())
+            assertThat(
+                            as(principal("alice"), () -> controller.finalizeSession("s1"))
+                                    .getStatusCode())
                     .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -432,7 +449,7 @@ class SigningSessionControllerTest {
 
         @Test
         void unauthenticated_returns401() {
-            assertThat(controller.getSignedPdf("s1", null).getStatusCode())
+            assertThat(as(null, () -> controller.getSignedPdf("s1")).getStatusCode())
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
@@ -442,7 +459,7 @@ class SigningSessionControllerTest {
             when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(owner));
             when(workflowSessionService.getProcessedFile("s1", owner)).thenReturn(null);
 
-            assertThat(controller.getSignedPdf("s1", principal("alice")).getStatusCode())
+            assertThat(as(principal("alice"), () -> controller.getSignedPdf("s1")).getStatusCode())
                     .isEqualTo(HttpStatus.NOT_FOUND);
         }
 
@@ -454,7 +471,8 @@ class SigningSessionControllerTest {
             when(workflowSessionService.getProcessedFile("s1", owner)).thenReturn(new byte[] {3});
             when(workflowSessionService.getSessionForOwner("s1", owner)).thenReturn(session);
 
-            ResponseEntity<byte[]> response = controller.getSignedPdf("s1", principal("alice"));
+            ResponseEntity<byte[]> response =
+                    as(principal("alice"), () -> controller.getSignedPdf("s1"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).containsExactly(3);
@@ -472,7 +490,7 @@ class SigningSessionControllerTest {
         when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(user));
         when(workflowSessionService.listSignRequests(user)).thenReturn(List.of());
 
-        ResponseEntity<?> response = controller.listSignRequests(principal("alice"));
+        ResponseEntity<?> response = as(principal("alice"), () -> controller.listSignRequests());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
@@ -485,7 +503,8 @@ class SigningSessionControllerTest {
         when(workflowSessionService.getSignRequestDetail("s1", user))
                 .thenReturn(new stirling.software.proprietary.workflow.dto.SignRequestDetailDTO());
 
-        ResponseEntity<?> response = controller.getSignRequestDetail("s1", principal("alice"));
+        ResponseEntity<?> response =
+                as(principal("alice"), () -> controller.getSignRequestDetail("s1"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
@@ -498,7 +517,9 @@ class SigningSessionControllerTest {
         when(workflowSessionService.getSignRequestDetail("s1", user))
                 .thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "x"));
 
-        assertThat(controller.getSignRequestDetail("s1", principal("alice")).getStatusCode())
+        assertThat(
+                        as(principal("alice"), () -> controller.getSignRequestDetail("s1"))
+                                .getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
     }
 
@@ -510,7 +531,7 @@ class SigningSessionControllerTest {
         when(workflowSessionService.getSignRequestDocument("s1", user)).thenReturn(new byte[] {9});
 
         ResponseEntity<byte[]> response =
-                controller.getSignRequestDocument("s1", principal("alice"));
+                as(principal("alice"), () -> controller.getSignRequestDocument("s1"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
@@ -529,7 +550,8 @@ class SigningSessionControllerTest {
             when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(user));
             var request = new stirling.software.proprietary.workflow.dto.SignDocumentRequest();
 
-            ResponseEntity<?> response = controller.signDocument("s1", request, principal("alice"));
+            ResponseEntity<?> response =
+                    as(principal("alice"), () -> controller.signDocument("s1", request));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
             verify(workflowSessionService).signDocument("s1", user, request);
@@ -544,7 +566,8 @@ class SigningSessionControllerTest {
                     .when(workflowSessionService)
                     .signDocument(anyString(), any(), any());
 
-            ResponseEntity<?> response = controller.signDocument("s1", request, principal("alice"));
+            ResponseEntity<?> response =
+                    as(principal("alice"), () -> controller.signDocument("s1", request));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
@@ -558,7 +581,8 @@ class SigningSessionControllerTest {
                     .when(workflowSessionService)
                     .signDocument(anyString(), any(), any());
 
-            ResponseEntity<?> response = controller.signDocument("s1", request, principal("alice"));
+            ResponseEntity<?> response =
+                    as(principal("alice"), () -> controller.signDocument("s1", request));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         }
@@ -574,7 +598,8 @@ class SigningSessionControllerTest {
         User user = user("alice");
         when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(user));
 
-        ResponseEntity<?> response = controller.declineSignRequest("s1", principal("alice"));
+        ResponseEntity<?> response =
+                as(principal("alice"), () -> controller.declineSignRequest("s1"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         verify(workflowSessionService).declineSignRequest("s1", user);
@@ -590,7 +615,7 @@ class SigningSessionControllerTest {
                 .declineSignRequest("s1", user);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(
-                        () -> controller.declineSignRequest("s1", principal("alice")))
+                        () -> as(principal("alice"), () -> controller.declineSignRequest("s1")))
                 .isInstanceOf(ResponseStatusException.class)
                 .extracting(e -> ((ResponseStatusException) e).getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
@@ -606,7 +631,7 @@ class SigningSessionControllerTest {
         when(userService.findByUsernameIgnoreCase("ghost")).thenReturn(Optional.empty());
 
         // getCurrentUser throws 401 inside the try, caught and remapped to 500 by listSignRequests
-        ResponseEntity<?> response = controller.listSignRequests(principal("ghost"));
+        ResponseEntity<?> response = as(principal("ghost"), () -> controller.listSignRequests());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
@@ -626,14 +651,11 @@ class SigningSessionControllerTest {
 
             org.assertj.core.api.Assertions.assertThatThrownBy(
                             () ->
-                                    controller.validateCertificate(
-                                            "P12",
-                                            "pw",
-                                            null,
-                                            null,
-                                            null,
-                                            null,
-                                            principal("alice")))
+                                    as(
+                                            principal("alice"),
+                                            () ->
+                                                    controller.validateCertificate(
+                                                            "P12", "pw", null, null, null, null)))
                     .isInstanceOf(ResponseStatusException.class)
                     .extracting(e -> ((ResponseStatusException) e).getStatusCode())
                     .isEqualTo(HttpStatus.BAD_REQUEST);
@@ -647,8 +669,11 @@ class SigningSessionControllerTest {
                     .thenReturn(null);
 
             ResponseEntity<?> response =
-                    controller.validateCertificate(
-                            "SERVER", null, null, null, null, null, principal("alice"));
+                    as(
+                            principal("alice"),
+                            () ->
+                                    controller.validateCertificate(
+                                            "SERVER", null, null, null, null, null));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         }
@@ -657,8 +682,8 @@ class SigningSessionControllerTest {
         void validP12_returnsCertInfo() {
             User user = user("alice");
             when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(user));
-            MockMultipartFile p12 =
-                    new MockMultipartFile(
+            InMemoryMultipartFile p12 =
+                    new InMemoryMultipartFile(
                             "p12File", "c.p12", "application/octet-stream", new byte[] {1});
             CertificateInfo info =
                     new CertificateInfo(
@@ -668,8 +693,11 @@ class SigningSessionControllerTest {
 
             ResponseEntity<stirling.software.proprietary.workflow.dto.CertificateValidationResponse>
                     response =
-                            controller.validateCertificate(
-                                    "P12", "pw", p12, null, null, null, principal("alice"));
+                            as(
+                                    principal("alice"),
+                                    () ->
+                                            controller.validateCertificate(
+                                                    "P12", "pw", p12, null, null, null));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().valid()).isTrue();
@@ -680,16 +708,19 @@ class SigningSessionControllerTest {
         void validatorThrows_returnsValidFalse() {
             User user = user("alice");
             when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(user));
-            MockMultipartFile p12 =
-                    new MockMultipartFile(
+            InMemoryMultipartFile p12 =
+                    new InMemoryMultipartFile(
                             "p12File", "c.p12", "application/octet-stream", new byte[] {1});
             when(certificateSubmissionValidator.validateAndExtractInfo(any(), any(), any()))
                     .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "bad password"));
 
             ResponseEntity<stirling.software.proprietary.workflow.dto.CertificateValidationResponse>
                     response =
-                            controller.validateCertificate(
-                                    "P12", "wrong", p12, null, null, null, principal("alice"));
+                            as(
+                                    principal("alice"),
+                                    () ->
+                                            controller.validateCertificate(
+                                                    "P12", "wrong", p12, null, null, null));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().valid()).isFalse();

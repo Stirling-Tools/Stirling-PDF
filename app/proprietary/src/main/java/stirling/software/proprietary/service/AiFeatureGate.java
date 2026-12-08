@@ -1,19 +1,19 @@
 package stirling.software.proprietary.service;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.AiEngine.Features;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 
 /**
  * Central gate for the AI feature switches ({@code aiEngine.features.*}); each {@code require*}
  * throws 503 when the engine is disabled or the capability is off.
  */
-@Component
+@ApplicationScoped
 @RequiredArgsConstructor
 public class AiFeatureGate {
 

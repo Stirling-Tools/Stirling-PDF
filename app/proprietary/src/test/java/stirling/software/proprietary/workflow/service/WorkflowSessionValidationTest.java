@@ -13,11 +13,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.provider.StorageProvider;
@@ -103,8 +103,8 @@ class WorkflowSessionValidationTest {
         verifyNoInteractions(workflowParticipantRepository);
     }
 
-    private MockMultipartFile invalidPdf() {
-        return new MockMultipartFile(
+    private InMemoryMultipartFile invalidPdf() {
+        return new InMemoryMultipartFile(
                 "file", "renamed.pdf", "application/pdf", "not a PDF".getBytes());
     }
 }

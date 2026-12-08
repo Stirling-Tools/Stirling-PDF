@@ -11,16 +11,16 @@ import org.opensaml.saml.saml2.core.Assertion;
 import org.opensaml.saml.saml2.core.Attribute;
 import org.opensaml.saml.saml2.core.AttributeStatement;
 import org.opensaml.saml.saml2.core.AuthnStatement;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.convert.converter.Converter;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.saml2.provider.service.authentication.OpenSaml5AuthenticationProvider.ResponseToken;
-import org.springframework.security.saml2.provider.service.authentication.Saml2Authentication;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.util.Converter;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.security.saml2.sp.OpenSaml5AuthenticationProvider.ResponseToken;
+import stirling.software.proprietary.security.saml2.sp.Saml2Authentication;
 import stirling.software.proprietary.security.service.UserService;
 
 @Slf4j

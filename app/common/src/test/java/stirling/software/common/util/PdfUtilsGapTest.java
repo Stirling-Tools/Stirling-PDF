@@ -25,11 +25,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 /**
  * Additional unit tests for {@link PdfUtils} targeting methods not exercised by {@code
@@ -299,8 +299,8 @@ class PdfUtilsGapTest {
         @Test
         @DisplayName("single PNG image becomes a one-page PDF")
         void singlePngImage() throws IOException {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "file",
                             "image.png",
                             MediaType.IMAGE_PNG_VALUE,
@@ -317,8 +317,8 @@ class PdfUtilsGapTest {
         @Test
         @DisplayName("JPEG image uses the lossy factory path and produces a PDF")
         void jpegImage() throws IOException {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "file",
                             "image.jpg",
                             MediaType.IMAGE_JPEG_VALUE,
@@ -335,8 +335,8 @@ class PdfUtilsGapTest {
         @Test
         @DisplayName("fitDocumentToImage sizes the page to the image")
         void fitDocumentToImage() throws IOException {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "file",
                             "image.png",
                             MediaType.IMAGE_PNG_VALUE,
@@ -354,8 +354,8 @@ class PdfUtilsGapTest {
         @Test
         @DisplayName("fitDocumentToPage sizes the page to the image and non-empty PDF")
         void fitDocumentToPage() throws IOException {
-            MockMultipartFile file =
-                    new MockMultipartFile(
+            InMemoryMultipartFile file =
+                    new InMemoryMultipartFile(
                             "file",
                             "image.png",
                             MediaType.IMAGE_PNG_VALUE,
@@ -374,14 +374,14 @@ class PdfUtilsGapTest {
         @Test
         @DisplayName("multiple images become multiple pages")
         void multipleImages() throws IOException {
-            MockMultipartFile a =
-                    new MockMultipartFile(
+            InMemoryMultipartFile a =
+                    new InMemoryMultipartFile(
                             "file",
                             "a.png",
                             MediaType.IMAGE_PNG_VALUE,
                             imageBytes("png", Color.RED));
-            MockMultipartFile b =
-                    new MockMultipartFile(
+            InMemoryMultipartFile b =
+                    new InMemoryMultipartFile(
                             "file",
                             "b.png",
                             MediaType.IMAGE_PNG_VALUE,

@@ -4,16 +4,15 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 
+import stirling.software.common.configuration.Environment;
 import stirling.software.proprietary.security.repository.OrgOwnerRepository;
 
 class OrgOwnerSaasIsolationTest {
     @Test
     void everySharedEntryPointIsInertOnSaas() {
         Environment env = mock(Environment.class);
-        when(env.acceptsProfiles(any(Profiles.class))).thenReturn(true);
+        when(env.acceptsProfiles("saas")).thenReturn(true);
         OrgOwnerRepository repository = mock(OrgOwnerRepository.class);
         OrgOwnerService service =
                 new OrgOwnerService(repository, null, null, env, null, null, null, null);

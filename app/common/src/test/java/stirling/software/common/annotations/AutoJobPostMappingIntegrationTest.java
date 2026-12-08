@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -17,10 +18,10 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
-import org.aspectj.lang.ProceedingJoinPoint;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,22 +30,23 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
-import org.springframework.http.ResponseEntity;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.interceptor.InvocationContext;
 import jakarta.servlet.http.HttpServletRequest;
 
-import stirling.software.common.aop.AutoJobAspect;
+import stirling.software.common.aop.AutoJobInterceptor;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.JobExecutorService;
 import stirling.software.common.service.JobOwnershipService;
+import stirling.software.common.test.Instances;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class AutoJobPostMappingIntegrationTest {
 
-    private AutoJobAspect autoJobAspect;
+    private AutoJobInterceptor autoJobAspect;
 
     @Mock private JobExecutorService jobExecutorService;
 
@@ -53,11 +55,15 @@ class AutoJobPostMappingIntegrationTest {
     @Mock private FileStorage fileStorage;
 
     @BeforeEach
-    void setUp() {
-        autoJobAspect = new AutoJobAspect(jobExecutorService, request, fileStorage);
+    void setUp() throws Exception {
+        autoJobAspect =
+                new AutoJobInterceptor(jobExecutorService, request, fileStorage, Instances.empty());
+        // An unannotated method makes the interceptor read the binding instead
+        lenient().when(joinPoint.getMethod()).thenReturn(Object.class.getMethod("toString"));
+        lenient().when(joinPoint.getInterceptorBindings()).thenReturn(Set.of(autoJobPostMapping));
     }
 
-    @Mock private ProceedingJoinPoint joinPoint;
+    @Mock private InvocationContext joinPoint;
 
     @Mock private AutoJobPostMapping autoJobPostMapping;
 
@@ -78,7 +84,7 @@ class AutoJobPostMappingIntegrationTest {
         pdfFile.setFileId("test-file-id");
         Object[] args = {pdfFile};
 
-        when(joinPoint.getArgs()).thenReturn(args);
+        when(joinPoint.getParameters()).thenReturn(args);
         when(request.getParameter("async")).thenReturn("true");
         when(autoJobPostMapping.timeout()).thenReturn(60000L);
         when(autoJobPostMapping.retryCount()).thenReturn(3);
@@ -97,7 +103,7 @@ class AutoJobPostMappingIntegrationTest {
                 .thenReturn(ResponseEntity.ok("success"));
 
         // When
-        Object result = autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping);
+        Object result = autoJobAspect.wrapWithJobExecution(joinPoint);
 
         // Then
         assertEquals(ResponseEntity.ok("success"), result);
@@ -126,7 +132,7 @@ class AutoJobPostMappingIntegrationTest {
     void syncFileIdInputReadsStoredFileWithoutCopy() throws Throwable {
         PDFFile pdfFile = new PDFFile();
         pdfFile.setFileId("test-file-id");
-        when(joinPoint.getArgs()).thenReturn(new Object[] {pdfFile});
+        when(joinPoint.getParameters()).thenReturn(new Object[] {pdfFile});
         when(request.getParameter("async")).thenReturn("false");
         when(autoJobPostMapping.retryCount()).thenReturn(1);
         MultipartFile stored = mock(MultipartFile.class);
@@ -135,7 +141,7 @@ class AutoJobPostMappingIntegrationTest {
                         anyBoolean(), any(Supplier.class), anyLong(), anyBoolean(), anyInt()))
                 .thenReturn(ResponseEntity.ok("success"));
 
-        autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping);
+        autoJobAspect.wrapWithJobExecution(joinPoint);
 
         assertSame(stored, pdfFile.getFileInput());
         verify(fileStorage, never()).storeFile(any(MultipartFile.class));
@@ -147,7 +153,7 @@ class AutoJobPostMappingIntegrationTest {
         input.setFileId("source-id");
         MultipartFile source = mock(MultipartFile.class);
         IOException failure = new IOException("copy retrieval failed");
-        when(joinPoint.getArgs()).thenReturn(new Object[] {input});
+        when(joinPoint.getParameters()).thenReturn(new Object[] {input});
         when(request.getParameter("async")).thenReturn("true");
         when(fileStorage.retrieveFile("source-id")).thenReturn(source);
         when(fileStorage.storeFile(source)).thenReturn("copy-id");
@@ -157,7 +163,7 @@ class AutoJobPostMappingIntegrationTest {
         RuntimeException result =
                 assertThrows(
                         RuntimeException.class,
-                        () -> autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping));
+                        () -> autoJobAspect.wrapWithJobExecution(joinPoint));
 
         assertSame(failure, result.getCause());
         verify(fileStorage).deleteFileAsSystem("copy-id");
@@ -171,7 +177,7 @@ class AutoJobPostMappingIntegrationTest {
         input.setFileId("source-id");
         MultipartFile source = mock(MultipartFile.class);
         IOException failure = new IOException("copy retrieval failed");
-        when(joinPoint.getArgs()).thenReturn(new Object[] {input});
+        when(joinPoint.getParameters()).thenReturn(new Object[] {input});
         when(request.getParameter("async")).thenReturn("true");
         when(fileStorage.retrieveFile("source-id")).thenReturn(source);
         when(fileStorage.storeFile(source)).thenReturn("copy-id");
@@ -182,7 +188,7 @@ class AutoJobPostMappingIntegrationTest {
         RuntimeException result =
                 assertThrows(
                         RuntimeException.class,
-                        () -> autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping));
+                        () -> autoJobAspect.wrapWithJobExecution(joinPoint));
 
         assertSame(failure, result.getCause());
         verify(fileStorage).deleteFileAsSystem("copy-id");
@@ -195,7 +201,7 @@ class AutoJobPostMappingIntegrationTest {
         MultipartFile upload = mock(MultipartFile.class);
         input.setFileInput(upload);
         IOException failure = new IOException("upload copy retrieval failed");
-        when(joinPoint.getArgs()).thenReturn(new Object[] {input});
+        when(joinPoint.getParameters()).thenReturn(new Object[] {input});
         when(request.getParameter("async")).thenReturn("true");
         when(fileStorage.storeFile(upload)).thenReturn("upload-copy");
         when(fileStorage.retrieveFile("upload-copy")).thenThrow(failure);
@@ -204,7 +210,7 @@ class AutoJobPostMappingIntegrationTest {
         RuntimeException result =
                 assertThrows(
                         RuntimeException.class,
-                        () -> autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping));
+                        () -> autoJobAspect.wrapWithJobExecution(joinPoint));
 
         assertSame(failure, result.getCause());
         verify(fileStorage).deleteFileAsSystem("upload-copy");
@@ -219,7 +225,7 @@ class AutoJobPostMappingIntegrationTest {
         second.setFileId("source-two");
         MultipartFile sourceOne = mock(MultipartFile.class);
         MultipartFile sourceTwo = mock(MultipartFile.class);
-        when(joinPoint.getArgs()).thenReturn(new Object[] {first, second});
+        when(joinPoint.getParameters()).thenReturn(new Object[] {first, second});
         when(request.getParameter("async")).thenReturn("true");
         when(fileStorage.retrieveFile("source-one")).thenReturn(sourceOne);
         when(fileStorage.retrieveFile("source-two")).thenReturn(sourceTwo);
@@ -231,9 +237,7 @@ class AutoJobPostMappingIntegrationTest {
         when(fileStorage.deleteFileAsSystem("copy-one")).thenReturn(true);
         when(fileStorage.deleteFileAsSystem("copy-two")).thenReturn(true);
 
-        assertThrows(
-                RuntimeException.class,
-                () -> autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping));
+        assertThrows(RuntimeException.class, () -> autoJobAspect.wrapWithJobExecution(joinPoint));
 
         verify(fileStorage).deleteFileAsSystem("copy-one");
         verify(fileStorage).deleteFileAsSystem("copy-two");
@@ -246,14 +250,12 @@ class AutoJobPostMappingIntegrationTest {
     void sourceRetrievalFailureDoesNotDeleteTheSource() throws Exception {
         PDFFile input = new PDFFile();
         input.setFileId("source-id");
-        when(joinPoint.getArgs()).thenReturn(new Object[] {input});
+        when(joinPoint.getParameters()).thenReturn(new Object[] {input});
         when(request.getParameter("async")).thenReturn("true");
         when(fileStorage.retrieveFile("source-id"))
                 .thenThrow(new IOException("source unavailable"));
 
-        assertThrows(
-                RuntimeException.class,
-                () -> autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping));
+        assertThrows(RuntimeException.class, () -> autoJobAspect.wrapWithJobExecution(joinPoint));
 
         verify(fileStorage, never()).deleteFileAsSystem(anyString());
         verifyNoInteractions(jobExecutorService);
@@ -262,7 +264,7 @@ class AutoJobPostMappingIntegrationTest {
     @Test
     void shouldRetryOnError() throws Throwable {
         // Given
-        when(joinPoint.getArgs()).thenReturn(new Object[0]);
+        when(joinPoint.getParameters()).thenReturn(new Object[0]);
         when(request.getParameter("async")).thenReturn("false");
         when(autoJobPostMapping.timeout()).thenReturn(-1L);
         when(autoJobPostMapping.retryCount()).thenReturn(2);
@@ -271,7 +273,7 @@ class AutoJobPostMappingIntegrationTest {
         when(autoJobPostMapping.resourceWeight()).thenReturn(50);
 
         // First call throws exception, second succeeds
-        when(joinPoint.proceed(any()))
+        when(joinPoint.proceed())
                 .thenThrow(new RuntimeException("First attempt failed"))
                 .thenReturn(ResponseEntity.ok("retry succeeded"));
 
@@ -285,13 +287,13 @@ class AutoJobPostMappingIntegrationTest {
                         });
 
         // When
-        Object result = autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping);
+        Object result = autoJobAspect.wrapWithJobExecution(joinPoint);
 
         // Then
         assertEquals(ResponseEntity.ok("retry succeeded"), result);
 
         // Verify that proceed was called twice (initial attempt + 1 retry)
-        verify(joinPoint, times(2)).proceed(any());
+        verify(joinPoint, times(2)).proceed();
     }
 
     @Test
@@ -301,7 +303,7 @@ class AutoJobPostMappingIntegrationTest {
         pdfFile.setFileInput(mock(MultipartFile.class));
         Object[] args = {pdfFile};
 
-        when(joinPoint.getArgs()).thenReturn(args);
+        when(joinPoint.getParameters()).thenReturn(args);
         when(request.getParameter("async")).thenReturn("true");
         when(autoJobPostMapping.retryCount()).thenReturn(1);
 
@@ -314,7 +316,7 @@ class AutoJobPostMappingIntegrationTest {
                 .thenReturn(ResponseEntity.ok("success"));
 
         // When
-        autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping);
+        autoJobAspect.wrapWithJobExecution(joinPoint);
 
         // Then
         assertEquals(
@@ -333,12 +335,17 @@ class AutoJobPostMappingIntegrationTest {
         MDC.clear();
         JobOwnershipService jobOwnershipService = mock(JobOwnershipService.class);
         when(jobOwnershipService.getCurrentUserId()).thenReturn(Optional.of("alice"));
-        ReflectionTestUtils.setField(autoJobAspect, "jobOwnershipService", jobOwnershipService);
+        autoJobAspect =
+                new AutoJobInterceptor(
+                        jobExecutorService,
+                        request,
+                        fileStorage,
+                        Instances.of(jobOwnershipService));
 
-        when(joinPoint.getArgs()).thenReturn(new Object[0]);
+        when(joinPoint.getParameters()).thenReturn(new Object[0]);
         when(request.getParameter("async")).thenReturn("false");
         when(autoJobPostMapping.retryCount()).thenReturn(1);
-        when(joinPoint.proceed(any())).thenAnswer(invocation -> MDC.get("auditPrincipal"));
+        when(joinPoint.proceed()).thenAnswer(invocation -> MDC.get("auditPrincipal"));
 
         when(jobExecutorService.runJobGeneric(
                         anyBoolean(), any(Supplier.class), anyLong(), anyBoolean(), anyInt()))
@@ -348,7 +355,7 @@ class AutoJobPostMappingIntegrationTest {
                             return ResponseEntity.ok(CompletableFuture.supplyAsync(work).get());
                         });
 
-        Object result = autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping);
+        Object result = autoJobAspect.wrapWithJobExecution(joinPoint);
 
         assertEquals(ResponseEntity.ok("alice"), result);
         assertNull(MDC.get("auditPrincipal"), "Request thread MDC should be left untouched");

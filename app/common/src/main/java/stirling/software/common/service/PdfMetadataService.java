@@ -8,14 +8,21 @@ import java.util.Calendar;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
+
+import io.quarkus.runtime.Startup;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.PdfMetadata;
+import stirling.software.common.util.Beans;
 
-@Service
+@Startup
+@ApplicationScoped
 public class PdfMetadataService {
 
     /** ({@code {labels}}). Written by the classify-and-label tool. */
@@ -26,17 +33,23 @@ public class PdfMetadataService {
     private final UserServiceInterface userService;
     private final boolean runningProOrHigher;
 
-    @Autowired(required = false)
     private LicenseServiceInterface licenseService;
+
+    @Inject Instance<LicenseServiceInterface> licenseServiceInstance;
+
+    @PostConstruct
+    void resolveOptionalBeans() {
+        licenseService = Beans.getIfAvailable(licenseServiceInstance);
+    }
 
     public PdfMetadataService(
             ApplicationProperties applicationProperties,
-            @Qualifier("StirlingPDFLabel") String stirlingPDFLabel,
-            @Qualifier("runningProOrHigher") boolean runningProOrHigher,
-            @Autowired(required = false) UserServiceInterface userService) {
+            @Named("StirlingPDFLabel") String stirlingPDFLabel,
+            @Named("runningProOrHigher") boolean runningProOrHigher,
+            Instance<UserServiceInterface> userService) {
         this.applicationProperties = applicationProperties;
         this.stirlingPDFLabel = stirlingPDFLabel;
-        this.userService = userService;
+        this.userService = Beans.getIfAvailable(userService);
         this.runningProOrHigher = runningProOrHigher;
     }
 

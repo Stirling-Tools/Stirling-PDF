@@ -4,41 +4,42 @@ import java.lang.reflect.Method;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
-import org.aspectj.lang.ProceedingJoinPoint;
-import org.aspectj.lang.annotation.Around;
-import org.aspectj.lang.annotation.Aspect;
-import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
-import org.springframework.stereotype.Component;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
+import jakarta.annotation.Priority;
+import jakarta.interceptor.AroundInvoke;
+import jakarta.interceptor.Interceptor;
+import jakarta.interceptor.InvocationContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ServletRequestAttributes;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.service.AuditService;
 
 /** Aspect for processing {@link Audited} annotations. */
-@Aspect
-@Component
+@Audited
+@Interceptor
+// Spring order: ControllerAudit(0), Audited(10), AutoJob(20), PreAuthorize, licence gates
+@Priority(Interceptor.Priority.APPLICATION + 10)
 @Slf4j
 @RequiredArgsConstructor
-@org.springframework.core.annotation.Order(
-        10) // Lower precedence (higher number) - executes after AutoJobAspect
 public class AuditAspect {
 
     private final AuditService auditService;
     private final AuditConfigurationProperties auditConfig;
 
-    @Around("@annotation(stirling.software.proprietary.audit.Audited)")
-    public Object auditMethod(ProceedingJoinPoint joinPoint) throws Throwable {
-        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-        Method method = signature.getMethod();
+    @AroundInvoke
+    public Object auditMethod(InvocationContext joinPoint) throws Exception {
+        Method method = joinPoint.getMethod();
         Audited auditedAnnotation = method.getAnnotation(Audited.class);
+        if (auditedAnnotation == null) {
+            return joinPoint.proceed(); // class-level binding only
+        }
 
         // Fast path: use unified check to determine if we should audit
         // This avoids all data collection if auditing is disabled

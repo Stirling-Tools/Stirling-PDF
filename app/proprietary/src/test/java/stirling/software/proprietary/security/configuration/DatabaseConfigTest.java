@@ -1,31 +1,41 @@
 package stirling.software.proprietary.security.configuration;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
 
-import javax.sql.DataSource;
+import java.util.HashMap;
+import java.util.Map;
 
-import org.junit.jupiter.api.BeforeEach;
+import org.eclipse.microprofile.config.spi.ConfigSource;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
-import stirling.software.common.model.ApplicationProperties;
-import stirling.software.common.model.exception.UnsupportedProviderException;
+import stirling.software.proprietary.data.support.ActivePersistenceUnit;
+import stirling.software.proprietary.data.support.DatabaseConfigSource;
+import stirling.software.proprietary.testsupport.ConfigSourceContexts;
 
-@ExtendWith(MockitoExtension.class)
+/** Spring's DatabaseConfig DataSource bean became DatabaseConfigSource's datasource config. */
 class DatabaseConfigTest {
 
-    @Mock private ApplicationProperties.Datasource datasource;
+    private final Map<String, String> settings = new HashMap<>();
 
-    private DatabaseConfig databaseConfig;
+    private ConfigSource resolve() {
+        return ConfigSourceContexts.first(new DatabaseConfigSource(), settings);
+    }
 
-    @BeforeEach
-    void setUp() {
-        databaseConfig = new DatabaseConfig(datasource);
+    private static String unit(ConfigSource source) {
+        return source.getValue(ActivePersistenceUnit.UNIT_PROPERTY);
+    }
+
+    private static String ds(ConfigSource source, String suffix) {
+        return source.getValue("quarkus.datasource.\"" + unit(source) + "\"." + suffix);
+    }
+
+    private void custom(String url, String user, String pass) {
+        settings.put("system.datasource.enableCustomDatabase", "true");
+        settings.put("system.datasource.customDatabaseUrl", url);
+        settings.put("system.datasource.username", user);
+        settings.put("system.datasource.password", pass);
     }
 
     @Test
@@ -36,12 +46,14 @@ class DatabaseConfigTest {
             statement.execute("CREATE TABLE existing_users (name VARCHAR(40))");
             statement.execute("INSERT INTO existing_users VALUES ('existing-admin')");
         }
-        when(datasource.isEnableCustomDatabase()).thenReturn(true);
-        when(datasource.getCustomDatabaseUrl()).thenReturn(url);
-        when(datasource.getUsername()).thenReturn("sa");
-        when(datasource.getPassword()).thenReturn("");
-        try (var pool = (com.zaxxer.hikari.HikariDataSource) databaseConfig.dataSource();
-                var connection = pool.getConnection();
+        custom(url, "sa", "");
+        ConfigSource source = resolve();
+        assertEquals(DatabaseConfigSource.H2, unit(source));
+        try (var connection =
+                        java.sql.DriverManager.getConnection(
+                                ds(source, "jdbc.url"),
+                                ds(source, "username"),
+                                ds(source, "password"));
                 var statement = connection.createStatement();
                 var rows = statement.executeQuery("SELECT name FROM existing_users")) {
             assertTrue(rows.next());
@@ -50,59 +62,48 @@ class DatabaseConfigTest {
     }
 
     @Test
-    void testDefaultConfigurationForDataSource() throws UnsupportedProviderException {
-        when(datasource.isEnableCustomDatabase()).thenReturn(false);
+    void testDefaultConfigurationForDataSource() {
+        settings.put("system.datasource.enableCustomDatabase", "false");
 
-        var result = databaseConfig.dataSource();
+        ConfigSource source = resolve();
 
-        assertInstanceOf(DataSource.class, result);
+        assertEquals(DatabaseConfigSource.H2, unit(source));
+        assertTrue(ds(source, "jdbc.url").startsWith("jdbc:h2:"));
     }
 
     @Test
-    void testCustomUrlForDataSource() throws UnsupportedProviderException {
-        when(datasource.isEnableCustomDatabase()).thenReturn(true);
-        when(datasource.getCustomDatabaseUrl()).thenReturn("jdbc:postgresql://mockUrl");
-        when(datasource.getUsername()).thenReturn("test");
-        when(datasource.getPassword()).thenReturn("pass");
+    void testCustomUrlForDataSource() {
+        custom("jdbc:postgresql://mockUrl", "test", "pass");
 
-        var result = databaseConfig.dataSource();
+        ConfigSource source = resolve();
 
-        assertEquals(
-                "jdbc:postgresql://mockUrl",
-                ((com.zaxxer.hikari.HikariDataSource) result).getJdbcUrl());
+        assertEquals(DatabaseConfigSource.POSTGRESQL, unit(source));
+        assertEquals("jdbc:postgresql://mockUrl", ds(source, "jdbc.url"));
+        assertEquals("test", ds(source, "username"));
     }
 
     @Test
-    void testCustomConfigurationForDataSource() throws UnsupportedProviderException {
-        when(datasource.isEnableCustomDatabase()).thenReturn(true);
-        when(datasource.getCustomDatabaseUrl()).thenReturn("");
-        when(datasource.getType()).thenReturn("postgresql");
-        when(datasource.getHostName()).thenReturn("test");
-        when(datasource.getPort()).thenReturn(1234);
-        when(datasource.getName()).thenReturn("test_db");
-        when(datasource.getUsername()).thenReturn("test");
-        when(datasource.getPassword()).thenReturn("pass");
+    void testCustomConfigurationForDataSource() {
+        custom("", "test", "pass");
+        settings.put("system.datasource.type", "postgresql");
+        settings.put("system.datasource.hostName", "test");
+        settings.put("system.datasource.port", "1234");
+        settings.put("system.datasource.name", "test_db");
 
-        var result = databaseConfig.dataSource();
+        ConfigSource source = resolve();
 
-        assertInstanceOf(DataSource.class, result);
+        assertEquals("jdbc:postgresql://test:1234/test_db", ds(source, "jdbc.url"));
+        assertEquals("pass", ds(source, "password"));
     }
 
     @ParameterizedTest(name = "Exception thrown when the DB type [{arguments}] is not supported")
     @ValueSource(strings = {"oracle", "mysql", "mongoDb"})
     void exceptionThrown_whenDBTypeIsUnsupported(String datasourceType) {
-        when(datasource.isEnableCustomDatabase()).thenReturn(true);
-        when(datasource.getCustomDatabaseUrl()).thenReturn("");
-        when(datasource.getType()).thenReturn(datasourceType);
+        custom("", null, null);
+        settings.remove("system.datasource.username");
+        settings.remove("system.datasource.password");
+        settings.put("system.datasource.type", datasourceType);
 
-        assertThrows(UnsupportedProviderException.class, () -> databaseConfig.dataSource());
-    }
-
-    @Test
-    void getDriverClassName_returnsH2Driver() throws Exception {
-        var m = DatabaseConfig.class.getDeclaredMethod("getDriverClassName", String.class);
-        m.setAccessible(true);
-        String driver = (String) m.invoke(databaseConfig, "h2");
-        assertEquals(org.springframework.boot.jdbc.DatabaseDriver.H2.getDriverClassName(), driver);
+        assertThrows(IllegalStateException.class, this::resolve);
     }
 }

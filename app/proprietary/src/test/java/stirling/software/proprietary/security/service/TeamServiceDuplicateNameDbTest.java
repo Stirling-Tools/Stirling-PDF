@@ -4,23 +4,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+
+import jakarta.inject.Inject;
 
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.repository.TeamRepository;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * Peers cold-booting a shared DB can each commit a "Default" row, because teams.name carries no
  * unique constraint. Every node must still converge on one team instead of failing to boot.
  */
-@DataJpaTest
+@JpaTest
 class TeamServiceDuplicateNameDbTest {
 
-    @Autowired private TeamRepository teamRepository;
+    @Inject private TeamRepository teamRepository;
 
     private Long saveTeam(String name) {
         Team team = new Team();
@@ -80,13 +78,4 @@ class TeamServiceDuplicateNameDbTest {
                         .orElseThrow()
                         .getId());
     }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.model",
-                "stirling.software.proprietary.security.model"
-            })
-    @EnableJpaRepositories(basePackages = "stirling.software.proprietary.security.repository")
-    static class TestApp {}
 }

@@ -1,5 +1,8 @@
 package stirling.software.saas.payg.meter;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import io.quarkus.scheduler.Scheduled;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -7,11 +10,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import stirling.software.proprietary.data.PageRequest;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -36,8 +36,8 @@ import stirling.software.saas.payg.repository.PaygTeamExtensionsRepository;
  * duplicate firing on a multi-pod deploy re-sends the same keys, which dedup at Stripe —
  * idempotent, wasted IO at worst.
  */
-@Component
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @Slf4j
 public class PaygMeterReconcileScheduler {
 
@@ -56,9 +56,9 @@ public class PaygMeterReconcileScheduler {
             PaygMeterEventLogRepository eventLogRepository,
             PaygTeamExtensionsRepository teamExtensionsRepository,
             PaygMeterReportingService meterReportingService,
-            @Value("${payg.meter.reconcile.enabled:true}") boolean enabled,
-            @Value("${payg.meter.reconcile.retry-delay:PT5M}") Duration retryDelay,
-            @Value("${payg.meter.reconcile.batch-size:100}") int batchSize,
+            @ConfigProperty(name = "payg.meter.reconcile.enabled", defaultValue = "true") boolean enabled,
+            @ConfigProperty(name = "payg.meter.reconcile.retry-delay", defaultValue = "PT5M") Duration retryDelay,
+            @ConfigProperty(name = "payg.meter.reconcile.batch-size", defaultValue = "100") int batchSize,
             MeterRegistry meterRegistry) {
         this.eventLogRepository = Objects.requireNonNull(eventLogRepository, "eventLogRepository");
         this.teamExtensionsRepository =
@@ -74,7 +74,7 @@ public class PaygMeterReconcileScheduler {
                         .register(meterRegistry);
     }
 
-    @Scheduled(cron = "${payg.meter.reconcile-cron:0 */15 * * * *}", zone = "UTC")
+    @Scheduled(cron = "${payg.meter.reconcile-cron:0 */15 * * * *}", timeZone = "UTC")
     public void reconcile() {
         if (!enabled) {
             return;

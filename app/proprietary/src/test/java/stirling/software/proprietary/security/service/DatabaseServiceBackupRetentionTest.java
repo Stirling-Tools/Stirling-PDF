@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.mockEvent;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -28,12 +29,11 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.database.DatabaseNotificationServiceInterface;
+import stirling.software.proprietary.testsupport.DriverManagerDataSource;
+import stirling.software.proprietary.testsupport.ReflectionTestUtils;
 
 class DatabaseServiceBackupRetentionTest {
 
@@ -58,7 +58,7 @@ class DatabaseServiceBackupRetentionTest {
                         new ApplicationProperties.Datasource(),
                         dataSource,
                         notifications,
-                        mock(ApplicationEventPublisher.class));
+                        mockEvent());
         ReflectionTestUtils.setField(service, "BACKUP_DIR", backupDir);
 
         existingBackups = new ArrayList<>();

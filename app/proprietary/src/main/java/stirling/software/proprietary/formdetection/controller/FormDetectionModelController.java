@@ -1,24 +1,22 @@
 package stirling.software.proprietary.formdetection.controller;
 
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestQuery;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.formdetection.model.ModelStatusResponse;
 import stirling.software.proprietary.formdetection.service.FormDetectionModelManager;
 
@@ -27,25 +25,27 @@ import stirling.software.proprietary.formdetection.service.FormDetectionModelMan
  * install and status stay reachable while {@code form-detection} itself is disabled.
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/form/form-detection-model")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/form/form-detection-model")
 @RequiredArgsConstructor
 @Tag(name = "Auto Form Detection")
 public class FormDetectionModelController {
 
     private final FormDetectionModelManager manager;
 
-    @GetMapping("/status")
-    @PreAuthorize("hasRole('ADMIN')")
+    @GET
+    @Path("/status")
+    @RolesAllowed({"ROLE_ADMIN"})
     @Operation(summary = "Auto Form Detection model status, progress and catalog")
     public ResponseEntity<ModelStatusResponse> status() {
         return ResponseEntity.ok(manager.status());
     }
 
-    @PostMapping("/install")
-    @PreAuthorize("hasRole('ADMIN')")
+    @POST
+    @Path("/install")
+    @RolesAllowed({"ROLE_ADMIN"})
     @Operation(summary = "Install (download + checksum-verify) a catalog model")
-    public ResponseEntity<ModelStatusResponse> install(@RequestBody InstallRequest request) {
+    public ResponseEntity<ModelStatusResponse> install(InstallRequest request) {
         if (request == null || StringUtils.isBlank(request.getModelId())) {
             ModelStatusResponse s = manager.status();
             s.setError("modelId is required");
@@ -65,11 +65,10 @@ public class FormDetectionModelController {
         }
     }
 
-    @DeleteMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @DELETE
+    @RolesAllowed({"ROLE_ADMIN"})
     @Operation(summary = "Uninstall a model")
-    public ResponseEntity<ModelStatusResponse> delete(
-            @RequestParam(name = "modelId", required = false) String modelId) {
+    public ResponseEntity<ModelStatusResponse> delete(@RestQuery String modelId) {
         try {
             manager.deleteModel(modelId);
             return ResponseEntity.ok(manager.status());
@@ -80,10 +79,11 @@ public class FormDetectionModelController {
         }
     }
 
-    @PostMapping("/config")
-    @PreAuthorize("hasRole('ADMIN')")
+    @POST
+    @Path("/config")
+    @RolesAllowed({"ROLE_ADMIN"})
     @Operation(summary = "Update the feature on/off switch")
-    public ResponseEntity<ModelStatusResponse> config(@RequestBody ConfigRequest request) {
+    public ResponseEntity<ModelStatusResponse> config(ConfigRequest request) {
         if (request == null) {
             return ResponseEntity.badRequest().body(manager.status());
         }

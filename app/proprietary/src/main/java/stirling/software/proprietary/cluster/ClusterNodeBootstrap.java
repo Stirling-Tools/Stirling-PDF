@@ -6,18 +6,20 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.SmartLifecycle;
-import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import io.quarkus.runtime.StartupEvent;
+import io.quarkus.scheduler.Scheduled;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.cluster.ClusterNode;
 import stirling.software.common.cluster.InstanceRegistry;
+import stirling.software.common.lifecycle.SmartLifecycle;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.Cluster;
 
@@ -29,7 +31,7 @@ import stirling.software.common.model.ApplicationProperties.Cluster;
  * this bean down before {@code LettuceConnectionFactory} - deregister therefore runs while the
  * Valkey connection is still alive.
  */
-@Component
+@ApplicationScoped
 @Slf4j
 @ConditionalOnProperty(name = "cluster.enabled", havingValue = "true")
 public class ClusterNodeBootstrap implements SmartLifecycle {
@@ -39,7 +41,7 @@ public class ClusterNodeBootstrap implements SmartLifecycle {
     private final ApplicationProperties applicationProperties;
     private final InstanceRegistry instanceRegistry;
 
-    @Value("${server.port:8080}")
+    @ConfigProperty(name = "server.port", defaultValue = "8080")
     private int serverPort;
 
     private volatile String nodeId;
@@ -60,14 +62,15 @@ public class ClusterNodeBootstrap implements SmartLifecycle {
         this.heartbeatTtl = Duration.ofMillis(heartbeatMs * 3);
     }
 
-    @EventListener(ApplicationReadyEvent.class)
-    public void registerOnStartup() {
+    public void registerOnStartup(@Observes StartupEvent startupEvent) {
         nodeId = applicationProperties.getCluster().resolvedNodeId();
         internalAddress = resolveInternalAddress();
         registerSelf("register");
     }
 
-    @Scheduled(fixedDelayString = "${cluster.node.heartbeat-interval-ms:5000}")
+    @Scheduled(
+            every = "${cluster.node.heartbeat-interval-ms.ms-duration:5s}",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     public void heartbeat() {
         // Heartbeat-after-stop race: SmartLifecycle.stop() deregisters, but the @Scheduled
         // tick keeps firing during a slow drain. Without this guard, the next tick re-registers

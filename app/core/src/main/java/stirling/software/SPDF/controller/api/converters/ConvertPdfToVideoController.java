@@ -20,11 +20,10 @@ import javax.imageio.ImageIO;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
-import org.springframework.http.MediaType;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import lombok.RequiredArgsConstructor;
 
-import stirling.software.common.annotations.api.ConvertApi;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ApplicationContextProvider;
@@ -32,8 +31,22 @@ import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.LimitedPDFRenderer;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.MediaType;
 
-@ConvertApi
+@stirling.software.common.web.FormOrQueryParams
+@jakarta.ws.rs.Path("/api/v1/convert")
+@Tag(
+        name = "Convert",
+        description =
+                """
+                Convert PDFs to and from other formats (Word, images, HTML, Markdown, PDF/A, CBZ/CBR, EML, etc.).
+
+                Typical uses:
+                • Turn PDFs into Word or text for editing
+                • Convert office files, images, HTML, or email (EML) into PDFs
+                • Create PDF/A for long-term archiving
+                • Export PDFs as images, HTML, CSV, or Markdown for search, analysis, or reuse
+                """)
 @RequiredArgsConstructor
 public class ConvertPdfToVideoController {
 
@@ -50,15 +63,15 @@ public class ConvertPdfToVideoController {
 
     // ffmpeg disabled due to raised CVEs
     /*
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/pdf/video",
-            resourceWeight = ResourceWeight.XLARGE_WEIGHT)
+    @POST
+    @jakarta.ws.rs.Path("/pdf/video")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.XLARGE_WEIGHT)
     @Operation(
             summary = "Convert PDF to Video Slideshow",
             description =
                     "This endpoint converts a PDF document into a slideshow-style video.")
-    public ResponseEntity<byte[]> convertPdfToVideo(@ModelAttribute PdfToVideoRequest request)
+    public ResponseEntity<byte[]> convertPdfToVideo(@BeanParam PdfToVideoRequest request)
             throws Exception {
         if (!CheckProgramInstall.isFfmpegAvailable()) {
             throw ExceptionUtils.createFfmpegRequiredException();

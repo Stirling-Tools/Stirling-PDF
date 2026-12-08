@@ -2,16 +2,14 @@ package stirling.software.proprietary.mcp.oauth.repository;
 
 import java.time.Instant;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Modifying;
+import stirling.software.proprietary.data.Param;
+import stirling.software.proprietary.data.Query;
 import stirling.software.proprietary.mcp.oauth.model.McpRefreshToken;
 
-@Repository
 public interface McpRefreshTokenRepository extends JpaRepository<McpRefreshToken, String> {
 
     /** Consumes an unexpired refresh token once, across every server node. */

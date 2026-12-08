@@ -21,16 +21,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.PDFWithPageNums;
 import stirling.software.SPDF.pdf.parser.PdfModels.Bounds;
 import stirling.software.SPDF.pdf.parser.PdfModels.TableFragment;
 import stirling.software.SPDF.pdf.parser.TabulaTableParser;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Additional coverage for {@link ExtractCSVController}. The Tabula parser is mocked so
@@ -53,8 +53,8 @@ class ExtractCSVControllerMoreTest {
         return doc;
     }
 
-    private static MockMultipartFile pdf(String name) {
-        return new MockMultipartFile(
+    private static InMemoryMultipartFile pdf(String name) {
+        return new InMemoryMultipartFile(
                 "fileInput", name, MediaType.APPLICATION_PDF_VALUE, "pdf".getBytes());
     }
 

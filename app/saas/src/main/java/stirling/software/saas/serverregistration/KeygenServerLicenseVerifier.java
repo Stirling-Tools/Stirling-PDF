@@ -1,5 +1,7 @@
 package stirling.software.saas.serverregistration;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -19,12 +21,10 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.inject.Inject;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 
 import stirling.software.proprietary.serverregistration.RegistrationHttpTransport;
 import stirling.software.saas.procurement.config.KeygenConfigurationProperties;
@@ -36,8 +36,8 @@ import tools.jackson.databind.ObjectMapper;
  * Verifies proof and live validity without activating machines, renewing licenses or changing
  * capacity.
  */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class KeygenServerLicenseVerifier {
     private static final String BEGIN = "-----BEGIN LICENSE FILE-----";
@@ -51,7 +51,8 @@ public class KeygenServerLicenseVerifier {
     private final java.security.PublicKey licensePublicKey;
     private volatile UUID canonicalAccountId;
 
-    @Autowired
+
+    @Inject
     public KeygenServerLicenseVerifier(
             KeygenConfigurationProperties keygen,
             ServerRegistrationCloudProperties properties,

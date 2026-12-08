@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.web.server.ResponseStatusException;
+import stirling.software.common.web.ResponseStatusException;
 
 import jakarta.persistence.EntityManager;
 
@@ -240,7 +240,7 @@ class SaasOwnershipHandoverServiceTest {
     void cloudEntryPointCannotOptIntoInstanceTransfer() {
         doThrow(
                         new ResponseStatusException(
-                                org.springframework.http.HttpStatus.CONFLICT,
+                                stirling.software.common.web.HttpStatus.CONFLICT,
                                 "START_TRANSFER_FROM_INSTANCE"))
                 .when(ownership)
                 .transfer(9L, 2L, leader.getUser());

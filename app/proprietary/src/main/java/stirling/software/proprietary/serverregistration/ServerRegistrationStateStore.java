@@ -9,15 +9,16 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
 
 /** Commits the installation credential and reserved sequence before any outbound request. */
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class ServerRegistrationStateStore {
     private final ServerRegistrationStateRepository repository;
@@ -31,7 +32,7 @@ public class ServerRegistrationStateStore {
      * Called serially by the reporting service; failed sends burn a sequence without losing
      * identity.
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
     public ServerRegistrationState reserve(String licenseProof) {
         ServerRegistrationState state = repository.findById(1L).orElseGet(this::newState);
         String hash = hash(licenseProof);
@@ -46,7 +47,7 @@ public class ServerRegistrationStateStore {
     }
 
     /** A reply from an older reservation cannot attach to a replacement license. */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
     public void acknowledge(
             ServerRegistrationState sent, ServerRegistrationProtocol.Receipt receipt) {
         ServerRegistrationState current = repository.findById(1L).orElseThrow();
@@ -76,7 +77,7 @@ public class ServerRegistrationStateStore {
      * Advances restored state to the authenticated cloud sequence without acknowledging old data. A
      * concurrent reservation or identity change makes recovery inapplicable.
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
     public boolean reconcile(
             ServerRegistrationState sent, ServerRegistrationProtocol.SequenceConflict conflict) {
         ServerRegistrationState current = repository.findById(1L).orElseThrow();

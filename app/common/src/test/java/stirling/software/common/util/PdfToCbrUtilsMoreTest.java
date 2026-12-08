@@ -25,11 +25,11 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 /**
  * Gap-filling tests for {@link PdfToCbrUtils#convertPdfToCbr} that drive the real PDFBox render
@@ -61,7 +61,7 @@ class PdfToCbrUtilsMoreTest {
     }
 
     private static MultipartFile pdfMultipart(byte[] bytes) {
-        return new MockMultipartFile("file", "comic.pdf", "application/pdf", bytes);
+        return new InMemoryMultipartFile("file", "comic.pdf", "application/pdf", bytes);
     }
 
     private static CustomPDFDocumentFactory factoryReturning(PDDocument document)

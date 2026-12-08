@@ -25,18 +25,18 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.general.OverlayPdfsRequest;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class PdfOverlayControllerTest {
@@ -90,11 +90,11 @@ class PdfOverlayControllerTest {
         byte[] baseBytes = createPdf(2);
         byte[] overlayBytes = createPdf(2);
 
-        MockMultipartFile baseFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile baseFile =
+                new InMemoryMultipartFile(
                         "fileInput", "base.pdf", MediaType.APPLICATION_PDF_VALUE, baseBytes);
-        MockMultipartFile overlayFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlayFile =
+                new InMemoryMultipartFile(
                         "overlayFile",
                         "overlay.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -124,14 +124,14 @@ class PdfOverlayControllerTest {
         byte[] overlay1Bytes = createPdf(1);
         byte[] overlay2Bytes = createPdf(1);
 
-        MockMultipartFile baseFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile baseFile =
+                new InMemoryMultipartFile(
                         "fileInput", "base.pdf", MediaType.APPLICATION_PDF_VALUE, baseBytes);
-        MockMultipartFile overlay1 =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlay1 =
+                new InMemoryMultipartFile(
                         "overlay1", "overlay1.pdf", MediaType.APPLICATION_PDF_VALUE, overlay1Bytes);
-        MockMultipartFile overlay2 =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlay2 =
+                new InMemoryMultipartFile(
                         "overlay2", "overlay2.pdf", MediaType.APPLICATION_PDF_VALUE, overlay2Bytes);
 
         OverlayPdfsRequest request = new OverlayPdfsRequest();
@@ -155,11 +155,11 @@ class PdfOverlayControllerTest {
         byte[] baseBytes = createPdf(4);
         byte[] overlayBytes = createPdf(1);
 
-        MockMultipartFile baseFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile baseFile =
+                new InMemoryMultipartFile(
                         "fileInput", "base.pdf", MediaType.APPLICATION_PDF_VALUE, baseBytes);
-        MockMultipartFile overlayFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlayFile =
+                new InMemoryMultipartFile(
                         "overlayFile",
                         "overlay.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -187,11 +187,11 @@ class PdfOverlayControllerTest {
         byte[] baseBytes = createPdf(1);
         byte[] overlayBytes = createPdf(1);
 
-        MockMultipartFile baseFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile baseFile =
+                new InMemoryMultipartFile(
                         "fileInput", "base.pdf", MediaType.APPLICATION_PDF_VALUE, baseBytes);
-        MockMultipartFile overlayFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlayFile =
+                new InMemoryMultipartFile(
                         "overlayFile",
                         "overlay.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -218,11 +218,11 @@ class PdfOverlayControllerTest {
         byte[] baseBytes = createPdf(1);
         byte[] overlayBytes = createPdf(1);
 
-        MockMultipartFile baseFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile baseFile =
+                new InMemoryMultipartFile(
                         "fileInput", "base.pdf", MediaType.APPLICATION_PDF_VALUE, baseBytes);
-        MockMultipartFile overlayFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlayFile =
+                new InMemoryMultipartFile(
                         "overlayFile",
                         "overlay.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -247,14 +247,14 @@ class PdfOverlayControllerTest {
         byte[] overlay1Bytes = createPdf(1);
         byte[] overlay2Bytes = createPdf(1);
 
-        MockMultipartFile baseFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile baseFile =
+                new InMemoryMultipartFile(
                         "fileInput", "base.pdf", MediaType.APPLICATION_PDF_VALUE, baseBytes);
-        MockMultipartFile overlay1 =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlay1 =
+                new InMemoryMultipartFile(
                         "overlay1", "o1.pdf", MediaType.APPLICATION_PDF_VALUE, overlay1Bytes);
-        MockMultipartFile overlay2 =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlay2 =
+                new InMemoryMultipartFile(
                         "overlay2", "o2.pdf", MediaType.APPLICATION_PDF_VALUE, overlay2Bytes);
 
         OverlayPdfsRequest request = new OverlayPdfsRequest();
@@ -277,14 +277,14 @@ class PdfOverlayControllerTest {
         byte[] overlay1Bytes = createPdf(1);
         byte[] overlay2Bytes = createPdf(1);
 
-        MockMultipartFile baseFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile baseFile =
+                new InMemoryMultipartFile(
                         "fileInput", "base.pdf", MediaType.APPLICATION_PDF_VALUE, baseBytes);
-        MockMultipartFile overlay1 =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlay1 =
+                new InMemoryMultipartFile(
                         "overlay1", "o1.pdf", MediaType.APPLICATION_PDF_VALUE, overlay1Bytes);
-        MockMultipartFile overlay2 =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlay2 =
+                new InMemoryMultipartFile(
                         "overlay2", "o2.pdf", MediaType.APPLICATION_PDF_VALUE, overlay2Bytes);
 
         OverlayPdfsRequest request = new OverlayPdfsRequest();
@@ -309,14 +309,14 @@ class PdfOverlayControllerTest {
         byte[] overlay1Bytes = createPdf(1);
         byte[] overlay2Bytes = createPdf(1);
 
-        MockMultipartFile baseFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile baseFile =
+                new InMemoryMultipartFile(
                         "fileInput", "base.pdf", MediaType.APPLICATION_PDF_VALUE, baseBytes);
-        MockMultipartFile overlay1 =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlay1 =
+                new InMemoryMultipartFile(
                         "overlay1", "o1.pdf", MediaType.APPLICATION_PDF_VALUE, overlay1Bytes);
-        MockMultipartFile overlay2 =
-                new MockMultipartFile(
+        InMemoryMultipartFile overlay2 =
+                new InMemoryMultipartFile(
                         "overlay2", "o2.pdf", MediaType.APPLICATION_PDF_VALUE, overlay2Bytes);
 
         OverlayPdfsRequest request = new OverlayPdfsRequest();

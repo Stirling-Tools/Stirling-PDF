@@ -11,8 +11,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.security.web.authentication.rememberme.PersistentRememberMeToken;
 
+import stirling.software.common.security.PersistentRememberMeToken;
 import stirling.software.proprietary.security.model.PersistentLogin;
 
 class JPATokenRepositoryImplTest {

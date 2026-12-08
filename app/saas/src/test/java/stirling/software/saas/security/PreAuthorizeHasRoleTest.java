@@ -2,38 +2,33 @@ package stirling.software.saas.security;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import java.lang.reflect.Method;
 import java.util.List;
-import java.util.function.Supplier;
+import java.util.Set;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.access.expression.SecurityExpressionRoot;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.authorization.AuthorityAuthorizationManager;
-import org.springframework.security.authorization.AuthorizationResult;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
+import io.quarkus.security.ForbiddenException;
+
+import jakarta.interceptor.InvocationContext;
+
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.PreAuthorize;
+import stirling.software.common.security.PreAuthorizeInterceptor;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.saas.test.ReflectionTestUtils;
 
 /**
- * Settles the "did our admin endpoints ever actually work?" question.
- *
- * <p>Two code paths share the {@code hasRole(...)} spelling but behave differently in Spring
- * Security 6/7:
- *
- * <ol>
- *   <li>{@link AuthorityAuthorizationManager#hasRole(String)} — used by the servlet-side {@code
- *       .requestMatchers(...).hasRole(...)} chain. Throws {@code IllegalArgumentException} if you
- *       pass a role that already starts with the default {@code ROLE_} prefix.
- *   <li>{@link SecurityExpressionRoot#hasRole(String)} — used by
- *       {@code @PreAuthorize("hasRole(...)")} SpEL expressions. Silently de-duplicates the prefix:
- *       if the argument already starts with {@code ROLE_} it's used as-is, otherwise the prefix is
- *       prepended.
- * </ol>
- *
- * <p>The OSS proprietary module has used {@code @PreAuthorize("hasRole('ROLE_ADMIN')")} for years
- * across hundreds of admin endpoints. Those have always worked because path (2) tolerates the
- * redundant prefix. The earlier "fix" in this PR was a stylistic normalisation, not a correctness
- * fix — both forms produce identical behaviour at the @PreAuthorize call site.
+ * Settles the "did our admin endpoints ever actually work?" question for {@code
+ * @PreAuthorize("hasRole(...)")}: the evaluator de-duplicates the {@code ROLE_} prefix, so the
+ * redundant {@code hasRole('ROLE_ADMIN')} spelling used across :proprietary behaves exactly like
+ * {@code hasRole('ADMIN')}. (Spring's strict servlet-matcher path no longer exists.)
  */
 class PreAuthorizeHasRoleTest {
 
@@ -41,69 +36,55 @@ class PreAuthorizeHasRoleTest {
             new UsernamePasswordAuthenticationToken(
                     "alice", "pw", List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
 
-    // ---------- Path (2): SpEL via @PreAuthorize ----------
+    @AfterEach
+    void clear() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    void prefixedAdmin() {}
+
+    @PreAuthorize("hasRole('ADMIN')")
+    void bareAdmin() {}
+
+    @PreAuthorize("hasRole('EDITOR')")
+    void bareEditor() {}
+
+    @PreAuthorize("hasRole('ROLE_EDITOR')")
+    void prefixedEditor() {}
 
     @Test
-    void spelHasRole_with_ROLE_ADMIN_matches_authority_ROLE_ADMIN() {
-        SecurityExpressionRoot root = newRoot(ADMIN_AUTH);
-        // This is exactly what `@PreAuthorize("hasRole('ROLE_ADMIN')")` evaluates internally.
+    void spelHasRole_with_ROLE_ADMIN_matches_authority_ROLE_ADMIN() throws Exception {
         assertTrue(
-                root.hasRole("ROLE_ADMIN"),
-                "SecurityExpressionRoot tolerates the redundant prefix — this is why every"
-                        + " @PreAuthorize(\"hasRole('ROLE_ADMIN')\") in :proprietary has worked"
-                        + " for years.");
+                allowed("prefixedAdmin", ADMIN_AUTH),
+                "The evaluator tolerates the redundant prefix - this is why every"
+                        + " @PreAuthorize(\"hasRole('ROLE_ADMIN')\") in :proprietary works.");
     }
 
     @Test
-    void spelHasRole_with_bare_ADMIN_also_matches_authority_ROLE_ADMIN() {
-        SecurityExpressionRoot root = newRoot(ADMIN_AUTH);
-        assertTrue(root.hasRole("ADMIN"), "Standard form also works.");
+    void spelHasRole_with_bare_ADMIN_also_matches_authority_ROLE_ADMIN() throws Exception {
+        assertTrue(allowed("bareAdmin", ADMIN_AUTH), "Standard form also works.");
     }
 
     @Test
-    void spelHasRole_with_unrelated_role_denies() {
-        SecurityExpressionRoot root = newRoot(ADMIN_AUTH);
-        assertFalse(root.hasRole("EDITOR"));
-        assertFalse(root.hasRole("ROLE_EDITOR"));
+    void spelHasRole_with_unrelated_role_denies() throws Exception {
+        assertFalse(allowed("bareEditor", ADMIN_AUTH));
+        assertFalse(allowed("prefixedEditor", ADMIN_AUTH));
     }
 
-    // ---------- Path (1): AuthorityAuthorizationManager (servlet matchers) ----------
-
-    @Test
-    void httpAuthorizationManager_hasRole_with_ROLE_ADMIN_throws() {
-        // Different code path: the one used by .requestMatchers(...).hasRole(...) on the security
-        // filter chain. THIS is strict and the source of the IllegalArgumentException I caught
-        // earlier — but no @PreAuthorize site uses this manager.
+    private boolean allowed(String methodName, Authentication auth) throws Exception {
+        SecurityContextHolder.getContext().setAuthentication(auth);
+        Method method = PreAuthorizeHasRoleTest.class.getDeclaredMethod(methodName);
+        InvocationContext ctx = mock(InvocationContext.class);
+        when(ctx.getMethod()).thenReturn(method);
+        when(ctx.getParameters()).thenReturn(new Object[0]);
+        when(ctx.getInterceptorBindings()).thenReturn(Set.of());
+        when(ctx.proceed()).thenReturn("proceeded");
         try {
-            AuthorityAuthorizationManager<Object> mgr =
-                    AuthorityAuthorizationManager.hasRole("ROLE_ADMIN");
-            AuthorizationResult result = mgr.authorize(() -> ADMIN_AUTH, new Object());
-            // If it ever stops throwing, ensure it doesn't silently accept either.
-            assertFalse(
-                    result.isGranted(),
-                    "AuthorityAuthorizationManager either throws on redundant prefix or denies"
-                            + " ROLE_ROLE_ADMIN");
-        } catch (IllegalArgumentException expected) {
-            assertTrue(
-                    expected.getMessage().contains("ROLE_")
-                            || expected.getMessage().toLowerCase().contains("prefix"),
-                    "Expected redundant-prefix IAE, got: " + expected.getMessage());
+            Object result = ReflectionTestUtils.invokeMethod(new PreAuthorizeInterceptor(), "check", ctx);
+            return "proceeded".equals(result);
+        } catch (ForbiddenException e) {
+            return false;
         }
-    }
-
-    @Test
-    void httpAuthorizationManager_hasRole_with_bare_ADMIN_matches() {
-        AuthorityAuthorizationManager<Object> mgr = AuthorityAuthorizationManager.hasRole("ADMIN");
-        assertTrue(mgr.authorize(() -> ADMIN_AUTH, new Object()).isGranted());
-    }
-
-    // ---------- Helpers ----------
-
-    private static SecurityExpressionRoot newRoot(Authentication a) {
-        // SecurityExpressionRoot is abstract; the concrete subclass used at runtime is
-        // MethodSecurityExpressionRoot. Build a minimal stand-in that gives us the exact same
-        // hasRole/hasAuthority implementation.
-        Supplier<Authentication> auth = () -> a;
-        return new SecurityExpressionRoot(auth) {};
     }
 }

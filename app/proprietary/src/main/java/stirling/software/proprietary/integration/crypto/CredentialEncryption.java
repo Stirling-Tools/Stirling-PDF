@@ -11,6 +11,7 @@ import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.EnumSet;
+import java.util.Optional;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -18,10 +19,13 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import io.quarkus.arc.Arc;
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -30,7 +34,8 @@ import stirling.software.common.configuration.InstallationPathConfig;
 /**
  * AES-256-GCM for stored credentials. Key from property, env var, or an auto-generated key file.
  */
-@Component
+@Startup(100) // before KeyPersistenceService, which persists an encrypted key
+@ApplicationScoped
 @Slf4j
 public class CredentialEncryption {
 
@@ -47,8 +52,11 @@ public class CredentialEncryption {
     private final boolean clusterEnabled;
 
     public CredentialEncryption(
-            @Value("${stirling.security.credentialEncryptionKey:}") String configuredKey,
-            @Value("${cluster.enabled:false}") boolean clusterEnabled) {
+            @ConfigProperty(name = "stirling.security.credentialEncryptionKey")
+                    Optional<String> configuredKeyOpt,
+            @ConfigProperty(name = "cluster.enabled", defaultValue = "false")
+                    boolean clusterEnabled) {
+        String configuredKey = configuredKeyOpt.orElse("");
         this.configuredKey = configuredKey;
         this.clusterEnabled = clusterEnabled;
     }
@@ -174,11 +182,18 @@ public class CredentialEncryption {
 
     private static SecretKey requireKey() {
         SecretKey current = key;
+        if (current == null && Arc.container() != null && Arc.container().isRunning()) {
+            // Startup beans may run before ours; calling through the proxy runs @PostConstruct
+            Arc.container().instance(CredentialEncryption.class).get().ensureInitialised();
+            current = key;
+        }
         if (current == null) {
             throw new IllegalStateException("Credential encryption not initialised");
         }
         return current;
     }
+
+    void ensureInitialised() {}
 
     /** For tests. */
     static void initialiseForTesting(SecretKey testKey) {

@@ -10,34 +10,39 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.core.env.Environment;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.oauth2.core.user.OAuth2User;
-import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestPath;
 
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.mail.MessagingException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.common.annotations.api.UserApi;
+import stirling.software.common.annotations.OptionalBean;
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.api.security.UserSummaryDTO;
 import stirling.software.common.model.enumeration.Role;
 import stirling.software.common.model.exception.UnsupportedProviderException;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.OAuth2User;
+import stirling.software.common.security.PreAuthorize;
+import stirling.software.common.security.SessionInformation;
+import stirling.software.common.security.UserDetails;
+import stirling.software.common.security.web.SecurityContextLogoutHandler;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;
@@ -61,7 +66,34 @@ import stirling.software.proprietary.security.session.SessionPersistentRegistry;
 import stirling.software.proprietary.security.util.EmailAddresses;
 import stirling.software.proprietary.service.UserLicenseSettingsService;
 
-@UserApi
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/user")
+@Tag(
+        name = "User",
+        description =
+                """
+                User management and authentication services for multi-user and enterprise environments.
+
+                This endpoint group provides user lifecycle management capabilities for organizations
+                deploying Stirling PDF in multi-user scenarios.
+
+                Common use cases:
+                • Employee onboarding/offboarding and corporate access control
+                • Department-based permissions, regulatory compliance, and SSO integration
+                • Multi-tenant deployment and guest user access management
+
+                Business applications:
+                • Enterprise IAM integration, security governance, and cost allocation
+                • Compliance reporting, workflow management, and partner collaboration
+
+                Operational scenarios:
+                • Large-scale provisioning, automated HR integration, and emergency access
+                • User migration and self-service profile maintenance
+
+                Target users: IT administrators, HR departments, and organizations requiring
+                structured user management and enterprise identity integration.
+                """)
 @Slf4j
 @RequiredArgsConstructor
 public class UserController {
@@ -72,7 +104,7 @@ public class UserController {
     private final ApplicationProperties applicationProperties;
     private final TeamRepository teamRepository;
     private final UserRepository userRepository;
-    private final Optional<EmailService> emailService;
+    @OptionalBean private final Optional<EmailService> emailService;
     private final UserLicenseSettingsService licenseSettingsService;
     private final LoginAttemptService loginAttemptService;
     private final TeamMembershipService teamMembershipService;
@@ -81,8 +113,9 @@ public class UserController {
     private final Environment environment;
 
     @PreAuthorize("!hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody UsernameAndPass usernameAndPass)
+    @POST
+    @Path("/register")
+    public ResponseEntity<?> register(UsernameAndPass usernameAndPass)
             throws SQLException, UnsupportedProviderException {
         String username = usernameAndPass.getUsername();
         String password = usernameAndPass.getPassword();
@@ -174,15 +207,17 @@ public class UserController {
     }
 
     @PreAuthorize("@principalPolicy.isHumanUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/change-username")
+    @POST
+    @Path("/change-username")
     @Audited(type = AuditEventType.USER_PROFILE_UPDATE, level = AuditLevel.BASIC)
     public ResponseEntity<?> changeUsername(
-            Principal principal,
-            @RequestParam(name = "currentPasswordChangeUsername") String currentPassword,
-            @RequestParam(name = "newUsername") String newUsername,
-            HttpServletRequest request,
-            HttpServletResponse response)
+            @NotNull @RestForm("currentPasswordChangeUsername") String currentPassword,
+            @NotNull @RestForm String newUsername,
+            @Context HttpServletRequest request,
+            @Context HttpServletResponse response)
             throws IOException, SQLException, UnsupportedProviderException {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (!userService.isUsernameValid(newUsername)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("error", "invalidUsername", "message", "Invalid username format"));
@@ -236,16 +271,18 @@ public class UserController {
     }
 
     @PreAuthorize("@principalPolicy.isHumanUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/change-password-on-login")
+    @POST
+    @Path("/change-password-on-login")
     @Audited(type = AuditEventType.USER_PROFILE_UPDATE, level = AuditLevel.BASIC)
     public ResponseEntity<?> changePasswordOnLogin(
-            Principal principal,
-            @RequestParam(name = "currentPassword") String currentPassword,
-            @RequestParam(name = "newPassword") String newPassword,
-            @RequestParam(name = "confirmPassword") String confirmPassword,
-            HttpServletRequest request,
-            HttpServletResponse response)
+            @NotNull @RestForm String currentPassword,
+            @NotNull @RestForm String newPassword,
+            @NotNull @RestForm String confirmPassword,
+            @Context HttpServletRequest request,
+            @Context HttpServletResponse response)
             throws SQLException, UnsupportedProviderException {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "notAuthenticated", "message", "User not authenticated"));
@@ -312,15 +349,17 @@ public class UserController {
     }
 
     @PreAuthorize("@principalPolicy.isHumanUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/change-password")
+    @POST
+    @Path("/change-password")
     @Audited(type = AuditEventType.USER_PROFILE_UPDATE, level = AuditLevel.BASIC)
     public ResponseEntity<?> changePassword(
-            Principal principal,
-            @RequestParam(name = "currentPassword") String currentPassword,
-            @RequestParam(name = "newPassword") String newPassword,
-            HttpServletRequest request,
-            HttpServletResponse response)
+            @NotNull @RestForm String currentPassword,
+            @NotNull @RestForm String newPassword,
+            @Context HttpServletRequest request,
+            @Context HttpServletResponse response)
             throws SQLException, UnsupportedProviderException {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "notAuthenticated", "message", "User not authenticated"));
@@ -352,7 +391,8 @@ public class UserController {
     }
 
     @PreAuthorize("@principalPolicy.isHumanUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/updateUserSettings")
+    @POST
+    @Path("/updateUserSettings")
     /**
      * Updates the user settings based on the provided JSON payload.
      *
@@ -371,9 +411,10 @@ public class UserController {
      * @throws UnsupportedProviderException If the operation is not supported for the user's
      *     provider.
      */
-    public ResponseEntity<?> updateUserSettings(
-            @RequestBody Map<String, String> updates, Principal principal)
+    public ResponseEntity<?> updateUserSettings(Map<String, String> updates)
             throws SQLException, UnsupportedProviderException {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         log.debug("Processed updates: {}", updates);
         // Assuming you have a method in userService to update the settings for a user
         userService.updateUserSettings(principal.getName(), updates);
@@ -381,10 +422,12 @@ public class UserController {
     }
 
     @PreAuthorize("!hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/login-landing-view")
-    public ResponseEntity<?> updateLoginLandingView(
-            @RequestBody UpdateLoginLandingView request, Principal principal)
+    @POST
+    @Path("/login-landing-view")
+    public ResponseEntity<?> updateLoginLandingView(UpdateLoginLandingView request)
             throws SQLException, UnsupportedProviderException {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Not authenticated"));
@@ -398,18 +441,17 @@ public class UserController {
         return ResponseEntity.ok(Map.of("loginLandingView", view.get().value()));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/admin/saveUser")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/admin/saveUser")
     public ResponseEntity<?> saveUser(
-            @RequestParam(name = "username", required = true) String username,
-            @RequestParam(name = "password", required = false) String password,
-            @RequestParam(name = "role") String role,
-            @RequestParam(name = "teamId", required = false) Long teamId,
-            @RequestParam(name = "authType") String authType,
-            @RequestParam(name = "forceChange", required = false, defaultValue = "false")
-                    boolean forceChange,
-            @RequestParam(name = "forceMFA", required = false, defaultValue = "false")
-                    boolean forceMFA)
+            @NotNull @RestForm String username,
+            @RestForm String password,
+            @NotNull @RestForm String role,
+            @RestForm Long teamId,
+            @NotNull @RestForm String authType,
+            @RestForm @DefaultValue("false") boolean forceChange,
+            @RestForm @DefaultValue("false") boolean forceMFA)
             throws IllegalArgumentException, SQLException, UnsupportedProviderException {
         if (!userService.isUsernameValid(username)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -508,13 +550,14 @@ public class UserController {
         return ResponseEntity.ok(Map.of("message", "User created successfully"));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/admin/inviteUsers")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/admin/inviteUsers")
     public ResponseEntity<?> inviteUsers(
-            @RequestParam(name = "emails", required = true) String emails,
-            @RequestParam(name = "role", defaultValue = "ROLE_USER") String role,
-            @RequestParam(name = "teamId", required = false) Long teamId,
-            HttpServletRequest request)
+            @NotNull @RestForm String emails,
+            @RestForm @DefaultValue("ROLE_USER") String role,
+            @RestForm Long teamId,
+            @Context HttpServletRequest request)
             throws SQLException, UnsupportedProviderException {
 
         // Check if email invites are enabled
@@ -627,15 +670,17 @@ public class UserController {
         }
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/admin/changeRole")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/admin/changeRole")
     @Transactional
     public ResponseEntity<?> changeRole(
-            @RequestParam(name = "username") String username,
-            @RequestParam(name = "role") String role,
-            @RequestParam(name = "teamId", required = false) Long teamId,
-            Authentication authentication)
+            @NotNull @RestForm String username,
+            @NotNull @RestForm String role,
+            @RestForm Long teamId)
             throws SQLException, UnsupportedProviderException {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Optional<User> userOpt = userService.findByUsernameIgnoreCase(username);
         if (!userOpt.isPresent()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -694,19 +739,20 @@ public class UserController {
         return ResponseEntity.ok(Map.of("message", "User role updated successfully"));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/admin/changePasswordForUser")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/admin/changePasswordForUser")
     public ResponseEntity<?> changePasswordForUser(
-            @RequestParam(name = "username") String username,
-            @RequestParam(name = "newPassword", required = false) String newPassword,
-            @RequestParam(name = "generateRandom", defaultValue = "false") boolean generateRandom,
-            @RequestParam(name = "sendEmail", defaultValue = "false") boolean sendEmail,
-            @RequestParam(name = "includePassword", defaultValue = "false") boolean includePassword,
-            @RequestParam(name = "forcePasswordChange", defaultValue = "false")
-                    boolean forcePasswordChange,
-            HttpServletRequest request,
-            Authentication authentication)
+            @NotNull @RestForm String username,
+            @RestForm String newPassword,
+            @RestForm @DefaultValue("false") boolean generateRandom,
+            @RestForm @DefaultValue("false") boolean sendEmail,
+            @RestForm @DefaultValue("false") boolean includePassword,
+            @RestForm @DefaultValue("false") boolean forcePasswordChange,
+            @Context HttpServletRequest request)
             throws SQLException, UnsupportedProviderException, MessagingException {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Optional<User> userOpt = userService.findByUsernameIgnoreCase(username);
         if (userOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -768,13 +814,14 @@ public class UserController {
         return ResponseEntity.ok(Map.of("message", "User password updated successfully"));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/admin/changeUserEnabled/{username}")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/admin/changeUserEnabled/{username}")
     public ResponseEntity<?> changeUserEnabled(
-            @PathVariable("username") String username,
-            @RequestParam("enabled") boolean enabled,
-            Authentication authentication)
+            @RestPath String username, @NotNull @RestForm Boolean enabled)
             throws SQLException, UnsupportedProviderException {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Optional<User> userOpt = userService.findByUsernameIgnoreCase(username);
         if (userOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -820,20 +867,23 @@ public class UserController {
                 Map.of("message", "User " + (enabled ? "enabled" : "disabled") + " successfully"));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/admin/unlockUser/{username}")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/admin/unlockUser/{username}")
     @Audited(type = AuditEventType.SETTINGS_CHANGED, level = AuditLevel.BASIC)
-    public ResponseEntity<?> unlockUser(@PathVariable("username") String username) {
+    public ResponseEntity<?> unlockUser(@RestPath String username) {
         loginAttemptService.resetAttempts(username);
         return ResponseEntity.ok(Map.of("message", "User account unlocked successfully"));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @org.springframework.transaction.annotation.Transactional
-    @PostMapping("/admin/deleteUser/{username}")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @Transactional
+    @POST
+    @Path("/admin/deleteUser/{username}")
     @Audited(type = AuditEventType.USER_PROFILE_UPDATE, level = AuditLevel.BASIC)
-    public ResponseEntity<?> deleteUser(
-            @PathVariable("username") String username, Authentication authentication) {
+    public ResponseEntity<?> deleteUser(@RestPath String username) {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (!userService.usernameExistsIgnoreCase(username)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("error", "User not found."));
@@ -849,10 +899,12 @@ public class UserController {
         return ResponseEntity.ok(Map.of("message", "User deleted successfully"));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/admin/transferOwnership")
-    public ResponseEntity<?> transferOwnership(
-            @RequestBody OwnershipTransfer request, Authentication authentication) {
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/admin/transferOwnership")
+    public ResponseEntity<?> transferOwnership(OwnershipTransfer request) {
+        Authentication authentication =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         orgOwnerService.transfer(request.userId(), authentication);
         return ResponseEntity.ok(Map.of("message", "Organization ownership transferred."));
     }
@@ -860,8 +912,11 @@ public class UserController {
     public record OwnershipTransfer(Long userId) {}
 
     @PreAuthorize("@principalPolicy.isHumanUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/get-api-key")
-    public ResponseEntity<Map<String, String>> getApiKey(Principal principal) {
+    @POST
+    @Path("/get-api-key")
+    public ResponseEntity<Map<String, String>> getApiKey() {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("error", "User not authenticated."));
@@ -876,8 +931,11 @@ public class UserController {
     }
 
     @PreAuthorize("@principalPolicy.isHumanUser(authentication) && !hasAuthority('ROLE_DEMO_USER')")
-    @PostMapping("/update-api-key")
-    public ResponseEntity<Map<String, String>> updateApiKey(Principal principal) {
+    @POST
+    @Path("/update-api-key")
+    public ResponseEntity<Map<String, String>> updateApiKey() {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("error", "User not authenticated."));
@@ -998,7 +1056,8 @@ public class UserController {
     }
 
     @PreAuthorize("@principalPolicy.isHumanUser(authentication)")
-    @PostMapping("/complete-initial-setup")
+    @POST
+    @Path("/complete-initial-setup")
     public ResponseEntity<?> completeInitialSetup() {
         try {
             String username = userService.getCurrentUsername();
@@ -1027,8 +1086,11 @@ public class UserController {
 
     /** Lists enabled signing recipients; SaaS always restricts discovery to the caller's team. */
     @PreAuthorize("@principalPolicy.isHumanUser(authentication)")
-    @GetMapping("/users")
-    public ResponseEntity<List<UserSummaryDTO>> listUsers(Principal principal) {
+    @GET
+    @Path("/users")
+    public ResponseEntity<List<UserSummaryDTO>> listUsers() {
+        Principal principal =
+                stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

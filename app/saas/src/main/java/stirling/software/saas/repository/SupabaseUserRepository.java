@@ -6,11 +6,11 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Lock;
+import stirling.software.proprietary.data.Modifying;
+import stirling.software.proprietary.data.Query;
+import stirling.software.proprietary.data.Param;
 
 import jakarta.persistence.LockModeType;
 

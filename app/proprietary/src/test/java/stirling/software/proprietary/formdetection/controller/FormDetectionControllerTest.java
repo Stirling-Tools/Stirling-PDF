@@ -1,25 +1,27 @@
 package stirling.software.proprietary.formdetection.controller;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcRequestBuilders.multipart;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.jsonPath;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.status;
 
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
 import stirling.software.proprietary.formdetection.inference.OnnxFormDetector;
 import stirling.software.proprietary.formdetection.model.ModelCatalogEntry;
 import stirling.software.proprietary.formdetection.render.PageRasterizer;
 import stirling.software.proprietary.formdetection.service.FormDetectionModelManager;
 import stirling.software.proprietary.formdetection.service.FormDetectionService;
+import stirling.software.proprietary.testsupport.forka.Instances;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvc;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvcBuilders;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -40,15 +42,13 @@ class FormDetectionControllerTest {
         return MockMvcBuilders.standaloneSetup(controller).build();
     }
 
-    @SuppressWarnings("unchecked")
-    private static ObjectProvider<FormDetectionService> provider(FormDetectionService service) {
-        ObjectProvider<FormDetectionService> p = Mockito.mock(ObjectProvider.class);
-        Mockito.when(p.getIfAvailable()).thenReturn(service);
-        return p;
+    private static Instance<FormDetectionService> provider(FormDetectionService service) {
+        return Instances.of(service);
     }
 
-    private MockMultipartFile pdf() {
-        return new MockMultipartFile("file", "test.pdf", "application/pdf", "%PDF-1.4".getBytes());
+    private InMemoryMultipartFile pdf() {
+        return new InMemoryMultipartFile(
+                "file", "test.pdf", "application/pdf", "%PDF-1.4".getBytes());
     }
 
     /** A rasterizer that renders nothing, so the detector is never reached. */
@@ -136,8 +136,8 @@ class FormDetectionControllerTest {
     @Test
     void detectRejectsAnEmptyUploadBeforeTouchingTheEngine() throws Exception {
         PageRasterizer rasterizer = Mockito.mock(PageRasterizer.class);
-        MockMultipartFile empty =
-                new MockMultipartFile("file", "empty.pdf", "application/pdf", new byte[0]);
+        InMemoryMultipartFile empty =
+                new InMemoryMultipartFile("file", "empty.pdf", "application/pdf", new byte[0]);
 
         mvc(readyManager(), Mockito.mock(OnnxFormDetector.class), rasterizer)
                 .perform(multipart("/api/v1/form/form-detection/detect").file(empty))

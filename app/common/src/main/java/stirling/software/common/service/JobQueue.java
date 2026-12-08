@@ -5,10 +5,13 @@ import java.util.Map;
 import java.util.concurrent.*;
 import java.util.function.Supplier;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.SmartLifecycle;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import io.quarkus.runtime.ShutdownEvent;
+import io.quarkus.runtime.StartupEvent;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -17,29 +20,30 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.util.ExecutorFactory;
 import stirling.software.common.util.SpringContextHolder;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Manages a queue of jobs with dynamic sizing based on system resources. Used when system resources
  * are limited to prevent overloading.
  */
-@Service
+@ApplicationScoped
 @Slf4j
-public class JobQueue implements SmartLifecycle {
+public class JobQueue {
 
     private volatile boolean running = false;
 
     private final ResourceMonitor resourceMonitor;
 
-    @Value("${stirling.job.queue.base-capacity:10}")
+    @ConfigProperty(name = "stirling.job.queue.base-capacity", defaultValue = "10")
     private int baseQueueCapacity = 10;
 
-    @Value("${stirling.job.queue.min-capacity:2}")
+    @ConfigProperty(name = "stirling.job.queue.min-capacity", defaultValue = "2")
     private int minQueueCapacity = 2;
 
-    @Value("${stirling.job.queue.check-interval-ms:1000}")
+    @ConfigProperty(name = "stirling.job.queue.check-interval-ms", defaultValue = "1000")
     private long queueCheckIntervalMs = 1000;
 
-    @Value("${stirling.job.queue.max-wait-time-ms:600000}")
+    @ConfigProperty(name = "stirling.job.queue.max-wait-time-ms", defaultValue = "600000")
     private long maxWaitTimeMs = 600000; // 10 minutes
 
     private volatile BlockingQueue<QueuedJob> jobQueue;
@@ -80,7 +84,7 @@ public class JobQueue implements SmartLifecycle {
         this.jobQueue = new LinkedBlockingQueue<>(capacity);
     }
 
-    // Remove @PostConstruct to let SmartLifecycle control startup
+    // Started and stopped by the Quarkus lifecycle observers below
     private void initializeSchedulers() {
         log.debug(
                 "Starting job queue with base capacity {}, min capacity {}",
@@ -99,7 +103,7 @@ public class JobQueue implements SmartLifecycle {
                 TimeUnit.MILLISECONDS);
     }
 
-    // Remove @PreDestroy to let SmartLifecycle control shutdown
+    // Runs late on shutdown so queued jobs are failed before beans go away
     private void shutdownSchedulers() {
         log.info("Shutting down job queue");
         shuttingDown = true;
@@ -136,9 +140,18 @@ public class JobQueue implements SmartLifecycle {
                 rejectedJobs);
     }
 
-    // SmartLifecycle methods
+    // Lifecycle: start early, stop late (was SmartLifecycle phase 10)
 
-    @Override
+    void onStart(@Observes @jakarta.annotation.Priority(10) StartupEvent event) {
+        start();
+    }
+
+    void onStop(@Observes @jakarta.annotation.Priority(10000) ShutdownEvent event) {
+        if (running) {
+            stop();
+        }
+    }
+
     public void start() {
         log.debug("Starting JobQueue lifecycle");
         if (!running) {
@@ -147,27 +160,14 @@ public class JobQueue implements SmartLifecycle {
         }
     }
 
-    @Override
     public void stop() {
         log.info("Stopping JobQueue lifecycle");
         shutdownSchedulers();
         running = false;
     }
 
-    @Override
     public boolean isRunning() {
         return running;
-    }
-
-    @Override
-    public int getPhase() {
-        // Start earlier than most components, but shutdown later
-        return 10;
-    }
-
-    @Override
-    public boolean isAutoStartup() {
-        return true;
     }
 
     /**

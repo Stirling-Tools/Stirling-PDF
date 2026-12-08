@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,10 +12,11 @@ import stirling.software.common.model.api.PDFFile;
 @EqualsAndHashCode(callSuper = true)
 public class PDFWithImageFormatRequest extends PDFFile {
 
+    @RestForm
     @Schema(
             description = "The output image format e.g., 'png', 'jpeg', or 'gif'",
-            allowableValues = {"png", "jpeg", "gif"},
-            requiredMode = Schema.RequiredMode.REQUIRED,
+            enumeration = {"png", "jpeg", "gif"},
+            required = true,
             defaultValue = "png")
     private String format = "png";
 }

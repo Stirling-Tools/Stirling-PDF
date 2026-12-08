@@ -21,23 +21,18 @@ import javax.print.PrintServiceLookup;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.printing.PDFPageable;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
-
-import io.swagger.v3.oas.annotations.tags.Tag;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.model.api.misc.PrintFileRequest;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
-@RestController
-@RequestMapping("/api/v1/misc")
+@jakarta.ws.rs.Path("/api/v1/misc")
 @Tag(name = "Misc", description = "Miscellaneous APIs")
 @Slf4j
 public class PrintFileController {
@@ -49,8 +44,7 @@ public class PrintFileController {
     //        description =
     //                "Input of PDF or Image along with a printer name/URL/IP to match against
     // to send it to (Fire and forget)")
-    public ResponseEntity<String> printFile(@ModelAttribute PrintFileRequest request)
-            throws IOException {
+    public ResponseEntity<String> printFile(PrintFileRequest request) throws IOException {
         MultipartFile file = request.getFileInput();
         String originalFilename = file.getOriginalFilename();
         if (originalFilename != null

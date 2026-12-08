@@ -22,11 +22,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.cluster.inprocess.InProcessDistributedLock;
 import stirling.software.common.cluster.inprocess.InProcessKeyValueCache;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.UserService;
 
@@ -57,8 +57,9 @@ class McpUploadLinksTest {
         controller = new McpUploadController(links, files, users);
     }
 
-    private static MockMultipartFile pdf() {
-        return new MockMultipartFile("file", "big.pdf", "application/pdf", new byte[] {1, 2, 3});
+    private static InMemoryMultipartFile pdf() {
+        return new InMemoryMultipartFile(
+                "file", "big.pdf", "application/pdf", new byte[] {1, 2, 3});
     }
 
     @Test

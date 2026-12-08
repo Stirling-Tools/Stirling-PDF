@@ -6,34 +6,36 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import io.smallrye.mutiny.Multi;
 
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Named;
 import jakarta.validation.Valid;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.sse.OutboundSseEvent;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.api.HiddenApi;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.ResultFile;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.service.TaskManager;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.SseEmitter;
 import stirling.software.proprietary.model.api.ai.AiEngineStatus;
 import stirling.software.proprietary.model.api.ai.AiWorkflowProgressEvent;
 import stirling.software.proprietary.model.api.ai.AiWorkflowRequest;
@@ -53,9 +55,10 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/ai")
-@Hidden
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/ai")
+@HiddenApi
 @Tag(name = "AI Engine", description = "Endpoints for AI-powered PDF workflows")
 public class AiEngineController {
 
@@ -85,7 +88,7 @@ public class AiEngineController {
             AiEngineClient aiEngineClient,
             AiWorkflowService aiWorkflowService,
             ObjectMapper objectMapper,
-            @Qualifier("aiStreamExecutor") Executor aiStreamExecutor,
+            @Named("aiStreamExecutor") Executor aiStreamExecutor,
             TaskManager taskManager,
             JobOwnershipService jobOwnershipService,
             AiEngineEndpointResolver endpointResolver,
@@ -93,7 +96,7 @@ public class AiEngineController {
             ApplicationProperties applicationProperties,
             AiEngineRouter aiEngineRouter,
             CloudStatusProbe cloudStatusProbe,
-            @Autowired(required = false) UserServiceInterface userService) {
+            Instance<UserServiceInterface> userService) {
         this.aiEngineClient = aiEngineClient;
         this.aiWorkflowService = aiWorkflowService;
         this.objectMapper = objectMapper;
@@ -102,7 +105,7 @@ public class AiEngineController {
         this.jobOwnershipService = jobOwnershipService;
         this.endpointResolver = endpointResolver;
         this.aiFeatureGate = aiFeatureGate;
-        this.userService = userService;
+        this.userService = Beans.getIfAvailable(userService);
         this.applicationProperties = applicationProperties;
         this.aiEngineRouter = aiEngineRouter;
         this.cloudStatusProbe = cloudStatusProbe;
@@ -114,7 +117,8 @@ public class AiEngineController {
         return userService != null ? userService.getCurrentUsername() : null;
     }
 
-    @GetMapping("/health")
+    @GET
+    @Path("/health")
     @Operation(
             summary = "AI engine health check",
             description = "Returns the health status of the AI engine including configured models")
@@ -127,8 +131,9 @@ public class AiEngineController {
      * Also probes a secret-gated route: the engine's {@code /health} skips the shared-secret check,
      * so it stays green while real calls get 401. Admin-only, as each call makes 2-4 requests.
      */
-    @GetMapping("/status")
-    @PreAuthorize("hasRole('ADMIN')")
+    @GET
+    @Path("/status")
+    @RolesAllowed({"ROLE_ADMIN"})
     @Operation(
             summary = "AI engine status",
             description =
@@ -243,28 +248,36 @@ public class AiEngineController {
         return e.getMessage();
     }
 
-    @PostMapping(value = "/orchestrate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/orchestrate")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Run an AI workflow against a PDF",
             description =
                     "Accepts PDF uploads and a user message and returns an AI workflow result."
                             + " When the workflow produces files, they are registered with the job"
                             + " system and downloadable via GET /api/v1/general/files/{fileId}.")
-    public AiWorkflowResponse orchestrate(@Valid @ModelAttribute AiWorkflowRequest request)
+    public AiWorkflowResponse orchestrate(@Valid @BeanParam AiWorkflowRequest request)
             throws IOException {
+        request.bindIndexedParts();
         aiFeatureGate.requireConversationalWorkflow();
         AiWorkflowResponse result = aiWorkflowService.orchestrate(request);
         registerFileResultAsJob(result);
         return result;
     }
 
-    @PostMapping(value = "/orchestrate/stream", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/orchestrate/stream")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Run an AI workflow with streaming progress",
             description =
                     "Accepts a PDF upload and a user message, returns SSE events with progress"
                             + " updates followed by the final AI workflow result")
-    public SseEmitter orchestrateStream(@Valid @ModelAttribute AiWorkflowRequest request) {
+    @jakarta.ws.rs.Produces(jakarta.ws.rs.core.MediaType.SERVER_SENT_EVENTS)
+    @io.smallrye.common.annotation.Blocking
+    public Multi<OutboundSseEvent> orchestrateStream(@Valid @BeanParam AiWorkflowRequest request) {
+        request.bindIndexedParts();
         aiFeatureGate.requireConversationalWorkflow();
         SseEmitter emitter = new SseEmitter(streamTimeoutMs);
 
@@ -289,7 +302,7 @@ public class AiEngineController {
 
         aiStreamExecutor.execute(() -> runOrchestrationStream(request, emitter));
 
-        return emitter;
+        return emitter.toMulti();
     }
 
     private void runOrchestrationStream(AiWorkflowRequest request, SseEmitter emitter) {
@@ -382,13 +395,15 @@ public class AiEngineController {
         }
     }
 
-    @PostMapping(value = "/pdf/edit", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/pdf/edit")
+    @Consumes(MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Generate a PDF edit plan",
             description =
                     "Sends a user message to the PDF edit agent which returns a structured plan"
                             + " of tool operations to perform")
-    public ResponseEntity<String> pdfEdit(@RequestBody String requestBody) throws IOException {
+    public ResponseEntity<String> pdfEdit(String requestBody) throws IOException {
         // Same gate as /orchestrate: edit agent is a model call on the same conversational surface.
         aiFeatureGate.requireConversationalWorkflow();
         JsonNode parsed = parseJson(requestBody);

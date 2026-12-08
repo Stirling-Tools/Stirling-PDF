@@ -21,11 +21,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.crypto.StorageEncryptionException;
@@ -432,8 +432,8 @@ class FileStorageServiceTest {
     void storeFile_nullQuotas_passes() throws IOException {
         when(storageProperties.getQuotas()).thenReturn(null);
         User owner = user(1L);
-        MockMultipartFile file =
-                new MockMultipartFile("file", "test.pdf", "application/pdf", new byte[] {1});
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("file", "test.pdf", "application/pdf", new byte[] {1});
         when(storageProvider.store(any(), any()))
                 .thenReturn(
                         StoredObject.builder()
@@ -457,8 +457,8 @@ class FileStorageServiceTest {
         when(quotasProperties.getMaxStorageMbTotal()).thenReturn(-1L);
         User owner = user(1L);
         // 2 MB file exceeds the 1 MB limit
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "file", "big.pdf", "application/pdf", new byte[2 * 1024 * 1024]);
 
         assertThatThrownBy(() -> service.storeFile(owner, file))
@@ -476,8 +476,8 @@ class FileStorageServiceTest {
         User owner = user(1L);
         // user already has 9 MB stored; a 2 MB upload pushes to 11 MB > 10 MB cap
         when(storedFileRepository.sumStorageBytesByOwner(owner)).thenReturn(9L * 1024 * 1024);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "file", "f.pdf", "application/pdf", new byte[2 * 1024 * 1024]);
 
         assertThatThrownBy(() -> service.storeFile(owner, file))
@@ -495,8 +495,8 @@ class FileStorageServiceTest {
         User owner = user(1L);
         // system already has 99 MB; a 2 MB upload pushes to 101 MB > 100 MB cap
         when(storedFileRepository.sumStorageBytesTotal()).thenReturn(99L * 1024 * 1024);
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "file", "f.pdf", "application/pdf", new byte[2 * 1024 * 1024]);
 
         assertThatThrownBy(() -> service.storeFile(owner, file))
@@ -514,8 +514,8 @@ class FileStorageServiceTest {
         StoredFile existing = ownedFile(owner);
         existing.setSizeBytes(5L * 1024 * 1024);
         existing.setStorageKey("old-key");
-        MockMultipartFile newFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile newFile =
+                new InMemoryMultipartFile(
                         "file", "small.pdf", "application/pdf", new byte[1 * 1024 * 1024]);
         when(storageProvider.store(any(), any()))
                 .thenReturn(
@@ -626,8 +626,8 @@ class FileStorageServiceTest {
     @Test
     void storeTemporaryFile_setsExpiry() throws IOException {
         when(storageProperties.getQuotas()).thenReturn(null);
-        MockMultipartFile file =
-                new MockMultipartFile("file", "out.pdf", "application/pdf", new byte[] {1});
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("file", "out.pdf", "application/pdf", new byte[] {1});
         when(storageProvider.store(any(), any()))
                 .thenReturn(
                         StoredObject.builder()

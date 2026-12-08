@@ -1,12 +1,14 @@
 package stirling.software.proprietary.security;
 
-import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
 
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.Authentication;
 
 /** Authorization predicates for endpoints that must only be callable by a real user. */
-@Component("principalPolicy")
+@ApplicationScoped
+@Named("principalPolicy")
 public class PrincipalPolicy {
 
     public boolean isInternalApiUser(Authentication authentication) {

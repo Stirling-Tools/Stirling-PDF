@@ -8,14 +8,13 @@ import java.util.Map;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
-import org.springframework.stereotype.Service;
-
 import jakarta.annotation.PreDestroy;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnClass;
 import stirling.software.proprietary.formdetection.model.ModelCatalogEntry;
 import stirling.software.proprietary.formdetection.service.FormDetectionModelManager;
 
@@ -30,7 +29,7 @@ import ai.onnxruntime.OrtSession;
  * concurrent inferences. Input is NCHW float32 {@code [1,3,N,N]}; output is raw.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @ConditionalOnClass(name = "ai.onnxruntime.OrtEnvironment")
 @RequiredArgsConstructor
 public class OnnxFormDetector implements UnloadableModel {

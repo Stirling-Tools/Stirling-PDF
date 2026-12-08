@@ -17,10 +17,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentMatchers;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.core.env.MapPropertySource;
 
+import jakarta.enterprise.inject.Instance;
+
+import stirling.software.common.configuration.Conditions;
 import stirling.software.common.service.LicenseServiceInterface;
 import stirling.software.proprietary.accountlink.DeviceCredentialStore;
 import stirling.software.proprietary.accountlink.EntitlementCache;
@@ -34,6 +34,8 @@ import stirling.software.proprietary.billing.UnitCalcPolicy;
 import stirling.software.proprietary.security.configuration.ee.DynamicLicenseService;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
+import stirling.software.proprietary.testsupport.forkb.Instances;
+import stirling.software.proprietary.testsupport.forkb.TestConfig;
 
 class AccountLinkAutomationRunBillerTest {
 
@@ -49,34 +51,30 @@ class AccountLinkAutomationRunBillerTest {
     @ValueSource(strings = {"", "true", "false"})
     void localMeterIsAvailableByDefaultAndHonoursKillSwitch(String enabled) {
         when(credentials.isLinked()).thenReturn(false);
-        try (var context = new AnnotationConfigApplicationContext()) {
-            if (!enabled.isEmpty()) {
-                context.getEnvironment()
-                        .getPropertySources()
-                        .addFirst(
-                                new MapPropertySource(
-                                        "test",
-                                        Map.of("stirling.billing.account-link.enabled", enabled)));
-            }
-            context.registerBean(DeviceCredentialStore.class, () -> credentials);
-            context.registerBean(FreeTierUsageService.class, () -> freeTier);
-            context.registerBean(EntitlementCache.class, () -> mock(EntitlementCache.class));
-            context.registerBean(
-                    LicenseServiceInterface.class, () -> mock(LicenseServiceInterface.class));
-            context.register(AccountLinkAutomationRunBiller.class);
-            context.refresh();
-
-            assertEquals(
-                    !enabled.equals("false"),
-                    context.getBeanProvider(AutomationRunBiller.class).getIfAvailable() != null);
-            if (!enabled.equals("false")) {
-                context.getBean(AutomationRunBiller.class)
+        Map<String, String> config =
+                enabled.isEmpty()
+                        ? Map.of()
+                        : Map.of("stirling.billing.account-link.enabled", enabled);
+        try (var ignored = TestConfig.with(config)) {
+            Conditions.reset();
+            // The bean's runtime condition decides whether it is registered at all.
+            boolean active = Conditions.isActive(AccountLinkAutomationRunBiller.class);
+            assertEquals(!enabled.equals("false"), active);
+            if (active) {
+                new AccountLinkAutomationRunBiller(
+                                mock(EntitlementCache.class),
+                                providerOf(null),
+                                credentials,
+                                freeTier,
+                                mock(LicenseServiceInterface.class))
                         .recordAutomationRun(
                                 List.of(new FileSize(1, 10L)), AutomationRunSource.PROCESSOR);
                 verify(freeTier).accrue(BillingCategory.AUTOMATION, 1L, null);
             } else {
                 org.mockito.Mockito.verifyNoInteractions(freeTier);
             }
+        } finally {
+            Conditions.reset();
         }
     }
 
@@ -239,11 +237,8 @@ class AccountLinkAutomationRunBillerTest {
         verify(meter).accrue(PERIOD, BillingCategory.AUTOMATION, 3L, null);
     }
 
-    @SuppressWarnings("unchecked")
-    private static ObjectProvider<UsageMeterService> providerOf(UsageMeterService meter) {
-        ObjectProvider<UsageMeterService> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(meter);
-        return provider;
+    private static Instance<UsageMeterService> providerOf(UsageMeterService meter) {
+        return Instances.of(meter);
     }
 
     private static InstanceEntitlement entitlement(UnitCalcPolicy policy, LocalDateTime period) {

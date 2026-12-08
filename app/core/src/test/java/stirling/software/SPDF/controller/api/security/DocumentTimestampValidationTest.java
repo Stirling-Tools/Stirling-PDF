@@ -11,14 +11,14 @@ import java.util.List;
 import org.apache.pdfbox.Loader;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.security.SignatureValidationRequest;
 import stirling.software.SPDF.model.api.security.SignatureValidationResult;
 import stirling.software.SPDF.service.CertificateValidationService;
+import stirling.software.common.io.ClassPathResource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.InMemoryMultipartFile;
 
 /**
  * Validation of RFC 3161 document timestamps (PAdES-LTV).
@@ -82,7 +82,7 @@ class DocumentTimestampValidationTest {
         }
         SignatureValidationRequest request = new SignatureValidationRequest();
         request.setFileInput(
-                new MockMultipartFile("fileInput", "doc.pdf", "application/pdf", bytes));
+                new InMemoryMultipartFile("fileInput", "doc.pdf", "application/pdf", bytes));
 
         List<SignatureValidationResult> results = controller.validateSignature(request).getBody();
         assertThat(results).hasSize(1);

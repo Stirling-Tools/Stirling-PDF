@@ -27,10 +27,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.proprietary.data.TransactionStatus;
+import stirling.software.proprietary.data.TransactionAspectSupport;
 
 import stirling.software.common.model.enumeration.InvitationStatus;
 import stirling.software.common.model.enumeration.Role;
@@ -286,7 +286,7 @@ class SaasTeamControllerTest {
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
                 assertThat(body(response)).containsEntry("error", "Invitation expired");
-                verify(tx.status()).setRollbackOnly();
+                tx.verifyRollbackOnly();
             } finally {
                 tx.unbind();
             }
@@ -306,7 +306,7 @@ class SaasTeamControllerTest {
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
                 assertThat(body(response)).containsEntry("error", "Failed to accept invitation");
-                verify(tx.status()).setRollbackOnly();
+                tx.verifyRollbackOnly();
             } finally {
                 tx.unbind();
             }
@@ -862,7 +862,7 @@ class SaasTeamControllerTest {
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
                 assertThat(body(response)).containsEntry("error", "Member not found");
-                verify(tx.status()).setRollbackOnly();
+                tx.verifyRollbackOnly();
             } finally {
                 tx.unbind();
             }
@@ -886,7 +886,7 @@ class SaasTeamControllerTest {
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
                 assertThat(body(response))
                         .containsEntry("error", "Only team leaders can remove members");
-                verify(tx.status()).setRollbackOnly();
+                tx.verifyRollbackOnly();
             } finally {
                 tx.unbind();
             }
@@ -909,7 +909,7 @@ class SaasTeamControllerTest {
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
                 assertThat(body(response)).containsEntry("error", "Failed to remove member");
-                verify(tx.status()).setRollbackOnly();
+                tx.verifyRollbackOnly();
             } finally {
                 tx.unbind();
             }
@@ -964,7 +964,7 @@ class SaasTeamControllerTest {
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
                 assertThat(body(response))
                         .containsEntry("error", "Cannot leave as the last team leader.");
-                verify(tx.status()).setRollbackOnly();
+                tx.verifyRollbackOnly();
             } finally {
                 tx.unbind();
             }
@@ -982,7 +982,7 @@ class SaasTeamControllerTest {
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
                 assertThat(body(response)).containsEntry("error", "Failed to leave team");
-                verify(tx.status()).setRollbackOnly();
+                tx.verifyRollbackOnly();
             } finally {
                 tx.unbind();
             }
@@ -1342,78 +1342,52 @@ class SaasTeamControllerTest {
     }
 
     /**
-     * Binds a Spring transaction context to the current thread so {@code @Transactional} handlers
-     * can call {@link TransactionAspectSupport#currentTransactionStatus()} on their error paths
-     * without a live Spring transaction, and verify {@code setRollbackOnly()} on the resulting
-     * status.
-     *
-     * <p>Spring's {@code TransactionInfo} type is {@code protected} and its {@code bindToThread()}
-     * plus the backing {@code transactionInfoHolder} ThreadLocal are {@code private}, so the whole
-     * binding is performed reflectively. {@link #unbind()} clears the ThreadLocal again so the
-     * binding never leaks into sibling tests.
+     * Binds a transaction to the current thread so {@code @Transactional} handlers can call {@link
+     * TransactionAspectSupport#currentTransactionStatus()} on their error paths; the shim reads the
+     * JTA manager from Arc, so Arc is stubbed with a mock manager reporting an active transaction.
+     * {@link #unbind()} closes the static stub so it never leaks into sibling tests.
      */
     private static final class TransactionSupport {
 
-        @SuppressWarnings("unchecked")
-        private static final ThreadLocal<Object> HOLDER = resolveHolder();
-
-        private final TransactionStatus status;
-
-        private TransactionSupport(TransactionStatus status) {
-            this.status = status;
-            HOLDER.set(newTransactionInfo(status));
-        }
+        private final jakarta.transaction.TransactionManager status;
+        private final org.mockito.MockedStatic<io.quarkus.arc.Arc> arc;
 
         @SuppressWarnings("unchecked")
-        private static ThreadLocal<Object> resolveHolder() {
+        private TransactionSupport() {
+            status = mock(jakarta.transaction.TransactionManager.class);
             try {
-                java.lang.reflect.Field field =
-                        TransactionAspectSupport.class.getDeclaredField("transactionInfoHolder");
-                field.setAccessible(true);
-                return (ThreadLocal<Object>) field.get(null);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Unable to access transactionInfoHolder", e);
+                when(status.getStatus()).thenReturn(jakarta.transaction.Status.STATUS_ACTIVE);
+            } catch (jakarta.transaction.SystemException e) {
+                throw new IllegalStateException(e);
             }
-        }
-
-        /**
-         * Reflectively build a TransactionInfo exposing the given status (protected nested type).
-         */
-        private static Object newTransactionInfo(TransactionStatus status) {
-            try {
-                Class<?> infoClass =
-                        Class.forName(
-                                "org.springframework.transaction.interceptor."
-                                        + "TransactionAspectSupport$TransactionInfo");
-                java.lang.reflect.Constructor<?> ctor =
-                        infoClass.getDeclaredConstructor(
-                                org.springframework.transaction.PlatformTransactionManager.class,
-                                org.springframework.transaction.interceptor.TransactionAttribute
-                                        .class,
-                                String.class);
-                ctor.setAccessible(true);
-                Object info = ctor.newInstance(null, null, "test");
-                java.lang.reflect.Method newStatus =
-                        infoClass.getDeclaredMethod(
-                                "newTransactionStatus", TransactionStatus.class);
-                newStatus.setAccessible(true);
-                newStatus.invoke(info, status);
-                return info;
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Unable to build TransactionInfo", e);
-            }
+            io.quarkus.arc.ArcContainer container = mock(io.quarkus.arc.ArcContainer.class);
+            io.quarkus.arc.InstanceHandle<jakarta.transaction.TransactionManager> handle =
+                    mock(io.quarkus.arc.InstanceHandle.class);
+            when(handle.get()).thenReturn(status);
+            when(container.instance(jakarta.transaction.TransactionManager.class))
+                    .thenReturn(handle);
+            arc = org.mockito.Mockito.mockStatic(io.quarkus.arc.Arc.class);
+            arc.when(io.quarkus.arc.Arc::container).thenReturn(container);
         }
 
         static TransactionSupport bind() {
-            return new TransactionSupport(mock(TransactionStatus.class));
+            return new TransactionSupport();
         }
 
-        TransactionStatus status() {
+        jakarta.transaction.TransactionManager status() {
             return status;
         }
 
+        void verifyRollbackOnly() {
+            try {
+                verify(status).setRollbackOnly();
+            } catch (jakarta.transaction.SystemException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
         void unbind() {
-            HOLDER.remove();
+            arc.close();
         }
     }
 }

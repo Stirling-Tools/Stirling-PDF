@@ -6,14 +6,14 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
-@DataJpaTest
+import jakarta.inject.Inject;
+
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
+
+@JpaTest
 class DeviceEntitlementContactDbTest {
-    @Autowired DeviceCredentialRepository repository;
+    @Inject DeviceCredentialRepository repository;
 
     @Test
     void successfulContactIsDurableAndOlderOrWrongDeviceResponsesCannotExtendIt() {
@@ -45,8 +45,4 @@ class DeviceEntitlementContactDbTest {
         assertThat(repository.findCredential().orElseThrow().isEntitlementRevoked()).isFalse();
         assertThat(repository.findCredential().orElseThrow().getFleetUserLimit()).isEqualTo(17);
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage
-    static class TestApp {}
 }

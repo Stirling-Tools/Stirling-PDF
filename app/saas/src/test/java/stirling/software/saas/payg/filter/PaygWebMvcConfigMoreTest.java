@@ -10,18 +10,20 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistration;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+
+import stirling.software.common.web.mvc.InterceptorRegistration;
+import stirling.software.common.web.mvc.InterceptorRegistry;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
 import stirling.software.saas.payg.entitlement.EntitlementGuard;
+import stirling.software.saas.test.MockHttpServletRequest;
+import stirling.software.saas.test.ReflectionTestUtils;
 
 /**
- * Behavioural tests for {@link PaygWebMvcConfig}: the {@link FilterRegistrationBean} the config
- * produces and the interceptor wiring done in {@code addInterceptors}. The registry + registration
+ * Behavioural tests for {@link PaygWebMvcConfig}: the {@code /api/*} scope of the response-wrapper
+ * filter and the interceptor wiring done in {@code addInterceptors}. The registry + registration
  * are mocked so the fluent path-pattern / order calls can be asserted without a Spring context.
  */
 class PaygWebMvcConfigMoreTest {
@@ -33,18 +35,24 @@ class PaygWebMvcConfigMoreTest {
             new PaygWebMvcConfig(chargeInterceptor, entitlementGuard);
 
     @Test
-    @DisplayName("filter registration wraps the filter and maps it to /api/*")
+    @DisplayName("the wrapper filter is limited to the /api/* pattern")
     void filterRegistration_mapsApiPattern() {
         PaygResponseBodyWrapperFilter filter =
                 new PaygResponseBodyWrapperFilter(
                         new TempFileManager(new TempFileRegistry(), new ApplicationProperties()),
                         new PaygFilterProperties());
 
-        FilterRegistrationBean<PaygResponseBodyWrapperFilter> reg =
-                config.paygResponseBodyWrapperFilterRegistration(filter);
+        assertThat(skips(filter, "/api/v1/general/merge-pdfs")).isFalse();
+        assertThat(skips(filter, "/api")).isFalse();
+        assertThat(skips(filter, "/login")).isTrue();
+        assertThat(skips(filter, "/apidocs")).isTrue();
+    }
 
-        assertThat(reg.getFilter()).isSameAs(filter);
-        assertThat(reg.getUrlPatterns()).containsExactly("/api/*");
+    private static boolean skips(PaygResponseBodyWrapperFilter filter, String uri) {
+        Boolean skip =
+                ReflectionTestUtils.invokeMethod(
+                        filter, "shouldNotFilter", new MockHttpServletRequest("GET", uri));
+        return skip;
     }
 
     @Test

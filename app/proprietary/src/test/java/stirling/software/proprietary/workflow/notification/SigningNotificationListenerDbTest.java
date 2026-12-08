@@ -5,7 +5,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
@@ -15,28 +14,22 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
+
+import jakarta.enterprise.event.Event;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionTemplate;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.EmailService;
 import stirling.software.proprietary.storage.model.ShareAccessRole;
 import stirling.software.proprietary.storage.model.StoredFile;
 import stirling.software.proprietary.storage.repository.StoredFileRepository;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
+import stirling.software.proprietary.testsupport.jpa.MockBean;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
 import stirling.software.proprietary.workflow.model.WorkflowParticipant;
 import stirling.software.proprietary.workflow.model.WorkflowSession;
@@ -50,29 +43,28 @@ import stirling.software.proprietary.workflow.repository.WorkflowSessionReposito
  * commit, never after a rollback, and the session graph is reloaded rather than read from the
  * publisher's detached entities.
  */
-@DataJpaTest
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import(SigningNotificationListener.class)
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
 // H2 has no jsonb type; the domain lets the workflow entities build their schema here.
-@TestPropertySource(
+@JpaTest(
         properties = {
             "spring.datasource.url=jdbc:h2:mem:signingnotify;DB_CLOSE_DELAY=-1;INIT=CREATE DOMAIN"
                     + " IF NOT EXISTS JSONB AS JSON",
-            "spring.datasource.driver-class-name=org.h2.Driver",
             "spring.datasource.username=sa",
             "spring.datasource.password=",
-            "mail.enabled=true"
-        })
+            "mail.enabled=true",
+            // Hibernate CR2 merge validation trips on the harness proxy class
+            "jakarta.persistence.validation.mode=none"
+        },
+        observers = SigningNotificationListener.class)
+@Transactional(Transactional.TxType.NOT_SUPPORTED)
 class SigningNotificationListenerDbTest {
 
-    @Autowired private ApplicationEventPublisher publisher;
-    @Autowired private PlatformTransactionManager transactionManager;
-    @Autowired private EmailService emailService;
-    @Autowired private UserRepository userRepository;
-    @Autowired private StoredFileRepository storedFileRepository;
-    @Autowired private WorkflowSessionRepository sessionRepository;
-    @Autowired private WorkflowParticipantRepository participantRepository;
+    @Inject private Event<Object> publisher;
+    @Inject private PlatformTransactionManager transactionManager;
+    @MockBean private EmailService emailService;
+    @Inject private UserRepository userRepository;
+    @Inject private StoredFileRepository storedFileRepository;
+    @Inject private WorkflowSessionRepository sessionRepository;
+    @Inject private WorkflowParticipantRepository participantRepository;
 
     @BeforeEach
     void clear() {
@@ -92,7 +84,7 @@ class SigningNotificationListenerDbTest {
         inTransaction(
                 () -> {
                     markSigned(signerId);
-                    publisher.publishEvent(new SigningResponseEvent(signerId, null));
+                    publisher.fire(new SigningResponseEvent(signerId, null));
                     verifyNoInteractions(emailService);
                 });
 
@@ -111,7 +103,7 @@ class SigningNotificationListenerDbTest {
                 .executeWithoutResult(
                         status -> {
                             markSigned(signerId);
-                            publisher.publishEvent(new SigningResponseEvent(signerId, null));
+                            publisher.fire(new SigningResponseEvent(signerId, null));
                             status.setRollbackOnly();
                         });
 
@@ -123,7 +115,7 @@ class SigningNotificationListenerDbTest {
         Long signerId = seedSession().signerId();
         inTransaction(() -> markSigned(signerId));
 
-        publisher.publishEvent(new SigningResponseEvent(signerId, null));
+        publisher.fire(new SigningResponseEvent(signerId, null));
 
         verify(emailService)
                 .sendBrandedEmail(
@@ -145,7 +137,7 @@ class SigningNotificationListenerDbTest {
                     sessionRepository.save(session);
                 });
 
-        publisher.publishEvent(new SigningCompletionEvent(seeded.sessionId()));
+        publisher.fire(new SigningCompletionEvent(seeded.sessionId()));
 
         verify(emailService)
                 .sendBrandedEmail(
@@ -169,13 +161,13 @@ class SigningNotificationListenerDbTest {
                 .when(emailService)
                 .sendBrandedEmail(anyString(), anyString(), anyString());
 
-        assertThatCode(() -> publisher.publishEvent(new SigningResponseEvent(signerId, null)))
+        assertThatCode(() -> publisher.fire(new SigningResponseEvent(signerId, null)))
                 .doesNotThrowAnyException();
         assertThatCode(
                         () ->
                                 inTransaction(
                                         () ->
-                                                publisher.publishEvent(
+                                                publisher.fire(
                                                         new SigningResponseEvent(signerId, null))))
                 .doesNotThrowAnyException();
     }
@@ -238,31 +230,10 @@ class SigningNotificationListenerDbTest {
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> work.run());
     }
 
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.workflow.model",
-                "stirling.software.proprietary.storage.model",
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model"
-            })
-    @EnableJpaRepositories(
-            basePackages = {
-                "stirling.software.proprietary.workflow.repository",
-                "stirling.software.proprietary.storage.repository",
-                "stirling.software.proprietary.security.database.repository"
-            })
-    static class TestApp {
-        @Bean
-        EmailService emailService() {
-            return mock(EmailService.class);
-        }
-
-        @Bean
-        ApplicationProperties applicationProperties() {
-            ApplicationProperties properties = new ApplicationProperties();
-            properties.getSystem().setFrontendUrl("https://pdf.example.com");
-            return properties;
-        }
+    @jakarta.enterprise.inject.Produces
+    static ApplicationProperties applicationProperties() {
+        ApplicationProperties properties = new ApplicationProperties();
+        properties.getSystem().setFrontendUrl("https://pdf.example.com");
+        return properties;
     }
 }

@@ -11,36 +11,34 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseCookie;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.CookieValue;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestCookie;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.RestQuery;
 
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseCookie;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.ServletUriComponentsBuilder;
 import stirling.software.proprietary.policy.microsoft.GraphEndpoints;
 import stirling.software.proprietary.security.model.User;
 
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/connected-accounts")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/connected-accounts")
 @RequiredArgsConstructor
 @Tag(name = "Connected accounts", description = "Users' own OneDrive, SharePoint and Google Drive")
 public class ConnectedAccountController {
@@ -56,8 +54,11 @@ public class ConnectedAccountController {
     private final ApplicationProperties applicationProperties;
     private final GraphEndpoints graphEndpoints;
 
-    @GetMapping
-    public ConnectedAccountsResponse list(@AuthenticationPrincipal User user) {
+    @GET
+    public ConnectedAccountsResponse list() {
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         requireUser(user);
         return new ConnectedAccountsResponse(
                 Arrays.stream(CloudProvider.values())
@@ -65,9 +66,12 @@ public class ConnectedAccountController {
                 service.list(user).stream().map(ConnectedAccountController::view).toList());
     }
 
-    @PostMapping("/{provider}/connect")
-    public ResponseEntity<Map<String, String>> connect(
-            @PathVariable String provider, @AuthenticationPrincipal User user) {
+    @POST
+    @Path("/{provider}/connect")
+    public ResponseEntity<Map<String, String>> connect(@RestPath String provider) {
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         requireUser(user);
         CloudProvider cloud = provider(provider);
         if (!service.isAvailable(cloud)) {
@@ -91,22 +95,28 @@ public class ConnectedAccountController {
                 .body(Map.of("authorizationUrl", start.authorizationUrl()));
     }
 
-    @GetMapping("/redirect-uris")
-    public Map<String, String> redirectUris(@AuthenticationPrincipal User user) {
+    @GET
+    @Path("/redirect-uris")
+    public Map<String, String> redirectUris() {
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         requireUser(user);
         String base = publicBaseUrl();
         return Arrays.stream(CloudProvider.values())
                 .collect(Collectors.toMap(CloudProvider::id, cloud -> callbackUri(base, cloud)));
     }
 
-    @GetMapping(value = "/callback/{provider}", produces = MediaType.TEXT_HTML_VALUE)
+    @GET
+    @Path("/callback/{provider}")
+    @Produces(MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> callback(
-            @PathVariable String provider,
-            @RequestParam(required = false) String code,
-            @RequestParam(required = false) String state,
-            @RequestParam(required = false) String error,
-            @RequestParam(name = "error_description", required = false) String errorDescription,
-            @CookieValue(name = NONCE_COOKIE, required = false) String nonce) {
+            @RestPath String provider,
+            @RestQuery String code,
+            @RestQuery String state,
+            @RestQuery String error,
+            @RestQuery("error_description") String errorDescription,
+            @RestCookie(NONCE_COOKIE) String nonce) {
         ResponseCookie clearNonce =
                 ResponseCookie.from(NONCE_COOKIE, "").path("/").maxAge(Duration.ZERO).build();
         String providerId = "unknown";
@@ -154,9 +164,12 @@ public class ConnectedAccountController {
                                 publicBaseUrl() + "/settings/connectedAccounts"));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> disconnect(
-            @PathVariable long id, @AuthenticationPrincipal User user) {
+    @DELETE
+    @Path("/{id}")
+    public ResponseEntity<Void> disconnect(@RestPath long id) {
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         requireUser(user);
         try {
             service.disconnect(user, id);
@@ -166,11 +179,12 @@ public class ConnectedAccountController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/{id}/access-token")
-    public AccessTokenResponse accessToken(
-            @PathVariable long id,
-            @RequestBody AccessTokenRequest request,
-            @AuthenticationPrincipal User user) {
+    @POST
+    @Path("/{id}/access-token")
+    public AccessTokenResponse accessToken(@RestPath long id, AccessTokenRequest request) {
+        User user =
+                stirling.software.common.security.SecurityContextHolder.currentPrincipal(
+                        User.class);
         requireUser(user);
         ConnectedAccount account =
                 service.findOwned(user, id)

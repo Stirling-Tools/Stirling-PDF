@@ -8,31 +8,35 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestQuery;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
+import jakarta.enterprise.event.Event;
+import jakarta.transaction.Transactional;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.web.ContentDisposition;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.workflow.dto.CertificateInfo;
 import stirling.software.proprietary.workflow.dto.CertificateValidationResponse;
 import stirling.software.proprietary.workflow.dto.ParticipantResponse;
@@ -59,8 +63,9 @@ import tools.jackson.databind.ObjectMapper;
  * <p>Access is controlled via share tokens, not requiring authentication.
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/workflow/participant")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/workflow/participant")
 @Tag(name = "Workflow Participant", description = "Participant Action APIs")
 @RequiredArgsConstructor
 public class WorkflowParticipantController {
@@ -70,7 +75,7 @@ public class WorkflowParticipantController {
     private final ObjectMapper objectMapper;
     private final MetadataEncryptionService metadataEncryptionService;
     private final CertificateSubmissionValidator certificateSubmissionValidator;
-    private final ApplicationEventPublisher eventPublisher;
+    private final Event<Object> eventPublisher;
 
     private static final DateTimeFormatter ISO_UTC =
             DateTimeFormatter.ISO_INSTANT.withZone(ZoneOffset.UTC);
@@ -78,10 +83,12 @@ public class WorkflowParticipantController {
     @Operation(
             summary = "Get workflow session details by participant token",
             description = "Allows participants to view session details using their share token")
-    @GetMapping(value = "/session", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GET
+    @Path("/session")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     @Transactional
     public ResponseEntity<WorkflowSessionResponse> getSessionByToken(
-            @RequestParam("token") @NotBlank String token) {
+            @NotNull @NotBlank @RestQuery String token) {
 
         workflowSessionService.ensureSigningEnabled();
 
@@ -109,9 +116,11 @@ public class WorkflowParticipantController {
     @Operation(
             summary = "Get participant details by token",
             description = "Returns participant-specific information")
-    @GetMapping(value = "/details", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GET
+    @Path("/details")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ParticipantResponse> getParticipantDetails(
-            @RequestParam("token") @NotBlank String token) {
+            @NotNull @NotBlank @RestQuery String token) {
 
         workflowSessionService.ensureSigningEnabled();
 
@@ -131,13 +140,13 @@ public class WorkflowParticipantController {
             summary = "Submit signature (wet signature and/or certificate)",
             description =
                     "Participants submit their signature data and certificate information for signing")
-    @PostMapping(
-            value = "/submit-signature",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/submit-signature")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     @Transactional
     public ResponseEntity<ParticipantResponse> submitSignature(
-            @ModelAttribute SignatureSubmissionRequest request) {
+            @BeanParam SignatureSubmissionRequest request) {
 
         workflowSessionService.ensureSigningEnabled();
 
@@ -167,7 +176,7 @@ public class WorkflowParticipantController {
             // Update status to SIGNED
             participant.setStatus(ParticipantStatus.SIGNED);
             participant = participantRepository.save(participant);
-            eventPublisher.publishEvent(new SigningResponseEvent(participant.getId(), null));
+            eventPublisher.fire(new SigningResponseEvent(participant.getId(), null));
 
             log.info(
                     "Participant {} submitted signature for session {}",
@@ -191,11 +200,12 @@ public class WorkflowParticipantController {
     @Operation(
             summary = "Decline participation",
             description = "Participant declines to sign or participate in the workflow")
-    @PostMapping(value = "/decline", produces = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/decline")
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     @Transactional
     public ResponseEntity<ParticipantResponse> declineParticipation(
-            @RequestParam("token") @NotBlank String token,
-            @RequestParam(value = "reason", required = false) @Size(max = 500) String reason) {
+            @NotNull @NotBlank @RestForm String token, @Size(max = 500) @RestForm String reason) {
 
         workflowSessionService.ensureSigningEnabled();
 
@@ -216,7 +226,7 @@ public class WorkflowParticipantController {
         }
 
         participant = participantRepository.save(participant);
-        eventPublisher.publishEvent(new SigningResponseEvent(participant.getId(), reason));
+        eventPublisher.fire(new SigningResponseEvent(participant.getId(), reason));
 
         log.info(
                 "Participant {} declined workflow session {}",
@@ -231,8 +241,10 @@ public class WorkflowParticipantController {
             description =
                     "Participant downloads the original document, or the signed document once the"
                             + " owner has finalized the session")
-    @GetMapping(value = "/document", produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<byte[]> getDocument(@RequestParam("token") @NotBlank String token) {
+    @GET
+    @Path("/document")
+    @Produces(MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> getDocument(@NotNull @NotBlank @RestQuery String token) {
 
         workflowSessionService.ensureSigningEnabled();
 
@@ -247,7 +259,7 @@ public class WorkflowParticipantController {
                                     .filename(document.filename(), StandardCharsets.UTF_8)
                                     .build()
                                     .toString())
-                    .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+                    .contentType(stirling.software.common.web.MediaType.APPLICATION_PDF)
                     .body(document.content());
 
         } catch (IOException e) {
@@ -263,18 +275,22 @@ public class WorkflowParticipantController {
                     "Validates that the provided certificate is loadable, not expired, and can "
                             + "successfully sign a document. Returns validation details so the "
                             + "participant can confirm the correct certificate before committing.")
-    @PostMapping(
-            value = "/validate-certificate",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/validate-certificate")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Produces(MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<CertificateValidationResponse> validateCertificate(
-            @RequestParam("participantToken") @NotBlank String participantToken,
-            @RequestParam("certType") String certType,
-            @RequestParam(value = "password", required = false) String password,
-            @RequestParam(value = "p12File", required = false) MultipartFile p12File,
-            @RequestParam(value = "privateKeyFile", required = false) MultipartFile privateKeyFile,
-            @RequestParam(value = "certFile", required = false) MultipartFile certFile,
-            @RequestParam(value = "jksFile", required = false) MultipartFile jksFile) {
+            @NotNull @NotBlank @RestForm String participantToken,
+            @NotNull @RestForm String certType,
+            @RestForm String password,
+            @RestForm("p12File") FileUpload p12FileUpload,
+            @RestForm("privateKeyFile") FileUpload privateKeyFileUpload,
+            @RestForm("certFile") FileUpload certFileUpload,
+            @RestForm("jksFile") FileUpload jksFileUpload) {
+        MultipartFile p12File = MultipartFiles.of(p12FileUpload);
+        MultipartFile privateKeyFile = MultipartFiles.of(privateKeyFileUpload);
+        MultipartFile certFile = MultipartFiles.of(certFileUpload);
+        MultipartFile jksFile = MultipartFiles.of(jksFileUpload);
 
         workflowSessionService.ensureSigningEnabled();
 

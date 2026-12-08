@@ -1,5 +1,7 @@
 package stirling.software.saas.payg.api;
 
+import stirling.software.saas.test.TestAuth;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -16,11 +18,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SimpleGrantedAuthority;
 
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.model.TeamMembership;
@@ -56,8 +58,9 @@ class PaygInvoicesControllerTest {
                 new PaygInvoicesController(
                         invoiceDao, extRepo, new UserTeamResolver(memberRepo), userRepository);
         auth =
-                new AnonymousAuthenticationToken(
-                        "k", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                // Anonymous tokens never reach the resource method here, so use an authenticated one
+                new UsernamePasswordAuthenticationToken(
+                        "anonymousUser", null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
     }
 
     @Test
@@ -66,7 +69,7 @@ class PaygInvoicesControllerTest {
             mocked.when(() -> AuthenticationUtils.getCurrentUser(auth, userRepository))
                     .thenThrow(new SecurityException("not authenticated"));
 
-            ResponseEntity<List<InvoiceResponse>> resp = controller.list(null, auth);
+            ResponseEntity<List<InvoiceResponse>> resp = TestAuth.as(auth, () -> controller.list(null));
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
             verifyNoInteractions(invoiceDao, extRepo, memberRepo);
@@ -80,7 +83,7 @@ class PaygInvoicesControllerTest {
             mocked.when(() -> AuthenticationUtils.getCurrentUser(auth, userRepository))
                     .thenReturn(user);
 
-            ResponseEntity<List<InvoiceResponse>> resp = controller.list(null, auth);
+            ResponseEntity<List<InvoiceResponse>> resp = TestAuth.as(auth, () -> controller.list(null));
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(resp.getBody()).isEmpty();
@@ -98,7 +101,7 @@ class PaygInvoicesControllerTest {
             user.setTeam(tm.getTeam());
             when(extRepo.findById(7L)).thenReturn(Optional.empty());
 
-            ResponseEntity<List<InvoiceResponse>> resp = controller.list(null, auth);
+            ResponseEntity<List<InvoiceResponse>> resp = TestAuth.as(auth, () -> controller.list(null));
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(resp.getBody()).isEmpty();
@@ -137,7 +140,7 @@ class PaygInvoicesControllerTest {
             // 1000 should clamp to MAX_LIMIT (100) inside the controller.
             when(invoiceDao.findRecentByCustomer(eq("cus_abc"), eq(100))).thenReturn(List.of(row));
 
-            ResponseEntity<List<InvoiceResponse>> resp = controller.list(1000, auth);
+            ResponseEntity<List<InvoiceResponse>> resp = TestAuth.as(auth, () -> controller.list(1000));
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(resp.getBody()).hasSize(1);
@@ -168,7 +171,7 @@ class PaygInvoicesControllerTest {
             when(extRepo.findById(7L)).thenReturn(Optional.of(ext));
             when(invoiceDao.findRecentByCustomer(anyString(), anyInt())).thenReturn(List.of());
 
-            ResponseEntity<List<InvoiceResponse>> resp = controller.list(null, auth);
+            ResponseEntity<List<InvoiceResponse>> resp = TestAuth.as(auth, () -> controller.list(null));
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(resp.getBody()).isEmpty();

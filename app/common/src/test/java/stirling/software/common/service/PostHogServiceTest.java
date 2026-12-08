@@ -16,12 +16,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.mock.env.MockEnvironment;
 
 import com.posthog.java.PostHog;
 
 import stirling.software.common.configuration.PostHogClientFactory;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.test.MockEnvironment;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -58,7 +58,13 @@ class PostHogServiceTest {
             boolean configDirMounted,
             MockEnvironment env) {
         return new PostHogService(
-                postHogClientFactory, UUID, configDirMounted, APP_VERSION, appProps, user, env);
+                postHogClientFactory,
+                UUID,
+                configDirMounted,
+                APP_VERSION,
+                appProps,
+                stirling.software.common.test.Instances.of(user),
+                env);
     }
 
     private MockEnvironment env() {

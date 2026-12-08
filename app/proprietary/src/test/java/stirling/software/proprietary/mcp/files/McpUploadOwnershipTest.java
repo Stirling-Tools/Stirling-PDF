@@ -15,7 +15,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.cluster.inprocess.InProcessDistributedLock;
 import stirling.software.common.cluster.inprocess.InProcessKeyValueCache;
@@ -24,6 +23,7 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.FileOrUploadService;
 import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.JobOwnershipService;
+import stirling.software.common.web.InMemoryMultipartFile;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.tools.StirlingDownloadTool;
 import stirling.software.proprietary.security.model.User;
@@ -64,7 +64,7 @@ class McpUploadOwnershipTest {
         var response =
                 controller.upload(
                         link.uploadId(),
-                        new MockMultipartFile("file", "private.txt", "text/plain", secret),
+                        new InMemoryMultipartFile("file", "private.txt", "text/plain", secret),
                         "*/*");
         assertEquals(200, response.getStatusCode().value());
         String id = ((Map<?, ?>) response.getBody()).get("fileId").toString();

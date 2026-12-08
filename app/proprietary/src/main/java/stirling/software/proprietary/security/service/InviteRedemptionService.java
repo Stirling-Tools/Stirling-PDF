@@ -3,8 +3,8 @@ package stirling.software.proprietary.security.service;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,7 +17,7 @@ import stirling.software.proprietary.security.repository.InviteTokenRepository;
  * controller cannot do that itself, because a self-invoked {@code @Transactional} method never goes
  * through the proxy.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class InviteRedemptionService {
 
@@ -33,7 +33,7 @@ public class InviteRedemptionService {
      * @param username the account to create, already resolved against the invite's bound email
      * @return false when another request consumed the token first; no account was created
      */
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackOn = Exception.class)
     public boolean redeem(InviteToken invite, String username, String password)
             throws SQLException, UnsupportedProviderException {
         Long teamId = invite.getTeamId();

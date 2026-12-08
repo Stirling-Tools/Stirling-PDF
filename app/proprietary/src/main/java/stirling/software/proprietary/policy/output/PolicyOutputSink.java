@@ -3,8 +3,7 @@ package stirling.software.proprietary.policy.output;
 import java.io.IOException;
 import java.util.List;
 
-import org.springframework.core.io.Resource;
-
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.job.ResultFile;
 import stirling.software.proprietary.policy.model.OutputSpec;
 import stirling.software.proprietary.policy.model.PipelineStep;

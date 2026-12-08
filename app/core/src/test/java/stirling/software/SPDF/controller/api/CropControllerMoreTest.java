@@ -35,18 +35,18 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.general.CropPdfForm;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Additional branch coverage for {@link CropController}: the Ghostscript routing decision (enabled
@@ -83,7 +83,7 @@ class CropControllerMoreTest {
                         });
     }
 
-    private MockMultipartFile pdf(int pages) throws IOException {
+    private InMemoryMultipartFile pdf(int pages) throws IOException {
         Path p = tempDir.resolve("crop-src.pdf");
         try (PDDocument doc = new PDDocument()) {
             for (int i = 0; i < pages; i++) {
@@ -91,11 +91,11 @@ class CropControllerMoreTest {
             }
             doc.save(p.toFile());
         }
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "fileInput", "src.pdf", MediaType.APPLICATION_PDF_VALUE, Files.readAllBytes(p));
     }
 
-    private CropPdfForm form(MockMultipartFile file, boolean removeOutside) {
+    private CropPdfForm form(InMemoryMultipartFile file, boolean removeOutside) {
         CropPdfForm f = new CropPdfForm();
         f.setFileInput(file);
         f.setX(20f);
@@ -115,7 +115,7 @@ class CropControllerMoreTest {
         @DisplayName(
                 "removeDataOutsideCrop with Ghostscript disabled falls back to the PDFBox path")
         void disabledFallsBackToPdfBox() throws Exception {
-            MockMultipartFile file = pdf(1);
+            InMemoryMultipartFile file = pdf(1);
             CropPdfForm request = form(file, true);
 
             when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(false);
@@ -136,7 +136,7 @@ class CropControllerMoreTest {
         @Test
         @DisplayName("removeDataOutsideCrop with Ghostscript enabled runs the gs command path")
         void enabledRunsGhostscript() throws Exception {
-            MockMultipartFile file = pdf(2);
+            InMemoryMultipartFile file = pdf(2);
             CropPdfForm request = form(file, true);
 
             when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
@@ -172,7 +172,7 @@ class CropControllerMoreTest {
         @Test
         @DisplayName("Ghostscript processes only selected pages and merges pristine originals")
         void ghostscriptMergesUnselectedPagesPristine() throws Exception {
-            MockMultipartFile file = pdf(3);
+            InMemoryMultipartFile file = pdf(3);
             CropPdfForm request = form(file, true);
             request.setPageNumbers("2");
 
@@ -206,7 +206,7 @@ class CropControllerMoreTest {
         @Test
         @DisplayName("Ghostscript interruption is wrapped and surfaced")
         void interruptedIsWrapped() throws Exception {
-            MockMultipartFile file = pdf(1);
+            InMemoryMultipartFile file = pdf(1);
             CropPdfForm request = form(file, true);
 
             when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);

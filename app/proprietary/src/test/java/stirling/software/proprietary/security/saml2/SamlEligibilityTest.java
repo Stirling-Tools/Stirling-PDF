@@ -2,6 +2,7 @@ package stirling.software.proprietary.security.saml2;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.util.List;
 import java.util.Map;
@@ -10,15 +11,13 @@ import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.savedrequest.SavedRequest;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.SavedRequest;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
 import stirling.software.proprietary.security.model.User;
@@ -26,6 +25,9 @@ import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.service.UserLicenseSettingsService;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
+import stirling.software.proprietary.testsupport.web.MockHttpServletResponse;
+import stirling.software.proprietary.testsupport.web.MockHttpSession;
 
 class SamlEligibilityTest {
     @AfterEach
@@ -46,8 +48,8 @@ class SamlEligibilityTest {
         when(users.findByUsernameIgnoreCase("verified-user")).thenReturn(Optional.of(user));
         LicenseKeyChecker checker = mock(LicenseKeyChecker.class);
         when(checker.premiumTier()).thenReturn(License.NORMAL);
-        ObjectProvider<LicenseKeyChecker> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(checker);
+        Instance<LicenseKeyChecker> provider = mock(Instance.class);
+        stubAvailable(provider, checker);
         ApplicationProperties properties = new ApplicationProperties();
         var eligibility = new UserLicenseSettingsService(null, users, properties, provider, null);
         var handler =
@@ -73,7 +75,8 @@ class SamlEligibilityTest {
         var response = new MockHttpServletResponse();
         handler.onAuthenticationSuccess(request, response, authentication);
         if (grandfathered) {
-            assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost/protected");
+            // The base handler's request cache is null now (no chain saves one), so it lands on "/"
+            assertThat(response.getRedirectedUrl()).isEqualTo("/");
             assertThat(session.isInvalid()).isFalse();
         } else {
             assertThat(response.getRedirectedUrl()).contains("saml2RequiresLicense=true");

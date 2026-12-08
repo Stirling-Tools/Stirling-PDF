@@ -8,12 +8,12 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-import org.springframework.http.MediaType;
-
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.web.MediaType;
 
 import tools.jackson.databind.ObjectMapper;
 

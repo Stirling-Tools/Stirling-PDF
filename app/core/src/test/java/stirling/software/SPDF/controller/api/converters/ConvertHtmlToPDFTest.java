@@ -23,12 +23,9 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.converters.HTMLToPdfRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.CustomHtmlSanitizer;
@@ -36,6 +33,9 @@ import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class ConvertHtmlToPDFTest {
@@ -85,8 +85,9 @@ class ConvertHtmlToPDFTest {
 
     @Test
     void htmlToPdf_invalidExtensionThrows() {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "test.txt", "text/plain", "content".getBytes());
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
+                        "fileInput", "test.txt", "text/plain", "content".getBytes());
         HTMLToPdfRequest request = new HTMLToPdfRequest();
         request.setFileInput(file);
 
@@ -99,8 +100,8 @@ class ConvertHtmlToPDFTest {
         byte[] pdfBytes = "pdf-content".getBytes();
         byte[] processedPdf = "processed-pdf".getBytes();
 
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "test.html", "text/html", htmlContent);
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("fileInput", "test.html", "text/html", htmlContent);
         HTMLToPdfRequest request = new HTMLToPdfRequest();
         request.setFileInput(file);
         request.setZoom(1.5f);
@@ -138,8 +139,9 @@ class ConvertHtmlToPDFTest {
         byte[] pdfBytes = "pdf-content".getBytes();
         byte[] processedPdf = "processed-pdf".getBytes();
 
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", "archive.zip", "application/zip", zipContent);
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
+                        "fileInput", "archive.zip", "application/zip", zipContent);
         HTMLToPdfRequest request = new HTMLToPdfRequest();
         request.setFileInput(file);
         when(pdfDocumentFactory.createNewBytesBasedOnOldDocument(pdfBytes))
@@ -172,8 +174,8 @@ class ConvertHtmlToPDFTest {
 
     @Test
     void htmlToPdf_nullFilenameThrows() {
-        MockMultipartFile file =
-                new MockMultipartFile("fileInput", null, "text/html", "content".getBytes());
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile("fileInput", null, "text/html", "content".getBytes());
         HTMLToPdfRequest request = new HTMLToPdfRequest();
         request.setFileInput(file);
 

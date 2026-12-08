@@ -4,22 +4,21 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.authentication.LockedException;
-import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
-
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.security.AuthenticationException;
+import stirling.software.common.security.BadCredentialsException;
+import stirling.software.common.security.DisabledException;
+import stirling.software.common.security.LockedException;
+import stirling.software.common.security.OAuth2AuthenticationException;
+import stirling.software.common.security.OAuth2Error;
+import stirling.software.common.security.web.SimpleUrlAuthenticationFailureHandler;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.ResponseCookie;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;

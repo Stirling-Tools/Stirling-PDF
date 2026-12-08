@@ -4,14 +4,14 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
-
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.cluster.StickyMissRecorder;
 import stirling.software.common.model.ApplicationProperties;
 
@@ -19,7 +19,7 @@ import stirling.software.common.model.ApplicationProperties;
  * Cluster operation metrics exposed via {@code /actuator/prometheus}. Registered only when cluster
  * mode is on.
  */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "cluster.enabled", havingValue = "true")
 public class ClusterMetrics implements StickyMissRecorder {
 

@@ -10,9 +10,6 @@ import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.aspectj.lang.ProceedingJoinPoint;
-import org.aspectj.lang.Signature;
-import org.aspectj.lang.reflect.MethodSignature;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,26 +19,27 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
-import org.springframework.boot.actuate.audit.AuditEvent;
-import org.springframework.boot.actuate.audit.AuditEventRepository;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
+import jakarta.interceptor.InvocationContext;
 import jakarta.servlet.http.HttpServletResponse;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.InternalApiClient;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ServletRequestAttributes;
 import stirling.software.proprietary.audit.AuditContext;
+import stirling.software.proprietary.audit.AuditEvent;
+import stirling.software.proprietary.audit.AuditEventRepository;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
 
 @ExtendWith(MockitoExtension.class)
 class AuditServiceTest {
@@ -301,7 +299,7 @@ class AuditServiceTest {
         void prefersMdcPrincipal() {
             MDC.put("auditPrincipal", "mdcUser");
             authenticateAs("ctxUser");
-            ProceedingJoinPoint jp = joinPoint();
+            InvocationContext jp = joinPoint();
 
             Map<String, Object> data = service.createBaseAuditData(jp, AuditLevel.BASIC);
 
@@ -313,7 +311,7 @@ class AuditServiceTest {
         @Test
         @DisplayName("falls back to system when no principal anywhere")
         void fallsBackToSystem() {
-            ProceedingJoinPoint jp = joinPoint();
+            InvocationContext jp = joinPoint();
 
             Map<String, Object> data = service.createBaseAuditData(jp, AuditLevel.BASIC);
 
@@ -323,7 +321,7 @@ class AuditServiceTest {
         @Test
         @DisplayName("VERBOSE level adds class and method names")
         void verboseAddsClassAndMethod() {
-            ProceedingJoinPoint jp = joinPoint();
+            InvocationContext jp = joinPoint();
 
             Map<String, Object> data = service.createBaseAuditData(jp, AuditLevel.VERBOSE);
 
@@ -472,8 +470,9 @@ class AuditServiceTest {
         @DisplayName("non-http call adds latency and status code")
         void nonHttpAddsLatency() {
             HttpServletResponse response =
-                    new org.springframework.mock.web.MockHttpServletResponse();
-            ((org.springframework.mock.web.MockHttpServletResponse) response).setStatus(200);
+                    new stirling.software.proprietary.testsupport.web.MockHttpServletResponse();
+            ((stirling.software.proprietary.testsupport.web.MockHttpServletResponse) response)
+                    .setStatus(200);
             Map<String, Object> data = new HashMap<>();
 
             service.addTimingData(
@@ -818,13 +817,11 @@ class AuditServiceTest {
 
     // ===== helpers =====
 
-    private ProceedingJoinPoint joinPoint() {
-        ProceedingJoinPoint jp = org.mockito.Mockito.mock(ProceedingJoinPoint.class);
-        MethodSignature sig = org.mockito.Mockito.mock(MethodSignature.class);
+    private InvocationContext joinPoint() {
+        InvocationContext jp = org.mockito.Mockito.mock(InvocationContext.class);
         try {
-            // Lenient: BASIC-level tests do not touch signature/target
-            org.mockito.Mockito.lenient().when(jp.getSignature()).thenReturn((Signature) sig);
-            org.mockito.Mockito.lenient().when(sig.getMethod()).thenReturn(sampleMethod());
+            // Lenient: BASIC-level tests do not touch method/target
+            org.mockito.Mockito.lenient().when(jp.getMethod()).thenReturn(sampleMethod());
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

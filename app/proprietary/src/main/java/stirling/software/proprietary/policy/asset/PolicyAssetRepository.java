@@ -3,12 +3,10 @@ package stirling.software.proprietary.policy.asset;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Param;
+import stirling.software.proprietary.data.Query;
 
-@Repository
 public interface PolicyAssetRepository extends JpaRepository<PolicyAssetEntity, String> {
 
     /**

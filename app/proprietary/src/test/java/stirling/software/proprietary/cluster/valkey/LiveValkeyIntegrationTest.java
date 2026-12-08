@@ -17,14 +17,14 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
-import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
+
+import io.lettuce.core.RedisClient;
+import io.lettuce.core.RedisURI;
 
 import stirling.software.common.cluster.ClusterNode;
 import stirling.software.common.cluster.DistributedLock;
@@ -49,28 +49,26 @@ class LiveValkeyIntegrationTest {
         return DockerClientFactory.instance().isDockerAvailable();
     }
 
-    private static LettuceConnectionFactory factoryA;
-    private static LettuceConnectionFactory factoryB;
-    private static StringRedisTemplate templateA;
-    private static StringRedisTemplate templateB;
+    private static ValkeyTemplate templateA;
+    private static ValkeyTemplate templateB;
 
     @BeforeAll
     static void connect() {
         String host = VALKEY.getHost();
         int port = VALKEY.getMappedPort(6379);
-        factoryA = new LettuceConnectionFactory(new RedisStandaloneConfiguration(host, port));
-        factoryA.afterPropertiesSet();
-        factoryB = new LettuceConnectionFactory(new RedisStandaloneConfiguration(host, port));
-        factoryB.afterPropertiesSet();
-        templateA = new StringRedisTemplate(factoryA);
-        templateB = new StringRedisTemplate(factoryB);
-        templateA.getConnectionFactory().getConnection().serverCommands().flushAll();
+        templateA = standalone(host, port);
+        templateB = standalone(host, port);
+        templateA.execute(c -> c.flushall());
     }
 
     @AfterAll
     static void disconnect() {
-        if (factoryA != null) factoryA.destroy();
-        if (factoryB != null) factoryB.destroy();
+        if (templateA != null) templateA.close();
+        if (templateB != null) templateB.close();
+    }
+
+    private static ValkeyTemplate standalone(String host, int port) {
+        return new ValkeyTemplate(RedisClient.create(RedisURI.create(host, port)), null);
     }
 
     @Test
@@ -152,8 +150,8 @@ class LiveValkeyIntegrationTest {
     @Test
     @DisplayName("RateLimitStore enforces ONE global budget across two instances")
     void rateLimitGlobalAcrossInstances() {
-        ValkeyRateLimitStore storeA = newRateLimitStore(factoryA);
-        ValkeyRateLimitStore storeB = newRateLimitStore(factoryB);
+        ValkeyRateLimitStore storeA = newRateLimitStore(templateA);
+        ValkeyRateLimitStore storeB = newRateLimitStore(templateB);
         String key = "live-user:alice";
         long capacity = 4;
 
@@ -202,9 +200,7 @@ class LiveValkeyIntegrationTest {
         assertTrue(held.isPresent());
 
         assertTrue(held.get().renew(Duration.ofSeconds(30)), "renew on a held lock must succeed");
-        Long ttlMs =
-                templateA.getExpire(
-                        "stirling:lock:" + key, java.util.concurrent.TimeUnit.MILLISECONDS);
+        Long ttlMs = templateA.execute(c -> c.pttl("stirling:lock:" + key));
         assertNotNull(ttlMs);
         assertTrue(
                 ttlMs > 1500 && ttlMs <= 30_000,
@@ -253,10 +249,7 @@ class LiveValkeyIntegrationTest {
 
         // TTL must be positive; -1 would mean the PEXPIRE half of the script never ran, which
         // would mask a dead node as alive forever.
-        Long ttlMs =
-                templateA.getExpire(
-                        "stirling:nodes:" + node.nodeId(),
-                        java.util.concurrent.TimeUnit.MILLISECONDS);
+        Long ttlMs = templateA.execute(c -> c.pttl("stirling:nodes:" + node.nodeId()));
         assertNotNull(ttlMs);
         assertTrue(
                 ttlMs > 0 && ttlMs <= 30_000,
@@ -293,7 +286,7 @@ class LiveValkeyIntegrationTest {
     @Test
     @DisplayName("Bucket4j: no fixed-window boundary doubling (parity with in-process semantics)")
     void rateLimitNoBoundaryDoubling() throws InterruptedException {
-        ValkeyRateLimitStore store = newRateLimitStore(factoryA);
+        ValkeyRateLimitStore store = newRateLimitStore(templateA);
         String key = "boundary-" + java.util.UUID.randomUUID();
         long capacity = 5;
         // refillGreedy adds a token every window/capacity. A short window re-flakes this on a slow
@@ -336,10 +329,8 @@ class LiveValkeyIntegrationTest {
                         + secondAllowed);
     }
 
-    private ValkeyRateLimitStore newRateLimitStore(LettuceConnectionFactory factory) {
-        ValkeyRateLimitStore store = new ValkeyRateLimitStore(factory);
-        store.initProxyManager();
-        return store;
+    private ValkeyRateLimitStore newRateLimitStore(ValkeyTemplate template) {
+        return new ValkeyRateLimitStore(template);
     }
 
     @Test
@@ -372,7 +363,7 @@ class LiveValkeyIntegrationTest {
     }
 
     private void assertPositiveTtl(String key, String what) {
-        Long ttlMs = templateA.getExpire(key, java.util.concurrent.TimeUnit.MILLISECONDS);
+        Long ttlMs = templateA.execute(c -> c.pttl(key));
         assertNotNull(ttlMs, what + " must exist");
         assertTrue(
                 ttlMs > 0 && ttlMs <= 30_000,
@@ -481,10 +472,10 @@ class LiveValkeyIntegrationTest {
                 store.findJobIdByFileId(fileB).isPresent(),
                 "reverse-index entry for fileB must not survive delete()");
         assertFalse(
-                Boolean.TRUE.equals(templateA.hasKey("stirling:file2job:" + fileA)),
+                templateA.execute(c -> c.exists("stirling:file2job:" + fileA)) > 0,
                 "raw reverse-index key for fileA must not survive delete()");
         assertFalse(
-                Boolean.TRUE.equals(templateA.hasKey("stirling:file2job:" + fileB)),
+                templateA.execute(c -> c.exists("stirling:file2job:" + fileB)) > 0,
                 "raw reverse-index key for fileB must not survive delete()");
     }
 
@@ -514,15 +505,9 @@ class LiveValkeyIntegrationTest {
     @Test
     @DisplayName("Valkey unreachable yields isHealthy() = false")
     void unreachableBackplaneReportsUnhealthy() {
-        RedisStandaloneConfiguration cfg = new RedisStandaloneConfiguration("localhost", 16400);
-        LettuceConnectionFactory dead = new LettuceConnectionFactory(cfg);
-        dead.afterPropertiesSet();
-        try {
-            StringRedisTemplate t = new StringRedisTemplate(dead);
-            ValkeyClusterBackplane bp = new ValkeyClusterBackplane(newProps("orphan"), t);
+        try (ValkeyTemplate dead = standalone("localhost", 16400)) {
+            ValkeyClusterBackplane bp = new ValkeyClusterBackplane(newProps("orphan"), dead);
             assertFalse(bp.isHealthy(), "isHealthy must be false when Valkey is unreachable");
-        } finally {
-            dead.destroy();
         }
     }
 

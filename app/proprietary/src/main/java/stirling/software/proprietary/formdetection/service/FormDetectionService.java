@@ -5,12 +5,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnClass;
 import stirling.software.proprietary.formdetection.inference.OnnxFormDetector;
 import stirling.software.proprietary.formdetection.inference.RfDetr;
 import stirling.software.proprietary.formdetection.inference.Yolo;
@@ -24,7 +24,7 @@ import stirling.software.proprietary.formdetection.render.PageRasterizer;
  * (a pipeline step, a scheduled job) go through here rather than back through the controller.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 @ConditionalOnClass(name = "ai.onnxruntime.OrtEnvironment")
 @RequiredArgsConstructor
 public class FormDetectionService {

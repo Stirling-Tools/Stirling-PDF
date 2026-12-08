@@ -2,13 +2,9 @@ package stirling.software.SPDF.controller.api.converters;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -45,12 +41,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
-import org.springframework.context.support.StaticMessageSource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.env.MockEnvironment;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.exception.GlobalExceptionHandler;
@@ -61,6 +51,7 @@ import stirling.software.SPDF.model.api.converters.PdfToPdfARequest;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.SPDF.service.OfficeToPdfService;
 import stirling.software.SPDF.service.VeraPDFService;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.api.GeneralFile;
 import stirling.software.common.model.api.PDFFile;
@@ -69,6 +60,8 @@ import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.OfficeDocumentSanitizer;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.officeconvert.pdfa.PdfToPdfA;
 import stirling.software.officeconvert.topdf.OfficeToPdf;
 
@@ -127,7 +120,8 @@ class OfficeConvertIntegrationTest {
             assertThat(new String(in.readAllBytes(), StandardCharsets.UTF_8)).contains(TEXT);
         }
         HTMLToPdfRequest html = new HTMLToPdfRequest();
-        html.setFileInput(new MockMultipartFile("fileInput", "page.zip", "application/zip", zip));
+        html.setFileInput(
+                new InMemoryMultipartFile("fileInput", "page.zip", "application/zip", zip));
         var toHtml = new ConvertHtmlToPDF(factory, tempFiles, toPdf);
         assertPdfText(body(toHtml.HtmlToPdf(html)));
     }
@@ -144,7 +138,7 @@ class OfficeConvertIntegrationTest {
         assertThat(new String(markdown, StandardCharsets.UTF_8)).contains(TEXT);
         GeneralFile request = new GeneralFile();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput",
                         packaged ? "notes.zip" : "notes.md",
                         "application/octet-stream",
@@ -183,12 +177,18 @@ class OfficeConvertIntegrationTest {
         var controller =
                 new ConvertEbookToPDFController(
                         factory, tempFiles, endpoints, mock(OfficeDocumentSanitizer.class), toPdf);
-        var mvc =
-                MockMvcBuilders.standaloneSetup(controller)
-                        .setControllerAdvice(
-                                new GlobalExceptionHandler(
-                                        new StaticMessageSource(), new MockEnvironment()))
-                        .build();
+        // Stands in for the exception mapper the request would go through
+        var messages = mock(stirling.software.common.i18n.MessageSource.class);
+        org.mockito.Mockito.when(
+                        messages.getMessage(
+                                org.mockito.ArgumentMatchers.anyString(),
+                                any(),
+                                org.mockito.ArgumentMatchers.anyString(),
+                                any(java.util.Locale.class)))
+                .thenAnswer(inv -> inv.getArgument(2));
+        var environment = mock(stirling.software.common.configuration.Environment.class);
+        org.mockito.Mockito.when(environment.getActiveProfiles()).thenReturn(new String[0]);
+        var handler = new GlobalExceptionHandler(messages, environment);
         try (MockedStatic<OfficeToPdf> engine = mockStatic(OfficeToPdf.class)) {
             engine.when(
                             () ->
@@ -198,16 +198,20 @@ class OfficeConvertIntegrationTest {
                                             any(OfficeToPdf.Options.class)))
                     .thenReturn(new OfficeToPdf.Result(1, truncated, List.of(), pageLimited));
 
-            mvc.perform(
-                            multipart("/api/v1/convert/ebook/pdf")
-                                    .file(
-                                            new MockMultipartFile(
-                                                    "fileInput",
-                                                    "book.epub",
-                                                    "application/epub+zip",
-                                                    new byte[] {1})))
-                    .andExpect(status().is(status))
-                    .andExpect(jsonPath("$.detail").value(containsString(reason)));
+            ConvertEbookToPdfRequest request = new ConvertEbookToPdfRequest();
+            request.setFileInput(
+                    new InMemoryMultipartFile(
+                            "fileInput", "book.epub", "application/epub+zip", new byte[] {1}));
+            IllegalArgumentException thrown =
+                    org.junit.jupiter.api.Assertions.assertThrows(
+                            IllegalArgumentException.class,
+                            () -> controller.convertEbookToPdf(request));
+            var servletRequest = mock(jakarta.servlet.http.HttpServletRequest.class);
+            org.mockito.Mockito.when(servletRequest.getRequestURI())
+                    .thenReturn("/api/v1/convert/ebook/pdf");
+            var response = handler.handleIllegalArgument(thrown, servletRequest);
+            assertThat(response.getStatusCodeValue()).isEqualTo(status);
+            assertThat(response.getBody().getDetail()).contains(reason);
         }
         try (var files = Files.list(dir)) {
             assertThat(files).isEmpty();
@@ -228,7 +232,7 @@ class OfficeConvertIntegrationTest {
         read.setIncludePageNumbers(true);
         read.setIncludeTableOfContents(true);
         read.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput",
                         "book." + format.toLowerCase(),
                         "application/octet-stream",
@@ -253,7 +257,7 @@ class OfficeConvertIntegrationTest {
             }
             pdf.save(out);
             request.setFileInput(
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "fileInput", "long.pdf", "application/pdf", out.toByteArray()));
         }
 
@@ -289,7 +293,7 @@ class OfficeConvertIntegrationTest {
             pdf.getDocumentInformation().setAuthor("Finance team");
             pdf.save(out);
             request.setFileInput(
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "fileInput", "report.pdf", "application/pdf", out.toByteArray()));
         }
 
@@ -316,7 +320,7 @@ class OfficeConvertIntegrationTest {
             }
             pdf.save(out);
             request.setFileInput(
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "fileInput", "scan.pdf", "application/pdf", out.toByteArray()));
         }
 
@@ -376,7 +380,7 @@ class OfficeConvertIntegrationTest {
         if (endpoint.equals("html-endpoint")) {
             HTMLToPdfRequest request = new HTMLToPdfRequest();
             request.setFileInput(
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "fileInput", "page." + format, "application/octet-stream", upload));
             pdf = body(new ConvertHtmlToPDF(factory, tempFiles, toPdf).HtmlToPdf(request));
         } else {
@@ -386,7 +390,7 @@ class OfficeConvertIntegrationTest {
                             properties);
             GeneralFile request = new GeneralFile();
             request.setFileInput(
-                    new MockMultipartFile("fileInput", "page.html", "text/html", upload));
+                    new InMemoryMultipartFile("fileInput", "page.html", "text/html", upload));
             pdf =
                     body(
                             new ConvertOfficeController(factory, sanitizer, tempFiles, toPdf)
@@ -497,7 +501,7 @@ class OfficeConvertIntegrationTest {
                                     2024, java.util.Calendar.MARCH, 5, 9, 30, 0));
             pdf.save(out);
             request.setFileInput(
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "fileInput", "report.pdf", "application/pdf", out.toByteArray()));
         }
 
@@ -559,7 +563,7 @@ class OfficeConvertIntegrationTest {
             pdf.getDocumentCatalog().setMetadata(metadata);
             pdf.save(out);
             request.setFileInput(
-                    new MockMultipartFile(
+                    new InMemoryMultipartFile(
                             "fileInput", "report.pdf", "application/pdf", out.toByteArray()));
         }
         try (PDDocument output = Loader.loadPDF(body(controller.pdfToPdfA(request)));
@@ -571,7 +575,7 @@ class OfficeConvertIntegrationTest {
     private byte[] htmlToPdf(String name, byte[] upload) throws Exception {
         HTMLToPdfRequest request = new HTMLToPdfRequest();
         request.setFileInput(
-                new MockMultipartFile("fileInput", name, "application/octet-stream", upload));
+                new InMemoryMultipartFile("fileInput", name, "application/octet-stream", upload));
         return body(new ConvertHtmlToPDF(factory, tempFiles, toPdf).HtmlToPdf(request));
     }
 
@@ -655,24 +659,16 @@ class OfficeConvertIntegrationTest {
                         mock(stirling.software.common.service.SsrfProtectionService.class),
                         properties);
         var controller = new ConvertOfficeController(factory, sanitizer, tempFiles, toPdf);
-        var mvc =
-                org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
-                                controller)
-                        .build();
-        var response =
-                mvc.perform(
-                                org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                                        .multipart("/api/v1/convert/file/pdf")
-                                        .file(
-                                                new MockMultipartFile(
-                                                        "fileInput",
-                                                        "source." + format,
-                                                        "application/octet-stream",
-                                                        Files.readAllBytes(input))))
-                        .andReturn()
-                        .getResponse();
-        assertThat(response.getStatus()).isEqualTo(200);
-        assertPdfText(response.getContentAsByteArray());
+        GeneralFile request = new GeneralFile();
+        request.setFileInput(
+                new InMemoryMultipartFile(
+                        "fileInput",
+                        "source." + format,
+                        "application/octet-stream",
+                        Files.readAllBytes(input)));
+        var response = controller.processFileToPDF(request);
+        assertThat(response.getStatusCodeValue()).isEqualTo(200);
+        assertPdfText(body(response));
     }
 
     @ParameterizedTest
@@ -696,7 +692,7 @@ class OfficeConvertIntegrationTest {
         }
         ConvertEbookToPdfRequest request = new ConvertEbookToPdfRequest();
         request.setFileInput(
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput", "book." + format, "application/octet-stream", input));
         var controller =
                 new ConvertEbookToPDFController(
@@ -718,21 +714,48 @@ class OfficeConvertIntegrationTest {
     void existingPdfEndpointsConvertEveryFormat(String endpoint, String format) throws Exception {
         org.mockito.Mockito.when(endpoints.isEndpointEnabled("pdf-to-rtf")).thenReturn(true);
         var controller = new ConvertPDFToOffice(factory, tempFiles, office, endpoints);
-        var mvc =
-                org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
-                                controller)
-                        .build();
-        var response =
-                mvc.perform(
-                                org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                                        .multipart("/api/v1/convert/pdf/" + endpoint)
-                                        .file(uploadPdf())
-                                        .param("outputFormat", format))
-                        .andReturn()
-                        .getResponse();
-        assertThat(response.getStatus()).isEqualTo(200);
-        assertThat(response.getContentAsByteArray()).isNotEmpty();
-        assertThat(response.getHeader("Content-Disposition")).contains("." + format);
+        ResponseEntity<Resource> response =
+                switch (endpoint) {
+                    case "word" -> {
+                        var request =
+                                new stirling.software.SPDF.model.api.converters.PdfToWordRequest();
+                        request.setFileInput(uploadPdf());
+                        request.setOutputFormat(format);
+                        yield controller.processPdfToWord(request);
+                    }
+                    case "presentation" -> {
+                        var request =
+                                new stirling.software
+                                        .SPDF
+                                        .model
+                                        .api
+                                        .converters
+                                        .PdfToPresentationRequest();
+                        request.setFileInput(uploadPdf());
+                        request.setOutputFormat(format);
+                        yield controller.processPdfToPresentation(request);
+                    }
+                    case "text" -> {
+                        var request =
+                                new stirling.software
+                                        .SPDF
+                                        .model
+                                        .api
+                                        .converters
+                                        .PdfToTextOrRTFRequest();
+                        request.setFileInput(uploadPdf());
+                        request.setOutputFormat(format);
+                        yield controller.processPdfToRTForTXT(request);
+                    }
+                    default -> {
+                        PDFFile request = new PDFFile();
+                        request.setFileInput(uploadPdf());
+                        yield controller.processPdfToXML(request);
+                    }
+                };
+        assertThat(response.getStatusCodeValue()).isEqualTo(200);
+        assertThat(body(response)).isNotEmpty();
+        assertThat(response.getHeaders().getFirst("Content-Disposition")).contains("." + format);
     }
 
     @ParameterizedTest
@@ -773,7 +796,7 @@ class OfficeConvertIntegrationTest {
         var request = new stirling.software.SPDF.model.api.PDFWithPageNums();
         request.setPageNumbers(pages);
         request.setFileInput(
-                new MockMultipartFile("fileInput", "tables.pdf", "application/pdf", input));
+                new InMemoryMultipartFile("fileInput", "tables.pdf", "application/pdf", input));
         var controller = new ConvertPDFToExcelController(factory, tempFiles, office);
         byte[] output = body(controller.pdfToExcel(request));
         StringBuilder cells = new StringBuilder();
@@ -797,7 +820,7 @@ class OfficeConvertIntegrationTest {
         }
     }
 
-    private MockMultipartFile uploadPdf() throws Exception {
+    private InMemoryMultipartFile uploadPdf() throws Exception {
         try (PDDocument pdf = document();
                 var out = new ByteArrayOutputStream()) {
             var attachment = new PDComplexFileSpecification();
@@ -815,7 +838,7 @@ class OfficeConvertIntegrationTest {
             names.setEmbeddedFiles(files);
             pdf.getDocumentCatalog().setNames(names);
             pdf.save(out);
-            return new MockMultipartFile(
+            return new InMemoryMultipartFile(
                     "fileInput", "sample.pdf", "application/pdf", out.toByteArray());
         }
     }

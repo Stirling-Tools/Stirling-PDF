@@ -1,13 +1,15 @@
 package stirling.software.saas.service;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import java.util.Objects;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import stirling.software.common.web.HttpStatus;
+import jakarta.transaction.Transactional;
+import stirling.software.common.web.ResponseStatusException;
 
 import jakarta.persistence.EntityManager;
 
@@ -28,8 +30,8 @@ import stirling.software.saas.repository.TeamInvitationRepository;
 /**
  * Resolves successors inside one team; a device never supplies the human authorization to transfer.
  */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class SaasOwnershipHandoverService {
     private final TeamRepository teams;
@@ -45,7 +47,7 @@ public class SaasOwnershipHandoverService {
     /**
      * Excludes the current owner, unaccepted invitations, disabled accounts and departed members.
      */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public CloudOwnershipCandidates candidates(Long teamId) {
         var team =
                 teams.findById(teamId)
@@ -71,7 +73,7 @@ public class SaasOwnershipHandoverService {
     }
 
     /** Rejects email reassignment or membership changes after the local server pins an account. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public CloudOwnershipStatus status(Long teamId, String email, Long expectedTargetId) {
         var result = status(teamId, email);
         if (expectedTargetId != null && !Objects.equals(result.targetUserId(), expectedTargetId)) {
@@ -81,7 +83,7 @@ public class SaasOwnershipHandoverService {
     }
 
     /** Resolves only accepted, enabled recipients currently attached to the specified team. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public CloudOwnershipStatus status(Long teamId, String email) {
         if (email == null || email.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "EMAIL_REQUIRED");

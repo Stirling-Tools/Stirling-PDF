@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,7 +22,7 @@ import stirling.software.common.model.tool.ToolIOSpec;
  * the same answers. Only this copy can tell an unknown operation from an undeclared one, since only
  * the server knows every endpoint the pipeline runner can dispatch to.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class ToolChainValidator {
 

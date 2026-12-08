@@ -29,11 +29,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
+import stirling.software.common.io.ByteArrayResource;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.failure.PolicyFailureRecorder;
 import stirling.software.proprietary.policy.config.PolicyAccessGuard;
 import stirling.software.proprietary.policy.config.PolicyManagementAuthority;
@@ -161,7 +161,7 @@ class StorageFolderAuthorizationTest {
                         policies,
                         mock(DatabaseLicenseGuard.class),
                         mock(PolicyFailureRecorder.class),
-                        mock(org.springframework.context.ApplicationEventPublisher.class));
+                        stirling.software.proprietary.testsupport.TestMocks.mockEvent());
     }
 
     @Test

@@ -9,13 +9,13 @@ import java.util.Map;
 
 import javax.imageio.ImageIO;
 
-import org.springdoc.core.customizers.GlobalOpenApiCustomizer;
-import org.springdoc.core.customizers.GlobalOperationCustomizer;
-import org.springframework.stereotype.Component;
-import org.springframework.web.method.HandlerMethod;
+import org.eclipse.microprofile.openapi.OASFilter;
+import org.eclipse.microprofile.openapi.models.OpenAPI;
+import org.eclipse.microprofile.openapi.models.Operation;
+import org.eclipse.microprofile.openapi.models.PathItem;
 
-import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.Operation;
+import io.quarkus.arc.Arc;
+import io.quarkus.smallrye.openapi.OpenApiFilter;
 
 import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
@@ -23,6 +23,8 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOCase;
 import stirling.software.common.model.tool.ToolIOWhen;
 import stirling.software.common.service.ToolIOParameterDefaults;
+import stirling.software.common.web.EndpointRegistry;
+import stirling.software.common.web.EndpointRegistry.Endpoint;
 
 /**
  * Publishes each {@link ToolIO} into the spec as {@code x-stirling-io}, which is how the frontend
@@ -31,9 +33,8 @@ import stirling.software.common.service.ToolIOParameterDefaults;
  * <p>Also appends the {@code Input:/Output:/Type:} line the docs used to carry by hand, so the
  * published text is unchanged without anyone maintaining it.
  */
-@Component
-public class ToolIOOperationCustomizer
-        implements GlobalOperationCustomizer, GlobalOpenApiCustomizer {
+@OpenApiFilter(stages = OpenApiFilter.RunStage.RUNTIME_STARTUP)
+public class ToolIOOperationCustomizer implements OASFilter {
 
     public static final String EXTENSION_NAME = "x-stirling-io";
     public static final String VOCABULARY_EXTENSION_NAME = "x-stirling-io-vocabulary";
@@ -41,7 +42,42 @@ public class ToolIOOperationCustomizer
     // Published separately from the declarations: generators need the full vocabulary for their
     // enums, and deriving it from what is present would shrink it when an endpoint is disabled.
     @Override
-    public void customise(OpenAPI openApi) {
+    public void filterOpenAPI(OpenAPI openApi) {
+        addVocabulary(openApi);
+        if (openApi.getPaths() == null || openApi.getPaths().getPathItems() == null) {
+            return;
+        }
+        Map<String, Endpoint> byKey = new LinkedHashMap<>();
+        for (Endpoint endpoint :
+                Arc.container().instance(EndpointRegistry.class).get().getEndpoints()) {
+            for (String verb : endpoint.httpMethods()) {
+                byKey.putIfAbsent(verb + " " + stripRegex(endpoint.path()), endpoint);
+            }
+        }
+        openApi.getPaths()
+                .getPathItems()
+                .forEach(
+                        (path, item) -> {
+                            Map<PathItem.HttpMethod, Operation> operations = item.getOperations();
+                            if (operations == null) {
+                                return;
+                            }
+                            operations.forEach(
+                                    (verb, operation) -> {
+                                        Endpoint endpoint = byKey.get(verb.name() + " " + path);
+                                        if (endpoint != null) {
+                                            customize(operation, endpoint.method());
+                                        }
+                                    });
+                        });
+    }
+
+    /** {@code /a/{id: .+}} as SmallRye prints it, {@code /a/{id}}. */
+    static String stripRegex(String path) {
+        return path.replaceAll("\\{\\s*([A-Za-z0-9_.-]+)\\s*:[^}]*}", "{$1}");
+    }
+
+    public void addVocabulary(OpenAPI openApi) {
         Map<String, Object> vocabulary = new LinkedHashMap<>();
         vocabulary.put("formats", names(ToolFormat.values()));
         Map<String, List<String>> extensions = new LinkedHashMap<>();
@@ -53,13 +89,12 @@ public class ToolIOOperationCustomizer
         openApi.addExtension(VOCABULARY_EXTENSION_NAME, vocabulary);
     }
 
-    @Override
-    public Operation customize(Operation operation, HandlerMethod handlerMethod) {
-        ToolIO declaration = handlerMethod.getMethodAnnotation(ToolIO.class);
+    public Operation customize(Operation operation, Method handler) {
+        ToolIO declaration = handler.getAnnotation(ToolIO.class);
         if (declaration == null) {
             return operation;
         }
-        operation.addExtension(EXTENSION_NAME, toExtension(declaration, handlerMethod.getMethod()));
+        operation.addExtension(EXTENSION_NAME, toExtension(declaration, handler));
         operation.setDescription(appendSummaryLine(operation.getDescription(), declaration));
         return operation;
     }

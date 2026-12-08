@@ -1,24 +1,23 @@
 package stirling.software.saas.accountlink;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
+import org.jboss.resteasy.reactive.RestPath;
+import stirling.software.common.annotations.api.HiddenApi;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.Authentication;
 
-import io.swagger.v3.oas.annotations.Hidden;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -29,10 +28,11 @@ import stirling.software.saas.accountlink.LeaderTeamResolver.LeaderTeam;
 
 /** Browser-mediated "connect this server" handshake. */
 @Slf4j
-@Hidden
-@RestController
-@RequestMapping("/api/v1/account-link/connect")
-@Profile("saas")
+@HiddenApi
+
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/account-link/connect")
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @ConditionalOnProperty(name = "stirling.billing.account-link.enabled", havingValue = "true")
 public class ConnectController {
 
@@ -85,9 +85,10 @@ public class ConnectController {
     public record ClaimResponse(String deviceId, String deviceSecret, Long teamId) {}
 
     /** Opens a handshake. */
-    @PostMapping("/request")
-    public ResponseEntity<?> request(
-            @RequestBody(required = false) CreateBody body, HttpServletRequest http) {
+    @POST
+    @Path("/request")
+    public ResponseEntity<?> request(CreateBody body,
+            @Context HttpServletRequest http) {
         if (body == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "BAD_REQUEST"));
         }
@@ -180,9 +181,11 @@ public class ConnectController {
     }
 
     /** Detail for the approval page. */
-    @GetMapping("/{requestId}")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ViewResponse> view(@PathVariable String requestId, Authentication auth) {
+    @GET
+    @Path("/{requestId}")
+    @RolesAllowed({"**"})
+    public ResponseEntity<ViewResponse> view(@RestPath String requestId) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         return service.lookup(requestId)
                 .map(
                         v -> {
@@ -207,9 +210,11 @@ public class ConnectController {
     }
 
     /** Approves a handshake. */
-    @PostMapping("/{requestId}/approve")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<?> approve(@PathVariable String requestId, Authentication auth) {
+    @POST
+    @Path("/{requestId}/approve")
+    @RolesAllowed({"**"})
+    public ResponseEntity<?> approve(@RestPath String requestId) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Optional<ConnectRequestService.ConnectView> view = service.lookup(requestId);
         if (view.isEmpty()) {
             return ResponseEntity.notFound().build();
@@ -234,9 +239,11 @@ public class ConnectController {
                 new ApproveResponse(result.target().callbackUrl(), result.target().nonce()));
     }
 
-    @PostMapping("/{requestId}/deny")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Void> deny(@PathVariable String requestId, Authentication auth) {
+    @POST
+    @Path("/{requestId}/deny")
+    @RolesAllowed({"**"})
+    public ResponseEntity<Void> deny(@RestPath String requestId) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         LeaderTeam lt = leaderTeams.resolve(auth);
         if (lt.isError()) {
             return ResponseEntity.status(lt.error()).build();
@@ -247,8 +254,9 @@ public class ConnectController {
     }
 
     /** Collects the device credential. */
-    @PostMapping("/claim")
-    public ResponseEntity<?> claim(@RequestBody(required = false) ClaimBody body) {
+    @POST
+    @Path("/claim")
+    public ResponseEntity<?> claim(ClaimBody body) {
         if (body == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "BAD_REQUEST"));
         }

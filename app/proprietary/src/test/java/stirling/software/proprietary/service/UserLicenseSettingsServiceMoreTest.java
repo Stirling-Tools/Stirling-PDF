@@ -6,6 +6,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static stirling.software.proprietary.testsupport.TestMocks.stubAvailable;
 
 import java.util.Optional;
 
@@ -18,7 +19,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.beans.factory.ObjectProvider;
+
+import jakarta.enterprise.inject.Instance;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.accountlink.EntitlementCache;
@@ -42,8 +44,8 @@ class UserLicenseSettingsServiceMoreTest {
     @Mock private UserLicenseSettingsRepository settingsRepository;
     @Mock private UserService userService;
     @Mock private LicenseKeyChecker licenseKeyChecker;
-    @Mock private ObjectProvider<LicenseKeyChecker> licenseKeyCheckerProvider;
-    @Mock private ObjectProvider<EntitlementCache> entitlementCacheProvider;
+    @Mock private Instance<LicenseKeyChecker> licenseKeyCheckerProvider;
+    @Mock private Instance<EntitlementCache> entitlementCacheProvider;
 
     private ApplicationProperties applicationProperties;
     private UserLicenseSettingsService service;
@@ -56,7 +58,7 @@ class UserLicenseSettingsServiceMoreTest {
 
         when(settingsRepository.save(any(UserLicenseSettings.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
-        when(licenseKeyCheckerProvider.getIfAvailable()).thenReturn(licenseKeyChecker);
+        stubAvailable(licenseKeyCheckerProvider, licenseKeyChecker);
         when(licenseKeyChecker.premiumTier()).thenReturn(License.NORMAL);
         when(licenseKeyChecker.getLicenseKeyResult()).thenReturn(License.NORMAL);
 
@@ -99,7 +101,7 @@ class UserLicenseSettingsServiceMoreTest {
             when(cache.current()).thenReturn(Optional.ofNullable(entitlement));
             when(cache.fleetUserLimit()).thenReturn(null);
             when(cache.linkedDeviceId()).thenReturn("device-1");
-            when(entitlementCacheProvider.getIfAvailable()).thenReturn(cache);
+            stubAvailable(entitlementCacheProvider, cache);
         }
 
         private InstanceEntitlement withAllowance(Integer licensedUsers) {
@@ -137,7 +139,7 @@ class UserLicenseSettingsServiceMoreTest {
         @DisplayName("not linked: the grandfathered limit answers")
         void unlinkedFallsBackToGrandfathered() {
             lockedSettings(7);
-            when(entitlementCacheProvider.getIfAvailable()).thenReturn(null);
+            stubAvailable(entitlementCacheProvider, null);
 
             assertThat(service.calculateMaxAllowedUsers()).isEqualTo(7);
         }

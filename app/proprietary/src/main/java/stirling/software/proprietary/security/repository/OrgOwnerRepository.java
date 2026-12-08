@@ -2,10 +2,9 @@ package stirling.software.proprietary.security.repository;
 
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.*;
-
 import jakarta.persistence.LockModeType;
 
+import stirling.software.proprietary.data.*;
 import stirling.software.proprietary.model.OrgOwner;
 
 public interface OrgOwnerRepository extends JpaRepository<OrgOwner, Long> {

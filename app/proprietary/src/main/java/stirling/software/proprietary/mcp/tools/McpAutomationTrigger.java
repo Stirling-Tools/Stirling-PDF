@@ -4,12 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.mcp.McpAutomations;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.McpJobs;
@@ -27,7 +28,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Runs a saved automation for real: from its sources, or on given files, into its destinations. */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpAutomationTrigger {
 
@@ -38,15 +39,15 @@ public class McpAutomationTrigger {
     private final ObjectMapper mapper;
     private final McpAutomations automations;
     private final McpFiles files;
-    private final ObjectProvider<McpFileUrlFetcher> fetcher;
-    private final ObjectProvider<McpJobs> jobs;
+    private final Instance<McpFileUrlFetcher> fetcher;
+    private final Instance<McpJobs> jobs;
 
     public McpAutomationTrigger(
             ObjectMapper mapper,
             McpAutomations automations,
             McpFiles files,
-            ObjectProvider<McpFileUrlFetcher> fetcher,
-            ObjectProvider<McpJobs> jobs) {
+            Instance<McpFileUrlFetcher> fetcher,
+            Instance<McpJobs> jobs) {
         this.mapper = mapper;
         this.automations = automations;
         this.files = files;
@@ -108,7 +109,7 @@ public class McpAutomationTrigger {
             return McpResponses.text(mapper, "Cancelled: '" + wiring.name() + "' was not run.");
         }
         Supplier<ObjectNode> work = () -> start(wiring, inputs, context);
-        McpJobs runner = jobs.getIfAvailable();
+        McpJobs runner = Beans.getIfAvailable(jobs);
         return runner == null
                 ? work.get()
                 : runner.run("automation", context.stirlingUserId(), work);
@@ -121,7 +122,7 @@ public class McpAutomationTrigger {
         if (McpInputFiles.hasSingle(args)) {
             resolved.add(
                     McpInputFiles.resolve(
-                            args, files, user, fetcher.getIfAvailable(), "input.pdf", budget));
+                            args, files, user, Beans.getIfAvailable(fetcher), "input.pdf", budget));
         }
         resolved.addAll(McpInputFiles.resolveList(args, files, user, budget));
         for (McpInputFiles.Input input : resolved) {

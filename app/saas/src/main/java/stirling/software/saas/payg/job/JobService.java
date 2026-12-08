@@ -1,5 +1,9 @@
 package stirling.software.saas.payg.job;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -18,10 +22,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import jakarta.transaction.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -43,8 +45,8 @@ import stirling.software.saas.payg.repository.ProcessingJobStepRepository;
  * #joinOrOpen}, and decides whether to record a shadow charge based on the resulting {@link
  * JoinOrOpenResult.Disposition}.
  */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @Slf4j
 public class JobService {
 
@@ -57,7 +59,7 @@ public class JobService {
             HashLineageDetector detector,
             ProcessingJobRepository jobRepository,
             ProcessingJobStepRepository stepRepository,
-            @Value("${payg.lineage.workflow-window:PT5M}") Duration workflowWindow) {
+            @ConfigProperty(name = "payg.lineage.workflow-window", defaultValue = "PT5M") Duration workflowWindow) {
         this.detector = Objects.requireNonNull(detector, "detector");
         this.jobRepository = Objects.requireNonNull(jobRepository, "jobRepository");
         this.stepRepository = Objects.requireNonNull(stepRepository, "stepRepository");
@@ -197,7 +199,7 @@ public class JobService {
     }
 
     /** Returns open jobs whose {@code last_step_at} is older than the workflow window. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public List<ProcessingJob> findStale() {
         return jobRepository.findStale(JobStatus.OPEN, LocalDateTime.now().minus(workflowWindow));
     }

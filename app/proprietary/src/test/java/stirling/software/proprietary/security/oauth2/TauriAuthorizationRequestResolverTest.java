@@ -5,11 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.security.oauth2.client.registration.ClientRegistration;
-import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
-import org.springframework.security.oauth2.core.AuthorizationGrantType;
-import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
+
+import stirling.software.proprietary.security.oauth2.client.AuthorizationGrantType;
+import stirling.software.proprietary.security.oauth2.client.ClientRegistration;
+import stirling.software.proprietary.security.oauth2.client.InMemoryClientRegistrationRepository;
+import stirling.software.proprietary.security.oauth2.client.OAuth2AuthorizationRequest;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
 
 class TauriAuthorizationRequestResolverTest {
 

@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.env.MockEnvironment;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.service.ToolRecommendationService.ToolRecommendation;
@@ -31,6 +30,7 @@ import stirling.software.proprietary.service.ToolRecommendationService.ToolWorkf
 import stirling.software.proprietary.service.ToolRecommendationService.WorkflowScope;
 import stirling.software.proprietary.service.ToolUsageSignalService.TeamScope;
 import stirling.software.proprietary.service.ToolUsageSignalService.ToolChainSummary;
+import stirling.software.proprietary.testsupport.MockEnvironment;
 
 @ExtendWith(MockitoExtension.class)
 class ToolRecommendationServiceTest {

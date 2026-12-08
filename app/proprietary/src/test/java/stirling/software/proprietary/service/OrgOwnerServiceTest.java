@@ -7,46 +7,40 @@ import java.util.*;
 import java.util.concurrent.*;
 
 import org.junit.jupiter.api.*;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.context.annotation.*;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.*;
-import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.accountlink.*;
+import stirling.software.proprietary.data.PlatformTransactionManager;
+import stirling.software.proprietary.data.TransactionTemplate;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.*;
 import stirling.software.proprietary.security.repository.OrgOwnerRepository;
 import stirling.software.proprietary.security.service.DatabaseServiceInterface;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
+import stirling.software.proprietary.testsupport.jpa.MockBean;
 
-@DataJpaTest(properties = "spring.jpa.show-sql=false")
-@Import({
-    OrgOwnerService.class,
-    OwnershipHandoverService.class,
-    ConnectService.class,
-    AccountLinkService.class,
-    DeviceCredentialStore.class
-})
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@JpaTest
+@Transactional(Transactional.TxType.NOT_SUPPORTED)
 class OrgOwnerServiceTest {
-    @Autowired OrgOwnerService owners;
-    @Autowired OrgOwnerRepository ownerRepository;
-    @Autowired UserRepository users;
-    @Autowired PlatformTransactionManager transactions;
-    @Autowired OwnershipHandoverService handovers;
-    @Autowired DeviceCredentialRepository credentials;
-    @Autowired AccountLinkClient cloud;
-    @Autowired ConnectService connect;
-    @Autowired AccountLinkService accountLink;
-    @Autowired ConnectStateRepository connectStates;
+    @Inject OrgOwnerService owners;
+    @Inject OrgOwnerRepository ownerRepository;
+    @Inject UserRepository users;
+    @Inject PlatformTransactionManager transactions;
+    @Inject OwnershipHandoverService handovers;
+    @MockBean DeviceCredentialRepository credentials;
+    @MockBean AccountLinkClient cloud;
+    @Inject ConnectService connect;
+    @Inject AccountLinkService accountLink;
+    @MockBean ConnectStateRepository connectStates;
+    @MockBean EntitlementCache entitlementCache;
+    @MockBean AuditService auditService;
+    @MockBean DatabaseServiceInterface databaseService;
 
     @BeforeEach
     void clear() {
@@ -430,53 +424,5 @@ class OrgOwnerServiceTest {
                         .getStatusCode()
                         .value());
         verifyNoInteractions(cloud);
-    }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model"
-            })
-    @EnableJpaRepositories(
-            basePackages = {
-                "stirling.software.proprietary.security.database.repository",
-                "stirling.software.proprietary.security.repository"
-            })
-    static class TestApp {
-        @Bean
-        ConnectStateRepository connectStates() {
-            return mock(ConnectStateRepository.class);
-        }
-
-        @Bean
-        EntitlementCache entitlementCache() {
-            return mock(EntitlementCache.class);
-        }
-
-        @Bean
-        stirling.software.common.model.ApplicationProperties applicationProperties() {
-            return new stirling.software.common.model.ApplicationProperties();
-        }
-
-        @Bean
-        DeviceCredentialRepository credentials() {
-            return mock(DeviceCredentialRepository.class);
-        }
-
-        @Bean
-        AccountLinkClient cloud() {
-            return mock(AccountLinkClient.class);
-        }
-
-        @Bean
-        AuditService auditService() {
-            return mock(AuditService.class);
-        }
-
-        @Bean
-        DatabaseServiceInterface databaseService() {
-            return mock(DatabaseServiceInterface.class);
-        }
     }
 }

@@ -8,15 +8,11 @@ import java.util.*;
 import java.util.concurrent.*;
 
 import org.junit.jupiter.api.*;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.context.annotation.*;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
+import org.mockito.MockedStatic;
+
+import io.quarkus.arc.Arc;
+
+import stirling.software.common.web.ResponseStatusException;
 
 import stirling.software.common.model.enumeration.TeamRole;
 import stirling.software.proprietary.model.*;
@@ -26,28 +22,35 @@ import stirling.software.proprietary.security.repository.*;
 import stirling.software.proprietary.service.AuditService;
 import stirling.software.saas.accountlink.LinkedInstance;
 import stirling.software.saas.accountlink.LinkedInstanceRepository;
+import stirling.software.saas.test.TestJpa;
 
-@DataJpaTest(
-        properties = {
-            "spring.jpa.show-sql=false",
-            "spring.jpa.properties.hibernate.default_schema=PUBLIC",
-            "spring.jpa.properties.hibernate.hbm2ddl.schema_filter_provider=org.hibernate.tool.schema.internal.DefaultSchemaFilterProvider"
-        })
-@Import(SaasOwnershipService.class)
-@ActiveProfiles("saas")
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SaasOwnershipServiceTest {
-    @Autowired SaasOwnershipService ownership;
-    @Autowired UserRepository users;
-    @Autowired TeamRepository teams;
-    @Autowired TeamMembershipRepository memberships;
-    @Autowired SaasTeamExtensionService extensions;
-    @Autowired LinkedInstanceRepository instances;
+    TestJpa jpa;
+    SaasOwnershipService service;
+    UserRepository users;
+    TeamRepository teams;
+    TeamMembershipRepository memberships;
+    SaasTeamExtensionService extensions = mock(SaasTeamExtensionService.class);
+    LinkedInstanceRepository instances = mock(LinkedInstanceRepository.class);
 
     private Team team;
 
     @BeforeEach
     void setup() {
+        jpa =
+                TestJpa.boot(
+                        Map.of(
+                                "hibernate.default_schema", "PUBLIC",
+                                "hibernate.hbm2ddl.schema_filter_provider",
+                                        "org.hibernate.tool.schema.internal.DefaultSchemaFilterProvider"),
+                        "stirling.software.proprietary.security.model",
+                        "stirling.software.proprietary.model");
+        users = jpa.repository(UserRepository.class);
+        teams = jpa.repository(TeamRepository.class);
+        memberships = jpa.repository(TeamMembershipRepository.class);
+        service =
+                new SaasOwnershipService(
+                        teams, memberships, extensions, jpa.em(), mock(AuditService.class), instances);
         reset(extensions, instances);
         memberships.deleteAll();
         users.deleteAll();
@@ -55,6 +58,21 @@ class SaasOwnershipServiceTest {
         team = new Team();
         team.setName("Organization");
         team = teams.saveAndFlush(team);
+    }
+
+    @AfterEach
+    void tearDown() {
+        jpa.close();
+    }
+
+    // The service methods are @Transactional; without CDI the test opens the transaction
+    private void transfer(Long teamId, Long targetId, User caller) {
+        jpa.inTransaction(() -> service.transfer(teamId, targetId, caller));
+    }
+
+    private void transferFromInstance(
+            Long teamId, Long targetId, User caller, LinkedInstance instance) {
+        jpa.inTransaction(() -> service.transferFromInstance(teamId, targetId, caller, instance));
     }
 
     private User member(String username, TeamRole role) {
@@ -77,7 +95,7 @@ class SaasOwnershipServiceTest {
         User first = member("first", TeamRole.LEADER);
         member("co-leader", TeamRole.LEADER);
         User target = member("successor", TeamRole.MEMBER);
-        ownership.transfer(team.getId(), target.getId(), first);
+        transfer(team.getId(), target.getId(), first);
         assertEquals(1, memberships.countByTeamIdAndRole(team.getId(), TeamRole.LEADER));
         assertTrue(
                 memberships
@@ -98,10 +116,10 @@ class SaasOwnershipServiceTest {
         User second = member("second", TeamRole.MEMBER);
         assertThrows(
                 ResponseStatusException.class,
-                () -> ownership.transfer(team.getId(), second.getId(), second));
+                () -> transfer(team.getId(), second.getId(), second));
         memberships.delete(
                 memberships.findByTeamIdAndUserId(team.getId(), first.getId()).orElseThrow());
-        ownership.transfer(team.getId(), second.getId(), second);
+        transfer(team.getId(), second.getId(), second);
         assertEquals(1, memberships.countByTeamIdAndRole(team.getId(), TeamRole.LEADER));
     }
 
@@ -113,7 +131,7 @@ class SaasOwnershipServiceTest {
         var error =
                 assertThrows(
                         ResponseStatusException.class,
-                        () -> ownership.transfer(team.getId(), target.getId(), first));
+                        () -> transfer(team.getId(), target.getId(), first));
         assertEquals(409, error.getStatusCode().value());
         assertEquals("START_TRANSFER_FROM_INSTANCE", error.getReason());
         assertTrue(
@@ -137,7 +155,7 @@ class SaasOwnershipServiceTest {
         instance.setTeamId(team.getId());
         when(instances.findByDeviceIdAndRevokedAtIsNull("device"))
                 .thenReturn(Optional.of(instance));
-        ownership.transferFromInstance(team.getId(), target.getId(), first, instance);
+        transferFromInstance(team.getId(), target.getId(), first, instance);
         assertFalse(
                 memberships
                         .findByTeamIdAndUserId(team.getId(), first.getId())
@@ -162,7 +180,7 @@ class SaasOwnershipServiceTest {
                 assertThrows(
                                 ResponseStatusException.class,
                                 () ->
-                                        ownership.transferFromInstance(
+                                        transferFromInstance(
                                                 team.getId(), target.getId(), first, instance))
                         .getReason());
         instance.setTeamId(-1L);
@@ -173,7 +191,7 @@ class SaasOwnershipServiceTest {
                 assertThrows(
                                 ResponseStatusException.class,
                                 () ->
-                                        ownership.transferFromInstance(
+                                        transferFromInstance(
                                                 team.getId(), target.getId(), first, instance))
                         .getReason());
         assertTrue(
@@ -187,7 +205,7 @@ class SaasOwnershipServiceTest {
     void linkedOwnerlessTeamCanStillRecoverOwnership() {
         User target = member("successor", TeamRole.MEMBER);
         when(instances.countByTeamIdAndRevokedAtIsNull(team.getId())).thenReturn(1L);
-        ownership.transfer(team.getId(), target.getId(), target);
+        transfer(team.getId(), target.getId(), target);
         assertTrue(
                 memberships
                         .findByTeamIdAndUserId(team.getId(), target.getId())
@@ -201,10 +219,10 @@ class SaasOwnershipServiceTest {
         when(extensions.isPersonal(any())).thenReturn(true);
         assertThrows(
                 ResponseStatusException.class,
-                () -> ownership.transfer(team.getId(), first.getId(), first));
+                () -> transfer(team.getId(), first.getId(), first));
         when(extensions.isPersonal(any())).thenReturn(false);
         assertThrows(
-                ResponseStatusException.class, () -> ownership.transfer(team.getId(), 999L, first));
+                ResponseStatusException.class, () -> transfer(team.getId(), 999L, first));
     }
 
     @Test
@@ -240,8 +258,8 @@ class SaasOwnershipServiceTest {
                         executor.submit(
                                 () -> {
                                     start.await();
-                                    try {
-                                        ownership.transfer(team.getId(), target.getId(), first);
+                                    try (MockedStatic<Arc> attached = jpa.attachThread()) {
+                                        transfer(team.getId(), target.getId(), first);
                                         return true;
                                     } catch (ResponseStatusException e) {
                                         return false;
@@ -256,31 +274,4 @@ class SaasOwnershipServiceTest {
         }
     }
 
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model"
-            })
-    @EnableJpaRepositories(
-            basePackages = {
-                "stirling.software.proprietary.security.database.repository",
-                "stirling.software.proprietary.security.repository"
-            })
-    static class TestApp {
-        @Bean
-        LinkedInstanceRepository instances() {
-            return mock(LinkedInstanceRepository.class);
-        }
-
-        @Bean
-        SaasTeamExtensionService extensions() {
-            return mock(SaasTeamExtensionService.class);
-        }
-
-        @Bean
-        AuditService audit() {
-            return mock(AuditService.class);
-        }
-    }
 }

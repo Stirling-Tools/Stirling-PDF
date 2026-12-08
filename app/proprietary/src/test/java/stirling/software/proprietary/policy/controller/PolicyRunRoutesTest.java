@@ -6,10 +6,12 @@ import java.util.Arrays;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.core.annotation.AnnotatedElementUtils;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.servlet.HandlerMapping;
+
+import jakarta.ws.rs.HttpMethod;
+import jakarta.ws.rs.Path;
+
+import stirling.software.common.web.mvc.HandlerMapping;
+import stirling.software.proprietary.testsupport.web.MockHttpServletRequest;
 
 class PolicyRunRoutesTest {
 
@@ -87,7 +89,7 @@ class PolicyRunRoutesTest {
     void everyControllerMappingIsClassified() {
         String base = classMapping();
         Arrays.stream(PolicyController.class.getDeclaredMethods())
-                .filter(m -> AnnotatedElementUtils.hasAnnotation(m, RequestMapping.class))
+                .filter(PolicyRunRoutesTest::isResourceMethod)
                 .forEach(
                         m -> {
                             String pattern = base + methodMapping(m);
@@ -111,20 +113,18 @@ class PolicyRunRoutesTest {
         return EXPECTED_ID_EXECUTES.get(pattern);
     }
 
+    private static boolean isResourceMethod(java.lang.reflect.Method m) {
+        return Arrays.stream(m.getAnnotations())
+                .anyMatch(a -> a.annotationType().isAnnotationPresent(HttpMethod.class));
+    }
+
     private static String classMapping() {
-        RequestMapping rm =
-                AnnotatedElementUtils.getMergedAnnotation(
-                        PolicyController.class, RequestMapping.class);
-        return rm == null ? "" : firstOrEmpty(rm);
+        Path path = PolicyController.class.getAnnotation(Path.class);
+        return path == null ? "" : path.value();
     }
 
     private static String methodMapping(java.lang.reflect.Method m) {
-        RequestMapping rm = AnnotatedElementUtils.getMergedAnnotation(m, RequestMapping.class);
-        return rm == null ? "" : firstOrEmpty(rm);
-    }
-
-    private static String firstOrEmpty(RequestMapping rm) {
-        String[] paths = rm.path().length > 0 ? rm.path() : rm.value();
-        return paths.length > 0 ? paths[0] : "";
+        Path path = m.getAnnotation(Path.class);
+        return path == null ? "" : path.value();
     }
 }

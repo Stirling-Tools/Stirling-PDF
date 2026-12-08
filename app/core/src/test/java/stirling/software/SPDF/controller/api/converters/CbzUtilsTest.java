@@ -4,16 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.util.CbzUtils;
+import stirling.software.common.web.InMemoryMultipartFile;
 
 class CbzUtilsTest {
 
     @Test
     void testIsCbzFile_ValidCbzFile() {
-        MockMultipartFile cbzFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile cbzFile =
+                new InMemoryMultipartFile(
                         "file", "test.cbz", "application/zip", "test content".getBytes());
 
         assertTrue(CbzUtils.isCbzFile(cbzFile));
@@ -21,8 +21,8 @@ class CbzUtilsTest {
 
     @Test
     void testIsCbzFile_ValidZipFile() {
-        MockMultipartFile zipFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile zipFile =
+                new InMemoryMultipartFile(
                         "file", "test.zip", "application/zip", "test content".getBytes());
 
         assertTrue(CbzUtils.isCbzFile(zipFile));
@@ -30,24 +30,26 @@ class CbzUtilsTest {
 
     @Test
     void testIsCbzFile_InvalidFile() {
-        MockMultipartFile textFile =
-                new MockMultipartFile("file", "test.txt", "text/plain", "test content".getBytes());
+        InMemoryMultipartFile textFile =
+                new InMemoryMultipartFile(
+                        "file", "test.txt", "text/plain", "test content".getBytes());
 
         assertFalse(CbzUtils.isCbzFile(textFile));
     }
 
     @Test
     void testIsCbzFile_NoFilename() {
-        MockMultipartFile noNameFile =
-                new MockMultipartFile("file", null, "application/zip", "test content".getBytes());
+        InMemoryMultipartFile noNameFile =
+                new InMemoryMultipartFile(
+                        "file", null, "application/zip", "test content".getBytes());
 
         assertFalse(CbzUtils.isCbzFile(noNameFile));
     }
 
     @Test
     void testIsCbzFile_PdfFile() {
-        MockMultipartFile pdfFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile pdfFile =
+                new InMemoryMultipartFile(
                         "file", "document.pdf", "application/pdf", "pdf content".getBytes());
 
         assertFalse(CbzUtils.isCbzFile(pdfFile));
@@ -55,16 +57,17 @@ class CbzUtilsTest {
 
     @Test
     void testIsCbzFile_JpegFile() {
-        MockMultipartFile jpegFile =
-                new MockMultipartFile("file", "image.jpg", "image/jpeg", "jpeg content".getBytes());
+        InMemoryMultipartFile jpegFile =
+                new InMemoryMultipartFile(
+                        "file", "image.jpg", "image/jpeg", "jpeg content".getBytes());
 
         assertFalse(CbzUtils.isCbzFile(jpegFile));
     }
 
     @Test
     void testIsCbzFile_RarFile() {
-        MockMultipartFile rarFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile rarFile =
+                new InMemoryMultipartFile(
                         "file",
                         "archive.rar",
                         "application/x-rar-compressed",
@@ -75,8 +78,8 @@ class CbzUtilsTest {
 
     @Test
     void testIsCbzFile_MixedCaseExtension() {
-        MockMultipartFile cbzFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile cbzFile =
+                new InMemoryMultipartFile(
                         "file", "test.CBZ", "application/zip", "test content".getBytes());
 
         assertTrue(CbzUtils.isCbzFile(cbzFile));

@@ -1,5 +1,7 @@
 package stirling.software.saas.payg.api;
 
+import stirling.software.saas.test.TestAuth;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -22,12 +24,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.jwt.Jwt;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.AnonymousAuthenticationToken;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SimpleGrantedAuthority;
+import stirling.software.common.security.Jwt;
 
 import stirling.software.common.model.enumeration.TeamRole;
 import stirling.software.proprietary.model.Team;
@@ -176,7 +178,7 @@ class PaygWalletControllerTest {
         when(entitlementService.getSnapshot(60L)).thenReturn(snapshot(0L, 500L));
         stubEmptyLedgerReads(60L);
 
-        WalletSnapshotResponse body = controller.getWallet(jwtAuth(user.getSupabaseId())).getBody();
+        WalletSnapshotResponse body = TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.getWallet()).getBody();
 
         assertThat(body).isNotNull();
         assertThat(body.processor().active()).isFalse();
@@ -204,7 +206,7 @@ class PaygWalletControllerTest {
         when(entitlementService.getSnapshot(62L)).thenReturn(snapshot(0L, 500L));
         stubEmptyLedgerReads(62L);
 
-        WalletSnapshotResponse body = controller.getWallet(jwtAuth(user.getSupabaseId())).getBody();
+        WalletSnapshotResponse body = TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.getWallet()).getBody();
 
         assertThat(body).isNotNull();
         assertThat(body.team().held()).isTrue();
@@ -234,7 +236,7 @@ class PaygWalletControllerTest {
         when(entitlementService.getSnapshot(63L)).thenReturn(snapshot(0L, 500L));
         stubEmptyLedgerReads(63L);
 
-        WalletSnapshotResponse body = controller.getWallet(jwtAuth(user.getSupabaseId())).getBody();
+        WalletSnapshotResponse body = TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.getWallet()).getBody();
 
         assertThat(body).isNotNull();
         assertThat(body.team().held()).isFalse();
@@ -260,7 +262,7 @@ class PaygWalletControllerTest {
         when(entitlementService.getSnapshot(61L)).thenReturn(snapshot(100L, 1250L));
         stubEmptyLedgerReads(61L);
 
-        WalletSnapshotResponse body = controller.getWallet(jwtAuth(user.getSupabaseId())).getBody();
+        WalletSnapshotResponse body = TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.getWallet()).getBody();
 
         assertThat(body).isNotNull();
         assertThat(body.processor().active()).isTrue();
@@ -281,7 +283,7 @@ class PaygWalletControllerTest {
         stubEmptyLedgerReads(42L);
 
         ResponseEntity<WalletSnapshotResponse> resp =
-                controller.getWallet(jwtAuth(user.getSupabaseId()));
+                TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.getWallet());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
         WalletSnapshotResponse body = resp.getBody();
@@ -334,7 +336,7 @@ class PaygWalletControllerTest {
         when(ledgerRepo.findTop20ByTeamIdOrderByIdDesc(99L)).thenReturn(List.of());
 
         ResponseEntity<WalletSnapshotResponse> resp =
-                controller.getWallet(jwtAuth(user.getSupabaseId()));
+                TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.getWallet());
 
         WalletSnapshotResponse body = resp.getBody();
         assertThat(body.status()).isEqualTo("subscribed");
@@ -378,7 +380,7 @@ class PaygWalletControllerTest {
         when(memberRepo.findByTeamId(11L)).thenReturn(List.of());
 
         ResponseEntity<WalletSnapshotResponse> resp =
-                controller.getWallet(jwtAuth(user.getSupabaseId()));
+                TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.getWallet());
 
         WalletSnapshotResponse body = resp.getBody();
         assertThat(body.status()).isEqualTo("subscribed");
@@ -412,7 +414,7 @@ class PaygWalletControllerTest {
                 .thenReturn(-42L);
 
         ResponseEntity<WalletSnapshotResponse> resp =
-                controller.getWallet(jwtAuth(leader.getSupabaseId()));
+                TestAuth.as(jwtAuth(leader.getSupabaseId()), () -> controller.getWallet());
 
         WalletSnapshotResponse body = resp.getBody();
         assertThat(body.role()).isEqualTo("leader");
@@ -434,7 +436,7 @@ class PaygWalletControllerTest {
                         "anonymousUser",
                         List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
 
-        ResponseEntity<WalletSnapshotResponse> resp = controller.getWallet(anon);
+        ResponseEntity<WalletSnapshotResponse> resp = TestAuth.as(anon, () -> controller.getWallet());
 
         // AuthenticationUtils.getCurrentUser throws SecurityException for "anonymousUser" since it
         // has no Supabase id and is not a User principal — the controller maps that to 401.
@@ -448,7 +450,7 @@ class PaygWalletControllerTest {
         when(userRepository.findBySupabaseId(any())).thenReturn(Optional.of(user));
 
         ResponseEntity<WalletSnapshotResponse> resp =
-                controller.getWallet(jwtAuth(user.getSupabaseId()));
+                TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.getWallet());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(resp.getBody().status()).isEqualTo("free");
@@ -474,8 +476,8 @@ class PaygWalletControllerTest {
         when(policyRepo.findByTeamId(33L)).thenReturn(Optional.empty());
 
         ResponseEntity<Void> resp =
-                controller.updateCap(
-                        new UpdateCapRequest(40, false), jwtAuth(leader.getSupabaseId()));
+                TestAuth.as(jwtAuth(leader.getSupabaseId()), () -> controller.updateCap(
+                        new UpdateCapRequest(40, false)));
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         ArgumentCaptor<WalletPolicy> saved = ArgumentCaptor.forClass(WalletPolicy.class);
@@ -502,8 +504,8 @@ class PaygWalletControllerTest {
         when(billingService.docCapForMoney(billing, 2800L)).thenReturn(Optional.of(1400L));
 
         ResponseEntity<Void> resp =
-                controller.updateCap(
-                        new UpdateCapRequest(28, false), jwtAuth(leader.getSupabaseId()));
+                TestAuth.as(jwtAuth(leader.getSupabaseId()), () -> controller.updateCap(
+                        new UpdateCapRequest(28, false)));
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         ArgumentCaptor<WalletPolicy> saved = ArgumentCaptor.forClass(WalletPolicy.class);
@@ -528,8 +530,8 @@ class PaygWalletControllerTest {
         when(policyRepo.findByTeamId(34L)).thenReturn(Optional.of(existing));
 
         ResponseEntity<Void> resp =
-                controller.updateCap(
-                        new UpdateCapRequest(0, true), jwtAuth(leader.getSupabaseId()));
+                TestAuth.as(jwtAuth(leader.getSupabaseId()), () -> controller.updateCap(
+                        new UpdateCapRequest(0, true)));
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         ArgumentCaptor<WalletPolicy> saved = ArgumentCaptor.forClass(WalletPolicy.class);
@@ -549,8 +551,8 @@ class PaygWalletControllerTest {
                 .thenReturn(Optional.of(membership(team, member, TeamRole.MEMBER)));
 
         ResponseEntity<Void> resp =
-                controller.updateCap(
-                        new UpdateCapRequest(50, false), jwtAuth(member.getSupabaseId()));
+                TestAuth.as(jwtAuth(member.getSupabaseId()), () -> controller.updateCap(
+                        new UpdateCapRequest(50, false)));
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         verify(policyRepo, never()).save(any());
@@ -563,8 +565,8 @@ class PaygWalletControllerTest {
         when(userRepository.findBySupabaseId(any())).thenReturn(Optional.of(user));
 
         ResponseEntity<Void> resp =
-                controller.updateCap(
-                        new UpdateCapRequest(10, false), jwtAuth(user.getSupabaseId()));
+                TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.updateCap(
+                        new UpdateCapRequest(10, false)));
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         verify(policyRepo, never()).save(any());
@@ -578,7 +580,7 @@ class PaygWalletControllerTest {
                         "anonymousUser",
                         List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
 
-        ResponseEntity<Void> resp = controller.updateCap(new UpdateCapRequest(10, false), anon);
+        ResponseEntity<Void> resp = TestAuth.as(anon, () -> controller.updateCap(new UpdateCapRequest(10, false)));
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         verifyNoInteractions(policyRepo, entitlementService);
@@ -595,7 +597,7 @@ class PaygWalletControllerTest {
         when(userRepository.findBySupabaseId(any())).thenReturn(Optional.of(user));
         user.setTeam(team);
 
-        ResponseEntity<Void> resp = controller.refreshWallet(jwtAuth(user.getSupabaseId()));
+        ResponseEntity<Void> resp = TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.refreshWallet());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         // Portal pokes this after checkout so the next /wallet read reflects the subscription
@@ -608,7 +610,7 @@ class PaygWalletControllerTest {
         User user = userWithId(31L, UUID.randomUUID());
         when(userRepository.findBySupabaseId(any())).thenReturn(Optional.of(user));
 
-        ResponseEntity<Void> resp = controller.refreshWallet(jwtAuth(user.getSupabaseId()));
+        ResponseEntity<Void> resp = TestAuth.as(jwtAuth(user.getSupabaseId()), () -> controller.refreshWallet());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         verify(entitlementService, never()).invalidate(any());
@@ -622,7 +624,7 @@ class PaygWalletControllerTest {
                         "anonymousUser",
                         List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
 
-        ResponseEntity<Void> resp = controller.refreshWallet(anon);
+        ResponseEntity<Void> resp = TestAuth.as(anon, () -> controller.refreshWallet());
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         verifyNoInteractions(entitlementService);
@@ -647,7 +649,7 @@ class PaygWalletControllerTest {
         Authentication auth =
                 new EnhancedJwtAuthenticationToken(jwt, List.of(), "anon_" + id, id.toString());
 
-        WalletSnapshotResponse body = controller.getWallet(auth).getBody();
+        WalletSnapshotResponse body = TestAuth.as(auth, () -> controller.getWallet()).getBody();
 
         assertThat(body.freeAllowance()).isZero();
         assertThat(body.freeRemaining()).isZero();

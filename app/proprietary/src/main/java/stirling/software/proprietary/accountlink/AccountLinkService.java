@@ -2,19 +2,20 @@ package stirling.software.proprietary.accountlink;
 
 import java.util.Optional;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.security.SecurityContextHolder;
 import stirling.software.proprietary.service.OrgOwnerService;
 
 /** Linking orchestrator (self-hosted side of combined billing). */
 @Slf4j
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
         havingValue = "true",
@@ -53,7 +54,7 @@ public class AccountLinkService {
      * Unlinks this instance — best-effort tells SaaS to revoke first (so the row gets {@code
      * revoked_at} set), then clears locally regardless.
      */
-    @org.springframework.transaction.annotation.Transactional
+    @jakarta.transaction.Transactional
     public void unlink() {
         owners.requireCurrentOwner(SecurityContextHolder.getContext().getAuthentication());
         credentialStore.assertNoHandover();

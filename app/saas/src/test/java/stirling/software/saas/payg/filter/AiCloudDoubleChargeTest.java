@@ -6,7 +6,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.springframework.mock.web.MockHttpServletRequest;
+import stirling.software.saas.test.MockHttpServletRequest;
 
 import stirling.software.proprietary.accountlink.BillableOperationClassifier;
 import stirling.software.proprietary.billing.BillingCategory;

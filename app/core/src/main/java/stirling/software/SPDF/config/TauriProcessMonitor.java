@@ -11,19 +11,22 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.ApplicationContext;
-import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.stereotype.Component;
+
+import io.quarkus.runtime.Quarkus;
+import io.quarkus.runtime.Startup;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import jakarta.enterprise.context.ApplicationScoped;
+
+import stirling.software.common.annotations.ConditionalOnProperty;
 
 /**
  * Shuts the backend down when the Tauri desktop app exits. The app writes a sentinel file (works on
  * every platform, unlike signals); the parent PID check covers a crashed app.
  */
-@Component
+@Startup
+@ApplicationScoped
 @ConditionalOnProperty(name = "STIRLING_PDF_TAURI_MODE", havingValue = "true")
 public class TauriProcessMonitor {
 
@@ -34,17 +37,12 @@ public class TauriProcessMonitor {
     private static final long PARENT_POLL_SECONDS = 5;
     private static final LinkOption[] NO_LINKS = new LinkOption[0];
 
-    private final ApplicationContext applicationContext;
     private final AtomicBoolean monitoring = new AtomicBoolean(false);
     private final AtomicBoolean shutdownInitiated = new AtomicBoolean(false);
 
     private ProcessHandle parentHandle;
     private Path shutdownFile;
     private ScheduledExecutorService scheduler;
-
-    public TauriProcessMonitor(ApplicationContext applicationContext) {
-        this.applicationContext = applicationContext;
-    }
 
     @PostConstruct
     public void init() {
@@ -137,12 +135,7 @@ public class TauriProcessMonitor {
                 .start(
                         () -> {
                             try {
-                                if (applicationContext
-                                        instanceof ConfigurableApplicationContext context) {
-                                    context.close();
-                                } else {
-                                    System.exit(0);
-                                }
+                                Quarkus.asyncExit(0);
                             } catch (Exception e) {
                                 logger.error("Graceful shutdown failed", e);
                                 System.exit(1);

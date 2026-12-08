@@ -16,14 +16,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class UnlockPDFFormsControllerTest {
@@ -33,7 +33,7 @@ class UnlockPDFFormsControllerTest {
 
     private UnlockPDFFormsController controller;
 
-    private MockMultipartFile mockPdfFile;
+    private InMemoryMultipartFile mockPdfFile;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -51,7 +51,7 @@ class UnlockPDFFormsControllerTest {
                         });
         controller = new UnlockPDFFormsController(pdfDocumentFactory, tempFileManager);
         mockPdfFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput",
                         "test.pdf",
                         "application/pdf",

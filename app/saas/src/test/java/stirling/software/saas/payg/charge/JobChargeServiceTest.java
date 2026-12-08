@@ -28,10 +28,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.web.multipart.MultipartFile;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.proprietary.data.TransactionSynchronization;
+import stirling.software.proprietary.data.TransactionSynchronizationManager;
+import stirling.software.common.web.MultipartFile;
 
 import stirling.software.saas.payg.billing.TeamBillingContext;
 import stirling.software.saas.payg.billing.TeamBillingService;
@@ -1261,7 +1261,7 @@ class JobChargeServiceTest {
     private static JobInput jobInput(Path tmp, String name, String contentType) throws IOException {
         Path p = tmp.resolve(name);
         Files.writeString(p, "fixture-" + name);
-        MultipartFile mp = new MockMultipartFile("file", name, contentType, Files.readAllBytes(p));
+        MultipartFile mp = new InMemoryMultipartFile("file", name, contentType, Files.readAllBytes(p));
         return new JobInput(mp, p);
     }
 }

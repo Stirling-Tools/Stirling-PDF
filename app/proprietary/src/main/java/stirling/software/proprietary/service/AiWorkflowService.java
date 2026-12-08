@@ -12,20 +12,16 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.io.FilenameUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.multipart.MultipartFile;
 
 import io.github.pixee.security.Filenames;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.AutomationRunContext;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -33,9 +29,15 @@ import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.InternalApiClient;
 import stirling.software.common.service.InternalApiTimeoutException;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.util.Beans;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpServerErrorException;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MediaTypeFactory;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.RestClientResponseException;
 import stirling.software.proprietary.model.api.ai.AiConversationMessage;
 import stirling.software.proprietary.model.api.ai.AiDocumentIngestRequest;
 import stirling.software.proprietary.model.api.ai.AiEngineProgressDetail;
@@ -66,7 +68,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
-@Service
+@ApplicationScoped
 public class AiWorkflowService {
 
     private static final String DOCUMENTS_ENDPOINT = "/api/v1/documents";
@@ -93,7 +95,7 @@ public class AiWorkflowService {
             FileIdStrategy fileIdStrategy,
             AiEngineEndpointResolver endpointResolver,
             PolicyExecutor policyExecutor,
-            @Autowired(required = false) UserServiceInterface userService,
+            Instance<UserServiceInterface> userService,
             ApplicationProperties applicationProperties) {
         this.pdfDocumentFactory = pdfDocumentFactory;
         this.aiEngineClient = aiEngineClient;
@@ -104,7 +106,7 @@ public class AiWorkflowService {
         this.fileIdStrategy = fileIdStrategy;
         this.endpointResolver = endpointResolver;
         this.policyExecutor = policyExecutor;
-        this.userService = userService;
+        this.userService = Beans.getIfAvailable(userService);
         this.applicationProperties = applicationProperties;
     }
 
@@ -480,8 +482,8 @@ public class AiWorkflowService {
         listener.onProgress(AiWorkflowProgressEvent.of(AiWorkflowPhase.PROCESSING));
         String safeFilename = Filenames.toSimpleFileName(filename);
         byte[] bytes = content.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        org.springframework.core.io.Resource resource =
-                new org.springframework.core.io.ByteArrayResource(bytes) {
+        stirling.software.common.io.Resource resource =
+                new stirling.software.common.io.ByteArrayResource(bytes) {
                     @Override
                     public String getFilename() {
                         return safeFilename;

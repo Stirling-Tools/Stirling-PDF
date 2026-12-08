@@ -22,10 +22,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 import org.verapdf.core.EncryptedPdfException;
 import org.verapdf.core.ModelParsingException;
 import org.verapdf.core.ValidationException;
@@ -33,6 +29,10 @@ import org.verapdf.core.ValidationException;
 import stirling.software.SPDF.model.api.security.PDFVerificationRequest;
 import stirling.software.SPDF.model.api.security.PDFVerificationResult;
 import stirling.software.SPDF.service.VeraPDFService;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @DisplayName("VerifyPDFController Tests")
 @ExtendWith(MockitoExtension.class)
@@ -62,8 +62,8 @@ class VerifyPDFControllerTest {
         @Test
         @DisplayName("Should return results for compliant PDF")
         void testVerifyPDF_Compliant() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -91,8 +91,8 @@ class VerifyPDFControllerTest {
         @Test
         @DisplayName("Should return empty list when no standards detected")
         void testVerifyPDF_NoStandards() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -114,8 +114,8 @@ class VerifyPDFControllerTest {
         @Test
         @DisplayName("Should return multiple results for multiple standards")
         void testVerifyPDF_MultipleStandards() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -157,8 +157,8 @@ class VerifyPDFControllerTest {
         @Test
         @DisplayName("Should throw for empty file")
         void testVerifyPDF_EmptyFile() {
-            MockMultipartFile emptyFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile emptyFile =
+                    new InMemoryMultipartFile(
                             "fileInput", "empty.pdf", MediaType.APPLICATION_PDF_VALUE, new byte[0]);
 
             PDFVerificationRequest request = new PDFVerificationRequest();
@@ -175,8 +175,8 @@ class VerifyPDFControllerTest {
         @Test
         @DisplayName("Should throw on ValidationException")
         void testVerifyPDF_ValidationException() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -194,8 +194,8 @@ class VerifyPDFControllerTest {
         @Test
         @DisplayName("Should throw on ModelParsingException")
         void testVerifyPDF_ModelParsingException() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -213,8 +213,8 @@ class VerifyPDFControllerTest {
         @Test
         @DisplayName("Should throw on EncryptedPdfException")
         void testVerifyPDF_EncryptedPdfException() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -232,8 +232,8 @@ class VerifyPDFControllerTest {
         @Test
         @DisplayName("Should throw on IOException")
         void testVerifyPDF_IOException() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,

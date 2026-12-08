@@ -12,10 +12,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.springframework.context.event.EventListener;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.event.TransactionPhase;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,7 +40,7 @@ import stirling.software.proprietary.storage.event.StorageFolderArrivalEvent;
  * folder drains its current batch before another is submitted. Coordination between backend
  * instances depends on the processed-file ledger and its recovery behaviour.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
 public class StorageFolderTrigger implements PolicyTrigger {
@@ -103,14 +102,13 @@ public class StorageFolderTrigger implements PolicyTrigger {
      * would otherwise drop the event without a trace. A sweep is idempotent, so a redundant one
      * costs a listing; a swallowed arrival costs the whole point of the trigger.
      */
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void onArrival(StorageFolderArrivalEvent event) {
+    public void onArrival(
+            @Observes(during = TransactionPhase.AFTER_SUCCESS) StorageFolderArrivalEvent event) {
         requestSweep(event.folderId());
     }
 
     /** Recheck the live binding before continuing a batch: it may have been paused or removed. */
-    @EventListener
-    public void onBatchSettled(SourceBatchSettledEvent event) {
+    public void onBatchSettled(@Observes SourceBatchSettledEvent event) {
         Policy policy = policyStore.get(event.policyId()).orElse(null);
         if (policy == null
                 || !policy.enabled()

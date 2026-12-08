@@ -8,17 +8,16 @@ import java.util.HexFormat;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
-import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 
@@ -30,8 +29,8 @@ import stirling.software.SPDF.service.PdfPasswordRoles;
 import stirling.software.SPDF.service.PdfPermissionSecurityHandler;
 import stirling.software.SPDF.service.PdfSessionPermissions;
 import stirling.software.common.annotations.AutoJobPostMapping;
-import stirling.software.common.annotations.api.SecurityApi;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
@@ -44,6 +43,12 @@ import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.MultipartFiles;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.jpdfium.doc.PdfSecurity;
 import stirling.software.jpdfium.exception.JPDFiumException;
 
@@ -51,7 +56,22 @@ import stirling.software.jpdfium.exception.JPDFiumException;
  * Owns password and permission changes, plus preparation and restoration for protected tool inputs.
  * Documents and credentials live only for the request.
  */
-@SecurityApi
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/security")
+@Tag(
+        name = "Security",
+        description =
+                """
+                Protect and clean PDFs: passwords, digital signatures, redaction, and sanitizing.
+                These endpoints help you control who can open a file, what they can do with it, and remove sensitive content when needed.
+
+                Typical uses:
+                • Add or remove a password on a PDF
+                • Redact personal or confidential information (manually or automatically)
+                • Validate or remove digital signatures
+                • Sanitize a PDF to strip scripts and embedded content
+                """)
 @RequiredArgsConstructor
 public class PasswordController {
 
@@ -61,10 +81,10 @@ public class PasswordController {
     private final TempFileManager tempFileManager;
     private final ApplicationProperties applicationProperties;
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/remove-password",
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
+    @POST
+    @Path("/remove-password")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
     @StandardPdfResponse
     @ToolIO(
             accepts = {ToolFormat.PDF, ToolFormat.PDF_ENCRYPTED},
@@ -83,7 +103,7 @@ public class PasswordController {
                             + " enable selective removal: nonempty password and ownerPassword select"
                             + " which passwords to remove; blank selections retain them. removeAll explicitly removes all protection, subject to the owner-password policy. Source and"
                             + " retained credentials never select removal.")
-    public ResponseEntity<Resource> removePassword(@ModelAttribute RemovePasswordRequest request)
+    public ResponseEntity<Resource> removePassword(@BeanParam RemovePasswordRequest request)
             throws IOException {
         MultipartFile fileInput = request.getFileInput();
         String password = request.getPassword();
@@ -212,10 +232,10 @@ public class PasswordController {
         }
     }
 
-    @AutoJobPostMapping(
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            value = "/add-password",
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
+    @POST
+    @Path("/add-password")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AutoJobPostMapping(resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
     @StandardPdfResponse
     @ToolIO(
             accepts = {ToolFormat.PDF, ToolFormat.PDF_ENCRYPTED},
@@ -242,7 +262,7 @@ public class PasswordController {
                             + " Replacement requires the existing opening password in password or"
                             + " sourcePassword. When sourcePassword is a distinct permissions password,"
                             + " password must contain the source's existing opening password.")
-    public ResponseEntity<Resource> addPassword(@ModelAttribute AddPasswordRequest request)
+    public ResponseEntity<Resource> addPassword(@BeanParam AddPasswordRequest request)
             throws IOException {
         boolean explicitProtection =
                 request.getSourcePassword() != null || request.isPreserveExisting();
@@ -368,9 +388,11 @@ public class PasswordController {
      * Working bytes may only be used transiently for the authorised operation, never as an export.
      */
     @Operation(hidden = true)
-    @PostMapping(value = "/prepare-pdf-session", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/prepare-pdf-session")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Resource> prepare(
-            @ModelAttribute PDFPasswordRequest request, @RequestParam String endpoint)
+            @BeanParam PDFPasswordRequest request, @NotNull @RestForm String endpoint)
             throws IOException {
         try (PDDocument document =
                 pdfDocumentFactory.load(request.getFileInput(), request.getPassword(), true)) {
@@ -389,12 +411,16 @@ public class PasswordController {
      * processed PDF.
      */
     @Operation(hidden = true)
-    @PostMapping(value = "/restore-pdf-protection", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/restore-pdf-protection")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Resource> restore(
-            @RequestParam MultipartFile fileInput,
-            @RequestParam MultipartFile sourceFile,
-            @RequestParam String password)
+            @NotNull @RestForm("fileInput") FileUpload fileInputUpload,
+            @NotNull @RestForm("sourceFile") FileUpload sourceFileUpload,
+            @NotNull @RestForm String password)
             throws IOException {
+        MultipartFile fileInput = MultipartFiles.of(fileInputUpload);
+        MultipartFile sourceFile = MultipartFiles.of(sourceFileUpload);
         int sourcePermissions;
         int sourceKeyLength;
         int sourceRevision;

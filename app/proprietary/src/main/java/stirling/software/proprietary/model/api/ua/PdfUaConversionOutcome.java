@@ -2,7 +2,7 @@ package stirling.software.proprietary.model.api.ua;
 
 import java.util.List;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
  * Result of a PDF/UA conversion.

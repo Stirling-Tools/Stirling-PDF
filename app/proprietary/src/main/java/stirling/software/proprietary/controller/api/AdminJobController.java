@@ -2,16 +2,15 @@ package stirling.software.proprietary.controller.api;
 
 import java.util.Map;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,16 +18,18 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.common.model.job.JobStats;
 import stirling.software.common.service.JobQueue;
 import stirling.software.common.service.TaskManager;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Admin controller for job management. These endpoints require admin privileges and provide insight
  * into system jobs and queues.
  */
-@RestController
 @RequiredArgsConstructor
 @Slf4j
-@RequestMapping("/api/v1/admin")
-@PreAuthorize("hasRole('ADMIN')")
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/admin")
+@RolesAllowed({"ROLE_ADMIN"})
 @Tag(name = "Admin Job Management", description = "Admin-only Job  Management APIs")
 public class AdminJobController {
 
@@ -40,9 +41,10 @@ public class AdminJobController {
      *
      * @return Job statistics
      */
-    @GetMapping("/job/stats")
+    @GET
+    @Path("/job/stats")
     @Operation(summary = "Get job statistics")
-    @PreAuthorize("hasRole('ADMIN')")
+    @RolesAllowed({"ROLE_ADMIN"})
     public ResponseEntity<JobStats> getJobStats() {
         JobStats stats = taskManager.getJobStats();
         log.info(
@@ -57,9 +59,10 @@ public class AdminJobController {
      *
      * @return Queue statistics
      */
-    @GetMapping("/job/queue/stats")
+    @GET
+    @Path("/job/queue/stats")
     @Operation(summary = "Get job queue statistics")
-    @PreAuthorize("hasRole('ADMIN')")
+    @RolesAllowed({"ROLE_ADMIN"})
     public ResponseEntity<?> getQueueStats() {
         Map<String, Object> queueStats = jobQueue.getQueueStats();
         log.info("Admin requested queue stats: {} queued jobs", queueStats.get("queuedJobs"));
@@ -74,16 +77,16 @@ public class AdminJobController {
      *     those already past it
      * @return A response indicating how many jobs and files were cleaned up
      */
-    @PostMapping("/job/cleanup")
+    @POST
+    @Path("/job/cleanup")
     @Operation(
             summary = "Cleanup old jobs",
             description =
                     "Runs the job retention sweep now across all users. With force=true the"
                             + " retention window is ignored and every finished job is released"
                             + " immediately.")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> cleanupOldJobs(
-            @RequestParam(name = "force", defaultValue = "false") boolean force) {
+    @RolesAllowed({"ROLE_ADMIN"})
+    public ResponseEntity<?> cleanupOldJobs(@RestForm @DefaultValue("false") boolean force) {
         TaskManager.CleanupSummary summary =
                 force
                         ? taskManager.cleanupFinishedJobsNow(jobId -> true)

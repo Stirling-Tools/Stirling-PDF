@@ -1,6 +1,7 @@
 package stirling.software.SPDF.model.api.misc;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestForm;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -13,13 +14,14 @@ public class FlattenRequest extends PDFFile {
 
     @Schema(
             description = "True flattens only form fields; false turns every page into an image",
-            requiredMode = Schema.RequiredMode.REQUIRED,
+            required = true,
             defaultValue = "false")
+    @RestForm
     private Boolean flattenOnlyForms = false;
 
+    @RestForm
     @Schema(
             description = "DPI for the page images when flattening full pages (default 300)",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED,
             minimum = "72")
     private Integer renderDpi;
 }

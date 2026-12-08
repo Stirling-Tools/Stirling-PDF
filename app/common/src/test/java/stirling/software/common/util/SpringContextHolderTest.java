@@ -5,7 +5,8 @@ import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationContext;
+
+import stirling.software.common.configuration.ApplicationContext;
 
 class SpringContextHolderTest {
 
@@ -44,7 +45,7 @@ class SpringContextHolderTest {
 
     @Test
     void testGetBean_ApplicationContextNotSet() {
-        // Don't set application context
+        contextHolder.setApplicationContext(null);
 
         // Act
         TestBean result = SpringContextHolder.getBean(TestBean.class);
@@ -69,7 +70,7 @@ class SpringContextHolderTest {
     // Simple test class
     private static class TestBean {}
 
-    private static class MyBeansException extends org.springframework.beans.BeansException {
+    private static class MyBeansException extends RuntimeException {
         public MyBeansException() {
             super("Bean not found");
         }

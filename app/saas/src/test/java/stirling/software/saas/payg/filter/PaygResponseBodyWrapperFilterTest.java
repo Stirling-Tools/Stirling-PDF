@@ -12,9 +12,9 @@ import java.io.IOException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockAsyncContext;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
+import stirling.software.saas.test.MockAsyncContext;
+import stirling.software.saas.test.MockHttpServletRequest;
+import stirling.software.saas.test.MockHttpServletResponse;
 
 import jakarta.servlet.AsyncEvent;
 import jakarta.servlet.AsyncListener;
@@ -28,7 +28,8 @@ import stirling.software.common.util.TempFileRegistry;
 /**
  * Tests for {@link PaygResponseBodyWrapperFilter}: the enabled/disabled gate, the synchronous
  * close-in-finally path, the fail-open behaviour when wrapper construction throws, and the async
- * branch that defers cleanup to a {@code ReleaseOnAsyncComplete} listener.
+ * branch that defers cleanup to a {@code ReleaseOnAsyncComplete} listener. Requests target
+ * {@code /api/*}, the only path the filter handles (was its servlet mapping).
  */
 class PaygResponseBodyWrapperFilterTest {
 
@@ -52,6 +53,7 @@ class PaygResponseBodyWrapperFilterTest {
     @DisplayName("disabled: passes the original response through, no wrapper attribute set")
     void disabled_passesThrough() throws ServletException, IOException {
         MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRequestURI("/api/v1/tool");
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 
@@ -70,6 +72,7 @@ class PaygResponseBodyWrapperFilterTest {
                 "wraps the response, exposes it as an attribute, then removes + closes on sync")
         void sync_wrapsAndClosesInFinally() throws ServletException, IOException {
             MockHttpServletRequest request = new MockHttpServletRequest();
+            request.setRequestURI("/api/v1/tool");
             MockHttpServletResponse response = new MockHttpServletResponse();
 
             // Capture the wrapper visible mid-chain; after the chain returns (sync) it is removed.
@@ -92,6 +95,7 @@ class PaygResponseBodyWrapperFilterTest {
         @DisplayName("the chain receives the wrapper, not the raw response")
         void chainReceivesWrapper() throws ServletException, IOException {
             MockHttpServletRequest request = new MockHttpServletRequest();
+            request.setRequestURI("/api/v1/tool");
             MockHttpServletResponse response = new MockHttpServletResponse();
             Object[] passedResponse = new Object[1];
             FilterChain chain = (req, res) -> passedResponse[0] = res;
@@ -105,6 +109,7 @@ class PaygResponseBodyWrapperFilterTest {
         @DisplayName("async request: defers cleanup to an AsyncListener, attribute survives chain")
         void async_registersListenerAndKeepsAttribute() throws ServletException, IOException {
             MockHttpServletRequest request = new MockHttpServletRequest();
+            request.setRequestURI("/api/v1/tool");
             request.setAsyncSupported(true);
             MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -127,6 +132,7 @@ class PaygResponseBodyWrapperFilterTest {
         @DisplayName("async listener removes the attribute and closes the wrapper on completion")
         void asyncListener_releasesOnComplete() throws ServletException, IOException {
             MockHttpServletRequest request = new MockHttpServletRequest();
+            request.setRequestURI("/api/v1/tool");
             request.setAsyncSupported(true);
             MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -146,6 +152,7 @@ class PaygResponseBodyWrapperFilterTest {
         void asyncListener_releasesOnTimeoutAndError() throws ServletException, IOException {
             // onTimeout
             MockHttpServletRequest reqTimeout = new MockHttpServletRequest();
+            reqTimeout.setRequestURI("/api/v1/tool");
             reqTimeout.setAsyncSupported(true);
             MockHttpServletResponse resp = new MockHttpServletResponse();
             filter(true).doFilter(reqTimeout, resp, (req, res) -> reqTimeout.startAsync());
@@ -158,6 +165,7 @@ class PaygResponseBodyWrapperFilterTest {
 
             // onError
             MockHttpServletRequest reqError = new MockHttpServletRequest();
+            reqError.setRequestURI("/api/v1/tool");
             reqError.setAsyncSupported(true);
             MockHttpServletResponse resp2 = new MockHttpServletResponse();
             filter(true).doFilter(reqError, resp2, (req, res) -> reqError.startAsync());
@@ -180,6 +188,8 @@ class PaygResponseBodyWrapperFilterTest {
                     new PaygResponseBodyWrapperFilter(tempFileManager, props);
 
             MockHttpServletRequest request = new MockHttpServletRequest();
+
+            request.setRequestURI("/api/v1/tool");
             MockHttpServletResponse response = new MockHttpServletResponse();
             FilterChain chain = mock(FilterChain.class);
 
@@ -195,6 +205,7 @@ class PaygResponseBodyWrapperFilterTest {
         @DisplayName("propagates a ServletException thrown by the downstream chain")
         void propagatesChainException() throws ServletException, IOException {
             MockHttpServletRequest request = new MockHttpServletRequest();
+            request.setRequestURI("/api/v1/tool");
             MockHttpServletResponse response = new MockHttpServletResponse();
             FilterChain chain = mock(FilterChain.class);
             doThrow(new ServletException("downstream")).when(chain).doFilter(any(), any());

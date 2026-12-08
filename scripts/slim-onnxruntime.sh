@@ -32,8 +32,8 @@ strip_ort_jar() { # $1 = path to an onnxruntime jar
 
 if [ -d "$target" ]; then
   # Find the onnxruntime jar anywhere under the target dir so we are agnostic to the
-  # Spring Boot layer layout (dependencies/lib vs dependencies/BOOT-INF/lib, etc.).
-  found=$(find "$target" -name 'onnxruntime-*.jar' 2>/dev/null || true)
+  # layout (Quarkus lib/main names it com.microsoft.onnxruntime.onnxruntime-<ver>.jar).
+  found=$(find "$target" -name '*onnxruntime-*.jar' 2>/dev/null || true)
   if [ -n "$found" ]; then
     echo "$found" | while IFS= read -r ort; do
       [ -n "$ort" ] && strip_ort_jar "$ort"

@@ -19,15 +19,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 /**
  * Extra coverage for {@link MergeController} helpers that the mock-based and end-to-end suites do
@@ -58,8 +58,8 @@ class MergeControllerExtraTest {
         }
     }
 
-    private static MockMultipartFile pdf(String name, int pages) throws IOException {
-        return new MockMultipartFile(
+    private static InMemoryMultipartFile pdf(String name, int pages) throws IOException {
+        return new InMemoryMultipartFile(
                 "fileInput", name, MediaType.APPLICATION_PDF_VALUE, pdfBytes(pages));
     }
 

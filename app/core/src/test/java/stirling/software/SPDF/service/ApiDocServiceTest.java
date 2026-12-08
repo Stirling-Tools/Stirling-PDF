@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import jakarta.servlet.ServletContext;
 
 import stirling.software.SPDF.model.ApiEndpoint;
+import stirling.software.SPDF.testutil.TestInstances;
 import stirling.software.common.service.UserServiceInterface;
 
 import tools.jackson.databind.JsonNode;
@@ -36,7 +37,7 @@ class ApiDocServiceTest {
 
     @BeforeEach
     void setUp() {
-        apiDocService = new ApiDocService(mapper, servletContext, userService);
+        apiDocService = new ApiDocService(mapper, servletContext, TestInstances.of(userService));
     }
 
     private void setApiDocumentation(Map<String, ApiEndpoint> docs) throws Exception {

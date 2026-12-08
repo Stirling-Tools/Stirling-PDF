@@ -7,16 +7,15 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.web.multipart.MultipartFile;
-
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.io.InputStreamResource;
 import stirling.software.common.model.api.misc.ReplaceAndInvert;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.MultipartFile;
 
 @Slf4j
 public class ColorSpaceConversionStrategy extends ReplaceAndInvertColorStrategy {

@@ -1,22 +1,29 @@
 package stirling.software.SPDF.controller.api;
 
-import static org.hamcrest.Matchers.containsString;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import jakarta.servlet.http.HttpServletResponse;
 
 import stirling.software.SPDF.service.LanguageService;
 
 class AdditionalLanguageJsControllerTest {
+
+    private static String render(LanguageService lang, HttpServletResponse response)
+            throws Exception {
+        StringWriter body = new StringWriter();
+        when(response.getWriter()).thenReturn(new PrintWriter(body));
+        new AdditionalLanguageJsController(lang).generateAdditionalLanguageJs(response);
+        return body.toString();
+    }
 
     @Test
     void returnsJsWithSupportedLanguagesAndFunction() throws Exception {
@@ -24,22 +31,14 @@ class AdditionalLanguageJsControllerTest {
         // LinkedHashSet for deterministic order in the array
         when(lang.getSupportedLanguages())
                 .thenReturn(new LinkedHashSet<>(List.of("de_DE", "en_US")));
+        HttpServletResponse response = mock(HttpServletResponse.class);
 
-        MockMvc mvc =
-                MockMvcBuilders.standaloneSetup(new AdditionalLanguageJsController(lang)).build();
+        String body = render(lang, response);
 
-        mvc.perform(get("/js/additionalLanguageCode.js"))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(new MediaType("application", "javascript")))
-                .andExpect(
-                        content()
-                                .string(
-                                        containsString(
-                                                "const supportedLanguages ="
-                                                        + " [\"de_DE\",\"en_US\"];")))
-                .andExpect(content().string(containsString("function getDetailedLanguageCode()")))
-                .andExpect(content().string(containsString("return \"en_US\";")));
-
+        verify(response).setContentType("application/javascript");
+        assertThat(body).contains("const supportedLanguages = [\"de_DE\",\"en_US\"];");
+        assertThat(body).contains("function getDetailedLanguageCode()");
+        assertThat(body).contains("return \"en_US\";");
         verify(lang, times(1)).getSupportedLanguages();
     }
 
@@ -47,13 +46,11 @@ class AdditionalLanguageJsControllerTest {
     void emptySupportedLanguagesYieldsEmptyArray() throws Exception {
         LanguageService lang = mock(LanguageService.class);
         when(lang.getSupportedLanguages()).thenReturn(Set.of());
+        HttpServletResponse response = mock(HttpServletResponse.class);
 
-        MockMvc mvc =
-                MockMvcBuilders.standaloneSetup(new AdditionalLanguageJsController(lang)).build();
+        String body = render(lang, response);
 
-        mvc.perform(get("/js/additionalLanguageCode.js"))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(new MediaType("application", "javascript")))
-                .andExpect(content().string(containsString("const supportedLanguages = [];")));
+        verify(response).setContentType("application/javascript");
+        assertThat(body).contains("const supportedLanguages = [];");
     }
 }

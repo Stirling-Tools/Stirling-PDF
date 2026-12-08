@@ -4,15 +4,18 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestQuery;
+
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.common.annotations.api.ProprietaryUiDataApi;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.model.security.PersistentAuditEvent;
 import stirling.software.proprietary.repository.PersistentAuditEventRepository;
@@ -23,8 +26,34 @@ import tools.jackson.databind.ObjectMapper;
 
 /** REST API controller for usage analytics data used by React frontend. */
 @Slf4j
-@ProprietaryUiDataApi
-@PreAuthorize("hasRole('ADMIN')")
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/proprietary/ui-data")
+@Tag(
+        name = "Proprietary UI Data",
+        description =
+                """
+                Enterprise user interface data services for commercial deployments and advanced business features.
+
+                This endpoint group provides enhanced data services for commercial and enterprise features,
+                supporting advanced business workflows and professional-grade functionality.
+
+                Common use cases:
+                • Enterprise-grade dashboards, multi-tenant deployment, and business intelligence
+                • Organizational hierarchy management and commercial feature licensing
+                • Professional support integration and advanced workflow automation
+
+                Business applications:
+                • ERP integration, CRM development, and executive reporting dashboards
+                • Multi-subsidiary management, professional service delivery, and compliance interfaces
+
+                Operational scenarios:
+                • Large-scale deployment management and white-label solution development
+                • Advanced system integration and commercial feature rollout
+
+                Target users: Enterprise administrators, business analysts, and organizations utilizing
+                commercial features and advanced business capabilities.
+                """)
+@RolesAllowed({"ROLE_ADMIN"})
 @RequiredArgsConstructor
 @EnterpriseEndpoint
 public class UsageRestController {
@@ -42,11 +71,12 @@ public class UsageRestController {
      * @param days Lookback window in days (default 30, clamped to 1-365)
      * @return Endpoint statistics response
      */
-    @GetMapping("/usage-endpoint-statistics")
+    @GET
+    @Path("/usage-endpoint-statistics")
     public ResponseEntity<EndpointStatisticsResponse> getEndpointStatistics(
-            @RequestParam(value = "limit", required = false) Integer limit,
-            @RequestParam(value = "dataType", defaultValue = "all") String dataType,
-            @RequestParam(value = "days", defaultValue = "30") Integer days) {
+            @RestQuery Integer limit,
+            @RestQuery @DefaultValue("all") String dataType,
+            @RestQuery @DefaultValue("30") Integer days) {
 
         int lookbackDays = Math.clamp(days, 1, 365);
 

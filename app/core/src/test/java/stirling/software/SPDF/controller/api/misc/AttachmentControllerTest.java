@@ -17,20 +17,20 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.misc.AddAttachmentRequest;
 import stirling.software.SPDF.service.AttachmentServiceInterface;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class AttachmentControllerTest {
@@ -53,9 +53,9 @@ class AttachmentControllerTest {
 
     @InjectMocks private AttachmentController attachmentController;
 
-    private MockMultipartFile pdfFile;
-    private MockMultipartFile attachment1;
-    private MockMultipartFile attachment2;
+    private InMemoryMultipartFile pdfFile;
+    private InMemoryMultipartFile attachment1;
+    private InMemoryMultipartFile attachment2;
     private AddAttachmentRequest request;
     private PDDocument mockDocument;
     private PDDocument modifiedMockDocument;
@@ -75,19 +75,19 @@ class AttachmentControllerTest {
                             return tf;
                         });
         pdfFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "fileInput",
                         "test.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
                         "PDF content".getBytes());
         attachment1 =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "attachment1",
                         "file1.txt",
                         MediaType.TEXT_PLAIN_VALUE,
                         "File 1 content".getBytes());
         attachment2 =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "attachment2",
                         "file2.jpg",
                         MediaType.IMAGE_JPEG_VALUE,

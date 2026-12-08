@@ -34,17 +34,17 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.job.JobResponse;
+import stirling.software.common.web.ContentDisposition;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
 class JobExecutorServiceTest {
@@ -255,12 +255,12 @@ class JobExecutorServiceTest {
             names = {"UNPROCESSABLE_ENTITY", "NOT_IMPLEMENTED", "SERVICE_UNAVAILABLE"})
     void shouldPreserveHttpErrorsFromSyncJobs(HttpStatus status) {
         var error =
-                new org.springframework.web.server.ResponseStatusException(
+                new stirling.software.common.web.ResponseStatusException(
                         status, "Cannot prepare document");
         assertSame(
                 error,
                 assertThrows(
-                        org.springframework.web.server.ResponseStatusException.class,
+                        stirling.software.common.web.ResponseStatusException.class,
                         () ->
                                 jobExecutorService.runJobGeneric(
                                         false,
@@ -275,12 +275,12 @@ class JobExecutorServiceTest {
             names = {"UNAUTHORIZED", "UNPROCESSABLE_ENTITY", "SERVICE_UNAVAILABLE"})
     void shouldPreserveWrappedHttpErrorsFromSyncJobs(HttpStatus status) {
         var error =
-                new org.springframework.web.server.ResponseStatusException(
+                new stirling.software.common.web.ResponseStatusException(
                         status, "Cannot prepare document");
         assertSame(
                 error,
                 assertThrows(
-                        org.springframework.web.server.ResponseStatusException.class,
+                        stirling.software.common.web.ResponseStatusException.class,
                         () ->
                                 jobExecutorService.runJobGeneric(
                                         false,

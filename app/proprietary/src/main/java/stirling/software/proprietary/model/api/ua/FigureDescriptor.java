@@ -1,6 +1,6 @@
 package stirling.software.proprietary.model.api.ua;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
  * One figure needing an alternative description, which is never invented. key is the

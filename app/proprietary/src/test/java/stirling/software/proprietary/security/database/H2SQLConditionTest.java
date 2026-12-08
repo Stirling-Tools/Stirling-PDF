@@ -4,15 +4,37 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.context.annotation.ConditionContext;
-import org.springframework.core.type.AnnotatedTypeMetadata;
-import org.springframework.mock.env.MockEnvironment;
+
+import stirling.software.common.annotations.AnnotatedTypeMetadata;
+import stirling.software.common.annotations.ConditionContext;
+import stirling.software.proprietary.testsupport.MockEnvironment;
 
 class H2SQLConditionTest {
 
     private final H2SQLCondition condition = new H2SQLCondition();
 
     private boolean eval(MockEnvironment env) {
+        // The condition reads the unit DatabaseConfigSource derives from system.datasource.*
+        java.util.Map<String, String> settings = new java.util.HashMap<>();
+        for (String key :
+                new String[] {"system.datasource.enableCustomDatabase", "system.datasource.type"}) {
+            if (env.getProperty(key) != null) {
+                settings.put(key, env.getProperty(key));
+            }
+        }
+        try {
+            env.setProperty(
+                    stirling.software.proprietary.data.support.ActivePersistenceUnit.UNIT_PROPERTY,
+                    stirling.software.proprietary.testsupport.ConfigSourceContexts.first(
+                                    new stirling.software.proprietary.data.support
+                                            .DatabaseConfigSource(),
+                                    settings)
+                            .getValue(
+                                    stirling.software.proprietary.data.support.ActivePersistenceUnit
+                                            .UNIT_PROPERTY));
+        } catch (IllegalStateException unsupported) {
+            return false; // rejected config: no H2 datasource is ever started
+        }
         ConditionContext ctx = mock(ConditionContext.class);
         when(ctx.getEnvironment()).thenReturn(env);
         AnnotatedTypeMetadata md = mock(AnnotatedTypeMetadata.class);

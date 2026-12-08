@@ -7,8 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.context.annotation.Primary;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -26,8 +25,9 @@ import stirling.software.jpdfium.text.TextLine;
  * pipeline lives in its own class in this package.
  */
 @Slf4j
-@Service
-@Primary
+@ApplicationScoped
+@jakarta.enterprise.inject.Alternative
+@jakarta.annotation.Priority(1)
 public class AdvancedPdfMarkdownConverter implements PdfMarkdownExtractor {
 
     @Override

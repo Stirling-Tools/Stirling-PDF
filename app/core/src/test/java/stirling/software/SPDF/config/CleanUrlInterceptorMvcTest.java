@@ -1,48 +1,88 @@
 package stirling.software.SPDF.config;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.mockito.ArgumentCaptor;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import stirling.software.SPDF.controller.web.ReactRoutingController;
+import stirling.software.SPDF.testutil.ReflectionTestUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
+/** Runs the interceptor then the SPA controller, the way a request flows through the app. */
 class CleanUrlInterceptorMvcTest {
 
     private static final String BROWSER_STATE = "a".repeat(64);
     private static final String SPA_HTML = "<html><body>Stirling PDF</body></html>";
 
-    private MockMvc mvc;
+    private ReactRoutingController controller;
+    private CleanUrlInterceptor interceptor;
+
+    /** Outcome of one request: either a redirect location or the SPA response. */
+    private record Result(String redirectedUrl, ResponseEntity<String> response) {}
 
     @BeforeEach
     void setUp() {
-        ReactRoutingController controller = new ReactRoutingController();
+        controller = new ReactRoutingController();
+        ReflectionTestUtils.setField(controller, "contextPath", "/");
         ReflectionTestUtils.setField(controller, "cachedIndexHtml", SPA_HTML);
         ReflectionTestUtils.setField(controller, "indexHtmlExists", true);
-        mvc =
-                MockMvcBuilders.standaloneSetup(controller)
-                        .addInterceptors(new CleanUrlInterceptor())
-                        .build();
+        interceptor = new CleanUrlInterceptor();
+    }
+
+    private Result get(String contextPath, String pathAndQuery) throws Exception {
+        int q = pathAndQuery.indexOf('?');
+        String uri = q < 0 ? pathAndQuery : pathAndQuery.substring(0, q);
+        String query = q < 0 ? null : pathAndQuery.substring(q + 1);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRequestURI()).thenReturn(uri);
+        when(request.getContextPath()).thenReturn(contextPath);
+        when(request.getQueryString()).thenReturn(query);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+
+        if (!interceptor.preHandle(request, response, controller)) {
+            ArgumentCaptor<String> location = ArgumentCaptor.forClass(String.class);
+            verify(response).sendRedirect(location.capture());
+            return new Result(location.getValue(), null);
+        }
+        verify(response, never()).sendRedirect(org.mockito.ArgumentMatchers.anyString());
+        String[] segments = uri.substring(contextPath.length() + 1).split("/");
+        ResponseEntity<String> body =
+                segments.length == 1
+                        ? controller.forwardRootPaths(request, segments[0])
+                        : controller.forwardNestedPaths(request, segments[0], segments[1]);
+        return new Result(null, body);
+    }
+
+    private static void assertServesSpa(Result result) {
+        assertThat(result.redirectedUrl()).isNull();
+        assertThat(result.response().getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(
+                        result.response()
+                                .getHeaders()
+                                .getContentType()
+                                .isCompatibleWith(MediaType.TEXT_HTML))
+                .isTrue();
+        assertThat(result.response().getBody()).isEqualTo(SPA_HTML);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "/stirling", "/stirling/nested"})
     void servesAccountLinkCallbackWithoutStrippingBrowserState(String contextPath)
             throws Exception {
-        mvc.perform(
-                        get(contextPath + "/account-link/callback")
-                                .contextPath(contextPath)
-                                .queryParam("state", BROWSER_STATE))
-                .andExpect(status().isOk())
-                .andExpect(header().doesNotExist("Location"))
-                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
-                .andExpect(content().string(SPA_HTML));
+        assertServesSpa(
+                get(contextPath, contextPath + "/account-link/callback?state=" + BROWSER_STATE));
     }
 
     @ParameterizedTest
@@ -51,18 +91,10 @@ class CleanUrlInterceptorMvcTest {
         String callbackPath = contextPath + "/account-link/callback";
         String cleanedUrl = callbackPath + "?state=" + BROWSER_STATE;
 
-        mvc.perform(
-                        get(callbackPath)
-                                .contextPath(contextPath)
-                                .queryParam("state", BROWSER_STATE)
-                                .queryParam("unexpected", "discard"))
-                .andExpect(status().isFound())
-                .andExpect(redirectedUrl(cleanedUrl));
+        Result redirect = get(contextPath, cleanedUrl + "&unexpected=discard");
+        assertThat(redirect.redirectedUrl()).isEqualTo(cleanedUrl);
 
-        mvc.perform(get(cleanedUrl).contextPath(contextPath))
-                .andExpect(status().isOk())
-                .andExpect(header().doesNotExist("Location"))
-                .andExpect(content().string(SPA_HTML));
+        assertServesSpa(get(contextPath, cleanedUrl));
     }
 
     @ParameterizedTest
@@ -74,19 +106,15 @@ class CleanUrlInterceptorMvcTest {
                 "/other/callback"
             })
     void stateRemainsDisallowedOutsideAccountLinkCallback(String path) throws Exception {
-        mvc.perform(get(path).queryParam("state", BROWSER_STATE))
-                .andExpect(status().isFound())
-                .andExpect(redirectedUrl(path + "?"));
+        Result result = get("", path + "?state=" + BROWSER_STATE);
+        assertThat(result.redirectedUrl()).isEqualTo(path + "?");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"?all", "?all=", "?all=1", "?all=true", "?lang=en&all", "?all&lang=en"})
     void servesLoginShowAllWithoutRedirect(String query) throws Exception {
         for (String contextPath : new String[] {"", "/stirling", "/stirling/nested"}) {
-            mvc.perform(get(contextPath + "/login" + query).contextPath(contextPath))
-                    .andExpect(status().isOk())
-                    .andExpect(header().doesNotExist("Location"))
-                    .andExpect(content().string(SPA_HTML));
+            assertServesSpa(get(contextPath, contextPath + "/login" + query));
         }
     }
 
@@ -95,8 +123,7 @@ class CleanUrlInterceptorMvcTest {
     void loginCleaningKeepsShowAllFlagAndContextPath(String contextPath) throws Exception {
         String loginPath = contextPath + "/login";
 
-        mvc.perform(get(loginPath + "?all&evil=x&lang=en&flag").contextPath(contextPath))
-                .andExpect(status().isFound())
-                .andExpect(redirectedUrl(loginPath + "?all&lang=en"));
+        Result result = get(contextPath, loginPath + "?all&evil=x&lang=en&flag");
+        assertThat(result.redirectedUrl()).isEqualTo(loginPath + "?all&lang=en");
     }
 }

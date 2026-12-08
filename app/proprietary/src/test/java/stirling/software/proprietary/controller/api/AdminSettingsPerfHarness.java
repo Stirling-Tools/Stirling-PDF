@@ -15,8 +15,6 @@ import java.util.UUID;
 
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
-import org.springframework.security.core.Authentication;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -24,6 +22,7 @@ import jakarta.persistence.EntityManagerFactory;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
 import stirling.software.common.model.enumeration.TeamRole;
+import stirling.software.common.security.Authentication;
 import stirling.software.proprietary.access.model.DefaultAccessPolicy;
 import stirling.software.proprietary.access.repository.ResourceGrantRepository;
 import stirling.software.proprietary.access.service.DefaultPrincipalResolver;
@@ -47,6 +46,8 @@ import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.MfaService;
 import stirling.software.proprietary.security.session.SessionPersistentRegistry;
 import stirling.software.proprietary.service.UserLicenseSettingsService;
+import stirling.software.proprietary.testsupport.ReflectionTestUtils;
+import stirling.software.proprietary.testsupport.forka.AsUser;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -96,7 +97,7 @@ class AdminSettingsPerfHarness {
         stats.clear();
 
         long t0 = System.nanoTime();
-        var response = controller.getAdminSettingsData(auth);
+        var response = AsUser.as(auth, controller::getAdminSettingsData);
         int users = response.getBody().getUsers().size();
         em.flush(); // materialise any writes the GET issued so they are counted
         long millis = (System.nanoTime() - t0) / 1_000_000;

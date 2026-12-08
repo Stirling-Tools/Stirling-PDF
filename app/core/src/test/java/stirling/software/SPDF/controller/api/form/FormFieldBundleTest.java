@@ -41,15 +41,15 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.FormFieldWithCoordinates;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.FormUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -181,9 +181,9 @@ class FormFieldBundleTest {
     @DisplayName("bundled list matches the follow-up request it replaces")
     void bundleMatchesRefetch(Style style) throws Exception {
         byte[] source = blankPdf(style.pages(), style.rotation());
-        MockMultipartFile upload =
-                new MockMultipartFile("file", style.name() + ".pdf", "application/pdf", source);
-        byte[] edits = objectMapper.writeValueAsBytes(Map.of("add", style.fields()));
+        InMemoryMultipartFile upload =
+                new InMemoryMultipartFile("file", style.name() + ".pdf", "application/pdf", source);
+        String edits = objectMapper.writeValueAsString(Map.of("add", style.fields()));
 
         byte[] zipBytes;
         try (PDDocument document = Loader.loadPDF(source)) {
@@ -198,8 +198,9 @@ class FormFieldBundleTest {
 
         // The comparison that matters: ask the endpoint this feature stops re-calling,
         // and demand a match.
-        MockMultipartFile saved =
-                new MockMultipartFile("file", style.name() + ".pdf", "application/pdf", editedPdf);
+        InMemoryMultipartFile saved =
+                new InMemoryMultipartFile(
+                        "file", style.name() + ".pdf", "application/pdf", editedPdf);
         try (PDDocument reloaded = Loader.loadPDF(editedPdf)) {
             when(pdfDocumentFactory.load(eq(saved), eq(true))).thenReturn(reloaded);
             ResponseEntity<List<FormFieldWithCoordinates>> refetched =
@@ -216,9 +217,9 @@ class FormFieldBundleTest {
     @DisplayName("pdf entry is stored and json entry is deflated")
     void perEntryCompression(Style style) throws Exception {
         byte[] source = blankPdf(style.pages(), style.rotation());
-        MockMultipartFile upload =
-                new MockMultipartFile("file", style.name() + ".pdf", "application/pdf", source);
-        byte[] edits = objectMapper.writeValueAsBytes(Map.of("add", style.fields()));
+        InMemoryMultipartFile upload =
+                new InMemoryMultipartFile("file", style.name() + ".pdf", "application/pdf", source);
+        String edits = objectMapper.writeValueAsString(Map.of("add", style.fields()));
 
         byte[] zipBytes;
         try (PDDocument document = Loader.loadPDF(source)) {
@@ -235,10 +236,10 @@ class FormFieldBundleTest {
     @DisplayName("hierarchical field names survive the bundle")
     void nestedFieldNames() throws Exception {
         byte[] source = nestedPdf();
-        MockMultipartFile upload =
-                new MockMultipartFile("file", "nested.pdf", "application/pdf", source);
-        byte[] edits =
-                objectMapper.writeValueAsBytes(
+        InMemoryMultipartFile upload =
+                new InMemoryMultipartFile("file", "nested.pdf", "application/pdf", source);
+        String edits =
+                objectMapper.writeValueAsString(
                         Map.of(
                                 "modify",
                                 List.of(
@@ -256,8 +257,8 @@ class FormFieldBundleTest {
         Map<String, byte[]> bundle = unzip(zipBytes);
         byte[] editedPdf = bundle.get("document.pdf");
 
-        MockMultipartFile saved =
-                new MockMultipartFile("file", "nested.pdf", "application/pdf", editedPdf);
+        InMemoryMultipartFile saved =
+                new InMemoryMultipartFile("file", "nested.pdf", "application/pdf", editedPdf);
         try (PDDocument reloaded = Loader.loadPDF(editedPdf)) {
             when(pdfDocumentFactory.load(eq(saved), eq(true))).thenReturn(reloaded);
             ResponseEntity<List<FormFieldWithCoordinates>> refetched =
@@ -303,9 +304,9 @@ class FormFieldBundleTest {
                         .findFirst()
                         .orElseThrow();
         byte[] source = blankPdf(style.pages(), style.rotation());
-        MockMultipartFile upload =
-                new MockMultipartFile("file", "cost.pdf", "application/pdf", source);
-        byte[] edits = objectMapper.writeValueAsBytes(Map.of("add", style.fields()));
+        InMemoryMultipartFile upload =
+                new InMemoryMultipartFile("file", "cost.pdf", "application/pdf", source);
+        String edits = objectMapper.writeValueAsString(Map.of("add", style.fields()));
 
         byte[] zipBytes;
         Map<String, byte[]> bundle;

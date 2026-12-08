@@ -1,20 +1,20 @@
 package stirling.software.saas.legal;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Context;
+import org.jboss.resteasy.reactive.RestPath;
+import stirling.software.common.annotations.api.HiddenApi;
+import stirling.software.common.security.PreAuthorize;
 import java.util.Optional;
 import java.util.Set;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.Authentication;
 
-import io.swagger.v3.oas.annotations.Hidden;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -32,10 +32,11 @@ import stirling.software.saas.util.AuthenticationUtils;
  * through the procurement controller, since it needs a quote to fill its Order Form.
  */
 @Slf4j
-@Hidden
-@RestController
-@RequestMapping("/api/v1/legal")
-@Profile("saas")
+@HiddenApi
+
+@stirling.software.common.annotations.HttpEndpoint
+@Path("/api/v1/legal")
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class LegalController {
 
@@ -67,9 +68,10 @@ public class LegalController {
      * visitors are asked to agree to these before they have an account, so they must be able to
      * read them first.
      */
-    @GetMapping("/{docId}")
+    @GET
+    @Path("/{docId}")
     @PreAuthorize("permitAll()")
-    public ResponseEntity<LegalDocumentResponse> document(@PathVariable String docId) {
+    public ResponseEntity<LegalDocumentResponse> document(@RestPath String docId) {
         if (!PUBLIC_DOCUMENT_IDS.contains(docId)) {
             return ResponseEntity.notFound().build();
         }
@@ -92,10 +94,12 @@ public class LegalController {
      * Record a clickwrap consent (e.g. the EULA accepted at trial start or quote generation).
      * Best-effort — a teamless caller still returns 200 so the accompanying flow is never blocked.
      */
-    @PostMapping("/consent")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Void> consent(
-            @RequestBody ConsentRequest request, Authentication auth, HttpServletRequest http) {
+    @POST
+    @Path("/consent")
+    @RolesAllowed({"**"})
+    public ResponseEntity<Void> consent(ConsentRequest request,
+            @Context HttpServletRequest http) {
+        Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         if (request == null || request.documentId() == null || request.context() == null) {
             return ResponseEntity.badRequest().build();
         }

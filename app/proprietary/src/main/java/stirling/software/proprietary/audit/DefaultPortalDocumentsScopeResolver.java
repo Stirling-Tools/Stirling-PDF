@@ -1,9 +1,9 @@
 package stirling.software.proprietary.audit;
 
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
 /** Self-hosted default: any portal user sees the whole-server documents queue. */
-@Component
+@ApplicationScoped
 public class DefaultPortalDocumentsScopeResolver implements PortalDocumentsScopeResolver {
 
     @Override

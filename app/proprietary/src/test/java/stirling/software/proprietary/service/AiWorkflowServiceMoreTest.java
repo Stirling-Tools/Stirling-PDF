@@ -27,11 +27,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -40,6 +35,11 @@ import stirling.software.common.service.InternalApiClient;
 import stirling.software.common.service.ToolMetadataService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.HttpClientErrorException;
+import stirling.software.common.web.HttpServerErrorException;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileInput;
 import stirling.software.proprietary.model.api.ai.AiWorkflowOutcome;
 import stirling.software.proprietary.model.api.ai.AiWorkflowRequest;
@@ -117,8 +117,9 @@ class AiWorkflowServiceMoreTest {
         @Test
         @DisplayName("throws when an uploaded file is empty")
         void emptyFileThrows() {
-            MockMultipartFile empty =
-                    new MockMultipartFile("fileInput", "empty.pdf", "application/pdf", new byte[0]);
+            InMemoryMultipartFile empty =
+                    new InMemoryMultipartFile(
+                            "fileInput", "empty.pdf", "application/pdf", new byte[0]);
             assertThatThrownBy(() -> service.orchestrate(requestFor(empty, "do it")))
                     .isInstanceOf(IllegalArgumentException.class);
         }
@@ -261,7 +262,7 @@ class AiWorkflowServiceMoreTest {
                     HttpServerErrorException.create(
                             HttpStatus.INTERNAL_SERVER_ERROR,
                             "err",
-                            org.springframework.http.HttpHeaders.EMPTY,
+                            stirling.software.common.web.HttpHeaders.EMPTY,
                             "{\"detail\":\"Ghostscript is not installed\"}"
                                     .getBytes(StandardCharsets.UTF_8),
                             StandardCharsets.UTF_8);
@@ -290,7 +291,7 @@ class AiWorkflowServiceMoreTest {
                     HttpClientErrorException.create(
                             HttpStatus.PAYMENT_REQUIRED,
                             "Payment Required",
-                            org.springframework.http.HttpHeaders.EMPTY,
+                            stirling.software.common.web.HttpHeaders.EMPTY,
                             "{\"error\":\"PAYG_LIMIT_REACHED\",\"subscribed\":false}"
                                     .getBytes(StandardCharsets.UTF_8),
                             StandardCharsets.UTF_8);
@@ -424,12 +425,15 @@ class AiWorkflowServiceMoreTest {
                 .toString();
     }
 
-    private static MockMultipartFile pdf(String filename, String content) {
-        return new MockMultipartFile("fileInput", filename, "application/pdf", content.getBytes());
+    private static InMemoryMultipartFile pdf(String filename, String content) {
+        return new InMemoryMultipartFile(
+                "fileInput", filename, "application/pdf", content.getBytes());
     }
 
-    private static AiWorkflowRequest requestFor(MockMultipartFile file, String message) {
+    private static AiWorkflowRequest requestFor(InMemoryMultipartFile file, String message) {
         AiWorkflowRequest request = new AiWorkflowRequest();
+        request.setConversationHistory(
+                new ArrayList<>()); // no form parts to bind outside a request
         List<AiWorkflowFileInput> inputs = new ArrayList<>();
         AiWorkflowFileInput fileInput = new AiWorkflowFileInput();
         fileInput.setFileInput(file);

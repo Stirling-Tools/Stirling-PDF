@@ -14,13 +14,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+
+import stirling.software.proprietary.data.DataIntegrityViolationException;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /**
  * {@link FileRunEventStore} against the real JPQL on a real (H2) database. Every other test in this
@@ -28,19 +27,19 @@ import org.springframework.transaction.annotation.Transactional;
  * if the queries themselves regressed — the team-isolation clause could be deleted from the JPQL
  * and no in-memory test would notice.
  *
- * <p>{@code NOT_SUPPORTED} suspends {@code @DataJpaTest}'s per-test transaction, so every store
- * call commits in its own transaction as at runtime. That is what makes the stale-snapshot test
+ * <p>{@code NOT_SUPPORTED} suspends {@code @JpaTest}'s per-test transaction, so every store call
+ * commits in its own transaction as at runtime. That is what makes the stale-snapshot test
  * meaningful: inside one shared persistence context, both reads would hand back the same managed
  * instance and the bug could not show.
  */
-@DataJpaTest
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@JpaTest
+@Transactional(Transactional.TxType.NOT_SUPPORTED)
 class FileRunEventStoreDbTest {
 
     private static final Long TEAM = 7L;
     private static final Long OTHER_TEAM = 9L;
 
-    @Autowired private FileRunEventRepository repository;
+    @Inject private FileRunEventRepository repository;
 
     private FileRunEventStore store;
 
@@ -405,8 +404,4 @@ class FileRunEventStoreDbTest {
         assertThatThrownBy(() -> repository.saveAndFlush(duplicate))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage
-    static class TestApp {}
 }

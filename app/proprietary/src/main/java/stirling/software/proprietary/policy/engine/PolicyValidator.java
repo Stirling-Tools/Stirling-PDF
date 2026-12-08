@@ -6,7 +6,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
 
-import org.springframework.stereotype.Service;
+import io.quarkus.arc.All;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -38,16 +40,16 @@ import stirling.software.proprietary.policy.trigger.PolicyTrigger;
  * InputSource} bean accepts; its optional trigger must be a known type compatible with that source.
  * A null trigger is a manual-only input and skips trigger validation.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class PolicyValidator {
 
     private static final int MAX_ROUTING_RULES = 100;
 
-    private final List<PolicyTrigger> triggers;
-    private final List<InputSource> inputSources;
-    private final List<PolicyOutputSink> outputSinks;
-    private final List<PipelineStepValidator> stepValidators;
+    @All private final List<PolicyTrigger> triggers;
+    @All private final List<InputSource> inputSources;
+    @All private final List<PolicyOutputSink> outputSinks;
+    @All private final List<PipelineStepValidator> stepValidators;
     private final SourceStore sourceStore;
     private final PolicyAssetStore assetStore;
     private final ToolChainValidator toolChainValidator;

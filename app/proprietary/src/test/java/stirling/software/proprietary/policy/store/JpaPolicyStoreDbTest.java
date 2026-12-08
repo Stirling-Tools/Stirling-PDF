@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+
+import jakarta.inject.Inject;
+
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -16,10 +16,10 @@ import tools.jackson.databind.json.JsonMapper;
  * over stored certificates, so it has to be proven against the raw column rather than the parsed
  * policies {@code all()} would hand back.
  */
-@DataJpaTest
+@JpaTest
 class JpaPolicyStoreDbTest {
 
-    @Autowired private PolicyRepository repository;
+    @Inject private PolicyRepository repository;
 
     private JpaPolicyStore store() {
         return new JpaPolicyStore(repository, JsonMapper.builder().build());
@@ -58,8 +58,4 @@ class JpaPolicyStoreDbTest {
         entity.setPolicyJson(policyJson);
         repository.save(entity);
     }
-
-    @SpringBootConfiguration
-    @AutoConfigurationPackage
-    static class TestApp {}
 }

@@ -7,23 +7,20 @@ import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 
+import stirling.software.proprietary.data.PageRequest;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.StoredFile;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
-@DataJpaTest
+@JpaTest
 class StoredFileRepositoryExpiryDbTest {
 
-    @Autowired StoredFileRepository repository;
-    @Autowired EntityManager em;
+    @Inject StoredFileRepository repository;
+    @Inject EntityManager em;
 
     @Test
     void findExpiredAfterId_returnsExpiredFilesPastTheCursorInIdOrder() {
@@ -61,9 +58,4 @@ class StoredFileRepositoryExpiryDbTest {
     private static List<Long> ids(List<StoredFile> files) {
         return files.stream().map(StoredFile::getId).toList();
     }
-
-    @SpringBootConfiguration
-    @EntityScan(basePackages = "stirling.software.proprietary")
-    @EnableJpaRepositories(basePackageClasses = StoredFileRepository.class)
-    static class TestApp {}
 }

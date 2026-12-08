@@ -3,12 +3,12 @@ package stirling.software.common.pdf;
 import java.io.IOException;
 import java.util.List;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import stirling.software.jpdfium.PdfDocument;
 
 /** Built-in Markdown conversion, used whenever no richer extractor is registered. */
-@Service
+@ApplicationScoped
 public class BasicPdfMarkdownExtractor implements PdfMarkdownExtractor {
 
     @Override

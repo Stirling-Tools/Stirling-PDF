@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,7 +21,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Replaces a document's chunks; obsolete tail chunks are removed only after all upserts succeed.
  */
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class VectorDbWriter {
     private static final int BATCH_SIZE = 16;

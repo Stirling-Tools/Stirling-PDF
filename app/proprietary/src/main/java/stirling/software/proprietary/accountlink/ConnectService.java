@@ -13,24 +13,26 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import io.quarkus.arc.properties.UnlessBuildProperty;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.proprietary.data.ReadOnlyTransactional;
 import stirling.software.proprietary.model.OrgOwner;
 import stirling.software.proprietary.service.OrgOwnerService;
 
 /** Browser-mediated account linking, instance side. */
 @Slf4j
-@Service
-@Profile("!saas")
+@ApplicationScoped
+@UnlessBuildProperty(name = "stirling.flavor", stringValue = "saas", enableIfMissing = true)
 @ConditionalOnProperty(
         name = "stirling.billing.account-link.enabled",
         havingValue = "true",
@@ -224,7 +226,7 @@ public class ConnectService {
         };
     }
 
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public ConnectStatus status() {
         Optional<DeviceCredential> credential = credentialStore.get();
         if (credential.isPresent()) {

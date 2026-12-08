@@ -33,18 +33,18 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.GeneralFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.CustomHtmlSanitizer;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 /**
  * Additional coverage for {@link ConvertMarkdownToPdf}. Real commonmark parsing is exercised; the
@@ -93,7 +93,7 @@ class ConvertMarkdownToPdfMoreTest {
 
     private GeneralFile generalFileOf(String name, String contentType, byte[] bytes) {
         GeneralFile gf = new GeneralFile();
-        gf.setFileInput(new MockMultipartFile("fileInput", name, contentType, bytes));
+        gf.setFileInput(new InMemoryMultipartFile("fileInput", name, contentType, bytes));
         return gf;
     }
 

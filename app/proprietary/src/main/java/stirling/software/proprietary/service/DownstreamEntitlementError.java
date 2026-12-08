@@ -3,7 +3,7 @@ package stirling.software.proprietary.service;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.springframework.web.client.RestClientResponseException;
+import stirling.software.common.web.RestClientResponseException;
 
 /**
  * Reads the {@code error} sentinel and {@code subscribed} flag out of a downstream 401/402 JSON

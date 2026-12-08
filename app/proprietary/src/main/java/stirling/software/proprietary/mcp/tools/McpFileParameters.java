@@ -3,11 +3,8 @@ package stirling.software.proprietary.mcp.tools;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-import org.springframework.core.MethodParameter;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.multipart.MultipartFile;
-
+import stirling.software.common.web.mvc.MethodParameter;
+import stirling.software.proprietary.mcp.catalog.FormParams;
 import stirling.software.proprietary.mcp.catalog.OperationMeta;
 
 import tools.jackson.databind.JsonNode;
@@ -25,17 +22,12 @@ final class McpFileParameters {
             return true;
         }
         for (MethodParameter p : meta.handlerMethod().getMethodParameters()) {
-            if (isFileType(p.getParameterType()) || hasFileField(p.getParameterType())) {
+            if (FormParams.isFile(p.getGenericParameterType())
+                    || hasFileField(p.getParameterType())) {
                 return true;
             }
         }
         return false;
-    }
-
-    private static boolean isFileType(Class<?> type) {
-        return MultipartFile.class.isAssignableFrom(type)
-                || (type.isArray()
-                        && MultipartFile.class.isAssignableFrom(type.getComponentType()));
     }
 
     private static boolean hasFileField(Class<?> type) {
@@ -44,11 +36,7 @@ final class McpFileParameters {
         }
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
             for (java.lang.reflect.Field field : c.getDeclaredFields()) {
-                Class<?> fieldType = field.getType();
-                boolean listOfFiles =
-                        java.util.Collection.class.isAssignableFrom(fieldType)
-                                && field.getGenericType().getTypeName().contains("MultipartFile");
-                if (isFileType(fieldType) || listOfFiles) {
+                if (FormParams.isFile(field.getGenericType())) {
                     return true;
                 }
             }
@@ -56,19 +44,13 @@ final class McpFileParameters {
         return false;
     }
 
-    /** The main upload's part name; most endpoints use fileInput, a few a plain @RequestParam. */
+    /** The main upload's part name; most endpoints use fileInput, a few a plain form field. */
     static String inputPart(OperationMeta meta) {
         if (meta.handlerMethod() == null) {
             return DEFAULT_PART;
         }
         for (MethodParameter p : meta.handlerMethod().getMethodParameters()) {
-            Class<?> type = p.getParameterType();
-            boolean file =
-                    MultipartFile.class.isAssignableFrom(type)
-                            || (type.isArray()
-                                    && MultipartFile.class.isAssignableFrom(
-                                            type.getComponentType()));
-            if (!file) {
+            if (!FormParams.isFile(p.getGenericParameterType())) {
                 continue;
             }
             String name = partName(p);
@@ -80,17 +62,7 @@ final class McpFileParameters {
     }
 
     private static String partName(MethodParameter p) {
-        RequestParam param = p.getParameterAnnotation(RequestParam.class);
-        if (param != null) {
-            String name = !param.name().isEmpty() ? param.name() : param.value();
-            return name.isEmpty() ? p.getParameterName() : name;
-        }
-        RequestPart part = p.getParameterAnnotation(RequestPart.class);
-        if (part != null) {
-            String name = !part.name().isEmpty() ? part.name() : part.value();
-            return name.isEmpty() ? p.getParameterName() : name;
-        }
-        return null;
+        return FormParams.name(p.getParameter());
     }
 
     /** The list field that is the whole input when there is no fileInput, e.g. create-portfolio. */

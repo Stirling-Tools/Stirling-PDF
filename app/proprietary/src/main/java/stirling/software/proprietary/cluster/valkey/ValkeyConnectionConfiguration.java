@@ -2,33 +2,25 @@ package stirling.software.proprietary.cluster.valkey;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Properties;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.DependsOn;
-import org.springframework.data.redis.connection.ClusterInfo;
-import org.springframework.data.redis.connection.RedisClusterCommandsProvider;
-import org.springframework.data.redis.connection.RedisClusterConfiguration;
-import org.springframework.data.redis.connection.RedisConfiguration;
-import org.springframework.data.redis.connection.RedisConnection;
-import org.springframework.data.redis.connection.RedisPassword;
-import org.springframework.data.redis.connection.RedisSentinelConfiguration;
-import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
-import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.connection.lettuce.LettucePoolingClientConfiguration;
-import org.springframework.data.redis.core.StringRedisTemplate;
 
+import io.lettuce.core.AbstractRedisClient;
+import io.lettuce.core.ClientOptions;
+import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisCommandExecutionException;
+import io.lettuce.core.RedisURI;
 import io.lettuce.core.SslVerifyMode;
+import io.lettuce.core.TimeoutOptions;
 import io.lettuce.core.api.StatefulConnection;
 import io.lettuce.core.cluster.ClusterClientOptions;
 import io.lettuce.core.cluster.ClusterTopologyRefreshOptions;
+import io.lettuce.core.cluster.RedisClusterClient;
+import io.lettuce.core.cluster.api.sync.RedisClusterCommands;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,11 +30,12 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.Cluster;
 import stirling.software.common.model.ApplicationProperties.Cluster.Valkey;
 
+/**
+ * Builds the Lettuce client for {@code cluster.backplane=valkey} from {@code cluster.valkey.*}. Not
+ * a bean: {@link ValkeyBackplaneConfiguration} owns the single instance and its lifecycle.
+ */
 @Slf4j
-@Configuration
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "cluster.enabled", havingValue = "true")
-@DependsOn("clusterLicenseGate")
 public class ValkeyConnectionConfiguration {
 
     /** Command name in a NOPERM reply; the key-permission variant quotes nothing. */
@@ -57,9 +50,22 @@ public class ValkeyConnectionConfiguration {
 
     private final ApplicationProperties applicationProperties;
 
-    @Bean(destroyMethod = "destroy")
-    @ConditionalOnProperty(name = "cluster.backplane", havingValue = "valkey")
-    public LettuceConnectionFactory valkeyConnectionFactory() {
+    /** Client-side settings applied to every URI (data nodes and sentinels alike). */
+    record ClientSettings(
+            boolean tls,
+            SslVerifyMode verifyMode,
+            String clientName,
+            Duration commandTimeout,
+            GenericObjectPoolConfig<StatefulConnection<String, String>> poolConfig,
+            ClientOptions clientOptions) {
+
+        boolean pooled() {
+            return poolConfig != null;
+        }
+    }
+
+    /** Builds the client, then runs the boot handshake; the caller owns (and closes) it. */
+    public ValkeyTemplate connect() {
         Cluster cluster = applicationProperties.getCluster();
         Valkey valkey = cluster.getValkey();
         Valkey.ValkeyMode mode = valkey.resolvedMode();
@@ -76,7 +82,7 @@ public class ValkeyConnectionConfiguration {
                 firstNonBlank(valkey.getPassword(), endpoint == null ? null : endpoint.password());
         String clientName = resolveClientName(cluster);
 
-        LettuceClientConfiguration clientConfig =
+        ClientSettings settings =
                 buildClientConfiguration(
                         tls,
                         tlsProps.isSkipCertVerification(),
@@ -84,37 +90,70 @@ public class ValkeyConnectionConfiguration {
                         Duration.ofMillis(valkey.getCommandTimeoutMs()),
                         valkey.getPool(),
                         mode,
-                        Duration.ofMillis(valkey.getTopologyRefreshMs()));
+                        Duration.ofMillis(valkey.getTopologyRefreshMs()),
+                        valkey.getMaxRedirects());
 
-        LettuceConnectionFactory factory =
+        AbstractRedisClient client =
                 switch (mode) {
                     case STANDALONE ->
-                            new LettuceConnectionFactory(
-                                    standaloneConfiguration(endpoint, username, password),
-                                    clientConfig);
+                            redisClient(
+                                    applySettings(
+                                            standaloneConfiguration(endpoint, username, password),
+                                            settings),
+                                    settings);
                     case SENTINEL ->
-                            new LettuceConnectionFactory(
-                                    sentinelConfiguration(valkey, username, password),
-                                    clientConfig);
-                    case CLUSTER ->
-                            new LettuceConnectionFactory(
-                                    clusterConfiguration(valkey, username, password), clientConfig);
+                            redisClient(
+                                    applySettings(
+                                            sentinelConfiguration(valkey, username, password),
+                                            settings),
+                                    settings);
+                    case CLUSTER -> {
+                        List<RedisURI> uris = clusterConfiguration(valkey, username, password);
+                        uris.forEach(u -> applySettings(u, settings));
+                        RedisClusterClient c = RedisClusterClient.create(uris);
+                        c.setOptions((ClusterClientOptions) settings.clientOptions());
+                        yield c;
+                    }
                 };
-        factory.afterPropertiesSet();
+        ValkeyTemplate template = new ValkeyTemplate(client, settings.poolConfig());
         // Eager handshake with retry tolerates docker-compose DNS races; fails boot loudly
         // if Valkey is genuinely unreachable.
         String target = describeTarget(mode, endpoint, valkey);
-        eagerHandshake(factory, target, tls, mode == Valkey.ValkeyMode.CLUSTER, clientName);
+        eagerHandshake(template, target, tls, mode == Valkey.ValkeyMode.CLUSTER, clientName);
         log.info(
                 "Valkey connection configured: mode={} endpoints={} tls={} verifyPeer={} pooled={}"
                         + " clientName={}",
                 mode,
                 target,
                 tls,
-                tls ? clientConfig.getVerifyMode() : "n/a",
-                valkey.getPool().isEnabled(),
+                tls ? settings.verifyMode() : "n/a",
+                settings.pooled(),
                 clientName == null ? "disabled (no CLIENT SETNAME)" : clientName);
-        return factory;
+        return template;
+    }
+
+    private static RedisClient redisClient(RedisURI uri, ClientSettings settings) {
+        RedisClient c = RedisClient.create(uri);
+        c.setOptions(settings.clientOptions());
+        return c;
+    }
+
+    /** Mirrors Spring's applyToAll: TLS, peer check, name and timeout reach sentinels too. */
+    static RedisURI applySettings(RedisURI uri, ClientSettings settings) {
+        applyToOne(uri, settings);
+        for (RedisURI sentinel : uri.getSentinels()) {
+            applyToOne(sentinel, settings);
+        }
+        return uri;
+    }
+
+    private static void applyToOne(RedisURI uri, ClientSettings settings) {
+        if (settings.clientName() != null) {
+            uri.setClientName(settings.clientName());
+        }
+        uri.setSsl(settings.tls());
+        uri.setVerifyPeer(settings.verifyMode());
+        uri.setTimeout(settings.commandTimeout());
     }
 
     /**
@@ -160,54 +199,56 @@ public class ValkeyConnectionConfiguration {
         }
     }
 
-    static RedisStandaloneConfiguration standaloneConfiguration(
-            Endpoint endpoint, String username, String password) {
-        RedisStandaloneConfiguration cfg =
-                new RedisStandaloneConfiguration(endpoint.host(), endpoint.port());
+    static RedisURI standaloneConfiguration(Endpoint endpoint, String username, String password) {
+        RedisURI.Builder b = RedisURI.Builder.redis(endpoint.host(), endpoint.port());
         // The database is the only isolation between two deployments sharing one Valkey.
-        cfg.setDatabase(endpoint.database());
-        applyAuth(cfg, username, password);
-        return cfg;
+        b.withDatabase(endpoint.database());
+        applyAuth(b, username, password);
+        return b.build();
     }
 
-    static RedisSentinelConfiguration sentinelConfiguration(
-            Valkey valkey, String username, String password) {
-        RedisSentinelConfiguration cfg = new RedisSentinelConfiguration();
-        cfg.master(valkey.getSentinel().getMaster().trim());
+    static RedisURI sentinelConfiguration(Valkey valkey, String username, String password) {
+        RedisURI.Builder b =
+                RedisURI.builder().withSentinelMasterId(valkey.getSentinel().getMaster().trim());
         for (String node : valkey.getSentinel().getNodes()) {
             HostPort e = HostPort.parse(node, "cluster.valkey.sentinel.nodes", "sentinel-1:26379");
-            cfg.sentinel(e.host(), e.port());
+            RedisURI.Builder s = RedisURI.Builder.redis(e.host(), e.port());
+            // Sentinel AUTH is separate from data-node AUTH - the commonest sentinel
+            // misconfiguration.
+            applyAuth(
+                    s,
+                    isSet(valkey.getSentinel().getUsername())
+                            ? valkey.getSentinel().getUsername()
+                            : null,
+                    isSet(valkey.getSentinel().getPassword())
+                            ? valkey.getSentinel().getPassword()
+                            : null);
+            b.withSentinel(s.build());
         }
-        applyAuth(cfg, username, password);
-        // Sentinel AUTH is separate from data-node AUTH - the commonest sentinel misconfiguration.
-        if (isSet(valkey.getSentinel().getUsername())) {
-            cfg.setSentinelUsername(valkey.getSentinel().getUsername());
-        }
-        if (isSet(valkey.getSentinel().getPassword())) {
-            cfg.setSentinelPassword(RedisPassword.of(valkey.getSentinel().getPassword()));
-        }
-        return cfg;
+        applyAuth(b, username, password);
+        return b.build();
     }
 
-    static RedisClusterConfiguration clusterConfiguration(
-            Valkey valkey, String username, String password) {
-        RedisClusterConfiguration cfg = new RedisClusterConfiguration();
+    static List<RedisURI> clusterConfiguration(Valkey valkey, String username, String password) {
+        List<RedisURI> uris = new ArrayList<>();
         for (String node : valkey.getNodes()) {
             HostPort e = HostPort.parse(node, "cluster.valkey.nodes", "valkey-1:6379");
-            cfg.clusterNode(e.host(), e.port());
+            RedisURI.Builder b = RedisURI.Builder.redis(e.host(), e.port());
+            applyAuth(b, username, password);
+            uris.add(b.build());
         }
-        cfg.setMaxRedirects(valkey.getMaxRedirects());
-        applyAuth(cfg, username, password);
-        return cfg;
+        return uris;
     }
 
-    private static void applyAuth(
-            RedisConfiguration.WithAuthentication cfg, String username, String password) {
-        if (username != null) {
-            cfg.setUsername(username);
+    /** Lettuce only AUTHs with a password; a username alone is ignored, as it was under Spring. */
+    private static void applyAuth(RedisURI.Builder b, String username, String password) {
+        if (password == null) {
+            return;
         }
-        if (password != null) {
-            cfg.setPassword(RedisPassword.of(password));
+        if (username != null) {
+            b.withAuthentication(username, password.toCharArray());
+        } else {
+            b.withPassword(password.toCharArray());
         }
     }
 
@@ -273,8 +314,8 @@ public class ValkeyConnectionConfiguration {
     }
 
     /**
-     * Spring Boot's {@code spring.data.redis.url} reads the path as the database index, so an
-     * operator copying that syntax must not be silently downgraded to database 0.
+     * The path is the database index (as in {@code spring.data.redis.url}), so an operator copying
+     * that syntax must not be silently downgraded to database 0.
      */
     private static int parseDatabaseSegment(String path) {
         if (path == null || path.isBlank() || "/".equals(path)) {
@@ -325,54 +366,45 @@ public class ValkeyConnectionConfiguration {
     }
 
     /**
-     * Package-private for testing. verifyPeer(FULL) is pinned explicitly so a Spring Data Redis
-     * default change cannot silently weaken our TLS handshake. skipCertVerification is dev-only.
+     * Package-private for testing. Peer verification is pinned to FULL explicitly so a Lettuce
+     * default change cannot silently weaken the TLS handshake. skipCertVerification is dev-only.
      */
-    static LettuceClientConfiguration buildClientConfiguration(
+    static ClientSettings buildClientConfiguration(
             boolean tls,
             boolean skipCertVerification,
             String clientName,
             Duration commandTimeout,
             Valkey.Pool pool,
             Valkey.ValkeyMode mode,
-            Duration topologyRefresh) {
-        LettuceClientConfiguration.LettuceClientConfigurationBuilder clientBuilder;
-        if (pool.isEnabled()) {
-            // poolConfig() MUST be called before useSsl(): the SSL sub-builder's static type is the
-            // non-pooling one, so chaining it after would not compile.
-            clientBuilder =
-                    LettucePoolingClientConfiguration.builder().poolConfig(toPoolConfig(pool));
-        } else {
-            clientBuilder = LettuceClientConfiguration.builder();
-        }
+            Duration topologyRefresh,
+            int maxRedirects) {
         // Lettuce defaults to 60s; unbounded, a slow Valkey stalls hot-path calls and exhausts
         // request threads. All backplane ops are single non-blocking commands, so short is safe.
-        clientBuilder.commandTimeout(commandTimeout);
+        ClientOptions options =
+                mode == Valkey.ValkeyMode.CLUSTER
+                        ? clusterClientOptions(topologyRefresh, maxRedirects)
+                        : ClientOptions.builder().timeoutOptions(TimeoutOptions.enabled()).build();
+        SslVerifyMode verifyMode = SslVerifyMode.FULL;
+        if (tls && skipCertVerification) {
+            verifyMode = SslVerifyMode.NONE;
+            log.warn(
+                    "Valkey TLS hostname/chain verification DISABLED via"
+                            + " cluster.valkey.tls.skip-cert-verification=true"
+                            + " - insecure, dev-only");
+        }
         // CLIENT SETNAME attributes load per node; null = opted out (see resolveClientName).
-        if (clientName != null) {
-            clientBuilder.clientName(clientName);
-        }
-        if (mode == Valkey.ValkeyMode.CLUSTER) {
-            // Must be ClusterClientOptions: spring-data filters on that type, and anything else
-            // is dropped along with our topology refresh settings.
-            clientBuilder.clientOptions(clusterClientOptions(topologyRefresh));
-        }
-        if (tls) {
-            clientBuilder
-                    .useSsl()
-                    .verifyPeer(skipCertVerification ? SslVerifyMode.NONE : SslVerifyMode.FULL);
-            if (skipCertVerification) {
-                log.warn(
-                        "Valkey TLS hostname/chain verification DISABLED via"
-                                + " cluster.valkey.tls.skip-cert-verification=true"
-                                + " - insecure, dev-only");
-            }
-        }
-        return clientBuilder.build();
+        return new ClientSettings(
+                tls,
+                verifyMode,
+                clientName,
+                commandTimeout,
+                pool.isEnabled() ? toPoolConfig(pool) : null,
+                options);
     }
 
-    static GenericObjectPoolConfig<StatefulConnection<?, ?>> toPoolConfig(Valkey.Pool pool) {
-        GenericObjectPoolConfig<StatefulConnection<?, ?>> cfg = new GenericObjectPoolConfig<>();
+    static <T extends StatefulConnection<?, ?>> GenericObjectPoolConfig<T> toPoolConfig(
+            Valkey.Pool pool) {
+        GenericObjectPoolConfig<T> cfg = new GenericObjectPoolConfig<>();
         cfg.setMaxTotal(pool.getMaxActive());
         cfg.setMaxIdle(pool.getMaxIdle());
         cfg.setMinIdle(pool.getMinIdle());
@@ -388,6 +420,10 @@ public class ValkeyConnectionConfiguration {
     }
 
     static ClusterClientOptions clusterClientOptions(Duration topologyRefresh) {
+        return clusterClientOptions(topologyRefresh, 3);
+    }
+
+    static ClusterClientOptions clusterClientOptions(Duration topologyRefresh, int maxRedirects) {
         // Without adaptive triggers the client keeps hammering a demoted master for up to a
         // full refresh period after a failover; periodic refresh alone is not enough.
         ClusterTopologyRefreshOptions topology =
@@ -401,6 +437,7 @@ public class ValkeyConnectionConfiguration {
         return ClusterClientOptions.builder()
                 .topologyRefreshOptions(topology)
                 .validateClusterNodeMembership(true)
+                .maxRedirects(maxRedirects)
                 .build();
     }
 
@@ -470,40 +507,39 @@ public class ValkeyConnectionConfiguration {
      * immediately; only transport errors get the loop. Package-private for testing.
      */
     static void eagerHandshake(
-            LettuceConnectionFactory factory,
+            ValkeyTemplate template,
             String target,
             boolean tls,
             boolean clusterMode,
             String clientName) {
-        // Single-key EXISTS, not PING: on Valkey Cluster spring-data fans PING out to EVERY node
-        // and reports failure if any one is down, which would refuse boot on a healthy cluster.
-        byte[] probeKey =
-                ("stirling:health:boot:" + (clientName == null ? "unnamed" : clientName))
-                        .getBytes(StandardCharsets.UTF_8);
+        // Single-key EXISTS, not PING: a PING fanned out across a cluster fails if any one node
+        // is down, which would refuse boot on a healthy cluster.
+        String probeKey = "stirling:health:boot:" + (clientName == null ? "unnamed" : clientName);
         RuntimeException last = null;
         int attempt = 0;
         while (attempt < BOOT_PROBE_ATTEMPTS) {
             attempt++;
             try {
-                RedisConnection conn = factory.getConnection();
-                try {
-                    if (conn.keyCommands().exists(probeKey) == null) {
-                        throw new IllegalStateException("Valkey EXISTS probe returned no reply");
-                    }
-                    if (clusterMode) {
-                        assertClusterServesSlots(conn);
-                    }
-                    warnOnEvictionPolicy(conn);
-                } finally {
-                    conn.close();
-                }
+                // The shared connection opens lazily here and is not cached on failure.
+                template.execute(
+                        c -> {
+                            if (c.exists(probeKey) == null) {
+                                throw new IllegalStateException(
+                                        "Valkey EXISTS probe returned no reply");
+                            }
+                            if (clusterMode) {
+                                assertClusterServesSlots(c);
+                            }
+                            warnOnEvictionPolicy(c);
+                            return null;
+                        });
                 if (attempt > 1) {
                     log.info("Valkey reachable after {} attempts", attempt);
                 }
                 return;
             } catch (RuntimeException ex) {
                 if (isAuthFailure(ex)) {
-                    factory.destroy();
+                    template.close();
                     throw new IllegalStateException(authFailureMessage(ex, target, tls), ex);
                 }
                 last = ex;
@@ -519,9 +555,9 @@ public class ValkeyConnectionConfiguration {
                     try {
                         Thread.sleep(3000);
                     } catch (InterruptedException ie) {
-                        // Destroy first: an armed interrupt aborts Lettuce's shutdown await and
+                        // Close first: an armed interrupt aborts Lettuce's shutdown await and
                         // leaks the client resources.
-                        factory.destroy();
+                        template.close();
                         Thread.currentThread().interrupt();
                         throw new IllegalStateException(
                                 unreachableMessage(attempt, target, tls, last), last);
@@ -529,7 +565,7 @@ public class ValkeyConnectionConfiguration {
                 }
             }
         }
-        factory.destroy();
+        template.close();
         throw new IllegalStateException(unreachableMessage(attempt, target, tls, last), last);
     }
 
@@ -537,11 +573,11 @@ public class ValkeyConnectionConfiguration {
      * Every backplane key has a TTL, so an evicted lock silently breaks mutual exclusion. Warn
      * only: {@code CONFIG GET} is commonly ACL-denied on managed Valkey.
      */
-    static void warnOnEvictionPolicy(RedisConnection conn) {
+    static void warnOnEvictionPolicy(RedisClusterCommands<String, String> commands) {
         String policy;
         try {
-            Properties config = conn.serverCommands().getConfig("maxmemory-policy");
-            policy = config == null ? null : config.getProperty("maxmemory-policy");
+            Map<String, String> config = commands.configGet("maxmemory-policy");
+            policy = config == null ? null : config.get("maxmemory-policy");
         } catch (RuntimeException ex) {
             log.debug("Could not read maxmemory-policy (often ACL-denied): {}", ex.getMessage());
             return;
@@ -570,21 +606,39 @@ public class ValkeyConnectionConfiguration {
     /**
      * A cluster answers commands long before it covers all 16384 slots; boot must wait for both.
      */
-    private static void assertClusterServesSlots(RedisConnection conn) {
-        if (!(conn instanceof RedisClusterCommandsProvider provider)) {
-            throw new IllegalStateException(
-                    "Expected a cluster connection but got " + conn.getClass().getName());
-        }
-        ClusterInfo info = provider.clusterCommands().clusterGetClusterInfo();
-        if (info == null || !"ok".equalsIgnoreCase(String.valueOf(info.getState()))) {
+    static void assertClusterServesSlots(RedisClusterCommands<String, String> commands) {
+        String info = commands.clusterInfo();
+        String state = clusterInfoField(info, "cluster_state");
+        if (!"ok".equalsIgnoreCase(state)) {
             throw new IllegalStateException(
                     "Valkey cluster_state is not ok (cluster is not serving all slots yet)");
         }
-        Long slotsOk = info.getSlotsOk();
-        if (slotsOk != null && slotsOk < 16384L) {
-            throw new IllegalStateException(
-                    "Valkey cluster covers only " + slotsOk + "/16384 slots");
+        String slotsOk = clusterInfoField(info, "cluster_slots_ok");
+        if (slotsOk != null) {
+            long slots;
+            try {
+                slots = Long.parseLong(slotsOk);
+            } catch (NumberFormatException ex) {
+                return;
+            }
+            if (slots < 16384L) {
+                throw new IllegalStateException(
+                        "Valkey cluster covers only " + slots + "/16384 slots");
+            }
         }
+    }
+
+    private static String clusterInfoField(String info, String field) {
+        if (info == null) {
+            return null;
+        }
+        for (String line : info.split("\r?\n")) {
+            int colon = line.indexOf(':');
+            if (colon > 0 && line.substring(0, colon).trim().equals(field)) {
+                return line.substring(colon + 1).trim();
+            }
+        }
+        return null;
     }
 
     /**
@@ -630,8 +684,8 @@ public class ValkeyConnectionConfiguration {
     }
 
     /**
-     * WRONGPASS/NOAUTH/NOPERM are all unrecoverable at boot, so they share this fast-fail path. No
-     * typed auth exception in spring-data-redis or Lettuce, hence the text match.
+     * WRONGPASS/NOAUTH/NOPERM are all unrecoverable at boot, so they share this fast-fail path.
+     * Lettuce has no typed auth exception, hence the text match.
      */
     static boolean isAuthFailure(Throwable t) {
         for (Throwable cur = t; cur != null; cur = cur.getCause()) {
@@ -669,11 +723,5 @@ public class ValkeyConnectionConfiguration {
             }
         }
         return t.getMessage();
-    }
-
-    @Bean
-    @ConditionalOnProperty(name = "cluster.backplane", havingValue = "valkey")
-    public StringRedisTemplate valkeyTemplate(LettuceConnectionFactory factory) {
-        return new StringRedisTemplate(factory);
     }
 }

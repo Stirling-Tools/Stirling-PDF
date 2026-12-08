@@ -7,12 +7,8 @@ import java.util.List;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
@@ -23,14 +19,13 @@ import stirling.software.proprietary.security.database.repository.UserRepository
 import stirling.software.proprietary.security.model.AuthenticationType;
 import stirling.software.proprietary.security.model.Authority;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
-@DataJpaTest(
-        showSql = false,
-        properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@JpaTest(properties = {"spring.jpa.properties.hibernate.generate_statistics=true"})
 class SigningUserQueryDbTest {
 
-    @Autowired private UserRepository userRepository;
-    @Autowired private EntityManagerFactory entityManagerFactory;
+    @Inject private UserRepository userRepository;
+    @Inject private EntityManagerFactory entityManagerFactory;
     @PersistenceContext private EntityManager entityManager;
 
     @Test
@@ -117,17 +112,4 @@ class SigningUserQueryDbTest {
         entityManager.flush();
         entityManager.clear();
     }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model"
-            })
-    @EnableJpaRepositories(
-            basePackages = {
-                "stirling.software.proprietary.security.database.repository",
-                "stirling.software.proprietary.security.repository"
-            })
-    static class TestApp {}
 }

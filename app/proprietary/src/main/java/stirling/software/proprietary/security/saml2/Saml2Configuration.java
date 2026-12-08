@@ -7,28 +7,29 @@ import java.util.Collections;
 import java.util.UUID;
 
 import org.opensaml.saml.saml2.core.AuthnRequest;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.Resource;
-import org.springframework.security.saml2.core.Saml2X509Credential;
-import org.springframework.security.saml2.core.Saml2X509Credential.Saml2X509CredentialType;
-import org.springframework.security.saml2.provider.service.registration.InMemoryRelyingPartyRegistrationRepository;
-import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration;
-import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistrationRepository;
-import org.springframework.security.saml2.provider.service.registration.Saml2MessageBinding;
-import org.springframework.security.saml2.provider.service.web.authentication.OpenSaml5AuthenticationRequestResolver;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
 import jakarta.servlet.http.HttpServletRequest;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.Security.SAML2;
+import stirling.software.proprietary.security.saml2.sp.InMemoryRelyingPartyRegistrationRepository;
+import stirling.software.proprietary.security.saml2.sp.OpenSaml5AuthenticationRequestResolver;
+import stirling.software.proprietary.security.saml2.sp.RelyingPartyRegistration;
+import stirling.software.proprietary.security.saml2.sp.RelyingPartyRegistrationRepository;
+import stirling.software.proprietary.security.saml2.sp.Saml2MessageBinding;
+import stirling.software.proprietary.security.saml2.sp.Saml2X509Credential;
+import stirling.software.proprietary.security.saml2.sp.Saml2X509Credential.Saml2X509CredentialType;
 import stirling.software.proprietary.security.util.RedirectBaseUrl;
 
-@Configuration
+@ApplicationScoped
 @Slf4j
 @ConditionalOnProperty(value = "security.saml2.enabled", havingValue = "true")
 @RequiredArgsConstructor
@@ -36,7 +37,8 @@ public class Saml2Configuration {
 
     private final ApplicationProperties applicationProperties;
 
-    @Bean
+    @Produces
+    @Singleton
     @ConditionalOnProperty(name = "security.saml2.enabled", havingValue = "true")
     public RelyingPartyRegistrationRepository relyingPartyRegistrations() throws Exception {
         SAML2 samlConf = applicationProperties.getSecurity().getSaml2();
@@ -93,8 +95,8 @@ public class Saml2Configuration {
         try {
             signingCredential =
                     new Saml2X509Credential(
-                            CertificateUtils.readPrivateKey(privateKeyResource),
                             CertificateUtils.readCertificate(certificateResource),
+                            CertificateUtils.readPrivateKey(privateKeyResource),
                             Saml2X509CredentialType.SIGNING);
             log.info("Successfully loaded SP credentials");
         } catch (Exception e) {
@@ -161,7 +163,8 @@ public class Saml2Configuration {
         return new InMemoryRelyingPartyRegistrationRepository(rp);
     }
 
-    @Bean
+    @Produces
+    @Singleton
     @ConditionalOnProperty(name = "security.saml2.enabled", havingValue = "true")
     public OpenSaml5AuthenticationRequestResolver authenticationRequestResolver(
             RelyingPartyRegistrationRepository relyingPartyRegistrationRepository) {

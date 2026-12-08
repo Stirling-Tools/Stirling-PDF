@@ -2,9 +2,8 @@ package stirling.software.proprietary.model.api.audit;
 
 import java.time.LocalDate;
 
-import org.springframework.format.annotation.DateTimeFormat;
-
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.jboss.resteasy.reactive.RestQuery;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -20,11 +19,11 @@ import stirling.software.proprietary.security.config.EnterpriseEndpoint;
 @EqualsAndHashCode
 public class AuditDateExportRequest {
 
-    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    @RestQuery
     @Schema(description = "Start date for the export range", example = "2025-01-01")
     private LocalDate startDate;
 
-    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    @RestQuery
     @Schema(description = "End date for the export range", example = "2025-12-31")
     private LocalDate endDate;
 }

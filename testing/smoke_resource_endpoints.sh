@@ -6,7 +6,7 @@
 #   - Body is a valid PDF (starts with %PDF-)
 #   - Multiple sequential requests all complete cleanly (no silent truncation)
 #
-# Run against a local bootRun on port 8088.
+# Run against a local runApp on port 8088.
 
 set -u
 

@@ -3,19 +3,15 @@ package stirling.software.proprietary.service.ua;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcRequestBuilders.multipart;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.header;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.status;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,8 +19,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.InMemoryMultipartFile;
 import stirling.software.proprietary.controller.api.converters.ConvertPdfToPdfUa;
 import stirling.software.proprietary.controller.api.security.AccessibilityReportController;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvc;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvcBuilders;
+import stirling.software.proprietary.testsupport.forka.mvc.MvcResult;
 
 /**
  * Exercises the endpoints over HTTP, not through the service layer. Covers route mapping, multipart
@@ -67,16 +67,16 @@ class PdfUaHttpEndpointTest {
                         .build();
     }
 
-    private static MockMultipartFile upload(byte[] pdf, String name) {
-        return new MockMultipartFile("fileInput", name, "application/pdf", pdf);
+    private static InMemoryMultipartFile upload(byte[] pdf, String name) {
+        return new InMemoryMultipartFile("fileInput", name, "application/pdf", pdf);
     }
 
     /** Mirrors the one rule these endpoints rely on: a rejected input is a 400, not a 500. */
-    @org.springframework.web.bind.annotation.RestControllerAdvice
     static class BadRequestAdvice {
-        @org.springframework.web.bind.annotation.ExceptionHandler(IllegalArgumentException.class)
-        org.springframework.http.ResponseEntity<String> badRequest(IllegalArgumentException ex) {
-            return org.springframework.http.ResponseEntity.badRequest().body(ex.getMessage());
+        @org.jboss.resteasy.reactive.server.ServerExceptionMapper(IllegalArgumentException.class)
+        stirling.software.common.web.ResponseEntity<String> badRequest(
+                IllegalArgumentException ex) {
+            return stirling.software.common.web.ResponseEntity.badRequest().body(ex.getMessage());
         }
     }
 
@@ -175,7 +175,7 @@ class PdfUaHttpEndpointTest {
                 .perform(
                         multipart("/api/v1/convert/pdf/ua")
                                 .file(
-                                        new MockMultipartFile(
+                                        new InMemoryMultipartFile(
                                                 "fileInput",
                                                 "e.pdf",
                                                 "application/pdf",

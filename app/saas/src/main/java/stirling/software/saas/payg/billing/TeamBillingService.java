@@ -1,5 +1,7 @@
 package stirling.software.saas.payg.billing;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -8,8 +10,6 @@ import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -40,8 +40,8 @@ import stirling.software.saas.payg.wallet.WalletPolicy;
  * is for display + the entitlement gate, where 30s staleness is the accepted cap-evaluation floor.
  */
 @Slf4j
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class TeamBillingService {
 
     static final int CACHE_TTL_SECONDS = 30;

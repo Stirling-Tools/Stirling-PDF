@@ -28,23 +28,23 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.converters.PdfToPresentationRequest;
 import stirling.software.SPDF.model.api.converters.PdfToTextOrRTFRequest;
 import stirling.software.SPDF.model.api.converters.PdfToWordRequest;
 import stirling.software.SPDF.service.OfficeConversionService;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
 
 /**
  * Additional tests for {@link ConvertPDFToOffice}. The converter is mocked to write a fake output
@@ -80,16 +80,16 @@ class ConvertPDFToOfficeMoreTest {
                         });
     }
 
-    private MockMultipartFile pdfFile() {
-        return new MockMultipartFile(
+    private InMemoryMultipartFile pdfFile() {
+        return new InMemoryMultipartFile(
                 "fileInput",
                 "document.pdf",
                 MediaType.APPLICATION_PDF_VALUE,
                 "%PDF-1.4".getBytes());
     }
 
-    private MockMultipartFile nonPdfFile() {
-        return new MockMultipartFile(
+    private InMemoryMultipartFile nonPdfFile() {
+        return new InMemoryMultipartFile(
                 "fileInput", "document.txt", MediaType.TEXT_PLAIN_VALUE, "hello".getBytes());
     }
 
@@ -209,7 +209,7 @@ class ConvertPDFToOfficeMoreTest {
 
             PDDocument realDoc = new PDDocument();
             realDoc.addPage(new PDPage());
-            when(pdfDocumentFactory.load(any(MockMultipartFile.class))).thenReturn(realDoc);
+            when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class))).thenReturn(realDoc);
 
             ResponseEntity<Resource> response = controller.processPdfToRTForTXT(request);
 
@@ -241,7 +241,7 @@ class ConvertPDFToOfficeMoreTest {
             request.setFileInput(pdfFile());
             request.setOutputFormat("txt");
 
-            when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
+            when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class)))
                     .thenThrow(new IOException("cannot parse pdf"));
 
             IOException thrown =
@@ -282,7 +282,7 @@ class ConvertPDFToOfficeMoreTest {
             when(endpointConfiguration.isEndpointEnabled("pdf-to-rtf")).thenReturn(false);
             PDDocument realDoc = new PDDocument();
             realDoc.addPage(new PDPage());
-            when(pdfDocumentFactory.load(any(MockMultipartFile.class))).thenReturn(realDoc);
+            when(pdfDocumentFactory.load(any(InMemoryMultipartFile.class))).thenReturn(realDoc);
 
             ResponseEntity<Resource> response = controller.processPdfToRTForTXT(textRequest("txt"));
 

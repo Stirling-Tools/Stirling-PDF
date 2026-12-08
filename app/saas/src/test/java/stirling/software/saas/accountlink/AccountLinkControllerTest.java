@@ -1,5 +1,7 @@
 package stirling.software.saas.accountlink;
 
+import stirling.software.saas.test.TestAuth;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -13,11 +15,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.security.Authentication;
+import stirling.software.common.security.SimpleGrantedAuthority;
 
 import stirling.software.common.model.enumeration.TeamRole;
 import stirling.software.proprietary.model.Team;
@@ -54,8 +56,9 @@ class AccountLinkControllerTest {
                         service,
                         new LeaderTeamResolver(new UserTeamResolver(memberRepo), userRepository));
         auth =
-                new AnonymousAuthenticationToken(
-                        "k", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                // Anonymous tokens never reach the resource method here, so use an authenticated one
+                new UsernamePasswordAuthenticationToken(
+                        "anonymousUser", null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
     }
 
     // The leader ladder used to be asserted through POST /register, which has been removed along
@@ -67,7 +70,7 @@ class AccountLinkControllerTest {
             mocked.when(() -> AuthenticationUtils.getCurrentUser(auth, userRepository))
                     .thenThrow(new SecurityException("not authenticated"));
 
-            ResponseEntity<List<InstanceRow>> resp = controller.list(auth);
+            ResponseEntity<List<InstanceRow>> resp = TestAuth.as(auth, () -> controller.list());
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
             verifyNoInteractions(service);
@@ -80,7 +83,7 @@ class AccountLinkControllerTest {
         try (var mocked = org.mockito.Mockito.mockStatic(AuthenticationUtils.class)) {
             mocked.when(() -> AuthenticationUtils.getCurrentUser(auth, userRepository))
                     .thenReturn(user);
-            ResponseEntity<List<InstanceRow>> resp = controller.list(auth);
+            ResponseEntity<List<InstanceRow>> resp = TestAuth.as(auth, () -> controller.list());
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
             verifyNoInteractions(service);
@@ -97,7 +100,7 @@ class AccountLinkControllerTest {
             user.setTeam(member.getTeam());
             when(memberRepo.findByTeamIdAndUserId(7L, 42L)).thenReturn(Optional.of(member));
 
-            ResponseEntity<List<InstanceRow>> resp = controller.list(auth);
+            ResponseEntity<List<InstanceRow>> resp = TestAuth.as(auth, () -> controller.list());
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
             verifyNoInteractions(service);
@@ -117,7 +120,7 @@ class AccountLinkControllerTest {
             user.setTeam(leader.getTeam());
             when(memberRepo.findByTeamIdAndUserId(7L, 42L)).thenReturn(Optional.of(leader));
 
-            ResponseEntity<List<InstanceRow>> resp = controller.list(auth);
+            ResponseEntity<List<InstanceRow>> resp = TestAuth.as(auth, () -> controller.list());
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(resp.getBody())
@@ -140,7 +143,7 @@ class AccountLinkControllerTest {
             user.setTeam(leader.getTeam());
             when(memberRepo.findByTeamIdAndUserId(7L, 42L)).thenReturn(Optional.of(leader));
 
-            ResponseEntity<Void> resp = controller.revoke(11L, auth);
+            ResponseEntity<Void> resp = TestAuth.as(auth, () -> controller.revoke(11L));
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         }
@@ -157,7 +160,7 @@ class AccountLinkControllerTest {
             user.setTeam(leader.getTeam());
             when(memberRepo.findByTeamIdAndUserId(7L, 42L)).thenReturn(Optional.of(leader));
 
-            ResponseEntity<Void> resp = controller.revoke(11L, auth);
+            ResponseEntity<Void> resp = TestAuth.as(auth, () -> controller.revoke(11L));
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -174,11 +177,9 @@ class AccountLinkControllerTest {
                     .thenReturn(user);
 
             assertThat(
-                            controller
-                                    .rename(
+                            TestAuth.as(auth, () -> controller.rename(
                                             11L,
-                                            new AccountLinkController.RenameRequest("London"),
-                                            auth)
+                                            new AccountLinkController.RenameRequest("London")))
                                     .getStatusCode())
                     .isEqualTo(HttpStatus.FORBIDDEN);
             verifyNoInteractions(service);
@@ -197,19 +198,15 @@ class AccountLinkControllerTest {
                     .thenReturn(user);
 
             assertThat(
-                            controller
-                                    .rename(
+                            TestAuth.as(auth, () -> controller.rename(
                                             11L,
-                                            new AccountLinkController.RenameRequest("London"),
-                                            auth)
+                                            new AccountLinkController.RenameRequest("London")))
                                     .getStatusCode())
                     .isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(
-                            controller
-                                    .rename(
+                            TestAuth.as(auth, () -> controller.rename(
                                             99L,
-                                            new AccountLinkController.RenameRequest("London"),
-                                            auth)
+                                            new AccountLinkController.RenameRequest("London")))
                                     .getStatusCode())
                     .isEqualTo(HttpStatus.NOT_FOUND);
             verify(service).rename(7L, 11L, "London");

@@ -3,7 +3,7 @@ package stirling.software.saas.payg.cap;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.core.annotation.AnnotationUtils;
+import stirling.software.common.util.Annotations;
 
 import stirling.software.saas.ai.controller.AiCreateController;
 import stirling.software.saas.ai.controller.AiCreateInternalController;
@@ -28,7 +28,7 @@ class RequiresFeatureAnnotationRolloutTest {
     @Test
     void aiCreateController_isClassifiedAsAiSupport() {
         RequiresFeature ann =
-                AnnotationUtils.findAnnotation(AiCreateController.class, RequiresFeature.class);
+                Annotations.find(AiCreateController.class, RequiresFeature.class);
         assertThat(ann).isNotNull();
         assertThat(ann.value()).containsExactly(FeatureGate.AI_SUPPORT);
     }
@@ -36,7 +36,7 @@ class RequiresFeatureAnnotationRolloutTest {
     @Test
     void aiCreateInternalController_isClassifiedAsAiSupport() {
         RequiresFeature ann =
-                AnnotationUtils.findAnnotation(
+                Annotations.find(
                         AiCreateInternalController.class, RequiresFeature.class);
         assertThat(ann).isNotNull();
         assertThat(ann.value()).containsExactly(FeatureGate.AI_SUPPORT);
@@ -45,7 +45,7 @@ class RequiresFeatureAnnotationRolloutTest {
     @Test
     void aiProxyController_isClassifiedAsAiSupport() {
         RequiresFeature ann =
-                AnnotationUtils.findAnnotation(AiProxyController.class, RequiresFeature.class);
+                Annotations.find(AiProxyController.class, RequiresFeature.class);
         assertThat(ann).isNotNull();
         assertThat(ann.value()).containsExactly(FeatureGate.AI_SUPPORT);
     }

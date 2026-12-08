@@ -2,163 +2,179 @@ package stirling.software.SPDF.config;
 
 import java.util.List;
 
-import org.springdoc.core.customizers.OpenApiCustomizer;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import org.eclipse.microprofile.openapi.OASFactory;
+import org.eclipse.microprofile.openapi.OASFilter;
+import org.eclipse.microprofile.openapi.models.Components;
+import org.eclipse.microprofile.openapi.models.OpenAPI;
+import org.eclipse.microprofile.openapi.models.info.Info;
+import org.eclipse.microprofile.openapi.models.media.Schema;
+import org.eclipse.microprofile.openapi.models.media.Schema.SchemaType;
+import org.eclipse.microprofile.openapi.models.security.SecurityScheme;
 
-import io.swagger.v3.oas.models.Components;
-import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.info.Contact;
-import io.swagger.v3.oas.models.info.Info;
-import io.swagger.v3.oas.models.info.License;
-import io.swagger.v3.oas.models.media.ComposedSchema;
-import io.swagger.v3.oas.models.media.ObjectSchema;
-import io.swagger.v3.oas.models.media.Schema;
-import io.swagger.v3.oas.models.media.StringSchema;
-import io.swagger.v3.oas.models.security.SecurityRequirement;
-import io.swagger.v3.oas.models.security.SecurityScheme;
-import io.swagger.v3.oas.models.servers.Server;
-import io.swagger.v3.oas.models.tags.Tag;
-
-import lombok.RequiredArgsConstructor;
+import io.quarkus.arc.Arc;
+import io.quarkus.smallrye.openapi.OpenApiFilter;
 
 import stirling.software.common.model.ApplicationProperties;
 
-@Configuration
-@RequiredArgsConstructor
-public class OpenApiConfig {
-
-    private final ApplicationProperties applicationProperties;
+/** Base document (springdoc's customOpenAPI bean) plus the global error responses. */
+@OpenApiFilter(
+        stages = OpenApiFilter.RunStage.RUNTIME_STARTUP,
+        documentNames = OpenApiFilter.DEFAULT_DOCUMENT_NAME)
+public class OpenApiConfig implements OASFilter {
 
     private static final String DEFAULT_TITLE = "Stirling PDF API";
     private static final String DEFAULT_DESCRIPTION =
             "API documentation for all Server-Side processing.\n"
                     + "Please note some functionality might be UI only and missing from here.";
 
-    @Bean
-    public OpenAPI customOpenAPI() {
-        String version = getClass().getPackage().getImplementationVersion();
+    @Override
+    public void filterOpenAPI(OpenAPI openAPI) {
+        customOpenAPI(openAPI, loginEnabled());
+        new GlobalErrorResponseCustomizer().filterOpenAPI(openAPI);
+    }
+
+    private static boolean loginEnabled() {
+        var handle = Arc.container().instance(ApplicationProperties.class);
+        return handle.isAvailable() && handle.get().getSecurity().isEnableLogin();
+    }
+
+    static void customOpenAPI(OpenAPI openAPI, boolean loginEnabled) {
+        String version = OpenApiConfig.class.getPackage().getImplementationVersion();
         if (version == null) {
             // default version if all else fails
             version = "1.0.0";
         }
         Info info =
-                new Info()
+                OASFactory.createInfo()
                         .title(DEFAULT_TITLE)
                         .version(version)
                         .license(
-                                new License()
+                                OASFactory.createLicense()
                                         .name("Open-Core - MIT Licensed")
                                         .url(
                                                 "https://raw.githubusercontent.com/Stirling-Tools/Stirling-PDF/refs/heads/main/LICENSE"))
                         .termsOfService("https://www.stirling.com/terms-conditions")
                         .contact(
-                                new Contact()
+                                OASFactory.createContact()
                                         .name("Stirling Software")
                                         .url("https://www.stirlingpdf.com")
                                         .email("contact@stirlingpdf.com"))
                         .description(DEFAULT_DESCRIPTION);
+        openAPI.info(info).openapi("3.0.3");
 
-        OpenAPI openAPI = new OpenAPI().info(info).openapi("3.0.3");
-
-        // Register a single global "AI" tag so every AI endpoint groups under it in the docs.
-        // The AI controllers are currently @Hidden, so they don't emit this tag themselves yet;
-        // defining it here keeps the grouping ready for when those endpoints are unhidden.
-        openAPI.addTagsItem(
-                new Tag()
-                        .name("AI")
-                        .description(
-                                "AI-powered document creation, editing, and assistant endpoints."));
-
-        // Add server configuration from environment variable
-        String swaggerServerUrl = System.getenv("SWAGGER_SERVER_URL");
-        Server server;
-        if (swaggerServerUrl != null && !swaggerServerUrl.trim().isEmpty()) {
-            server = new Server().url(swaggerServerUrl).description("API Server");
-        } else {
-            // Use relative path so Swagger uses the current browser origin to avoid CORS issues
-            // when accessing via different ports
-            server = new Server().url("/").description("Current Server");
+        // Single global "AI" tag, ready for when the @Hidden AI controllers are unhidden
+        if (openAPI.getTags() == null
+                || openAPI.getTags().stream().noneMatch(t -> "AI".equals(t.getName()))) {
+            openAPI.addTag(
+                    OASFactory.createTag()
+                            .name("AI")
+                            .description(
+                                    "AI-powered document creation, editing, and assistant endpoints."));
         }
-        openAPI.addServersItem(server);
 
-        // Add ErrorResponse schema to components
-        Schema<?> errorResponseSchema =
-                new Schema<>()
-                        .type("object")
+        String swaggerServerUrl = System.getenv("SWAGGER_SERVER_URL");
+        if (swaggerServerUrl != null && !swaggerServerUrl.trim().isEmpty()) {
+            openAPI.servers(
+                    List.of(
+                            OASFactory.createServer()
+                                    .url(swaggerServerUrl)
+                                    .description("API Server")));
+        } else {
+            // Relative so Swagger uses the browser origin and avoids CORS across ports
+            openAPI.servers(
+                    List.of(OASFactory.createServer().url("/").description("Current Server")));
+        }
+
+        Schema errorResponseSchema =
+                OASFactory.createSchema()
+                        .addType(SchemaType.OBJECT)
                         .addProperty(
                                 "timestamp",
-                                new Schema<>()
-                                        .type("string")
+                                OASFactory.createSchema()
+                                        .addType(SchemaType.STRING)
                                         .format("date-time")
                                         .description("Error timestamp"))
                         .addProperty(
                                 "status",
-                                new Schema<>().type("integer").description("HTTP status code"))
+                                OASFactory.createSchema()
+                                        .addType(SchemaType.INTEGER)
+                                        .description("HTTP status code"))
                         .addProperty(
-                                "error", new Schema<>().type("string").description("Error type"))
+                                "error",
+                                OASFactory.createSchema()
+                                        .addType(SchemaType.STRING)
+                                        .description("Error type"))
                         .addProperty(
                                 "message",
-                                new Schema<>().type("string").description("Error message"))
+                                OASFactory.createSchema()
+                                        .addType(SchemaType.STRING)
+                                        .description("Error message"))
                         .addProperty(
-                                "path", new Schema<>().type("string").description("Request path"))
+                                "path",
+                                OASFactory.createSchema()
+                                        .addType(SchemaType.STRING)
+                                        .description("Request path"))
                         .description("Standard error response format");
 
-        Components components = new Components().addSchemas("ErrorResponse", errorResponseSchema);
+        Components components = openAPI.getComponents();
+        if (components == null) {
+            components = OASFactory.createComponents();
+            openAPI.components(components);
+        }
+        components.addSchema("ErrorResponse", errorResponseSchema);
 
-        if (!applicationProperties.getSecurity().isEnableLogin()) {
-            return openAPI.components(components);
-        } else {
-            SecurityScheme apiKeyScheme =
-                    new SecurityScheme()
+        if (loginEnabled) {
+            components.addSecurityScheme(
+                    "apiKey",
+                    OASFactory.createSecurityScheme()
                             .type(SecurityScheme.Type.APIKEY)
                             .in(SecurityScheme.In.HEADER)
-                            .name("X-API-KEY");
-            components.addSecuritySchemes("apiKey", apiKeyScheme);
-            return openAPI.components(components)
-                    .addSecurityItem(new SecurityRequirement().addList("apiKey"));
+                            .name("X-API-KEY"));
+            openAPI.addSecurityRequirement(
+                    OASFactory.createSecurityRequirement().addScheme("apiKey"));
         }
     }
 
-    @Bean
-    OpenApiCustomizer pdfFileOneOfCustomizer() {
-        return openApi -> {
-            var components = openApi.getComponents();
-            var schemas = components.getSchemas();
-
-            // Define the two shapes
-            var upload =
-                    new ObjectSchema()
-                            .name("PDFFileUpload")
-                            .description("Upload a PDF file")
-                            .addProperty("fileInput", new StringSchema().format("binary"))
-                            .addRequiredItem("fileInput");
-
-            var ref =
-                    new ObjectSchema()
-                            .name("PDFFileRef")
-                            .description("Reference a server-side file")
-                            .addProperty(
-                                    "fileId",
-                                    new StringSchema()
-                                            .example("a1b2c3d4-5678-90ab-cdef-ghijklmnopqr"))
-                            .addRequiredItem("fileId");
-
-            schemas.put("PDFFileUpload", upload);
-            schemas.put("PDFFileRef", ref);
-
-            // Create the oneOf schema
-            var pdfFileOneOf =
-                    new ComposedSchema()
-                            .oneOf(
-                                    List.of(
-                                            new Schema<>()
-                                                    .$ref("#/components/schemas/PDFFileUpload"),
-                                            new Schema<>().$ref("#/components/schemas/PDFFileRef")))
-                            .description("Either upload a file or provide a server-side file ID");
-
-            // Replace PDFFile schema
-            schemas.put("PDFFile", pdfFileOneOf);
-        };
+    /** Replaces PDFFile with a oneOf of an upload or a server-side file id. */
+    static void pdfFileOneOf(OpenAPI openApi) {
+        Components components = openApi.getComponents();
+        if (components == null) {
+            components = OASFactory.createComponents();
+            openApi.components(components);
+        }
+        Schema upload =
+                OASFactory.createSchema()
+                        .addType(SchemaType.OBJECT)
+                        .title("PDFFileUpload")
+                        .description("Upload a PDF file")
+                        .addProperty(
+                                "fileInput",
+                                OASFactory.createSchema()
+                                        .addType(SchemaType.STRING)
+                                        .format("binary"))
+                        .addRequired("fileInput");
+        Schema ref =
+                OASFactory.createSchema()
+                        .addType(SchemaType.OBJECT)
+                        .title("PDFFileRef")
+                        .description("Reference a server-side file")
+                        .addProperty(
+                                "fileId",
+                                OASFactory.createSchema()
+                                        .addType(SchemaType.STRING)
+                                        .example("a1b2c3d4-5678-90ab-cdef-ghijklmnopqr"))
+                        .addRequired("fileId");
+        components.addSchema("PDFFileUpload", upload);
+        components.addSchema("PDFFileRef", ref);
+        components.addSchema(
+                "PDFFile",
+                OASFactory.createSchema()
+                        .oneOf(
+                                List.of(
+                                        OASFactory.createSchema()
+                                                .ref("#/components/schemas/PDFFileUpload"),
+                                        OASFactory.createSchema()
+                                                .ref("#/components/schemas/PDFFileRef")))
+                        .description("Either upload a file or provide a server-side file ID"));
     }
 }

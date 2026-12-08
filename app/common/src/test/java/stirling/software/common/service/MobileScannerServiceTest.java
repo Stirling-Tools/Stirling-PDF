@@ -15,13 +15,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.service.MobileScannerService.FileMetadata;
 import stirling.software.common.service.MobileScannerService.SessionInfo;
 import stirling.software.common.service.MobileScannerService.UploadLimitException;
+import stirling.software.common.test.ReflectionTestUtils;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 /**
  * Unit tests for {@link MobileScannerService}. The service stores uploaded files in a temp
@@ -42,12 +42,12 @@ class MobileScannerServiceTest {
     }
 
     private MultipartFile file(String name, String content) {
-        return new MockMultipartFile(
+        return new InMemoryMultipartFile(
                 "file", name, "text/plain", content.getBytes(StandardCharsets.UTF_8));
     }
 
     private MultipartFile emptyFile(String name) {
-        return new MockMultipartFile("file", name, "text/plain", new byte[0]);
+        return new InMemoryMultipartFile("file", name, "text/plain", new byte[0]);
     }
 
     @Nested
@@ -283,7 +283,7 @@ class MobileScannerServiceTest {
         void generatesNameWhenNull() throws IOException {
             service.createSession("up5");
             MultipartFile noName =
-                    new MockMultipartFile("file", null, "text/plain", "x".getBytes());
+                    new InMemoryMultipartFile("file", null, "text/plain", "x".getBytes());
             service.uploadFiles("up5", List.of(noName));
 
             List<FileMetadata> metas = service.getSessionFiles("up5");
@@ -699,7 +699,7 @@ class MobileScannerServiceTest {
         @DisplayName("a failed write releases its reservation")
         void failedWriteReleasesReservation() {
             MultipartFile failing =
-                    new MockMultipartFile("file", "bad.jpg", "image/jpeg", new byte[] {1}) {
+                    new InMemoryMultipartFile("file", "bad.jpg", "image/jpeg", new byte[] {1}) {
                         @Override
                         public long getSize() {
                             return MAX_FILE;
@@ -759,7 +759,7 @@ class MobileScannerServiceTest {
         @DisplayName("a file written after its session was removed is deleted, not left uncounted")
         void sessionRemovedMidUpload() {
             MultipartFile racing =
-                    new MockMultipartFile("file", "late.jpg", "image/jpeg", new byte[] {1}) {
+                    new InMemoryMultipartFile("file", "late.jpg", "image/jpeg", new byte[] {1}) {
                         @Override
                         public void transferTo(Path dest) throws IOException {
                             service.createSession("race");
@@ -780,7 +780,7 @@ class MobileScannerServiceTest {
         @DisplayName("same-name uploads in flight together get distinct files and byte counts")
         void concurrentSameNameUploads() throws IOException {
             MultipartFile outer =
-                    new MockMultipartFile("file", "dup.jpg", "image/jpeg", new byte[] {1}) {
+                    new InMemoryMultipartFile("file", "dup.jpg", "image/jpeg", new byte[] {1}) {
                         @Override
                         public void transferTo(Path dest) throws IOException {
                             service.uploadFiles("same", List.of(sized("dup.jpg", 10)));
@@ -806,7 +806,7 @@ class MobileScannerServiceTest {
         @DisplayName("a failed write removes the file and its reservation")
         void failedWriteRemovesFile() {
             MultipartFile failing =
-                    new MockMultipartFile("file", "bad.jpg", "image/jpeg", new byte[] {1}) {
+                    new InMemoryMultipartFile("file", "bad.jpg", "image/jpeg", new byte[] {1}) {
                         @Override
                         public void transferTo(Path dest) throws IOException {
                             throw new IOException("disk full");
@@ -849,7 +849,7 @@ class MobileScannerServiceTest {
 
     /** A one-byte file that reports {@code size}, so caps can be tested without large writes. */
     private MultipartFile sized(String name, long size) {
-        return new MockMultipartFile("file", name, "image/jpeg", new byte[] {1}) {
+        return new InMemoryMultipartFile("file", name, "image/jpeg", new byte[] {1}) {
             @Override
             public long getSize() {
                 return size;

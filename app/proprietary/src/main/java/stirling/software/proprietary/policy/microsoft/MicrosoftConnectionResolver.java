@@ -2,7 +2,7 @@ package stirling.software.proprietary.policy.microsoft;
 
 import java.util.Map;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
@@ -13,7 +13,7 @@ import stirling.software.proprietary.integration.model.IntegrationType;
 import stirling.software.proprietary.integration.service.ConnectionLookup;
 import stirling.software.proprietary.policy.remote.LocationOptions;
 
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class MicrosoftConnectionResolver {
 

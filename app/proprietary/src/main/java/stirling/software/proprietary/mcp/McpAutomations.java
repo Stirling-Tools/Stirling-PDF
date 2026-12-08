@@ -19,20 +19,21 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.env.Environment;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.cluster.JobStore;
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.security.SecurityContext;
+import stirling.software.common.security.SecurityContextHolder;
+import stirling.software.common.security.UsernamePasswordAuthenticationToken;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.mcp.catalog.McpToolCatalog;
 import stirling.software.proprietary.mcp.catalog.OperationMeta;
 import stirling.software.proprietary.mcp.tools.McpMetadataKeep;
@@ -74,7 +75,7 @@ import tools.jackson.databind.ObjectMapper;
  * controller as the Pipelines UI, so its permission, ownership and validation rules all apply.
  */
 @Slf4j
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpAutomations {
 
@@ -83,29 +84,29 @@ public class McpAutomations {
 
     private final ObjectMapper mapper;
     private final ApplicationProperties applicationProperties;
-    private final ObjectProvider<McpToolCatalog> catalog;
-    private final ObjectProvider<PolicyController> policies;
-    private final ObjectProvider<UserRepository> users;
-    private final ObjectProvider<SourceController> sources;
-    private final ObjectProvider<PolicyRunRegistry> runs;
-    private final ObjectProvider<JobStore> jobStore;
-    private final ObjectProvider<InputSource> inputSources;
-    private final ObjectProvider<PolicyOutputSink> outputSinks;
-    private final ObjectProvider<PolicyManagementAuthority> authority;
+    private final Instance<McpToolCatalog> catalog;
+    private final Instance<PolicyController> policies;
+    private final Instance<UserRepository> users;
+    private final Instance<SourceController> sources;
+    private final Instance<PolicyRunRegistry> runs;
+    private final Instance<JobStore> jobStore;
+    private final Instance<InputSource> inputSources;
+    private final Instance<PolicyOutputSink> outputSinks;
+    private final Instance<PolicyManagementAuthority> authority;
     private final Environment environment;
 
     public McpAutomations(
             ObjectMapper mapper,
             ApplicationProperties applicationProperties,
-            ObjectProvider<McpToolCatalog> catalog,
-            ObjectProvider<PolicyController> policies,
-            ObjectProvider<UserRepository> users,
-            ObjectProvider<SourceController> sources,
-            ObjectProvider<PolicyRunRegistry> runs,
-            ObjectProvider<JobStore> jobStore,
-            ObjectProvider<InputSource> inputSources,
-            ObjectProvider<PolicyOutputSink> outputSinks,
-            ObjectProvider<PolicyManagementAuthority> authority,
+            Instance<McpToolCatalog> catalog,
+            Instance<PolicyController> policies,
+            Instance<UserRepository> users,
+            Instance<SourceController> sources,
+            Instance<PolicyRunRegistry> runs,
+            Instance<JobStore> jobStore,
+            Instance<InputSource> inputSources,
+            Instance<PolicyOutputSink> outputSinks,
+            Instance<PolicyManagementAuthority> authority,
             Environment environment) {
         this.authority = authority;
         this.environment = environment;
@@ -159,7 +160,7 @@ public class McpAutomations {
 
     public boolean enabled() {
         return applicationProperties.getMcp().isAutomationsEnabled()
-                && policies.getIfAvailable() != null;
+                && Beans.getIfAvailable(policies) != null;
     }
 
     /** The Pipelines page (or one automation in it), or null when no frontend URL is set. */
@@ -307,18 +308,20 @@ public class McpAutomations {
         if (!applicationProperties.getSecurity().isEnableLogin()) {
             return true;
         }
-        PolicyManagementAuthority check = authority.getIfAvailable();
+        PolicyManagementAuthority check = Beans.getIfAvailable(authority);
         return check != null && check.canTriggerPolicies();
     }
 
     /** The team's connections, minus the editor's own hook, which is not one. */
     List<SourceRef> connections() {
-        SourceController controller = sources.getIfAvailable();
+        SourceController controller = Beans.getIfAvailable(sources);
         if (controller == null) {
             return List.of();
         }
         Set<String> writable =
-                outputSinks.orderedStream().map(PolicyOutputSink::type).collect(Collectors.toSet());
+                stirling.software.common.util.Beans.orderedStream(outputSinks)
+                        .map(PolicyOutputSink::type)
+                        .collect(Collectors.toSet());
         List<SourceRef> out = new ArrayList<>();
         for (SourceView view : controller.list().sources()) {
             if (EditorSource.TYPE.equals(view.type())) {
@@ -630,13 +633,13 @@ public class McpAutomations {
     }
 
     private PolicyRunView view(String runId) {
-        PolicyRunRegistry registry = runs.getIfAvailable();
+        PolicyRunRegistry registry = Beans.getIfAvailable(runs);
         PolicyRun run = registry == null ? null : registry.get(runId);
         if (run != null) {
             return PolicyRunView.of(run);
         }
         // Another node may own the run; its shared projection still has the status.
-        JobStore store = jobStore.getIfAvailable();
+        JobStore store = Beans.getIfAvailable(jobStore);
         return store == null
                 ? null
                 : store.get(runId)
@@ -663,8 +666,7 @@ public class McpAutomations {
 
     private List<String> sourceKinds() {
         java.util.Set<String> kinds = new java.util.LinkedHashSet<>();
-        inputSources
-                .orderedStream()
+        stirling.software.common.util.Beans.orderedStream(inputSources)
                 .map(InputSource::type)
                 .filter(type -> !EditorSource.TYPE.equals(type) && !hiddenKind(type))
                 .forEach(kinds::add);
@@ -678,8 +680,7 @@ public class McpAutomations {
     }
 
     private List<String> destinationKinds() {
-        return outputSinks
-                .orderedStream()
+        return stirling.software.common.util.Beans.orderedStream(outputSinks)
                 .map(PolicyOutputSink::type)
                 .filter(type -> !hiddenKind(type))
                 .map(k -> KIND_LABELS.getOrDefault(k, k))
@@ -693,7 +694,7 @@ public class McpAutomations {
     }
 
     private Map<String, String> sourceNames() {
-        SourceController controller = sources.getIfAvailable();
+        SourceController controller = Beans.getIfAvailable(sources);
         Map<String, String> names = new HashMap<>();
         if (controller != null) {
             controller.list().sources().forEach(v -> names.put(v.id(), v.name()));
@@ -955,7 +956,7 @@ public class McpAutomations {
     }
 
     private Policy findPolicyForRun(String id) {
-        PolicyController controller = policies.getIfAvailable();
+        PolicyController controller = Beans.getIfAvailable(policies);
         if (controller == null || id == null || id.isBlank()) {
             return null;
         }
@@ -963,7 +964,7 @@ public class McpAutomations {
     }
 
     private Policy findPolicy(String id) {
-        PolicyController controller = policies.getIfAvailable();
+        PolicyController controller = Beans.getIfAvailable(policies);
         if (controller == null || id == null || id.isBlank()) {
             return null;
         }
@@ -991,7 +992,7 @@ public class McpAutomations {
      */
     private void refuseBlockedSteps(List<PipelineStep> steps, String refusal)
             throws AutomationException {
-        McpToolCatalog tools = catalog.getIfAvailable();
+        McpToolCatalog tools = Beans.getIfAvailable(catalog);
         if (tools == null) {
             throw new AutomationException(refusal + ": its steps could not be checked.");
         }
@@ -1009,7 +1010,7 @@ public class McpAutomations {
 
     /** The MCP operation behind an endpoint path, if chat apps may use it. */
     private OperationMeta metaForPath(String path) {
-        McpToolCatalog tools = catalog.getIfAvailable();
+        McpToolCatalog tools = Beans.getIfAvailable(catalog);
         if (tools == null || path == null) {
             return null;
         }
@@ -1017,7 +1018,7 @@ public class McpAutomations {
     }
 
     private PolicyController requireController() throws AutomationException {
-        PolicyController controller = policies.getIfAvailable();
+        PolicyController controller = Beans.getIfAvailable(policies);
         if (controller == null || !applicationProperties.getMcp().isAutomationsEnabled()) {
             throw new AutomationException("Saved automations are not available on this server.");
         }
@@ -1029,7 +1030,7 @@ public class McpAutomations {
      * (team, admin), so act as a normal session of that same user for this call.
      */
     private <T> T asUser(String username, Supplier<T> work) throws AutomationException {
-        UserRepository repository = users.getIfAvailable();
+        UserRepository repository = Beans.getIfAvailable(users);
         if (username == null || repository == null) {
             throw new AutomationException("Your Stirling PDF account could not be loaded.");
         }
@@ -1061,7 +1062,7 @@ public class McpAutomations {
     /** Reads {@code steps} from tool arguments into catalog operations, or explains the problem. */
     public List<McpPipelineStep> parseSteps(JsonNode stepsNode, McpCallContext context)
             throws AutomationException {
-        McpToolCatalog tools = catalog.getIfAvailable();
+        McpToolCatalog tools = Beans.getIfAvailable(catalog);
         if (tools == null) {
             throw new AutomationException("MCP catalog is not available.");
         }

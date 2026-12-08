@@ -34,12 +34,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.io.ByteArrayResource;
 
 import stirling.software.SPDF.service.EditorFontRegistry.EditorFontFace;
 import stirling.software.SPDF.service.EditorFontRegistry.EditorFontFamily;
 import stirling.software.SPDF.service.EditorFontRegistry.FontFile;
 import stirling.software.SPDF.service.EditorFontRegistry.Snapshot;
+import stirling.software.common.io.ByteArrayResource;
 
 class EditorFontRegistryTest {
 

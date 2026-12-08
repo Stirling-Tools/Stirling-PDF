@@ -9,19 +9,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.springframework.context.ApplicationContext;
-import org.springframework.context.event.ContextRefreshedEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.core.MethodParameter;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import io.quarkus.runtime.StartupEvent;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+
+import stirling.software.common.web.EndpointRegistry;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.mvc.HandlerMethod;
+import stirling.software.common.web.mvc.MethodParameter;
 import stirling.software.proprietary.policy.model.PipelineStep;
 import stirling.software.proprietary.util.SecretMasker;
 
@@ -32,15 +31,15 @@ import stirling.software.proprietary.util.SecretMasker;
  * the stored step, and one with nothing to restore from is rejected, since running it would apply
  * the sentinel as the password.
  */
-@Component
+@ApplicationScoped
 class StepSecrets {
 
-    private final ApplicationContext applicationContext;
+    private final EndpointRegistry endpointRegistry;
 
     private volatile Map<String, Set<String>> secretsByOperation = Map.of();
 
-    StepSecrets(ApplicationContext applicationContext) {
-        this.applicationContext = applicationContext;
+    StepSecrets(EndpointRegistry endpointRegistry) {
+        this.endpointRegistry = endpointRegistry;
     }
 
     static StepSecrets forSecrets(Map<String, Set<String>> secretsByOperation) {
@@ -49,26 +48,23 @@ class StepSecrets {
         return stepSecrets;
     }
 
-    @EventListener(ContextRefreshedEvent.class)
-    public void discoverSecretParameters() {
+    public void discoverSecretParameters(@Observes StartupEvent startupEvent) {
         Map<String, Set<String>> discovered = new HashMap<>();
-        for (RequestMappingHandlerMapping mapping :
-                applicationContext.getBeansOfType(RequestMappingHandlerMapping.class).values()) {
-            mapping.getHandlerMethods()
-                    .forEach((info, handler) -> register(discovered, info, handler));
+        for (EndpointRegistry.Endpoint endpoint : endpointRegistry.getEndpoints()) {
+            register(discovered, endpoint);
         }
         secretsByOperation = Map.copyOf(discovered);
     }
 
     private static void register(
-            Map<String, Set<String>> target, RequestMappingInfo info, HandlerMethod handler) {
-        Set<String> secrets = secretFields(handler);
-        if (secrets.isEmpty()) {
+            Map<String, Set<String>> target, EndpointRegistry.Endpoint endpoint) {
+        Set<String> secrets =
+                secretFields(new HandlerMethod(endpoint.resourceClass(), endpoint.method()));
+        // Spring's getDirectPaths: only literal paths, never templated ones.
+        if (secrets.isEmpty() || endpoint.path().contains("{")) {
             return;
         }
-        for (String path : info.getDirectPaths()) {
-            target.computeIfAbsent(path, key -> new HashSet<>()).addAll(secrets);
-        }
+        target.computeIfAbsent(endpoint.path(), key -> new HashSet<>()).addAll(secrets);
     }
 
     static Set<String> secretFields(HandlerMethod handler) {

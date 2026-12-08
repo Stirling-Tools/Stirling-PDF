@@ -8,7 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.Resource;
+
+import stirling.software.common.io.Resource;
 
 class ApplicationPropertiesSaml2ResourceTest {
 

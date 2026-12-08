@@ -5,21 +5,22 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.common.cluster.RateLimitStore;
 import stirling.software.common.cluster.RateLimitStore.RateLimitDecision;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ServletRequestAttributes;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.service.AuditService;
 
@@ -28,7 +29,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /** Per-user rate limit, audit event and usage metrics around every MCP tool call. */
 @Slf4j
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class McpCallObserver {
 
@@ -36,15 +37,15 @@ public class McpCallObserver {
     static final String DURATION = "stirling.mcp.tool.duration";
 
     private final ApplicationProperties applicationProperties;
-    private final ObjectProvider<RateLimitStore> rateLimits;
-    private final ObjectProvider<AuditService> audit;
-    private final ObjectProvider<MeterRegistry> meters;
+    private final Instance<RateLimitStore> rateLimits;
+    private final Instance<AuditService> audit;
+    private final Instance<MeterRegistry> meters;
 
     public McpCallObserver(
             ApplicationProperties applicationProperties,
-            ObjectProvider<RateLimitStore> rateLimits,
-            ObjectProvider<AuditService> audit,
-            ObjectProvider<MeterRegistry> meters) {
+            Instance<RateLimitStore> rateLimits,
+            Instance<AuditService> audit,
+            Instance<MeterRegistry> meters) {
         this.applicationProperties = applicationProperties;
         this.rateLimits = rateLimits;
         this.audit = audit;
@@ -54,7 +55,7 @@ public class McpCallObserver {
     /** Seconds until the caller may call again, or 0 when the call is allowed. */
     public long secondsUntilAllowed(String user) {
         int perMinute = applicationProperties.getMcp().getRateLimitPerMinute();
-        RateLimitStore store = rateLimits.getIfAvailable();
+        RateLimitStore store = Beans.getIfAvailable(rateLimits);
         if (perMinute <= 0 || store == null) {
             return 0;
         }
@@ -83,7 +84,7 @@ public class McpCallObserver {
             String user, String tool, JsonNode arguments, ObjectNode result, long nanos) {
         String outcome = outcome(result);
         String operation = operation(arguments);
-        MeterRegistry registry = meters.getIfAvailable();
+        MeterRegistry registry = Beans.getIfAvailable(meters);
         if (registry != null) {
             Counter.builder(CALLS)
                     .tag("tool", tool)
@@ -95,7 +96,7 @@ public class McpCallObserver {
                     .register(registry)
                     .record(nanos, TimeUnit.NANOSECONDS);
         }
-        AuditService auditService = audit.getIfAvailable();
+        AuditService auditService = Beans.getIfAvailable(audit);
         if (auditService != null) {
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("tool", tool);

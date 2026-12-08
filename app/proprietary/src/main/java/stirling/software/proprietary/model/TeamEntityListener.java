@@ -1,26 +1,25 @@
 package stirling.software.proprietary.model;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Component;
-
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.inject.Inject;
 import jakarta.persistence.PostPersist;
 
 /** Publishes {@link TeamCreatedEvent} on insert; Spring bridges the publisher via a static. */
-@Component
+@ApplicationScoped
 public class TeamEntityListener {
 
-    private static ApplicationEventPublisher publisher;
+    private static Event<Object> publisher;
 
-    @Autowired
-    void setPublisher(ApplicationEventPublisher applicationEventPublisher) {
+    @Inject
+    void setPublisher(Event<Object> applicationEventPublisher) {
         TeamEntityListener.publisher = applicationEventPublisher;
     }
 
     @PostPersist
     public void onCreate(Team team) {
         if (publisher != null) {
-            publisher.publishEvent(new TeamCreatedEvent(team.getId(), team.getName()));
+            publisher.fire(new TeamCreatedEvent(team.getId(), team.getName()));
         }
     }
 }

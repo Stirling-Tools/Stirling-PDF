@@ -1,13 +1,13 @@
 package stirling.software.proprietary.security.service;
 
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.proprietary.model.Team;
 import stirling.software.proprietary.security.repository.TeamRepository;
 
-@Service
+@ApplicationScoped
 @RequiredArgsConstructor
 public class TeamService {
 

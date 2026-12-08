@@ -4,40 +4,35 @@ import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Properties;
 import java.util.regex.Pattern;
 
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.core.env.Environment;
-import org.springframework.scheduling.annotation.EnableScheduling;
+import org.eclipse.microprofile.config.ConfigProvider;
 
 import io.github.pixee.security.SystemCommand;
+import io.quarkus.arc.Arc;
+import io.quarkus.runtime.Quarkus;
+import io.quarkus.runtime.StartupEvent;
+import io.quarkus.runtime.annotations.QuarkusMain;
+import io.quarkus.value.registry.ValueRegistry;
+import io.quarkus.vertx.http.HttpServer;
+import io.quarkus.vertx.http.HttpServerStart;
 
-import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Priority;
+import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.event.ObservesAsync;
+import jakarta.inject.Singleton;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.configuration.AppConfig;
 import stirling.software.common.configuration.ConfigInitializer;
+import stirling.software.common.configuration.Environment;
 import stirling.software.common.configuration.InstallationPathConfig;
-import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.JpdfiumNativePreloader;
 
 @Slf4j
-@EnableScheduling
-@SpringBootApplication(
-        scanBasePackages = {
-            "stirling.software.SPDF",
-            "stirling.software.common",
-            "stirling.software.proprietary",
-            "stirling.software.saas"
-        })
+@QuarkusMain
+@Singleton
 public class SPDFApplication {
 
     private static final Pattern PORT_SUFFIX_PATTERN = Pattern.compile(".+:\\d+$");
@@ -50,86 +45,104 @@ public class SPDFApplication {
 
     private final AppConfig appConfig;
     private final Environment env;
-    private final ApplicationProperties applicationProperties;
 
-    public SPDFApplication(
-            AppConfig appConfig, Environment env, ApplicationProperties applicationProperties) {
+    public SPDFApplication(AppConfig appConfig, Environment env) {
         this.appConfig = appConfig;
         this.env = env;
-        this.applicationProperties = applicationProperties;
     }
 
-    public static void main(String[] args) throws IOException, InterruptedException {
+    public static void main(String[] args) {
         JpdfiumNativePreloader.preloadBundledNatives();
-        SpringApplication app = new SpringApplication(SPDFApplication.class);
-
-        Properties props = new Properties();
-
-        app.setAdditionalProfiles(getActiveProfile(args));
-
-        ConfigInitializer initializer = new ConfigInitializer();
+        // settings.yml must exist before Quarkus reads it as a config source
         try {
-            initializer.ensureConfigExists();
+            new ConfigInitializer().ensureConfigExists();
         } catch (IOException | URISyntaxException e) {
             log.error("Error initialising configuration", e);
         }
-        Map<String, String> propertyFiles = new HashMap<>();
+        log.info("Settings file: {}", InstallationPathConfig.getSettingsPath());
+        log.info("Custom settings file: {}", InstallationPathConfig.getCustomSettingsPath());
+        applyCommandLineProperties(args);
+        enableFileLogging(InstallationPathConfig.getLogPath());
+        Quarkus.run(args);
+    }
 
-        // External config files
-        Path settingsPath = Path.of(InstallationPathConfig.getSettingsPath());
-        log.info("Settings file: {}", settingsPath.toString());
-        if (Files.exists(settingsPath)) {
-            propertyFiles.put(
-                    "spring.config.additional-location", "file:" + settingsPath.toString());
-        } else {
-            log.warn("External configuration file '{}' does not exist.", settingsPath.toString());
+    /** The rolling info.log and invalid-auths.log logback.xml wrote, unless already configured. */
+    static void enableFileLogging(String logDir) {
+        setIfAbsent("quarkus.log.file.enabled", "true");
+        setIfAbsent("quarkus.log.file.path", Path.of(logDir, "info.log").toString());
+        setIfAbsent("quarkus.log.handler.file.AUTHLOG.enabled", "true");
+        setIfAbsent(
+                "quarkus.log.handler.file.AUTHLOG.path",
+                Path.of(logDir, "invalid-auths.log").toString());
+    }
+
+    private static void setIfAbsent(String key, String value) {
+        if (System.getProperty(key) == null) {
+            System.setProperty(key, value);
         }
+    }
 
-        Path customSettingsPath = Path.of(InstallationPathConfig.getCustomSettingsPath());
-        log.info("Custom settings file: {}", customSettingsPath.toString());
-        if (Files.exists(customSettingsPath)) {
-            String existingLocation =
-                    propertyFiles.getOrDefault("spring.config.additional-location", "");
-            if (!existingLocation.isEmpty()) {
-                existingLocation += ",";
+    /** Spring's {@code --key=value} arguments become system properties, unless already set. */
+    static void applyCommandLineProperties(String[] args) {
+        if (args == null) {
+            return;
+        }
+        for (String arg : args) {
+            int eq = arg.indexOf('=');
+            if (arg.startsWith("--") && eq > 2) {
+                String key = arg.substring(2, eq);
+                if (System.getProperty(key) == null) {
+                    System.setProperty(key, arg.substring(eq + 1));
+                }
             }
-            propertyFiles.put(
-                    "spring.config.additional-location",
-                    existingLocation + "file:" + customSettingsPath.toString());
-        } else {
-            log.warn(
-                    "Custom configuration file '{}' does not exist.",
-                    customSettingsPath.toString());
         }
-        Properties finalProps = new Properties();
+    }
 
-        if (!propertyFiles.isEmpty()) {
-            finalProps.putAll(
-                    Collections.singletonMap(
-                            "spring.config.additional-location",
-                            propertyFiles.get("spring.config.additional-location")));
-        }
-
-        if (!props.isEmpty()) {
-            finalProps.putAll(props);
-        }
-        app.setDefaultProperties(finalProps);
-
-        app.run(args);
-
-        // Ensure directories are created
+    void onStart(@Observes @Priority(Integer.MAX_VALUE) StartupEvent event) {
+        init();
         try {
             Files.createDirectories(Path.of(InstallationPathConfig.getTemplatesPath()));
             Files.createDirectories(Path.of(InstallationPathConfig.getStaticPath()));
         } catch (IOException e) {
             log.error("Error creating directories: {}", e.getMessage());
         }
+    }
 
+    // StartupEvent fires before Vert.x binds, so server.port=0 (desktop) is only known here
+    void onHttpStart(@ObservesAsync HttpServerStart event) {
+        String port = boundPort();
+        if (port != null) {
+            serverPortStatic = port;
+            baseUrlStatic = normalizeBackendUrl(appConfig.getBackendUrl(), port);
+        }
+        // Log the actual runtime port for Tauri to parse
+        log.info("Stirling-PDF running on port: {}", serverPortStatic);
         printStartupLogs();
     }
 
-    @PostConstruct
-    public void init() {
+    private static String boundPort() {
+        var container = Arc.container();
+        var registry = container == null ? null : container.instance(ValueRegistry.class);
+        if (registry != null && registry.isAvailable()) {
+            Integer port = registry.get().getOrDefault(HttpServer.HTTP_PORT, 0);
+            if (port != null && port > 0) {
+                return String.valueOf(port);
+            }
+        }
+        return actualPort();
+    }
+
+    private static String actualPort() {
+        String port = System.getProperty("quarkus.http.port");
+        if (port != null) {
+            return port;
+        }
+        return ConfigProvider.getConfig()
+                .getOptionalValue("quarkus.http.port", String.class)
+                .orElse(null);
+    }
+
+    void init() {
         String backendUrl = appConfig.getBackendUrl();
         String contextPath = appConfig.getContextPath();
         String serverPort = appConfig.getServerPort();
@@ -169,68 +182,16 @@ public class SPDFApplication {
 
     public static void setServerPortStatic(String port) {
         if ("auto".equalsIgnoreCase(port)) {
-            // Use Spring Boot's automatic port assignment (server.port=0)
-            SPDFApplication.serverPortStatic =
-                    "0"; // This will let Spring Boot assign an available port
+            // Port 0 lets Quarkus pick a free port
+            SPDFApplication.serverPortStatic = "0";
         } else {
             SPDFApplication.serverPortStatic = port;
         }
     }
 
-    @EventListener
-    public void onApplicationReady(ApplicationReadyEvent event) {
-        String port =
-                event.getApplicationContext().getEnvironment().getProperty("local.server.port");
-        if (port != null) {
-            serverPortStatic = port;
-        }
-        // Log the actual runtime port for Tauri to parse
-        log.info("Stirling-PDF running on port: {}", serverPortStatic);
-    }
-
     private static void printStartupLogs() {
         String url = buildFullUrl(baseUrlStatic, serverPortStatic, contextPathStatic);
         log.info("Navigate to {}", url);
-    }
-
-    private static String[] getActiveProfile(String[] args) {
-        // 1. Check for explicitly passed profiles
-        if (args != null) {
-            for (String arg : args) {
-                if (arg.startsWith("--spring.profiles.active=")) {
-                    String[] provided = arg.substring(arg.indexOf('=') + 1).split(",");
-                    if (provided.length > 0) {
-                        return provided;
-                    }
-                }
-            }
-        }
-
-        // 2. Detect classpath shape and pick the matching profile chain.
-        boolean hasSaas = isClassPresent("stirling.software.saas.security.SupabaseSecurityConfig");
-        boolean hasSecurity =
-                isClassPresent(
-                        "stirling.software.proprietary.security.configuration.SecurityConfiguration");
-
-        if (hasSaas) {
-            log.info("SaaS features in jar");
-            return new String[] {"security", "saas"};
-        }
-        if (hasSecurity) {
-            log.info("Additional features in jar");
-            return new String[] {"security"};
-        }
-        log.info("Without additional features in jar");
-        return new String[] {"default"};
-    }
-
-    private static boolean isClassPresent(String className) {
-        try {
-            Class.forName(className, false, SPDFApplication.class.getClassLoader());
-            return true;
-        } catch (ClassNotFoundException e) {
-            return false;
-        }
     }
 
     public static String getStaticBaseUrl() {

@@ -11,11 +11,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
+import io.quarkus.scheduler.Scheduled;
+
+import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.web.MultipartFile;
 
 /**
  * Service for handling mobile scanner file uploads and temporary storage. Files are stored
@@ -24,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
  * <p>Uploads need no login, so they only go to sessions a desktop created, sessions expire a fixed
  * time after creation, and storage is capped; a batch over a cap is rejected whole.
  */
-@Service
+@ApplicationScoped
 @Slf4j
 public class MobileScannerService {
 
@@ -372,7 +374,7 @@ public class MobileScannerService {
     }
 
     /** Scheduled cleanup of expired sessions (runs every 5 minutes) */
-    @Scheduled(fixedRate = 5 * 60 * 1000)
+    @Scheduled(every = "5m")
     public void cleanupExpiredSessions() {
         long now = System.currentTimeMillis();
         synchronized (storageLock) {

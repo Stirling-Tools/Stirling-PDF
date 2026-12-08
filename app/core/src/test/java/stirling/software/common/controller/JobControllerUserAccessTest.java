@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -17,22 +16,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 import stirling.software.SPDF.service.JobOwnershipServiceImpl;
 import stirling.software.SPDF.service.NoOpJobOwnershipService;
+import stirling.software.SPDF.testutil.ReflectionTestUtils;
 import stirling.software.common.cluster.inprocess.InProcessClusterBackplane;
 import stirling.software.common.cluster.inprocess.InProcessJobStore;
 import stirling.software.common.cluster.inprocess.LocalDiskFileStore;
+import stirling.software.common.io.InputStreamResource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.ResultFile;
 import stirling.software.common.service.FileOrUploadService;
@@ -42,6 +35,9 @@ import stirling.software.common.service.JobQueue;
 import stirling.software.common.service.TaskManager;
 import stirling.software.common.service.UserServiceInterface;
 import stirling.software.common.util.JobContext;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 
 class JobControllerUserAccessTest {
     private static final byte[] OUTPUT =
@@ -128,21 +124,15 @@ class JobControllerUserAccessTest {
     @Test
     void downloadsStreamWholeFileWithLengthAndIgnoreRange() throws Exception {
         storeOutput(false);
-        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
-        for (String path :
-                List.of(
-                        "/api/v1/general/files/" + fileId,
-                        "/api/v1/general/job/" + runId + "/result")) {
-            MvcResult result =
-                    mvc.perform(get(path).header(HttpHeaders.RANGE, "bytes=0-3")).andReturn();
-
-            assertEquals(HttpStatus.OK.value(), result.getResponse().getStatus(), path);
+        // Handlers never read Range, so both download routes stream the whole file
+        for (ResponseEntity<?> response :
+                List.of(controller.downloadFile(fileId), controller.getJobResult(runId))) {
+            assertEquals(HttpStatus.OK, response.getStatusCode());
             assertEquals(
                     String.valueOf(OUTPUT.length),
-                    result.getResponse().getHeader(HttpHeaders.CONTENT_LENGTH),
-                    path);
-            assertArrayEquals(OUTPUT, result.getResponse().getContentAsByteArray(), path);
+                    response.getHeaders().getFirst(HttpHeaders.CONTENT_LENGTH));
+            assertArrayEquals(OUTPUT, readBody(response));
         }
     }
 

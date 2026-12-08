@@ -4,28 +4,23 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 import java.lang.reflect.Field;
-import java.util.List;
+import java.lang.reflect.Method;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.Ordered;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.StringHttpMessageConverter;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.web.servlet.function.EntityResponse;
-import org.springframework.web.servlet.function.HandlerFunction;
-import org.springframework.web.servlet.function.RouterFunction;
-import org.springframework.web.servlet.function.ServerRequest;
-import org.springframework.web.servlet.function.ServerResponse;
-import org.springframework.web.servlet.function.support.RouterFunctionMapping;
-import org.springframework.web.util.ServletRequestPathUtils;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.error.NoResourceFoundException;
 
 class ReactRoutingControllerTest {
 
@@ -264,55 +259,47 @@ class ReactRoutingControllerTest {
     }
 
     @Test
-    void spaDeepLinkFallback_servesIndexForDeepRoute() throws Exception {
+    void spaDeepLinkFallback_servesIndexForDeepRoute() {
         controller.init();
-        RouterFunction<ServerResponse> router = routerOf(controller.spaDeepLinkFallbackMapping());
 
-        ServerRequest deepRequest = serverRequest("GET", "/processor/pipelines/new");
-        Optional<HandlerFunction<ServerResponse>> handler = router.route(deepRequest);
-        assertTrue(handler.isPresent());
+        ResponseEntity<String> response =
+                controller.spaDeepLinkFallback(request, "processor/pipelines/new");
 
-        ServerResponse response = handler.get().handle(deepRequest);
-        assertEquals(HttpStatus.OK, response.statusCode());
-        assertInstanceOf(EntityResponse.class, response);
-        Object body = ((EntityResponse<?>) response).entity();
-        assertTrue(body.toString().contains("Stirling PDF"));
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().contains("Stirling PDF"));
     }
 
     @Test
-    void spaDeepLinkFallback_ignoresApiFilesAndNonGet() {
+    void spaDeepLinkFallback_ignoresApiFilesAndNonGet() throws Exception {
         controller.init();
-        RouterFunction<ServerResponse> router = routerOf(controller.spaDeepLinkFallbackMapping());
 
-        assertTrue(router.route(serverRequest("GET", "/api/v1/policies/run")).isEmpty());
-        assertTrue(router.route(serverRequest("GET", "/branding/sub/logo.png")).isEmpty());
-        assertTrue(router.route(serverRequest("POST", "/processor/pipelines/new")).isEmpty());
+        assertThrows(
+                NoResourceFoundException.class,
+                () -> controller.spaDeepLinkFallback(request, "api/v1/policies/run"));
+        assertThrows(
+                NoResourceFoundException.class,
+                () -> controller.spaDeepLinkFallback(request, "branding/sub/logo.png"));
+        Method fallback = deepLinkMethod();
+        assertTrue(fallback.isAnnotationPresent(GET.class));
+        assertFalse(fallback.isAnnotationPresent(POST.class));
     }
 
     @Test
-    void spaDeepLinkFallback_runsAfterControllersAndBeforeResources() {
-        controller.init();
-        int order = controller.spaDeepLinkFallbackMapping().getOrder();
+    void spaDeepLinkFallback_onlyTakesPathsNoOtherRouteCanOwn() throws Exception {
+        // JAX-RS prefers literal routes; the template must also never match one or two segments
+        String template = deepLinkMethod().getAnnotation(Path.class).value();
+        String regex = template.substring(template.indexOf(':') + 1, template.length() - 1);
+        Pattern deep = Pattern.compile(regex);
 
-        // A catch-all denylist is only safe below every annotated controller; Spring's own
-        // RouterFunctionMapping sits at -1, which would shadow /v1/api-docs, /error and friends.
-        assertTrue(order > 0, "SPA fallback must run after annotated controllers");
-        assertTrue(
-                order < Ordered.LOWEST_PRECEDENCE - 1,
-                "SPA fallback must run before the static-resource chain");
+        assertTrue(deep.matcher("processor/pipelines/new").matches());
+        assertFalse(deep.matcher("settings/people").matches());
+        assertFalse(deep.matcher("compress").matches());
+        assertFalse(deep.matcher("processor/pipelines/file.js").matches());
     }
 
-    private static RouterFunction<ServerResponse> routerOf(RouterFunctionMapping mapping) {
-        @SuppressWarnings("unchecked")
-        RouterFunction<ServerResponse> router =
-                (RouterFunction<ServerResponse>) mapping.getRouterFunction();
-        return router;
-    }
-
-    private static ServerRequest serverRequest(String method, String uri) {
-        MockHttpServletRequest servletRequest = new MockHttpServletRequest(method, uri);
-        ServletRequestPathUtils.parseAndCache(servletRequest);
-        return ServerRequest.create(servletRequest, List.of(new StringHttpMessageConverter()));
+    private static Method deepLinkMethod() throws Exception {
+        return ReactRoutingController.class.getMethod(
+                "spaDeepLinkFallback", HttpServletRequest.class, String.class);
     }
 
     // --- context path handling ---

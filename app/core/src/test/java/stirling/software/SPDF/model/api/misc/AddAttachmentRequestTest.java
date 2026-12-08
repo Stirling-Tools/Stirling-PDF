@@ -7,14 +7,16 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("AddAttachmentRequest")
 class AddAttachmentRequestTest {
 
     private static MultipartFile sampleFile(String name) {
-        return new MockMultipartFile(name, name, "application/octet-stream", new byte[] {1, 2, 3});
+        return new InMemoryMultipartFile(
+                name, name, "application/octet-stream", new byte[] {1, 2, 3});
     }
 
     @Nested

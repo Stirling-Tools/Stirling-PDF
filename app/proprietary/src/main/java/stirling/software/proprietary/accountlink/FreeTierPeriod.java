@@ -2,8 +2,6 @@ package stirling.software.proprietary.accountlink;
 
 import java.time.LocalDateTime;
 
-import org.springframework.data.domain.Persistable;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -13,6 +11,8 @@ import jakarta.persistence.Transient;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import stirling.software.proprietary.data.Persistable;
 
 /**
  * Singleton row anchoring an unlinked instance's own monthly period. Written only by {@link

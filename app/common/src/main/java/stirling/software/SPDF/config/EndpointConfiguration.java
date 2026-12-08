@@ -6,10 +6,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.stereotype.Service;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -18,8 +18,9 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.LicenseServiceInterface;
 import stirling.software.common.service.LineArtConversionService;
 import stirling.software.common.service.PdfaLevelAServiceInterface;
+import stirling.software.common.util.Beans;
 
-@Service
+@ApplicationScoped
 @Slf4j
 public class EndpointConfiguration {
 
@@ -59,20 +60,21 @@ public class EndpointConfiguration {
     private Map<String, DisableReason> groupDisableReasons = new ConcurrentHashMap<>();
     private Map<String, Set<String>> endpointAlternatives = new ConcurrentHashMap<>();
     private final boolean runningProOrHigher;
-    @Autowired @Lazy private LicenseServiceInterface licenseService;
+    // Was @Autowired @Lazy: resolved per call so the core flavor (no licence service) still boots
+    @Inject Instance<LicenseServiceInterface> licenseServices;
     private final boolean pdfUaAvailable;
     private final boolean lineArtAvailable;
 
     public EndpointConfiguration(
             ApplicationProperties applicationProperties,
-            @Qualifier("runningProOrHigher") boolean runningProOrHigher,
-            @Autowired(required = false) PdfaLevelAServiceInterface pdfaLevelAService,
-            @Autowired(required = false) LineArtConversionService lineArtService) {
+            @Named("runningProOrHigher") boolean runningProOrHigher,
+            Instance<PdfaLevelAServiceInterface> pdfaLevelAService,
+            Instance<LineArtConversionService> lineArtService) {
         this.applicationProperties = applicationProperties;
         this.runningProOrHigher = runningProOrHigher;
         // The PDF/UA tagger ships in the proprietary module, and so do its endpoints.
-        this.pdfUaAvailable = pdfaLevelAService != null;
-        this.lineArtAvailable = lineArtService != null;
+        this.pdfUaAvailable = Beans.getIfAvailable(pdfaLevelAService) != null;
+        this.lineArtAvailable = Beans.getIfAvailable(lineArtService) != null;
         init();
         processEnvironmentConfigs();
     }
@@ -640,6 +642,7 @@ public class EndpointConfiguration {
     }
 
     private boolean hasPaidPlan() {
+        LicenseServiceInterface licenseService = Beans.getIfAvailable(licenseServices);
         return licenseService == null ? runningProOrHigher : licenseService.isRunningProOrHigher();
     }
 

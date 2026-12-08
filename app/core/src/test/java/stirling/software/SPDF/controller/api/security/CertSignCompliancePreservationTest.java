@@ -38,8 +38,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.mock.web.MockMultipartFile;
 import org.verapdf.gf.foundry.VeraGreenfieldFoundryProvider;
 import org.verapdf.pdfa.Foundries;
 import org.verapdf.pdfa.PDFAParser;
@@ -48,7 +46,9 @@ import org.verapdf.pdfa.flavours.PDFAFlavour;
 import org.verapdf.pdfa.results.TestAssertion;
 import org.verapdf.pdfa.results.ValidationResult;
 
+import stirling.software.common.io.ClassPathResource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.web.InMemoryMultipartFile;
 
 class CertSignCompliancePreservationTest {
 
@@ -112,11 +112,11 @@ class CertSignCompliancePreservationTest {
                 new CertSignController.CreateSignature(keystore, "password".toCharArray());
 
         CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
-        when(factory.load(any(org.springframework.web.multipart.MultipartFile.class)))
+        when(factory.load(any(stirling.software.common.web.MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(source));
 
-        MockMultipartFile input =
-                new MockMultipartFile("fileInput", "in.pdf", "application/pdf", source);
+        InMemoryMultipartFile input =
+                new InMemoryMultipartFile("fileInput", "in.pdf", "application/pdf", source);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         CertSignController.sign(
                 factory,

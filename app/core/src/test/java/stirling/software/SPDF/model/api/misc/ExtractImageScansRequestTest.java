@@ -5,8 +5,9 @@ import static org.assertj.core.api.Assertions.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 @DisplayName("ExtractImageScansRequest")
 class ExtractImageScansRequestTest {
@@ -37,7 +38,7 @@ class ExtractImageScansRequestTest {
         void allFieldsRoundTrip() {
             ExtractImageScansRequest req = new ExtractImageScansRequest();
             MultipartFile file =
-                    new MockMultipartFile("fileInput", "scan.png", "image/png", new byte[] {1});
+                    new InMemoryMultipartFile("fileInput", "scan.png", "image/png", new byte[] {1});
             req.setFileInput(file);
             req.setAngleThreshold(5);
             req.setTolerance(20);

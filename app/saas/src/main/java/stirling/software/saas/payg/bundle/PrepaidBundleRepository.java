@@ -3,15 +3,14 @@ package stirling.software.saas.payg.bundle;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
+import stirling.software.proprietary.data.JpaRepository;
+import stirling.software.proprietary.data.Lock;
+import stirling.software.proprietary.data.Query;
+import stirling.software.proprietary.data.Param;
 
 import jakarta.persistence.LockModeType;
 
-@Repository
+
 public interface PrepaidBundleRepository extends JpaRepository<PrepaidBundle, Long> {
 
     /**

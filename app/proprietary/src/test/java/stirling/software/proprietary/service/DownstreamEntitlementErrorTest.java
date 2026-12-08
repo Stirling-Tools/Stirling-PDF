@@ -6,9 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.client.HttpClientErrorException;
+
+import stirling.software.common.web.HttpClientErrorException;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
 
 class DownstreamEntitlementErrorTest {
 

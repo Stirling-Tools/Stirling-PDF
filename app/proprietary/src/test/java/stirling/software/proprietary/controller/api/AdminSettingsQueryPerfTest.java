@@ -12,18 +12,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.security.core.Authentication;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
 
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.common.security.Authentication;
 import stirling.software.proprietary.access.repository.ResourceGrantRepository;
 import stirling.software.proprietary.controller.api.AdminSettingsPerfHarness.Measure;
 import stirling.software.proprietary.model.Team;
@@ -34,17 +30,19 @@ import stirling.software.proprietary.security.model.dto.AdminUserSummary;
 import stirling.software.proprietary.security.repository.TeamMembershipRepository;
 import stirling.software.proprietary.security.repository.TeamRepository;
 import stirling.software.proprietary.security.service.TeamService;
+import stirling.software.proprietary.testsupport.forka.AsUser;
+import stirling.software.proprietary.testsupport.jpa.JpaTest;
 
 /** Admin roster issues a constant query count regardless of size (H2). */
-@DataJpaTest
+@JpaTest
 class AdminSettingsQueryPerfTest {
 
-    @Autowired private UserRepository userRepository;
-    @Autowired private SessionRepository sessionRepository;
-    @Autowired private TeamRepository teamRepository;
-    @Autowired private TeamMembershipRepository teamMembershipRepository;
-    @Autowired private ResourceGrantRepository resourceGrantRepository;
-    @Autowired private EntityManagerFactory emf;
+    @Inject private UserRepository userRepository;
+    @Inject private SessionRepository sessionRepository;
+    @Inject private TeamRepository teamRepository;
+    @Inject private TeamMembershipRepository teamMembershipRepository;
+    @Inject private ResourceGrantRepository resourceGrantRepository;
+    @Inject private EntityManagerFactory emf;
 
     @PersistenceContext private EntityManager em;
 
@@ -154,7 +152,7 @@ class AdminSettingsQueryPerfTest {
         Authentication auth = mock(Authentication.class);
         lenient().when(auth.getName()).thenReturn("admin");
         ProprietaryUIDataController.AdminSettingsData data =
-                controller.getAdminSettingsData(auth).getBody();
+                AsUser.as(auth, controller::getAdminSettingsData).getBody();
 
         Set<String> usernames =
                 data.getUsers().stream()
@@ -178,19 +176,4 @@ class AdminSettingsQueryPerfTest {
         assertTrue(adminSummary.isPortalAccess(), "admin should have portal access");
         assertEquals("admin@example.com", adminSummary.getEmail());
     }
-
-    @SpringBootConfiguration
-    @EntityScan(
-            basePackages = {
-                "stirling.software.proprietary.security.model",
-                "stirling.software.proprietary.model",
-                "stirling.software.proprietary.access.model"
-            })
-    @EnableJpaRepositories(
-            basePackages = {
-                "stirling.software.proprietary.security.database.repository",
-                "stirling.software.proprietary.security.repository",
-                "stirling.software.proprietary.access.repository"
-            })
-    static class TestApp {}
 }

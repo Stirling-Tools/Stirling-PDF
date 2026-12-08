@@ -4,9 +4,9 @@ import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
 
+import stirling.software.common.annotations.ConditionalOnProperty;
 import stirling.software.proprietary.mcp.McpCallContext;
 import stirling.software.proprietary.mcp.McpTool;
 import stirling.software.proprietary.mcp.McpToolAnnotations;
@@ -24,7 +24,7 @@ import tools.jackson.databind.node.ObjectNode;
  * Lets the user pick a file: ChatGPT's native picker form when offered, else the in-chat widget,
  * which uploads to stirling_upload so the bytes skip the model.
  */
-@Component
+@ApplicationScoped
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class StirlingSelectFileTool implements McpTool {
 

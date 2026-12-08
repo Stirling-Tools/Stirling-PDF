@@ -1,15 +1,15 @@
 package stirling.software.saas.payg.stripe;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.dao.DataAccessException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
+import stirling.software.proprietary.data.DataAccessException;
+import stirling.software.proprietary.data.JdbcTemplate;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -26,8 +26,8 @@ import lombok.extern.slf4j.Slf4j;
  * Stripe's hosted portal; this never writes.
  */
 @Slf4j
-@Repository
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 public class StripePaymentMethodDao {
 
     /** Card brand (e.g. "visa"), last 4 digits, and numeric expiry; any field may be null. */

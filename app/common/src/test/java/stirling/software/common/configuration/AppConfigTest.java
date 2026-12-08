@@ -11,25 +11,21 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.env.MockEnvironment;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.test.MapConfig;
 
 class AppConfigTest {
 
     private ApplicationProperties applicationProperties;
-    private MockEnvironment env;
+    private MapConfig env;
     private AppConfig appConfig;
 
     @BeforeEach
     void setUp() {
         applicationProperties = new ApplicationProperties();
-        env = new MockEnvironment();
-        appConfig = new AppConfig(env, applicationProperties);
-        ReflectionTestUtils.setField(appConfig, "contextPath", "/");
-        ReflectionTestUtils.setField(appConfig, "serverPort", "8080");
-        ReflectionTestUtils.setField(appConfig, "v2Enabled", true);
+        env = new MapConfig().with("v2", "true");
+        appConfig = new AppConfig(env.config(), applicationProperties, "/", "8080");
     }
 
     @Nested
@@ -54,7 +50,10 @@ class AppConfigTest {
         void constants() {
             assertThat(appConfig.appName()).isEqualTo("Stirling PDF");
             assertThat(appConfig.homeText()).isEqualTo("null");
-            assertThat(appConfig.contextPath("/ctx")).isEqualTo("/ctx");
+            assertThat(
+                            new AppConfig(env.config(), applicationProperties, "/ctx", "8080")
+                                    .contextPathBean())
+                    .isEqualTo("/ctx");
         }
 
         @Test
@@ -183,12 +182,17 @@ class AppConfigTest {
         @Test
         @DisplayName("typed config beans return live nested instances")
         void typedConfigBeans() {
-            assertThat(appConfig.security()).isSameAs(applicationProperties.getSecurity());
-            assertThat(appConfig.oAuth2())
+            // Section beans moved from AppConfig to ApplicationPropertiesProducer
+            ApplicationPropertiesProducer producer = new ApplicationPropertiesProducer();
+            assertThat(producer.security(applicationProperties))
+                    .isSameAs(applicationProperties.getSecurity());
+            assertThat(producer.oauth2(applicationProperties))
                     .isSameAs(applicationProperties.getSecurity().getOauth2());
-            assertThat(appConfig.premium()).isSameAs(applicationProperties.getPremium());
-            assertThat(appConfig.system()).isSameAs(applicationProperties.getSystem());
-            assertThat(appConfig.datasource())
+            assertThat(producer.premium(applicationProperties))
+                    .isSameAs(applicationProperties.getPremium());
+            assertThat(producer.system(applicationProperties))
+                    .isSameAs(applicationProperties.getSystem());
+            assertThat(producer.datasource(applicationProperties))
                     .isSameAs(applicationProperties.getSystem().getDatasource());
         }
     }
@@ -263,7 +267,7 @@ class AppConfigTest {
         @Test
         @DisplayName("machineType returns a Client-* variant when BROWSER_OPEN set")
         void machineTypeClient() {
-            env.setProperty("BROWSER_OPEN", "true");
+            env.set("BROWSER_OPEN", "true");
             assertThat(appConfig.determineMachineType()).startsWith("Client-");
         }
     }

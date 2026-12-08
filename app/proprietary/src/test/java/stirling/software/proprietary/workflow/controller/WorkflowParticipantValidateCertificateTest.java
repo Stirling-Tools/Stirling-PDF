@@ -3,9 +3,9 @@ package stirling.software.proprietary.workflow.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcRequestBuilders.multipart;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.jsonPath;
+import static stirling.software.proprietary.testsupport.forka.mvc.MockMvcResultMatchers.status;
 
 import java.util.Date;
 import java.util.Optional;
@@ -15,13 +15,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.enterprise.event.Event;
+
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvc;
+import stirling.software.proprietary.testsupport.forka.mvc.MockMvcBuilders;
 import stirling.software.proprietary.workflow.dto.CertificateInfo;
 import stirling.software.proprietary.workflow.model.WorkflowParticipant;
 import stirling.software.proprietary.workflow.repository.WorkflowParticipantRepository;
@@ -38,7 +39,7 @@ class WorkflowParticipantValidateCertificateTest {
     @Mock private WorkflowParticipantRepository participantRepository;
     @Mock private MetadataEncryptionService metadataEncryptionService;
     @Mock private CertificateSubmissionValidator certificateSubmissionValidator;
-    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private Event<Object> eventPublisher;
 
     private MockMvc mockMvc;
 
@@ -81,8 +82,8 @@ class WorkflowParticipantValidateCertificateTest {
         when(certificateSubmissionValidator.validateAndExtractInfo(any(), eq("P12"), eq("secret")))
                 .thenReturn(info);
 
-        MockMultipartFile certFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile certFile =
+                new InMemoryMultipartFile(
                         "p12File", "cert.p12", "application/octet-stream", DUMMY_CERT);
 
         mockMvc.perform(
@@ -109,8 +110,8 @@ class WorkflowParticipantValidateCertificateTest {
                                 HttpStatus.BAD_REQUEST,
                                 "Invalid certificate password or corrupt keystore file"));
 
-        MockMultipartFile certFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile certFile =
+                new InMemoryMultipartFile(
                         "p12File", "cert.p12", "application/octet-stream", DUMMY_CERT);
 
         mockMvc.perform(
@@ -147,8 +148,8 @@ class WorkflowParticipantValidateCertificateTest {
     void invalidToken_returns403() throws Exception {
         when(participantRepository.findByShareToken("bad-token")).thenReturn(Optional.empty());
 
-        MockMultipartFile certFile =
-                new MockMultipartFile(
+        InMemoryMultipartFile certFile =
+                new InMemoryMultipartFile(
                         "p12File", "cert.p12", "application/octet-stream", DUMMY_CERT);
 
         mockMvc.perform(

@@ -1,10 +1,10 @@
 package stirling.software.saas.service;
 
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,8 +17,8 @@ import stirling.software.saas.repository.SupabaseUserRepository;
  * CRUD over Supabase's {@code auth.users} mirror. Exists only under the saas profile because the
  * {@code auth} schema is Supabase-specific.
  */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class SupabaseUserService {
 

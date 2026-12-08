@@ -27,17 +27,17 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.ExtractImageScansRequest;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.ImageMemoryLimit;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.officeconvert.photosplit.PhotoSplitter;
 
 /** Unit tests for {@link ExtractImageScansController}; the in-process splitter is mocked. */
@@ -57,7 +57,7 @@ class ExtractImageScansControllerTest {
                         new TempFileManager(new TempFileRegistry(), properties));
     }
 
-    private ExtractImageScansRequest requestFor(MockMultipartFile file) {
+    private ExtractImageScansRequest requestFor(InMemoryMultipartFile file) {
         ExtractImageScansRequest request = new ExtractImageScansRequest();
         request.setFileInput(file);
         request.setAngleThreshold(5);
@@ -74,8 +74,8 @@ class ExtractImageScansControllerTest {
         return out.toByteArray();
     }
 
-    private static MockMultipartFile pngFile(String name) throws IOException {
-        return new MockMultipartFile("fileInput", name, MediaType.IMAGE_PNG_VALUE, png());
+    private static InMemoryMultipartFile pngFile(String name) throws IOException {
+        return new InMemoryMultipartFile("fileInput", name, MediaType.IMAGE_PNG_VALUE, png());
     }
 
     private static MockedStatic<PhotoSplitter> splitterWriting(int count) {
@@ -104,7 +104,7 @@ class ExtractImageScansControllerTest {
     @Test
     @DisplayName("throws when no photos are found")
     void noPhotos() throws Exception {
-        MockMultipartFile png = pngFile("scan.png");
+        InMemoryMultipartFile png = pngFile("scan.png");
         try (MockedStatic<PhotoSplitter> ignored = splitterWriting(0)) {
             assertThrows(
                     IllegalArgumentException.class,
@@ -115,7 +115,7 @@ class ExtractImageScansControllerTest {
     @Test
     @DisplayName("returns a single PNG when exactly one photo is found")
     void returnsSinglePng() throws Exception {
-        MockMultipartFile png = pngFile("scan.png");
+        InMemoryMultipartFile png = pngFile("scan.png");
         try (MockedStatic<PhotoSplitter> ignored = splitterWriting(1)) {
             ResponseEntity<Resource> response = controller.extractImageScans(requestFor(png));
 
@@ -130,7 +130,7 @@ class ExtractImageScansControllerTest {
     @Test
     @DisplayName("returns a zip with one PNG per photo when several are found")
     void returnsZipForMultiplePhotos() throws Exception {
-        MockMultipartFile png = pngFile("scan.png");
+        InMemoryMultipartFile png = pngFile("scan.png");
         try (MockedStatic<PhotoSplitter> ignored = splitterWriting(3)) {
             ResponseEntity<Resource> response = controller.extractImageScans(requestFor(png));
 
@@ -200,8 +200,8 @@ class ExtractImageScansControllerTest {
         out.writeInt(13);
         out.write(header.toByteArray());
         out.writeInt((int) crc.getValue());
-        MockMultipartFile file =
-                new MockMultipartFile(
+        InMemoryMultipartFile file =
+                new InMemoryMultipartFile(
                         "fileInput", "huge.png", MediaType.IMAGE_PNG_VALUE, png.toByteArray());
 
         IOException e =
@@ -213,7 +213,7 @@ class ExtractImageScansControllerTest {
     @Test
     @DisplayName("leaves no controller temp files behind after a no-photos failure")
     void cleansUpAfterFailure() throws Exception {
-        MockMultipartFile png = pngFile("scan.png");
+        InMemoryMultipartFile png = pngFile("scan.png");
         try (MockedStatic<PhotoSplitter> ignored = splitterWriting(0)) {
             assertThrows(
                     IllegalArgumentException.class,

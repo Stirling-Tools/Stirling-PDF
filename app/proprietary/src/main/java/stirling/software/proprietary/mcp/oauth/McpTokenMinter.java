@@ -9,9 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Conditional;
-import org.springframework.stereotype.Component;
-
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jose.jwk.JWKSet;
@@ -20,12 +17,15 @@ import com.nimbusds.jose.jwk.RSAKey;
 
 import io.jsonwebtoken.Jwts;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
+import stirling.software.common.annotations.Conditional;
 import stirling.software.proprietary.security.model.JwtVerificationKey;
 import stirling.software.proprietary.security.service.JwtService;
 import stirling.software.proprietary.security.service.KeyPersistenceServiceInterface;
 
 /** Signs MCP access tokens with the app's rotating RSA keys, so builtin mode needs no keys. */
-@Component
+@ApplicationScoped
 @Conditional(McpBuiltinModeCondition.class)
 public class McpTokenMinter {
 

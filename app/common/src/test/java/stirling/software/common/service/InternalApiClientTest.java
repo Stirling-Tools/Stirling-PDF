@@ -1,45 +1,55 @@
 package stirling.software.common.service;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.net.ConnectException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.*;
-import org.springframework.http.client.ClientHttpResponse;
-import org.springframework.mock.env.MockEnvironment;
-import org.springframework.mock.http.client.MockClientHttpRequest;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RequestCallback;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.ResponseExtractor;
-import org.springframework.web.client.RestTemplate;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
 
 import jakarta.servlet.ServletContext;
 
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.test.Instances;
+import stirling.software.common.test.MockEnvironment;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpHeaders;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.LinkedMultiValueMap;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultiValueMap;
+import stirling.software.common.web.ResponseEntity;
 
+/**
+ * Dispatches to a loopback JDK HttpServer on an ephemeral port instead of a mocked RestTemplate.
+ */
 @ExtendWith(MockitoExtension.class)
 class InternalApiClientTest {
 
@@ -47,180 +57,152 @@ class InternalApiClientTest {
     @Mock UserServiceInterface userService;
     @Mock TempFileManager tempFileManager;
 
+    @TempDir Path tempDir;
+
+    private HttpServer server;
+    private final Map<String, RecordedRequest> requests = new ConcurrentHashMap<>();
+    private volatile long responseDelayMs = 0;
+
     InternalApiClient client;
 
+    record RecordedRequest(com.sun.net.httpserver.Headers headers, String body) {}
+
     @BeforeEach
-    void setUp() {
+    void setUp() throws IOException {
         lenient().when(servletContext.getContextPath()).thenReturn("");
-        client = newClient();
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.setExecutor(Executors.newCachedThreadPool());
+        server.createContext("/", this::handle);
+        server.start();
+        client = newClient(server.getAddress().getPort(), new ApplicationProperties());
     }
 
-    /**
-     * Build a fresh client. Tests that use {@link org.mockito.Mockito#mockConstruction} to
-     * intercept {@link RestTemplate} must call this from inside their {@code mockConstruction}
-     * block, since the client now caches one RestTemplate per instance at construction time.
-     */
-    private InternalApiClient newClient() {
-        MockEnvironment environment = new MockEnvironment().withProperty("server.port", "8080");
-        ApplicationProperties applicationProperties = new ApplicationProperties();
+    @AfterEach
+    void tearDown() {
+        server.stop(0);
+    }
+
+    private void handle(HttpExchange exchange) throws IOException {
+        try (InputStream in = exchange.getRequestBody()) {
+            String body = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            requests.put(
+                    exchange.getRequestURI().getPath(),
+                    new RecordedRequest(exchange.getRequestHeaders(), body));
+        }
+        if (responseDelayMs > 0) {
+            try {
+                Thread.sleep(responseDelayMs);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        byte[] payload = "ok".getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders()
+                .add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"out.pdf\"");
+        exchange.getResponseHeaders().add("Content-Type", MediaType.APPLICATION_PDF_VALUE);
+        try {
+            exchange.sendResponseHeaders(200, payload.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(payload);
+            }
+        } catch (IOException ignored) {
+            // Client gave up (timeout test)
+        }
+    }
+
+    private InternalApiClient newClient(int port, ApplicationProperties applicationProperties) {
+        MockEnvironment environment =
+                new MockEnvironment().withProperty("quarkus.http.port", String.valueOf(port));
         return new InternalApiClient(
-                servletContext, userService, tempFileManager, environment, applicationProperties);
+                servletContext,
+                Instances.of(userService),
+                tempFileManager,
+                environment,
+                applicationProperties,
+                null);
+    }
+
+    private TempFile stubTempFile(Path path) throws IOException {
+        TempFile tempFile = mock(TempFile.class);
+        when(tempFile.getPath()).thenReturn(path);
+        lenient().when(tempFile.getFile()).thenReturn(path.toFile());
+        when(tempFileManager.createManagedTempFile("internal-api")).thenReturn(tempFile);
+        return tempFile;
     }
 
     @Test
     void postTagsRequestAsAutomation() throws Exception {
         // Every InternalApiClient.post() caller is a parent automation flow dispatching a child
-        // tool (pipeline executor, AI workflow, policy runner). Tagging the sub-step here means
-        // the saas PaygChargeInterceptor classifies it as BillingCategory.AUTOMATION regardless of
-        // the dispatched controller's @RequiresFeature — so an AI-OCR step inside a policy run
-        // bills as AUTOMATION, not AI. The header value is the literal string "true" because the
-        // interceptor compares case-insensitively-trimmed against that token.
+        // tool, so the saas PAYG interceptor must see the literal "true" automation marker.
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("fileInput", namedResource("input.pdf", "data"));
+        stubTempFile(tempDir.resolve("automation.tmp"));
 
-        Path tempPath = Files.createTempFile("internal-api-automation-test", ".tmp");
-        TempFile tempFile = mock(TempFile.class);
-        when(tempFile.getPath()).thenReturn(tempPath);
-        when(tempFile.getFile()).thenReturn(tempPath.toFile());
-        when(tempFileManager.createManagedTempFile("internal-api")).thenReturn(tempFile);
+        client.post("/api/v1/general/merge-pdfs", body);
 
-        HttpHeaders[] captured = {null};
-
-        try (var ignored =
-                mockConstruction(
-                        RestTemplate.class,
-                        (rt, ctx) -> {
-                            when(rt.httpEntityCallback(any(), eq(Resource.class)))
-                                    .thenAnswer(
-                                            inv -> {
-                                                HttpEntity<?> entity = inv.getArgument(0);
-                                                captured[0] = entity.getHeaders();
-                                                return (RequestCallback) req -> {};
-                                            });
-                            when(rt.execute(anyString(), eq(HttpMethod.POST), any(), any()))
-                                    .thenAnswer(inv -> fakeOkResponse(inv.getArgument(3)));
-                        })) {
-
-            InternalApiClient mockedClient = newClient();
-            mockedClient.post("/api/v1/general/merge-pdfs", body);
-
-            assertNotNull(captured[0]);
-            assertEquals(
-                    "true",
-                    captured[0].getFirst(InternalApiClient.AUTOMATION_HEADER),
-                    "Sub-step dispatch must carry the automation marker header");
-        } finally {
-            Files.deleteIfExists(tempPath);
-        }
+        RecordedRequest request = requests.get("/api/v1/general/merge-pdfs");
+        assertNotNull(request);
+        assertEquals(
+                "true",
+                request.headers().getFirst(InternalApiClient.AUTOMATION_HEADER),
+                "Sub-step dispatch must carry the automation marker header");
     }
 
     @Test
     void postDoesNotForceContentType() throws Exception {
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("fileInput", namedResource("input.pdf", "data"));
+        stubTempFile(tempDir.resolve("content-type.tmp"));
 
-        Path tempPath = Files.createTempFile("internal-api-test", ".tmp");
-        TempFile tempFile = mock(TempFile.class);
-        when(tempFile.getPath()).thenReturn(tempPath);
-        when(tempFile.getFile()).thenReturn(tempPath.toFile());
-        when(tempFileManager.createManagedTempFile("internal-api")).thenReturn(tempFile);
+        ResponseEntity<Resource> response = client.post("/api/v1/general/merge-pdfs", body);
 
-        HttpHeaders[] captured = {null};
-
-        try (var ignored =
-                mockConstruction(
-                        RestTemplate.class,
-                        (rt, ctx) -> {
-                            when(rt.httpEntityCallback(any(), eq(Resource.class)))
-                                    .thenAnswer(
-                                            inv -> {
-                                                HttpEntity<?> entity = inv.getArgument(0);
-                                                captured[0] = entity.getHeaders();
-                                                return (RequestCallback) req -> {};
-                                            });
-
-                            when(rt.execute(anyString(), eq(HttpMethod.POST), any(), any()))
-                                    .thenAnswer(inv -> fakeOkResponse(inv.getArgument(3)));
-                        })) {
-
-            // Reconstruct the client so its cached RestTemplate is the mocked one.
-            InternalApiClient mockedClient = newClient();
-            ResponseEntity<Resource> response =
-                    mockedClient.post("/api/v1/general/merge-pdfs", body);
-
-            assertNotNull(response);
-            assertEquals(HttpStatus.OK, response.getStatusCode());
-            assertNotNull(response.getBody());
-            assertNull(captured[0].getContentType(), "Content-Type should not be forced");
-        } finally {
-            Files.deleteIfExists(tempPath);
-        }
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals("out.pdf", response.getBody().getFilename());
+        // The body is encoded as a multipart form, never a forced fixed type such as JSON
+        String contentType =
+                requests.get("/api/v1/general/merge-pdfs").headers().getFirst("Content-Type");
+        assertTrue(contentType.startsWith("multipart/form-data"), contentType);
+        assertTrue(contentType.contains("boundary="), contentType);
     }
 
     @Test
     void postWrapsSocketTimeoutAsInternalApiTimeoutException() {
-        // Simulates the read-timeout case: RestTemplate wraps SocketTimeoutException in
-        // ResourceAccessException when the underlying socket times out. The client must repackage
-        // that into a typed timeout exception that carries the failing endpoint and the configured
-        // read timeout, so the workflow layer can surface a clean "tool didn't respond" message
-        // to the user.
+        // A hung tool must surface as a typed timeout carrying the endpoint and read timeout.
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("fileInput", namedResource("input.pdf", "data"));
+        ApplicationProperties properties = new ApplicationProperties();
+        properties.getInternalApi().setReadTimeoutSeconds(1);
+        InternalApiClient shortTimeoutClient = newClient(server.getAddress().getPort(), properties);
+        responseDelayMs = 3_000;
 
-        try (var ignored =
-                mockConstruction(
-                        RestTemplate.class,
-                        (rt, ctx) -> {
-                            when(rt.httpEntityCallback(any(), eq(Resource.class)))
-                                    .thenAnswer(inv -> (RequestCallback) req -> {});
-                            when(rt.execute(anyString(), eq(HttpMethod.POST), any(), any()))
-                                    .thenThrow(
-                                            new ResourceAccessException(
-                                                    "I/O error on POST request: Read timed out",
-                                                    new java.net.SocketTimeoutException(
-                                                            "Read timed out")));
-                        })) {
+        InternalApiTimeoutException thrown =
+                assertThrows(
+                        InternalApiTimeoutException.class,
+                        () -> shortTimeoutClient.post("/api/v1/general/merge-pdfs", body));
 
-            InternalApiClient mockedClient = newClient();
-            InternalApiTimeoutException thrown =
-                    assertThrows(
-                            InternalApiTimeoutException.class,
-                            () -> mockedClient.post("/api/v1/general/merge-pdfs", body));
-
-            assertEquals("/api/v1/general/merge-pdfs", thrown.getEndpointPath());
-            assertNotNull(thrown.getReadTimeout());
-            assertTrue(thrown.getMessage().contains("/api/v1/general/merge-pdfs"));
-        }
+        assertEquals("/api/v1/general/merge-pdfs", thrown.getEndpointPath());
+        assertNotNull(thrown.getReadTimeout());
+        assertTrue(thrown.getMessage().contains("/api/v1/general/merge-pdfs"));
     }
 
     @Test
-    void postRethrowsNonTimeoutResourceAccessExceptionAsIs() {
-        // ResourceAccessException covers more than just timeouts (e.g. connection refused, DNS
-        // failure). Only SocketTimeoutException-rooted failures are timeouts; everything else
-        // must propagate so the upstream generic handler can label it correctly instead of lying
-        // about a "tool didn't respond" timeout.
+    void postRethrowsNonTimeoutResourceAccessExceptionAsIs() throws Exception {
+        // Connection refused is not a timeout and must not be reported as "tool didn't respond".
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("fileInput", namedResource("input.pdf", "data"));
-
-        try (var ignored =
-                mockConstruction(
-                        RestTemplate.class,
-                        (rt, ctx) -> {
-                            when(rt.httpEntityCallback(any(), eq(Resource.class)))
-                                    .thenAnswer(inv -> (RequestCallback) req -> {});
-                            when(rt.execute(anyString(), eq(HttpMethod.POST), any(), any()))
-                                    .thenThrow(
-                                            new ResourceAccessException(
-                                                    "I/O error on POST request: Connection refused",
-                                                    new java.net.ConnectException(
-                                                            "Connection refused")));
-                        })) {
-
-            InternalApiClient mockedClient = newClient();
-            assertThrows(
-                    ResourceAccessException.class,
-                    () -> mockedClient.post("/api/v1/general/merge-pdfs", body));
+        int closedPort;
+        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            closedPort = socket.getLocalPort();
         }
+        InternalApiClient refusedClient = newClient(closedPort, new ApplicationProperties());
+
+        UncheckedIOException thrown =
+                assertThrows(
+                        UncheckedIOException.class,
+                        () -> refusedClient.post("/api/v1/general/merge-pdfs", body));
+        assertInstanceOf(ConnectException.class, thrown.getCause());
     }
 
     @Test
@@ -238,10 +220,7 @@ class InternalApiClientTest {
 
     @Test
     void postRejectsAiEndpointsOutsideToolsSubnamespace() {
-        // /api/v1/ai/orchestrate and other non-tool AI endpoints are not internally
-        // dispatchable. Only /api/v1/ai/tools/* and the general/misc/security/convert/filter
-        // namespaces are on the allowlist — letting a plan step re-enter /orchestrate would
-        // introduce recursion risk.
+        // Only /api/v1/ai/tools/* is dispatchable; re-entering /orchestrate risks recursion.
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         assertThrows(SecurityException.class, () -> client.post("/api/v1/ai/orchestrate", body));
     }
@@ -260,73 +239,33 @@ class InternalApiClientTest {
     @ValueSource(
             strings = {"/api/v1/convert/url/pdf", "/api/v1/ai/tools/create-pdf-from-html-agent"})
     void generatorsWithoutFilesAreSentAsMultipart(String endpoint) throws Exception {
-        RestTemplate template = (RestTemplate) ReflectionTestUtils.getField(client, "restTemplate");
-        MockRestServiceServer server = MockRestServiceServer.createServer(template);
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("urlInput", "https://example.com");
-        Path tempPath = Files.createTempFile("internal-api-generator-test", ".pdf");
-        TempFile tempFile = mock(TempFile.class);
-        when(tempFile.getPath()).thenReturn(tempPath);
-        when(tempFile.getFile()).thenReturn(tempPath.toFile());
-        when(tempFileManager.createManagedTempFile("internal-api")).thenReturn(tempFile);
+        stubTempFile(tempDir.resolve("generator.pdf"));
 
-        server.expect(
-                        org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo(
-                                "http://localhost:8080" + endpoint))
-                .andExpect(
-                        request -> {
-                            MediaType contentType = request.getHeaders().getContentType();
-                            assertNotNull(contentType);
-                            assertTrue(MediaType.MULTIPART_FORM_DATA.isCompatibleWith(contentType));
-                            assertNotNull(contentType.getParameter("boundary"));
-                            String encoded = ((MockClientHttpRequest) request).getBodyAsString();
-                            assertTrue(encoded.contains("name=\"urlInput\""));
-                            assertTrue(encoded.contains("https://example.com"));
-                        })
-                .andRespond(
-                        org.springframework.test.web.client.response.MockRestResponseCreators
-                                .withSuccess("pdf", MediaType.APPLICATION_PDF));
-        try {
-            assertEquals(HttpStatus.OK, client.post(endpoint, body).getStatusCode());
-            server.verify();
-        } finally {
-            Files.deleteIfExists(tempPath);
-        }
+        assertEquals(HttpStatus.OK, client.post(endpoint, body).getStatusCode());
+
+        RecordedRequest request = requests.get(endpoint);
+        assertNotNull(request);
+        MediaType contentType =
+                MediaType.parseMediaType(request.headers().getFirst("Content-Type"));
+        assertTrue(MediaType.MULTIPART_FORM_DATA.isCompatibleWith(contentType));
+        assertNotNull(contentType.getParameter("boundary"));
+        assertTrue(request.body().contains("name=\"urlInput\""));
+        assertTrue(request.body().contains("https://example.com"));
     }
 
     @Test
     void postAcceptsAiToolsSubnamespace() throws Exception {
-        // Agent tool paths like /api/v1/ai/tools/pdf-comment-agent are on the allowlist and
-        // should be dispatchable by the orchestrator's plan executor.
+        // Agent tool paths are on the allowlist and dispatchable by the plan executor.
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("fileInput", namedResource("input.pdf", "data"));
+        stubTempFile(tempDir.resolve("ai-tools.tmp"));
 
-        Path tempPath = Files.createTempFile("internal-api-ai-tools-test", ".tmp");
-        TempFile tempFile = mock(TempFile.class);
-        when(tempFile.getPath()).thenReturn(tempPath);
-        when(tempFile.getFile()).thenReturn(tempPath.toFile());
-        when(tempFileManager.createManagedTempFile("internal-api")).thenReturn(tempFile);
+        ResponseEntity<Resource> response = client.post("/api/v1/ai/tools/pdf-comment-agent", body);
 
-        try (var ignored =
-                mockConstruction(
-                        RestTemplate.class,
-                        (rt, ctx) -> {
-                            when(rt.httpEntityCallback(any(), eq(Resource.class)))
-                                    .thenReturn((RequestCallback) req -> {});
-                            when(rt.execute(anyString(), eq(HttpMethod.POST), any(), any()))
-                                    .thenAnswer(inv -> fakeOkResponse(inv.getArgument(3)));
-                        })) {
-
-            // Reconstruct the client so its cached RestTemplate is the mocked one.
-            InternalApiClient mockedClient = newClient();
-            ResponseEntity<Resource> response =
-                    mockedClient.post("/api/v1/ai/tools/pdf-comment-agent", body);
-
-            assertNotNull(response);
-            assertEquals(HttpStatus.OK, response.getStatusCode());
-        } finally {
-            Files.deleteIfExists(tempPath);
-        }
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
     }
 
     @Test
@@ -335,39 +274,14 @@ class InternalApiClientTest {
         // the caller has no handle to it.
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("fileInput", namedResource("input.pdf", "data"));
+        // Copying into a missing directory makes Files.copy fail mid-response
+        TempFile tempFile = stubTempFile(tempDir.resolve("missing-dir").resolve("out.tmp"));
 
-        Path tempPath = Files.createTempFile("internal-api-copy-fails-test", ".tmp");
-        TempFile tempFile = mock(TempFile.class);
-        when(tempFile.getPath()).thenReturn(tempPath);
-        when(tempFileManager.createManagedTempFile("internal-api")).thenReturn(tempFile);
+        assertThrows(
+                UncheckedIOException.class, () -> client.post("/api/v1/convert/pdf/word", body));
 
-        InputStream failing = mock(InputStream.class);
-        when(failing.transferTo(any())).thenThrow(new IOException("No space left on device"));
-        ClientHttpResponse response = mock(ClientHttpResponse.class);
-        when(response.getBody()).thenReturn(failing);
-
-        try (var ignored =
-                mockConstruction(
-                        RestTemplate.class,
-                        (rt, ctx) -> {
-                            when(rt.httpEntityCallback(any(), eq(Resource.class)))
-                                    .thenReturn((RequestCallback) req -> {});
-                            when(rt.execute(anyString(), eq(HttpMethod.POST), any(), any()))
-                                    .thenAnswer(
-                                            inv ->
-                                                    ((ResponseExtractor<?>) inv.getArgument(3))
-                                                            .extractData(response));
-                        })) {
-
-            InternalApiClient mockedClient = newClient();
-            assertThrows(
-                    UncheckedIOException.class,
-                    () -> mockedClient.post("/api/v1/convert/pdf/word", body));
-
-            verify(tempFile).close();
-        } finally {
-            Files.deleteIfExists(tempPath);
-        }
+        verify(tempFile).close();
+        assertFalse(Files.exists(tempDir.resolve("missing-dir")));
     }
 
     @Test
@@ -419,19 +333,5 @@ class InternalApiClientTest {
                 return filename;
             }
         };
-    }
-
-    /** Simulate a successful HTTP response through a RestTemplate ResponseExtractor. */
-    @SuppressWarnings("unchecked")
-    private static ResponseEntity<Resource> fakeOkResponse(Object extractorArg) throws Exception {
-        var extractor = (ResponseExtractor<ResponseEntity<Resource>>) extractorArg;
-        ClientHttpResponse response = mock(ClientHttpResponse.class);
-        when(response.getBody())
-                .thenReturn(new ByteArrayInputStream("ok".getBytes(StandardCharsets.UTF_8)));
-        HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"out.pdf\"");
-        when(response.getHeaders()).thenReturn(headers);
-        lenient().when(response.getStatusCode()).thenReturn(HttpStatus.OK);
-        return extractor.extractData(response);
     }
 }

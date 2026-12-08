@@ -5,12 +5,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
+import stirling.software.common.io.InputStreamResource;
 import stirling.software.common.model.api.misc.ReplaceAndInvert;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
 
 class ReplaceAndInvertColorStrategyTest {
 
@@ -34,7 +34,7 @@ class ReplaceAndInvertColorStrategyTest {
     void testConstructor() {
         // Arrange
         MultipartFile mockFile =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "file",
                         "test.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
@@ -59,7 +59,8 @@ class ReplaceAndInvertColorStrategyTest {
         // Arrange
         byte[] content = "test pdf content".getBytes();
         MultipartFile mockFile =
-                new MockMultipartFile("file", "test.pdf", MediaType.APPLICATION_PDF_VALUE, content);
+                new InMemoryMultipartFile(
+                        "file", "test.pdf", MediaType.APPLICATION_PDF_VALUE, content);
         ReplaceAndInvert replaceAndInvert = ReplaceAndInvert.CUSTOM_COLOR;
 
         ReplaceAndInvertColorStrategy strategy =
@@ -76,13 +77,13 @@ class ReplaceAndInvertColorStrategyTest {
     void testGettersAndSetters() {
         // Arrange
         MultipartFile mockFile1 =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "file1",
                         "test1.pdf",
                         MediaType.APPLICATION_PDF_VALUE,
                         "content1".getBytes());
         MultipartFile mockFile2 =
-                new MockMultipartFile(
+                new InMemoryMultipartFile(
                         "file2",
                         "test2.pdf",
                         MediaType.APPLICATION_PDF_VALUE,

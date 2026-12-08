@@ -10,40 +10,35 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.PartType;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestPath;
+import org.jboss.resteasy.reactive.RestQuery;
 
 import io.github.pixee.security.Filenames;
-import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import io.quarkus.arc.All;
+import io.smallrye.mutiny.Multi;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.sse.OutboundSseEvent;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.annotations.api.HiddenApi;
 import stirling.software.common.cluster.JobStore;
 import stirling.software.common.cluster.JobStoreEntry;
+import stirling.software.common.io.Resource;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.JobResponse;
 import stirling.software.common.model.tool.ToolDiagnostic;
@@ -52,6 +47,14 @@ import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.service.ToolChainValidator;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.RequestContextHolder;
+import stirling.software.common.web.ResponseEntity;
+import stirling.software.common.web.ResponseStatusException;
+import stirling.software.common.web.ServletRequestAttributes;
+import stirling.software.common.web.SseEmitter;
 import stirling.software.proprietary.audit.AuditContext;
 import stirling.software.proprietary.policy.asset.PolicyAssetCleaner;
 import stirling.software.proprietary.policy.asset.PolicyAssetResolver;
@@ -95,9 +98,10 @@ import stirling.software.proprietary.util.SecretMasker;
  * GET /run/{runId}} for status, download outputs via {@code GET /api/v1/general/files/{fileId}}.
  */
 @Slf4j
-@RestController
-@RequestMapping("/api/v1/policies")
-@Hidden
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/policies")
+@HiddenApi
 @RequiredArgsConstructor
 @Tag(name = "Policies", description = "Run tool pipelines on the backend")
 public class PolicyController {
@@ -116,7 +120,7 @@ public class PolicyController {
     private final PolicyAssetCleaner assetCleaner;
     private final PolicyAssetResolver assetResolver;
     private final ProcessedLedger processedLedger;
-    private final List<PolicyTrigger> policyTriggers;
+    @All private final List<PolicyTrigger> policyTriggers;
     private final ApplicationProperties applicationProperties;
     private final TempFileManager tempFileManager;
     private final JobOwnershipService jobOwnershipService;
@@ -124,7 +128,9 @@ public class PolicyController {
     private final JobStore jobStore;
     private final StepSecrets stepSecrets;
 
-    @PostMapping(value = "/run", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/run")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Run a tool pipeline",
             description =
@@ -134,10 +140,11 @@ public class PolicyController {
                             + " in order asynchronously and returns a run id. Poll the run status"
                             + " endpoint and download outputs via /api/v1/general/files/{id}.")
     public ResponseEntity<JobResponse<Void>> run(
-            @RequestPart("json") AdHocRunRequest request,
-            @RequestParam(value = "policyId", required = false) String policyId,
-            @Valid @ModelAttribute PolicyRunFiles files)
+            @RestForm("json") @PartType(MediaType.APPLICATION_JSON_VALUE) AdHocRunRequest request,
+            @RestForm String policyId,
+            @Valid @BeanParam PolicyRunFiles files)
             throws IOException {
+        files.getAssets();
         PipelineDefinition definition = withStoredStepSecrets(policyId, request.toDefinition());
         stampPolicyAudit(definition);
         requireRunnable(definition);
@@ -155,18 +162,23 @@ public class PolicyController {
         return ResponseEntity.accepted().body(new JobResponse<>(true, handle.runId(), null));
     }
 
-    @PostMapping(value = "/run/stream", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/run/stream")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Run a tool pipeline with live progress",
             description =
                     "Same as /run, but returns Server-Sent Events: a 'step' event as each step"
                             + " starts and completes, then a terminal 'completed', 'failed',"
                             + " 'cancelled', or 'waiting' event carrying the final run view.")
-    public SseEmitter runStream(
-            @RequestPart("json") AdHocRunRequest request,
-            @RequestParam(value = "policyId", required = false) String policyId,
-            @Valid @ModelAttribute PolicyRunFiles files)
+    @jakarta.ws.rs.Produces(jakarta.ws.rs.core.MediaType.SERVER_SENT_EVENTS)
+    @io.smallrye.common.annotation.Blocking
+    public Multi<OutboundSseEvent> runStream(
+            @RestForm("json") @PartType(MediaType.APPLICATION_JSON_VALUE) AdHocRunRequest request,
+            @RestForm String policyId,
+            @Valid @BeanParam PolicyRunFiles files)
             throws IOException {
+        files.getAssets();
         PipelineDefinition definition = withStoredStepSecrets(policyId, request.toDefinition());
         stampPolicyAudit(definition);
         requireRunnable(definition);
@@ -201,14 +213,15 @@ public class PolicyController {
                             }
                             emitter.complete();
                         });
-        return emitter;
+        return emitter.toMulti();
     }
 
-    @GetMapping("/run/{runId}")
+    @GET
+    @Path("/run/{runId}")
     @Operation(
             summary = "Get pipeline run status",
             description = "Returns the current status, step cursor, and output files of a run.")
-    public ResponseEntity<PolicyRunView> status(@PathVariable String runId) {
+    public ResponseEntity<PolicyRunView> status(@RestPath String runId) {
         if (!ownedByCurrentUser(runId)) {
             return ResponseEntity.notFound().build();
         }
@@ -226,7 +239,8 @@ public class PolicyController {
         return ResponseEntity.notFound().build();
     }
 
-    @GetMapping("/runs")
+    @GET
+    @Path("/runs")
     @Operation(
             summary = "List the caller's stored-policy runs",
             description =
@@ -238,8 +252,7 @@ public class PolicyController {
                             + " started before a refresh/crash is rediscovered and its outputs"
                             + " collected, rather than orphaned on the backend. Ad-hoc runs (no"
                             + " policy id) are excluded.")
-    public List<PolicyRunView> listRuns(
-            @RequestParam(name = "policyId", required = false) String policyId) {
+    public List<PolicyRunView> listRuns(@RestQuery String policyId) {
         // Local runs first (they carry live step state); keyed by runId to dedupe shared entries.
         Map<String, PolicyRunView> byRunId = new LinkedHashMap<>();
         runRegistry.all().stream()
@@ -280,7 +293,9 @@ public class PolicyController {
 
     // --- Policy management ---
 
-    @PostMapping(value = "/validate", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Path("/validate")
+    @Consumes(MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Check whether a chain of steps can run",
             description =
@@ -289,21 +304,21 @@ public class PolicyController {
                             + " chain whose steps cannot run; this answers the same question up"
                             + " front, and also returns the warnings and fan-out notes that saving"
                             + " does not.")
-    public PipelineValidation.Response validateChain(
-            @RequestBody PipelineValidation.Request request) {
+    public PipelineValidation.Response validateChain(PipelineValidation.Request request) {
         List<ToolDiagnostic> diagnostics =
                 policyValidator.diagnoseChain(request.steps(), request.sourceFormat());
         return new PipelineValidation.Response(
                 !ToolChainValidator.hasErrors(diagnostics), diagnostics);
     }
 
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Create or update a policy",
             description =
                     "Stores a policy (trigger config + steps + output + metadata). A blank id is"
                             + " assigned; returns the stored policy with its id.")
-    public ResponseEntity<Policy> savePolicy(@RequestBody Policy policy) {
+    public ResponseEntity<Policy> savePolicy(Policy policy) {
         requirePolicyEditingAllowed();
         Policy owned =
                 ClassificationStepPlanner.ensureClassificationFirst(
@@ -330,7 +345,8 @@ public class PolicyController {
         return ResponseEntity.ok(withMaskedSecrets(saved));
     }
 
-    @PutMapping("/order")
+    @PUT
+    @Path("/order")
     @Operation(
             summary = "Set the team's policy run order",
             description =
@@ -338,7 +354,7 @@ public class PolicyController {
                             + " policy ids (position → order). The per-trigger order shown in the UI"
                             + " is this one sequence filtered by trigger. Team-leader/admin only;"
                             + " ids outside the caller's team are ignored.")
-    public ResponseEntity<Void> reorderPolicies(@RequestBody List<String> orderedPolicyIds) {
+    public ResponseEntity<Void> reorderPolicies(List<String> orderedPolicyIds) {
         requirePolicyEditingAllowed();
         policyStore.reorder(policyAccessGuard.teamForNewPolicy(), orderedPolicyIds);
         return ResponseEntity.noContent().build();
@@ -548,7 +564,7 @@ public class PolicyController {
                 || policyManagementAuthority.canEditPolicies();
     }
 
-    @GetMapping
+    @GET
     @Operation(
             summary = "List policies",
             description =
@@ -561,7 +577,8 @@ public class PolicyController {
                 .toList();
     }
 
-    @GetMapping("/overview")
+    @GET
+    @Path("/overview")
     @Operation(
             summary = "Pipelines overview",
             description =
@@ -572,7 +589,8 @@ public class PolicyController {
         return policyOverviewService.overview();
     }
 
-    @GetMapping("/triggers")
+    @GET
+    @Path("/triggers")
     @Operation(
             summary = "List available triggers",
             description =
@@ -586,7 +604,8 @@ public class PolicyController {
                 .toList();
     }
 
-    @GetMapping("/permissions")
+    @GET
+    @Path("/permissions")
     @Operation(
             summary = "The caller's policy-management permissions",
             description =
@@ -605,14 +624,15 @@ public class PolicyController {
         return policyStore.get(policyId).filter(this::accessiblePolicySurface);
     }
 
-    @GetMapping("/{policyId}")
+    @GET
+    @Path("/{policyId}")
     @Operation(
             summary = "Get a policy by id",
             description =
                     "Secret-bearing output options and step passwords are returned as a"
                             + " redaction sentinel, never their stored values; an edit that sends"
                             + " the sentinel back keeps them.")
-    public ResponseEntity<Policy> getPolicy(@PathVariable String policyId) {
+    public ResponseEntity<Policy> getPolicy(@RestPath String policyId) {
         return policyStore
                 .get(policyId)
                 .filter(this::accessiblePolicySurface)
@@ -621,9 +641,10 @@ public class PolicyController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @DeleteMapping("/{policyId}")
+    @DELETE
+    @Path("/{policyId}")
     @Operation(summary = "Delete a policy by id")
-    public ResponseEntity<Void> deletePolicy(@PathVariable String policyId) {
+    public ResponseEntity<Void> deletePolicy(@RestPath String policyId) {
         requirePolicyEditingAllowed();
         // Scope to the caller's team: a policy in another team reads as not-found.
         Policy policy =
@@ -642,14 +663,15 @@ public class PolicyController {
         return ResponseEntity.notFound().build();
     }
 
-    @DeleteMapping("/{policyId}/processed-history")
+    @DELETE
+    @Path("/{policyId}/processed-history")
     @Operation(
             summary = "Clear a policy's processed-file history",
             description =
                     "Forgets which source files this policy has already processed, so its next"
                             + " sweep reprocesses everything currently in its sources. Does not"
                             + " touch the files themselves.")
-    public ResponseEntity<Void> clearProcessedHistory(@PathVariable String policyId) {
+    public ResponseEntity<Void> clearProcessedHistory(@RestPath String policyId) {
         requirePolicyEditingAllowed();
         // Scope to the caller's team: a policy in another team reads as not-found.
         boolean accessible =
@@ -661,7 +683,9 @@ public class PolicyController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping(value = "/{policyId}/run", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @POST
+    @Path("/{policyId}/run")
+    @Consumes(MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Run a stored policy",
             description =
@@ -673,8 +697,8 @@ public class PolicyController {
                             + " own opaque 'fileId', which is recorded against any failure so the"
                             + " caller can resolve it back to that document. Returns a run id.")
     public ResponseEntity<JobResponse<Void>> runStoredPolicy(
-            @PathVariable String policyId, @Valid @ModelAttribute PolicyRunFiles files)
-            throws IOException {
+            @RestPath String policyId, @Valid @BeanParam PolicyRunFiles files) throws IOException {
+        files.getAssets();
         Policy policy =
                 policyStore
                         .get(policyId)
@@ -704,7 +728,8 @@ public class PolicyController {
         return ResponseEntity.accepted().body(new JobResponse<>(true, runId, null));
     }
 
-    @PostMapping("/{policyId}/trigger")
+    @POST
+    @Path("/{policyId}/trigger")
     @Operation(
             summary = "Run a stored policy against its sources",
             description =
@@ -714,7 +739,7 @@ public class PolicyController {
                             + " plus what the sweep skipped - already-processed, parked-by-failure,"
                             + " and in-flight counts - so an empty result explains itself. Requires"
                             + " the policy-management role.")
-    public ResponseEntity<SweepOutcome> trigger(@PathVariable String policyId) {
+    public ResponseEntity<SweepOutcome> trigger(@RestPath String policyId) {
         requirePolicySweepAllowed();
         Policy policy =
                 policyStore

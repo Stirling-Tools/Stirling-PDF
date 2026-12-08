@@ -1,20 +1,22 @@
 package stirling.software.saas.accountlink;
 
+import stirling.software.proprietary.data.ReadOnlyTransactional;
+
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.saas.repository.SaasTeamExtensionsRepository;
 
 /** Fleet capacity uses each active deployment's last report, including offline deployments. */
-@Service
-@Profile("saas")
+@ApplicationScoped
+@IfBuildProperty(name = "stirling.flavor", stringValue = "saas")
 @RequiredArgsConstructor
 public class FleetSeatService {
     private final LinkedInstanceRepository instances;
@@ -31,7 +33,7 @@ public class FleetSeatService {
     }
 
     /** For an authenticated active deployment, excludes the required cloud owner from usage. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Integer allowance(Long teamId, Long instanceId) {
         return teams.findByTeamId(teamId)
                 .map(
@@ -56,7 +58,7 @@ public class FleetSeatService {
             int cloudUsers, int excludedOwners, List<DeploymentSeats> deployments) {}
 
     /** Returns the team's active seat sources, or null when its capacity record is unavailable. */
-    @Transactional(readOnly = true)
+    @ReadOnlyTransactional
     public Breakdown breakdown(Long teamId) {
         var deployments =
                 instances.findByTeamIdOrderByCreatedAtDesc(teamId).stream()

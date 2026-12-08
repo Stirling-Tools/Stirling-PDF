@@ -13,22 +13,22 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import stirling.software.SPDF.testutil.FakeHttpSession;
+import stirling.software.SPDF.testutil.ReflectionTestUtils;
 import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.JobStore;
+import stirling.software.common.io.InputStreamResource;
 import stirling.software.common.model.job.JobResult;
 import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.service.JobQueue;
 import stirling.software.common.service.TaskManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.ResponseEntity;
 
 class JobControllerTest {
 
@@ -46,7 +46,7 @@ class JobControllerTest {
 
     @Mock private JobStore jobStore;
 
-    private MockHttpSession session;
+    private FakeHttpSession session;
 
     @InjectMocks private JobController controller;
 
@@ -55,7 +55,7 @@ class JobControllerTest {
         MockitoAnnotations.openMocks(this);
 
         // Setup mock session for tests
-        session = new MockHttpSession();
+        session = new FakeHttpSession();
         when(request.getSession()).thenReturn(session);
     }
 

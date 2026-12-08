@@ -11,11 +11,9 @@ import java.util.regex.Pattern;
 
 import org.apache.commons.io.FilenameUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -24,6 +22,10 @@ import stirling.software.common.model.api.comments.StickyNoteSpec;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfAnnotationService;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.util.Beans;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseStatusException;
 import stirling.software.proprietary.model.api.ai.comments.PdfCommentEngineRequest;
 import stirling.software.proprietary.model.api.ai.comments.PdfCommentEngineResponse;
 import stirling.software.proprietary.model.api.ai.comments.PdfCommentInstruction;
@@ -51,7 +53,7 @@ import tools.jackson.databind.ObjectMapper;
  * engine round-trip.
  */
 @Slf4j
-@Service
+@ApplicationScoped
 public class PdfCommentAgentOrchestrator {
 
     private static final String GENERATE_PATH = "/api/v1/ai/pdf-comment-agent/generate";
@@ -91,13 +93,13 @@ public class PdfCommentAgentOrchestrator {
             CustomPDFDocumentFactory pdfDocumentFactory,
             ObjectMapper objectMapper,
             PdfAnnotationService pdfAnnotationService,
-            @Autowired(required = false) UserServiceInterface userService) {
+            Instance<UserServiceInterface> userService) {
         this.aiEngineClient = aiEngineClient;
         this.pdfTextChunkExtractor = pdfTextChunkExtractor;
         this.pdfDocumentFactory = pdfDocumentFactory;
         this.objectMapper = objectMapper;
         this.pdfAnnotationService = pdfAnnotationService;
-        this.userService = userService;
+        this.userService = Beans.getIfAvailable(userService);
     }
 
     private String currentUserId() {

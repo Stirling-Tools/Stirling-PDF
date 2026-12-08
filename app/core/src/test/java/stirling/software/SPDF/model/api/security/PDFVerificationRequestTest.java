@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.*;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
+
+import stirling.software.common.web.InMemoryMultipartFile;
 
 // Zero-field subclass of PDFFile - exercised via inherited state.
 @DisplayName("PDFVerificationRequest")
@@ -15,7 +16,7 @@ class PDFVerificationRequestTest {
     void roundTrip() {
         PDFVerificationRequest req = new PDFVerificationRequest();
         req.setFileId("file-7");
-        req.setFileInput(new MockMultipartFile("f", new byte[] {1}));
+        req.setFileInput(new InMemoryMultipartFile("f", new byte[] {1}));
 
         assertThat(req.getFileId()).isEqualTo("file-7");
         assertThat(req.getFileInput()).isNotNull();

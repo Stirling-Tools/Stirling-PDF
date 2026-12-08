@@ -13,8 +13,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -25,7 +25,7 @@ import stirling.software.proprietary.policy.remote.CloudHttp;
 import tools.jackson.databind.JsonNode;
 
 @Slf4j
-@Component
+@ApplicationScoped
 public class ConnectedDriveWriter {
 
     private static final long SIMPLE_UPLOAD_LIMIT = GraphDriveClient.SIMPLE_UPLOAD_LIMIT;
@@ -38,7 +38,7 @@ public class ConnectedDriveWriter {
     private final ConnectedAccountService accounts;
     private final HttpClient http;
 
-    @Autowired
+    @Inject
     public ConnectedDriveWriter(GraphEndpoints endpoints, ConnectedAccountService accounts) {
         this(endpoints, accounts, CloudHttp.newClient());
     }

@@ -4,17 +4,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
 
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.common.annotations.api.TeamApi;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.ResponseEntity;
 import stirling.software.proprietary.access.model.PrincipalType;
 import stirling.software.proprietary.access.repository.ResourceGrantRepository;
 import stirling.software.proprietary.integration.repository.IntegrationConfigRepository;
@@ -26,7 +29,34 @@ import stirling.software.proprietary.security.repository.TeamRepository;
 import stirling.software.proprietary.security.service.TeamMembershipService;
 import stirling.software.proprietary.security.service.TeamService;
 
-@TeamApi
+@stirling.software.common.annotations.HttpEndpoint
+@stirling.software.common.web.FormOrQueryParams
+@Path("/api/v1/team")
+@Tag(
+        name = "Team",
+        description =
+                """
+                Team management and collaboration services for organized document processing workflows.
+
+                This endpoint group enables organizations to structure collaborative document processing
+                activities through team-based organization and resource management.
+
+                Common use cases:
+                • Department-based processing, project collaboration, and cross-functional coordination
+                • Client-specific team isolation, temporary project teams, and training coordination
+                • Compliance team coordination for regulatory processing
+
+                Business applications:
+                • Matrix organization support, client service delivery, and cost center allocation
+                • Scalable collaboration, knowledge management, and team-based quality assurance
+
+                Operational scenarios:
+                • Large-scale processing coordination and temporary team formation
+                • M&A integration, remote collaboration, and knowledge transfer management
+
+                Target users: Team leaders, project managers, and organizations requiring structured
+                collaborative environments for document processing activities.
+                """)
 @Slf4j
 @RequiredArgsConstructor
 @PremiumEndpoint
@@ -38,9 +68,10 @@ public class TeamController {
     private final IntegrationConfigRepository integrationConfigRepository;
     private final TeamMembershipService teamMembershipService;
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/create")
-    public ResponseEntity<?> createTeam(@RequestParam("name") String name) {
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/create")
+    public ResponseEntity<?> createTeam(@NotNull @RestForm String name) {
         if (name == null || name.isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("error", "Team name is required."));
@@ -56,11 +87,12 @@ public class TeamController {
         return ResponseEntity.ok(Map.of("message", "Team created successfully"));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/rename")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/rename")
     @Transactional
     public ResponseEntity<?> renameTeam(
-            @RequestParam("teamId") Long teamId, @RequestParam("newName") String newName) {
+            @NotNull @RestForm Long teamId, @NotNull @RestForm String newName) {
         if (newName == null || newName.isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("error", "Team name is required."));
@@ -108,10 +140,11 @@ public class TeamController {
         return ResponseEntity.ok(Map.of("message", "Team renamed successfully"));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/delete")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/delete")
     @Transactional
-    public ResponseEntity<?> deleteTeam(@RequestParam("teamId") Long teamId) {
+    public ResponseEntity<?> deleteTeam(@NotNull @RestForm Long teamId) {
         Optional<Team> teamOpt = teamRepository.findById(teamId);
         if (teamOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -150,19 +183,21 @@ public class TeamController {
         return ResponseEntity.ok(Map.of("message", "Team deleted successfully"));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/setOwner")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/setOwner")
     @Transactional
     public ResponseEntity<?> setTeamOwner(
-            @RequestParam("teamId") Long teamId, @RequestParam("userId") Long userId) {
+            @NotNull @RestForm Long teamId, @NotNull @RestForm Long userId) {
         return mutateOwner(teamId, userId, true);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/removeOwner")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/removeOwner")
     @Transactional
     public ResponseEntity<?> removeTeamOwner(
-            @RequestParam("teamId") Long teamId, @RequestParam("userId") Long userId) {
+            @NotNull @RestForm Long teamId, @NotNull @RestForm Long userId) {
         return mutateOwner(teamId, userId, false);
     }
 
@@ -201,11 +236,12 @@ public class TeamController {
         return ResponseEntity.ok(Map.of("message", "Team owner removed successfully"));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/addUser")
+    @RolesAllowed({"ROLE_ADMIN"})
+    @POST
+    @Path("/addUser")
     @Transactional
     public ResponseEntity<?> addUserToTeam(
-            @RequestParam("teamId") Long teamId, @RequestParam("userId") Long userId) {
+            @NotNull @RestForm Long teamId, @NotNull @RestForm Long userId) {
 
         // Find the team
         Optional<Team> teamOpt = teamRepository.findById(teamId);

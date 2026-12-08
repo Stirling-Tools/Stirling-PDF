@@ -9,8 +9,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MultipartFile;
 
 import stirling.software.saas.payg.charge.ChargeOutcome.Disposition;
 import stirling.software.saas.payg.model.BillingCategory;
@@ -134,7 +134,7 @@ class ChargeRecordsTest {
     class JobInputTests {
 
         private final MultipartFile file =
-                new MockMultipartFile("file", "in.pdf", "application/pdf", new byte[] {1, 2, 3});
+                new InMemoryMultipartFile("file", "in.pdf", "application/pdf", new byte[] {1, 2, 3});
         private final Path path = Path.of("in.pdf");
 
         @Test

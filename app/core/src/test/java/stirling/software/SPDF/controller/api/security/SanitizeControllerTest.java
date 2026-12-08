@@ -35,18 +35,18 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.security.SanitizePdfRequest;
+import stirling.software.common.io.ByteArrayResource;
+import stirling.software.common.io.Resource;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.web.HttpStatus;
+import stirling.software.common.web.InMemoryMultipartFile;
+import stirling.software.common.web.MediaType;
+import stirling.software.common.web.MultipartFile;
+import stirling.software.common.web.ResponseEntity;
 
 @DisplayName("SanitizeController Tests")
 @ExtendWith(MockitoExtension.class)
@@ -156,8 +156,8 @@ class SanitizeControllerTest {
         @DisplayName("Should remove JavaScript from PDF")
         void testRemoveJavaScript() throws Exception {
             byte[] jsBytes = createPdfWithJavaScript();
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, jsBytes);
 
             SanitizePdfRequest request = new SanitizePdfRequest();
@@ -181,8 +181,8 @@ class SanitizeControllerTest {
         @Test
         @DisplayName("Should not remove JavaScript when flag is false")
         void testSkipJavaScriptRemoval() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -213,8 +213,8 @@ class SanitizeControllerTest {
         @DisplayName("Should remove links from PDF")
         void testRemoveLinks() throws Exception {
             byte[] linkBytes = createPdfWithLinks();
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, linkBytes);
 
             SanitizePdfRequest request = new SanitizePdfRequest();
@@ -243,8 +243,8 @@ class SanitizeControllerTest {
         @DisplayName("Should remove document info metadata")
         void testRemoveMetadata() throws Exception {
             byte[] metaBytes = createPdfWithMetadata();
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, metaBytes);
 
             SanitizePdfRequest request = new SanitizePdfRequest();
@@ -266,8 +266,8 @@ class SanitizeControllerTest {
         @Test
         @DisplayName("Should remove XMP metadata")
         void testRemoveXMPMetadata() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -297,8 +297,8 @@ class SanitizeControllerTest {
         @Test
         @DisplayName("Should remove fonts from PDF")
         void testRemoveFonts() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -329,8 +329,8 @@ class SanitizeControllerTest {
         @DisplayName("Should apply all sanitization options at once")
         void testAllOptionsEnabled() throws Exception {
             byte[] jsBytes = createPdfWithJavaScript();
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, jsBytes);
 
             SanitizePdfRequest request = new SanitizePdfRequest();
@@ -353,8 +353,8 @@ class SanitizeControllerTest {
         @Test
         @DisplayName("Should handle all options disabled")
         void testAllOptionsDisabled() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -379,8 +379,8 @@ class SanitizeControllerTest {
         @Test
         @DisplayName("Should handle null boolean flags (treated as false)")
         void testNullFlags() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -405,8 +405,8 @@ class SanitizeControllerTest {
         @Test
         @DisplayName("Should remove embedded files from PDF")
         void testRemoveEmbeddedFiles() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "test.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
@@ -431,8 +431,8 @@ class SanitizeControllerTest {
         @Test
         @DisplayName("Should produce valid PDF with filename suffix")
         void testOutputFilename() throws Exception {
-            MockMultipartFile pdfFile =
-                    new MockMultipartFile(
+            InMemoryMultipartFile pdfFile =
+                    new InMemoryMultipartFile(
                             "fileInput",
                             "document.pdf",
                             MediaType.APPLICATION_PDF_VALUE,
