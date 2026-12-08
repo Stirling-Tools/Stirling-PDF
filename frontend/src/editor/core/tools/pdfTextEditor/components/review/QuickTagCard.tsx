@@ -6,15 +6,19 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { Switch, Textarea } from "@mantine/core";
+import { Textarea } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Button } from "@editor/ui/Button";
+import { Checkbox } from "@editor/ui/Checkbox";
 import { Icon } from "@editor/ui/Icon";
 import {
+  DESCRIBABLE_TYPES,
   isDescribableType,
   TEXT_BLOCK_TYPES,
+  type DescribableType,
 } from "@editor/tools/pdfTextEditor/model/PageStructure";
+import { LanguagePicker } from "@editor/tools/pdfTextEditor/components/inspector/LanguagePicker";
 import { FURNITURE } from "@editor/tools/pdfTextEditor/model/artifactKind";
 import type { Controller } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
 import {
@@ -22,7 +26,11 @@ import {
   typeName,
 } from "@editor/tools/pdfTextEditor/components/inspector/TextAccessibilitySection";
 import type { ReviewProgress } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityProgress";
-import type { TextDescriptionControl } from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
+import type {
+  InnerTagsControl,
+  TextDescriptionControl,
+  TextLanguageControl,
+} from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
 import { selectReviewItem } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityProgress";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import {
@@ -32,6 +40,7 @@ import {
 import {
   canBeArtifact,
   canTypeText,
+  type TextTag,
   type TextTagChoice,
 } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 import {
@@ -48,7 +57,9 @@ import {
   reviewItemElement,
 } from "@editor/tools/pdfTextEditor/util/reviewCardScroll";
 import type { ReviewItem } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
+import type { AnnotationAccessibility } from "@editor/tools/pdfTextEditor/util/annotationAccessibility";
 import { ReviewStepper } from "@editor/tools/pdfTextEditor/components/review/ReviewStepper";
+import { TableQuestion } from "@editor/tools/pdfTextEditor/components/review/TableQuestion";
 import { PAGES_PAST_INSET_ATTR } from "@editor/components/viewer/usePagesPastInset";
 import "@editor/tools/pdfTextEditor/components/review/review.css";
 
@@ -92,8 +103,8 @@ export function QuickTagCard({ store, controller, review }: Props) {
   const advance = () => {
     const doc = store.document;
     if (!doc) return;
-    const { runIds, imageIds } = store.selection.value;
-    const selected = new Set([...runIds, ...imageIds]);
+    const { runIds, imageIds, annotationId } = store.selection.value;
+    const selected = new Set([...runIds, ...imageIds, annotationId]);
     const fresh = reviewItems(doc, store.getState().pages);
     const last = [...fresh].reverse().find((i) => selected.has(i.id));
     if (!last) return;
@@ -117,8 +128,13 @@ export function QuickTagCard({ store, controller, review }: Props) {
   const asksText = (item?.kind === "text" || multiText) && tag !== null;
   const typed = tag ? canTypeText(tag) : false;
   const artifactable = tag ? canBeArtifact(tag) : false;
+  const inTaggedTable = controller.table?.kind === "tagged";
   const imageA11y =
     item?.kind === "image" ? controller.imageAccessibility : null;
+  const annotationA11y = editableAnnotation(
+    item,
+    controller.annotationAccessibility,
+  );
   const toggleImageDecorative = () => {
     if (!imageA11y) return;
     const decorative = imageA11y.kind === "decorative";
@@ -126,21 +142,14 @@ export function QuickTagCard({ store, controller, review }: Props) {
     if (!decorative) afterTag();
   };
   useTagKeys(
-    asksText
-      ? {
-          choices: QUICK_TYPES,
-          pick: typed ? applyText : null,
-          decorative: artifactable ? () => applyText({ artifact: null }) : null,
-        }
-      : imageA11y
-        ? {
-            choices: [],
-            pick: null,
-            decorative: canToggleDecorative(imageA11y)
-              ? toggleImageDecorative
-              : null,
-          }
-        : null,
+    tagKeyBinding({
+      asksText,
+      typed,
+      artifactable,
+      applyText,
+      imageA11y,
+      toggleImageDecorative,
+    }),
   );
 
   if (!frame || top === null) return null;
@@ -168,59 +177,21 @@ export function QuickTagCard({ store, controller, review }: Props) {
     >
       <ReviewStepper review={review} />
 
-      {item ? (
-        <header className="review-card__head">
-          <span
-            className={`review-card__status review-card__status--${item.status}`}
-          >
-            {item.status === "done"
-              ? t("pdfTextEditor.review.card.done", "Tagged")
-              : t("pdfTextEditor.review.card.todo", "Needs attention")}
-          </span>
-        </header>
-      ) : multiText ? (
-        <header className="review-card__head">
-          <span className="review-card__status">
-            {t("pdfTextEditor.review.card.selectedCount", {
-              count: controller.selectionCount,
-              defaultValue_one: "{{count}} block selected",
-              defaultValue_other: "{{count}} blocks selected",
-            })}
-          </span>
-        </header>
-      ) : (
-        <p className="review-card__hint">
-          {t(
-            "pdfTextEditor.review.card.pickHint",
-            "Click a block or an image on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once.",
-          )}
-        </p>
-      )}
+      <SelectionSummary
+        multiText={multiText}
+        hasItem={!!item}
+        selectionCount={controller.selectionCount}
+      />
 
       {asksText && tag && (
         <>
-          <p className="review-card__label">
-            {t("pdfTextEditor.review.card.textQuestion", "What is this text?")}
-          </p>
-          <div
-            className="review-card__chips"
-            data-fix-target="untagged heading"
-          >
-            {QUICK_TYPES.map((type, i) => (
-              <button
-                key={type}
-                type="button"
-                className="review-chip"
-                data-active={tag.kind === "tagged" && tag.block.type === type}
-                aria-pressed={tag.kind === "tagged" && tag.block.type === type}
-                disabled={!typed}
-                onClick={() => applyText(type)}
-              >
-                {typeName(t, type)}
-                <kbd>{i + 1}</kbd>
-              </button>
-            ))}
-          </div>
+          {controller.table && <TableQuestion control={controller.table} />}
+          <TextTypeChips
+            tag={tag}
+            enabled={typed}
+            inTaggedTable={inTaggedTable}
+            onPick={applyText}
+          />
           {description && (
             <TextDescriptionQuestion
               // A changed description (Undo) restarts the draft from it.
@@ -266,48 +237,40 @@ export function QuickTagCard({ store, controller, review }: Props) {
               )}
             </Button>
           )}
-          <p className="review-card__label">
-            {t(
-              "pdfTextEditor.review.card.skipQuestion",
-              "Or skip it for screen readers",
-            )}
-          </p>
-          <div className="review-card__chips">
-            {[null, ...FURNITURE].map((furniture) => (
-              <button
-                key={furniture ?? "decorative"}
-                type="button"
-                className="review-chip review-chip--quiet"
-                data-active={
-                  tag.kind === "artifact" && tag.furniture === furniture
-                }
-                aria-pressed={
-                  tag.kind === "artifact" && tag.furniture === furniture
-                }
-                disabled={!artifactable}
-                onClick={() => applyText({ artifact: furniture })}
-              >
-                {artifactName(t, furniture)}
-                {furniture === null && <kbd>D</kbd>}
-              </button>
-            ))}
-          </div>
+          <IgnoredChips
+            tag={tag}
+            enabled={artifactable}
+            inTaggedTable={inTaggedTable}
+            onPick={applyText}
+          />
+          <SelectedTextLanguageQuestion
+            inner={controller.textInner}
+            block={controller.textLanguage}
+          />
         </>
       )}
 
       {imageA11y && (
         <ImageQuestion
-          key={item?.id}
+          key={`image-${item?.id}`}
           accessibility={imageA11y}
           onSave={controller.onSetImageDescription}
+          onSetType={controller.onSetImageType}
           onDone={afterTag}
           onDecorative={toggleImageDecorative}
         />
       )}
 
+      <AnnotationQuestion
+        key={`annotation-${item?.id}`}
+        accessibility={annotationA11y}
+        onTag={controller.onTagAnnotation}
+        onSave={controller.onSetAnnotationDescription}
+        onDone={afterTag}
+      />
+
       <footer className="review-card__foot">
-        <Switch
-          size="xs"
+        <Checkbox
           checked={autoAdvance}
           onChange={(e) =>
             reviewMode.set({ autoAdvance: e.currentTarget.checked })
@@ -317,8 +280,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
             "Go to the next item after tagging",
           )}
         />
-        <Switch
-          size="xs"
+        <Checkbox
           checked={showAllTags}
           onChange={(e) =>
             reviewMode.set({ showAllTags: e.currentTarget.checked })
@@ -335,6 +297,113 @@ export function QuickTagCard({ store, controller, review }: Props) {
   );
 }
 
+interface TextChipsProps {
+  tag: TextTag;
+  enabled: boolean;
+  /** In a tagged table a cell's own text takes its tag from the cell, so chips it cannot use are left out. */
+  inTaggedTable: boolean;
+  onPick: (choice: TextTagChoice) => void;
+}
+
+function SelectionSummary({
+  multiText,
+  hasItem,
+  selectionCount,
+}: {
+  multiText: boolean;
+  hasItem: boolean;
+  selectionCount: number;
+}) {
+  const { t } = useTranslation();
+  if (multiText) {
+    return (
+      <header className="review-card__head">
+        <span className="review-card__status">
+          {t("pdfTextEditor.review.card.selectedCount", {
+            count: selectionCount,
+            defaultValue_one: "{{count}} block selected",
+            defaultValue_other: "{{count}} blocks selected",
+          })}
+        </span>
+      </header>
+    );
+  }
+  if (!hasItem) {
+    return (
+      <p className="review-card__hint">
+        {t(
+          "pdfTextEditor.review.card.pickHint",
+          "Click a block or an image on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once.",
+        )}
+      </p>
+    );
+  }
+  return null;
+}
+
+function TextTypeChips({
+  tag,
+  enabled,
+  inTaggedTable,
+  onPick,
+}: TextChipsProps) {
+  const { t } = useTranslation();
+  if (inTaggedTable && !enabled) return null;
+  return (
+    <>
+      <p className="review-card__label">
+        {t("pdfTextEditor.review.card.textType", "Text type")}
+      </p>
+      <div className="review-card__chips" data-fix-target="untagged heading">
+        {QUICK_TYPES.map((type, i) => (
+          <button
+            key={type}
+            type="button"
+            className="review-chip"
+            data-active={tag.kind === "tagged" && tag.block.type === type}
+            aria-pressed={tag.kind === "tagged" && tag.block.type === type}
+            disabled={!enabled}
+            onClick={() => onPick(type)}
+          >
+            {typeName(t, type)}
+            <kbd>{i + 1}</kbd>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function IgnoredChips({ tag, enabled, inTaggedTable, onPick }: TextChipsProps) {
+  const { t } = useTranslation();
+  if (inTaggedTable && !enabled) return null;
+  return (
+    <>
+      <p className="review-card__label">
+        {t("pdfTextEditor.review.card.ignored", "Ignored by screen readers")}
+      </p>
+      <div className="review-card__chips">
+        {[null, ...FURNITURE].map((furniture) => (
+          <button
+            key={furniture ?? "decorative"}
+            type="button"
+            className="review-chip review-chip--quiet"
+            data-active={tag.kind === "artifact" && tag.furniture === furniture}
+            aria-pressed={
+              tag.kind === "artifact" && tag.furniture === furniture
+            }
+            disabled={!enabled}
+            onClick={() => onPick({ artifact: furniture })}
+          >
+            {artifactName(t, furniture)}
+            {furniture === null && <kbd>D</kbd>}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** What screen readers read out in place of the formula or figure the selected text makes up. */
 function TextDescriptionQuestion({
   control,
@@ -345,33 +414,17 @@ function TextDescriptionQuestion({
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState(control.description ?? "");
-  const formula = control.type === "Formula";
-  const question = formula
-    ? t(
-        "pdfTextEditor.review.card.formulaQuestion",
-        "How is this formula read aloud?",
-      )
-    : t(
-        "pdfTextEditor.review.card.figureQuestion",
-        "What does this figure show?",
-      );
+  const label = descriptionLabel(t, control.type);
   return (
     <>
-      <p className="review-card__label">{question}</p>
+      <p className="review-card__label">{label}</p>
       <Textarea
-        aria-label={question}
+        aria-label={label}
         autosize
         minRows={2}
         maxRows={5}
         value={text}
-        placeholder={
-          formula
-            ? t(
-                "pdfTextEditor.review.card.formulaPlaceholder",
-                "For example: x squared plus one",
-              )
-            : undefined
-        }
+        placeholder={descriptionPlaceholder(t, control.type)}
         onChange={(e) => setText(e.currentTarget.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && text.trim()) {
@@ -395,6 +448,88 @@ function TextDescriptionQuestion({
   );
 }
 
+/**
+ * The language of the selected text: of the words selected inside a block, as
+ * the span they already are or a new one, else of the selected blocks
+ * themselves. Shown while either can take one.
+ */
+function SelectedTextLanguageQuestion({
+  inner,
+  block,
+}: {
+  inner: InnerTagsControl;
+  block: TextLanguageControl | null;
+}) {
+  const { t } = useTranslation();
+  const active = inner.active;
+  const span = active === null ? null : inner.tags[active];
+  const onPick = inner.onLanguageSelection;
+  const words = span?.languageEditable || onPick ? span : undefined;
+  if (words === undefined && !block) return null;
+  const label = t(
+    "pdfTextEditor.inspector.language.selectedText",
+    "Selected text language",
+  );
+  const placeholder = t(
+    "pdfTextEditor.inspector.language.placeholder",
+    "Select language",
+  );
+  return (
+    <>
+      <p className="review-card__label">{label}</p>
+      {words !== undefined ? (
+        <LanguagePicker
+          key={words?.key ?? "new"}
+          own={words?.language.own ?? null}
+          inherited={words?.language.inherited ?? null}
+          placeholder={placeholder}
+          onChange={(lang) => {
+            if (words?.languageEditable && active !== null) {
+              inner.onSetLanguage(active, lang);
+            } else if (lang) onPick?.(lang);
+          }}
+          label={label}
+          testId="pdf-editor-quick-tag-selected-language"
+        />
+      ) : (
+        block && (
+          <LanguagePicker
+            key="block"
+            own={block.language?.own ?? null}
+            inherited={block.language?.inherited ?? null}
+            placeholder={
+              block.language
+                ? placeholder
+                : t("pdfTextEditor.inspector.language.mixed", "Mixed")
+            }
+            onChange={block.onSet}
+            label={label}
+            testId="pdf-editor-quick-tag-block-language"
+          />
+        )
+      )}
+    </>
+  );
+}
+
+function descriptionLabel(t: TFunction, type: DescribableType | null): string {
+  return type === "Formula"
+    ? t("pdfTextEditor.review.card.readAloudAs", "Read aloud as")
+    : t("pdfTextEditor.review.card.description", "Description");
+}
+
+function descriptionPlaceholder(
+  t: TFunction,
+  type: DescribableType,
+): string | undefined {
+  return type === "Formula"
+    ? t(
+        "pdfTextEditor.review.card.formulaPlaceholder",
+        "For example: x squared plus one",
+      )
+    : t("pdfTextEditor.review.card.imagePlaceholder", "Describe the image");
+}
+
 function imageDescription(
   accessibility: NonNullable<Controller["imageAccessibility"]>,
 ): string {
@@ -413,11 +548,13 @@ const DESCRIPTION_SAVE_MS = 500;
 function ImageQuestion({
   accessibility,
   onSave,
+  onSetType,
   onDone,
   onDecorative,
 }: {
   accessibility: NonNullable<Controller["imageAccessibility"]>;
   onSave: (text: string) => void;
+  onSetType: (type: DescribableType) => void;
   onDone: () => void;
   onDecorative: () => void;
 }) {
@@ -431,13 +568,10 @@ function ImageQuestion({
   }, [stored, draft]);
   const describable = accessibility.kind === "describable";
   const decorative = accessibility.kind === "decorative";
-  const question = t(
-    "pdfTextEditor.review.card.imageQuestion",
-    "What does this image show?",
-  );
+  const type = describable ? accessibility.type : null;
+  const label = descriptionLabel(t, type);
   return (
     <>
-      <p className="review-card__label">{question}</p>
       {accessibility.kind === "blocked" && (
         <p
           className="review-card__hint"
@@ -446,17 +580,35 @@ function ImageQuestion({
           {blockedMessage(t, accessibility)}
         </p>
       )}
+      <p className="review-card__label">
+        {t("pdfTextEditor.review.card.imageType", "Image type")}
+      </p>
+      {/* An image of an equation is a Formula, which screen readers announce as math. */}
+      <div className="review-card__chips">
+        {DESCRIBABLE_TYPES.map((option) => (
+          <button
+            key={option}
+            type="button"
+            className="review-chip"
+            data-active={type === option}
+            aria-pressed={type === option}
+            disabled={!describable}
+            onClick={() => onSetType(option)}
+            data-testid={`pdf-editor-quick-tag-image-type-${option}`}
+          >
+            {typeName(t, option)}
+          </button>
+        ))}
+      </div>
+      <p className="review-card__label">{label}</p>
       <Textarea
-        aria-label={question}
+        aria-label={label}
         autosize
         minRows={2}
         maxRows={5}
         value={text}
         disabled={!describable}
-        placeholder={t(
-          "pdfTextEditor.review.card.imagePlaceholder",
-          "Describe the image",
-        )}
+        placeholder={descriptionPlaceholder(t, type ?? "Figure")}
         onChange={(e) => {
           setText(e.currentTarget.value);
           draft.schedule(e.currentTarget.value.trim());
@@ -474,10 +626,7 @@ function ImageQuestion({
         data-fix-target="untagged image"
       />
       <p className="review-card__label">
-        {t(
-          "pdfTextEditor.review.card.skipQuestion",
-          "Or skip it for screen readers",
-        )}
+        {t("pdfTextEditor.review.card.ignored", "Ignored by screen readers")}
       </p>
       <div className="review-card__chips">
         <button
@@ -496,6 +645,124 @@ function ImageQuestion({
           <kbd>D</kbd>
         </button>
       </div>
+    </>
+  );
+}
+
+type EditableAnnotation = Extract<
+  AnnotationAccessibility,
+  { kind: "editable" }
+>;
+
+/** The selected form field's or comment's accessibility while it is the review's item; null otherwise. */
+function editableAnnotation(
+  item: ReviewItem | null,
+  accessibility: AnnotationAccessibility | null,
+): EditableAnnotation | null {
+  if (item?.kind !== "formField" && item?.kind !== "comment") return null;
+  return accessibility?.kind === "editable" ? accessibility : null;
+}
+
+/** Tags a form field or comment and edits what a screen reader announces it by; nothing without one. */
+function AnnotationQuestion({
+  accessibility,
+  ...handlers
+}: {
+  accessibility: EditableAnnotation | null;
+  onTag: () => void;
+  onSave: (text: string) => void;
+  onDone: () => void;
+}) {
+  if (!accessibility) return null;
+  return (
+    <EditableAnnotationQuestion accessibility={accessibility} {...handlers} />
+  );
+}
+
+/**
+ * Saves the description as the user types, which tags an untagged one too;
+ * Enter saves, tags and moves on. Keyed by the item, as ImageQuestion is.
+ */
+function EditableAnnotationQuestion({
+  accessibility,
+  onTag,
+  onSave,
+  onDone,
+}: {
+  accessibility: EditableAnnotation;
+  onTag: () => void;
+  onSave: (text: string) => void;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const stored = accessibility.description ?? "";
+  const [text, setText] = useState(stored);
+  const draft = useDebouncedSave(stored, onSave);
+  useEffect(() => {
+    if (draft.adopt(stored)) setText(stored);
+  }, [stored, draft]);
+  // Saving a description tags an untagged one, so only an unchanged or empty one needs tagging here.
+  const tag = () => {
+    const saved = draft.flush();
+    if (!accessibility.tagged && (!saved || !text.trim())) onTag();
+  };
+  const label = descriptionLabel(t, null);
+  const form = accessibility.holder === "Form";
+  return (
+    <>
+      <p className="review-card__label">
+        {t("pdfTextEditor.review.card.annotationTag", "Tag")}
+      </p>
+      <div className="review-card__chips">
+        <button
+          type="button"
+          className="review-chip"
+          data-active={accessibility.tagged}
+          aria-pressed={accessibility.tagged}
+          disabled={accessibility.tagged}
+          onClick={() => {
+            tag();
+            if (text.trim()) onDone();
+          }}
+          data-testid="pdf-editor-quick-tag-annotation"
+        >
+          {typeName(t, accessibility.holder)}
+        </button>
+      </div>
+      <p className="review-card__label">{label}</p>
+      <Textarea
+        aria-label={label}
+        autosize
+        minRows={2}
+        maxRows={5}
+        value={text}
+        placeholder={
+          form
+            ? t(
+                "pdfTextEditor.review.card.formFieldPlaceholder",
+                "For example: Email address",
+              )
+            : t(
+                "pdfTextEditor.review.card.commentPlaceholder",
+                "Describe the comment",
+              )
+        }
+        onChange={(e) => {
+          setText(e.currentTarget.value);
+          draft.schedule(e.currentTarget.value.trim());
+        }}
+        onBlur={draft.flush}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && text.trim()) {
+            e.preventDefault();
+            tag();
+            onDone();
+          }
+        }}
+        data-autofocus
+        data-testid="pdf-editor-quick-tag-annotation-description"
+        data-fix-target={`untagged ${form ? "formField" : "annotation"}`}
+      />
     </>
   );
 }
@@ -531,12 +798,14 @@ function useDebouncedSave(stored: string, save: (text: string) => void) {
       timer = null;
       pending = null;
     };
-    const flush = () => {
+    /** True when it saved, false when nothing new was pending. */
+    const flush = (): boolean => {
       const next = pending;
       cancel();
-      if (!next || next.text === saved) return;
+      if (!next || next.text === saved) return false;
       saved = next.text;
       next.save(next.text);
+      return true;
     };
     return {
       flush,
@@ -555,7 +824,12 @@ function useDebouncedSave(stored: string, save: (text: string) => void) {
       },
     };
   });
-  useEffect(() => draft.flush, [draft]);
+  useEffect(
+    () => () => {
+      draft.flush();
+    },
+    [draft],
+  );
   return draft;
 }
 
@@ -612,16 +886,48 @@ function useFocusOnOpen(): (card: HTMLElement) => void {
   };
 }
 
+interface TagKeyBinding {
+  choices: readonly TextTagChoice[];
+  /** Null while the item's tag can't be chosen. */
+  pick: ((choice: TextTagChoice) => void) | null;
+  /** Null while the item can't be made decorative. */
+  decorative: (() => void) | null;
+}
+
+function tagKeyBinding({
+  asksText,
+  typed,
+  artifactable,
+  applyText,
+  imageA11y,
+  toggleImageDecorative,
+}: {
+  asksText: boolean;
+  typed: boolean;
+  artifactable: boolean;
+  applyText: (choice: TextTagChoice) => void;
+  imageA11y: Controller["imageAccessibility"] | null;
+  toggleImageDecorative: () => void;
+}): TagKeyBinding | null {
+  if (asksText) {
+    return {
+      choices: QUICK_TYPES,
+      pick: typed ? applyText : null,
+      decorative: artifactable ? () => applyText({ artifact: null }) : null,
+    };
+  }
+  if (imageA11y) {
+    return {
+      choices: [],
+      pick: null,
+      decorative: canToggleDecorative(imageA11y) ? toggleImageDecorative : null,
+    };
+  }
+  return null;
+}
+
 /** Number keys pick the matching text tag and D toggles decorative, unless the user is typing. */
-function useTagKeys(
-  binding: {
-    choices: readonly TextTagChoice[];
-    /** Null while the item's tag can't be chosen. */
-    pick: ((choice: TextTagChoice) => void) | null;
-    /** Null while the item can't be made decorative. */
-    decorative: (() => void) | null;
-  } | null,
-): void {
+function useTagKeys(binding: TagKeyBinding | null): void {
   useEffect(() => {
     if (!binding) return;
     const onKey = (e: KeyboardEvent) => {
