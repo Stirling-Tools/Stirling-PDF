@@ -12,12 +12,20 @@ const wrapped = new WeakSet<object>();
 /**
  * Turns an image clockwise by `turns` quarter turns, as bytes and a data URL. A JPEG stays
  * JPEG: as PNG a photo grows several times over, and it has no transparency to keep.
+ * `swapped` is set when decoding swapped the image's sides: the browser applies a JPEG's
+ * EXIF orientation, but EmbedPDF sized the stamp from the raw pixels.
  */
 async function turnImage(
   data: ArrayBuffer,
   turns: number,
-): Promise<{ buffer: ArrayBuffer; dataUrl: string } | null> {
+): Promise<{ buffer: ArrayBuffer; dataUrl: string; swapped: boolean } | null> {
+  const meta = getImageMetadata(data);
   const bitmap = await createImageBitmap(new Blob([data]));
+  const swapped =
+    meta?.mimeType === "image/jpeg" &&
+    meta.width !== meta.height &&
+    bitmap.width === meta.height &&
+    bitmap.height === meta.width;
   const sideways = turns % 2 === 1;
   const canvas = document.createElement("canvas");
   canvas.width = sideways ? bitmap.height : bitmap.width;
@@ -29,14 +37,14 @@ async function turnImage(
   ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
   bitmap.close();
   // Not canvas.toBlob: Chrome encodes it in idle time, which takes ~1 s while the viewer is busy.
-  const jpeg = getImageMetadata(data)?.mimeType === "image/jpeg";
-  const dataUrl = jpeg
-    ? canvas.toDataURL("image/jpeg", 0.92)
-    : canvas.toDataURL("image/png");
+  const dataUrl =
+    meta?.mimeType === "image/jpeg"
+      ? canvas.toDataURL("image/jpeg", 0.92)
+      : canvas.toDataURL("image/png");
   const binary = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return { buffer: bytes.buffer, dataUrl };
+  return { buffer: bytes.buffer, dataUrl, swapped };
 }
 
 /**
@@ -114,7 +122,7 @@ export function uprightImageStampHandler<
                   ...annotation,
                   ...(stamp.imageSrc ? { imageSrc: turned.dataUrl } : {}),
                   rect:
-                    turns % 2 === 1
+                    (turns % 2 === 1) !== turned.swapped
                       ? turnRect(annotation.rect, context.pageSize, clickedAt)
                       : annotation.rect,
                 },
