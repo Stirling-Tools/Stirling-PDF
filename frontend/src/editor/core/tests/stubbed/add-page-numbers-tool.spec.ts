@@ -6,10 +6,6 @@ const SAMPLE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/sample.pdf",
 );
-const SECOND_PDF = path.join(
-  import.meta.dirname,
-  "../test-fixtures/compare_sample_b.pdf",
-);
 
 const formField = (body: string, name: string) =>
   body.match(new RegExp(`name="${name}"\r\n\r\n([^\r]*)`))?.[1];
@@ -71,6 +67,15 @@ test.describe("Add Page Numbers tool — config validation", () => {
   });
 
   test("Bates numbers carry on across the selected files", async ({ page }) => {
+    // Pages per fixture, so each file's start can be checked against the files
+    // before it in the order the run sends them.
+    const pages: Record<string, number> = {
+      "multi-page-sample.pdf": 3,
+      "sample.pdf": 1,
+      "rotated-pages.pdf": 4,
+    };
+    const fixture = (name: string) =>
+      path.join(import.meta.dirname, "../test-fixtures", name);
     const requests: string[] = [];
     await page.route("**/api/v1/misc/add-page-numbers", (route) => {
       requests.push(route.request().postDataBuffer()?.toString("latin1") ?? "");
@@ -82,7 +87,7 @@ test.describe("Add Page Numbers tool — config validation", () => {
     });
     await page.goto("/add-page-numbers");
     await page.waitForLoadState("domcontentloaded");
-    await uploadFiles(page, [SAMPLE_PDF, SECOND_PDF]);
+    await uploadFiles(page, Object.keys(pages).map(fixture));
 
     await page.getByText("Bates", { exact: true }).click();
     await page.getByRole("textbox", { name: "Prefix" }).fill("ABC");
@@ -91,15 +96,24 @@ test.describe("Add Page Numbers tool — config validation", () => {
     );
 
     await page.locator('[data-tour="run-button"]').click();
-    await expect.poll(() => requests.length).toBe(2);
+    await expect.poll(() => requests.length).toBe(3);
 
-    // Each sample has one page, so the second file starts at 2.
-    expect(requests.map((body) => formField(body, "startingNumber"))).toEqual([
-      "1",
-      "2",
-    ]);
-    expect(formField(requests[1], "customText")).toBe("ABC{n}");
-    expect(formField(requests[1], "zeroPad")).toBe("6");
-    expect(formField(requests[1], "position")).toBe("9");
+    const sent = requests.map((body) => ({
+      file: body.match(/filename="([^"]+)"/)?.[1] ?? "",
+      start: Number(formField(body, "startingNumber")),
+    }));
+    expect(sent.map((r) => r.file).sort()).toEqual(Object.keys(pages).sort());
+    // One running sequence: each file starts one past the previous file's last page.
+    let next = 1;
+    for (const { file, start } of sent) {
+      expect(start, file).toBe(next);
+      next += pages[file];
+    }
+    for (const body of requests) {
+      expect(formField(body, "pagesToNumber")).toBe("");
+      expect(formField(body, "customText")).toBe("ABC{n}");
+      expect(formField(body, "zeroPad")).toBe("6");
+      expect(formField(body, "position")).toBe("9");
+    }
   });
 });
