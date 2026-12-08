@@ -23,6 +23,7 @@ import TrackPageViewModal from "@editor/components/pageTracks/TrackPageViewModal
 import {
   TRACK_GEOMETRY,
   rootFontSizePx,
+  tileSizeVars,
 } from "@editor/components/pageTracks/constants";
 import styles from "@editor/components/pageTracks/PageTracks.module.css";
 
@@ -217,10 +218,7 @@ function TrackRowImpl({
       // Distance between the top edges of adjacent wrapped rows.
       rowStride: (tileHeightRem + tileFooterRem + gapRem) * px,
       cssVars: {
-        "--pt-zoom": `${zoom}`,
-        "--pt-tile-w": `${tileWidthRem}rem`,
-        "--pt-tile-h": `${tileHeightRem}rem`,
-        "--pt-tile-footer-h": `${tileFooterRem}rem`,
+        ...tileSizeVars(zoom),
         "--pt-lane-pad-x": `${TRACK_GEOMETRY.lanePaddingXRem}rem`,
         "--pt-gap": `${gapRem}rem`,
       } as React.CSSProperties,

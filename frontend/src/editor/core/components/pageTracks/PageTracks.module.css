@@ -171,8 +171,13 @@
   z-index: 6;
 }
 
-.tileDragging {
-  opacity: 0.35;
+/* The slot a dragged page will land in, the size of the page box. */
+.dragGap {
+  width: 70%;
+  height: 86%;
+  border: 2px dashed color-mix(in srgb, var(--c-primary) 55%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--c-primary) 6%, transparent);
 }
 
 /* A transparent, fixed-size centring area (so rows stay virtualisable). The
@@ -569,6 +574,43 @@
 
 .trackDropAfterLast::after {
   bottom: calc(var(--space-3) / -2);
+}
+
+/* The grabbed page under the pointer. dnd-kit sizes the overlay to the tile
+   it lifted, so the page box and footer here line up with that tile. */
+.dragPreview {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding-bottom: var(--pt-tile-footer-h);
+  cursor: grabbing;
+}
+
+.dragPreview .thumbBox:hover {
+  transform: none;
+}
+
+/* Pages offset behind the grabbed one, drawn as shadows of the page itself so
+   they keep its shape at any size and turn. They are paper in either theme,
+   like the rendered pages in front of them. */
+.dragStacked {
+  --pt-stack-edge: color-mix(in srgb, var(--c-text-subtle) 45%, transparent);
+}
+
+.dragStacked .thumb,
+.dragStacked .thumbPending,
+.dragStacked .blankPage {
+  box-shadow:
+    5px 5px 0 -1px var(--c-page-colour-normal),
+    5px 5px 0 0 var(--pt-stack-edge),
+    10px 10px 0 -1px var(--c-page-colour-normal),
+    10px 10px 0 0 var(--pt-stack-edge);
+}
+
+.dragPreview .dragBadge {
+  position: absolute;
+  top: calc(var(--space-2) * -1);
+  right: calc(var(--space-2) * -1);
 }
 
 .dragBadge {

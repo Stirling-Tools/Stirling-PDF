@@ -68,6 +68,7 @@ import { usePageTracksWorkbenchBarButtons } from "@editor/components/pageTracks/
 import { Track, totalPageCount } from "@editor/components/pageTracks/types";
 import { opensAsTrack } from "@editor/components/pageTracks/trackFileKind";
 import TrackRow from "@editor/components/pageTracks/TrackRow";
+import { PageDragPreview } from "@editor/components/pageTracks/PageDragPreview";
 import { DisabledFileTrack } from "@editor/components/pageTracks/DisabledFileTrack";
 import { renameStoredFile } from "@editor/services/renameStoredFile";
 import styles from "@editor/components/pageTracks/PageTracks.module.css";
@@ -283,6 +284,8 @@ export default function PageTracks() {
   const [draggingIds, setDraggingIds] = useState<Set<string>>(
     () => new Set<string>(),
   );
+  // The page the pointer picked up, which the drag preview shows.
+  const [grabbedPageId, setGrabbedPageId] = useState<string | null>(null);
   const [dropHint, setDropHint] = useState<DropHint | null>(null);
   // The drag offset the last page move resolved, and its target. dropHint
   // holds the same target but reaches the handlers only a render later.
@@ -579,6 +582,17 @@ export default function PageTracks() {
     return map;
   }, [shownWorkspace]);
 
+  const grabbedPage = useMemo(() => {
+    if (grabbedPageId == null) return null;
+    const fileId = trackByPageId.get(grabbedPageId);
+    if (!fileId) return null;
+    return (
+      shownWorkspace.tracks[fileId]?.pages.find(
+        (page) => page.id === grabbedPageId,
+      ) ?? null
+    );
+  }, [grabbedPageId, shownWorkspace, trackByPageId]);
+
   // The rows to render, in open-file order: each PDF or image's track (followed
   // by any splits made from it), each loading PDF, and any other file as a disabled
   // track. One sequence shared by the view and the track-reorder drag.
@@ -765,6 +779,7 @@ export default function PageTracks() {
         return;
       }
       const pageId = activeId.slice(PAGE_PREFIX.length);
+      setGrabbedPageId(pageId);
       // Dragging a page that is part of the selection moves the whole
       // selection; dragging an unselected page moves only that page.
       const ids = selection.selectedIds.has(pageId)
@@ -1320,12 +1335,13 @@ export default function PageTracks() {
         </div>
 
         <DragOverlay dropAnimation={null}>
-          {draggingIds.size > 0 && (
-            <div className={styles.dragBadge}>
-              {t("pageTracks.dragging", "{{count}} pages", {
-                count: draggingIds.size,
-              })}
-            </div>
+          {draggingIds.size > 0 && grabbedPage && (
+            <PageDragPreview
+              page={grabbedPage}
+              count={draggingIds.size}
+              thumbnails={thumbnails}
+              zoom={zoom}
+            />
           )}
         </DragOverlay>
       </DndContext>

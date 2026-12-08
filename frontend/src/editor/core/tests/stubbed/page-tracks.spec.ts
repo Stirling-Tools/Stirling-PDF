@@ -49,6 +49,26 @@ async function readRotations(
 }
 
 /**
+ * The track as shown during a drag: each page's rotation, with "gap" where a
+ * dragged page will land. A page whose thumbnail has not loaded reads NaN.
+ */
+async function readShownOrder(lane: import("@playwright/test").Locator) {
+  return lane
+    .locator("[data-page-id]")
+    .evaluateAll((nodes) =>
+      nodes.map((node) =>
+        node.hasAttribute("data-drag-gap")
+          ? "gap"
+          : Number(
+              node
+                .querySelector("img[data-original-rotation]")
+                ?.getAttribute("data-original-rotation"),
+            ),
+      ),
+    );
+}
+
+/**
  * Presses on one tile and drags to a fraction across another, without
  * releasing. dnd-kit's PointerSensor needs a real pointer sequence past its
  * activation distance, and the intermediate moves let it measure the target.
@@ -823,7 +843,7 @@ test.describe("Page Editor tracks", () => {
     await expect(tiles.last().locator("[data-blank-page]")).toBeVisible();
   });
 
-  test("the other pages make room while a page is dragged, and the drop keeps that order", async ({
+  test("the other pages open a gap where a dragged page will land, and the drop fills it", async ({
     page,
   }) => {
     await openPageEditor(page);
@@ -831,33 +851,100 @@ test.describe("Page Editor tracks", () => {
     expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
 
     // Drag page 4 leftwards onto page 2's left half. Before the release the
-    // track already shows it ahead of 90.
+    // track already holds a gap for it ahead of 90.
     const tiles = rotated.locator("[data-page-id]");
     await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.25);
     await expect
-      .poll(() => readRotations(rotated, 4))
-      .toEqual([0, 180, 90, 270]);
+      .poll(() => readShownOrder(rotated))
+      .toEqual([0, "gap", 90, 270]);
 
     await page.mouse.up();
     expect(await readRotations(rotated, 4)).toEqual([0, 180, 90, 270]);
   });
 
-  test("the preview follows the pointer past a tile's midpoint", async ({
+  test("the gap follows the pointer past a tile's midpoint", async ({
     page,
   }) => {
     await openPageEditor(page);
     const rotated = track(page, "rotated-pages.pdf");
     expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
 
-    // Settling on page 2's right half puts the page after it, not before.
+    // Settling on page 2's right half opens the gap after it, not before.
     const tiles = rotated.locator("[data-page-id]");
     await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.75);
     await expect
-      .poll(() => readRotations(rotated, 4))
-      .toEqual([0, 90, 180, 270]);
+      .poll(() => readShownOrder(rotated))
+      .toEqual([0, 90, "gap", 270]);
 
     await page.mouse.up();
     expect(await readRotations(rotated, 4)).toEqual([0, 90, 180, 270]);
+  });
+
+  test("the dragged page's thumbnail travels with the pointer", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    const tiles = rotated.locator("[data-page-id]");
+    const target = await tiles.nth(1).boundingBox();
+    if (!target) throw new Error("drag endpoints are not laid out");
+    await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.25);
+
+    const preview = page.getByTestId("page-drag-preview");
+    await expect(
+      preview.locator("img[data-original-rotation]"),
+    ).toHaveAttribute("data-original-rotation", "180");
+    await expect(preview).not.toHaveAttribute("data-stacked");
+
+    // The page was grabbed at its centre, so it stays centred on the pointer.
+    const shown = await preview.boundingBox();
+    if (!shown) throw new Error("drag preview is not laid out");
+    expect(
+      Math.abs(shown.x + shown.width / 2 - (target.x + target.width * 0.25)),
+    ).toBeLessThan(4);
+    expect(
+      Math.abs(shown.y + shown.height / 2 - (target.y + target.height / 2)),
+    ).toBeLessThan(4);
+
+    await page.mouse.up();
+    await expect(preview).toHaveCount(0);
+  });
+
+  test("several dragged pages travel as a stack and open one gap each", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const sample = track(page, "sample.pdf");
+    const tiles = rotated.locator("[data-page-id]");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    await tiles.nth(0).click();
+    await tiles.nth(2).click();
+    await dragPageOver(
+      page,
+      tiles.nth(0),
+      sample.locator("[data-page-id]").first(),
+      0.25,
+    );
+
+    const preview = page.getByTestId("page-drag-preview");
+    await expect(preview).toHaveAttribute("data-stacked", "true");
+    await expect(preview).toContainText("2 pages");
+    await expect(
+      preview.locator("img[data-original-rotation]"),
+    ).toHaveAttribute("data-original-rotation", "0");
+
+    // The selected pages leave their places, and the target track opens a
+    // slot for each of them ahead of its page.
+    await expect.poll(() => readShownOrder(sample)).toEqual(["gap", "gap", 0]);
+    await expect.poll(() => readShownOrder(rotated)).toEqual([90, 180]);
+
+    await page.mouse.up();
+    expect(await readRotations(sample, 3)).toEqual([0, 270, 0]);
+    expect(await readRotations(rotated, 2)).toEqual([90, 180]);
   });
 
   test("clicking pages accumulates the selection instead of replacing it", async ({
@@ -1039,8 +1126,8 @@ test.describe("Page Editor tracks", () => {
     if (!target) throw new Error("drag endpoints are not laid out");
     await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.25);
     await expect
-      .poll(() => readRotations(rotated, 4))
-      .toEqual([0, 180, 90, 270]);
+      .poll(() => readShownOrder(rotated))
+      .toEqual([0, "gap", 90, 270]);
 
     // One move takes the pointer from one track's page to the other's, and
     // nothing moves again before the release.
@@ -1070,8 +1157,8 @@ test.describe("Page Editor tracks", () => {
     if (!target) throw new Error("drag endpoints are not laid out");
     await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.25);
     await expect
-      .poll(() => readRotations(rotated, 4))
-      .toEqual([0, 180, 90, 270]);
+      .poll(() => readShownOrder(rotated))
+      .toEqual([0, "gap", 90, 270]);
 
     await releaseBeforeMoveIsHandled(
       page,
@@ -1098,15 +1185,12 @@ test.describe("Page Editor tracks", () => {
     const x = source.x + source.width / 2;
     const y = source.y + source.height / 2;
     // One step past the activation distance starts the drag, and dnd-kit
-    // reports no move for it. The picked-up page dims once the drag is on.
+    // reports no move for it. The picked-up page leaves a gap once the drag
+    // is on.
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 10, y);
-    await expect
-      .poll(() =>
-        tiles.nth(3).evaluate((tile) => getComputedStyle(tile).opacity),
-      )
-      .not.toBe("1");
+    await expect(tiles.nth(3)).toHaveAttribute("data-drag-gap", "true");
 
     await releaseBeforeMoveIsHandled(
       page,
@@ -1131,8 +1215,8 @@ test.describe("Page Editor tracks", () => {
     if (!target) throw new Error("drag endpoints are not laid out");
     await dragPageOver(page, tiles.nth(3), tiles.nth(1), 0.25);
     await expect
-      .poll(() => readRotations(rotated, 4))
-      .toEqual([0, 180, 90, 270]);
+      .poll(() => readShownOrder(rotated))
+      .toEqual([0, "gap", 90, 270]);
     await releaseBeforeMoveIsHandled(
       page,
       target.x + target.width * 0.25,
