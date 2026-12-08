@@ -1,7 +1,7 @@
 import { Group, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Checkbox } from "@editor/ui/Checkbox";
-import { ToggleSwitch } from "@editor/ui/ToggleSwitch";
+import { ToolCheckbox } from "@editor/components/tools/shared/ToolCheckbox";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
 import { Tooltip } from "@editor/ui/Tooltip";
@@ -43,9 +43,9 @@ export function SessionStampSettingsInput({
           "Applies to every participant. Each participant chooses their own image and where their signature goes.",
         )}
       />
-      <ToggleSwitch
+      <ToolCheckbox
         checked={value.showSignature}
-        onChange={(checked) => set("showSignature", checked)}
+        onChange={(event) => set("showSignature", event.currentTarget.checked)}
         label={t("certSign.appearance.showOnPage", "Show signature on page")}
         disabled={disabled}
       />

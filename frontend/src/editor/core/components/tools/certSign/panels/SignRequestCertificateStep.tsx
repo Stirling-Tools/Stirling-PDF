@@ -16,9 +16,9 @@ import CertificateFilesSettings from "@editor/components/tools/certSign/Certific
 import {
   GraphicChoice,
   SignatureDetails,
-  StampPlacementChoice,
   StampPreview,
 } from "@editor/components/tools/certSign/SignatureAppearanceSettings";
+import SignaturePlacementSettings from "@editor/components/tools/certSign/SignaturePlacementSettings";
 import {
   validateCertSignParameters,
   type CertSignParameters,
@@ -144,10 +144,10 @@ export function SignRequestCertificateStep({
           }
         />
         {parameters.showSignature && (
-          <StampPlacementChoice
+          <SignaturePlacementSettings
             placement={placement}
-            values={parameters}
-            onChange={update}
+            parameters={parameters}
+            onParameterChange={update}
             disabled={signing}
           />
         )}

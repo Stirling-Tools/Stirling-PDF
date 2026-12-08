@@ -9,6 +9,7 @@ import { useSelectionActions } from "@editor/tools/pdfTextEditor/hooks/useSelect
 import { useAccessibilityReview } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityReview";
 import { useImageAccessibility } from "@editor/tools/pdfTextEditor/hooks/useImageAccessibility";
 import { useTextAccessibility } from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
+import { useTableAccessibility } from "@editor/tools/pdfTextEditor/hooks/useTableAccessibility";
 import {
   isScanRun,
   scanDrawnFont,
@@ -66,7 +67,7 @@ const CAN_UNDO = 1;
 const CAN_REDO = 2;
 
 // Read from the store, not the deferred state the bars render: a stale enabled redo gets clicked past the end of history.
-function useHistoryFlags(store: EditorStore): {
+export function useHistoryFlags(store: EditorStore): {
   canUndo: boolean;
   canRedo: boolean;
 } {
@@ -97,6 +98,7 @@ export function useToolbarController(
   const imageA11y = useImageAccessibility(store, state, selection);
   const a11yReview = useAccessibilityReview(store, state);
   const textA11y = useTextAccessibility(store, state, selection);
+  const tableA11y = useTableAccessibility(store, state, selection);
 
   const onToggleLock = useCallback(() => {
     const doc = store.document;
@@ -594,6 +596,7 @@ export function useToolbarController(
     onToggleItalic: sel.toggleItalic,
     onChangeFontWeight: sel.changeFontWeight,
     onDelete: sel.deleteSelection,
+    onDuplicate: sel.duplicateFirstSelected,
     onToggleLock,
     onChangeCase,
     onChangeZOrder,
@@ -615,6 +618,7 @@ export function useToolbarController(
     textInner: textA11y.inner,
     textUntaggedLinks: textA11y.untaggedLinks,
     textUndescribedLinks: textA11y.undescribedLinks,
+    table: tableA11y,
     selectionAllLocked,
     selectionTextReadOnly,
     hasRunSelection: selection.runIds.length > 0,

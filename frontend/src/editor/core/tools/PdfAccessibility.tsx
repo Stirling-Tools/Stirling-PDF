@@ -20,6 +20,11 @@ import type { FileId } from "@editor/types/file";
 import { useReviewAvailable } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import { useNavigationState } from "@editor/contexts/NavigationContext";
 import { reviewMode } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import { reviewActionsSlot } from "@editor/tools/pdfTextEditor/store/reviewPanelSlot";
+import {
+  ToolPanelFooter,
+  ToolPanelFooterTarget,
+} from "@editor/components/tools/ToolPanelFooter";
 
 const PROFILE_OPTIONS: { value: AccessibilityProfile; label: string }[] = [
   { value: "ua1", label: "PDF/UA-1" },
@@ -37,6 +42,7 @@ const PdfAccessibility = (props: BaseToolProps) => {
   );
   const operation = base.operation as CheckAccessibilityOperationHook;
   const [selectedFileId, setSelectedFileId] = useState<FileId | null>(null);
+  const [reportFooter, setReportFooter] = useState<HTMLElement | null>(null);
   const hasFiles = base.selectedFiles.length > 0;
   useCheckWhenIdle(
     hasFiles,
@@ -78,12 +84,23 @@ const PdfAccessibility = (props: BaseToolProps) => {
           save clears the report a render before its re-check starts, and
           unmounting there would lose the manual checklist. */}
       {hasFiles && (
-        <AccessibilityResults
-          operation={operation}
-          selectedFileId={selectedFileId}
-          onSelectFile={setSelectedFileId}
-        />
+        <ToolPanelFooterTarget value={reportFooter}>
+          <AccessibilityResults
+            operation={operation}
+            selectedFileId={selectedFileId}
+            onSelectFile={setSelectedFileId}
+          />
+        </ToolPanelFooterTarget>
       )}
+      {/* One footer, the review's Save under the report's actions. Owned here
+          because the report's footer unmounts while a save is re-checked. */}
+      <ToolPanelFooter>
+        <div ref={setReportFooter} className="a11y-panel-footer__report" />
+        <div
+          ref={reviewActionsSlot.attach}
+          className="a11y-actions a11y-panel-footer__review"
+        />
+      </ToolPanelFooter>
     </Stack>
   );
 };

@@ -182,7 +182,10 @@ function randomLayout(seed: number) {
   const runs: TextRun[] = [edited];
   const odd = () => {
     const roll = random();
-    return roll < 0.02 ? -5 : roll < 0.03 ? 0 : roll < 0.035 ? NaN : null;
+    if (roll < 0.02) return -5;
+    if (roll < 0.03) return 0;
+    if (roll < 0.035) return NaN;
+    return null;
   };
   const extra = () => ({
     locked: random() < 0.01,
