@@ -1,6 +1,7 @@
 package stirling.software.common.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
@@ -35,13 +36,37 @@ class LogNodeNamePostProcessorTest {
     }
 
     @Test
-    void fallsBackToHostName() {
-        MockEnvironment environment = new MockEnvironment();
+    void fallsBackToHostNameForJsonLogs() {
+        MockEnvironment environment =
+                new MockEnvironment().withProperty("system.logFormat", "json");
 
         processor.postProcessEnvironment(environment, null);
 
         assertEquals(
                 ApplicationProperties.Cluster.localHostname(),
                 environment.getProperty(LogNodeNamePostProcessor.NODE_NAME_PROPERTY));
+    }
+
+    @Test
+    void fallsBackToHostNameForAuditStreaming() {
+        MockEnvironment environment =
+                new MockEnvironment()
+                        .withProperty("premium.enterpriseFeatures.audit.writeToConsole", "true");
+
+        processor.postProcessEnvironment(environment, null);
+
+        assertEquals(
+                ApplicationProperties.Cluster.localHostname(),
+                environment.getProperty(LogNodeNamePostProcessor.NODE_NAME_PROPERTY));
+    }
+
+    @Test
+    void skipsHostNameLookupOnDefaults() {
+        MockEnvironment environment =
+                new MockEnvironment().withProperty("system.logFormat", "text");
+
+        processor.postProcessEnvironment(environment, null);
+
+        assertNull(environment.getProperty(LogNodeNamePostProcessor.NODE_NAME_PROPERTY));
     }
 }
