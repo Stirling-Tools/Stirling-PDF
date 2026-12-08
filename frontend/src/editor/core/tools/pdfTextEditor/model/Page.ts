@@ -44,6 +44,8 @@ export class Page {
   loaded: boolean;
   /** The page's OCR layer missed its scan, so its text was set aside as if never read. */
   misreadOcr = false;
+  /** The page's OCR text sits on its scan but reads as nonsense, so the user is offered a fresh read. */
+  garbledOcr = false;
   /** Monotonic version counter, bumped on every commit. */
   revision: number;
   // True when commands have mutated PDFium objects on this page but

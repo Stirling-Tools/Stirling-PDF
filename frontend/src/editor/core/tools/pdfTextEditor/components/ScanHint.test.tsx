@@ -4,6 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import { ScanHint } from "@editor/tools/pdfTextEditor/components/ScanHint";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 
+vi.mock("@editor/components/tools/ocr/LanguagePicker", () => ({
+  default: ({ onChange }: { onChange: (value: string[]) => void }) => (
+    <button type="button" onClick={() => onChange(["fra"])}>
+      pick-french
+    </button>
+  ),
+}));
+
 function scanPage(hasText = false): PageSnapshot {
   return {
     width: 600,
@@ -179,5 +187,60 @@ describe("pages whose text is drawn as shapes", () => {
     ).toBeVisible();
     fireEvent.click(screen.getByTestId("pdf-editor-scan-hint-ocr"));
     expect(onRunOcr).toHaveBeenCalledTimes(1);
+  });
+
+  it("warns about garbled OCR and reruns it in the chosen language", () => {
+    const onRunOcr = vi.fn();
+    const page = { ...scanPage(true), garbledOcr: true };
+    render(
+      <MantineProvider env="test">
+        <ScanHint
+          pages={[page]}
+          onRunOcr={onRunOcr}
+          ocrRunning={false}
+          ocrAvailable
+        />
+      </MantineProvider>,
+    );
+    expect(screen.getByTestId("pdf-editor-garbled-ocr-hint")).toBeVisible();
+    expect(
+      screen.queryByTestId("pdf-editor-scan-hint-ocr"),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "pick-french" }));
+    fireEvent.click(screen.getByTestId("pdf-editor-garbled-ocr-run"));
+    expect(onRunOcr).toHaveBeenCalledWith(["fra"]);
+  });
+
+  it("does not offer a fresh read when OCR is unavailable", () => {
+    const page = { ...scanPage(true), garbledOcr: true };
+    render(
+      <MantineProvider env="test">
+        <ScanHint
+          pages={[page]}
+          onRunOcr={vi.fn()}
+          ocrRunning={false}
+          ocrAvailable={false}
+        />
+      </MantineProvider>,
+    );
+    expect(screen.getByTestId("pdf-editor-garbled-ocr-run")).toBeDisabled();
+  });
+
+  it("says when OCR has read the pages again and they are still garbled", () => {
+    const page = { ...scanPage(true), garbledOcr: true };
+    render(
+      <MantineProvider env="test">
+        <ScanHint
+          pages={[page]}
+          onRunOcr={vi.fn()}
+          ocrRunning={false}
+          ocrAvailable
+          ocrStillGarbled
+        />
+      </MantineProvider>,
+    );
+    expect(
+      screen.getByText("pdfTextEditor.inspector.stillGarbledOcrHint"),
+    ).toBeVisible();
   });
 });

@@ -691,6 +691,55 @@ export function wordsOnSolidFill(
   }
 }
 
+// About 100 dpi, as specks that size are what salt-and-pepper noise leaves; capped for huge pages.
+const SPECK_SCALE = 100 / 72;
+const SPECK_MAX_PIXELS = 2_000_000;
+const SPECK_DARK = 80;
+const SPECK_LIGHT = 30;
+
+/** Share of the page's dark pixels that stand alone, as specks of noise do. */
+export function speckShare(m: WrappedPdfiumModule, page: Page): number {
+  const area = page.width * page.height;
+  const scale = Math.min(SPECK_SCALE, Math.sqrt(SPECK_MAX_PIXELS / area));
+  const slice = renderSlice(
+    m,
+    page,
+    { x: 0, y: 0, width: page.width, height: page.height },
+    0,
+    scale,
+  );
+  if (!slice) return 0;
+  const { rgba, width, height, stride } = slice;
+  const l = new Uint8Array(width * height);
+  const sample: number[] = [];
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = y * stride + x * 4;
+      l[y * width + x] = luma(rgba[i], rgba[i + 1], rgba[i + 2]);
+      if ((x & 3) === 0 && (y & 3) === 0) sample.push(l[y * width + x]);
+    }
+  sample.sort((p, q) => p - q);
+  const paper = sample[Math.floor(sample.length * 0.75)] ?? 255;
+  const dark = paper - SPECK_DARK;
+  const light = paper - SPECK_LIGHT;
+  let inked = 0;
+  let alone = 0;
+  for (let y = 1; y < height - 1; y++)
+    for (let x = 1; x < width - 1; x++) {
+      if (l[y * width + x] >= dark) continue;
+      inked++;
+      let isolated = true;
+      for (let dy = -1; dy <= 1 && isolated; dy++)
+        for (let dx = -1; dx <= 1; dx++)
+          if ((dx || dy) && l[(y + dy) * width + x + dx] <= light) {
+            isolated = false;
+            break;
+          }
+      if (isolated) alone++;
+    }
+  return inked ? alone / inked : 0;
+}
+
 // The rows of a fill under `rect`'s middle, so its cover takes the whole box and leaves no edge behind.
 export function fillExtent(
   m: WrappedPdfiumModule,

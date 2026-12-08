@@ -117,6 +117,7 @@ export async function loadDocument(
         annotations: page.annotations,
         rules: page.rules,
         misreadOcr: page.misreadOcr,
+        garbledOcr: page.garbledOcr,
         display: page.display.toData(),
       });
     }
@@ -237,6 +238,7 @@ export function publishAllPages(store: EditorStore): void {
       annotations: page.annotations,
       rules: page.rules,
       misreadOcr: page.misreadOcr,
+      garbledOcr: page.garbledOcr,
     };
   });
   store.publishPages(next);
@@ -290,6 +292,7 @@ export function ensurePageRead(store: EditorStore, pageIndex: number): void {
           annotations: page.annotations,
           rules: page.rules,
           misreadOcr: page.misreadOcr,
+          garbledOcr: page.garbledOcr,
         }
       : p,
   );

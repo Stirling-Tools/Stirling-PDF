@@ -777,9 +777,12 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [store],
   );
   const runOcr = ocr.runOcr;
-  const onRunOcr = useCallback(() => {
-    if (!savingRef.current && !applying) void runOcr();
-  }, [applying, runOcr]);
+  const onRunOcr = useCallback(
+    (languages?: string[]) => {
+      if (!savingRef.current && !applying) void runOcr(languages);
+    },
+    [applying, runOcr],
+  );
   const removePassword = useCallback(() => {
     if (!sourceFileId) return;
     setSelectedFiles([sourceFileId]);
@@ -814,6 +817,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       ocrRunning: ocr.running,
       ocrAvailable,
       ocrBlockedReason: ocr.blockedReason,
+      ocrStillGarbled:
+        !!openedFileName && ocr.stillGarbledIn === openedFileName,
       onRemovePassword: sourceFileId ? removePassword : undefined,
       onSetGroupingMode,
       onSetWidthMode,
@@ -828,6 +833,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       ocr.running,
       ocrAvailable,
       ocr.blockedReason,
+      ocr.stillGarbledIn,
+      openedFileName,
       sourceFileId,
       removePassword,
       onSetGroupingMode,
