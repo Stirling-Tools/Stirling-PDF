@@ -1,5 +1,5 @@
 import process from "node:process";
-// One-off script: generate `tagged-sample.pdf`, a two-page quarterly report
+// One-off script: generate `tagged-sample.pdf`, a four-page quarterly report
 // tagged the way a word processor's accessible export tags one.
 //
 // Page 1 is what the structure-editing tests assert on, so keep it as is: a
@@ -18,6 +18,13 @@ import process from "node:process";
 // OBJR, with a /TU; "Department:" has a field no element holds and with no /TU,
 // labelled on its left; "Approved for release" has a checkbox likewise
 // untagged and unnamed, labelled on its right.
+//
+// Page 4 has two tables, titled by paragraphs rather than headings so the
+// outline still stays as pages 1 and 2 give it. "Regional revenue" is tagged: a THead and a TBody,
+// column headers, row headers, a corner header with no /Scope, a cell spanning
+// two columns, and a Caption after the rows, over ruling lines drawn as an
+// artifact. "Headcount" is the same kind of grid drawn as untagged text, for
+// tagging as a table.
 //
 // Run with: npx tsx generate-tagged-sample.mts
 import { writeFileSync } from "node:fs";
@@ -364,6 +371,167 @@ function addSignOffPage(
   third.node.set(PDFName.of("Tabs"), PDFName.of("S"));
 }
 
+const TABLE_COLUMNS = [72, 260, 380];
+const TABLE_RIGHT = 490;
+const TABLE_ROW_HEIGHT = 20;
+
+/** A Table attribute dictionary (ISO 32000-1 14.8.5.7) for a cell's /A. */
+function tableAttributes(
+  ctx: PDFContext,
+  attributes: { Scope?: string; ColSpan?: number },
+): Record<string, PDFObject> {
+  return { A: ctx.obj({ O: "Table", ...attributes }) };
+}
+
+/**
+ * Page 4: a tagged table and an untagged one, made after pages 1 to 3 so
+ * their object numbers do not move.
+ */
+function addTablesPage(
+  doc: PDFDocument,
+  tree: StructureBuilder,
+  document: PDFRef,
+  regular: Font,
+  bold: Font,
+): void {
+  const ctx = doc.context;
+  const fourth = doc.addPage([612, 792]);
+  for (const font of [regular, bold]) {
+    fourth.node.setFontDictionary(PDFName.of(font.name), font.pdf.ref);
+  }
+  const content = tree.page(fourth);
+  const title = (y: number, text: string) =>
+    content.mark("P", tree.element("P", document, fourth), [
+      show(bold, 16, 72, y, text),
+    ]);
+
+  title(712, "Regional revenue");
+  const table = tree.element("Table", document, fourth);
+  const head = tree.element("THead", table, fourth);
+  const body = tree.element("TBody", table, fourth);
+  const top = 680;
+  const cell = (
+    row: PDFRef,
+    type: "TH" | "TD",
+    attributes: { Scope?: string; ColSpan?: number } | null,
+    font: Font,
+    x: number,
+    y: number,
+    text: string,
+  ) =>
+    content.mark(
+      type,
+      tree.element(
+        type,
+        row,
+        fourth,
+        attributes ? tableAttributes(ctx, attributes) : {},
+      ),
+      [show(font, 11, x, y, text)],
+    );
+
+  const headerRow = tree.element("TR", head, fourth);
+  // No /Scope: the corner a checker asks to be given one.
+  cell(headerRow, "TH", null, bold, TABLE_COLUMNS[0], top, "Region");
+  cell(
+    headerRow,
+    "TH",
+    { Scope: "Column" },
+    bold,
+    TABLE_COLUMNS[1],
+    top,
+    "Q2 2026",
+  );
+  cell(
+    headerRow,
+    "TH",
+    { Scope: "Column" },
+    bold,
+    TABLE_COLUMNS[2],
+    top,
+    "Q3 2026",
+  );
+  const figures: [string, string, string][] = [
+    ["North America", "$3.6M", "$4.2M"],
+    ["Europe", "$2.9M", "$3.1M"],
+  ];
+  figures.forEach(([region, q2, q3], i) => {
+    const y = top - (i + 1) * TABLE_ROW_HEIGHT;
+    const row = tree.element("TR", body, fourth);
+    cell(row, "TH", { Scope: "Row" }, regular, TABLE_COLUMNS[0], y, region);
+    cell(row, "TD", null, regular, TABLE_COLUMNS[1], y, q2);
+    cell(row, "TD", null, regular, TABLE_COLUMNS[2], y, q3);
+  });
+  const spanY = top - 3 * TABLE_ROW_HEIGHT;
+  const spanRow = tree.element("TR", body, fourth);
+  cell(
+    spanRow,
+    "TH",
+    { Scope: "Row" },
+    regular,
+    TABLE_COLUMNS[0],
+    spanY,
+    "Latin America",
+  );
+  cell(
+    spanRow,
+    "TD",
+    { ColSpan: 2 },
+    regular,
+    TABLE_COLUMNS[1],
+    spanY,
+    "Not reported until Q4",
+  );
+
+  const rules: string[] = ["q 0.5 w 0.4 G"];
+  for (let i = 0; i <= 4; i++) {
+    const y = top + 14 - i * TABLE_ROW_HEIGHT;
+    rules.push(`${TABLE_COLUMNS[0] - 6} ${y} m ${TABLE_RIGHT} ${y} l S`);
+  }
+  const bottom = top + 14 - 4 * TABLE_ROW_HEIGHT;
+  for (const x of [TABLE_COLUMNS[0] - 6, TABLE_COLUMNS[1] - 6, TABLE_RIGHT]) {
+    rules.push(`${x} ${top + 14} m ${x} ${bottom} l S`);
+  }
+  // The merged cell has no line between its two columns.
+  const split = TABLE_COLUMNS[2] - 6;
+  rules.push(`${split} ${top + 14} m ${split} ${spanY + 14} l S`);
+  rules.push("Q");
+  content.artifact("/Type /Layout", rules);
+  content.mark("Caption", tree.element("Caption", table, fourth), [
+    show(
+      regular,
+      9,
+      72,
+      bottom - 16,
+      "Table 1: Revenue by region, in US dollars.",
+    ),
+  ]);
+
+  title(540, "Headcount");
+  const headcount = [
+    ["Team", "2025", "2026"],
+    ["Sales", "24", "31"],
+    ["Engineering", "58", "66"],
+    ["Support", "17", "19"],
+  ];
+  content.untagged(
+    headcount.flatMap((row, r) =>
+      row.map((text, c) =>
+        show(
+          r === 0 ? bold : regular,
+          11,
+          TABLE_COLUMNS[c],
+          512 - r * 18,
+          text,
+        ),
+      ),
+    ),
+  );
+
+  content.artifact("/Type /Pagination", [show(regular, 10, 300, 40, "Page 4")]);
+  content.writeTo(ctx, fourth);
+}
+
 async function main() {
   const doc = await PDFDocument.create();
   const ctx = doc.context;
@@ -615,6 +783,7 @@ async function main() {
   second.node.set(PDFName.of("Tabs"), PDFName.of("S"));
 
   addSignOffPage(doc, tree, document, regular);
+  addTablesPage(doc, tree, document, regular, bold);
 
   tree.finish(document);
 
