@@ -2,8 +2,11 @@ package stirling.software.SPDF.controller.api.misc;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -92,9 +95,24 @@ public class FlattenController {
         // JPDFium flattens in place, so there is no extract-and-rebuild round-trip:
         // FULL rasterizes each page at the requested DPI.
         File tempInput = tempFileManager.convertMultipartFileToFile(file);
-        TempFile tempOutputFile = tempFileManager.createManagedTempFile(".pdf");
+        List<TempFile> temps = new ArrayList<>();
+        TempFile decryptedInput = tempFileManager.createManagedTempFile(".pdf");
+        temps.add(decryptedInput);
+        TempFile renderedOutput = tempFileManager.createManagedTempFile(".pdf");
+        temps.add(renderedOutput);
         try {
-            try (PdfDocument document = PdfDocument.open(tempInput.toPath())) {
+            String title;
+            String author;
+            // PDFBox strips owner-only encryption; user-password and corrupt files keep
+            // their existing 4xx mapping before JPDFium sees them.
+            try (PDDocument source = pdfDocumentFactory.load(file)) {
+                PDDocumentInformation info = source.getDocumentInformation();
+                title = info.getTitle();
+                author = info.getAuthor();
+                source.save(decryptedInput.getFile());
+            }
+
+            try (PdfDocument document = PdfDocument.open(decryptedInput.getFile().toPath())) {
                 for (int i = 0; i < document.pageCount(); i++) {
                     try (PdfPage page = document.page(i)) {
                         PageSize size = page.size();
@@ -103,18 +121,35 @@ public class FlattenController {
                     }
                 }
                 document.flatten(FlattenMode.FULL, renderDpi);
-                document.saveTo(tempOutputFile.getFile().toPath(), SaveOptions.validated());
+                document.saveTo(renderedOutput.getFile().toPath(), SaveOptions.validated());
             } catch (RuntimeException e) {
                 throw new IOException("JPDFium flatten failed", e);
             }
 
-            TempFile out = tempOutputFile;
-            tempOutputFile = null; // ownership transferred to the response
+            TempFile result = renderedOutput;
+            if (title != null || author != null) {
+                TempFile metadataOutput = tempFileManager.createManagedTempFile(".pdf");
+                temps.add(metadataOutput);
+                try (PDDocument output = pdfDocumentFactory.load(renderedOutput.getFile())) {
+                    PDDocumentInformation info = output.getDocumentInformation();
+                    if (title != null) {
+                        info.setTitle(title);
+                    }
+                    if (author != null) {
+                        info.setAuthor(author);
+                    }
+                    output.save(metadataOutput.getFile());
+                }
+                result = metadataOutput;
+            }
+
+            temps.remove(result);
+            TempFile out = result;
             return WebResponseUtils.pdfFileToWebResponse(
                     out, Filenames.toSimpleFileName(file.getOriginalFilename()));
         } finally {
-            if (tempOutputFile != null) {
-                tempOutputFile.close();
+            for (TempFile temp : temps) {
+                temp.close();
             }
             tempFileManager.deleteTempFile(tempInput);
         }
