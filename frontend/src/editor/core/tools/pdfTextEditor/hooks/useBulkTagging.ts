@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef } from "react";
 import i18n from "i18next";
 import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
+import { liftUntaggedForms } from "@editor/tools/pdfTextEditor/commands/liftFromForm";
 import { SetMarkedTaggedCommand } from "@editor/tools/pdfTextEditor/commands/SetMarkedTaggedCommand";
 import {
   TagPageContentCommand,
@@ -104,6 +105,8 @@ export async function tagAllPages(store: EditorStore): Promise<void> {
       const page = doc.page(pageIndex);
       if (!page.loaded)
         PdfiumTextReader.populate(doc, page, store.groupingMode);
+      // Before furniture and headings are read, so they count the text a form draws.
+      liftUntaggedForms(doc, page);
     }
     const read = pageIndices.map((pageIndex) => {
       const { display, runs, images } = doc.page(pageIndex);

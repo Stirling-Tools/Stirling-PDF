@@ -62,8 +62,8 @@ final class MacSecurity {
     private final MethodHandle secKeyCreateSignature;
     private final MethodHandle secPolicyCreateBasicX509;
     private final MethodHandle secTrustCreateWithCertificates;
-    private final MethodHandle secTrustSetNetworkFetchAllowed;
     private final MethodHandle secTrustEvaluateWithError;
+    private final MethodHandle secTrustSetNetworkFetchAllowed;
     private final MethodHandle secTrustCopyCertificateChain;
     private final MethodHandle secTrustGetCertificateCount;
     private final MethodHandle secTrustGetCertificateAtIndex;
@@ -138,16 +138,16 @@ final class MacSecurity {
                         linker,
                         "SecTrustCreateWithCertificates",
                         FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
-        secTrustSetNetworkFetchAllowed =
-                sec(
-                        linker,
-                        "SecTrustSetNetworkFetchAllowed",
-                        FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_BYTE));
         secTrustEvaluateWithError =
                 sec(
                         linker,
                         "SecTrustEvaluateWithError",
                         FunctionDescriptor.of(JAVA_BYTE, ADDRESS, ADDRESS));
+        secTrustSetNetworkFetchAllowed =
+                sec(
+                        linker,
+                        "SecTrustSetNetworkFetchAllowed",
+                        FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_BYTE));
         secTrustCopyCertificateChain =
                 security.find("SecTrustCopyCertificateChain")
                         .map(
@@ -310,7 +310,9 @@ final class MacSecurity {
                 }
                 MemorySegment trust = trustOut.get(ADDRESS, 0);
                 try {
-                    int ignoredStatus =
+                    // A basic X.509 policy leaves fetching off, so an intermediate published
+                    // only at the certificate's issuer URL would be missing from the chain.
+                    int fetchIgnored =
                             (int) secTrustSetNetworkFetchAllowed.invokeExact(trust, (byte) 1);
                     byte ignored =
                             (byte) secTrustEvaluateWithError.invokeExact(trust, MemorySegment.NULL);

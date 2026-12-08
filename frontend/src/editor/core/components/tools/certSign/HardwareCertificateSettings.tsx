@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
   Anchor,
@@ -16,6 +16,7 @@ import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
 import DigitalIdList, {
   isUsableDigitalId,
+  shownDigitalIds,
 } from "@editor/components/tools/certSign/DigitalIdList";
 import { useTranslation } from "react-i18next";
 import { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
@@ -36,6 +37,7 @@ interface HardwareCertificateSettingsProps {
     value: CertSignParameters[K],
   ) => void;
   disabled?: boolean;
+  onChosenCertificateChange?: (cert: HardwareCertificateInfo | null) => void;
 }
 
 const CUSTOM_LIBRARY_VALUE = "__custom__";
@@ -46,6 +48,7 @@ const HardwareCertificateSettings = ({
   parameters,
   onParameterChange,
   disabled = false,
+  onChosenCertificateChange,
 }: HardwareCertificateSettingsProps) => {
   const { t } = useTranslation();
   const isOsStore =
@@ -91,7 +94,7 @@ const HardwareCertificateSettings = ({
   const applyCerts = useCallback(
     (loaded: HardwareCertificateInfo[]) => {
       setCerts(loaded);
-      const usable = loaded.filter(isUsableDigitalId);
+      const usable = shownDigitalIds(loaded).filter(isUsableDigitalId);
       const stillThere = usable.some((c) => c.alias === parameters.alias);
       if (usable.length === 1 && !stillThere) {
         onParameterChange("alias", usable[0].alias);
@@ -106,12 +109,12 @@ const HardwareCertificateSettings = ({
   // PKCS#11 driver libraries.
   useEffect(() => {
     let cancelled = false;
+    setCapsFailed(false);
     getHardwareSigningCapabilities()
       .then((caps) => {
         if (cancelled) {
           return;
         }
-        setCapsFailed(false);
         setSupported({
           windows: caps.windowsStoreSupported,
           mac: caps.macKeychainSupported,
@@ -151,26 +154,45 @@ const HardwareCertificateSettings = ({
         }
       })
       .catch(() => {
-        if (cancelled) {
-          return;
-        }
-        // Capabilities are best-effort: without them no OS store can be assumed, so fall
-        // back to the token path, where the user can still type a driver path.
-        setCapsFailed(true);
-        setSupported({ windows: false, mac: false, pkcs11: true });
-        if (
-          parameters.certType === "WINDOWS_STORE" ||
-          parameters.certType === "MACOS_KEYCHAIN"
-        ) {
-          onParameterChange("certType", "PKCS11");
-          onParameterChange("alias", undefined);
-        }
-        setCapsReady(true);
+        // Keep the user's choice: a failed check (the backend still starting, say) says
+        // nothing about which stores exist, so offer a retry rather than switch paths.
+        if (!cancelled) setCapsFailed(true);
       });
     return () => {
       cancelled = true;
     };
   }, [capsAttempt]);
+
+  // What the user reviewed, so signing refuses another certificate or a copy of this one
+  // that is no longer on their security key.
+  const chosen = certs.find((cert) => cert.alias === parameters.alias);
+  const chosenSha256 = chosen?.sha256;
+  const chosenOnToken = chosen?.onToken === true;
+  useEffect(() => {
+    onChosenCertificateChange?.(chosen ?? null);
+  }, [chosen, onChosenCertificateChange]);
+  // A refresh after the key is unplugged can list the login-keychain copy under the same alias;
+  // the token requirement stays with the selection until the user picks something else.
+  const tokenRequiredFor = useRef(parameters.alias);
+  useEffect(() => {
+    if (parameters.expectedCertificateSha256 !== chosenSha256) {
+      onParameterChange("expectedCertificateSha256", chosenSha256);
+    }
+    const sameSelection = tokenRequiredFor.current === parameters.alias;
+    tokenRequiredFor.current = parameters.alias;
+    const required =
+      chosenOnToken || (sameSelection && Boolean(parameters.requireToken));
+    if (Boolean(parameters.requireToken) !== required) {
+      onParameterChange("requireToken", required || undefined);
+    }
+  }, [
+    chosenSha256,
+    chosenOnToken,
+    parameters.alias,
+    parameters.expectedCertificateSha256,
+    parameters.requireToken,
+    onParameterChange,
+  ]);
 
   const loadOsStoreCerts = useCallback(() => {
     setLoading(true);
@@ -184,7 +206,6 @@ const HardwareCertificateSettings = ({
       .catch(async (e) => {
         setError(
           (await serverErrorReason(e)) ||
-            (e as { message?: string })?.message ||
             (osStoreKind === "MACOS_KEYCHAIN"
               ? t(
                   "certSign.hardware.macLoadError",
@@ -207,12 +228,17 @@ const HardwareCertificateSettings = ({
     }
   }, [isOsStore, osStoreKind, parameters.certType, capsReady]);
 
-  const onLibraryChange = (value: string | null) => {
-    const selection = value ?? "";
-    setLibrarySelection(selection);
+  // A list read with another slot, driver or PIN may not be this card's.
+  const forgetPkcs11Certs = () => {
     setCerts([]);
     setPkcs11Loaded(false);
     onParameterChange("alias", undefined);
+  };
+
+  const onLibraryChange = (value: string | null) => {
+    const selection = value ?? "";
+    setLibrarySelection(selection);
+    forgetPkcs11Certs();
     if (selection === CUSTOM_LIBRARY_VALUE) {
       onParameterChange("pkcs11LibraryPath", customLibrary || "");
     } else {
@@ -240,7 +266,6 @@ const HardwareCertificateSettings = ({
         applyCerts([]);
         setError(
           (await serverErrorReason(e)) ||
-            (e as { message?: string })?.message ||
             t(
               "certSign.hardware.pkcs11LoadError",
               "Could not read the card. Check the PIN and card software.",
@@ -289,6 +314,26 @@ const HardwareCertificateSettings = ({
     librarySelection && librarySelection !== CUSTOM_LIBRARY_VALUE
       ? librarySelection
       : null;
+
+  if (capsFailed) {
+    return (
+      <Stack gap="sm">
+        <Alert color="red" variant="light" role="alert">
+          {t(
+            "certSign.hardware.capabilitiesError",
+            "Could not check which digital IDs this device can use.",
+          )}
+        </Alert>
+        <Button
+          variant="secondary"
+          onClick={() => setCapsAttempt((attempt) => attempt + 1)}
+          disabled={disabled}
+        >
+          {t("certSign.hardware.retry", "Try again")}
+        </Button>
+      </Stack>
+    );
+  }
 
   // Hold the UI until capabilities are known, so the OS-store picker doesn't render
   // and then vanish on Linux (no flicker).
@@ -355,25 +400,6 @@ const HardwareCertificateSettings = ({
               {t("certSign.hardware.driverSetup", "Read card directly")}
             </Text>
           </Group>
-          {capsFailed && (
-            <Alert color="yellow" variant="light">
-              <Stack gap="xs" align="flex-start">
-                <Text size="sm">
-                  {t(
-                    "certSign.hardware.capabilitiesError",
-                    "Could not check which certificate stores this device has. You can still read a card directly.",
-                  )}
-                </Text>
-                <Button
-                  variant="secondary"
-                  onClick={() => setCapsAttempt((attempt) => attempt + 1)}
-                  disabled={disabled}
-                >
-                  {t("certSign.hardware.retryCapabilities", "Try again")}
-                </Button>
-              </Stack>
-            </Alert>
-          )}
           <Text size="sm" c="dimmed">
             {t(
               "certSign.hardware.pkcs11Hint",
@@ -414,6 +440,7 @@ const HardwareCertificateSettings = ({
               value={customLibrary}
               onChange={(e) => {
                 setCustomLibrary(e.currentTarget.value);
+                forgetPkcs11Certs();
                 onParameterChange("pkcs11LibraryPath", e.currentTarget.value);
               }}
               disabled={disabled || loading}
@@ -423,9 +450,10 @@ const HardwareCertificateSettings = ({
             <PasswordInput
               label={t("certSign.hardware.pin", "PIN")}
               value={parameters.password}
-              onChange={(e) =>
-                onParameterChange("password", e.currentTarget.value)
-              }
+              onChange={(e) => {
+                forgetPkcs11Certs();
+                onParameterChange("password", e.currentTarget.value);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") loadPkcs11Certs();
               }}
@@ -434,12 +462,13 @@ const HardwareCertificateSettings = ({
             <NumberInput
               label={t("certSign.hardware.slot", "Slot (optional)")}
               value={parameters.pkcs11Slot ?? ""}
-              onChange={(v) =>
+              onChange={(v) => {
+                forgetPkcs11Certs();
                 onParameterChange(
                   "pkcs11Slot",
                   v === "" || v == null ? undefined : Number(v),
-                )
-              }
+                );
+              }}
               min={0}
               disabled={disabled || loading}
             />
