@@ -27,7 +27,10 @@ import {
 } from "@editor/tools/pdfTextEditor/store/HistoryStack";
 import { reviewItems } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
-import { graphicAccessibility } from "@editor/tools/pdfTextEditor/util/graphicAccessibility";
+import {
+  graphicAccessibility,
+  retaggableGraphic,
+} from "@editor/tools/pdfTextEditor/util/graphicAccessibility";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import {
   buildClassicPdf,
@@ -346,6 +349,23 @@ describe("TagGraphicCommand", () => {
     history.execute(tag([blue], "artifact"), doc);
     expect(doc.structure(0).addedElements()).toEqual([
       { mcid: 10, type: "Figure", alt: "Bars", lang: null },
+    ]);
+  });
+
+  test("refuses a shape under a mark it could not put back whole", async () => {
+    const doc = await open(
+      chartPdf(
+        "/Span <</MCID 21>> BDC /Span <</ActualText (Bar)>> BDC " +
+          "40 20 20 60 re f EMC EMC\n",
+      ),
+    );
+    const [bar] = readShapes(doc).shapes;
+    expect(retaggableGraphic(doc, [bar.snapshot()])).toBeNull();
+    expect(() =>
+      new HistoryStack().execute(tag([bar], "artifact"), doc),
+    ).toThrow(HistoryStepError);
+    expect(readTagMarks(doc.module, bar.pdfiumObjPtr)).toEqual([
+      { name: "Span", mcid: 21 },
     ]);
   });
 

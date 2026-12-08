@@ -4,7 +4,7 @@ import type { PageStructure } from "@editor/tools/pdfTextEditor/model/PageStruct
 import {
   ARTIFACT_TAG,
   markListKey,
-  readTagMarks,
+  restorableTagMarks,
   type TagMark,
 } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import type {
@@ -110,9 +110,9 @@ export interface RetaggableGraphic {
  * The shapes' tags when TagGraphicCommand can give them one element, or make
  * them artifacts: shapes the page itself draws, whose save can add an
  * element, each untagged, an artifact, or in a figure or formula the session
- * added. Null for content the file's elements own, or drawn in one
+ * added. Null for content the file's elements own, drawn in one
  * marked-content sequence with content outside the selection, which can only
- * be tagged with it.
+ * be tagged with it, or under a mark retagging could not put back whole.
  */
 export function retaggableGraphic(
   doc: EditorDocument,
@@ -129,7 +129,8 @@ export function retaggableGraphic(
   for (const snapshot of shapes) {
     const shape = page.findShape(snapshot.id);
     if (!shape) return null;
-    const marks = readTagMarks(doc.module, shape.pdfiumObjPtr);
+    const marks = restorableTagMarks(doc.module, shape.pdfiumObjPtr);
+    if (!marks) return null;
     for (const mark of marks) {
       const held = heldBy(structure, mark);
       if (held === "file") return null;
