@@ -1,5 +1,13 @@
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import { getCachedFontGlyphMap } from "@editor/tools/pdfTextEditor/charcode/CmapResolver";
+import {
+  documentFontHandle,
+  familyOf,
+  isBase14FontId,
+  isDeviceFontId,
+  stripSubsetTag,
+} from "@editor/tools/pdfTextEditor/util/fontFamily";
+import { deviceFontCoverage } from "@editor/tools/pdfTextEditor/util/deviceFontEmbed";
 
 // Editability status of a font as the PDF text editor can determine it purely
 // client-side (from PDFium), without the backend JSON font model.
@@ -33,25 +41,26 @@ const ALNUM_CODEPOINTS: readonly number[] = (() => {
 })();
 
 /** Pure: which of a-z A-Z 0-9 are absent from a Unicode→glyphId cmap. */
-export function missingAlnumFromCmap(cmap: Map<number, number>): string[] {
+export function missingAlnumFromCmap(cmap: {
+  has(codePoint: number): boolean;
+}): string[] {
   const out: string[] = [];
   for (const cp of ALNUM_CODEPOINTS)
     if (!cmap.has(cp)) out.push(String.fromCodePoint(cp));
   return out;
 }
 
-/** Parse the live PDFium font handle out of a `pdf:<ptr>:<family>` fontId. */
-function fontHandleOf(fontId: string): number {
-  if (!fontId.startsWith("pdf:")) return 0;
-  const n = Number(fontId.split(":")[1]);
-  return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
 /** a-zA-Z0-9 coverage for a font, from the loader-primed cache (no WASM). */
-function coverageFor(fontId: string, status: FontStatus): GlyphCoverage {
+export function coverageFor(fontId: string, status: FontStatus): GlyphCoverage {
   // Base-14 fonts carry the whole standard set - always full, no cmap needed.
   if (status === "standard") return { known: true, missing: [] };
-  const handle = fontHandleOf(fontId);
+  if (isDeviceFontId(fontId)) {
+    const coverage = deviceFontCoverage(familyOf(fontId));
+    return coverage
+      ? { known: true, missing: missingAlnumFromCmap(coverage) }
+      : { known: false, missing: [] };
+  }
+  const handle = documentFontHandle(fontId);
   if (!handle) return { known: false, missing: [] };
   const cmap = getCachedFontGlyphMap(handle);
   if (!cmap || cmap.size === 0) return { known: false, missing: [] };
@@ -73,18 +82,6 @@ const STANDARD_14 = [
 // Style suffixes a genuine base-14 family may carry once separators are stripped
 // (e.g. "Helvetica-BoldOblique", "ArialMT", "Times-Roman").
 const BASE14_STYLE_SUFFIX = /^(bold|italic|oblique|regular|roman|mt|ps)+$/;
-
-/** Pull the readable family from a fontId (`pdf:<ptr>:<family>` or `base14:<name>`). */
-function familyOf(fontId: string): string {
-  if (fontId.startsWith("base14:")) return fontId.slice("base14:".length);
-  const parts = fontId.split(":");
-  return parts.length >= 3 ? parts.slice(2).join(":") : fontId;
-}
-
-/** Subset fonts carry a 6-letter "ABCDEF+" tag; strip it for display. */
-function stripSubsetTag(name: string): string {
-  return name.replace(/^[A-Z]{6}\+/, "");
-}
 
 // Weight/width modifiers that mark a DIFFERENT font even when the name starts
 // with a base-14 root (e.g. "Arial Black", "Helvetica Neue Condensed").
@@ -122,21 +119,41 @@ function isStandard14(fontId: string): boolean {
   );
 }
 
+/** The name the font list gives a font the PDF does not name. */
+export const UNNAMED_FONT = "Unknown font";
+
+function fontNameAndStatus(
+  fontId: string,
+  fontSubset: boolean,
+): { name: string; status: FontStatus } {
+  const name = stripSubsetTag(familyOf(fontId)) || UNNAMED_FONT;
+  let status: FontStatus;
+  if (
+    isBase14FontId(fontId) ||
+    (!isDeviceFontId(fontId) && isStandard14(fontId))
+  ) {
+    status = "standard";
+  } else if (fontSubset) {
+    status = "subset";
+  } else {
+    status = "embedded";
+  }
+  return { name, status };
+}
+
+/** The {@link PageFont.key} a run's font is listed under. */
+export function pageFontKey(fontId: string, fontSubset: boolean): string {
+  const { name, status } = fontNameAndStatus(fontId, fontSubset);
+  return `${name}|${status}`;
+}
+
 // Group every run across the given (loaded) pages into a de-duplicated list of
 // fonts with an editability status.
 export function analyzePageFonts(pages: PageSnapshot[]): PageFont[] {
   const map = new Map<string, PageFont>();
   for (const page of pages) {
     for (const run of page.runs) {
-      const name = stripSubsetTag(familyOf(run.fontId)) || "Unknown font";
-      let status: FontStatus;
-      if (run.fontId.startsWith("base14:") || isStandard14(run.fontId)) {
-        status = "standard";
-      } else if (run.fontSubset) {
-        status = "subset";
-      } else {
-        status = "embedded";
-      }
+      const { name, status } = fontNameAndStatus(run.fontId, run.fontSubset);
       const key = `${name}|${status}`;
       const pageNo = page.pageIndex + 1;
       const existing = map.get(key);

@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import { onPdfiumAbort } from "@editor/services/pdfiumService";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import {
   HistoryStack,
@@ -14,12 +16,19 @@ import { resetFontHelperCaches } from "@editor/tools/pdfTextEditor/charcode/Font
 import { resetCmapCache } from "@editor/tools/pdfTextEditor/charcode/CmapResolver";
 import { resetContentStreamCache } from "@editor/tools/pdfTextEditor/charcode/ContentStreamResolver";
 import {
+  forgetDroppedChars,
+  getDroppedBase14Chars,
   resetCharCoverageCache,
   resetDroppedBase14Chars,
   resetOnPageAdvCache,
   resetPerCharBranchPtrs,
 } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
-import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
+import type {
+  Command,
+  PageRepaintArea,
+} from "@editor/tools/pdfTextEditor/commands/Command";
+import { unionRect } from "@editor/tools/pdfTextEditor/model/affine";
+import type { FileId } from "@editor/types/file";
 import { AdoptTableCommand } from "@editor/tools/pdfTextEditor/commands/AdoptTableCommand";
 import {
   adoptedTableId,
@@ -31,9 +40,18 @@ import type {
   GroupingMode,
   PageSnapshot,
   TableSnapshot,
+  TextRunSnapshot,
   WidthMode,
 } from "@editor/tools/pdfTextEditor/types";
 import { resetEmbeddedFaces } from "@editor/tools/pdfTextEditor/util/embeddedFace";
+import { resetFontCompletions } from "@editor/tools/pdfTextEditor/util/documentFontCompletion";
+import { resetDocumentFontStyles } from "@editor/tools/pdfTextEditor/util/documentFontStyle";
+import {
+  loadScriptScanFaces,
+  scanScriptsOf,
+  scriptFacesCover,
+  takeUndrawnScriptText,
+} from "@editor/tools/pdfTextEditor/util/scanFontLibrary";
 
 /** Drop EVERY per-document charcode/glyph cache. */
 function resetCharcodeCaches(): void {
@@ -48,6 +66,8 @@ function resetCharcodeCaches(): void {
   resetCharCoverageCache();
   // FontFaces are keyed by font pointer, which PDFium reuses across documents.
   resetEmbeddedFaces();
+  resetFontCompletions();
+  resetDocumentFontStyles();
 }
 
 export type InteractionMode = "select" | "addText" | "addTable";
@@ -71,6 +91,10 @@ export interface EditorViewState {
   documentLanguage: string | null;
   /** Every language the document is read in: its own and each element's. */
   languagesInUse: string[];
+  /** The PDF/UA part the session declares; null for none. */
+  conformanceClaim: number | null;
+  /** Whether the saved file will declare itself tagged (EditorDocument.markedTagged). */
+  markedTagged: boolean;
   /** Async lifecycle markers. */
   loading: boolean;
   /** True once the first page's bitmap has actually painted in PageView. */
@@ -78,11 +102,14 @@ export interface EditorViewState {
   /** Detailed progress for the loading state. */
   progress: LoadProgress | null;
   error: string | null;
+  /**
+   * The document was dropped because its PDFium aborted. `error` says so until
+   * the next load, which runs on a fresh engine.
+   */
+  documentLost: boolean;
   // Set when a load hit a password-protected PDF and the UI should prompt.
   // `retry` is true after a wrong password so the prompt can say so.
   passwordPrompt: { fileName: string; retry: boolean } | null;
-  /** Pixel scale at which previews are rendered. */
-  renderScale: number;
   /** What clicks on the page area do. */
   mode: InteractionMode;
   /** How the reader clusters source text into editable runs. */
@@ -112,12 +139,14 @@ const INITIAL: EditorViewState = {
   dirty: false,
   documentLanguage: null,
   languagesInUse: [],
+  conformanceClaim: null,
+  markedTagged: false,
   loading: false,
   firstPageRendered: false,
   progress: null,
   error: null,
+  documentLost: false,
   passwordPrompt: null,
-  renderScale: 1.5,
   mode: "select",
   groupingMode: "auto",
   widthMode: "grow",
@@ -132,6 +161,15 @@ const INITIAL: EditorViewState = {
 export class EditorStore {
   readonly history: HistoryStack;
   readonly selection: Selection;
+  /**
+   * The workbench file the document was opened from and the name it saves
+   * under. Kept with the document, which outlives the editor's panel when a
+   * layout change remounts it.
+   */
+  source: { fileId: FileId | null; fileName: string | null } = {
+    fileId: null,
+    fileName: null,
+  };
   private doc: EditorDocument | null;
   private state: EditorViewState;
   private listeners: Set<(s: EditorViewState) => void>;
@@ -147,6 +185,9 @@ export class EditorStore {
   private loadToken = 0;
   /** File awaiting a password retry; held off the view state (not serialisable). */
   private _pendingPasswordFile: File | null = null;
+  private nearViewportPages = new Set<number>();
+  private nearViewportListeners = new Set<() => void>();
+  private readonly stopWatchingAborts: () => void;
 
   constructor() {
     this.history = new HistoryStack();
@@ -154,6 +195,9 @@ export class EditorStore {
     this.doc = null;
     this.state = INITIAL;
     this.listeners = new Set();
+    this.stopWatchingAborts = onPdfiumAbort((module) => {
+      if (this.doc?.module === module) this.dropLostDocument();
+    });
   }
 
   get document(): EditorDocument | null {
@@ -172,7 +216,7 @@ export class EditorStore {
   setLoading(loading: boolean): void {
     // Starting a load clears any stale error.
     if (loading) {
-      this.patch({ loading: true, error: null });
+      this.patch({ loading: true, error: null, documentLost: false });
     } else {
       this.patch({ loading: false, progress: null });
     }
@@ -188,6 +232,9 @@ export class EditorStore {
   }
 
   setError(error: string | null): void {
+    // The operation the abort interrupted fails too as it unwinds, and its
+    // message would hide why the document closed.
+    if (this.state.documentLost && error !== null) return;
     this.patch({ error, loading: false });
   }
 
@@ -211,12 +258,12 @@ export class EditorStore {
     return this._pendingPasswordFile;
   }
 
-  setRenderScale(scale: number): void {
-    this.patch({ renderScale: scale });
-  }
-
   setMode(mode: InteractionMode): void {
     this.patch({ mode });
+  }
+
+  toggleMode(mode: InteractionMode): void {
+    this.setMode(this.state.mode === mode ? "select" : mode);
   }
 
   setWidthMode(widthMode: WidthMode): void {
@@ -230,6 +277,28 @@ export class EditorStore {
   setFindOpen(findOpen: boolean): void {
     if (this.state.findOpen === findOpen) return;
     this.patch({ findOpen });
+  }
+
+  setPageNearViewport(pageIndex: number, near: boolean): void {
+    if (this.nearViewportPages.has(pageIndex) === near) return;
+    if (near) this.nearViewportPages.add(pageIndex);
+    else this.nearViewportPages.delete(pageIndex);
+    for (const listener of [...this.nearViewportListeners]) listener();
+  }
+
+  isPageNearViewport(pageIndex: number): boolean {
+    return this.nearViewportPages.has(pageIndex);
+  }
+
+  subscribeNearViewport(listener: () => void): () => void {
+    this.nearViewportListeners.add(listener);
+    return () => this.nearViewportListeners.delete(listener);
+  }
+
+  /** Returns whether find is now open. */
+  toggleFindOpen(): boolean {
+    this.setFindOpen(!this.state.findOpen);
+    return this.state.findOpen;
   }
 
   setHelpOpen(helpOpen: boolean): void {
@@ -316,9 +385,12 @@ export class EditorStore {
       dirty: false,
       documentLanguage: doc.documentLanguage(),
       languagesInUse: doc.languagesInUse(),
+      conformanceClaim: doc.conformanceClaim(),
+      markedTagged: doc.markedTagged(),
       loading: false,
       firstPageRendered: false,
       error: null,
+      documentLost: false,
       passwordPrompt: null,
     });
   }
@@ -333,6 +405,30 @@ export class EditorStore {
     this.selection.clear();
     this._pendingPasswordFile = null;
     this.state = INITIAL;
+    this.notify();
+  }
+
+  /**
+   * Drops a document whose PDFium aborted. Not disposed: any call into an
+   * aborted module can abort again or write over freed memory.
+   */
+  private dropLostDocument(): void {
+    this.loadToken++;
+    this.doc = null;
+    resetCharcodeCaches();
+    this.history.clear();
+    this.savedTop = null;
+    this.bakedDirty = false;
+    this.selection.clear();
+    this._pendingPasswordFile = null;
+    this.state = {
+      ...INITIAL,
+      documentLost: true,
+      error: i18n.t(
+        "pdfTextEditor.error.documentLost",
+        "The PDF engine stopped working, so this document was closed and its unsaved changes were lost. The file itself hasn't changed. Very large documents can cause this.",
+      ),
+    };
     this.notify();
   }
 
@@ -419,15 +515,49 @@ export class EditorStore {
   /** Apply a command via the history stack, re-snapshot, and notify. */
   dispatch(cmd: Command): void {
     if (!this.doc) return;
+    const before = cmd.repaintArea?.(this.doc) ?? null;
+    const fromRevision = before ? this.doc.page(before.pageIndex).revision : -1;
+    takeUndrawnScriptText();
+    const droppedBefore = new Set(getDroppedBase14Chars());
     try {
       this.history.execute(cmd, this.doc);
+    } catch (err) {
+      // A step taken back drew nothing, so the letters its attempt could not draw are not ones a save loses.
+      if (err instanceof HistoryStepError && err.documentIntact)
+        forgetDroppedChars(
+          getDroppedBase14Chars()
+            .filter((ch) => !droppedBefore.has(ch))
+            .join(""),
+        );
+      this.recoverFromBrokenStep(err);
+      return;
+    }
+    if (before) noteRepaintArea(this.doc, cmd, before, fromRevision);
+    this.resnapshot();
+    this.patch({ dirty: this.isDirty() });
+    this.schedulePositionRefresh();
+    const undrawn = takeUndrawnScriptText();
+    if (undrawn) void this.redrawOnceScriptFontsLoad(cmd, undrawn);
+  }
+
+  /** Redraw `cmd` and every step after it once fonts for `undrawn`'s scripts are in, so typed text its emit dropped appears. */
+  private async redrawOnceScriptFontsLoad(
+    cmd: Command,
+    undrawn: string,
+  ): Promise<void> {
+    const doc = this.doc;
+    await loadScriptScanFaces(scanScriptsOf(undrawn)).catch(() => undefined);
+    if (this.doc !== doc || !doc || this.state.loading) return;
+    if (!scriptFacesCover(undrawn)) return;
+    try {
+      if (!this.history.replayFrom(cmd, doc)) return;
     } catch (err) {
       this.recoverFromBrokenStep(err);
       return;
     }
+    forgetDroppedChars(undrawn);
     this.resnapshot();
     this.patch({ dirty: this.isDirty() });
-    this.schedulePositionRefresh();
   }
 
   private schedulePositionRefresh(): void {
@@ -467,6 +597,27 @@ export class EditorStore {
       }
       if (changedByPage.size > 0) this.refreshRunSnapshots(changedByPage);
     }, delay);
+  }
+
+  /**
+   * Run `runId` with the engine's pen positions for its current text, read
+   * now rather than at the debounced refresh. Re-reads every glyph on the
+   * page, so it is for the keystroke that needs a letter's real advance, not
+   * for every keystroke. Null when the run or the read is unavailable.
+   */
+  measureRun(pageIndex: number, runId: string): TextRunSnapshot | null {
+    const doc = this.doc;
+    if (!doc) return null;
+    const page = doc.page(pageIndex);
+    let changed: Set<TextRun>;
+    try {
+      changed = PdfiumTextReader.recapturePositions(doc, page);
+    } catch {
+      return null;
+    }
+    if (changed.size > 0)
+      this.refreshRunSnapshots(new Map([[pageIndex, changed]]));
+    return page.findRun(runId)?.snapshot() ?? null;
   }
 
   // Re-read one page's geometry from the engine immediately, keeping run ids.
@@ -521,6 +672,7 @@ export class EditorStore {
       return;
     }
     this.resnapshot();
+    this.dropVanishedFromSelection();
     this.patch({ dirty: this.isDirty() });
   }
 
@@ -533,7 +685,38 @@ export class EditorStore {
       return;
     }
     this.resnapshot();
+    this.dropVanishedFromSelection();
     this.patch({ dirty: this.isDirty() });
+  }
+
+  // Undoing an insert removes what it added, often while still selected; a
+  // selection naming objects that no longer exist keeps the selection tools
+  // up over nothing.
+  private dropVanishedFromSelection(): void {
+    const pages = this.state.pages;
+    const runs = new Set(pages.flatMap((p) => p.runs.map((r) => r.id)));
+    const images = new Set(pages.flatMap((p) => p.images.map((i) => i.id)));
+    const shapes = new Set(pages.flatMap((p) => p.shapes.map((s) => s.id)));
+    const sel = this.selection.value;
+    const runIds = sel.runIds.filter((id) => runs.has(id));
+    const imageIds = sel.imageIds.filter((id) => images.has(id));
+    const shapeIds = sel.shapeIds.filter((id) => shapes.has(id));
+    if (
+      runIds.length === sel.runIds.length &&
+      imageIds.length === sel.imageIds.length &&
+      shapeIds.length === sel.shapeIds.length
+    ) {
+      return;
+    }
+    const runsKept = runIds.length === sel.runIds.length;
+    this.selection.set({
+      ...sel,
+      runIds,
+      imageIds,
+      shapeIds,
+      caret: runsKept ? sel.caret : null,
+      textRange: runsKept ? sel.textRange : null,
+    });
   }
 
   // A half-applied command leaves the run model describing objects that no
@@ -593,6 +776,14 @@ export class EditorStore {
     const languagesInUse = doc.languagesInUse();
     if (languagesInUse.join() !== this.state.languagesInUse.join()) {
       this.patch({ languagesInUse });
+    }
+    const conformanceClaim = doc.conformanceClaim();
+    if (conformanceClaim !== this.state.conformanceClaim) {
+      this.patch({ conformanceClaim });
+    }
+    const markedTagged = doc.markedTagged();
+    if (markedTagged !== this.state.markedTagged) {
+      this.patch({ markedTagged });
     }
     let changed = false;
     const pages: PageSnapshot[] = this.state.pages.map((p) => {
@@ -662,5 +853,23 @@ export class EditorStore {
     this.loadToken++;
     this.disposeDocumentIfAny();
     this.listeners.clear();
+    this.stopWatchingAborts();
   }
+}
+
+function noteRepaintArea(
+  doc: EditorDocument,
+  cmd: Command,
+  before: PageRepaintArea,
+  fromRevision: number,
+): void {
+  const after = cmd.repaintArea?.(doc);
+  if (!after || after.pageIndex !== before.pageIndex) return;
+  const page = doc.page(after.pageIndex);
+  if (page.revision === fromRevision) return;
+  page.noteRepaintArea(
+    fromRevision,
+    page.revision,
+    unionRect(before.area, after.area),
+  );
 }

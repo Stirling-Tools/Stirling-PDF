@@ -61,6 +61,7 @@ export function undoPngPredictor(
   const bpp = Math.max(1, Math.ceil((colors * bpc) / 8));
   const rowLen = Math.ceil((colors * bpc * columns) / 8);
   const rows = Math.floor(data.length / (rowLen + 1));
+  if (rows < 1) return new Uint8Array(0);
   const out = new Uint8Array(rows * rowLen);
   let prev = new Uint8Array(rowLen);
   for (let r = 0; r < rows; r += 1) {
@@ -85,15 +86,9 @@ export function undoPngPredictor(
         case 3:
           cur[i] = (raw + ((left + up) >> 1)) & 0xff;
           break;
-        case 4: {
-          const p = left + up - upLeft;
-          const pa = Math.abs(p - left);
-          const pb = Math.abs(p - up);
-          const pc = Math.abs(p - upLeft);
-          const pred = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
-          cur[i] = (raw + pred) & 0xff;
+        case 4:
+          cur[i] = (raw + paethPredictor(left, up, upLeft)) & 0xff;
           break;
-        }
         default:
           cur[i] = raw;
           break;
@@ -103,6 +98,16 @@ export function undoPngPredictor(
     prev = cur;
   }
   return out;
+}
+
+function paethPredictor(left: number, up: number, upLeft: number): number {
+  const p = left + up - upLeft;
+  const pa = Math.abs(p - left);
+  const pb = Math.abs(p - up);
+  const pc = Math.abs(p - upLeft);
+  if (pa <= pb && pa <= pc) return left;
+  if (pb <= pc) return up;
+  return upLeft;
 }
 
 async function throughStream(

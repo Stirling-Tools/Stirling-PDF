@@ -15,10 +15,11 @@ use commands::{
     get_auth_token, get_backend_port, get_connection_config, get_desktop_os, get_opened_files,
     get_refresh_token, get_update_mode, get_user_info, is_default_pdf_handler, is_first_launch,
     login, open_files_in_new_window, open_in_new_window, pop_opened_files, pop_window_file_ids,
-    print_pdf_file_native, proxy_local_pdf_request, release_window_watches, reset_setup_completion,
-    restart_app, save_auth_token, save_refresh_token, save_user_info, set_as_default_pdf_handler,
-    set_connection_mode, set_update_mode, start_backend, start_oauth_login, target_window_label,
-    unwatch_disk_paths, watch_disk_paths, MAIN_WINDOW_LABEL,
+    print_pdf_file_native, proxy_local_pdf_request, release_window_watches, remember_theme_mode,
+    reset_setup_completion, restart_app, save_auth_token, save_refresh_token, save_user_info,
+    set_as_default_pdf_handler, set_connection_mode, set_update_mode, start_backend,
+    start_oauth_login, target_window_label, unwatch_disk_paths, watch_disk_paths,
+    MAIN_WINDOW_LABEL,
 };
 use state::connection_state::AppConnectionState;
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -41,6 +42,27 @@ fn parse_launch_files(args: &[String]) -> Vec<String> {
         .filter(|arg| std::path::Path::new(arg).exists())
         .cloned()
         .collect()
+}
+
+const ONEDRIVE_PICKER_HOST_SUFFIXES: &[&str] = &[
+    ".sharepoint.com",
+    ".sharepoint.us",
+    ".sharepoint-mil.us",
+    ".sharepoint.de",
+    ".sharepoint.cn",
+];
+
+fn is_onedrive_picker_url(url: &tauri::Url) -> bool {
+    if url.scheme() != "https" {
+        return false;
+    }
+    match url.host_str() {
+        Some("onedrive.live.com") => true,
+        Some(host) => ONEDRIVE_PICKER_HOST_SUFFIXES
+            .iter()
+            .any(|suffix| host.ends_with(suffix)),
+        None => false,
+    }
 }
 
 // URLs the webview is allowed to show: the bundled app and dev server only.
@@ -72,7 +94,7 @@ pub fn run() {
       // unclosable). Block every off-app navigation at the Rust layer.
       tauri::plugin::Builder::<tauri::Wry, ()>::new("navigation-guard")
         .on_navigation(|_webview, url| {
-          let allowed = is_app_url(url);
+          let allowed = is_app_url(url) || is_onedrive_picker_url(url);
           if !allowed {
             add_log(format!("🚫 Blocked webview navigation to: {}", url));
           }
@@ -122,6 +144,11 @@ pub fn run() {
     }))
     .setup(|app| {
       add_log("🚀 Tauri app setup started".to_string());
+      // Drag-and-drop behaviour differs between WebView2 releases.
+      match tauri::webview_version() {
+        Ok(version) => add_log(format!("🌐 WebView version {}", version)),
+        Err(err) => add_log(format!("⚠️ Could not read the WebView version: {}", err)),
+      }
 
       if let Err(err) = apply_provisioning_if_present(app.handle()) {
         add_log(format!("⚠️ Failed to apply provisioning file: {}", err));
@@ -199,15 +226,19 @@ pub fn run() {
       get_opened_files,
       commands::file_drop::resolve_dropped_file_paths,
       commands::file_drop::install_drag_capture,
+      commands::file_drop::log_drop_diagnostic,
       pop_opened_files,
       clear_opened_files,
       file_disk_state,
       commands::files::publish_processing_file,
+      commands::file_lock::holds_writable_lock,
+      commands::file_lock::write_locked_file,
       watch_disk_paths,
       unwatch_disk_paths,
       open_in_new_window,
       open_files_in_new_window,
       pop_window_file_ids,
+      remember_theme_mode,
       get_tauri_logs,
       get_connection_config,
       set_connection_mode,
@@ -236,6 +267,8 @@ pub fn run() {
       get_update_mode,
       set_update_mode,
       restart_app,
+      commands::fonts::list_system_fonts,
+      commands::fonts::read_system_font,
     ])
     .build(tauri::generate_context!())
     .expect("error while building tauri application")
@@ -321,7 +354,33 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::is_app_url;
+    use super::{is_app_url, is_onedrive_picker_url};
+
+    fn picker(raw: &str) -> bool {
+        is_onedrive_picker_url(&tauri::Url::parse(raw).expect("valid url"))
+    }
+
+    #[test]
+    fn allows_the_onedrive_picker_iframe() {
+        assert!(picker(
+            "https://contoso-my.sharepoint.com/_layouts/15/FilePicker.aspx?x=1"
+        ));
+        assert!(picker(
+            "https://contoso.sharepoint.us/_layouts/15/FilePicker.aspx"
+        ));
+        assert!(picker("https://onedrive.live.com/picker"));
+    }
+
+    #[test]
+    fn picker_allowance_is_https_microsoft_hosts_only() {
+        assert!(!picker(
+            "http://contoso-my.sharepoint.com/_layouts/15/FilePicker.aspx"
+        ));
+        assert!(!picker("https://contoso.sharepoint.com.evil.test/"));
+        assert!(!picker("https://evilsharepoint.com/"));
+        assert!(!picker("https://onedrive.live.com.evil.test/"));
+        assert!(!picker("file:///Users/me/report.pdf"));
+    }
 
     fn allows(raw: &str) -> bool {
         is_app_url(&tauri::Url::parse(raw).expect("valid url"))
