@@ -80,75 +80,101 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
 
       {/* Content */}
       <ScrollArea style={{ flex: 1 }} p="md">
-        {content === null ? (
-          <Center>
-            <Text c="dimmed" size="sm">
-              {t("viewer.nonPdf.loading")}
-            </Text>
-          </Center>
-        ) : renderedMarkdown !== null ? (
-          <Box
-            style={{
-              maxWidth: 800,
-              margin: "0 auto",
-              padding: "20px 28px",
-              background: "#ffffff",
-              // The rendered page is a white sheet in either scheme, so its
-              // copy takes a fixed dark ink rather than inheriting the theme's,
-              // which would be near-white here.
-              color: "var(--c-text-on-light)",
-              borderRadius: 6,
-            }}
-          >
-            {renderedMarkdown}
-          </Box>
-        ) : (
-          <Box
-            component="pre"
-            style={{
-              fontFamily: "monospace",
-              fontSize: "0.8rem",
-              lineHeight: 1.6,
-              margin: 0,
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-              display: "table",
-              width: "100%",
-            }}
-          >
-            {lines.map((line, idx) => (
-              <Box key={idx} component="div" style={{ display: "table-row" }}>
-                {showLineNumbers && (
-                  <Box
-                    component="span"
-                    style={{
-                      display: "table-cell",
-                      paddingRight: 16,
-                      paddingLeft: 4,
-                      textAlign: "right",
-                      color: "var(--c-text-muted)",
-                      userSelect: "none",
-                      borderRight: "1px solid var(--mantine-color-gray-2)",
-                      minWidth: `${String(lines.length).length + 1}ch`,
-                    }}
-                  >
-                    {idx + 1}
-                  </Box>
-                )}
-                <Box
-                  component="span"
-                  style={{
-                    display: "table-cell",
-                    paddingLeft: showLineNumbers ? 12 : 0,
-                  }}
-                >
-                  {line || " "}
-                </Box>
-              </Box>
-            ))}
-          </Box>
-        )}
+        <TextViewerContent
+          content={content}
+          renderedMarkdown={renderedMarkdown}
+          lines={lines}
+          showLineNumbers={showLineNumbers}
+        />
       </ScrollArea>
     </Stack>
+  );
+}
+
+function TextViewerContent({
+  content,
+  renderedMarkdown,
+  lines,
+  showLineNumbers,
+}: {
+  content: string | null;
+  renderedMarkdown: React.ReactNode[] | null;
+  lines: string[];
+  showLineNumbers: boolean;
+}) {
+  const { t } = useTranslation();
+  if (content === null) {
+    return (
+      <Center>
+        <Text c="dimmed" size="sm">
+          {t("viewer.nonPdf.loading")}
+        </Text>
+      </Center>
+    );
+  }
+  if (renderedMarkdown !== null) {
+    return (
+      <Box
+        style={{
+          maxWidth: 800,
+          margin: "0 auto",
+          padding: "20px 28px",
+          background: "#ffffff",
+          // The rendered page is a white sheet in either scheme, so its
+          // copy takes a fixed dark ink rather than inheriting the theme's,
+          // which would be near-white here.
+          color: "var(--c-text-on-light)",
+          borderRadius: 6,
+        }}
+      >
+        {renderedMarkdown}
+      </Box>
+    );
+  }
+  return (
+    <Box
+      component="pre"
+      style={{
+        fontFamily: "monospace",
+        fontSize: "0.8rem",
+        lineHeight: 1.6,
+        margin: 0,
+        whiteSpace: "pre-wrap",
+        wordBreak: "break-word",
+        display: "table",
+        width: "100%",
+      }}
+    >
+      {lines.map((line, idx) => (
+        <Box key={idx} component="div" style={{ display: "table-row" }}>
+          {showLineNumbers && (
+            <Box
+              component="span"
+              style={{
+                display: "table-cell",
+                paddingRight: 16,
+                paddingLeft: 4,
+                textAlign: "right",
+                color: "var(--c-text-muted)",
+                userSelect: "none",
+                borderRight: "1px solid var(--mantine-color-gray-2)",
+                minWidth: `${String(lines.length).length + 1}ch`,
+              }}
+            >
+              {idx + 1}
+            </Box>
+          )}
+          <Box
+            component="span"
+            style={{
+              display: "table-cell",
+              paddingLeft: showLineNumbers ? 12 : 0,
+            }}
+          >
+            {line || "\u00A0"}
+          </Box>
+        </Box>
+      ))}
+    </Box>
   );
 }

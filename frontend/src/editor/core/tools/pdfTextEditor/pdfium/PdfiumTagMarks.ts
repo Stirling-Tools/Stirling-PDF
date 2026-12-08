@@ -71,6 +71,38 @@ export function readTagMarks(
   return tags;
 }
 
+/**
+ * Identifies the object's mark list, or null when it has no marks. PDFium shares
+ * one list between every object a marked-content sequence draws, so objects with
+ * the same key change together: a mark added to or removed from one is on, or
+ * gone from, them all. Objects with different keys hold separate lists.
+ */
+export function markListKey(
+  m: WrappedPdfiumModule,
+  objPtr: number,
+): number | null {
+  const count = m.FPDFPageObj_CountMarks(objPtr);
+  return count > 0 ? m.FPDFPageObj_GetMark(objPtr, count - 1) || null : null;
+}
+
+/** The mark lists (markListKey) that more than one object the page draws directly holds. */
+export function sharedMarkLists(
+  m: WrappedPdfiumModule,
+  pagePtr: number,
+): Set<number> {
+  const seen = new Set<number>();
+  const shared = new Set<number>();
+  const count = m.FPDFPage_CountObjects(pagePtr);
+  for (let i = 0; i < count; i++) {
+    const objPtr = m.FPDFPage_GetObject(pagePtr, i);
+    const key = objPtr ? markListKey(m, objPtr) : null;
+    if (key === null) continue;
+    if (seen.has(key)) shared.add(key);
+    seen.add(key);
+  }
+  return shared;
+}
+
 /** The MCID of the innermost tag that has one: the content's own. */
 export function innermostMcid(tags: readonly TagMark[]): number | null {
   return [...tags].reverse().find((t) => t.mcid !== null)?.mcid ?? null;
@@ -113,6 +145,18 @@ export function addTagMark(
     (!tag.artifact ||
       (param(TYPE, tag.artifact.type) && param(SUBTYPE, tag.artifact.subtype)))
   );
+}
+
+/**
+ * Mark what an edit draws only to change the page's look, such as a box over
+ * replaced words, as an artifact: the text that replaces them carries the tags.
+ */
+export function markArtifact(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  objPtr: number,
+): boolean {
+  return addTagMark(m, docPtr, objPtr, { name: ARTIFACT_TAG, mcid: null });
 }
 
 /** Remove the object's innermost tag named `name`. False when it has none. */
@@ -281,6 +325,17 @@ export function copyTagMarks(
   to: number,
 ): void {
   applyTagMarks(m, docPtr, [to], readTagMarks(m, from));
+}
+
+/** Names of the marked-content sequences `obj` is drawn inside. */
+export function markNamesOf(m: WrappedPdfiumModule, obj: number): string[] {
+  const names: string[] = [];
+  const count = m.FPDFPageObj_CountMarks(obj);
+  for (let i = 0; i < count; i++) {
+    const mark = m.FPDFPageObj_GetMark(obj, i);
+    if (mark) names.push(markName(m, mark));
+  }
+  return names;
 }
 
 function markName(m: WrappedPdfiumModule, mark: number): string {

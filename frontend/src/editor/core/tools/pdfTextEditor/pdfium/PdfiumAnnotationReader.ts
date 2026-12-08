@@ -11,19 +11,23 @@ import {
 
 // The canvas renders with FPDF_ANNOT, but the editor model walks page objects
 // only - so FreeText/widget/stamp text is visible and completely uneditable.
-// Reading the boxes lets the UI outline them and say why.
+// Reading the boxes lets the UI outline them and say why, and the review
+// select them to tag.
 
 interface AnnotModule {
   FPDFPage_GetAnnotCount?: (page: number) => number;
   FPDFPage_GetAnnot?: (page: number, index: number) => number;
   FPDFPage_CloseAnnot?: (annot: number) => void;
   FPDFAnnot_GetSubtype?: (annot: number) => number;
+  FPDFAnnot_GetFlags?: (annot: number) => number;
   FPDFAnnot_GetRect?: (annot: number, rect: number) => boolean;
   EPDFAnnot_GetRect?: (annot: number, rect: number) => boolean;
 }
 
 /** Hard cap so a pathological page can't stall the reader. */
 const MAX_ANNOTS = 2000;
+/** /F bits for an annotation no reader shows (ISO 32000-1 12.5.3): Hidden, NoView. */
+const UNSHOWN = 2 | 32;
 
 export class PdfiumAnnotationReader {
   static populate(m: WrappedPdfiumModule, page: Page): void {
@@ -59,6 +63,7 @@ export class PdfiumAnnotationReader {
       try {
         const kind = annotationKindFor(mod.FPDFAnnot_GetSubtype(annot));
         if (!kind) continue;
+        if (((mod.FPDFAnnot_GetFlags?.(annot) ?? 0) & UNSHOWN) !== 0) continue;
         if (!getRect(annot, rectBuf)) continue;
         const left = m.pdfium.getValue(rectBuf, "float");
         const top = m.pdfium.getValue(rectBuf + 4, "float");
@@ -81,6 +86,7 @@ export class PdfiumAnnotationReader {
         out.push({
           id: `p${page.index}-annot-${i}`,
           kind,
+          index: i,
           rect: { x, y, width, height },
         });
       } finally {
