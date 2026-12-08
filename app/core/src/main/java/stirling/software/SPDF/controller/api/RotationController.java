@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api;
 
 import java.io.IOException;
 
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,7 @@ import stirling.software.common.annotations.api.GeneralApi;
 import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
+import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
@@ -32,6 +34,7 @@ import stirling.software.jpdfium.transform.PdfPageGeometry;
 @RequiredArgsConstructor
 public class RotationController {
 
+    private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
@@ -58,7 +61,11 @@ public class RotationController {
 
         TempFile tempOutputFile = tempFileManager.createManagedTempFile(".pdf");
         try (TempFile tempInputFile = tempFileManager.createManagedTempFile(".pdf")) {
-            pdfFile.transferTo(tempInputFile.getFile());
+            // The factory strips owner-only encryption and stamps default metadata
+            // before JPDFium rotates the document.
+            try (PDDocument source = pdfDocumentFactory.load(pdfFile)) {
+                source.save(tempInputFile.getFile());
+            }
             try (PdfDocument document = PdfDocument.open(tempInputFile.getPath())) {
                 for (int i = 0; i < document.pageCount(); i++) {
                     int rotation =
