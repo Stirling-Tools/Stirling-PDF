@@ -59,7 +59,7 @@ class WholeDocReaderCapability:
         self._reasoner = reasoner if reasoner is not None else ChunkedReasoner(runtime)
         self._max_reads = max_reads
         self._read_count = 0
-        toolset: FunctionToolset[None] = FunctionToolset()
+        toolset: FunctionToolset[object] = FunctionToolset()
         toolset.add_function(
             self._read_full_document,
             name="read_full_document",
@@ -81,12 +81,12 @@ class WholeDocReaderCapability:
         )
 
     @property
-    def toolset(self) -> AbstractToolset[None]:
+    def toolset(self) -> AbstractToolset[object]:
         return self._toolset
 
     async def _prepare_read_full_document(
         self,
-        ctx: RunContext[None],
+        ctx: RunContext[object],
         tool_def: ToolDefinition,
     ) -> ToolDefinition | None:
         """Hide the tool from the agent's toolset once the per-run budget is spent.

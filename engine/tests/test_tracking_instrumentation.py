@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from unittest.mock import Mock
 
-import httpx
+import httpx2
 import pytest
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
@@ -37,9 +37,9 @@ def tracking_capture() -> Iterator[tuple[TracerProvider, Mock, InMemorySpanExpor
         provider.shutdown()
 
 
-def _model_response(request: httpx.Request) -> httpx.Response:
+def _model_response(request: httpx2.Request) -> httpx2.Response:
     if request.url.path.endswith("/messages"):
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "id": "msg_test",
@@ -53,7 +53,7 @@ def _model_response(request: httpx.Request) -> httpx.Response:
             },
         )
     assert request.url.path.endswith("/chat/completions")
-    return httpx.Response(
+    return httpx2.Response(
         200,
         json={
             "id": "chatcmpl_test",
@@ -88,7 +88,7 @@ async def test_provider_chat_spans_reach_tracking(
     provider_name: str, tracking_capture: tuple[TracerProvider, Mock, InMemorySpanExporter]
 ) -> None:
     tracer_provider, _, _ = tracking_capture
-    async with httpx.AsyncClient(transport=httpx.MockTransport(_model_response)) as client:
+    async with httpx2.AsyncClient(transport=httpx2.MockTransport(_model_response)) as client:
         if provider_name == "anthropic":
             model = AnthropicModel(
                 "claude-test",

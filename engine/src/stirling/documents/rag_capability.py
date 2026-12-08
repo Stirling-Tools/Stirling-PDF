@@ -50,7 +50,7 @@ class RagCapability:
         self._top_k = top_k
         self._max_searches = max_searches
         self._search_count = 0
-        toolset: FunctionToolset[None] = FunctionToolset()
+        toolset: FunctionToolset[object] = FunctionToolset()
         toolset.add_function(
             self._search_knowledge,
             name="search_knowledge",
@@ -65,7 +65,7 @@ class RagCapability:
         return self._dynamic_instructions
 
     @property
-    def toolset(self) -> AbstractToolset[None]:
+    def toolset(self) -> AbstractToolset[object]:
         return self._toolset
 
     @staticmethod
@@ -96,7 +96,7 @@ class RagCapability:
 
     async def _prepare_search_knowledge(
         self,
-        ctx: RunContext[None],
+        ctx: RunContext[object],
         tool_def: ToolDefinition,
     ) -> ToolDefinition | None:
         """Remove the search tool from the agent's toolset once the per-run search

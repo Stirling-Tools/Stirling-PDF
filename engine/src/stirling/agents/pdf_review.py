@@ -107,13 +107,13 @@ class _LocalisedContradictionReport(ApiModel):
 class PdfReviewAgent:
     def __init__(self, runtime: AppRuntime) -> None:
         self.runtime = runtime
-        self._localiser_agent: Agent[None, _LocalisedVerdict] = Agent(
+        self._localiser_agent: Agent[object, _LocalisedVerdict] = Agent(
             model=runtime.fast_model,
             output_type=_LocalisedVerdict,
             system_prompt=_LOCALISER_SYSTEM_PROMPT,
             model_settings=runtime.fast_model_settings,
         )
-        self._contradiction_localiser: Agent[None, _LocalisedContradictionReport] = Agent(
+        self._contradiction_localiser: Agent[object, _LocalisedContradictionReport] = Agent(
             model=runtime.fast_model,
             output_type=_LocalisedContradictionReport,
             system_prompt=REVIEW_LOCALISER_PROMPT,

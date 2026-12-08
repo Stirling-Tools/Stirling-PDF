@@ -169,25 +169,25 @@ class ContradictionDetector:
         fast_model = runtime.fast_model
         model_settings = runtime.fast_model_settings
 
-        self._claim_extractor: Agent[None, _ExtractedClaims] = Agent(
+        self._claim_extractor: Agent[object, _ExtractedClaims] = Agent(
             model=fast_model,
             output_type=_ExtractedClaims,
             system_prompt=CLAIM_EXTRACTOR_PROMPT,
             model_settings=model_settings,
         )
-        self._subject_canonicaliser: Agent[None, _SubjectMapping] = Agent(
+        self._subject_canonicaliser: Agent[object, _SubjectMapping] = Agent(
             model=fast_model,
             output_type=_SubjectMapping,
             system_prompt=SUBJECT_CANONICALISER_PROMPT,
             model_settings=model_settings,
         )
-        self._pair_detector: Agent[None, _BucketContradictions] = Agent(
+        self._pair_detector: Agent[object, _BucketContradictions] = Agent(
             model=fast_model,
             output_type=_BucketContradictions,
             system_prompt=CONTRADICTION_DETECTOR_PROMPT,
             model_settings=model_settings,
         )
-        self._summary_agent: Agent[None, str] = Agent(
+        self._summary_agent: Agent[object, str] = Agent(
             model=fast_model,
             output_type=str,
             system_prompt=SUMMARY_PROMPT,
