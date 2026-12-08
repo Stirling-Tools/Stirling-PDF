@@ -364,6 +364,16 @@ function CapacitySummary({
   const { t } = useTranslation();
   const covered = usersForBlocks(blocks, blockSize, capacity?.freeUsers ?? 0);
   const total = blockPrice * blocks;
+  let totalLabel = t("payment.capacityStage.estimatedTotal", "Estimated total");
+  if (adjusting) {
+    totalLabel =
+      blockSize === 1
+        ? t(
+            "payment.capacityStage.seatSubscriptionTotal",
+            "New subscription total",
+          )
+        : t("payment.capacityStage.newPlanTotal", "New plan total");
+  }
 
   return (
     <Stack gap="md" className="team-capacity__summary">
@@ -419,16 +429,7 @@ function CapacitySummary({
         </Group>
         <Divider />
         <Group justify="space-between" align="baseline">
-          <Text fw={600}>
-            {adjusting
-              ? blockSize === 1
-                ? t(
-                    "payment.capacityStage.seatSubscriptionTotal",
-                    "New subscription total",
-                  )
-                : t("payment.capacityStage.newPlanTotal", "New plan total")
-              : t("payment.capacityStage.estimatedTotal", "Estimated total")}
-          </Text>
+          <Text fw={600}>{totalLabel}</Text>
           <Text size="xl" fw={700}>
             {formatPrice(total, currency)}
           </Text>

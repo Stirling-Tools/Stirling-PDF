@@ -43,6 +43,7 @@ import stirling.software.common.util.AppArgsCapture;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.JarPathUtil;
 import stirling.software.common.util.RegexPatternUtils;
+import stirling.software.proprietary.mcp.security.McpIdpPreflightService;
 import stirling.software.proprietary.security.model.api.admin.SettingValueResponse;
 import stirling.software.proprietary.security.model.api.admin.UpdateSettingValueRequest;
 import stirling.software.proprietary.security.model.api.admin.UpdateSettingsRequest;
@@ -62,6 +63,7 @@ public class AdminSettingsController {
     private final ObjectMapper objectMapper;
     private final ApplicationContext applicationContext;
     private final AiEngineConfigSync aiEngineConfigSync;
+    private final McpIdpPreflightService mcpPreflightService;
     private final IssuerDiscoveryProbe issuerDiscoveryProbe;
 
     // Track settings that have been modified but not yet applied (require restart)
@@ -533,6 +535,22 @@ public class AdminSettingsController {
         }
     }
 
+    @GetMapping("/mcp/preflight")
+    @Operation(
+            summary = "Check whether MCP clients can connect",
+            description =
+                    "Probes the current MCP configuration, and the external IdP when one is used, for what OAuth-only clients such as ChatGPT and Claude need: reachable metadata, client registration, PKCE, signing keys, token audience and account binding. Admin access required.")
+    @ApiResponses(
+            value = {
+                @ApiResponse(responseCode = "200", description = "Preflight result"),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "Access denied - Admin role required")
+            })
+    public ResponseEntity<Map<String, Object>> mcpPreflight() {
+        return ResponseEntity.ok(mcpPreflightService.run());
+    }
+
     @PostMapping("/check-issuer")
     @Operation(
             summary = "Check an OpenID Connect issuer answers discovery",
@@ -979,12 +997,16 @@ public class AdminSettingsController {
     }
 
     /**
-     * Value to log for a settings key, with secrets redacted: API keys, client secrets and mail
-     * passwords travel this path and must not land in the log in cleartext.
+     * Value to log for a settings key, with secrets redacted: API keys, client secrets, mail
+     * passwords and the licence key travel this path and must not land in the log in cleartext. The
+     * licence key stays readable in the settings UI, so it is redacted here rather than by {@link
+     * #isSensitiveFieldWithPath}.
      */
     private Object logSafeValue(String key, Object value) {
         String leaf = key.contains(".") ? key.substring(key.lastIndexOf('.') + 1) : key;
-        return isSensitiveFieldWithPath(leaf, key) ? "<redacted>" : value;
+        return "premium.key".equalsIgnoreCase(key) || isSensitiveFieldWithPath(leaf, key)
+                ? "<redacted>"
+                : value;
     }
 
     /** Check if a field name indicates sensitive data with full path context */

@@ -7,6 +7,7 @@
   "proxy": "http://localhost:8080",
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "^2.0.2",
+    "@azure/msal-browser": "^5.24.0",
     "@cantoo/pdf-lib": "^2.8.2",
     "@dnd-kit/core": "^6.3.1",
     "@embedpdf/core": "^2.15.1",
@@ -117,7 +118,7 @@
     "@storybook/addon-a11y": "^9.1.20",
     "@storybook/addon-docs": "^9.1.20",
     "@storybook/addon-themes": "^9.1.20",
-    "@storybook/addon-vitest": "^9.1.20",
+    "@storybook/addon-vitest": "^9.1.21",
     "@storybook/react-vite": "^9.1.20",
     "@tauri-apps/cli": "^2.9.6",
     "@testing-library/dom": "^10.4.1",

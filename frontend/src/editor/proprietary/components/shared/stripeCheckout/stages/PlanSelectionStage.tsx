@@ -56,6 +56,10 @@ export const PlanSelectionStage: React.FC<PlanSelectionStageProps> = ({
           const plan = planGroup[period];
           if (!plan) return null;
           const selected = selectedPeriod === period;
+          const perUserPeriod =
+            period === "monthly"
+              ? t("payment.perUserMonth", "/user/month")
+              : t("payment.perUserYear", "/user/year");
           return (
             <button
               key={period}
@@ -98,11 +102,7 @@ export const PlanSelectionStage: React.FC<PlanSelectionStageProps> = ({
                   plan.userBlockSize === 1 ? 2 : 0,
                 )}
                 {plan.userBlockSize === 1 ? (
-                  period === "monthly" ? (
-                    t("payment.perUserMonth", "/user/month")
-                  ) : (
-                    t("payment.perUserYear", "/user/year")
-                  )
+                  perUserPeriod
                 ) : (
                   <>
                     {period === "monthly"

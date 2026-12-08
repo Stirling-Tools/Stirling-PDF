@@ -12,9 +12,11 @@ comingSoon = "Coming soon"
 confirm = "Confirm"
 confirmClose = "Confirm Close"
 confirmCloseCancel = "Cancel"
+confirmCloseCheckFailed = "Stirling PDF could not check your open files for unsaved changes."
 confirmCloseConfirm = "Close File"
 confirmCloseDiscard = "Discard changes and close"
 confirmCloseMessage = "Are you sure you want to close this file?"
+confirmCloseOpenEditor = "Open in the editor"
 confirmCloseSave = "Save and close"
 confirmCloseSaveFailed_one = "Saved with errors. {{count}} file could not be saved."
 confirmCloseSaveFailed_other = "Saved with errors. {{count}} files could not be saved."
@@ -24,7 +26,7 @@ confirmCloseUnsavedList_one = "You have {{count}} file with unsaved changes.\n\n
 confirmCloseUnsavedList_other = "You have {{count}} files with unsaved changes.\n\n{{fileList}}"
 custom = "Custom..."
 customPosition = "Custom Position"
-customTextTooltip = "Optional custom format for page numbers. Use {n} as placeholder for the number. Example: \"Page {n}\" will show \"Page 1\", \"Page 2\", etc."
+customTextTooltip = "Printed on each numbered page. <code>{n}</code> is the page number, <code>{total}</code> the number of pages in the file and <code>{filename}</code> the file name. Leave blank to print just the number."
 delete = "Delete"
 details = "Details"
 discardChanges = "Discard & Leave"
@@ -41,11 +43,9 @@ fileDiskUnavailable = "Cannot reach the file on disk"
 fileNotSavedToDisk = "Not saved to disk"
 fileOriginalDeleted = "Original deleted - save to keep a copy"
 fileSavedToDisk = "File saved to disk"
-fileSelected = "{{filename}}"
 filesSelected = "{{count}} files"
 font = "Font"
 fontSizeTooltip = "Size of the page number text in points. Larger numbers create bigger text."
-fontTypeTooltip = "Font family for the page numbers. Choose based on your document style."
 green = "Green"
 help = "Help"
 incorrectPasswordMessage = "Current password is incorrect."
@@ -75,7 +75,7 @@ openInViewer = "Open in Viewer"
 operationCancelled = "Operation canceled"
 page = "Page"
 pageNum = "Page Number"
-pageOrderPrompt = "Custom Page Order (Enter a comma-separated list of page numbers or Functions like 2n+1) :"
+pageOrderPrompt = "Page Order"
 pages = "Pages"
 pageSelectionPrompt = "Custom Page Selection (Enter a comma-separated list of page numbers 1,5,6 or Functions like 2n+1)"
 password = "Password"
@@ -250,9 +250,7 @@ image = "Upload"
 text = "Text"
 
 [addImage.step]
-createDesc = "Upload the image you want to add"
 place = "Place image"
-placeDesc = "Click on the PDF to add your image"
 
 [addImage.steps]
 configure = "Configure Image"
@@ -271,20 +269,20 @@ saved = "Saved"
 text = "Text"
 
 [addPageNumbers]
-customize = "Customize Appearance"
-customNumberDesc = "e.g., \"Page {n}\" or leave blank for just numbers"
+customNumberDesc = "e.g. Page {n} of {total}"
 fontName = "Font Name"
 fontSize = "Font Size"
-numberPagesDesc = "e.g., 1,3,5-8 or leave blank for all pages"
+numberPagesDesc = "All pages"
 pagePreviewAlt = "Page preview"
-pagesAndStarting = "Pages & Starting Number"
-positionAndPages = "Position & Pages"
+pagesToNumberInfo = "Comma-separated page numbers or ranges, such as 1,3,5-8, or a function such as 2n+1. Leave blank to number every page."
 preview = "Position Selection"
 previewDisclaimer = "Preview is approximate. Final output may vary due to PDF font metrics."
+settings = "Settings"
 submit = "Add Page Numbers"
 tags = "number,pagination,count,add page numbers,page numbering,page numbers,footer,header,number pages,sequential,pagination tool"
 title = "Add Page Numbers"
-zeroPad = "Zero‑pad Width (Bates Stamping)"
+variablesButton = "Variables"
+zeroPad = "Zero-pad"
 zeroPadTooltip = "Zero‑pad (Bates Stamp) page numbers to this width (e.g., 3 ⇒ 001). Set 0 to disable."
 
 [addPageNumbers.error]
@@ -294,21 +292,27 @@ failed = "Add page numbers operation failed"
 title = "Page Number Results"
 
 [addPageNumbers.selectText]
-2 = "Margin Size"
-4 = "Starting Number"
+2 = "Margin"
+4 = "Start at"
 5 = "Pages to Number"
 6 = "Custom Text Format"
 
+[addPageNumbers.variables]
+filename = "File name without the extension"
+n = "Page number"
+total = "Number of pages in the file"
+
 [addPassword]
 desc = "Encrypt your PDF document with a password."
+submit = "Add Password"
 tags = "encrypt,password,lock,secure,protect,security,encryption,safeguard,confidential,private,restrict access"
 title = "Add Password"
 
 [addPassword.encryption.keyLength]
-128bit = "128-bit (Standard)"
-256bit = "256-bit (High)"
-40bit = "40-bit (Low)"
-label = "Encryption Key Length"
+128bit = "128-bit"
+256bit = "256-bit"
+40bit = "40-bit"
+label = "Encryption Strength"
 
 [addPassword.error]
 failed = "An error occurred while encrypting the PDF."
@@ -343,15 +347,14 @@ stampPreviewAlt = "Stamp preview"
 tags = "stamp,mark,seal,approved,rejected,confidential,stamp tool,rubber stamp,date stamp,approval stamp,received,void,copy,original"
 
 [AddStampRequest]
+adjustSetting = "Setting to adjust"
 alphabet = "Alphabet"
-clickToExpand = "Click to expand"
 customColor = "Custom Text Color"
 customDateDesc = "Custom format"
 customPosition = "Drag the stamp to the desired location in the preview window."
 dateDesc = "Current date"
 datetimeDesc = "Date and time combined"
 dateTimeVars = "Date & Time"
-dynamicVariables = "Dynamic Variables"
 examples = "Examples"
 filenameDesc = "Filename without extension"
 filenameFullDesc = "Filename with extension"
@@ -366,6 +369,8 @@ noStampSelected = "No stamp selected. Return to Step 1."
 opacity = "Opacity"
 otherVars = "Other"
 pageNumberDesc = "Current page number"
+pagesToStamp = "Pages to Stamp"
+pagesToStampInfo = "Comma-separated page numbers or ranges, such as 1,3,5-8, or a function such as 2n+1."
 pageVars = "Page Information"
 position = "Position"
 positionAndFormatting = "Position & Formatting"
@@ -379,9 +384,10 @@ quickPosition = "Select a position on the page to place the stamp."
 rotation = "Rotation"
 selectedImageAlt = "Selected stamp image"
 selectTemplate = "Select a template..."
+size = "Size"
 stampSetup = "Stamp Setup"
 stampText = "Stamp Text"
-stampTextDescription = "Use dynamic variables below. Use @@ for literal @. Use \\n for new lines."
+stampTextInfo = "Printed on every stamped page. Words starting with @, such as <code>@page_number</code>, are filled in when the stamp is applied. Type <code>\\n</code> for a new line and <code>@@</code> for a literal @."
 stampType = "Stamp Type"
 submit = "Add Stamp"
 tags = "Stamp, Add image, center image, Watermark, PDF, Embed, Customize"
@@ -390,7 +396,6 @@ title = "Stamp PDF"
 totalPagesDesc = "Total number of pages"
 useTemplate = "Use Template"
 uuidDesc = "Short unique identifier (8 chars)"
-variablesHelp = "Click on any variable to insert it into your stamp text. Use @@ for literal @."
 yearMonthDayDesc = "Individual date parts"
 
 [AddStampRequest.error]
@@ -398,6 +403,12 @@ failed = "An error occurred while adding stamp to the PDF."
 
 [AddStampRequest.results]
 title = "Stamp Results"
+
+[AddStampRequest.stampTextTips]
+description = "This text is printed on every stamped page. Words that start with @ are variables, filled in when the stamp is applied."
+literalAt = "Type <code>@@</code> for a literal @"
+newLine = "Type <code>\\n</code> to start a new line"
+title = "What gets printed"
 
 [AddStampRequest.template]
 custom = "Custom"
@@ -411,6 +422,11 @@ legal-footer = "Legal Footer"
 page-numbers = "Page Numbers"
 pageNumberFooter = "Page Number Footer"
 timestamp = "Timestamp"
+
+[AddStampRequest.variablePicker]
+examplesHint = "Replaces the stamp text"
+help = "What each variable means"
+open = "Dynamic variables"
 
 [addText]
 applySignatures = "Apply Text"
@@ -463,9 +479,7 @@ image = "Upload"
 text = "Text"
 
 [addText.step]
-createDesc = "Enter the text you want to add"
 place = "Place text"
-placeDesc = "Click on the PDF to add your text"
 
 [addText.steps]
 configure = "Configure Text"
@@ -488,16 +502,16 @@ text = "Text"
 tags = "color-correction,tune,modify,enhance"
 
 [adjustContrast]
-adjustColors = "Adjust Colors"
+adjustColors = "Colors"
 basic = "Basic Adjustments"
 blue = "Blue"
-brightness = "Brightness:"
-confirm = "Confirm"
-contrast = "Contrast:"
+brightness = "Brightness"
+confirm = "Apply Adjustments"
+contrast = "Contrast"
 green = "Green"
 noPreview = "Select a PDF to preview"
 red = "Red"
-saturation = "Saturation:"
+saturation = "Saturation"
 tags = "contrast,brightness,saturation,adjust colors,color correction,enhance,lighten,darken,improve quality,color balance,hue,vibrance"
 title = "Adjust Colors/Contrast"
 
@@ -512,6 +526,11 @@ submit = "Adjust Page Scale"
 tags = "resize,modify,dimension,adapt"
 title = "Adjust Page Scale"
 
+[adjustPageScale.customSize]
+height = "Height"
+unit = "Unit"
+width = "Width"
+
 [adjustPageScale.error]
 failed = "An error occurred while adjusting the page scale."
 
@@ -521,6 +540,7 @@ landscape = "Landscape"
 portrait = "Portrait"
 
 [adjustPageScale.pageSize]
+custom = "Custom"
 keep = "Keep Original Size"
 label = "Target Page Size"
 legal = "Legal"
@@ -540,7 +560,7 @@ title = "Description"
 title = "Page Scale Settings Overview"
 
 [adjustPageScale.tooltip.pageSize]
-text = "Sets the dimensions of the output PDF pages. 'Keep Original Size' maintains current dimensions, while other options resize to standard paper sizes."
+text = "Sets the dimensions of the output PDF pages. 'Keep Original Size' maintains current dimensions, 'Custom' uses the width and height you enter, and the other options resize to standard paper sizes."
 title = "Target Page Size"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -641,18 +661,16 @@ description = "Maximum DPI for image processing (0 = unlimited)"
 label = "Maximum DPI"
 
 [admin.settings.advanced.processExecutor]
-calibre = "Calibre"
 description = "Configure session limits and timeouts for each process executor"
 ghostscript = "Ghostscript"
 installApp = "Install App"
 label = "Process Executor Limits"
-libreOffice = "LibreOffice"
 ocrMyPdf = "OCRmyPDF"
-pdfToHtml = "PDF to HTML"
-pythonOpenCv = "Python OpenCV"
+officeConvert = "Office conversion"
+officeConvertSessionLimit = "Maximum concurrent conversions; 0 picks a limit from CPUs and memory"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "Tesseract OCR"
-weasyPrint = "WeasyPrint"
 
 [admin.settings.advanced.processExecutor.sessionLimit]
 description = "Maximum concurrent instances"
@@ -661,10 +679,6 @@ label = "Session Limit"
 [admin.settings.advanced.processExecutor.timeout]
 description = "Maximum execution time"
 label = "Timeout (minutes)"
-
-[admin.settings.advanced.stirlingOfficeConversion]
-description = "Stirling Office Convert is in beta. It offers better conversions, faster and with less memory than LibreOffice."
-label = "Use new Stirling Office conversion"
 
 [admin.settings.advanced.tempFileManagement]
 description = "Configure temporary file storage and cleanup behavior"
@@ -682,11 +696,6 @@ label = "Cleanup Interval (minutes)"
 [admin.settings.advanced.tempFileManagement.cleanupSystemTemp]
 description = "Whether to clean broader system temp directory (use with caution)"
 label = "Cleanup System Temp"
-
-[admin.settings.advanced.tempFileManagement.libreofficeDir]
-description = "Directory for LibreOffice temp files (leave empty for default: baseTmpDir/libreoffice)"
-label = "LibreOffice Temp Directory"
-placeholder = "Default: baseTmpDir/libreoffice"
 
 [admin.settings.advanced.tempFileManagement.maxAgeHours]
 description = "Maximum age in hours before temp files are cleaned up"
@@ -1014,6 +1023,7 @@ mobileScannerStretchToFitDesc = "Stretch images to fill the entire page. If disa
 pageFormatA4 = "A4 (210×297mm)"
 pageFormatKeep = "Keep (Original Dimensions)"
 pageFormatLetter = "Letter (8.5×11in)"
+setupSteps = "How to set up {{name}}"
 title = "Connections"
 unlinkedServices = "Unlinked Services"
 
@@ -1238,6 +1248,18 @@ label = "Regenerate on Startup"
 description = "Number of days the certificate will be valid"
 label = "Certificate Validity (days)"
 
+[admin.settings.features.signatureLogo]
+current = "Current signature logo"
+customInUse = "Your organisation's logo"
+defaultInUse = "Stirling PDF logo (default)"
+description = "Drawn faded behind visible certificate signatures. The Stirling PDF logo is used until you upload your organisation's. PNG or JPEG, up to 2 MB."
+failed = "Could not update the signature logo"
+label = "Signature logo"
+reset = "Use the Stirling PDF logo"
+resetDone = "Back to the Stirling PDF logo"
+saved = "Signature logo saved"
+upload = "Upload logo"
+
 [admin.settings.folderAccess]
 description = "Directories that folder sources and folder outputs are allowed to read from and write to. This is a security boundary: automations can never be pointed at a server path outside this list."
 securityNote = "Leave this empty to disable folder sources and outputs entirely. Stirling's own configuration directory, server file storage and the pipeline watched folders are always off-limits, and folder access is always disabled in hosted (SaaS) mode."
@@ -1293,17 +1315,6 @@ label = "Default Producer"
 [admin.settings.general.customPaths]
 description = "Configure custom file system paths for pipeline processing and external tools"
 label = "Custom Paths"
-
-[admin.settings.general.customPaths.operations]
-label = "External Tool Paths"
-
-[admin.settings.general.customPaths.operations.unoconvert]
-description = "Path to LibreOffice unoconvert for document conversions (leave empty for default: /opt/venv/bin/unoconvert)"
-label = "Unoconvert Executable"
-
-[admin.settings.general.customPaths.operations.weasyprint]
-description = "Path to WeasyPrint executable for HTML to PDF conversion (leave empty for default: /opt/venv/bin/weasyprint)"
-label = "WeasyPrint Executable"
 
 [admin.settings.general.customPaths.pipeline]
 label = "Pipeline Directories"
@@ -1472,7 +1483,9 @@ label = "SMTP Username"
 
 [admin.settings.mcp]
 apikeyNote = "Clients send a Stirling API key in the X-API-KEY header (or Authorization: Bearer <key>). The key maps to its owning Stirling user - only provisioned accounts get in, and actions are audited as that user. Manage keys under Account > API Keys."
+connectorUrl = "Connector URL for ChatGPT and Claude"
 description = "Expose Stirling's PDF tools and AI agents to MCP clients over an OAuth-protected endpoint."
+endpointUrl = "MCP endpoint URL"
 title = "MCP Server"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1487,22 +1500,45 @@ label = "Allowed tools"
 description = "Operation ids to hide from MCP (comma or space separated), e.g. add-password remove-password. Leave blank to expose all enabled tools."
 label = "Blocked tools"
 
+[admin.settings.mcp.builtin.cimd]
+description = "Lets a client such as ChatGPT identify itself with an https client_id URL. Stirling fetches that document (public hosts only) instead of requiring registration."
+label = "Allow client metadata URLs"
+
+[admin.settings.mcp.builtin.dcr]
+description = "Lets clients that cannot be pre-registered, such as Claude, register themselves (RFC 7591)."
+label = "Allow dynamic client registration"
+
+[admin.settings.mcp.downloadLinks]
+description = "Download links on tool results. Private links need the user to sign in; public links work for anyone holding them until they expire."
+label = "Result links"
+off = "Off"
+private = "Private (sign-in required)"
+public = "Public (anyone with the link)"
+
 [admin.settings.mcp.enabled]
 description = "When off (default), no /mcp endpoint, metadata, or MCP beans are loaded."
 label = "Enable MCP Server"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "HTTPS hosts chat apps may pass file download URLs from (comma or space separated). Suffix match, * within one label, or * alone for any public host. Private addresses are always blocked. Empty turns attachments off."
+label = "Attachment hosts"
+
 [admin.settings.mcp.guide]
 step1 = "Enter your OAuth issuer + resource ID above, Save, and restart."
 step1ApiKey = "Create an API key under Account > API Keys (each user uses their own)."
+step1Builtin = "Set the Resource ID to this server's public /mcp URL, Save, and restart."
 step2 = "In your MCP client add a"
 step2b = "server pointing at:"
+step2Builtin = "In ChatGPT or claude.ai, add a custom connector with the connector URL:"
 step3 = "The client auto-discovers OAuth from:"
 step3ApiKey = "Send the key in an"
 step3ApiKeyb = "header (or Authorization: Bearer <key>). No OAuth or metadata discovery is used."
+step3Builtin = "Sign in with your Stirling account and approve access. Each user can revoke apps under Settings > MCP Server."
 step4 = "Approve the sign-in; the client retries with a token. Tools appear grouped: convert, pages, misc, security, ai."
 step4ApiKey = "Tools appear grouped: convert, pages, misc, security, ai - and every call is audited as the key's owner."
 tip = "Tip: register the resource ID as an allowed audience in your IdP. Tested with MCP Inspector and Claude Desktop."
 tipApiKey = "Tip: API-key mode needs no external IdP - simplest for self-host. The key maps to its owning Stirling user."
+tipBuiltin = "Tip: built-in mode needs no external IdP and works with OAuth-only clients. Use Test connection to check what they will see."
 title = "Connect an MCP client"
 
 [admin.settings.mcp.issuerUri]
@@ -1516,7 +1552,8 @@ placeholder = "Auto-discovered from issuer"
 
 [admin.settings.mcp.mode]
 apikey = "API key (Stirling per-user key)"
-description = "OAuth needs an external IdP. API key uses a Stirling per-user API key (X-API-KEY) - simplest for self-host."
+builtin = "Built-in OAuth 2.1"
+description = "Built-in runs Stirling's own OAuth server with no IdP - the mode ChatGPT and the claude.ai connector need. OAuth uses an external IdP. API key uses a Stirling per-user key (X-API-KEY) and publishes no OAuth metadata."
 label = "Authentication mode"
 oauth = "OAuth 2.1 (external IdP)"
 
@@ -1531,6 +1568,18 @@ label = "Resource ID"
 [admin.settings.mcp.scopes]
 description = "Require mcp.tools.read for read ops and mcp.tools.write for write/AI ops."
 label = "Enforce OAuth scopes"
+
+[admin.settings.mcp.status]
+off = "Disabled"
+on = "Enabled"
+
+[admin.settings.mcp.test]
+error = "Could not run the test. Save and restart if you have just changed these settings."
+notReady = "Not ready - fix the items marked below"
+ready = "Clients can connect"
+run = "Test connection"
+running = "Testing..."
+turnedOff = "Turn on the MCP server and save before testing the connection."
 
 [admin.settings.mcp.usernameClaim]
 description = "JWT claim matched against a Stirling username (e.g. sub, email, preferred_username)."
@@ -1660,6 +1709,10 @@ verbose = "STANDARD events plus: continuous polling calls, all GET requests, det
 [admin.settings.security.audit.retentionDays]
 description = "Number of days to retain audit logs (0 = infinite retention)"
 label = "Audit Retention (days)"
+
+[admin.settings.security.blockSignedPdfEdits]
+description = "Signed PDFs can still be viewed, printed, converted or signed again, but not changed in the app. API calls and server pipelines are not affected."
+label = "Block changes to signed PDFs"
 
 [admin.settings.security.csrfDisabled]
 description = "Disable Cross-Site Request Forgery protection (not recommended)"
@@ -1955,9 +2008,6 @@ title = "Do you want to help make Stirling PDF better?"
 tags = "annotate,highlight,draw,markup,comment,notes,review,redline,feedback,markup tools,sticky notes,shapes,arrows,text box,freehand"
 
 [annotation]
-alignCenter = "Align center"
-alignLeft = "Align left"
-alignRight = "Align right"
 annotationStyle = "Annotation style"
 backgroundColor = "Background color"
 borderOff = "Border: Off"
@@ -2028,18 +2078,53 @@ underline = "Underline"
 undoDelete = "Undo"
 width = "Width"
 
+[annotation.align]
+center = "Center"
+left = "Left"
+right = "Right"
+
 [app]
 description = "A free, private PDF editor you can run on any infrastructure."
 
 [appBanner]
 dismiss = "Dismiss"
 
+[archivePdf]
+accessibleFormat = "{{format}} (accessible)"
+signatureWarning = "This PDF is digitally signed. Converting it to PDF/A removes the signature."
+submit = "Convert to PDF/A"
+
+[archivePdf.error]
+failed = "An error occurred while converting the PDF to PDF/A."
+
+[archivePdf.options]
+stepTitle = "Settings"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b suits most archives."
+label = "PDF/A version"
+
+[archivePdf.results]
+title = "PDF/A Results"
+
+[archivePdf.tooltip.description]
+text = "PDF/A is the standard for keeping documents readable for decades. Fonts and colours are built into the file so it opens the same way everywhere."
+
+[archivePdf.tooltip.header]
+title = "About PDF/A"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: the oldest version, accepted almost everywhere"
+bullet2 = "PDF/A-2b: suits most archives"
+bullet3 = "PDF/A-3b: can also carry attached files, such as the data behind an e-invoice"
+bullet4 = "Accessible versions: also tag the document so screen readers can follow it"
+text = "Use the version your archive asks for. If it does not say, PDF/A-2b is the usual choice."
+title = "PDF/A version"
+
 [attachments]
 addAttachments = "Add attachments..."
 convertToPdfA3b = "Convert to PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b is an archival format ensuring long-term preservation. It allows embedding arbitrary file formats as attachments. Conversion requires Ghostscript and may take longer for large files."
-convertToPdfA3bTooltipHeader = "About PDF/A-3b Conversion"
-convertToPdfA3bTooltipTitle = "What it does"
 discardChanges = "Discard"
 downloadSingle = "Download attachment"
 duplicateName = "An attachment named '{{name}}' already exists."
@@ -2220,7 +2305,6 @@ guest = "Guest"
 user = "User"
 
 [auto-rename]
-description = "Automatically finds the title from your PDF content and uses it as the filename."
 submit = "Auto Rename"
 tags = "auto-detect,header-based,organize,relabel"
 title = "Auto Rename"
@@ -2230,21 +2314,6 @@ failed = "An error occurred while auto-renaming the PDF."
 
 [auto-rename.results]
 title = "Auto-Rename Results"
-
-[auto-rename.settings]
-title = "About"
-
-[auto-rename.tooltip.description]
-title = "What it does"
-
-[auto-rename.tooltip.header]
-title = "How Auto-Rename Works"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "Looks for text that appears to be a title or heading"
-bullet2 = "Creates a clean, valid filename from the detected title"
-bullet3 = "Keeps the original name if no suitable title is found"
-title = "Smart Renaming"
 
 [autoFormDetection]
 loading = "Detecting form fields..."
@@ -2291,59 +2360,62 @@ title_one = "{{count}} fillable field added"
 title_other = "{{count}} fillable fields added"
 
 [automate]
-copyToSaved = "Copy to Saved"
+about = "About this automation"
+back = "Back to automations"
+backTo = "Back to {{name}}"
+copyName = "{{name}} (copy)"
+customize = "Customize"
 desc = "Build multi-step workflows by chaining together PDF actions. Ideal for recurring tasks."
+duplicate = "Duplicate"
 export = "Export"
 exportForFolderScanning = "Export for Folder Scanning"
-import = "Import"
 importPartialSuccess_one = "Imported with {{count}} unmapped operation: {{ops}}"
 importPartialSuccess_other = "Imported with {{count}} unmapped operations: {{ops}}"
 importSuccess = "Imported automation: {{name}}"
-invalidStep = "Invalid step"
-reviewTitle = "Automation Results"
 tags = "workflow,sequence,automation,automate,batch,batch processing,pipeline,chain,multi-step,recurring,scheduled,automatic,process multiple,bulk operations"
 title = "Automate"
 
-[automate.config]
-cancel = "Cancel"
-description = "Configure the settings for this tool. These settings will be applied when the automation runs."
-noSettings = "This tool does not have configurable settings."
-save = "Save Configuration"
-title = "Configure {{toolName}}"
-
 [automate.creation]
-createTitle = "Create Automation"
-editTitle = "Edit Automation"
+cancel = "Cancel"
+createTitle = "New automation"
+editTitle = "Edit automation"
 export = "Export"
-exportForFolderScanning = "Export for Folder Scanning"
-intro = "Automations run tools sequentially. To get started, add tools in the order you want them to run."
-save = "Save Automation"
+exportAutomate = "Automate JSON"
+exportFolderScanning = "Folder Scanning JSON"
+save = "Save"
+saveFailed = "Couldn't save this automation."
+
+[automate.creation.blocker]
+name = "Name the automation to save it."
+noSteps = "Add a step to save."
+stepNeedsConfiguration = "Step {{n}} needs configuration before you can save."
+stepNoTool = "Choose a tool for step {{n}}, or remove it."
 
 [automate.creation.description]
-label = "Description (optional)"
-placeholder = "Describe what this automation does..."
+label = "Description"
+placeholder = "What does this automation do?"
 
 [automate.creation.icon]
-label = "Icon"
+choose = "Choose icon"
 
 [automate.creation.name]
-label = "Automation Name"
-placeholder = "My Automation"
+label = "Name"
+placeholder = "My automation"
 
 [automate.creation.tools]
 add = "Add a tool..."
-addTool = "Add Tool"
-configure = "Configure tool"
-notConfigured = "! Not Configured"
-remove = "Remove tool"
-selected = "Selected Tools"
-selectTool = "Select a tool..."
 
 [automate.creation.unsavedChanges]
+cancel = "Keep editing"
+confirm = "Discard"
+message = "Your changes to this automation haven't been saved."
+title = "Discard changes?"
+
+[automate.delete]
 cancel = "Cancel"
-confirm = "Go Back"
-message = "You have unsaved changes. Are you sure you want to go back? All changes will be lost."
-title = "Unsaved Changes"
+confirm = "Delete"
+message = "“{{name}}” will be removed from your saved automations. This can't be undone."
+title = "Delete automation?"
 
 [automate.entryMenu]
 label = "Open menu for {{title}}"
@@ -2365,15 +2437,34 @@ pastePlaceholder = "Paste your automation JSON here…"
 title = "Import automation"
 unresolved = "Unmapped: {{ops}}"
 
+[automate.library]
+fromScratch = "Create from scratch"
+fromScratchDescription = "Pick the tools and the order they run in"
+importAutomation = "Import automation"
+importDescription = "Load one exported as JSON"
+new = "New"
+newAutomation = "New automation"
+title = "Automations"
+
 [automate.run]
-progress = "Progress: {{current}}/{{total}}"
-title = "Run Automation"
+allDone_one = "{{count}} step done"
+allDone_other = "All {{count}} steps done"
+cancel = "Cancel"
+cancelled = "Run cancelled"
+editStep = "Edit step"
+finishing = "Finishing…"
+progress = "Running step {{current}} of {{total}}…"
+progressStep = "Running step {{current}} of {{total}}: {{tool}}"
+results = "Results"
+retry = "Retry"
+runOn_one = "Run on {{count}} file"
+runOn_other = "Run on {{count}} files"
+starting = "Starting…"
+stepDone = "Step {{current}} of {{total}} done: {{tool}}"
 
-[automate.selection]
-title = "Automation Selection"
-
-[automate.selection.createNew]
-title = "Create New Automation"
+[automate.selection.activity]
+description = "Save it as an automation and run it with one click."
+title = "Frequent workflows"
 
 [automate.selection.saved]
 title = "Saved"
@@ -2382,13 +2473,32 @@ title = "Saved"
 title = "Suggested"
 
 [automate.sequence]
-finish = "Finish"
-run = "Run Automation"
-running = "Running Automation..."
+needsConfiguring = "Edit this automation to finish configuring its steps."
+run = "Run automation"
 signInToRun = "Sign in to run automations."
 steps_one = "{{count}} step"
 steps_other = "{{count}} steps"
-unnamed = "Unnamed Automation"
+unnamed = "Unnamed automation"
+
+[automate.steps]
+add = "Add step"
+changeTool = "Change tool"
+chooseTool = "Choose a tool"
+done = "Done"
+label = "Steps"
+menu = "More for step {{n}}"
+moveDown = "Move down"
+moveUp = "Move up"
+needsConfiguration = "Needs configuration"
+position = "Step {{n}}:"
+remove = "Remove step"
+searchTools = "Search tools..."
+settings = "Step settings"
+
+[automate.steps.status]
+completed = "Done"
+error = "Failed"
+running = "Running"
 
 [automation.suggested]
 emailPreparation = "Email Preparation"
@@ -2403,7 +2513,6 @@ secureWorkflow = "Security Workflow"
 secureWorkflowDesc = "Secures PDF documents by removing potentially malicious content like JavaScript and embedded files, then adds password protection to prevent unauthorized access. Password is set to 'password' by default."
 
 [autoRename]
-description = "This tool will automatically rename PDF files based on their content. It analyzes the document to find the most suitable title from the text."
 tags = "auto-detect,header-based,organize,relabel,auto rename,automatic rename,smart rename,rename by content,filename,file naming,detect title"
 
 [autoRotate]
@@ -2478,7 +2587,8 @@ tags = "pdf,split,document,organization"
 
 [autoSplitPDF]
 dividerDownload2 = "Download 'Auto Splitter Divider (with instructions).pdf'"
-duplexMode = "Duplex Mode (Front and back scanning)"
+duplexMode = "Duplex mode"
+duplexModeDesc = "Turn on when the pages were scanned front and back."
 tags = "QR-based,separate,scan-segment,organize"
 title = "Auto Split PDF"
 
@@ -2541,9 +2651,6 @@ tooltip = "Adds borders around each page section to help with cutting and alignm
 label = "Add gutter margin"
 tooltip = "Adds inner margin space for binding"
 
-[bookletImposition.advanced]
-toggle = "Advanced Options"
-
 [bookletImposition.doubleSided]
 label = "Double-sided printing"
 tooltip = "Creates both front and back sides for proper booklet printing"
@@ -2564,10 +2671,10 @@ manualNote = "Not needed in manual mode - you flip the stack yourself"
 tooltip = "Enable for short-edge duplex printing (automatic duplex only - ignored in manual mode)"
 
 [bookletImposition.gutterSize]
-label = "Gutter size (points)"
+label = "Gutter size"
 
 [bookletImposition.manualDuplex]
-instructions = "For printers without automatic duplex. You'll need to run this twice:"
+instructions = "For printers without automatic duplex. Run the tool twice, once for each Print Pass below."
 title = "Manual Duplex Mode"
 
 [bookletImposition.rtlBinding]
@@ -2726,14 +2833,15 @@ chooseJksFile = "Choose JKS File"
 chooseP12File = "Choose PKCS12 File"
 choosePfxFile = "Choose PFX File"
 choosePrivateKey = "Choose Private Key File"
+companyLogoHidden = "Not shown"
+companyLogoShown = "Shown"
 declined = "Declined"
 fetchFailed = "Failed to load signing data"
 finalized = "Finalized"
 location = "Location"
-logoTitle = "Logo"
-name = "Name"
-noLogo = "No Logo"
+locationInfo = "Where you signed, such as \"London Office\". Stored in the signature's details; it does not move the signature on the page."
 pageNumber = "Page Number"
+pageNumberInfo = "The page the visible signature is drawn on. The first page is 1."
 password = "Certificate Password"
 passwordOptional = "Leave empty if no password"
 pemCertificateLabel = "Certificate (.pem / .crt)"
@@ -2741,8 +2849,8 @@ pemPrivateKeyLabel = "Private key (.pem / .key)"
 pending = "Pending"
 readyToFinalize = "Ready to finalize"
 reason = "Reason"
+reasonInfo = "Why you are signing, such as \"Approval\". Stored in the signature's details."
 serverCertMessage = "Using server certificate - no files or password required"
-showLogo = "Show Logo"
 signatureProgress = "{{signedCount}}/{{totalCount}} signatures"
 tags = "authenticate,PEM,P12,official,encrypt,sign,certificate,PKCS12,JKS,server,manual,auto"
 title = "Certificate Signing"
@@ -2750,12 +2858,63 @@ viewed = "Viewed"
 
 [certSign.appearance]
 invisible = "Invisible"
-stepTitle = "Signature Appearance"
+moreOptions = "More options"
+showOnPage = "Show signature on page"
+stepTitle = "Signature appearance"
 visibility = "Visibility"
 visible = "Visible"
 
+[certSign.appearance.details]
+locationSaved = "Where you signed, such as \"London Office\". Saved in the signature's properties."
+locationShown = "Where you signed, such as \"London Office\". Printed in the signature's details on the page and saved in its properties. It does not move the signature."
+nameSaved = "Saved in the signature's Name entry. PDF readers normally show the certificate's name as the signer."
+nameShown = "Printed as the large name on the signature and saved in its Name entry. Leave empty to print the name on the certificate. \"Digitally signed by\" always names the certificate's holder, and PDF readers normally show that name as the signer."
+nameWithImage = "Saved in the signature's Name entry. Not printed on the page, which shows your signature instead. PDF readers normally show the certificate's name as the signer."
+nameWithoutSignature = "Saved in the signature's Name entry. Not printed on the page while Add your signature is off. PDF readers normally show the certificate's name as the signer."
+reasonSaved = "Why you are signing, such as \"Approval\". Saved in the signature's properties."
+reasonShown = "Why you are signing, such as \"Approval\". Printed in the signature's details on the page and saved in its properties."
+
+[certSign.appearance.graphic]
+add = "Add"
+certificateDetails = "Certificate details"
+certificateDetailsInfo = "Adds a line with the certificate's full name, such as CN=Ada Lovelace, O=Example Ltd."
+image = "Image"
+imageHint = "A handwritten signature or seal, PNG or JPEG"
+imageTitle = "Signature image"
+include = "Add your signature"
+includeInfo = "Shown beside the signing details: your name, or a signature you draw, type or upload."
+savedFailed = "That signature could not be used. Try another or add a new one."
+showLess = "Show less"
+showMore = "Show more"
+watermark = "Logo behind signature"
+watermarkInfo = "Your organisation's logo if an admin has uploaded one, otherwise the Stirling PDF logo, faded behind the signature."
+yourName = "Your name"
+
 [certSign.appearance.options]
-title = "Signature Details"
+signerName = "Signer name"
+
+[certSign.appearance.placement]
+adjust = "Drag the box to move it, or drag a corner to resize it."
+chosenField = "Signs into the field “{{field}}”"
+clickPage = "Click the page where the signature should go."
+cornerHint = "The signature goes in the bottom-right corner of this page."
+cornerHintUnplaced = "Defaults to the bottom-right corner of this page if you don't manually place the signature."
+fieldsTitle = "Empty signature fields"
+guide = "Signature position: drag to move, drag the corner to resize"
+holderPlaceholder = "(name from your certificate)"
+page = "Page"
+place = "Place on the page"
+rePlace = "Re-place the signature"
+signatureField = "Signature field"
+signaturePage = "Signature page"
+signaturePageHint = "The page the signature is on. Change it to move the signature to that page."
+stampPreview = "How the signature will look"
+stepTitle = "Signature placement"
+stop = "Stop"
+useCustomPosition = "Use custom position"
+where = "Where to sign"
+yourName = "Name from your certificate"
+yourSubject = "(details from your certificate)"
 
 [certSign.appearance.tooltip.header]
 title = "About Signature Appearance"
@@ -2770,13 +2929,10 @@ title = "Invisible Signatures"
 [certSign.appearance.tooltip.visible]
 bullet1 = "Shows signer name and date on the document"
 bullet2 = "Can include reason and location for signing"
-bullet3 = "Choose which page to place the signature"
+bullet3 = "Sign into an empty signature field, or place and size the box on the page"
 bullet4 = "Optional logo can be included"
 text = "Shows a signature block on the PDF with your name, date, and optional details. Useful when you want readers to clearly see the document is signed."
 title = "Visible Signatures"
-
-[certSign.certFiles]
-stepTitle = "Certificate Files"
 
 [certSign.certType.tooltip.convert]
 text = "Convert your file to a Java keystore (.jks) with keytool, then pick JKS."
@@ -2798,7 +2954,8 @@ text = "Choose the format that matches your certificate file:"
 title = "Which option should I use?"
 
 [certSign.certTypeStep]
-stepTitle = "Certificate Format"
+formatLabel = "Format"
+stepTitle = "Certificate"
 
 [certSign.collab.addParticipants]
 add_one = "Add {{count}} Participant"
@@ -2982,31 +3139,40 @@ stepTitle = "This device"
 [certSign.error]
 failed = "An error occurred while processing signatures."
 
-[certSign.format]
-pkcs11 = "USB Token"
-windowsStore = "Windows certificate store"
-
 [certSign.hardware]
-certificate = "Certificate"
-customLibrary = "Custom driver path…"
-driver = "PKCS#11 driver"
-driverPath = "Driver library path"
-driverPathPlaceholder = "Full path to your PKCS#11 driver (.dll, .so or .dylib)"
-expired = "expired"
-expires = "expires"
-listCerts = "List certificates"
-loading = "Reading certificates…"
-noCerts = "No signing certificates found"
-noDriver = "No PKCS#11 driver was detected. Install your token's driver (e.g. OpenSC), then reopen this - or enter the driver path manually below."
-notYetValid = "not yet valid"
-pin = "Token PIN"
-pkcs11Hint = "Select your token's PKCS#11 driver, enter the PIN, then list the certificates on the token."
-pkcs11LoadError = "Could not read certificates from the token. Check the PIN and driver."
-refresh = "Refresh"
-selectCert = "Select certificate"
-selectDriver = "Select driver"
+allExpired = "None of the digital IDs here can sign today."
+backToDigitalIds = "Back to digital IDs"
+capabilitiesError = "Could not check which digital IDs this device can use."
+customLibrary = "Other location…"
+digitalId = "Digital ID"
+driver = "Card software (PKCS#11)"
+driverPath = "Card software path"
+driverPathPlaceholder = "Full path to the PKCS#11 library (.dll, .so or .dylib)"
+driverSetup = "Read card directly"
+expiredOn = "Expired {{date}}"
+expiresOn = "Expires {{date}}"
+expiresSoon = "Expires soon {{date}}"
+hideExpired = "Hide expired"
+issuedBy = "Issued by {{issuer}}"
+listCerts = "Show digital IDs"
+macLoadError = "Could not read the macOS keychain"
+noCerts = "No digital IDs found. Check your card is inserted, then refresh."
+noDriver = "No card software was detected. Install the software that came with your card, then reopen this - or enter its path below."
+notListed = "Don't see your ID?"
+onDevice = "Stored on this device"
+onToken = "On a security key or smart card"
+osStoreHint = "Insert your smart card or security key, then choose your digital ID."
+pin = "PIN"
+pkcs11Hint = "For cards your computer doesn't list. Choose the software that came with your card and enter its PIN."
+pkcs11LoadError = "Could not read the card. Check the PIN and card software."
+refreshList = "Refresh list"
+retry = "Try again"
+selectDriver = "Select card software"
+serial = "Serial …{{serial}}"
+showExpired = "Show {{count}} expired"
 slot = "Slot (optional)"
-windowsHint = "Pick a certificate from your Windows certificate store. Signing uses the key on your card/token - Windows will prompt for the PIN."
+useDriver = "Read the card directly"
+validFrom = "Valid from {{date}}"
 windowsLoadError = "Could not read the Windows certificate store"
 
 [certSign.sessions]
@@ -3046,8 +3212,16 @@ title = "Rule of thumb"
 device = "This device"
 noOtherSources = "No other certificate sources are available."
 server = "Server"
+serverCertUnavailable = "The server's signing certificate isn't available."
+signsAs = "Signs as"
 stepTitle = "Certificate source"
 upload = "Upload"
+
+[certSign.stamp]
+date = "Date:"
+location = "Location:"
+reason = "Reason:"
+signedBy = "Digitally signed by {{name}}"
 
 [changeCreds]
 changeUsername = "Update your username. You will be logged out after updating."
@@ -3061,11 +3235,11 @@ ssoManaged = "Your account is managed by your identity provider."
 title = "Change Credentials"
 
 [changeMetadata]
-submit = "Change"
+submit = "Update Metadata"
 tags = "edit,modify,update,metadata,properties,document properties,author,title,subject,keywords,creator,producer,info,document info,file properties"
 
 [changeMetadata.advanced]
-title = "Advanced Options"
+title = "Advanced"
 
 [changeMetadata.author]
 label = "Author"
@@ -3081,7 +3255,6 @@ placeholder = "Document creator"
 
 [changeMetadata.customFields]
 add = "Add Field"
-description = "Add custom metadata fields to the document"
 key = "Key"
 keyPlaceholder = "Custom key"
 remove = "Remove"
@@ -3147,10 +3320,6 @@ bullet1 = "Creation Date: When original document was made"
 bullet2 = "Modification Date: When last changed"
 text = "When the document was created and modified."
 title = "Date Fields"
-
-[changeMetadata.tooltip.deleteAll]
-text = "Complete metadata deletion to ensure privacy."
-title = "Remove Existing Metadata"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "Title: Document name or heading"
@@ -3272,12 +3441,12 @@ usage_limit_reached = "You've reached your usage limit. Check your plan options 
 
 [checkAccessibility]
 aboutRow = "About {{label}}"
-checking = "Checking..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "Download accessibility report"
 fileFailed = "failed"
+noFiles = "Select a PDF to check it."
 pickFile = "Show results for"
-submit = "Check accessibility"
+retry = "Check again"
 
 [checkAccessibility.category]
 altText = "Alternative text"
@@ -3298,10 +3467,17 @@ structure = "Tags tell screen readers what each part of a page is, such as a hea
 [checkAccessibility.checks]
 label = "{{passed}} of {{total}} checks passed"
 
+[checkAccessibility.claim]
+declared = "Declared as PDF/UA-{{part}} compliant"
+hint = "Records in the file's metadata that it meets PDF/UA-{{part}}. Accessibility checkers look for this. Tick it once the file meets the standard."
+label = "Declare file as PDF/UA-{{part}} compliant"
+
 [checkAccessibility.error]
+conformanceClaim = "The PDF/UA claim couldn't be saved."
 download = "The accessibility report could not be created. Try again."
 fileTitle = "This file could not be checked"
 partial = "Some files could not be checked."
+unreachable = "The server didn't answer. Check it's running, then check again."
 
 [checkAccessibility.facts]
 declares = "Declares PDF/UA"
@@ -3324,6 +3500,27 @@ title = "The file has a title in its metadata."
 [checkAccessibility.figures]
 summary_one = "{{count}} image needs a description (page {{pages}})"
 summary_other = "{{count}} images need a description (pages {{pages}})"
+
+[checkAccessibility.fix]
+annotation = "Describe the annotations"
+annotationOnPage = "Describe the annotation on page {{page}}"
+formField = "Tag the form fields"
+formFieldOnPage = "Tag the form field on page {{page}}"
+heading = "Fix the headings"
+headingOnPage = "Fix the heading on page {{page}}"
+hide = "Hide tagging tool"
+image = "Describe the images"
+imageOnPage = "Describe the image on page {{page}}"
+link = "Tag the links"
+linkOnPage = "Tag the link on page {{page}}"
+markedTagged = "Mark the document as tagged"
+markedTaggedDone = "Marked as tagged"
+markedTaggedUntagged = "Some content isn't tagged yet. Once the document is marked, screen readers may skip it."
+show = "Show tagging tool"
+tagEverything = "Auto-tag"
+tagging = "Tagging... {{percent}}%"
+untagged = "Tag the content"
+untaggedOnPage = "Tag content on page {{page}}"
 
 [checkAccessibility.issue]
 appliesTo = "Applies to"
@@ -3349,6 +3546,10 @@ inProgress = "In progress"
 markAllDone = "Mark all as done"
 tip = "Things only a person can judge, such as reading order and whether image descriptions make sense. Tick each one once you've checked it, and your ticks go into the downloaded report."
 title = "Manual checks"
+
+[checkAccessibility.markedTagged]
+hint = "Records in the file that its tags are complete. Screen readers that see it read the tags alone, so tick it once everything is tagged."
+label = "Mark the document as tagged"
 
 [checkAccessibility.objects]
 annotation = "An annotation"
@@ -3477,19 +3678,7 @@ checking = "Checking {{current}} of {{total}}..."
 complete = "Check complete"
 
 [checkAccessibility.steps]
-results = "Results"
 standard = "Standard"
-
-[checkAccessibility.tooltip.header]
-title = "Which standard to check"
-
-[checkAccessibility.tooltip.ua1]
-text = "The first version of PDF/UA, published in 2012 as ISO 14289-1, for PDF 1.7 files."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "The newer version, published in 2024 as ISO 14289-2, for PDF 2.0 files. A PDF 1.7 file checked against it fails the rules that only apply to PDF 2.0."
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "Annotation {{n}}"
@@ -3880,6 +4069,7 @@ title = "Choose color"
 transparent = "Transparent"
 
 [common]
+aboutField = "About {{field}}"
 actions = "Actions"
 back = "Back"
 cancel = "Cancel"
@@ -3975,6 +4165,10 @@ message = "One or Both of the provided documents are too large to process"
 body = "These PDFs together exceed 2,000 pages. Processing can take several minutes."
 title = "Large comparison in progress"
 
+[compare.mode]
+pixel = "Pixel Comparison"
+text = "Text Comparison"
+
 [compare.no.text]
 message = "One or both of the selected PDFs have no text content. Please choose PDFs with text for comparison."
 
@@ -4064,14 +4258,14 @@ label = "Apply Grayscale for Compression"
 label = "Linearize PDF for fast web viewing"
 
 [compress.lineArt]
-description = "Uses ImageMagick to reduce pages to high-contrast black and white for maximum size reduction."
+description = "Reduces images to high-contrast black and white for maximum size reduction."
 detailLevel = "Detail level"
 edgeEmphasis = "Edge emphasis"
 edgeHigh = "Strong"
 edgeLow = "Gentle"
 edgeMedium = "Balanced"
 label = "Convert images to line art"
-unavailable = "ImageMagick is not installed or enabled on this server"
+unavailable = "Line art conversion is not available on this server"
 
 [compress.method]
 filesize = "File Size"
@@ -4102,7 +4296,7 @@ title = "Grayscale"
 title = "Compress Settings Overview"
 
 [compress.tooltip.lineArt]
-text = "Convert pages to high-contrast black and white using ImageMagick. Use detail level to control how much content becomes black, and edge emphasis to control how aggressively edges are detected."
+text = "Convert images to high-contrast black and white. Use detail level to control how much content becomes black, and edge emphasis to control how aggressively edges are detected."
 title = "Line Art"
 
 [compress.tooltip.qualityAdjustment]
@@ -4214,7 +4408,9 @@ title = "Refresh API Keys"
 warning = "⚠️ Warning: This action will generate new API keys and make your previous keys invalid."
 
 [config.mcp]
+apiKeyModeNotice = "This server uses API-key mode. Clients that can send a header - Claude Desktop, Claude Code, VS Code - work with the snippets below. ChatGPT and the claude.ai connector only support OAuth, so an administrator must switch the MCP auth mode to built-in for them."
 description = "Model Context Protocol (MCP) lets AI assistants like Claude use your Stirling PDF tools directly. Connect a client once and your assistant can convert, edit, secure and process documents on your behalf."
+disabled = "The MCP server is turned off on this instance. An administrator can enable it under Settings > Integrations."
 guestInfo = "Guest users can't connect MCP clients. Create an account to use the MCP server and let your AI assistant run Stirling PDF tools on your behalf."
 navLabel = "MCP Server"
 tip = "Every action your assistant runs is performed as your account and counts toward your usage, just like using Stirling PDF directly."
@@ -4229,11 +4425,26 @@ tooltip = "Copy {{label}}"
 tooltipCopied = "{{label}} copied"
 
 [config.mcp.endpoint]
+connectorHint = "In ChatGPT or claude.ai, add a custom connector with this URL. You'll sign in with your Stirling account and approve access."
 label = "Your MCP endpoint"
+
+[config.mcp.grants]
+empty = "No apps connected yet. Once you approve one, it appears here and you can revoke it at any time."
+lastUsed = "Last used {{when}}"
+loadFailed = "Could not load connected apps."
+loading = "Loading connected apps..."
+neverUsed = "Not used yet"
+revoke = "Revoke"
+revokeConfirm = "{{app}} loses access to your Stirling PDF account and has to ask for your approval again to reconnect."
+revokeFailed = "Could not revoke this app. Try again."
+revokeTitle = "Revoke this app?"
+revoking = "Revoking..."
+title = "Connected apps"
 
 [config.mcp.setup]
 addTo = "Add to"
 hint = "Pick your client, paste the snippet into the file shown, then restart it. You'll sign in with your Stirling account on first use - no keys to copy."
+hintApiKey = "Create an API key under API Keys, paste the snippet into the file shown, replace YOUR_API_KEY, then restart the client."
 title = "Connect your AI assistant"
 
 [config.overview]
@@ -4298,7 +4509,7 @@ connectAnother = "Connect another"
 connectFailed = "The account couldn't be connected. Check that the server's app registration is set up, then try again."
 disconnect = "Disconnect"
 google = "Google Drive"
-intro = "Connect your own accounts once. Your pipelines can then read from and save to them as you."
+intro = "Connect your own accounts once. The editor can then open files from them without signing in again, and your pipelines can read from and save to them as you."
 microsoft = "Microsoft (OneDrive & SharePoint)"
 needsReconnect = "Stirling can no longer reach this account, so pipelines using it are paused."
 none = "Your administrator hasn't turned on connected accounts."
@@ -4308,7 +4519,7 @@ reconnect = "Sign in again"
 work = "Work account"
 
 [connectedAccounts.disconnectConfirm]
-body = "Sources and pipelines that use this account will stop until you connect it again."
+body = "Sources and pipelines that use this account will stop. After you connect it again, update their account settings to use the new connection."
 confirm = "Disconnect"
 title = "Disconnect {{account}}?"
 
@@ -4355,15 +4566,11 @@ imageOptions = "Image Options"
 includeAllRecipients = "Include CC and BCC recipients in header"
 includeAttachments = "Include email attachments"
 maintainAspectRatio = "Maintain Aspect Ratio"
-maxAttachmentSize = "Maximum attachment size (MB)"
+maxAttachmentSize = "Maximum attachment size"
 multiple = "Multiple"
-optimizeForEbook = "Optimize PDF for ebook readers (uses Ghostscript)"
+optimizeForEbook = "Optimize PDF for ebook readers"
+optimizeForEbookInfo = "Uses Ghostscript to reduce file size and improve rendering on ebook readers."
 output = "Output"
-outputFormat = "Output Format"
-pdfaAccessibleFormat = "{{format}} (accessible)"
-pdfaDigitalSignatureWarning = "The PDF contains a digital signature. This will be removed in the next step."
-pdfaNote = "PDF/A-1b is more compatible, PDF/A-2b supports more features, PDF/A-3b supports embedded files."
-pdfaOptions = "PDF/A Options"
 pdfOptions = "PDF Options"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4388,12 +4595,9 @@ pdfUaTitle = "Document title"
 pdfUaTitleHelp = "Shown by a reader instead of the filename. Left blank, the first heading is used."
 selectSourceFormatFirst = "Choose a source format first"
 settings = "Settings"
+signInToUse = "Sign in to use"
 single = "Single"
 sourceFormatPlaceholder = "Source format"
-stirlingOfficeConvert = "Use Stirling Office Convert (beta)"
-stirlingOfficeConvertDescription = "Better, faster conversions with less memory. Turn off to use the standard converter."
-strictMode = "Strict Mode"
-strictModeDesc = "Error if conversion is not perfect (uses VeraPDF verification)"
 svgPdfOptions = "SVG to PDF Options"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "SVG files are rendered as vector graphics for crisp output at any resolution. Dimensions from the SVG determine the PDF page size."
@@ -4404,12 +4608,8 @@ webOptions = "Web to PDF Options"
 zoomLevel = "Zoom Level"
 
 [convert.ebookOptions]
-embedAllFonts = "Embed all fonts"
-embedAllFontsDesc = "Embed all fonts from the eBook into the generated PDF"
 includePageNumbers = "Include page numbers"
-includePageNumbersDesc = "Add page numbers to the generated PDF"
 includeTableOfContents = "Include table of contents"
-includeTableOfContentsDesc = "Add a generated table of contents to the resulting PDF"
 optimizeForEbookPdf = "Optimize for ebook readers"
 optimizeForEbookPdfDesc = "Optimize the PDF for eBook reading (smaller file size, better rendering on eInk devices)"
 
@@ -4418,7 +4618,6 @@ detectChapters = "Detect chapters"
 detectChaptersDesc = "Detect headings that look like chapters and insert EPUB page breaks"
 kindleEink = "Kindle e-Ink (text optimized)"
 outputFormat = "Output format"
-outputFormatDesc = "Choose the output format for the ebook"
 tabletPhone = "Tablet/Phone (with images)"
 targetDevice = "Target device"
 targetDeviceDesc = "Choose an output profile optimized for the reader device"
@@ -4480,8 +4679,24 @@ description = "These cookies are essential for the website to function properly.
 posthog = "PostHog Analytics"
 scarf = "Scarf Pixel"
 
+[createPdf]
+blank = "Blank page"
+blankDesc = "Start writing on an empty page"
+button = "Create PDF"
+convertFailed = "This file couldn't be converted to PDF."
+convertFailedTitle = "Couldn't convert {{name}}"
+converting = "Converting..."
+creating = "Creating..."
+failed = "Couldn't create the PDF"
+newPdf = "Create new PDF"
+openFailed = "The new PDF couldn't be opened."
+source = "From another file"
+sourceDesc = "Convert Word, Excel, images and more"
+sourceFilter = "Documents and images"
+
 [createPortfolio]
 coverTitle = "Cover page title"
+coverTitleInfo = "The heading on the cover page that readers without portfolio support open to."
 coverTitlePlaceholder = "PDF Portfolio"
 description = "Every selected file is kept whole inside the new PDF, whatever its type. Readers that don't support portfolios show a cover page with the files attached."
 goToFileEditor = "Go to file editor"
@@ -4499,6 +4714,9 @@ title = "What it does"
 
 [createPortfolio.tooltip.header]
 title = "About PDF Portfolios"
+
+[createPortfolio.tooltip.olderReaders]
+title = "Older readers"
 
 [crop]
 autoCrop = "Auto-crop whitespace"
@@ -4685,12 +4903,13 @@ clipboardUnavailable = "Clipboard access is not available in this browser."
 export = "Export bookmarks"
 exportClipboard = "Copy JSON to clipboard"
 exportJson = "Download JSON"
+exportMenu = "Export"
 importClipboard = "Paste JSON from clipboard"
 importJson = "Import JSON"
+importMenu = "Import"
 loadFromPdf = "Load from selected PDF"
 noFile = "Select a PDF to extract existing bookmarks."
 selectedFile = "Loaded from {{file}}"
-source = "Load bookmarks"
 
 [editTableOfContents.editor]
 addTopLevel = "Add top-level bookmark"
@@ -4747,9 +4966,12 @@ subtitle = "Download the processed file or undo the operation below."
 title = "Updated PDF with bookmarks"
 
 [editTableOfContents.settings]
-replaceExisting = "Replace existing bookmarks (uncheck to append)"
-replaceExistingHint = "When disabled, the new outline is appended after the current bookmarks."
+replaceExisting = "Replace existing bookmarks"
+replaceExistingHint = "When unchecked, the new outline is appended after the current bookmarks."
 title = "Bookmarks & outline"
+
+[editTableOfContents.tooltip.header]
+title = "About Bookmarks"
 
 [editTableOfContents.workbench]
 changeFile = "Change PDF"
@@ -4764,7 +4986,6 @@ title = "Open the tool to start editing"
 [encryptedPdfUnlock]
 actionIgnored = "{{action}} restriction ignored"
 actionUnlocked = "{{action}} unlocked for this session"
-advanced = "Advanced"
 allowed = "Allowed"
 annotations = "Annotations"
 authoriseAction = "This PDF requires permission to use {{action}}."
@@ -4812,7 +5033,6 @@ restricted = "Restricted"
 restrictedActions = "restricted actions"
 restrictedOperation = "This action requires the permissions password."
 retainOwnerVerification = "Verify the permissions password to keep it unchanged while removing the opening password. This will not remove it."
-saveProtection = "Save protection"
 securityChangeFailed = "Unable to change protection. Check the permissions password and the new security settings."
 sessionDetails = "Open for this session. The PDF stays protected."
 sessionDetailsLabel = "About session unlocking"
@@ -4882,9 +5102,8 @@ title = "Something went wrong"
 tryAgain = "Try Again"
 
 [extractImages]
-allowDuplicates = "Save duplicate images"
-selectText = "Select image format to convert extracted images to"
-submit = "Extract"
+selectText = "Image Format"
+submit = "Extract Images"
 tags = "picture,photo,save,archive,zip,capture,grab"
 title = "Extract Images"
 
@@ -4938,12 +5157,15 @@ closeFile = "Close file"
 
 [fileEditor]
 closedFile = "Closed {{name}}"
+filesAdded_one = "Added {{count}} file"
+filesAdded_other = "Added {{count}} files"
 filesReordered_one = "File reordered"
 filesReordered_other = "{{count}} files reordered"
 loadedFromStorage_one = "Loaded {{count}} file from storage"
 loadedFromStorage_other = "Loaded {{count}} files from storage"
 loadFromStorageFailed = "Failed to load some files from storage"
 pinnedFile = "Pinned {{name}}"
+processFilesFailed = "Failed to process files"
 savedAndClosed = "Saved and closed {{name}}"
 saveFailed = "Save failed"
 unpinnedFile = "Unpinned {{name}}"
@@ -5030,15 +5252,20 @@ locked = "Locked"
 previewOf = "Preview of {{name}}"
 
 [files]
+addAtLeast = "Add at least {{count}} files"
 addFiles = "Add files"
 created = "Created"
 notIncludedInToolRun = "Not included in this tool run"
-selectFromWorkbench = "Add files to the workbench or "
-selectMultipleFromWorkbench = "Add at least {{count}} files to the workbench or "
 size = "File Size"
 title = "Files"
-upload = "Upload"
-uploadFiles = "Upload Files"
+
+[files.source]
+computer = "Computer"
+fromComputer = "From computer"
+fromLibrary = "From library"
+fromPhone = "From phone"
+library = "Library"
+phone = "Phone"
 
 [fileSelectorPicker]
 empty = "No files available"
@@ -5071,10 +5298,12 @@ downloadFailed = "Download failed"
 dropHint = "Open files to get started"
 duplicateFailed = "Could not duplicate file"
 expand = "Expand sidebar"
-googleDrive = "Google Drive"
+googleDrive = "Open from Google Drive"
 library = "PDF Library"
 myFiles = "File library"
 noFiles = "No files yet"
+oneDrive = "Open from OneDrive"
+oneDriveFailed = "Couldn't open OneDrive"
 openFileManager = "Browse all files & folders"
 openFromComputer = "Open from computer"
 openSettings = "Open settings"
@@ -5117,6 +5346,7 @@ subtitle = "Show or hide categories in the files sidebar."
 title = "Sidebar categories"
 
 [fileSidebar.rename]
+action = "Rename {{name}}"
 cancel = "Cancel"
 error = "Could not rename the file."
 illegalCharacters = "A file name can't contain \\ / : * ? \" < > |"
@@ -5415,6 +5645,7 @@ diskFileHint = "Stored on your computer"
 diskHint = "A file in the mounted folder on your disk"
 local = "Local"
 localHint = "Not backed up"
+oneDrive = "OneDrive"
 shared = "Shared"
 sharedHint = "Shared with you via link"
 
@@ -5537,7 +5768,7 @@ welcomeMessage = "For security reasons, you must change your password on your fi
 welcomeTitle = "Welcome!"
 
 [flatten]
-submit = "Flatten"
+submit = "Flatten PDF"
 tags = "simplify,remove,interactive,flatten,flatten form,remove form fields,make static,finalize form,lock form,disable editing,convert to image,non-editable"
 title = "Flatten"
 
@@ -5545,15 +5776,15 @@ title = "Flatten"
 failed = "An error occurred while flattening the PDF."
 
 [flatten.options]
-stepTitle = "Flatten Options"
+stepTitle = "Settings"
 
 [flatten.options.flattenOnlyForms]
 desc = "Only flatten form fields, leaving other interactive elements intact"
 label = "Flatten only forms"
 
 [flatten.renderDpi]
-help = "Leave blank to use the system default. Higher DPI sharpens output but increases processing time and file size."
-label = "Rendering DPI (optional, recommended 150 DPI)"
+help = "Optional. Leave blank to use the system default; 150 DPI is recommended. Higher DPI sharpens output but increases processing time and file size."
+label = "Rendering DPI"
 placeholder = "e.g. 150"
 
 [flatten.results]
@@ -5583,85 +5814,83 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "All saved"
-analyzingFields = "Analysing form fields..."
-applyFailed = "Could not apply the changes"
-extractCsvError = "Failed to extract CSV"
-extractXlsxError = "Failed to extract XLSX"
-filled = "filled"
+analyzingFields = "Analyzing form fields..."
+applyFailed = "Couldn't save the changes"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "Runs a script"
+buttonSubmit = "Submit form"
+buttonSubmitTo = "Submit to {{url}}"
+exportData = "Export form data"
+extractCsvError = "Couldn't export CSV"
+extractXlsxError = "Couldn't export XLSX"
+fieldCount_one = "{{count}} field"
+fieldCount_other = "{{count}} fields"
+fieldRequiredError = "This field is required."
+fileTooLarge = "File too large. Try reducing the PDF size first."
 flattenAfterFilling = "Flatten after filling"
 goToPage = "Go to this page"
+moreActions = "More actions"
 noFields = "No fillable form fields found in this PDF."
-page = "Page"
-placeholderEnter = "Enter"
-placeholderSelect = "Select"
-requiredAbbreviation = "req"
+pageLabel = "Page {{page}}"
+progress = "{{filled}} of {{total}} filled"
 requiredFieldsError = "Please fill in all required fields"
+requiredLeft_one = "{{count}} required left"
+requiredLeft_other = "{{count}} required left"
 rescanFields = "Re-scan fields"
-rescanFormFields = "Re-scan form fields"
 save = "Save"
-saveShortcut = "Ctrl+S to save"
-saving = "Saving..."
-selectOptionPlaceholder = "— select —"
+selectOptionPlaceholder = "Select..."
 skippedEdits_one = "1 change could not be applied:"
 skippedEdits_other = "{{count}} changes could not be applied:"
 skippedEditsTruncated = "{{count}} more not listed."
-unsavedChanges = "Unsaved changes"
 
 [formFill.create]
-empty = "No fields drawn yet."
 goToField = "Go to this field"
-hint = "Pick a field type, then draw it on the page."
-placing = "Draw a {{type}} field on the page. Press Esc to stop."
+placing = "Draw a {{type}} field on the page."
 preview = "Hold to preview"
 previewHelp = "Hold to see the fields as they will look once added, without the editing outlines."
 removeField = "Remove field"
+stop = "Stop"
 
 [formFill.editor]
 action = "Button action"
-actionHelp = "What the button does when clicked."
 actionNone = "None"
 actionPrint = "Print"
 actionReset = "Reset form"
 actionSubmit = "Submit to URL"
 actionUri = "Open URL"
 actionUrl = "URL"
-actionUrlHelp = "The address the button opens or submits to."
 addOption = "Add option"
+auto = "Auto"
 caption = "Button caption"
-captionHelp = "The text printed on the button face."
 defaultValue = "Default value"
-defaultValueHelp = "What the field contains before anyone fills it in. Leave blank for an empty field."
 fontSize = "Font size"
-fontSizeHelp = "Text size inside the field. Leave blank to let the reader size it to fit."
 label = "Label"
-labelHelp = "The wording shown to whoever fills the form. Leave it blank to fall back to the field name."
-maxLength = "Max length (comb)"
+maxLength = "Max length"
 maxLengthHelp = "Caps how many characters fit, drawn as evenly spaced boxes."
+moreOptions = "More options"
 multiline = "Multi-line"
 multilineHelp = "Allows more than one line of text and wraps at the field's edge."
 multiSelect = "Allow multiple selection"
-multiSelectHelp = "Lets more than one option be chosen at once."
 name = "Field name"
-nameHelp = "The field's internal name. Used when exporting data or filling the form from another system, so keep it unique and free of spaces."
+nameHelp = "Identifies the field in exported data. Must be unique."
+noLimit = "No limit"
 optionGap = "Option spacing"
-optionGapHelp = "Gap between buttons, in points. Leave blank to spread them evenly down the box."
+optionGapHelp = "Space between buttons."
 optionPlaceholder = "Option {{n}}"
 options = "Options"
 optionsEmpty = "Add at least one option."
-optionsHelp = "The choices offered in the list. Each one is stored as typed, so keep them short and distinct."
 optionSize = "Option size"
-optionSizeHelp = "Width and height of each button, in points. Leave blank to fit them to the box you drew."
+optionSizeHelp = "Width and height of each button."
+pointsUnit = "pt"
 readOnly = "Read-only"
 readOnlyHelp = "Shows a value but stops anyone editing it."
 removeOption = "Remove option"
 required = "Required"
 requiredHelp = "The form cannot be submitted until this field is filled in."
-signatureNote = "Placeholder only - you don't sign here. It marks where a signature belongs so a PDF signer (Adobe Acrobat, a signing service, etc.) places the signature in this spot when the document is signed."
+signatureNote = "This adds a placeholder for where a signature goes."
 tooltip = "Tooltip"
 tooltipHelp = "The hint shown when someone hovers the field in a PDF reader."
 type = "Type"
-typeHelp = "What kind of field this is. Changing it rebuilds the field, so its current value is not carried over."
 
 [formFill.fieldTypes]
 button = "Button"
@@ -5669,7 +5898,6 @@ checkbox = "Checkbox"
 combobox = "Dropdown"
 listbox = "List box"
 radio = "Radio"
-radioGroup = "Radio group"
 signature = "Signature"
 text = "Text"
 
@@ -5680,19 +5908,18 @@ label = "Form editor mode"
 modify = "Modify"
 
 [formFill.modify]
-commit = "Save {{count}} change(s)"
+commit_one = "Save {{count}} change"
+commit_other = "Save {{count}} changes"
+commit_zero = "Save changes"
 delete = "Delete"
 empty = "This PDF has no form fields yet."
+geometry = "Position and size"
 groupSizeHint = "Use Option size"
-hint = "Select a field to edit its properties, drag it on the page, or delete it."
+height = "Height"
 restore = "Restore"
-
-[formFill.sidebar]
-close = "Close sidebar"
-empty = "No form fields found in this PDF"
-loading = "Loading form fields..."
-pageNumber = "Page {{page}}"
-title = "Form Fields"
+width = "Width"
+x = "X position"
+y = "Y position"
 
 [getPdfInfo]
 downloadJson = "Download JSON"
@@ -5883,7 +6110,7 @@ title = "Manage Attachments"
 [home.addImage]
 desc = "Adds a image onto a set location on the PDF"
 tags = "insert,embed,place,add image,insert image,place image,embed image,add photo,add picture,add logo,graphics,insert picture,place photo,PNG,JPG,JPEG"
-title = "Add image"
+title = "Add Image"
 
 [home.addPageNumbers]
 desc = "Add Page numbers throughout a document in a set location"
@@ -5915,6 +6142,11 @@ desc = "Highlight, draw, add notes and shapes in the viewer"
 tags = "annotate,highlight,draw,markup,comment,notes,review,redline,feedback,markup tools,sticky notes,shapes,arrows,text box,freehand"
 title = "Annotate"
 
+[home.archivePdf]
+desc = "Convert PDFs to the PDF/A archival standard for long-term preservation"
+tags = "pdf/a,pdfa,archive,archival,long-term,preservation,records,retention,iso 19005,compliance,standard"
+title = "Prepare for Archive (PDF/A)"
+
 [home.autoFormDetection]
 desc = "Automatically detect form fields with AI and make your PDF fillable."
 tags = "form,detect,fillable,acroform,auto detect,ai,fields,make fillable,form detection"
@@ -5929,7 +6161,7 @@ title = "Automate"
 [home.autoRename]
 desc = "Auto renames a PDF file based on its detected header"
 tags = "auto-detect,header-based,organize,relabel,auto rename,automatic rename,smart rename,rename by content,filename,file naming,detect title"
-title = "Auto Rename PDF File"
+title = "Auto Rename File"
 
 [home.autoRotate]
 desc = "Detect each page's orientation and rotate it upright automatically."
@@ -5965,9 +6197,9 @@ tags = "permissions,restrictions,rights,access control,allow,deny,printing,copyi
 title = "Change Permissions"
 
 [home.checkAccessibility]
-desc = "Score a PDF against PDF/UA and see what blocks screen readers, without changing it"
+desc = "Check a PDF against PDF/UA, then tag and describe what screen readers miss"
 tags = "accessibility,a11y,PDF/UA,screen reader,WCAG,Section 508,veraPDF,tagged PDF,alt text,accessibility checker,accessibility report,compliance,UA"
-title = "Check PDF accessibility"
+title = "PDF accessibility"
 
 [home.classify]
 desc = "Identify what kind of document this is and tag it."
@@ -6045,7 +6277,7 @@ title = "Form Editor"
 [home.getPdfInfo]
 desc = "Grabs any and all information possible on PDFs"
 tags = "info,metadata,details,PDF info,document info,properties,file info,get info,show info,view properties,document properties,statistics,page count,file details,inspect"
-title = "Get ALL Info on PDF"
+title = "Get All Info on PDF"
 
 [home.manageCertificates]
 tags = "certificates,import,export,manage certificates,digital certificates,certificate management,PFX,P12,keystore,import certificate,export certificate,certificate store,PKI"
@@ -6074,7 +6306,7 @@ title = "PDF Multi Tool"
 [home.ocr]
 desc = "Cleanup scans and detects text from images within a PDF and re-adds it as text."
 tags = "extract,scan,OCR,optical character recognition,text recognition,scan to text,image to text,scanned document,searchable PDF,make searchable,extract text,recognize text,read scanned"
-title = "OCR / Cleanup scans"
+title = "Recognize Text (OCR)"
 
 [home.overlay-pdfs]
 desc = "Overlay one PDF on top of another"
@@ -6118,17 +6350,17 @@ title = "Remove Annotations"
 [home.removeBlanks]
 desc = "Detects and removes blank pages from a document"
 tags = "delete,clean,empty,remove blank,delete blank pages,empty pages,white pages,remove empty,clean up,cleanup blank"
-title = "Remove Blank pages"
+title = "Remove Blank Pages"
 
 [home.removeCertSign]
 desc = "Remove certificate signature from PDF"
 tags = "remove,delete,unlock,remove certificate,remove signature,delete signature,unsigned,remove digital signature,strip signature,remove cert,unsign"
-title = "Remove Certificate Sign"
+title = "Remove Certificate Signature"
 
 [home.removeImage]
 desc = "Remove image from PDF to reduce file size"
 tags = "remove,delete,clean,remove image,delete image,strip images,remove pictures,delete photos,clean images,reduce size,remove graphics"
-title = "Remove image"
+title = "Remove Images"
 
 [home.removePages]
 desc = "Remove specific pages from a PDF document"
@@ -6168,7 +6400,7 @@ title = "Sanitize"
 [home.scalePages]
 desc = "Change the size/scale of a page and/or its contents."
 tags = "resize,adjust,scale,page size,resize page,scale page,change size,adjust size,enlarge,shrink page,fit to page,A4,letter size"
-title = "Adjust page size/scale"
+title = "Adjust Page Size/Scale"
 
 [home.scannerImageSplit]
 desc = "Detect and split scanned photos into separate pages"
@@ -6181,7 +6413,7 @@ title = "Shared Signing"
 [home.showJS]
 desc = "Searches and displays any JS injected into a PDF"
 tags = "javascript,code,script,show javascript,show JS,find javascript,detect javascript,view javascript,embedded scripts,malware,security,inspect,debug"
-title = "Show Javascript"
+title = "Show JavaScript"
 
 [home.sign]
 desc = "Adds signature to PDF by drawing, text or image"
@@ -6417,6 +6649,9 @@ sort = "Sort"
 [merge.sortFiles]
 title = "Sort Files"
 
+[merge.sortFiles.tooltip.header]
+title = "File Order"
+
 [merge.tooltip.header]
 title = "Merge Settings Overview"
 
@@ -6560,6 +6795,9 @@ title = "Authentication Failed"
 message = "You can close this window and return to Stirling PDF."
 title = "Authentication Successful"
 
+[oauthAuthorize]
+failed = "This connection request could not be started. Try connecting again from your app."
+
 [oauthConsent]
 approve = "Allow access"
 approving = "Allowing..."
@@ -6570,6 +6808,7 @@ loadFailed = "This authorization request is invalid or has expired. Close this t
 loading = "Loading authorization request..."
 missingId = "Missing authorization request. Start the connection from your app and try again."
 redirecting = "Returning you to the app..."
+redirectsElsewhere = "Access goes to {{host}}, not {{domain}}, so only continue if you trust that site."
 requesting = "{{app}} wants to access your Stirling PDF account"
 scopesIntro = "This will allow {{app}} to:"
 signedInAs = "Signed in as {{name}}"
@@ -6577,6 +6816,8 @@ signInButton = "Sign in to continue"
 signInPrompt = "Sign in to your Stirling PDF account to continue connecting the app."
 title = "Authorize access"
 unknownApp = "A third-party application"
+unverifiedApp = "Unverified app name. Access goes to {{host}}, so only continue if you trust that site."
+verifiedDomain = "Published by {{domain}}"
 
 [oauthConsent.access]
 actAsYou = "Act as you - everything {{app}} does runs under your account and counts towards your usage"
@@ -6584,14 +6825,17 @@ tools = "Use your Stirling PDF tools on your behalf - convert, edit, sign, secur
 
 [oauthConsent.scope]
 email = "See your email address"
+offlineAccess = "Stay connected without asking you to sign in again"
 openid = "Confirm your identity"
 phone = "See your phone number"
 profile = "See your basic profile information"
+toolsRead = "Read your documents and run read-only tools"
+toolsWrite = "Convert, edit, sign and secure your documents"
 
 [ocr]
 desc = "Cleanup scans and detects text from images within a PDF and re-adds it as text."
 tags = "recognition,text,image,scan,read,identify,detection,editable"
-title = "OCR / Scan Cleanup"
+title = "Recognize Text (OCR)"
 
 [ocr.advanced]
 title = "Advanced"
@@ -6605,23 +6849,21 @@ loading = "Loading available languages..."
 viewSetupGuide = "View setup guide →"
 
 [ocr.operation]
-submit = "Process OCR and Review"
+submit = "Run OCR"
 
 [ocr.results]
 title = "OCR Results"
 
 [ocr.settings]
+deskew = "Straighten tilted pages"
+rotatePages = "Automatically rotate pages"
 title = "Settings"
 
 [ocr.settings.advancedOptions]
-clean = "Clean input file"
-cleanFinal = "Clean final output"
-deskew = "Deskew pages"
-label = "Processing Options"
-sidecar = "Create a text file"
+sidecar = "Also save as a Plain Text file"
 
 [ocr.settings.compatibilityMode]
-label = "Compatibility Mode"
+label = "Improve compatibility with older PDF readers"
 
 [ocr.settings.languages]
 label = "Languages"
@@ -6633,28 +6875,32 @@ force = "Force (re-OCR all, replace text)"
 label = "OCR Mode"
 strict = "Strict (abort if text found)"
 
-[ocr.tooltip.advanced.clean]
-text = "Preprocesses the input by removing noise, enhancing contrast, and optimizing the image for better OCR recognition before processing."
-title = "Clean Input File"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Post-processes the final PDF by removing OCR artifacts and optimizing the text layer for better readability and smaller file size."
-title = "Clean Final Output"
+[ocr.settings.scanNoise]
+label = "Remove scan noise"
+ocr = "Before OCR only"
+ocrAndOutput = "Before OCR and in output"
+off = "Off"
 
 [ocr.tooltip.advanced.compatibility]
-text = "Uses OCR 'sandwich PDF' mode: results in larger files, but more reliable with certain languages and older PDF software. By default we use hOCR for smaller, modern PDFs."
-title = "Compatibility Mode"
-
-[ocr.tooltip.advanced.deskew]
-text = "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned."
-title = "Deskew Pages"
+text = "Works more reliably with older PDF software and some languages, but produces larger files."
+title = "Compatibility With Older PDF Readers"
 
 [ocr.tooltip.advanced.header]
 title = "Advanced OCR Processing"
 
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "Before OCR only cleans the copy used to read the text. The pages in the output are unchanged."
+bullet2 = "Before OCR and in output also puts the cleaned pages in the output. This can occasionally remove faint marks you wanted to keep."
+text = "Removes specks, dark borders and other scanning artifacts so text is recognized more accurately."
+title = "Remove Scan Noise"
+
 [ocr.tooltip.advanced.sidecar]
 text = "Generates a separate .txt file alongside the PDF containing all extracted text content for easy access and processing."
-title = "Create Text File"
+title = "Save as a Plain Text File"
+
+[ocr.tooltip.deskew]
+text = "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned."
+title = "Straighten Tilted Pages"
 
 [ocr.tooltip.header]
 title = "OCR Settings Overview"
@@ -6670,12 +6916,9 @@ bullet3 = "Strict halts if any selectable text is found."
 text = "Optical Character Recognition (OCR) helps you turn scanned or screenshotted pages into text you can search, copy, or highlight."
 title = "OCR Mode"
 
-[ocr.tooltip.output]
-bullet1 = "Searchable PDF embeds text behind the original image."
-bullet2 = "HOCR XML returns a structured machine-readable file."
-bullet3 = "Plain-text sidecar creates a separate .txt file with raw content."
-text = "Decide how you want the text output formatted:"
-title = "Output"
+[ocr.tooltip.rotatePages]
+text = "Detects pages that were scanned sideways or upside down and turns them the right way up."
+title = "Automatically Rotate Pages"
 
 [onboarding]
 activeFiles = "The <strong>Active Files</strong> view shows all of the PDFs you have loaded into the tool."
@@ -6817,15 +7060,41 @@ quickAccess = "Start at the <strong>Quick Access</strong> rail to jump between R
 topBar = "The top bar lets you swap between <strong>Viewer</strong>, <strong>Page Editor</strong>, and <strong>Active Files</strong>."
 wrapUp = "That is what is new in V2. Open the <strong>Tours</strong> menu anytime to replay this, the Tools tour, or the Admin tour."
 
+[oneDriveSave]
+chooseFolder = "Choose a OneDrive folder to upload to"
+conflict = "This file has changed in OneDrive since this version was opened or saved. Save your version as a copy instead."
+failedTitle = "Couldn't save to OneDrive"
+fromOneDrive = "From OneDrive"
+linkNotStored = "This browser couldn't remember the link to the OneDrive file. After a reload, save it as a copy instead."
+missing = "This file was moved or deleted in OneDrive. Save your version as a copy instead."
+open = "Open in OneDrive"
+personalUnsupported = "Uploading to OneDrive needs a work or school Microsoft account."
+reconnect = "Reconnect"
+replaces = "Replaces {{name}}"
+saveCopyToOneDrive = "Save a copy in OneDrive"
+saved = "Saved to OneDrive"
+saving = "Saving to OneDrive..."
+signInToSave = "Sign in to your server to save to OneDrive."
+updateOriginal = "Update in OneDrive"
+uploadToOneDrive = "Upload to OneDrive..."
+
+[oneDriveSave.status]
+saved = "Saved to OneDrive"
+unsaved = "Changes not saved to OneDrive yet"
+
+[oneDriveSave.toolbar]
+replace = "Update {{name}} in OneDrive"
+saveAll = "Update all in OneDrive"
+
 [overlay-pdfs]
 desc = "Overlay one PDF on top of another"
-submit = "Submit"
+submit = "Overlay PDFs"
 tags = "Overlay"
 title = "Overlay PDFs"
 
 [overlay-pdfs.counts]
 item = "Count for file"
-label = "Overlay Counts (for Fixed Repeat Mode)"
+label = "Overlay Counts"
 noFiles = "Add overlay files to configure counts"
 
 [overlay-pdfs.error]
@@ -6834,18 +7103,18 @@ failed = "An error occurred while overlaying PDFs."
 [overlay-pdfs.mode]
 fixedRepeat = "Fixed Repeat Overlay"
 interleaved = "Interleaved Overlay"
-label = "Select Overlay Mode"
+label = "Overlay Mode"
 sequential = "Sequential Overlay"
 
 [overlay-pdfs.overlayFiles]
 addMore = "Add more PDFs..."
-label = "Select Overlay PDF Files"
+label = "Overlay Files"
 placeholder = "Choose PDF(s)..."
 
 [overlay-pdfs.position]
 background = "Background"
 foreground = "Foreground"
-label = "Select Overlay Position"
+label = "Overlay Position"
 
 [overlay-pdfs.results]
 title = "Overlay Results"
@@ -6943,6 +7212,10 @@ yourCloudAccess = "You'll become a team member and lose owner access."
 deselectAll = "None"
 selectAll = "Check All"
 
+[pageEditor.toolbar]
+redo = "Redo"
+undo = "Undo"
+
 [pageExtracter]
 title = "Extract Pages"
 
@@ -6954,11 +7227,11 @@ cols = "Columns"
 colsPlaceholder = "Enter columns"
 innerMargin = "Inner Margin"
 left = "Left Margin"
-pagesPerSheet = "Pages per sheet:"
+pagesPerSheet = "Pages per sheet"
 right = "Right Margin"
 rows = "Rows"
 rowsPlaceholder = "Enter rows"
-submit = "Submit"
+submit = "Create Layout"
 tags = "merge,composite,single-view,organize"
 title = "Multi Page Layout"
 top = "Top Margin"
@@ -6985,7 +7258,7 @@ title = "Reading Direction"
 [pageLayout.arrangement]
 byColumns = "By Columns"
 byRows = "By Rows"
-label = "Page arrangement:"
+label = "Page arrangement"
 
 [pageLayout.desc]
 16 = "Place 16 pages on a single sheet (4 × 4 grid)."
@@ -7029,22 +7302,22 @@ title = "Margins"
 [pageLayout.mode]
 custom = "Custom"
 default = "Default"
-label = "Mode:"
+label = "Mode"
 
 [pageLayout.orientation]
-label = "Orientation:"
+label = "Orientation"
 landscape = "Landscape"
 portrait = "Portrait"
 
 [pageLayout.readingDirection]
-label = "Reading Direction:"
+label = "Reading Direction"
 ltr = "Left to Right"
 rtl = "Right to Left"
 
 [pageLayout.steps]
-advanced = "Advanced settings"
-layout = "Layout settings"
-marginsBorders = "Margins and borders"
+advanced = "Advanced"
+layout = "Layout"
+marginsBorders = "Margins & Borders"
 
 [pageLayout.tooltip.header]
 title = "Page Layout Guide"
@@ -7562,26 +7835,48 @@ saveTooltip = "Apply changes to the file in your workspace ({{shortcut}})"
 tags = "edit text,modify text,change text,edit content,update text,rewrite,correct,amend,redline,revise,text editor,content editor"
 title = "PDF Text Editor"
 unsaved = "(unsaved)"
-workbenchLabel = "Editor"
 
 [pdfTextEditor.annotations]
+comment = "Comment"
 freetext = "Annotation text - not page text, so it can't be edited here"
 stamp = "Stamp annotation - not page text, so it can't be edited here"
 widget = "Form field - not page text, so it can't be edited here"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "This file's PDF/UA claim can't be changed."
+declareConformanceClaim = "Declare PDF/UA-{{part}}"
 edit = "Edit"
 markTagged = "Mark as fully tagged"
+matchScanFont = "Match scanned text to {{face}}"
 mergeRuns_one = "Merge {{count}} run into a paragraph"
 mergeRuns_other = "Merge {{count}} runs into a paragraph"
 setColour = "Set colour on {{run}}"
 setOutline = "Set outline on {{run}}"
+tagComment = "Tag comment"
+tagFormField = "Tag form field"
 tagLink = "Tag link"
 tagPageContent = "Auto-tag page"
 typeInto = "Type into {{run}}"
 ungroupParagraph = "Ungroup paragraph {{run}}"
 unmarkTagged = "Mark as not fully tagged"
+withdrawConformanceClaim = "Withdraw the PDF/UA claim"
 wrap = "Wrap {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "Add image here"
+addTableHere = "Add table here"
+addTextHere = "Add text here"
+clipboardBlocked = "The browser did not allow access to the clipboard."
+copy = "Copy"
+cut = "Cut"
+insertColumnLeft = "Insert column left"
+insertColumnRight = "Insert column right"
+insertRowAbove = "Insert row above"
+insertRowBelow = "Insert row below"
+paste = "Paste"
+saveImage = "Save image"
+table = "Table"
+unlock = "Unlock"
 
 [pdfTextEditor.discard]
 body = "Opening {{name}} closes the document you are editing. Your unsaved changes will be lost."
@@ -7590,13 +7885,36 @@ confirm = "Discard and open"
 hint = "Cancel, then Save PDF to keep them in your workspace first."
 title = "Discard unsaved changes?"
 
-[pdfTextEditor.drop]
-hint = "Releases on the editor stage replace any open document."
-title = "Drop a PDF to open"
+[pdfTextEditor.document]
+locked = "{{count}} locked"
+unlockAll = "Unlock all"
+unnamedFont = "Embedded font"
+usedTimes_one = "Used once"
+usedTimes_other = "Used {{uses}} times"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "Every font the document uses, and how often. Standard fonts match anything you type. Embedded fonts match too, unless they are missing a letter. A subset holds only some letters, so new letters may look different."
+groupingAuto = "Auto: lines spaced evenly become one paragraph"
+groupingLine = "Line: every line is its own text box"
+groupingText = "How the page's lines become text boxes. Changing this re-reads the document and clears undo history."
+lockedText = "Locked text and images can't be moved or changed. Unlock all frees every one of them."
+lockedTitle = "Locked items"
+rulersText = "Rulers along the page edges, and guides that show when things line up as you move them."
+widthGrow = "Grow: the box widens as you type, up to the page edge"
+widthText = "How a text box you add sizes itself as you type."
+widthWrap = "Wrap: the box keeps its width and flows onto new lines"
 
 [pdfTextEditor.error]
 decodeImage = "Could not decode the selected image."
+documentLost = "The PDF engine stopped working, so this document was closed and its unsaved changes were lost. The file itself hasn't changed. Very large documents can cause this."
+duplicateDropsLetters = "Can't duplicate this text: no available font draws all of its letters."
+formLiftChangesDrawing = "Can't edit this: it is drawn as part of a group whose clipping or graphics settings the editor can't keep when it is changed."
 insertImage = "Could not insert the selected image."
+needsShaping = "The editor can't yet draw this script's joined letters and vowel signs correctly, so this change was not made."
+reopenLost = "Open again"
+replaceClippedImage = "Can't replace this image: it is cropped, and the replacement would show the parts the crop hides."
+scanOffInk = "Can't edit this text: its recognised words don't line up with the scan. Run OCR again."
+unsafeRtlEdit = "Can't make this edit: the editor can't redraw this line's right-to-left text without changing it."
 
 [pdfTextEditor.externalEdit]
 pngFileType = "PNG image"
@@ -7605,6 +7923,7 @@ pngFileType = "PNG image"
 close = "Close find bar"
 count = "{{current}} of {{total}}"
 findPlaceholder = "Find"
+hideReplace = "Hide replace"
 ignoreAccents = "Ignore accents"
 matchCase = "Match case"
 next = "Next match"
@@ -7614,29 +7933,58 @@ replace = "Replace"
 replaceAll = "Replace all"
 replaced = "{{count}} replaced"
 replacePlaceholder = "Replace with"
+showReplace = "Show replace"
 wholeWord = "Whole word"
 
 [pdfTextEditor.fontPicker]
 builtInGroup = "Built-in fonts"
+closestMatch = "This font is missing some of the selected letters, so they are drawn in the closest matching font."
 deviceFontsNone = "No extra device fonts were found."
 deviceFontsUnavailable = "Device fonts are unavailable. The built-in fonts still work."
 deviceGroup = "Device fonts"
+documentFontCannotDraw = "The editor can't draw this text in the document's own font, so it was left in its current font."
 documentGroup = "Document font"
+embeddingForbidden = "This font's licence does not allow embedding it in a PDF. The text was left unchanged."
+embedFailed = "This font could not be embedded in the PDF. The text was left unchanged."
+includedGroup = "Included fonts"
 label = "Font family"
+matchedGroup = "Matched font"
+missingGlyphs = "This font is missing some of the selected characters, and they could not be kept in their current font. The text was left unchanged."
 mixed = "Mixed"
+needsShaping = "The editor can't yet redraw this script's joined letters and vowel signs correctly, so that text was left in its current font."
+noGlyphs = "This font has no characters for the selected text. The text was left unchanged."
 noMatch = "No matching font"
+partOfRunUnsupported = "This text can only be restyled as a whole. Select the box instead of some of its words."
 placeholder = "Font family"
+scannedText = "Scanned text"
+serverFontFailed = "That server font could not be downloaded. The text was left unchanged."
+serverGroup = "Server fonts"
+someLeftUnchanged = "This font does not have the characters for some of the selected text. That text was left unchanged."
+styleSkipped = "Some of the selected text has no version of its font in that style, so it was left unchanged."
+styleUnavailable = "The selected text has no version of its font in that style, so it was left unchanged."
 useDeviceFonts = "Use device fonts"
+weight = "Font weight"
+weightBlack = "Black"
+weightBold = "Bold"
+weightExtraBold = "Extra bold"
+weightExtraLight = "Extra light"
+weightLight = "Light"
+weightMedium = "Medium"
+weightNumber = "Weight {{weight}}"
+weightRegular = "Regular"
+weightSemibold = "Semibold"
+weightThin = "Thin"
 
 [pdfTextEditor.fonts]
-allPresent = "All letters & numbers present"
+allPresent = "Has every letter and number."
+coverageUnknown = "Couldn't check which letters it has."
 missing = "Missing: {{glyphs}}"
 title = "Fonts"
 
 [pdfTextEditor.fonts.compat]
-info = "Existing text edits perfectly. A new character an embedded font doesn't include falls back to a standard font."
-ok = "Every font includes the full alphabet and digits - type freely."
-warnOther = "{{count}} fonts missing some letters or numbers - typing those uses a standard fallback font."
+info = "New letters you type may look slightly different."
+ok = "You can type any letter or number in these fonts."
+warnOther = "Some fonts are missing letters. Those will look slightly different when typed."
 
 [pdfTextEditor.fonts.pill]
 info = "Embedded"
@@ -7644,12 +7992,15 @@ ok = "All glyphs"
 warn = "{{count}} with gaps"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "Included in this PDF. Letters it is missing will look different when typed."
 label = "Embedded"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "A common font. Anything you type will match."
 label = "Standard"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "Only part of this font is included. Some letters you type may look different."
 label = "Subset"
 
 [pdfTextEditor.help]
@@ -7671,8 +8022,10 @@ helpDesc = "This help"
 saveDesc = "Save to your workspace"
 
 [pdfTextEditor.help.editing]
+boldItalicDesc = "Bold / Italic, for the selected words or the whole box"
 deleteDesc = "Remove selected"
 duplicateDesc = "Duplicate selected"
+focusSelectionBarDesc = "Move to the formatting bar of the selection"
 groupDesc = "Group selected runs into one paragraph"
 heading = "Editing"
 marqueeDesc = "Drag on empty space to select several objects (Shift adds)"
@@ -7694,39 +8047,33 @@ zoomDesc = "Zoom in / out"
 
 [pdfTextEditor.inspector]
 document = "Document"
-fontEmbedded = "Embedded font · a character it lacks falls back to Helvetica."
-fontGap = "{{name}} · missing {{glyphs}} - typing those falls back to Helvetica."
+fontGap = "{{name}} · missing {{glyphs}} - typing those falls back to {{fallback}}."
 geometry = "Position & size"
 height = "Height"
 heightHint = "A text box's height follows its type size and line count."
+heightShort = "H"
 image = "Image"
-images = "Images"
-manyImages = "{{count}} images"
-manyShapes = "{{count}} shapes"
-manyText = "Text · {{count}} boxes"
-mixed = "{{count}} objects"
 multiGeometry = "Select a single object to edit its position and size."
 nothingSelected = "Nothing selected"
-nothingSelectedHint = "Click any text, image or shape on the page to edit it here."
+nothingSelectedHint = "Click any text, image or shape on the page to edit it."
 ocrDocumentChanged = "The document changed while OCR was running. Run OCR again to include your latest changes."
 ocrInvalidResult = "OCR did not return a PDF. Please try again."
 ocrNoLanguages = "No OCR languages are installed on the server."
 ocrProtected = "OCR cannot yet preserve this PDF's protection. The protected original remains available for viewing."
 ocrRunning = "Recognizing text..."
 ocrUnavailable = "OCR is unavailable on this server."
-oneImage = "Image"
-oneShape = "Shape"
-oneText = "Text"
-pages = "Pages"
+outlinedTextHint_one = "This page's text is drawn as shapes, so there is no text to edit. Run OCR first to make it editable."
+outlinedTextHint_other = "{{count}} pages have their text drawn as shapes, so there is no text to edit. Run OCR first to make it editable."
 runOcr = "Run OCR"
 scanHint_one = "This page is a scanned image with no text to edit. Run OCR first to make its text editable."
 scanHint_other = "{{count}} pages are scanned images with no text to edit. Run OCR first to make their text editable."
-scannedText = "Scanned text · changed words are covered and redrawn in a matching font."
-tabDocument = "Document"
-tabSelected = "Selected"
-textBoxes = "Text boxes"
+scannedTextMisaligned = "Scanned text · its recognised words do not line up with the scan, so this block cannot be edited or deleted."
+scannedTextNoFont = "Scanned text · typed words in this script cannot be drawn yet, so they are not kept. Deleting words still works."
+scannedTextOffInk = "Scanned text · its recognised words sit off the scanned words, so this block cannot be edited. Run OCR again."
+unreadPagesHint = "{{count}} pages have no text to edit: some are scanned images and some draw their text as shapes. Run OCR first to make them editable."
 width = "Width"
 widthHint = "Text re-wraps to fit the width."
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -7737,30 +8084,34 @@ applyToOtherPages_other = "Apply to {{count}} other pages"
 artifactGroup = "Skipped by screen readers"
 artifactText = "Decorative"
 cannotChange = "This image's accessibility can't be changed."
+cannotDescribeComment = "This comment's description can't be changed."
+cannotDescribeFormField = "This form field's description can't be changed."
 cannotDescribeLink = "This link's description can't be changed."
 cannotRetag = "This text's tag can't be changed."
 cannotSetDecorative = "This can't be marked or unmarked as decorative."
+cannotTagComment = "This comment can't be tagged."
+cannotTagFormField = "This form field can't be tagged."
+cannotTagGraphic = "These shapes can't be tagged as one graphic."
 cannotTagLink = "This link can't be tagged."
 cannotTagPage = "This page's content can't be tagged."
 contentGroup = "Content"
 customTag = "{{role}} (custom tag)"
-decorativeInfo = "Screen readers skip decorative images. Use it for borders, backgrounds and other images that carry no information."
-decorativeLabel = "Decorative image"
-description = "Image description"
-descriptionInfo = "Screen readers read this out in place of the image."
+describeLinks_one = "Describe link"
+describeLinks_other = "Describe {{count}} links"
 encrypted = "Tags can't be edited in an encrypted file"
+figureDescription = "Figure description"
+figureDescriptionInfo = "Screen readers read this out in place of the figure."
+formulaDescription = "Formula description"
+formulaDescriptionInfo = "Screen readers read this out in place of the formula. Say it as you would aloud, such as \"x squared plus one\"."
 heading = "Accessibility"
 innerTagLabel = "Tag {{number}}"
 innerTags = "Tags in this text"
 linkDescription = "Link description"
-markedTagged = "Document is fully tagged"
-markedTaggedHint = "Tells PDF readers to use the accessibility tags. Tick it once everything is tagged."
-markedWithUntagged = "Some content has no tags, so screen readers may skip it."
 missingDescriptions = "Missing descriptions"
-mixedContent = "Figure includes other content"
+mixedGraphic = "This file tags these shapes separately, so they can't share one description"
 mixedTags = "Mixed"
 needsDescriptionBadge = "No description"
-nextImage = "Next image"
+nextToReview = "Next to review"
 notFigure = "Tagged as part of the text"
 removeTag = "Remove tag"
 saveFailed = "Your accessibility changes couldn't be saved, so the file wasn't saved. Undo them and try again."
@@ -7769,17 +8120,14 @@ tagging = "Tagging pages"
 tagLabel = "Tag"
 tagLinks_one = "Tag link"
 tagLinks_other = "Tag {{count}} links"
-tagUntagged = "Auto-tag document"
 tagUntaggedHint = "Automatically adds accessibility tags throughout the document. The result is rough: check headings, lists and reading order afterwards."
 unknownTag = "Can't be read here"
-unmarkedWithTags = "Some PDF viewers will use the tags anyway and may skip content without them."
 unreadable = "This file's tags can't be edited"
 untaggableImages = "Can't be tagged here"
 untaggedBadge = "Not tagged"
 untaggedDocument = "Document has no tags"
 untaggedImage = "Can't be tagged here"
 untaggedImages = "Untagged images"
-untaggedPages = "Pages to tag"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "Footer"
@@ -7794,7 +8142,7 @@ heading = "Headings"
 mixedNumbering = "Mixes numbered and unnumbered headings"
 none = "No headings"
 onPage = "Heading on page {{page}}"
-problems = "Heading problems"
+problemCount = "{{count}} to fix"
 skippedLevel = "Skips a level after Heading {{previous}}"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7849,18 +8197,19 @@ title = "Title"
 allLanguages = "All languages"
 cannotSetDocument = "This document's language can't be changed."
 cannotSetText = "This text's language can't be changed."
-documentHint = "The language screen readers use unless a part of the text sets its own."
 documentLabel = "Language"
 documentLocked = "An encrypted document's language can't be changed here."
 inDocument = "In this document"
 innerLabel = "Tag {{number}} language"
 label = "Language"
-missing = "No language set. Screen readers will guess, and may read the whole document in the wrong voice."
 mixed = "Mixed"
 noMatch = "No matching language. Type its code instead, such as mt or en-IE."
 placeholder = "Select language"
 selectedText = "Selected text language"
 textHint = "Screen readers switch voice and pronunciation to this language."
+
+[pdfTextEditor.lock]
+unlockTip = "Locked. Click to unlock"
 
 [pdfTextEditor.mobile]
 actions = "Editor actions"
@@ -7874,7 +8223,6 @@ done = "Done"
 download = "Save and download"
 find = "Find"
 lock = "Lock"
-openPdf = "Open a PDF"
 panelHint = "Editing happens in the Workspace view. Tap text on the page to change it."
 save = "Save"
 style = "Style"
@@ -7882,12 +8230,76 @@ tapToPlace = "Tap the page where the text should go"
 unlock = "Unlock"
 
 [pdfTextEditor.pageView]
-pageNumber = "Page {{page}}"
 renderFailed = "Failed to render page"
 
 [pdfTextEditor.password]
 incorrect = "Incorrect password - try again."
 label = "Password"
+
+[pdfTextEditor.review]
+allDone = "Everything is tagged"
+counting = "still counting"
+left = "{{count}} left to tag"
+next = "Next untagged (N)"
+previous = "Previous untagged (Shift+N)"
+untaggedCount = "{{count}} untagged"
+untaggedPosition = "{{index}} of {{count}} untagged"
+
+[pdfTextEditor.review.badge]
+noDescription = "Needs a description"
+untagged = "Needs a tag"
+
+[pdfTextEditor.review.card]
+annotationTag = "Tag"
+autoAdvance = "Go to the next item after tagging"
+commentPlaceholder = "Describe the comment"
+description = "Description"
+formFieldPlaceholder = "For example: Email address"
+formulaPlaceholder = "For example: x squared plus one"
+graphicPlaceholder = "Describe what the graphic shows"
+graphicType = "Graphic type"
+ignored = "Ignored by screen readers"
+imagePlaceholder = "Describe the image"
+imageType = "Image type"
+label = "Accessibility review"
+pickHint = "Click a block, an image or a shape on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once: shapes selected together are tagged as one graphic."
+readAloudAs = "Read aloud as"
+saveDescription = "Save description"
+selectedCount_one = "{{count}} block selected"
+selectedCount_other = "{{count}} blocks selected"
+shapesSelected_one = "{{count}} shape selected"
+shapesSelected_other = "{{count}} shapes selected, read as one graphic"
+showAllTags = "Show tags on every block"
+textType = "Text type"
+
+[pdfTextEditor.review.closePrompt]
+body = "Your tags are not in your workspace yet. Closing accessibility settings without saving loses them."
+discard = "Discard"
+keep = "Keep tagging"
+save = "Save and close"
+title = "Save your tags?"
+
+[pdfTextEditor.review.summary]
+progress = "Tagging progress"
+tagged = "{{done}} of {{total}} tagged"
+title = "Tagging"
+untaggedPages = "Pages with untagged content"
+
+[pdfTextEditor.review.table]
+asTable = "Table ({{rows}}x{{cols}})"
+asText = "Text"
+bothHeader = "Row and column header"
+cannotEdit = "This table's tags can't be changed."
+cannotTag = "This table's text can't be tagged as a table."
+cellType = "Cell type"
+columnHeader = "Column header"
+contentType = "Content type"
+dataCell = "Data"
+header = "Header"
+headerColumn = "Header column"
+headerRow = "Header row"
+rowHeader = "Row header"
+title = "Table"
 
 [pdfTextEditor.rulers]
 guide = "Alignment guide at {{value}} {{unit}} - drag onto a ruler to remove"
@@ -7898,6 +8310,8 @@ vertical = "Vertical ruler"
 
 [pdfTextEditor.run]
 lockedTitle = "Locked - use the Unlock button to edit"
+readOnlyOrderTitle = "This line's text can't be edited: it mixes right-to-left and left-to-right text in an order the editor can't redraw safely"
+resizeHandle = "Drag to change the width; the text rewraps"
 
 [pdfTextEditor.saveRisk]
 cancel = "Cancel"
@@ -7906,25 +8320,57 @@ note = "Your edits are kept. The changes listed above are unavoidable when savin
 saveAnyway = "Save anyway"
 title = "Saving will change this PDF"
 
+[pdfTextEditor.scanFont]
+approximate = "Approximate match"
+approximateHint = "The closest font found may not match the scan."
+change = "Font not looking right?"
+choose = "Choose a font"
+chooseMissing = "Choose a font for this text…"
+compare = "Compare fonts…"
+deviceAllow = "Allow font access for better matching"
+deviceBlocked = "Your browser won't ask again. To allow it, click the icon left of the address bar, turn on Fonts, then try again."
+deviceBlockedTitle = "Font access is blocked"
+deviceNone = "None of the usual document fonts are installed on this computer."
+deviceNote = "Your browser asks first. Fonts stay on this device."
+deviceOn_one = "Also compared with {{count}} font on this computer."
+deviceOn_other = "Also compared with {{count}} fonts on this computer."
+deviceReading = "Reading fonts on this computer…"
+deviceRetry = "Try again"
+done = "Done"
+hint = "Your typing is drawn in the closest font found. Pick another if it looks more like the scan."
+hintFromScan = "Your typing is built from letters found in the scan. Pick a font to draw it in that font instead."
+hintOthers = "Your pick is also used for scanned text you have not edited yet."
+matching = "Matching fonts…"
+noFont = "None of the available fonts can draw this script, so typed text cannot be redrawn yet."
+scan = "Original scan"
+scanAlt = "The scanned line"
+scanNote = "Scans often look blurrier or bolder than the font really is. Compare letter shapes rather than thickness."
+score = "{{match}}% alike"
+title = "Match the scanned font"
+unmeasurable = "This scan is too faint or small to match a font to."
+
+[pdfTextEditor.selectionBar]
+fontNamed = "Font: {{name}}"
+label = "Selection"
+outline = "Outline"
+
 [pdfTextEditor.settings]
-advanced = "Advanced"
 find = "Find in document"
-findTooltip = "Find ({{shortcut}})"
-view = "View"
 
 [pdfTextEditor.shape]
 groupedTitle = "Part of a group in this PDF: it can be deleted but not moved."
 
 [pdfTextEditor.sidebar]
 addImage = "Add image"
-addTable = "Add table"
-addText = "Add text"
+addToPage = "Add to page"
+awayHint = "Editing paused while another view is open."
+awayHintUnsaved = "Editing paused while another view is open. Your changes are kept until you save or discard them."
+awayUntitled = "Your document"
+backToDocument = "Back to document"
 clickPageToAddTable = "Click page to add a table"
 clickPageToAddText = "Click page to add text"
-document = "Document"
 group = "Group"
 groupingAuto = "Auto"
-groupingAutoHint = "Groups equal-spaced lines into paragraphs. Changing this re-reads the document and clears undo history."
 groupingLine = "Line"
 groupTooltip = "Merge selected runs into one paragraph ({{shortcut}})"
 groupTooltipDisabled = "Select 2+ runs to merge"
@@ -7932,6 +8378,7 @@ image = "Image"
 noFile = "No file loaded"
 noFileHint = "Pick a PDF from the Files panel on the left, or drop one in. The editor will open it automatically."
 opening = "Opening document..."
+pagesRead = "{{current}} of {{total}} pages read"
 paragraph = "Paragraph"
 rulers = "Rulers and guides"
 table = "Table"
@@ -7941,32 +8388,21 @@ textGrouping = "Text grouping"
 ungroup = "Ungroup"
 ungroupTooltip = "Split this paragraph into one run per line"
 ungroupTooltipDisabled = "Select a multi-line paragraph to ungroup"
+unsaved = "Unsaved changes"
 widthGrow = "Grow"
-widthGrowHint = "Grow widens a box as you type; Wrap keeps its width and flows onto new lines."
 widthWrap = "Wrap"
-
-[pdfTextEditor.spellcheck]
-auto = "Automatic"
-enable = "Check spelling as you type"
-language = "Dictionary language"
-
-[pdfTextEditor.stage]
-loadingDocument = "Loading document"
-loadingProgress = "Loading progress"
-noDocument = "No document loaded."
-pickPrompt = "Pick a PDF from the Files panel on the left to begin editing."
-renderingPreview = "Rendering preview"
 
 [pdfTextEditor.table]
 addColumn = "Add column"
 addRow = "Add row"
+cellNoGlyphs = "This text has characters the table's fonts can't draw. Change or remove them to fill the cell."
 column = "Col"
 deleteColumn = "Delete column"
 deleteRow = "Delete row"
 done = "Done"
 doneHint = "Stop editing this as a table"
-edit = "Edit"
 editHint = "Edit as a table - type in cells, add or remove rows and columns"
+editTable = "Edit table"
 move = "Move"
 moveTable = "Drag to move the whole table"
 recognizedHint = "Recognized table - click to select all its text"
@@ -7976,7 +8412,6 @@ resizeTable = "Drag to resize the whole table"
 row = "Row"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "Add a text box - then click the page"
 advancedColour = "Advanced colour"
 advancedColourTooltip = "Advanced colour (glyph outline)"
 alignBottom = "Align bottom"
@@ -7987,6 +8422,9 @@ alignMiddle = "Align middle"
 alignRight = "Align right"
 alignTop = "Align top"
 arrange = "Arrange"
+bold = "Bold"
+boldOnly = "This font has only a bold version"
+boldUnavailable = "No bold version of this font"
 bringForward = "Bring forward"
 bringToFront = "Bring to front"
 caseLower = "lowercase"
@@ -8000,17 +8438,19 @@ deleteTooltip = "Delete (Del or Backspace)"
 distributeHorizontally = "Distribute horizontally"
 distributeLabel = "Distribute · needs 3+ objects"
 distributeVertically = "Distribute vertically"
+duplicate = "Duplicate"
+duplicateTooltip = "Duplicate ({{shortcut}})"
 editImageExternally = "Edit in another app"
 flipHorizontal = "Flip horizontal"
 flipVertical = "Flip vertical"
 fontColour = "Font colour"
 fontSize = "Font size"
-formatting = "Text formatting"
 italic = "Italic"
+italicOnly = "This font has only an italic version"
 italicUnavailable = "This font has no italic version. Load your device fonts or pick another font family."
 lock = "Lock selection"
 lockTooltip = "Lock selection - prevents accidental edits"
-more = "More actions"
+noBoldItalic = "No bold italic version of this font"
 order = "Order"
 outlineColour = "Outline colour"
 outlineWidth = "Outline width (0 = none)"
@@ -8040,13 +8480,6 @@ title = "Preview Variance"
 [pdfTextEditor.tooltip.textFocus]
 text = "This workspace focuses on editing text and repositioning embedded images. Complex page artwork, form widgets, and layered graphics are preserved for export but are not fully editable here."
 title = "Text and Image Focus"
-
-[pdfTextEditor.zoom]
-fit = "Fit"
-fitToWidth = "Fit to width"
-in = "Zoom in"
-out = "Zoom out"
-reset = "Reset zoom to 100%"
 
 [PDFToCSV]
 header = "PDF to CSV"
@@ -8306,17 +8739,6 @@ hideCategory = "Hide category"
 labelCount = "labels"
 sharedNote = "These labels are built in and shared across your whole team."
 showCategory = "Show category"
-
-[policies.pii]
-account = "Account numbers (labelled)"
-card = "Credit / debit cards"
-email = "Email addresses"
-fieldLabel = "PII to redact"
-iban = "IBANs"
-phone = "Phone numbers"
-placeholder = "Select PII types"
-routing = "US routing numbers (ABA)"
-ssn = "Social Security numbers"
 
 [policy]
 badgeEnforcing = "{{name}} enforcing..."
@@ -9568,10 +9990,6 @@ signInToStart = "Sign in to start your trial"
 stage = "Stage {{current}} of {{total}}"
 stagesLabel = "Progress"
 
-[portal.enterprise.connect]
-ownerOnly = "Only this server’s owner can connect it. Ask them to open this page."
-unavailable = "Connecting to a Stirling account is turned off on this server. Book a call and we’ll set up your trial with you."
-
 [portal.enterprise.landing]
 lede = "Try it free for 14 days, then build your quote and sign your agreement here. No card required."
 tickAgreement = "One agreement covering the MSA, order form, EULA and DPA"
@@ -10254,6 +10672,10 @@ title = "Pipelines"
 [portal.pipelines.actions]
 newCustomPipeline = "New custom pipeline"
 
+[portal.pipelines.activity]
+build = "Build pipeline"
+title = "Frequent workflows"
+
 [portal.pipelines.all]
 title = "All pipelines"
 
@@ -10510,10 +10932,6 @@ label = "Compliance"
 description = "Read documents, prepare searchable chunks, and deliver them to a knowledge base or export destination."
 label = "Ingestion"
 
-[portal.policies.categories.retention]
-desc = "Set how long documents are kept, when to archive, and when to delete."
-label = "Retention"
-
 [portal.policies.categories.routing]
 desc = "Auto-route documents to the right team, folder, or system."
 label = "Routing"
@@ -10576,19 +10994,6 @@ label = "Read a Microsoft Purview label"
 [portal.policies.config.purviewRead.fields]
 connection = "Purview tenant"
 connectionHelp = "Reads the label the document already carries, so later steps can act on it."
-
-[portal.policies.config.retention]
-summary = "Enforces how long documents are kept, when to archive, and when to delete."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Archive after"
-immutableHold = "Immutable hold"
-keepFor = "Keep for"
-
-[portal.policies.config.retention.rules]
-0 = "Retention hold"
-1 = "Auto-archive"
-2 = "Deletion block"
 
 [portal.policies.config.routing]
 summary = "Routes documents to the right destination based on type and classification."
@@ -11191,11 +11596,6 @@ hint = "Paste this key into a self-hosted instance to activate it, or keep it fo
 label = "Your licence key"
 trialFileHint = "This is your trial licence file. Once your agreement is in place, come back and download it again — unlike the online licence key, the .lic file won't update on its own."
 
-[portal.procurement.link]
-cta = "Link account"
-description = "Procurement runs on your linked Stirling account: it's how we provision the trial, price your quote, and start billing. Link an account to start."
-title = "Link your account to begin"
-
 [portal.procurement.live]
 description = "Your subscription is active and your licence is issued. Your team is provisioned and billing has started."
 title = "You're live on Stirling Enterprise"
@@ -11706,6 +12106,7 @@ description = "Covers opening files from Google Drive in the editor and connecti
 label = "Enable Google Drive"
 
 [provider.googledrive.errors]
+connectFailed = "Couldn't connect your Google account. Try again from Settings > Connected accounts."
 notConfigured = "Google Drive is not configured"
 pickerFailed = "Failed to open Google Drive picker"
 
@@ -11721,6 +12122,10 @@ scope = "Files & pipelines"
 description = "One sign-in for the editor and their pipelines. Turn off to allow only organisation connections."
 label = "Let people connect their own account"
 
+[provider.microsoft.allowEditorSaves]
+description = "Turn off to keep edits in Stirling: files opened from OneDrive then download instead, and the server refuses saves to OneDrive."
+label = "Let the editor save back to OneDrive"
+
 [provider.microsoft.clientId]
 description = "From one Microsoft Entra app registration."
 label = "Application (client) ID"
@@ -11730,12 +12135,23 @@ description = "Needed for connected accounts. Stays on the server."
 label = "Client secret"
 
 [provider.microsoft.enabled]
-description = "Let people use OneDrive and SharePoint in pipelines"
+description = "Let people open files from OneDrive and SharePoint, and use them in pipelines"
 label = "Enable OneDrive & SharePoint"
+
+[provider.microsoft.pickerRedirectUri]
+description = "Add this as a Single-page application redirect URI on the same app registration, for signing in from the editor."
+label = "Single-page application redirect URI"
 
 [provider.microsoft.redirectUri]
 description = "Add this as a Web redirect URI on the Entra app registration."
 label = "Redirect URI"
+
+[provider.microsoft.setupSteps]
+connect = "Save, restart, then connect an account under Connected accounts."
+permissions = "Add the Microsoft Graph delegated permissions Files.ReadWrite.All and Files.Read.All, and the SharePoint delegated permissions MyFiles.Read and AllSites.Read so work and school accounts can open the file picker."
+redirects = "Add the two redirect URIs below to it: one as Web, one as Single-page application."
+register = "Register an app in the Microsoft Entra admin center. Allow personal Microsoft accounts if people use personal OneDrive."
+secret = "Create a client secret, then paste its value and the app's client ID below."
 
 [provider.microsoft.tenant]
 description = "common for work, school and personal accounts; organizations for work and school only; or a tenant ID to admit one organisation"
@@ -11842,6 +12258,19 @@ label = "Scopes"
 description = "Field to use as username (email, name, given_name, family_name, preferred_username)"
 label = "Use as Username"
 
+[provider.onedrive]
+pickerLoading = "Connecting to OneDrive..."
+pickerTitle = "Choose files from OneDrive"
+
+[provider.onedrive.errors]
+connectFailed = "Couldn't connect your Microsoft account. Try again from Settings > Connected accounts."
+notConfigured = "OneDrive is not configured"
+pickerFailed = "Failed to open OneDrive"
+popupBlocked = "Your browser blocked the Microsoft sign-in window. Allow pop-ups for this site and try again."
+reconnect = "Your Microsoft account needs to sign in again. Reconnect it in Settings > Connected accounts."
+serverError = "OneDrive or the Stirling server had a problem. Try again, or ask your administrator if it keeps happening."
+unreachable = "Couldn't reach OneDrive. Check your connection and try again."
+
 [provider.saml2]
 name = "SAML2"
 scope = "SSO (SAML)"
@@ -11941,6 +12370,13 @@ processor = "Processor"
 reader = "Reader"
 signInToUse = "Sign in to use this"
 
+[quickNav.accountMenu]
+localMode = "Local mode"
+server = "Server settings"
+settings = "Settings"
+signedOut = "Not signed in"
+signIn = "Sign in"
+
 [read]
 tags = "view,open,display,read,viewer,PDF viewer,PDF reader,open PDF,view PDF,display PDF,preview,browse"
 
@@ -11951,9 +12387,6 @@ close = "Close document"
 comment = "Comments"
 label = "Reading tools"
 readAloud = "Read aloud"
-rotateLeft = "Rotate left"
-rotateRight = "Rotate right"
-search = "Find in document"
 switchDocument = "Switch document"
 thumbnails = "Pages"
 
@@ -11968,6 +12401,7 @@ colorLabel = "Box Color"
 convertPDFToImageLabel = "Convert PDF to PDF-Image"
 customPaddingLabel = "Custom Extra Padding"
 useRegexLabel = "Use Regex"
+useRegexLockedTooltip = "Common types are regular expressions, so Use Regex stays on while any are selected."
 wholeWordSearchLabel = "Whole Word Search"
 
 [redact.auto.settings]
@@ -11976,7 +12410,7 @@ title = "Redaction Settings"
 
 [redact.auto.wordsToRedact]
 add = "Add"
-examples = "Examples: Confidential, Top-Secret"
+info = "Each word or phrase is found and redacted on its own, for example Confidential or Top-Secret."
 placeholder = "Enter a word"
 title = "Words to Redact"
 
@@ -11989,7 +12423,6 @@ applyWarning = "⚠️ Permanent application, cannot be undone and the data unde
 colorLabel = "Redaction Color"
 controlsTitle = "Manual Redaction Controls"
 instructions = "Select text or draw areas on the PDF to mark content for redaction."
-notImplemented = "Manual redaction interface will be available here when implemented."
 title = "Redaction Tools"
 
 [redact.modeSelector]
@@ -11998,6 +12431,16 @@ automaticDisabledTooltip = "Select files in the file manager to redact multiple 
 manual = "Manual"
 mode = "Mode"
 title = "Redaction Method"
+
+[redact.presets]
+account = "Labelled account numbers"
+card = "Credit / debit cards"
+email = "Email addresses"
+iban = "IBANs"
+phone = "Phone numbers"
+routing = "US routing numbers"
+ssn = "Social Security numbers"
+title = "Common types"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "Only match text in the same case. 'Secret' won't match 'SECRET' when enabled, and [A-Z] in a regex only matches capitals."
@@ -12050,30 +12493,17 @@ title = "Automatic Redaction"
 title = "Redaction Method"
 
 [redact.tooltip.mode.manual]
-text = "Click and drag to manually select specific areas to redact. Gives you precise control over what gets redacted. (Coming soon)"
+text = "Click and drag to manually select specific areas to redact. Gives you precise control over what gets redacted."
 title = "Manual Redaction"
 
-[redact.tooltip.words]
-bullet1 = "Add one word at a time"
-bullet2 = "Press Enter or click 'Add Another' to add"
-bullet3 = "Click × to remove words"
-
-[redact.tooltip.words.description]
-text = "Enter words or phrases to find and redact in your document. Each word will be searched for separately."
-title = "Text Matching"
-
-[redact.tooltip.words.examples]
-text = "Typical words to redact include: bank details, email addresses, or specific names."
-title = "Common Examples"
-
 [redact.tooltip.words.header]
-title = "Words to Redact"
+title = "Redaction Settings"
 
 [releases]
 title = "Release Notes"
 
 [removeAnnotations]
-submit = "Remove"
+submit = "Remove Annotations"
 tags = "comments,highlight,notes,markup,remove"
 title = "Remove Annotations"
 
@@ -12083,17 +12513,8 @@ failed = "An error occurred while removing annotations from the PDF."
 [removeAnnotations.info]
 description = "This tool will remove all annotations (comments, highlights, notes, etc.) from your PDF documents."
 
-[removeAnnotations.settings]
-title = "Settings"
-
-[removeAnnotations.tooltip.description]
-title = "What it does"
-
-[removeAnnotations.tooltip.header]
-title = "About Remove Annotations"
-
 [removeBlanks]
-submit = "Remove blank pages"
+submit = "Remove Blank Pages"
 tags = "delete,clean,empty,remove blank,delete blank pages,empty pages,white pages,remove empty,clean up,cleanup blank"
 title = "Remove Blanks"
 
@@ -12152,9 +12573,9 @@ failed = "An error occurred while removing certificate signatures."
 title = "Certificate Removal Results"
 
 [removeImage]
-submit = "Remove image"
+submit = "Remove Images"
 tags = "remove,delete,clean,remove image,delete image,strip images,remove pictures,delete photos,clean images,reduce size,remove graphics"
-title = "Remove image"
+title = "Remove Images"
 
 [removeImage.error]
 failed = "Failed to remove images from the PDF."
@@ -12231,6 +12652,9 @@ tags = "rearrange,reorder,organize,reorganize,move pages,page order,sort pages,a
 [reorganizePages.error]
 failed = "Failed to reorganize pages"
 
+[reorganizePages.pageOrder]
+info = "A comma-separated list of page numbers, ranges such as 4-8, or functions such as 2n+1. For Duplicate all pages, enter how many copies of each page to make."
+
 [reorganizePages.results]
 title = "Pages Reorganized"
 
@@ -12250,7 +12674,7 @@ failed = "An error occurred while repairing the PDF."
 title = "Repair Results"
 
 [replace-color]
-submit = "Replace"
+submit = "Replace Colors"
 title = "Replace-Invert-Color"
 
 [replace-color.selectText]
@@ -12311,7 +12735,8 @@ title = "Invert All Colors"
 [rotate]
 rotateLeft = "Rotate Counterclockwise"
 rotateRight = "Rotate Clockwise"
-selectRotation = "Select Rotation Angle (Clockwise)"
+selectRotation = "Rotation Angle"
+selectRotationDirection = "Pages are rotated clockwise by the selected angle."
 submit = "Apply Rotation"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,counterclockwise,counter-clockwise,fix orientation"
 title = "Rotate PDF"
@@ -12422,8 +12847,7 @@ title = "Sanitize"
 failed = "An error occurred while sanitizing the PDF."
 
 [sanitize.options]
-note = "Select the elements you want to remove from the PDF. At least one option must be selected."
-title = "Sanitization Options"
+noneSelected = "Select at least one element to remove."
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "Remove any files embedded within the PDF"
@@ -12534,16 +12958,16 @@ whatThisDoesDesc = "Automatically finds and extracts each photo from a scanned p
 whenToUse = "When to use"
 
 [ScannerImageSplit.selectText]
-1 = "Angle Threshold:"
+1 = "Angle Threshold"
 10 = "Extra padding (in pixels) around each saved photo so edges aren't cut."
 2 = "Tilt (in degrees) needed before we auto-straighten a photo."
-3 = "Tolerance:"
+3 = "Tolerance"
 4 = "How closely a color must match the page background to count as background. Higher = looser, lower = stricter."
-5 = "Minimum Area:"
+5 = "Minimum Area"
 6 = "Smallest photo size (in pixels²) we'll keep to avoid tiny fragments."
-7 = "Minimum Contour Area:"
+7 = "Minimum Contour Area"
 8 = "Smallest edge/shape we consider when finding photos (filters dust and specks)."
-9 = "Border Size:"
+9 = "Border Size"
 
 [search]
 noResults = "No results found"
@@ -12555,6 +12979,7 @@ title = "Search PDF"
 hideTools = "Hide unavailable tools ▴"
 messageNoFallback = "Tools are unavailable until your server comes back online."
 messageWithFallback = "Some tools require a server connection."
+serverSigning = "Your Stirling-PDF server is offline. Signing with the server's certificate needs it, so reconnect and try again."
 showTools = "View unavailable tools ▾"
 title = "Your Stirling-PDF server is unreachable"
 toolNotAvailableLocally = "Your Stirling-PDF server is offline and \"{{endpoint}}\" is not available on the local backend."
@@ -12751,7 +13176,7 @@ storageSharing = "File Storage & Sharing"
 systemSettings = "System Settings"
 
 [settings.connectedAccounts]
-description = "Your own OneDrive, SharePoint and Google Drive, for your pipelines."
+description = "Your own OneDrive, SharePoint and Google Drive, for opening files and for your pipelines."
 title = "Connected accounts"
 
 [settings.connectedInstances]
@@ -12939,6 +13364,12 @@ title = "Keyboard Shortcuts"
 [settings.hotkeys.errorModifier]
 mac = "Include ⌘ (Command), ⌥ (Option), or another modifier in your shortcut."
 windows = "Include Ctrl, Alt, or another modifier in your shortcut."
+
+[settings.leaveDraft]
+leave = "Open settings"
+message = "What you were editing here has not been saved and will be lost."
+stay = "Stay"
+title = "Leave without saving?"
 
 [settings.legal]
 description = "Terms, privacy policy and your cookie preferences."
@@ -13191,9 +13622,9 @@ active = "Active"
 done = "JavaScript extracted"
 processing = "Extracting JavaScript..."
 results = "Result"
-submit = "Show"
+submit = "Show JavaScript"
 tags = "JS"
-title = "Show Javascript"
+title = "Show JavaScript"
 
 [showJS.view]
 title = "Extracted JavaScript"
@@ -13324,9 +13755,7 @@ image = "Upload"
 text = "Text"
 
 [sign.step]
-createDesc = "Choose how you want to create the signature"
 place = "Place & save"
-placeDesc = "Position the signature on your PDF"
 
 [sign.steps]
 configure = "Configure Signature"
@@ -13467,7 +13896,6 @@ draftExists = "Save or discard your unsaved signature first"
 initialsFailed = "Could not save your initials"
 initialsPartial = "Your signature was saved, but your initials were not. Try saving your initials separately."
 renameFailed = "Could not rename the signature"
-saved = "Saved to your signatures"
 saveFailed = "Could not save the signature"
 saveFailedBody = "It is still ready to place on this document."
 shared = "Shared with everyone"
@@ -13504,6 +13932,10 @@ rotateRight = "Rotate right"
 trim = "Trim to signature"
 trimHint = "Crops the empty space around it"
 
+[signatureFields]
+customPosition = "Custom position"
+page = "Page {{page}}"
+
 [signatureSettings.tooltip]
 header = "Signature Appearance Settings"
 
@@ -13534,6 +13966,11 @@ bullet2 = "<b>Invisible</b>: Certificate embedded without visual mark"
 bullet3 = "Invisible signatures still provide cryptographic validation"
 description = "Controls whether the signature is visible on the document or embedded invisibly."
 title = "Signature Visibility"
+
+[signedPdf]
+editsBlocked = "This PDF is digitally signed, and changes to signed PDFs are turned off. You can still view or print it, convert it to another format, or sign it again."
+editsBlockedStatus = "Signed: edits blocked"
+editsBlockedTitle = "Signed PDF can't be changed"
 
 [signingDetail]
 allSigned = "Everyone has signed. Review the document, then finalize."
@@ -13860,7 +14297,6 @@ placeholder = "Enter number of horizontal divisions"
 
 [split-by-sections.splitMode]
 custom = "Custom pages"
-description = "Choose how to split the pages"
 label = "Split Mode"
 splitAll = "Split all pages"
 splitAllExceptFirst = "Split all except first"
@@ -13942,7 +14378,6 @@ noLinks = "No active share links yet."
 noSharedUsers = "No users have access yet."
 openInApp = "Open in Stirling PDF"
 ownerLabel = "Owner"
-ownerUnknown = "Unknown"
 removeLink = "Remove link"
 removeUser = "Remove"
 requiresLogin = "This shared file requires login."
@@ -14112,11 +14547,9 @@ failed = "An error occurred while timestamping the PDF."
 
 [timestampPdf.options]
 note = "Only a SHA-256 hash of your document is sent to the TSA server; the PDF file itself is never sent to the TSA server."
-title = "Timestamp Server (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "Pick a trusted Time Stamp Authority"
-label = "Select a TSA server"
+label = "Timestamp server"
 
 [timestampPdf.steps]
 settings = "Settings"
@@ -14127,7 +14560,6 @@ toggleDetails = "Toggle details"
 
 [tool]
 endpointUnavailable = "This tool is unavailable on your server."
-endpointUnavailableClickable = "Not available in this mode. Click to sign in."
 filesLoading = "Files are still loading, please wait."
 filesLoadingProgress = "{{loaded}} / {{total}} files loading..."
 invalidParams = "Fill in the required settings."
@@ -14135,6 +14567,8 @@ noFiles = "Add a file to get started."
 scopeFiles = "files"
 scopeThisFile = "this file"
 selectFilesHint = "Select files in Active Files to run this tool"
+signInRequired = "This needs a Stirling account. Sign in to continue."
+signInToUse = "Sign in to use"
 singleFileScope = "Only applying to: {{fileName}}"
 viewerMode = "Switch to the file editor to add multiple files."
 
@@ -14233,6 +14667,20 @@ noTools = "No tools available"
 
 [tooltip]
 close = "Close tooltip"
+
+[toolWorkflows]
+draftName = "{{first}} + {{count}} more steps"
+longName = "{{first}} → … → {{last}} ({{count}} steps)"
+
+[toolWorkflows.ranBy]
+install = "Your colleagues have done this {{count, number}} times."
+team = "Your team has done this {{count, number}} times."
+user = "You've done this {{count, number}} times."
+
+[toolWorkflows.ranByShort]
+install = "Colleagues ran this {{count, number}} times"
+team = "Your team ran this {{count, number}} times"
+user = "You ran this {{count, number}} times"
 
 [unlockPDFForms]
 description = "This tool will remove read-only restrictions from PDF form fields, making them editable and fillable."
@@ -14535,7 +14983,7 @@ noSignaturesShort = "No signatures"
 processing = "Validating signatures..."
 reason = "Reason"
 results = "Validation Results"
-selectCustomCert = "Custom Certificate File X.509 (Optional)"
+selectCustomCert = "Trusted certificate"
 signatureDate = "Signature Date"
 signer = "Signer"
 submit = "Validate Signatures"
@@ -14609,7 +15057,10 @@ signatureDate = "Signature Date"
 
 [validateSignature.settings]
 certHint = "Upload a trusted X.509 certificate to validate against a custom trust source."
-title = "Validation Settings"
+certOnly = "Signatures are checked against this certificate only ({{size}} KB)."
+noCert = "No trusted certificate. Signatures are checked against the server's trusted certificates."
+removeCert = "Remove certificate"
+title = "Settings"
 
 [validateSignature.signature]
 _value = "Signature"
@@ -14626,11 +15077,9 @@ cannotPreviewFile = "Cannot Preview File"
 copyRestricted = "Copying is disabled by this PDF's permissions."
 copyText = "Copy"
 coverPageView = "Show Cover Page Separately"
-disableColorFilter = "Disable Color Filter"
 documentUpdated = "Document updated"
 dualPageView = "Dual Page View"
-enableDarkFilter = "Enable Dark Filter"
-enableSepiaFilter = "Enable Sepia Filter"
+editText = "Edit Text"
 engineLoadError = "Failed to initialize PDF viewer engine"
 engineSlowWarning = "PDF engine initialization is taking longer than expected. Please check your browser WebAssembly and Worker settings, or reload the page."
 firstPage = "First Page"
@@ -14638,20 +15087,27 @@ fitPage = "Fit to page"
 fitWidth = "Fit to width"
 lastPage = "Last Page"
 loadingEngine = "Loading PDF Engine..."
+menuSelected = "Selected"
 moreOptions = "More"
 nextPage = "Next Page"
 noPdfProvided = "No PDF provided"
 onlyPdfSupported = "This file format is not supported for preview."
 pageNavigation = "Page navigation"
+pageNumber = "Page number"
 previousPage = "Previous Page"
 readAloudFromHere = "Read aloud from here"
+resetZoomFitPage = "Reset zoom: fit to page"
+resetZoomFitWidth = "Reset zoom: fit to width"
+resetZoomPercent = "Reset zoom: {{percent}}%"
+rotate = "Rotate"
 saveChangesErrorBody = "The document could not be saved. Try again."
 saveChangesErrorTitle = "Could not save changes"
 singlePageView = "Single Page View"
+tools = "Tools"
 unknownFile = "Unknown file"
-view = "View"
 zoom = "Zoom"
 zoomIn = "Zoom In"
+zoomLevel = "Zoom level"
 zoomOut = "Zoom Out"
 
 [viewer.attachments]
@@ -14737,11 +15193,11 @@ loadError = "Failed to load PDF"
 noFileProvided = "Error: No file provided to viewer"
 
 [viewer.formBar]
-apply = "Apply Changes"
+apply = "Apply changes"
 dismiss = "Dismiss"
 download = "Download PDF"
 hasFieldsDesc = "This PDF contains fillable fields"
-title = "Form Fields"
+title = "Form fields"
 unsavedBadge = "Unsaved"
 unsavedDesc = "You have unsaved changes"
 
@@ -14821,9 +15277,11 @@ previewAlt = "Signature preview"
 
 [viewer.signatureField]
 badge = "Signature"
+clickToSign = "Click to sign here"
 fieldTitle = "Signature field: {{name}}"
 signed = "Signed"
 signedWithReason = "Signed: {{reason}}"
+signHere = "Sign here: {{name}}"
 unsignedFieldTitle = "Unsigned signature field: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -14857,8 +15315,8 @@ title = "Watermark Results"
 alphabet = "Font/Language"
 color = "Watermark Color"
 convertToImage = "Flatten PDF pages to images"
-opacity = "Opacity (%)"
-rotation = "Rotation (degrees)"
+opacity = "Opacity"
+rotation = "Rotation"
 size = "Size"
 
 [watermark.settings.image]
@@ -14991,27 +15449,40 @@ partial = "Restored {{restored}} of {{total}} files. The rest are no longer stor
 
 [workbenchBar]
 activeFiles = "Active Files"
-annotations = "Annotations"
+annotate = "Annotate"
 applyRedactionsFirst = "Apply redactions first"
+attachments = "Attachments"
+bookmarks = "Bookmarks"
 closeAll = "Close All Files"
 closePdf = "Close PDF"
+defaultZoom = "Default zoom"
 deselectAll = "Deselect All"
 downloadAll = "Download All"
+editText = "Edit Text"
 exitAnnotations = "Exit annotation mode"
 exitRedaction = "Exit Redaction Mode"
+findReplace = "Find & replace"
 formFill = "Form Editor"
-hideToolbar = "Hide toolbar"
+layers = "Layers"
 moreActions = "More actions"
+pageColourDark = "Dark"
+pageColourNormal = "Normal"
+pageColours = "Page colours"
+pageColourSepia = "Sepia"
 pageEditor = "Page Editor"
+pageLayout = "Layout"
+pageView = "View"
 panMode = "Pan Mode"
 print = "Print PDF"
 readAloud = "Read Aloud"
 readAloudLanguage = "Language"
 readAloudSpeed = "Speed"
 redact = "Redact"
+reviewAccessibility = "Accessibility"
 rotateLeft = "Rotate Left"
 rotateRight = "Rotate Right"
 ruler = "Ruler / Measure"
+rulerScaleUnset = "Not set"
 rulerSettings = "Scale Settings"
 save = "Save"
 saveAll = "Save All"
@@ -15023,14 +15494,23 @@ selectLanguage = "Select language"
 share = "Share"
 showAllTools = "Show all tools"
 showFewerTools = "Collapse toolbar"
-showToolbar = "Show toolbar"
+thumbnails = "Pages"
 toggleAnnotations = "Toggle Annotations Visibility"
-toggleAttachments = "Toggle Attachments"
-toggleBookmarks = "Bookmarks (Table of Contents)"
 toggleComments = "Comments"
-toggleLayers = "Toggle Layers"
-toggleSidebar = "Toggle Sidebar"
 viewer = "Viewer"
+
+[workbenchBar.docMenu]
+close = "Close document"
+compress = "Compress"
+document = "Document"
+duplicated = "Copy saved to your file library"
+info = "Document info"
+metadata = "Change metadata"
+more = "More document actions"
+password = "Add password"
+protect = "Protect and optimise"
+rename = "Rename…"
+sign = "Sign"
 
 [workflow.participant]
 accessExpired = "Your access to this document has expired."

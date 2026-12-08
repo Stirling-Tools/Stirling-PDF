@@ -322,10 +322,6 @@ export interface ConvertCbzToPdfRequest {
 }
 export interface ConvertEbookToPdfRequest {
   /**
-   * Embed all fonts from the eBook into the generated PDF
-   */
-  embedAllFonts?: true | false;
-  /**
    * Add page numbers to the generated PDF
    */
   includePageNumbers?: true | false;
@@ -337,17 +333,9 @@ export interface ConvertEbookToPdfRequest {
    * Optimize the PDF for eBook reading (smaller file size, better rendering on eInk devices)
    */
   optimizeForEbook?: true | false;
-  /**
-   * Use Stirling Office Convert; when omitted, follow the server setting
-   */
-  useStirlingOfficeConvert?: boolean;
 }
-export interface ConvertPdfHtmlRequest {
-  useStirlingOfficeConvert?: boolean;
-}
-export interface ConvertPdfMarkdownRequest {
-  useStirlingOfficeConvert?: boolean;
-}
+export type ConvertPdfHtmlRequest = Record<string, never>;
+export type ConvertPdfMarkdownRequest = Record<string, never>;
 export interface ConvertPdfToCbrRequest {
   /**
    * The DPI (Dots Per Inch) for rendering PDF pages as images
@@ -373,14 +361,8 @@ export interface ConvertPdfToEpubRequest {
    * Choose an output profile optimized for the reader device.
    */
   targetDevice?: "TABLET_PHONE_IMAGES" | "KINDLE_EINK_TEXT";
-  /**
-   * Use Stirling Office Convert; when omitted, follow the server setting
-   */
-  useStirlingOfficeConvert?: boolean;
 }
-export interface ConvertPdfXmlRequest {
-  useStirlingOfficeConvert?: boolean;
-}
+export type ConvertPdfXmlRequest = Record<string, never>;
 export interface ConvertToImageRequest {
   /**
    * The color type of the output image(s)
@@ -498,10 +480,6 @@ export interface EmlToPdfRequest {
    * Maximum attachment size in MB to include (default 10MB, range: 1-100)
    */
   maxAttachmentSizeMB?: number;
-  /**
-   * Use Stirling Office Convert; when omitted, follow the server setting
-   */
-  useStirlingOfficeConvert?: boolean;
 }
 export type ExtractAttachmentsRequest = Record<string, never>;
 export interface ExtractHeaderRequest {
@@ -564,16 +542,10 @@ export interface FormFormDetectionDetectRequest {
   confThreshold?: number;
 }
 export type GeneralExtractBookmarksRequest = Record<string, never>;
-export interface GeneralFile {
-  useStirlingOfficeConvert?: boolean;
-}
+export type GeneralFile = Record<string, never>;
 export type GeneralPdfToSinglePageRequest = Record<string, never>;
 export type GeneralRemoveImagePdfRequest = Record<string, never>;
 export interface HTMLToPdfRequest {
-  /**
-   * Use Stirling Office Convert; when omitted, follow the server setting
-   */
-  useStirlingOfficeConvert?: boolean;
   /**
    * Zoom level for displaying the website. Default is '1'.
    */
@@ -777,15 +749,15 @@ export interface MetadataRequest {
     [k: string]: string | undefined;
   };
   /**
-   * The author of the document. Omit to remove it.
+   * The author of the document. Omit to remove it unless keepOmitted=true.
    */
   author?: string;
   /**
-   * The creation date of the document (format: yyyy/MM/dd HH:mm:ss). Omit to remove it.
+   * The creation date of the document (format: yyyy/MM/dd HH:mm:ss). Omit to remove it unless keepOmitted=true.
    */
   creationDate?: string;
   /**
-   * The creator of the document. Omit to remove it.
+   * The creator of the document. Omit to remove it unless keepOmitted=true.
    */
   creator?: string;
   /**
@@ -793,27 +765,31 @@ export interface MetadataRequest {
    */
   deleteAll?: boolean;
   /**
-   * The keywords for the document. Omit to remove it.
+   * True keeps the current value of every standard field left out, instead of removing it
+   */
+  keepOmitted?: boolean;
+  /**
+   * The keywords for the document. Omit to remove it unless keepOmitted=true.
    */
   keywords?: string;
   /**
-   * The modification date of the document (format: yyyy/MM/dd HH:mm:ss). Omit to remove it.
+   * The modification date of the document (format: yyyy/MM/dd HH:mm:ss). Omit to remove it unless keepOmitted=true.
    */
   modificationDate?: string;
   /**
-   * The producer of the document. Omit to remove it.
+   * The producer of the document. Omit to remove it unless keepOmitted=true.
    */
   producer?: string;
   /**
-   * The subject of the document. Omit to remove it.
+   * The subject of the document. Omit to remove it unless keepOmitted=true.
    */
   subject?: string;
   /**
-   * The title of the document. Omit to remove it.
+   * The title of the document. Omit to remove it unless keepOmitted=true.
    */
   title?: string;
   /**
-   * The trapped status of the document. Omit to remove it, which readers treat as Unknown.
+   * The trapped status of the document. Omit to remove it unless keepOmitted=true; readers treat a missing value as Unknown.
    */
   trapped?: "True" | "False" | "Unknown";
 }
@@ -831,11 +807,11 @@ export interface OptimizePdfRequest {
    */
   grayscale?: boolean;
   /**
-   * Whether to convert images to high-contrast line art using ImageMagick. Default is false.
+   * Whether to convert images to high-contrast black and white line art. Default is false.
    */
   lineArt?: boolean;
   /**
-   * Edge detection strength to use for line art conversion (1-3). This maps to ImageMagick's -edge radius.
+   * Edge detection strength to use for line art conversion (1-3): the radius of the edge filter applied before thresholding.
    */
   lineArtEdgeLevel?: 1 | 2 | 3;
   /**
@@ -966,10 +942,6 @@ export interface PdfToPdfARequest {
    * If true, the conversion will fail if the output is not perfectly compliant
    */
   strict?: boolean;
-  /**
-   * Use Stirling Office Convert; when omitted, follow the server setting
-   */
-  useStirlingOfficeConvert?: boolean;
 }
 export interface PdfToPdfUaRequest {
   /**
@@ -1010,21 +982,18 @@ export interface PdfToPresentationRequest {
    * The output Presentation format
    */
   outputFormat: "ppt" | "pptx" | "odp";
-  useStirlingOfficeConvert?: boolean;
 }
 export interface PdfToTextOrRTFRequest {
   /**
    * The output Text or RTF format
    */
   outputFormat: "rtf" | "txt";
-  useStirlingOfficeConvert?: boolean;
 }
 export interface PdfToWordRequest {
   /**
    * The output Word document format
    */
-  outputFormat: "doc" | "docx" | "odt";
-  useStirlingOfficeConvert?: boolean;
+  outputFormat: "docx" | "odt";
 }
 export interface Pkcs11CertificatesRequest {
   libraryPath?: string;
@@ -1326,11 +1295,23 @@ export interface SanitizePdfRequest {
 }
 export interface ScalePagesRequest {
   /**
-   * Orientation to apply to the target page size. Ignored when pageSize is KEEP.
+   * Height of the output pages in customUnit. Required when pageSize is CUSTOM; between 3 points (about 1.06 mm) and 200 inches.
+   */
+  customHeight?: number;
+  /**
+   * Unit of customWidth and customHeight.
+   */
+  customUnit?: "mm" | "cm" | "in";
+  /**
+   * Width of the output pages in customUnit. Required when pageSize is CUSTOM; between 3 points (about 1.06 mm) and 200 inches.
+   */
+  customWidth?: number;
+  /**
+   * Orientation to apply to the target page size. Ignored when pageSize is KEEP or CUSTOM.
    */
   orientation?: "PORTRAIT" | "LANDSCAPE";
   /**
-   * The scale of pages in the output PDF. Acceptable values are A0-A6, LETTER, LEGAL, KEEP. KEEP keeps each page's own size.
+   * The scale of pages in the output PDF. Acceptable values are A0-A6, LETTER, LEGAL, KEEP, CUSTOM. KEEP keeps each page's own size.
    */
   pageSize?:
     | "A0"
@@ -1342,7 +1323,8 @@ export interface ScalePagesRequest {
     | "A6"
     | "LETTER"
     | "LEGAL"
-    | "KEEP";
+    | "KEEP"
+    | "CUSTOM";
   /**
    * The scale of the content on the pages of the output PDF. Acceptable values are floats.
    */
@@ -1429,12 +1411,12 @@ export type SecurityRemoveCertSignRequest = Record<string, never>;
 export type SecurityValidateComplianceRequest = Record<string, never>;
 export interface SignPDFWithCertRequest {
   /**
-   * The alias of the certificate to sign with. Required for WINDOWS_STORE and recommended for PKCS11 tokens holding multiple certificates.
+   * The alias of the certificate to sign with. Required for WINDOWS_STORE and MACOS_KEYCHAIN, and recommended for PKCS11 tokens holding multiple certificates.
    */
   alias?: string;
   certFile?: File;
   /**
-   * SERVER: this server's own certificate, no file or password. Signer shown is the server's organisation, not the user; self-signed by default, so other PDF readers may show it unverified. PEM needs certFile+privateKeyFile, PKCS12/PFX p12File, JKS jksFile. WINDOWS_STORE/PKCS11: desktop app only.
+   * SERVER: this server's own certificate, no file or password. Signer shown is the server's organisation, not the user; self-signed by default, so other PDF readers may show it unverified. PEM needs certFile+privateKeyFile, PKCS12/PFX p12File, JKS jksFile. WINDOWS_STORE/MACOS_KEYCHAIN/PKCS11: desktop app only.
    */
   certType:
     | "SERVER"
@@ -1443,23 +1425,44 @@ export interface SignPDFWithCertRequest {
     | "PFX"
     | "JKS"
     | "WINDOWS_STORE"
+    | "MACOS_KEYCHAIN"
     | "PKCS11";
+  /**
+   * Label before the date on the visible signature. Defaults to "Date:".
+   */
+  dateLabel?: string;
+  /**
+   * SHA-256 fingerprint (hex) of the certificate the user reviewed, from the certificate listing or the server-certificate endpoint. Signing is refused when the certificate that would sign differs.
+   */
+  expectedCertificateSha256?: string;
+  /**
+   * Fully qualified name of an empty signature field to sign into. The signature takes that field's page and box: pageNumber is ignored and x/y/width/height must be left out. Needs showSignature. Rejected when the field does not exist or is already signed.
+   */
+  fieldName?: string;
+  /**
+   * Height of the visible signature box in PDF points; see x.
+   */
+  height?: number;
   jksFile?: File;
   /**
    * The location where the PDF is signed. Omitted from the signature when not set
    */
   location?: string;
   /**
+   * Label before the location on the visible signature. Defaults to "Location:".
+   */
+  locationLabel?: string;
+  /**
    * Signer name stored in the signature properties; the visible box shows the certificate's name instead. Omitted when not set.
    */
   name?: string;
   p12File?: File;
   /**
-   * Page (1-based) for the visible signature. Only used when showSignature is true.
+   * Page (1-based) for the visible signature. Only used when showSignature is true and fieldName is not set.
    */
   pageNumber?: number;
   /**
-   * Password for the PKCS12/PFX or JKS keystore or an encrypted PEM key, or the PKCS11 token PIN. Leave empty if the key has none. Not needed for SERVER or WINDOWS_STORE.
+   * Password for the PKCS12/PFX or JKS keystore or an encrypted PEM key, or the PKCS11 token PIN. Leave empty if the key has none. Not needed for SERVER, WINDOWS_STORE or MACOS_KEYCHAIN.
    */
   password?: string;
   /**
@@ -1476,13 +1479,54 @@ export interface SignPDFWithCertRequest {
    */
   reason?: string;
   /**
-   * Whether to visually show a signature logo along with the signature
+   * Label before the reason on the visible signature. Defaults to "Reason:".
+   */
+  reasonLabel?: string;
+  /**
+   * MACOS_KEYCHAIN only: refuse unless the alias's key is on a smart card or security key. Set it when the ID the user picked was on one, so signing fails instead of using a copy of the same certificate in the login keychain once the token is removed.
+   */
+  requireToken?: boolean;
+  /**
+   * Add a line to the visible signature with the certificate's distinguished name, such as DN: CN=Ada Lovelace, O=Example Ltd, C=GB.
+   */
+  showCertificateDetails?: boolean;
+  /**
+   * Older name for showWatermark, used when showWatermark is not set.
    */
   showLogo?: boolean;
   /**
    * Add a visible signature box on pageNumber showing the certificate's name, the date and the reason (if set).
    */
   showSignature?: boolean;
+  /**
+   * Draw the signature logo faded behind the whole visible signature: the organisation's when an admin has uploaded one, else the Stirling PDF logo. Defaults to showLogo.
+   */
+  showWatermark?: boolean;
+  signatureImage?: File;
+  /**
+   * The visible signature's first detail line, with {name} exactly once where the certificate's name goes. Defaults to "Digitally signed by {name}".
+   */
+  signedByLabel?: string;
+  /**
+   * What fills the half beside the visible signature's details: NAME (the certificate's name in large type, the default), IMAGE (signatureImage, such as a handwritten signature) or NONE (the details alone fill the box).
+   */
+  stampGraphic?: "NAME" | "IMAGE" | "NONE";
+  /**
+   * IANA time zone the visible signature's date is written in, as in 2026.11.24 10:12:00 +01'00'. Defaults to the server's.
+   */
+  timeZone?: string;
+  /**
+   * Width of the visible signature box in PDF points; see x.
+   */
+  width?: number;
+  /**
+   * Left edge of the visible signature box in PDF points, in the page's own coordinate space (origin bottom-left, before page rotation, crop box offset included). Give x, y, width and height together; when all are omitted the box sits 36pt in from the bottom-right corner of the visible page. The box must lie inside the page's crop box.
+   */
+  x?: number;
+  /**
+   * Bottom edge of the visible signature box in PDF points; see x.
+   */
+  y?: number;
 }
 export interface SignatureValidationRequest {
   certFile?: File;
@@ -1891,6 +1935,7 @@ export const TOOL_FILE_FIELDS = {
     "certFile",
     "p12File",
     "jksFile",
+    "signatureImage",
   ],
   "/api/v1/security/cert-sign/validate-certificate": [
     "p12File",
