@@ -189,7 +189,7 @@ function planTagging(
  * The other runs, and the images, drawn on one of the mark lists `objects` carry:
  * retagging those objects retags them too.
  */
-function sharingMarkLists(
+export function sharingMarkLists(
   doc: EditorDocument,
   page: Page,
   run: TextRun,
@@ -228,7 +228,7 @@ function artifactTag(furniture: Furniture | null): TagMark {
  * untagged text are MCIDs no element owns. An artifact beside untagged text,
  * such as a bullet, stays one.
  */
-function movable(
+export function movable(
   from: RetaggableText,
   marks: readonly TagMark[],
   owned: (mcid: number) => boolean,

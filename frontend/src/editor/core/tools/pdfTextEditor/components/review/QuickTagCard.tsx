@@ -6,10 +6,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { Switch, Textarea } from "@mantine/core";
+import { Textarea } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Button } from "@editor/ui/Button";
+import { Checkbox } from "@editor/ui/Checkbox";
 import { Icon } from "@editor/ui/Icon";
 import {
   DESCRIBABLE_TYPES,
@@ -39,6 +40,7 @@ import {
 import {
   canBeArtifact,
   canTypeText,
+  type TextTag,
   type TextTagChoice,
 } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 import {
@@ -56,6 +58,7 @@ import {
 } from "@editor/tools/pdfTextEditor/util/reviewCardScroll";
 import type { ReviewItem } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
 import { ReviewStepper } from "@editor/tools/pdfTextEditor/components/review/ReviewStepper";
+import { TableQuestion } from "@editor/tools/pdfTextEditor/components/review/TableQuestion";
 import { PAGES_PAST_INSET_ATTR } from "@editor/components/viewer/usePagesPastInset";
 import "@editor/tools/pdfTextEditor/components/review/review.css";
 
@@ -124,6 +127,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
   const asksText = (item?.kind === "text" || multiText) && tag !== null;
   const typed = tag ? canTypeText(tag) : false;
   const artifactable = tag ? canBeArtifact(tag) : false;
+  const inTaggedTable = controller.table?.kind === "tagged";
   const imageA11y =
     item?.kind === "image" ? controller.imageAccessibility : null;
   const toggleImageDecorative = () => {
@@ -133,21 +137,14 @@ export function QuickTagCard({ store, controller, review }: Props) {
     if (!decorative) afterTag();
   };
   useTagKeys(
-    asksText
-      ? {
-          choices: QUICK_TYPES,
-          pick: typed ? applyText : null,
-          decorative: artifactable ? () => applyText({ artifact: null }) : null,
-        }
-      : imageA11y
-        ? {
-            choices: [],
-            pick: null,
-            decorative: canToggleDecorative(imageA11y)
-              ? toggleImageDecorative
-              : null,
-          }
-        : null,
+    tagKeyBinding({
+      asksText,
+      typed,
+      artifactable,
+      applyText,
+      imageA11y,
+      toggleImageDecorative,
+    }),
   );
 
   if (!frame || top === null) return null;
@@ -175,49 +172,21 @@ export function QuickTagCard({ store, controller, review }: Props) {
     >
       <ReviewStepper review={review} />
 
-      {multiText ? (
-        <header className="review-card__head">
-          <span className="review-card__status">
-            {t("pdfTextEditor.review.card.selectedCount", {
-              count: controller.selectionCount,
-              defaultValue_one: "{{count}} block selected",
-              defaultValue_other: "{{count}} blocks selected",
-            })}
-          </span>
-        </header>
-      ) : !item ? (
-        <p className="review-card__hint">
-          {t(
-            "pdfTextEditor.review.card.pickHint",
-            "Click a block or an image on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once.",
-          )}
-        </p>
-      ) : null}
+      <SelectionSummary
+        multiText={multiText}
+        hasItem={!!item}
+        selectionCount={controller.selectionCount}
+      />
 
       {asksText && tag && (
         <>
-          <p className="review-card__label">
-            {t("pdfTextEditor.review.card.textType", "Text type")}
-          </p>
-          <div
-            className="review-card__chips"
-            data-fix-target="untagged heading"
-          >
-            {QUICK_TYPES.map((type, i) => (
-              <button
-                key={type}
-                type="button"
-                className="review-chip"
-                data-active={tag.kind === "tagged" && tag.block.type === type}
-                aria-pressed={tag.kind === "tagged" && tag.block.type === type}
-                disabled={!typed}
-                onClick={() => applyText(type)}
-              >
-                {typeName(t, type)}
-                <kbd>{i + 1}</kbd>
-              </button>
-            ))}
-          </div>
+          {controller.table && <TableQuestion control={controller.table} />}
+          <TextTypeChips
+            tag={tag}
+            enabled={typed}
+            inTaggedTable={inTaggedTable}
+            onPick={applyText}
+          />
           {description && (
             <TextDescriptionQuestion
               // A changed description (Undo) restarts the draft from it.
@@ -263,32 +232,12 @@ export function QuickTagCard({ store, controller, review }: Props) {
               )}
             </Button>
           )}
-          <p className="review-card__label">
-            {t(
-              "pdfTextEditor.review.card.ignored",
-              "Ignored by screen readers",
-            )}
-          </p>
-          <div className="review-card__chips">
-            {[null, ...FURNITURE].map((furniture) => (
-              <button
-                key={furniture ?? "decorative"}
-                type="button"
-                className="review-chip review-chip--quiet"
-                data-active={
-                  tag.kind === "artifact" && tag.furniture === furniture
-                }
-                aria-pressed={
-                  tag.kind === "artifact" && tag.furniture === furniture
-                }
-                disabled={!artifactable}
-                onClick={() => applyText({ artifact: furniture })}
-              >
-                {artifactName(t, furniture)}
-                {furniture === null && <kbd>D</kbd>}
-              </button>
-            ))}
-          </div>
+          <IgnoredChips
+            tag={tag}
+            enabled={artifactable}
+            inTaggedTable={inTaggedTable}
+            onPick={applyText}
+          />
           <SelectedTextLanguageQuestion
             inner={controller.textInner}
             block={controller.textLanguage}
@@ -308,8 +257,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
       )}
 
       <footer className="review-card__foot">
-        <Switch
-          size="xs"
+        <Checkbox
           checked={autoAdvance}
           onChange={(e) =>
             reviewMode.set({ autoAdvance: e.currentTarget.checked })
@@ -319,8 +267,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
             "Go to the next item after tagging",
           )}
         />
-        <Switch
-          size="xs"
+        <Checkbox
           checked={showAllTags}
           onChange={(e) =>
             reviewMode.set({ showAllTags: e.currentTarget.checked })
@@ -334,6 +281,113 @@ export function QuickTagCard({ store, controller, review }: Props) {
       </footer>
     </div>,
     document.body,
+  );
+}
+
+interface TextChipsProps {
+  tag: TextTag;
+  enabled: boolean;
+  /** In a tagged table a cell's own text takes its tag from the cell, so chips it cannot use are left out. */
+  inTaggedTable: boolean;
+  onPick: (choice: TextTagChoice) => void;
+}
+
+function SelectionSummary({
+  multiText,
+  hasItem,
+  selectionCount,
+}: {
+  multiText: boolean;
+  hasItem: boolean;
+  selectionCount: number;
+}) {
+  const { t } = useTranslation();
+  if (multiText) {
+    return (
+      <header className="review-card__head">
+        <span className="review-card__status">
+          {t("pdfTextEditor.review.card.selectedCount", {
+            count: selectionCount,
+            defaultValue_one: "{{count}} block selected",
+            defaultValue_other: "{{count}} blocks selected",
+          })}
+        </span>
+      </header>
+    );
+  }
+  if (!hasItem) {
+    return (
+      <p className="review-card__hint">
+        {t(
+          "pdfTextEditor.review.card.pickHint",
+          "Click a block or an image on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once.",
+        )}
+      </p>
+    );
+  }
+  return null;
+}
+
+function TextTypeChips({
+  tag,
+  enabled,
+  inTaggedTable,
+  onPick,
+}: TextChipsProps) {
+  const { t } = useTranslation();
+  if (inTaggedTable && !enabled) return null;
+  return (
+    <>
+      <p className="review-card__label">
+        {t("pdfTextEditor.review.card.textType", "Text type")}
+      </p>
+      <div className="review-card__chips" data-fix-target="untagged heading">
+        {QUICK_TYPES.map((type, i) => (
+          <button
+            key={type}
+            type="button"
+            className="review-chip"
+            data-active={tag.kind === "tagged" && tag.block.type === type}
+            aria-pressed={tag.kind === "tagged" && tag.block.type === type}
+            disabled={!enabled}
+            onClick={() => onPick(type)}
+          >
+            {typeName(t, type)}
+            <kbd>{i + 1}</kbd>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function IgnoredChips({ tag, enabled, inTaggedTable, onPick }: TextChipsProps) {
+  const { t } = useTranslation();
+  if (inTaggedTable && !enabled) return null;
+  return (
+    <>
+      <p className="review-card__label">
+        {t("pdfTextEditor.review.card.ignored", "Ignored by screen readers")}
+      </p>
+      <div className="review-card__chips">
+        {[null, ...FURNITURE].map((furniture) => (
+          <button
+            key={furniture ?? "decorative"}
+            type="button"
+            className="review-chip review-chip--quiet"
+            data-active={tag.kind === "artifact" && tag.furniture === furniture}
+            aria-pressed={
+              tag.kind === "artifact" && tag.furniture === furniture
+            }
+            disabled={!enabled}
+            onClick={() => onPick({ artifact: furniture })}
+          >
+            {artifactName(t, furniture)}
+            {furniture === null && <kbd>D</kbd>}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -694,16 +748,48 @@ function useFocusOnOpen(): (card: HTMLElement) => void {
   };
 }
 
+interface TagKeyBinding {
+  choices: readonly TextTagChoice[];
+  /** Null while the item's tag can't be chosen. */
+  pick: ((choice: TextTagChoice) => void) | null;
+  /** Null while the item can't be made decorative. */
+  decorative: (() => void) | null;
+}
+
+function tagKeyBinding({
+  asksText,
+  typed,
+  artifactable,
+  applyText,
+  imageA11y,
+  toggleImageDecorative,
+}: {
+  asksText: boolean;
+  typed: boolean;
+  artifactable: boolean;
+  applyText: (choice: TextTagChoice) => void;
+  imageA11y: Controller["imageAccessibility"] | null;
+  toggleImageDecorative: () => void;
+}): TagKeyBinding | null {
+  if (asksText) {
+    return {
+      choices: QUICK_TYPES,
+      pick: typed ? applyText : null,
+      decorative: artifactable ? () => applyText({ artifact: null }) : null,
+    };
+  }
+  if (imageA11y) {
+    return {
+      choices: [],
+      pick: null,
+      decorative: canToggleDecorative(imageA11y) ? toggleImageDecorative : null,
+    };
+  }
+  return null;
+}
+
 /** Number keys pick the matching text tag and D toggles decorative, unless the user is typing. */
-function useTagKeys(
-  binding: {
-    choices: readonly TextTagChoice[];
-    /** Null while the item's tag can't be chosen. */
-    pick: ((choice: TextTagChoice) => void) | null;
-    /** Null while the item can't be made decorative. */
-    decorative: (() => void) | null;
-  } | null,
-): void {
+function useTagKeys(binding: TagKeyBinding | null): void {
   useEffect(() => {
     if (!binding) return;
     const onKey = (e: KeyboardEvent) => {
