@@ -137,21 +137,14 @@ export function QuickTagCard({ store, controller, review }: Props) {
     if (!decorative) afterTag();
   };
   useTagKeys(
-    asksText
-      ? {
-          choices: QUICK_TYPES,
-          pick: typed ? applyText : null,
-          decorative: artifactable ? () => applyText({ artifact: null }) : null,
-        }
-      : imageA11y
-        ? {
-            choices: [],
-            pick: null,
-            decorative: canToggleDecorative(imageA11y)
-              ? toggleImageDecorative
-              : null,
-          }
-        : null,
+    tagKeyBinding({
+      asksText,
+      typed,
+      artifactable,
+      applyText,
+      imageA11y,
+      toggleImageDecorative,
+    }),
   );
 
   if (!frame || top === null) return null;
@@ -179,24 +172,11 @@ export function QuickTagCard({ store, controller, review }: Props) {
     >
       <ReviewStepper review={review} />
 
-      {multiText ? (
-        <header className="review-card__head">
-          <span className="review-card__status">
-            {t("pdfTextEditor.review.card.selectedCount", {
-              count: controller.selectionCount,
-              defaultValue_one: "{{count}} block selected",
-              defaultValue_other: "{{count}} blocks selected",
-            })}
-          </span>
-        </header>
-      ) : !item ? (
-        <p className="review-card__hint">
-          {t(
-            "pdfTextEditor.review.card.pickHint",
-            "Click a block or an image on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once.",
-          )}
-        </p>
-      ) : null}
+      <SelectionSummary
+        multiText={multiText}
+        hasItem={!!item}
+        selectionCount={controller.selectionCount}
+      />
 
       {asksText && tag && (
         <>
@@ -310,6 +290,42 @@ interface TextChipsProps {
   /** In a tagged table a cell's own text takes its tag from the cell, so chips it cannot use are left out. */
   inTaggedTable: boolean;
   onPick: (choice: TextTagChoice) => void;
+}
+
+function SelectionSummary({
+  multiText,
+  hasItem,
+  selectionCount,
+}: {
+  multiText: boolean;
+  hasItem: boolean;
+  selectionCount: number;
+}) {
+  const { t } = useTranslation();
+  if (multiText) {
+    return (
+      <header className="review-card__head">
+        <span className="review-card__status">
+          {t("pdfTextEditor.review.card.selectedCount", {
+            count: selectionCount,
+            defaultValue_one: "{{count}} block selected",
+            defaultValue_other: "{{count}} blocks selected",
+          })}
+        </span>
+      </header>
+    );
+  }
+  if (!hasItem) {
+    return (
+      <p className="review-card__hint">
+        {t(
+          "pdfTextEditor.review.card.pickHint",
+          "Click a block or an image on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once.",
+        )}
+      </p>
+    );
+  }
+  return null;
 }
 
 function TextTypeChips({
@@ -732,16 +748,48 @@ function useFocusOnOpen(): (card: HTMLElement) => void {
   };
 }
 
+interface TagKeyBinding {
+  choices: readonly TextTagChoice[];
+  /** Null while the item's tag can't be chosen. */
+  pick: ((choice: TextTagChoice) => void) | null;
+  /** Null while the item can't be made decorative. */
+  decorative: (() => void) | null;
+}
+
+function tagKeyBinding({
+  asksText,
+  typed,
+  artifactable,
+  applyText,
+  imageA11y,
+  toggleImageDecorative,
+}: {
+  asksText: boolean;
+  typed: boolean;
+  artifactable: boolean;
+  applyText: (choice: TextTagChoice) => void;
+  imageA11y: Controller["imageAccessibility"] | null;
+  toggleImageDecorative: () => void;
+}): TagKeyBinding | null {
+  if (asksText) {
+    return {
+      choices: QUICK_TYPES,
+      pick: typed ? applyText : null,
+      decorative: artifactable ? () => applyText({ artifact: null }) : null,
+    };
+  }
+  if (imageA11y) {
+    return {
+      choices: [],
+      pick: null,
+      decorative: canToggleDecorative(imageA11y) ? toggleImageDecorative : null,
+    };
+  }
+  return null;
+}
+
 /** Number keys pick the matching text tag and D toggles decorative, unless the user is typing. */
-function useTagKeys(
-  binding: {
-    choices: readonly TextTagChoice[];
-    /** Null while the item's tag can't be chosen. */
-    pick: ((choice: TextTagChoice) => void) | null;
-    /** Null while the item can't be made decorative. */
-    decorative: (() => void) | null;
-  } | null,
-): void {
+function useTagKeys(binding: TagKeyBinding | null): void {
   useEffect(() => {
     if (!binding) return;
     const onKey = (e: KeyboardEvent) => {
