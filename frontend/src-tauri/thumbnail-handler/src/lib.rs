@@ -8,11 +8,13 @@ use std::ffi::c_void;
 use std::panic::catch_unwind;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::Once;
 use std::time::Duration;
 
-use windows::core::{implement, IUnknown, Interface, GUID, HRESULT};
+use windows::core::{implement, IUnknown, Interface, GUID, HRESULT, PCWSTR};
 use windows::Win32::Foundation::{
-    BOOL, CLASS_E_CLASSNOTAVAILABLE, CLASS_E_NOAGGREGATION, E_FAIL, E_UNEXPECTED, S_FALSE, S_OK,
+    BOOL, CLASS_E_CLASSNOTAVAILABLE, CLASS_E_NOAGGREGATION, E_FAIL, E_UNEXPECTED, HMODULE, S_FALSE,
+    S_OK,
 };
 use windows::Win32::Graphics::Gdi::{
     CreateDIBSection, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP,
@@ -24,6 +26,9 @@ use windows::Win32::Graphics::Imaging::{
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, IClassFactory, IClassFactory_Impl, IStream,
     CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, STATFLAG_DEFAULT, STREAM_SEEK_SET,
+};
+use windows::Win32::System::LibraryLoader::{
+    GetModuleHandleExW, GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GET_MODULE_HANDLE_EX_FLAG_PIN,
 };
 use windows::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
 use windows::Win32::UI::Shell::PropertiesSystem::{
@@ -202,20 +207,17 @@ fn bytes_to_random_access_stream(bytes: &[u8]) -> windows::core::Result<IRandomA
     mem_stream.cast()
 }
 
-/// Keeps the DLL loaded while a detached worker may still be running its code.
-struct DllRef;
-
-impl DllRef {
-    fn new() -> Self {
-        DLL_REF_COUNT.fetch_add(1, Ordering::SeqCst);
-        DllRef
-    }
-}
-
-impl Drop for DllRef {
-    fn drop(&mut self) {
-        DLL_REF_COUNT.fetch_sub(1, Ordering::SeqCst);
-    }
+/// Detached threads may still run DLL code after we return, so never let the host unload it.
+fn pin_module() {
+    static PIN: Once = Once::new();
+    PIN.call_once(|| unsafe {
+        let mut module = HMODULE::default();
+        let _ = GetModuleHandleExW(
+            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+            PCWSTR(pin_module as *const u16),
+            &mut module,
+        );
+    });
 }
 
 /// Runs `work` on a thread; times out after `deadline`, calls `on_stuck` if still running `grace` later.
@@ -225,10 +227,9 @@ fn run_with_deadline<T: Send + 'static>(
     grace: Duration,
     on_stuck: impl FnOnce() + Send + 'static,
 ) -> windows::core::Result<T> {
+    pin_module();
     let (tx, rx) = mpsc::channel();
-    let worker_ref = DllRef::new();
     std::thread::spawn(move || {
-        let _keep_loaded = worker_ref;
         let result = catch_unwind(std::panic::AssertUnwindSafe(work))
             .unwrap_or_else(|_| Err(E_UNEXPECTED.into()));
         let _ = tx.send(result);
@@ -237,9 +238,7 @@ fn run_with_deadline<T: Send + 'static>(
     match rx.recv_timeout(deadline) {
         Ok(result) => result,
         Err(RecvTimeoutError::Timeout) => {
-            let watchdog_ref = DllRef::new();
             std::thread::spawn(move || {
-                let _keep_loaded = watchdog_ref;
                 if let Err(RecvTimeoutError::Timeout) = rx.recv_timeout(grace) {
                     on_stuck();
                 }
@@ -494,26 +493,22 @@ extern "system" fn DllCanUnloadNow() -> HRESULT {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::AtomicBool;
-    use std::sync::Arc;
 
     #[test]
     fn hung_work_times_out_then_triggers_stuck_hook() {
-        let stuck = Arc::new(AtomicBool::new(false));
-        let flag = stuck.clone();
+        let (stuck_tx, stuck_rx) = mpsc::channel();
         let result = run_with_deadline(
             || -> windows::core::Result<()> {
                 loop {
-                    std::thread::sleep(Duration::from_millis(50))
+                    std::thread::park()
                 }
             },
             Duration::from_millis(100),
             Duration::from_millis(100),
-            move || flag.store(true, Ordering::SeqCst),
+            move || stuck_tx.send(()).unwrap(),
         );
         assert_eq!(result.unwrap_err().code(), E_TIMEOUT);
-        std::thread::sleep(Duration::from_millis(500));
-        assert!(stuck.load(Ordering::SeqCst));
+        assert!(stuck_rx.recv_timeout(Duration::from_secs(10)).is_ok());
     }
 
     #[test]
