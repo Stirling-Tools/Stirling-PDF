@@ -58,6 +58,7 @@ import {
   movePages,
   resolveAnchor,
   tracksEntangledWith,
+  withoutPages,
 } from "@editor/components/pageTracks/trackWorkspaceReducer";
 import { useTrackWorkspace } from "@editor/components/pageTracks/hooks/useTrackWorkspace";
 import { useTrackSelection } from "@editor/components/pageTracks/hooks/useTrackSelection";
@@ -556,19 +557,22 @@ export default function PageTracks() {
   );
 
   // While a page drag has a target, the tracks are shown with the move already
-  // made, so the other pages make room as the pointer goes.
-  const shownWorkspace = useMemo(
-    () =>
-      dropHint && draggingIds.size > 0
-        ? movePages(
-            workspace,
-            Array.from(draggingIds),
-            dropHint.fileId,
-            dropHint.beforePageId,
-          )
-        : workspace,
-    [workspace, draggingIds, dropHint],
-  );
+  // made, so the other pages make room as the pointer goes. The moving pages
+  // share the grabbed page's slot, and the overlay draws them as a stack.
+  const shownWorkspace = useMemo(() => {
+    if (draggingIds.size === 0) return workspace;
+    const moved = dropHint
+      ? movePages(
+          workspace,
+          Array.from(draggingIds),
+          dropHint.fileId,
+          dropHint.beforePageId,
+        )
+      : workspace;
+    const carried = new Set(draggingIds);
+    if (grabbedPageId != null) carried.delete(grabbedPageId);
+    return withoutPages(moved, carried);
+  }, [workspace, draggingIds, dropHint, grabbedPageId]);
 
   // Rebuilt per shown order rather than scanned per drag-over event: resolving
   // the hovered page by walking every track is O(pages) on every pointer move.

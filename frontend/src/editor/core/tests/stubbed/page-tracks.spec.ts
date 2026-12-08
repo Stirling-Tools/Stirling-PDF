@@ -912,7 +912,7 @@ test.describe("Page Editor tracks", () => {
     await expect(preview).toHaveCount(0);
   });
 
-  test("several dragged pages travel as a stack and open one gap each", async ({
+  test("several dragged pages travel as a stack and open a single gap", async ({
     page,
   }) => {
     await openPageEditor(page);
@@ -937,9 +937,9 @@ test.describe("Page Editor tracks", () => {
       preview.locator("img[data-original-rotation]"),
     ).toHaveAttribute("data-original-rotation", "0");
 
-    // The selected pages leave their places, and the target track opens a
-    // slot for each of them ahead of its page.
-    await expect.poll(() => readShownOrder(sample)).toEqual(["gap", "gap", 0]);
+    // The selected pages leave their places, and the target track opens one
+    // slot for all of them ahead of its page.
+    await expect.poll(() => readShownOrder(sample)).toEqual(["gap", 0]);
     await expect.poll(() => readShownOrder(rotated)).toEqual([90, 180]);
 
     await page.mouse.up();
@@ -1104,9 +1104,7 @@ test.describe("Page Editor tracks", () => {
       sample.locator("[data-page-id]").first(),
       0.75,
     );
-    await expect(sample.locator("[data-page-id]")).toHaveCount(2, {
-      timeout: 5_000,
-    });
+    await expect.poll(() => readShownOrder(sample)).toEqual(["gap"]);
     await page.mouse.up();
 
     await expect(sample.locator("[data-page-id]")).toHaveCount(2);
@@ -1285,9 +1283,10 @@ test.describe("Page Editor tracks", () => {
       sample.locator("[data-page-id]").first(),
       0.75,
     );
-    await expect(sample.locator("[data-page-id]")).toHaveCount(3, {
+    await expect(sample.locator("[data-drag-gap]")).toHaveCount(1, {
       timeout: 5_000,
     });
+    await expect(sample.locator("[data-page-id]")).toHaveCount(2);
     await page.keyboard.press("Escape");
     await page.mouse.up();
 
