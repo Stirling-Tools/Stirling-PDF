@@ -22,20 +22,33 @@ import {
   imageAccessibility,
   type ImageAccessibility,
 } from "@editor/tools/pdfTextEditor/util/imageAccessibility";
+import {
+  graphicFigures,
+  shapeGroups,
+} from "@editor/tools/pdfTextEditor/util/graphicAccessibility";
 
 /** Where an item stands for a screen reader. */
 export type ReviewStatus = "done" | "todo";
 
 /**
- * A block of text, an image, a form field or a comment that a screen reader
- * has to be told about. A form field's or comment's id is its AnnotationBox's.
+ * A block of text, an image, a graphic drawn with shapes, a form field or a
+ * comment that a screen reader has to be told about. A form field's or
+ * comment's id is its AnnotationBox's.
  */
 export interface ReviewItem {
-  kind: "text" | "image" | "formField" | "comment";
+  kind: "text" | "image" | "graphic" | "formField" | "comment";
+  /** For a graphic, its first shape's. */
   id: string;
   pageIndex: number;
   bounds: PageRect;
   status: ReviewStatus;
+  /** A graphic's shapes, which selecting it selects. */
+  shapeIds?: string[];
+  /**
+   * How a graphic's shapes are tagged: as a figure or formula, not at all,
+   * or as artifacts.
+   */
+  graphicTag?: "figure" | "untagged" | "decorative";
 }
 
 export interface AccessibilityProgress {
@@ -105,6 +118,21 @@ export function reviewItems(
       const status = imageStatus(imageAccessibility(doc, image));
       if (status) items.push(item("image", image, status));
     }
+    for (const figure of graphicFigures(doc, page)) {
+      const done = figure.decorative || figure.described;
+      items.push({
+        ...item("graphic", figure, done ? "done" : "todo"),
+        shapeIds: figure.shapeIds,
+        graphicTag: figure.decorative ? "decorative" : "figure",
+      });
+    }
+    for (const group of shapeGroups(doc, page)) {
+      items.push({
+        ...item("graphic", group, group.decorative ? "done" : "todo"),
+        shapeIds: group.shapeIds,
+        graphicTag: group.decorative ? "decorative" : "untagged",
+      });
+    }
     for (const box of page.annotations ?? []) {
       const status = annotationStatus(
         annotationAccessibility(doc, page.pageIndex, box),
@@ -132,6 +160,23 @@ export function accessibilityProgress(
  * The first item still to do after `currentId`, wrapping round (from the start when
  * it is null or absent). Null once every item is done.
  */
+/**
+ * The graphic holding any of `shapeIds`, so Next and Previous step on from a
+ * graphic picked by only some of its shapes.
+ */
+export function graphicHolding(
+  items: readonly ReviewItem[],
+  shapeIds: readonly string[],
+): ReviewItem | null {
+  if (shapeIds.length === 0) return null;
+  const chosen = new Set(shapeIds);
+  return (
+    items.find(
+      (i) => i.kind === "graphic" && i.shapeIds?.some((s) => chosen.has(s)),
+    ) ?? null
+  );
+}
+
 export function nextTodo(
   items: readonly ReviewItem[],
   currentId: string | null,

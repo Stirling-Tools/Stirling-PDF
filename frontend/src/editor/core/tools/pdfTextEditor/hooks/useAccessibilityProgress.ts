@@ -7,6 +7,7 @@ import type {
 import type { SelectionState } from "@editor/tools/pdfTextEditor/types";
 import {
   accessibilityProgress,
+  graphicHolding,
   nextTodo,
   previousTodo,
   type AccessibilityProgress,
@@ -63,11 +64,14 @@ export function useAccessibilityProgress(
     [doc, state.pages, state.conformanceClaim],
   );
 
-  const currentId = selectedId(selection);
   const current = useMemo(
-    () => progress.items.find((i) => i.id === currentId) ?? null,
-    [progress.items, currentId],
+    () => selectedItem(progress.items, selection),
+    [progress.items, selection],
   );
+  const currentId =
+    current?.id ??
+    graphicHolding(progress.items, selection.shapeIds)?.id ??
+    selectedId(selection);
   const next = useMemo(
     () => nextTodo(progress.items, currentId),
     [progress.items, currentId],
@@ -106,6 +110,9 @@ export function selectReviewItem(store: EditorStore, item: ReviewItem): void {
     case "image":
       store.selection.selectImage(item.id);
       break;
+    case "graphic":
+      store.selection.selectMany([], false, [], item.shapeIds ?? [item.id]);
+      break;
     case "formField":
     case "comment":
       store.selection.selectAnnotation(item.id);
@@ -116,6 +123,28 @@ export function selectReviewItem(store: EditorStore, item: ReviewItem): void {
     reviewCard.open
       ? scrollItemToCard(item)
       : revealOnPage(reviewItemElement(item), item.pageIndex),
+  );
+}
+
+/** The item the selection is: one text block or image, or every shape of one graphic. */
+function selectedItem(
+  items: readonly ReviewItem[],
+  selection: SelectionState,
+): ReviewItem | null {
+  const id = selectedId(selection);
+  if (id !== null) return items.find((i) => i.id === id) ?? null;
+  const { runIds, imageIds, shapeIds } = selection;
+  if (runIds.length > 0 || imageIds.length > 0 || shapeIds.length === 0) {
+    return null;
+  }
+  const chosen = new Set(shapeIds);
+  return (
+    items.find(
+      (i) =>
+        i.kind === "graphic" &&
+        i.shapeIds?.length === chosen.size &&
+        i.shapeIds.every((s) => chosen.has(s)),
+    ) ?? null
   );
 }
 

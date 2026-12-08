@@ -47,6 +47,7 @@ import {
   oneObjectPerMarkList,
   restoreObject,
   retagObject,
+  syncShapeTags,
   type ObjectRetag,
 } from "@editor/tools/pdfTextEditor/commands/retagObjects";
 
@@ -170,6 +171,7 @@ export class TagPageContentCommand implements Command {
       for (const step of done.reverse()) revertStep(doc, page, structure, step);
       throw new RolledBackError(err);
     }
+    syncShapeTags(doc, page);
     page.markDirty();
     page.markNeedsGenerate();
   }
@@ -184,6 +186,7 @@ export class TagPageContentCommand implements Command {
     for (const step of [...this.plan.steps].reverse()) {
       revertStep(doc, page, structure, step);
     }
+    syncShapeTags(doc, page);
     page.markDirty();
     page.markNeedsGenerate();
   }

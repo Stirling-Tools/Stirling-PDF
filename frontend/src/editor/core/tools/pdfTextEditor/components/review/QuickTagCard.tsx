@@ -103,10 +103,17 @@ export function QuickTagCard({ store, controller, review }: Props) {
   const advance = () => {
     const doc = store.document;
     if (!doc) return;
-    const { runIds, imageIds, annotationId } = store.selection.value;
-    const selected = new Set([...runIds, ...imageIds, annotationId]);
+    const { runIds, imageIds, shapeIds, annotationId } = store.selection.value;
+    const selected = new Set([
+      ...runIds,
+      ...imageIds,
+      ...shapeIds,
+      annotationId,
+    ]);
     const fresh = reviewItems(doc, store.getState().pages);
-    const last = [...fresh].reverse().find((i) => selected.has(i.id));
+    const last = [...fresh]
+      .reverse()
+      .find((i) => (i.shapeIds ?? [i.id]).some((id) => selected.has(id)));
     if (!last) return;
     const next = nextTodo(fresh, last.id);
     if (next) selectReviewItem(store, next);
@@ -141,6 +148,15 @@ export function QuickTagCard({ store, controller, review }: Props) {
     controller.onSetImageDecorative(!decorative);
     if (!decorative) afterTag();
   };
+  // Shapes read as one graphic, whether or not they are a figure the review lists.
+  const graphicA11y =
+    !item || item.kind === "graphic" ? controller.graphicAccessibility : null;
+  const toggleGraphicDecorative = () => {
+    if (!graphicA11y) return;
+    const decorative = graphicA11y.kind === "decorative";
+    controller.onSetGraphicDecorative(!decorative);
+    if (!decorative) afterTag();
+  };
   useTagKeys(
     tagKeyBinding({
       asksText,
@@ -149,6 +165,8 @@ export function QuickTagCard({ store, controller, review }: Props) {
       applyText,
       imageA11y,
       toggleImageDecorative,
+      graphicA11y,
+      toggleGraphicDecorative,
     }),
   );
 
@@ -181,6 +199,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
         multiText={multiText}
         hasItem={!!item}
         selectionCount={controller.selectionCount}
+        graphicShapeCount={graphicA11y ? controller.graphicShapeIds.length : 0}
       />
 
       {asksText && tag && (
@@ -253,11 +272,25 @@ export function QuickTagCard({ store, controller, review }: Props) {
       {imageA11y && (
         <ImageQuestion
           key={`image-${item?.id}`}
+          kind="image"
           accessibility={imageA11y}
           onSave={controller.onSetImageDescription}
           onSetType={controller.onSetImageType}
           onDone={afterTag}
           onDecorative={toggleImageDecorative}
+        />
+      )}
+
+      {graphicA11y && (
+        <ImageQuestion
+          // A pending draft belongs to the shapes it was typed for.
+          key={`graphic-${controller.graphicShapeIds.join(",")}`}
+          kind="graphic"
+          accessibility={graphicA11y}
+          onSave={controller.onSetGraphicDescription}
+          onSetType={controller.onSetGraphicType}
+          onDone={afterTag}
+          onDecorative={toggleGraphicDecorative}
         />
       )}
 
@@ -309,10 +342,13 @@ function SelectionSummary({
   multiText,
   hasItem,
   selectionCount,
+  graphicShapeCount,
 }: {
   multiText: boolean;
   hasItem: boolean;
   selectionCount: number;
+  /** Shapes selected as one graphic; 0 when the selection is not one. */
+  graphicShapeCount: number;
 }) {
   const { t } = useTranslation();
   if (multiText) {
@@ -328,12 +364,26 @@ function SelectionSummary({
       </header>
     );
   }
-  if (!hasItem) {
+  if (graphicShapeCount > 1) {
+    return (
+      <header className="review-card__head">
+        <span className="review-card__status">
+          {t("pdfTextEditor.review.card.shapesSelected", {
+            count: graphicShapeCount,
+            defaultValue_one: "{{count}} shape selected",
+            defaultValue_other:
+              "{{count}} shapes selected, read as one graphic",
+          })}
+        </span>
+      </header>
+    );
+  }
+  if (!hasItem && graphicShapeCount === 0) {
     return (
       <p className="review-card__hint">
         {t(
           "pdfTextEditor.review.card.pickHint",
-          "Click a block or an image on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once.",
+          "Click a block, an image or a shape on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once: shapes selected together are tagged as one graphic.",
         )}
       </p>
     );
@@ -545,13 +595,19 @@ const DESCRIPTION_SAVE_MS = 500;
  * Describes the image, saving as the user types; Enter saves and moves on. Keyed by
  * the image, so a pending save is flushed to the image it was typed for.
  */
+/**
+ * The type, description and decorative choices for an image, or for shapes
+ * read as one graphic, which take the same tags.
+ */
 function ImageQuestion({
+  kind,
   accessibility,
   onSave,
   onSetType,
   onDone,
   onDecorative,
 }: {
+  kind: "image" | "graphic";
   accessibility: NonNullable<Controller["imageAccessibility"]>;
   onSave: (text: string) => void;
   onSetType: (type: DescribableType) => void;
@@ -581,7 +637,9 @@ function ImageQuestion({
         </p>
       )}
       <p className="review-card__label">
-        {t("pdfTextEditor.review.card.imageType", "Image type")}
+        {kind === "image"
+          ? t("pdfTextEditor.review.card.imageType", "Image type")
+          : t("pdfTextEditor.review.card.graphicType", "Graphic type")}
       </p>
       {/* An image of an equation is a Formula, which screen readers announce as math. */}
       <div className="review-card__chips">
@@ -594,7 +652,7 @@ function ImageQuestion({
             aria-pressed={type === option}
             disabled={!describable}
             onClick={() => onSetType(option)}
-            data-testid={`pdf-editor-quick-tag-image-type-${option}`}
+            data-testid={`pdf-editor-quick-tag-${kind}-type-${option}`}
           >
             {typeName(t, option)}
           </button>
@@ -608,7 +666,14 @@ function ImageQuestion({
         maxRows={5}
         value={text}
         disabled={!describable}
-        placeholder={descriptionPlaceholder(t, type ?? "Figure")}
+        placeholder={
+          kind === "graphic" && type !== "Formula"
+            ? t(
+                "pdfTextEditor.review.card.graphicPlaceholder",
+                "Describe what the graphic shows",
+              )
+            : descriptionPlaceholder(t, type ?? "Figure")
+        }
         onChange={(e) => {
           setText(e.currentTarget.value);
           draft.schedule(e.currentTarget.value.trim());
@@ -622,8 +687,12 @@ function ImageQuestion({
           }
         }}
         data-autofocus
-        data-testid="pdf-editor-quick-tag-description"
-        data-fix-target="untagged image"
+        data-testid={
+          kind === "image"
+            ? "pdf-editor-quick-tag-description"
+            : "pdf-editor-quick-tag-graphic-description"
+        }
+        data-fix-target={kind === "image" ? "untagged image" : "untagged"}
       />
       <p className="review-card__label">
         {t("pdfTextEditor.review.card.ignored", "Ignored by screen readers")}
@@ -639,7 +708,11 @@ function ImageQuestion({
             draft.cancel();
             onDecorative();
           }}
-          data-testid="pdf-editor-quick-tag-decorative"
+          data-testid={
+            kind === "image"
+              ? "pdf-editor-quick-tag-decorative"
+              : "pdf-editor-quick-tag-graphic-decorative"
+          }
         >
           {artifactName(t, null)}
           <kbd>D</kbd>
@@ -857,6 +930,11 @@ function blockedMessage(
         "pdfTextEditor.inspector.accessibility.notFigure",
         "Tagged as part of the text",
       );
+    case "mixed":
+      return t(
+        "pdfTextEditor.inspector.accessibility.mixedGraphic",
+        "This file tags these shapes separately, so they can't share one description",
+      );
     case "encrypted":
       return t(
         "pdfTextEditor.inspector.accessibility.encrypted",
@@ -901,6 +979,8 @@ function tagKeyBinding({
   applyText,
   imageA11y,
   toggleImageDecorative,
+  graphicA11y,
+  toggleGraphicDecorative,
 }: {
   asksText: boolean;
   typed: boolean;
@@ -908,6 +988,8 @@ function tagKeyBinding({
   applyText: (choice: TextTagChoice) => void;
   imageA11y: Controller["imageAccessibility"] | null;
   toggleImageDecorative: () => void;
+  graphicA11y: Controller["graphicAccessibility"] | null;
+  toggleGraphicDecorative: () => void;
 }): TagKeyBinding | null {
   if (asksText) {
     return {
@@ -921,6 +1003,15 @@ function tagKeyBinding({
       choices: [],
       pick: null,
       decorative: canToggleDecorative(imageA11y) ? toggleImageDecorative : null,
+    };
+  }
+  if (graphicA11y) {
+    return {
+      choices: [],
+      pick: null,
+      decorative: canToggleDecorative(graphicA11y)
+        ? toggleGraphicDecorative
+        : null,
     };
   }
   return null;

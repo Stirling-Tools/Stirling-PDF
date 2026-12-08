@@ -59,16 +59,18 @@ function viewerScroller(): Element | null {
 /** Room left above an item scrolled to the top of the pages when the card's top is unknown. */
 const ITEM_TOP_GAP_PX = 12;
 
-/** The test id of the overlay that draws `item` on its page. */
-export function reviewItemTestId(item: ReviewItem): string {
+/** The test id of the overlay drawing `id`, the item's own or, for a graphic, one of its shapes. */
+export function reviewItemTestId(item: ReviewItem, id = item.id): string {
   switch (item.kind) {
     case "text":
-      return `pdf-editor-run-${item.id}`;
+      return `pdf-editor-run-${id}`;
     case "image":
-      return `pdf-editor-image-${item.id}`;
+      return `pdf-editor-image-${id}`;
+    case "graphic":
+      return `pdf-editor-shape-${id}`;
     case "formField":
     case "comment":
-      return `pdf-editor-annot-${item.id}`;
+      return `pdf-editor-annot-${id}`;
   }
 }
 
