@@ -215,3 +215,54 @@ test("custom tools use their server parameter mapping without invoking their pro
   ]);
   expect(mocks.local).not.toHaveBeenCalled();
 });
+
+const rotateRegistry = {
+  rotate: {
+    operationConfig: {
+      toolType: ToolType.singleFile,
+      endpoint: "/api/v1/general/rotate-pdf",
+      buildFormData: () => new FormData(),
+      defaultParameters: {},
+    },
+  },
+} as unknown as ToolRegistry;
+const rotateAutomation = {
+  id: "auto",
+  name: "Pipeline",
+  operations: [{ operation: "rotate", parameters: {} }],
+  createdAt: "",
+  updatedAt: "",
+};
+
+test("an upload that fails before any step starts is not pinned to a step", async () => {
+  mocks.submit.mockRejectedValue(new Error("Upload failed"));
+  const onStepError = vi.fn();
+  await expect(
+    executeAutomationSequence(
+      rotateAutomation,
+      [new File(["a"], "a.pdf", { type: "application/pdf" })],
+      rotateRegistry,
+      undefined,
+      undefined,
+      onStepError,
+    ),
+  ).rejects.toThrow("Upload failed");
+  expect(onStepError).not.toHaveBeenCalled();
+});
+
+test("a cancel before submitting never starts the server run", async () => {
+  const cancel = new AbortController();
+  cancel.abort();
+  await expect(
+    executeAutomationSequence(
+      rotateAutomation,
+      [new File(["a"], "a.pdf", { type: "application/pdf" })],
+      rotateRegistry,
+      undefined,
+      undefined,
+      undefined,
+      cancel.signal,
+    ),
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(mocks.submit).not.toHaveBeenCalled();
+});

@@ -7,6 +7,7 @@ import {
 import { BLACK, WHITE } from "@editor/tools/pdfTextEditor/model/Color";
 import {
   applyTagMarks,
+  markArtifact,
   type TagMark,
 } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import { uniformTags } from "@editor/tools/pdfTextEditor/model/TextTags";
@@ -47,6 +48,11 @@ export interface Canvas {
   searchableFontPtr: number;
 }
 
+/**
+ * Draws a picture of words in the scan's own ink. It is marked an artifact: the
+ * invisible text emitted beside it carries the words and their tags, and a
+ * figure tag would ask for a description of text.
+ */
 export function pasteImage(
   canvas: Canvas,
   img: DecodedImage,
@@ -64,6 +70,7 @@ export function pasteImage(
     rect.height,
   );
   if (!ptr) return 0;
+  markArtifact(doc.module, doc.docPtr, ptr);
   doc.module.FPDFPage_InsertObject(page.pagePtr, ptr);
   canvas.created.push(ptr);
   return ptr;
@@ -79,6 +86,17 @@ export interface Span {
   right: number;
 }
 
+/** Where a word's letters end in its box: OCR may box a word with its trailing space, and the letters take their share of it. */
+export function lettersRight(word: {
+  text: string;
+  x: number;
+  right: number;
+}): number {
+  const letters = word.text.trimEnd().length;
+  if (letters === 0 || letters === word.text.length) return word.right;
+  return word.x + ((word.right - word.x) * letters) / word.text.length;
+}
+
 export function invisibleText(
   canvas: Canvas,
   text: string,
@@ -88,6 +106,10 @@ export function invisibleText(
   font: SearchableFont,
 ): number[] {
   const m = canvas.doc.module;
+  const letterSpan = {
+    left: span.left,
+    right: lettersRight({ text, x: span.left, right: span.right }),
+  };
   const ptrs = emitTextLine({
     doc: canvas.doc,
     page: canvas.page,
@@ -100,9 +122,11 @@ export function invisibleText(
     fallbackFamily: font.family,
     renderMode: RENDER_MODE_INVISIBLE,
     tags: uniformTags(canvas.tagMarks),
+    // A word keeps its trailing space, as OCR wrote it: the gap alone is too narrow to read back as one.
+    oneObject: !/\s/.test(text.trimEnd()),
   });
   opaqueStroke(m, ptrs);
-  scaleToSpan(m, ptrs, () => span);
+  scaleToSpan(m, ptrs, () => letterSpan);
   return ptrs;
 }
 
