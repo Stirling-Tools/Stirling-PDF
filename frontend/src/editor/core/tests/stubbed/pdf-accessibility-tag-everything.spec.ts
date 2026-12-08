@@ -35,6 +35,12 @@ test("tags every page from the tool panel when the check can't reach the server"
   await expect(results).toContainText("The server didn't answer", {
     timeout: 30_000,
   });
+  // The tool opens the review on its own once the viewer shows the file. Its
+  // save bar lands under this button and its mount keeps the page busy, so a
+  // click that races it can hit the bar instead.
+  await expect(page.getByTestId("pdf-review-save")).toBeVisible({
+    timeout: 30_000,
+  });
   const tagEverything = page.getByTestId("a11y-tag-everything");
   await tagEverything.click();
 

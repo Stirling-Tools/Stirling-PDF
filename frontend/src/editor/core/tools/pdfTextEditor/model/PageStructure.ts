@@ -1,5 +1,7 @@
 import type { Furniture } from "@editor/tools/pdfTextEditor/model/artifactKind";
+import type { CommentAnnotation } from "@editor/tools/pdfTextEditor/model/CommentAnnotation";
 import type { LinkAnnotation } from "@editor/tools/pdfTextEditor/model/LinkAnnotation";
+import { PageComments } from "@editor/tools/pdfTextEditor/model/PageComments";
 import {
   PageFormFields,
   type FieldTooltips,
@@ -323,9 +325,14 @@ export interface ElementLanguageEdit {
 export interface PageAnnotations {
   links: readonly LinkAnnotation[];
   widgets: readonly WidgetAnnotation[];
+  comments: readonly CommentAnnotation[];
 }
 
-const NO_ANNOTATIONS: PageAnnotations = { links: [], widgets: [] };
+const NO_ANNOTATIONS: PageAnnotations = {
+  links: [],
+  widgets: [],
+  comments: [],
+};
 
 /** A change to one of the page's link annotations, for the save (see AnnotationEdit). */
 export interface LinkEdit {
@@ -387,6 +394,7 @@ export class PageStructure {
   /** Why the save cannot write descriptions for this page, or null when it can. */
   readonly readOnly: ReadOnlyReason | null;
   readonly formFields: PageFormFields;
+  readonly comments: PageComments;
   /**
    * The length of the page's ParentTree array, so the first MCID it has no
    * slot for; null when the page has no array to add an element to.
@@ -406,6 +414,7 @@ export class PageStructure {
     fieldTooltips?: FieldTooltips,
     describedAs: DescriptionLookup = () => undefined,
     inUntaggedTable: (key: string) => boolean = () => false,
+    tagsPopups?: () => boolean,
   ) {
     this.elements = elements;
     this.readOnly = readOnly;
@@ -420,6 +429,11 @@ export class PageStructure {
       annotations.widgets,
       readOnly,
       fieldTooltips,
+    );
+    this.comments = new PageComments(
+      annotations.comments,
+      readOnly,
+      tagsPopups,
     );
     this.fileElements = new Set(elements);
     for (const el of elements) {
