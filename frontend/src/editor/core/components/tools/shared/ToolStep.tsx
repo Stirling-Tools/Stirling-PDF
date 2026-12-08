@@ -1,8 +1,7 @@
 import React, { createContext, useContext, useMemo } from "react";
 import { Text, Stack, Flex, Divider } from "@mantine/core";
 import { Icon } from "@editor/ui/Icon";
-import "@editor/ui/InfoTooltip.css";
-import { Tooltip } from "@editor/components/shared/Tooltip";
+import { InfoTooltip } from "@editor/ui/InfoTooltip";
 import type { SidebarTooltipContent } from "@editor/types/tips";
 import {
   createFilesToolStep,
@@ -47,28 +46,28 @@ const renderTooltipTitle = (
 ) => {
   if (tooltip && (!isCollapsed || alwaysShowTooltip)) {
     return (
-      <Tooltip
-        content={tooltip.content}
-        tips={tooltip.tips}
-        header={tooltip.header}
-        sidebarTooltip={true}
-        pinOnClick={true}
+      <Flex
+        align="center"
+        gap="xs"
+        onClick={(event) => event.stopPropagation()}
       >
-        <Flex align="center" gap={6} onClick={(e) => e.stopPropagation()}>
-          <Text fw={500} size="sm">
-            {title}
-          </Text>
-          {/* Same glyph and tone as the field-level ToolInfoTooltip, so a step's (i) and a field's (i) read as one affordance. */}
-          <span className="sui-info">
-            <Icon name="info" size={14} strokeWidth={2} />
-          </span>
-        </Flex>
-      </Tooltip>
+        <Text fw={400} size="sm">
+          {title}
+        </Text>
+        <InfoTooltip
+          title={tooltip.header?.title ?? title}
+          tips={tooltip.tips}
+          content={tooltip.content}
+          position="right"
+          width={400}
+          iconSize={16}
+        />
+      </Flex>
     );
   }
 
   return (
-    <Text fw={500} size="sm">
+    <Text fw={400} size="sm">
       {title}
     </Text>
   );
