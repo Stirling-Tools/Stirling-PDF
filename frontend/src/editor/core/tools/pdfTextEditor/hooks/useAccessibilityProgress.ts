@@ -21,7 +21,7 @@ import {
 } from "@editor/tools/pdfTextEditor/util/reviewCardScroll";
 
 export interface ReviewProgress extends AccessibilityProgress {
-  /** The selected item, when exactly one text block or image is selected. */
+  /** The selected item, when exactly one text block, image, form field or comment is selected. */
   current: ReviewItem | null;
   /** The next item still to do after the selection, or null when none is left. */
   next: ReviewItem | null;
@@ -57,9 +57,10 @@ export function useAccessibilityProgress(
     return readAllPagesInBackground(store);
   }, [state.hasDocument, store]);
 
+  // A comment's tagging depends on the PDF/UA claim, which changes no page.
   const progress = useMemo(
     () => (doc ? accessibilityProgress(doc, state.pages) : EMPTY),
-    [doc, state.pages],
+    [doc, state.pages, state.conformanceClaim],
   );
 
   const current = useMemo(
@@ -98,9 +99,21 @@ export function useAccessibilityProgress(
 /** Selects `item` and brings it on screen: level with the review card while it is open, else centred. */
 export function selectReviewItem(store: EditorStore, item: ReviewItem): void {
   if (reviewCard.open) holdCardWhileStepping();
-  if (item.kind === "text") store.selection.selectOne(item.id);
-  else if (item.kind === "image") store.selection.selectImage(item.id);
-  else store.selection.selectMany([], false, [], item.shapeIds ?? [item.id]);
+  switch (item.kind) {
+    case "text":
+      store.selection.selectOne(item.id);
+      break;
+    case "image":
+      store.selection.selectImage(item.id);
+      break;
+    case "graphic":
+      store.selection.selectMany([], false, [], item.shapeIds ?? [item.id]);
+      break;
+    case "formField":
+    case "comment":
+      store.selection.selectAnnotation(item.id);
+      break;
+  }
   // The page may mount only after the reveal scrolls it near the screen.
   window.requestAnimationFrame(() =>
     reviewCard.open
@@ -132,6 +145,7 @@ function selectedItem(
 }
 
 function selectedId(selection: SelectionState): string | null {
+  if (selection.annotationId !== null) return selection.annotationId;
   const count = selection.runIds.length + selection.imageIds.length;
   if (count !== 1) return null;
   return selection.runIds[0] ?? selection.imageIds[0] ?? null;

@@ -39,11 +39,12 @@ export function precedingTaggedMcid(
 }
 
 /**
- * The MCID of the tagged content read last before a form field drawn in
- * `rect`, as precedingTaggedMcid reads it. The field's line is its middle,
- * since its box is taller than the text beside it.
+ * The MCID of the tagged content read last before an annotation drawn in
+ * `rect`, as precedingTaggedMcid reads it. The annotation's line is its
+ * middle: a form field's box is taller than the text beside it, and a
+ * highlight's covers the text it marks.
  */
-export function taggedMcidBeforeField(
+export function taggedMcidBeforeAnnotation(
   page: Page,
   rect: PageRect,
 ): number | null {

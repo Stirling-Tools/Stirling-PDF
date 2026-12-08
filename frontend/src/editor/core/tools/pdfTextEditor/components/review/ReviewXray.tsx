@@ -6,6 +6,8 @@ import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import type { ReviewItem } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
 import { textTag } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 import { imageAccessibility } from "@editor/tools/pdfTextEditor/util/imageAccessibility";
+import { annotationAccessibility } from "@editor/tools/pdfTextEditor/util/annotationAccessibility";
+import { graphicAccessibility } from "@editor/tools/pdfTextEditor/util/graphicAccessibility";
 import { cssString } from "@editor/tools/pdfTextEditor/util/cssString";
 import { reviewItemTestId } from "@editor/tools/pdfTextEditor/util/reviewCardScroll";
 import {
@@ -66,33 +68,93 @@ function badgeText(
   item: ReviewItem,
 ): string {
   const page = pages[item.pageIndex];
-  if (item.kind === "text") {
-    const run = page?.runs.find((r) => r.id === item.id);
-    if (!run) return "";
-    const tag = textTag(doc, run);
-    if (tag.kind === "tagged") {
-      const type = tag.block.type;
-      if (type === "P" || /^H[1-6]$/.test(type ?? "")) return type ?? "";
-      return type ? typeName(t, type) : tag.block.role;
-    }
-    if (tag.kind === "artifact") return artifactName(t, tag.furniture);
-    return t("pdfTextEditor.review.badge.untagged", "Needs a tag");
+  if (!page) return "";
+  switch (item.kind) {
+    case "text":
+      return textBadge(t, doc, page, item.id);
+    case "image":
+      return imageBadge(t, doc, page, item);
+    case "graphic":
+      return graphicBadge(t, doc, page, item);
+    case "formField":
+    case "comment":
+      return annotationBadge(t, doc, page, item.id);
   }
-  if (item.kind === "graphic") {
-    if (item.graphicTag === "decorative") return artifactName(t, null);
-    if (item.graphicTag === "untagged")
-      return t("pdfTextEditor.review.badge.untagged", "Needs a tag");
-    return descriptionBadge(t, item);
+}
+
+function textBadge(
+  t: TFunction,
+  doc: EditorDocument,
+  page: PageSnapshot,
+  id: string,
+): string {
+  const run = page.runs.find((r) => r.id === id);
+  if (!run) return "";
+  const tag = textTag(doc, run);
+  if (tag.kind === "tagged") {
+    const type = tag.block.type;
+    if (type === "P" || /^H[1-6]$/.test(type ?? "")) return type ?? "";
+    return type ? typeName(t, type) : tag.block.role;
   }
-  const image = page?.images.find((i) => i.id === item.id);
+  if (tag.kind === "artifact") return artifactName(t, tag.furniture);
+  return untaggedBadge(t);
+}
+
+function imageBadge(
+  t: TFunction,
+  doc: EditorDocument,
+  page: PageSnapshot,
+  item: ReviewItem,
+): string {
+  const image = page.images.find((i) => i.id === item.id);
   if (!image) return "";
   const accessibility = imageAccessibility(doc, image);
   if (accessibility.kind === "decorative") return artifactName(t, null);
-  return descriptionBadge(t, item);
+  if (item.status === "todo" || accessibility.kind !== "describable") {
+    return undescribedBadge(t);
+  }
+  return typeName(t, accessibility.type ?? "Figure");
 }
 
-function descriptionBadge(t: TFunction, item: ReviewItem): string {
-  return item.status === "done"
-    ? t("pdfTextEditor.review.badge.described", "Described")
-    : t("pdfTextEditor.review.badge.noDescription", "Needs a description");
+function graphicBadge(
+  t: TFunction,
+  doc: EditorDocument,
+  page: PageSnapshot,
+  item: ReviewItem,
+): string {
+  if (item.graphicTag === "decorative") return artifactName(t, null);
+  if (item.graphicTag === "untagged") return untaggedBadge(t);
+  const ids = new Set(item.shapeIds ?? [item.id]);
+  const accessibility = graphicAccessibility(
+    doc,
+    page.shapes.filter((s) => ids.has(s.id)),
+  );
+  if (item.status === "todo" || accessibility?.kind !== "describable") {
+    return undescribedBadge(t);
+  }
+  return typeName(t, accessibility.type ?? "Figure");
+}
+
+function annotationBadge(
+  t: TFunction,
+  doc: EditorDocument,
+  page: PageSnapshot,
+  id: string,
+): string {
+  const box = page.annotations?.find((a) => a.id === id);
+  if (!box) return "";
+  const accessibility = annotationAccessibility(doc, page.pageIndex, box);
+  if (accessibility.kind === "blocked") return "";
+  if (!accessibility.tagged) return untaggedBadge(t);
+  return accessibility.description?.trim()
+    ? typeName(t, accessibility.holder)
+    : undescribedBadge(t);
+}
+
+function untaggedBadge(t: TFunction): string {
+  return t("pdfTextEditor.review.badge.untagged", "Needs a tag");
+}
+
+function undescribedBadge(t: TFunction): string {
+  return t("pdfTextEditor.review.badge.noDescription", "Needs a description");
 }
