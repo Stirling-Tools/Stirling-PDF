@@ -92,7 +92,7 @@ export function QuickNavRailHost() {
   const reader: QuickNavEntry = {
     id: "reader",
     label: t("quickNav.reader", "Reader"),
-    icon: <Icon name="book-open" size={SIZE} />,
+    icon: <Icon name="book-open-text" size={SIZE} />,
     // Current means the surface you are on, not a switch left on: reader mode set
     // from the processor does not count until you are in the editor.
     current: inEditor && Boolean(host?.readerMode),
@@ -129,19 +129,21 @@ export function QuickNavRailHost() {
     },
   };
 
+  // Without a connected server (desktop's local mode) signing in is the way in, not an admin.
+  const signInForProcessor = host?.isAnonymous || !connectedServer;
+  const noProcessorAccess =
+    HAS_PORTAL && !inPortal && !host?.portalAccess && !signInForProcessor;
   const processor: QuickNavEntry = {
     id: "processor",
     label: t("quickNav.processor", "Processor"),
     icon: <Icon name="cpu" size={SIZE} />,
     current: inPortal,
-    disabled:
-      HAS_PORTAL && !inPortal && !host?.portalAccess && !host?.isAnonymous,
-    reason:
-      HAS_PORTAL && !inPortal && !host?.portalAccess && !host?.isAnonymous
-        ? t("quickNav.noProcessorAccess", "Ask an admin for processor access")
-        : undefined,
+    disabled: noProcessorAccess,
+    reason: noProcessorAccess
+      ? t("quickNav.noProcessorAccess", "Ask an admin for processor access")
+      : undefined,
     onClick: () => {
-      if (host?.isAnonymous) {
+      if (signInForProcessor) {
         requestProcessorSignup();
         return;
       }
