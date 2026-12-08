@@ -160,6 +160,23 @@ export function accessibilityProgress(
  * The first item still to do after `currentId`, wrapping round (from the start when
  * it is null or absent). Null once every item is done.
  */
+/**
+ * The graphic holding any of `shapeIds`, so Next and Previous step on from a
+ * graphic picked by only some of its shapes.
+ */
+export function graphicHolding(
+  items: readonly ReviewItem[],
+  shapeIds: readonly string[],
+): ReviewItem | null {
+  if (shapeIds.length === 0) return null;
+  const chosen = new Set(shapeIds);
+  return (
+    items.find(
+      (i) => i.kind === "graphic" && i.shapeIds?.some((s) => chosen.has(s)),
+    ) ?? null
+  );
+}
+
 export function nextTodo(
   items: readonly ReviewItem[],
   currentId: string | null,

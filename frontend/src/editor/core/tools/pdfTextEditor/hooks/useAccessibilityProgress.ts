@@ -7,6 +7,7 @@ import type {
 import type { SelectionState } from "@editor/tools/pdfTextEditor/types";
 import {
   accessibilityProgress,
+  graphicHolding,
   nextTodo,
   previousTodo,
   type AccessibilityProgress,
@@ -67,7 +68,10 @@ export function useAccessibilityProgress(
     () => selectedItem(progress.items, selection),
     [progress.items, selection],
   );
-  const currentId = current?.id ?? selectedId(selection);
+  const currentId =
+    current?.id ??
+    graphicHolding(progress.items, selection.shapeIds)?.id ??
+    selectedId(selection);
   const next = useMemo(
     () => nextTodo(progress.items, currentId),
     [progress.items, currentId],

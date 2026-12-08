@@ -25,7 +25,12 @@ import {
   HistoryStack,
   HistoryStepError,
 } from "@editor/tools/pdfTextEditor/store/HistoryStack";
-import { reviewItems } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
+import {
+  graphicHolding,
+  nextTodo,
+  previousTodo,
+  reviewItems,
+} from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import {
   graphicAccessibility,
@@ -450,6 +455,23 @@ describe("reviewing graphics", () => {
       ]),
     );
     expect(items).toHaveLength(4);
+  });
+});
+
+describe("stepping from part of a graphic", () => {
+  test("steps on from the graphic one of its shapes belongs to", async () => {
+    const doc = await open(chartPdf());
+    const page = readShapes(doc);
+    const { left, right } = chartShapes(page);
+    const items = reviewItems(doc, [pageSnapshot(page)]);
+    const todos = items.filter((i) => i.status === "todo");
+    const at = todos.findIndex((i) => i.id === left.id);
+    expect(at).toBeGreaterThan(0);
+
+    const anchor = graphicHolding(items, [right.id]);
+    expect(anchor?.id).toBe(left.id);
+    expect(nextTodo(items, anchor!.id)).toBe(todos[(at + 1) % todos.length]);
+    expect(previousTodo(items, anchor!.id)).toBe(todos[at - 1]);
   });
 });
 

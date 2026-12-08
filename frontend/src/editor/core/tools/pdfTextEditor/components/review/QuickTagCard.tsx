@@ -692,7 +692,7 @@ function ImageQuestion({
             ? "pdf-editor-quick-tag-description"
             : "pdf-editor-quick-tag-graphic-description"
         }
-        data-fix-target={kind === "image" ? "untagged image" : undefined}
+        data-fix-target={kind === "image" ? "untagged image" : "untagged"}
       />
       <p className="review-card__label">
         {t("pdfTextEditor.review.card.ignored", "Ignored by screen readers")}
