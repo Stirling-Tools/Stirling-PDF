@@ -357,6 +357,32 @@ test.describe("Viewer side panels", () => {
     });
   });
 
+  test("Bookmarks panel links to the Bookmark Editor", async ({ page }) => {
+    await openInViewer(page, NAVIGATION_PDF);
+    await toggleViewerPanel(page, "Bookmarks");
+    await page
+      .getByRole("button", {
+        name: "Need to reorder or nest? Open the Bookmark Editor",
+      })
+      .click();
+    await expect(page).toHaveURL(/\/edit-table-of-contents$/);
+  });
+
+  test("Bookmarks panel in Reader lists the outline but offers no editor", async ({
+    page,
+  }) => {
+    await openInViewer(page, NAVIGATION_PDF);
+    await page.getByRole("button", { name: "Reader", exact: true }).click();
+    await page.getByRole("button", { name: "Bookmarks", exact: true }).click();
+    await expect(bookmarkTitles(page)).toHaveCount(5);
+
+    await page.getByRole("button", { name: /Section 2\.1/ }).click();
+    await expectCurrentPage(page, 6);
+    await expect(
+      page.getByRole("button", { name: /Open the Bookmark Editor/ }),
+    ).toHaveCount(0);
+  });
+
   test("Bookmarks panel opens a web-link bookmark from the keyboard", async ({
     page,
     context,
@@ -478,6 +504,28 @@ test.describe("Viewer side panels", () => {
       await expect(fileRows(page, "cover-letter.pdf")).toHaveCount(1, {
         timeout: 15_000,
       });
+    });
+
+    test("a portfolio counts and searches its files, and adds one through its tool", async ({
+      page,
+    }) => {
+      await openInViewer(page, PORTFOLIO_PDF);
+      await expect(page.getByText("2 files in this portfolio")).toBeVisible({
+        timeout: 15_000,
+      });
+
+      const search = page.getByPlaceholder("Search files");
+      await search.fill("zip");
+      await expect(attachmentNames(page)).toHaveText(["archive.zip"]);
+      await search.fill("spreadsheet");
+      await expect(
+        page.getByText("No attachments match your search"),
+      ).toBeVisible();
+      await search.fill("");
+      await expect(attachmentNames(page)).toHaveCount(2);
+
+      await page.getByRole("button", { name: "Add file", exact: true }).click();
+      await expect(page).toHaveURL(/\/add-attachments$/);
     });
   });
 
@@ -630,6 +678,9 @@ test.describe("Viewer side panels", () => {
       await openLockedInViewer(page, LOCKED_LAYERS_PDF, LOCKED_LAYERS_PASSWORD);
       await expectColour(page, viewerPage(page, 0), RED, RED_BOX);
 
+      await expect(page.getByTestId("viewer-toggle-layers")).toBeVisible({
+        timeout: 15_000,
+      });
       await toggleViewerPanel(page, "Layers");
       await expect(layerCheckbox(page, "Red box")).toBeChecked();
       await expect(layerCheckbox(page, "Red box")).toBeDisabled();

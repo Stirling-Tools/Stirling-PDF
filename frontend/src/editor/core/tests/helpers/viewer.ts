@@ -46,10 +46,7 @@ export const NESTED_LAYERS_PDF = path.join(
 );
 
 /** LAYERS_PDF behind LOCKED_LAYERS_PASSWORD: generate-viewer-navigation-sample.mjs. */
-export const LOCKED_LAYERS_PDF = path.join(
-  FIXTURES,
-  "layers-locked-sample.pdf",
-);
+export const LOCKED_LAYERS_PDF = path.join(FIXTURES, "encrypted-layers.pdf");
 export const LOCKED_LAYERS_PASSWORD = "layers-test";
 
 /** A portfolio of a one-page PDF and a zip: generate-viewer-navigation-sample.mjs. */

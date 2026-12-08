@@ -15,7 +15,7 @@
 // `layers-nested-sample.pdf`: a red, a green and a blue box. Red and blue sit
 // in a "Shapes" group; green is a layer of its own, hidden by default.
 //
-// `layers-locked-sample.pdf`: `layers-sample.pdf` behind the password
+// `encrypted-layers.pdf`: `layers-sample.pdf` behind the password
 // `layers-test`, which the viewer opens read-only.
 //
 // `viewer-portfolio-sample.pdf`: a portfolio (a /Collection) holding a
@@ -273,8 +273,8 @@ async function lockedLayersSample() {
   );
   doc.encrypt({ userPassword: "layers-test", ownerPassword: "layers-owner" });
   const bytes = await doc.save();
-  writeFileSync(join(__dirname, "layers-locked-sample.pdf"), bytes);
-  console.log(`wrote layers-locked-sample.pdf (${bytes.length} B)`);
+  writeFileSync(join(__dirname, "encrypted-layers.pdf"), bytes);
+  console.log(`wrote encrypted-layers.pdf (${bytes.length} B)`);
 }
 
 async function portfolioSample() {

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { PdfAttachmentObject } from "@embedpdf/models";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { AttachmentSidebar } from "@editor/components/viewer/AttachmentSidebar";
 import { ViewerStoryProviders } from "@editor/components/viewer/viewerStoryProviders";
 
@@ -22,6 +23,9 @@ const attachments: PdfAttachmentObject[] = [
   },
 ];
 
+const getAttachments = fn(async () => attachments);
+const downloadAttachment = fn();
+
 const meta = {
   title: "Viewer/AttachmentSidebar",
   component: AttachmentSidebar,
@@ -35,13 +39,42 @@ type Story = StoryObj<typeof meta>;
 export const WithAttachments: Story = {
   decorators: [
     (Story) => (
-      <ViewerStoryProviders doc={{ attachments }}>
+      <ViewerStoryProviders
+        doc={{
+          attachments,
+          api: { attachment: { getAttachments, downloadAttachment } },
+        }}
+      >
         <div style={{ height: "40rem" }}>
           <Story />
         </div>
       </ViewerStoryProviders>
     ),
   ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText("survey-data.csv"),
+    ).toBeInTheDocument();
+    await expect(getAttachments).toHaveBeenCalled();
+    await expect(canvas.getByText("18 KB")).toBeInTheDocument();
+    await expect(canvas.getByText("402.4 KB")).toBeInTheDocument();
+
+    const downloads = canvas.getAllByRole("button", {
+      name: "Download attachment",
+    });
+    await userEvent.click(downloads[1]);
+    await expect(downloadAttachment).toHaveBeenLastCalledWith(attachments[1]);
+    await userEvent.click(canvas.getByText("survey-data.csv"));
+    await expect(downloadAttachment).toHaveBeenLastCalledWith(attachments[0]);
+
+    await userEvent.type(
+      canvas.getByPlaceholderText("Search attachments"),
+      "png",
+    );
+    await expect(canvas.getByText("elevation.png")).toBeInTheDocument();
+    await expect(canvas.queryByText("survey-data.csv")).not.toBeInTheDocument();
+  },
 };
 
 export const Empty: Story = {
@@ -54,4 +87,9 @@ export const Empty: Story = {
       </ViewerStoryProviders>
     ),
   ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText("No attachments in this document"),
+    ).toBeVisible();
+  },
 };
