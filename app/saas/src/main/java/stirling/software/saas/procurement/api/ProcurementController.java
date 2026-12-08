@@ -343,6 +343,7 @@ public class ProcurementController {
     @POST
     @Path("/trial/start")
     @RolesAllowed({"**"})
+    @stirling.software.common.web.OptionalBody
     public ResponseEntity<SnapshotResponse> startTrial(StartTrialRequest request) {
         Authentication auth = stirling.software.common.security.SecurityContextHolder.currentAuthentication();
         Long teamId = requireLeader(auth);

@@ -70,6 +70,7 @@ public class AccountLinkController {
      */
     @POST
     @Path("/connect/start")
+    @stirling.software.common.web.OptionalBody
     public ResponseEntity<?> connectStart(
             ConnectStartRequest req, @Context HttpServletRequest http) {
         try {
@@ -90,6 +91,7 @@ public class AccountLinkController {
     /** Re-establishes the admin's SaaS session for a server that is already linked. */
     @POST
     @Path("/connect/reauth")
+    @stirling.software.common.web.OptionalBody
     public ResponseEntity<?> connectReauth(
             ConnectStartRequest req, @Context HttpServletRequest http) {
         try {
@@ -108,6 +110,7 @@ public class AccountLinkController {
     /** Finishes the link, then reports seats after the credential transaction has committed. */
     @POST
     @Path("/connect/complete")
+    @stirling.software.common.web.OptionalBody
     public ResponseEntity<ConnectService.ConnectStatus> connectComplete(
             ConnectCompleteRequest req) {
         ConnectService.ConnectStatus result =

@@ -87,6 +87,7 @@ public class ConnectController {
     /** Opens a handshake. */
     @POST
     @Path("/request")
+    @stirling.software.common.web.OptionalBody
     public ResponseEntity<?> request(CreateBody body,
             @Context HttpServletRequest http) {
         if (body == null) {
@@ -256,6 +257,7 @@ public class ConnectController {
     /** Collects the device credential. */
     @POST
     @Path("/claim")
+    @stirling.software.common.web.OptionalBody
     public ResponseEntity<?> claim(ClaimBody body) {
         if (body == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "BAD_REQUEST"));

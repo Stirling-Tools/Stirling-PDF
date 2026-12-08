@@ -84,6 +84,7 @@ public class FileRunEventController {
                             + " action is one the client runs rather than the server, so neither an"
                             + " action that makes no sense for a given failure nor one the server"
                             + " cannot perform can be applied.")
+    @stirling.software.common.web.OptionalBody
     public FileRunEventView act(
             @RestPath String eventId, @RestPath String actionId, ActionRequest request) {
         // No role gate: the service decides, which lets someone close their own failure while
@@ -138,6 +139,7 @@ public class FileRunEventController {
                     "Deleting the document leaves nothing to act on, so its incidents drop out of"
                             + " the queue while the rows stay for audit. Applies only to the"
                             + " caller's own editor rows, however senior they are.")
+    @stirling.software.common.web.OptionalBody
     public ResponseEntity<Void> filesRemoved(RemovedFiles request) {
         service.forgetFiles(request == null ? List.of() : request.safeFileIds());
         // No body: the editor is telling the server, not asking it anything.

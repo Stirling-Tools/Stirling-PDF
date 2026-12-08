@@ -142,6 +142,7 @@ public class McpOAuthController {
     @POST
     @Path("/authorizations")
     @Produces(MediaType.APPLICATION_JSON_VALUE)
+    @stirling.software.common.web.OptionalBody
     public ResponseEntity<Map<String, Object>> createAuthorization(Map<String, Object> body) {
         Authentication authentication =
                 stirling.software.common.security.SecurityContextHolder.currentAuthentication();
@@ -203,6 +204,7 @@ public class McpOAuthController {
     @POST
     @Path("/authorizations/{id}/consent")
     @Produces(MediaType.APPLICATION_JSON_VALUE)
+    @stirling.software.common.web.OptionalBody
     public ResponseEntity<Map<String, Object>> consent(
             @RestPath String id, Map<String, Object> body) {
         Authentication authentication =

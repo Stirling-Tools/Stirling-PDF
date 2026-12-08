@@ -51,6 +51,7 @@ public class AutomationMeterController {
                     "Records billing + audit for an automation performed in the browser (the"
                             + " Automate tool or the local classification pass). Does no processing"
                             + " itself. Dispatched by the frontend, not for direct use.")
+    @stirling.software.common.web.OptionalBody
     public ResponseEntity<Void> meterAutomationRun(
             AutomationMeterRequest body, @Context HttpServletRequest request) {
         List<FileSize> inputs = sanitizeInputs(body);

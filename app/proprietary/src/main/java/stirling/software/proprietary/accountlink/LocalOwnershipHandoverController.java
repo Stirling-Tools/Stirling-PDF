@@ -43,6 +43,7 @@ public class LocalOwnershipHandoverController {
 
     @POST
     @Path("/{targetId}")
+    @stirling.software.common.web.OptionalBody
     public Status prepare(
             @RestPath Long targetId,
             @jakarta.validation.Valid OwnershipHandoverService.Selection selection) {

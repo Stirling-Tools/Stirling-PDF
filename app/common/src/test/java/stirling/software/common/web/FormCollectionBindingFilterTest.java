@@ -3,12 +3,14 @@ package stirling.software.common.web;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.jboss.resteasy.reactive.RestForm;
@@ -22,6 +24,8 @@ import org.junit.jupiter.api.io.TempDir;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;
+
+import stirling.software.common.web.error.MethodArgumentNotValidException;
 
 class FormCollectionBindingFilterTest {
 
@@ -161,6 +165,133 @@ class FormCollectionBindingFilterTest {
         assertEquals(List.of("x"), texts(form, "overlayMode[0]"));
         assertEquals(List.of("y"), texts(form, "unknown[0]"));
         assertNull(form.get("overlayMode"));
+    }
+
+    static class Typed {
+        @RestForm FileUpload fileInput;
+        @RestForm List<FileUpload> attachments;
+        @RestForm int pages;
+        @RestForm Integer angle = 90;
+        @RestForm Boolean deleteAll;
+        @RestForm double scale;
+    }
+
+    static class TypedResource {
+        public void handle(@BeanParam Typed request) {}
+    }
+
+    private static FormCollectionFields typed() throws Exception {
+        return FormCollectionFields.scan(TypedResource.class.getMethod("handle", Typed.class));
+    }
+
+    private static List<String> errors(FormData form) throws Exception {
+        MethodArgumentNotValidException e =
+                assertThrows(
+                        MethodArgumentNotValidException.class,
+                        () -> FormCollectionBindingFilter.apply(form, typed()));
+        return e.getBindingResult().getFieldErrors().stream()
+                .map(MethodArgumentNotValidException.FieldError::getDefaultMessage)
+                .toList();
+    }
+
+    @Test
+    void scanRecordsScalarAndFileFields() throws Exception {
+        FormCollectionFields fields = typed();
+        assertEquals(
+                Map.of(
+                        "pages", int.class,
+                        "angle", Integer.class,
+                        "deleteAll", Boolean.class,
+                        "scale", double.class),
+                fields.scalars());
+        assertEquals(Set.of("fileInput", "attachments"), fields.files().keySet());
+    }
+
+    @Test
+    void numbersAndBooleansAreReadTheSpringWay() throws Exception {
+        FormData form = new FormData(100);
+        form.add("pages", " 1 6 ");
+        form.add("angle", "0x5A");
+        form.add("deleteAll", " ON ");
+        form.add("scale", " 1.5");
+        FormCollectionBindingFilter.apply(form, typed());
+
+        assertEquals(List.of("16"), texts(form, "pages"));
+        assertEquals(List.of("90"), texts(form, "angle"));
+        assertEquals(List.of("true"), texts(form, "deleteAll"));
+        assertEquals(List.of("1.5"), texts(form, "scale"));
+    }
+
+    @Test
+    void blankWrapperIsLeftUnboundAndBlankPrimitiveFails() throws Exception {
+        FormData ok = new FormData(100);
+        ok.add("angle", "  ");
+        ok.add("deleteAll", "");
+        FormCollectionBindingFilter.apply(ok, typed());
+        assertNull(ok.getFirst("angle"));
+        assertNull(ok.getFirst("deleteAll"));
+
+        FormData bad = new FormData(100);
+        bad.add("pages", "");
+        assertEquals(
+                List.of(
+                        "Failed to convert property value of type 'java.lang.String' to required"
+                                + " type 'int' for property 'pages'; For input string: \"\""),
+                errors(bad));
+    }
+
+    @Test
+    void invalidScalarsReportSpringMessages() throws Exception {
+        FormData form = new FormData(100);
+        form.add("deleteAll", "zzz");
+        form.add("pages", "4.0");
+        assertEquals(
+                List.of(
+                        "Failed to convert property value of type 'java.lang.String' to required"
+                                + " type 'java.lang.Boolean' for property 'deleteAll'; Invalid"
+                                + " boolean value [zzz]",
+                        "Failed to convert property value of type 'java.lang.String' to required"
+                                + " type 'int' for property 'pages'; For input string: \"4.0\""),
+                errors(form));
+    }
+
+    @Test
+    void fileFieldWithOnlyTextIsABindingError(@TempDir Path dir) throws Exception {
+        FormData form = new FormData(100);
+        form.add("fileInput", "abc");
+        form.add("attachments", Files.writeString(dir.resolve("a"), "a"), null, headers());
+        assertEquals(
+                List.of(
+                        "Failed to convert property value of type 'java.lang.String' to required"
+                                + " type 'org.springframework.web.multipart.MultipartFile[]' for"
+                                + " property 'attachments'; Cannot convert value of type"
+                                + " 'java.lang.String' to required type"
+                                + " 'org.springframework.web.multipart.MultipartFile' for property"
+                                + " 'attachments[0]': no matching editors or conversion strategy"
+                                + " found",
+                        "Failed to convert property value of type 'java.lang.String' to required"
+                                + " type 'org.springframework.web.multipart.MultipartFile' for"
+                                + " property 'fileInput'; Cannot convert value of type"
+                                + " 'java.lang.String' to required type"
+                                + " 'org.springframework.web.multipart.MultipartFile' for property"
+                                + " 'fileInput': no matching editors or conversion strategy found"),
+                errors(form));
+    }
+
+    @Test
+    void textBesideARealFileIsDropped(@TempDir Path dir) throws Exception {
+        FormData form = new FormData(100);
+        form.add("attachments", Files.writeString(dir.resolve("a"), "a"), "a.pdf", headers());
+        form.add("attachments", "stray");
+        FormCollectionBindingFilter.apply(form, typed());
+
+        assertEquals(
+                List.of("a.pdf"),
+                form.get("attachments").stream().map(FormValue::getFileName).toList());
+    }
+
+    private static CaseInsensitiveMap<String> headers() {
+        return new CaseInsensitiveMap<>();
     }
 
     @Test
