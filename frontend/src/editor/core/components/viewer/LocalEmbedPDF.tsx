@@ -124,7 +124,10 @@ import {
   canPrintPdf,
   pdfEditingLocked,
 } from "@editor/services/pdfPermissions";
-import { signedPdfEditsBlocked } from "@editor/services/pdfAccessService";
+import {
+  signedPdfEditsBlocked,
+  type PdfAccess,
+} from "@editor/services/pdfAccessService";
 
 import { PdfPermissionFlag } from "@embedpdf/models";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
@@ -155,6 +158,7 @@ import { FormFieldCreationOverlay } from "@editor/tools/formFill/FormFieldCreati
 import { FormFieldEditOverlay } from "@editor/tools/formFill/FormFieldEditOverlay";
 import { ButtonAppearanceOverlay } from "@editor/tools/formFill/ButtonAppearanceOverlay";
 import SignatureFieldOverlay from "@editor/components/viewer/SignatureFieldOverlay";
+import { StampGuideLayer } from "@editor/components/viewer/StampGuideLayer";
 import { CommentsSidebar } from "@editor/components/viewer/CommentsSidebar";
 import { CommentAuthorProvider } from "@editor/contexts/CommentAuthorContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
@@ -764,6 +768,14 @@ function PageLayers({
         selectionActive={isAnnotationMode && !annotationsReadOnly}
         readOnly={annotationsReadOnly}
       />
+      {file && (
+        <StampGuideLayer
+          pageIndex={pageIndex}
+          pdfSource={file}
+          pageWidth={width}
+          pageHeight={height}
+        />
+      )}
       {readOnlySignaturePreviews && (
         <SignaturePreviewLayer
           pageIndex={pageIndex}
@@ -1032,6 +1044,16 @@ function EditingBridges({
       {enableAnnotations && <AnnotationAPIBridge ref={annotationApiRef} />}
     </>
   );
+}
+
+function exportOriginalFile(
+  pdfAccess: PdfAccess | undefined,
+  file: File | Blob | undefined,
+  urlSource: File | null,
+): Blob | undefined {
+  if (pdfAccess?.encrypted) return file;
+  if (signedPdfEditsBlocked(pdfAccess)) return file ?? urlSource ?? undefined;
+  return undefined;
 }
 
 export function LocalEmbedPDF({
@@ -1886,13 +1908,7 @@ export function LocalEmbedPDF({
             onPasswordRequired={onPasswordRequired}
           />
           <ExportAPIBridge
-            originalFile={
-              pdfAccess?.encrypted
-                ? file
-                : signedPdfEditsBlocked(pdfAccess)
-                  ? (file ?? urlSource ?? undefined)
-                  : undefined
-            }
+            originalFile={exportOriginalFile(pdfAccess, file, urlSource)}
             disabled={
               pendingDocument !== null ||
               (pdfAccess?.encrypted && !file) ||
