@@ -32,6 +32,7 @@ export interface BaseFileMetadata {
   size: number;
   lastModified: number;
   createdAt?: number; // When file was added to system
+  lastOpenedAt?: number; // When a stored file was last brought into the workbench
 
   // File history tracking
   isLeaf: boolean; // True if this file hasn't been processed yet

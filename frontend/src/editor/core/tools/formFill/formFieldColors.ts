@@ -1,22 +1,32 @@
+const accent = "var(--c-primary)";
+const danger = "var(--c-danger-solid)";
+const neutral = "var(--c-neutral-solid)";
+const paper = "var(--c-document-bg)";
+
+/** `color` at `percent` strength over transparent, or over `base` when one is given. */
+export function tint(color: string, percent: number, base = "transparent") {
+  return `color-mix(in srgb, ${color} ${percent}%, ${base})`;
+}
+
 /**
- * Form overlay palette, deliberately not per-type: slate = existing, blue = selected/new, red =
- * delete. Field type is conveyed by the side-panel icon, not by a fill colour on the page.
+ * Colours for everything drawn on the PDF page, deliberately not per field type:
+ * neutral = existing, accent = selected or new, danger = delete or invalid. The
+ * page stays white in both themes, so everything but the accent uses the
+ * scheme-independent tokens; the accent follows the user's chosen colour.
  */
 export const FORM_COLORS = {
-  /** Selected / active / newly-drawn fields. */
-  accent: "#2563eb",
-  accentFillSoft: "rgba(37, 99, 235, 0.06)",
-  accentFill: "rgba(37, 99, 235, 0.10)",
-
-  /** Existing (unselected) fields - quiet slate so the page stays readable. */
-  neutralBorder: "rgba(71, 85, 105, 0.55)",
-  neutralFill: "rgba(71, 85, 105, 0.05)",
-  neutralChip: "#475569",
-
-  /** Fields marked for deletion. */
-  danger: "#dc2626",
-  dangerFill: "rgba(220, 38, 38, 0.08)",
-
+  accent,
+  accentFill: tint(accent, 10),
+  onAccent: "var(--c-text-on-primary)",
+  neutralBorder: tint(neutral, 55),
+  neutralFill: tint(neutral, 5),
+  neutralChip: neutral,
+  danger,
+  dangerFill: tint(danger, 8),
+  onDanger: "var(--c-text-on-danger)",
+  /** The page's own white and ink, for controls drawn over it. */
+  paper,
+  ink: "var(--c-text-on-light)",
   /** Alignment guides (thin lines, shown only while dragging). */
-  guide: "#2563eb",
+  guide: accent,
 } as const;

@@ -1,4 +1,4 @@
-import { Checkbox, Select, Stack } from "@mantine/core";
+import { Select, Stack } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useEndpointEnabled } from "@editor/hooks/useEndpointConfig";
 import { Z_INDEX_AUTOMATE_DROPDOWN } from "@editor/styles/zIndex";
@@ -73,20 +73,6 @@ const ArchivePdfSettings = ({
           withinPortal: true,
           zIndex: Z_INDEX_AUTOMATE_DROPDOWN,
         }}
-      />
-      <Checkbox
-        {...infoLabelProps(
-          t("archivePdf.strict.label", "Strict mode"),
-          t(
-            "archivePdf.strict.desc",
-            "Fails instead of returning a file that does not fully comply.",
-          ),
-        )}
-        checked={parameters.strict}
-        onChange={(event) =>
-          onParameterChange("strict", event.currentTarget.checked)
-        }
-        disabled={disabled}
       />
     </Stack>
   );

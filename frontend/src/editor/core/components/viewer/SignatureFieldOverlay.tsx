@@ -17,6 +17,7 @@ import { documentHasFormFields } from "@editor/services/documentFormProbe";
 import { runPdfiumScan } from "@editor/services/pdfiumScanQueue";
 import React, { useEffect, useMemo, useRef, useState, memo } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useSignatureFieldPicker } from "@editor/contexts/SignatureFieldPickerContext";
 import { isStirlingFile } from "@editor/types/fileContext";
 import "@editor/components/viewer/SignatureFieldOverlay.css";
@@ -127,6 +128,20 @@ function SignatureBitmapCanvas({
   );
 }
 
+function badgeColor(isSigned: boolean, pickable: boolean): string {
+  if (isSigned) return "rgba(34, 139, 34, 0.85)";
+  if (pickable) return "var(--c-accent-fg, var(--c-primary))";
+  return "rgba(120, 120, 120, 0.85)";
+}
+
+function badgeText(t: TFunction, isSigned: boolean, pickable: boolean): string {
+  if (isSigned) return `🔒 ${t("viewer.signatureField.signed", "Signed")}`;
+  if (pickable) {
+    return t("viewer.signatureField.clickToSign", "Click to sign here");
+  }
+  return `✎ ${t("viewer.signatureField.badge", "Signature")}`;
+}
+
 function SignatureFieldOverlayInner({
   pageIndex,
   pdfSource,
@@ -184,6 +199,27 @@ function SignatureFieldOverlayInner({
       label,
       time: field.time,
     });
+  };
+
+  const getFieldTitle = (
+    field: ResolvedSignatureField,
+    pickable: boolean,
+    pickTitle: string | undefined,
+  ) => {
+    if (pickable) return pickTitle;
+    if (field.isSigned) return getSignedTitle(field);
+    if (field.imageData) {
+      return t(
+        "viewer.signatureField.fieldTitle",
+        "Signature field: {{name}}",
+        { name: field.fieldName },
+      );
+    }
+    return t(
+      "viewer.signatureField.unsignedFieldTitle",
+      "Unsigned signature field: {{name}}",
+      { name: field.fieldName },
+    );
   };
 
   return (
@@ -296,17 +332,7 @@ function SignatureFieldOverlayInner({
                 ...pickStyle,
               }}
               {...pickProps}
-              title={
-                pickable
-                  ? pickProps.title
-                  : field.isSigned
-                    ? getSignedTitle(field)
-                    : t(
-                        "viewer.signatureField.fieldTitle",
-                        "Signature field: {{name}}",
-                        { name: field.fieldName },
-                      )
-              }
+              title={getFieldTitle(field, pickable, pickProps.title)}
             >
               {!appearanceInBitmap && (
                 <SignatureBitmapCanvas
@@ -345,26 +371,12 @@ function SignatureFieldOverlayInner({
               ...pickStyle,
             }}
             {...pickProps}
-            title={
-              pickable
-                ? pickProps.title
-                : field.isSigned
-                  ? getSignedTitle(field)
-                  : t(
-                      "viewer.signatureField.unsignedFieldTitle",
-                      "Unsigned signature field: {{name}}",
-                      { name: field.fieldName },
-                    )
-            }
+            title={getFieldTitle(field, pickable, pickProps.title)}
           >
             <span
               style={{
                 fontSize: Math.min(height * 0.35, 14),
-                color: field.isSigned
-                  ? "rgba(34, 139, 34, 0.85)"
-                  : pickable
-                    ? "var(--c-accent-fg, var(--c-primary))"
-                    : "rgba(120, 120, 120, 0.85)",
+                color: badgeColor(field.isSigned, pickable),
                 fontWeight: 600,
                 textAlign: "center",
                 lineHeight: 1.2,
@@ -376,11 +388,7 @@ function SignatureFieldOverlayInner({
                 maxWidth: "100%",
               }}
             >
-              {field.isSigned
-                ? `🔒 ${t("viewer.signatureField.signed", "Signed")}`
-                : pickable
-                  ? t("viewer.signatureField.clickToSign", "Click to sign here")
-                  : `✎ ${t("viewer.signatureField.badge", "Signature")}`}
+              {badgeText(t, field.isSigned, pickable)}
             </span>
           </div>
         );
