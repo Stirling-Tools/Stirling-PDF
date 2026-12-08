@@ -84,9 +84,6 @@ test.describe("Viewer side panels", () => {
 
     await page.getByRole("img", { name: "Page 4 thumbnail" }).click();
     await expectCurrentPage(page, 4);
-    // The panel reads the current page only when something else re-renders it,
-    // so its mark stays on the page it opened on.
-    test.fail();
     await expect(thumbnail(4)).toHaveAttribute("aria-current", "page");
     await expect(thumbnail(1)).not.toHaveAttribute("aria-current", "page");
   });
