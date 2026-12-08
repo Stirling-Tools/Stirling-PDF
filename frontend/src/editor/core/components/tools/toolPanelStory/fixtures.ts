@@ -4,6 +4,7 @@ import comparePdfA from "@editor/tests/test-fixtures/compare_sample_a.pdf?url";
 import comparePdfB from "@editor/tests/test-fixtures/compare_sample_b.pdf?url";
 import formFieldsPdf from "@editor/tests/test-fixtures/form-fields-sample.pdf?url";
 import signedPdf from "@editor/tests/test-fixtures/signed-sample.pdf?url";
+import visibleEmptySignatureFieldPdf from "@editor/tests/test-fixtures/signature-visible-empty-field.pdf?url";
 import encryptedPdf from "@editor/tests/test-fixtures/encrypted.pdf?url";
 import encryptedRestrictedPdf from "@editor/tests/test-fixtures/encrypted-restricted.pdf?url";
 import corruptedPdf from "@editor/tests/test-fixtures/corrupted.pdf?url";
@@ -34,6 +35,10 @@ export const FIXTURES = {
   "compare_sample_b.pdf": { url: comparePdfB, type: "application/pdf" },
   "form-fields-sample.pdf": { url: formFieldsPdf, type: "application/pdf" },
   "signed-sample.pdf": { url: signedPdf, type: "application/pdf" },
+  "signature-visible-empty-field.pdf": {
+    url: visibleEmptySignatureFieldPdf,
+    type: "application/pdf",
+  },
   "encrypted.pdf": { url: encryptedPdf, type: "application/pdf" },
   "encrypted-restricted.pdf": {
     url: encryptedRestrictedPdf,

@@ -294,6 +294,12 @@ const RECEIPT_FOOTER = [
   "¢      Cookies’  Legal",
 ];
 
+function receiptAddressWidth(line: number): number {
+  if (line === 0) return 82.8;
+  if (line === 4) return 16.5;
+  return 40;
+}
+
 function receiptFooterRow(): TextRun[] {
   const baselines = [245.3, 238.3, 231.4, 224.4, 217.8];
   const address = RECEIPT_ADDRESS.map((text, i) =>
@@ -301,7 +307,7 @@ function receiptFooterRow(): TextRun[] {
       text,
       x: i === 4 ? 181.3 : 180.9,
       f: baselines[i],
-      width: i === 0 ? 82.8 : i === 4 ? 16.5 : 40,
+      width: receiptAddressWidth(i),
       fontSize: i === 4 ? 4.27 : 4.6,
       a: i === 4 ? 1.249 : 1.278,
     }),

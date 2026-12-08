@@ -135,11 +135,7 @@ export class ParagraphGrouper {
       const leafContainers: number[] = [];
       for (const m of para.members) {
         const leaves =
-          m.mergedFromPtrs.length > 0
-            ? m.mergedFromPtrs
-            : m.pdfiumObjPtr
-              ? [m.pdfiumObjPtr]
-              : [];
+          m.mergedFromPtrs.length > 0 ? m.mergedFromPtrs : ownObjectPtrs(m);
         for (const p of leaves) {
           leafPtrs.push(p);
           leafContainers.push(m.containerPtr);
@@ -196,6 +192,10 @@ function wrapMargin(
   );
 }
 
+function ownObjectPtrs(run: TextRun): number[] {
+  return run.pdfiumObjPtr ? [run.pdfiumObjPtr] : [];
+}
+
 /** Build a `ParagraphLineSlot[]` from the paragraph's member runs. */
 export function buildLineSlots(
   members: TextRun[],
@@ -212,9 +212,7 @@ export function buildLineSlots(
     const hasSubRuns = m.mergedFromPtrs.length > 0;
     const mergedFromPtrs = hasSubRuns
       ? [...m.mergedFromPtrs]
-      : m.pdfiumObjPtr
-        ? [m.pdfiumObjPtr]
-        : [];
+      : ownObjectPtrs(m);
     const mergedFromTexts = hasSubRuns ? [...m.mergedFromTexts] : [text];
     const mergedFromBounds = hasSubRuns
       ? m.mergedFromBounds.map((b) => ({ ...b }))

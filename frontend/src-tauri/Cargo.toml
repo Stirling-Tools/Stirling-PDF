@@ -65,6 +65,7 @@ objc2-pdf-kit = { version = "0.3.2", features = ["PDFDocument", "objc2-app-kit"]
 [target.'cfg(target_os = "windows")'.dependencies]
 webview2-com = "0.39.1"
 webview2-core = { package = "windows-core", version = "0.62" }
+windows-registry = "0.6"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_System_Com",
