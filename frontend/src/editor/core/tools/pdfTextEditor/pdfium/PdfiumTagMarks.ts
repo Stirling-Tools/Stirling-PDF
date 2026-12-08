@@ -85,21 +85,22 @@ export function markListKey(
   return count > 0 ? m.FPDFPageObj_GetMark(objPtr, count - 1) || null : null;
 }
 
-/** True when another object the page draws directly shares `objPtr`'s mark list. */
-export function sharesMarkList(
+/** The mark lists (markListKey) that more than one object the page draws directly holds. */
+export function sharedMarkLists(
   m: WrappedPdfiumModule,
   pagePtr: number,
-  objPtr: number,
-): boolean {
-  const key = markListKey(m, objPtr);
-  if (key === null) return false;
-  for (let i = 0; i < m.FPDFPage_CountObjects(pagePtr); i++) {
-    const other = m.FPDFPage_GetObject(pagePtr, i);
-    if (other && other !== objPtr && markListKey(m, other) === key) {
-      return true;
-    }
+): Set<number> {
+  const seen = new Set<number>();
+  const shared = new Set<number>();
+  const count = m.FPDFPage_CountObjects(pagePtr);
+  for (let i = 0; i < count; i++) {
+    const objPtr = m.FPDFPage_GetObject(pagePtr, i);
+    const key = objPtr ? markListKey(m, objPtr) : null;
+    if (key === null) continue;
+    if (seen.has(key)) shared.add(key);
+    seen.add(key);
   }
-  return false;
+  return shared;
 }
 
 /** The MCID of the innermost tag that has one: the content's own. */
@@ -144,6 +145,18 @@ export function addTagMark(
     (!tag.artifact ||
       (param(TYPE, tag.artifact.type) && param(SUBTYPE, tag.artifact.subtype)))
   );
+}
+
+/**
+ * Mark what an edit draws only to change the page's look, such as a box over
+ * replaced words, as an artifact: the text that replaces them carries the tags.
+ */
+export function markArtifact(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  objPtr: number,
+): boolean {
+  return addTagMark(m, docPtr, objPtr, { name: ARTIFACT_TAG, mcid: null });
 }
 
 /** Remove the object's innermost tag named `name`. False when it has none. */
