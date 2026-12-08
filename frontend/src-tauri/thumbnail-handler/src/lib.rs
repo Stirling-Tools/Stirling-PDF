@@ -7,6 +7,8 @@ use std::cell::RefCell;
 use std::ffi::c_void;
 use std::panic::catch_unwind;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::time::Duration;
 
 use windows::core::{implement, IUnknown, Interface, GUID, HRESULT};
 use windows::Win32::Foundation::{
@@ -20,9 +22,10 @@ use windows::Win32::Graphics::Imaging::{
     WICBitmapDitherTypeNone, WICBitmapPaletteTypeCustom, WICDecodeMetadataCacheOnDemand,
 };
 use windows::Win32::System::Com::{
-    CoCreateInstance, IClassFactory, IClassFactory_Impl, IStream, CLSCTX_INPROC_SERVER,
-    STATFLAG_DEFAULT, STREAM_SEEK_SET,
+    CoCreateInstance, CoInitializeEx, CoUninitialize, IClassFactory, IClassFactory_Impl, IStream,
+    CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, STATFLAG_DEFAULT, STREAM_SEEK_SET,
 };
+use windows::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
 use windows::Win32::UI::Shell::PropertiesSystem::{
     IInitializeWithStream, IInitializeWithStream_Impl,
 };
@@ -41,6 +44,11 @@ static DLL_REF_COUNT: AtomicU32 = AtomicU32::new(0);
 
 // Maximum PDF size we'll attempt to thumbnail (256 MB)
 const MAX_PDF_SIZE: usize = 256 * 1024 * 1024;
+
+// Fail the thumbnail after the deadline; end the host if the renderer is still looping after the grace
+const RENDER_DEADLINE: Duration = Duration::from_secs(10);
+const STUCK_GRACE: Duration = Duration::from_secs(30);
+const E_TIMEOUT: HRESULT = HRESULT(0x800705B4_u32 as i32);
 
 // ---------------------------------------------------------------------------
 // ThumbnailProvider -- the COM object
@@ -112,36 +120,16 @@ impl ThumbnailProvider_Impl {
             return Err(E_FAIL.into());
         }
 
-        // Step 2: Load the PDF via WinRT
-        let winrt_stream = bytes_to_random_access_stream(&bytes)?;
-        let pdf_doc = PdfDocument::LoadFromStreamAsync(&winrt_stream)?.get()?;
+        // Step 2: Render off-thread so a PDF that hangs Windows.Data.Pdf can't block Explorer
+        let rendered = run_with_deadline(
+            move || render_pdf_to_bgra(&bytes, cx),
+            RENDER_DEADLINE,
+            STUCK_GRACE,
+            terminate_if_surrogate_host,
+        )?;
+        let hbitmap = bgra_to_hbitmap(&rendered)?;
 
-        if pdf_doc.PageCount()? == 0 {
-            return Err(E_FAIL.into());
-        }
-
-        let page = pdf_doc.GetPage(0)?;
-
-        // Step 3: Render page 1 to a PNG stream
-        let output_stream = InMemoryRandomAccessStream::new()?;
-        let render_options = windows::Data::Pdf::PdfPageRenderOptions::new()?;
-
-        // Calculate dimensions preserving aspect ratio
-        let page_size = page.Size()?;
-        let scale = cx as f64 / f64::max(page_size.Width as f64, page_size.Height as f64);
-        let render_w = (page_size.Width as f64 * scale).max(1.0) as u32;
-        let render_h = (page_size.Height as f64 * scale).max(1.0) as u32;
-
-        render_options.SetDestinationWidth(render_w)?;
-        render_options.SetDestinationHeight(render_h)?;
-
-        page.RenderWithOptionsToStreamAsync(&output_stream, &render_options)?
-            .get()?;
-
-        // Step 4: Decode the PNG using WIC -> raw BGRA pixels -> HBITMAP
-        let hbitmap = png_stream_to_hbitmap(&output_stream, render_w, render_h)?;
-
-        // Step 5: Return the HBITMAP
+        // Step 3: Return the HBITMAP
         unsafe {
             *phbmp = hbitmap;
             // WTSAT_ARGB = 2
@@ -214,15 +202,126 @@ fn bytes_to_random_access_stream(bytes: &[u8]) -> windows::core::Result<IRandomA
     mem_stream.cast()
 }
 
+/// Keeps the DLL loaded while a detached worker may still be running its code.
+struct DllRef;
+
+impl DllRef {
+    fn new() -> Self {
+        DLL_REF_COUNT.fetch_add(1, Ordering::SeqCst);
+        DllRef
+    }
+}
+
+impl Drop for DllRef {
+    fn drop(&mut self) {
+        DLL_REF_COUNT.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// Runs `work` on a thread; times out after `deadline`, calls `on_stuck` if still running `grace` later.
+fn run_with_deadline<T: Send + 'static>(
+    work: impl FnOnce() -> windows::core::Result<T> + Send + 'static,
+    deadline: Duration,
+    grace: Duration,
+    on_stuck: impl FnOnce() + Send + 'static,
+) -> windows::core::Result<T> {
+    let (tx, rx) = mpsc::channel();
+    let worker_ref = DllRef::new();
+    std::thread::spawn(move || {
+        let _keep_loaded = worker_ref;
+        let result = catch_unwind(std::panic::AssertUnwindSafe(work))
+            .unwrap_or_else(|_| Err(E_UNEXPECTED.into()));
+        let _ = tx.send(result);
+    });
+
+    match rx.recv_timeout(deadline) {
+        Ok(result) => result,
+        Err(RecvTimeoutError::Timeout) => {
+            let watchdog_ref = DllRef::new();
+            std::thread::spawn(move || {
+                let _keep_loaded = watchdog_ref;
+                if let Err(RecvTimeoutError::Timeout) = rx.recv_timeout(grace) {
+                    on_stuck();
+                }
+            });
+            Err(E_TIMEOUT.into())
+        }
+        Err(RecvTimeoutError::Disconnected) => Err(E_UNEXPECTED.into()),
+    }
+}
+
+/// A spinning renderer thread can't be killed, so end the out-of-process host; never Explorer itself.
+fn terminate_if_surrogate_host() {
+    let exe = std::env::current_exe().unwrap_or_default();
+    if exe
+        .file_name()
+        .is_some_and(|n| n.eq_ignore_ascii_case("dllhost.exe"))
+    {
+        unsafe {
+            let _ = TerminateProcess(GetCurrentProcess(), E_TIMEOUT.0 as u32);
+        }
+    }
+}
+
+struct RenderedPage {
+    pixels: Vec<u8>,
+    width: u32,
+    height: u32,
+}
+
+fn render_pdf_to_bgra(bytes: &[u8], cx: u32) -> windows::core::Result<RenderedPage> {
+    let init = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    let result = render_pdf_to_bgra_inner(bytes, cx);
+    if init.is_ok() {
+        unsafe { CoUninitialize() };
+    }
+    result
+}
+
+fn render_pdf_to_bgra_inner(bytes: &[u8], cx: u32) -> windows::core::Result<RenderedPage> {
+    // Load the PDF via WinRT
+    let winrt_stream = bytes_to_random_access_stream(bytes)?;
+    let pdf_doc = PdfDocument::LoadFromStreamAsync(&winrt_stream)?.get()?;
+
+    if pdf_doc.PageCount()? == 0 {
+        return Err(E_FAIL.into());
+    }
+
+    let page = pdf_doc.GetPage(0)?;
+
+    // Render page 1 to a PNG stream
+    let output_stream = InMemoryRandomAccessStream::new()?;
+    let render_options = windows::Data::Pdf::PdfPageRenderOptions::new()?;
+
+    // Calculate dimensions preserving aspect ratio
+    let page_size = page.Size()?;
+    let scale = cx as f64 / f64::max(page_size.Width as f64, page_size.Height as f64);
+    let render_w = (page_size.Width as f64 * scale).max(1.0) as u32;
+    let render_h = (page_size.Height as f64 * scale).max(1.0) as u32;
+
+    render_options.SetDestinationWidth(render_w)?;
+    render_options.SetDestinationHeight(render_h)?;
+
+    page.RenderWithOptionsToStreamAsync(&output_stream, &render_options)?
+        .get()?;
+
+    // Decode the PNG using WIC -> raw BGRA pixels
+    Ok(RenderedPage {
+        pixels: png_stream_to_bgra(&output_stream, render_w, render_h)?,
+        width: render_w,
+        height: render_h,
+    })
+}
+
 // ---------------------------------------------------------------------------
-// Helper: PNG stream -> HBITMAP via WIC (with format conversion to BGRA32)
+// Helper: PNG stream -> BGRA32 pixels via WIC
 // ---------------------------------------------------------------------------
 
-fn png_stream_to_hbitmap(
+fn png_stream_to_bgra(
     winrt_stream: &InMemoryRandomAccessStream,
     width: u32,
     height: u32,
-) -> windows::core::Result<HBITMAP> {
+) -> windows::core::Result<Vec<u8>> {
     unsafe {
         // Seek to beginning and read PNG data
         winrt_stream.Seek(0)?;
@@ -270,7 +369,21 @@ fn png_stream_to_hbitmap(
         let buf_size = (stride * height) as usize;
         let mut pixels = vec![0u8; buf_size];
         converter.CopyPixels(std::ptr::null(), stride, &mut pixels)?;
+        Ok(pixels)
+    }
+}
 
+// ---------------------------------------------------------------------------
+// Helper: BGRA32 pixels -> HBITMAP (DIB section)
+// ---------------------------------------------------------------------------
+
+fn bgra_to_hbitmap(page: &RenderedPage) -> windows::core::Result<HBITMAP> {
+    let (width, height) = (page.width, page.height);
+    let buf_size = (width * 4 * height) as usize;
+    if page.pixels.len() != buf_size {
+        return Err(E_FAIL.into());
+    }
+    unsafe {
         // Create a DIB section HBITMAP
         let bmi = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
@@ -297,7 +410,7 @@ fn png_stream_to_hbitmap(
         }
 
         // Copy pixel data into the DIB section
-        std::ptr::copy_nonoverlapping(pixels.as_ptr(), bits as *mut u8, buf_size);
+        std::ptr::copy_nonoverlapping(page.pixels.as_ptr(), bits as *mut u8, buf_size);
 
         Ok(hbitmap)
     }
@@ -375,5 +488,46 @@ extern "system" fn DllCanUnloadNow() -> HRESULT {
         S_OK
     } else {
         S_FALSE
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::AtomicBool;
+    use std::sync::Arc;
+
+    #[test]
+    fn hung_work_times_out_then_triggers_stuck_hook() {
+        let stuck = Arc::new(AtomicBool::new(false));
+        let flag = stuck.clone();
+        let result = run_with_deadline(
+            || -> windows::core::Result<()> {
+                loop {
+                    std::thread::sleep(Duration::from_millis(50))
+                }
+            },
+            Duration::from_millis(100),
+            Duration::from_millis(100),
+            move || flag.store(true, Ordering::SeqCst),
+        );
+        assert_eq!(result.unwrap_err().code(), E_TIMEOUT);
+        std::thread::sleep(Duration::from_millis(500));
+        assert!(stuck.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn renders_real_pdf() {
+        let bytes =
+            include_bytes!("../../../src/editor/core/tests/test-fixtures/cropbox-control.pdf");
+        let page = run_with_deadline(
+            || render_pdf_to_bgra(bytes, 128),
+            RENDER_DEADLINE,
+            STUCK_GRACE,
+            || {},
+        )
+        .unwrap();
+        assert_eq!(page.width.max(page.height), 128);
+        assert!(page.pixels.iter().any(|&b| b != 0));
     }
 }
