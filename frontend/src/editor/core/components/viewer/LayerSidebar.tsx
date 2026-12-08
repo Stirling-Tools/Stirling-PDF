@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useId } from "react";
 import { Text, Checkbox, Stack, Loader, Tooltip } from "@mantine/core";
 import { Icon } from "@editor/ui/Icon";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -47,6 +47,7 @@ export function LayerSidebar({
   const [status, setStatus] = useState<LoadStatus>("idle");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isApplying, setIsApplying] = useState(false);
+  const labelIdPrefix = useId();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const loadedKeyRef = useRef<string | null>(null);
   // The effect re-runs while a read is pending (the blob's identity changes
@@ -227,6 +228,7 @@ export function LayerSidebar({
     const hasChildren = Boolean(layer.children && layer.children.length > 0);
     const isExpanded = expanded[layer.id] !== false; // default expanded
     const isLeaf = !hasChildren;
+    const labelId = `${labelIdPrefix}-${layer.id}`;
 
     const isVisible = isLeaf
       ? (visibility[layer.id] ?? layer.visible)
@@ -251,18 +253,20 @@ export function LayerSidebar({
               toggleLayerVisibility(layer.id);
             }
           }}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              if (hasChildren) {
-                toggleExpanded(layer.id);
-              } else {
-                toggleLayerVisibility(layer.id);
-              }
-            }
-          }}
+          // A layer's own control is its checkbox, so only a group row, which
+          // has none, is a button: one control may not sit inside another.
+          role={hasChildren ? "button" : undefined}
+          tabIndex={hasChildren ? 0 : undefined}
+          onKeyDown={
+            hasChildren
+              ? (e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggleExpanded(layer.id);
+                  }
+                }
+              : undefined
+          }
         >
           {hasChildren ? (
             <span
@@ -289,6 +293,7 @@ export function LayerSidebar({
               disabled={readOnly}
               onChange={() => toggleLayerVisibility(layer.id)}
               onClick={(e) => e.stopPropagation()}
+              aria-labelledby={labelId}
               style={{ flexShrink: 0 }}
             />
           )}
@@ -299,7 +304,10 @@ export function LayerSidebar({
             withinPortal
             disabled={layer.name.length < 20}
           >
-            <span className={`layer-item__label ${privateContentClassName}`}>
+            <span
+              id={labelId}
+              className={`layer-item__label ${privateContentClassName}`}
+            >
               {layer.name}
             </span>
           </Tooltip>

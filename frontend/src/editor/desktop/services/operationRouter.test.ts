@@ -233,6 +233,7 @@ describe("operationRouter — Office Convert needs an account", () => {
     ["/api/v1/convert/file/pdf", undefined],
     ["/api/v1/convert/pdf/word", undefined],
     ["/api/v1/convert/pdf/text", "pdf-to-rtf"],
+    ["/api/v1/convert/pdf/xlsx", undefined],
     ["/api/v1/misc/extract-image-scans", undefined],
   ])("refuses %s (%s) in local mode and opens sign-in", async (url, key) => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
@@ -250,7 +251,6 @@ describe("operationRouter — Office Convert needs an account", () => {
     for (const path of [
       "/api/v1/convert/pdf/csv",
       "/api/v1/convert/pdf/text",
-      "/api/v1/convert/pdf/xlsx",
       "/api/v1/convert/pdf/markdown",
     ]) {
       await expect(operationRouter.getBaseUrl(path)).resolves.toBe(
