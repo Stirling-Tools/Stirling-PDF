@@ -169,6 +169,7 @@ export class ThumbnailGenerationService {
           pageNumbers,
           scale,
           quality,
+          applyRotation,
           onProgress,
         );
       } catch (error) {
@@ -195,6 +196,7 @@ export class ThumbnailGenerationService {
     pageNumbers: number[],
     scale: number,
     quality: number,
+    applyRotation: boolean,
     onProgress?: (progress: {
       completed: number;
       total: number;
@@ -213,7 +215,7 @@ export class ThumbnailGenerationService {
         password,
         batch,
         scale,
-        { applyRotation: false, format: "jpeg", quality },
+        { applyRotation, format: "jpeg", quality },
       );
       // After forgetFile, results would re-cache what it dropped, and another
       // batch would reopen the document it released.
