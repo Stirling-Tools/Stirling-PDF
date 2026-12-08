@@ -1,5 +1,6 @@
 package stirling.software.common.config.swagger;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -15,8 +16,8 @@ import org.eclipse.microprofile.openapi.models.tags.Tag;
 import io.quarkus.smallrye.openapi.OpenApiFilter;
 
 /**
- * Springdoc parity: drops hidden/inactive resources, kebab-case class tags ("folder-controller")
- * and per-document method-name operationIds with _1, _2 suffixes.
+ * Springdoc parity: drops hidden/inactive resources, kebab-case class tags ("folder-controller"),
+ * per-document method-name operationIds with _1, _2 suffixes and named form-bean bodies.
  */
 @OpenApiFilter(
         stages = OpenApiFilter.RunStage.RUNTIME_STARTUP,
@@ -38,7 +39,8 @@ public class SpringDocCompatFilter implements OASFilter {
             return;
         }
         new HiddenApiFilter().filterOpenAPI(openAPI);
-        Map<String, String> methods = HiddenApiFilter.scan().methods();
+        Map<String, Method> methods = HiddenApiFilter.scan().methods();
+        FormBodySchemas.apply(openAPI, methods);
         Map<String, Integer> seen = new HashMap<>();
         openAPI.getPaths()
                 .getPathItems()
@@ -49,8 +51,12 @@ public class SpringDocCompatFilter implements OASFilter {
                                                 (verb, op) -> {
                                                     renameTags(op);
                                                     dropAutoSecurityResponses(op);
-                                                    String method =
+                                                    Method javaMethod =
                                                             methods.get(verb.name() + " " + path);
+                                                    String method =
+                                                            javaMethod == null
+                                                                    ? null
+                                                                    : javaMethod.getName();
                                                     if (method != null) {
                                                         op.setOperationId(method);
                                                         if (autoSummary(method)

@@ -27,7 +27,7 @@ public class HiddenApiFilter implements OASFilter {
 
     /** Resource scan: hidden operations, their tags, and each visible operation's Java method. */
     record Scan(
-            Set<String> hidden, Set<String> hiddenTags, java.util.Map<String, String> methods) {}
+            Set<String> hidden, Set<String> hiddenTags, java.util.Map<String, Method> methods) {}
 
     private static volatile Scan scan;
 
@@ -35,7 +35,7 @@ public class HiddenApiFilter implements OASFilter {
         Scan s = scan;
         if (s == null) {
             Set<String> tags = new HashSet<>();
-            java.util.Map<String, String> methods = new java.util.HashMap<>();
+            java.util.Map<String, Method> methods = new java.util.HashMap<>();
             Set<String> hidden = hiddenOperations(tags, methods);
             scan = s = new Scan(hidden, tags, methods);
         }
@@ -94,7 +94,7 @@ public class HiddenApiFilter implements OASFilter {
 
     /** "METHOD /path" of hidden or inactive resources, unless an active resource serves it too. */
     static Set<String> hiddenOperations(
-            Set<String> hiddenTags, java.util.Map<String, String> methods) {
+            Set<String> hiddenTags, java.util.Map<String, Method> methods) {
         Set<String> hidden = new HashSet<>();
         Set<String> visible = new HashSet<>();
         for (Bean<?> bean : Arc.container().beanManager().getBeans(Object.class)) {
@@ -121,7 +121,7 @@ public class HiddenApiFilter implements OASFilter {
                 boolean inactive = hideAll || !Conditions.isActive(m);
                 (inactive ? hidden : visible).add(op);
                 if (!inactive) {
-                    methods.putIfAbsent(op, m.getName());
+                    methods.putIfAbsent(op, m);
                 }
             }
         }
