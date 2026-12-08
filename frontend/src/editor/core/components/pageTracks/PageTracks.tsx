@@ -11,14 +11,17 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Center, Loader, LoadingOverlay, Stack, Text } from "@mantine/core";
 import {
+  ClientRect,
   CollisionDetection,
   DndContext,
   DragEndEvent,
   DragMoveEvent,
   DragOverlay,
   DragStartEvent,
+  MeasuringConfiguration,
   PointerSensor,
   closestCenter,
+  getClientRect,
   pointerWithin,
   rectIntersection,
   useDndContext,
@@ -556,6 +559,29 @@ export default function PageTracks() {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
 
+  // dnd-kit measures the grabbed node again after the drag's first render, by
+  // which time the other selected pages have left and the tile has moved up
+  // the lane. The overlay has to start from where the page was picked up.
+  const grabbedRect = useRef<{ node: HTMLElement; rect: ClientRect } | null>(
+    null,
+  );
+  const measuring = useMemo<MeasuringConfiguration>(
+    () => ({
+      draggable: {
+        measure: (node) => {
+          if (grabbedRect.current?.node !== node) {
+            grabbedRect.current = {
+              node,
+              rect: getClientRect(node, { ignoreTransform: true }),
+            };
+          }
+          return grabbedRect.current.rect;
+        },
+      },
+    }),
+    [],
+  );
+
   // While a page drag has a target, the tracks are shown with the move already
   // made, so the other pages make room as the pointer goes. The moving pages
   // share the grabbed page's slot, and the overlay draws them as a stack.
@@ -775,6 +801,7 @@ export default function PageTracks() {
       // onDragMove once more after the previous drop, and the target that
       // leaves behind must not carry into this drag.
       lastMove.current = { delta: { x: 0, y: 0 }, hint: null };
+      grabbedRect.current = null;
       setDropHint(null);
       setTrackDropTarget(undefined);
       const activeId = String(event.active.id);
@@ -1261,6 +1288,7 @@ export default function PageTracks() {
       <DndContext
         sensors={sensors}
         collisionDetection={collisionDetection}
+        measuring={measuring}
         onDragStart={handleDragStart}
         onDragMove={handleDragMove}
         onDragEnd={handleDragEnd}

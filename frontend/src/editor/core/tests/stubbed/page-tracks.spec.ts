@@ -947,6 +947,37 @@ test.describe("Page Editor tracks", () => {
     expect(await readRotations(rotated, 2)).toEqual([90, 180]);
   });
 
+  test("a stack picked up by its last page stays on the pointer", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const sample = track(page, "sample.pdf");
+    const tiles = rotated.locator("[data-page-id]");
+    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
+
+    await tiles.nth(0).click();
+    await tiles.nth(1).click();
+    await tiles.nth(3).click();
+    const landing = sample.locator("[data-page-id]").first();
+    const target = await landing.boundingBox();
+    if (!target) throw new Error("drag endpoints are not laid out");
+    await dragPageOver(page, tiles.nth(3), landing, 0.25);
+
+    const preview = page.getByTestId("page-drag-preview");
+    await expect(preview).toContainText("3 pages");
+    const shown = await preview.boundingBox();
+    if (!shown) throw new Error("drag preview is not laid out");
+    expect(
+      Math.abs(shown.x + shown.width / 2 - (target.x + target.width * 0.25)),
+    ).toBeLessThan(4);
+    expect(
+      Math.abs(shown.y + shown.height / 2 - (target.y + target.height / 2)),
+    ).toBeLessThan(4);
+
+    await page.mouse.up();
+  });
+
   test("clicking pages accumulates the selection instead of replacing it", async ({
     page,
   }) => {
