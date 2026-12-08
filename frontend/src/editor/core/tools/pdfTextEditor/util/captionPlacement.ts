@@ -35,8 +35,9 @@ interface Holder {
 }
 
 /**
- * The Figure or Table directly above or below `runs`, the nearer when there is
- * one each side; null when there is none, or the runs cannot be a caption: they
+ * The Figure or Table without a caption directly above or below `runs`, the
+ * nearer when there is one each side; null when there is none, or the runs
+ * cannot be a caption: they
  * must be one block on one page that EditorDocument.canCaption accepts, or
  * one run of untagged text the session can tag.
  */
@@ -53,6 +54,8 @@ export function captionHolderFor(
     .map((c) => c.box);
   if (!captionBox) return null;
   const caption = rest.reduce(union, captionBox);
+  const own = runs[0].mcid;
+  const except = own === undefined ? null : { pageIndex, mcid: own };
   let best: { holder: Holder; gap: number; first: boolean } | null = null;
   for (const [key, holder] of holders(content)) {
     const first = caption.bottom >= holder.box.top - OVERLAP;
@@ -62,6 +65,8 @@ export function captionHolderFor(
       ? caption.bottom - holder.box.top
       : holder.box.bottom - caption.top;
     if (best && best.gap <= gap) continue;
+    const candidate = { pageIndex, mcid: holder.mcid, first };
+    if (doc.hasCaption(candidate, except)) continue;
     const between = content.some(
       (c) =>
         !c.inCaption &&

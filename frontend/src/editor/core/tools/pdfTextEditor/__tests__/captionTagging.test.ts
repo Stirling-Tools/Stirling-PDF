@@ -265,6 +265,47 @@ describe("making the file's text a caption", () => {
 });
 
 describe("text that can't be made a caption", () => {
+  test("refuses a second caption, for a table with one of the file's or the session's", async () => {
+    const element = (num: number, type: string, parent: number, k: string) => ({
+      num,
+      body: `<< /Type /StructElem /S /${type} /P ${parent} 0 R /Pg 3 0 R /K ${k} >>`,
+    });
+    const own = await open(
+      taggedPagePdf(
+        "/P <</MCID 0>> BDC BT /F1 12 Tf 72 560 Td (Staff list) Tj ET EMC\n" +
+          "/TD <</MCID 1>> BDC BT /F1 12 Tf 72 540 Td (Alice) Tj ET EMC\n" +
+          "/P <</MCID 2>> BDC BT /F1 12 Tf 72 520 Td (Table 2. Staff) Tj ET EMC\n",
+        [
+          element(9, "P", 8, "0"),
+          element(10, "Table", 8, "[11 0 R 13 0 R]"),
+          element(11, "TR", 10, "[12 0 R]"),
+          element(12, "TD", 11, "1"),
+          element(13, "Caption", 10, "2"),
+        ],
+        [9, 10],
+        [9, 12, 13],
+      ),
+    );
+    expect(
+      captionHolderFor(own, [runWith(own, "Staff list").snapshot()]),
+    ).toBeNull();
+    expect(() =>
+      caption(own, new HistoryStack(), "Staff list", { mcid: 1, first: true }),
+    ).toThrow();
+
+    const doc = await open(figureAndTablePdf());
+    const history = new HistoryStack();
+    const south = mcidOf(doc, "South");
+    caption(doc, history, "Table 1.", { mcid: south, first: true });
+    const holderFor = (text: string) =>
+      captionHolderFor(doc, [runWith(doc, text).snapshot()]);
+    expect(holderFor("Table 1.")).toMatchObject({ first: true });
+    expect(holderFor("Source:")).toBeNull();
+    expect(() =>
+      tagAsCaption(doc, history, "Source:", { mcid: south, first: false }),
+    ).toThrow();
+  });
+
   test("refuses a paragraph already inside a table's caption", async () => {
     const element = (num: number, type: string, parent: number, k: string) => ({
       num,

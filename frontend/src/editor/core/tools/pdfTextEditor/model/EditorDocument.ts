@@ -185,6 +185,8 @@ export class EditorDocument {
   private readonly fileBlockAlts: ReadonlyMap<string, string | null>;
   /** The element each of the file's blocks is a kid of, by block key; null at the top of the tree. */
   private readonly fileBlockParents: ReadonlyMap<string, StructureRole | null>;
+  /** The keys of the file's elements holding a Caption of the file's own. */
+  private readonly fileCaptioned: ReadonlySet<string>;
   /** The catalog /Lang as the file has it; null when it has none. */
   private readonly fileDocumentLang: string | null;
   /** The session's catalog /Lang; undefined when unchanged. */
@@ -244,6 +246,11 @@ export class EditorDocument {
     );
     this.fileBlockParents = new Map(
       fileStructure?.blocks.map(({ key, parent }) => [key, parent]),
+    );
+    this.fileCaptioned = new Set(
+      fileStructure?.blocks.flatMap(({ type, parent }) =>
+        type === "Caption" && parent ? [parent.key] : [],
+      ),
     );
     this.fileDocumentLang = readCatalogLang(module, docPtr);
     this.marked = fileStructure?.marked ?? false;
@@ -877,12 +884,56 @@ export class EditorDocument {
     if (!target || held?.key === block.key) {
       throw new Error(`MCID ${holder.mcid} is in no Figure or Table`);
     }
+    if (this.hasCaption(holder, { pageIndex, mcid })) {
+      throw new Error(`MCID ${holder.mcid} already has a caption`);
+    }
     this.captions.set(this.documentBlockId(pageIndex, block.key), {
       pageIndex,
       mcid,
       holder,
     });
     this.setRetag(pageIndex, mcid, "Caption");
+  }
+
+  /**
+   * True when the Figure or Table holding the content `holder` marks already
+   * has its one Caption: the file's own, or one the session made of a block
+   * other than the one the text `except` marks.
+   */
+  hasCaption(
+    holder: CaptionHolder,
+    except: { pageIndex: number; mcid: number } | null,
+  ): boolean {
+    const id = this.holderId(holder);
+    if (id === null) return false;
+    if (this.fileCaptioned.has(id)) return true;
+    const exceptBlock =
+      except && this.structure(except.pageIndex).block(except.mcid);
+    const exceptId =
+      except && exceptBlock
+        ? this.documentBlockId(except.pageIndex, exceptBlock.key)
+        : null;
+    for (const [blockId, entry] of this.captions) {
+      if (blockId === exceptId) continue;
+      const block = this.structure(entry.pageIndex).block(entry.mcid);
+      if (block?.type !== "Caption") continue;
+      if (this.documentBlockId(entry.pageIndex, block.key) !== blockId)
+        continue;
+      if (this.holderId(entry.holder) === id) return true;
+    }
+    return false;
+  }
+
+  /** One identity for the Figure or Table holding the content `holder` marks; null when it is in neither. */
+  private holderId({ pageIndex, mcid }: CaptionHolder): string | null {
+    const structure = this.structure(pageIndex);
+    const added = structure.addedTable(mcid);
+    if (added) return `${pageIndex}/table:${added.key}`;
+    const table = this.table(pageIndex, mcid);
+    if (table) return table.key;
+    const block = structure.block(mcid);
+    if (block?.type !== "Figure") return null;
+    return this.documentBlockId(pageIndex, block.key);
   }
 
   /**
