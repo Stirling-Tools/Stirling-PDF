@@ -22,6 +22,9 @@ import stirling.software.jpdfium.transform.PdfPageGeometry;
 @Service
 public class PageRasterizer {
 
+    /** Matches the native per-page render ceiling. Larger pages are rejected before allocation. */
+    private static final double MAX_RENDER_PIXELS = 268_435_456d;
+
     /** The PDF cannot be opened or rendered: a bad request, not an engine failure. */
     public static class UnreadablePdfException extends RuntimeException {
         public UnreadablePdfException(String message, Throwable cause) {
@@ -106,12 +109,18 @@ public class PageRasterizer {
             try (PdfPage page = doc.page(index)) {
                 size = page.size();
                 cropBox = page.getCropBox().orElseGet(page::getMediaBox);
+                cropBox = effectiveCropBox(page.getMediaBox(), cropBox);
             }
             int rotation = normalizeRotation(PdfPageGeometry.getRotation(doc, index));
 
             float maxSide = Math.max(size.width(), size.height());
             int dpi = maxSide <= 0 ? 150 : Math.round(72f * inputSize / maxSide);
             dpi = Math.max(36, Math.min(dpi, 300));
+            double renderPixels = (size.width() * dpi / 72d) * (size.height() * dpi / 72d);
+            if (renderPixels > MAX_RENDER_PIXELS) {
+                throw new IllegalArgumentException(
+                        "Page render size exceeds " + (long) MAX_RENDER_PIXELS + " pixels");
+            }
             // Form rendering builds widget appearances, so fields that have no /AP stream still
             // reach the detector instead of rendering blank.
             RenderResult r = PdfFormRenderer.renderPage(doc, index, dpi);
@@ -136,6 +145,21 @@ public class PageRasterizer {
         } catch (RuntimeException e) {
             throw new UnreadablePdfException("Failed to render page " + (index + 1), e);
         }
+    }
+
+    /**
+     * PDFium renders the crop box clipped to the media box, so the origin and size stored with the
+     * bitmap must be the intersection. A crop box with no overlap falls back to the media box.
+     */
+    static Rect effectiveCropBox(Rect mediaBox, Rect cropBox) {
+        float x0 = Math.max(mediaBox.x(), cropBox.x());
+        float y0 = Math.max(mediaBox.y(), cropBox.y());
+        float x1 = Math.min(mediaBox.x() + mediaBox.width(), cropBox.x() + cropBox.width());
+        float y1 = Math.min(mediaBox.y() + mediaBox.height(), cropBox.y() + cropBox.height());
+        if (x1 <= x0 || y1 <= y0) {
+            return mediaBox;
+        }
+        return new Rect(x0, y0, x1 - x0, y1 - y0);
     }
 
     private PdfDocument openForRender(byte[] pdfBytes) {
