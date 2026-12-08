@@ -39,6 +39,15 @@
   gap: 0.75rem;
 }
 
+/* Wraps rather than scrolling sideways: the full template set is wider than the page, so a rail
+   would always show a scrollbar. Fixed row height keeps the card footers lined up. */
+.portal-pipelines__template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-auto-rows: 10.75rem;
+  gap: var(--space-3);
+}
+
 .portal-pipelines__section-title {
   margin: 0;
   font-size: 1rem;

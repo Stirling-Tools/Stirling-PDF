@@ -443,9 +443,33 @@ describe("applyStructureEdits: adding figures", () => {
     expect(await documentKids(out)).toBe("10 0 R 11 0 R 13 0 R 14 0 R 12 0 R");
   });
 
-  test("files a figure on a page with no tagged content in the document element", async () => {
+  test("places a figure on a page with no tagged content after the last block of the page before it", async () => {
     const out = await applyStructureEdits(
       untaggedContent("<< /Nums [0 [10 0 R 11 0 R] 1 [null]] >>"),
+      [{ ...figure(0, null), pageIndex: 1 }],
+    );
+    expect(await documentKids(out)).toBe("10 0 R 11 0 R 13 0 R 12 0 R");
+  });
+
+  test("places a figure on a page with no tagged content before the first block of the page after it", async () => {
+    const out = await applyStructureEdits(
+      untaggedContent("<< /Nums [0 [null null] 1 [12 0 R]] >>"),
+      [figure(2, null)],
+    );
+    expect(await documentKids(out)).toBe("10 0 R 11 0 R 13 0 R 12 0 R");
+  });
+
+  test("reads untagged pages in page order, whichever the save adds first", async () => {
+    const out = await applyStructureEdits(
+      untaggedContent("<< /Nums [0 [null null] 1 [null]] >>"),
+      [{ ...figure(0, null), pageIndex: 1 }, figure(2, null)],
+    );
+    expect(await documentKids(out)).toBe("10 0 R 11 0 R 12 0 R 14 0 R 13 0 R");
+  });
+
+  test("files a figure on a document with no tagged content in the document element", async () => {
+    const out = await applyStructureEdits(
+      untaggedContent("<< /Nums [0 [null null] 1 [null]] >>"),
       [{ ...figure(0, null), pageIndex: 1 }],
     );
     expect(await documentKids(out)).toBe("10 0 R 11 0 R 12 0 R 13 0 R");
@@ -457,7 +481,7 @@ describe("applyStructureEdits: adding figures", () => {
         [
           ...withBodies(
             {
-              7: "<< /Type /StructTreeRoot /K [9 0 R 8 0 R] /ParentTree << /Nums [0 [10 0 R 11 0 R] 1 [null]] >> /ParentTreeNextKey 2 >>",
+              7: "<< /Type /StructTreeRoot /K [9 0 R 8 0 R] /ParentTree << /Nums [0 [null null] 1 [null]] >> /ParentTreeNextKey 2 >>",
             },
             objects(),
           ),
@@ -469,7 +493,7 @@ describe("applyStructureEdits: adding figures", () => {
     );
     const root = await elementBody(out, 7);
     expect(root).toContain("/K [9 0 R 8 0 R 13 0 R]");
-    expect(root).toContain("/Nums [0 [10 0 R 11 0 R] 1 [13 0 R]]");
+    expect(root).toContain("/Nums [0 [null null] 1 [13 0 R]]");
   });
 
   test("adds a figure beside one marked decorative in the same save", async () => {
