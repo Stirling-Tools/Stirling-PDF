@@ -1,5 +1,7 @@
 /** Structural test-only types for the PDF text editor Playwright specs. */
 
+import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
+
 /** Affine matrix on runs/images. */
 export interface EditorMatrix {
   a: number;
@@ -144,4 +146,13 @@ export interface EditorCharcodeEvent {
 export interface EditorTestWindow {
   __editor_store: EditorEditorStore;
   __charcode_events?: EditorCharcodeEvent[];
+}
+
+declare global {
+  interface Window {
+    /** Set while the text editor is mounted. */
+    __editor_store?: EditorStore;
+    /** The document open before an upload, so the helper can tell the new one apart. */
+    __openedBefore?: unknown;
+  }
 }

@@ -17,6 +17,11 @@ import {
   noteId,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/addElements";
 import { cutElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/cutElements";
+import {
+  replaceTableWithParagraphs,
+  retagTableCells,
+  type CellTagEdit,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/tableElements";
 import { ensureStructureTree } from "@editor/tools/pdfTextEditor/pdfdoc/passes/ensureStructureTree";
 import { markDecorative } from "@editor/tools/pdfTextEditor/pdfdoc/passes/markDecorative";
 import { unwrapElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/unwrapElements";
@@ -29,6 +34,7 @@ import {
 } from "@editor/tools/pdfTextEditor/model/artifactKind";
 import {
   givenMcids,
+  type AddedTable,
   type ContentCut,
 } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import type { StructureType } from "@editor/tools/pdfTextEditor/model/structureTypes";
@@ -50,15 +56,30 @@ export interface StructureEdit {
   lang?: string | null;
   /** As `lang`, for the block the element belongs to, as `type` is. */
   blockLang?: string | null;
+  /** As `alt`, for the block the element belongs to, as `type` is. */
+  blockAlt?: string | null;
   /** Turn the element's content into an artifact and drop the element, its /Alt with it. */
   decorative: boolean;
   /** The page furniture that artifact is; absent for a plain one. */
   furniture?: Furniture;
   /**
    * Set when no element owns the content yet: add one of `type` for it, after
-   * the element owning MCID `after` on the page (see NewElement).
+   * the element owning MCID `after` on the page (see NewElement). A Table
+   * comes with its cells, `mcid` the first of theirs.
    */
-  newElement?: { type: StructureType; after: number | null };
+  newElement?: {
+    type: StructureType;
+    after: number | null;
+    table?: AddedTable;
+  };
+  /** New tags for cells of the table holding the element, by their place in its grid. */
+  tableCells?: CellTagEdit[];
+  /**
+   * Replace the table holding the element with paragraphs (see
+   * replaceTableWithParagraphs). Must come before any retag of one of its
+   * cells, which then sets the paragraph's /S.
+   */
+  untagTable?: boolean;
   /**
    * Set when the content was cut out of an element's: give it one of `type`,
    * or give it back to that element with null (see cutElements).
@@ -146,7 +167,26 @@ export async function applyStructureEdits(
       unwraps.push({ edit, owner });
       continue;
     }
-    const ofBlock = edit.type !== undefined || edit.blockLang !== undefined;
+    if (edit.untagTable) {
+      const reason = replaceTableWithParagraphs(pdf, nodes, bodies, owner);
+      if (reason) failures.push({ edit, reason });
+      continue;
+    }
+    if (edit.tableCells) {
+      const reason = retagTableCells(
+        pdf,
+        nodes,
+        bodies,
+        owner,
+        edit.tableCells,
+      );
+      if (reason) failures.push({ edit, reason });
+      continue;
+    }
+    const ofBlock =
+      edit.type !== undefined ||
+      edit.blockLang !== undefined ||
+      edit.blockAlt !== undefined;
     const target = ofBlock ? nodes.blockOf(owner) : owner;
     const body = bodies.get(target) ?? pdf.objectBody(target);
     const updated = body === null ? null : edited(pdf, body, edit, target);
@@ -279,8 +319,9 @@ function edited(
 ): string | null {
   let out: string | null = body;
   const type = edit.type ?? edit.ownType;
-  if (edit.alt !== undefined) {
-    out = withTextEntry(out, "Alt", edit.alt);
+  const alt = edit.blockAlt !== undefined ? edit.blockAlt : edit.alt;
+  if (alt !== undefined) {
+    out = withTextEntry(out, "Alt", alt);
   }
   const lang = edit.blockLang !== undefined ? edit.blockLang : edit.lang;
   if (out !== null && lang !== undefined) {
