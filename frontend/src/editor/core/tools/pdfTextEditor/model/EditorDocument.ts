@@ -897,16 +897,22 @@ export class EditorDocument {
       seen.add(parent);
       const ancestor = languages.get(parent);
       if (!ancestor) break;
-      const blockEdit = this.blockLangs.get(parent);
-      const lang = blockEdit
-        ? blockEdit.lang
-        : edits.has(parent)
-          ? edits.get(parent)!
-          : ancestor.lang;
+      const lang = this.editedLanguage(parent, edits, ancestor.lang);
       if (lang !== null) return lang;
       parent = ancestor.parent;
     }
     return this.documentLanguage();
+  }
+
+  private editedLanguage(
+    key: string,
+    edits: ReadonlyMap<string, string | null>,
+    saved: string | null,
+  ): string | null {
+    const blockEdit = this.blockLangs.get(key);
+    if (blockEdit) return blockEdit.lang;
+    if (edits.has(key)) return edits.get(key)!;
+    return saved;
   }
 
   /**
