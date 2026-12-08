@@ -30,7 +30,7 @@ ext {
     bouncycastleVersion = "1.85"
     springSecuritySamlVersion = "7.1.1"
     openSamlVersion = "5.2.1"
-    commonmarkVersion = "0.30.0"
+    commonmarkVersion = "0.33.0"
     googleJavaFormatVersion = "1.35.0"
     logback = "1.6.5"
     commonsIoVersion = "2.22.0"
