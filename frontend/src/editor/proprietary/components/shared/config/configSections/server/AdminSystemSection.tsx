@@ -13,6 +13,7 @@ import { SettingsStickyFooter } from "@editor/components/shared/config/SettingsS
 import apiClient from "@editor/services/apiClient";
 import { useLoginRequired } from "@editor/hooks/useLoginRequired";
 import { useUnsavedChanges } from "@editor/contexts/UnsavedChangesContext";
+import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { qk } from "@editor/query/keys";
 import { toUnderscoreLanguages } from "@editor/i18n";
 import type {
@@ -66,6 +67,7 @@ export default function AdminSystemSection() {
     restartServer,
   } = useRestartServer();
   const { markClean } = useUnsavedChanges();
+  const { refetch: refetchAppConfig } = useAppConfig();
   // The folder-access entry box: page state so Discard clears it with the draft.
   const [newRoot, setNewRoot] = useState("");
 
@@ -371,7 +373,25 @@ export default function AdminSystemSection() {
 
     markSaved();
     markClean();
-    showRestartModal();
+
+    // The User Preferences card applies on save, so this browser picks up the
+    // new policy now and the restart prompt shows only while other saved
+    // changes still wait for one.
+    const [stillPending] = await Promise.all([
+      apiClient
+        .get<{ hasPendingChanges?: boolean }>("/api/v1/admin/settings/delta")
+        .then((response) => response.data?.hasPendingChanges !== false)
+        .catch(() => true),
+      refetchAppConfig().catch(() => undefined),
+    ]);
+    if (stillPending) {
+      showRestartModal();
+      return;
+    }
+    alert({
+      alertType: "success",
+      title: t("admin.settings.saved", "Settings saved successfully"),
+    });
   };
 
   const handleDiscard = useCallback(() => {
