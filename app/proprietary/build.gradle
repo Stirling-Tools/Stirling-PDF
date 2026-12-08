@@ -131,3 +131,8 @@ tasks.named('test', Test).configure {
         rootProject.file('frontend/public/locales/en-US/translation.toml')
     ).withPropertyName('sharedConformanceFixtures').optional()
 }
+
+// CI's saas leg exports STIRLING_FLAVOR=saas, which would gate out self-hosted beans these tests cover
+tasks.named('test', Test).configure {
+    systemProperty 'stirling.flavor', 'proprietary'
+}
