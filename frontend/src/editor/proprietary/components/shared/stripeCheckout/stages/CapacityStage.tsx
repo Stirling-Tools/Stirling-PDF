@@ -171,30 +171,36 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
               </Button>
             ))}
             {showCustom ? (
-              <span className="team-capacity__pill team-capacity__pill--input">
-                <input
-                  ref={(el) => {
-                    if (el && focusCustom.current) {
-                      focusCustom.current = false;
-                      el.focus();
-                    }
-                  }}
-                  aria-label={t(
-                    "payment.capacityStage.customLabel",
-                    "Number of users",
-                  )}
-                  aria-invalid={customEntry !== "ok"}
-                  aria-describedby={hintId}
-                  inputMode="numeric"
-                  value={draftUsers}
-                  onChange={(event) => {
-                    const value = event.target.value.replace(/\D/g, "");
-                    setDraftUsers(value);
-                    if (checkCustomEntry(value, maxUsers) === "ok")
-                      selectUsers(Number(value));
-                  }}
-                />
-              </span>
+              <label className="team-capacity__custom">
+                <span className="team-capacity__custom-label">
+                  {t("payment.capacityStage.custom", "Custom")}
+                </span>
+                <span className="team-capacity__custom-input">
+                  <input
+                    ref={(el) => {
+                      if (el && focusCustom.current) {
+                        focusCustom.current = false;
+                        el.focus();
+                      }
+                    }}
+                    aria-label={t(
+                      "payment.capacityStage.customLabel",
+                      "Number of users",
+                    )}
+                    aria-invalid={customEntry !== "ok"}
+                    aria-describedby={hintId}
+                    inputMode="numeric"
+                    value={draftUsers}
+                    onChange={(event) => {
+                      const value = event.target.value.replace(/\D/g, "");
+                      setDraftUsers(value);
+                      if (checkCustomEntry(value, maxUsers) === "ok")
+                        selectUsers(Number(value));
+                    }}
+                  />
+                  <Icon name="pencil" size={14} />
+                </span>
+              </label>
             ) : (
               <Button
                 variant="secondary"
