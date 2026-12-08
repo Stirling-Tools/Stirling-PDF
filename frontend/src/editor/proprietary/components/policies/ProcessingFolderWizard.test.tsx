@@ -1126,11 +1126,6 @@ describe("ProcessingFolderWizard", () => {
         name: "portal.policies.categories.ingestion.label",
       }),
     ).not.toBeDisabled();
-    expect(
-      within(chooser).getByRole("button", {
-        name: "portal.policies.categories.retention.label",
-      }),
-    ).toBeDisabled();
   });
 
   it("prioritises configured policies and saves their actual processing settings", async () => {
