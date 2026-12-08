@@ -95,10 +95,10 @@ test.describe("Annotation tools save what was drawn", () => {
   test.describe.configure({ timeout: 120_000 });
 
   const MARKUP = [
-    { tool: "Highlight", subtype: "Highlight", line: 0, colour: "#ffd54f" },
-    { tool: "Underline", subtype: "Underline", line: 1, colour: "#ffb300" },
-    { tool: "Strikeout", subtype: "StrikeOut", line: 2, colour: "#e53935" },
-    { tool: "Squiggly", subtype: "Squiggly", line: 3, colour: "#00acc1" },
+    { tool: "Highlight", subtype: "Highlight", line: 0, colour: "#ffd54f" }, // theme-allow-color ink written into the PDF
+    { tool: "Underline", subtype: "Underline", line: 1, colour: "#ffb300" }, // theme-allow-color ink written into the PDF
+    { tool: "Strikeout", subtype: "StrikeOut", line: 2, colour: "#e53935" }, // theme-allow-color ink written into the PDF
+    { tool: "Squiggly", subtype: "Squiggly", line: 3, colour: "#00acc1" }, // theme-allow-color ink written into the PDF
   ];
   for (const { tool, subtype, line, colour } of MARKUP) {
     test(`${tool} marks the selected line of text`, async ({
@@ -131,8 +131,8 @@ test.describe("Annotation tools save what was drawn", () => {
   }
 
   for (const { tool, colour } of [
-    { tool: "Pen", colour: "#1f2933" },
-    { tool: "Freehand Highlighter", colour: "#ffd54f" },
+    { tool: "Pen", colour: "#1f2933" }, // theme-allow-color ink written into the PDF
+    { tool: "Freehand Highlighter", colour: "#ffd54f" }, // theme-allow-color ink written into the PDF
   ]) {
     test(`${tool} saves the stroke it drew`, async ({ page }, testInfo) => {
       await openCanvas(page);
