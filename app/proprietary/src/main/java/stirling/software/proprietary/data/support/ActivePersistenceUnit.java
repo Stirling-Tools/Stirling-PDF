@@ -5,9 +5,11 @@ import javax.sql.DataSource;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import io.agroal.api.AgroalDataSource;
+import io.quarkus.runtime.StartupEvent;
 import io.quarkus.hibernate.orm.PersistenceUnit;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.Default;
 import jakarta.enterprise.inject.Instance;
@@ -15,12 +17,15 @@ import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import jakarta.persistence.EntityManager;
 
+import lombok.extern.slf4j.Slf4j;
+
 import stirling.software.proprietary.data.JdbcTemplate;
 
 /**
  * One persistence unit per database kind is built; {@link DatabaseConfigSource} activates the one
  * settings.yml selects. These producers expose it unqualified, as Spring's single unit was.
  */
+@Slf4j
 @ApplicationScoped
 public class ActivePersistenceUnit {
 
@@ -28,6 +33,20 @@ public class ActivePersistenceUnit {
 
     @ConfigProperty(name = UNIT_PROPERTY, defaultValue = DatabaseConfigSource.H2)
     String unit;
+
+    @ConfigProperty(name = "system.datasource.enableCustomDatabase", defaultValue = "false")
+    boolean customDatabase;
+
+    @ConfigProperty(name = "stirling.flavor", defaultValue = "")
+    String flavor;
+
+    // Same lines as Spring's DatabaseConfig; the DB migration test greps for them
+    void logSelection(@Observes StartupEvent event) {
+        if ("saas".equals(flavor)) {
+            return;
+        }
+        log.info(customDatabase ? "Using custom database configuration" : "Using default H2 database");
+    }
 
     public String unit() {
         return unit;
