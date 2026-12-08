@@ -34,7 +34,29 @@ export const NAVIGATION_PDF = path.join(
 /** One page, a red and a blue box, each in its own layer: generate-viewer-navigation-sample.mjs. */
 export const LAYERS_PDF = path.join(FIXTURES, "layers-sample.pdf");
 
-/** The colour filling the top half of each page of NAVIGATION_PDF. */
+/** Four pages reached by a GoTo action, an untitled bookmark, a named
+ * destination and a web link: generate-viewer-navigation-sample.mjs. */
+export const OUTLINE_PDF = path.join(FIXTURES, "viewer-outline-sample.pdf");
+
+/** Red and blue boxes in a "Shapes" group, and a green box hidden by default:
+ * generate-viewer-navigation-sample.mjs. */
+export const NESTED_LAYERS_PDF = path.join(
+  FIXTURES,
+  "layers-nested-sample.pdf",
+);
+
+/** LAYERS_PDF behind LOCKED_LAYERS_PASSWORD: generate-viewer-navigation-sample.mjs. */
+export const LOCKED_LAYERS_PDF = path.join(
+  FIXTURES,
+  "layers-locked-sample.pdf",
+);
+export const LOCKED_LAYERS_PASSWORD = "layers-test";
+
+/** A portfolio of a one-page PDF and a zip: generate-viewer-navigation-sample.mjs. */
+export const PORTFOLIO_PDF = path.join(FIXTURES, "viewer-portfolio-sample.pdf");
+
+/** The colour filling the top half of each page of NAVIGATION_PDF and
+ * OUTLINE_PDF; the portfolio's PDF member is filled with the third. */
 export const PAGE_COLOURS: readonly Rgb[] = [
   [220, 40, 40],
   [240, 150, 20],
@@ -61,6 +83,27 @@ export async function openInViewer(page: Page, file: string): Promise<void> {
   // Not /read: reading collapses the workbench bar the panels are toggled from.
   await page.goto("/");
   await page.locator('[data-testid="file-input"]').first().setInputFiles(file);
+  await expect(viewerPage(page, 0)).toBeVisible({ timeout: 30_000 });
+}
+
+/** Loads a password-protected PDF and answers the unlock prompt. */
+export async function openLockedInViewer(
+  page: Page,
+  file: string,
+  password: string,
+): Promise<void> {
+  await page.goto("/");
+  await page.locator('[data-testid="file-input"]').first().setInputFiles(file);
+  const dialog = page.getByRole("dialog");
+  // The field can be filled before the dialog is ready to take it.
+  await expect(async () => {
+    await dialog.getByLabel("Password to open", { exact: true }).fill(password);
+    await expect(
+      dialog.getByRole("button", { name: "Open PDF", exact: true }),
+    ).toBeEnabled({ timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  await dialog.getByRole("button", { name: "Open PDF", exact: true }).click();
+  await expect(dialog).toBeHidden();
   await expect(viewerPage(page, 0)).toBeVisible({ timeout: 30_000 });
 }
 

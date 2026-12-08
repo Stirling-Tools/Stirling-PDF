@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import {
   PDFArray,
   PDFDict,
@@ -7,18 +8,30 @@ import {
   type PDFHexString,
   type PDFString,
 } from "@cantoo/pdf-lib";
+import type { Download, Page, TestInfo } from "@playwright/test";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
-import { toggleViewerPanel } from "@editor/tests/helpers/ui-helpers";
+import {
+  showViewerPanel,
+  toggleViewerPanel,
+} from "@editor/tests/helpers/ui-helpers";
+import { fileRows } from "@editor/tests/helpers/pdf-text-editor";
 import {
   LAYERS_PDF,
+  LOCKED_LAYERS_PASSWORD,
+  LOCKED_LAYERS_PDF,
   NAVIGATION_PDF,
+  NESTED_LAYERS_PDF,
+  OUTLINE_PDF,
   PAGE_COLOURS,
+  PORTFOLIO_PDF,
   expectColour,
   expectCurrentPage,
   downloadViewerPdf,
   expectNavigationPageDrawn,
   isMostlyInView,
   openInViewer,
+  openLockedInViewer,
+  pageNumberInput,
   viewerPage,
 } from "@editor/tests/helpers/viewer";
 
@@ -29,10 +42,15 @@ import {
  */
 
 const RED: readonly [number, number, number] = [220, 41, 41];
+const GREEN: readonly [number, number, number] = [41, 171, 61];
 const BLUE: readonly [number, number, number] = [41, 69, 220];
 const WHITE: readonly [number, number, number] = [255, 255, 255];
 const RED_BOX = { x: 0.2, y: 0.15, width: 0.6, height: 0.2 };
 const BLUE_BOX = { x: 0.2, y: 0.65, width: 0.6, height: 0.2 };
+// Where NESTED_LAYERS_PDF draws its boxes, top to bottom.
+const NESTED_RED_BOX = { x: 0.2, y: 0.1, width: 0.6, height: 0.15 };
+const NESTED_GREEN_BOX = { x: 0.2, y: 0.43, width: 0.6, height: 0.14 };
+const NESTED_BLUE_BOX = { x: 0.2, y: 0.75, width: 0.6, height: 0.14 };
 
 /** Names of the layers a saved PDF hides by default. */
 function hiddenLayerNames(doc: PDFDocument): string[] {
@@ -49,105 +67,418 @@ function hiddenLayerNames(doc: PDFDocument): string[] {
   );
 }
 
+/** The text of a finished download. */
+async function downloadedText(
+  download: Download,
+  testInfo: TestInfo,
+): Promise<string> {
+  const saved = testInfo.outputPath(download.suggestedFilename());
+  await download.saveAs(saved);
+  return fs.readFileSync(saved, "utf8");
+}
+
+const bookmarkTitles = (page: Page) => page.locator(".bookmark-item__title");
+const attachmentNames = (page: Page) => page.locator(".attachment-item__title");
+const layerRow = (page: Page, name: string) =>
+  page.locator(".layer-item", { hasText: name });
+const layerCheckbox = (page: Page, name: string) =>
+  page.getByRole("checkbox", { name, exact: true });
+
+/** A Pages panel entry, which reads "Page N thumbnail" and its caption. */
+const thumbnailButton = (page: Page, pageNumber: number) =>
+  page.getByRole("button", {
+    name: new RegExp(`^Page ${pageNumber} thumbnail`),
+  });
+
+/** Shows a document from the file list in the viewer. */
+async function viewDocument(page: Page, name: string): Promise<void> {
+  const row = fileRows(page, name).first();
+  const open = row.getByRole("button", { name: "Open in viewer" });
+  const close = row.getByRole("button", { name: "Close viewer" });
+  // An upload may or may not land in the viewer, and may switch view late.
+  await expect(async () => {
+    if ((await close.count()) === 0) {
+      await row.hover();
+      await open.click({ timeout: 2_000 });
+    }
+    await expect(close).toBeAttached({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(viewerPage(page, 0)).toBeVisible({ timeout: 30_000 });
+}
+
+/** Adds a second document through the file list and shows it in the viewer. */
+async function viewAnotherDocument(page: Page, file: string): Promise<void> {
+  await page.getByTestId("file-input").first().setInputFiles(file);
+  // An upload ends by switching the view itself, so wait for that first.
+  await expect(page.locator(".file-sidebar-scroll")).toHaveAttribute(
+    "aria-busy",
+    "false",
+    { timeout: 30_000 },
+  );
+  await viewDocument(page, path.basename(file));
+}
+
 test.describe("Viewer side panels", () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test("Pages panel draws each page and jumps to the one clicked", async ({
-    page,
-  }) => {
-    await openInViewer(page, NAVIGATION_PDF);
-    await expectNavigationPageDrawn(page, 0);
+  test.describe("Pages panel", () => {
+    test("draws each page and jumps to the one clicked", async ({ page }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await expectNavigationPageDrawn(page, 0);
 
-    await toggleViewerPanel(page, "Pages");
-    for (let index = 0; index < PAGE_COLOURS.length; index += 1) {
-      const thumbnail = page.getByRole("img", {
-        name: `Page ${index + 1} thumbnail`,
-      });
-      await thumbnail.scrollIntoViewIfNeeded();
-      await expectColour(page, thumbnail, PAGE_COLOURS[index]);
-    }
+      await toggleViewerPanel(page, "Pages");
+      for (let index = 0; index < PAGE_COLOURS.length; index += 1) {
+        const thumbnail = page.getByRole("img", {
+          name: `Page ${index + 1} thumbnail`,
+        });
+        await thumbnail.scrollIntoViewIfNeeded();
+        await expectColour(page, thumbnail, PAGE_COLOURS[index]);
+      }
 
-    await page.getByRole("img", { name: "Page 5 thumbnail" }).click();
-    await expectCurrentPage(page, 5);
-    await expect.poll(() => isMostlyInView(viewerPage(page, 4))).toBe(true);
-    await expectNavigationPageDrawn(page, 4);
-  });
-
-  test("Pages panel marks the page being read", async ({ page }) => {
-    await openInViewer(page, NAVIGATION_PDF);
-    await toggleViewerPanel(page, "Pages");
-    const thumbnail = (pageNumber: number) =>
-      page.getByRole("button", {
-        name: new RegExp(`^Page ${pageNumber} thumbnail`),
-      });
-    await expect(thumbnail(1)).toHaveAttribute("aria-current", "page");
-
-    await page.getByRole("img", { name: "Page 4 thumbnail" }).click();
-    await expectCurrentPage(page, 4);
-    await expect(thumbnail(4)).toHaveAttribute("aria-current", "page");
-    await expect(thumbnail(1)).not.toHaveAttribute("aria-current", "page");
-  });
-
-  test("Bookmarks panel lists the outline and jumps to its pages", async ({
-    page,
-  }) => {
-    await openInViewer(page, NAVIGATION_PDF);
-    await toggleViewerPanel(page, "Bookmarks");
-
-    const titles = page.locator(".bookmark-item__title");
-    await expect(titles).toHaveText([
-      "Chapter 1",
-      "Section 1.1",
-      "Section 1.2",
-      "Chapter 2",
-      "Section 2.1",
-    ]);
-    await expect(page.locator(".bookmark-item__page")).toHaveText([
-      "Page 1",
-      "Page 2",
-      "Page 3",
-      "Page 4",
-      "Page 6",
-    ]);
-
-    await page.getByRole("button", { name: /Section 2\.1/ }).click();
-    await expectCurrentPage(page, 6);
-    await expect.poll(() => isMostlyInView(viewerPage(page, 5))).toBe(true);
-    await expectNavigationPageDrawn(page, 5);
-
-    await page.getByRole("button", { name: /Section 1\.2/ }).click();
-    await expectCurrentPage(page, 3);
-    await expectNavigationPageDrawn(page, 2);
-
-    // Collapsing a chapter hides its sections and leaves the other chapter alone.
-    await page
-      .locator(".bookmark-item", { hasText: "Chapter 1" })
-      .getByRole("button", { name: "Collapse" })
-      .click();
-    await expect(titles).toHaveText(["Chapter 1", "Chapter 2", "Section 2.1"]);
-  });
-
-  test("Attachments panel lists embedded files and downloads their bytes", async ({
-    page,
-  }, testInfo) => {
-    await openInViewer(page, NAVIGATION_PDF);
-    await toggleViewerPanel(page, "Attachments");
-
-    const names = page.locator(".attachment-item__title");
-    await expect(names).toHaveText(["data.csv", "notes.txt"], {
-      timeout: 15_000,
+      await page.getByRole("img", { name: "Page 5 thumbnail" }).click();
+      await expectCurrentPage(page, 5);
+      await expect.poll(() => isMostlyInView(viewerPage(page, 4))).toBe(true);
+      await expectNavigationPageDrawn(page, 4);
     });
 
-    const row = page.locator(".attachment-item", { hasText: "notes.txt" });
-    const downloading = page.waitForEvent("download");
-    await row.getByRole("button", { name: "Download attachment" }).click();
-    const download = await downloading;
-    expect(download.suggestedFilename()).toBe("notes.txt");
-    const saved = testInfo.outputPath("notes.txt");
-    await download.saveAs(saved);
-    expect(fs.readFileSync(saved, "utf8")).toBe(
-      "Attached notes for the viewer spec.\n",
+    test("marks the page being read, however the reader got there", async ({
+      page,
+    }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Pages");
+      await expect(thumbnailButton(page, 1)).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+
+      await page.getByRole("img", { name: "Page 4 thumbnail" }).click();
+      await expectCurrentPage(page, 4);
+      await expect(thumbnailButton(page, 4)).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await expect(thumbnailButton(page, 1)).not.toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+
+      await pageNumberInput(page).fill("2");
+      await pageNumberInput(page).press("Enter");
+      await expectCurrentPage(page, 2);
+      await expect(thumbnailButton(page, 2)).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+
+      await viewerPage(page, 1).hover();
+      await expect(async () => {
+        await page.mouse.wheel(0, 800);
+        await expect(pageNumberInput(page)).toHaveValue("6", {
+          timeout: 1_000,
+        });
+      }).toPass({ timeout: 30_000 });
+      await expect(thumbnailButton(page, 6)).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await expect(thumbnailButton(page, 2)).not.toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    });
+
+    test("moves to a page from the keyboard", async ({ page }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Pages");
+
+      await thumbnailButton(page, 3).focus();
+      await page.keyboard.press("Enter");
+      await expectCurrentPage(page, 3);
+      await expectNavigationPageDrawn(page, 2);
+
+      await thumbnailButton(page, 5).focus();
+      await page.keyboard.press(" ");
+      await expectCurrentPage(page, 5);
+      await expectNavigationPageDrawn(page, 4);
+    });
+
+    test("draws the pages again after it is closed and reopened", async ({
+      page,
+    }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Pages");
+      const first = page.getByRole("img", { name: "Page 1 thumbnail" });
+      await expectColour(page, first, PAGE_COLOURS[0]);
+
+      await page
+        .getByRole("button", { name: "Close thumbnails sidebar" })
+        .click();
+      await expect(first).toBeHidden();
+      await toggleViewerPanel(page, "Pages");
+      await expectColour(page, first, PAGE_COLOURS[0]);
+      const third = page.getByRole("img", { name: "Page 3 thumbnail" });
+      await third.scrollIntoViewIfNeeded();
+      await expectColour(page, third, PAGE_COLOURS[2]);
+    });
+  });
+
+  test.describe("Bookmarks panel", () => {
+    test("lists the outline and jumps to its pages", async ({ page }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Bookmarks");
+
+      const titles = bookmarkTitles(page);
+      await expect(titles).toHaveText([
+        "Chapter 1",
+        "Section 1.1",
+        "Section 1.2",
+        "Chapter 2",
+        "Section 2.1",
+      ]);
+      await expect(page.locator(".bookmark-item__page")).toHaveText([
+        "Page 1",
+        "Page 2",
+        "Page 3",
+        "Page 4",
+        "Page 6",
+      ]);
+
+      await page.getByRole("button", { name: /Section 2\.1/ }).click();
+      await expectCurrentPage(page, 6);
+      await expect.poll(() => isMostlyInView(viewerPage(page, 5))).toBe(true);
+      await expectNavigationPageDrawn(page, 5);
+
+      await page.getByRole("button", { name: /Section 1\.2/ }).click();
+      await expectCurrentPage(page, 3);
+      await expectNavigationPageDrawn(page, 2);
+
+      // Collapsing a chapter hides its sections and leaves the other chapter alone.
+      await page
+        .locator(".bookmark-item", { hasText: "Chapter 1" })
+        .getByRole("button", { name: "Collapse" })
+        .click();
+      await expect(titles).toHaveText([
+        "Chapter 1",
+        "Chapter 2",
+        "Section 2.1",
+      ]);
+    });
+
+    test("collapses and expands every chapter at once", async ({ page }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Bookmarks");
+      const titles = bookmarkTitles(page);
+      await expect(titles).toHaveCount(5);
+
+      await page
+        .getByRole("button", { name: "Collapse all bookmarks" })
+        .click();
+      await expect(titles).toHaveText(["Chapter 1", "Chapter 2"]);
+
+      await page.getByRole("button", { name: "Expand all bookmarks" }).click();
+      await expect(titles).toHaveText([
+        "Chapter 1",
+        "Section 1.1",
+        "Section 1.2",
+        "Chapter 2",
+        "Section 2.1",
+      ]);
+    });
+
+    test("search keeps a match's chapter and says when nothing matches", async ({
+      page,
+    }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Bookmarks");
+      const titles = bookmarkTitles(page);
+      const search = page.getByPlaceholder("Search bookmarks");
+      await expect(titles).toHaveCount(5);
+
+      await search.fill("1.2");
+      await expect(titles).toHaveText(["Chapter 1", "Section 1.2"]);
+
+      await search.fill("chapter 2");
+      await expect(titles).toHaveText(["Chapter 2", "Section 2.1"]);
+
+      await search.fill("appendix");
+      await expect(titles).toHaveCount(0);
+      await expect(
+        page.getByText("No bookmarks match your search"),
+      ).toBeVisible();
+
+      await search.fill("");
+      await expect(titles).toHaveCount(5);
+    });
+
+    test("opens a bookmark from the keyboard", async ({ page }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Bookmarks");
+
+      await page.getByRole("button", { name: /Section 2\.1/ }).focus();
+      await page.keyboard.press("Enter");
+      await expectCurrentPage(page, 6);
+      await expectNavigationPageDrawn(page, 5);
+    });
+
+    test("follows actions, named destinations and links", async ({
+      page,
+      context,
+    }) => {
+      await context.route("https://example.com/**", (route) =>
+        route.fulfill({ contentType: "text/html", body: "<p>Linked page</p>" }),
+      );
+      await openInViewer(page, OUTLINE_PDF);
+      await toggleViewerPanel(page, "Bookmarks");
+
+      await expect(bookmarkTitles(page)).toHaveText([
+        "Action bookmark",
+        "Untitled",
+        "Named bookmark",
+        "Website",
+      ]);
+
+      await page.getByRole("button", { name: /Action bookmark/ }).click();
+      await expectCurrentPage(page, 3);
+      await expectNavigationPageDrawn(page, 2);
+
+      await page.getByRole("button", { name: /Untitled/ }).click();
+      await expectCurrentPage(page, 2);
+      await expectNavigationPageDrawn(page, 1);
+
+      await page.getByRole("button", { name: /Named bookmark/ }).click();
+      await expectCurrentPage(page, 4);
+      await expectNavigationPageDrawn(page, 3);
+
+      const opening = page.waitForEvent("popup");
+      await page.getByText("Website", { exact: true }).click();
+      const linked = await opening;
+      await linked.waitForURL("https://example.com/viewer-spec");
+      await expectCurrentPage(page, 4);
+    });
+  });
+
+  test("Bookmarks panel opens a web-link bookmark from the keyboard", async ({
+    page,
+    context,
+  }) => {
+    test.fail(
+      true,
+      "Only a bookmark with a page is a button, so a web-link bookmark cannot be reached from the keyboard.",
     );
+    await context.route("https://example.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<p>Linked page</p>" }),
+    );
+    await openInViewer(page, OUTLINE_PDF);
+    await toggleViewerPanel(page, "Bookmarks");
+
+    const opening = page.waitForEvent("popup");
+    await page.getByRole("button", { name: /Website/ }).focus();
+    await page.keyboard.press("Enter");
+    await (await opening).waitForURL("https://example.com/viewer-spec");
+  });
+
+  test.describe("Attachments panel", () => {
+    test("lists embedded files and downloads their bytes", async ({
+      page,
+    }, testInfo) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Attachments");
+
+      await expect(attachmentNames(page)).toHaveText(
+        ["data.csv", "notes.txt"],
+        { timeout: 15_000 },
+      );
+
+      const row = page.locator(".attachment-item", { hasText: "notes.txt" });
+      const downloading = page.waitForEvent("download");
+      await row.getByRole("button", { name: "Download attachment" }).click();
+      const download = await downloading;
+      expect(download.suggestedFilename()).toBe("notes.txt");
+      expect(await downloadedText(download, testInfo)).toBe(
+        "Attached notes for the viewer spec.\n",
+      );
+    });
+
+    test("downloads a file from its row, by mouse or keyboard", async ({
+      page,
+    }, testInfo) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Attachments");
+      await expect(attachmentNames(page)).toHaveCount(2, { timeout: 15_000 });
+
+      let downloading = page.waitForEvent("download");
+      await attachmentNames(page).filter({ hasText: "data.csv" }).click();
+      let download = await downloading;
+      expect(download.suggestedFilename()).toBe("data.csv");
+      expect(await downloadedText(download, testInfo)).toBe(
+        "name,value\nalpha,1\nbeta,2\n",
+      );
+
+      downloading = page.waitForEvent("download");
+      await page.getByRole("button", { name: /^notes\.txt/ }).focus();
+      await page.keyboard.press("Enter");
+      download = await downloading;
+      expect(download.suggestedFilename()).toBe("notes.txt");
+    });
+
+    test("search narrows the list and says when nothing matches", async ({
+      page,
+    }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Attachments");
+      await expect(attachmentNames(page)).toHaveCount(2, { timeout: 15_000 });
+      const search = page.getByPlaceholder("Search attachments");
+
+      await search.fill("CSV");
+      await expect(attachmentNames(page)).toHaveText(["data.csv"]);
+
+      await search.fill("invoice");
+      await expect(attachmentNames(page)).toHaveCount(0);
+      await expect(
+        page.getByText("No attachments match your search"),
+      ).toBeVisible();
+
+      await search.fill("");
+      await expect(attachmentNames(page)).toHaveCount(2);
+    });
+
+    test("a portfolio lists its files, shows one, downloads one and imports one", async ({
+      page,
+    }, testInfo) => {
+      await openInViewer(page, PORTFOLIO_PDF);
+      // A portfolio opens its file list without being asked.
+      await expect(page.getByText("Portfolio", { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(attachmentNames(page)).toHaveText(
+        ["archive.zip", "cover-letter.pdf"],
+        { timeout: 15_000 },
+      );
+
+      const letter = page.getByRole("button", { name: /^cover-letter\.pdf/ });
+      await letter.click();
+      await expectColour(page, viewerPage(page, 0), PAGE_COLOURS[2]);
+      await expect(letter).toHaveAttribute("aria-current", "true");
+      // Showing a member keeps the portfolio's list open.
+      await expect(attachmentNames(page)).toHaveCount(2);
+
+      // The viewer cannot show a zip, so its row downloads it.
+      const downloading = page.waitForEvent("download");
+      await page.getByRole("button", { name: /^archive\.zip/ }).click();
+      const download = await downloading;
+      expect(download.suggestedFilename()).toBe("archive.zip");
+      expect(await downloadedText(download, testInfo)).toBe(
+        "not really a zip, only its bytes matter",
+      );
+
+      await page
+        .locator(".attachment-item", { hasText: "cover-letter.pdf" })
+        .getByRole("button", { name: "Import into Stirling" })
+        .click();
+      await expect(fileRows(page, "cover-letter.pdf")).toHaveCount(1, {
+        timeout: 15_000,
+      });
+    });
   });
 
   test("Panels say so when the document has no outline or attachments", async ({
@@ -166,42 +497,150 @@ test.describe("Viewer side panels", () => {
     );
   });
 
-  test("Layers toggle shows only for a document with layers", async ({
+  test("Panels follow the viewer to another open document", async ({
     page,
   }) => {
     await openInViewer(page, NAVIGATION_PDF);
-    await expectNavigationPageDrawn(page, 0);
-    await expect(page.getByTestId("viewer-toggle-layers")).toHaveCount(0);
+    await showViewerPanel(page, "Bookmarks");
+    await expect(bookmarkTitles(page)).toHaveCount(5);
+
+    await viewAnotherDocument(page, OUTLINE_PDF);
+    await expect(bookmarkTitles(page)).toHaveText([
+      "Action bookmark",
+      "Untitled",
+      "Named bookmark",
+      "Website",
+    ]);
+    await showViewerPanel(page, "Pages");
+    await expect(page.getByRole("img", { name: /thumbnail$/ })).toHaveCount(4);
+    await showViewerPanel(page, "Attachments");
+    await expect(page.getByText("No attachments in this document")).toBeVisible(
+      { timeout: 15_000 },
+    );
+
+    await viewDocument(page, "viewer-navigation-sample.pdf");
+    await expect(attachmentNames(page)).toHaveText(["data.csv", "notes.txt"], {
+      timeout: 15_000,
+    });
+    await showViewerPanel(page, "Pages");
+    await expect(page.getByRole("img", { name: /thumbnail$/ })).toHaveCount(6);
+    await showViewerPanel(page, "Bookmarks");
+    await expect(bookmarkTitles(page)).toHaveCount(5);
   });
 
-  test("Layers panel hides and shows a layer's content on the page", async ({
-    page,
-  }, testInfo) => {
-    await openInViewer(page, LAYERS_PDF);
-    const firstPage = viewerPage(page, 0);
-    await expectColour(page, firstPage, RED, RED_BOX);
-    await expectColour(page, firstPage, BLUE, BLUE_BOX);
+  test.describe("Layers panel", () => {
+    test("its toggle shows only for a document with layers", async ({
+      page,
+    }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await expectNavigationPageDrawn(page, 0);
+      await expect(page.getByTestId("viewer-toggle-layers")).toHaveCount(0);
+    });
 
-    await toggleViewerPanel(page, "Layers");
-    const redLayer = page.locator(".layer-item", { hasText: "Red box" });
-    const blueLayer = page.locator(".layer-item", { hasText: "Blue box" });
-    await expect(redLayer.getByRole("checkbox")).toBeChecked();
-    await expect(blueLayer.getByRole("checkbox")).toBeChecked();
+    test("hides and shows a layer's content on the page", async ({
+      page,
+    }, testInfo) => {
+      await openInViewer(page, LAYERS_PDF);
+      const firstPage = viewerPage(page, 0);
+      await expectColour(page, firstPage, RED, RED_BOX);
+      await expectColour(page, firstPage, BLUE, BLUE_BOX);
 
-    await redLayer.getByRole("checkbox").click();
-    await expectColour(page, viewerPage(page, 0), WHITE, RED_BOX);
-    await expectColour(page, viewerPage(page, 0), BLUE, BLUE_BOX);
-    await expect(
-      page.locator(".layer-item", { hasText: "Red box" }).getByRole("checkbox"),
-    ).not.toBeChecked();
-    expect(hiddenLayerNames(await downloadViewerPdf(page, testInfo))).toEqual([
-      "Red box",
-    ]);
+      await toggleViewerPanel(page, "Layers");
+      await expect(layerCheckbox(page, "Red box")).toBeChecked();
+      await expect(layerCheckbox(page, "Blue box")).toBeChecked();
 
-    await page
-      .locator(".layer-item", { hasText: "Red box" })
-      .getByRole("checkbox")
-      .click();
-    await expectColour(page, viewerPage(page, 0), RED, RED_BOX);
+      await layerCheckbox(page, "Red box").click();
+      await expectColour(page, viewerPage(page, 0), WHITE, RED_BOX);
+      await expectColour(page, viewerPage(page, 0), BLUE, BLUE_BOX);
+      await expect(layerCheckbox(page, "Red box")).not.toBeChecked();
+      expect(hiddenLayerNames(await downloadViewerPdf(page, testInfo))).toEqual(
+        ["Red box"],
+      );
+
+      // A click anywhere on the row toggles its layer too.
+      await layerRow(page, "Red box").getByText("Red box").click();
+      await expectColour(page, viewerPage(page, 0), RED, RED_BOX);
+      await expect(layerCheckbox(page, "Red box")).toBeChecked();
+    });
+
+    test("shows a group of layers and a layer hidden by default", async ({
+      page,
+    }) => {
+      await openInViewer(page, NESTED_LAYERS_PDF);
+      const firstPage = viewerPage(page, 0);
+      await expectColour(page, firstPage, RED, NESTED_RED_BOX);
+      await expectColour(page, firstPage, WHITE, NESTED_GREEN_BOX);
+      await expectColour(page, firstPage, BLUE, NESTED_BLUE_BOX);
+
+      await toggleViewerPanel(page, "Layers");
+      const group = page.getByRole("button", { name: "Shapes" });
+      await expect(group).toBeVisible();
+      await expect(layerRow(page, "Shapes").getByRole("checkbox")).toHaveCount(
+        0,
+      );
+      await expect(layerCheckbox(page, "Red box")).toBeChecked();
+      await expect(layerCheckbox(page, "Blue box")).toBeChecked();
+      await expect(layerCheckbox(page, "Green box")).not.toBeChecked();
+
+      await group.click();
+      await expect(layerCheckbox(page, "Red box")).toHaveCount(0);
+      await expect(layerCheckbox(page, "Green box")).toBeVisible();
+      await group.press("Enter");
+      await expect(layerCheckbox(page, "Red box")).toBeVisible();
+    });
+
+    test("shows and hides every layer at once", async ({ page }) => {
+      await openInViewer(page, NESTED_LAYERS_PDF);
+      await toggleViewerPanel(page, "Layers");
+      const showAll = page.getByRole("button", { name: "Show all layers" });
+      const hideAll = page.getByRole("button", { name: "Hide all layers" });
+
+      await showAll.click();
+      for (const name of ["Red box", "Green box", "Blue box"]) {
+        await expect(layerCheckbox(page, name)).toBeChecked();
+      }
+      await expectColour(page, viewerPage(page, 0), GREEN, NESTED_GREEN_BOX);
+      await expect(showAll).toBeDisabled();
+
+      await expect(hideAll).toBeEnabled();
+      await hideAll.click();
+      for (const name of ["Red box", "Green box", "Blue box"]) {
+        await expect(layerCheckbox(page, name)).not.toBeChecked();
+      }
+      for (const box of [NESTED_RED_BOX, NESTED_GREEN_BOX, NESTED_BLUE_BOX]) {
+        await expectColour(page, viewerPage(page, 0), WHITE, box);
+      }
+      await expect(hideAll).toBeDisabled();
+    });
+
+    test("can be closed from its header", async ({ page }) => {
+      await openInViewer(page, LAYERS_PDF);
+      await toggleViewerPanel(page, "Layers");
+      const close = page.getByRole("button", { name: "Close layers sidebar" });
+      await close.click();
+      await expect(close).toBeHidden();
+      await expect(page.locator(".layer-item")).toHaveCount(0);
+    });
+
+    test("is read-only for a password-protected document", async ({ page }) => {
+      test.fail(
+        true,
+        "The layer list is read without the document's password, so a password-protected document never offers the Layers panel.",
+      );
+      await openLockedInViewer(page, LOCKED_LAYERS_PDF, LOCKED_LAYERS_PASSWORD);
+      await expectColour(page, viewerPage(page, 0), RED, RED_BOX);
+
+      await toggleViewerPanel(page, "Layers");
+      await expect(layerCheckbox(page, "Red box")).toBeChecked();
+      await expect(layerCheckbox(page, "Red box")).toBeDisabled();
+      await expect(layerCheckbox(page, "Blue box")).toBeDisabled();
+      await expect(
+        page.getByRole("button", { name: "Hide all layers" }),
+      ).toBeDisabled();
+
+      await layerRow(page, "Red box").getByText("Red box").click();
+      await expect(layerCheckbox(page, "Red box")).toBeChecked();
+      await expectColour(page, viewerPage(page, 0), RED, RED_BOX);
+    });
   });
 });

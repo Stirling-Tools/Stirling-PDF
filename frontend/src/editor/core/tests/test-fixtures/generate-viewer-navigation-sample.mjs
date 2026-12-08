@@ -8,6 +8,19 @@
 // `layers-sample.pdf`: one page with a red box and a blue box, each drawn in
 // its own optional content group, both visible by default.
 //
+// `viewer-outline-sample.pdf`: four coloured pages whose bookmarks reach their
+// pages the other ways a PDF allows: a GoTo action, a named destination, and a
+// bookmark with no title. One more opens a web address.
+//
+// `layers-nested-sample.pdf`: a red, a green and a blue box. Red and blue sit
+// in a "Shapes" group; green is a layer of its own, hidden by default.
+//
+// `layers-locked-sample.pdf`: `layers-sample.pdf` behind the password
+// `layers-test`, which the viewer opens read-only.
+//
+// `viewer-portfolio-sample.pdf`: a portfolio (a /Collection) holding a
+// one-page PDF and a zip archive.
+//
 // Run with: node generate-viewer-navigation-sample.mjs
 import {
   PDFDocument,
@@ -16,7 +29,7 @@ import {
   StandardFonts,
   rgb,
 } from "@cantoo/pdf-lib";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -82,18 +95,7 @@ async function navigationSample() {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.HelveticaBold);
 
-  const pages = PAGE_COLOURS.map(([r, g, b], index) => {
-    const page = doc.addPage([595, 842]);
-    page.drawRectangle({
-      x: 0,
-      y: 421,
-      width: 595,
-      height: 421,
-      color: rgb(r / 255, g / 255, b / 255),
-    });
-    page.drawText(`Page ${index + 1}`, { x: 60, y: 300, size: 48, font });
-    return page;
-  });
+  const pages = addColouredPages(doc, font, PAGE_COLOURS);
 
   const outlinesRef = doc.context.nextRef();
   const [first, last, count] = addOutlineLevel(
@@ -133,6 +135,174 @@ async function navigationSample() {
   const bytes = await doc.save();
   writeFileSync(join(__dirname, "viewer-navigation-sample.pdf"), bytes);
   console.log(`wrote viewer-navigation-sample.pdf (${bytes.length} B)`);
+}
+
+/** One page per colour, each filled across its top half. */
+function addColouredPages(doc, font, colours) {
+  return colours.map(([r, g, b], index) => {
+    const page = doc.addPage([595, 842]);
+    page.drawRectangle({
+      x: 0,
+      y: 421,
+      width: 595,
+      height: 421,
+      color: rgb(r / 255, g / 255, b / 255),
+    });
+    page.drawText(`Page ${index + 1}`, { x: 60, y: 300, size: 48, font });
+    return page;
+  });
+}
+
+async function outlineSample() {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.HelveticaBold);
+  const pages = addColouredPages(doc, font, PAGE_COLOURS.slice(0, 4));
+
+  doc.catalog.set(
+    PDFName.of("Names"),
+    doc.context.obj({
+      Dests: doc.context.obj({
+        Names: [
+          PDFString.of("chapter-four"),
+          doc.context.obj([pages[3].ref, PDFName.of("Fit")]),
+        ],
+      }),
+    }),
+  );
+
+  const outlinesRef = doc.context.nextRef();
+  const items = [
+    {
+      Title: PDFString.of("Action bookmark"),
+      A: { S: "GoTo", D: [pages[2].ref, PDFName.of("Fit")] },
+    },
+    { Title: PDFString.of(""), Dest: [pages[1].ref, PDFName.of("Fit")] },
+    {
+      Title: PDFString.of("Named bookmark"),
+      Dest: PDFString.of("chapter-four"),
+    },
+    {
+      Title: PDFString.of("Website"),
+      A: { S: "URI", URI: PDFString.of("https://example.com/viewer-spec") },
+    },
+  ];
+  const refs = items.map(() => doc.context.nextRef());
+  items.forEach((item, index) => {
+    const dict = { ...item, Parent: outlinesRef };
+    if (index > 0) dict.Prev = refs[index - 1];
+    if (index < items.length - 1) dict.Next = refs[index + 1];
+    doc.context.assign(refs[index], doc.context.obj(dict));
+  });
+  doc.context.assign(
+    outlinesRef,
+    doc.context.obj({
+      Type: "Outlines",
+      First: refs[0],
+      Last: refs[refs.length - 1],
+      Count: refs.length,
+    }),
+  );
+  doc.catalog.set(PDFName.of("Outlines"), outlinesRef);
+
+  const bytes = await doc.save();
+  writeFileSync(join(__dirname, "viewer-outline-sample.pdf"), bytes);
+  console.log(`wrote viewer-outline-sample.pdf (${bytes.length} B)`);
+}
+
+/** Registers a layer (optional content group) named `name`. */
+function addLayer(doc, name) {
+  return doc.context.register(
+    doc.context.obj({ Type: "OCG", Name: PDFString.of(name) }),
+  );
+}
+
+/** Draws each box inside the marked-content section of its layer. */
+function drawLayerBoxes(doc, page, boxes) {
+  const properties = {};
+  const content = [];
+  boxes.forEach(({ layer, colour, y }, index) => {
+    properties[`OC${index}`] = layer;
+    content.push(
+      `/OC /OC${index} BDC`,
+      `${colour} rg 60 ${y} 475 180 re f`,
+      "EMC",
+    );
+  });
+  page.node.set(
+    PDFName.of("Resources"),
+    doc.context.obj({ Properties: properties }),
+  );
+  page.node.set(
+    PDFName.of("Contents"),
+    doc.context.register(doc.context.flateStream(content.join("\n"))),
+  );
+}
+
+async function nestedLayersSample() {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const red = addLayer(doc, "Red box");
+  const green = addLayer(doc, "Green box");
+  const blue = addLayer(doc, "Blue box");
+  doc.catalog.set(
+    PDFName.of("OCProperties"),
+    doc.context.obj({
+      OCGs: [red, green, blue],
+      // An array led by a text string is a labelled group of layers.
+      D: {
+        Order: [[PDFString.of("Shapes"), red, blue], green],
+        ON: [red, blue],
+        OFF: [green],
+      },
+    }),
+  );
+  drawLayerBoxes(doc, page, [
+    { layer: red, colour: "0.86 0.16 0.16", y: 600 },
+    { layer: green, colour: "0.16 0.67 0.24", y: 330 },
+    { layer: blue, colour: "0.16 0.27 0.86", y: 60 },
+  ]);
+
+  const bytes = await doc.save();
+  writeFileSync(join(__dirname, "layers-nested-sample.pdf"), bytes);
+  console.log(`wrote layers-nested-sample.pdf (${bytes.length} B)`);
+}
+
+async function lockedLayersSample() {
+  const doc = await PDFDocument.load(
+    readFileSync(join(__dirname, "layers-sample.pdf")),
+  );
+  doc.encrypt({ userPassword: "layers-test", ownerPassword: "layers-owner" });
+  const bytes = await doc.save();
+  writeFileSync(join(__dirname, "layers-locked-sample.pdf"), bytes);
+  console.log(`wrote layers-locked-sample.pdf (${bytes.length} B)`);
+}
+
+async function portfolioSample() {
+  const member = await PDFDocument.create();
+  const memberFont = await member.embedFont(StandardFonts.HelveticaBold);
+  addColouredPages(member, memberFont, [PAGE_COLOURS[2]]);
+
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.HelveticaBold);
+  doc.addPage([595, 842]).drawText("Portfolio cover", {
+    x: 60,
+    y: 700,
+    size: 36,
+    font,
+  });
+  await doc.attach(await member.save(), "cover-letter.pdf", {
+    mimeType: "application/pdf",
+  });
+  await doc.attach(
+    new TextEncoder().encode("not really a zip, only its bytes matter"),
+    "archive.zip",
+    { mimeType: "application/zip" },
+  );
+  doc.catalog.set(PDFName.of("Collection"), doc.context.obj({}));
+
+  const bytes = await doc.save();
+  writeFileSync(join(__dirname, "viewer-portfolio-sample.pdf"), bytes);
+  console.log(`wrote viewer-portfolio-sample.pdf (${bytes.length} B)`);
 }
 
 async function layersSample() {
@@ -178,3 +348,7 @@ async function layersSample() {
 
 await navigationSample();
 await layersSample();
+await outlineSample();
+await nestedLayersSample();
+await lockedLayersSample();
+await portfolioSample();
