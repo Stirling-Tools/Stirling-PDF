@@ -92,6 +92,8 @@ export class RawPdf {
   readonly usesXrefStream: boolean;
   readonly startXref: number;
   readonly trailerId: string | null;
+  /** The newest trailer's /Info dictionary; null when no trailer names one. */
+  readonly infoNum: number | null;
   /** True when the file has an /Encrypt dictionary. */
   readonly encrypted: boolean;
 
@@ -114,6 +116,7 @@ export class RawPdf {
     usesXrefStream: boolean;
     startXref: number;
     trailerId: string | null;
+    infoNum: number | null;
     encrypted: boolean;
     objects: Map<number, ObjectSource>;
   }) {
@@ -124,6 +127,7 @@ export class RawPdf {
     this.usesXrefStream = init.usesXrefStream;
     this.startXref = init.startXref;
     this.trailerId = init.trailerId;
+    this.infoNum = init.infoNum;
     this.encrypted = init.encrypted;
     this.objects = init.objects;
   }
@@ -209,6 +213,7 @@ export class RawPdf {
       usesXrefStream,
       startXref,
       trailerId,
+      infoNum: newestInfo(src),
       encrypted: /\/Encrypt\s*(?:\d+\s+\d+\s+R|<<)/.test(src),
       objects,
     });
@@ -716,6 +721,26 @@ export class RawPdf {
  * `11 0 R` straight in yields the single name token `/Contents11` and the
  * page silently loses its content.
  */
+/**
+ * The /Info of the newest trailer that has one. A cross-reference-stream file
+ * has no `trailer` keyword, its trailer entries are in the stream's
+ * dictionary, so there the last /Info in the file is taken.
+ */
+function newestInfo(src: string): number | null {
+  const info = /\/Info\s+(\d+)\s+\d+\s+R/;
+  let at = src.lastIndexOf("trailer");
+  if (at < 0) {
+    const last = [...src.matchAll(new RegExp(info.source, "g"))].at(-1);
+    return last ? parseInt(last[1], 10) : null;
+  }
+  for (; at >= 0; at = at > 0 ? src.lastIndexOf("trailer", at - 1) : -1) {
+    const end = src.indexOf("startxref", at);
+    const m = src.slice(at, end < 0 ? at + 2048 : end).match(info);
+    if (m) return parseInt(m[1], 10);
+  }
+  return null;
+}
+
 export function spliceValue(
   body: string,
   span: ValueSpan,

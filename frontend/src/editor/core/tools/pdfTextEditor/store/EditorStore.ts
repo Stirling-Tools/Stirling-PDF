@@ -95,6 +95,10 @@ export interface EditorViewState {
   conformanceClaim: number | null;
   /** Whether the saved file will declare itself tagged (EditorDocument.markedTagged). */
   markedTagged: boolean;
+  /** The document's title as the session has it; null for none. */
+  documentTitle: string | null;
+  /** See EditorDocument.documentTitleComplete. */
+  documentTitleComplete: boolean;
   /** Async lifecycle markers. */
   loading: boolean;
   /** True once the first page's bitmap has actually painted in PageView. */
@@ -141,6 +145,8 @@ const INITIAL: EditorViewState = {
   languagesInUse: [],
   conformanceClaim: null,
   markedTagged: false,
+  documentTitle: null,
+  documentTitleComplete: false,
   loading: false,
   firstPageRendered: false,
   progress: null,
@@ -387,6 +393,8 @@ export class EditorStore {
       languagesInUse: doc.languagesInUse(),
       conformanceClaim: doc.conformanceClaim(),
       markedTagged: doc.markedTagged(),
+      documentTitle: doc.documentTitle(),
+      documentTitleComplete: doc.documentTitleComplete(),
       loading: false,
       firstPageRendered: false,
       error: null,
@@ -784,6 +792,14 @@ export class EditorStore {
     const markedTagged = doc.markedTagged();
     if (markedTagged !== this.state.markedTagged) {
       this.patch({ markedTagged });
+    }
+    const documentTitle = doc.documentTitle();
+    const documentTitleComplete = doc.documentTitleComplete();
+    if (
+      documentTitle !== this.state.documentTitle ||
+      documentTitleComplete !== this.state.documentTitleComplete
+    ) {
+      this.patch({ documentTitle, documentTitleComplete });
     }
     let changed = false;
     const pages: PageSnapshot[] = this.state.pages.map((p) => {

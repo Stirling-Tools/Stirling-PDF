@@ -12,6 +12,10 @@ import {
   spliceValue,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import {
+  appendRevision,
+  plainObject,
+} from "@editor/tools/pdfTextEditor/pdfdoc/revision";
+import {
   buildClassicPdf,
   buildXrefStreamPdf,
   singleContentPdf,
@@ -71,6 +75,41 @@ describe("RawPdf.parse", () => {
     );
     expect(pdf?.objectBody(12)).toContain("/Decoy true");
     expect(pdf?.pageNumbers()).toEqual([912]);
+  });
+});
+
+describe("RawPdf.infoNum", () => {
+  const objects = [
+    { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+    { num: 2, body: "<< /Type /Pages /Kids [] /Count 0 >>" },
+    { num: 5, body: "<< /Title (T) >>" },
+  ];
+
+  it("is null when no trailer names an Info dictionary", async () => {
+    const pdf = await RawPdf.parse(buildClassicPdf(objects, 1));
+    expect(pdf?.infoNum).toBeNull();
+  });
+
+  it("is read from an older trailer when the newest names none", async () => {
+    const base = (await RawPdf.parse(
+      buildClassicPdf(objects, 1, " /Info 5 0 R"),
+    ))!;
+    const updated = appendRevision(base, [
+      { num: 2, body: plainObject("<< /Type /Pages /Kids [] /Count 0 >>") },
+    ])!;
+    const src = toLatin1(updated);
+    expect(src.slice(src.lastIndexOf("trailer"))).not.toContain("/Info");
+    expect((await RawPdf.parse(updated))?.infoNum).toBe(5);
+  });
+
+  it("is named by the trailer of a revision given one", async () => {
+    const base = (await RawPdf.parse(buildXrefStreamPdf(objects, 1)))!;
+    const updated = appendRevision(
+      base,
+      [{ num: 5, body: plainObject("<< /Title (U) >>") }],
+      5,
+    )!;
+    expect((await RawPdf.parse(updated))?.infoNum).toBe(5);
   });
 });
 

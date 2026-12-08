@@ -14,6 +14,7 @@ import {
 import type { FileId } from "@editor/types/file";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { useReviewLanguageBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewLanguageBridge";
+import { useReviewDocumentTitleBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewDocumentTitleBridge";
 import { useReviewStart } from "@editor/tools/pdfTextEditor/hooks/useReviewStart";
 import {
   clearEditorSession,
@@ -22,6 +23,7 @@ import {
 } from "@editor/tools/pdfTextEditor/store/EditorSession";
 import { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage";
+import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 import type { ReviewModeState } from "@editor/tools/pdfTextEditor/store/reviewMode";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import {
@@ -123,6 +125,7 @@ afterAll(() => {
 
 afterEach(() => {
   reviewLanguage.set({ open: null, requested: null });
+  reviewDocumentTitle.set({ open: null, requested: null });
 });
 
 describe("report settings applied in the review", () => {
@@ -142,6 +145,32 @@ describe("report settings applied in the review", () => {
     expect(session.save).not.toHaveBeenCalled();
     act(() => store.undo());
     expect(store.document?.documentLanguage()).toBe("en-US");
+    expect(store.getState().dirty).toBe(false);
+    clearEditorSession(session);
+    store.dispose();
+  });
+
+  it("applies the report's title as an unsaved edit", async () => {
+    const store = await openStore();
+    const session = fakeSession();
+    setEditorSession(session);
+    reviewDocumentTitle.set({
+      requested: { fileId: FILE_ID, title: "Annual report" },
+    });
+
+    renderHook(() =>
+      useReviewDocumentTitleBridge(store, useStoreState(store), FILE_ID, true),
+    );
+
+    expect(store.document?.documentTitle()).toBe("Annual report");
+    expect(store.getState().dirty).toBe(true);
+    expect(reviewDocumentTitle.get().open).toMatchObject({
+      title: "Annual report",
+      complete: true,
+    });
+    expect(session.save).not.toHaveBeenCalled();
+    act(() => store.undo());
+    expect(store.document?.documentTitle()).toBeNull();
     expect(store.getState().dirty).toBe(false);
     clearEditorSession(session);
     store.dispose();

@@ -3681,6 +3681,11 @@ complete = "Check complete"
 [checkAccessibility.steps]
 standard = "Standard"
 
+[checkAccessibility.title]
+label = "Title"
+locked = "This document's title can't be changed here."
+set = "Set title"
+
 [checkAccessibility.where]
 annotation = "Annotation {{n}}"
 bookmarks = "Bookmarks"
@@ -7846,12 +7851,14 @@ widget = "Form field - not page text, so it can't be edited here"
 [pdfTextEditor.commands]
 conformanceClaimLocked = "This file's PDF/UA claim can't be changed."
 declareConformanceClaim = "Declare PDF/UA-{{part}}"
+documentTitleLocked = "This file's title can't be changed."
 edit = "Edit"
 markTagged = "Mark as fully tagged"
 matchScanFont = "Match scanned text to {{face}}"
 mergeRuns_one = "Merge {{count}} run into a paragraph"
 mergeRuns_other = "Merge {{count}} runs into a paragraph"
 setColour = "Set colour on {{run}}"
+setDocumentTitle = "Set the title"
 setOutline = "Set outline on {{run}}"
 tagComment = "Tag comment"
 tagFormField = "Tag form field"

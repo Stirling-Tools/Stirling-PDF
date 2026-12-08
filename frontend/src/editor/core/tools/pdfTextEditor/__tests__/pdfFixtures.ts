@@ -18,6 +18,8 @@ export function streamBody(dictInner: string, data: string): string {
 export function buildClassicPdf(
   objects: FixtureObject[],
   rootNum: number,
+  /** Further trailer entries, such as ` /Info 9 0 R`. */
+  trailerExtra = "",
 ): Uint8Array {
   const sorted = [...objects].sort((a, b) => a.num - b.num);
   let out = "%PDF-1.7\n";
@@ -36,7 +38,7 @@ export function buildClassicPdf(
         ? "0000000000 65535 f \n"
         : `${String(off).padStart(10, "0")} 00000 n \n`;
   }
-  out += `trailer\n<< /Size ${size} /Root ${rootNum} 0 R /ID [<AABB> <AABB>] >>\n`;
+  out += `trailer\n<< /Size ${size} /Root ${rootNum} 0 R /ID [<AABB> <AABB>]${trailerExtra} >>\n`;
   out += `startxref\n${xrefAt}\n%%EOF`;
   return fromLatin1(out);
 }

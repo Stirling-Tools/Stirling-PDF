@@ -10,6 +10,7 @@ import { downloadFile } from "@editor/services/downloadService";
 import { ToolPanelFooter } from "@editor/components/tools/ToolPanelFooter";
 import { AccessibilityReportView } from "@editor/components/tools/checkAccessibility/AccessibilityReportView";
 import { ReportLanguageField } from "@editor/components/tools/checkAccessibility/ReportLanguageField";
+import { ReportTitleField } from "@editor/components/tools/checkAccessibility/ReportTitleField";
 import {
   ConformanceClaimContext,
   ConformanceClaimField,
@@ -197,6 +198,11 @@ export function AccessibilityResults({
       ),
       metadata: (
         <>
+          <ReportTitleField
+            fileId={selected.fileId}
+            report={report}
+            onOpenInReview={() => openInReview(null)}
+          />
           {part !== null && <ConformanceClaimField part={part} />}
           <MarkedTaggedField untaggedLeft={untaggedLeft} />
         </>

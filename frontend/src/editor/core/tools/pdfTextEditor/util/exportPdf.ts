@@ -17,6 +17,10 @@ import {
   applyConformanceClaim,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/conformanceClaim";
 import {
+  DocumentTitleError,
+  applyDocumentTitle,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/documentTitle";
+import {
   defineMissingGraphicsStates,
   type ObjectOpacity,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/defineMissingGraphicsStates";
@@ -45,6 +49,7 @@ export async function exportToBlob(doc: EditorDocument): Promise<Blob> {
   const annotationEdits = doc.annotationEdits();
   const documentLanguage = doc.documentLanguageEdit();
   const conformanceClaim = doc.conformanceClaimEdit();
+  const documentTitle = doc.documentTitleEdit();
   // A signed document is appended to rather than rewritten, so the bytes the
   // signature covers are still there and still verify for their revision.
   const incremental = documentIsSigned(doc);
@@ -59,6 +64,7 @@ export async function exportToBlob(doc: EditorDocument): Promise<Blob> {
       annotationEdits.length === 0 &&
       documentLanguage === undefined &&
       conformanceClaim === undefined &&
+      documentTitle === undefined &&
       !doc.markedTaggedChanged()
     ) {
       return pdfBlob(doc.openedBytes);
@@ -108,6 +114,14 @@ export async function exportToBlob(doc: EditorDocument): Promise<Blob> {
       bytes = await applyConformanceClaim(bytes, conformanceClaim);
     } catch (err) {
       if (!(err instanceof ConformanceClaimError)) throw err;
+      throw accessibilitySaveFailed(err);
+    }
+  }
+  if (documentTitle !== undefined) {
+    try {
+      bytes = await applyDocumentTitle(bytes, documentTitle);
+    } catch (err) {
+      if (!(err instanceof DocumentTitleError)) throw err;
       throw accessibilitySaveFailed(err);
     }
   }

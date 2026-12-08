@@ -20,6 +20,8 @@ function makeDoc(): EditorDocument {
     documentLanguage: () => null,
     conformanceClaim: () => null,
     markedTagged: () => false,
+    documentTitle: () => null,
+    documentTitleComplete: () => false,
     languagesInUse: () => [],
     onArtifactKinds: () => () => {},
     dispose: () => {},

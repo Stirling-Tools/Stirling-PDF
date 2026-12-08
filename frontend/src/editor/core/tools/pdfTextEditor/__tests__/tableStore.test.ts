@@ -33,6 +33,8 @@ async function makeStore() {
     documentLanguage: () => null,
     conformanceClaim: () => null,
     markedTagged: () => false,
+    documentTitle: () => null,
+    documentTitleComplete: () => false,
     languagesInUse: () => [],
     onArtifactKinds: () => () => {},
     module: {},
