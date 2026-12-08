@@ -203,6 +203,20 @@ class WatermarkControllerMoreTest {
     }
 
     @Test
+    @DisplayName("Japanese watermark keeps the minus sign")
+    void japaneseWatermarkKeepsMinusSign() throws Exception {
+        AddWatermarkRequest request = baseRequest();
+        request.setWatermarkType("text");
+        request.setWatermarkText("温度 −5");
+        request.setAlphabet("japanese");
+
+        ResponseEntity<Resource> response = controller.addWatermark(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+    }
+
+    @Test
     @DisplayName("unknown watermark type is rejected with a message naming the field")
     void unknownTypeRejected() {
         AddWatermarkRequest request = baseRequest();

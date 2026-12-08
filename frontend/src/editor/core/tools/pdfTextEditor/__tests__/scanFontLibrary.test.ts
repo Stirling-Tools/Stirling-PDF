@@ -42,6 +42,7 @@ const SERVED: Array<[family: string, style: string, file: string]> = [
   ["Liberation Mono", "Regular", "LiberationMono-Regular.ttf"],
   ["Noto Sans JP", "Regular", "NotoSansJP-Regular.ttf"],
   ["Noto Sans SC", "Regular", "NotoSansSC-Regular.ttf"],
+  ["Droid Sans Fallback Full", "Regular", "DroidSansFallbackFull.ttf"],
 ];
 
 const fileBytes = new Map<string, ArrayBuffer>();
@@ -250,11 +251,11 @@ describe("bundled scan faces across a server reset", () => {
 });
 
 describe("script scan faces", () => {
-  it("loads a Chinese font for Japanese text when the server has no Japanese one", async () => {
+  it("loads the bundled Droid face for Japanese text when Noto JP is absent", async () => {
     serve(ALL_FAMILIES.filter((family) => family !== "Noto Sans JP"));
     await loadScriptScanFaces(scanScriptsOf("請求書 お支払い"));
 
-    expect(labels()).toContain("Noto Sans SC");
+    expect(labels()).toContain("Droid Sans Fallback Full");
   });
 
   it("loads the server's Japanese font once for Japanese text", async () => {
@@ -267,6 +268,16 @@ describe("script scan faces", () => {
     );
     expect(downloads("NotoSansJP-Regular.ttf")).toBe(1);
     expect(downloads("NotoSansSC-Regular.ttf")).toBe(0);
+  });
+
+  it("recognizes the bundled Droid face for Korean, Japanese and Chinese text", async () => {
+    for (const text of ["한국어", "日本語", "中文"]) {
+      _resetScanFacesForTests();
+      forgetServerFontList();
+      serve(["Droid Sans Fallback Full"]);
+      await loadScriptScanFaces(scanScriptsOf(text));
+      expect(labels()).toContain("Droid Sans Fallback Full");
+    }
   });
 
   it("loads one Chinese font for Chinese text", async () => {

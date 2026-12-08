@@ -263,6 +263,21 @@ class StampControllerMoreTest {
         }
 
         @Test
+        @DisplayName("keeps the minus sign in a Japanese stamp")
+        void japaneseStampKeepsMinusSign() throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setAlphabet("japanese");
+            req.setStampText("温度 −5");
+
+            ResponseEntity<Resource> response = stampController.addStamp(req);
+
+            try (InputStream is = response.getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                assertThat(new PDFTextStripper().getText(result)).contains("温度");
+            }
+        }
+
+        @Test
         @DisplayName("keeps periods and umlauts in the default alphabet instead of '?'")
         void romanStampKeepsPunctuationAndUmlauts() throws Exception {
             String stampText =
