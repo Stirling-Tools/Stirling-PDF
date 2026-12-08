@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import {
   Alert,
   Anchor,
@@ -8,12 +8,16 @@ import {
   Skeleton,
   Stack,
   Text,
+  Tooltip,
+  VisuallyHidden,
 } from "@mantine/core";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
 import { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
+import "@editor/components/shared/signatureFields/SignatureChoiceCard.css";
 import "@editor/components/tools/certSign/DigitalIdList.css";
 
 interface DigitalIdListProps {
@@ -27,6 +31,7 @@ interface DigitalIdListProps {
 
 const SCROLL_AFTER = 4;
 const SERIAL_SUFFIX_LENGTH = 8;
+const DETAILS_DELAY_MS = 800;
 
 const isGuidish = (s?: string | null) =>
   !s ||
@@ -34,13 +39,16 @@ const isGuidish = (s?: string | null) =>
     s.trim(),
   );
 
+// ICP-Brasil names end in ":" plus the holder's CPF (11 digits) or CNPJ (14); keep the tax ID off screen.
+const withoutTaxId = (name: string) => name.replace(/:(\d{11}|\d{14})$/, "");
+
 // A GUID-only subject (Microsoft device certs) is unreadable; the Windows friendly name beats it.
 export const digitalIdName = (cert: HardwareCertificateInfo): string => {
   if (cert.subjectCommonName && !isGuidish(cert.subjectCommonName)) {
-    return cert.subjectCommonName;
+    return withoutTaxId(cert.subjectCommonName);
   }
   if (cert.alias && !isGuidish(cert.alias)) {
-    return cert.alias;
+    return withoutTaxId(cert.alias);
   }
   return cert.subjectCommonName || cert.alias;
 };
@@ -48,10 +56,35 @@ export const digitalIdName = (cert: HardwareCertificateInfo): string => {
 export const isUsableDigitalId = (cert: HardwareCertificateInfo) =>
   !cert.expired && !cert.notYetValid;
 
+// A PIV, CAC or eID card's login cert shares the signing cert's name; offer it only if nothing else can sign.
+export const shownDigitalIds = (certs: HardwareCertificateInfo[]) =>
+  certs.some((c) => !c.loginOnly && isUsableDigitalId(c))
+    ? certs.filter((c) => !c.loginOnly)
+    : certs;
+
 const sameIdentity = (a: HardwareCertificateInfo, b: HardwareCertificateInfo) =>
   digitalIdName(a) === digitalIdName(b) &&
   a.issuerCommonName === b.issuerCommonName &&
   a.notAfter === b.notAfter;
+
+interface DetailPart {
+  text: string;
+  warn?: boolean;
+}
+
+const EXPIRES_SOON_MS = 30 * 24 * 60 * 60 * 1000;
+
+const expiresSoon = (iso: string) => {
+  const ms = new Date(iso).getTime() - Date.now();
+  return !Number.isNaN(ms) && ms < EXPIRES_SOON_MS;
+};
+
+const shownIssuer = (cert: HardwareCertificateInfo) =>
+  cert.issuerCommonName &&
+  cert.issuerCommonName !== cert.subjectCommonName &&
+  cert.issuerCommonName !== digitalIdName(cert)
+    ? cert.issuerCommonName
+    : undefined;
 
 const useDigitalIdDetails = () => {
   const { t, i18n } = useTranslation();
@@ -67,15 +100,9 @@ const useDigitalIdDetails = () => {
   return (
     cert: HardwareCertificateInfo,
     siblings: HardwareCertificateInfo[] = [],
-  ) => {
-    const parts: string[] = [];
-    if (
-      cert.issuerCommonName &&
-      cert.issuerCommonName !== cert.subjectCommonName &&
-      cert.issuerCommonName !== digitalIdName(cert)
-    ) {
-      parts.push(cert.issuerCommonName);
-    }
+  ): DetailPart[] => {
+    const parts: DetailPart[] = [];
+    const issuer = shownIssuer(cert);
     const date = formatDate(
       cert.expired
         ? cert.notAfter
@@ -83,56 +110,150 @@ const useDigitalIdDetails = () => {
           ? cert.notBefore
           : cert.notAfter,
     );
+    // The expiry only earns space when it warns, stands in for a missing issuer, or tells twins apart.
+    const twin = siblings.some(
+      (o) =>
+        o !== cert &&
+        digitalIdName(o) === digitalIdName(cert) &&
+        shownIssuer(o) === issuer,
+    );
     if (cert.expired) {
-      parts.push(
-        t("certSign.hardware.expiredOn", "Expired {{date}}", { date }),
-      );
+      parts.push({
+        text: t("certSign.hardware.expiredOn", "Expired {{date}}", { date }),
+      });
     } else if (cert.notYetValid) {
-      parts.push(
-        t("certSign.hardware.validFrom", "Valid from {{date}}", { date }),
-      );
-    } else if (cert.notAfter) {
-      parts.push(
-        t("certSign.hardware.expiresOn", "Expires {{date}}", { date }),
-      );
+      parts.push({
+        text: t("certSign.hardware.validFrom", "Valid from {{date}}", {
+          date,
+        }),
+      });
+    } else if (cert.notAfter && expiresSoon(cert.notAfter)) {
+      parts.push({
+        text: t("certSign.hardware.expiresSoon", "Expires soon {{date}}", {
+          date,
+        }),
+        warn: true,
+      });
+    } else if (cert.notAfter && (!issuer || twin)) {
+      parts.push({
+        text: t("certSign.hardware.expiresOn", "Expires {{date}}", { date }),
+      });
     }
     if (
       cert.serialNumber &&
       siblings.some((o) => o !== cert && sameIdentity(o, cert))
     ) {
-      parts.push(
-        t("certSign.hardware.serial", "Serial …{{serial}}", {
+      parts.push({
+        text: t("certSign.hardware.serial", "Serial …{{serial}}", {
           serial: cert.serialNumber.slice(-SERIAL_SUFFIX_LENGTH),
+        }),
+      });
+    }
+    if (issuer) {
+      parts.push({ text: issuer });
+    }
+    return parts;
+  };
+};
+
+// Full detail lines for the hover tooltip and the card's screen reader description.
+const useDigitalIdFullDetails = () => {
+  const { t, i18n } = useTranslation();
+  const longDate = (iso: string) => {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    return new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(
+      date,
+    );
+  };
+
+  return (cert: HardwareCertificateInfo) => {
+    const lines: string[] = [];
+    const issuer = shownIssuer(cert);
+    if (issuer) {
+      lines.push(
+        t("certSign.hardware.issuedBy", "Issued by {{issuer}}", { issuer }),
+      );
+    }
+    if (cert.expired && cert.notAfter) {
+      lines.push(
+        t("certSign.hardware.expiredOn", "Expired {{date}}", {
+          date: longDate(cert.notAfter),
+        }),
+      );
+    } else if (cert.notYetValid && cert.notBefore) {
+      lines.push(
+        t("certSign.hardware.validFrom", "Valid from {{date}}", {
+          date: longDate(cert.notBefore),
+        }),
+      );
+    } else if (cert.notAfter) {
+      lines.push(
+        t("certSign.hardware.expiresOn", "Expires {{date}}", {
+          date: longDate(cert.notAfter),
         }),
       );
     }
-    return parts.join(" · ");
+    if (cert.onToken != null) {
+      lines.push(locationLabel(t, cert.onToken));
+    }
+    return lines;
   };
 };
+
+const DigitalIdTooltip = ({
+  cert,
+  lines,
+}: {
+  cert: HardwareCertificateInfo;
+  lines: string[];
+}) => (
+  <Stack gap={0}>
+    <Text size="sm" fw={500}>
+      {digitalIdName(cert)}
+    </Text>
+    {lines.map((line) => (
+      <Text key={line} size="sm">
+        {line}
+      </Text>
+    ))}
+  </Stack>
+);
+
+const locationLabel = (t: TFunction, onToken: boolean) =>
+  onToken
+    ? t("certSign.hardware.onToken", "On a security key or smart card")
+    : t("certSign.hardware.onDevice", "Stored on this device");
 
 const DigitalIdLocation = ({ cert }: { cert: HardwareCertificateInfo }) => {
   const { t } = useTranslation();
   if (cert.onToken == null) return null;
-  const label = cert.onToken
-    ? t("certSign.hardware.onToken", "On a security key or smart card")
-    : t("certSign.hardware.onDevice", "Stored on this device");
   return (
-    <span className="digital-id-location" title={label}>
-      <Icon name={cert.onToken ? "usb" : "laptop"} size={12} title={label} />
+    <span className="digital-id-location">
+      <Icon
+        name={cert.onToken ? "usb" : "laptop"}
+        size={12}
+        title={locationLabel(t, cert.onToken)}
+      />
     </span>
   );
 };
 
 const DigitalIdDetails = ({
   cert,
-  text,
+  parts,
 }: {
   cert: HardwareCertificateInfo;
-  text: string;
+  parts: DetailPart[];
 }) => (
-  <Text size="xs" c="dimmed">
+  <Text size="xs" c="dimmed" truncate="end">
     <DigitalIdLocation cert={cert} />
-    {text}
+    {parts.map((part, i) => (
+      <span key={i} className={part.warn ? "digital-id-warn" : undefined}>
+        {i > 0 && " · "}
+        {part.text}
+      </span>
+    ))}
   </Text>
 );
 
@@ -144,10 +265,12 @@ export const DigitalIdSummary = ({
 }) => {
   const describe = useDigitalIdDetails();
   return (
-    <div className="digital-id-card">
+    <div className="signature-choice-card">
       <Stack gap={0} className={privateContentClassName}>
-        <Text className="digital-id-name">{digitalIdName(cert)}</Text>
-        <DigitalIdDetails cert={cert} text={describe(cert)} />
+        <Text className="signature-choice-card-name">
+          {digitalIdName(cert)}
+        </Text>
+        <DigitalIdDetails cert={cert} parts={describe(cert)} />
       </Stack>
     </div>
   );
@@ -163,9 +286,11 @@ const DigitalIdList = ({
 }: DigitalIdListProps) => {
   const { t } = useTranslation();
   const describe = useDigitalIdDetails();
+  const fullDetails = useDigitalIdFullDetails();
   const [showUnusable, setShowUnusable] = useState(false);
 
-  const sorted = [...certs].sort(
+  const shown = shownDigitalIds(certs);
+  const sorted = [...shown].sort(
     (a, b) =>
       Number(isGuidish(a.subjectCommonName) && isGuidish(a.alias)) -
         Number(isGuidish(b.subjectCommonName) && isGuidish(b.alias)) ||
@@ -175,28 +300,68 @@ const DigitalIdList = ({
   const unusable = sorted.filter((c) => !isUsableDigitalId(c));
   const allUnusable = usable.length === 0 && unusable.length > 0;
 
-  const details = (cert: HardwareCertificateInfo) => describe(cert, certs);
+  const details = (cert: HardwareCertificateInfo) => describe(cert, shown);
 
-  const card = (cert: HardwareCertificateInfo) => {
-    const blocked = !isUsableDigitalId(cert);
-    return (
+  const describedBy = (cert: HardwareCertificateInfo) =>
+    `digital-id-details-${encodeURIComponent(cert.alias)}`;
+
+  // Keyboard and touch users never see the tooltip, so the same lines are the card's description.
+  const cardBody = (cert: HardwareCertificateInfo) => (
+    <Stack gap={0} className={privateContentClassName}>
+      <Text className="signature-choice-card-name">{digitalIdName(cert)}</Text>
+      <DigitalIdDetails cert={cert} parts={details(cert)} />
+      <VisuallyHidden id={describedBy(cert)}>
+        {fullDetails(cert).join(". ")}
+      </VisuallyHidden>
+    </Stack>
+  );
+
+  // Opens only after a pause on hover, never on click or focus, so picking a card stays quiet.
+  const withDetails = (cert: HardwareCertificateInfo, child: ReactElement) => (
+    <Tooltip
+      key={cert.alias}
+      label={<DigitalIdTooltip cert={cert} lines={fullDetails(cert)} />}
+      position="right"
+      offset={12}
+      withArrow
+      openDelay={DETAILS_DELAY_MS}
+      events={{ hover: true, focus: false, touch: false }}
+      multiline
+      w={260}
+      classNames={{ tooltip: privateContentClassName }}
+    >
+      {child}
+    </Tooltip>
+  );
+
+  const card = (cert: HardwareCertificateInfo) =>
+    withDetails(
+      cert,
       <Radio.Card
-        key={cert.alias}
         value={cert.alias}
-        className="digital-id-card"
-        disabled={disabled || blocked}
-        data-disabled={blocked || undefined}
+        className="signature-choice-card"
+        disabled={disabled}
+        aria-describedby={describedBy(cert)}
       >
-        <Stack gap={0} className={privateContentClassName}>
-          <Text className="digital-id-name">{digitalIdName(cert)}</Text>
-          <DigitalIdDetails cert={cert} text={details(cert)} />
-        </Stack>
-      </Radio.Card>
+        {cardBody(cert)}
+      </Radio.Card>,
     );
-  };
 
-  const visible =
-    allUnusable || showUnusable ? [...usable, ...unusable] : usable;
+  // Not radios: Mantine's arrow keys step onto disabled cards in the group and stop there.
+  const blockedCard = (cert: HardwareCertificateInfo) =>
+    withDetails(
+      cert,
+      <div
+        className="signature-choice-card"
+        data-disabled
+        aria-describedby={describedBy(cert)}
+      >
+        {cardBody(cert)}
+      </div>,
+    );
+
+  const shownUnusable = allUnusable || showUnusable ? unusable : [];
+  const visibleCount = usable.length + shownUnusable.length;
 
   const list =
     loading && certs.length === 0 ? (
@@ -212,19 +377,27 @@ const DigitalIdList = ({
         )}
       </Text>
     ) : (
-      <Radio.Group
-        value={selectedAlias ?? null}
-        onChange={onSelect}
-        aria-label={t("certSign.hardware.digitalId", "Digital ID")}
+      <ScrollArea.Autosize
+        mah={visibleCount > SCROLL_AFTER ? 230 : undefined}
+        offsetScrollbars="y"
+        scrollbars="y"
+        scrollbarSize={6}
+        className="digital-id-scroll"
+        classNames={{ content: "digital-id-scroll-content" }}
       >
-        <ScrollArea.Autosize
-          mah={visible.length > SCROLL_AFTER ? 230 : undefined}
-          offsetScrollbars="y"
-          scrollbarSize={6}
-        >
-          <Stack gap={4}>{visible.map(card)}</Stack>
-        </ScrollArea.Autosize>
-      </Radio.Group>
+        <Stack gap={4}>
+          {usable.length > 0 && (
+            <Radio.Group
+              value={selectedAlias ?? null}
+              onChange={onSelect}
+              aria-label={t("certSign.hardware.digitalId", "Digital ID")}
+            >
+              <Stack gap={4}>{usable.map(card)}</Stack>
+            </Radio.Group>
+          )}
+          {shownUnusable.map(blockedCard)}
+        </Stack>
+      </ScrollArea.Autosize>
     );
 
   return (
