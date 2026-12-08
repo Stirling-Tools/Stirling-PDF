@@ -17,6 +17,8 @@ export const VALID_NAV_KEYS = [
   "requests",
   "developer",
   "api-keys",
+  "mcp",
+  "connectedAccounts",
   "hotkeys",
   "adminGeneral",
   "adminSecurity",
