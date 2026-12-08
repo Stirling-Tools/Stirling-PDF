@@ -1178,7 +1178,7 @@ class PdfToWordParams(ApiModel):
 
 class PdfToXlsxParams(ApiModel):
     """
-    Extracts tabular data from each page of a PDF and writes it into an Excel workbook, one sheet per table. Input:PDF Output:EXCEL Type:SISO
+    Extracts tabular data from each page of a PDF and writes it into an Excel workbook, one sheet per table. Tables are found with or without ruled borders, and a table that continues across pages stays on one sheet. Scanned pages need OCR first. Input:PDF Output:EXCEL Type:SISO
     """
 
     page_numbers: str = Field(
