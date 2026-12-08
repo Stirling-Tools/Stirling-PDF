@@ -392,6 +392,44 @@ function insertFigure(doc: EditorDocument, history: HistoryStack) {
   return image;
 }
 
+describe("going between a caption and what it captions", () => {
+  test("finds the file's own table from its caption, and back", async () => {
+    const doc = await EditorDocument.open(
+      new Uint8Array(await readFile(path.join(FIXTURES, "tagged-sample.pdf"))),
+    );
+    opened.push(doc);
+    PdfiumTextReader.populate(doc, doc.page(3));
+    const mcidOn = (text: string) =>
+      doc
+        .page(3)
+        .runs.find((r) => r.text.includes(text))!
+        .snapshot().mcid!;
+    const caption = mcidOn("Table 1: Revenue by region");
+    const holder = doc.holderOfCaption(3, caption)!;
+    expect(doc.table(holder.pageIndex, holder.mcid)).not.toBeNull();
+    expect(doc.captionOfHolder(3, mcidOn("$4.2M"))).toEqual({
+      pageIndex: 3,
+      mcid: caption,
+    });
+    expect(doc.captionOfHolder(3, mcidOn("Headcount"))).toBeNull();
+  });
+
+  test("finds a table from the caption the session made, and back", async () => {
+    const doc = await open(figureAndTablePdf());
+    const south = mcidOf(doc, "South");
+    caption(doc, new HistoryStack(), "Table 1.", { mcid: south, first: true });
+    expect(doc.holderOfCaption(0, mcidOf(doc, "Table 1."))).toEqual({
+      pageIndex: 0,
+      mcid: south,
+    });
+    expect(doc.captionOfHolder(0, mcidOf(doc, "North"))).toEqual({
+      pageIndex: 0,
+      mcid: mcidOf(doc, "Table 1."),
+    });
+    expect(doc.holderOfCaption(0, mcidOf(doc, "Figure 1."))).toBeNull();
+  });
+});
+
 describe("the tagged sample's figure caption", () => {
   test("offers the figure above the untagged caption line under it", async () => {
     const doc = await EditorDocument.open(

@@ -91,6 +91,12 @@ function textBadge(
   const run = page.runs.find((r) => r.id === id);
   if (!run) return "";
   const tag = textTag(doc, run);
+  if (
+    run.mcid !== undefined &&
+    doc.groupOf(run.pageIndex, run.mcid)?.type === "TOC"
+  ) {
+    return typeName(t, "TOCI");
+  }
   if (tag.kind === "tagged") {
     const type = tag.block.type;
     if (type === "P" || /^H[1-6]$/.test(type ?? "")) return type ?? "";

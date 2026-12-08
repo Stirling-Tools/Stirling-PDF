@@ -7,6 +7,9 @@ import {
   ensureAllPagesRead,
   ensurePageRead,
 } from "@editor/tools/pdfTextEditor/hooks/useDocumentLoader";
+import { SetCaptionCommand } from "@editor/tools/pdfTextEditor/commands/SetCaptionCommand";
+import { useCaptionLink } from "@editor/tools/pdfTextEditor/hooks/useCaptionLink";
+import { useContentsAccessibility } from "@editor/tools/pdfTextEditor/hooks/useContentsAccessibility";
 import {
   setTextTagCommand,
   useTextAccessibility,
@@ -252,7 +255,11 @@ async function openPage(bytes: Uint8Array) {
     renderHook(() =>
       useTextAccessibility(store, store.getState(), store.selection.value),
     );
-  return { store, doc, select, render };
+  const renderContents = () =>
+    renderHook(() =>
+      useContentsAccessibility(store, store.getState(), store.selection.value),
+    );
+  return { store, doc, select, render, renderContents };
 }
 
 describe("useTextAccessibility captions", () => {
@@ -279,60 +286,105 @@ describe("useTextAccessibility captions", () => {
   });
 });
 
-describe("useTextAccessibility tables of contents", () => {
-  it("makes the selected blocks a table of contents in one undo step, retagging and tagging them as paragraphs", async () => {
-    const { store, doc, select, render } = await openPage(contentsPdf());
-    const [heading, , methods, appendix] = select(
-      "Contents",
-      "Introduction",
-      "Methods",
-      "Appendix",
+describe("useCaptionLink", () => {
+  it("goes from a caption to its table, and from the table to its caption", async () => {
+    const { store, select } = await openPage(figureAndTablePdf());
+    const renderLink = () =>
+      renderHook(() =>
+        useCaptionLink(store, store.getState(), store.selection.value),
+      );
+    const [title] = select("Table 1.");
+    act(() =>
+      store.dispatch(
+        new SetCaptionCommand({
+          pageIndex: 0,
+          runId: title.id,
+          holder: {
+            pageIndex: 0,
+            mcid: select("South")[0].mcid!,
+            first: true,
+          },
+        }),
+      ),
     );
-    const { result, rerender } = render();
-    expect(result.current.contents?.kind).toBe("make");
+    select("Table 1.");
+    const toTable = renderLink().result.current;
+    expect(toTable?.to).toBe("table");
+    act(() => toTable!.onGo());
+    const cell = store.selection.value.runIds[0];
+    expect(cell).not.toBe(title.id);
+
+    const toCaption = renderLink().result.current;
+    expect(toCaption?.to).toBe("caption");
+    act(() => toCaption!.onGo());
+    expect(store.selection.value.runIds).toEqual([title.id]);
+    store.dispose();
+  });
+
+  it("offers nothing for text that is neither a caption nor captioned", async () => {
+    const { store, select } = await openPage(figureAndTablePdf());
+    select("Source:");
+    const { result } = renderHook(() =>
+      useCaptionLink(store, store.getState(), store.selection.value),
+    );
+    expect(result.current).toBeNull();
+    store.dispose();
+  });
+});
+
+describe("useContentsAccessibility", () => {
+  it("tags lines laid out as a table of contents as one in one undo step, and untags it", async () => {
+    const { store, doc, select, renderContents } =
+      await openPage(contentsPdf());
+    const [methods] = select("Methods");
+    const { result, rerender } = renderContents();
+    expect(result.current).toMatchObject({ kind: "untagged", entries: 4 });
 
     act(() => {
-      if (result.current.contents?.kind === "make") {
-        result.current.contents.onMake();
-      }
+      if (result.current?.kind === "untagged") result.current.onTag();
     });
-    const mcidOf = (run: { id: string }) =>
-      doc.page(0).findRun(run.id)!.snapshot().mcid!;
-    const group = doc.groupOf(0, mcidOf(methods));
-    expect(group).toMatchObject({ type: "TOC" });
-    expect(doc.structure(0).block(mcidOf(heading))!.type).toBe("P");
-    expect(doc.groupOf(0, mcidOf(appendix))).toEqual(group);
-
+    const appendix = doc.page(0).runs.find((r) => r.text.includes("Appendix"))!;
+    const group = doc.groupOf(0, methods.mcid!);
+    expect(group).toMatchObject({ type: "TOC", size: 4 });
+    expect(doc.groupOf(0, appendix.snapshot().mcid!)).toEqual(group);
     rerender();
-    expect(result.current.contents?.kind).toBe("remove");
+    expect(result.current).toMatchObject({ kind: "tagged", entries: 4 });
+
+    act(() => {
+      if (result.current?.kind === "tagged") result.current.onUntag();
+    });
+    expect(doc.groupOf(0, methods.mcid!)).toBeNull();
     act(() => store.undo());
-    expect(doc.structure(0).block(mcidOf(heading))!.type).toBe("H1");
+    expect(doc.groupOf(0, methods.mcid!)).toMatchObject({ size: 4 });
+    act(() => store.undo());
     expect(doc.structureEdits()).toEqual([]);
   });
 
-  it("removes the table of contents the selected blocks are in", async () => {
-    const { store, doc, select, render } = await openPage(contentsPdf());
-    const [introduction] = select("Introduction", "Methods");
-    const { result, rerender } = render();
+  it("offers nothing for text not laid out as a table of contents", async () => {
+    const { select, renderContents } = await openPage(contentsPdf());
+    select("This report");
+    expect(renderContents().result.current).toBeNull();
+  });
+
+  it("takes an entry out of its table of contents when given another type", async () => {
+    const { store, doc, select, render, renderContents } =
+      await openPage(contentsPdf());
+    const [introduction, methods] = select("Introduction", "Methods");
+    const contents = renderContents().result.current;
     act(() => {
-      if (result.current.contents?.kind === "make") {
-        result.current.contents.onMake();
-      }
+      if (contents?.kind === "untagged") contents.onTag();
     });
-    select("Introduction");
-    rerender();
-    act(() => {
-      if (result.current.contents?.kind === "remove") {
-        result.current.contents.onRemove();
-      }
-    });
-    expect(doc.groupOf(0, introduction.mcid!)).toBeNull();
-    act(() => store.undo());
+    select("Methods");
+    const text = render().result.current;
+    act(() => text.setTag("P"));
+    expect(doc.groupOf(0, methods.mcid!)).toBeNull();
     expect(doc.groupOf(0, introduction.mcid!)).not.toBeNull();
+    act(() => store.undo());
+    expect(doc.groupOf(0, methods.mcid!)).not.toBeNull();
   });
 
   it("tags untagged lines in one marked-content sequence as one entry", async () => {
-    const { doc, select, render } = await openPage(
+    const { doc, select, renderContents } = await openPage(
       singleContentPdf(
         "/P <</MCID 7>> BDC BT /F1 12 Tf 72 700 Td (One 1) Tj ET\n" +
           "BT /F1 12 Tf 72 400 Td (Two 2) Tj ET EMC\n" +
@@ -340,11 +392,9 @@ describe("useTextAccessibility tables of contents", () => {
       ),
     );
     const [one, two, three] = select("One", "Two", "Three");
-    const { result } = render();
+    const control = renderContents().result.current;
     act(() => {
-      if (result.current.contents?.kind === "make") {
-        result.current.contents.onMake();
-      }
+      if (control?.kind === "untagged") control.onTag();
     });
     const groupOf = (run: { id: string }) => {
       const mcid = doc.page(0).findRun(run.id)!.snapshot().mcid;
@@ -353,11 +403,5 @@ describe("useTextAccessibility tables of contents", () => {
     expect(groupOf(one)).not.toBeNull();
     expect(groupOf(two)).toEqual(groupOf(one));
     expect(groupOf(three)).toEqual(groupOf(one));
-  });
-
-  it("offers nothing for one block", async () => {
-    const { select, render } = await openPage(contentsPdf());
-    select("Introduction");
-    expect(render().result.current.contents).toBeNull();
   });
 });

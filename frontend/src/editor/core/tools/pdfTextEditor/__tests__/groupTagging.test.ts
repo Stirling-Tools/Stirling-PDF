@@ -12,7 +12,7 @@ import {
   vi,
 } from "vitest";
 import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
-import { GroupBlocksCommand } from "@editor/tools/pdfTextEditor/commands/GroupBlocksCommand";
+import { SetBlockGroupCommand } from "@editor/tools/pdfTextEditor/commands/SetBlockGroupCommand";
 import { SetDecorativeCommand } from "@editor/tools/pdfTextEditor/commands/SetDecorativeCommand";
 import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
 import { UntagTableCommand } from "@editor/tools/pdfTextEditor/commands/UntagTableCommand";
@@ -25,6 +25,7 @@ import {
 import { readFileStructure } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
+import { detectContents } from "@editor/tools/pdfTextEditor/util/contentsDetection";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import {
   buildClassicPdf,
@@ -58,11 +59,20 @@ function runWith(doc: EditorDocument, text: string) {
   return run;
 }
 
-function contents(texts: readonly string[], doc: EditorDocument) {
-  return new GroupBlocksCommand({
-    type: "TOC",
+/** Make the texts' blocks contents entries, or with `leave` take them out. */
+function contents(
+  texts: readonly string[],
+  doc: EditorDocument,
+  leave = false,
+) {
+  return new SetBlockGroupCommand({
+    type: leave ? null : "TOC",
     runs: texts.map((text) => ({ pageIndex: 0, runId: runWith(doc, text).id })),
   });
+}
+
+function groupKey(doc: EditorDocument, text: string): string | null {
+  return doc.groupOf(0, runWith(doc, text).snapshot().mcid!)?.key ?? null;
 }
 
 /** An element's kids: an MCID as its number, a child element as its /S. */
@@ -175,6 +185,40 @@ describe("grouping paragraphs as a table of contents", () => {
     expect(entries(await saved(doc))).toHaveLength(3);
   });
 
+  test("adds an entry tagged next to a table of contents to it", async () => {
+    const doc = await open(contentsPdf());
+    const history = new HistoryStack();
+    history.execute(contents(["Introduction", "Methods"], doc), doc);
+    history.execute(contents(["Results"], doc), doc);
+    expect(groupKey(doc, "Results")).not.toBeNull();
+    expect(groupKey(doc, "Results")).toBe(groupKey(doc, "Introduction"));
+  });
+
+  test("joins the tables of contents either side of a new entry", async () => {
+    const doc = await open(contentsPdf());
+    const history = new HistoryStack();
+    history.execute(contents(["Introduction"], doc), doc);
+    history.execute(contents(["Results"], doc), doc);
+    expect(groupKey(doc, "Results")).not.toBe(groupKey(doc, "Introduction"));
+
+    history.execute(contents(["Methods"], doc), doc);
+    expect(entries(await saved(doc))).toEqual([["1"], ["2"], ["3"]]);
+    history.undo(doc);
+    expect(groupKey(doc, "Methods")).toBeNull();
+    expect(groupKey(doc, "Results")).not.toBe(groupKey(doc, "Introduction"));
+  });
+
+  test("splits a table of contents around an entry taken out of it", async () => {
+    const doc = await open(contentsPdf());
+    const history = new HistoryStack();
+    history.execute(contents(ENTRIES, doc), doc);
+    history.execute(contents(["Methods"], doc, true), doc);
+    expect(groupKey(doc, "Methods")).toBeNull();
+
+    const pdf = await saved(doc);
+    expect(kidsOf(pdf, DOCUMENT)).toEqual(["/H1", "/TOC", "/P", "/TOC", "/P"]);
+  });
+
   test("leaves out an entry since made decorative", async () => {
     const doc = await open(contentsPdf());
     const history = new HistoryStack();
@@ -263,7 +307,7 @@ describe("the tagged sample's contents page", () => {
             (run) =>
               new TagTextCommand({ pageIndex: PAGE, runId: run.id, as: "P" }),
           ),
-        new GroupBlocksCommand({
+        new SetBlockGroupCommand({
           type: "TOC",
           runs: entries.map((run) => ({ pageIndex: PAGE, runId: run.id })),
         }),
@@ -284,6 +328,19 @@ describe("the tagged sample's contents page", () => {
       (block) => block.pageIndex === PAGE && block.parent?.type === "TOCI",
     );
     expect(contentsEntries).toHaveLength(6);
+  });
+
+  test("finds both tables of contents laid out on the page", async () => {
+    const { doc } = await openContentsPage();
+    const laidOut = detectContents(
+      doc.page(PAGE).runs.map((run) => run.snapshot()),
+    );
+    expect(
+      laidOut.map((entries) => entries.map((run) => run.text.split(" ")[0])),
+    ).toEqual([
+      ["Regional", "Sign-off", "Regional", "Headcount"],
+      ["Figure", "Figure"],
+    ]);
   });
 
   test("refuses the entries of the table of contents it already has", async () => {
@@ -311,7 +368,7 @@ describe("groups across pages", () => {
     const first = tagged(0, "First 0");
     const second = tagged(0, "Second 0");
     history.execute(
-      new GroupBlocksCommand({ type: "TOC", runs: [first, second] }),
+      new SetBlockGroupCommand({ type: "TOC", runs: [first, second] }),
       doc,
     );
     const other = tagged(1, "First 1");
@@ -324,21 +381,15 @@ describe("groups across pages", () => {
 });
 
 describe("blocks that can't be grouped", () => {
-  test("refuses a heading and a block already in a group, changing nothing", async () => {
+  test("refuses a heading, changing nothing", async () => {
     const doc = await open(contentsPdf());
-    const history = new HistoryStack();
     expect(() =>
-      history.execute(contents(["Contents", "Introduction"], doc), doc),
+      new HistoryStack().execute(
+        contents(["Introduction", "Contents"], doc),
+        doc,
+      ),
     ).toThrow();
     expect(doc.structureEdits()).toEqual([]);
-
-    history.execute(contents(["Introduction", "Methods"], doc), doc);
-    expect(() =>
-      history.execute(contents(["Methods", "Results"], doc), doc),
-    ).toThrow();
-    expect(doc.cannotGroup(0, runWith(doc, "Methods").snapshot().mcid!)).toBe(
-      "grouped",
-    );
   });
 
   test("refuses paragraphs inside another element, such as a contents entry", async () => {

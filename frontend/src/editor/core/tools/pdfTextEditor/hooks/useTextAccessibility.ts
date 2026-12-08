@@ -1,10 +1,10 @@
 import { useCallback, useMemo } from "react";
 import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
-import { GroupBlocksCommand } from "@editor/tools/pdfTextEditor/commands/GroupBlocksCommand";
 import { RetagInnerCommand } from "@editor/tools/pdfTextEditor/commands/RetagInnerCommand";
 import { RetagBlockCommand } from "@editor/tools/pdfTextEditor/commands/RetagBlockCommand";
 import { SetAltTextCommand } from "@editor/tools/pdfTextEditor/commands/SetAltTextCommand";
+import { SetBlockGroupCommand } from "@editor/tools/pdfTextEditor/commands/SetBlockGroupCommand";
 import { SetCaptionCommand } from "@editor/tools/pdfTextEditor/commands/SetCaptionCommand";
 import { SetDecorativeCommand } from "@editor/tools/pdfTextEditor/commands/SetDecorativeCommand";
 import { SetInnerLanguageCommand } from "@editor/tools/pdfTextEditor/commands/SetInnerLanguageCommand";
@@ -19,7 +19,6 @@ import {
   undescribedLinks,
 } from "@editor/tools/pdfTextEditor/commands/TagLinkCommand";
 import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
-import { UngroupBlocksCommand } from "@editor/tools/pdfTextEditor/commands/UngroupBlocksCommand";
 import {
   rangeTagTypes,
   TagTextRangeCommand,
@@ -48,7 +47,6 @@ import { matchingRuns } from "@editor/tools/pdfTextEditor/util/pageFurniture";
 import {
   canBeArtifact,
   innerTags,
-  retaggableText,
   sharedTextTag,
   textTag,
   type InnerTag,
@@ -100,14 +98,6 @@ export interface TextLanguageControl {
   language: TextLanguage | undefined;
   onSet: (lang: string | null) => void;
 }
-
-/**
- * The table of contents the selected blocks can be made, or the one the
- * session made that holds them, and a way to make or remove it.
- */
-export type ContentsControl =
-  | { kind: "make"; onMake: () => void }
-  | { kind: "remove"; onRemove: () => void };
 
 /** The description of the formula or figure the selected text makes up, and a way to change it. */
 export interface TextDescriptionControl {
@@ -224,28 +214,6 @@ export function useTextAccessibility(
     // state.pages: a description change republishes the pages, not the targets.
   }, [store, targets, state.pages]);
 
-  const contents = useMemo((): ContentsControl | null => {
-    const doc = store.document;
-    if (!doc) return null;
-    const group = sharedGroup(doc, targets);
-    if (group !== null) {
-      return {
-        kind: "remove",
-        onRemove: () =>
-          store.dispatch(new UngroupBlocksCommand({ key: group })),
-      };
-    }
-    if (!contentsCommand(doc, targets)) return null;
-    return {
-      kind: "make",
-      onMake: () => {
-        const command = contentsCommand(doc, targets);
-        if (command) store.dispatch(command);
-      },
-    };
-    // state.pages: grouping republishes the pages, not the targets.
-  }, [store, targets, state.pages]);
-
   const untaggedLinks = useMemo((): UntaggedLinksControl | null => {
     const doc = store.document;
     const links = doc && run ? taggableLinks(doc, run.pageIndex, run.id) : [];
@@ -302,16 +270,13 @@ export function useTextAccessibility(
   /**
    * Retags each selected run's block, gives its untagged text an element of
    * its own, or makes it an artifact, as one undo step. Caption makes the
-   * selected text a caption of the Figure or Table beside it.
+   * selected text a caption of the Figure or Table beside it. A choice for an
+   * entry of a table of contents takes it out of that.
    */
   const setTag = useCallback(
     (choice: TextTagChoice) => {
       const doc = store.document;
-      if (!doc) return;
-      const command =
-        choice === "Caption"
-          ? captionCommand(doc, targets, caption)
-          : setTextTagCommand(doc, targets, choice);
+      const command = doc ? tagCommand(doc, targets, choice, caption) : null;
       if (command) store.dispatch(command);
     },
     [store, targets, caption],
@@ -467,7 +432,6 @@ export function useTextAccessibility(
     tag,
     setTag,
     canCaption: caption !== null,
-    contents,
     inner: innerControl,
     language,
     otherPages,
@@ -553,70 +517,34 @@ export function setTextTagCommand(
   return new CompositeCommand(commands);
 }
 
-/** The key of the group the session made that holds every selected run's block; null when there is none. */
-function sharedGroup(
+function tagCommand(
   doc: EditorDocument,
-  targets: readonly { run: TextRunSnapshot }[],
-): string | null {
-  const keys = new Set(
-    targets.map(({ run }) =>
-      run.mcid === undefined
-        ? null
-        : (doc.groupOf(run.pageIndex, run.mcid)?.key ?? null),
-    ),
-  );
-  const [key] = keys;
-  return keys.size === 1 && key !== undefined ? key : null;
+  targets: readonly { run: TextRunSnapshot; tag: TextTag }[],
+  choice: TextTagChoice,
+  caption: CaptionHolder | null,
+): Command | null {
+  const tag =
+    choice === "Caption"
+      ? captionCommand(doc, targets, caption)
+      : setTextTagCommand(doc, targets, choice);
+  const entries = targets.filter(({ run }) => inContents(doc, run));
+  if (!tag || entries.length === 0) return tag;
+  const leave = new SetBlockGroupCommand({
+    type: null,
+    runs: entries.map(({ run }) => ({
+      pageIndex: run.pageIndex,
+      runId: run.id,
+    })),
+  });
+  return new CompositeCommand([leave, tag]);
 }
 
-/**
- * One undo step making the selected text a table of contents, each block an
- * entry: untagged text is tagged as a paragraph and other text retagged as
- * one first. Null unless the text is in two or more blocks that can all be
- * entries.
- */
-function contentsCommand(
-  doc: EditorDocument,
-  targets: readonly { run: TextRunSnapshot }[],
-): Command | null {
-  const steps: Command[] = [];
-  const blocks = new Set<string>();
-  for (const { run } of targets) {
-    const { pageIndex, mcid } = run;
-    const structure = doc.structure(pageIndex);
-    if (mcid === undefined || !structure.owns(mcid)) {
-      if (run.inForm || !retaggableText(doc, run)) return null;
-      // TagTextCommand tags every run in the run's marked-content sequence.
-      const sequence =
-        mcid === undefined ? `run:${run.id}` : `${pageIndex}:mcid:${mcid}`;
-      if (blocks.has(sequence)) continue;
-      blocks.add(sequence);
-      steps.push(new TagTextCommand({ pageIndex, runId: run.id, as: "P" }));
-      continue;
-    }
-    const block = structure.block(mcid);
-    // An added block's key is only unique on its page.
-    const key = block && `${pageIndex}:${block.key}`;
-    if (!key || run.inForm) return null;
-    if (blocks.has(key)) continue;
-    blocks.add(key);
-    const blocker = doc.cannotGroup(pageIndex, mcid);
-    const retags =
-      blocker === "not-paragraph" &&
-      doc.cannotRetagAs(pageIndex, mcid, "P") === null;
-    if (retags)
-      steps.push(new RetagBlockCommand({ pageIndex, mcid, type: "P" }));
-    else if (blocker) return null;
-  }
-  if (blocks.size < 2) return null;
-  const runs = targets.map(({ run }) => ({
-    pageIndex: run.pageIndex,
-    runId: run.id,
-  }));
-  return new CompositeCommand([
-    ...steps,
-    new GroupBlocksCommand({ type: "TOC", runs }),
-  ]);
+/** True when the run's block is an entry of a table of contents the session makes. */
+function inContents(doc: EditorDocument, run: TextRunSnapshot): boolean {
+  return (
+    run.mcid !== undefined &&
+    doc.groupOf(run.pageIndex, run.mcid)?.type === "TOC"
+  );
 }
 
 /**

@@ -120,6 +120,12 @@ export interface BlockRetag {
   type: StructureType;
 }
 
+/** Content on a page, by its MCID. */
+export interface ContentRef {
+  pageIndex: number;
+  mcid: number;
+}
+
 /** A block in a group the session makes, by text on its page it owns. */
 export interface GroupMember {
   pageIndex: number;
@@ -128,7 +134,7 @@ export interface GroupMember {
   key: string;
 }
 
-/** A group the session makes, as ungroup returns it for restoreGroup. */
+/** A group the session makes. */
 export interface SessionGroup {
   type: BlockGroupType;
   members: readonly GroupMember[];
@@ -184,9 +190,15 @@ export class EditorDocument {
   /** The file's blocks' /Alt, by block key. */
   private readonly fileBlockAlts: ReadonlyMap<string, string | null>;
   /** The element each of the file's blocks is a kid of, by block key; null at the top of the tree. */
-  private readonly fileBlockParents: ReadonlyMap<string, StructureRole | null>;
-  /** The keys of the file's elements holding a Caption of the file's own. */
-  private readonly fileCaptioned: ReadonlySet<string>;
+  private readonly fileBlockParents: ReadonlyMap<
+    string,
+    (StructureRole & { key: string }) | null
+  >;
+  /**
+   * The file's own Captions, by the key of the element each captions: text
+   * the Caption owns, null for one drawing none.
+   */
+  private readonly fileCaptions: ReadonlyMap<string, ContentRef | null>;
   /** The catalog /Lang as the file has it; null when it has none. */
   private readonly fileDocumentLang: string | null;
   /** The session's catalog /Lang; undefined when unchanged. */
@@ -247,10 +259,12 @@ export class EditorDocument {
     this.fileBlockParents = new Map(
       fileStructure?.blocks.map(({ key, parent }) => [key, parent]),
     );
-    this.fileCaptioned = new Set(
-      fileStructure?.blocks.flatMap(({ type, parent }) =>
-        type === "Caption" && parent ? [parent.key] : [],
-      ),
+    this.fileCaptions = new Map(
+      fileStructure?.blocks.flatMap(({ type, parent, pageIndex, mcids }) => {
+        if (type !== "Caption" || !parent) return [];
+        const drawn = pageIndex !== null && mcids.length > 0;
+        return [[parent.key, drawn ? { pageIndex, mcid: mcids[0] } : null]];
+      }),
     );
     this.fileDocumentLang = readCatalogLang(module, docPtr);
     this.marked = fileStructure?.marked ?? false;
@@ -906,26 +920,77 @@ export class EditorDocument {
   ): boolean {
     const id = this.holderId(holder);
     if (id === null) return false;
-    if (this.fileCaptioned.has(id)) return true;
+    if (this.fileCaptions.has(id)) return true;
     const exceptBlock =
       except && this.structure(except.pageIndex).block(except.mcid);
     const exceptId =
       except && exceptBlock
         ? this.documentBlockId(except.pageIndex, exceptBlock.key)
         : null;
-    for (const [blockId, entry] of this.captions) {
-      if (blockId === exceptId) continue;
-      const block = this.structure(entry.pageIndex).block(entry.mcid);
-      if (block?.type !== "Caption") continue;
-      if (this.documentBlockId(entry.pageIndex, block.key) !== blockId)
-        continue;
-      if (this.holderId(entry.holder) === id) return true;
+    return this.sessionCaptionsOf(id).some(
+      ({ blockId }) => blockId !== exceptId,
+    );
+  }
+
+  /**
+   * Text of the Figure or Table the block the text `mcid` marks is a Caption
+   * of, the file's own Caption or the session's; null when it is none, or
+   * what it captions is gone or draws nothing.
+   */
+  holderOfCaption(pageIndex: number, mcid: number): ContentRef | null {
+    const block = this.structure(pageIndex).block(mcid);
+    if (block?.type !== "Caption") return null;
+    const holder = this.captionOf(pageIndex, mcid);
+    if (holder) {
+      if (!this.captionTarget(holder)) return null;
+      return { pageIndex: holder.pageIndex, mcid: holder.mcid };
     }
-    return false;
+    const parent = this.fileBlockParents.get(block.key);
+    return parent ? this.fileElementContent(parent.key) : null;
+  }
+
+  /**
+   * The text of the Caption of the Figure or Table holding the content `mcid`
+   * marks, the file's own or the session's; null when it has none.
+   */
+  captionOfHolder(pageIndex: number, mcid: number): ContentRef | null {
+    const id = this.holderId({ pageIndex, mcid });
+    if (id === null) return null;
+    const own = this.fileCaptions.get(id);
+    if (own !== undefined) return own;
+    const [session] = this.sessionCaptionsOf(id);
+    return session
+      ? { pageIndex: session.pageIndex, mcid: session.mcid }
+      : null;
+  }
+
+  /** The session's Captions, still tagged as such, of the Figure or Table `holderId` names. */
+  private sessionCaptionsOf(
+    holderId: string,
+  ): { blockId: string; pageIndex: number; mcid: number }[] {
+    return [...this.captions].flatMap(([blockId, entry]) => {
+      const block = this.structure(entry.pageIndex).block(entry.mcid);
+      if (block?.type !== "Caption") return [];
+      if (this.documentBlockId(entry.pageIndex, block.key) !== blockId)
+        return [];
+      if (this.holderId(entry.holder) !== holderId) return [];
+      return [{ blockId, pageIndex: entry.pageIndex, mcid: entry.mcid }];
+    });
+  }
+
+  /** Text the file's element `key` owns: a Table's cells' or a block's own; null when it draws none. */
+  private fileElementContent(key: string): ContentRef | null {
+    const table = this.fileStructure?.tables.get(key);
+    if (table) return table.address;
+    const block = this.fileStructure?.blocks.find((b) => b.key === key);
+    if (!block || block.pageIndex === null || block.mcids.length === 0) {
+      return null;
+    }
+    return { pageIndex: block.pageIndex, mcid: block.mcids[0] };
   }
 
   /** One identity for the Figure or Table holding the content `holder` marks; null when it is in neither. */
-  private holderId({ pageIndex, mcid }: CaptionHolder): string | null {
+  private holderId({ pageIndex, mcid }: ContentRef): string | null {
     const structure = this.structure(pageIndex);
     const added = structure.addedTable(mcid);
     if (added) return `${pageIndex}/table:${added.key}`;
@@ -993,13 +1058,13 @@ export class EditorDocument {
   groupOf(
     pageIndex: number,
     mcid: number,
-  ): { key: string; type: BlockGroupType } | null {
+  ): { key: string; type: BlockGroupType; size: number } | null {
     const block = this.structure(pageIndex).block(mcid);
     if (!block) return null;
     const id = this.documentBlockId(pageIndex, block.key);
     for (const [key, { type, members }] of this.groups) {
       if (members.some((member) => member.key === id)) {
-        return { key, type };
+        return { key, type, size: members.length };
       }
     }
     return null;
@@ -1018,48 +1083,112 @@ export class EditorDocument {
   }
 
   /**
-   * Wrap the blocks the texts `members` mark in a new `type`, each in its
-   * item element (BLOCK_GROUP_ITEMS), read in the order the pages show them.
-   * Returns the group's key. Throws when there are none, or one cannot join
-   * (cannotGroup).
+   * Make the block the text `mcid` marks a member of a `type` group, wrapped
+   * in its item element (BLOCK_GROUP_ITEMS): the group of that type read just
+   * before or after it, joining the two when it sits between them, or a new
+   * one. A member already is one. Throws when cannotGroup refuses it.
    */
-  groupBlocks(
-    type: BlockGroupType,
-    members: readonly { pageIndex: number; mcid: number }[],
-  ): string {
-    const byKey = new Map<string, GroupMember>();
-    for (const { pageIndex, mcid } of members) {
-      const blocker = this.cannotGroup(pageIndex, mcid);
-      const block = this.structure(pageIndex).block(mcid);
-      if (blocker || !block) {
-        throw new Error(`MCID ${mcid} cannot be grouped: ${blocker}`);
-      }
-      const key = this.documentBlockId(pageIndex, block.key);
-      if (!byKey.has(key)) byKey.set(key, { pageIndex, mcid, key });
+  joinGroup(type: BlockGroupType, pageIndex: number, mcid: number): void {
+    const blocker = this.cannotGroup(pageIndex, mcid);
+    if (blocker === "grouped") return;
+    const block = this.structure(pageIndex).block(mcid);
+    if (blocker || !block) {
+      throw new Error(`MCID ${mcid} cannot be grouped: ${blocker}`);
     }
-    const ordered = this.inReadingOrder([...byKey.values()]);
-    if (ordered.length === 0) throw new Error("No blocks to group");
+    const key = this.documentBlockId(pageIndex, block.key);
+    const { before, after } = this.readingNeighbours(pageIndex, key);
+    const joined = [before, after].flatMap((id) => {
+      const found = id === null ? null : this.groupHolding(id);
+      return found && found[1].type === type ? [found] : [];
+    });
+    const members = [
+      { pageIndex, mcid, key },
+      ...joined.flatMap(([, group]) => group.members),
+    ];
+    for (const [old] of joined) this.groups.delete(old);
+    const ordered = this.inReadingOrder(
+      members.filter((m, i) => members.findIndex((n) => n.key === m.key) === i),
+    );
     this.groups.set(ordered[0].key, { type, members: ordered });
     this.republishGroup(ordered);
-    return ordered[0].key;
   }
 
   /**
-   * Drop group `key`: its blocks are read where they stand again. Returns the
-   * group for restoreGroup; null when there is none.
+   * Take the block the text `mcid` marks out of its group, which splits in
+   * two where the block stood between members.
    */
-  ungroup(key: string): SessionGroup | null {
-    const group = this.groups.get(key);
-    if (!group) return null;
-    this.groups.delete(key);
-    this.republishGroup(group.members);
-    return group;
+  leaveGroup(pageIndex: number, mcid: number): void {
+    const block = this.structure(pageIndex).block(mcid);
+    const key = block && this.documentBlockId(pageIndex, block.key);
+    const found = key ? this.groupHolding(key) : null;
+    if (!key || !found) return;
+    const [groupKey, { type, members }] = found;
+    const at = members.findIndex((member) => member.key === key);
+    this.groups.delete(groupKey);
+    for (const part of [members.slice(0, at), members.slice(at + 1)]) {
+      if (part.length > 0)
+        this.groups.set(part[0].key, { type, members: part });
+    }
+    this.republishGroup(members);
   }
 
-  /** Put back a group ungroup dropped. */
-  restoreGroup(key: string, group: SessionGroup): void {
-    this.groups.set(key, group);
-    this.republishGroup(group.members);
+  /** Every group the session makes, for restoreGroups to put back. */
+  groupState(): ReadonlyMap<string, SessionGroup> {
+    return new Map(this.groups);
+  }
+
+  restoreGroups(state: ReadonlyMap<string, SessionGroup>): void {
+    const touched = [...this.groups.values(), ...state.values()].flatMap(
+      (group) => group.members,
+    );
+    this.groups.clear();
+    for (const [key, group] of state) this.groups.set(key, group);
+    this.republishGroup(touched);
+  }
+
+  private groupHolding(id: string): [string, SessionGroup] | null {
+    for (const entry of this.groups) {
+      if (entry[1].members.some((member) => member.key === id)) return entry;
+    }
+    return null;
+  }
+
+  /**
+   * The blocks read just before and after block `id` (documentBlockId): on
+   * its page, or at the end of the page before or start of the page after
+   * when those are read. Null for none.
+   */
+  private readingNeighbours(
+    pageIndex: number,
+    id: string,
+  ): { before: string | null; after: string | null } {
+    const order = this.blocksInReadingOrder(pageIndex);
+    const at = order.indexOf(id);
+    if (at < 0) return { before: null, after: null };
+    const previous = this.pageCache.has(pageIndex - 1)
+      ? this.blocksInReadingOrder(pageIndex - 1)
+      : [];
+    const next = this.pageCache.has(pageIndex + 1)
+      ? this.blocksInReadingOrder(pageIndex + 1)
+      : [];
+    return {
+      before: (at > 0 ? order[at - 1] : previous.at(-1)) ?? null,
+      after: (at < order.length - 1 ? order[at + 1] : next[0]) ?? null,
+    };
+  }
+
+  /** The page's tagged blocks as it shows them, each once, by documentBlockId. */
+  private blocksInReadingOrder(pageIndex: number): string[] {
+    const page = this.pageCache.get(pageIndex);
+    const structure = this.structure(pageIndex);
+    const ids: string[] = [];
+    for (const { mcid } of page ? taggedContentInReadingOrder(page) : []) {
+      const block = structure.block(mcid);
+      if (!block || structure.decorative(mcid)) continue;
+      const id = this.documentBlockId(pageIndex, block.key);
+      if (ids.at(-1) !== id) ids.push(id);
+    }
+    return ids;
   }
 
   private republishGroup(members: readonly GroupMember[]): void {
