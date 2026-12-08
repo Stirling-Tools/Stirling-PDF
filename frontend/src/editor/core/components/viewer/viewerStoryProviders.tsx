@@ -15,6 +15,11 @@ import { RedactionProvider } from "@editor/contexts/RedactionContext";
 import { FormFillProvider } from "@editor/tools/formFill/FormFillContext";
 import { AnnotationProvider } from "@editor/contexts/AnnotationContext";
 import { useViewerWorkbenchBarButtons } from "@editor/components/viewer/useViewerWorkbenchBarButtons";
+import type {
+  BridgeApiMap,
+  BridgeKey,
+  SearchState,
+} from "@editor/contexts/viewer/viewerBridges";
 
 /** What the stand-in document reports through the viewer's bridges. */
 export interface StoryDocument {
@@ -26,7 +31,17 @@ export interface StoryDocument {
   bookmarks?: PdfBookmarkObject[];
   /** Omit to leave the document without attachment support. */
   attachments?: PdfAttachmentObject[];
+  /** Omit to leave the document without search. */
+  search?: SearchState;
+  /**
+   * Replaces bridge methods, e.g. with `fn()` spies a story asserts on; the
+   * rest stay no-ops. A `selection` entry registers the selection bridge.
+   */
+  api?: { [K in StoryBridgeKey]?: Partial<BridgeApiMap[K]> };
 }
+
+/** The bridges a story document registers. */
+type StoryBridgeKey = Exclude<BridgeKey, "export" | "print" | "permissions">;
 
 const noop = () => {};
 
@@ -52,6 +67,7 @@ function SeedDocument({
 }) {
   const { registerBridge } = useViewer();
   useState(() => {
+    const api = doc.api ?? {};
     const zoomPercent = doc.zoomPercent ?? 100;
     registerBridge("scroll", {
       state: {
@@ -62,6 +78,7 @@ function SeedDocument({
         scrollToPage: noop,
         scrollToPreviousPage: noop,
         scrollToNextPage: noop,
+        ...api.scroll,
       },
     });
     registerBridge("zoom", {
@@ -75,6 +92,7 @@ function SeedDocument({
         zoomOut: noop,
         toggleMarqueeZoom: noop,
         requestZoom: noop,
+        ...api.zoom,
       },
     });
     registerBridge("spread", {
@@ -84,6 +102,7 @@ function SeedDocument({
         getSpreadMode: () => SpreadMode.None,
         toggleSpreadMode: noop,
         SpreadMode,
+        ...api.spread,
       },
     });
     registerBridge("rotation", {
@@ -93,11 +112,12 @@ function SeedDocument({
         rotateBackward: noop,
         setRotation: noop,
         getRotation: () => 0,
+        ...api.rotation,
       },
     });
     registerBridge("pan", {
       state: { isPanning: false },
-      api: { enable: noop, disable: noop, toggle: noop },
+      api: { enable: noop, disable: noop, toggle: noop, ...api.pan },
     });
     registerBridge("thumbnail", {
       state: null,
@@ -105,6 +125,7 @@ function SeedDocument({
         renderThumb: (pageIndex) => ({
           toPromise: () => Promise.resolve(pageThumb(pageIndex)),
         }),
+        ...api.thumbnail,
       },
     });
     if (doc.bookmarks) {
@@ -115,6 +136,7 @@ function SeedDocument({
           fetchBookmarks: () => Promise.resolve(bookmarks),
           clearBookmarks: noop,
           setLocalBookmarks: noop,
+          ...api.bookmark,
         },
       });
     }
@@ -127,6 +149,32 @@ function SeedDocument({
           downloadAttachment: noop,
           clearAttachments: noop,
           setLocalAttachments: noop,
+          ...api.attachment,
+        },
+      });
+    }
+    if (doc.search) {
+      registerBridge("search", {
+        state: doc.search,
+        api: {
+          search: () => Promise.resolve(),
+          clear: noop,
+          next: noop,
+          previous: noop,
+          goToResult: noop,
+          ...api.search,
+        },
+      });
+    }
+    if (api.selection) {
+      registerBridge("selection", {
+        state: { hasSelection: true },
+        api: {
+          copyToClipboard: () => Promise.resolve(true),
+          getFormattedSelection: () => [],
+          selectAll: () => Promise.resolve(true),
+          selectWordAt: () => true,
+          ...api.selection,
         },
       });
     }
