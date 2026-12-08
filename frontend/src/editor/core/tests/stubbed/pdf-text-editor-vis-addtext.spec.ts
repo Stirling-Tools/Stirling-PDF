@@ -1,4 +1,8 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
+import {
+  openFormatMenu,
+  openInTextEditor,
+} from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
 // ADD-TEXT, judged on the PAGE BITMAP rather than on the store.
@@ -36,14 +40,12 @@ type Ink = {
   meanB: number;
 };
 
-async function openEditor(page: import("@playwright/test").Page, file: string) {
-  await page.goto("/pdf-text-editor", { waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
-    timeout: 30_000,
-  });
-  await page
-    .locator('[data-testid="pdf-editor-file-input"]')
-    .setInputFiles(file);
+async function openEditor(
+  page: import("@playwright/test").Page,
+  file: string,
+  zoomPercent?: number | null,
+) {
+  await openInTextEditor(page, file, { zoomPercent });
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
     timeout: 60_000,
   });
@@ -222,8 +224,9 @@ async function addTextAt(
   const runs = page.locator(`[data-testid^="pdf-editor-run-p${pageIndex}-"]`);
   const before = await runs.count();
   await page.getByTestId("pdf-editor-add-text").click();
-  await expect(page.getByTestId("pdf-editor-add-text")).toContainText(
-    /click page to add text/i,
+  await expect(page.getByTestId("pdf-editor-add-text")).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
   await page
     .getByTestId(`pdf-editor-page-${pageIndex}`)
@@ -342,8 +345,9 @@ test.describe("PDF text editor - add text, checked in the bitmap", () => {
     const first = await settledInk(page, 0, BLANK);
     expect(first.count, "first insert must ink the page").toBeGreaterThan(40);
 
-    await expect(page.getByTestId("pdf-editor-add-text")).toHaveText(
-      /add text/i,
+    await expect(page.getByTestId("pdf-editor-add-text")).toHaveAttribute(
+      "aria-pressed",
+      "false",
     );
     const secondSpot: Rect = { x: 60, y: 355, w: 480, h: 80 };
     expect(
@@ -501,6 +505,7 @@ test.describe("PDF text editor - add text, checked in the bitmap", () => {
       `default fill must be dark, saw mean r=${black.meanR}`,
     ).toBeLessThan(150);
 
+    await openFormatMenu(page, "colour");
     await page.getByTestId("pdf-editor-colour").fill("#c02020"); // theme-allow-color test input for the picker, not a UI colour
     await page.getByTestId("pdf-editor-colour").blur();
     const coloured = await settledInk(page, 0, BLANK, "any");
@@ -644,7 +649,8 @@ test.describe("PDF text editor - add text, checked in the bitmap", () => {
     // Fails if the click handler always targets page 0, or converts client
     // coords with the wrong page's transform once the stage has scrolled.
     test.setTimeout(120_000);
-    await openEditor(page, MANY_PAGES_PDF);
+    // At the viewer's own fit, so page one stays near enough to keep its bitmap.
+    await openEditor(page, MANY_PAGES_PDF, null);
 
     const zeroRect: Rect = { x: 0, y: 0, w: 600, h: 800 };
     const pageZeroBefore = await inkIn(page, 0, zeroRect);

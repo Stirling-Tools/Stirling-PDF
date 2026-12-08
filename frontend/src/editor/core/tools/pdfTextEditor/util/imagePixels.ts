@@ -58,8 +58,7 @@ export function readImageObjectPixels(
     if (width <= 0 || height <= 0 || stride <= 0 || !buffer) return null;
 
     const heap = heapView(m);
-    const bytesPerPixel =
-      format === FORMAT_GRAY ? 1 : format === FORMAT_BGR ? 3 : 4;
+    const bytesPerPixel = bytesPerPixelOf(format);
     const rgba = new Uint8Array(width * height * 4);
     for (let y = 0; y < height; y += 1) {
       let src = buffer + y * stride;
@@ -95,10 +94,27 @@ export function readImageObjectPixels(
   }
 }
 
+function bytesPerPixelOf(format: number): number {
+  if (format === FORMAT_GRAY) return 1;
+  if (format === FORMAT_BGR) return 3;
+  return 4;
+}
+
 /** Re-acquired per call: growing the WASM memory detaches an older view. */
 function heapView(m: WrappedPdfiumModule): Uint8Array {
   const memory = (
     m.pdfium.wasmExports as unknown as { memory: WebAssembly.Memory }
   ).memory;
   return new Uint8Array(memory.buffer);
+}
+
+/** The pixels of image `imageId` as the open document draws them, or null. */
+export function readShownImagePixels(
+  store: { document: EditorDocument | null },
+  pageIndex: number,
+  imageId: string,
+): ImagePixels | null {
+  const doc = store.document;
+  const ptr = doc?.page(pageIndex).findImage(imageId)?.pdfiumObjPtr ?? 0;
+  return doc && ptr ? readImageObjectPixels(doc, pageIndex, ptr) : null;
 }
