@@ -21,6 +21,7 @@ import { privateContentClassName } from "@editor/components/shared/privateConten
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { Tooltip as AppTooltip } from "@editor/components/shared/Tooltip";
 import { OneDriveOriginTooltip } from "@editor/components/shared/OneDriveOriginTooltip";
+import { RevealInFileManagerMenuItem } from "@editor/components/shared/RevealInFileManagerMenuItem";
 
 export function getFileExtension(name: string): string {
   const parts = name.split(".");
@@ -167,6 +168,8 @@ export interface FileItemProps {
   onDuplicate?: (fileId: FileId) => void;
   /** Desktop only: open the file in its own window. Omit where unsupported. */
   onOpenInNewWindow?: (fileId: FileId) => void;
+  /** The file on disk this one is linked to, offered in the OS file manager. */
+  localFilePath?: string;
   /** Save to cloud from the kebab menu. */
   onSaveToCloud?: (fileId: FileId) => void;
   /** Whether the upload-to-server menu item is offered (storage on, signed in). */
@@ -262,6 +265,7 @@ export const FileItem = React.memo(function FileItem({
   onRename,
   onDuplicate,
   onOpenInNewWindow,
+  localFilePath,
   onSaveToCloud,
   canSaveToCloud = false,
   isUploadedToCloud = false,
@@ -653,6 +657,8 @@ export const FileItem = React.memo(function FileItem({
                   {t("openInNewWindow", "Open in new window")}
                 </FileMenuItem>
               )}
+
+              <RevealInFileManagerMenuItem path={localFilePath} iconSize={16} />
 
               {(onDownload || onRename || onDuplicate) && <Menu.Divider />}
 

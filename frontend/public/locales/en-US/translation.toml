@@ -12741,6 +12741,12 @@ title = "High Contrast"
 text = "Completely invert all colors in the PDF, creating a negative-like effect. Useful for creating dark mode versions of documents or reducing eye strain in low-light conditions."
 title = "Invert All Colors"
 
+[revealInFileManager]
+failed = "Could not find this on disk"
+fileExplorer = "Show in File Explorer"
+finder = "Show in Finder"
+folder = "Show in folder"
+
 [rotate]
 rotateLeft = "Rotate Counterclockwise"
 rotateRight = "Rotate Clockwise"

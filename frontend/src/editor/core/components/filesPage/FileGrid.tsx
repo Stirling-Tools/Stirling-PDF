@@ -54,6 +54,7 @@ import { useFileActionIcons } from "@editor/hooks/useFileActionIcons";
 import { useFileActionTerminology } from "@editor/hooks/useFileActionTerminology";
 import type { FilesPageSortMode } from "@editor/contexts/FilesPageContext";
 import { OpenInNewWindowMenuItem } from "@editor/components/filesPage/OpenInNewWindowMenuItem";
+import { RevealInFileManagerMenuItem } from "@editor/components/shared/RevealInFileManagerMenuItem";
 import { useLongPress } from "@editor/components/filesPage/useLongPress";
 import { useIsTouch } from "@editor/hooks/useIsMobile";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
@@ -1049,6 +1050,7 @@ function FileActionsMenu({
           {t("filesPage.addToWorkspace", "Add to workspace")}
         </Menu.Item>
         <OpenInNewWindowMenuItem file={file} disabled={locked} />
+        <RevealInFileManagerMenuItem path={file.localFilePath} />
         {!isBrowserOnlyFile(file) && (
           <Menu.Item
             leftSection={<Icon name="folder-input" size={20} />}
@@ -2216,6 +2218,7 @@ const DiskFileCard = React.memo(function DiskFileCard({
               >
                 {t("filesPage.addToWorkspace", "Add to workspace")}
               </Menu.Item>
+              <RevealInFileManagerMenuItem path={entry.path} />
               {hasOriginal && (
                 <Menu.Item
                   leftSection={<Icon name="rotate-ccw-clock" size={20} />}
@@ -2396,6 +2399,7 @@ const DiskFileRow = React.memo(function DiskFileRow({
               >
                 {t("filesPage.addToWorkspace", "Add to workspace")}
               </Menu.Item>
+              <RevealInFileManagerMenuItem path={entry.path} />
               {hasOriginal && (
                 <Menu.Item
                   leftSection={<Icon name="rotate-ccw-clock" size={20} />}
