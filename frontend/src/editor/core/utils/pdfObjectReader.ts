@@ -903,8 +903,9 @@ async function hash2B(
     // of its first 16 bytes mod 3, without big-integer math.
     let remainder = 0;
     for (let i = 0; i < 16; i++) remainder = (remainder + e[i]) % 3;
-    const algorithm =
-      remainder === 0 ? "SHA-256" : remainder === 1 ? "SHA-384" : "SHA-512";
+    let algorithm: "SHA-256" | "SHA-384" | "SHA-512" = "SHA-512";
+    if (remainder === 0) algorithm = "SHA-256";
+    else if (remainder === 1) algorithm = "SHA-384";
     k = await digest(algorithm, e);
     round += 1;
   }
@@ -1141,15 +1142,17 @@ export class PdfFileReader {
       const cfm = stdCfMap ? takeName(stdCfMap, "CFM") : null;
       // V4 carries the length on the crypt filter; AESV2 is always 128-bit.
       const cfLength = stdCfMap ? takeNumber(stdCfMap, "Length") : null;
-      const lengthBits =
-        version === 4 && cfm === "AESV2"
-          ? 128
-          : (takeNumber(dict, "Length") ??
-            (cfLength !== null
-              ? cfLength <= 16
-                ? cfLength * 8
-                : cfLength
-              : 40));
+      const dictLength = takeNumber(dict, "Length");
+      let lengthBits: number;
+      if (version === 4 && cfm === "AESV2") {
+        lengthBits = 128;
+      } else if (dictLength !== null) {
+        lengthBits = dictLength;
+      } else if (cfLength !== null) {
+        lengthBits = cfLength <= 16 ? cfLength * 8 : cfLength;
+      } else {
+        lengthBits = 40;
+      }
       const keyLength = Math.max(5, Math.min(16, lengthBits / 8));
       const permissions = takeNumber(dict, "P") ?? -1;
       const encryptMetadata =
@@ -1580,7 +1583,9 @@ function applyPredictor(
           const pa = Math.abs(p - left);
           const pb = Math.abs(p - up);
           const pc = Math.abs(p - upLeft);
-          const pred = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
+          let pred = upLeft;
+          if (pa <= pb && pa <= pc) pred = left;
+          else if (pb <= pc) pred = up;
           row[i] = (row[i] + pred) & 0xff;
           break;
         }
