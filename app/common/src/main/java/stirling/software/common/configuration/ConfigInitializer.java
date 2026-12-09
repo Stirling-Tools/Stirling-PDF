@@ -99,10 +99,13 @@ public class ConfigInitializer {
                     upgradeSupersededDefaults(settingsFile, settingsTemplateFile);
             boolean setupCompletedMigrated =
                     markExistingServerSetUp(settingsFile, settingsTemplateFile);
+            boolean tempMaxAgeMigrated =
+                    migrateTempFileMaxAgeHoursToMinutes(settingsFile, settingsTemplateFile);
 
             boolean changesMade =
                     settingsTemplateFile.updateValuesFromYaml(settingsFile, settingsTemplateFile)
                             || ssoAutoLoginMigrated
+                            || tempMaxAgeMigrated
                             || defaultsUpgraded
                             || setupCompletedMigrated;
             if (changesMade) {
@@ -203,6 +206,25 @@ public class ConfigInitializer {
             }
         }
         return changed;
+    }
+
+    /** Converts the old hour-based temp file retention to minutes. */
+    boolean migrateTempFileMaxAgeHoursToMinutes(YamlHelper yaml, YamlHelper template) {
+        if (yaml.getValueByExactKeyPath("system", "tempFileManagement", "maxAgeMinutes") != null) {
+            return false;
+        }
+        Object hours = yaml.getValueByExactKeyPath("system", "tempFileManagement", "maxAgeHours");
+        if (hours == null) {
+            return false;
+        }
+        try {
+            long minutes = Math.multiplyExact(Long.parseLong(hours.toString().trim()), 60L);
+            return template.updateValue(
+                    List.of("system", "tempFileManagement", "maxAgeMinutes"), minutes);
+        } catch (ArithmeticException | NumberFormatException e) {
+            log.warn("Ignoring invalid system.tempFileManagement.maxAgeHours value: {}", hours);
+            return false;
+        }
     }
 
     /** A settings file from before the wizard lacks setupCompleted: that server is set up. */
