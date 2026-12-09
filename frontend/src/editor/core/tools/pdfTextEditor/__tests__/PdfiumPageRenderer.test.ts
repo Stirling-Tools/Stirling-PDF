@@ -256,13 +256,15 @@ function makeRenderFake(options: RenderFakeOptions = {}) {
     }),
     pdfium: {
       wasmExports: {
-        malloc: vi.fn(() =>
-          options.outOfMemory
-            ? 0
-            : options.strayBuffer
-              ? memory.buffer.byteLength + 4096
-              : BUFFER_PTR,
-        ),
+        malloc: vi.fn(() => {
+          if (options.outOfMemory) {
+            return 0;
+          }
+          if (options.strayBuffer) {
+            return memory.buffer.byteLength + 4096;
+          }
+          return BUFFER_PTR;
+        }),
         free: vi.fn(() => undefined),
         memory,
       },
