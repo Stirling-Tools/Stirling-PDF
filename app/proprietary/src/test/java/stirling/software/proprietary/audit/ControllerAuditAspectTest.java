@@ -83,7 +83,9 @@ class ControllerAuditAspectTest {
         properties.getPremium().getEnterpriseFeatures().getAudit().setLevel(3);
         var config = new AuditConfigurationProperties(properties);
         var persisted = mock(PersistentAuditEventRepository.class);
-        var writer = new CustomAuditEventRepository(persisted, JsonMapper.builder().build());
+        var writer =
+                new CustomAuditEventRepository(
+                        persisted, JsonMapper.builder().build(), mock(AuditLogStream.class));
         var service = new AuditService(writer, config, true, null, null);
         var realAspect = new ControllerAuditAspect(service, config);
         var jp = mock(ProceedingJoinPoint.class);
