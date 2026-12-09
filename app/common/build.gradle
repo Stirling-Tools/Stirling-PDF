@@ -36,6 +36,8 @@ def resolveJpdfiumPlatforms = { String propertyName ->
     return jpdfiumPlatforms
 }
 
+def jpdfiumLibVersion = libs.versions.jpdfium.get()
+
 dependencies {
     // Security-hardening utilities (zip-slip, SSRF, filename sanitization, command injection).
     // Declared as api here so core + proprietary (which depend on common) get it transitively,
@@ -82,18 +84,18 @@ dependencies {
     def jpdfiumPlatforms = resolveJpdfiumPlatforms('jpdfiumPlatforms')
     logger.lifecycle("JPDFium native platforms: ${jpdfiumPlatforms ? jpdfiumPlatforms.join(', ') : 'none'}")
     jpdfiumPlatforms.each { platform ->
-        runtimeOnly "com.stirling:jpdfium-natives-${platform}:${libs.versions.jpdfium.get()}"
+        runtimeOnly "com.stirling:jpdfium-natives-${platform}:${jpdfiumLibVersion}"
     }
     def jpdfiumLicenseOnlyPlatforms = project.hasProperty('jpdfiumNativePlatforms')
             ? resolveJpdfiumPlatforms('jpdfiumNativePlatforms') - jpdfiumPlatforms
             : []
     jpdfiumLicenseOnlyPlatforms.each { platform ->
         def nativeJar = configurations.detachedConfiguration(
-                dependencies.create("com.stirling:jpdfium-natives-${platform}:${libs.versions.jpdfium.get()}"))
+                dependencies.create("com.stirling:jpdfium-natives-${platform}:${jpdfiumLibVersion}"))
         nativeJar.transitive = false
         def licensesJar = tasks.register("jpdfiumLicensesJar-${platform}", Jar) {
             from({ zipTree(nativeJar.singleFile) }) { include 'licenses/**' }
-            archiveFileName = "jpdfium-licenses-${platform}-${libs.versions.jpdfium.get()}.jar"
+            archiveFileName = "jpdfium-licenses-${platform}-${jpdfiumLibVersion}.jar"
             destinationDirectory = layout.buildDirectory.dir('jpdfium-licenses')
         }
         runtimeOnly files(licensesJar)
@@ -105,8 +107,6 @@ dependencies {
     // ArchUnit: enforces module dependency direction (see ArchitectureTest)
     testImplementation libs.archunit.junit5
 }
-
-def jpdfiumLibVersion = libs.versions.jpdfium.get()
 
 tasks.register('stageJpdfiumNatives') {
     description = 'Extracts the JPDFium native libraries for the selected platforms into a directory.'
