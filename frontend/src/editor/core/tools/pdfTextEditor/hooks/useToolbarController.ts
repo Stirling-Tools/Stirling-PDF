@@ -10,6 +10,8 @@ import { useAccessibilityReview } from "@editor/tools/pdfTextEditor/hooks/useAcc
 import { useAnnotationAccessibility } from "@editor/tools/pdfTextEditor/hooks/useAnnotationAccessibility";
 import { useImageAccessibility } from "@editor/tools/pdfTextEditor/hooks/useImageAccessibility";
 import { useGraphicAccessibility } from "@editor/tools/pdfTextEditor/hooks/useGraphicAccessibility";
+import { useCaptionLink } from "@editor/tools/pdfTextEditor/hooks/useCaptionLink";
+import { useContentsAccessibility } from "@editor/tools/pdfTextEditor/hooks/useContentsAccessibility";
 import { useTextAccessibility } from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
 import { useTableAccessibility } from "@editor/tools/pdfTextEditor/hooks/useTableAccessibility";
 import {
@@ -102,6 +104,8 @@ export function useToolbarController(
   const annotationA11y = useAnnotationAccessibility(store, state, selection);
   const a11yReview = useAccessibilityReview(store, state);
   const textA11y = useTextAccessibility(store, state, selection);
+  const contentsA11y = useContentsAccessibility(store, state, selection);
+  const captionLink = useCaptionLink(store, state, selection);
   const tableA11y = useTableAccessibility(store, state, selection);
 
   const onToggleLock = useCallback(() => {
@@ -625,6 +629,9 @@ export function useToolbarController(
     accessibilityReview: a11yReview.review,
     textTag: textA11y.tag,
     onSetTextTag: textA11y.setTag,
+    textCanCaption: textA11y.canCaption,
+    contents: contentsA11y,
+    captionLink,
     textDescription: textA11y.description,
     textLanguage: textA11y.language,
     textInner: textA11y.inner,

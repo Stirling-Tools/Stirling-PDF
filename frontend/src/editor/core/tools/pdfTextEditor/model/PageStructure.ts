@@ -164,7 +164,7 @@ export type DecorativeBlocker =
   | "mixed-content"
   | ReadOnlyReason;
 
-/** What a whole element's text can be retagged as. Lbl and Span only tag part of one (TEXT_RANGE_TYPES). */
+/** What a whole element's text can be retagged as. Lbl, Span and Reference only tag part of one (TEXT_RANGE_TYPES). */
 export const TEXT_BLOCK_TYPES = [
   "P",
   "H1",
@@ -195,6 +195,7 @@ export const TEXT_RANGE_TYPES = [
   "Span",
   "Quote",
   "Note",
+  "Reference",
   "Code",
 ] as const satisfies readonly StructureType[];
 
@@ -205,7 +206,57 @@ const INLINE_RANGE_TYPES: readonly StructureType[] =
 const RETAGGABLE_TYPES: ReadonlySet<StructureType> = new Set<StructureType>([
   ...TEXT_BLOCK_TYPES,
   "H",
+  "Caption",
 ]);
+
+/**
+ * The Figure or Table a caption belongs to, by content on the page it owns:
+ * the Figure's own, or a cell's of the Table.
+ */
+export interface CaptionHolder {
+  pageIndex: number;
+  mcid: number;
+  /** True for a caption read before what it captions, its first kid; false for one read after, its last. */
+  first: boolean;
+}
+
+/**
+ * Elements that only group blocks: the save places a block it adds only in
+ * one of these, and a block can be moved out of one into a caption or group
+ * and leave nothing behind it broken.
+ */
+export const BLOCK_CONTAINER_TYPES: ReadonlySet<StructureType> =
+  new Set<StructureType>([
+    "Document",
+    "DocumentFragment",
+    "Part",
+    "Art",
+    "Sect",
+    "Div",
+    "BlockQuote",
+    "Aside",
+    "NonStruct",
+  ]);
+
+/** What the session can wrap blocks in, and the element each block is wrapped in first. */
+export const BLOCK_GROUP_ITEMS = {
+  TOC: "TOCI",
+} as const satisfies Partial<Record<StructureType, StructureType>>;
+
+export type BlockGroupType = keyof typeof BLOCK_GROUP_ITEMS;
+
+/**
+ * Why a block cannot join a group: only a paragraph standing on its own
+ * can, not one in a table, inside another element such as a list item, or
+ * in another group.
+ */
+export type GroupBlocker =
+  | "untagged"
+  | "not-paragraph"
+  | "in-table"
+  | "nested"
+  | "grouped"
+  | ReadOnlyReason;
 
 /**
  * Why text cannot be retagged. "not-text" is a block holding more than text,
@@ -478,6 +529,11 @@ export class PageStructure {
     // A custom role's meaning is unknown, and giving it a standard one is the fix.
     const type = this.inUntaggedTable(el.block.key) ? "P" : el.block.type;
     if (type !== null && !RETAGGABLE_TYPES.has(type)) return "not-text";
+    // The file's own Caption sits inside what it captions: retagged, its
+    // text would stay inside the Figure or Table.
+    if (type === "Caption" && this.addedBlockMcid(el.block.key) === null) {
+      return "not-text";
+    }
     return null;
   }
 
