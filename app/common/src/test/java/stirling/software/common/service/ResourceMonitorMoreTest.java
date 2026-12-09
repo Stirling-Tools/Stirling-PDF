@@ -3,6 +3,9 @@ package stirling.software.common.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.lang.management.MemoryMXBean;
@@ -94,16 +97,84 @@ class ResourceMonitorMoreTest {
         }
 
         @Test
-        @DisplayName("unsupported CPU utilization falls back to bounded load average")
-        void unsupportedUtilizationUsesBoundedLoadAverage() {
+        @DisplayName("negative extended CPU load stays NaN and does not fall back to load average")
+        void negativeExtendedCpuLoadStaysUnavailable() {
             when(osMXBean.getCpuLoad()).thenReturn(-1.0);
-            when(osMXBean.getSystemLoadAverage()).thenReturn(8.0);
-            when(osMXBean.getAvailableProcessors()).thenReturn(2);
+            lenient().when(osMXBean.getSystemLoadAverage()).thenReturn(8.0);
+            lenient().when(osMXBean.getAvailableProcessors()).thenReturn(2);
+            stubMemory(1L, 1L);
+
+            ReflectionTestUtils.invokeMethod(resourceMonitor, "updateResourceMetrics");
+
+            assertThat(latestMetrics.get().getCpuUsage()).isNaN();
+            assertThat(currentStatus.get()).isEqualTo(ResourceStatus.OK);
+            verify(osMXBean, never()).getSystemLoadAverage();
+        }
+
+        @Test
+        @DisplayName("plain OperatingSystemMXBean uses load average fallback and updates memory")
+        void plainOsMXBeanUsesLoadAverageFallbackAndUpdatesMemory() {
+            java.lang.management.OperatingSystemMXBean plainOsMXBean =
+                    mock(java.lang.management.OperatingSystemMXBean.class);
+            assertThat(plainOsMXBean).isNotInstanceOf(OperatingSystemMXBean.class);
+            ReflectionTestUtils.setField(resourceMonitor, "osMXBean", plainOsMXBean);
+
+            when(plainOsMXBean.getSystemLoadAverage()).thenReturn(8.0);
+            when(plainOsMXBean.getAvailableProcessors()).thenReturn(2);
             stubMemory(1L, 1L);
 
             ReflectionTestUtils.invokeMethod(resourceMonitor, "updateResourceMetrics");
 
             assertThat(latestMetrics.get().getCpuUsage()).isEqualTo(1.0);
+            assertThat(latestMetrics.get().getMemoryUsage()).isGreaterThan(0.0);
+            assertThat(currentStatus.get()).isEqualTo(ResourceStatus.CRITICAL);
+
+            when(plainOsMXBean.getSystemLoadAverage()).thenReturn(-1.0);
+            long maxMemory = Runtime.getRuntime().maxMemory();
+            stubMemory((long) (maxMemory * 0.8), 0L);
+
+            ReflectionTestUtils.invokeMethod(resourceMonitor, "updateResourceMetrics");
+
+            assertThat(latestMetrics.get().getCpuUsage()).isNaN();
+            assertThat(latestMetrics.get().getMemoryUsage()).isGreaterThan(0.75);
+            assertThat(currentStatus.get()).isEqualTo(ResourceStatus.WARNING);
+        }
+
+        @Test
+        @DisplayName("LinkageError during extended CPU sampling falls back and updates memory")
+        void linkageErrorDuringCpuSamplingDoesNotBlockMemoryUpdates() {
+            when(osMXBean.getCpuLoad())
+                    .thenThrow(
+                            new NoClassDefFoundError("com/sun/management/OperatingSystemMXBean"));
+            when(osMXBean.getSystemLoadAverage()).thenReturn(-1.0);
+            when(osMXBean.getAvailableProcessors()).thenReturn(4);
+            long maxMemory = Runtime.getRuntime().maxMemory();
+            stubMemory((long) (maxMemory * 0.95), 0L);
+
+            assertDoesNotThrow(
+                    () ->
+                            ReflectionTestUtils.invokeMethod(
+                                    resourceMonitor, "updateResourceMetrics"));
+
+            assertThat(latestMetrics.get().getCpuUsage()).isNaN();
+            assertThat(latestMetrics.get().getMemoryUsage()).isGreaterThan(0.9);
+            assertThat(currentStatus.get()).isEqualTo(ResourceStatus.CRITICAL);
+        }
+
+        @Test
+        @DisplayName("RuntimeException during CPU sampling does not block memory status updates")
+        void runtimeExceptionDuringCpuSamplingDoesNotBlockMemoryUpdates() {
+            when(osMXBean.getCpuLoad()).thenThrow(new RuntimeException("cpu sampler failed"));
+            long maxMemory = Runtime.getRuntime().maxMemory();
+            stubMemory((long) (maxMemory * 0.95), 0L);
+
+            assertDoesNotThrow(
+                    () ->
+                            ReflectionTestUtils.invokeMethod(
+                                    resourceMonitor, "updateResourceMetrics"));
+
+            assertThat(latestMetrics.get().getCpuUsage()).isNaN();
+            assertThat(latestMetrics.get().getMemoryUsage()).isGreaterThan(0.9);
             assertThat(currentStatus.get()).isEqualTo(ResourceStatus.CRITICAL);
         }
 
@@ -111,8 +182,6 @@ class ResourceMonitorMoreTest {
         @DisplayName("invalid CPU samples stay unavailable and leave status to memory")
         void invalidCpuSamplesStayUnavailable() {
             when(osMXBean.getCpuLoad()).thenReturn(Double.NaN);
-            when(osMXBean.getSystemLoadAverage()).thenReturn(Double.POSITIVE_INFINITY);
-            when(osMXBean.getAvailableProcessors()).thenReturn(4);
             stubMemory(1L, 1L);
 
             ReflectionTestUtils.invokeMethod(resourceMonitor, "updateResourceMetrics");

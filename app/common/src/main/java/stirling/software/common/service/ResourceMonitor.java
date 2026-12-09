@@ -43,6 +43,9 @@ public class ResourceMonitor {
     @Value("${stirling.resource.monitor.interval-ms:60000}")
     private long monitorIntervalMs = 60000; // 60 seconds
 
+    private static final boolean JDK_MANAGEMENT_AVAILABLE =
+            ModuleLayer.boot().findModule("jdk.management").isPresent();
+
     private final ScheduledExecutorService scheduler =
             Executors.newSingleThreadScheduledExecutor(
                     Thread.ofVirtual().name("resource-monitor-", 0).factory());
@@ -72,7 +75,9 @@ public class ResourceMonitor {
     /** Detailed metrics about system resources. */
     @Getter
     public static class ResourceMetrics {
+        /** CPU usage fraction in [0, 1], or {@link Double#NaN} when no CPU sample is available. */
         private final double cpuUsage;
+
         private final double memoryUsage;
         private final long freeMemoryBytes;
         private final long totalMemoryBytes;
@@ -192,17 +197,31 @@ public class ResourceMonitor {
     }
 
     private double getCpuUsage() {
-        if (osMXBean instanceof com.sun.management.OperatingSystemMXBean extendedOsMXBean) {
-            double cpuUsage = extendedOsMXBean.getCpuLoad();
-            if (isAvailableCpuSample(cpuUsage)) {
-                return Math.min(cpuUsage, 1.0);
+        try {
+            if (JDK_MANAGEMENT_AVAILABLE) {
+                try {
+                    if (osMXBean
+                            instanceof com.sun.management.OperatingSystemMXBean extendedOsMXBean) {
+                        double cpuUsage = extendedOsMXBean.getCpuLoad();
+                        return isAvailableCpuSample(cpuUsage)
+                                ? Math.min(cpuUsage, 1.0)
+                                : Double.NaN;
+                    }
+                } catch (LinkageError e) {
+                    log.debug(
+                            "Extended OperatingSystemMXBean unavailable, falling back to system"
+                                    + " load average",
+                            e);
+                }
             }
-        }
 
-        double loadAverage = osMXBean.getSystemLoadAverage();
-        int availableProcessors = osMXBean.getAvailableProcessors();
-        if (isAvailableCpuSample(loadAverage) && availableProcessors > 0) {
-            return Math.min(loadAverage / availableProcessors, 1.0);
+            double loadAverage = osMXBean.getSystemLoadAverage();
+            int availableProcessors = osMXBean.getAvailableProcessors();
+            if (isAvailableCpuSample(loadAverage) && availableProcessors > 0) {
+                return Math.min(loadAverage / availableProcessors, 1.0);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            log.warn("Failed to sample CPU usage: {}", e.getMessage(), e);
         }
 
         return Double.NaN;
