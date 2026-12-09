@@ -10,8 +10,9 @@ import type { ToolPanelMode } from "@editor/constants/toolPanel";
 import type { StartupView } from "@editor/services/preferencesService";
 
 /**
- * Starting values for four per-user preferences. Its own `ui` draft, kept apart
- * from the System card's ui.* keys so each save still sends only what changed.
+ * Starting values for two per-user preferences, and two hide switches the server
+ * enforces for every user. Its own `ui` draft, kept apart from the System card's
+ * ui.* keys so each save still sends only what changed.
  */
 export function UserDefaultsCard({
   settings,
@@ -44,11 +45,11 @@ export function UserDefaultsCard({
         <SettingsToggleRow
           label={t(
             "admin.settings.endpoints.defaultHideUnavailableTools.label",
-            "Hide unavailable tools by default",
+            "Hide unavailable tools",
           )}
           info={t(
             "admin.settings.endpoints.defaultHideUnavailableTools.description",
-            "Remove disabled tools instead of showing them greyed out",
+            "Applies to every user on this server. When on, disabled tools are removed for everyone, overriding each user's own setting. When off, each user chooses in their own settings.",
           )}
           pending={isFieldPending("defaultHideUnavailableTools")}
           checked={settings.defaultHideUnavailableTools || false}
@@ -65,11 +66,11 @@ export function UserDefaultsCard({
         <SettingsToggleRow
           label={t(
             "admin.settings.endpoints.defaultHideUnavailableConversions.label",
-            "Hide unavailable conversions by default",
+            "Hide unavailable conversions",
           )}
           info={t(
             "admin.settings.endpoints.defaultHideUnavailableConversions.description",
-            "Remove disabled conversion options instead of showing them greyed out",
+            "Applies to every user on this server. When on, disabled conversion options are removed for everyone, overriding each user's own setting. When off, each user chooses in their own settings.",
           )}
           pending={isFieldPending("defaultHideUnavailableConversions")}
           checked={settings.defaultHideUnavailableConversions || false}

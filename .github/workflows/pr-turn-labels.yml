@@ -4,10 +4,13 @@ name: PR turn labels
 # stale-prs.yml adds it, and removes it on approvals and review replies; the rules live
 # in .github/scripts/pr-turn.ts. Runs whatever STALE_PR_BOT_LIVE says: a label left
 # stale while the triage is off would date its warning from before.
+# workflow_run so a fork's push, re-request or ready is handled by the default branch's
+# code with a write token.
 
 on:
-  pull_request_target:
-    types: [synchronize, ready_for_review, review_requested]
+  workflow_run:
+    workflows: ["PR turn labels trigger"]
+    types: [completed]
   issue_comment:
     types: [created]
 
@@ -17,13 +20,13 @@ permissions:
 jobs:
   update:
     name: Update the turn label
-    # Skips only events pr-turn.ts would do nothing with: a push, ready, re-request or comment
-    # that is not the author's, or on a PR without the label. Must not skip anything
-    # answeredPull acts on.
+    # Skips only events pr-turn.ts would do nothing with: a comment that is not the
+    # author's, or on a PR without the label. pr-turn-labels-trigger.yml skips the same
+    # pushes, ready and re-requests, and its run concludes as skipped when it does. Must not
+    # skip anything answeredPull acts on.
     if: >-
       vars.CI_PROFILE != 'lite' && (
-        (github.event.pull_request && github.event.sender.login == github.event.pull_request.user.login &&
-          contains(github.event.pull_request.labels.*.name, 'waiting-on-author')) ||
+        (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success') ||
         (github.event.issue.pull_request && github.event.comment.user.login == github.event.issue.user.login &&
           contains(github.event.issue.labels.*.name, 'waiting-on-author'))
       )
