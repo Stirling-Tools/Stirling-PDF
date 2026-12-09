@@ -101,9 +101,7 @@ export function formatPageNumberLabel(
   // Replacer functions, so a "$" in a file name is not read as a pattern.
   let label = (customText || "{n}").replaceAll("{n}", () => number);
   if (total !== undefined) {
-    label = label.replaceAll("{total}", () =>
-      formatNumberValue(total, format),
-    );
+    label = label.replaceAll("{total}", () => formatNumberValue(total, format));
   }
   if (filename !== undefined) {
     label = label.replaceAll("{filename}", () => filename);

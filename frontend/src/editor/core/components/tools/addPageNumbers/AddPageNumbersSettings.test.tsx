@@ -11,12 +11,9 @@ vi.mock("react-i18next", () => ({
   Trans: ({ defaults }: { defaults?: string }) => <>{defaults}</>,
 }));
 
-vi.mock(
-  "@editor/components/tools/addPageNumbers/PageNumberPreview",
-  () => ({
-    default: () => null,
-  }),
-);
+vi.mock("@editor/components/tools/addPageNumbers/PageNumberPreview", () => ({
+  default: () => null,
+}));
 
 const TestWrapper = ({ children }: { children: React.ReactNode }) => (
   <MantineProvider>{children}</MantineProvider>
