@@ -11,6 +11,12 @@ export class ShapeObject {
   /** Owning form XObject, or 0 when the shape sits on the page. */
   containerPtr: number;
   bounds: PageRect;
+  /**
+   * The page's MCID for the shape, as ImageObject.mcid. Changed by
+   * TagGraphicCommand, along with the object's marks.
+   */
+  mcid: number | null;
+  artifact: boolean;
 
   constructor(
     init: Omit<ShapeObjectSnapshot, "movable"> & {
@@ -23,6 +29,8 @@ export class ShapeObject {
     this.pdfiumObjPtr = init.pdfiumObjPtr;
     this.containerPtr = init.containerPtr;
     this.bounds = init.bounds;
+    this.mcid = init.mcid ?? null;
+    this.artifact = init.artifact ?? false;
   }
 
   snapshot(): ShapeObjectSnapshot {
@@ -31,6 +39,8 @@ export class ShapeObject {
       pageIndex: this.pageIndex,
       bounds: { ...this.bounds },
       movable: this.containerPtr === 0,
+      mcid: this.mcid ?? undefined,
+      artifact: this.artifact || undefined,
     };
   }
 }

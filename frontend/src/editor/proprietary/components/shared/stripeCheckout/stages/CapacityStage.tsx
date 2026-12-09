@@ -5,6 +5,7 @@ import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
 import { PlanTier } from "@editor/services/licenseService";
+import type { TeamCheckoutCapacity } from "@editor/services/serverPlanCheckout";
 import { formatPrice } from "@editor/components/shared/stripeCheckout/utils/pricingUtils";
 import {
   PRESET_BLOCKS,
@@ -16,6 +17,7 @@ import {
 } from "@editor/components/shared/stripeCheckout/utils/capacity";
 
 interface CapacityStageProps {
+  capacity?: TeamCheckoutCapacity;
   /** The plan the buyer picked a billing period for; supplies block price and currency. */
   selectedPlan: PlanTier | null;
   /** Stripe quantity counts blocks of users. */
@@ -39,19 +41,14 @@ function checkCustomEntry(value: string, maximum: number): CustomEntry {
   return n > maximum ? "overLimit" : "ok";
 }
 
-/**
- * Choose how many users the Team plan should cover.
- *
- * The buyer picks users; the plan is priced per block of {@link USERS_PER_BLOCK}. Presets cover the
- * common sizes and "Custom" turns into a free entry that rounds up to the next whole block, because
- * a part-block cannot be bought. Above the self-serve maximum the hint points to Enterprise.
- */
+/** Prices the full paid capacity on confirmation; the free allowance is added once. */
 export const CapacityStage: React.FC<CapacityStageProps> = ({
   selectedPlan,
   serverQuantity,
   setServerQuantity,
   currentUsers = 0,
   currentLimit = null,
+  capacity,
   periodPicker,
   capacityNotice,
   onContinue,
@@ -62,20 +59,28 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
   const currency = selectedPlan?.currency || "$";
   const blockPrice = selectedPlan?.price || 0;
   const isYearly = selectedPlan?.period?.includes("year") ?? false;
-  const covered = usersForBlocks(serverQuantity);
+  const blockSize = selectedPlan?.userBlockSize ?? USERS_PER_BLOCK;
+  const includedUsers = capacity?.freeUsers ?? 0;
+  const maxBlocks = capacity?.maxQuantity ?? SELF_SERVE_MAX_BLOCKS;
+  const covered = usersForBlocks(serverQuantity, blockSize, includedUsers);
   const [draftUsers, setDraftUsers] = useState(String(covered));
 
   const adjusting = currentLimit != null;
-  const minBlocks = adjusting ? 1 : blocksForUsers(currentUsers);
-  const reducing = adjusting && covered < currentLimit;
-  const minUsers = usersForBlocks(minBlocks);
-  const maxUsers = usersForBlocks(SELF_SERVE_MAX_BLOCKS);
+  const minBlocks = adjusting
+    ? 1
+    : blocksForUsers(currentUsers, blockSize, includedUsers);
+  const minUsers = usersForBlocks(minBlocks, blockSize, includedUsers);
+  const maxUsers = usersForBlocks(maxBlocks, blockSize, includedUsers);
   const belowMinimumCapacity = serverQuantity < minBlocks;
-  const offerEnterprise = shouldOfferEnterprise(serverQuantity);
+  const offerEnterprise = shouldOfferEnterprise(
+    serverQuantity,
+    blockSize,
+    includedUsers,
+  );
 
-  const presets = PRESET_BLOCKS.filter(
-    (blocks) => blocks <= SELF_SERVE_MAX_BLOCKS,
-  ).map((blocks) => usersForBlocks(blocks));
+  const presets = (blockSize === 1 ? [1, 5, 10, 25] : PRESET_BLOCKS)
+    .filter((blocks) => blocks <= maxBlocks)
+    .map((blocks) => usersForBlocks(blocks, blockSize, includedUsers));
   const [showCustom, setShowCustom] = useState(
     () => !presets.includes(covered),
   );
@@ -89,7 +94,7 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
     : t("payment.capacityStage.perMonth", "/mo");
 
   const selectUsers = (users: number) =>
-    setServerQuantity(blocksForUsers(users));
+    setServerQuantity(blocksForUsers(users, blockSize, includedUsers));
 
   return (
     <div className="team-capacity">
@@ -117,23 +122,17 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
             </Text>
           </Box>
         )}
-        <Text size="sm" c="dimmed">
-          {adjusting
-            ? t(
-                "payment.capacityStage.subheadingAdd",
-                "Your plan covers {{current}} users today. Choose the new total.",
-                {
-                  current: currentLimit,
-                },
-              )
-            : t(
-                "payment.capacityStage.subheading",
-                "Covers everyone you invite, in blocks of {{users}} users.",
-                {
-                  users: USERS_PER_BLOCK,
-                },
-              )}
-        </Text>
+        {adjusting && (
+          <Text size="sm" c="dimmed">
+            {t(
+              "payment.capacityStage.subheadingAdd",
+              "Your plan covers {{current}} users today. Choose the new total.",
+              {
+                current: currentLimit,
+              },
+            )}
+          </Text>
+        )}
 
         {periodPicker && (
           <Stack gap="xs">
@@ -172,30 +171,36 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
               </Button>
             ))}
             {showCustom ? (
-              <span className="team-capacity__pill team-capacity__pill--input">
-                <input
-                  ref={(el) => {
-                    if (el && focusCustom.current) {
-                      focusCustom.current = false;
-                      el.focus();
-                    }
-                  }}
-                  aria-label={t(
-                    "payment.capacityStage.customLabel",
-                    "Number of users",
-                  )}
-                  aria-invalid={customEntry !== "ok"}
-                  aria-describedby={hintId}
-                  inputMode="numeric"
-                  value={draftUsers}
-                  onChange={(event) => {
-                    const value = event.target.value.replace(/\D/g, "");
-                    setDraftUsers(value);
-                    if (checkCustomEntry(value, maxUsers) === "ok")
-                      selectUsers(Number(value));
-                  }}
-                />
-              </span>
+              <label className="team-capacity__custom">
+                <span className="team-capacity__custom-label">
+                  {t("payment.capacityStage.custom", "Custom")}
+                </span>
+                <span className="team-capacity__custom-input">
+                  <input
+                    ref={(el) => {
+                      if (el && focusCustom.current) {
+                        focusCustom.current = false;
+                        el.focus();
+                      }
+                    }}
+                    aria-label={t(
+                      "payment.capacityStage.customLabel",
+                      "Number of users",
+                    )}
+                    aria-invalid={customEntry !== "ok"}
+                    aria-describedby={hintId}
+                    inputMode="numeric"
+                    value={draftUsers}
+                    onChange={(event) => {
+                      const value = event.target.value.replace(/\D/g, "");
+                      setDraftUsers(value);
+                      if (checkCustomEntry(value, maxUsers) === "ok")
+                        selectUsers(Number(value));
+                    }}
+                  />
+                  <Icon name="pencil" size={14} />
+                </span>
+              </label>
             ) : (
               <Button
                 variant="secondary"
@@ -240,25 +245,24 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
             )}
           </Alert>
         )}
-
-        {reducing && (
-          <Text size="sm" c="dimmed">
-            {t(
-              "payment.capacityStage.reductionNote",
-              "The lower capacity starts at your next renewal. Until then, you can use your current allowance. Existing users stay; new users are blocked if you are over capacity when the change takes effect.",
-            )}
-          </Text>
-        )}
       </Stack>
 
       <CapacitySummary
         blocks={serverQuantity}
+        blockSize={blockSize}
+        capacity={capacity}
         blockPrice={blockPrice}
         currency={currency}
         period={period}
+        isYearly={isYearly}
         adjusting={adjusting}
         continueDisabled={
-          belowMinimumCapacity || (showCustom && customEntry !== "ok")
+          belowMinimumCapacity ||
+          (showCustom && customEntry !== "ok") ||
+          Boolean(
+            capacity?.purchasedUsers &&
+            covered === capacity.freeUsers + capacity.purchasedUsers,
+          )
         }
         onContinue={onContinue}
         onEnterpriseQuote={offerEnterprise ? onContactSales : undefined}
@@ -329,10 +333,13 @@ function CapacityHint({
 }
 
 interface CapacitySummaryProps {
+  blockSize: number;
+  capacity?: TeamCheckoutCapacity;
   blocks: number;
   blockPrice: number;
   currency: string;
   period: string;
+  isYearly: boolean;
   /** Changing an existing plan rather than buying a first one. */
   adjusting: boolean;
   continueDisabled: boolean;
@@ -343,17 +350,30 @@ interface CapacitySummaryProps {
 /** The order as it stands, and the way on to payment. */
 function CapacitySummary({
   blocks,
+  blockSize,
+  capacity,
   blockPrice,
   currency,
   period,
+  isYearly,
   adjusting,
   continueDisabled,
   onContinue,
   onEnterpriseQuote,
 }: CapacitySummaryProps) {
   const { t } = useTranslation();
-  const covered = usersForBlocks(blocks);
+  const covered = usersForBlocks(blocks, blockSize, capacity?.freeUsers ?? 0);
   const total = blockPrice * blocks;
+  let totalLabel = t("payment.capacityStage.estimatedTotal", "Estimated total");
+  if (adjusting) {
+    totalLabel =
+      blockSize === 1
+        ? t(
+            "payment.capacityStage.seatSubscriptionTotal",
+            "New subscription total",
+          )
+        : t("payment.capacityStage.newPlanTotal", "New plan total");
+  }
 
   return (
     <Stack gap="md" className="team-capacity__summary">
@@ -370,31 +390,46 @@ function CapacitySummary({
         </Text>
       </div>
       <Stack gap="sm">
-        <Group justify="space-between" wrap="nowrap">
+        {capacity && (
           <Text size="sm" c="dimmed">
             {t(
-              "payment.capacityStage.lineItem",
-              "Team · {{price}}{{period}} per {{block}} users",
+              "payment.capacityStage.includedSeats",
+              "{{free}} free + {{paid}} paid seats",
               {
-                price: formatPrice(blockPrice, currency, 0),
-                period,
-                block: USERS_PER_BLOCK,
+                free: capacity.freeUsers,
+                paid: blocks * blockSize,
               },
             )}
           </Text>
+        )}
+        <Group justify="space-between" wrap="nowrap">
+          <Text size="sm" c="dimmed">
+            {blockSize === 1
+              ? t("payment.capacityStage.seatLineItem", "{{price}}{{period}}", {
+                  price: formatPrice(blockPrice, currency),
+                  period: isYearly
+                    ? t("payment.perUserYear", "/user/year")
+                    : t("payment.perUserMonth", "/user/month"),
+                })
+              : t(
+                  "payment.capacityStage.lineItem",
+                  "{{price}}{{period}} per {{block}} users",
+                  {
+                    price: formatPrice(blockPrice, currency, 0),
+                    period,
+                    block: blockSize,
+                  },
+                )}
+          </Text>
           <Text size="sm" fw={500}>
             {t("payment.capacityStage.userTotal", "{{users}} users", {
-              users: covered,
+              users: blocks * blockSize,
             })}
           </Text>
         </Group>
         <Divider />
         <Group justify="space-between" align="baseline">
-          <Text fw={600}>
-            {adjusting
-              ? t("payment.capacityStage.newPlanTotal", "New plan total")
-              : t("payment.capacityStage.estimatedTotal", "Estimated total")}
-          </Text>
+          <Text fw={600}>{totalLabel}</Text>
           <Text size="xl" fw={700}>
             {formatPrice(total, currency)}
           </Text>
@@ -420,23 +455,25 @@ function CapacitySummary({
         </Button>
       )}
       <Text size="xs" c="dimmed" ta="center">
+        {capacity &&
+          capacity.userBlockSize > 1 &&
+          t(
+            "payment.capacityStage.conversionNotice",
+            "Confirming switches your subscription to per-user pricing.",
+          )}{" "}
         {adjusting
           ? t(
               "payment.capacityStage.adjustmentNote",
-              "Stripe will show the exact charge, any prorations and your next billing date before you confirm. Your saved payment method will be used if available.",
+              "Review charges and prorations in Stripe before confirming.",
             )
           : t(
               "payment.capacityStage.renewalNote",
               "Renews at {{total}}{{period}}. Cancel any time in Usage & Billing.",
               {
-                total: formatPrice(total, currency, 0),
+                total: formatPrice(total, currency, blockSize === 1 ? 2 : 0),
                 period,
               },
-            )}{" "}
-        {t(
-          "payment.capacityStage.currencyAtCheckout",
-          "Stripe confirms the final amount and payment currency at checkout.",
-        )}
+            )}
       </Text>
     </Stack>
   );
