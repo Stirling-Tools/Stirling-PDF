@@ -78,7 +78,10 @@ class CustomAuditEventRepositoryTest {
         AuditLogStream stream = mock(AuditLogStream.class);
         CustomAuditEventRepository writer =
                 new CustomAuditEventRepository(
-                        repo, JsonMapper.builder().build(), stream, mock(AuditCleanupService.class));
+                        repo,
+                        JsonMapper.builder().build(),
+                        stream,
+                        mock(AuditCleanupService.class));
         String jwt = "eyJ" + "d".repeat(400);
         Instant at = Instant.parse("2026-12-07T10:00:00Z");
 
@@ -105,7 +108,10 @@ class CustomAuditEventRepositoryTest {
         doThrow(new IllegalStateException("db down")).when(repo).save(any());
         CustomAuditEventRepository writer =
                 new CustomAuditEventRepository(
-                        repo, JsonMapper.builder().build(), stream, mock(AuditCleanupService.class));
+                        repo,
+                        JsonMapper.builder().build(),
+                        stream,
+                        mock(AuditCleanupService.class));
 
         writer.add(new AuditEvent(Instant.now(), "admin", "PDF_PROCESS", Map.of("k", "v")));
 

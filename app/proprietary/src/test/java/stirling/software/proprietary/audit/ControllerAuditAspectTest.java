@@ -36,7 +36,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 
 import stirling.software.common.model.ApplicationProperties;
-import stirling.software.proprietary.audit.AuditLogStream;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.config.CustomAuditEventRepository;
 import stirling.software.proprietary.model.security.PersistentAuditEvent;
