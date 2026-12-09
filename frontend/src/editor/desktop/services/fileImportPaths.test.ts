@@ -334,4 +334,37 @@ describe("desktop imports retain a save target on the initial stored record", ()
       expect.anything(),
     );
   });
+
+  it("keeps the WebView2 path when copying a dropped File the drop listener never saw", async () => {
+    vi.stubGlobal("crypto", { ...crypto, randomUUID: () => "copy-request" });
+    let listener: ((event: MessageEvent) => void) | undefined;
+    vi.stubGlobal("chrome", {
+      webview: {
+        postMessageWithAdditionalObjects: (message: string) =>
+          listener?.(
+            new MessageEvent("message", {
+              data: {
+                type: "stirling-file-drop-result",
+                requestId: JSON.parse(message).requestId,
+                paths: [PATH],
+              },
+            }),
+          ),
+        addEventListener: (
+          _type: string,
+          handler: (event: MessageEvent) => void,
+        ) => {
+          listener = handler;
+        },
+        removeEventListener: vi.fn(),
+      },
+    });
+    const fromGetAsFile = new File([BYTES], "report.pdf");
+    markDroppedFile(fromGetAsFile);
+    const [stub] = await importFiles([fromGetAsFile]);
+    const [[stored]] = storeStirlingFile.mock.calls;
+    expect(stored).not.toBe(fromGetAsFile);
+    expect(readFile).toHaveBeenCalledWith(PATH);
+    expect(stub.localFilePath).toBe(PATH);
+  });
 });

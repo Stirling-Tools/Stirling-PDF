@@ -3,6 +3,7 @@ import { readFileFromDisk } from "@editor/services/desktopFileLink";
 import {
   isDroppedFile,
   markDroppedFile,
+  sourcePathForFile,
 } from "@editor/services/fileImportPaths";
 
 export { markDroppedFile };
@@ -11,22 +12,26 @@ const COPY_LIMIT_BYTES = 512 * 1024 * 1024;
 // Copies stay in memory for the session, so one drop may only copy this much in total.
 const COPY_BUDGET_BYTES = 1024 * 1024 * 1024;
 
-async function copyBytes(file: File): Promise<ArrayBuffer | null> {
-  const path = await pendingFilePathMappings.get(file);
+async function copyBytes(
+  file: File,
+  path: string | undefined,
+): Promise<ArrayBuffer | null> {
   const fromDisk = path ? await readFileFromDisk(path) : null;
   if (fromDisk?.byteLength === file.size) return fromDisk;
   return file.arrayBuffer().catch(() => null);
 }
 
 async function fileWithOwnBytes(file: File): Promise<File> {
-  const bytes = await copyBytes(file);
+  // Resolve through the bridge too: getAsFile() and folder entries are not the drop's own File objects.
+  const path = await sourcePathForFile(file);
+  const bytes = await copyBytes(file, path);
   if (!bytes) return file;
   const copy = new File([bytes], file.name, {
     type: file.type,
     lastModified: file.lastModified,
   });
-  const sourcePath = pendingFilePathMappings.get(file);
-  if (sourcePath !== undefined) pendingFilePathMappings.set(copy, sourcePath);
+  if (path !== undefined)
+    pendingFilePathMappings.set(copy, Promise.resolve(path));
   return copy;
 }
 
