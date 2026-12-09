@@ -6,6 +6,7 @@ import {
   applyDocumentTitle,
   readTitleSettings,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/documentTitle";
+import { setDocumentLanguage } from "@editor/tools/pdfTextEditor/pdfdoc/passes/setDocumentLanguage";
 import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
 import { toLatin1 } from "@editor/tools/pdfTextEditor/pdfdoc/bytes";
 import {
@@ -158,6 +159,13 @@ describe("applyDocumentTitle", () => {
     expect(prefs).toContain("/DisplayDocTitle true");
     expect(prefs).toContain("/HideToolbar true");
     expect((await readTitleSettings(out.raw)).displayed).toBe(true);
+  });
+
+  test("keeps the title through a later revision", async () => {
+    const titled = await applyDocumentTitle(pdf(), "Kept");
+    const num = (await RawPdf.parse(titled))!.infoNum;
+    const src = toLatin1(await setDocumentLanguage(titled, "en-GB"));
+    expect(src.slice(src.lastIndexOf("trailer"))).toContain(`/Info ${num} 0 R`);
   });
 
   test("titles a cross-reference-stream file", async () => {

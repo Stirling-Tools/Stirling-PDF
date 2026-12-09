@@ -50,7 +50,9 @@ export function unusedObjectNumber(
 
 /**
  * Serialise `objects` as a new revision appended to `pdf`, whose trailer names
- * `info` as the document's /Info when given.
+ * `info` as the document's /Info, or else the file's own /Info: readers take it
+ * from the newest trailer only, so a revision without it drops the metadata
+ * (ISO 32000-1 7.5.6).
  *
  * Returns null when the file's structure is not one this can extend safely -
  * the caller then keeps the original bytes, which is always a valid outcome.
@@ -103,8 +105,9 @@ export function appendRevision(
     xrefStreamNum >= 0 ? xrefStreamNum + 1 : 0,
   );
   const idPart = pdf.trailerId ? ` /ID ${pdf.trailerId}` : "";
+  const infoNum = info ?? pdf.infoNum;
   const infoPart =
-    info === undefined ? "" : ` /Info ${info} ${pdf.generationOf(info)} R`;
+    infoNum === null ? "" : ` /Info ${infoNum} ${pdf.generationOf(infoNum)} R`;
 
   if (xrefStreamNum < 0) {
     const xrefAt = at;

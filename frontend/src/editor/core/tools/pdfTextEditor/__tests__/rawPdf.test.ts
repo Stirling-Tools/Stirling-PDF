@@ -94,11 +94,15 @@ describe("RawPdf.infoNum", () => {
     const base = (await RawPdf.parse(
       buildClassicPdf(objects, 1, " /Info 5 0 R"),
     ))!;
-    const updated = appendRevision(base, [
-      { num: 2, body: plainObject("<< /Type /Pages /Kids [] /Count 0 >>") },
-    ])!;
-    const src = toLatin1(updated);
-    expect(src.slice(src.lastIndexOf("trailer"))).not.toContain("/Info");
+    const src = toLatin1(
+      appendRevision(base, [
+        { num: 2, body: plainObject("<< /Type /Pages /Kids [] /Count 0 >>") },
+      ])!,
+    );
+    const newest = src.lastIndexOf("trailer");
+    const updated = fromLatin1(
+      src.slice(0, newest) + src.slice(newest).replace(" /Info 5 0 R", ""),
+    );
     expect((await RawPdf.parse(updated))?.infoNum).toBe(5);
   });
 
