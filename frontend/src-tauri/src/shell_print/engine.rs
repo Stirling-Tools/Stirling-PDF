@@ -29,8 +29,9 @@ use windows::Win32::System::Threading::{
 
 use super::layout::{place, PrintableArea};
 
-/// FPDF_RenderPage flags: draw annotations, as they appear when printed.
-const RENDER_FLAGS: c_int = 0x01 | 0x800;
+/// FPDF_RenderPage flags: annotations and, through EmbedPDF's EPDF_RENDER_WIDGETS, form
+/// fields, as they appear when printed.
+const RENDER_FLAGS: c_int = 0x01 | 0x800 | 0x8000;
 /// FPDF_RenderPage rotation: a quarter-turn anticlockwise.
 const RENDER_TURNED: c_int = 3;
 const POINTS_PER_INCH: f32 = 72.0;
@@ -115,8 +116,16 @@ pub struct Pdfium {
     close_page: unsafe extern "system" fn(PageHandle),
     page_width: unsafe extern "system" fn(PageHandle) -> f32,
     page_height: unsafe extern "system" fn(PageHandle) -> f32,
-    render_page:
-        unsafe extern "system" fn(HDC, PageHandle, c_int, c_int, c_int, c_int, c_int, c_int),
+    render_page: unsafe extern "system" fn(
+        HDC,
+        PageHandle,
+        c_int,
+        c_int,
+        c_int,
+        c_int,
+        c_int,
+        c_int,
+    ) -> c_int,
 }
 
 impl Pdfium {
@@ -262,7 +271,7 @@ impl Pdfium {
             printer.dots_x(placement.left),
             printer.dots_y(placement.top),
         );
-        unsafe {
+        let rendered = unsafe {
             (self.render_page)(
                 printer.dc,
                 page,
@@ -274,6 +283,9 @@ impl Pdfium {
                 RENDER_FLAGS,
             )
         };
+        if rendered == 0 {
+            return Err(format!("Page {number} could not be drawn."));
+        }
         if unsafe { EndPage(printer.dc) } <= 0 {
             return Err(format!("The printer stopped at page {number}."));
         }
