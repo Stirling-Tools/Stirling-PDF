@@ -700,6 +700,11 @@ export function TextRunOverlay({
   // True between compositionstart and compositionend (IME). While composing
   // onInput must not dispatch per-keystroke edits; we commit once on end.
   const composingRef = useRef(false);
+  // Mirrors composingRef for rendering. Nothing is committed until
+  // compositionend, so the page bitmap still holds the text from before the
+  // composition: without this the run stays `is-pristine` (transparent) and the
+  // pre-edit string and its inline candidates are invisible while typing.
+  const [composing, setComposing] = useState(false);
   // Text content captured when the box gains focus, so blur can tell whether
   // the user actually edited it (and a Wrap reflow is warranted).
   const focusTextRef = useRef<string>("");
@@ -997,7 +1002,7 @@ export function TextRunOverlay({
   const flowLeft = anchor.x * scale;
 
   const invisible = run.renderMode === RENDER_MODE_INVISIBLE;
-  const showsGlyphs = (dragging || stalled) && !invisible;
+  const showsGlyphs = (dragging || stalled || composing) && !invisible;
 
   const singleLine = (run.paragraphLineCount ?? 1) <= 1;
   const fit =
@@ -1535,6 +1540,10 @@ export function TextRunOverlay({
         }
       }}
       onBlur={(e) => {
+        // A blur can end a composition without a compositionend (switching
+        // window mid-composition does it), which would otherwise leave the
+        // overlay's glyphs on top of the page's own ink.
+        setComposing(false);
         setTouched(false);
         setFitWidthPx(null);
         setMaskColor(null);
@@ -1585,9 +1594,11 @@ export function TextRunOverlay({
       }}
       onCompositionStart={() => {
         composingRef.current = true;
+        setComposing(true);
       }}
       onCompositionEnd={(e) => {
         composingRef.current = false;
+        setComposing(false);
         // Commit the composed string once, like onInput's non-IME path.
         const el = e.currentTarget;
         commitTypedText(el, readOverlayText(el));
