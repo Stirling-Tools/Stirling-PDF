@@ -99,7 +99,9 @@ function moveCaption(
   if (target.first) holderKids.unshift(ref);
   else holderKids.push(ref);
   const joined = setDictEntry(holderBody, "K", `[${holderKids.join(" ")}]`);
-  const moved = setDictEntry(captionBody, "P", indirectRef(pdf, holder));
+  const reparented = setDictEntry(captionBody, "P", indirectRef(pdf, holder));
+  const moved =
+    reparented && nodes.keepingLanguage(caption, reparented, holder);
   if (!joined || !moved) return `the ${target.of} cannot be read`;
   bodies.set(parent, leftParent);
   bodies.set(holder, joined);

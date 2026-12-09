@@ -98,7 +98,10 @@ function writeGroup(
   if (!placed) return "a member's parent cannot be read";
   updates.set(parent, placed);
   for (const { block, holder } of items) {
-    const moved = setDictEntry(body(block), "P", `${holder} 0 R`);
+    const reparented = setDictEntry(body(block), "P", `${holder} 0 R`);
+    // The group and its items carry no /Lang: the parent decides.
+    const moved =
+      reparented && nodes.keepingLanguage(block, reparented, parent);
     if (!moved) return "a member is not a dictionary";
     updates.set(block, moved);
   }

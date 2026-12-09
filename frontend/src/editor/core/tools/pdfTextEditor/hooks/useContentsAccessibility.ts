@@ -8,6 +8,7 @@ import {
   taggedTogether,
 } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import { innermostMcid } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import type {
   EditorStore,
   EditorViewState,
@@ -78,6 +79,24 @@ export function useContentsAccessibility(
   }, [store, state.pages, selection]);
 }
 
+/** True when block `key` draws nothing on the page but the runs `entries` names. */
+function onlyEntries(
+  doc: EditorDocument,
+  pageIndex: number,
+  key: string,
+  entries: ReadonlySet<string>,
+): boolean {
+  const page = doc.page(pageIndex);
+  const structure = doc.structure(pageIndex);
+  const inBlock = (mcid: number | null) =>
+    mcid !== null && structure.block(mcid)?.key === key;
+  return (
+    page.runs.every(
+      (run) => !inBlock(innermostMcid(run.tagMarks)) || entries.has(run.id),
+    ) && !page.images.some((image) => inBlock(image.mcid))
+  );
+}
+
 function runRefs(runs: readonly TextRunSnapshot[]) {
   return runs.map((run) => ({ pageIndex: run.pageIndex, runId: run.id }));
 }
@@ -118,8 +137,10 @@ function contentsCommand(
     }
     const block = structure.block(mcid);
     const key = block && doc.documentBlockId(pageIndex, block.key);
-    if (!key || run.inForm) return null;
+    if (!block || !key || run.inForm) return null;
     if (blocks.has(key)) continue;
+    // Grouping moves the whole block, so it must hold nothing but entries.
+    if (!onlyEntries(doc, pageIndex, block.key, entries)) return null;
     blocks.add(key);
     const blocker = doc.cannotGroup(pageIndex, mcid);
     const retags =

@@ -7,8 +7,14 @@ import {
   structureRole,
   type StructureRole,
 } from "@editor/tools/pdfTextEditor/model/structureTypes";
-import type { RawPdf } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
-import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
+import {
+  setDictEntry,
+  type RawPdf,
+} from "@editor/tools/pdfTextEditor/pdfdoc/raw";
+import {
+  decodeTextString,
+  encodeTextString,
+} from "@editor/tools/pdfTextEditor/pdfdoc/textString";
 
 export interface ElementNode extends StructureRole {
   block: StructureBlock;
@@ -75,19 +81,42 @@ export class StructureNodes {
    * The element new content read after (or before) element `num`'s content
    * is placed beside: its block, or the element holding that block whose
    * parent groups blocks (BLOCK_CONTAINER_TYPES), so new text read after a
-   * table cell's paragraph lands after the table, not in the cell. A custom
-   * role's meaning is unknown, so content is placed in one as it is found.
+   * table cell's paragraph lands after the table, not in the cell. A list
+   * item's body also takes it: text between two items belongs to the first.
+   * A custom role's meaning is unknown, so content is placed in one as it is
+   * found.
    */
   placementSibling(num: number): number {
     let sibling = this.blockOf(num);
     for (;;) {
       const parent = this.node(sibling)?.parent ?? null;
       const type = parent === null ? null : this.node(parent)?.type;
-      if (parent === null || !type || BLOCK_CONTAINER_TYPES.has(type)) {
+      if (
+        parent === null ||
+        !type ||
+        type === "LBody" ||
+        BLOCK_CONTAINER_TYPES.has(type)
+      ) {
         return sibling;
       }
       sibling = parent;
     }
+  }
+
+  /**
+   * `body`, element `num`'s current body, with the /Lang it needs to be read
+   * in the language it is read in now once moved under `newParent`: the one
+   * it inherits, when it has none of its own and the new parent's differs.
+   * Null when its body cannot be written.
+   */
+  keepingLanguage(num: number, body: string, newParent: number): string | null {
+    const node = this.node(num);
+    const own = this.pdf.valueSpan(body, "Lang");
+    const parent = this.node(newParent);
+    const after = parent ? (parent.lang ?? parent.inheritedLang) : null;
+    const before = node?.inheritedLang ?? null;
+    if (own || before === null || before === after) return body;
+    return setDictEntry(body, "Lang", encodeTextString(before));
   }
 
   /**

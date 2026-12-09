@@ -16,6 +16,7 @@ import { RetagBlockCommand } from "@editor/tools/pdfTextEditor/commands/RetagBlo
 import { SetCaptionCommand } from "@editor/tools/pdfTextEditor/commands/SetCaptionCommand";
 import { TagImageCommand } from "@editor/tools/pdfTextEditor/commands/TagImageCommand";
 import { TagTableCommand } from "@editor/tools/pdfTextEditor/commands/TagTableCommand";
+import { TagTextRangeCommand } from "@editor/tools/pdfTextEditor/commands/TagTextRangeCommand";
 import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
 import { UntagTableCommand } from "@editor/tools/pdfTextEditor/commands/UntagTableCommand";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
@@ -245,7 +246,7 @@ describe("making the file's text a caption", () => {
     });
   });
 
-  test("saves a caption of a table since untagged where it stands", async () => {
+  test("saves a caption of a table since untagged as a paragraph where it stands", async () => {
     const doc = await open(figureAndTablePdf());
     const history = new HistoryStack();
     const south = mcidOf(doc, "South");
@@ -257,10 +258,85 @@ describe("making the file's text a caption", () => {
     expect(kidsOf(pdf, documentElement(pdf))).toEqual([
       "/Figure",
       "/P",
-      "/Caption",
+      "/P",
       "/P",
       "/P",
     ]);
+  });
+
+  test("saves a caption the session tagged, of a table since untagged, as a paragraph", async () => {
+    const doc = await open(figureAndTablePdf());
+    const history = new HistoryStack();
+    const south = mcidOf(doc, "South");
+    tagAsCaption(doc, history, "Source:", { mcid: south, first: false });
+    history.execute(new UntagTableCommand({ pageIndex: 0, mcid: south }), doc);
+
+    const pdf = await saved(doc);
+    const types = kidsOf(pdf, documentElement(pdf));
+    expect(types).not.toContain("/Caption");
+    expect(types.filter((type) => type === "/P")).toHaveLength(5);
+  });
+
+  test("moves a block cut from a paragraph, not the paragraph it was cut from", async () => {
+    const doc = await open(figureAndTablePdf());
+    const history = new HistoryStack();
+    const run = runWith(doc, "Table 1.");
+    const start = run.text.indexOf("Regions");
+    history.execute(
+      new TagTextRangeCommand({
+        pageIndex: 0,
+        runId: run.id,
+        start,
+        end: start + "Regions".length,
+        as: "P",
+      }),
+      doc,
+    );
+    caption(doc, history, "Regions", {
+      mcid: mcidOf(doc, "South"),
+      first: true,
+    });
+
+    const pdf = await saved(doc);
+    expect(kidsOf(pdf, documentElement(pdf))).toEqual([
+      "/Figure",
+      "/P",
+      "/P",
+      "/Table",
+    ]);
+    expect(kidsOf(pdf, TABLE)).toEqual(["/Caption", "/TR"]);
+    expect(kidsOf(pdf, kidNamed(pdf, TABLE, "Caption"))).toEqual([
+      String(mcidOf(doc, "Regions")),
+    ]);
+  });
+
+  test("keeps the language a caption was read in when its figure's differs", async () => {
+    const doc = await open(
+      taggedPagePdf(
+        "/Figure <</MCID 0>> BDC 72 600 200 100 re f EMC\n" +
+          "/P <</MCID 1>> BDC BT /F1 12 Tf 72 580 Td (Figure 1. Sales) Tj ET EMC\n",
+        [
+          {
+            num: 9,
+            body: "<< /Type /StructElem /S /Figure /P 8 0 R /Pg 3 0 R /K 0 /Lang (fr-FR) /Alt (Chart) >>",
+          },
+          {
+            num: 10,
+            body: "<< /Type /StructElem /S /Sect /P 8 0 R /K [11 0 R] /Lang (en-US) >>",
+          },
+          {
+            num: 11,
+            body: "<< /Type /StructElem /S /P /P 10 0 R /Pg 3 0 R /K 1 >>",
+          },
+        ],
+        [9, 10],
+        [9, 11],
+      ),
+    );
+    caption(doc, new HistoryStack(), "Figure 1.", { mcid: 0, first: false });
+    const pdf = await saved(doc);
+    expect(pdf.dictRef(pdf.objectBody(11)!, "P")).toBe(9);
+    expect(pdf.valueSpan(pdf.objectBody(11)!, "Lang")?.text).toBe("(en-US)");
   });
 });
 
@@ -303,6 +379,41 @@ describe("text that can't be made a caption", () => {
     expect(holderFor("Source:")).toBeNull();
     expect(() =>
       tagAsCaption(doc, history, "Source:", { mcid: south, first: false }),
+    ).toThrow();
+  });
+
+  test("refuses a paragraph inside the figure it would caption", async () => {
+    const doc = await open(
+      taggedPagePdf(
+        "/Figure <</MCID 0>> BDC BT /F1 12 Tf 72 600 Td (Bar chart) Tj ET EMC\n" +
+          "/P <</MCID 1>> BDC BT /F1 12 Tf 72 580 Td (Chart notes) Tj ET EMC\n",
+        [
+          {
+            num: 9,
+            body: "<< /Type /StructElem /S /Figure /P 8 0 R /Pg 3 0 R /K [0 10 0 R] /Alt (Chart) >>",
+          },
+          {
+            num: 10,
+            body: "<< /Type /StructElem /S /Div /P 9 0 R /K [11 0 R] >>",
+          },
+          {
+            num: 11,
+            body: "<< /Type /StructElem /S /P /P 10 0 R /Pg 3 0 R /K 1 >>",
+          },
+        ],
+        [9],
+        [9, 11],
+      ),
+    );
+    expect(doc.canCaption(0, 1)).toBe(true);
+    expect(
+      captionHolderFor(doc, [runWith(doc, "Chart notes").snapshot()]),
+    ).toBeNull();
+    expect(() =>
+      caption(doc, new HistoryStack(), "Chart notes", {
+        mcid: 0,
+        first: false,
+      }),
     ).toThrow();
   });
 
@@ -541,6 +652,41 @@ describe("text under a table whose cells hold paragraphs", () => {
     );
     const run = runWith(doc, "Source:");
     expect(captionHolderFor(doc, [run.snapshot()])).toBeNull();
+  });
+});
+
+describe("text tagged between two list items", () => {
+  test("is placed in the first item's body", async () => {
+    const element = (num: number, type: string, parent: number, k: string) => ({
+      num,
+      body: `<< /Type /StructElem /S /${type} /P ${parent} 0 R /Pg 3 0 R /K ${k} >>`,
+    });
+    const doc = await open(
+      taggedPagePdf(
+        "/P <</MCID 0>> BDC BT /F1 12 Tf 84 700 Td (First item) Tj ET EMC\n" +
+          "BT /F1 12 Tf 84 660 Td (More about the first) Tj ET\n" +
+          "/P <</MCID 1>> BDC BT /F1 12 Tf 84 620 Td (Second item) Tj ET EMC\n",
+        [
+          element(9, "L", 8, "[10 0 R 11 0 R]"),
+          element(10, "LI", 9, "[12 0 R]"),
+          element(11, "LI", 9, "[13 0 R]"),
+          element(12, "LBody", 10, "[14 0 R]"),
+          element(13, "LBody", 11, "[15 0 R]"),
+          element(14, "P", 12, "0"),
+          element(15, "P", 13, "1"),
+        ],
+        [9],
+        [14, 15],
+      ),
+    );
+    const run = runWith(doc, "More about");
+    new HistoryStack().execute(
+      new TagTextCommand({ pageIndex: 0, runId: run.id, as: "P" }),
+      doc,
+    );
+    const pdf = await saved(doc);
+    expect(kidsOf(pdf, 12)).toEqual(["/P", "/P"]);
+    expect(kidsOf(pdf, documentElement(pdf))).toEqual(["/L"]);
   });
 });
 

@@ -55,8 +55,9 @@ export function detectContents(page: PageSnapshot): TextRunSnapshot[][] {
   };
   for (const { run, box } of lines) {
     const text = run.text.trim();
-    const entry = !text.includes("\n") && NUMBER_ENTRY.test(text);
-    if (entry) current.push({ run, box, leader: LEADER_ENTRY.test(text) });
+    const leader = LEADER_ENTRY.test(text);
+    const entry = !text.includes("\n") && (leader || NUMBER_ENTRY.test(text));
+    if (entry) current.push({ run, box, leader });
     else close();
   }
   close();

@@ -174,6 +174,8 @@ export class EditorDocument {
   private readonly groups = new Map<string, SessionGroup>();
   /** The file's blocks' /Alt, by block key. */
   private readonly fileBlockAlts: ReadonlyMap<string, string | null>;
+  /** See carried: set only while structureEdits runs, so deletions and undo show on the next call. */
+  private carriedCache: Map<number, ReadonlySet<number>> | null = null;
   /** The element each of the file's blocks is a kid of, by block key; null at the top of the tree. */
   private readonly fileBlockParents: ReadonlyMap<
     string,
@@ -883,6 +885,9 @@ export class EditorDocument {
     if (!target || held?.key === block.key) {
       throw new Error(`MCID ${holder.mcid} is in no Figure or Table`);
     }
+    if (this.encloses(holder, pageIndex, mcid)) {
+      throw new Error(`MCID ${mcid} is inside what it would caption`);
+    }
     if (this.hasCaption(holder, { pageIndex, mcid })) {
       throw new Error(`MCID ${holder.mcid} already has a caption`);
     }
@@ -987,9 +992,33 @@ export class EditorDocument {
   }
 
   /**
+   * True when the Figure or Table holding the content `holder` marks holds
+   * the block the text `mcid` marks, deeper than a kid: the save could not
+   * move it in. Only the file's elements can hold others.
+   */
+  encloses(holder: ContentRef, pageIndex: number, mcid: number): boolean {
+    const held = this.structure(holder.pageIndex).block(holder.mcid);
+    const holderKey =
+      this.table(holder.pageIndex, holder.mcid)?.key ?? held?.key;
+    const block = this.structure(pageIndex).block(mcid);
+    const languages = this.fileStructure?.languages;
+    if (!holderKey || !block || !languages) return false;
+    const seen = new Set<string>();
+    for (
+      let at = languages.get(block.key)?.parent ?? null;
+      at !== null && !seen.has(at);
+      at = languages.get(at)?.parent ?? null
+    ) {
+      if (at === holderKey) return true;
+      seen.add(at);
+    }
+    return false;
+  }
+
+  /**
    * One edit per block the session made a caption, moving it into what it
    * captions. A caption whose Figure or Table is gone, such as a table since
-   * untagged, is left where it stands, as the file's own are.
+   * untagged, is saved where it stands as a paragraph (orphanedCaption).
    */
   private captionEdits(): StructureEdit[] {
     return [...this.captions].flatMap(([id, { pageIndex, mcid, holder }]) => {
@@ -998,12 +1027,17 @@ export class EditorDocument {
       if (!block || this.documentBlockId(pageIndex, block.key) !== id)
         return [];
       if (block.type !== "Caption" || structure.decorative(mcid)) return [];
-      const address =
-        structure.fileMcid(mcid) ?? this.carriedAdded(pageIndex, block.key);
+      const address = this.liveAddress(pageIndex, block.key);
       const caption = this.captionTarget(holder);
       if (address === null || !caption) return [];
       return [{ pageIndex, mcid: address, decorative: false, caption }];
     });
+  }
+
+  /** True when the block the text `mcid` marks is the session's Caption of a Figure or Table since gone. */
+  private orphanedCaption(pageIndex: number, mcid: number): boolean {
+    const holder = this.captionOf(pageIndex, mcid);
+    return holder !== null && this.captionTarget(holder) === null;
   }
 
   /**
@@ -1019,7 +1053,7 @@ export class EditorDocument {
         .map((cell) => cell.mcid)
         .find(
           (cell): cell is number =>
-            cell !== null && this.carriedOn(pageIndex, cell),
+            cell !== null && this.carried(pageIndex).has(cell),
         );
       return carried === undefined
         ? null
@@ -1027,13 +1061,16 @@ export class EditorDocument {
     }
     const table = this.table(pageIndex, mcid);
     if (table) {
-      const address = this.fileStructure?.tables.get(table.key)?.address;
-      return address ? { ...address, first, of: "Table" } : null;
+      const address = [...this.carried(pageIndex)].find(
+        (content) => this.table(pageIndex, content)?.key === table.key,
+      );
+      return address === undefined
+        ? null
+        : { pageIndex, mcid: address, first, of: "Table" };
     }
     const block = structure.block(mcid);
     if (block?.type !== "Figure" || structure.decorative(mcid)) return null;
-    const address =
-      structure.fileMcid(mcid) ?? this.carriedAdded(pageIndex, block.key);
+    const address = this.liveAddress(pageIndex, block.key);
     return address === null
       ? null
       : { pageIndex, mcid: address, first, of: "Figure" };
@@ -1216,8 +1253,7 @@ export class EditorDocument {
           return [];
         }
         if (structure.decorative(mcid)) return [];
-        const address =
-          structure.fileMcid(mcid) ?? this.carriedAdded(pageIndex, block.key);
+        const address = this.liveAddress(pageIndex, block.key);
         return address === null ? [] : [{ pageIndex, mcid: address }];
       });
       const [first] = found;
@@ -1254,16 +1290,30 @@ export class EditorDocument {
       : `${pageIndex}/${key}`;
   }
 
-  /** The MCID of the element the session added that is block `key`, while its content is on the page; else null. */
-  private carriedAdded(pageIndex: number, key: string): number | null {
-    const mcid = this.structure(pageIndex).addedBlockMcid(key);
-    return mcid !== null && this.carriedOn(pageIndex, mcid) ? mcid : null;
+  /**
+   * An MCID the save finds block `key` by once the cuts are written: content
+   * of the block still drawn on the page. A cut can take the block's first
+   * MCID, and a block cut from another is found by its own, not its owner's.
+   * Null when none of its content is drawn there.
+   */
+  private liveAddress(pageIndex: number, key: string): number | null {
+    const structure = this.structure(pageIndex);
+    for (const mcid of this.carried(pageIndex)) {
+      if (structure.block(mcid)?.key === key) return mcid;
+    }
+    return null;
   }
 
-  /** True when page `pageIndex` still draws content marked `mcid`, as the save finds it. */
-  private carriedOn(pageIndex: number, mcid: number): boolean {
+  /** The MCIDs page `pageIndex` still draws, read once per structureEdits call. */
+  private carried(pageIndex: number): ReadonlySet<number> {
+    const cached = this.carriedCache?.get(pageIndex);
+    if (cached) return cached;
     const page = this.pageCache.get(pageIndex);
-    return !!page && carriedMcids(this.module, page.pagePtr).has(mcid);
+    const read = page
+      ? carriedMcids(this.module, page.pagePtr)
+      : new Set<number>();
+    this.carriedCache?.set(pageIndex, read);
+    return read;
   }
 
   private blockDescription(key: string): string | null | undefined {
@@ -1552,6 +1602,19 @@ export class EditorDocument {
 
   /** Every unsaved structure edit, in the form the save pass takes. */
   structureEdits(): StructureEdit[] {
+    this.carriedCache = new Map();
+    try {
+      return this.collectStructureEdits().map((edit) =>
+        this.orphanedCaption(edit.pageIndex, edit.mcid)
+          ? withoutCaptionType(edit)
+          : edit,
+      );
+    } finally {
+      this.carriedCache = null;
+    }
+  }
+
+  private collectStructureEdits(): StructureEdit[] {
     const retags = [...this.retags.values()].map(
       ({ pageIndex, mcid, type }) => ({
         pageIndex,
@@ -2115,4 +2178,15 @@ function safely<T>(read: () => T): T | null {
   } catch {
     return null;
   }
+}
+
+/** `edit` with a Caption it would write made a P: the type an orphaned caption saves as. */
+function withoutCaptionType(edit: StructureEdit): StructureEdit {
+  const out = { ...edit };
+  if (out.type === "Caption") out.type = "P";
+  if (out.newElement?.type === "Caption") {
+    out.newElement = { ...out.newElement, type: "P" };
+  }
+  if (out.cut?.type === "Caption") out.cut = { ...out.cut, type: "P" };
+  return out;
 }

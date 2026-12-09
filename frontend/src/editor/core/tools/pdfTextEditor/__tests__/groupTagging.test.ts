@@ -15,6 +15,7 @@ import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/Composite
 import { SetBlockGroupCommand } from "@editor/tools/pdfTextEditor/commands/SetBlockGroupCommand";
 import { SetDecorativeCommand } from "@editor/tools/pdfTextEditor/commands/SetDecorativeCommand";
 import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
+import { TagTextRangeCommand } from "@editor/tools/pdfTextEditor/commands/TagTextRangeCommand";
 import { UntagTableCommand } from "@editor/tools/pdfTextEditor/commands/UntagTableCommand";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { elementKids } from "@editor/tools/pdfTextEditor/pdfdoc/markedContent";
@@ -218,6 +219,59 @@ describe("grouping paragraphs as a table of contents", () => {
 
     const pdf = await saved(doc);
     expect(kidsOf(pdf, DOCUMENT)).toEqual(["/H1", "/TOC", "/P", "/TOC", "/P"]);
+  });
+
+  test("finds an entry after part of it is tagged inside it", async () => {
+    const doc = await open(contentsPdf());
+    const history = new HistoryStack();
+    history.execute(contents(ENTRIES, doc), doc);
+    const run = runWith(doc, "Methods");
+    const start = run.text.lastIndexOf("4");
+    history.execute(
+      new TagTextRangeCommand({
+        pageIndex: 0,
+        runId: run.id,
+        start,
+        end: start + 1,
+        as: "Reference",
+      }),
+      doc,
+    );
+    expect(await saved(doc).then(entries)).toHaveLength(3);
+  });
+
+  test("keeps the language each entry was read in when they come from different sections", async () => {
+    const line = (mcid: number, y: number, words: string) =>
+      `/P <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${words}) Tj ET EMC\n`;
+    const doc = await open(
+      taggedPagePdf(
+        line(0, 700, "Intro ........ 1") + line(1, 680, "Schluss ........ 9"),
+        [
+          {
+            num: 9,
+            body: "<< /Type /StructElem /S /Sect /P 8 0 R /K [11 0 R] /Lang (en-US) >>",
+          },
+          {
+            num: 10,
+            body: "<< /Type /StructElem /S /Sect /P 8 0 R /K [12 0 R] /Lang (de-DE) >>",
+          },
+          {
+            num: 11,
+            body: "<< /Type /StructElem /S /P /P 9 0 R /Pg 3 0 R /K 0 >>",
+          },
+          {
+            num: 12,
+            body: "<< /Type /StructElem /S /P /P 10 0 R /Pg 3 0 R /K 1 >>",
+          },
+        ],
+        [9, 10],
+        [11, 12],
+      ),
+    );
+    new HistoryStack().execute(contents(["Intro", "Schluss"], doc), doc);
+    const pdf = await saved(doc);
+    expect(pdf.valueSpan(pdf.objectBody(11)!, "Lang")).toBeNull();
+    expect(pdf.valueSpan(pdf.objectBody(12)!, "Lang")?.text).toBe("(de-DE)");
   });
 
   test("leaves out an entry since made decorative", async () => {

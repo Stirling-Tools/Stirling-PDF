@@ -47,6 +47,15 @@ describe("detectContents", () => {
     ).toEqual([["intro", "methods", "results"]]);
   });
 
+  test("takes leader dots run straight into the page number", () => {
+    expect(
+      detect([
+        run("a", 700, "Introduction....1"),
+        run("b", 680, "Methods....4"),
+      ]),
+    ).toEqual([["a", "b"]]);
+  });
+
   test("takes lines without leaders when their numbers line up on the right", () => {
     expect(
       detect([

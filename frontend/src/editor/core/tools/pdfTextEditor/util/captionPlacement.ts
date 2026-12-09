@@ -59,7 +59,11 @@ export function captionHolderFor(
     const distance = gap(caption, holder.box);
     if (distance > NEAR || (best && best.distance <= distance)) continue;
     const candidate = { pageIndex, mcid: holder.mcid, first: false };
-    if (!doc.hasCaption(candidate, except)) best = { holder, distance };
+    if (doc.hasCaption(candidate, except)) continue;
+    if (except && doc.encloses(candidate, except.pageIndex, except.mcid)) {
+      continue;
+    }
+    best = { holder, distance };
   }
   if (!best) return null;
   const middle = (box: DisplayBox) => (box.top + box.bottom) / 2;

@@ -71,12 +71,15 @@ function linkTo(
   const page = pages.find((p) => p.pageIndex === target.pageIndex);
   const structure = doc.structure(target.pageIndex);
   const block = structure.block(target.mcid)?.key;
-  const id =
-    page?.images.find((image) => image.mcid === target.mcid)?.id ??
-    page?.runs.find(
-      (run) =>
-        run.mcid !== undefined && structure.block(run.mcid)?.key === block,
-    )?.id;
+  const inBlock = (mcid: number | undefined) =>
+    mcid !== undefined && structure.block(mcid)?.key === block;
+  const run = page?.runs.find((r) => inBlock(r.mcid))?.id;
+  // A caption is reviewed as its text; an image in one is not an item.
+  const image =
+    to === "caption"
+      ? undefined
+      : page?.images.find((i) => inBlock(i.mcid))?.id;
+  const id = image ?? run;
   if (!id) return null;
   return {
     to,

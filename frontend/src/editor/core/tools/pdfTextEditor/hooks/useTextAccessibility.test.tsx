@@ -1,7 +1,15 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { act, renderHook } from "@testing-library/react";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import {
   ensureAllPagesRead,
@@ -23,6 +31,7 @@ import {
   figureAndTablePdf,
   singleContentPdf,
   streamBody,
+  taggedPagePdf,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 
 /** Three untagged pages, each with the same footer. */
@@ -226,8 +235,16 @@ describe("useTextAccessibility description", () => {
 });
 
 /** One page of `bytes` in a store, with ways to select its runs by their text and render the hook. */
+/** Stores openPage made, disposed after each test, even one that fails. */
+const openStores: EditorStore[] = [];
+
+afterEach(() => {
+  while (openStores.length) openStores.pop()!.dispose();
+});
+
 async function openPage(bytes: Uint8Array) {
   const store = new EditorStore();
+  openStores.push(store);
   const doc = await EditorDocument.open(bytes);
   await store.setDocument(doc);
   const page = doc.page(0);
@@ -318,7 +335,6 @@ describe("useCaptionLink", () => {
     expect(toCaption?.to).toBe("caption");
     act(() => toCaption!.onGo());
     expect(store.selection.value.runIds).toEqual([title.id]);
-    store.dispose();
   });
 
   it("offers nothing for text that is neither a caption nor captioned", async () => {
@@ -328,7 +344,6 @@ describe("useCaptionLink", () => {
       useCaptionLink(store, store.getState(), store.selection.value),
     );
     expect(result.current).toBeNull();
-    store.dispose();
   });
 });
 
@@ -358,6 +373,32 @@ describe("useContentsAccessibility", () => {
     expect(doc.groupOf(0, methods.mcid!)).toMatchObject({ size: 4 });
     act(() => store.undo());
     expect(doc.structureEdits()).toEqual([]);
+  });
+
+  it("offers nothing when an entry's block holds other text", async () => {
+    const line = (mcid: number, y: number, words: string) =>
+      `/P <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${words}) Tj ET EMC\n`;
+    const { select, renderContents } = await openPage(
+      taggedPagePdf(
+        line(0, 700, "Intro ........ 1") +
+          line(1, 680, "Close ........ 9") +
+          line(2, 400, "Body text that shares the first paragraph."),
+        [
+          {
+            num: 9,
+            body: "<< /Type /StructElem /S /P /P 8 0 R /Pg 3 0 R /K [0 2] >>",
+          },
+          {
+            num: 10,
+            body: "<< /Type /StructElem /S /P /P 8 0 R /Pg 3 0 R /K 1 >>",
+          },
+        ],
+        [9, 10],
+        [9, 10, 9],
+      ),
+    );
+    select("Close");
+    expect(renderContents().result.current).toBeNull();
   });
 
   it("offers nothing for text not laid out as a table of contents", async () => {
