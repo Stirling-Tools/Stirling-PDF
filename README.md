@@ -44,6 +44,10 @@ Then open: http://localhost:8080
 
 For full installation options (including desktop and Kubernetes), see our [Documentation Guide](https://docs.stirlingpdf.com/#documentation-guide).
 
+You can also deploy it on a VPS with NodeRings:
+
+[![Deploy on NodeRings](https://noderings.com/badges/deploy-on-noderings.svg)](https://noderings.com/deploy/stirling-pdf)
+
 ## Resources
 
 - [**Documentation**](https://docs.stirlingpdf.com)
