@@ -193,7 +193,7 @@ system:
   showUpdateOnlyAdmin: true # only admins can see when a new update is available, depending on showUpdate it must be set to 'true'
   showSettingsWhenNoLogin: true # set to 'false' to hide settings button when login is disabled (enableLogin: false). Only applies when login is disabled.
   customHTMLFiles: false # enable to have files placed in /customFiles/templates override the existing template HTML files
-  tessdataDir: "" # path to the directory containing the Tessdata files. If unset, TESSDATA_PREFIX is used, then an existing system tessdata directory (/usr/share/tesseract-ocr/5/tessdata, /usr/share/tessdata, /usr/share/tesseract/tessdata, /usr/local/share/tessdata), then /usr/share/tesseract-ocr/5/tessdata.
+  tessdataDir: "" # path to the directory containing the Tessdata files. This setting is relevant for Windows systems. For Windows users, this path should be adjusted to point to the appropriate directory where the Tessdata files are stored. If unset on Linux, TESSDATA_PREFIX is used, then the first existing system tessdata directory, then /usr/share/tesseract-ocr/5/tessdata.
   enableAnalytics: null # Master toggle for analytics: set to 'true' to enable all analytics, 'false' to disable all analytics, or leave as 'null' to prompt admin on first launch
   setupCompleted: false # 'true' once an admin has finished or skipped the first-run setup wizard. An existing settings file without this key is marked 'true' on upgrade, so the wizard only appears on new servers
   enableDesktopInstallSlide: true # Set to 'false' to hide the desktop app installation slide in the onboarding flow
