@@ -18,13 +18,22 @@ interface ImageUploaderProps {
   acceptPaste?: boolean;
 }
 
+const NON_TEXT_INPUTS = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+]);
+
 function isTextField(target: EventTarget | null): boolean {
+  if (target instanceof HTMLInputElement)
+    return !NON_TEXT_INPUTS.has(target.type);
   if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA"
-  );
+  return target.isContentEditable || target.tagName === "TEXTAREA";
 }
 
 export const ImageUploader: React.FC<ImageUploaderProps> = ({

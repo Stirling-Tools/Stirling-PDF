@@ -130,6 +130,10 @@ test.describe("text editor: paste an image from the clipboard", () => {
     await page.keyboard.press("Control+V");
     await page.waitForTimeout(1000);
     expect((await imageState(page)).count).toBe(before);
+    const imgInRun = await page.evaluate(
+      () => !!document.querySelector('[data-testid^="pdf-editor-run-"] img'),
+    );
+    expect(imgInRun).toBe(false);
   });
 
   test("right-click Paste puts the image where the menu opened", async ({
@@ -158,18 +162,39 @@ test.describe("text editor: paste an image from the clipboard", () => {
 });
 
 test.describe("Add Image tool: paste an image from the clipboard", () => {
-  test("Ctrl+V loads the clipboard image to place", async ({ page }) => {
+  test("Ctrl+V loads the clipboard image, which then places on the page", async ({
+    page,
+  }) => {
     await page.goto("/add-image");
     await page.waitForLoadState("domcontentloaded");
     await uploadFiles(page, SAMPLE_PDF);
     await expect(page.getByText(/paste an image with Ctrl\+V/)).toBeVisible();
+    const preview = page.getByAltText("Current image signature");
+    await expect(preview).toHaveCount(0);
 
     await copyImageToClipboard(page);
     await page.locator("body").click({ position: { x: 5, y: 5 } });
     await page.keyboard.press("Control+V");
 
-    await expect(
-      page.locator('img[src^="data:image/png"]').first(),
-    ).toBeVisible();
+    await expect(preview).toBeVisible();
+    await expect(page.getByText("image.png")).toBeVisible();
+
+    const undo = page.getByRole("button", { name: "Undo" });
+    await expect(undo).toBeDisabled();
+    // Placement can settle into paused a moment after the image loads, as it
+    // does after a picked file, so resume it whenever it shows.
+    const resume = page.getByRole("button", { name: "Resume placement" });
+    const pageBox = (await page
+      .locator('[data-page-index="0"]')
+      .first()
+      .boundingBox())!;
+    await expect(async () => {
+      if (await resume.isVisible()) await resume.click();
+      await page.mouse.click(
+        pageBox.x + pageBox.width / 2,
+        pageBox.y + pageBox.height * 0.6,
+      );
+      await expect(undo).toBeEnabled({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
   });
 });
