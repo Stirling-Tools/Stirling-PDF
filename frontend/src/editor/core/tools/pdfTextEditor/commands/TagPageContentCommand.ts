@@ -17,6 +17,10 @@ import {
   type Furniture,
 } from "@editor/tools/pdfTextEditor/model/artifactKind";
 import {
+  TagCommentCommand,
+  taggableComments,
+} from "@editor/tools/pdfTextEditor/commands/TagCommentCommand";
+import {
   TagFormFieldCommand,
   taggableFormFields,
 } from "@editor/tools/pdfTextEditor/commands/TagFormFieldCommand";
@@ -43,6 +47,7 @@ import {
   oneObjectPerMarkList,
   restoreObject,
   retagObject,
+  syncShapeTags,
   type ObjectRetag,
 } from "@editor/tools/pdfTextEditor/commands/retagObjects";
 
@@ -166,6 +171,7 @@ export class TagPageContentCommand implements Command {
       for (const step of done.reverse()) revertStep(doc, page, structure, step);
       throw new RolledBackError(err);
     }
+    syncShapeTags(doc, page);
     page.markDirty();
     page.markNeedsGenerate();
   }
@@ -180,6 +186,7 @@ export class TagPageContentCommand implements Command {
     for (const step of [...this.plan.steps].reverse()) {
       revertStep(doc, page, structure, step);
     }
+    syncShapeTags(doc, page);
     page.markDirty();
     page.markNeedsGenerate();
   }
@@ -189,9 +196,10 @@ export class TagPageContentCommand implements Command {
   }
 
   /**
-   * Tag the links and form fields once the text is, which links cut from and
-   * fields are named by: on the first apply each one that can be, and on a
-   * redo the same ones. Throws, with none tagged, when a redo cannot.
+   * Tag the links, form fields and comments once the text is, which links cut
+   * from, fields are named by and comments read after: on the first apply
+   * each one that can be, and on a redo the same ones. Throws, with none
+   * tagged, when a redo cannot.
    */
   private tagAnnotations(doc: EditorDocument): void {
     if (this.annotations === null) {
@@ -226,6 +234,9 @@ export class TagPageContentCommand implements Command {
       ),
       ...taggableFormFields(doc, pageIndex).map(
         ({ annotation }) => new TagFormFieldCommand({ pageIndex, annotation }),
+      ),
+      ...taggableComments(doc, pageIndex).map(
+        ({ annotation }) => new TagCommentCommand({ pageIndex, annotation }),
       ),
     ];
   }
@@ -272,7 +283,8 @@ export function hasUntaggedContent(
     steps.length > 0 ||
     untaggedForms(doc, doc.page(pageIndex)).length > 0 ||
     taggableLinks(doc, pageIndex).length > 0 ||
-    taggableFormFields(doc, pageIndex).length > 0
+    taggableFormFields(doc, pageIndex).length > 0 ||
+    taggableComments(doc, pageIndex).length > 0
   );
 }
 
