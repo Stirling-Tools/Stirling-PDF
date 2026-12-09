@@ -15,7 +15,7 @@ import {
   Text,
 } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer, type ReactVirtualizer } from "@tanstack/react-virtual";
 
 import { formatFileSize } from "@editor/utils/fileUtils";
 import { renderMarkdown } from "@editor/components/viewer/nonpdf/MarkdownRenderer";
@@ -187,90 +187,122 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
           padding: renderedMarkdown !== null ? "1rem" : 0,
         }}
       >
-        {content === null ? (
-          <Center style={{ height: "100%" }}>
-            <Text c="dimmed" size="sm">
-              {t("viewer.nonPdf.loading")}
-            </Text>
-          </Center>
-        ) : renderedMarkdown !== null ? (
-          <Box
-            style={{
-              maxWidth: 800,
-              margin: "0 auto",
-              padding: "20px 28px",
-              background: "#ffffff",
-              // The rendered page is a white sheet in either scheme, so its
-              // copy takes a fixed dark ink rather than inheriting the theme's,
-              // which would be near-white here.
-              color: "var(--c-text-on-light)",
-              borderRadius: 6,
-            }}
-          >
-            {renderedMarkdown}
-          </Box>
-        ) : (
-          <div
-            style={{
-              height: `${rowVirtualizer.getTotalSize()}px`,
-              width: "100%",
-              position: "relative",
-              fontFamily: "monospace",
-              fontSize: "0.8rem",
-              lineHeight: `${LINE_HEIGHT_PX}px`,
-            }}
-          >
-            {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-              const line = lines[virtualRow.index];
-              return (
-                <div
-                  key={virtualRow.key}
-                  data-index={virtualRow.index}
-                  ref={rowVirtualizer.measureElement}
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: "100%",
-                    transform: `translateY(${virtualRow.start}px)`,
-                    display: "flex",
-                    alignItems: "flex-start",
-                    minHeight: `${LINE_HEIGHT_PX}px`,
-                    whiteSpace: "pre-wrap",
-                    wordBreak: "break-word",
-                  }}
-                >
-                  {showLineNumbers && (
-                    <span
-                      style={{
-                        paddingRight: 16,
-                        paddingLeft: 8,
-                        textAlign: "right",
-                        color: "var(--c-text-muted)",
-                        userSelect: "none",
-                        borderRight: "1px solid var(--c-border)",
-                        minWidth: `${String(lines.length).length + 2}ch`,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {virtualRow.index + 1}
-                    </span>
-                  )}
-                  <span
-                    style={{
-                      paddingLeft: showLineNumbers ? 12 : 8,
-                      flex: 1,
-                      color: "var(--c-text)",
-                    }}
-                  >
-                    {line ? highlightMatches(line, deferredQuery) : " "}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <TextViewerContent
+          content={content}
+          renderedMarkdown={renderedMarkdown}
+          lines={lines}
+          showLineNumbers={showLineNumbers}
+          rowVirtualizer={rowVirtualizer}
+          deferredQuery={deferredQuery}
+        />
       </div>
     </Stack>
+  );
+}
+
+function TextViewerContent({
+  content,
+  renderedMarkdown,
+  lines,
+  showLineNumbers,
+  rowVirtualizer,
+  deferredQuery,
+}: {
+  content: string | null;
+  renderedMarkdown: React.ReactNode[] | null;
+  lines: string[];
+  showLineNumbers: boolean;
+  rowVirtualizer: ReactVirtualizer<HTMLDivElement, Element>;
+  deferredQuery: string;
+}) {
+  const { t } = useTranslation();
+  if (content === null) {
+    return (
+      <Center style={{ height: "100%" }}>
+        <Text c="dimmed" size="sm">
+          {t("viewer.nonPdf.loading")}
+        </Text>
+      </Center>
+    );
+  }
+  if (renderedMarkdown !== null) {
+    return (
+      <Box
+        style={{
+          maxWidth: 800,
+          margin: "0 auto",
+          padding: "20px 28px",
+          background: "#ffffff",
+          // The rendered page is a white sheet in either scheme, so its
+          // copy takes a fixed dark ink rather than inheriting the theme's,
+          // which would be near-white here.
+          color: "var(--c-text-on-light)",
+          borderRadius: 6,
+        }}
+      >
+        {renderedMarkdown}
+      </Box>
+    );
+  }
+  return (
+    <div
+      style={{
+        height: `${rowVirtualizer.getTotalSize()}px`,
+        width: "100%",
+        position: "relative",
+        fontFamily: "monospace",
+        fontSize: "0.8rem",
+        lineHeight: `${LINE_HEIGHT_PX}px`,
+      }}
+    >
+      {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+        const line = lines[virtualRow.index];
+        return (
+          <div
+            key={virtualRow.key}
+            data-index={virtualRow.index}
+            ref={rowVirtualizer.measureElement}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              transform: `translateY(${virtualRow.start}px)`,
+              display: "flex",
+              alignItems: "flex-start",
+              minHeight: `${LINE_HEIGHT_PX}px`,
+              whiteSpace: "pre-wrap",
+              wordBreak: "break-word",
+            }}
+          >
+            {showLineNumbers && (
+              <span
+                style={{
+                  paddingRight: 16,
+                  paddingLeft: 8,
+                  textAlign: "right",
+                  color: "var(--c-text-muted)",
+                  userSelect: "none",
+                  borderRight: "1px solid var(--c-border)",
+                  minWidth: `${String(lines.length).length + 2}ch`,
+                  flexShrink: 0,
+                }}
+              >
+                {virtualRow.index + 1}
+              </span>
+            )}
+            <span
+              style={{
+                paddingLeft: showLineNumbers ? 12 : 8,
+                flex: 1,
+                color: "var(--c-text)",
+              }}
+            >
+              {line ? highlightMatches(line, deferredQuery) : " "}
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }

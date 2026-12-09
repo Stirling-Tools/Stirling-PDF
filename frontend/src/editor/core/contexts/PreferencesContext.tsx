@@ -11,7 +11,13 @@ interface PreferencesContextValue {
     value: UserPreferences[K],
   ) => void;
   resetPreferences: () => void;
-  updateServerDefaults: (defaults: Partial<UserPreferences>) => void;
+  /** `enforced` values override the user's own choice until the next call. */
+  updateServerDefaults: (
+    defaults: Partial<UserPreferences>,
+    enforced?: Partial<UserPreferences>,
+  ) => void;
+  /** True when the server sets this preference for every user. */
+  isPreferenceEnforced: (key: keyof UserPreferences) => boolean;
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | undefined>(
@@ -25,10 +31,13 @@ export const PreferencesProvider: React.FC<{
     // Load preferences synchronously on mount with hardcoded defaults
     return preferencesService.getAllPreferences();
   });
+  const [enforced, setEnforced] = useState<Partial<UserPreferences>>({});
 
   const updatePreference = useCallback(
     <K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) => {
       preferencesService.setPreference(key, value);
+      // Stored all the same, so lifting the policy brings the choice back.
+      if (preferencesService.isEnforced(key)) return;
       setPreferences((prev) => ({
         ...prev,
         [key]: value,
@@ -43,12 +52,21 @@ export const PreferencesProvider: React.FC<{
   }, []);
 
   const updateServerDefaults = useCallback(
-    (defaults: Partial<UserPreferences>) => {
-      preferencesService.setServerDefaults(defaults);
-      // Reload preferences to apply server defaults
+    (
+      defaults: Partial<UserPreferences>,
+      nextEnforced: Partial<UserPreferences> = {},
+    ) => {
+      preferencesService.setServerDefaults(defaults, nextEnforced);
+      setEnforced(nextEnforced);
       setPreferences(preferencesService.getAllPreferences());
     },
     [],
+  );
+
+  const isPreferenceEnforced = useCallback(
+    (key: keyof UserPreferences) =>
+      key in enforced && enforced[key] !== undefined,
+    [enforced],
   );
 
   return (
@@ -58,6 +76,7 @@ export const PreferencesProvider: React.FC<{
         updatePreference,
         resetPreferences,
         updateServerDefaults,
+        isPreferenceEnforced,
       }}
     >
       {children}
