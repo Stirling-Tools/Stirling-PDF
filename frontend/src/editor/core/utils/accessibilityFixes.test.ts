@@ -31,6 +31,11 @@ describe("fixTargetFor", () => {
     ["PDF/UA-1", "7.18.5", "1", "link"],
     ["PDF/UA-1", "7.18.5", "2", "link"],
     ["PDF/UA-1", "6.2", "1", "markedTagged"],
+    ["PDF/UA-1", "7.18.4", "1", "formField"],
+    ["PDF/UA-1", "7.18.1", "1", "annotation"],
+    ["PDF/UA-1", "7.18.1", "2", "annotation"],
+    ["PDF/UA-2", "8.10.1", "1", "formField"],
+    ["PDF/UA-2", "8.9.2.3", "1", "annotation"],
     ["PDF/UA-2", "8.2.2", "1", "untagged"],
     ["PDF/UA-2", "8.2.5.28.2", "1", "image"],
   ])("sends %s §%s-%s to %s", (spec, clause, test, target) => {
@@ -38,9 +43,7 @@ describe("fixTargetFor", () => {
   });
 
   it.each([
-    ["form field", "PDF/UA-1", "7.18.4", "1"],
     ["form field description", "PDF/UA-1", "7.18.1", "3"],
-    ["non-link annotation", "PDF/UA-1", "7.18.1", "2"],
     ["title", "PDF/UA-1", "7.1", "9"],
     ["font", "PDF/UA-1", "7.21.4.1", "1"],
     ["tab order", "PDF/UA-1", "7.18.3", "1"],
