@@ -1,6 +1,7 @@
 package stirling.software.proprietary.security.service;
 
 import java.util.Collections;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -9,13 +10,16 @@ import java.util.TreeSet;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.util.StringUtils;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -41,6 +45,43 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
         this.oauth2Properties = oauth2Properties;
         this.userService = userService;
         this.loginAttemptService = loginAttemptService;
+        delegate.setRetrieveUserInfo(this::shouldRetrieveUserInfo);
+    }
+
+    /**
+     * Skips /userinfo when the ID token already holds both the registration's username claim and
+     * the application's {@code useAsUsername} claim. Spring validates the registration claim
+     * against the /userinfo response alone, and AD FS returns only {@code sub} there; the two
+     * claims can differ, as with a Keycloak client keyed on {@code preferred_username}.
+     */
+    boolean shouldRetrieveUserInfo(OidcUserRequest userRequest) {
+        ClientRegistration registration = userRequest.getClientRegistration();
+        ClientRegistration.ProviderDetails.UserInfoEndpoint userInfoEndpoint =
+                registration.getProviderDetails().getUserInfoEndpoint();
+        if (!StringUtils.hasLength(userInfoEndpoint.getUri())
+                || !AuthorizationGrantType.AUTHORIZATION_CODE.equals(
+                        registration.getAuthorizationGrantType())) {
+            return false;
+        }
+        OidcIdToken idToken = userRequest.getIdToken();
+        return !hasClaim(idToken, userInfoEndpoint.getUserNameAttributeName())
+                || !hasClaim(idToken, applicationUsernameClaim());
+    }
+
+    private String applicationUsernameClaim() {
+        String configured = oauth2Properties.getUseAsUsername();
+        if (!StringUtils.hasText(configured)) {
+            return null;
+        }
+        try {
+            return UsernameAttribute.valueOf(configured.toUpperCase(Locale.ROOT)).getName();
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static boolean hasClaim(OidcIdToken idToken, String claim) {
+        return idToken != null && StringUtils.hasText(claim) && idToken.hasClaim(claim);
     }
 
     @Override
