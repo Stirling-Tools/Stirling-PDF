@@ -43,6 +43,12 @@ const canReadClipboard = () =>
 const canWriteImages = () =>
   typeof ClipboardItem !== "undefined" && !!navigator.clipboard?.write;
 
+function selectedTestIdPrefix(selection: SelectionState): string {
+  if (selection.runIds[0]) return "pdf-editor-run-";
+  if (selection.imageIds[0]) return "pdf-editor-image-";
+  return "pdf-editor-shape-";
+}
+
 /** Where the menu key opens the menu: under the first selected object, with a paste point just below it. */
 function keyboardRequest(
   state: EditorViewState,
@@ -50,11 +56,7 @@ function keyboardRequest(
 ): ContextMenuRequest | null {
   const id =
     selection.runIds[0] ?? selection.imageIds[0] ?? selection.shapeIds[0];
-  const prefix = selection.runIds[0]
-    ? "pdf-editor-run-"
-    : selection.imageIds[0]
-      ? "pdf-editor-image-"
-      : "pdf-editor-shape-";
+  const prefix = selectedTestIdPrefix(selection);
   const el = id
     ? document.querySelector(`[data-testid="${CSS.escape(prefix + id)}"]`)
     : null;
