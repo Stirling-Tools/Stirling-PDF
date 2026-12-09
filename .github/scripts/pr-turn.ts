@@ -26,8 +26,11 @@ import {
 export interface TurnPayload {
   issue?: { number: number; user: { login: string }; pull_request?: unknown };
   comment?: { user: { login: string } };
-  workflow_run?: TriggeringRun & { actor: { login: string } };
+  workflow_run?: ResponseRun;
 }
+
+/** The parts of a github-script `context.payload.workflow_run` an author's response reads. */
+export type ResponseRun = TriggeringRun & { actor: { login: string }; created_at: string };
 
 // Reviews come from `reviews`, not the timeline: a reply to a review thread is a review
 // of its own, and the timeline leaves those out.
@@ -184,21 +187,35 @@ export function answeredPull(payload: TurnPayload): number | null {
   return issue?.pull_request && comment?.user.login === issue.user.login ? issue.number : null;
 }
 
-const AUTHOR_QUERY = `
+const RESPONSE_QUERY = `
   query($owner: String!, $repo: String!, $number: Int!) {
     repository(owner: $owner, name: $repo) {
-      pullRequest(number: $number) { author { login } }
+      pullRequest(number: $number) {
+        author { login }
+        timelineItems(last: 100, itemTypes: [LABELED_EVENT]) { nodes { ... on LabeledEvent { createdAt label { name } } } }
+      }
     }
   }
 `;
 
+interface ResponsePage {
+  repository: {
+    pullRequest: { author: Login; timelineItems: { nodes: { createdAt: string; label: { name: string } }[] } } | null;
+  };
+}
+
 // The run's actor raised the pull_request event, and is the one thing about the run a
-// fork cannot set.
-async function answeredByRun(github: GitHubClient, repo: Repo, run: TriggeringRun & { actor: { login: string } }) {
+// fork cannot set. A run can wait hours for approval, so a label added since it was
+// created asks for more than this response gave.
+async function answeredByRun(github: GitHubClient, repo: Repo, run: ResponseRun) {
   const answered: number[] = [];
   for (const number of await pullRequestsAtHead(github, repo, run, ["OPEN"])) {
-    const page = await github.graphql<{ repository: { pullRequest: { author: Login } | null } }>(AUTHOR_QUERY, { ...repo, number });
-    if (isBy(page.repository.pullRequest?.author ?? null, run.actor.login)) answered.push(number);
+    const pr = (await github.graphql<ResponsePage>(RESPONSE_QUERY, { ...repo, number })).repository.pullRequest;
+    if (pr === null || !isBy(pr.author, run.actor.login)) continue;
+    const relabelled = pr.timelineItems.nodes.some(
+      (event) => event.label.name === LABELS.waitingOnAuthor && Date.parse(event.createdAt) > Date.parse(run.created_at),
+    );
+    if (!relabelled) answered.push(number);
   }
   return answered;
 }

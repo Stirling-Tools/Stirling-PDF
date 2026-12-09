@@ -206,6 +206,15 @@ export async function checkPullRequestsAtHead({
     return;
   }
 
+  const status = {
+    ...context.repo,
+    sha: run.head_sha,
+    context: STATUS_CONTEXT,
+    target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+  };
+  // An earlier verdict on this commit must not outlive a check that fails partway.
+  await github.rest.repos.createCommitStatus({ ...status, state: "pending", description: "Checking the size" });
+
   const canPush = pushAccessChecker(github, context.repo);
   let held = false;
   for (const number of numbers) {
@@ -215,11 +224,5 @@ export async function checkPullRequestsAtHead({
     if (verdict.held && !live) core.warning(`Not enforced yet on #${pr.number}: ${verdict.summary}`);
     else core.info(`#${pr.number}: ${verdict.summary}`);
   }
-  await github.rest.repos.createCommitStatus({
-    ...context.repo,
-    sha: run.head_sha,
-    context: STATUS_CONTEXT,
-    target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
-    ...sizeStatus(held, live),
-  });
+  await github.rest.repos.createCommitStatus({ ...status, ...sizeStatus(held, live) });
 }

@@ -100,7 +100,7 @@ jobs:
           OWNER: ${{ steps.repoowner.outputs.lowercase }}
           PRS: ${{ steps.find.outputs.prs }}
 
-      # After the teardown, so the next sweep retries one that failed.
+      # The label goes last, so the next sweep retries anything that failed before it.
       - name: Remove the label and deployment comments
         if: steps.find.outputs.prs != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -111,15 +111,15 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             for (const issue_number of process.env.PRS.split(" ").map(Number)) {
-              await github.rest.issues.removeLabel({ owner, repo, issue_number, name: "pr-deployed" }).catch((error) => {
-                if (error.status !== 404) throw error;
-              });
               const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
               const deploymentComments = comments.filter((comment) => comment.body?.includes("## 🚀 PR Test Deployment") && comment.user?.type === "Bot");
               for (const comment of deploymentComments) {
                 await github.rest.issues.deleteComment({ owner, repo, comment_id: comment.id });
                 console.log(`#${issue_number}: deleted deployment comment ${comment.id}`);
               }
+              await github.rest.issues.removeLabel({ owner, repo, issue_number, name: "pr-deployed" }).catch((error) => {
+                if (error.status !== 404) throw error;
+              });
             }
 
       - name: Cleanup temporary files

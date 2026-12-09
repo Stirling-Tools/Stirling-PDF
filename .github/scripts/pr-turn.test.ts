@@ -15,15 +15,19 @@ const issue = { ...repo, issue_number: 7 };
 interface FakeOptions {
   alreadyRemoved?: boolean;
   pageSize?: number;
+  labelledAt?: string[];
 }
 
-function fakeGitHub(items: TurnItem[] = [], { alreadyRemoved = false, pageSize = 100 }: FakeOptions = {}) {
+function fakeGitHub(items: TurnItem[] = [], { alreadyRemoved = false, pageSize = 100, labelledAt = [] }: FakeOptions = {}) {
   const calls: string[] = [];
   const reads = { pages: 0 };
   const github: GitHubClient = {
     graphql: async <T>(query: string, variables: Record<string, unknown>) => {
       if (query.includes("pullRequests(")) return { repository: { pullRequests: { nodes: [{ number: 7, headRefOid: HEAD }] } } } as T;
-      if (query.includes("{ author { login } }")) return { repository: { pullRequest: { author: { login: AUTHOR } } } } as T;
+      if (query.includes("itemTypes: [LABELED_EVENT]")) {
+        const nodes = labelledAt.map((createdAt) => ({ createdAt, label: { name: LABELS.waitingOnAuthor } }));
+        return { repository: { pullRequest: { author: { login: AUTHOR }, timelineItems: { nodes } } } } as T;
+      }
       reads.pages += 1;
       if (query.includes("reviews(last")) {
         const reviews = { nodes: items.filter((item) => item.__typename === "PullRequestReview") };
@@ -82,7 +86,9 @@ const labelEvent = (typename: "LabeledEvent" | "UnlabeledEvent", ago: number, na
   label: { name },
 });
 
-const runBy = (login: string, head = HEAD): TurnPayload => ({ workflow_run: { head_sha: head, head_branch: "feature", actor: { login } } });
+const runBy = (login: string, head = HEAD): TurnPayload => ({
+  workflow_run: { head_sha: head, head_branch: "feature", actor: { login }, created_at: minutesAgo(30) },
+});
 const commentBy = (login: string, onPullRequest = true): TurnPayload => ({
   issue: { number: 7, user: { login: AUTHOR }, ...(onPullRequest ? { pull_request: {} } : {}) },
   comment: { user: { login } },
@@ -117,7 +123,11 @@ describe("update turn label", () => {
   };
 
   it("removes the label when the author pushes, re-requests review or marks it ready", async () => {
-    assert.deepEqual(await update(runBy(AUTHOR)), REMOVED);
+    assert.deepEqual(await update(runBy(AUTHOR), { labelledAt: [minutesAgo(60)] }), REMOVED);
+  });
+
+  it("keeps a label added after the author's response, while its run waited", async () => {
+    assert.deepEqual(await update(runBy(AUTHOR), { labelledAt: [minutesAgo(60), minutesAgo(10)] }), []);
   });
 
   it("removes the label when the author comments, and does not mind when it is not there", async () => {

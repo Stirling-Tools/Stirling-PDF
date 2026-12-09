@@ -44,7 +44,7 @@ export interface GitHubClient {
     repos: {
       getCollaboratorPermissionLevel(params: Repo & { username: string }): Promise<{ data: { permission: string } }>;
       createCommitStatus(
-        params: Repo & { sha: string; state: "success" | "failure"; context: string; description: string; target_url: string },
+        params: Repo & { sha: string; state: "pending" | "success" | "failure"; context: string; description: string; target_url: string },
       ): Promise<unknown>;
     };
     pulls: {

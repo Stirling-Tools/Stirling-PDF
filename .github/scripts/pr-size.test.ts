@@ -139,7 +139,7 @@ async function check(
   const core = { info: () => {}, warning: (message: string) => warnings.push(message) };
   const context = { repo, serverUrl: "https://github.com", runId: 42, payload: { workflow_run: { head_sha: HEAD, head_branch: "feature" } } };
   await checkPullRequestsAtHead({ github, context, core, live });
-  const states = statuses.map(({ state }) => state);
+  const states = statuses.filter(({ state }) => state !== "pending").map(({ state }) => state);
   return { states, statuses, warnings, calls, pages, comments, lookups };
 }
 
@@ -187,9 +187,11 @@ describe("check PR size", () => {
     assert.deepEqual([states, pages], [["success"], []]);
   });
 
-  it("posts the verdict on the run's commit, linking to the run", async () => {
+  it("marks the run's commit pending, then posts the verdict on it, linking to the run", async () => {
     const { statuses } = await check(pullRequest());
+    const target_url = "https://github.com/o/r/actions/runs/42";
     assert.deepEqual(statuses, [
+      { sha: HEAD, state: "pending", context: STATUS_CONTEXT, description: "Checking the size", target_url },
       {
         sha: HEAD,
         state: "success",

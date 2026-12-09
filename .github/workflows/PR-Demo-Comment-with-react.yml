@@ -181,6 +181,16 @@ jobs:
         with:
           egress-policy: audit
 
+      # Before anything is deployed: PR-Demo-cleanup.yml finds previews by this label alone.
+      - name: Mark the PR as deployed
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PR_NUMBER: ${{ needs.check-comment.outputs.pr_number }}
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            await github.rest.issues.addLabels({ ...context.repo, issue_number: Number(process.env.PR_NUMBER), labels: ["pr-deployed"] });
+
       - name: Checkout PR
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -366,21 +376,6 @@ jobs:
               console.log(`Added rocket reaction with ID: ${reaction.id}`);
             } catch (error) {
               console.error(`Failed to add reaction: ${error.message}`);
-              console.error(error);
-            }
-
-            // add label to PR
-            const prNumber = ${{ needs.check-comment.outputs.pr_number }};
-            try {
-              await github.rest.issues.addLabels({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: prNumber,
-                labels: ['pr-deployed']
-              });
-              console.log(`Added 'pr-deployed' label to PR #${prNumber}`);
-            } catch (error) {
-              console.error(`Failed to add label to PR: ${error.message}`);
               console.error(error);
             }
 
