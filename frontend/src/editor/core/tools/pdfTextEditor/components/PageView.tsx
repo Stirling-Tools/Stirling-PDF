@@ -203,13 +203,18 @@ export const PageView = memo(function PageView({
   // Editing draws annotations under the runs, so text over one stays
   // editable. The review draws them on top, as a viewer does, so a highlight
   // can be picked on the text it covers; the text is still reachable around it.
+  // The selected annotation stays outlined even while annotations are
+  // hidden: review navigation can select one the viewer toggle hides, and
+  // the outline is then the only way to locate it. Its appearance remains
+  // hidden; only the selection outline shows.
   const [outlinedUnderRuns, outlinedOverRuns] = useMemo(() => {
     const outlined = (page.annotations ?? []).filter(
       (annotation) =>
-        showAnnotations && (reviewing || annotation.kind !== "comment"),
+        annotation.id === selectedAnnotationId ||
+        (showAnnotations && (reviewing || annotation.kind !== "comment")),
     );
     return reviewing ? [[], outlined] : [outlined, []];
-  }, [page.annotations, reviewing, showAnnotations]);
+  }, [page.annotations, reviewing, showAnnotations, selectedAnnotationId]);
   const runGrowEdges = useMemo(
     () =>
       widthMode === "grow" ? growEdges(page.runs) : new Map<string, GrowEdge>(),
