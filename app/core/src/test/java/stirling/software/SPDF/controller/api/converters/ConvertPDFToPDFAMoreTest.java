@@ -18,12 +18,23 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream;
+import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
+import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -37,26 +48,24 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.SPDF.model.api.converters.PdfToPdfARequest;
 import stirling.software.SPDF.service.VeraPDFService;
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.PdfaLevelAServiceInterface;
-import stirling.software.common.util.ExceptionUtils;
-import stirling.software.common.util.ProcessExecutor;
-import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 /**
  * Additional coverage for {@link ConvertPDFToPDFA} focusing on the end-to-end conversion flows
- * (handlePdfAConversion / handlePdfXConversion / convertPDDocumentToPDFA) and the Ghostscript
- * command builders. The external ghostscript/qpdf boundary is mocked with mockStatic, so no real
- * binary is ever executed.
+ * (handlePdfAConversion / handlePdfXConversion / convertPDDocumentToPDFA). PDF/X runs through
+ * JPDFium in-process; PDF/A external boundaries are mocked with mockStatic so no real binary runs.
  */
 @DisplayName("ConvertPDFToPDFA additional flow tests")
 @ExtendWith(MockitoExtension.class)
@@ -164,56 +173,109 @@ class ConvertPDFToPDFAMoreTest {
         return new MockMultipartFile("fileInput", "input.pdf", "application/pdf", simplePdfBytes());
     }
 
-    /**
-     * Sets up a single ProcessExecutor mock returned for every Processes value. The command list
-     * decides the result: ghostscript conversion commands write a valid output pdf, version/probe
-     * commands return rc 0, everything else returns rc 0 without side effects.
-     */
-    private ProcessExecutor wireProcessExecutor(MockedStatic<ProcessExecutor> pe, int gsConvertRc)
-            throws Exception {
-        ProcessExecutor executor = Mockito.mock(ProcessExecutor.class);
-        pe.when(() -> ProcessExecutor.getInstance(any(ProcessExecutor.Processes.class)))
-                .thenReturn(executor);
-        pe.when(
-                        () ->
-                                ProcessExecutor.getInstance(
-                                        any(ProcessExecutor.Processes.class), Mockito.anyBoolean()))
-                .thenReturn(executor);
+    private MockMultipartFile customFontPdfFile() throws IOException {
+        try (PDDocument document = new PDDocument();
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            document.addPage(page);
+            PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+            font.getCOSObject().setName(COSName.BASE_FONT, "CustomSans");
+            PDResources resources = new PDResources();
+            resources.put(COSName.getPDFName("F1"), font);
+            page.setResources(resources);
+            try (PDPageContentStream content = new PDPageContentStream(document, page)) {
+                content.beginText();
+                content.setFont(font, 12);
+                content.newLineAtOffset(100, 700);
+                content.showText("custom font");
+                content.endText();
+            }
+            document.save(output);
+            return new MockMultipartFile(
+                    "fileInput", "custom-font.pdf", "application/pdf", output.toByteArray());
+        }
+    }
 
-        ProcessExecutorResult okResult = mock(ProcessExecutorResult.class);
-        lenient().when(okResult.getRc()).thenReturn(0);
+    private MockMultipartFile formWidgetHelveticaPdf() throws IOException {
+        try (PDDocument document = new PDDocument();
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            document.addPage(page);
 
-        ProcessExecutorResult gsResult = mock(ProcessExecutorResult.class);
-        lenient().when(gsResult.getRc()).thenReturn(gsConvertRc);
-        lenient().when(gsResult.getMessages()).thenReturn("gs output");
+            PDAcroForm acroForm = new PDAcroForm(document);
+            PDTextField field = new PDTextField(acroForm);
+            field.setPartialName("name1");
+            acroForm.getFields().add(field);
+            document.getDocumentCatalog().setAcroForm(acroForm);
 
-        lenient()
-                .when(executor.runCommandWithOutputHandling(any(List.class)))
-                .thenAnswer(
-                        invocation -> {
-                            List<String> command = invocation.getArgument(0);
-                            // The real ghostscript conversion command contains -sOutputFile=...
-                            String outFileArg =
-                                    command.stream()
-                                            .filter(a -> a.startsWith("-sOutputFile="))
-                                            .findFirst()
-                                            .orElse(null);
-                            if (outFileArg != null) {
-                                Path out = Path.of(outFileArg.substring("-sOutputFile=".length()));
-                                if (gsConvertRc == 0) {
-                                    Files.write(out, simplePdfBytes());
-                                }
-                                return gsResult;
-                            }
-                            // qpdf normalize/clean writes its (last-arg) output file
-                            if (command.contains("--normalize-content=y")) {
-                                // qpdf produced file is the last argument
-                                Path out = Path.of(command.getLast());
-                                Files.write(out, simplePdfBytes());
-                            }
-                            return okResult;
-                        });
-        return executor;
+            PDAnnotationWidget widget = field.getWidgets().get(0);
+            widget.setRectangle(new PDRectangle(100, 650, 100, 15));
+            PDAppearanceDictionary appearance = new PDAppearanceDictionary();
+            PDAppearanceStream normal = new PDAppearanceStream(document);
+            normal.setBBox(new PDRectangle(100, 15));
+            normal.setResources(new PDResources());
+            appearance.setNormalAppearance(normal);
+            widget.setAppearance(appearance);
+            page.getAnnotations().add(widget);
+
+            try (PDPageContentStream content = new PDPageContentStream(document, normal)) {
+                content.beginText();
+                content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 10);
+                content.newLineAtOffset(2, 3);
+                content.showText("WIDGET VALUE");
+                content.endText();
+            }
+
+            document.save(output);
+            return new MockMultipartFile(
+                    "fileInput", "widget.pdf", "application/pdf", output.toByteArray());
+        }
+    }
+
+    private MockMultipartFile transparentPdfFile() throws IOException {
+        try (PDDocument document = new PDDocument();
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            document.addPage(page);
+            PDExtendedGraphicsState transparent = new PDExtendedGraphicsState();
+            transparent.setNonStrokingAlphaConstant(0.5f);
+            try (PDPageContentStream content = new PDPageContentStream(document, page)) {
+                content.setGraphicsStateParameters(transparent);
+                content.setNonStrokingColor(1f, 0f, 0f);
+                content.addRect(100, 100, 200, 200);
+                content.fill();
+            }
+            document.save(output);
+            return new MockMultipartFile(
+                    "fileInput", "transparent.pdf", "application/pdf", output.toByteArray());
+        }
+    }
+
+    private MockMultipartFile helveticaTextPdf(String text) throws IOException {
+        try (PDDocument document = new PDDocument();
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            document.addPage(page);
+            PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+            try (PDPageContentStream content = new PDPageContentStream(document, page)) {
+                content.beginText();
+                content.setFont(font, 12);
+                content.newLineAtOffset(100, 700);
+                content.showText(text);
+                content.endText();
+                // A long content stream sits outside PDFBox's read buffer, so a save that
+                // truncates the source loses it exactly like a real-world document.
+                for (int i = 0; i < 3000; i++) {
+                    content.beginText();
+                    content.newLineAtOffset(100, 650);
+                    content.showText("padding line " + i);
+                    content.endText();
+                }
+            }
+            document.save(output);
+            return new MockMultipartFile(
+                    "fileInput", "helvetica.pdf", "application/pdf", output.toByteArray());
+        }
     }
 
     private TempFile managedTempFile() throws IOException {
@@ -225,41 +287,122 @@ class ConvertPDFToPDFAMoreTest {
     }
 
     @Nested
-    @DisplayName("isGhostscriptAvailable")
-    class GhostscriptAvailability {
-
-        @Test
-        @DisplayName("true when gs --version returns rc 0")
-        void availableWhenRcZero() throws Exception {
-            try (MockedStatic<ProcessExecutor> pe = Mockito.mockStatic(ProcessExecutor.class)) {
-                wireProcessExecutor(pe, 0);
-                boolean available = invokeInstance(newController(), "isGhostscriptAvailable");
-                assertThat(available).isTrue();
-            }
-        }
-
-        @Test
-        @DisplayName("false when probe throws")
-        void unavailableWhenThrows() throws Exception {
-            try (MockedStatic<ProcessExecutor> pe = Mockito.mockStatic(ProcessExecutor.class)) {
-                ProcessExecutor executor = Mockito.mock(ProcessExecutor.class);
-                pe.when(() -> ProcessExecutor.getInstance(any(ProcessExecutor.Processes.class)))
-                        .thenReturn(executor);
-                when(executor.runCommandWithOutputHandling(any(List.class)))
-                        .thenThrow(new IOException("gs missing"));
-
-                boolean available = invokeInstance(newController(), "isGhostscriptAvailable");
-                assertThat(available).isFalse();
-            }
-        }
-    }
-
-    @Nested
     @DisplayName("handlePdfXConversion via pdfToPdfA endpoint")
     class PdfXConversion {
 
         @Test
-        @DisplayName("Ghostscript success path returns the produced PDF/X file")
+        @DisplayName("all PDF/X profiles convert and return a PDF")
+        void pdfXAllProfiles() throws Exception {
+            for (String token : List.of("pdfx-1a", "pdfx-3", "pdfx-4", "pdfx-6")) {
+                float version =
+                        switch (token) {
+                            case "pdfx-1a", "pdfx-3" -> 1.3f;
+                            case "pdfx-4" -> 1.6f;
+                            case "pdfx-6" -> 2.0f;
+                            default -> throw new IllegalStateException(token);
+                        };
+                TempFile managed = managedTempFile();
+                when(tempFileManager.createManagedTempFile(anyString())).thenReturn(managed);
+
+                PdfToPdfARequest request = new PdfToPdfARequest();
+                request.setFileInput(pdfFile());
+                request.setOutputFormat(token);
+
+                ResponseEntity<Resource> expected = streamingOk("ok".getBytes());
+                try (MockedStatic<WebResponseUtils> wr =
+                        Mockito.mockStatic(WebResponseUtils.class)) {
+                    wr.when(
+                                    () ->
+                                            WebResponseUtils.pdfFileToWebResponse(
+                                                    any(TempFile.class), anyString()))
+                            .thenReturn(expected);
+                    ResponseEntity<Resource> response = newController().pdfToPdfA(request);
+                    assertThat(response).as(token).isSameAs(expected);
+                    try (PDDocument output = Loader.loadPDF(managed.getFile())) {
+                        assertThat(output.getVersion()).as(token).isEqualTo(version);
+                        assertThat(
+                                        output.getPage(0)
+                                                .getCOSObject()
+                                                .getDictionaryObject(COSName.TRIM_BOX))
+                                .as(token)
+                                .isNotNull();
+                        assertThat(output.getDocumentInformation().getTitle())
+                                .as(token)
+                                .isNotBlank();
+                    }
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("PDF/X-1a embeds a non-embedded Standard 14 font")
+        void pdfX1aEmbedsStandardFont() throws Exception {
+            TempFile managed = managedTempFile();
+            when(tempFileManager.createManagedTempFile(anyString())).thenReturn(managed);
+
+            PdfToPdfARequest request = new PdfToPdfARequest();
+            request.setFileInput(pdfFile());
+            request.setOutputFormat("pdfx-1a");
+
+            ResponseEntity<Resource> expected = streamingOk("ok".getBytes());
+            try (MockedStatic<WebResponseUtils> wr = Mockito.mockStatic(WebResponseUtils.class)) {
+                wr.when(
+                                () ->
+                                        WebResponseUtils.pdfFileToWebResponse(
+                                                any(TempFile.class), anyString()))
+                        .thenReturn(expected);
+
+                ResponseEntity<Resource> response = newController().pdfToPdfA(request);
+
+                assertThat(response).isSameAs(expected);
+                try (PDDocument output = Loader.loadPDF(managed.getFile())) {
+                    PDResources resources = output.getPage(0).getResources();
+                    assertThat(resources.getFontNames()).isNotEmpty();
+                    for (var name : resources.getFontNames()) {
+                        PDFont font = resources.getFont(name);
+                        assertThat(font.isEmbedded()).as("font %s", font.getName()).isTrue();
+                    }
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("PDF/X strict mode rejects a font JPDFium cannot resolve")
+        void pdfXStrictRejectsUnresolvedFont() throws Exception {
+            TempFile managed = managedTempFile();
+            when(tempFileManager.createManagedTempFile(anyString())).thenReturn(managed);
+
+            PdfToPdfARequest request = new PdfToPdfARequest();
+            request.setFileInput(customFontPdfFile());
+            request.setOutputFormat("pdfx-1a");
+            request.setStrict(true);
+
+            assertThatThrownBy(() -> newController().pdfToPdfA(request))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .hasMessageContaining("embedded fonts")
+                    .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+                    .isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+
+        @Test
+        @DisplayName("PDF/X-1a rejects transparent pages instead of flattening them")
+        void pdfX1aRejectsTransparentPages() throws Exception {
+            TempFile managed = managedTempFile();
+            when(tempFileManager.createManagedTempFile(anyString())).thenReturn(managed);
+
+            PdfToPdfARequest request = new PdfToPdfARequest();
+            request.setFileInput(transparentPdfFile());
+            request.setOutputFormat("pdfx-1a");
+
+            assertThatThrownBy(() -> newController().pdfToPdfA(request))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .hasMessageContaining("transparency")
+                    .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+                    .isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+
+        @Test
+        @DisplayName("JPDFium success path returns the produced PDF/X file")
         void pdfXSuccess() throws Exception {
             TempFile managed = managedTempFile();
             when(tempFileManager.createManagedTempFile(anyString())).thenReturn(managed);
@@ -270,10 +413,7 @@ class ConvertPDFToPDFAMoreTest {
 
             ResponseEntity<Resource> expected = streamingOk("ok".getBytes());
 
-            try (MockedStatic<ProcessExecutor> pe = Mockito.mockStatic(ProcessExecutor.class);
-                    MockedStatic<WebResponseUtils> wr =
-                            Mockito.mockStatic(WebResponseUtils.class)) {
-                wireProcessExecutor(pe, 0);
+            try (MockedStatic<WebResponseUtils> wr = Mockito.mockStatic(WebResponseUtils.class)) {
                 wr.when(
                                 () ->
                                         WebResponseUtils.pdfFileToWebResponse(
@@ -283,6 +423,12 @@ class ConvertPDFToPDFAMoreTest {
                 ResponseEntity<Resource> response = newController().pdfToPdfA(request);
 
                 assertThat(response).isSameAs(expected);
+                assertThat(managed.getFile()).exists();
+                assertThat(managed.getFile().length()).isGreaterThan(0);
+                try (PDDocument output = Loader.loadPDF(managed.getFile())) {
+                    assertThat(output.getDocumentCatalog().getOutputIntents()).isNotEmpty();
+                    assertThat(output.getVersion()).isEqualTo(1.6f);
+                }
                 wr.verify(
                         () ->
                                 WebResponseUtils.pdfFileToWebResponse(
@@ -291,98 +437,31 @@ class ConvertPDFToPDFAMoreTest {
         }
 
         @Test
-        @DisplayName(
-                "PDF/X with Ghostscript unavailable says the tool is missing, not that conversion failed")
-        void pdfXNoGhostscript() throws Exception {
+        @DisplayName("PDF/X keeps page content when substituting a non-embedded font")
+        void pdfxKeepsContentWhenSubstitutingFont() throws Exception {
+            TempFile input = managedTempFile();
+            TempFile output = managedTempFile();
+            when(tempFileManager.createManagedTempFile(anyString())).thenReturn(input, output);
+
             PdfToPdfARequest request = new PdfToPdfARequest();
-            request.setFileInput(pdfFile());
-            request.setOutputFormat("pdfx");
+            request.setFileInput(helveticaTextPdf("SURVIVES SUBSTITUTION"));
+            request.setOutputFormat("pdfx-4");
 
-            try (MockedStatic<ProcessExecutor> pe = Mockito.mockStatic(ProcessExecutor.class)) {
-                // gs --version returns non-zero -> not available
-                wireProcessExecutor(pe, 0);
-                ProcessExecutor executor =
-                        ProcessExecutor.getInstance(ProcessExecutor.Processes.GHOSTSCRIPT);
-                ProcessExecutorResult notAvail = mock(ProcessExecutorResult.class);
-                when(notAvail.getRc()).thenReturn(127);
-                when(executor.runCommandWithOutputHandling(any(List.class))).thenReturn(notAvail);
+            ResponseEntity<Resource> expected = streamingOk("ok".getBytes());
+            try (MockedStatic<WebResponseUtils> wr = Mockito.mockStatic(WebResponseUtils.class)) {
+                wr.when(
+                                () ->
+                                        WebResponseUtils.pdfFileToWebResponse(
+                                                any(TempFile.class), anyString()))
+                        .thenReturn(expected);
 
-                assertThatThrownBy(() -> newController().pdfToPdfA(request))
-                        .isInstanceOf(ExceptionUtils.ToolRequiredException.class);
+                assertThat(newController().pdfToPdfA(request)).isSameAs(expected);
             }
-        }
-    }
 
-    @Nested
-    @DisplayName("Ghostscript command builders")
-    class CommandBuilders {
-
-        @Test
-        @DisplayName("buildGhostscriptCommandX wires PDF/X version and image tuning")
-        void buildsPdfXCommand() throws Exception {
-            List<String> command = pdfXCommand();
-
-            assertThat(command).contains("-dPDFX=2008", "-sDEVICE=pdfwrite");
-            assertThat(command).anyMatch(a -> a.startsWith("-dColorImageResolution="));
-        }
-
-        @Test
-        @DisplayName("buildGhostscriptCommandX keeps each page's own rotation")
-        void pdfXCommandKeepsPageRotation() throws Exception {
-            assertThat(pdfXCommand()).contains("-dAutoRotatePages=/None");
-        }
-
-        private List<String> pdfXCommand() throws Exception {
-            Path workingDir = Files.createDirectories(tempDir.resolve("gsx"));
-            Path input = Files.write(workingDir.resolve("in.pdf"), simplePdfBytes());
-            Path output = workingDir.resolve("out.pdf");
-            Path rgb = Files.write(workingDir.resolve("rgb.icc"), new byte[] {1});
-            Path gray = Files.write(workingDir.resolve("gray.icc"), new byte[] {1});
-
-            Object colorProfiles = newColorProfiles(rgb, gray);
-            Object profile = resolvePdfXProfile("pdfx");
-
-            Method m =
-                    ConvertPDFToPDFA.class.getDeclaredMethod(
-                            "buildGhostscriptCommandX",
-                            Path.class,
-                            Path.class,
-                            colorProfiles.getClass(),
-                            Path.class,
-                            profile.getClass());
-            m.setAccessible(true);
-            @SuppressWarnings("unchecked")
-            List<String> command =
-                    (List<String>)
-                            m.invoke(null, input, output, colorProfiles, workingDir, profile);
-            return command;
-        }
-
-        @Test
-        @DisplayName("prepareColorProfiles copies the sRGB icc and writes a gray profile")
-        void preparesColorProfiles() throws Exception {
-            Path workingDir = Files.createDirectories(tempDir.resolve("colors"));
-            Object colorProfiles =
-                    invokeInstance(newController(), "prepareColorProfiles", workingDir);
-            assertThat(colorProfiles).isNotNull();
-
-            Method rgbAccessor = colorProfiles.getClass().getDeclaredMethod("rgb");
-            rgbAccessor.setAccessible(true);
-            Path rgb = (Path) rgbAccessor.invoke(colorProfiles);
-            assertThat(rgb).exists();
-            assertThat(Files.size(rgb)).isGreaterThan(0L);
-        }
-
-        private Object newColorProfiles(Path rgb, Path gray) throws Exception {
-            Class<?> recordClass = null;
-            for (Class<?> inner : ConvertPDFToPDFA.class.getDeclaredClasses()) {
-                if (inner.getSimpleName().equals("ColorProfiles")) {
-                    recordClass = inner;
-                }
+            try (PDDocument converted = Loader.loadPDF(output.getFile())) {
+                assertThat(new PDFTextStripper().getText(converted))
+                        .contains("SURVIVES SUBSTITUTION");
             }
-            var ctor = recordClass.getDeclaredConstructor(Path.class, Path.class);
-            ctor.setAccessible(true);
-            return ctor.newInstance(rgb, gray);
         }
     }
 }
