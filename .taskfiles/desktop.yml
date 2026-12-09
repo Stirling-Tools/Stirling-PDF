@@ -202,8 +202,11 @@ tasks:
       # `ForEach-Object { .IsReadOnly = }`, which fails on every file.
       - cmd: powershell -NoProfile -Command 'Get-ChildItem -Recurse -File runtime/jre | ForEach-Object { $_.IsReadOnly = $false }'
         platforms: [windows]
+    # Also rebuild a cached runtime that predates jdk.management being added to
+    # JLINK_MODULES; without it ResourceMonitor falls back to load average.
     status:
       - test -f runtime/jre/release
+      - grep -Eq '^MODULES=.*[" ]jdk\.management[" ]' runtime/jre/release
 
   jlink:clean:
     desc: "Remove JLink runtime and bundled JARs"

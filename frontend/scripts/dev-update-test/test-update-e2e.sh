@@ -122,7 +122,8 @@ if [ "$SKIP_BUILD" = false ] || ! ls $JAR_GLOB >/dev/null 2>&1 || [ ! -f "$JRE_J
   cp "$BUILT_JAR" "$TAURI_DIR/libs/"
   echo "  JAR: $(basename "$BUILT_JAR") ($(du -h "$BUILT_JAR" | cut -f1))"
 
-  if [ ! -f "$JRE_JAVA" ]; then
+  # Rebuild a cached JRE that was linked without jdk.management.
+  if [ ! -f "$JRE_JAVA" ] || ! grep -Eq '^MODULES=.*[" ]jdk\.management[" ]' "$TAURI_DIR/runtime/jre/release" 2>/dev/null; then
     echo ""
     echo "=== Building JRE with jlink ==="
     rm -rf "$TAURI_DIR/runtime/jre"
