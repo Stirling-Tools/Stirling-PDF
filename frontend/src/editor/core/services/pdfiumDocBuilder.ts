@@ -459,6 +459,7 @@ export class PdfiumDocument {
   readonly _docPtr: number;
   readonly rightToLeft: boolean;
   private _pages: PdfiumPage[] = [];
+  private _closed = false;
   private readonly faces = new Map<EmbeddableFace, FaceUse>();
 
   private constructor(
@@ -563,11 +564,27 @@ export class PdfiumDocument {
       for (const page of this._pages) page._generateContent(fonts);
       return new Uint8Array(await saveRawDocument(this._docPtr));
     } finally {
-      for (const page of this._pages) page._close();
+      this._closePages();
       for (const font of fonts.values()) m.FPDFFont_Close(font);
-      m.FPDF_CloseDocument(this._docPtr);
+      this.close();
       for (const ptr of buffers) m.pdfium.wasmExports.free(ptr);
     }
+  }
+
+  /**
+   * Frees the native document and its pages without saving. Call it when building fails, since
+   * only save() frees them otherwise. Safe to call more than once, and after save().
+   */
+  close(): void {
+    if (this._closed) return;
+    this._closed = true;
+    this._closePages();
+    this._m.FPDF_CloseDocument(this._docPtr);
+  }
+
+  private _closePages(): void {
+    for (const page of this._pages) page._close();
+    this._pages = [];
   }
 
   /**

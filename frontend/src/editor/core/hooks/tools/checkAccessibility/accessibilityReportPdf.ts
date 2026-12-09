@@ -665,46 +665,53 @@ export async function createAccessibilityReportPdf(
     language,
     rightToLeft: isRightToLeftLanguage(language),
   });
-  const writer = new ReportWriter(doc, {
-    layout: LAYOUT,
-    regular: fonts.regular,
-    bold: fonts.bold,
-    language,
-    footerText: t("checkAccessibility.pdf.footer", "Checked with Stirling PDF"),
-    pageLabel: (n) => t("checkAccessibility.pdf.page", "Page {{n}}", { n }),
-  });
+  try {
+    const writer = new ReportWriter(doc, {
+      layout: LAYOUT,
+      regular: fonts.regular,
+      bold: fonts.bold,
+      language,
+      footerText: t(
+        "checkAccessibility.pdf.footer",
+        "Checked with Stirling PDF",
+      ),
+      pageLabel: (n) => t("checkAccessibility.pdf.page", "Page {{n}}", { n }),
+    });
 
-  writer.startSection(
-    t("checkAccessibility.pdf.continued", "{{name}} (continued)", {
-      name: entry.fileName,
-    }),
-  );
-  const report = entry.report;
-  drawHeader(
-    writer,
-    t,
-    entry.fileName,
-    report
-      ? t(
-          "checkAccessibility.score.subtitle",
-          "{{profile}} - {{count}} pages",
-          { profile: report.profile, count: report.summary.pages },
-        )
-      : null,
-  );
-  if (report) {
-    const assessment = assessAccessibilityReport(report);
-    drawResult(writer, t, report, assessment);
-    drawBreakdown(writer, t, report, assessment);
-    drawManualChecks(writer, t, report, manualTicked);
-  } else {
-    drawFailedEntry(writer, t, entry);
+    writer.startSection(
+      t("checkAccessibility.pdf.continued", "{{name}} (continued)", {
+        name: entry.fileName,
+      }),
+    );
+    const report = entry.report;
+    drawHeader(
+      writer,
+      t,
+      entry.fileName,
+      report
+        ? t(
+            "checkAccessibility.score.subtitle",
+            "{{profile}} - {{count}} pages",
+            { profile: report.profile, count: report.summary.pages },
+          )
+        : null,
+    );
+    if (report) {
+      const assessment = assessAccessibilityReport(report);
+      drawResult(writer, t, report, assessment);
+      drawBreakdown(writer, t, report, assessment);
+      drawManualChecks(writer, t, report, manualTicked);
+    } else {
+      drawFailedEntry(writer, t, entry);
+    }
+
+    const bytes = await doc.save();
+    return new File(
+      [bytes.slice().buffer],
+      accessibilityReportPdfName(entry.fileName),
+      { type: "application/pdf" },
+    );
+  } finally {
+    doc.close();
   }
-
-  const bytes = await doc.save();
-  return new File(
-    [bytes.slice().buffer],
-    accessibilityReportPdfName(entry.fileName),
-    { type: "application/pdf" },
-  );
 }

@@ -2,6 +2,7 @@ import {
   PdfiumDocument,
   PdfiumFont,
   PdfiumImage,
+  PdfiumPage,
 } from "@editor/services/pdfiumDocBuilder";
 import type { TFunction } from "i18next";
 import { colorPalette } from "@editor/services/reportPdf/reportPalette";
@@ -19,6 +20,8 @@ interface StartPageParams {
   isContinuation: boolean;
   t: TFunction<"translation">;
 }
+
+const CONTINUATION_HEADING_HEIGHT = 36;
 
 export const startReportPage = ({
   doc,
@@ -44,7 +47,7 @@ export const startReportPage = ({
       font: fontBold,
       color: colorPalette.textMuted,
     });
-    cursorY -= 36;
+    cursorY -= CONTINUATION_HEADING_HEIGHT;
   }
 
   const pageLabel = `${t("validateSignature.report.page", "Page")} ${doc.getPageCount()}`;
@@ -69,6 +72,46 @@ export const startReportPage = ({
 
   return { page, cursorY };
 };
+
+/**
+ * One file's pages in the signature report. A block asks for its height with `ensureSpace` before
+ * drawing at `cursorY`, and moves to a continuation page if it would reach below `bottomY`.
+ */
+export class ReportPager {
+  page: PdfiumPage;
+  cursorY: number;
+  readonly bottomY: number;
+  private readonly params: Omit<StartPageParams, "isContinuation">;
+
+  constructor(
+    params: Omit<StartPageParams, "isContinuation">,
+    bottomY: number,
+  ) {
+    this.params = params;
+    this.bottomY = bottomY;
+    ({ page: this.page, cursorY: this.cursorY } = startReportPage({
+      ...params,
+      isContinuation: false,
+    }));
+  }
+
+  /** Height of the tallest block a continuation page holds; a taller one must be cut to fit. */
+  get maxBlockHeight(): number {
+    const { pageHeight, marginY } = this.params;
+    return pageHeight - marginY - CONTINUATION_HEADING_HEIGHT - this.bottomY;
+  }
+
+  newPage(): void {
+    ({ page: this.page, cursorY: this.cursorY } = startReportPage({
+      ...this.params,
+      isContinuation: true,
+    }));
+  }
+
+  ensureSpace(height: number): void {
+    if (this.cursorY - height < this.bottomY) this.newPage();
+  }
+}
 
 export const createThumbnailLoader = (doc: PdfiumDocument) => {
   const cache = new Map<string, { image: PdfiumImage } | null>();
