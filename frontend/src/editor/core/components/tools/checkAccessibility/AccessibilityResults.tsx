@@ -24,6 +24,10 @@ import {
   useCheckedFileClaim,
   type CheckedFileClaim,
 } from "@editor/hooks/tools/checkAccessibility/useConformanceClaimControl";
+import {
+  TabOrderContext,
+  type CheckedFileTabOrder,
+} from "@editor/hooks/tools/checkAccessibility/useTabOrderControl";
 import type { CheckAccessibilityOperationHook } from "@editor/hooks/tools/checkAccessibility/useCheckAccessibilityOperation";
 import { createAccessibilityReportPdf } from "@editor/hooks/tools/checkAccessibility/accessibilityReportPdf";
 import { assessAccessibilityReport } from "@editor/utils/accessibilityAssessment";
@@ -186,6 +190,17 @@ export function AccessibilityResults({
             openInReview("markedTagged", undefined, false, marked),
         }
       : null;
+  const tabOrder: CheckedFileTabOrder | null =
+    reviewAvailable && selected.report
+      ? {
+          fileId: selected.fileId,
+          followsStructure: !selected.report.issues.some(
+            (issue) => fixTargetFor(issue) === "tabOrder",
+          ),
+          editable: !selected.report.summary.encrypted,
+          request: () => openInReview("tabOrder"),
+        }
+      : null;
   const reportFixes = (report: AccessibilityReport) => {
     const part = profilePart(report.profile);
     return {
@@ -229,6 +244,7 @@ export function AccessibilityResults({
       fix={reviewAvailable ? fixInDocument : null}
       untaggedLeft={untaggedLeft}
       markedTagged={markedTagged}
+      tabOrder={tabOrder}
       claim={reviewAvailable ? claim : null}
     >
       <div className="a11y-results" data-testid="a11y-results">
@@ -343,12 +359,14 @@ function ReportFixProviders({
   fix,
   untaggedLeft,
   markedTagged,
+  tabOrder,
   claim,
   children,
 }: {
   fix: AccessibilityFixFn | null;
   untaggedLeft: boolean;
   markedTagged: CheckedFileMarkedTagged | null;
+  tabOrder: CheckedFileTabOrder | null;
   claim: CheckedFileClaim | null;
   children: ReactNode;
 }) {
@@ -356,9 +374,11 @@ function ReportFixProviders({
     <AccessibilityFixContext.Provider value={fix}>
       <UntaggedContentContext.Provider value={untaggedLeft}>
         <MarkedTaggedContext.Provider value={markedTagged}>
-          <ConformanceClaimContext.Provider value={claim}>
-            {children}
-          </ConformanceClaimContext.Provider>
+          <TabOrderContext.Provider value={tabOrder}>
+            <ConformanceClaimContext.Provider value={claim}>
+              {children}
+            </ConformanceClaimContext.Provider>
+          </TabOrderContext.Provider>
         </MarkedTaggedContext.Provider>
       </UntaggedContentContext.Provider>
     </AccessibilityFixContext.Provider>

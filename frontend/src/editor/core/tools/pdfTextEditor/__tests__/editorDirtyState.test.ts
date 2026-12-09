@@ -25,6 +25,7 @@ function makeDoc(): EditorDocument {
     markedTagged: () => false,
     documentTitle: () => null,
     documentTitleComplete: () => false,
+    tabOrderFollowsStructure: () => false,
     languagesInUse: () => [],
     onArtifactKinds: () => () => {},
     dispose: () => {},

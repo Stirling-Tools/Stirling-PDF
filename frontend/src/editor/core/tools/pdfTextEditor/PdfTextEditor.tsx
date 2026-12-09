@@ -52,6 +52,7 @@ import { ReopenLostDocumentButton } from "@editor/tools/pdfTextEditor/components
 import { useReviewMarkedTaggedBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewMarkedTaggedBridge";
 import { useReviewLanguageBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewLanguageBridge";
 import { useReviewDocumentTitleBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewDocumentTitleBridge";
+import { useReviewTabOrderBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewTabOrderBridge";
 import { ReviewErrorPortal } from "@editor/tools/pdfTextEditor/components/review/ReviewErrorPortal";
 import { EditorPanelActions } from "@editor/tools/pdfTextEditor/components/EditorPanelActions";
 import { ToolPanelFooter } from "@editor/components/tools/ToolPanelFooter";
@@ -420,6 +421,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   useReviewConformanceClaimBridge(store, state, sourceFileId, reviewing);
   useReviewMarkedTaggedBridge(store, state, sourceFileId, reviewing);
   useReviewDocumentTitleBridge(store, state, sourceFileId, reviewing);
+  useReviewTabOrderBridge(store, state, sourceFileId, reviewing);
 
   useRegisterViewerPageTool(
     useMemo(

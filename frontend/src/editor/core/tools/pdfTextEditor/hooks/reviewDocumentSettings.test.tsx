@@ -202,4 +202,33 @@ describe("report settings applied in the review", () => {
     clearEditorSession(session);
     store.dispose();
   });
+
+  it("sets structure tab order as an unsaved edit", async () => {
+    const store = await openStore();
+    const session = fakeSession();
+    setEditorSession(session);
+    const startAt: ReviewModeState["startAt"] = {
+      fileId: FILE_ID,
+      pageIndex: 0,
+      target: "tabOrder",
+    };
+
+    const { unmount } = renderHook(() =>
+      useReviewStart({
+        store,
+        startAt,
+        sourceFileId: FILE_ID,
+        setActiveFileId: vi.fn(),
+      }),
+    );
+
+    expect(store.document?.tabOrderFollowsStructure()).toBe(true);
+    expect(store.getState().dirty).toBe(true);
+    expect(session.save).not.toHaveBeenCalled();
+    act(() => store.undo());
+    expect(store.document?.tabOrderFollowsStructure()).toBe(false);
+    unmount();
+    clearEditorSession(session);
+    store.dispose();
+  });
 });

@@ -26,7 +26,9 @@ export type AccessibilityFixTarget =
    */
   | "annotation"
   /** Flags the document as tagged, an edit that waits for Save like a tag; nothing to go to. */
-  | "markedTagged";
+  | "markedTagged"
+  /** Has every page tab in structure order, an edit that waits for Save like a tag; nothing to go to. */
+  | "tabOrder";
 
 export const PAGE_SCOPED_TARGETS: ReadonlySet<AccessibilityFixTarget> = new Set(
   ["untagged", "image", "heading", "link", "formField", "annotation"],
@@ -46,6 +48,7 @@ const FIX_TARGETS: Record<string, AccessibilityFixTarget> = {
   annotationNotTagged: "annotation",
   annotationNoDescription: "annotation",
   notMarkedTagged: "markedTagged",
+  tabOrder: "tabOrder",
 };
 
 export function hasUntaggedContent(

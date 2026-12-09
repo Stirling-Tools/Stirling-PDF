@@ -60,6 +60,7 @@ function makeDoc(encrypted = false): EditorDocument {
     markedTagged: () => false,
     documentTitle: () => null,
     documentTitleComplete: () => false,
+    tabOrderFollowsStructure: () => false,
     languagesInUse: () => [],
     onArtifactKinds: () => () => {},
     dispose: vi.fn(),

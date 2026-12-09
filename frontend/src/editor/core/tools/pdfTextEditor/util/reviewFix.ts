@@ -74,6 +74,7 @@ async function select(
       return selectLinkToFix(store, pageIndex);
     }
     case "markedTagged":
+    case "tabOrder":
       // Applied directly by useReviewStart: there is no control to go to.
       return null;
   }

@@ -35,6 +35,7 @@ async function makeStore() {
     markedTagged: () => false,
     documentTitle: () => null,
     documentTitleComplete: () => false,
+    tabOrderFollowsStructure: () => false,
     languagesInUse: () => [],
     onArtifactKinds: () => () => {},
     module: {},

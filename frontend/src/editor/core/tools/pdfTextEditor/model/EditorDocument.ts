@@ -63,6 +63,10 @@ import {
   type FileTitleSettings,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/documentTitle";
 import {
+  readTabOrder,
+  type FileTabOrder,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/structureTabOrder";
+import {
   fileStructureOf,
   type FileStructure,
 } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
@@ -209,6 +213,10 @@ export class EditorDocument {
   private readonly fileTitleSettings: FileTitleSettings | null;
   /** The session's title, written with /DisplayDocTitle; undefined when unchanged. */
   private titleEdit: string | undefined;
+  /** The file's page tab order; null when the file was not read. */
+  private readonly fileTabOrder: FileTabOrder | null;
+  /** The save must set /Tabs /S on every page. */
+  private tabOrderEdit = false;
   private readonly ownedFonts: Map<string, FontRef>;
   private readonly _embeddedFontFiles: Uint8Array[] = [];
   private _disposed: boolean;
@@ -244,10 +252,12 @@ export class EditorDocument {
     formHazards: Map<number, FormNode[]> | null,
     fileClaim: FileConformanceClaim | null,
     fileTitleSettings: FileTitleSettings | null,
+    fileTabOrder: FileTabOrder | null,
   ) {
     this.module = module;
     this.fileClaim = fileClaim;
     this.fileTitleSettings = fileTitleSettings;
+    this.fileTabOrder = fileTabOrder;
     this.fileInfoTitle = readInfoTitle(module, docPtr);
     this.formHazards = formHazards;
     this.docPtr = docPtr;
@@ -296,6 +306,7 @@ export class EditorDocument {
     const titleSettings = raw
       ? await readTitleSettings(raw).catch(() => null)
       : null;
+    const tabOrder = raw ? safely(() => readTabOrder(raw)) : null;
     return new EditorDocument(
       module,
       docPtr,
@@ -304,6 +315,7 @@ export class EditorDocument {
       formHazards,
       fileClaim,
       titleSettings,
+      tabOrder,
     );
   }
 
@@ -1641,6 +1653,32 @@ export class EditorDocument {
     return this.titleEdit;
   }
 
+  /** True when every page of the saved file will tab through its annotations in structure order (/Tabs /S). */
+  tabOrderFollowsStructure(): boolean {
+    return this.tabOrderEdit || (this.fileTabOrder?.followsStructure ?? false);
+  }
+
+  /** False when the save cannot write /Tabs: the file was too large to keep, is encrypted, or its pages cannot be read. */
+  canSetStructureTabOrder(): boolean {
+    return this.fileTabOrder?.writable ?? false;
+  }
+
+  /**
+   * Have the save set /Tabs /S on every page, or with false leave each page's
+   * own. Throws when canSetStructureTabOrder() is false.
+   */
+  setStructureTabOrder(on: boolean): void {
+    if (!this.canSetStructureTabOrder()) {
+      throw new Error("this file's tab order can't be changed");
+    }
+    this.tabOrderEdit = on && !this.fileTabOrder?.followsStructure;
+  }
+
+  /** True when the save must set /Tabs /S on every page. */
+  structureTabOrderChanged(): boolean {
+    return this.tabOrderEdit;
+  }
+
   private fileHasTitle(title: string): boolean {
     const settings = this.fileTitleSettings;
     return (
@@ -1948,6 +1986,7 @@ export class EditorDocument {
       EMPTY,
       null,
       new Map(),
+      null,
       null,
       null,
     );

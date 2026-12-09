@@ -21,6 +21,10 @@ import {
   applyDocumentTitle,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/documentTitle";
 import {
+  TabOrderError,
+  applyStructureTabOrder,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/structureTabOrder";
+import {
   defineMissingGraphicsStates,
   type ObjectOpacity,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/defineMissingGraphicsStates";
@@ -65,7 +69,8 @@ export async function exportToBlob(doc: EditorDocument): Promise<Blob> {
       documentLanguage === undefined &&
       conformanceClaim === undefined &&
       documentTitle === undefined &&
-      !doc.markedTaggedChanged()
+      !doc.markedTaggedChanged() &&
+      !doc.structureTabOrderChanged()
     ) {
       return pdfBlob(doc.openedBytes);
     }
@@ -122,6 +127,14 @@ export async function exportToBlob(doc: EditorDocument): Promise<Blob> {
       bytes = await applyDocumentTitle(bytes, documentTitle);
     } catch (err) {
       if (!(err instanceof DocumentTitleError)) throw err;
+      throw accessibilitySaveFailed(err);
+    }
+  }
+  if (doc.structureTabOrderChanged()) {
+    try {
+      bytes = await applyStructureTabOrder(bytes);
+    } catch (err) {
+      if (!(err instanceof TabOrderError)) throw err;
       throw accessibilitySaveFailed(err);
     }
   }
