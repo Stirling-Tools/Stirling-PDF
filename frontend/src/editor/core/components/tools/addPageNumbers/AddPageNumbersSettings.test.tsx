@@ -1,33 +1,39 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
-import AddPageNumbersAppearanceSettings from "@editor/components/tools/addPageNumbers/AddPageNumbersAppearanceSettings";
+import AddPageNumbersSettings from "@editor/components/tools/addPageNumbers/AddPageNumbersSettings";
 import { defaultParameters } from "@editor/components/tools/addPageNumbers/useAddPageNumbersParameters";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, fallback?: string) => fallback ?? key,
   }),
+  Trans: ({ defaults }: { defaults?: string }) => <>{defaults}</>,
 }));
+
+vi.mock(
+  "@editor/components/tools/addPageNumbers/PageNumberPreview",
+  () => ({
+    default: () => null,
+  }),
+);
 
 const TestWrapper = ({ children }: { children: React.ReactNode }) => (
   <MantineProvider>{children}</MantineProvider>
 );
 
-describe("AddPageNumbersAppearanceSettings", () => {
+describe("AddPageNumbersSettings", () => {
   test("zero-padding stays enabled for numeric page numbers", () => {
     render(
       <TestWrapper>
-        <AddPageNumbersAppearanceSettings
+        <AddPageNumbersSettings
           parameters={defaultParameters}
           onParameterChange={vi.fn()}
         />
       </TestWrapper>,
     );
 
-    expect(
-      screen.getByLabelText("Zero-pad Width (Bates Stamping)"),
-    ).toBeEnabled();
+    expect(screen.getByLabelText("Zero-pad")).toBeEnabled();
   });
 
   test.each(["roman-lowercase", "alpha-uppercase"] as const)(
@@ -35,16 +41,14 @@ describe("AddPageNumbersAppearanceSettings", () => {
     (numberFormat) => {
       render(
         <TestWrapper>
-          <AddPageNumbersAppearanceSettings
+          <AddPageNumbersSettings
             parameters={{ ...defaultParameters, numberFormat }}
             onParameterChange={vi.fn()}
           />
         </TestWrapper>,
       );
 
-      expect(
-        screen.getByLabelText("Zero-pad Width (Bates Stamping)"),
-      ).toBeDisabled();
+      expect(screen.getByLabelText("Zero-pad")).toBeDisabled();
     },
   );
 
@@ -54,7 +58,7 @@ describe("AddPageNumbersAppearanceSettings", () => {
   ] as const)("shows the selected %s format", (numberFormat, label) => {
     render(
       <TestWrapper>
-        <AddPageNumbersAppearanceSettings
+        <AddPageNumbersSettings
           parameters={{ ...defaultParameters, numberFormat }}
           onParameterChange={vi.fn()}
         />

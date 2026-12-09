@@ -10,6 +10,7 @@ import { StyleTextRangeCommand } from "@editor/tools/pdfTextEditor/commands/Styl
 import { useToolbarController } from "@editor/tools/pdfTextEditor/hooks/useToolbarController";
 import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
+import { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import {
   editorStores,
@@ -37,6 +38,7 @@ async function styledLine(): Promise<{ store: EditorStore; run: TextRun }> {
       shapes: [],
       annotations: [],
       rules: [],
+      display: DisplayTransform.identity(612, 792).toData(),
     } as unknown as PageSnapshot,
   ]);
   const run = store
