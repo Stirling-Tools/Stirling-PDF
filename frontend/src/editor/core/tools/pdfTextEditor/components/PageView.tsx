@@ -39,6 +39,7 @@ import { visibleImageBounds } from "@editor/tools/pdfTextEditor/util/imageClip";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import { ShapeHandle } from "@editor/tools/pdfTextEditor/components/ShapeHandle";
 import { AnnotationOutline } from "@editor/tools/pdfTextEditor/components/AnnotationOutline";
+import type { AnnotationBox } from "@editor/tools/pdfTextEditor/model/AnnotationBox";
 import { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
 import { LockBadge } from "@editor/tools/pdfTextEditor/components/LockBadge";
 import type { ContextMenuEvent } from "@editor/tools/pdfTextEditor/store/contextMenu";
@@ -72,13 +73,13 @@ interface PageViewProps {
   selectedShapeIds: string[];
   /** The find-bar occurrence on show. */
   findMatch?: FindMatch | null;
-  /** The AnnotationBox id of the selected form field widget. */
-  selectedFormFieldId?: string | null;
+  /** The AnnotationBox id of the selected form field or comment. */
+  selectedAnnotationId?: string | null;
   onSelectRun: (runId: string, shiftKey: boolean) => void;
   onSelectImage: (imageId: string, extend: boolean) => void;
   onSelectShape: (shapeId: string, extend: boolean) => void;
-  /** Selects a form field widget by its AnnotationBox id. */
-  onSelectFormField?: (annotationId: string) => void;
+  /** Selects a form field or comment by its AnnotationBox id, while reviewing. */
+  onSelectAnnotation?: (annotationId: string) => void;
   /** Fires when a shape drag completes; dx/dy in raw PDF points. */
   onMoveShape?: (
     pageIndex: number,
@@ -168,11 +169,11 @@ export const PageView = memo(function PageView({
   selectedImageIds,
   selectedShapeIds,
   findMatch,
-  selectedFormFieldId = null,
+  selectedAnnotationId = null,
   onSelectRun,
   onSelectImage,
   onSelectShape,
-  onSelectFormField,
+  onSelectAnnotation,
   onMoveShape,
   onEditRun,
   onSelectRunText,
@@ -199,6 +200,16 @@ export const PageView = memo(function PageView({
         : { images: new Map(), runs: new Map() },
     [document, page, reviewing],
   );
+  // Editing draws annotations under the runs, so text over one stays
+  // editable. The review draws them on top, as a viewer does, so a highlight
+  // can be picked on the text it covers; the text is still reachable around it.
+  const [outlinedUnderRuns, outlinedOverRuns] = useMemo(() => {
+    const outlined = (page.annotations ?? []).filter(
+      (annotation) =>
+        showAnnotations && (reviewing || annotation.kind !== "comment"),
+    );
+    return reviewing ? [[], outlined] : [outlined, []];
+  }, [page.annotations, reviewing, showAnnotations]);
   const runGrowEdges = useMemo(
     () =>
       widthMode === "grow" ? growEdges(page.runs) : new Map<string, GrowEdge>(),
@@ -454,6 +465,22 @@ export const PageView = memo(function PageView({
     return transform.invert(xd, yd);
   }
 
+  const outline = (annotation: AnnotationBox) => (
+    <AnnotationOutline
+      key={annotation.id}
+      annotation={annotation}
+      pageHeight={page.height}
+      transform={transform}
+      scale={cssScale}
+      selected={annotation.id === selectedAnnotationId}
+      onSelect={
+        reviewing && onSelectAnnotation
+          ? () => onSelectAnnotation(annotation.id)
+          : undefined
+      }
+    />
+  );
+
   return (
     <Box
       // Fills the viewer's page box and stays transparent until painted, so
@@ -536,23 +563,7 @@ export const PageView = memo(function PageView({
           filter: pageFilter,
         }}
       >
-        {/* Before the runs: a run overlapping an annotation still wins clicks. */}
-        {showAnnotations &&
-          (page.annotations ?? []).map((annotation) => (
-            <AnnotationOutline
-              key={annotation.id}
-              annotation={annotation}
-              pageHeight={page.height}
-              transform={transform}
-              scale={cssScale}
-              selected={annotation.id === selectedFormFieldId}
-              onSelect={
-                reviewing && annotation.kind === "widget" && onSelectFormField
-                  ? () => onSelectFormField(annotation.id)
-                  : undefined
-              }
-            />
-          ))}
+        {outlinedUnderRuns.map(outline)}
         {/* Before images and runs: anything drawn over a shape wins its clicks. */}
         {page.shapes.map((shape) => (
           <ShapeHandle
@@ -680,6 +691,7 @@ export const PageView = memo(function PageView({
             )}
           </Fragment>
         ))}
+        {outlinedOverRuns.map(outline)}
         {page.runs
           .filter((run) => attention.runs.has(run.id))
           .map((run) => (
