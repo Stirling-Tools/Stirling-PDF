@@ -94,11 +94,9 @@ export async function extractLayers(
     if (!group) continue;
     // pdf.js starts from /BaseState and then applies /ON, then /OFF, so an id
     // listed in both /ON and /OFF stays hidden.
-    group.visible = offIds.has(id)
-      ? false
-      : onIds.has(id)
-        ? true
-        : baseState !== "OFF";
+    if (offIds.has(id)) group.visible = false;
+    else if (onIds.has(id)) group.visible = true;
+    else group.visible = baseState !== "OFF";
   }
 
   const order = await normalizeOrder(reader, defaultDict?.get("Order"));

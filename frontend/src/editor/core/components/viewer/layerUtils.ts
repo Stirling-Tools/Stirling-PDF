@@ -106,12 +106,12 @@ export async function applyOCGVisibilityToPdf(
     const dict = await reader.resolveValue(item);
     if (dict?.kind !== "dict") continue;
     const resolvedName = await reader.resolveValue(dict.map.get("Name"));
-    const name =
-      resolvedName?.kind === "string"
-        ? ((await reader.stringText(resolvedName)) ?? "")
-        : resolvedName?.kind === "name"
-          ? resolvedName.name
-          : "";
+    let name = "";
+    if (resolvedName?.kind === "string") {
+      name = (await reader.stringText(resolvedName)) ?? "";
+    } else if (resolvedName?.kind === "name") {
+      name = resolvedName.name;
+    }
     ((layerVisibility[name] ?? true) ? onRefs : offRefs).push(item.ref);
   }
 
