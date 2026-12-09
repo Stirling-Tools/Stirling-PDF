@@ -89,11 +89,16 @@ const AddPageNumbersSettings = ({
       positionBeforeBates.current = parameters.position;
       onParameterChange("position", 9);
     } else {
-      if (positionBeforeBates.current !== null && parameters.position === 9) {
+      if (positionBeforeBates.current !== null) {
         onParameterChange("position", positionBeforeBates.current);
       }
       positionBeforeBates.current = null;
     }
+  };
+
+  const changeFromPreview: typeof onParameterChange = (key, value) => {
+    if (key === "position") positionBeforeBates.current = null;
+    onParameterChange(key, value);
   };
 
   const startingNumber = (
@@ -120,7 +125,7 @@ const AddPageNumbersSettings = ({
     <Stack gap="md">
       <PageNumberPreview
         parameters={parameters}
-        onParameterChange={onParameterChange}
+        onParameterChange={changeFromPreview}
         file={file}
         showQuickGrid
       />

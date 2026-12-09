@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
+import type { AxiosRequestConfig } from "axios";
 import { rememberUnprotectedPdf } from "@editor/tests/utils/testFileHelpers";
 import type { StirlingFile } from "@editor/types/fileContext";
-import { clearPdfAccess } from "@editor/services/pdfAccessService";
+import {
+  bindPdfAccess,
+  clearPdfAccess,
+  forgetPdfAccess,
+} from "@editor/services/pdfAccessService";
 import { allowConsole } from "@editor/tests/failOnConsole";
 
 // A tool whose request for one file depends on the files before it (Bates numbers
@@ -122,5 +127,38 @@ describe("processFiles all-or-nothing batches", () => {
       "out-c.pdf",
     ]);
     expect(failedInputs.map((failed) => failed.name)).toEqual(["b.pdf"]);
+  });
+
+  it.each([
+    ["active", "b.pdf"],
+    ["completed", "a.pdf"],
+    ["queued", "c.pdf"],
+  ])("stops when a %s file is closed mid-run", async (_state, name) => {
+    const inputs = [file("a.pdf"), file("b.pdf"), file("c.pdf")];
+    inputs.forEach((input) => bindPdfAccess(input, input.fileId));
+    let completeRequest!: () => void;
+    post
+      .mockResolvedValueOnce({ data: new Blob(["output"]), status: 200 })
+      .mockImplementationOnce(
+        (_endpoint, _form, config: AxiosRequestConfig) =>
+          new Promise((resolve, reject) => {
+            completeRequest = () =>
+              resolve({ data: new Blob(["output"]), status: 200 });
+            config.signal?.addEventListener?.(
+              "abort",
+              () => reject(new DOMException("Closed", "AbortError")),
+              { once: true },
+            );
+          }),
+      );
+    const { result } = run(inputs, undefined, () => true);
+
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    forgetPdfAccess([name]);
+    completeRequest();
+
+    await expect(result).rejects.toThrow(
+      `No files were changed because ${name} could not be processed.`,
+    );
   });
 });

@@ -248,6 +248,7 @@ export const useToolApiCalls = <TParams = void>() => {
             throw new Error("Operation was cancelled", { cause: error });
           }
           if (sourceLifetime.aborted) {
+            if (allOrNothing) throw stopBatch(file, undefined, error);
             unprocessedSourceIds.push(file.fileId);
             continue;
           }
@@ -286,6 +287,7 @@ export const useToolApiCalls = <TParams = void>() => {
       for (let i = 0; i < validFiles.length; i++) {
         const id = validFiles[i].fileId;
         if (!sourceLifetimes[i].aborted || !outputsBySource.has(id)) continue;
+        if (allOrNothing) throw stopBatch(validFiles[i], undefined, undefined);
         const outputs = new Set(outputsBySource.get(id));
         for (let j = processedFiles.length - 1; j >= 0; j--)
           if (outputs.has(processedFiles[j])) processedFiles.splice(j, 1);

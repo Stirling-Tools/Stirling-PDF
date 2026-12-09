@@ -13,8 +13,21 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (_key: string, fallback?: string) => fallback }),
   Trans: ({ defaults }: { defaults: string }) => defaults,
 }));
+// Stands in for the preview's position grid.
 vi.mock("@editor/components/tools/addPageNumbers/PageNumberPreview", () => ({
-  default: () => null,
+  default: ({
+    onParameterChange,
+  }: {
+    onParameterChange: (key: "position", value: number) => void;
+  }) =>
+    [3, 9].map((position) => (
+      <button
+        key={position}
+        onClick={() => onParameterChange("position", position)}
+      >
+        {`Position ${position}`}
+      </button>
+    )),
 }));
 
 const renderSettings = (
@@ -95,6 +108,20 @@ describe("Bates style", () => {
     expect(onParameterChange).not.toHaveBeenCalledWith(
       "position",
       expect.anything(),
+    );
+  });
+
+  it("keeps bottom-right when it was picked on Bates", async () => {
+    const onParameterChange = renderStateful(defaultParameters);
+
+    await userEvent.click(screen.getByText("Bates"));
+    await userEvent.click(screen.getByText("Position 3"));
+    await userEvent.click(screen.getByText("Position 9"));
+    await userEvent.click(screen.getByText("Page numbers"));
+
+    expect(onParameterChange).not.toHaveBeenCalledWith(
+      "position",
+      defaultParameters.position,
     );
   });
 
