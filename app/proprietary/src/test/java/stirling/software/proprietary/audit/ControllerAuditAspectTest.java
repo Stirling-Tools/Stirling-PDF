@@ -36,6 +36,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.audit.AuditLogStream;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.config.CustomAuditEventRepository;
 import stirling.software.proprietary.model.security.PersistentAuditEvent;
@@ -86,7 +87,11 @@ class ControllerAuditAspectTest {
         var persisted = mock(PersistentAuditEventRepository.class);
         var cleanup = mock(AuditCleanupService.class);
         var writer =
-                new CustomAuditEventRepository(persisted, JsonMapper.builder().build(), cleanup);
+                new CustomAuditEventRepository(
+                        persisted,
+                        JsonMapper.builder().build(),
+                        mock(AuditLogStream.class),
+                        cleanup);
         var service = new AuditService(writer, config, true, null, null);
         var realAspect = new ControllerAuditAspect(service, config);
         var jp = mock(ProceedingJoinPoint.class);

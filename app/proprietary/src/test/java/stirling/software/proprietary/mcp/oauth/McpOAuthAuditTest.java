@@ -24,6 +24,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.audit.AuditAspect;
+import stirling.software.proprietary.audit.AuditLogStream;
 import stirling.software.proprietary.audit.ControllerAuditAspect;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.config.CustomAuditEventRepository;
@@ -57,7 +58,10 @@ class McpOAuthAuditTest {
         var persisted = mock(PersistentAuditEventRepository.class);
         var writer =
                 new CustomAuditEventRepository(
-                        persisted, JsonMapper.builder().build(), mock(AuditCleanupService.class));
+                        persisted,
+                        JsonMapper.builder().build(),
+                        mock(AuditLogStream.class),
+                        mock(AuditCleanupService.class));
         var service = new AuditService(writer, config, true, null, null);
 
         var keys = mock(KeyPersistenceServiceInterface.class);
