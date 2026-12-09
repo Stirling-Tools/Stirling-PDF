@@ -1,0 +1,238 @@
+import { useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { Menu } from "@mantine/core";
+
+import { Icon } from "@editor/ui/Icon";
+import {
+  VIEWER_CONTROL_ICONS,
+  type ViewerControlId,
+} from "@editor/components/viewer/viewerControlIcons";
+import { Tooltip as AppTooltip } from "@editor/components/shared/Tooltip";
+import { useWorkbenchBar } from "@editor/contexts/WorkbenchBarContext";
+import { useViewer } from "@editor/contexts/ViewerContext";
+import { useNavigationGuard } from "@editor/contexts/NavigationContext";
+import {
+  useAllFiles,
+  useFileManagement,
+} from "@editor/contexts/file/fileHooks";
+import { useFilesModalContext } from "@editor/contexts/FilesModalContext";
+import { truncateCenter } from "@editor/utils/textUtils";
+import { isStirlingFile } from "@editor/types/fileContext";
+import "@editor/components/shared/quickNav/QuickNavRail.css";
+import "@editor/components/viewer/readerRail/ReaderRail.css";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
+
+/** The quick-nav rail's icon size, so the two rails read as one family. */
+const SIZE = "1.125rem";
+
+/**
+ * The controls beside a document being read, declared here rather than taken from the
+ * viewer: the viewer only mounts once something is open, so a rail built from its
+ * registrations would fill in as files arrived.
+ *
+ * Absent on purpose: page navigation, rotation, zoom and the colour filters, which
+ * live in the viewer's page bar that stays on screen while reading; and anything that
+ * changes the document rather than the reading of it, which is the editor's business.
+ *
+ * Ordered as the viewer lays them out: its leading panel toggles, its trailing one,
+ * then the page bar's.
+ */
+const RAIL_GROUPS: readonly (readonly ViewerControlId[])[] = [
+  ["viewer-toggle-bookmarks", "viewer-toggle-comments"],
+  ["viewer-toggle-sidebar"],
+  ["viewer-read-aloud"],
+];
+
+interface RailButtonProps {
+  label: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  children: React.ReactNode;
+}
+
+function RailButton({
+  label,
+  pressed,
+  disabled,
+  onClick,
+  children,
+}: RailButtonProps) {
+  return (
+    // No delay: the rail is icons only, so the tooltip is the label.
+    <AppTooltip content={label} position="left" arrow delay={0}>
+      <button
+        type="button"
+        className="quick-nav-rail-item"
+        aria-label={label}
+        aria-pressed={pressed}
+        // aria-disabled, not `disabled`: stays focusable, so its tooltip is reachable.
+        aria-disabled={disabled || undefined}
+        onClick={disabled ? undefined : onClick}
+      >
+        {children}
+      </button>
+    </AppTooltip>
+  );
+}
+
+export function ReaderRail() {
+  const { t } = useTranslation();
+  const { buttons, actions } = useWorkbenchBar();
+  const { activeFileId, setActiveFileId } = useViewer();
+  const { removeFiles } = useFileManagement();
+  const { openFilesModal } = useFilesModalContext();
+  const { requestNavigation } = useNavigationGuard();
+  const { files, fileIds } = useAllFiles();
+
+  // Resolved against the workbench's own ids, so a close cannot act on a document
+  // the viewer has not caught up with.
+  const openFileId = useMemo(
+    () => fileIds.find((id) => (id as string) === activeFileId) ?? null,
+    [fileIds, activeFileId],
+  );
+
+  // Through the guard, because closing what you are reading is a way out of it and
+  // unsaved changes still deserve their prompt. Storage keeps its copy: this closes
+  // the document, it does not delete it. Left pressable with nothing open, because
+  // the rail cannot always tell, and a wrongly greyed-out control is the worse failure.
+  const closeDocument = useCallback(() => {
+    if (!openFileId) return;
+    requestNavigation(() => {
+      void removeFiles([openFileId], false);
+    });
+  }, [openFileId, removeFiles, requestNavigation]);
+
+  const labels: Record<string, string> = useMemo(
+    () => ({
+      "viewer-toggle-bookmarks": t("reader.rail.bookmarks", "Bookmarks"),
+      "viewer-toggle-sidebar": t("reader.rail.thumbnails", "Pages"),
+      "viewer-toggle-comments": t("reader.rail.comment", "Comments"),
+      "viewer-read-aloud": t("reader.rail.readAloud", "Read aloud"),
+    }),
+    [t],
+  );
+
+  const closeLabel = t("reader.rail.close", "Close document");
+
+  const documents = useMemo(
+    () =>
+      files
+        .filter((file) => isStirlingFile(file))
+        .map((file) => ({ id: file.fileId as string, name: file.name })),
+    [files],
+  );
+
+  const registered = useMemo(
+    () => new Map(buttons.map((button) => [button.id, button])),
+    [buttons],
+  );
+
+  return (
+    <nav
+      className="reader-rail"
+      aria-label={t("reader.rail.label", "Reading tools")}
+    >
+      {/* The document-level controls lead the rail; the groups below act on how it
+          is read. */}
+      <div className="reader-rail__group">
+        <RailButton label={closeLabel} onClick={closeDocument}>
+          <Icon name="x" size={SIZE} />
+        </RailButton>
+        {/* Capped and scrolling: with enough documents open the list would run
+            past the viewport and take Add file off the bottom with it. */}
+        <Menu
+          shadow="md"
+          width={320}
+          position="left-start"
+          styles={{ dropdown: { maxHeight: "70vh", overflowY: "auto" } }}
+        >
+          <Menu.Target>
+            {/* The wrapper takes the click handler and ref Menu.Target injects;
+                AppTooltip does not forward either, so without it the menu never
+                opens. */}
+            <div className="reader-rail__item">
+              {/* The name is in the dropdown; the trigger says what it opens. */}
+              <RailButton
+                label={t("reader.rail.switchDocument", "Switch document")}
+              >
+                <Icon name="file-text" size={SIZE} />
+              </RailButton>
+            </div>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {documents.map((doc) => (
+              <Menu.Item
+                key={doc.id}
+                className="reader-rail__doc"
+                // The stripe marks the one you are reading, so no tick column
+                // has to sit beside every name.
+                data-current={doc.id === activeFileId || undefined}
+                onClick={() => setActiveFileId(doc.id)}
+              >
+                <span
+                  className={`reader-rail__doc-name ${privateContentClassName}`}
+                  title={doc.name}
+                >
+                  {truncateCenter(doc.name, 48)}
+                </span>
+              </Menu.Item>
+            ))}
+            {documents.length > 0 && <Menu.Divider />}
+            <Menu.Item
+              leftSection={<Icon name="plus" size={SIZE} />}
+              // The full library modal, as the home screen opens it: Stirling's
+              // own files as well as the device.
+              onClick={() => openFilesModal()}
+            >
+              {t("reader.rail.addDocument", "Add file")}
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+        <div className="reader-rail__divider" />
+      </div>
+      {RAIL_GROUPS.map((group, index) => (
+        <div className="reader-rail__group" key={group[0]}>
+          {index > 0 && <div className="reader-rail__divider" />}
+          {group.map((id) => {
+            const label = labels[id] ?? id;
+            const button = registered.get(id);
+            const action = button ? actions[button.id] : undefined;
+
+            // A control that brought its own renderer keeps it: that is where the
+            // read-aloud controls live.
+            if (button?.render) {
+              return (
+                <div className="reader-rail__item" key={id}>
+                  {button.render({
+                    id: button.id,
+                    disabled: Boolean(button.disabled),
+                    allButtonsDisabled: false,
+                    action,
+                    triggerAction: () => action?.(),
+                    active: Boolean(button.active),
+                  })}
+                </div>
+              );
+            }
+
+            return (
+              <RailButton
+                key={id}
+                label={label}
+                pressed={Boolean(button?.active)}
+                // Nothing open means nothing to act on, but the rail keeps its shape.
+                disabled={!action || Boolean(button?.disabled)}
+                onClick={() => action?.()}
+              >
+                <Icon name={VIEWER_CONTROL_ICONS[id]} size={SIZE} />
+              </RailButton>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+export default ReaderRail;

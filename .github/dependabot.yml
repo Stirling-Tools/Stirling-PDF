@@ -27,7 +27,6 @@ updates:
       - "/docker/frontend"
       - "/docker/base"
       - "/docker/engine"
-      - "/docker/unoserver"
       - "/engine"
     schedule:
       interval: "weekly"
@@ -58,6 +57,7 @@ updates:
 
   - package-ecosystem: npm
     directories:
+      - /.github/scripts
       - /devTools
       - /frontend
       - /testing/compose/mcp-client-check
@@ -67,6 +67,8 @@ updates:
       default-days: 7
     rebase-strategy: "auto"
     groups:
+      # An @embedpdf/engines bump fails the build until the local engine patches
+      # are re-checked: see the upgrade steps in frontend/scripts/embedpdfEnginesPatch.mts.
       embedpdf:
         patterns:
           - "@embedpdf/*"
@@ -74,15 +76,9 @@ updates:
         patterns:
           - "@mantine/*"
           - "postcss-preset-mantine"
-      mui:
-        patterns:
-          - "@mui/*"
       tauri-js:
         patterns:
           - "@tauri-apps/*"
-      emotion:
-        patterns:
-          - "@emotion/*"
       react:
         patterns:
           - "react"
@@ -113,10 +109,9 @@ updates:
           - "i18next"
           - "i18next-*"
           - "react-i18next"
-      iconify:
+      lucide:
         patterns:
-          - "@iconify/*"
-          - "@iconify-json/*"
+          - "lucide-static"
       stripe:
         patterns:
           - "@stripe/*"
@@ -147,9 +142,9 @@ updates:
 
   - package-ecosystem: cargo
     directories:
-      - /frontend/editor/src-tauri
-      - /frontend/editor/src-tauri/thumbnail-handler
-      - /frontend/editor/src-tauri/provisioner
+      - /frontend/src-tauri
+      - /frontend/src-tauri/thumbnail-handler
+      - /frontend/src-tauri/provisioner
     schedule:
       interval: "weekly"
     cooldown:

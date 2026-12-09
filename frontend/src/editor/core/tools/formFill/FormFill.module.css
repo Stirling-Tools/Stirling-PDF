@@ -1,0 +1,130 @@
+/* No height:100% / overflow here: the tool lives inside ToolPanel's ScrollArea, and
+   either one would make the sticky chrome below pin to a box that never scrolls. */
+.root {
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+}
+
+/* Sticky, not flex-pinned: the tool renders inside ToolPanel's ScrollArea, whose
+   display:table viewport makes height:100% resolve to content height. */
+.modeTabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-bg-raised);
+  padding: 0.75rem 1rem;
+}
+
+.header {
+  flex-shrink: 0;
+  padding: 0.75rem 1rem;
+  background: transparent;
+  border-bottom: 1px solid var(--c-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.progressRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.progressLabel {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+
+/* Matches the tool flow's run-button footer: it follows the content and pins only
+   once the panel overflows. Sticky for the same reason as .modeTabs, and opaque so
+   the list scrolls underneath it rather than showing through. */
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 0.75rem 1rem;
+  background: var(--c-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.footerActions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.fieldList {
+  flex: 1;
+  background: transparent;
+}
+
+.fieldListInner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+
+/* Bleeds into the list's gutter so the highlight frames the input, not its edge. */
+.fieldItem {
+  margin-inline: -0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
+}
+
+.fieldItemActive {
+  background-color: var(--c-primary-subtle);
+}
+
+.requiredMark {
+  color: var(--c-danger);
+}
+
+.pageDivider {
+  margin-top: 0.75rem;
+  margin-bottom: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pageDivider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--c-border);
+}
+
+.pageToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pageToggle:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
+.pageDividerLabel {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--c-text-muted);
+}

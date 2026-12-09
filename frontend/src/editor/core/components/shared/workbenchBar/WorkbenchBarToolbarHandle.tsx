@@ -1,0 +1,47 @@
+import { useTranslation } from "react-i18next";
+import { Icon } from "@editor/ui/Icon";
+import { Button } from "@editor/ui/Button";
+
+interface WorkbenchBarToolbarHandleProps {
+  isMobile: boolean;
+  /** Mobile only: whether the tool row is showing every tool rather than scrolling. */
+  expanded: boolean;
+  onToggleExpanded: () => void;
+}
+
+/**
+ * Handle pinned to the right of the mobile tool row: expands it from a single
+ * scrolling line to a wrapped grid.
+ */
+export default function WorkbenchBarToolbarHandle({
+  isMobile,
+  expanded,
+  onToggleExpanded,
+}: WorkbenchBarToolbarHandleProps) {
+  const { t } = useTranslation();
+
+  if (!isMobile) return null;
+
+  return (
+    <Button
+      type="button"
+      variant="quiet"
+      size="lg"
+      className="workbench-bar-toolbar-handle workbench-bar-toolbar-handle-expand"
+      onClick={onToggleExpanded}
+      aria-expanded={expanded}
+      aria-label={
+        expanded
+          ? t("workbenchBar.showFewerTools", "Collapse toolbar")
+          : t("workbenchBar.showAllTools", "Show all tools")
+      }
+      leftSection={
+        expanded ? (
+          <Icon name="chevron-up" size={"1.25rem"} />
+        ) : (
+          <Icon name="chevron-down" size={"1.25rem"} />
+        )
+      }
+    />
+  );
+}

@@ -1,0 +1,107 @@
+/* PageNumberPreview.module.css - EXACT copy from StampPreview */
+
+/* Container styles */
+.container {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.containerWithThumbnail {
+  background-color: white;
+}
+
+.containerWithoutThumbnail {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.containerBorder {
+  border: 1px solid var(--c-border);
+}
+
+/* Page thumbnail styles */
+.pageThumbnail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: grayscale(10%) contrast(95%) brightness(105%);
+  opacity: 0.3;
+}
+
+/* Quick grid overlay styles - EXACT copy from stamp */
+.quickGrid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  pointer-events: auto;
+}
+
+/* Cells meet edge to edge, so the stamped label never sits on a tile outline;
+   only the lines between cells are drawn. */
+.gridTile {
+  --tile-highlight: color-mix(in srgb, var(--c-primary) 20%, transparent);
+  border: 0;
+  border-right: 1px dashed rgba(0, 0, 0, 0.15);
+  border-bottom: 1px dashed rgba(0, 0, 0, 0.15);
+  border-radius: 0;
+  background-color: transparent;
+  cursor: pointer;
+  height: auto;
+  padding: 0;
+}
+
+.gridTile:nth-child(3n) {
+  border-right: 0;
+}
+
+.gridTile:nth-child(n + 7) {
+  border-bottom: 0;
+}
+
+/* The text the tool will stamp, drawn where it lands. */
+.pageNumberLabel {
+  position: absolute;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--c-text);
+  pointer-events: none;
+}
+
+/* On a page thumbnail, drawn as stamped: black on the white page. */
+.pageNumberLabelOnPage {
+  color: black;
+}
+
+.gridTileSelected,
+.gridTileHovered {
+  background-color: var(--tile-highlight);
+}
+
+/* Preview header */
+.previewHeader {
+  margin-bottom: 12px;
+}
+
+.divider {
+  height: 1px;
+  background-color: var(--c-border);
+  margin-bottom: 8px;
+}
+
+.previewLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-text);
+  text-align: center;
+}
+
+/* Preview disclaimer */
+.previewDisclaimer {
+  margin-top: 8px;
+  color: var(--c-text-muted);
+  font-size: 12px;
+}

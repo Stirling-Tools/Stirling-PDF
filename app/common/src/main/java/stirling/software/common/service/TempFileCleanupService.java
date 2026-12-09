@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -46,6 +45,9 @@ public class TempFileCleanupService {
 
     // Maximum recursion depth for directory traversal
     private static final int MAX_RECURSION_DEPTH = 5;
+
+    // JPDFium sweeps its own extraction dirs on native load
+    private static final String JPDFIUM_DIR_PREFIX = "jpdfium-";
 
     // File patterns that identify our temp files
     private static final Predicate<String> IS_OUR_TEMP_FILE =
@@ -113,15 +115,6 @@ public class TempFileCleanupService {
                 }
             }
 
-            // Create LibreOffice temp directory
-            String libreOfficeTempDir = tempFiles.getLibreofficeDir();
-            if (libreOfficeTempDir != null && !libreOfficeTempDir.isEmpty()) {
-                Path loTempDir = Path.of(libreOfficeTempDir);
-                if (!Files.exists(loTempDir)) {
-                    Files.createDirectories(loTempDir);
-                    log.info("Created LibreOffice temp directory: {}", loTempDir);
-                }
-            }
         } catch (IOException e) {
             log.error("Error creating temp directories", e);
         }
@@ -133,12 +126,11 @@ public class TempFileCleanupService {
                     "#{applicationProperties.system.tempFileManagement.cleanupIntervalMinutes}",
             timeUnit = TimeUnit.MINUTES)
     public void scheduledCleanup() {
-        log.info("Running scheduled temporary file cleanup");
+        log.debug("Running scheduled temporary file cleanup");
         long maxAgeMillis = tempFileManager.getMaxAgeMillis();
 
         // Clean up registered temp files (managed by TempFileRegistry)
         int registeredDeletedCount = tempFileManager.cleanupOldTempFiles(maxAgeMillis);
-        log.info("Cleaned up {} registered temporary files", registeredDeletedCount);
 
         // Clean up registered temp directories
         int directoriesDeletedCount = 0;
@@ -181,18 +173,17 @@ public class TempFileCleanupService {
     private void runStartupCleanup() {
         boolean containerMode = isContainerMode();
 
-        log.info(
-                "Running in {} mode, using {} cleanup strategy",
-                machineType,
-                containerMode ? "aggressive" : "conservative");
+        log.info("Running in {} mode", machineType);
 
         // For startup cleanup, we use a longer timeout for non-container environments
         long maxAgeMillis = containerMode ? 0 : 24 * 60 * 60 * 1000; // 0 or 24 hours
 
         int totalDeletedCount = cleanupUnregisteredFiles(containerMode, false, maxAgeMillis);
-        log.info(
-                "Startup cleanup complete. Deleted {} temporary files/directories",
-                totalDeletedCount);
+        if (totalDeletedCount > 0) {
+            log.info(
+                    "Startup cleanup complete. Deleted {} temporary files/directories",
+                    totalDeletedCount);
+        }
     }
 
     /**
@@ -215,18 +206,9 @@ public class TempFileCleanupService {
                     && tempFiles.getSystemTempDir() != null
                     && !tempFiles.getSystemTempDir().isEmpty()) {
                 Path systemTempPath = getSystemTempPath();
-                dirsToScan =
-                        new Path[] {
-                            systemTempPath,
-                            Path.of(tempFiles.getBaseTmpDir()),
-                            Path.of(tempFiles.getLibreofficeDir())
-                        };
+                dirsToScan = new Path[] {systemTempPath, Path.of(tempFiles.getBaseTmpDir())};
             } else {
-                dirsToScan =
-                        new Path[] {
-                            Path.of(tempFiles.getBaseTmpDir()),
-                            Path.of(tempFiles.getLibreofficeDir())
-                        };
+                dirsToScan = new Path[] {Path.of(tempFiles.getBaseTmpDir())};
             }
 
             // Process each directory
@@ -261,7 +243,7 @@ public class TempFileCleanupService {
                                     int count = dirDeletedCount.get();
                                     totalDeletedCount.addAndGet(count);
                                     if (count > 0) {
-                                        log.info(
+                                        log.debug(
                                                 "Cleaned up {} files/directories in {}",
                                                 count,
                                                 tempDir);
@@ -346,6 +328,11 @@ public class TempFileCleanupService {
                             }
 
                             if (Files.isDirectory(path)) {
+                                if (fileName.startsWith(JPDFIUM_DIR_PREFIX)) {
+                                    // JPDFium's lock-aware sweep owns these; unlinking a
+                                    // live .lock would hide it from that sweep.
+                                    return;
+                                }
                                 subdirectories.add(path);
                                 return;
                             }
@@ -427,30 +414,6 @@ public class TempFileCleanupService {
         }
 
         return shouldDelete;
-    }
-
-    /** Clean up LibreOffice temporary files. This method is called after LibreOffice operations. */
-    public void cleanupLibreOfficeTempFiles() {
-        // Cleanup known LibreOffice temp directories
-        try {
-            Set<Path> directories = registry.getTempDirectories();
-            for (Path dir : directories) {
-                if (dir.getFileName().toString().contains("libreoffice") && Files.exists(dir)) {
-                    // For directories containing "libreoffice", delete all contents
-                    // but keep the directory itself for future use
-                    cleanupDirectoryStreaming(
-                            dir,
-                            isContainerMode(),
-                            0,
-                            0, // age doesn't matter for LibreOffice cleanup
-                            false,
-                            path -> log.debug("Cleaned up LibreOffice temp file: {}", path));
-                    log.debug("Cleaned up LibreOffice temp directory contents: {}", dir);
-                }
-            }
-        } catch (IOException e) {
-            log.warn("Failed to clean up LibreOffice temp files", e);
-        }
     }
 
     /**

@@ -4,9 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -17,6 +16,8 @@ import java.nio.file.Files;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -28,11 +29,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
-import stirling.software.common.configuration.RuntimePathConfig;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.api.GeneralFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.service.SsrfProtectionService;
 import stirling.software.common.util.CustomHtmlSanitizer;
-import stirling.software.common.util.FileToPdf;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -53,9 +54,10 @@ class ConvertMarkdownToPdfTest {
     }
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private RuntimePathConfig runtimePathConfig;
     @Mock private TempFileManager tempFileManager;
     @Mock private CustomHtmlSanitizer customHtmlSanitizer;
+
+    @Mock private stirling.software.SPDF.service.OfficeToPdfService officeToPdfService;
 
     @InjectMocks private ConvertMarkdownToPdf controller;
 
@@ -103,27 +105,16 @@ class ConvertMarkdownToPdfTest {
                 new MockMultipartFile("fileInput", "readme.md", "text/markdown", mdContent);
         GeneralFile generalFile = new GeneralFile();
         generalFile.setFileInput(file);
-
-        when(runtimePathConfig.getWeasyPrintPath()).thenReturn("/usr/bin/weasyprint");
         when(pdfDocumentFactory.createNewBytesBasedOnOldDocument(any(byte[].class)))
                 .thenReturn(processedPdf);
 
         ResponseEntity<Resource> expectedResponse = streamingOk(processedPdf);
 
-        try (MockedStatic<FileToPdf> ftpMock = Mockito.mockStatic(FileToPdf.class);
-                MockedStatic<GeneralUtils> guMock = Mockito.mockStatic(GeneralUtils.class);
+        try (MockedStatic<GeneralUtils> guMock = Mockito.mockStatic(GeneralUtils.class);
                 MockedStatic<WebResponseUtils> wrMock =
                         Mockito.mockStatic(WebResponseUtils.class)) {
 
-            ftpMock.when(
-                            () ->
-                                    FileToPdf.convertHtmlToPdf(
-                                            eq("/usr/bin/weasyprint"),
-                                            isNull(),
-                                            any(byte[].class),
-                                            eq("converted.html"),
-                                            eq(tempFileManager),
-                                            eq(customHtmlSanitizer)))
+            when(officeToPdfService.convertHtml(any(byte[].class), anyBoolean()))
                     .thenReturn(pdfBytes);
 
             guMock.when(() -> GeneralUtils.generateFilename("readme.md", ".pdf"))
@@ -160,5 +151,28 @@ class ConvertMarkdownToPdfTest {
     void tableAttributeProvider_setsClassOnTableBlock() {
         TableAttributeProvider provider = new TableAttributeProvider();
         assertNotNull(provider);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {"```js\nfirst()\n    second()\n```\n", "    first()\n        second()\n"})
+    void renderHtml_codeBlockKeepsLineBreaksAndWrapsAfterSanitizing(String markdown) {
+        CustomHtmlSanitizer sanitizer =
+                new CustomHtmlSanitizer(
+                        mock(SsrfProtectionService.class), new ApplicationProperties());
+
+        String html = sanitizer.sanitize(ConvertMarkdownToPdf.renderHtml(markdown));
+
+        assertEquals(
+                "<pre style=\"white-space:pre-wrap;word-wrap:break-word\">"
+                        + "<code>first()\n    second()\n</code></pre>\n",
+                html);
+    }
+
+    @Test
+    void renderHtml_leavesParagraphsAndInlineCodeUnstyled() {
+        assertEquals(
+                "<p>one\ntwo <code>x</code></p>\n",
+                ConvertMarkdownToPdf.renderHtml("one\ntwo `x`"));
     }
 }

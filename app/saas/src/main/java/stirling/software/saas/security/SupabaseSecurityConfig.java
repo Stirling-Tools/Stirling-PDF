@@ -33,6 +33,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -54,6 +55,7 @@ import stirling.software.proprietary.security.service.ApiKeyAuthenticationServic
 import stirling.software.proprietary.security.service.TeamService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.saas.accountlink.DeviceCredentialAuthenticationFilter;
+import stirling.software.saas.controller.OpenAiAppsChallengeController;
 import stirling.software.saas.service.SaasTeamService;
 import stirling.software.saas.service.SupabaseUserService;
 
@@ -109,7 +111,10 @@ public class SupabaseSecurityConfig {
                         auth ->
                                 auth.requestMatchers(HttpMethod.OPTIONS, "/**")
                                         .permitAll()
-                                        .requestMatchers("/actuator/health", "/api/v1/config/**")
+                                        .requestMatchers(
+                                                "/actuator/health",
+                                                "/api/v1/config/**",
+                                                OpenAiAppsChallengeController.PATH)
                                         .permitAll()
                                         // Account-link connect handshake: an instance calls these
                                         // before it holds any credential, so there is nothing to
@@ -121,6 +126,18 @@ public class SupabaseSecurityConfig {
                                                 HttpMethod.POST,
                                                 "/api/v1/account-link/connect/request",
                                                 "/api/v1/account-link/connect/claim")
+                                        .permitAll()
+                                        // These tracking endpoints verify a license proof or a
+                                        // scoped registration secret without creating a user
+                                        // session.
+                                        .requestMatchers(
+                                                HttpMethod.POST,
+                                                "/api/v1/server-license/registrations",
+                                                "/api/v1/server-license/registrations/sync")
+                                        .permitAll()
+                                        // Static legal documents, read before agreeing to them,
+                                        // which can be before the reader has an account.
+                                        .requestMatchers(HttpMethod.GET, "/api/v1/legal/*")
                                         .permitAll()
                                         .requestMatchers(
                                                 req ->
@@ -190,7 +207,11 @@ public class SupabaseSecurityConfig {
         }
         String jwks = issuer + "/.well-known/jwks.json";
         log.info("Configuring JWT decoder with JWKS: {}", jwks);
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwks).build();
+        NimbusJwtDecoder decoder =
+                NimbusJwtDecoder.withJwkSetUri(jwks)
+                        .jwsAlgorithm(SignatureAlgorithm.RS256)
+                        .jwsAlgorithm(SignatureAlgorithm.ES256)
+                        .build();
         // Defence-in-depth: signature verification already binds the token to this Supabase
         // project's JWKS, but enforcing iss/exp/aud explicitly catches tokens that smuggle
         // through (e.g. JWKS reuse across projects, clock-skew abuse, missing aud).
@@ -277,6 +298,17 @@ public class SupabaseSecurityConfig {
                                     "Missing/invalid audience: " + expectedAudienceOrNull,
                                     null));
                 }
+            }
+
+            // Tokens Supabase issues to connected apps (Claude, ChatGPT) are for /mcp only, which
+            // has its own decoder; API callers use API keys and the web app user sessions.
+            String clientId = token.getClaimAsString("client_id");
+            if (clientId != null && !clientId.isBlank()) {
+                errors.add(
+                        new OAuth2Error(
+                                "invalid_token",
+                                "App tokens are only valid for MCP; use an API key or sign in",
+                                null));
             }
 
             return errors.isEmpty()
@@ -392,10 +424,16 @@ public class SupabaseSecurityConfig {
                         "Accept",
                         "Origin",
                         "X-API-KEY",
-                        "X-Browser-Id"));
+                        "X-Browser-Id",
+                        // MCP Streamable HTTP headers, for browser-based MCP clients
+                        "MCP-Protocol-Version",
+                        "Mcp-Method",
+                        "Mcp-Name",
+                        "Mcp-Session-Id"));
         cfg.setExposedHeaders(
                 List.of(
                         "WWW-Authenticate",
+                        "Mcp-Session-Id",
                         "X-Stirling-Skipped-Field-Edits",
                         "X-Stirling-Skipped-Field-Edits-Total",
                         "X-Stirling-Detected-Fields"));

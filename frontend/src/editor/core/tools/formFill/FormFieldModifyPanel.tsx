@@ -1,0 +1,437 @@
+/** Left panel for "modify" mode; page highlighting lives in FormFieldEditOverlay. */
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import {
+  Text,
+  Group,
+  Collapse,
+  Paper,
+  NumberInput,
+  ScrollArea,
+  Stack,
+} from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
+import { ActionIcon } from "@editor/ui/ActionIcon";
+import { useTranslation } from "react-i18next";
+import { Icon } from "@editor/ui/Icon";
+import { useViewer } from "@editor/contexts/ViewerContext";
+import { useFormFill } from "@editor/tools/formFill/FormFillContext";
+import type {
+  FormField,
+  ModifyFieldDefinition,
+} from "@editor/tools/formFill/types";
+import { FIELD_TYPE_ICON } from "@editor/tools/formFill/fieldMeta";
+import {
+  FormFieldPropertyEditor,
+  type EditableFieldProps,
+} from "@editor/tools/formFill/FormFieldPropertyEditor";
+import { isTextEntryTarget } from "@editor/tools/formFill/usePageScale";
+import { PendingFields } from "@editor/tools/formFill/PendingFields";
+import { SkippedEditsAlert } from "@editor/tools/formFill/SkippedEditsAlert";
+import { FormEmptyState } from "@editor/tools/formFill/FormEmptyState";
+import { FormPageHeader } from "@editor/tools/formFill/FormPageHeader";
+import styles from "@editor/tools/formFill/FormFill.module.css";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
+
+interface FieldGeometry {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Current backend (lower-left origin) coords for a field's first widget. */
+function currentCoords(
+  field: FormField,
+  staged?: ModifyFieldDefinition,
+): FieldGeometry | null {
+  const w = field.widgets?.[0];
+  if (!w) return null;
+  if (
+    staged &&
+    staged.x != null &&
+    staged.y != null &&
+    staged.width != null &&
+    staged.height != null
+  ) {
+    return {
+      x: staged.x,
+      y: staged.y,
+      width: staged.width,
+      height: staged.height,
+    };
+  }
+  const cropH = w.cropBoxHeight ?? 0;
+  return {
+    x: w.x,
+    y: cropH ? cropH - w.y - w.height : w.y,
+    width: w.width,
+    height: w.height,
+  };
+}
+
+function editorValue(
+  field: FormField,
+  staged?: ModifyFieldDefinition,
+): EditableFieldProps {
+  return {
+    name: staged?.name ?? field.name,
+    label: staged?.label ?? field.label,
+    type: staged?.type ?? field.type,
+    defaultValue: staged?.defaultValue ?? field.value,
+    tooltip: staged?.tooltip ?? field.tooltip ?? "",
+    fontSize: staged?.fontSize ?? field.widgets?.[0]?.fontSize,
+    required: staged?.required ?? field.required,
+    readOnly: staged?.readOnly ?? field.readOnly,
+    multiline: staged?.multiline ?? field.multiline,
+    multiSelect: staged?.multiSelect ?? field.multiSelect,
+    options: staged?.options ?? field.options ?? [],
+    // Test for the staged KEY, not its value, or an explicit clear reads as
+    // "unchanged" and the input snaps back.
+    maxLength:
+      staged && "maxLength" in staged
+        ? staged.maxLength
+        : (field.maxLength ?? undefined),
+    buttonAction:
+      staged && "buttonAction" in staged
+        ? staged.buttonAction
+        : (field.buttonActionSpec ?? undefined),
+  };
+}
+
+function NoFieldsMessage() {
+  const { t } = useTranslation();
+  const { state, pendingFields } = useFormFill();
+  if (state.fields.length > 0 || pendingFields.length > 0 || state.loading)
+    return null;
+  return (
+    <FormEmptyState
+      title={t("formFill.modify.empty", "This PDF has no form fields yet.")}
+    />
+  );
+}
+
+function GoToPageButton({ pageIdx }: { pageIdx: number }) {
+  const { t } = useTranslation();
+  const { scrollActions } = useViewer();
+  const label = t("formFill.goToPage", "Go to this page");
+  return (
+    <Tooltip content={label} position="top" arrow>
+      <ActionIcon
+        size="sm"
+        variant="tertiary"
+        aria-label={label}
+        data-testid={`form-page-goto-${pageIdx}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          scrollActions.scrollToPage(pageIdx + 1);
+        }}
+      >
+        <Icon name="locate-fixed" size={15} />
+      </ActionIcon>
+    </Tooltip>
+  );
+}
+
+function DeleteToggleButton({
+  fieldName,
+  deleted,
+}: {
+  fieldName: string;
+  deleted: boolean;
+}) {
+  const { t } = useTranslation();
+  const { toggleFieldDeleted } = useFormFill();
+  const label = deleted
+    ? t("formFill.modify.restore", "Restore")
+    : t("formFill.modify.delete", "Delete");
+  return (
+    <Tooltip content={label} position="top" arrow>
+      <ActionIcon
+        size="sm"
+        variant="tertiary"
+        accent={deleted ? "default" : "danger"}
+        aria-label={label}
+        onClick={(e) => {
+          e.stopPropagation();
+          toggleFieldDeleted(fieldName);
+        }}
+        data-testid={`form-modify-delete-${fieldName}`}
+      >
+        <Icon name={deleted ? "rotate-ccw-clock" : "trash"} size={16} />
+      </ActionIcon>
+    </Tooltip>
+  );
+}
+
+function FieldGeometryInputs({
+  field,
+  pageIdx,
+}: {
+  field: FormField;
+  pageIdx: number;
+}) {
+  const { t } = useTranslation();
+  const labelId = useId();
+  const groupNoteId = useId();
+  const { modifiedFields, stageModification } = useFormFill();
+  const coords = currentCoords(field, modifiedFields[field.name]);
+  if (!coords) return null;
+  // Resizing a group here would only resize its first widget.
+  const multiWidget = (field.widgets?.length ?? 0) > 1;
+  const stageGeometry = (patch: Partial<FieldGeometry>) =>
+    stageModification(field.name, { pageIndex: pageIdx, ...coords, ...patch });
+  return (
+    <Stack
+      gap="xs"
+      role="group"
+      aria-labelledby={labelId}
+      aria-describedby={multiWidget ? groupNoteId : undefined}
+    >
+      <Text id={labelId} size="sm" fw={500}>
+        {t("formFill.modify.geometry", "Position and size")}
+      </Text>
+      <Group grow gap="xs" align="flex-start">
+        <NumberInput
+          label={t("formFill.modify.x", "X position")}
+          value={Math.round(coords.x)}
+          onChange={(v) => typeof v === "number" && stageGeometry({ x: v })}
+        />
+        <NumberInput
+          label={t("formFill.modify.y", "Y position")}
+          value={Math.round(coords.y)}
+          onChange={(v) => typeof v === "number" && stageGeometry({ y: v })}
+        />
+      </Group>
+      <Group grow gap="xs" align="flex-start">
+        <NumberInput
+          label={t("formFill.modify.width", "Width")}
+          value={Math.round(coords.width)}
+          min={1}
+          disabled={multiWidget}
+          onChange={(v) => typeof v === "number" && stageGeometry({ width: v })}
+        />
+        <NumberInput
+          label={t("formFill.modify.height", "Height")}
+          value={Math.round(coords.height)}
+          min={1}
+          disabled={multiWidget}
+          onChange={(v) =>
+            typeof v === "number" && stageGeometry({ height: v })
+          }
+        />
+      </Group>
+      {multiWidget && (
+        <Text id={groupNoteId} size="xs" c="dimmed">
+          {t("formFill.modify.groupSizeHint", "Use Option size")}
+        </Text>
+      )}
+    </Stack>
+  );
+}
+
+function FieldEditor({
+  field,
+  pageIdx,
+  open,
+}: {
+  field: FormField;
+  pageIdx: number;
+  open: boolean;
+}) {
+  const { modifiedFields, stageModification } = useFormFill();
+  // Built only while open: Collapse keeps its children mounted, so every
+  // unopened row would otherwise carry a full property editor.
+  if (!open) return null;
+  return (
+    <div style={{ marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
+      <FormFieldPropertyEditor
+        value={editorValue(field, modifiedFields[field.name])}
+        onChange={(patch) =>
+          stageModification(field.name, patch as Partial<ModifyFieldDefinition>)
+        }
+        showName
+        allowTypeChange
+        moreOptions={<FieldGeometryInputs field={field} pageIdx={pageIdx} />}
+      />
+    </div>
+  );
+}
+
+interface FieldRowProps {
+  field: FormField;
+  pageIdx: number;
+  selectedRowRef: RefObject<HTMLDivElement | null>;
+}
+
+function FieldRow({ field, pageIdx, selectedRowRef }: FieldRowProps) {
+  const { selectedFieldName, setSelectedField, deletedFieldNames } =
+    useFormFill();
+  const selected = selectedFieldName === field.name;
+  const deleted = deletedFieldNames.includes(field.name);
+  const editing = selected && !deleted;
+  return (
+    <Paper
+      ref={selected ? selectedRowRef : undefined}
+      withBorder
+      p={6}
+      radius="sm"
+      style={{
+        cursor: "pointer",
+        borderColor: selected ? "var(--c-primary)" : undefined,
+        opacity: deleted ? 0.55 : 1,
+      }}
+      onClick={() => setSelectedField(selected ? null : field.name)}
+      data-testid={`form-modify-row-${field.name}`}
+    >
+      <Group gap={6} wrap="nowrap" justify="space-between">
+        <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+          <span style={{ color: "var(--c-text-muted)", display: "flex" }}>
+            <Icon name={FIELD_TYPE_ICON[field.type]} size={16} />
+          </span>
+          <Text
+            size="xs"
+            truncate
+            td={deleted ? "line-through" : undefined}
+            className={privateContentClassName}
+          >
+            {field.label || field.name}
+          </Text>
+        </Group>
+        <DeleteToggleButton fieldName={field.name} deleted={deleted} />
+      </Group>
+
+      <Collapse in={editing}>
+        <FieldEditor field={field} pageIdx={pageIdx} open={editing} />
+      </Collapse>
+    </Paper>
+  );
+}
+
+interface PageSectionProps {
+  pageIdx: number;
+  fields: FormField[];
+  first: boolean;
+  collapsed: boolean;
+  onToggle: () => void;
+  selectedRowRef: RefObject<HTMLDivElement | null>;
+}
+
+function PageSection({
+  pageIdx,
+  fields,
+  first,
+  collapsed,
+  onToggle,
+  selectedRowRef,
+}: PageSectionProps) {
+  return (
+    <>
+      <FormPageHeader
+        pageIdx={pageIdx}
+        fieldCount={fields.length}
+        first={first}
+        collapsed={collapsed}
+        onToggle={onToggle}
+        testId={`form-page-header-${pageIdx}`}
+      >
+        <GoToPageButton pageIdx={pageIdx} />
+      </FormPageHeader>
+
+      <Collapse in={!collapsed}>
+        {fields.map((field) => (
+          <FieldRow
+            key={field.name}
+            field={field}
+            pageIdx={pageIdx}
+            selectedRowRef={selectedRowRef}
+          />
+        ))}
+      </Collapse>
+    </>
+  );
+}
+
+export function FormFieldModifyPanel() {
+  const { state, selectedFieldName, setSelectedField, dragActiveRef } =
+    useFormFill();
+
+  const selectedRowRef = useRef<HTMLDivElement>(null);
+
+  // A long form is easier to scan a page at a time; pages start open so nothing hides itself.
+  const [collapsedPages, setCollapsedPages] = useState<Set<number>>(new Set());
+  const togglePage = (pageIdx: number) =>
+    setCollapsedPages((prev) => {
+      const next = new Set(prev);
+      if (next.has(pageIdx)) next.delete(pageIdx);
+      else next.add(pageIdx);
+      return next;
+    });
+
+  const { sortedPages, fieldsByPage } = useMemo(() => {
+    const byPage = new Map<number, FormField[]>();
+    for (const field of state.fields) {
+      const pageIndex = field.widgets?.[0]?.pageIndex ?? 0;
+      if (!byPage.has(pageIndex)) byPage.set(pageIndex, []);
+      byPage.get(pageIndex)!.push(field);
+    }
+    return {
+      sortedPages: Array.from(byPage.keys()).sort((a, b) => a - b),
+      fieldsByPage: byPage,
+    };
+  }, [state.fields]);
+
+  // Auto-scroll the list to the selected field (e.g. selected via the overlay).
+  useEffect(() => {
+    if (selectedFieldName && selectedRowRef.current) {
+      selectedRowRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+  }, [selectedFieldName]);
+
+  // Escape clears the selection. Lives here (single instance) so it still works
+  // when the selected field's page has scrolled out of view and unmounted.
+  useEffect(() => {
+    if (!selectedFieldName) return;
+    const onKey = (e: KeyboardEvent) => {
+      // A drag owns Escape (the overlay cancels it), and an input owns its own.
+      if (dragActiveRef.current || isTextEntryTarget(e.target)) return;
+      if (e.key === "Escape") setSelectedField(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedFieldName, setSelectedField, dragActiveRef]);
+
+  return (
+    <div className={styles.root}>
+      <PendingFields />
+      <ScrollArea className={styles.fieldList}>
+        <div className={styles.fieldListInner}>
+          <SkippedEditsAlert />
+          <NoFieldsMessage />
+          {sortedPages.map((pageIdx, i) => (
+            <PageSection
+              key={pageIdx}
+              pageIdx={pageIdx}
+              fields={fieldsByPage.get(pageIdx)!}
+              first={i === 0}
+              collapsed={collapsedPages.has(pageIdx)}
+              onToggle={() => togglePage(pageIdx)}
+              selectedRowRef={selectedRowRef}
+            />
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+}
+
+export default FormFieldModifyPanel;

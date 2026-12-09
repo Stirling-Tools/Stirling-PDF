@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.*;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,6 +26,7 @@ import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.JobExecutorService;
+import stirling.software.common.service.JobOwnershipService;
 
 @Aspect
 @Component
@@ -35,9 +37,14 @@ public class AutoJobAspect {
 
     private static final Duration RETRY_BASE_DELAY = Duration.ofMillis(100);
 
+    private static final String AUDIT_PRINCIPAL_MDC_KEY = "auditPrincipal";
+
     private final JobExecutorService jobExecutorService;
     private final HttpServletRequest request;
     private final FileStorage fileStorage;
+
+    @Autowired(required = false)
+    private JobOwnershipService jobOwnershipService;
 
     @Around("@annotation(autoJobPostMapping)")
     public Object wrapWithJobExecution(
@@ -63,7 +70,14 @@ public class AutoJobAspect {
                 trackProgress);
 
         // Process arguments in-place to avoid type mismatch issues
-        Object[] args = processArgsInPlace(joinPoint.getArgs(), async);
+        List<String> inputCopies = new ArrayList<>();
+        Object[] args;
+        try {
+            args = processArgsInPlace(joinPoint.getArgs(), async, inputCopies);
+        } catch (RuntimeException failure) {
+            discardInputCopies(inputCopies);
+            throw failure;
+        }
 
         // Extract queueable and resourceWeight parameters and validate
         boolean queueable = autoJobPostMapping.queueable();
@@ -245,7 +259,8 @@ public class AutoJobAspect {
      * @param async Whether this is an async operation
      * @return The original array with processed arguments
      */
-    private Object[] processArgsInPlace(Object[] originalArgs, boolean async) {
+    private Object[] processArgsInPlace(
+            Object[] originalArgs, boolean async, List<String> inputCopies) {
         if (originalArgs == null || originalArgs.length == 0) {
             return originalArgs;
         }
@@ -260,6 +275,14 @@ public class AutoJobAspect {
                     try {
                         log.debug("Using fileId {} to get file content", pdfFile.getFileId());
                         MultipartFile file = fileStorage.retrieveFile(pdfFile.getFileId());
+                        if (async) {
+                            // The stored file is read lazily, and the source may expire or be
+                            // deleted while the job is queued, so the job gets its own copy.
+                            String copyId = fileStorage.storeFile(file);
+                            inputCopies.add(copyId);
+                            recordPendingInputFile(copyId);
+                            file = fileStorage.retrieveFile(copyId);
+                        }
                         pdfFile.setFileInput(file);
                     } catch (Exception e) {
                         throw new RuntimeException(
@@ -272,6 +295,7 @@ public class AutoJobAspect {
                         log.debug("Making persistent copy of uploaded file for async processing");
                         MultipartFile originalFile = pdfFile.getFileInput();
                         String fileId = fileStorage.storeFile(originalFile);
+                        inputCopies.add(fileId);
 
                         // Store the fileId for later reference
                         pdfFile.setFileId(fileId);
@@ -291,6 +315,21 @@ public class AutoJobAspect {
         }
 
         return originalArgs;
+    }
+
+    private void discardInputCopies(List<String> inputCopies) {
+        for (String fileId : inputCopies) {
+            try {
+                if (!fileStorage.deleteFileAsSystem(fileId)) {
+                    log.warn("Could not delete failed input copy {}", fileId);
+                }
+            } catch (RuntimeException cleanupFailure) {
+                log.warn(
+                        "Could not delete failed input copy {}: {}",
+                        fileId,
+                        cleanupFailure.getMessage());
+            }
+        }
     }
 
     /**
@@ -332,6 +371,10 @@ public class AutoJobAspect {
      */
     private <T> Supplier<T> wrapWithMDC(Supplier<T> supplier) {
         final Map<String, String> captured = MDC.getCopyOfContextMap();
+        final String caller =
+                jobOwnershipService != null
+                        ? jobOwnershipService.getCurrentUserId().orElse(null)
+                        : null;
         return () -> {
             final Map<String, String> previous = MDC.getCopyOfContextMap();
             try {
@@ -340,6 +383,9 @@ public class AutoJobAspect {
                     MDC.setContextMap(new HashMap<>(captured));
                 } else {
                     MDC.clear();
+                }
+                if (caller != null && MDC.get(AUDIT_PRINCIPAL_MDC_KEY) == null) {
+                    MDC.put(AUDIT_PRINCIPAL_MDC_KEY, caller);
                 }
                 return supplier.get();
             } finally {

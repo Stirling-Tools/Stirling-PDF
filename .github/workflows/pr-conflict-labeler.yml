@@ -1,13 +1,13 @@
 name: PR conflict labeler
 
+# workflow_run so a fork's PR is labelled by the default branch's code with a write token.
+# A pull_request run only starts once a PR has no conflicts, so the schedule is what
+# finds new ones.
+
 on:
-  pull_request_target:
-    types:
-      - opened
-      - reopened
-      - synchronize
-      - edited
-      - ready_for_review
+  workflow_run:
+    workflows: ["PR conflict labeler trigger"]
+    types: [completed]
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-conflict-labeler-${{ github.event.pull_request.number || 'all-open-prs' }}
+  group: pr-conflict-labeler-${{ github.event_name == 'workflow_run' && format('{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) || 'all-open-prs' }}
   cancel-in-progress: false
 
 env:
@@ -25,6 +25,7 @@ env:
 jobs:
   label-conflicts:
     name: Label conflicted PRs
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read # actions/checkout
@@ -32,12 +33,15 @@ jobs:
       pull-requests: write # pulls.get/list plus add/remove the label on PRs
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@05e31511f85b41b11d1cf0ef85d0992719546e2c # v2.21.0
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
 
-      - name: Check out the repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
 
       - name: Apply conflict label
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -47,7 +51,6 @@ jobs:
             const conflictLabel = process.env.CONFLICT_LABEL;
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const eventPullRequest = context.payload.pull_request;
 
             async function sleep(ms) {
               await new Promise((resolve) => setTimeout(resolve, ms));
@@ -101,8 +104,15 @@ jobs:
             }
 
             async function labelPullRequest(pull) {
+              // Unknown is not resolved: stale-prs.ts reads a removal as the conflict fixed.
+              if (pull.mergeable === null) {
+                core.info(`PR #${pull.number}: mergeability still unknown; leaving the label as it is.`);
+                return;
+              }
+
               const existingLabels = pull.labels.map((label) => label.name);
               const hasConflictLabel = existingLabels.includes(conflictLabel);
+              // Must match `conflicting` in .github/scripts/stale-prs.ts.
               const hasConflicts = pull.mergeable === false && pull.mergeable_state === 'dirty';
 
               if (hasConflicts && !hasConflictLabel) {
@@ -133,8 +143,9 @@ jobs:
             await ensureConflictLabel();
 
             let pullNumbers;
-            if (eventPullRequest) {
-              pullNumbers = [eventPullRequest.number];
+            if (context.eventName === 'workflow_run') {
+              const { pullRequestsAtHead } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/github.ts`);
+              pullNumbers = await pullRequestsAtHead(github, context.repo, context.payload.workflow_run, ['OPEN']);
             } else {
               const pulls = await github.paginate(github.rest.pulls.list, {
                 owner,

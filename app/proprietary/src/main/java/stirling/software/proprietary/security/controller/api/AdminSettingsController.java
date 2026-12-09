@@ -43,9 +43,11 @@ import stirling.software.common.util.AppArgsCapture;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.JarPathUtil;
 import stirling.software.common.util.RegexPatternUtils;
+import stirling.software.proprietary.mcp.security.McpIdpPreflightService;
 import stirling.software.proprietary.security.model.api.admin.SettingValueResponse;
 import stirling.software.proprietary.security.model.api.admin.UpdateSettingValueRequest;
 import stirling.software.proprietary.security.model.api.admin.UpdateSettingsRequest;
+import stirling.software.proprietary.security.service.IssuerDiscoveryProbe;
 import stirling.software.proprietary.service.AiEngineConfigSync;
 
 import tools.jackson.core.type.TypeReference;
@@ -61,6 +63,8 @@ public class AdminSettingsController {
     private final ObjectMapper objectMapper;
     private final ApplicationContext applicationContext;
     private final AiEngineConfigSync aiEngineConfigSync;
+    private final McpIdpPreflightService mcpPreflightService;
+    private final IssuerDiscoveryProbe issuerDiscoveryProbe;
 
     // Track settings that have been modified but not yet applied (require restart)
     private static final ConcurrentHashMap<String, Object> pendingChanges =
@@ -229,7 +233,7 @@ public class AdminSettingsController {
                 String key = entry.getKey();
                 Object value = entry.getValue();
                 log.info("Admin updating setting: {} = {}", key, logSafeValue(key, value));
-                pendingChanges.put(key, value != null ? value : "");
+                applyLiveOrMarkPending(key, value);
             }
 
             // Push changed AI settings live so model/RAG/limit changes skip the restart.
@@ -389,8 +393,7 @@ public class AdminSettingsController {
                         "Admin updating section setting: {} = {}",
                         fullKey,
                         logSafeValue(fullKey, value));
-                // pendingChanges is a ConcurrentHashMap and rejects null values.
-                pendingChanges.put(fullKey, value != null ? value : "");
+                applyLiveOrMarkPending(fullKey, value);
             }
 
             int updatedCount = flattened.size();
@@ -508,8 +511,7 @@ public class AdminSettingsController {
             log.info("Admin updating single setting: {} = {}", key, logSafeValue(key, value));
             GeneralUtils.saveKeyToSettings(key, value);
 
-            // Track this as a pending change
-            pendingChanges.put(key, value);
+            applyLiveOrMarkPending(key, value);
 
             String escapedKey = HtmlUtils.htmlEscape(key);
             return ResponseEntity.ok(
@@ -529,6 +531,79 @@ public class AdminSettingsController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(GENERIC_SERVER_ERROR);
         }
+    }
+
+    @GetMapping("/mcp/preflight")
+    @Operation(
+            summary = "Check whether MCP clients can connect",
+            description =
+                    "Probes the current MCP configuration, and the external IdP when one is used, for what OAuth-only clients such as ChatGPT and Claude need: reachable metadata, client registration, PKCE, signing keys, token audience and account binding. Admin access required.")
+    @ApiResponses(
+            value = {
+                @ApiResponse(responseCode = "200", description = "Preflight result"),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "Access denied - Admin role required")
+            })
+    public ResponseEntity<Map<String, Object>> mcpPreflight() {
+        return ResponseEntity.ok(mcpPreflightService.run());
+    }
+
+    @PostMapping("/check-issuer")
+    @Operation(
+            summary = "Check an OpenID Connect issuer answers discovery",
+            description =
+                    "Fetches <issuer>/.well-known/openid-configuration so a mistyped or"
+                            + " unreachable issuer is caught before it is saved. Admin access"
+                            + " required.")
+    @ApiResponses(
+            value = {
+                @ApiResponse(responseCode = "200", description = "Check completed"),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "Access denied - Admin role required")
+            })
+    public ResponseEntity<Map<String, Object>> checkIssuer(
+            @RequestBody Map<String, String> request) {
+        String issuer = request.get("issuer");
+        return ResponseEntity.ok(
+                Map.of("reachable", issuerDiscoveryProbe.answersDiscovery(issuer)));
+    }
+
+    @PostMapping("/setup-complete")
+    @Operation(
+            summary = "Mark first-run setup as complete",
+            description =
+                    "Records that an admin has finished the first-run setup wizard, so it is not"
+                            + " shown again. Applies immediately, without a restart. Admin access"
+                            + " required. The response says whether it also reached the settings"
+                            + " file; when it did not, setup is complete until the next restart.")
+    @ApiResponses(
+            value = {
+                @ApiResponse(responseCode = "200", description = "Setup marked complete"),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "Access denied - Admin role required")
+            })
+    public ResponseEntity<Map<String, Object>> completeSetup() {
+        // In memory first: the wizard must not come back because the settings file is
+        // read-only or the follow-up restart fails. The file only decides the next boot.
+        applicationProperties.getSystem().setSetupCompleted(true);
+        try {
+            GeneralUtils.saveKeyToSettings("system.setupCompleted", true);
+        } catch (IOException e) {
+            log.warn(
+                    "Setup is complete for this run but could not be recorded in the settings"
+                            + " file: {}",
+                    e.getMessage());
+            return ResponseEntity.ok(
+                    Map.of(
+                            "message",
+                            "Setup marked complete until the next restart.",
+                            "persisted",
+                            false));
+        }
+        return ResponseEntity.ok(Map.of("message", "Setup marked complete.", "persisted", true));
     }
 
     @PostMapping("/restart")
@@ -634,6 +709,56 @@ public class AdminSettingsController {
                                     "error",
                                     "Failed to initiate application restart: " + e.getMessage()));
         }
+    }
+
+    /**
+     * Track a saved setting as awaiting restart, unless the running config can take it now. The
+     * User Preferences defaults are read per request by /config/app-config, so setting them on the
+     * live bean is enough and the admin doesn't need a restart to enforce "Hide unavailable tools".
+     */
+    private void applyLiveOrMarkPending(String key, Object value) {
+        if (applyLive(key, value)) {
+            pendingChanges.remove(key);
+        } else {
+            // pendingChanges is a ConcurrentHashMap and rejects null values.
+            pendingChanges.put(key, value != null ? value : "");
+        }
+    }
+
+    private boolean applyLive(String key, Object value) {
+        ApplicationProperties.Ui ui = applicationProperties.getUi();
+        Boolean flag = parseBoolean(value);
+        switch (key) {
+            case "ui.defaultHideUnavailableTools" -> {
+                if (flag == null) return false;
+                ui.setDefaultHideUnavailableTools(flag);
+            }
+            case "ui.defaultHideUnavailableConversions" -> {
+                if (flag == null) return false;
+                ui.setDefaultHideUnavailableConversions(flag);
+            }
+            case "ui.defaultToolPanelMode" -> {
+                if (!(value instanceof String mode)) return false;
+                ui.setDefaultToolPanelMode(mode);
+            }
+            case "ui.defaultStartupView" -> {
+                if (!(value instanceof String view)) return false;
+                ui.setDefaultStartupView(view);
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Boolean parseBoolean(Object value) {
+        if (value instanceof Boolean b) return b;
+        if (value instanceof String s) {
+            if ("true".equalsIgnoreCase(s.trim())) return true;
+            if ("false".equalsIgnoreCase(s.trim())) return false;
+        }
+        return null;
     }
 
     /**
@@ -920,18 +1045,26 @@ public class AdminSettingsController {
     }
 
     /**
-     * Value to log for a settings key, with secrets redacted: API keys, client secrets and mail
-     * passwords travel this path and must not land in the log in cleartext.
+     * Value to log for a settings key, with secrets redacted: API keys, client secrets, mail
+     * passwords and the licence key travel this path and must not land in the log in cleartext. The
+     * licence key stays readable in the settings UI, so it is redacted here rather than by {@link
+     * #isSensitiveFieldWithPath}.
      */
     private Object logSafeValue(String key, Object value) {
         String leaf = key.contains(".") ? key.substring(key.lastIndexOf('.') + 1) : key;
-        return isSensitiveFieldWithPath(leaf, key) ? "<redacted>" : value;
+        return "premium.key".equalsIgnoreCase(key) || isSensitiveFieldWithPath(leaf, key)
+                ? "<redacted>"
+                : value;
     }
 
     /** Check if a field name indicates sensitive data with full path context */
     private boolean isSensitiveFieldWithPath(String fieldName, String fullPath) {
         String lowerField = fieldName.toLowerCase();
         String lowerPath = fullPath.toLowerCase();
+
+        if ("honorownerpasswords".equals(lowerField)) {
+            return false;
+        }
 
         // Don't mask premium.key specifically
         if ("key".equals(lowerField) && "premium.key".equals(lowerPath)) {

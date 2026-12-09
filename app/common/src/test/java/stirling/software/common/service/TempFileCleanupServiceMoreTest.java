@@ -64,9 +64,6 @@ class TempFileCleanupServiceMoreTest {
         lenient().when(applicationProperties.getSystem()).thenReturn(system);
         lenient().when(system.getTempFileManagement()).thenReturn(tempFileManagement);
         lenient().when(tempFileManagement.getBaseTmpDir()).thenReturn(customTempDir.toString());
-        lenient()
-                .when(tempFileManagement.getLibreofficeDir())
-                .thenReturn(libreOfficeTempDir.toString());
         lenient().when(tempFileManagement.getSystemTempDir()).thenReturn(systemTempDir.toString());
         lenient().when(tempFileManagement.isStartupCleanup()).thenReturn(false);
         lenient().when(tempFileManagement.isCleanupSystemTemp()).thenReturn(false);
@@ -83,6 +80,23 @@ class TempFileCleanupServiceMoreTest {
     private static void backdate(Path file, long millisAgo) throws IOException {
         Files.setLastModifiedTime(
                 file, FileTime.fromMillis(System.currentTimeMillis() - millisAgo));
+    }
+
+    /**
+     * Points java.io.tmpdir at a throwaway root so the sweep under test never touches the
+     * machine's.
+     */
+    private void withJvmTmpDir(Path root, Runnable action) {
+        String oldTmp = System.getProperty("java.io.tmpdir");
+        try {
+            Files.createDirectories(root);
+            System.setProperty("java.io.tmpdir", root.toString());
+            action.run();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } finally {
+            System.setProperty("java.io.tmpdir", oldTmp);
+        }
     }
 
     @Nested
@@ -144,15 +158,12 @@ class TempFileCleanupServiceMoreTest {
         @DisplayName("creates configured temp directories that do not yet exist")
         void createsMissingDirectories() {
             Path newBase = tempDir.resolve("newBase");
-            Path newLo = tempDir.resolve("newLo");
             when(tempFileManagement.getBaseTmpDir()).thenReturn(newBase.toString());
-            when(tempFileManagement.getLibreofficeDir()).thenReturn(newLo.toString());
             when(tempFileManagement.isStartupCleanup()).thenReturn(false);
 
             cleanupService.init();
 
             assertThat(Files.exists(newBase)).isTrue();
-            assertThat(Files.exists(newLo)).isTrue();
         }
 
         @Test
@@ -165,7 +176,7 @@ class TempFileCleanupServiceMoreTest {
             Path stale = Files.createFile(customTempDir.resolve("stirling-pdf-stale.tmp"));
             backdate(stale, 48L * 60 * 60 * 1000); // 48h old, beyond non-container 24h cutoff
 
-            cleanupService.init();
+            withJvmTmpDir(tempDir.resolve("jvm-tmp-cleanup"), cleanupService::init);
 
             assertThat(Files.exists(stale)).isFalse();
         }
@@ -253,6 +264,26 @@ class TempFileCleanupServiceMoreTest {
             assertThat(deleted).isGreaterThanOrEqualTo(1);
             assertThat(Files.exists(stale)).isFalse();
         }
+
+        @Test
+        @DisplayName("does not touch JPDFium extraction dirs or their lock")
+        void skipsJpdfiumExtractionDirs() throws Exception {
+            when(tempFileManagement.isCleanupSystemTemp()).thenReturn(true);
+            when(tempFileManagement.getSystemTempDir()).thenReturn(systemTempDir.toString());
+            when(registry.contains(any(File.class))).thenReturn(false);
+
+            Path live = Files.createDirectories(systemTempDir.resolve("jpdfium-live"));
+            Files.writeString(live.resolve("jpdfium.dll"), "dll");
+            Path lock = Files.writeString(live.resolve(".lock"), "");
+            // Older than the five-minute empty-file rule that would delete it.
+            backdate(lock, 10L * 60 * 1000);
+
+            ReflectionTestUtils.invokeMethod(
+                    cleanupService, "cleanupUnregisteredFiles", true, true, 3600000L);
+
+            assertThat(Files.exists(lock)).isTrue();
+            assertThat(Files.exists(live.resolve("jpdfium.dll"))).isTrue();
+        }
     }
 
     @Nested
@@ -284,43 +315,6 @@ class TempFileCleanupServiceMoreTest {
 
             // Depth guard hit: the file was not visited or deleted.
             assertThat(Files.exists(deepFile)).isTrue();
-        }
-    }
-
-    @Nested
-    @DisplayName("cleanupLibreOfficeTempFiles")
-    class LibreOfficeCleanup {
-
-        @Test
-        @DisplayName("clears contents of registered libreoffice directories but keeps the dir")
-        void clearsLibreOfficeContents() throws IOException {
-            Path loDir = Files.createDirectories(tempDir.resolve("libreoffice-conv"));
-            Path inside = Files.createFile(loDir.resolve("output_lo.pdf"));
-            Set<Path> dirs = new HashSet<>();
-            dirs.add(loDir);
-            when(registry.getTempDirectories()).thenReturn(dirs);
-            when(registry.contains(any(File.class))).thenReturn(false);
-
-            cleanupService.cleanupLibreOfficeTempFiles();
-
-            // The file is removed (age ignored), directory itself remains.
-            assertThat(Files.exists(inside)).isFalse();
-            assertThat(Files.exists(loDir)).isTrue();
-        }
-
-        @Test
-        @DisplayName("ignores registered directories that are not libreoffice dirs")
-        void ignoresNonLibreOfficeDirs() throws IOException {
-            Path other = Files.createDirectories(tempDir.resolve("other-dir"));
-            Path keep = Files.createFile(other.resolve("output_keep.pdf"));
-            Set<Path> dirs = new HashSet<>();
-            dirs.add(other);
-            when(registry.getTempDirectories()).thenReturn(dirs);
-
-            cleanupService.cleanupLibreOfficeTempFiles();
-
-            // Not a libreoffice dir, so its contents are untouched.
-            assertThat(Files.exists(keep)).isTrue();
         }
     }
 

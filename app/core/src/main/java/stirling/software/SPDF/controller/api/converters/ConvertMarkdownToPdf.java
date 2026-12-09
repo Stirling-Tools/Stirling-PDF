@@ -7,6 +7,8 @@ import java.util.Map;
 import org.commonmark.Extension;
 import org.commonmark.ext.gfm.tables.TableBlock;
 import org.commonmark.ext.gfm.tables.TablesExtension;
+import org.commonmark.node.FencedCodeBlock;
+import org.commonmark.node.IndentedCodeBlock;
 import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.AttributeProvider;
@@ -23,9 +25,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
+import stirling.software.SPDF.service.OfficeToPdfService;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.ConvertApi;
-import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.api.GeneralFile;
 import stirling.software.common.model.tool.ToolFormat;
@@ -37,12 +39,22 @@ import stirling.software.common.util.*;
 @RequiredArgsConstructor
 public class ConvertMarkdownToPdf {
 
+    private static final List<Extension> MARKDOWN_EXTENSIONS = List.of(TablesExtension.create());
+
+    private static final Parser MARKDOWN_PARSER =
+            Parser.builder().extensions(MARKDOWN_EXTENSIONS).build();
+
+    private static final HtmlRenderer HTML_RENDERER =
+            HtmlRenderer.builder()
+                    .attributeProviderFactory(context -> new TableAttributeProvider())
+                    .attributeProviderFactory(context -> new CodeBlockAttributeProvider())
+                    .extensions(MARKDOWN_EXTENSIONS)
+                    .build();
+
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final RuntimePathConfig runtimePathConfig;
 
     private final TempFileManager tempFileManager;
-
-    private final CustomHtmlSanitizer customHtmlSanitizer;
+    private final OfficeToPdfService officeToPdfService;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -121,28 +133,12 @@ public class ConvertMarkdownToPdf {
 
                 // Read and convert markdown to HTML
                 String markdownContent = java.nio.file.Files.readString(markdownFile.toPath());
-                List<Extension> extensions = List.of(TablesExtension.create());
-                Parser parser = Parser.builder().extensions(extensions).build();
-                Node document = parser.parse(markdownContent);
-                HtmlRenderer renderer =
-                        HtmlRenderer.builder()
-                                .attributeProviderFactory(context -> new TableAttributeProvider())
-                                .extensions(extensions)
-                                .build();
-                String htmlContent = renderer.render(document);
+                String htmlContent = renderHtml(markdownContent);
 
-                // Create a new ZIP with HTML + images for WeasyPrint
+                // Create a new ZIP with HTML + images for the converter
                 byte[] htmlZipBytes = createHtmlZip(htmlContent, tempDirPath.toFile());
 
-                // Use FileToPdf which already supports ZIP files with images
-                pdfBytes =
-                        FileToPdf.convertHtmlToPdf(
-                                runtimePathConfig.getWeasyPrintPath(),
-                                null,
-                                htmlZipBytes,
-                                "package.zip",
-                                tempFileManager,
-                                customHtmlSanitizer);
+                pdfBytes = officeToPdfService.convertHtml(htmlZipBytes, true);
 
                 outputFilename =
                         GeneralUtils.generateFilename(
@@ -151,26 +147,12 @@ public class ConvertMarkdownToPdf {
             }
         } else {
             // Handle plain markdown file (no images)
-            List<Extension> extensions = List.of(TablesExtension.create());
-            Parser parser = Parser.builder().extensions(extensions).build();
-
-            Node document = parser.parse(new String(fileInput.getBytes(), StandardCharsets.UTF_8));
-            HtmlRenderer renderer =
-                    HtmlRenderer.builder()
-                            .attributeProviderFactory(context -> new TableAttributeProvider())
-                            .extensions(extensions)
-                            .build();
-
-            String htmlContent = renderer.render(document);
+            String htmlContent =
+                    renderHtml(new String(fileInput.getBytes(), StandardCharsets.UTF_8));
 
             pdfBytes =
-                    FileToPdf.convertHtmlToPdf(
-                            runtimePathConfig.getWeasyPrintPath(),
-                            null,
-                            htmlContent.getBytes(StandardCharsets.UTF_8),
-                            "converted.html",
-                            tempFileManager,
-                            customHtmlSanitizer);
+                    officeToPdfService.convertHtml(
+                            htmlContent.getBytes(StandardCharsets.UTF_8), false);
 
             outputFilename = GeneralUtils.generateFilename(originalFilename, ".pdf");
         }
@@ -185,6 +167,10 @@ public class ConvertMarkdownToPdf {
             throw e;
         }
         return WebResponseUtils.pdfFileToWebResponse(tempOut, outputFilename);
+    }
+
+    static String renderHtml(String markdown) {
+        return HTML_RENDERER.render(MARKDOWN_PARSER.parse(markdown));
     }
 
     /**
@@ -261,6 +247,18 @@ class TableAttributeProvider implements AttributeProvider {
     public void setAttributes(Node node, String tagName, Map<String, String> attributes) {
         if (node instanceof TableBlock) {
             attributes.put("class", "table table-striped");
+        }
+    }
+}
+
+// The HTML has no stylesheet, and the default `white-space: pre` lets a long code line run past
+// the page margin and get clipped, so code blocks wrap.
+class CodeBlockAttributeProvider implements AttributeProvider {
+    @Override
+    public void setAttributes(Node node, String tagName, Map<String, String> attributes) {
+        if ("pre".equals(tagName)
+                && (node instanceof FencedCodeBlock || node instanceof IndentedCodeBlock)) {
+            attributes.put("style", "white-space: pre-wrap; word-wrap: break-word");
         }
     }
 }

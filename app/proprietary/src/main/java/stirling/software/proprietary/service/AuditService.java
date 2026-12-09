@@ -48,6 +48,7 @@ import stirling.software.proprietary.audit.Audited;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.security.model.ApiKeyAuthenticationToken;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
+import stirling.software.proprietary.util.SecretMasker;
 
 /**
  * Service for audit event creation, data collection, and persistence. Combines persistence logic
@@ -345,6 +346,11 @@ public class AuditService {
                     Map<String, String[]> params = new HashMap<>(req.getParameterMap());
                     // Remove CSRF token from logged parameters
                     params.remove("_csrf");
+                    // OAuth token requests carry codes and refresh tokens; never store them.
+                    if (req.getRequestURI() != null
+                            && req.getRequestURI().contains("/mcp/oauth/")) {
+                        params.clear();
+                    }
 
                     if (!params.isEmpty()) {
                         data.put("formParams", params);
@@ -542,18 +548,37 @@ public class AuditService {
             String[] names = sig.getParameterNames();
             Object[] vals = joinPoint.getArgs();
             if (names != null && vals != null) {
+                boolean secretSetting = namesSecretSetting(names, vals);
                 IntStream.range(0, names.length)
                         .forEach(
                                 i -> {
                                     if (vals[i] != null) {
-                                        // Convert objects to safe string representation
-                                        data.put("arg_" + names[i], safeToString(vals[i], 500));
+                                        Object masked =
+                                                secretSetting && !SETTING_KEY_ARG.equals(names[i])
+                                                        ? SecretMasker.REDACTED
+                                                        : SecretMasker.maskValue(names[i], vals[i]);
+                                        data.put("arg_" + names[i], safeToString(masked, 500));
                                     } else {
                                         data.put("arg_" + names[i], null);
                                     }
                                 });
             }
         }
+    }
+
+    private static final String SETTING_KEY_ARG = "key";
+
+    // A setting changed one at a time arrives as its name in "key" and its value in another
+    // argument, so the value's own name says nothing; the setting's name decides (premium.key).
+    private static boolean namesSecretSetting(String[] names, Object[] vals) {
+        for (int i = 0; i < names.length && i < vals.length; i++) {
+            if (SETTING_KEY_ARG.equals(names[i])
+                    && vals[i] instanceof String setting
+                    && SecretMasker.isSensitiveKey(setting)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -1095,9 +1120,10 @@ public class AuditService {
         // Try X-Forwarded-For first (set by proxies/load balancers)
         String forwardedFor = request.getHeader("X-Forwarded-For");
         if (StringUtils.isNotBlank(forwardedFor)) {
-            // X-Forwarded-For can contain multiple IPs, take the first one (original client)
-            String[] ips = forwardedFor.split(",");
-            return ips[0].trim();
+            String first = forwardedFor.split(",", 2)[0].trim();
+            if (!first.isEmpty()) {
+                return first;
+            }
         }
 
         // Try X-Real-IP (used by some proxies)

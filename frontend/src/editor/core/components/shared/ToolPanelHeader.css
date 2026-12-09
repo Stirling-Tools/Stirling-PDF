@@ -1,0 +1,131 @@
+/* ===================== PanelHeader (core) ===================== */
+/* Header for the active-tool rail. Core-owned so the OSS build has no          */
+/* design-system dependency; mirrors the shared rail header treatment so it     */
+/* reads well in both light and dark mode (thin border, no heavy fill).         */
+
+.sui-panelhdr {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 1rem 0.75rem;
+  flex-shrink: 0;
+}
+
+.sui-panelhdr__bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.75rem 0.4rem 0.4rem;
+  border: 1px solid var(--c-border-subtle, var(--mantine-color-default-border));
+  border-radius: 9999px;
+  background: var(--mantine-color-body);
+  text-align: left;
+  color: inherit;
+}
+
+.sui-panelhdr__icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: var(--mantine-color-blue-light);
+  color: var(--c-accent-text);
+  flex-shrink: 0;
+}
+
+.sui-panelhdr__icon svg {
+  font-size: 1rem;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* ToolIcon wraps its glyph in .tool-button-icon with its own margin/transform;
+   reset them so the glyph sits dead-centre in the circular badge. */
+.sui-panelhdr__icon .tool-button-icon {
+  margin: 0 !important;
+  transform: none !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.sui-panelhdr__label {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mantine-color-text);
+}
+
+/* The active tool's own controls, just after its title. */
+.sui-panelhdr__actions {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.sui-panelhdr__actions:empty {
+  display: none;
+}
+
+/* Dark mode: let the header blend into the rail — just a thin border, no fill —
+   so it doesn't read as a clashing lighter card on the dark toolbar. */
+[data-mantine-color-scheme="dark"] .sui-panelhdr__bar {
+  background: transparent;
+  border-color: var(--c-border-subtle, var(--mantine-color-default-border));
+}
+
+[data-mantine-color-scheme="dark"] .sui-panelhdr__icon {
+  background: color-mix(
+    in srgb,
+    var(--mantine-color-blue-filled) 18%,
+    transparent
+  );
+  color: var(--c-accent-text);
+}
+
+/* Dark mode: the subtle gray close button is too dim against the dark rail —
+   brighten it to a clearly-visible light grey (near-white on hover). */
+[data-mantine-color-scheme="dark"] .sui-panelhdr__close {
+  color: var(--c-text-subtle);
+}
+
+[data-mantine-color-scheme="dark"] .sui-panelhdr__close:hover {
+  color: var(--c-text-subtle);
+}
+
+.sui-panelhdr__bar:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
+/* The tool panel's own header: a slim title row with a hairline under it, so
+   the tool's content starts as high as it can. Scoped by its own class, as the
+   AI chat and Policies headers share the base names. */
+.sui-panelhdr.sui-panelhdr--slim {
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border-bottom: 1px solid
+    var(--c-border-subtle, var(--mantine-color-default-border));
+}
+
+.sui-panelhdr--slim .sui-panelhdr__bar,
+[data-mantine-color-scheme="dark"] .sui-panelhdr--slim .sui-panelhdr__bar {
+  padding: 0;
+  border: none;
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+}
+
+.sui-panelhdr--slim .sui-panelhdr__icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}

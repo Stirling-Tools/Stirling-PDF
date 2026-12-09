@@ -1,0 +1,113 @@
+/* The rail beside a document being read: icons only, down the right edge, in the
+   slot the tool panel occupies everywhere else. */
+.reader-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+  width: var(--nav-rail-w);
+  /* Full height whatever it holds: the rail is the edge of the workspace, not a
+     floating cluster of buttons that grows and shrinks with the document. */
+  align-self: stretch;
+  height: 100%;
+  /* The quick-nav rail's inset, so its items come out the same width. */
+  padding: 0.75rem calc(var(--nav-gutter) / 2);
+  border-left: 1px solid var(--c-border-subtle);
+  background: var(--c-surface);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.reader-rail__group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+}
+
+.reader-rail__item {
+  display: flex;
+  width: 100%;
+}
+
+/* A control's own wrapper fills the slot too, so its button can. */
+.reader-rail__item > * {
+  flex: 1 1 auto;
+}
+
+.reader-rail__divider {
+  width: 1.25rem;
+  height: 1px;
+  margin: 0.25rem 0;
+  background: var(--c-border-subtle);
+  flex-shrink: 0;
+}
+
+/* A name can never widen or wrap the dropdown: the item and Mantine's label wrapper
+   both give up width (min-width: 0) so the ellipsis on the name actually engages. */
+.reader-rail__doc {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reader-rail__doc .mantine-Menu-itemLabel {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.reader-rail__doc-name {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The document you are reading, marked down its leading edge. The stripe is
+   inset rather than drawn as a border so the row's own hover fill still reaches
+   the edge of the dropdown. */
+.reader-rail__doc[data-current] {
+  position: relative;
+  background: var(--c-primary-tint);
+  font-weight: 500;
+}
+
+.reader-rail__doc[data-current]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.25rem;
+  inset-inline-start: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--c-primary);
+}
+
+/* Read aloud draws its own viewer button; here it takes the quick-nav
+   rail item's look, which the rail's other controls use directly. */
+.reader-rail__item .mantine-ActionIcon-root {
+  width: 100% !important;
+  height: 2.25rem !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  --ai-radius: var(--radius-md);
+  background: transparent !important;
+  color: var(--c-text-subtle) !important;
+}
+
+.reader-rail__item .mantine-ActionIcon-root:hover {
+  background: var(--c-hover) !important;
+  color: var(--c-text) !important;
+}
+
+.reader-rail__item .mantine-ActionIcon-root[aria-pressed="true"] {
+  background: var(--rail-pressed-bg) !important;
+  color: var(--c-surface) !important;
+}
+
+.reader-rail__item .mantine-ActionIcon-root:disabled,
+.reader-rail__item .mantine-ActionIcon-root[data-disabled] {
+  background: transparent !important;
+  opacity: 0.5;
+}

@@ -1,11 +1,24 @@
 name: PR Deployment cleanup
 
+# Tears down the /deploy previews of closed PRs, which keep the pr-deployed label until
+# theirs is gone. A sweep of every such PR, not one PR's close: a fork's pull_request run
+# gets no secrets, waits for approval for a first-time contributor and never starts
+# while the PR conflicts, so the schedule cleans up whatever the trigger missed.
+
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, closed]
+  workflow_run:
+    workflows: ["PR Deployment cleanup trigger"]
+    types: [completed]
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: pr-deployment-cleanup
+  cancel-in-progress: false
 
 jobs:
   cleanup:
@@ -13,83 +26,40 @@ jobs:
     environment:
       name: pr-preview
       deployment: false
-    if: github.event.action == 'closed'
+    # The trigger skips PRs without the label, and a fork can only make it sweep more.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     permissions:
-      contents: read # actions/checkout
+      contents: read
       pull-requests: write
-      issues: write # list/remove labels, list/delete comments
+      issues: write # remove labels, list/delete comments
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@05e31511f85b41b11d1cf0ef85d0992719546e2c # v2.21.0
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
 
-      - name: Checkout PR
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-
-      - name: Remove 'pr-deployed' label if present
-        id: remove-label-comment
+      - name: Find closed PRs that are still deployed
+        id: find
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           github-token: ${{ github.token }}
           script: |
-            const prNumber = ${{ github.event.pull_request.number }};
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-
-            // Get all labels on the PR
-            const { data: labels } = await github.rest.issues.listLabelsOnIssue({
-              owner,
-              repo,
-              issue_number: prNumber
-            });
-
-            const hasLabel = labels.some(label => label.name === 'pr-deployed');
-
-            if (hasLabel) {
-              console.log("Label 'pr-deployed' found. Removing...");
-              await github.rest.issues.removeLabel({
-                owner,
-                repo,
-                issue_number: prNumber,
-                name: 'pr-deployed'
-              });
-            } else {
-              console.log("Label 'pr-deployed' not found. Nothing to do.");
-            }
-
-            // Find existing bot comments about the deployment
-            const { data: comments } = await github.rest.issues.listComments({
-              owner,
-              repo,
-              issue_number: prNumber
-            });
-            const deploymentComments = comments.filter(c =>
-              c.body?.includes("## 🚀 PR Test Deployment") &&
-              c.user?.type === "Bot"
+            const { repository } = await github.graphql(
+              `query($owner: String!, $repo: String!) {
+                repository(owner: $owner, name: $repo) {
+                  pullRequests(states: [CLOSED, MERGED], labels: ["pr-deployed"], first: 100) { nodes { number } }
+                }
+              }`,
+              context.repo,
             );
-
-            if (deploymentComments.length > 0) {
-              for (const comment of deploymentComments) {
-                await github.rest.issues.deleteComment({
-                  owner,
-                  repo,
-                  comment_id: comment.id
-                });
-                console.log(`Deleted deployment comment (ID: ${comment.id})`);
-              }
-            } else {
-              console.log("No matching deployment comments found.");
-            }
-
-            // Set flag if either label or comment was present
-            const hasDeploymentComment = deploymentComments.length > 0;
-            core.setOutput('present', (hasLabel || hasDeploymentComment) ? 'true' : 'false');
+            const numbers = repository.pullRequests.nodes.map((pr) => pr.number);
+            console.log(numbers.length > 0 ? `Closed and deployed: ${numbers.map((number) => `#${number}`).join(", ")}` : "Nothing to clean up.");
+            core.setOutput("prs", numbers.join(" "));
 
       - name: Set up SSH
-        if: steps.remove-label-comment.outputs.present == 'true'
+        if: steps.find.outputs.prs != ''
         run: |
           mkdir -p ~/.ssh/
           echo "${NEW_VPS_SSH_KEY}" > ../private.key
@@ -98,47 +68,61 @@ jobs:
           NEW_VPS_SSH_KEY: ${{ secrets.NEW_VPS_SSH_KEY }}
 
       - name: Convert repository owner to lowercase
+        if: steps.find.outputs.prs != ''
         id: repoowner
         run: echo "lowercase=$(echo ${{ github.repository_owner }} | awk '{print tolower($0)}')" >> $GITHUB_OUTPUT
 
-      - name: Cleanup PR deployment
-        if: steps.remove-label-comment.outputs.present == 'true'
-        id: cleanup
-        # ENDSSH heredoc is quoted, so its body is sent literally: secrets inside it
-        # must stay as GitHub expressions, a shell var would be empty on the remote host.
+      - name: Cleanup PR deployments
+        if: steps.find.outputs.prs != ''
+        # The heredoc is quoted, so it reaches the remote host as written: the owner and the
+        # PR numbers arrive as bash's arguments.
         run: |
-          ssh -i ../private.key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -T ${NEW_VPS_USERNAME}@${NEW_VPS_HOST} << 'ENDSSH'
-            if [ -d "/stirling/PR-${{ github.event.pull_request.number }}" ]; then
-              echo "Found PR directory, proceeding with cleanup..."
-
-              # Stop and remove containers
-              cd /stirling/PR-${{ github.event.pull_request.number }}
-              docker-compose down || true
-
-              # Go back to root before removal
-              cd /
-
-              # Remove PR-specific directories
-              rm -rf /stirling/PR-${{ github.event.pull_request.number }}
-
-              # Remove the Docker images
-              docker rmi --no-prune ghcr.io/${{ steps.repoowner.outputs.lowercase }}/stirling-pdf-test:pr-${{ github.event.pull_request.number }} || true
-              docker rmi --no-prune ghcr.io/${{ steps.repoowner.outputs.lowercase }}/stirling-pdf-test:engine-pr-${{ github.event.pull_request.number }} || true
-
-              echo "PERFORMED_CLEANUP"
-            else
-              echo "PR directory not found, nothing to clean up"
-              echo "NO_CLEANUP_NEEDED"
-            fi
+          ssh -i ../private.key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -T "${NEW_VPS_USERNAME}@${NEW_VPS_HOST}" bash -s -- "${OWNER}" ${PRS} << 'ENDSSH'
+            owner="$1"
+            shift
+            for pr in "$@"; do
+              if [ -d "/stirling/PR-$pr" ]; then
+                echo "PR #$pr: cleaning up"
+                cd "/stirling/PR-$pr"
+                docker-compose down || true
+                cd /
+                rm -rf "/stirling/PR-$pr"
+                docker rmi --no-prune "ghcr.io/$owner/stirling-pdf-test:pr-$pr" || true
+                docker rmi --no-prune "ghcr.io/$owner/stirling-pdf-test:engine-pr-$pr" || true
+              else
+                echo "PR #$pr: no directory, nothing to clean up"
+              fi
+            done
           ENDSSH
         env:
           NEW_VPS_USERNAME: ${{ secrets.NEW_VPS_USERNAME }}
           NEW_VPS_HOST: ${{ secrets.NEW_VPS_HOST }}
+          OWNER: ${{ steps.repoowner.outputs.lowercase }}
+          PRS: ${{ steps.find.outputs.prs }}
+
+      # The label goes last, so the next sweep retries anything that failed before it.
+      - name: Remove the label and deployment comments
+        if: steps.find.outputs.prs != ''
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PRS: ${{ steps.find.outputs.prs }}
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const { owner, repo } = context.repo;
+            for (const issue_number of process.env.PRS.split(" ").map(Number)) {
+              const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+              const deploymentComments = comments.filter((comment) => comment.body?.includes("## 🚀 PR Test Deployment") && comment.user?.type === "Bot");
+              for (const comment of deploymentComments) {
+                await github.rest.issues.deleteComment({ owner, repo, comment_id: comment.id });
+                console.log(`#${issue_number}: deleted deployment comment ${comment.id}`);
+              }
+              await github.rest.issues.removeLabel({ owner, repo, issue_number, name: "pr-deployed" }).catch((error) => {
+                if (error.status !== 404) throw error;
+              });
+            }
 
       - name: Cleanup temporary files
         if: always()
-        run: |
-          echo "Cleaning up temporary files..."
-          rm -f ../private.key
-          echo "Cleanup complete."
+        run: rm -f ../private.key
         continue-on-error: true

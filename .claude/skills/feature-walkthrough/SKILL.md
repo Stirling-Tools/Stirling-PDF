@@ -32,7 +32,7 @@ vs `main`. Flags: `--html` (also emit a rendered HTML twin), `--no-screens`.
 - Read the PR description / commit messages for stated intent. Do **not** invent
   history or motivation that isn't evidenced (state current behavior in present tense).
 - Classify touched files by layer:
-  - **Frontend**: tools (`frontend/editor/src/core/components/tools/*` or `.../core/tools/*`),
+  - **Frontend**: tools (`frontend/src/editor/core/components/tools/*` or `.../core/tools/*`),
     hooks (`core/hooks/tools/*`, `useToolOperation`), contexts, routes, i18n
     (`public/locales/en-US`).
   - **Java backend**: controllers (`.../controller/api/...`), services, models, config.
@@ -42,7 +42,7 @@ vs `main`. Flags: `--html` (also emit a rendered HTML twin), `--no-screens`.
 ### 2. Trace the flow end-to-end
 Follow one real path from user action to result. For a typical PDF tool that's:
 UI control → `useToolOperation` hook → `POST /api/v1/...` → Spring controller →
-service (PDFBox / LibreOffice / engine call) → response → review panel → download.
+service (PDFBox / Office Convert / engine call) → response → review panel → download.
 Read the actual files so the narrative is true to the code, and collect the exact
 file:line anchors you'll cite.
 
@@ -92,6 +92,6 @@ Give the doc path and a short chat summary. Offer to `SendUserFile` it.
 - **True to the code.** Every claim traces to a file you read; cite `path:line`.
   No fabricated migration/version history.
 - **Newcomer-first.** Define repo-specific terms (FileContext, `useToolOperation`,
-  the `@app/*` layer cascade, stubbed vs live tests) on first use.
+  the `@editor/*` layer cascade, stubbed vs live tests) on first use.
 - **Show, don't assert.** Prefer a diagram + a real example over adjectives.
 - Don't commit the `walkthrough/` output unless asked.

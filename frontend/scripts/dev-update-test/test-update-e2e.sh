@@ -28,7 +28,7 @@ done
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FRONTEND_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 REPO_ROOT="$(cd "$FRONTEND_DIR/.." && pwd)"
-TAURI_DIR="$FRONTEND_DIR/editor/src-tauri"
+TAURI_DIR="$FRONTEND_DIR/src-tauri"
 OUTPUT_DIR="$SCRIPT_DIR/.update-dist"
 KEYS_DIR="$SCRIPT_DIR/.keys"
 PORT=8090
@@ -127,7 +127,7 @@ if [ "$SKIP_BUILD" = false ] || ! ls $JAR_GLOB >/dev/null 2>&1 || [ ! -f "$JRE_J
     echo ""
     echo "=== Building JRE with jlink ==="
     rm -rf "$TAURI_DIR/runtime/jre"
-    MODULES="java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.management,jdk.unsupported"
+    MODULES="java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.management,jdk.unsupported,jdk.charsets,jdk.localedata"
     jlink \
       --add-modules "$MODULES" \
       --strip-debug \
@@ -153,10 +153,8 @@ if [ "$SKIP_BUILD" = false ] || [ -z "$BUNDLE_FILE" ]; then
 
   cd "$FRONTEND_DIR/editor"
   # Mirror tauri:dev-with-update's prebuild: setup-env writes .env.local +
-  # .env.desktop.local, generate-icons emits src/assets/material-symbols-icons.json
-  # which LocalIcon.tsx imports. Without these, vite build fails to resolve the icons file.
+  # .env.desktop.local.
   npx tsx scripts/setup-env.mts --desktop
-  node scripts/generate-icons.js
   # Build the Windows installer provisioner + thumbnail-handler (no-op on macOS/Linux).
   # The WiX fragment references these binaries, so light.exe fails to bind without them.
   node scripts/build-provisioner.mjs

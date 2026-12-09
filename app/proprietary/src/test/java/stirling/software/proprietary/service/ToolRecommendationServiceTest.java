@@ -67,7 +67,6 @@ class ToolRecommendationServiceTest {
     @BeforeEach
     void setUp() {
         properties = new ApplicationProperties();
-        properties.getSystem().setEnableAnalytics(true);
         environment = new MockEnvironment();
         service = new ToolRecommendationService(signalService, TOOL_KEYS, properties, environment);
         lenient().when(signalService.resolveTeamScope(anyString())).thenReturn(TeamScope.none());
@@ -145,6 +144,23 @@ class ToolRecommendationServiceTest {
         }
 
         @Test
+        @DisplayName("SaaS serves only the caller's and team's workflows")
+        void saasServesUserAndTeamWorkflowsOnly() {
+            environment.setActiveProfiles("security", "saas");
+            when(signalService.resolveTeamScope(PRINCIPAL)).thenReturn(TEAM);
+            when(signalService.userChains(eq(PRINCIPAL), anyLong(), anyInt(), anyInt()))
+                    .thenReturn(List.of(chain(2, "compress", "ocr")));
+            when(signalService.teamChains(eq(TEAM), anyLong(), anyInt(), anyInt()))
+                    .thenReturn(List.of(chain(9, "split", "merge")));
+
+            assertThat(service.getWorkflows(PRINCIPAL, 2, 6))
+                    .containsExactly(
+                            new ToolWorkflow(List.of("compress", "ocr"), 2, WorkflowScope.USER),
+                            new ToolWorkflow(List.of("split", "merge"), 9, WorkflowScope.TEAM));
+            verify(signalService, never()).globalChains(anyLong(), anyInt(), anyInt());
+        }
+
+        @Test
         @DisplayName("team workflows are only consulted for a team with other members")
         void soloTeamIsSkipped() {
             when(signalService.resolveTeamScope(PRINCIPAL)).thenReturn(TeamScope.none());
@@ -198,12 +214,13 @@ class ToolRecommendationServiceTest {
         }
 
         @Test
-        @DisplayName("withheld analytics consent serves no workflow history")
-        void consentGatesWorkflows() {
+        @DisplayName("external analytics being off still serves workflow history")
+        void workflowsIgnoreExternalAnalytics() {
             properties.getSystem().setEnableAnalytics(false);
+            when(signalService.userChains(eq(PRINCIPAL), anyLong(), anyInt(), anyInt()))
+                    .thenReturn(List.of(chain(9, "a", "b")));
 
-            assertThat(service.getWorkflows(PRINCIPAL, 2, 6)).isEmpty();
-            verifyNoInteractions(signalService);
+            assertThat(service.getWorkflows(PRINCIPAL, 2, 6)).isNotEmpty();
         }
     }
 
@@ -321,12 +338,14 @@ class ToolRecommendationServiceTest {
         }
 
         @Test
-        @DisplayName("no analytics consent returns empty without touching any signal")
-        void withheldAnalyticsConsentShortCircuits() {
-            properties.getSystem().setEnableAnalytics(null);
+        @DisplayName("external analytics being off still ranks from usage")
+        void recommendationsIgnoreExternalAnalytics() {
+            properties.getSystem().setEnableAnalytics(false);
+            when(signalService.userFrequency(eq(PRINCIPAL), anyLong(), anyLong()))
+                    .thenReturn(Map.of("merge", 5.0));
 
-            assertThat(service.getRecommendations(PRINCIPAL, "compare", 6)).isEmpty();
-            verifyNoInteractions(signalService);
+            assertThat(toolKeys(service.getRecommendations(PRINCIPAL, null, 6)))
+                    .containsExactly("merge");
         }
 
         @Test

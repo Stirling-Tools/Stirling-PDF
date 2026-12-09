@@ -9,21 +9,33 @@ import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.InputStream;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -31,21 +43,29 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.PDFWithPageNums;
+import stirling.software.SPDF.service.OfficeConversionService;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 
 /**
- * Additional coverage for {@link ConvertPDFToExcelController}. Tabula runs in-process, so documents
- * are built in-memory: an empty page exercises the no-content branch, a multi-page document drives
- * the page loop, and a bordered-grid page drives the workbook-writing path. The managed temp file
- * is a real file so the workbook is written to disk.
+ * Additional coverage for {@link ConvertPDFToExcelController}. Stirling Office Convert runs
+ * in-process, so documents are built in-memory: an empty page exercises the no-content branch, a
+ * multi-page document drives the page loop, and tables drawn with full, outer-only and no borders
+ * drive the workbook-writing path. The managed temp file is a real file so the workbook is written
+ * to disk.
  */
 @ExtendWith(MockitoExtension.class)
 class ConvertPDFToExcelControllerMoreTest {
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
     @Mock private TempFileManager tempFileManager;
+
+    // Real converter: these documents are built in memory, so it runs quickly in process.
+    @Spy
+    private OfficeConversionService officeConversionService =
+            new OfficeConversionService(new ApplicationProperties(), null, null);
 
     @InjectMocks private ConvertPDFToExcelController controller;
 
@@ -78,48 +98,86 @@ class ConvertPDFToExcelControllerMoreTest {
         return doc;
     }
 
-    /** Build a single-page document with a drawn bordered grid that Tabula can detect. */
-    private static PDDocument borderedTableDoc() throws Exception {
+    private enum Borders {
+        GRID,
+        OUTER_ONLY,
+        NONE
+    }
+
+    private static final String[][] TABLE = {
+        {"Item", "Description", "Qty", "Total"},
+        {"SKU-001", "Licence annual", "25", "3000.00"},
+        {"SKU-002", "Support tier", "1", "900.00"},
+        {"SKU-003", "Onboarding days", "3", "2250.00"}
+    };
+
+    private static PDDocument tableDoc(Borders borders) throws Exception {
         PDDocument doc = new PDDocument();
+        drawTable(doc, borders, new PDType1Font(Standard14Fonts.FontName.HELVETICA));
+        return doc;
+    }
+
+    private static PDPage drawTable(PDDocument doc, Borders borders, PDFont font) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         doc.addPage(page);
 
         float left = 60f;
         float top = 700f;
-        float colW = 120f;
-        float rowH = 30f;
-        int cols = 3;
-        int rows = 3;
+        float[] colX = {60f, 160f, 320f, 400f, 500f};
+        float rowH = 24f;
+        int rows = TABLE.length;
+        float bottom = top - rows * rowH;
+        float right = colX[colX.length - 1];
 
         try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
             cs.setLineWidth(1f);
-            // Horizontal rules.
-            for (int r = 0; r <= rows; r++) {
-                float y = top - r * rowH;
-                cs.moveTo(left, y);
-                cs.lineTo(left + cols * colW, y);
+            if (borders != Borders.NONE) {
+                cs.addRect(left, bottom, right - left, top - bottom);
                 cs.stroke();
             }
-            // Vertical rules.
-            for (int c = 0; c <= cols; c++) {
-                float x = left + c * colW;
-                cs.moveTo(x, top);
-                cs.lineTo(x, top - rows * rowH);
+            if (borders == Borders.GRID) {
+                for (int r = 1; r < rows; r++) {
+                    cs.moveTo(left, top - r * rowH);
+                    cs.lineTo(right, top - r * rowH);
+                }
+                for (int c = 1; c < colX.length - 1; c++) {
+                    cs.moveTo(colX[c], top);
+                    cs.lineTo(colX[c], bottom);
+                }
                 cs.stroke();
             }
-            // Cell text.
-            PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
             for (int r = 0; r < rows; r++) {
-                for (int c = 0; c < cols; c++) {
+                for (int c = 0; c < TABLE[r].length; c++) {
                     cs.beginText();
                     cs.setFont(font, 10);
-                    cs.newLineAtOffset(left + c * colW + 5, top - r * rowH - 20);
-                    cs.showText("R" + r + "C" + c);
+                    cs.newLineAtOffset(colX[c] + 6, top - r * rowH - 16);
+                    cs.showText(TABLE[r][c]);
                     cs.endText();
                 }
             }
         }
-        return doc;
+        return page;
+    }
+
+    /** Every non-empty row of every sheet, each cell as Excel would display its value. */
+    private static List<List<String>> rows(ResponseEntity<Resource> response) throws Exception {
+        List<List<String>> rows = new ArrayList<>();
+        DataFormatter formatter = new DataFormatter(Locale.ROOT);
+        try (InputStream in = response.getBody().getInputStream();
+                XSSFWorkbook workbook = new XSSFWorkbook(in)) {
+            for (var sheet : workbook) {
+                for (var row : sheet) {
+                    List<String> cells = new ArrayList<>();
+                    for (var cell : row) {
+                        cells.add(formatter.formatCellValue(cell));
+                    }
+                    if (cells.stream().anyMatch(text -> !text.isBlank())) {
+                        rows.add(cells);
+                    }
+                }
+            }
+        }
+        return rows;
     }
 
     @Nested
@@ -159,30 +217,67 @@ class ConvertPDFToExcelControllerMoreTest {
     @DisplayName("workbook-writing branch")
     class WorkbookWriting {
 
-        @Test
-        @DisplayName(
-                "a bordered table page produces an xlsx response or, if undetected, no content")
-        void borderedTableProducesXlsx() throws Exception {
+        @ParameterizedTest
+        @EnumSource(Borders.class)
+        @DisplayName("rebuilds rows and columns whatever borders the table has")
+        void tableBecomesRowsAndColumns(Borders borders) throws Exception {
             PDFWithPageNums request = new PDFWithPageNums();
             request.setFileInput(pdf("table.pdf"));
             request.setPageNumbers("all");
 
-            when(pdfDocumentFactory.load(request)).thenReturn(borderedTableDoc());
+            when(pdfDocumentFactory.load(request)).thenReturn(tableDoc(borders));
 
             ResponseEntity<Resource> response = controller.pdfToExcel(request);
 
-            // Lattice detection depends on the Tabula build; accept either outcome but assert the
-            // success path produced a real, non-empty xlsx body.
-            if (response.getStatusCode() == HttpStatus.OK) {
-                assertThat(response.getHeaders().getContentType().toString())
-                        .contains("spreadsheetml.sheet");
-                assertThat(response.getHeaders().getContentDisposition().getFilename())
-                        .isEqualTo("table.xlsx");
-                assertThat(response.getBody()).isNotNull();
-            } else {
-                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getHeaders().getContentType().toString())
+                    .contains("spreadsheetml.sheet");
+            assertThat(response.getHeaders().getContentDisposition().getFilename())
+                    .isEqualTo("table.xlsx");
+            List<List<String>> rows = rows(response);
+            assertThat(rows).hasSize(TABLE.length);
+            for (int r = 0; r < TABLE.length; r++) {
+                assertThat(rows.get(r)).containsExactly(TABLE[r]);
             }
         }
+
+        @Test
+        @DisplayName("keeps fonts a selected page inherits from the page tree")
+        void nonConsecutivePagesKeepInheritedResources() throws Exception {
+            PDFWithPageNums request = new PDFWithPageNums();
+            request.setFileInput(pdf("table.pdf"));
+            request.setPageNumbers("1,3");
+
+            when(pdfDocumentFactory.load(request)).thenReturn(tableOnPageThreeInheritingFonts());
+
+            ResponseEntity<Resource> response = controller.pdfToExcel(request);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            List<List<String>> rows = rows(response);
+            assertThat(rows).hasSize(TABLE.length);
+            for (int r = 0; r < TABLE.length; r++) {
+                assertThat(rows.get(r)).containsExactly(TABLE[r]);
+            }
+        }
+    }
+
+    /**
+     * Blank pages 1 and 2, then the table on page 3 with its fonts on the page tree root. The font
+     * is an embedded Identity-H font: PDFBox reads a page that lost its font with Helvetica, which
+     * only decodes standard-encoded text.
+     */
+    private static PDDocument tableOnPageThreeInheritingFonts() throws Exception {
+        PDDocument doc = blankPages(2);
+        PDFont font;
+        try (InputStream in =
+                ConvertPDFToExcelControllerMoreTest.class.getResourceAsStream(
+                        "/static/fonts/DejaVuSans.ttf")) {
+            font = PDType0Font.load(doc, in);
+        }
+        PDPage table = drawTable(doc, Borders.NONE, font);
+        doc.getPages().getCOSObject().setItem(COSName.RESOURCES, table.getResources());
+        table.getCOSObject().removeItem(COSName.RESOURCES);
+        return doc;
     }
 
     @Nested
