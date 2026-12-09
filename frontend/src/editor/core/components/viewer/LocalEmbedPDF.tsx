@@ -1739,7 +1739,10 @@ export function LocalEmbedPDF({
     const annotationApi = annotationPlugin.provides();
     if (!annotationApi) return;
 
-    registerAnnotationTools(annotationApi);
+    const rotateApi = registry.getPlugin("rotate")?.provides?.() as
+      | { getRotation(): number }
+      | undefined;
+    registerAnnotationTools(annotationApi, () => rotateApi?.getRotation() ?? 0);
 
     annotationApi.onAnnotationEvent((event: AnnotationEvent) => {
       if (event.type === "create" && event.committed) {

@@ -705,6 +705,7 @@ function walkObjects(
           indexId,
           transform,
           containerPtr,
+          path,
         );
         if (shape) shapes.push(shape);
       }
@@ -1304,6 +1305,7 @@ function readShape(
   index: number | string,
   transform: Affine,
   containerPtr: number,
+  formPath: number[],
 ): ShapeObject | null {
   if (!isPainted(m, objPtr)) return null;
   const localBounds = readBounds(m, objPtr);
@@ -1315,12 +1317,15 @@ function readShape(
   if (bounds.width * bounds.height >= pageArea * MAX_SHAPE_PAGE_COVERAGE) {
     return null;
   }
+  const tags = contentTags(m, page.pagePtr, formPath, objPtr);
   return new ShapeObject({
     id: `p${page.index}-s${index}`,
     pageIndex: page.index,
     pdfiumObjPtr: objPtr,
     containerPtr,
     bounds,
+    mcid: tags.mcid ?? undefined,
+    artifact: tags.artifact || undefined,
   });
 }
 
@@ -1349,7 +1354,7 @@ function readImage(
   if (!localBounds) return null;
   const localMatrix = readMatrix(m, objPtr);
   const ident = isIdentity(transform);
-  const tags = imageTags(m, page.pagePtr, formPath, objPtr);
+  const tags = contentTags(m, page.pagePtr, formPath, objPtr);
   return new ImageObject({
     id: `p${page.index}-i${index}`,
     pageIndex: page.index,
@@ -1364,13 +1369,13 @@ function readImage(
 }
 
 /**
- * An image's tags as the page's structure tree sees them. PDFium gives an
+ * An image's or shape's tags as the page's structure tree sees them. PDFium gives an
  * object in a form XObject only the marks in the form's content, whose MCIDs
  * resolve against the form's own /StructParents, so the page's MCID is the
  * one on the outermost form. An /Artifact at any level still makes the image
  * one (ISO 32000-1 14.8.2.2).
  */
-function imageTags(
+function contentTags(
   m: WrappedPdfiumModule,
   pagePtr: number,
   formPath: number[],

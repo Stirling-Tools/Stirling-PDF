@@ -997,12 +997,16 @@ public class AdminSettingsController {
     }
 
     /**
-     * Value to log for a settings key, with secrets redacted: API keys, client secrets and mail
-     * passwords travel this path and must not land in the log in cleartext.
+     * Value to log for a settings key, with secrets redacted: API keys, client secrets, mail
+     * passwords and the licence key travel this path and must not land in the log in cleartext. The
+     * licence key stays readable in the settings UI, so it is redacted here rather than by {@link
+     * #isSensitiveFieldWithPath}.
      */
     private Object logSafeValue(String key, Object value) {
         String leaf = key.contains(".") ? key.substring(key.lastIndexOf('.') + 1) : key;
-        return isSensitiveFieldWithPath(leaf, key) ? "<redacted>" : value;
+        return "premium.key".equalsIgnoreCase(key) || isSensitiveFieldWithPath(leaf, key)
+                ? "<redacted>"
+                : value;
     }
 
     /** Check if a field name indicates sensitive data with full path context */

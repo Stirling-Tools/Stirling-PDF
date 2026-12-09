@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Checkbox } from "@editor/ui/Checkbox";
 import {
@@ -10,6 +11,8 @@ import type {
   TaggedTableControl,
   UntaggedTableControl,
 } from "@editor/tools/pdfTextEditor/hooks/useTableAccessibility";
+
+const TABLE_TEST_ID = "pdf-editor-quick-tag-table";
 
 /** The table the selected text is in: tag it as one, or set its headers and the selected cell's tag. */
 export function TableQuestion({
@@ -24,37 +27,29 @@ export function TableQuestion({
   );
 }
 
-/** Whether the text is read as a table or as text: picking the other tags or untags it. */
-function TableOrText({
-  rows,
-  cols,
+/**
+ * Whether a group of text, such as a table, is read as that structure or as
+ * text: picking the other tags or untags the whole group.
+ */
+export function StructureOrText({
+  label,
   tagged,
-  onTable,
+  onStructure,
   onText,
+  testId,
 }: {
-  rows: number;
-  cols: number;
+  /** The structure's choice, such as "Table (3x4)". */
+  label: string;
   tagged: boolean;
-  /** Null when the text cannot be made a table. */
-  onTable: (() => void) | null;
-  /** Null when the table cannot be untagged. */
+  /** Null when the text cannot be made the structure. */
+  onStructure: (() => void) | null;
+  /** Null when the structure cannot be untagged. */
   onText: (() => void) | null;
+  testId: string;
 }) {
   const { t } = useTranslation();
   const choices = [
-    {
-      key: "table",
-      label: t(
-        "pdfTextEditor.review.table.asTable",
-        "Table ({{rows}}x{{cols}})",
-        {
-          rows,
-          cols,
-        },
-      ),
-      active: tagged,
-      onPick: onTable,
-    },
+    { key: "structure", label, active: tagged, onPick: onStructure },
     {
       key: "text",
       label: t("pdfTextEditor.review.table.asText", "Text"),
@@ -67,23 +62,20 @@ function TableOrText({
       <p className="review-card__label">
         {t("pdfTextEditor.review.table.contentType", "Content type")}
       </p>
-      <div
-        className="review-card__chips"
-        data-testid="pdf-editor-quick-tag-table"
-      >
-        {choices.map(({ key, label, active, onPick }) => (
+      <div className="review-card__chips" data-testid={testId}>
+        {choices.map((choice) => (
           <button
-            key={key}
+            key={choice.key}
             type="button"
             className="review-chip"
-            data-active={active}
-            aria-pressed={active}
-            disabled={!active && !onPick}
+            data-active={choice.active}
+            aria-pressed={choice.active}
+            disabled={!choice.active && !choice.onPick}
             onClick={() => {
-              if (!active) onPick?.();
+              if (!choice.active) choice.onPick?.();
             }}
           >
-            {label}
+            {choice.label}
           </button>
         ))}
       </div>
@@ -91,14 +83,22 @@ function TableOrText({
   );
 }
 
+function tableLabel(t: TFunction, rows: number, cols: number): string {
+  return t("pdfTextEditor.review.table.asTable", "Table ({{rows}}x{{cols}})", {
+    rows,
+    cols,
+  });
+}
+
 function UntaggedTable({ control }: { control: UntaggedTableControl }) {
+  const { t } = useTranslation();
   return (
-    <TableOrText
-      rows={control.rows}
-      cols={control.cols}
+    <StructureOrText
+      label={tableLabel(t, control.rows, control.cols)}
       tagged={false}
-      onTable={control.onTag}
+      onStructure={control.onTag}
       onText={null}
+      testId={TABLE_TEST_ID}
     />
   );
 }
@@ -109,12 +109,12 @@ function TaggedTable({ control }: { control: TaggedTableControl }) {
   const cell = table.cell === null ? null : table.cells[table.cell];
   return (
     <>
-      <TableOrText
-        rows={table.rows}
-        cols={table.cols}
+      <StructureOrText
+        label={tableLabel(t, table.rows, table.cols)}
         tagged
-        onTable={null}
+        onStructure={null}
         onText={onUntag}
+        testId={TABLE_TEST_ID}
       />
       <p className="review-card__label">
         {t("pdfTextEditor.review.table.title", "Table")}
