@@ -227,56 +227,6 @@ class PageNumbersControllerTest {
     // ---- pages-to-number selection ----------------------------------------
 
     @Nested
-    @DisplayName("Bates across files")
-    class BatesAcrossFiles {
-
-        /**
-         * The editor runs each file of a Bates batch as its own request, starting each one past the
-         * last page of the file before it. Every page of every file then carries one running
-         * number.
-         */
-        @Test
-        @DisplayName("Per-file starts give every page of every file one running number")
-        void everyPageOfEveryFileInOneSequence() throws Exception {
-            int[] pageCounts = {3, 1, 4};
-            List<String> stamped = new ArrayList<>();
-            int start = 1;
-            for (int f = 0; f < pageCounts.length; f++) {
-                MockMultipartFile file = createPdf(pageCounts[f], "file" + f + ".pdf");
-                AddPageNumbersRequest request = baseRequest(file);
-                request.setCustomText("ABC-{n}");
-                request.setZeroPad(6);
-                request.setPosition(9);
-                request.setPagesToNumber("");
-                request.setStartingNumber(start);
-                when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
-
-                try (PDDocument out =
-                        Loader.loadPDF(drainBody(controller.addPageNumbers(request)))) {
-                    PDFTextStripper stripper = new PDFTextStripper();
-                    for (int p = 1; p <= out.getNumberOfPages(); p++) {
-                        stripper.setStartPage(p);
-                        stripper.setEndPage(p);
-                        stamped.add(stripper.getText(out).trim());
-                    }
-                }
-                start += pageCounts[f];
-            }
-
-            assertThat(stamped)
-                    .containsExactly(
-                            "ABC-000001",
-                            "ABC-000002",
-                            "ABC-000003",
-                            "ABC-000004",
-                            "ABC-000005",
-                            "ABC-000006",
-                            "ABC-000007",
-                            "ABC-000008");
-        }
-    }
-
-    @Nested
     @DisplayName("Page selection")
     class PageSelection {
 
@@ -622,6 +572,56 @@ class PageNumbersControllerTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(drainBody(response)).isNotEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("Bates across files")
+    class BatesAcrossFiles {
+
+        /**
+         * The editor runs each file of a Bates batch as its own request, starting each one past the
+         * last page of the file before it. Every page of every file then carries one running
+         * number.
+         */
+        @Test
+        @DisplayName("Per-file starts give every page of every file one running number")
+        void everyPageOfEveryFileInOneSequence() throws Exception {
+            int[] pageCounts = {3, 1, 4};
+            List<String> stamped = new ArrayList<>();
+            int start = 1;
+            for (int f = 0; f < pageCounts.length; f++) {
+                MockMultipartFile file = createPdf(pageCounts[f], "file" + f + ".pdf");
+                AddPageNumbersRequest request = baseRequest(file);
+                request.setCustomText("ABC-{n}");
+                request.setZeroPad(6);
+                request.setPosition(9);
+                request.setPagesToNumber("");
+                request.setStartingNumber(start);
+                when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
+
+                try (PDDocument out =
+                        Loader.loadPDF(drainBody(controller.addPageNumbers(request)))) {
+                    PDFTextStripper stripper = new PDFTextStripper();
+                    for (int p = 1; p <= out.getNumberOfPages(); p++) {
+                        stripper.setStartPage(p);
+                        stripper.setEndPage(p);
+                        stamped.add(stripper.getText(out).trim());
+                    }
+                }
+                start += pageCounts[f];
+            }
+
+            assertThat(stamped)
+                    .containsExactly(
+                            "ABC-000001",
+                            "ABC-000002",
+                            "ABC-000003",
+                            "ABC-000004",
+                            "ABC-000005",
+                            "ABC-000006",
+                            "ABC-000007",
+                            "ABC-000008");
         }
     }
 
