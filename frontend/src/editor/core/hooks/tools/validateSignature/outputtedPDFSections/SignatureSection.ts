@@ -51,16 +51,22 @@ const NOTE_LINE_HEIGHT = NOTE_FONT_SIZE * 1.35;
 const ROW_GAP = 8;
 const CERT_HEADING_HEIGHT = 6 + 20 + 16;
 
+/**
+ * Lays `fields` out two to a row, each row at most `maxHeight` tall. The first row also shares a
+ * page with the heading kept above it, so it is held to `firstRowMaxHeight`.
+ */
 const layoutRows = (
   fields: Field[],
   content: Omit<FieldBoxContent, "label" | "value" | "width">,
   columnWidth: number,
   maxHeight: number,
+  firstRowMaxHeight: number,
 ): FieldRow[] => {
-  const layout = (field: Field) =>
-    layoutFieldBox({ ...content, ...field, width: columnWidth }, maxHeight);
   const rows: FieldRow[] = [];
   for (let i = 0; i < fields.length; i += 2) {
+    const limit = i === 0 ? firstRowMaxHeight : maxHeight;
+    const layout = (field: Field) =>
+      layoutFieldBox({ ...content, ...field, width: columnWidth }, limit);
     const left = layout(fields[i]);
     const right = i + 1 < fields.length ? layout(fields[i + 1]) : undefined;
     rows.push({
@@ -201,12 +207,14 @@ export const drawSignatureSection = ({
     boxContent,
     columnWidth,
     rowMaxHeight,
+    noteLines.length > 0 ? rowMaxHeight : rowMaxHeight - HEADING_HEIGHT,
   );
   const certificateRows = layoutRows(
     certificateFields,
     boxContent,
     columnWidth,
     rowMaxHeight,
+    rowMaxHeight - CERT_HEADING_HEIGHT,
   );
 
   // Keep the heading with the first block below it.

@@ -40,7 +40,11 @@ interface ScriptFace {
    * punctuation is shared by all four, and one "。" is not worth fetching every one of them.
    */
   script: RegExp;
-  /** Primary language subtags written in this script, whose reports prefer this face. */
+  /**
+   * Languages written in this script, whose reports load and prefer this face: primary subtags,
+   * plus full tags for app locales whose translations are in a script their primary subtag's
+   * face does not cover. Report strings are not part of the text the faces are chosen from.
+   */
   languages: readonly string[];
 }
 
@@ -81,7 +85,8 @@ const SCRIPT_FACES: readonly ScriptFace[] = [
   {
     family: "Noto Serif Tibetan",
     script: /[\p{scx=Tibetan}\u0F00-\u0FFF]/u,
-    languages: ["bo", "dz"],
+    // The zh-BO locale's translations mix Tibetan and Chinese.
+    languages: ["bo", "dz", "zh-bo"],
   },
 ];
 
@@ -94,6 +99,46 @@ const STAYS_WITH_LETTER = /\p{M}|\u200C|\u200D|[\uFE00-\uFE0F]/u;
 const SHARED = /[\p{Script=Common}\p{Script=Inherited}]/u;
 
 const MAX_CACHED_LAYOUTS = 4000;
+
+// Kana and Han shape together: Japanese mixes them within a word.
+const SHAPING_SCRIPTS: ReadonlyArray<readonly [string, RegExp]> = [
+  ["Latin", /\p{Script=Latin}/u],
+  ["Greek", /\p{Script=Greek}/u],
+  ["Cyrillic", /\p{Script=Cyrillic}/u],
+  ["Armenian", /\p{Script=Armenian}/u],
+  ["Georgian", /\p{Script=Georgian}/u],
+  ["Arabic", /\p{Script=Arabic}/u],
+  ["Hebrew", /\p{Script=Hebrew}/u],
+  ["Devanagari", /\p{Script=Devanagari}/u],
+  ["Bengali", /\p{Script=Bengali}/u],
+  ["Gurmukhi", /\p{Script=Gurmukhi}/u],
+  ["Gujarati", /\p{Script=Gujarati}/u],
+  ["Oriya", /\p{Script=Oriya}/u],
+  ["Tamil", /\p{Script=Tamil}/u],
+  ["Telugu", /\p{Script=Telugu}/u],
+  ["Kannada", /\p{Script=Kannada}/u],
+  ["Malayalam", /\p{Script=Malayalam}/u],
+  ["Sinhala", /\p{Script=Sinhala}/u],
+  ["Thai", /\p{Script=Thai}/u],
+  ["Lao", /\p{Script=Lao}/u],
+  ["Tibetan", /\p{Script=Tibetan}/u],
+  ["Myanmar", /\p{Script=Myanmar}/u],
+  ["Khmer", /\p{Script=Khmer}/u],
+  ["Ethiopic", /\p{Script=Ethiopic}/u],
+  ["Hangul", /\p{Script=Hangul}/u],
+  ["CJK", /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u],
+];
+
+/**
+ * The script HarfBuzz must shape `ch` with, or null for a character that takes the script of the
+ * letters around it (spaces, digits, punctuation, marks). A script not listed here is "Other".
+ */
+export function shapingScriptOf(ch: string): string | null {
+  if (SHARED.test(ch)) return null;
+  return (
+    SHAPING_SCRIPTS.find(([, pattern]) => pattern.test(ch))?.[0] ?? "Other"
+  );
+}
 
 class ReportFace implements EmbeddableFace {
   readonly key: string;
@@ -158,7 +203,8 @@ interface Range {
 
 /**
  * Lays text out across a stack of faces: each character goes to the first face that has it, and
- * each direction run is shaped by HarfBuzz. Glyphs come back left to right in drawing order.
+ * each run of one direction, face and script is shaped by HarfBuzz. Glyphs come back left to right
+ * in drawing order.
  */
 class ShapedFont implements ShapingFont {
   private readonly cache = new Map<string, UnitLayout>();
@@ -205,10 +251,10 @@ class ShapedFont implements ShapingFont {
     const glyphs: UnitGlyph[] = [];
     let x = 0;
     for (const run of directionRuns(text, rtlBase)) {
-      const faceRuns = this.faceRuns(text, run);
-      if (run.rtl) faceRuns.reverse();
-      for (const faceRun of faceRuns) {
-        x = this.shape(text, faceRun, run.rtl, x, glyphs);
+      const shapingRuns = this.shapingRuns(text, run);
+      if (run.rtl) shapingRuns.reverse();
+      for (const shapingRun of shapingRuns) {
+        x = this.shape(text, shapingRun, run.rtl, x, glyphs);
       }
     }
     const layout = { width: x, glyphs };
@@ -217,19 +263,29 @@ class ShapedFont implements ShapingFont {
     return layout;
   }
 
-  private faceRuns(
+  /**
+   * Splits on a script change as well as a face change: HarfBuzz shapes a run as the script of its
+   * first letter, so Devanagari after Latin in one face would keep its vowel signs in logical order.
+   */
+  private shapingRuns(
     text: string,
     { start, end }: Range,
   ): Array<Range & { face: number }> {
     const runs: Array<Range & { face: number }> = [];
     let current = -1;
+    let runScript: string | null = null;
     let offset = start;
     for (const ch of text.slice(start, end)) {
       const face = this.faceFor(ch, current);
-      if (face !== current || runs.length === 0) {
+      const script = shapingScriptOf(ch);
+      const scriptChanges =
+        script !== null && runScript !== null && script !== runScript;
+      if (face !== current || scriptChanges || runs.length === 0) {
         runs.push({ start: offset, end: offset + ch.length, face });
+        runScript = script;
       } else {
         runs[runs.length - 1].end = offset + ch.length;
+        runScript ??= script;
       }
       current = face;
       offset += ch.length;
@@ -352,16 +408,15 @@ function primaryLanguage(language: string): string {
 }
 
 /** The script faces `text` needs, the report language's own script first. */
-function scriptFacesFor(language: string, text: string): ScriptFace[] {
+export function scriptFacesFor(language: string, text: string): ScriptFace[] {
+  const tag = language.toLowerCase().replace("_", "-");
   const primary = primaryLanguage(language);
+  const writes = (face: ScriptFace) =>
+    face.languages.includes(primary) || face.languages.includes(tag);
   const needed = SCRIPT_FACES.filter(
-    (face) => face.languages.includes(primary) || face.script.test(text),
+    (face) => writes(face) || face.script.test(text),
   );
-  return needed.sort(
-    (a, b) =>
-      Number(b.languages.includes(primary)) -
-      Number(a.languages.includes(primary)),
-  );
+  return needed.sort((a, b) => Number(writes(b)) - Number(writes(a)));
 }
 
 async function fetchBundledRegular(): Promise<Uint8Array | null> {

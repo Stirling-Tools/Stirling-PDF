@@ -13,6 +13,8 @@ import { ReportPager } from "@editor/hooks/tools/validateSignature/utils/pdfPage
 interface Drawn {
   page: number;
   y: number;
+  kind: "text" | "box" | "line";
+  text?: string;
 }
 
 /** Records the lowest point of everything drawn, per page; each character is half the size wide. */
@@ -23,12 +25,12 @@ function fakeDocument() {
     addPage: () => {
       const page = ++pages;
       return {
-        drawText: (_text: string, options: { y: number }) =>
-          drawn.push({ page, y: options.y }),
+        drawText: (text: string, options: { y: number }) =>
+          drawn.push({ page, y: options.y, kind: "text", text }),
         drawRectangle: (options: { y: number }) =>
-          drawn.push({ page, y: options.y }),
+          drawn.push({ page, y: options.y, kind: "box" }),
         drawLine: (options: { start: { y: number } }) =>
-          drawn.push({ page, y: options.start.y }),
+          drawn.push({ page, y: options.start.y, kind: "line" }),
       };
     },
     getPageCount: () => pages,
@@ -145,6 +147,29 @@ describe("drawSignatureSection", () => {
 
     expect(pageCount()).toBeGreaterThan(1);
     expect(body.every((d) => d.y >= BOTTOM_Y)).toBe(true);
+  });
+
+  it("never leaves a heading alone at the foot of a page", () => {
+    const hugeDn = Array.from(
+      { length: 400 },
+      (_, i) => `OU=Department number ${i}`,
+    ).join(", ");
+
+    const { drawn } = draw(
+      signature({ signerName: hugeDn, issuerDN: hugeDn }),
+      400,
+    );
+
+    for (const headingText of ["Signature 1", "CERTIFICATE DETAILS"]) {
+      const heading = drawn.find((d) => d.text === headingText);
+      expect(heading).toBeDefined();
+      expect(
+        drawn.some(
+          (d) =>
+            d.page === heading!.page && d.kind === "box" && d.y < heading!.y,
+        ),
+      ).toBe(true);
+    }
   });
 });
 
