@@ -108,7 +108,7 @@ export const useRedactAdvancedTips = (): SidebarTooltipContent => {
         ),
         description: t(
           "redact.tooltip.advanced.convert.text",
-          "Converts the PDF to an image-based PDF after redaction. This ensures text behind redaction boxes is completely removed and unrecoverable.",
+          "Turns every page into an image after redaction; matched text is already removed without this, so use it only if you want no selectable text left.",
         ),
       },
     ],
