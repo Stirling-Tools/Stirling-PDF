@@ -89,6 +89,7 @@ function fakeSession(): EditorSession {
     save: vi.fn(),
     download: vi.fn(),
     pickImage: vi.fn(),
+    insertImage: vi.fn(),
     revealPage: vi.fn(),
     mergeSelection: vi.fn(),
     ungroupSelection: vi.fn(),

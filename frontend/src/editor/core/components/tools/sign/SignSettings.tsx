@@ -1058,6 +1058,7 @@ const SignSettings = ({
             onImageChange={handleImageChange}
             disabled={disabled}
             allowBackgroundRemoval={true}
+            acceptPaste
             onProcessedImageData={(dataUrl) => {
               if (dataUrl) {
                 setImageSignatureData(dataUrl);

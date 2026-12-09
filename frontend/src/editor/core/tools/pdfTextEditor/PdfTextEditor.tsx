@@ -465,14 +465,11 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     else void doSave(pendingDownloadRef.current);
   }, [store, doSave]);
 
-  const handleInsertImage = useCallback(
-    async (file: File) => {
+  /** Inserts `file` selected, centred on `at` when given, else on the page in view. */
+  const insertImageFile = useCallback(
+    async (file: File, at: PagePoint | null) => {
       const doc = store.document;
       if (!doc) return;
-      // Onto the point the picker was opened for, else the page in view. Read
-      // now: another pick may set a new point while this image decodes.
-      const at = imagePlacementRef.current;
-      imagePlacementRef.current = null;
       // Decode via an <img> element rather than createImageBitmap: the latter
       // lacks codec support in some environments.
       let decoded: { data: ImageData; width: number; height: number };
@@ -557,6 +554,21 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       }
     },
     [store, t],
+  );
+
+  const handleInsertImage = useCallback(
+    (file: File) => {
+      // Read now: another pick may set a new point while this image decodes.
+      const at = imagePlacementRef.current;
+      imagePlacementRef.current = null;
+      return insertImageFile(file, at);
+    },
+    [insertImageFile],
+  );
+
+  const insertPastedImage = useCallback(
+    (file: File) => void insertImageFile(file, null),
+    [insertImageFile],
   );
 
   /** Text of the object-level selection, or null when it carries none. */
@@ -731,6 +743,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     getSelectedText,
     deleteSelection: reviewing ? noop : sel.deleteSelection,
     insertPastedText: reviewing ? noop : insertPastedText,
+    insertPastedImage: reviewing ? noop : insertPastedImage,
   });
 
   const openImagePicker = useCallback(
@@ -841,6 +854,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       save: handleSave,
       download: handleDownload,
       pickImage: openImagePicker,
+      insertImage: reviewing
+        ? noop
+        : (file: File, at: PagePoint) => void insertImageFile(file, at),
       mergeSelection: handleMergeSelection,
       ungroupSelection: handleUngroupSelection,
       // The viewer mounts only the pages near the viewport.
@@ -855,6 +871,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     handleSave,
     handleDownload,
     openImagePicker,
+    insertImageFile,
+    reviewing,
     handleMergeSelection,
     handleUngroupSelection,
   ]);

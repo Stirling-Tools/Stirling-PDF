@@ -43,6 +43,30 @@ const canReadClipboard = () =>
 const canWriteImages = () =>
   typeof ClipboardItem !== "undefined" && !!navigator.clipboard?.write;
 
+/**
+ * The clipboard's image when it holds no text, else null. Text wins, as with
+ * Ctrl+V: Office copies a picture of the selected text alongside it.
+ */
+async function clipboardImageOnly(): Promise<File | null> {
+  if (!navigator.clipboard?.read) return null;
+  let items: ClipboardItems;
+  try {
+    items = await navigator.clipboard.read();
+  } catch {
+    // Some browsers allow readText() but not read(); the caller falls back to it.
+    return null;
+  }
+  for (const item of items) {
+    if (item.types.includes("text/plain")) return null;
+    const type = item.types.find((t) => t.startsWith("image/"));
+    if (type) {
+      const blob = await item.getType(type);
+      return new File([blob], "pasted-image", { type });
+    }
+  }
+  return null;
+}
+
 function selectedTestIdPrefix(selection: SelectionState): string {
   if (selection.runIds[0]) return "pdf-editor-run-";
   if (selection.imageIds[0]) return "pdf-editor-image-";
@@ -202,6 +226,12 @@ function ContextMenuBody({
   };
   const pasteAt = async (point: PagePoint) => {
     const doc = store.document;
+    const image = await clipboardImageOnly();
+    if (image) {
+      if (store.document === doc)
+        currentEditorSession()?.insertImage(image, point);
+      return;
+    }
     const text = (await navigator.clipboard.readText()).replace(/\r\n?/g, "\n");
     // Another file may have opened while the clipboard was read.
     if (!text || store.document !== doc) return;

@@ -13,6 +13,8 @@ export interface EditorClipboardCallbacks {
   getSelectedText: () => string | null;
   deleteSelection: () => void;
   insertPastedText: (text: string, stripFormatting: boolean) => void;
+  /** Called for a clipboard that holds an image and no text, such as a screenshot. */
+  insertPastedImage: (file: File) => void;
 }
 
 const SINK_ID = "pdf-editor-clipboard-sink";
@@ -105,9 +107,19 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
       // A caret inside a run (or in Find/Replace/password) keeps native paste.
       if (!intoSink && (isFocusInContentEditable() || isModalOpen())) return;
       const text = e.clipboardData?.getData("text/plain");
-      if (!text) return;
+      if (text) {
+        e.preventDefault();
+        ref.current.insertPastedText(text, stripFormatting);
+        return;
+      }
+      // Text wins over an image: Office copies a picture of the selected text
+      // alongside it.
+      const image = Array.from(e.clipboardData?.files ?? []).find((f) =>
+        f.type.startsWith("image/"),
+      );
+      if (!image) return;
       e.preventDefault();
-      ref.current.insertPastedText(text, stripFormatting);
+      ref.current.insertPastedImage(image);
     }
 
     function onKeyDown(e: KeyboardEvent) {
@@ -128,7 +140,7 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
         // default action is the paste.
         sink.focus({ preventScroll: true });
         scheduleRelease(() => {
-          // No paste arrived (empty clipboard, image-only, engine declined):
+          // No paste arrived (empty clipboard, engine declined):
           // drop the modifier state so it can't leak into the next paste.
           pastePlain = false;
           releaseSink(restoreTo);
