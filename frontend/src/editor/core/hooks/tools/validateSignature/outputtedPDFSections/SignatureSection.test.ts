@@ -160,15 +160,17 @@ describe("drawSignatureSection", () => {
       400,
     );
 
-    for (const headingText of ["Signature 1", "CERTIFICATE DETAILS"]) {
+    // The first field's label, not any box: the status badge is a box drawn beside the heading.
+    for (const [headingText, firstLabel] of [
+      ["Signature 1", "SIGNER"],
+      ["CERTIFICATE DETAILS", "ISSUER"],
+    ]) {
       const heading = drawn.find((d) => d.text === headingText);
+      const label = drawn.find((d) => d.text === firstLabel);
       expect(heading).toBeDefined();
-      expect(
-        drawn.some(
-          (d) =>
-            d.page === heading!.page && d.kind === "box" && d.y < heading!.y,
-        ),
-      ).toBe(true);
+      expect(label).toBeDefined();
+      expect(label!.page).toBe(heading!.page);
+      expect(label!.y).toBeLessThan(heading!.y);
     }
   });
 });
