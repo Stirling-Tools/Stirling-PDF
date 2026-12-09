@@ -124,7 +124,10 @@ import {
   canPrintPdf,
   pdfEditingLocked,
 } from "@editor/services/pdfPermissions";
-import { signedPdfEditsBlocked } from "@editor/services/pdfAccessService";
+import {
+  signedPdfEditsBlocked,
+  type PdfAccess,
+} from "@editor/services/pdfAccessService";
 
 import { PdfPermissionFlag } from "@embedpdf/models";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
@@ -1066,6 +1069,16 @@ function ViewerLoadingPoster({ url }: { url?: string }) {
   );
 }
 
+function exportOriginalFile(
+  pdfAccess: PdfAccess | undefined,
+  file: File | Blob | undefined,
+  urlSource: File | null,
+): Blob | undefined {
+  if (pdfAccess?.encrypted) return file;
+  if (signedPdfEditsBlocked(pdfAccess)) return file ?? urlSource ?? undefined;
+  return undefined;
+}
+
 export function LocalEmbedPDF({
   file,
   url,
@@ -1751,7 +1764,10 @@ export function LocalEmbedPDF({
     const annotationApi = annotationPlugin.provides();
     if (!annotationApi) return;
 
-    registerAnnotationTools(annotationApi);
+    const rotateApi = registry.getPlugin("rotate")?.provides?.() as
+      | { getRotation(): number }
+      | undefined;
+    registerAnnotationTools(annotationApi, () => rotateApi?.getRotation() ?? 0);
 
     annotationApi.onAnnotationEvent((event: AnnotationEvent) => {
       if (event.type === "create" && event.committed) {
@@ -1920,13 +1936,7 @@ export function LocalEmbedPDF({
             onPasswordRequired={onPasswordRequired}
           />
           <ExportAPIBridge
-            originalFile={
-              pdfAccess?.encrypted
-                ? file
-                : signedPdfEditsBlocked(pdfAccess)
-                  ? (file ?? urlSource ?? undefined)
-                  : undefined
-            }
+            originalFile={exportOriginalFile(pdfAccess, file, urlSource)}
             disabled={
               pendingDocument !== null ||
               (pdfAccess?.encrypted && !file) ||
