@@ -15,7 +15,11 @@ import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/Composite
 import { SetBlockGroupCommand } from "@editor/tools/pdfTextEditor/commands/SetBlockGroupCommand";
 import { SetDecorativeCommand } from "@editor/tools/pdfTextEditor/commands/SetDecorativeCommand";
 import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
-import { TagTextRangeCommand } from "@editor/tools/pdfTextEditor/commands/TagTextRangeCommand";
+import {
+  rangeTagTypes,
+  TagTextRangeCommand,
+} from "@editor/tools/pdfTextEditor/commands/TagTextRangeCommand";
+import { leaves } from "@editor/tools/pdfTextEditor/commands/runLeaves";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { ListNumbering } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import { elementKids } from "@editor/tools/pdfTextEditor/pdfdoc/markedContent";
@@ -24,6 +28,7 @@ import {
   referencedObject,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
+import { readTagMarks } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
@@ -147,6 +152,33 @@ function listNumbering(pdf: RawPdf, num: number): string | null {
   const attributes = pdf.resolve(pdf.objectBody(num)!, "A");
   return attributes ? pdf.dictName(attributes, "ListNumbering") : null;
 }
+
+/** The tags on the object drawing the first character of the text's run. */
+function leadingMarks(doc: EditorDocument, text: string) {
+  return readTagMarks(doc.module, leaves(runWith(doc, text))![0].ptr);
+}
+
+/**
+ * Items "Milk" and "Eggs", Ps of MCIDs 0 and 1 in the Document, each after a
+ * bullet drawn apart from it by `bullets`.
+ */
+function bulletsPdf(bullets: string): Uint8Array {
+  const text = (mcid: number, y: number, words: string) =>
+    `/P <</MCID ${mcid}>> BDC BT /F1 12 Tf 84 ${y} Td (${words}) Tj ET EMC\n`;
+  const paragraph = (num: number, mcid: number) => ({
+    num,
+    body: `<< /Type /StructElem /S /P /P ${DOCUMENT} 0 R /Pg 3 0 R /K ${mcid} >>`,
+  });
+  return taggedPagePdf(
+    bullets + text(0, 700, "Milk") + text(1, 680, "Eggs"),
+    [paragraph(9, 0), paragraph(10, 1)],
+    [9, 10],
+    [9, 10],
+  );
+}
+
+// \267 is the bullet in Helvetica's StandardEncoding.
+const bullet = (y: number) => `BT /F1 12 Tf 72 ${y} Td (\\267) Tj ET`;
 
 const item = (labelMcid: number, content: string) =>
   `LI[Lbl[${labelMcid}] LBody[${content}]]`;
@@ -406,5 +438,90 @@ describe("tagging paragraphs as a list", () => {
     expect(structure.element(1)?.type).toBe("LBody");
     expect(structure.block(1)).toMatchObject({ type: "LI" });
     expect(structure.block(apples)?.key).toBe(structure.block(1)?.key);
+  });
+});
+
+describe("labels drawn apart from their item's tag", () => {
+  const apart = () =>
+    bulletsPdf(`${bullet(700)}\n/Artifact BMC ${bullet(680)} EMC\n`);
+
+  test("takes a bullet drawn untagged or as an artifact into its item as the Lbl", async () => {
+    const doc = await open(apart());
+    const { command, labels } = labelledList(doc, [
+      ["Milk", 0, "Disc"],
+      ["Eggs", 0, "Disc"],
+    ]);
+    new HistoryStack().execute(command, doc);
+    const [milk, eggs] = labels();
+    expect(leadingMarks(doc, "Milk")).toEqual([{ name: "Lbl", mcid: milk }]);
+    expect(leadingMarks(doc, "Eggs")).toEqual([{ name: "Lbl", mcid: eggs }]);
+
+    const bytes = await savedBytes(doc);
+    const pdf = (await RawPdf.parse(bytes))!;
+    expect(lists(pdf)).toEqual([`L[${item(milk, "0")} ${item(eggs, "1")}]`]);
+    expect(listNumbering(pdf, elementsOf(pdf, DOCUMENT, "L")[0])).toBe("Disc");
+    const reopened = await open(bytes);
+    expect(reopened.structure(0).element(milk)?.type).toBe("Lbl");
+    expect(reopened.structure(0).element(eggs)?.type).toBe("Lbl");
+  });
+
+  test("undo puts the bullets back as they were drawn, and redo takes them in again", async () => {
+    const doc = await open(apart());
+    const history = new HistoryStack();
+    history.execute(
+      labelledList(doc, [
+        ["Milk", 0],
+        ["Eggs", 0],
+      ]).command,
+      doc,
+    );
+    history.undo(doc);
+    expect(leadingMarks(doc, "Milk")).toEqual([]);
+    expect(leadingMarks(doc, "Eggs")).toEqual([
+      { name: "Artifact", mcid: null },
+    ]);
+    expect(doc.structureEdits()).toEqual([]);
+
+    history.redo(doc);
+    expect(lists(await saved(doc))).toHaveLength(1);
+  });
+
+  test("a bullet drawn in one artifact with another leaves the other an artifact", async () => {
+    const doc = await open(
+      bulletsPdf(`/Artifact BMC ${bullet(700)} ${bullet(680)} EMC\n`),
+    );
+    const cut = label(doc, "Milk");
+    new HistoryStack().execute(cut, doc);
+    expect(leadingMarks(doc, "Milk")).toEqual([
+      { name: "Lbl", mcid: cut.cutMcid },
+    ]);
+    expect(leadingMarks(doc, "Eggs")).toEqual([
+      { name: "Artifact", mcid: null },
+    ]);
+  });
+
+  test("offers a label for a bullet beside its item's text", async () => {
+    const doc = await open(apart());
+    const run = runWith(doc, "Milk");
+    expect(rangeTagTypes(doc, 0, run.id, 0, 1)).toContain("Lbl");
+  });
+
+  test("refuses part of an untagged object, and changes nothing", async () => {
+    const doc = await open(
+      bulletsPdf("BT /F1 12 Tf 72 700 Td (\\267\\267) Tj ET\n"),
+    );
+    const run = runWith(doc, "Milk");
+    expect(run.text).toMatch(/^•• Milk/);
+    expect(rangeTagTypes(doc, 0, run.id, 0, 1)).toEqual([]);
+    const cut = new TagTextRangeCommand({
+      pageIndex: 0,
+      runId: run.id,
+      start: 0,
+      end: 1,
+      as: "Lbl",
+    });
+    expect(() => new HistoryStack().execute(cut, doc)).toThrow();
+    expect(leadingMarks(doc, "Milk")).toEqual([]);
+    expect(doc.structureEdits()).toEqual([]);
   });
 });

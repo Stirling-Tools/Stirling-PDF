@@ -300,7 +300,9 @@ export interface ContentCut {
   /**
    * The MCIDs the text was cut from, in reading order: consecutive kids of
    * one element. All of their content is in the cut but for the parts
-   * `before` and `after` mark.
+   * `before` and `after` mark. A cut of only untagged or artifact text names
+   * the MCID of its owner's text read beside it, all of which `before` or
+   * `after` marks.
    */
   from: readonly number[];
   /**
