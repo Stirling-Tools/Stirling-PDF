@@ -229,7 +229,7 @@ system:
     baseTmpDir: "" # Defaults to java.io.tmpdir/stirling-pdf
     systemTempDir: "" # Only used if cleanupSystemTemp is true
     prefix: stirling-pdf- # Prefix for temp file names
-    maxAgeHours: 24 # Maximum age in hours before temp files are cleaned up
+    maxAgeMinutes: 1440 # Maximum age in minutes before temp files are cleaned up
     cleanupIntervalMinutes: 30 # How often to run cleanup (in minutes)
     startupCleanup: true # Clean up old temp files on startup
     cleanupSystemTemp: false # Whether to clean broader system temp directory

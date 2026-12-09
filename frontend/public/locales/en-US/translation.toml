@@ -697,9 +697,9 @@ label = "Cleanup Interval (minutes)"
 description = "Whether to clean broader system temp directory (use with caution)"
 label = "Cleanup System Temp"
 
-[admin.settings.advanced.tempFileManagement.maxAgeHours]
-description = "Maximum age in hours before temp files are cleaned up"
-label = "Max Age (hours)"
+[admin.settings.advanced.tempFileManagement.maxAgeMinutes]
+description = "Maximum age in minutes before temp files are cleaned up"
+label = "Max Age (minutes)"
 
 [admin.settings.advanced.tempFileManagement.prefix]
 description = "Prefix for temp file names"

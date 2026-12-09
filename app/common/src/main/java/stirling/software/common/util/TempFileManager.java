@@ -205,9 +205,9 @@ public class TempFileManager {
      * @return Maximum age in milliseconds
      */
     public long getMaxAgeMillis() {
-        long maxAgeHours =
-                applicationProperties.getSystem().getTempFileManagement().getMaxAgeHours();
-        return Duration.ofHours(maxAgeHours).toMillis();
+        long maxAgeMinutes =
+                applicationProperties.getSystem().getTempFileManagement().getMaxAgeMinutes();
+        return Duration.ofMinutes(maxAgeMinutes).toMillis();
     }
 
     /**
