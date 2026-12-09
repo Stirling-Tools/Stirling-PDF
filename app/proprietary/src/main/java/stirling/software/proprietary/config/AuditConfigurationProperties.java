@@ -26,6 +26,8 @@ public class AuditConfigurationProperties {
     private final boolean captureFileHash;
     private final boolean capturePdfAuthor;
     private final boolean captureOperationResults;
+    private final boolean writeToLogFile;
+    private final boolean writeToConsole;
 
     public AuditConfigurationProperties(ApplicationProperties applicationProperties) {
         ApplicationProperties.Premium.EnterpriseFeatures.Audit auditConfig =
@@ -44,6 +46,8 @@ public class AuditConfigurationProperties {
         this.captureFileHash = auditConfig.isCaptureFileHash();
         this.capturePdfAuthor = auditConfig.isCapturePdfAuthor();
         this.captureOperationResults = auditConfig.isCaptureOperationResults();
+        this.writeToLogFile = auditConfig.isWriteToLogFile();
+        this.writeToConsole = auditConfig.isWriteToConsole();
 
         log.debug(
                 "Initialized audit configuration: enabled={}, level={}, retentionDays={} (0=infinite), fileHash={}, pdfAuthor={}, operationResults={}",
