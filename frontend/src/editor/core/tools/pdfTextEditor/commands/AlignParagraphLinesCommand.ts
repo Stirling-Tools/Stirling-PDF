@@ -8,6 +8,18 @@ import { transformObject } from "@editor/tools/pdfTextEditor/util/objectTransfor
 
 export type LineAlignMode = "left" | "center-h" | "right";
 
+function alignShift(
+  mode: LineAlignMode,
+  line: { left: number; right: number },
+  paraLeft: number,
+  paraRight: number,
+  paraCentre: number,
+): number {
+  if (mode === "left") return paraLeft - line.left;
+  if (mode === "right") return paraRight - line.right;
+  return paraCentre - (line.left + line.right) / 2;
+}
+
 // Horizontally align the LINES inside a single multi-line paragraph run
 // relative to each other.
 export class AlignParagraphLinesCommand implements Command {
@@ -71,12 +83,7 @@ export class AlignParagraphLinesCommand implements Command {
     this.appliedDx = run.paragraphLineSlots.map((_, i) => {
       const e = extents[i];
       if (!e) return 0;
-      const dx =
-        this.mode === "left"
-          ? paraLeft - e.left
-          : this.mode === "right"
-            ? paraRight - e.right
-            : paraCentre - (e.left + e.right) / 2;
+      const dx = alignShift(this.mode, e, paraLeft, paraRight, paraCentre);
       return Math.abs(dx) < 0.01 ? 0 : dx;
     });
 

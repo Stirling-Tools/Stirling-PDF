@@ -1,0 +1,31 @@
+name: PR turn labels trigger
+
+# Only triggers pr-turn-labels.yml, which updates the label from the default branch's
+# code with a write token. A pull_request run from a fork gets neither, and
+# pull_request_target is blocked on public repositories by default.
+# pr-turn-labels.yml finds this workflow by its name.
+
+on:
+  pull_request:
+    types: [synchronize, ready_for_review, review_requested]
+
+permissions: {}
+
+jobs:
+  trigger:
+    name: Trigger the turn label update
+    # Skips a push, ready or re-request that is not the author's, or on a PR without the
+    # label, which pr-turn.ts would do nothing with. A fork can change this, so
+    # pr-turn-labels.yml checks the author again.
+    if: >-
+      github.event.sender.login == github.event.pull_request.user.login &&
+      contains(github.event.pull_request.labels.*.name, 'waiting-on-author')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Hand over to pr-turn-labels.yml
+        run: echo "pr-turn-labels.yml updates the turn label once this run completes."
