@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useId } from "react";
 import { Text, Checkbox, Stack, Loader, Tooltip } from "@mantine/core";
 import { Icon } from "@editor/ui/Icon";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -47,6 +47,7 @@ export function LayerSidebar({
   const [status, setStatus] = useState<LoadStatus>("idle");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isApplying, setIsApplying] = useState(false);
+  const labelIdPrefix = useId();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const loadedKeyRef = useRef<string | null>(null);
   // The effect re-runs while a read is pending (the blob's identity changes
@@ -227,6 +228,7 @@ export function LayerSidebar({
     const hasChildren = Boolean(layer.children && layer.children.length > 0);
     const isExpanded = expanded[layer.id] !== false; // default expanded
     const isLeaf = !hasChildren;
+    const labelId = `${labelIdPrefix}-${layer.id}`;
 
     const isVisible = isLeaf
       ? (visibility[layer.id] ?? layer.visible)
@@ -242,57 +244,75 @@ export function LayerSidebar({
           marginLeft: layer.depth > 0 ? `${layer.depth * 0.875}rem` : "0",
         }}
       >
-        {hasChildren ? (
-          <button
-            type="button"
-            className={`layer-item ${!isVisible ? "layer-item--hidden" : ""}`}
-            onClick={() => toggleExpanded(layer.id)}
-            aria-expanded={isExpanded}
-          >
-            <span className="layer-item__expand-btn">
+        <div
+          className={`layer-item ${!isVisible ? "layer-item--hidden" : ""}`}
+          onClick={() => {
+            if (hasChildren) {
+              toggleExpanded(layer.id);
+            } else {
+              toggleLayerVisibility(layer.id);
+            }
+          }}
+          // A layer's own control is its checkbox, so only a group row, which
+          // has none, is a button: one control may not sit inside another.
+          role={hasChildren ? "button" : undefined}
+          tabIndex={hasChildren ? 0 : undefined}
+          aria-expanded={hasChildren ? isExpanded : undefined}
+          onKeyDown={
+            hasChildren
+              ? (e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggleExpanded(layer.id);
+                  }
+                }
+              : undefined
+          }
+        >
+          {hasChildren ? (
+            <span
+              className="layer-item__expand-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleExpanded(layer.id);
+              }}
+            >
               {isExpanded ? (
                 <Icon name="chevron-down" size={12} strokeWidth={2.5} />
               ) : (
                 <Icon name="chevron-right" size={12} strokeWidth={2.5} />
               )}
             </span>
-            <Tooltip
-              label={<PrivateContent>{layer.name}</PrivateContent>}
-              position="left"
-              withinPortal
-              disabled={layer.name.length < 20}
-            >
-              <span className={`layer-item__label ${privateContentClassName}`}>
-                {layer.name}
-              </span>
-            </Tooltip>
-          </button>
-        ) : (
-          <div className={`layer-item ${!isVisible ? "layer-item--hidden" : ""}`}>
+          ) : (
             <span className="layer-item__expand-placeholder" />
+          )}
+
+          {isLeaf && (
             <Checkbox
-              id={`layer-toggle-${layer.id}`}
               size="xs"
               checked={visibility[layer.id] ?? layer.visible}
               disabled={readOnly}
               onChange={() => toggleLayerVisibility(layer.id)}
+              onClick={(e) => e.stopPropagation()}
+              aria-labelledby={labelId}
               style={{ flexShrink: 0 }}
             />
-            <Tooltip
-              label={<PrivateContent>{layer.name}</PrivateContent>}
-              position="left"
-              withinPortal
-              disabled={layer.name.length < 20}
+          )}
+
+          <Tooltip
+            label={<PrivateContent>{layer.name}</PrivateContent>}
+            position="left"
+            withinPortal
+            disabled={layer.name.length < 20}
+          >
+            <span
+              id={labelId}
+              className={`layer-item__label ${privateContentClassName}`}
             >
-              <label
-                htmlFor={`layer-toggle-${layer.id}`}
-                className={`layer-item__label ${privateContentClassName}`}
-              >
-                {layer.name}
-              </label>
-            </Tooltip>
-          </div>
-        )}
+              {layer.name}
+            </span>
+          </Tooltip>
+        </div>
 
         {hasChildren && isExpanded && (
           <div className="layer-item__children">
