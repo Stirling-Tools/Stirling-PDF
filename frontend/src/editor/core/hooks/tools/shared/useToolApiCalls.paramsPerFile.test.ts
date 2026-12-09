@@ -3,9 +3,11 @@ import { renderHook } from "@testing-library/react";
 import { rememberUnprotectedPdf } from "@editor/tests/utils/testFileHelpers";
 import type { StirlingFile } from "@editor/types/fileContext";
 import { clearPdfAccess } from "@editor/services/pdfAccessService";
+import { allowConsole } from "@editor/tests/failOnConsole";
 
 // A tool whose request for one file depends on the files before it (Bates numbers
-// carry on across a batch) gets its own parameters for each file, in order.
+// carry on across a batch) gets its own parameters for each file, in order, and
+// can ask for the batch to be kept only if every file succeeds.
 
 const post = vi.fn();
 vi.mock("@editor/services/apiClient", () => ({
@@ -30,6 +32,7 @@ const file = (name: string): StirlingFile =>
 function run(
   files: StirlingFile[],
   paramsPerFile?: (start: number, files: File[]) => Promise<number[]>,
+  allOrNothing?: () => boolean,
 ) {
   const buildFormData = vi.fn((start: number, input: File) => {
     const form = new FormData();
@@ -48,6 +51,7 @@ function run(
         endpoint: "/api/v1/misc/add-page-numbers",
         buildFormData,
         paramsPerFile,
+        allOrNothing,
       },
       () => {},
       () => {},
@@ -79,5 +83,44 @@ describe("processFiles per-file parameters", () => {
     await result;
 
     expect(buildFormData.mock.calls.map(([start]) => start)).toEqual([1, 1]);
+  });
+});
+
+describe("processFiles all-or-nothing batches", () => {
+  const failSecondRequest = () => {
+    allowConsole.error(/\[processFiles\] Failed/);
+    post
+      .mockResolvedValueOnce({ data: new Blob(["output"]), status: 200 })
+      .mockRejectedValueOnce(new Error("Request failed with status code 500"));
+  };
+
+  it("stops at the failed file and returns no outputs", async () => {
+    failSecondRequest();
+    const { result } = run(
+      [file("a.pdf"), file("b.pdf"), file("c.pdf")],
+      undefined,
+      () => true,
+    );
+
+    await expect(result).rejects.toThrow(
+      "No files were changed because b.pdf could not be processed.",
+    );
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the files that succeed otherwise", async () => {
+    failSecondRequest();
+    const { result } = run(
+      [file("a.pdf"), file("b.pdf"), file("c.pdf")],
+      undefined,
+      () => false,
+    );
+
+    const { outputFiles, failedInputs } = await result;
+    expect(outputFiles.map((output) => output.name)).toEqual([
+      "out-a.pdf",
+      "out-c.pdf",
+    ]);
+    expect(failedInputs.map((failed) => failed.name)).toEqual(["b.pdf"]);
   });
 });

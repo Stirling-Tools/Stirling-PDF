@@ -1,7 +1,7 @@
 /**
  * The tool's one settings step. The preview sits on top because every field
  * below it changes what it shows: the text, the numbers, the font and where it
- * lands.
+ * lands. The style toggle sits right under it, above the text fields it swaps.
  */
 
 import { useRef } from "react";
@@ -55,6 +55,9 @@ const AddPageNumbersSettings = ({
   const { t } = useTranslation();
   const bates = parameters.numberingStyle === "bates";
   const customTextCaret = useRef<{ start: number; end: number } | null>(null);
+  const positionBeforeBates = useRef<
+    AddPageNumbersParameters["position"] | null
+  >(null);
 
   const rememberCaret = (input: HTMLInputElement) => {
     customTextCaret.current = {
@@ -77,13 +80,19 @@ const AddPageNumbersSettings = ({
     customTextCaret.current = { start: after, end: after };
   };
 
+  // Bates goes bottom-right. Switching back puts the number where it was,
+  // unless it was moved while on Bates.
   const changeStyle = (style: PageNumberingStyle) => {
+    if (style === parameters.numberingStyle) return;
     onParameterChange("numberingStyle", style);
     if (style === "bates") {
+      positionBeforeBates.current = parameters.position;
       onParameterChange("position", 9);
-      if (parameters.zeroPad < 1) {
-        onParameterChange("zeroPad", BATES_DEFAULT_DIGITS);
+    } else {
+      if (positionBeforeBates.current !== null && parameters.position === 9) {
+        onParameterChange("position", positionBeforeBates.current);
       }
+      positionBeforeBates.current = null;
     }
   };
 
@@ -109,6 +118,13 @@ const AddPageNumbersSettings = ({
 
   return (
     <Stack gap="md">
+      <PageNumberPreview
+        parameters={parameters}
+        onParameterChange={onParameterChange}
+        file={file}
+        showQuickGrid
+      />
+
       <ButtonSelector
         {...infoLabelProps(
           t("addPageNumbers.numberingStyle", "Style"),
@@ -135,13 +151,6 @@ const AddPageNumbersSettings = ({
             label: t("addPageNumbers.styles.bates", "Bates"),
           },
         ]}
-      />
-
-      <PageNumberPreview
-        parameters={parameters}
-        onParameterChange={onParameterChange}
-        file={file}
-        showQuickGrid
       />
 
       {bates ? (
@@ -260,10 +269,10 @@ const AddPageNumbersSettings = ({
         <Group grow align="flex-end" wrap="nowrap">
           <NumberInput
             label={t("addPageNumbers.batesDigits", "Digits")}
-            value={parameters.zeroPad}
+            value={parameters.batesDigits}
             onChange={(v) =>
               onParameterChange(
-                "zeroPad",
+                "batesDigits",
                 typeof v === "number" ? v : BATES_DEFAULT_DIGITS,
               )
             }

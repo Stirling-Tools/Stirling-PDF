@@ -116,4 +116,43 @@ test.describe("Add Page Numbers tool — config validation", () => {
       expect(formField(body, "position")).toBe("9");
     }
   });
+
+  test("a failed file stops a Bates run without changing any file", async ({
+    page,
+  }) => {
+    const names = ["multi-page-sample.pdf", "sample.pdf", "rotated-pages.pdf"];
+    let requests = 0;
+    await page.route("**/api/v1/misc/add-page-numbers", (route) => {
+      requests += 1;
+      return requests === 2
+        ? route.fulfill({
+            status: 500,
+            contentType: "application/json",
+            body: JSON.stringify({ detail: "Stamping failed" }),
+          })
+        : route.fulfill({
+            status: 200,
+            contentType: "application/pdf",
+            path: SAMPLE_PDF,
+          });
+    });
+    await page.goto("/add-page-numbers");
+    await page.waitForLoadState("domcontentloaded");
+    await uploadFiles(
+      page,
+      names.map((name) =>
+        path.join(import.meta.dirname, "../test-fixtures", name),
+      ),
+    );
+
+    await page.getByText("Bates", { exact: true }).click();
+    await page.locator('[data-tour="run-button"]').click();
+
+    await expect(
+      page.getByText(
+        /No files were changed because .+ could not be processed\. \(Stamping failed\)/,
+      ),
+    ).toBeVisible();
+    expect(requests).toBe(2);
+  });
 });

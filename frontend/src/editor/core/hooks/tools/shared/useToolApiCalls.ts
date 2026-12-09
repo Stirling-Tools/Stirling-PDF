@@ -1,5 +1,6 @@
 import { useCallback, useRef } from "react";
 import axios, { type CancelTokenSource } from "axios"; // Real axios for static methods (CancelToken, isCancel)
+import i18n from "i18next";
 import apiClient from "@editor/services/apiClient"; // Our configured instance
 import {
   processResponse,
@@ -34,6 +35,7 @@ export interface ApiCallsConfig<TParams = void> {
   endpoint: string | null | ((params: TParams) => string | null);
   buildFormData: (params: TParams, file: File) => FormData;
   paramsPerFile?: (params: TParams, files: File[]) => Promise<TParams[]>;
+  allOrNothing?: (params: TParams) => boolean;
   filePrefix?: string;
   responseHandler?: ResponseHandler;
   preserveBackendFilename?: boolean;
@@ -89,6 +91,27 @@ export const useToolApiCalls = <TParams = void>() => {
       const perFileParams = config.paramsPerFile
         ? await config.paramsPerFile(params, validFiles)
         : undefined;
+      const allOrNothing = config.allOrNothing?.(params) ?? false;
+      // Thrown before any output is returned, so the caller applies nothing.
+      const stopBatch = (
+        file: StirlingFile,
+        reason: string | undefined,
+        cause: unknown,
+      ) => {
+        try {
+          markFileError?.(file.fileId);
+        } catch (e) {
+          console.debug("markFileError", e);
+        }
+        return new Error(
+          i18n.t(
+            "batchStopped",
+            "No files were changed because {{name}} could not be processed.",
+            { name: file.name },
+          ) + (reason ? ` (${reason})` : ""),
+          { cause },
+        );
+      };
 
       for (let i = 0; i < validFiles.length; i++) {
         const file = validFiles[i];
@@ -187,6 +210,10 @@ export const useToolApiCalls = <TParams = void>() => {
             console.warn("[processFiles] Empty output treated as failure", {
               name: file.name,
             });
+            // The catch below stops the batch.
+            if (allOrNothing) {
+              throw new Error(`${endpoint} returned an empty output`);
+            }
             failedFiles.push(file.name);
             failedInputs.push({
               fileId: file.fileId,
@@ -225,7 +252,7 @@ export const useToolApiCalls = <TParams = void>() => {
             continue;
           }
           if (isSignupRequiredError(error)) {
-            if (processedFiles.length === 0) throw error;
+            if (processedFiles.length === 0 || allOrNothing) throw error;
             unprocessedSourceIds.push(
               ...validFiles.slice(i).map((input) => input.fileId),
             );
@@ -238,6 +265,9 @@ export const useToolApiCalls = <TParams = void>() => {
             throw new Error("Operation was cancelled", { cause: error });
           }
           console.error("[processFiles] Failed", { name: file.name, error });
+          if (allOrNothing) {
+            throw stopBatch(file, await serverErrorReason(error), error);
+          }
           failedFiles.push(file.name);
           firstFailureReason ??= await serverErrorReason(error);
           failedInputs.push({ fileId: file.fileId, name: file.name, error });

@@ -200,6 +200,13 @@ interface SingleFileToolBody<
    */
   paramsPerFile?: (params: TParams, files: File[]) => Promise<TParams[]>;
 
+  /**
+   * Whether one failed file stops the batch and leaves every file unchanged, for a
+   * batch whose outputs only make sense together. Absent means the files that
+   * succeed are kept.
+   */
+  allOrNothing?: (params: TParams) => boolean;
+
   customProcessor?: undefined;
 }
 

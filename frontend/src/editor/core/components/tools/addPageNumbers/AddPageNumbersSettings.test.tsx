@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { MantineProvider } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -33,29 +34,82 @@ const renderSettings = (
   return onParameterChange;
 };
 
+// Holds the parameters like the tool does, so a switch back sees the switch before it.
+const renderStateful = (initial: AddPageNumbersParameters) => {
+  const onParameterChange = vi.fn();
+  const Harness = () => {
+    const [parameters, setParameters] = useState(initial);
+    return (
+      <AddPageNumbersSettings
+        parameters={parameters}
+        onParameterChange={(key, value) => {
+          onParameterChange(key, value);
+          setParameters((current) => ({ ...current, [key]: value }));
+        }}
+      />
+    );
+  };
+  render(
+    <MantineProvider env="test">
+      <Harness />
+    </MantineProvider>,
+  );
+  return onParameterChange;
+};
+
 describe("Bates style", () => {
-  it("switches to bottom-right with six digits", async () => {
+  it("switches to bottom-right and leaves zero-pad alone", async () => {
     const onParameterChange = renderSettings(defaultParameters);
 
     await userEvent.click(screen.getByText("Bates"));
 
     expect(onParameterChange).toHaveBeenCalledWith("numberingStyle", "bates");
     expect(onParameterChange).toHaveBeenCalledWith("position", 9);
-    expect(onParameterChange).toHaveBeenCalledWith("zeroPad", 6);
-  });
-
-  it("keeps digits the user already chose", async () => {
-    const onParameterChange = renderSettings({
-      ...defaultParameters,
-      zeroPad: 8,
-    });
-
-    await userEvent.click(screen.getByText("Bates"));
-
     expect(onParameterChange).not.toHaveBeenCalledWith(
       "zeroPad",
       expect.anything(),
     );
+  });
+
+  it("puts the number back where it was on switching back", async () => {
+    const onParameterChange = renderStateful(defaultParameters);
+
+    await userEvent.click(screen.getByText("Bates"));
+    await userEvent.click(screen.getByText("Page numbers"));
+
+    expect(onParameterChange).toHaveBeenLastCalledWith(
+      "position",
+      defaultParameters.position,
+    );
+  });
+
+  it("keeps a position chosen while on Bates", async () => {
+    const onParameterChange = renderStateful({
+      ...defaultParameters,
+      numberingStyle: "bates",
+      position: 3,
+    });
+
+    await userEvent.click(screen.getByText("Page numbers"));
+
+    expect(onParameterChange).not.toHaveBeenCalledWith(
+      "position",
+      expect.anything(),
+    );
+  });
+
+  it("edits Bates digits, not zero-pad", async () => {
+    const onParameterChange = renderSettings({
+      ...defaultParameters,
+      numberingStyle: "bates",
+    });
+
+    const digits = screen.getByRole("textbox", { name: "Digits" });
+    expect((digits as HTMLInputElement).value).toBe("6");
+    await userEvent.clear(digits);
+    await userEvent.type(digits, "8");
+
+    expect(onParameterChange).toHaveBeenLastCalledWith("batesDigits", 8);
   });
 
   it("asks for prefix, suffix and digits instead of custom text and pages", () => {

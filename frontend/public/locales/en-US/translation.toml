@@ -2,6 +2,7 @@ alphabet = "Alphabet"
 apply = "Apply"
 applyAndContinue = "Save & Leave"
 back = "Back"
+batchStopped = "No files were changed because {{name}} could not be processed."
 black = "Black"
 blue = "Blue"
 cancel = "Cancel"
@@ -292,7 +293,9 @@ zeroPad = "Zero-pad"
 zeroPadTooltip = "Zero‑pad (Bates Stamp) page numbers to this width (e.g., 3 ⇒ 001). Set 0 to disable."
 
 [addPageNumbers.error]
+batesLimit = "Bates numbers can't go past {{max}}. Choose a lower start number."
 failed = "Add page numbers operation failed"
+pageCount = "Couldn't count the pages of {{name}}."
 
 [addPageNumbers.results]
 title = "Page Number Results"

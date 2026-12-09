@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { VisuallyHidden } from "@mantine/core";
 import {
   AddPageNumbersParameters,
+  pageNumberPadding,
   pageNumberText,
 } from "@editor/components/tools/addPageNumbers/useAddPageNumbersParameters";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
@@ -186,7 +187,7 @@ export default function PageNumberPreview({
   // previews its position before it is picked.
   const label = formatPageNumberLabel(pageNumberText(parameters), {
     n: parameters.startingNumber,
-    zeroPad: parameters.zeroPad,
+    zeroPad: pageNumberPadding(parameters),
     total: pageCount ?? undefined,
     filename: file ? fileNameWithoutExtension(file.name) : undefined,
   });

@@ -19,6 +19,8 @@ export interface AddPageNumbersParameters extends BaseParameters {
   numberingStyle: PageNumberingStyle;
   batesPrefix: string;
   batesSuffix: string;
+  /** Bates keeps its own width so switching back leaves page numbers unpadded. */
+  batesDigits: number;
   customMargin: "small" | "medium" | "large" | "x-large";
   position: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   fontSize: number;
@@ -34,6 +36,7 @@ export const defaultParameters: AddPageNumbersParameters = {
   numberingStyle: "pageNumbers",
   batesPrefix: "",
   batesSuffix: "",
+  batesDigits: BATES_DEFAULT_DIGITS,
   customMargin: "medium",
   position: 8, // Default to bottom center like the original HTML
   fontSize: 12,
@@ -58,10 +61,13 @@ export function validateAddPageNumbersParameters(
   ) {
     return false;
   }
-  if (!Number.isInteger(params.zeroPad)) return false;
+  if (params.numberingStyle !== "bates") {
+    return Number.isInteger(params.zeroPad);
+  }
   return (
-    params.numberingStyle !== "bates" ||
-    (params.zeroPad >= 1 && params.zeroPad <= BATES_MAX_DIGITS)
+    Number.isInteger(params.batesDigits) &&
+    params.batesDigits >= 1 &&
+    params.batesDigits <= BATES_MAX_DIGITS
   );
 }
 
@@ -70,6 +76,13 @@ export function pageNumberText(params: AddPageNumbersParameters): string {
   return params.numberingStyle === "bates"
     ? `${params.batesPrefix}{n}${params.batesSuffix}`
     : params.customText;
+}
+
+/** How many digits each number is zero-padded to; 0 means none. */
+export function pageNumberPadding(params: AddPageNumbersParameters): number {
+  return params.numberingStyle === "bates"
+    ? params.batesDigits
+    : params.zeroPad;
 }
 
 export const useAddPageNumbersParameters = (): AddPageNumbersParametersHook => {

@@ -406,6 +406,7 @@ export const useToolOperation = <TParams>(
               endpoint: config.endpoint,
               buildFormData: config.buildFormData,
               paramsPerFile: config.paramsPerFile,
+              allOrNothing: config.allOrNothing,
               filePrefix: config.filePrefix,
               responseHandler: config.responseHandler,
               preserveBackendFilename: config.preserveBackendFilename,

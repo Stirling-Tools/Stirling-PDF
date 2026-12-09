@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureLocalPdfAccess } from "@editor/services/pdfAccessService";
 import {
+  addPageNumbersFromApiParams,
   addPageNumbersParamsPerFile,
   addPageNumbersToApiParams,
 } from "@editor/components/tools/addPageNumbers/useAddPageNumbersOperation";
@@ -20,7 +21,8 @@ const bates: AddPageNumbersParameters = {
   numberingStyle: "bates",
   batesPrefix: "ABC",
   batesSuffix: "-X",
-  zeroPad: 6,
+  batesDigits: 6,
+  zeroPad: 2,
   startingNumber: 120,
   position: 9,
   customText: "Page {n}",
@@ -56,13 +58,17 @@ describe("Bates request", () => {
   it("leaves a page-number request as typed", () => {
     expect(
       addPageNumbersToApiParams({ ...bates, numberingStyle: "pageNumbers" }),
-    ).toMatchObject({ customText: "Page {n}", pagesToNumber: "2-3" });
+    ).toMatchObject({
+      customText: "Page {n}",
+      pagesToNumber: "2-3",
+      zeroPad: 2,
+    });
   });
 
   it("needs whole numbers the backend can read as ints", () => {
-    expect(validateAddPageNumbersParameters({ ...bates, zeroPad: 6.5 })).toBe(
-      false,
-    );
+    expect(
+      validateAddPageNumbersParameters({ ...bates, batesDigits: 6.5 }),
+    ).toBe(false);
     expect(
       validateAddPageNumbersParameters({ ...bates, startingNumber: 1.5 }),
     ).toBe(false);
@@ -75,13 +81,44 @@ describe("Bates request", () => {
   });
 
   it("needs between 1 and 15 digits", () => {
-    expect(validateAddPageNumbersParameters({ ...bates, zeroPad: 0 })).toBe(
+    expect(validateAddPageNumbersParameters({ ...bates, batesDigits: 0 })).toBe(
       false,
     );
-    expect(validateAddPageNumbersParameters({ ...bates, zeroPad: 16 })).toBe(
-      false,
-    );
+    expect(
+      validateAddPageNumbersParameters({ ...bates, batesDigits: 16 }),
+    ).toBe(false);
     expect(validateAddPageNumbersParameters(bates)).toBe(true);
+  });
+});
+
+describe("Saved Bates step", () => {
+  it("reopens as Bates", () => {
+    expect(
+      addPageNumbersFromApiParams(addPageNumbersToApiParams(bates)),
+    ).toMatchObject({
+      numberingStyle: "bates",
+      batesPrefix: "ABC",
+      batesSuffix: "-X",
+      batesDigits: 6,
+      customText: "",
+      zeroPad: 0,
+      pagesToNumber: "",
+      startingNumber: 120,
+      position: 9,
+    });
+  });
+
+  it("reopens other page-number steps as page numbers", () => {
+    const pageNumbers = { ...bates, numberingStyle: "pageNumbers" as const };
+    for (const step of [
+      { ...pageNumbers, customText: "Page {n} of {total}", pagesToNumber: "" },
+      { ...pageNumbers, customText: "Page {n}" },
+      { ...pageNumbers, customText: "Page {n}", pagesToNumber: "", zeroPad: 0 },
+    ]) {
+      expect(
+        addPageNumbersFromApiParams(addPageNumbersToApiParams(step)),
+      ).not.toHaveProperty("numberingStyle");
+    }
   });
 });
 
@@ -96,8 +133,6 @@ describe("numbering across files", () => {
     ]);
 
     expect(perFile.map((p) => p.startingNumber)).toEqual([120, 123, 128]);
-    // The last file's length never affects a later start.
-    expect(ensureAccess).toHaveBeenCalledTimes(2);
   });
 
   it("restarts every file for plain page numbers", async () => {
@@ -113,7 +148,7 @@ describe("numbering across files", () => {
   });
 
   it("fails before any upload when a later file would pass the int limit", async () => {
-    pagesPerFile({ "a.pdf": 1 });
+    pagesPerFile({ "a.pdf": 1, "b.pdf": 1 });
 
     await expect(
       addPageNumbersParamsPerFile({ ...bates, startingNumber: 2_147_483_647 }, [
@@ -121,6 +156,21 @@ describe("numbering across files", () => {
         pdf("b.pdf"),
       ]),
     ).rejects.toThrow("Choose a lower start number");
+  });
+
+  it("fails when the last file's own pages would pass the int limit", async () => {
+    pagesPerFile({ "a.pdf": 3 });
+
+    await expect(
+      addPageNumbersParamsPerFile({ ...bates, startingNumber: 2_147_483_646 }, [
+        pdf("a.pdf"),
+      ]),
+    ).rejects.toThrow("Bates numbers can't go past 2147483647");
+    await expect(
+      addPageNumbersParamsPerFile({ ...bates, startingNumber: 2_147_483_645 }, [
+        pdf("a.pdf"),
+      ]),
+    ).resolves.toHaveLength(1);
   });
 
   it("fails rather than reuse numbers when a page count is unknown", async () => {
