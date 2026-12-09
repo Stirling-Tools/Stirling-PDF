@@ -576,12 +576,7 @@ export function setTableEdges(
       const trail = from.x + from.width - right;
       // The entry moves BY the edge's delta, keeping whatever inset it had -
       // snapping it onto the edge instead would strip the cell's padding.
-      const dx =
-        Math.abs(lead - trail) <= ANCHOR_TOLERANCE_PT
-          ? (colEdges[c] + nextEdge) / 2 - (from.x + from.width / 2)
-          : trail < lead
-            ? nextEdge - (from.x + from.width)
-            : colEdges[c] - from.x;
+      const dx = edgeShift(anchorOf(lead, trail), from, colEdges[c], nextEdge);
       const bottom = Math.min(r + model.spanAt(r, c).rowSpan, model.rows);
       const dy = rowEdges[bottom] - from.y;
       moves.push({ run, dx, dy });
@@ -640,6 +635,38 @@ export interface CellPlacement {
   baseline: number;
 }
 
+function anchorOf(lead: number, trail: number): CellPlacement["anchor"] {
+  if (Math.abs(lead - trail) <= ANCHOR_TOLERANCE_PT) return "center";
+  if (trail < lead) return "right";
+  return "left";
+}
+
+function edgeShift(
+  anchor: CellPlacement["anchor"],
+  from: { x: number; width: number },
+  leftEdge: number,
+  rightEdge: number,
+): number {
+  if (anchor === "center")
+    return (leftEdge + rightEdge) / 2 - (from.x + from.width / 2);
+  if (anchor === "right") return rightEdge - (from.x + from.width);
+  return leftEdge - from.x;
+}
+
+function placementShift(
+  anchor: CellPlacement["anchor"],
+  inset: number,
+  cellLeft: number,
+  cellRight: number,
+  left: number,
+  right: number,
+): number {
+  if (anchor === "right") return cellRight - inset - right;
+  if (anchor === "center")
+    return (cellLeft + cellRight) / 2 - (left + right) / 2;
+  return cellLeft + inset - left;
+}
+
 export function captureCellPlacement(
   doc: EditorDocument,
   page: Page,
@@ -659,12 +686,7 @@ export function captureCellPlacement(
         const right = span ? span.right : run.bounds.x + run.bounds.width;
         const lead = left - cell.x;
         const trail = cell.x + cell.width - right;
-        const anchor =
-          Math.abs(lead - trail) <= ANCHOR_TOLERANCE_PT
-            ? "center"
-            : trail < lead
-              ? "right"
-              : "left";
+        const anchor = anchorOf(lead, trail);
         out.push({
           runId: id,
           row: r,
@@ -707,12 +729,14 @@ export function applyCellPlacement(
         )
       ];
     const inset = spot.inset * scale;
-    const dx =
-      spot.anchor === "right"
-        ? cellRight - inset - right
-        : spot.anchor === "center"
-          ? (cellLeft + cellRight) / 2 - (left + right) / 2
-          : cellLeft + inset - left;
+    const dx = placementShift(
+      spot.anchor,
+      inset,
+      cellLeft,
+      cellRight,
+      left,
+      right,
+    );
     const targetBaseline =
       model.cellRect(spot.row, spot.col).y + spot.baseline * scale;
     const dy = targetBaseline - run.matrix.f;

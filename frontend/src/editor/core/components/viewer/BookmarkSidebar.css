@@ -45,7 +45,7 @@
   transform: translateX(3px);
 }
 
-.bookmark-item--clickable:focus-visible {
+.bookmark-item--clickable:has(.bookmark-item__content:focus-visible) {
   outline: 2px solid
     color-mix(in srgb, var(--c-text) 30%, var(--c-border-subtle));
   outline-offset: 2px;
@@ -78,6 +78,10 @@
 }
 
 /* Content */
+.bookmark-item__content:focus-visible {
+  outline: none;
+}
+
 .bookmark-item__content {
   display: flex;
   flex-direction: column;
