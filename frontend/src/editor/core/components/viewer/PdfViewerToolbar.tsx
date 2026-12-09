@@ -20,6 +20,29 @@ import {
   MAX_ZOOM_PERCENT,
   MIN_ZOOM_PERCENT,
 } from "@editor/components/viewer/defaultZoom";
+import type { ZoomLevel } from "@embedpdf/plugin-zoom";
+import type { TFunction } from "i18next";
+
+function resetZoomControl(
+  t: TFunction,
+  resetZoomLevel: ZoomLevel,
+): [IconName, string] {
+  if (resetZoomLevel === ZoomMode.FitPage) {
+    return ["scan", t("viewer.resetZoomFitPage", "Reset zoom: fit to page")];
+  }
+  if (resetZoomLevel === ZoomMode.FitWidth) {
+    return [
+      "arrow-left-right",
+      t("viewer.resetZoomFitWidth", "Reset zoom: fit to width"),
+    ];
+  }
+  return [
+    "scan",
+    t("viewer.resetZoomPercent", "Reset zoom: {{percent}}%", {
+      percent: Math.round(Number(resetZoomLevel) * 100),
+    }),
+  ];
+}
 
 /**
  * `/PageLabels` can leave individual pages unlabelled (an entry with no `/S` or
@@ -146,20 +169,7 @@ export function PdfViewerToolbar({
   const { preferences } = usePreferences();
   // Resetting returns to the zoom documents open at, as set in the View menu.
   const resetZoomLevel = defaultZoomLevel(preferences.defaultViewerZoom);
-  const [resetZoomIcon, resetZoomLabel]: [IconName, string] =
-    resetZoomLevel === ZoomMode.FitPage
-      ? ["scan", t("viewer.resetZoomFitPage", "Reset zoom: fit to page")]
-      : resetZoomLevel === ZoomMode.FitWidth
-        ? [
-            "arrow-left-right",
-            t("viewer.resetZoomFitWidth", "Reset zoom: fit to width"),
-          ]
-        : [
-            "scan",
-            t("viewer.resetZoomPercent", "Reset zoom: {{percent}}%", {
-              percent: Math.round(Number(resetZoomLevel) * 100),
-            }),
-          ];
+  const [resetZoomIcon, resetZoomLabel] = resetZoomControl(t, resetZoomLevel);
   const handleResetZoom = () => zoomActions.requestZoom(resetZoomLevel);
   // Viewer controls registered for this bar rather than the top one.
   const pageBarButtons = buttons.filter(
