@@ -41,6 +41,14 @@ export function buildClassicPdf(
   return fromLatin1(out);
 }
 
+function xrefEntryType(
+  num: number,
+  offsets: ReadonlyMap<number, number>,
+): number {
+  if (num === 0) return 0;
+  return offsets.has(num) ? 1 : 0;
+}
+
 /** Assemble objects into a PDF whose newest xref section is a stream. */
 export function buildXrefStreamPdf(
   objects: FixtureObject[],
@@ -76,7 +84,7 @@ export function buildXrefStreamPdf(
       continue;
     }
     const off = offsets.get(num) ?? 0;
-    const type = num === 0 ? 0 : offsets.has(num) ? 1 : 0;
+    const type = xrefEntryType(num, offsets);
     rows += String.fromCharCode(
       type,
       (off >>> 24) & 0xff,
@@ -114,6 +122,51 @@ export function singleContentPdf(
         num: 5,
         body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
       },
+    ],
+    1,
+  );
+}
+
+/**
+ * A one-page tagged document: page 3 drawing `content` with Helvetica as F1,
+ * and a Document element (object 8) holding `kids` among `elements`, the
+ * ParentTree giving MCID n to the nth of `slots`.
+ */
+export function taggedPagePdf(
+  content: string,
+  elements: FixtureObject[],
+  kids: readonly number[],
+  slots: readonly number[],
+): Uint8Array {
+  const refs = (nums: readonly number[]) =>
+    nums.map((num) => `${num} 0 R`).join(" ");
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      { num: 4, body: streamBody("", content) },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: `<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [${refs(slots)}]] >> /ParentTreeNextKey 1 >>`,
+      },
+      {
+        num: 8,
+        body: `<< /Type /StructElem /S /Document /P 7 0 R /K [${refs(kids)}] >>`,
+      },
+      ...elements,
     ],
     1,
   );
@@ -259,6 +312,150 @@ export function blockFormulasPdf(): Uint8Array {
         num: 20,
         body: "<< /Nums [0 [11 0 R 13 0 R 14 0 R] 1 [14 0 R]] >>",
       },
+    ],
+    1,
+  );
+}
+
+/** Object numbers of figureAndTablePdf's elements. */
+export const CAPTION_FIXTURE = { figure: 9, table: 12 };
+
+/**
+ * A Figure (MCID 0) drawn as a box, a P under it, a P over a one-row Table
+ * (MCIDs 3 and 4), then two untagged lines: one under the table, one low on
+ * the page. The Figure and Table are objects CAPTION_FIXTURE names.
+ */
+export function figureAndTablePdf(): Uint8Array {
+  const text = (tag: string, mcid: number, y: number, words: string) =>
+    `/${tag} <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${words}) Tj ET EMC\n`;
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          "/Figure <</MCID 0>> BDC 72 600 200 100 re f EMC\n" +
+            text("P", 1, 580, "Figure 1. Sales by quarter") +
+            text("P", 2, 540, "Table 1. Regions") +
+            text("TD", 3, 520, "North") +
+            text("TD", 4, 520, "South").replace("72 520", "200 520") +
+            "BT /F1 12 Tf 72 490 Td (Source: annual survey) Tj ET\n" +
+            "BT /F1 12 Tf 72 100 Td (Our logo) Tj ET\n",
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [9 0 R 10 0 R 11 0 R 14 0 R 15 0 R]] >> /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: 8,
+        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R 10 0 R 11 0 R 12 0 R] >>",
+      },
+      {
+        num: CAPTION_FIXTURE.figure,
+        body: "<< /Type /StructElem /S /Figure /P 8 0 R /Pg 3 0 R /K 0 /Alt (Bar chart) >>",
+      },
+      {
+        num: 10,
+        body: "<< /Type /StructElem /S /P /P 8 0 R /Pg 3 0 R /K 1 >>",
+      },
+      {
+        num: 11,
+        body: "<< /Type /StructElem /S /P /P 8 0 R /Pg 3 0 R /K 2 >>",
+      },
+      {
+        num: CAPTION_FIXTURE.table,
+        body: "<< /Type /StructElem /S /Table /P 8 0 R /K [13 0 R] >>",
+      },
+      {
+        num: 13,
+        body: "<< /Type /StructElem /S /TR /P 12 0 R /K [14 0 R 15 0 R] >>",
+      },
+      {
+        num: 14,
+        body: "<< /Type /StructElem /S /TD /P 13 0 R /Pg 3 0 R /K 3 >>",
+      },
+      {
+        num: 15,
+        body: "<< /Type /StructElem /S /TD /P 13 0 R /Pg 3 0 R /K 4 >>",
+      },
+    ],
+    1,
+  );
+}
+
+/** Object numbers of contentsPdf's elements. */
+export const CONTENTS_FIXTURE = { document: 8 };
+
+/**
+ * A contents page: an H1, three entry Ps (MCIDs 1 to 3), an untagged entry,
+ * then a P of body text (MCID 4), all in the Document CONTENTS_FIXTURE
+ * names.
+ */
+export function contentsPdf(): Uint8Array {
+  const text = (tag: string, mcid: number, y: number, words: string) =>
+    `/${tag} <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${words}) Tj ET EMC\n`;
+  const element = (num: number, type: string, mcid: number) => ({
+    num,
+    body: `<< /Type /StructElem /S /${type} /P ${CONTENTS_FIXTURE.document} 0 R /Pg 3 0 R /K ${mcid} >>`,
+  });
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          text("H1", 0, 720, "Contents") +
+            text("P", 1, 690, "Introduction ........ 1") +
+            text("P", 2, 670, "Methods ........ 4") +
+            text("P", 3, 650, "Results ........ 9") +
+            "BT /F1 12 Tf 72 630 Td (Appendix ........ 12) Tj ET\n" +
+            text("P", 4, 500, "This report covers the year."),
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [9 0 R 10 0 R 11 0 R 12 0 R 13 0 R]] >> /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: CONTENTS_FIXTURE.document,
+        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R 10 0 R 11 0 R 12 0 R 13 0 R] >>",
+      },
+      element(9, "H1", 0),
+      element(10, "P", 1),
+      element(11, "P", 2),
+      element(12, "P", 3),
+      element(13, "P", 4),
     ],
     1,
   );

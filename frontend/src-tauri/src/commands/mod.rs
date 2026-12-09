@@ -36,5 +36,5 @@ pub use updater::{
 pub use watcher::{release_window_watches, unwatch_disk_paths, watch_disk_paths};
 pub use window::{
     build_main_window, forward_files_to_window, open_files_in_new_window, open_in_new_window,
-    pop_window_file_ids, target_window_label, MAIN_WINDOW_LABEL,
+    pop_window_file_ids, remember_theme_mode, target_window_label, MAIN_WINDOW_LABEL,
 };
