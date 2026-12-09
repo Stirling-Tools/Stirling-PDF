@@ -228,7 +228,7 @@ export function LayerSidebar({
     const hasChildren = Boolean(layer.children && layer.children.length > 0);
     const isExpanded = expanded[layer.id] !== false; // default expanded
     const isLeaf = !hasChildren;
-    const labelId = `${labelIdPrefix}-${layer.id}`;
+    const labelId = `${labelIdPrefix}-${layer.id.replace(/[^A-Za-z0-9_-]/g, "-")}`;
 
     const isVisible = isLeaf
       ? (visibility[layer.id] ?? layer.visible)
