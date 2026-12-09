@@ -209,6 +209,22 @@ function fixLabel(
             { page },
           )
         : t("checkAccessibility.fix.link", "Tag the links");
+    case "formField":
+      return onPage
+        ? t(
+            "checkAccessibility.fix.formFieldOnPage",
+            "Tag the form field on page {{page}}",
+            { page },
+          )
+        : t("checkAccessibility.fix.formField", "Tag the form fields");
+    case "annotation":
+      return onPage
+        ? t(
+            "checkAccessibility.fix.annotationOnPage",
+            "Describe the annotation on page {{page}}",
+            { page },
+          )
+        : t("checkAccessibility.fix.annotation", "Describe the annotations");
     case "markedTagged":
       return t(
         "checkAccessibility.fix.markedTagged",

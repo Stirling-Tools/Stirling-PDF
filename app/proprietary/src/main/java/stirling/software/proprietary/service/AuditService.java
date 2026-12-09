@@ -548,21 +548,37 @@ public class AuditService {
             String[] names = sig.getParameterNames();
             Object[] vals = joinPoint.getArgs();
             if (names != null && vals != null) {
+                boolean secretSetting = namesSecretSetting(names, vals);
                 IntStream.range(0, names.length)
                         .forEach(
                                 i -> {
                                     if (vals[i] != null) {
-                                        data.put(
-                                                "arg_" + names[i],
-                                                safeToString(
-                                                        SecretMasker.maskValue(names[i], vals[i]),
-                                                        500));
+                                        Object masked =
+                                                secretSetting && !SETTING_KEY_ARG.equals(names[i])
+                                                        ? SecretMasker.REDACTED
+                                                        : SecretMasker.maskValue(names[i], vals[i]);
+                                        data.put("arg_" + names[i], safeToString(masked, 500));
                                     } else {
                                         data.put("arg_" + names[i], null);
                                     }
                                 });
             }
         }
+    }
+
+    private static final String SETTING_KEY_ARG = "key";
+
+    // A setting changed one at a time arrives as its name in "key" and its value in another
+    // argument, so the value's own name says nothing; the setting's name decides (premium.key).
+    private static boolean namesSecretSetting(String[] names, Object[] vals) {
+        for (int i = 0; i < names.length && i < vals.length; i++) {
+            if (SETTING_KEY_ARG.equals(names[i])
+                    && vals[i] instanceof String setting
+                    && SecretMasker.isSensitiveKey(setting)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
