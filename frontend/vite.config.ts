@@ -443,6 +443,30 @@ function prerenderOgPlugin(options: {
 }
 
 /**
+ * OG preview cards are ~14 MB of PNGs used only for social metadata on the
+ * hosted site. Tauri embeds `dist/` verbatim, so desktop builds must not ship
+ * them. Vite copies `public/` before the bundle closes; remove the directory
+ * afterwards so every desktop output (including `--outDir dist-desktop`)
+ * stays clean.
+ */
+function removeDesktopOgImagesPlugin(): PluginOption {
+  let outDir = "dist";
+  return {
+    name: "remove-desktop-og-images",
+    apply: "build",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    async closeBundle() {
+      await fs.rm(path.resolve(__dirname, outDir, "og_images"), {
+        recursive: true,
+        force: true,
+      });
+    },
+  };
+}
+
+/**
  * When the app is served under a subpath (RUN_SUBPATH → base like "/app/"), Vite
  * serves index.html at "/app/" and redirects "/" → the base, but a bare "/app"
  * (no trailing slash) 404s. This middleware redirects "/app" → "/app/" so either
@@ -675,7 +699,9 @@ export default defineConfig(async ({ mode, command }) => {
           },
         ],
       }),
-      ...(effectiveMode === "desktop" ? [] : [compressStaticCopyPlugin()]),
+      ...(effectiveMode === "desktop"
+        ? [removeDesktopOgImagesPlugin()]
+        : [compressStaticCopyPlugin()]),
       prerenderOgPlugin({
         isSaas: effectiveMode === "saas",
         precompress: effectiveMode !== "desktop",
