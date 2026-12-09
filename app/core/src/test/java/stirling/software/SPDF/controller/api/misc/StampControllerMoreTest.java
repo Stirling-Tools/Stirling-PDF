@@ -273,7 +273,7 @@ class StampControllerMoreTest {
 
             try (InputStream is = response.getBody().getInputStream();
                     PDDocument result = Loader.loadPDF(is.readAllBytes())) {
-                assertThat(new PDFTextStripper().getText(result)).contains("温度");
+                assertThat(new PDFTextStripper().getText(result)).contains("温度").contains("−5");
             }
         }
 
