@@ -2,9 +2,11 @@ package stirling.software.SPDF.controller.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -27,8 +29,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.general.RotatePDFRequest;
+import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 
@@ -37,13 +41,23 @@ import stirling.software.common.util.TempFileManager;
 class RotationControllerTest {
 
     @TempDir Path tempDir;
+    @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
     @Mock private TempFileManager tempFileManager;
 
     private RotationController rotationController;
 
     @BeforeEach
     void setUp() throws Exception {
-        rotationController = new RotationController(tempFileManager);
+        lenient()
+                .when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                .thenAnswer(
+                        invocation ->
+                                Loader.loadPDF(
+                                        invocation
+                                                .<MultipartFile>getArgument(0)
+                                                .getInputStream()
+                                                .readAllBytes()));
+        rotationController = new RotationController(pdfDocumentFactory, tempFileManager);
         lenient()
                 .when(tempFileManager.createManagedTempFile(anyString()))
                 .thenAnswer(
@@ -122,6 +136,18 @@ class RotationControllerTest {
         assertThatThrownBy(() -> rotationController.rotatePDF(request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Angle must be a multiple of 90");
+    }
+
+    @Test
+    @DisplayName("propagates IllegalArgumentException from loading instead of wrapping it")
+    void testRotatePDFPropagatesIllegalArgumentFromLoad() throws IOException {
+        when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                .thenThrow(new IllegalArgumentException("bad pdf"));
+        RotatePDFRequest request = request(pdfWithPageRotations(0), 90);
+
+        assertThatThrownBy(() -> rotationController.rotatePDF(request))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("bad pdf");
     }
 
     private static RotatePDFRequest request(MockMultipartFile file, int angle) {
