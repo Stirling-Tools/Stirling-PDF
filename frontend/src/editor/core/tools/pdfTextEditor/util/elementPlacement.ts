@@ -39,11 +39,12 @@ export function precedingTaggedMcid(
 }
 
 /**
- * The MCID of the tagged content read last before a form field drawn in
- * `rect`, as precedingTaggedMcid reads it. The field's line is its middle,
- * since its box is taller than the text beside it.
+ * The MCID of the tagged content read last before an annotation drawn in
+ * `rect`, as precedingTaggedMcid reads it. The annotation's line is its
+ * middle: a form field's box is taller than the text beside it, and a
+ * highlight's covers the text it marks.
  */
-export function taggedMcidBeforeField(
+export function taggedMcidBeforeAnnotation(
   page: Page,
   rect: PageRect,
 ): number | null {
@@ -71,7 +72,7 @@ function lastTaggedBefore(
   return last?.mcid ?? null;
 }
 
-/** The page's tagged content, text and images alike, top to bottom then left to right. */
+/** The page's tagged content, text, images and shapes alike, top to bottom then left to right. */
 export function taggedContentInReadingOrder(page: Page): TaggedContent[] {
   return taggedContent(page)
     .map((content) => ({ content, box: displayBox(page, content.bounds) }))
@@ -85,9 +86,9 @@ function taggedContent(page: Page): TaggedContent[] {
     const mcid = innermostMcid(run.tagMarks);
     if (mcid !== null) content.push({ mcid, bounds: run.bounds });
   }
-  for (const image of page.images) {
-    if (image.mcid === null || image.containerPtr !== 0) continue;
-    content.push({ mcid: image.mcid, bounds: image.bounds });
+  for (const object of [...page.images, ...page.shapes]) {
+    if (object.mcid === null || object.containerPtr !== 0) continue;
+    content.push({ mcid: object.mcid, bounds: object.bounds });
   }
   return content;
 }
@@ -104,7 +105,10 @@ function readingOrder(a: DisplayBox, b: DisplayBox): number {
 }
 
 /** The rect's bounds as displayed, y-up, so a /Rotate page reads as it is shown. */
-export function displayBox(page: Page, rect: PageRect): DisplayBox {
+export function displayBox(
+  page: Pick<Page, "display">,
+  rect: PageRect,
+): DisplayBox {
   const corners = [
     page.display.apply(rect.x, rect.y),
     page.display.apply(rect.x + rect.width, rect.y),
