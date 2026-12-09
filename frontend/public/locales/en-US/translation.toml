@@ -8284,6 +8284,10 @@ title = "Save your tags?"
 asContents_one = "Table of contents ({{count}} entry)"
 asContents_other = "Table of contents ({{count}} entries)"
 
+[pdfTextEditor.review.list]
+asList_one = "List ({{count}} item)"
+asList_other = "List ({{count}} items)"
+
 [pdfTextEditor.review.summary]
 progress = "Tagging progress"
 tagged = "{{done}} of {{total}} tagged"

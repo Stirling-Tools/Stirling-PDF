@@ -12,6 +12,7 @@ import { useImageAccessibility } from "@editor/tools/pdfTextEditor/hooks/useImag
 import { useGraphicAccessibility } from "@editor/tools/pdfTextEditor/hooks/useGraphicAccessibility";
 import { useCaptionLink } from "@editor/tools/pdfTextEditor/hooks/useCaptionLink";
 import { useContentsAccessibility } from "@editor/tools/pdfTextEditor/hooks/useContentsAccessibility";
+import { useListAccessibility } from "@editor/tools/pdfTextEditor/hooks/useListAccessibility";
 import { useTextAccessibility } from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
 import { useTableAccessibility } from "@editor/tools/pdfTextEditor/hooks/useTableAccessibility";
 import {
@@ -105,6 +106,7 @@ export function useToolbarController(
   const a11yReview = useAccessibilityReview(store, state);
   const textA11y = useTextAccessibility(store, state, selection);
   const contentsA11y = useContentsAccessibility(store, state, selection);
+  const listA11y = useListAccessibility(store, state, selection);
   const captionLink = useCaptionLink(store, state, selection);
   const tableA11y = useTableAccessibility(store, state, selection);
 
@@ -631,6 +633,7 @@ export function useToolbarController(
     onSetTextTag: textA11y.setTag,
     textCanCaption: textA11y.canCaption,
     contents: contentsA11y,
+    list: listA11y,
     captionLink,
     textDescription: textA11y.description,
     textLanguage: textA11y.language,

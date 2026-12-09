@@ -1,10 +1,10 @@
 import { useCallback, useMemo } from "react";
 import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
+import { leaveGroupsCommand } from "@editor/tools/pdfTextEditor/commands/groupMembership";
 import { RetagInnerCommand } from "@editor/tools/pdfTextEditor/commands/RetagInnerCommand";
 import { RetagBlockCommand } from "@editor/tools/pdfTextEditor/commands/RetagBlockCommand";
 import { SetAltTextCommand } from "@editor/tools/pdfTextEditor/commands/SetAltTextCommand";
-import { SetBlockGroupCommand } from "@editor/tools/pdfTextEditor/commands/SetBlockGroupCommand";
 import { SetCaptionCommand } from "@editor/tools/pdfTextEditor/commands/SetCaptionCommand";
 import { SetDecorativeCommand } from "@editor/tools/pdfTextEditor/commands/SetDecorativeCommand";
 import { SetInnerLanguageCommand } from "@editor/tools/pdfTextEditor/commands/SetInnerLanguageCommand";
@@ -527,24 +527,12 @@ function tagCommand(
     choice === "Caption"
       ? captionCommand(doc, targets, caption)
       : setTextTagCommand(doc, targets, choice);
-  const entries = targets.filter(({ run }) => inContents(doc, run));
-  if (!tag || entries.length === 0) return tag;
-  const leave = new SetBlockGroupCommand({
-    type: null,
-    runs: entries.map(({ run }) => ({
-      pageIndex: run.pageIndex,
-      runId: run.id,
-    })),
-  });
-  return new CompositeCommand([leave, tag]);
-}
-
-/** True when the run's block is an entry of a table of contents the session makes. */
-function inContents(doc: EditorDocument, run: TextRunSnapshot): boolean {
-  return (
-    run.mcid !== undefined &&
-    doc.groupOf(run.pageIndex, run.mcid)?.type === "TOC"
+  if (!tag) return null;
+  const leave = leaveGroupsCommand(
+    doc,
+    targets.map(({ run }) => run),
   );
+  return leave ? new CompositeCommand([leave, tag]) : tag;
 }
 
 /**

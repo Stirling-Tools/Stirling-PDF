@@ -20,6 +20,7 @@ import {
   TagTextRangeCommand,
 } from "@editor/tools/pdfTextEditor/commands/TagTextRangeCommand";
 import { leaves } from "@editor/tools/pdfTextEditor/commands/runLeaves";
+import { listCommand } from "@editor/tools/pdfTextEditor/hooks/useListAccessibility";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { ListNumbering } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import { elementKids } from "@editor/tools/pdfTextEditor/pdfdoc/markedContent";
@@ -31,10 +32,16 @@ import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString"
 import { readTagMarks } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
+import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
+import {
+  detectLists,
+  type LaidOutItem,
+} from "@editor/tools/pdfTextEditor/util/listDetection";
 import {
   LIST_FIXTURE,
   listPdf,
+  singleContentPdf,
   taggedPagePdf,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 
@@ -523,5 +530,107 @@ describe("labels drawn apart from their item's tag", () => {
     expect(() => new HistoryStack().execute(cut, doc)).toThrow();
     expect(leadingMarks(doc, "Milk")).toEqual([]);
     expect(doc.structureEdits()).toEqual([]);
+  });
+});
+
+/** The lists laid out on the document's first page. */
+function laidOut(doc: EditorDocument): LaidOutItem[][] {
+  const page = doc.page(0);
+  return detectLists({
+    pageIndex: 0,
+    runs: page.runs.map((run) => run.snapshot()),
+    display: page.display.toData(),
+  } as PageSnapshot);
+}
+
+/** Every saved list not nested in another, as its shape, each Lbl's MCID dropped. */
+function allLists(pdf: RawPdf): string[] {
+  return pdf
+    .objectNumbers()
+    .filter((num) => {
+      const body = pdf.objectBody(num)!;
+      if (pdf.dictName(body, "S") !== "L") return false;
+      const parent = pdf.dictRef(body, "P");
+      return pdf.dictName(pdf.objectBody(parent!)!, "S") !== "LBody";
+    })
+    .map((num) => shape(pdf, num).replace(/Lbl\[\d+\]/g, "Lbl"));
+}
+
+describe("lists laid out on the page", () => {
+  test("tags them as a list in one step, nesting the indented items and tagging the untagged one", async () => {
+    const doc = await open(listPdf());
+    const [items] = laidOut(doc);
+    expect(items.map(({ run, level }) => `${run.text}:${level}`)).toEqual([
+      "1. Apples:0",
+      "2. Pears:0",
+      "a. Green:1",
+      "b. Red:1",
+      "3. Plums:0",
+      "4. Figs:0",
+    ]);
+    const history = new HistoryStack();
+    history.execute(listCommand(doc, items)!, doc);
+    expect(doc.groupOf(0, mcidOf(doc, "Figs"))).toMatchObject({
+      type: "L",
+      size: 6,
+    });
+
+    const pdf = await saved(doc);
+    const figs = mcidOf(doc, "Figs");
+    const body = (content: string) => `LI[Lbl LBody[${content}]]`;
+    const sublist = `L[${body("3")} ${body("4")}]`;
+    expect(allLists(pdf)).toEqual([
+      `L[${body("1")} ${body(`2 ${sublist}`)} ${body("5")} ${body(`${figs}`)}]`,
+    ]);
+    const [outer, inner] = elementsOf(pdf, DOCUMENT, "L");
+    expect(listNumbering(pdf, outer)).toBe("Decimal");
+    expect(listNumbering(pdf, inner)).toBe("LowerAlpha");
+
+    history.undo(doc);
+    expect(doc.structureEdits()).toEqual([]);
+  });
+
+  test("tags an untagged page's bullets as a list, each bullet its Lbl", async () => {
+    const line = (y: number, words: string) =>
+      `BT /F1 12 Tf 72 ${y} Td (\\267) Tj ET BT /F1 12 Tf 84 ${y} Td (${words}) Tj ET\n`;
+    const doc = await open(
+      singleContentPdf(
+        "BT /F1 12 Tf 72 720 Td (Shopping list for the week ahead) Tj ET\n" +
+          line(700, "Milk") +
+          line(686, "Eggs"),
+      ),
+    );
+    const [items] = laidOut(doc);
+    expect(items.map(({ label }) => label.numbering)).toEqual(["Disc", "Disc"]);
+    new HistoryStack().execute(listCommand(doc, items)!, doc);
+
+    const pdf = await saved(doc);
+    expect(allLists(pdf)).toEqual([
+      `L[LI[Lbl LBody[${mcidOf(doc, "Milk")}]] LI[Lbl LBody[${mcidOf(doc, "Eggs")}]]]`,
+    ]);
+    const [list] = pdf
+      .objectNumbers()
+      .filter((num) => pdf.dictName(pdf.objectBody(num)!, "S") === "L");
+    expect(listNumbering(pdf, list)).toBe("Disc");
+  });
+
+  test("refuses items sharing a block, changing nothing", async () => {
+    const doc = await open(
+      taggedPagePdf(
+        "/P <</MCID 0>> BDC BT /F1 12 Tf 72 700 Td (1. One) Tj ET " +
+          "BT /F1 12 Tf 72 680 Td (2. Two) Tj ET EMC\n",
+        [
+          {
+            num: 9,
+            body: `<< /Type /StructElem /S /P /P ${DOCUMENT} 0 R /Pg 3 0 R /K 0 >>`,
+          },
+        ],
+        [9],
+        [9],
+      ),
+    );
+    const [items] = laidOut(doc);
+    expect(items).toHaveLength(2);
+    expect(listCommand(doc, items)).toBeNull();
   });
 });
