@@ -1,5 +1,5 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   ScanFontMatchModal,
@@ -67,8 +67,9 @@ describe("scan font picker hint", () => {
 
   it("says a pick also steers scanned text not yet edited", () => {
     renderModal(match());
+    // The i18n mock returns keys, so the trigger's derived name is the key itself.
     expect(
-      screen.getByRole("button", { name: "pdfTextEditor.scanFont.hintOthers" }),
+      screen.getByRole("button", { name: "common.moreInformationAbout" }),
     ).toBeInTheDocument();
   });
 });
@@ -114,9 +115,10 @@ describe("scan font picker device fonts prompt", () => {
         screen.getByTestId("pdf-editor-scan-font-device").textContent,
       ).toBe("pdfTextEditor.scanFont.deviceAllow");
       expect(
-        screen.getByRole("button", {
-          name: "pdfTextEditor.scanFont.deviceNote",
-        }),
+        within(screen.getByTestId("pdf-editor-scan-font-device")).getByRole(
+          "button",
+          { name: "common.moreInformationAbout" },
+        ),
       ).toBeInTheDocument();
       unmount();
     }
