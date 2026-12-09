@@ -348,9 +348,11 @@ export async function addFiles(
     // Hydration tasks are scheduled per-file to update thumbnails/metadata without blocking add flow
 
     const { allowDuplicates = false } = options;
-    const files = await Promise.all(
-      (options.files ?? []).map(fileWithOwnBytes),
-    );
+    // One at a time so a multi-file drop never holds every copy in memory at once.
+    const files: File[] = [];
+    for (const file of options.files ?? []) {
+      files.push(await fileWithOwnBytes(file));
+    }
 
     // ZIP pre-processing: Extract ZIP files with configurable behavior
     // - File uploads: skipAutoUnzip=true → always extract (except HTML)
