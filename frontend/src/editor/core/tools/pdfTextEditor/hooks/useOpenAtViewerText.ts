@@ -56,7 +56,7 @@ export function useOpenAtViewerText(
         runIds: [found.runId],
         imageIds: [],
         shapeIds: [],
-        formFieldId: null,
+        annotationId: null,
         caret: null,
         textRange: found.range,
       });

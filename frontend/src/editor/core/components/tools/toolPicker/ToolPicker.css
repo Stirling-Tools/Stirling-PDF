@@ -76,8 +76,10 @@
 
 .tool-button-star {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+  /* No transform: Mantine's :active transform would replace it and drop the star off the cursor. */
+  top: 0;
+  bottom: 0;
+  margin-block: auto;
   right: 0.35rem;
   opacity: 0;
   transition: opacity 0.2s ease;
