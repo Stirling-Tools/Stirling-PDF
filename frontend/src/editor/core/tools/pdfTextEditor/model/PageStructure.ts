@@ -238,12 +238,27 @@ export const BLOCK_CONTAINER_TYPES: ReadonlySet<StructureType> =
     "NonStruct",
   ]);
 
-/** What the session can wrap blocks in, and the element each block is wrapped in first. */
+/**
+ * What the session can wrap blocks in, and the element each block is wrapped
+ * in first. A list item's block becomes its LBody, beside the item's Lbl.
+ */
 export const BLOCK_GROUP_ITEMS = {
   TOC: "TOCI",
+  L: "LI",
 } as const satisfies Partial<Record<StructureType, StructureType>>;
 
 export type BlockGroupType = keyof typeof BLOCK_GROUP_ITEMS;
+
+/** How a list's items are labelled: the /ListNumbering attribute (ISO 32000-1 Table 347). */
+export type ListNumbering =
+  | "Disc"
+  | "Circle"
+  | "Square"
+  | "Decimal"
+  | "UpperRoman"
+  | "LowerRoman"
+  | "UpperAlpha"
+  | "LowerAlpha";
 
 /**
  * Why a block cannot join a group: only a paragraph standing on its own

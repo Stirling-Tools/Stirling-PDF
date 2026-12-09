@@ -1,0 +1,410 @@
+// @vitest-environment node
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
+import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
+import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
+import { SetBlockGroupCommand } from "@editor/tools/pdfTextEditor/commands/SetBlockGroupCommand";
+import { SetDecorativeCommand } from "@editor/tools/pdfTextEditor/commands/SetDecorativeCommand";
+import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
+import { TagTextRangeCommand } from "@editor/tools/pdfTextEditor/commands/TagTextRangeCommand";
+import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import type { ListNumbering } from "@editor/tools/pdfTextEditor/model/PageStructure";
+import { elementKids } from "@editor/tools/pdfTextEditor/pdfdoc/markedContent";
+import {
+  RawPdf,
+  referencedObject,
+} from "@editor/tools/pdfTextEditor/pdfdoc/raw";
+import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
+import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
+import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
+import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
+import {
+  LIST_FIXTURE,
+  listPdf,
+  taggedPagePdf,
+} from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
+
+const DOCUMENT = LIST_FIXTURE.document;
+
+const opened: EditorDocument[] = [];
+
+async function open(bytes: Uint8Array): Promise<EditorDocument> {
+  const doc = await EditorDocument.open(bytes);
+  opened.push(doc);
+  PdfiumTextReader.populate(doc, doc.page(0));
+  return doc;
+}
+
+async function savedBytes(doc: EditorDocument): Promise<Uint8Array> {
+  const blob = await exportToBlob(doc);
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+async function saved(doc: EditorDocument): Promise<RawPdf> {
+  return (await RawPdf.parse(await savedBytes(doc)))!;
+}
+
+function runWith(doc: EditorDocument, text: string) {
+  const run = doc.page(0).runs.find((r) => r.text.includes(text));
+  if (!run) throw new Error(`no run with "${text}"`);
+  return run;
+}
+
+function mcidOf(doc: EditorDocument, text: string): number {
+  return runWith(doc, text).snapshot().mcid!;
+}
+
+/** Tag the label leading the text's run, up to its first space, as an Lbl. */
+function label(doc: EditorDocument, text: string): TagTextRangeCommand {
+  const run = runWith(doc, text);
+  return new TagTextRangeCommand({
+    pageIndex: 0,
+    runId: run.id,
+    start: 0,
+    end: run.text.search(/\s/),
+    as: "Lbl",
+  });
+}
+
+type Item = [text: string, level: number, numbering?: ListNumbering];
+
+/** Make the texts' blocks items of a list, each at its level, or with `leave` take them out. */
+function list(doc: EditorDocument, items: readonly Item[], leave = false) {
+  return new SetBlockGroupCommand({
+    type: leave ? null : "L",
+    runs: items.map(([text, level, numbering]) => ({
+      pageIndex: 0,
+      runId: runWith(doc, text).id,
+      place: { level, numbering: numbering ?? null },
+    })),
+  });
+}
+
+/** Label every item, then list them, in one step; returns each label's MCID once applied. */
+function labelledList(
+  doc: EditorDocument,
+  items: readonly Item[],
+): { command: Command; labels: () => number[] } {
+  const labels = items.map(([text]) => label(doc, text));
+  return {
+    command: new CompositeCommand([...labels, list(doc, items)]),
+    labels: () => labels.map((cut) => cut.cutMcid!),
+  };
+}
+
+/**
+ * Element `num` as its /S and kids, an MCID as its number and a child
+ * element in turn, checking each child's /P names its parent.
+ */
+function shape(pdf: RawPdf, num: number): string {
+  const body = pdf.objectBody(num)!;
+  const kids = elementKids(pdf, body)!.map((kid) => {
+    const child = referencedObject(kid);
+    if (child === null) return kid;
+    expect(pdf.dictRef(pdf.objectBody(child)!, "P")).toBe(num);
+    return shape(pdf, child);
+  });
+  return `${pdf.dictName(body, "S")}[${kids.join(" ")}]`;
+}
+
+/** The saved lists in the Document, each as its shape. */
+function lists(pdf: RawPdf): string[] {
+  return elementKids(pdf, pdf.objectBody(DOCUMENT)!)!.flatMap((kid) => {
+    const num = referencedObject(kid)!;
+    return pdf.dictName(pdf.objectBody(num)!, "S") === "L"
+      ? [shape(pdf, num)]
+      : [];
+  });
+}
+
+function documentKids(pdf: RawPdf): string[] {
+  return elementKids(pdf, pdf.objectBody(DOCUMENT)!)!.map((kid) => {
+    const num = referencedObject(kid)!;
+    return `/${pdf.dictName(pdf.objectBody(num)!, "S")}`;
+  });
+}
+
+/** The object numbers of the elements of type `type` anywhere under element `num`, in order. */
+function elementsOf(pdf: RawPdf, num: number, type: string): number[] {
+  return elementKids(pdf, pdf.objectBody(num)!)!.flatMap((kid) => {
+    const child = referencedObject(kid);
+    if (child === null) return [];
+    const own = pdf.dictName(pdf.objectBody(child)!, "S") === type;
+    return [...(own ? [child] : []), ...elementsOf(pdf, child, type)];
+  });
+}
+
+function listNumbering(pdf: RawPdf, num: number): string | null {
+  const attributes = pdf.resolve(pdf.objectBody(num)!, "A");
+  return attributes ? pdf.dictName(attributes, "ListNumbering") : null;
+}
+
+const item = (labelMcid: number, content: string) =>
+  `LI[Lbl[${labelMcid}] LBody[${content}]]`;
+
+beforeAll(async () => {
+  const wasmPath = createRequire(import.meta.url).resolve(
+    "@embedpdf/pdfium/pdfium.wasm",
+  );
+  const wasmBytes = await readFile(wasmPath);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Promise.resolve(
+        new Response(wasmBytes, {
+          headers: { "Content-Type": "application/wasm" },
+        }),
+      ),
+    ),
+  );
+});
+
+afterEach(() => {
+  while (opened.length) opened.pop()!.dispose();
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("tagging paragraphs as a list", () => {
+  test("wraps the items in an L where the first stood, each an LI holding its Lbl and LBody", async () => {
+    const doc = await open(listPdf());
+    const { command, labels } = labelledList(doc, [
+      ["Apples", 0, "Decimal"],
+      ["Pears", 0, "Decimal"],
+    ]);
+    new HistoryStack().execute(command, doc);
+    expect(doc.groupOf(0, mcidOf(doc, "Pears"))).toMatchObject({
+      type: "L",
+      size: 2,
+    });
+
+    const pdf = await saved(doc);
+    const [apples, pears] = labels();
+    expect(documentKids(pdf)).toEqual(["/H1", "/L", "/P", "/P", "/P", "/P"]);
+    expect(lists(pdf)).toEqual([`L[${item(apples, "1")} ${item(pears, "2")}]`]);
+    const [list] = elementsOf(pdf, DOCUMENT, "L");
+    expect(listNumbering(pdf, list)).toBe("Decimal");
+  });
+
+  test("a bullet drawn as its own object in the item's tag becomes its Lbl", async () => {
+    // \267 is the bullet in Helvetica's StandardEncoding.
+    const line = (mcid: number, y: number, words: string) =>
+      `/P <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (\\267) Tj ET ` +
+      `BT /F1 12 Tf 84 ${y} Td (${words}) Tj ET EMC\n`;
+    const paragraph = (num: number, mcid: number) => ({
+      num,
+      body: `<< /Type /StructElem /S /P /P ${DOCUMENT} 0 R /Pg 3 0 R /K ${mcid} >>`,
+    });
+    const doc = await open(
+      taggedPagePdf(
+        line(0, 700, "Milk") + line(1, 680, "Eggs"),
+        [paragraph(9, 0), paragraph(10, 1)],
+        [9, 10],
+        [9, 10],
+      ),
+    );
+    const { command, labels } = labelledList(doc, [
+      ["Milk", 0, "Disc"],
+      ["Eggs", 0, "Disc"],
+    ]);
+    new HistoryStack().execute(command, doc);
+
+    const pdf = await saved(doc);
+    const [milk, eggs] = labels();
+    expect(lists(pdf)).toEqual([`L[${item(milk, "0")} ${item(eggs, "1")}]`]);
+    expect(listNumbering(pdf, elementsOf(pdf, DOCUMENT, "L")[0])).toBe("Disc");
+  });
+
+  test("an item with no label is an LI holding only its LBody, and an unnumbered list has no ListNumbering", async () => {
+    const doc = await open(listPdf());
+    new HistoryStack().execute(
+      list(doc, [
+        ["Apples", 0],
+        ["Pears", 0],
+      ]),
+      doc,
+    );
+    const pdf = await saved(doc);
+    expect(lists(pdf)).toEqual(["L[LI[LBody[1]] LI[LBody[2]]]"]);
+    expect(listNumbering(pdf, elementsOf(pdf, DOCUMENT, "L")[0])).toBeNull();
+  });
+
+  test("nests deeper items in a list inside the LBody of the item before them", async () => {
+    const doc = await open(listPdf());
+    const { command, labels } = labelledList(doc, [
+      ["Apples", 0, "Decimal"],
+      ["Pears", 0, "Decimal"],
+      ["Green", 1, "LowerAlpha"],
+      ["Red", 1, "LowerAlpha"],
+      ["Plums", 0, "Decimal"],
+    ]);
+    new HistoryStack().execute(command, doc);
+
+    const pdf = await saved(doc);
+    const [apples, pears, green, red, plums] = labels();
+    const sublist = `L[${item(green, "3")} ${item(red, "4")}]`;
+    expect(lists(pdf)).toEqual([
+      `L[${item(apples, "1")} LI[Lbl[${pears}] LBody[2 ${sublist}]] ${item(plums, "5")}]`,
+    ]);
+    const [outer, inner] = elementsOf(pdf, DOCUMENT, "L");
+    expect(listNumbering(pdf, outer)).toBe("Decimal");
+    expect(listNumbering(pdf, inner)).toBe("LowerAlpha");
+  });
+
+  test("reads the items in the order the page shows them, keeping their levels, whatever order they were picked in", async () => {
+    const doc = await open(listPdf());
+    const items: Item[] = [
+      ["Apples", 0],
+      ["Pears", 0],
+      ["Green", 1],
+      ["Red", 1],
+      ["Plums", 0],
+    ];
+    new HistoryStack().execute(list(doc, [...items].reverse()), doc);
+    expect(lists(await saved(doc))).toEqual([
+      "L[LI[LBody[1]] LI[LBody[2 L[LI[LBody[3]] LI[LBody[4]]]]] LI[LBody[5]]]",
+    ]);
+  });
+
+  test("tags an untagged item, labels and lists it in one step, and undo leaves nothing", async () => {
+    const doc = await open(listPdf());
+    const history = new HistoryStack();
+    const figs = runWith(doc, "Figs");
+    const items: Item[] = [
+      ["Plums", 0],
+      ["Figs", 0],
+    ];
+    const labels = items.map(([text]) => label(doc, text));
+    history.execute(
+      new CompositeCommand([
+        new TagTextCommand({ pageIndex: 0, runId: figs.id, as: "P" }),
+        ...labels,
+        list(doc, items),
+      ]),
+      doc,
+    );
+    const added = mcidOf(doc, "Figs");
+    const [plums, figsLabel] = labels.map((cut) => cut.cutMcid!);
+
+    const pdf = await saved(doc);
+    expect(lists(pdf)).toEqual([
+      `L[${item(plums, "5")} ${item(figsLabel, String(added))}]`,
+    ]);
+
+    history.undo(doc);
+    expect(doc.page(0).findRun(figs.id)!.snapshot().mcid).toBeUndefined();
+    expect(doc.structureEdits()).toEqual([]);
+  });
+
+  test("undo leaves the paragraphs where they stand, and redo lists them again", async () => {
+    const doc = await open(listPdf());
+    const history = new HistoryStack();
+    history.execute(
+      list(doc, [
+        ["Apples", 0],
+        ["Pears", 0],
+      ]),
+      doc,
+    );
+    history.undo(doc);
+    expect(doc.groupOf(0, mcidOf(doc, "Apples"))).toBeNull();
+    expect(doc.structureEdits()).toEqual([]);
+
+    history.redo(doc);
+    expect(lists(await saved(doc))).toEqual(["L[LI[LBody[1]] LI[LBody[2]]]"]);
+  });
+
+  test("an item leaving the middle splits the list in two around it, its sub-list moving up", async () => {
+    const doc = await open(listPdf());
+    const history = new HistoryStack();
+    history.execute(
+      list(doc, [
+        ["Apples", 0],
+        ["Pears", 0],
+        ["Green", 1],
+        ["Red", 1],
+        ["Plums", 0],
+      ]),
+      doc,
+    );
+    history.execute(list(doc, [["Pears", 0]], true), doc);
+
+    const pdf = await saved(doc);
+    expect(documentKids(pdf)).toEqual(["/H1", "/L", "/P", "/L", "/P"]);
+    expect(lists(pdf)).toEqual([
+      "L[LI[LBody[1]]]",
+      "L[LI[LBody[3]] LI[LBody[4]] LI[LBody[5]]]",
+    ]);
+  });
+
+  test("leaves out an item made decorative, its sub-list taking its place", async () => {
+    const doc = await open(listPdf());
+    const history = new HistoryStack();
+    history.execute(
+      list(doc, [
+        ["Pears", 0],
+        ["Green", 1],
+        ["Red", 1],
+        ["Plums", 0],
+      ]),
+      doc,
+    );
+    history.execute(
+      new SetDecorativeCommand({
+        pageIndex: 0,
+        mcid: mcidOf(doc, "Pears"),
+        decorative: true,
+      }),
+      doc,
+    );
+    expect(lists(await saved(doc))).toEqual([
+      "L[LI[LBody[3]] LI[LBody[4]] LI[LBody[5]]]",
+    ]);
+  });
+
+  test("a label moved out of an item keeps the item's language", async () => {
+    const doc = await open(listPdf());
+    const { command, labels } = labelledList(doc, [
+      ["Apples", 0],
+      ["Pears", 0],
+    ]);
+    new HistoryStack().execute(command, doc);
+
+    const pdf = await saved(doc);
+    const [, pears] = labels();
+    const lbl = elementsOf(pdf, DOCUMENT, "Lbl").find((num) =>
+      elementKids(pdf, pdf.objectBody(num)!)!.includes(String(pears)),
+    )!;
+    const lang = pdf.resolve(pdf.objectBody(lbl)!, "Lang");
+    expect(lang && decodeTextString(lang.trim())).toBe("fr-FR");
+    expect(
+      pdf.resolve(pdf.objectBody(LIST_FIXTURE.pears)!, "Lang"),
+    ).not.toBeNull();
+  });
+
+  test("reopened, an item's label and body read as one list item", async () => {
+    const doc = await open(listPdf());
+    const { command, labels } = labelledList(doc, [
+      ["Apples", 0],
+      ["Pears", 0],
+    ]);
+    new HistoryStack().execute(command, doc);
+    const [apples] = labels();
+    const structure = (await open(await savedBytes(doc))).structure(0);
+    expect(structure.element(apples)?.type).toBe("Lbl");
+    expect(structure.element(1)?.type).toBe("LBody");
+    expect(structure.block(1)).toMatchObject({ type: "LI" });
+    expect(structure.block(apples)?.key).toBe(structure.block(1)?.key);
+  });
+});

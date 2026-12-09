@@ -460,3 +460,70 @@ export function contentsPdf(): Uint8Array {
     1,
   );
 }
+
+/** Object numbers of listPdf's elements. */
+export const LIST_FIXTURE = { document: 8, pears: 11 };
+
+/**
+ * A list laid out as paragraphs: an H1 (MCID 0), items "1. Apples" and
+ * "2. Pears" (MCIDs 1 and 2), an indented "a. Green" and "b. Red" (3 and 4),
+ * "3. Plums" (5), an untagged "4. Figs", then a P of body text (6), all in
+ * the Document LIST_FIXTURE names. Pears is read in French.
+ */
+export function listPdf(): Uint8Array {
+  const text = (mcid: number, x: number, y: number, words: string) =>
+    `/P <</MCID ${mcid}>> BDC BT /F1 12 Tf ${x} ${y} Td (${words}) Tj ET EMC\n`;
+  const element = (num: number, type: string, mcid: number, rest = "") => ({
+    num,
+    body: `<< /Type /StructElem /S /${type} /P ${LIST_FIXTURE.document} 0 R /Pg 3 0 R /K ${mcid}${rest} >>`,
+  });
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          "/H1 <</MCID 0>> BDC BT /F1 12 Tf 72 720 Td (Shopping) Tj ET EMC\n" +
+            text(1, 72, 690, "1. Apples") +
+            text(2, 72, 670, "2. Pears") +
+            text(3, 90, 650, "a. Green") +
+            text(4, 90, 630, "b. Red") +
+            text(5, 72, 610, "3. Plums") +
+            "BT /F1 12 Tf 72 590 Td (4. Figs) Tj ET\n" +
+            text(6, 72, 500, "That is all."),
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [9 0 R 10 0 R 11 0 R 12 0 R 13 0 R 14 0 R 15 0 R]] >> /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: LIST_FIXTURE.document,
+        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R 10 0 R 11 0 R 12 0 R 13 0 R 14 0 R 15 0 R] >>",
+      },
+      element(9, "H1", 0),
+      element(10, "P", 1),
+      element(LIST_FIXTURE.pears, "P", 2, " /Lang (fr-FR)"),
+      element(12, "P", 3),
+      element(13, "P", 4),
+      element(14, "P", 5),
+      element(15, "P", 6),
+    ],
+    1,
+  );
+}

@@ -22,6 +22,7 @@ import {
   type CutElement,
   type DescriptionBlocker,
   type GroupBlocker,
+  type ListNumbering,
   type ReadOnlyReason,
   type RetagBlocker,
 } from "@editor/tools/pdfTextEditor/model/PageStructure";
@@ -117,7 +118,20 @@ export interface GroupMember {
   mcid: number;
   /** Its documentBlockId. */
   key: string;
+  /**
+   * How deep it sits: 0 in the group itself, one more in a group nested in
+   * the member before it at one less, such as a sub-list in a list item. The
+   * save reads the levels as nestable makes them.
+   */
+  level: number;
+  /** How a list item's label numbers it; null for a member with none. */
+  numbering: ListNumbering | null;
 }
+
+/** Where a block sits in the group it joins. */
+export type MemberPlace = Pick<GroupMember, "level" | "numbering">;
+
+const TOP_LEVEL: MemberPlace = { level: 0, numbering: null };
 
 /** A group the session makes. */
 export interface SessionGroup {
@@ -1106,12 +1120,18 @@ export class EditorDocument {
   }
 
   /**
-   * Make the block the text `mcid` marks a member of a `type` group, wrapped
-   * in its item element (BLOCK_GROUP_ITEMS): the group of that type read just
-   * before or after it, joining the two when it sits between them, or a new
-   * one. A member already is one. Throws when cannotGroup refuses it.
+   * Make the block the text `mcid` marks a member of a `type` group, placed
+   * in it as `place` says (GroupMember), wrapped in its item element
+   * (BLOCK_GROUP_ITEMS): the group of that type read just before or after
+   * it, joining the two when it sits between them, or a new one. A member
+   * already is one, placed as it is. Throws when cannotGroup refuses it.
    */
-  joinGroup(type: BlockGroupType, pageIndex: number, mcid: number): void {
+  joinGroup(
+    type: BlockGroupType,
+    pageIndex: number,
+    mcid: number,
+    place: MemberPlace = TOP_LEVEL,
+  ): void {
     const blocker = this.cannotGroup(pageIndex, mcid);
     if (blocker === "grouped") return;
     const block = this.structure(pageIndex).block(mcid);
@@ -1125,7 +1145,7 @@ export class EditorDocument {
       return found && found[1].type === type ? [found] : [];
     });
     const members = [
-      { pageIndex, mcid, key },
+      { pageIndex, mcid, key, ...place },
       ...joined.flatMap(([, group]) => group.members),
     ];
     for (const [old] of joined) this.groups.delete(old);
@@ -1242,25 +1262,40 @@ export class EditorDocument {
 
   /**
    * One edit per group, its members as the save finds them. A member since
-   * made decorative, or whose text was deleted, is left out.
+   * made decorative, or whose text was deleted, is left out, and those
+   * nested in it move up to take its place.
    */
   private groupEdits(): StructureEdit[] {
-    return [...this.groups.values()].flatMap(({ type, members }) => {
-      const found = members.flatMap(({ pageIndex, mcid, key }) => {
-        const structure = this.structure(pageIndex);
-        const block = structure.block(mcid);
-        if (!block || this.documentBlockId(pageIndex, block.key) !== key) {
-          return [];
+    return [...this.groups.values()].flatMap(
+      ({ type, members }): StructureEdit[] => {
+        const found = nestable(
+          members.flatMap(({ pageIndex, mcid, key, level, numbering }) => {
+            const structure = this.structure(pageIndex);
+            const block = structure.block(mcid);
+            if (!block || this.documentBlockId(pageIndex, block.key) !== key) {
+              return [];
+            }
+            if (structure.decorative(mcid)) return [];
+            const address = this.liveAddress(pageIndex, block.key);
+            return address === null
+              ? []
+              : [{ pageIndex, mcid: address, level, numbering }];
+          }),
+        );
+        const [first] = found;
+        if (!first) return [];
+        const at = { pageIndex: first.pageIndex, mcid: first.mcid };
+        if (type === "L") {
+          return [{ ...at, decorative: false, list: { items: found } }];
         }
-        if (structure.decorative(mcid)) return [];
-        const address = this.liveAddress(pageIndex, block.key);
-        return address === null ? [] : [{ pageIndex, mcid: address }];
-      });
-      const [first] = found;
-      if (!first) return [];
-      const group = { type, item: BLOCK_GROUP_ITEMS[type], members: found };
-      return [{ ...first, decorative: false, group }];
-    });
+        const group = {
+          type,
+          item: BLOCK_GROUP_ITEMS[type],
+          members: found.map(({ pageIndex, mcid }) => ({ pageIndex, mcid })),
+        };
+        return [{ ...at, decorative: false, group }];
+      },
+    );
   }
 
   /**
@@ -2189,4 +2224,19 @@ function withoutCaptionType(edit: StructureEdit): StructureEdit {
   }
   if (out.cut?.type === "Caption") out.cut = { ...out.cut, type: "P" };
   return out;
+}
+
+/**
+ * `members` at levels a group can be written with (GroupMember.level):
+ * shifted so the first is at 0, and none more than one deeper than the
+ * member before it. A member nested in one since gone moves up to its place.
+ */
+function nestable<T extends { level: number }>(members: readonly T[]): T[] {
+  const base = members[0]?.level ?? 0;
+  let previous = -1;
+  return members.map((member) => {
+    const level = Math.max(0, Math.min(member.level - base, previous + 1));
+    previous = level;
+    return level === member.level ? member : { ...member, level };
+  });
 }
