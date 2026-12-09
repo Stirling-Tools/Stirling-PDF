@@ -1,5 +1,6 @@
 import type { DropzoneProps } from "@mantine/dropzone";
 import i18n from "i18next";
+import { markDroppedFile } from "@editor/services/importedFileBytes";
 
 type DropEvent = Parameters<NonNullable<DropzoneProps["getFilesFromEvent"]>>[0];
 
@@ -84,9 +85,12 @@ export async function getDropzoneFiles(
       if (!onError) throw error;
       onError(error);
     }
-    return files.filter(
+    const kept = files.filter(
       (file) => file.name !== ".DS_Store" && file.name !== "Thumbs.db",
     );
+    // Folder contents and getAsFile() copies are not the drop event's own File objects.
+    kept.forEach(markDroppedFile);
+    return kept;
   }
 
   if ("target" in event && event.target && "files" in event.target) {

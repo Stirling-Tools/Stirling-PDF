@@ -73,6 +73,10 @@ export function isDroppedFile(file: File): boolean {
   return droppedFiles.has(file);
 }
 
+export function markDroppedFile(file: File): void {
+  droppedFiles.add(file);
+}
+
 /** Captures drop provenance before UI handlers run. Cleanup removes the app-wide listener. */
 export function captureDroppedFilePaths(): () => void {
   const onDrop = (event: DragEvent) => {

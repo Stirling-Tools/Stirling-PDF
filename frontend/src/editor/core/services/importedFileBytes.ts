@@ -1,3 +1,5 @@
-export async function fileWithOwnBytes(file: File): Promise<File> {
-  return file;
+export async function filesWithOwnBytes(files: File[]): Promise<File[]> {
+  return files;
 }
+
+export function markDroppedFile(_file: File): void {}

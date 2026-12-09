@@ -36,7 +36,11 @@ vi.mock("@editor/components/toast", () => ({ alert: vi.fn() }));
 import { addFiles } from "@editor/contexts/file/fileActions";
 import { openFilesFromDisk } from "@editor/services/openFilesFromDisk";
 import { readDiskFile } from "@editor/services/localFolderContents";
-import { captureDroppedFilePaths } from "@editor/services/fileImportPaths";
+import {
+  captureDroppedFilePaths,
+  markDroppedFile,
+} from "@editor/services/fileImportPaths";
+import { filesWithOwnBytes } from "@editor/services/importedFileBytes";
 
 const PATH = "/Downloads/report.pdf";
 const BYTES = new Uint8Array([37, 80, 68, 70]);
@@ -238,6 +242,28 @@ describe("desktop imports retain a save target on the initial stored record", ()
     const [[stored]] = storeStirlingFile.mock.calls;
     expect(stored).toBe(upload);
     expect(readFile).not.toHaveBeenCalled();
+  });
+
+  it("stops copying once a drop has used its copy budget", async () => {
+    const first = readableThroughWebview(new File([BYTES], "a.pdf"));
+    const second = readableThroughWebview(new File([BYTES], "b.pdf"));
+    [first, second].forEach(markDroppedFile);
+    const [copiedFirst, copiedSecond] = await filesWithOwnBytes(
+      [first, second],
+      BYTES.length,
+    );
+    expect(copiedFirst).not.toBe(first);
+    expect(copiedSecond).toBe(second);
+  });
+
+  it("copies files from a dropped folder", async () => {
+    readFile.mockRejectedValue(new Error("no path"));
+    const nested = readableThroughWebview(new File([BYTES], "nested.pdf"));
+    markDroppedFile(nested);
+    await importFiles([nested]);
+    const [[stored]] = storeStirlingFile.mock.calls;
+    expect(stored).not.toBe(nested);
+    expect(await bytesOf(stored)).toEqual(BYTES);
   });
 
   it("removes the global drop listener during app cleanup", async () => {

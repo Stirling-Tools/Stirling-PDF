@@ -42,7 +42,7 @@ import {
   reconcileOpenFiles,
   sourceLinkForNewFile,
 } from "@editor/contexts/file/storedFileReconciler";
-import { fileWithOwnBytes } from "@editor/services/importedFileBytes";
+import { filesWithOwnBytes } from "@editor/services/importedFileBytes";
 const DEBUG = process.env.NODE_ENV === "development";
 /** How long a file may sit unhydrated before the console says so. Reporting only:
  *  the read is never abandoned, because large files legitimately take time. */
@@ -348,11 +348,7 @@ export async function addFiles(
     // Hydration tasks are scheduled per-file to update thumbnails/metadata without blocking add flow
 
     const { allowDuplicates = false } = options;
-    // One at a time so a multi-file drop never holds every copy in memory at once.
-    const files: File[] = [];
-    for (const file of options.files ?? []) {
-      files.push(await fileWithOwnBytes(file));
-    }
+    const files = await filesWithOwnBytes(options.files ?? []);
 
     // ZIP pre-processing: Extract ZIP files with configurable behavior
     // - File uploads: skipAutoUnzip=true → always extract (except HTML)
