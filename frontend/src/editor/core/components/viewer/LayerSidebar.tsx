@@ -258,6 +258,7 @@ export function LayerSidebar({
           role={hasChildren ? "button" : undefined}
           aria-expanded={hasChildren ? isExpanded : undefined}
           tabIndex={hasChildren ? 0 : undefined}
+          aria-expanded={hasChildren ? isExpanded : undefined}
           onKeyDown={
             hasChildren
               ? (e) => {
