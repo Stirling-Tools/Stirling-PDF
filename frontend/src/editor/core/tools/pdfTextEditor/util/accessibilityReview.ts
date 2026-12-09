@@ -13,21 +13,6 @@ import {
 } from "@editor/tools/pdfTextEditor/util/imageAccessibility";
 
 /**
- * One identity for block `key` on page `pageIndex` across the document. A
- * file block's key is already unique to the file; a block the session added
- * is keyed by its MCID, which other pages reuse, so it is scoped to its page.
- */
-export function documentBlockId(
-  doc: EditorDocument,
-  pageIndex: number,
-  key: string,
-): string {
-  return doc.structure(pageIndex).addedBlockMcid(key) === null
-    ? key
-    : `${pageIndex}/${key}`;
-}
-
-/**
  * The figure or formula block a run's text belongs to, by block key, when it
  * can take a description here; null for any other text.
  */
@@ -171,7 +156,7 @@ export function nextNeedingAttention(
 interface ReviewItem {
   target: ReviewTarget;
   attention: ImageAttention | null;
-  /** The figure or formula the item belongs to (documentBlockId); null for none. */
+  /** The figure or formula the item belongs to (EditorDocument.documentBlockId); null for none. */
   block: string | null;
   bounds: PageRect;
 }
@@ -180,7 +165,7 @@ interface ReviewItem {
 function pageItems(doc: EditorDocument, page: PageSnapshot): ReviewItem[] {
   const { images, runs } = pageAttention(doc, page);
   const blockOf = (key: string | null | undefined) =>
-    key ? documentBlockId(doc, page.pageIndex, key) : null;
+    key ? doc.documentBlockId(page.pageIndex, key) : null;
   const items: ReviewItem[] = [
     ...page.images.map((image) => ({
       target: {

@@ -124,13 +124,11 @@ function alignGaps(text: string, before: string): Map<number, number> {
         if (a[i] === "\n" && isGap(b[i])) out.set(head + i, head + i);
     return out;
   }
-  const score = (x: string, y: string) =>
-    x === y ? 2 : isGap(x) && isGap(y) ? 1 : 0;
   const width = b.length + 1;
   const best = new Int32Array((a.length + 1) * width);
   for (let i = a.length - 1; i >= 0; i--)
     for (let j = b.length - 1; j >= 0; j--) {
-      const pair = score(a[i], b[j]);
+      const pair = pairScore(a[i], b[j]);
       best[i * width + j] = Math.max(
         best[(i + 1) * width + j],
         best[i * width + j + 1],
@@ -140,7 +138,7 @@ function alignGaps(text: string, before: string): Map<number, number> {
   let i = 0;
   let j = 0;
   while (i < a.length && j < b.length) {
-    const pair = score(a[i], b[j]);
+    const pair = pairScore(a[i], b[j]);
     if (
       pair > 0 &&
       best[i * width + j] === pair + best[(i + 1) * width + j + 1]
@@ -152,6 +150,11 @@ function alignGaps(text: string, before: string): Map<number, number> {
     else j++;
   }
   return out;
+}
+
+function pairScore(x: string, y: string): number {
+  if (x === y) return 2;
+  return isGap(x) && isGap(y) ? 1 : 0;
 }
 
 function isGap(ch: string | undefined): boolean {
