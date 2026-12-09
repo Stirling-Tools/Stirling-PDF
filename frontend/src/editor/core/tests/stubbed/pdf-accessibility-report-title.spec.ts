@@ -1,9 +1,10 @@
 import path from "path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import type { AccessibilityReport } from "@editor/types/checkAccessibility";
+import { expandFully } from "@editor/tests/stubbed/accessibilityReportHelpers";
 
-// The report's Metadata area sets the document title: Set title opens the file in
-// the review, whose editor applies it, with DisplayDocTitle, as an undoable step.
+// The report's Metadata area sets the document title: a typed title opens the file
+// in the review, whose editor applies it, with DisplayDocTitle, as an undoable step.
 
 const FIXTURE = path.join(
   import.meta.dirname,
@@ -93,10 +94,9 @@ test("sets the document title from the report's Metadata area", async ({
     })
     .click();
   const field = page.getByTestId("a11y-report-title");
-  const set = page.getByTestId("a11y-report-title-set");
 
   await field.fill("Quarterly results");
-  await set.click();
+  await field.press("Enter");
 
   const title = () =>
     page.evaluate(() => {
@@ -109,7 +109,6 @@ test("sets the document title from the report's Metadata area", async ({
     .poll(title, { timeout: 30_000 })
     .toEqual({ title: "Quarterly results", complete: true });
   await expect(field).toHaveValue("Quarterly results");
-  await expect(set).toBeDisabled();
 
   // Waits for Save like a tag edit, so it never saves tag edits still pending.
   const dirty = () =>
@@ -122,5 +121,86 @@ test("sets the document title from the report's Metadata area", async ({
   expect(checks).toBe(1);
   await page.getByTestId("pdf-review-save").click();
   await expect.poll(dirty, { timeout: 30_000 }).toBe(false);
+  await expect.poll(() => checks, { timeout: 30_000 }).toBe(2);
+});
+
+// The fixture's title is only in its Info dictionary: the review opens it with
+// nothing unsaved, and the title issue's fix writes it everywhere as an edit.
+const TITLE_NOT_SHOWN: AccessibilityReport = {
+  ...REPORT,
+  issues: [
+    {
+      specification: "PDF/UA-1",
+      clause: "7.1",
+      testNumber: "10",
+      message: "ViewerPreferences has no DisplayDocTitle true",
+      tags: ["metadata"],
+      severity: "error",
+      occurrences: 1,
+      autoFixable: false,
+    },
+  ],
+  summary: { ...REPORT.summary, hasTitle: true, title: "Quarterly report" },
+};
+
+test("fixes a title the file has from the report's title issue", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  let checks = 0;
+  await page.route("**/api/v1/security/accessibility-report", (route) => {
+    checks += 1;
+    return route.fulfill({ json: TITLE_NOT_SHOWN });
+  });
+  await page.getByTestId("file-input").setInputFiles(FIXTURE);
+  await page
+    .getByText("PDF accessibility", { exact: true })
+    .first()
+    .click({ timeout: 60_000 });
+  await expect(page.getByTestId("pdf-editor-quick-tag")).toBeVisible({
+    timeout: 30_000,
+  });
+
+  const store = () =>
+    page.evaluate(() => {
+      const editor = (window as unknown as EditorWindow).__editor_store;
+      return editor?.document && !editor.getState().loading
+        ? {
+            title: editor.document.documentTitle(),
+            complete: editor.document.documentTitleComplete(),
+            dirty: editor.getState().dirty,
+          }
+        : null;
+    });
+  await expect
+    .poll(store, { timeout: 30_000 })
+    .toEqual({ title: "Quarterly report", complete: false, dirty: false });
+
+  const report = page.getByTestId("a11y-report");
+  await expandFully(
+    report.getByRole("button", { name: "Metadata & settings", exact: true }),
+  );
+  await expandFully(
+    report.getByRole("button", {
+      name: "Title isn't shown when opened",
+      exact: true,
+    }),
+  );
+  const fix = page.locator(
+    '[data-testid="a11y-fix-issue"][data-fix="documentTitle"]',
+  );
+  await fix.click();
+
+  await expect
+    .poll(store, { timeout: 30_000 })
+    .toEqual({ title: "Quarterly report", complete: true, dirty: true });
+  await expect(fix).toBeDisabled();
+  await expect(fix).toHaveText("Title fixed");
+
+  expect(checks).toBe(1);
+  await page.getByTestId("pdf-review-save").click();
+  await expect
+    .poll(store, { timeout: 30_000 })
+    .toEqual({ title: "Quarterly report", complete: true, dirty: false });
   await expect.poll(() => checks, { timeout: 30_000 }).toBe(2);
 });

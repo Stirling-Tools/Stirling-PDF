@@ -54,6 +54,8 @@ export async function exportToBlob(doc: EditorDocument): Promise<Blob> {
   const documentLanguage = doc.documentLanguageEdit();
   const conformanceClaim = doc.conformanceClaimEdit();
   const documentTitle = doc.documentTitleEdit();
+  const unsyncedTitle =
+    documentTitle === undefined ? doc.unsyncedDocumentTitle() : undefined;
   // A signed document is appended to rather than rewritten, so the bytes the
   // signature covers are still there and still verify for their revision.
   const incremental = documentIsSigned(doc);
@@ -128,6 +130,14 @@ export async function exportToBlob(doc: EditorDocument): Promise<Blob> {
     } catch (err) {
       if (!(err instanceof DocumentTitleError)) throw err;
       throw accessibilitySaveFailed(err);
+    }
+  } else if (unsyncedTitle !== undefined) {
+    // Rides along with other edits only, and nobody asked for it, so a file it
+    // cannot be written to still saves without it.
+    try {
+      bytes = await applyDocumentTitle(bytes, unsyncedTitle);
+    } catch (err) {
+      if (!(err instanceof DocumentTitleError)) throw err;
     }
   }
   if (doc.structureTabOrderChanged()) {

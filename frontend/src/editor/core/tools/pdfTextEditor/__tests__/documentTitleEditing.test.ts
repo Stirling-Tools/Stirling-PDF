@@ -12,10 +12,14 @@ import {
   vi,
 } from "vitest";
 import { SetDocumentTitleCommand } from "@editor/tools/pdfTextEditor/commands/SetDocumentTitleCommand";
+import { SetStructureTabOrderCommand } from "@editor/tools/pdfTextEditor/commands/SetStructureTabOrderCommand";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
-import { buildClassicPdf } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
+import {
+  buildClassicPdf,
+  streamBody,
+} from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 
 const FIXTURES = path.join(import.meta.dirname, "../../../tests/test-fixtures");
 
@@ -39,22 +43,42 @@ async function saved(doc: EditorDocument): Promise<EditorDocument> {
   return open(new Uint8Array(await blob.arrayBuffer()));
 }
 
-/** A file whose Info dictionary has the title, with neither an XMP title nor DisplayDocTitle. */
-function infoTitledPdf(title: string): Uint8Array {
+/** A file whose Info dictionary has `title`, with an XMP title only when given, and no DisplayDocTitle. */
+function infoTitledPdf(title: string, xmpTitle?: string): Uint8Array {
+  const catalog = xmpTitle
+    ? "<< /Type /Catalog /Pages 2 0 R /Metadata 5 0 R >>"
+    : "<< /Type /Catalog /Pages 2 0 R >>";
+  const metadata = xmpTitle
+    ? [
+        {
+          num: 5,
+          body: streamBody(
+            "/Type /Metadata /Subtype /XML",
+            `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="${RDF}">` +
+              `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">` +
+              `<dc:title><rdf:Alt><rdf:li xml:lang="x-default">${xmpTitle}</rdf:li></rdf:Alt></dc:title>` +
+              `</rdf:Description></rdf:RDF></x:xmpmeta>`,
+          ),
+        },
+      ]
+    : [];
   return buildClassicPdf(
     [
-      { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+      { num: 1, body: catalog },
       { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
       {
         num: 3,
         body: "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
       },
       { num: 4, body: `<< /Title (${title}) >>` },
+      ...metadata,
     ],
     1,
     " /Info 4 0 R",
   );
 }
+
+const RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 
 beforeAll(async () => {
   const wasmPath = createRequire(import.meta.url).resolve(
@@ -120,6 +144,35 @@ describe("the document title", () => {
     new HistoryStack().execute(new SetDocumentTitleCommand("Shown"), doc);
     expect(doc.documentTitleEdit()).toBe("Shown");
     expect((await saved(doc)).documentTitleComplete()).toBe(true);
+  });
+
+  test("is synced by any save when the file has it only in its Info dictionary", async () => {
+    const doc = await open(infoTitledPdf("Shown"));
+    expect(doc.unsyncedDocumentTitle()).toBe("Shown");
+    new HistoryStack().execute(new SetStructureTabOrderCommand(), doc);
+
+    const reopened = await saved(doc);
+    expect(reopened.documentTitle()).toBe("Shown");
+    expect(reopened.documentTitleComplete()).toBe(true);
+    expect(reopened.unsyncedDocumentTitle()).toBeUndefined();
+  });
+
+  test("is left as the file has it by a save with no edits", async () => {
+    const bytes = infoTitledPdf("Shown");
+    const doc = await open(bytes);
+    const blob = await exportToBlob(doc);
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(bytes);
+  });
+
+  test("takes the XMP title over a different Info one, and syncs Info to it", async () => {
+    const doc = await open(infoTitledPdf("From Info", "From XMP"));
+    expect(doc.documentTitle()).toBe("From XMP");
+    expect(doc.unsyncedDocumentTitle()).toBe("From XMP");
+    new HistoryStack().execute(new SetStructureTabOrderCommand(), doc);
+
+    const reopened = await saved(doc);
+    expect(reopened.documentTitle()).toBe("From XMP");
+    expect(reopened.documentTitleComplete()).toBe(true);
   });
 
   test("cannot be set on an encrypted file", async () => {

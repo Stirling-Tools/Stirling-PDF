@@ -1,7 +1,4 @@
-import type {
-  AccessibilityIssue,
-  AccessibilityReport,
-} from "@editor/types/checkAccessibility";
+import type { AccessibilityIssue } from "@editor/types/checkAccessibility";
 import type { PdfUaPart } from "@editor/tools/pdfTextEditor/pdfdoc/passes/conformanceClaim";
 import { knownRuleKey } from "@editor/utils/accessibilityPlainLanguage";
 
@@ -28,7 +25,12 @@ export type AccessibilityFixTarget =
   /** Flags the document as tagged, an edit that waits for Save like a tag; nothing to go to. */
   | "markedTagged"
   /** Has every page tab in structure order, an edit that waits for Save like a tag; nothing to go to. */
-  | "tabOrder";
+  | "tabOrder"
+  /**
+   * Writes the title the file has to its metadata and Info, shown by viewers, an
+   * edit that waits for Save like a tag; nothing to go to. Every save does it too.
+   */
+  | "documentTitle";
 
 export const PAGE_SCOPED_TARGETS: ReadonlySet<AccessibilityFixTarget> = new Set(
   ["untagged", "image", "heading", "link", "formField", "annotation"],
@@ -49,6 +51,8 @@ const FIX_TARGETS: Record<string, AccessibilityFixTarget> = {
   annotationNoDescription: "annotation",
   notMarkedTagged: "markedTagged",
   tabOrder: "tabOrder",
+  noTitle: "documentTitle",
+  titleNotDisplayed: "documentTitle",
 };
 
 export function hasUntaggedContent(
@@ -63,27 +67,6 @@ export function fixTargetFor(
 ): AccessibilityFixTarget | null {
   const key = knownRuleKey(issue);
   return key ? (FIX_TARGETS[key] ?? null) : null;
-}
-
-const TITLE_RULES: ReadonlySet<string> = new Set([
-  "noTitle",
-  "titleNotDisplayed",
-]);
-
-/**
- * True when the report finds the title both where older readers look (Info)
- * and where PDF/UA checks for it, with readers told to show it; else setting
- * the title, even to the one it has, fixes it.
- */
-export function reportTitleComplete(report: AccessibilityReport): boolean {
-  return (
-    report.summary.hasTitle &&
-    report.summary.displaysDocTitle &&
-    !report.issues.some((issue) => {
-      const key = knownRuleKey(issue);
-      return key !== null && TITLE_RULES.has(key);
-    })
-  );
 }
 
 /** Rule keys a fresh declaration fixes: it is written under the prefix the standard requires. */

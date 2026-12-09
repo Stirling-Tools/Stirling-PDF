@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@editor/ui/Button";
 import { Input } from "@editor/ui/Input";
 import type { FileId } from "@editor/types/file";
 import type { AccessibilityReport } from "@editor/types/checkAccessibility";
-import { reportTitleComplete } from "@editor/utils/accessibilityFixes";
 import {
   reviewDocumentTitle,
   useReviewDocumentTitle,
@@ -13,16 +11,14 @@ import {
 
 interface ShownTitle {
   title: string | null;
-  /** See EditorDocument.documentTitleComplete. */
-  complete: boolean;
   editable: boolean;
 }
 
 /**
  * The document title, set from the report. Shows the review's while the review
- * has the file open (unsaved edits included), else the checked file's. Setting
- * it opens the file in the review, which applies it, with the setting that has
- * readers show it, as an undoable step.
+ * has the file open (unsaved edits included), else the checked file's. A title
+ * set here opens the file in the review, which applies it, with the setting
+ * that has readers show it, as an undoable step.
  */
 export function ReportTitleField({
   fileId,
@@ -36,7 +32,6 @@ export function ReportTitleField({
   const shown = shownTitle(fileId, report, useReviewDocumentTitle());
   return (
     <TitleInput
-      key={shown.title ?? ""}
       shown={shown}
       onSet={(title) => {
         reviewDocumentTitle.set({ requested: { fileId, title } });
@@ -52,19 +47,18 @@ function shownTitle(
   { open, requested }: ReviewDocumentTitleState,
 ): ShownTitle {
   if (requested?.fileId === fileId) {
-    return { title: requested.title, complete: true, editable: true };
+    return { title: requested.title, editable: true };
   }
   if (open?.fileId === fileId) return open;
   return {
     title: report.summary.title ?? null,
-    complete: reportTitleComplete(report),
     editable: !report.summary.encrypted,
   };
 }
 
-/** Offers to set a title the file lacks somewhere, even the one it shows. */
+/** Sets a changed title on blur or Enter. */
 function TitleInput({
-  shown: { title, complete, editable },
+  shown: { title, editable },
   onSet,
 }: {
   shown: ShownTitle;
@@ -72,38 +66,31 @@ function TitleInput({
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(title ?? "");
-  const value = draft.trim();
-  const settable = editable && value !== "" && (value !== title || !complete);
+  const [syncedTitle, setSyncedTitle] = useState(title);
+  if (title !== syncedTitle) {
+    setSyncedTitle(title);
+    setDraft(title ?? "");
+  }
+  const commitDraft = () => {
+    const value = draft.trim();
+    if (editable && value !== "" && value !== title) onSet(value);
+  };
   const label = t("checkAccessibility.title.label", "Title");
   return (
     <>
-      <form
-        className="a11y-title-field"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (settable) onSet(value);
+      <Input
+        inputSize="sm"
+        value={draft}
+        onChange={(event) => setDraft(event.currentTarget.value)}
+        onBlur={commitDraft}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") commitDraft();
         }}
-      >
-        <Input
-          inputSize="sm"
-          className="a11y-title-field__input"
-          value={draft}
-          onChange={(event) => setDraft(event.currentTarget.value)}
-          placeholder={label}
-          aria-label={label}
-          disabled={!editable}
-          data-testid="a11y-report-title"
-        />
-        <Button
-          type="submit"
-          size="sm"
-          variant="secondary"
-          disabled={!settable}
-          data-testid="a11y-report-title-set"
-        >
-          {t("checkAccessibility.title.set", "Set title")}
-        </Button>
-      </form>
+        placeholder={label}
+        aria-label={label}
+        disabled={!editable}
+        data-testid="a11y-report-title"
+      />
       {!editable && (
         <p className="a11y-note">
           {t(

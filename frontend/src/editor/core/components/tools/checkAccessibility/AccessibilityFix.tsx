@@ -15,6 +15,10 @@ import {
   type TabOrderControl,
 } from "@editor/hooks/tools/checkAccessibility/useTabOrderControl";
 import {
+  useDocumentTitleFix,
+  type DocumentTitleFix,
+} from "@editor/hooks/tools/checkAccessibility/useDocumentTitleFix";
+import {
   reviewMode,
   useReviewMode,
   useReviewing,
@@ -143,11 +147,14 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
   const untaggedLeft = useContext(UntaggedContentContext);
   const markedTagged = useMarkedTagged();
   const tabOrder = useTabOrderControl();
+  const documentTitle = useDocumentTitleFix();
   const cautionId = useId();
   const target = fixTargetFor(issue);
   if (!fix || !target) return null;
   const page = PAGE_SCOPED_TARGETS.has(target) ? issue.pages?.[0] : undefined;
-  const setting = settingFix(target, markedTagged, tabOrder);
+  const setting = settingFix(target, markedTagged, tabOrder, documentTitle);
+  // A file with no title at all is fixed by typing one into the title field.
+  if (target === "documentTitle" && !setting) return null;
   const caution = target === "markedTagged" && untaggedLeft;
   const button = (
     <Button
@@ -185,6 +192,7 @@ function settingFix(
   target: AccessibilityFixTarget,
   markedTagged: MarkedTaggedControl | null,
   tabOrder: TabOrderControl | null,
+  documentTitle: DocumentTitleFix | null,
 ): SettingFix | null {
   if (target === "markedTagged" && markedTagged) {
     return {
@@ -200,10 +208,14 @@ function settingFix(
       apply: tabOrder.set,
     };
   }
+  if (target === "documentTitle") return documentTitle;
   return null;
 }
 
 function doneLabel(t: TFunction, target: AccessibilityFixTarget): string {
+  if (target === "documentTitle") {
+    return t("checkAccessibility.fix.documentTitleDone", "Title fixed");
+  }
   if (target === "tabOrder") {
     return t(
       "checkAccessibility.fix.tabOrderDone",
@@ -278,5 +290,7 @@ function fixLabel(
         "checkAccessibility.fix.tabOrder",
         "Make the tab order follow the tags",
       );
+    case "documentTitle":
+      return t("checkAccessibility.fix.documentTitle", "Fix the title");
   }
 }

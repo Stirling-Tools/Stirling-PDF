@@ -28,6 +28,11 @@ import {
   TabOrderContext,
   type CheckedFileTabOrder,
 } from "@editor/hooks/tools/checkAccessibility/useTabOrderControl";
+import {
+  DocumentTitleContext,
+  type CheckedFileTitle,
+} from "@editor/hooks/tools/checkAccessibility/useDocumentTitleFix";
+import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 import type { CheckAccessibilityOperationHook } from "@editor/hooks/tools/checkAccessibility/useCheckAccessibilityOperation";
 import { createAccessibilityReportPdf } from "@editor/hooks/tools/checkAccessibility/accessibilityReportPdf";
 import { assessAccessibilityReport } from "@editor/utils/accessibilityAssessment";
@@ -201,6 +206,21 @@ export function AccessibilityResults({
           request: () => openInReview("tabOrder"),
         }
       : null;
+  const requestTitle = (title: string) => {
+    reviewDocumentTitle.set({
+      requested: { fileId: selected.fileId, title },
+    });
+    openInReview(null);
+  };
+  const documentTitle: CheckedFileTitle | null =
+    reviewAvailable && selected.report
+      ? {
+          fileId: selected.fileId,
+          title: selected.report.summary.title ?? null,
+          editable: !selected.report.summary.encrypted,
+          request: requestTitle,
+        }
+      : null;
   const reportFixes = (report: AccessibilityReport) => {
     const part = profilePart(report.profile);
     return {
@@ -245,6 +265,7 @@ export function AccessibilityResults({
       untaggedLeft={untaggedLeft}
       markedTagged={markedTagged}
       tabOrder={tabOrder}
+      documentTitle={documentTitle}
       claim={reviewAvailable ? claim : null}
     >
       <div className="a11y-results" data-testid="a11y-results">
@@ -360,6 +381,7 @@ function ReportFixProviders({
   untaggedLeft,
   markedTagged,
   tabOrder,
+  documentTitle,
   claim,
   children,
 }: {
@@ -367,6 +389,7 @@ function ReportFixProviders({
   untaggedLeft: boolean;
   markedTagged: CheckedFileMarkedTagged | null;
   tabOrder: CheckedFileTabOrder | null;
+  documentTitle: CheckedFileTitle | null;
   claim: CheckedFileClaim | null;
   children: ReactNode;
 }) {
@@ -375,9 +398,11 @@ function ReportFixProviders({
       <UntaggedContentContext.Provider value={untaggedLeft}>
         <MarkedTaggedContext.Provider value={markedTagged}>
           <TabOrderContext.Provider value={tabOrder}>
-            <ConformanceClaimContext.Provider value={claim}>
-              {children}
-            </ConformanceClaimContext.Provider>
+            <DocumentTitleContext.Provider value={documentTitle}>
+              <ConformanceClaimContext.Provider value={claim}>
+                {children}
+              </ConformanceClaimContext.Provider>
+            </DocumentTitleContext.Provider>
           </TabOrderContext.Provider>
         </MarkedTaggedContext.Provider>
       </UntaggedContentContext.Provider>

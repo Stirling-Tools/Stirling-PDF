@@ -418,14 +418,3 @@
   gap: var(--space-1);
   padding: 0 var(--space-1);
 }
-
-.a11y-title-field {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.a11y-title-field__input {
-  flex: 1;
-  min-width: 0;
-}

@@ -33,6 +33,10 @@ describe("fixTargetFor", () => {
     ["PDF/UA-1", "6.2", "1", "markedTagged"],
     ["PDF/UA-1", "7.18.3", "1", "tabOrder"],
     ["PDF/UA-2", "8.9.3.3", "1", "tabOrder"],
+    ["PDF/UA-1", "7.1", "9", "documentTitle"],
+    ["PDF/UA-1", "7.1", "10", "documentTitle"],
+    ["PDF/UA-2", "8.11.1", "1", "documentTitle"],
+    ["PDF/UA-2", "8.11.2", "1", "documentTitle"],
     ["PDF/UA-1", "7.18.4", "1", "formField"],
     ["PDF/UA-1", "7.18.1", "1", "annotation"],
     ["PDF/UA-1", "7.18.1", "2", "annotation"],
@@ -46,7 +50,6 @@ describe("fixTargetFor", () => {
 
   it.each([
     ["form field description", "PDF/UA-1", "7.18.1", "3"],
-    ["title", "PDF/UA-1", "7.1", "9"],
     ["font", "PDF/UA-1", "7.21.4.1", "1"],
     ["rule we have no wording for", "PDF/UA-1", "7.5", "1"],
     // The report sets the language beside these, in its Language area.

@@ -77,6 +77,9 @@ async function select(
     case "tabOrder":
       // Applied directly by useReviewStart: there is no control to go to.
       return null;
+    case "documentTitle":
+      // Applied by the title bridge from the report's request.
+      return null;
   }
 }
 

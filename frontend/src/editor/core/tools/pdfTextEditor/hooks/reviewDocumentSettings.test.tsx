@@ -36,8 +36,11 @@ import {
 
 const FILE_ID = "file-1" as FileId;
 
-/** One page, with a structure tree but not flagged as tagged, in English. */
-function unflaggedPdf(): Uint8Array {
+/** One page, with a structure tree but not flagged as tagged, in English; `infoTitle` goes in an Info dictionary. */
+function unflaggedPdf(infoTitle?: string): Uint8Array {
+  const info = infoTitle
+    ? [{ num: 7, body: `<< /Title (${infoTitle}) >>` }]
+    : [];
   return buildClassicPdf(
     [
       {
@@ -59,14 +62,16 @@ function unflaggedPdf(): Uint8Array {
       },
       { num: 5, body: streamBody("", "BT /F1 10 Tf 72 400 Td (Body) Tj ET") },
       { num: 6, body: "<< /Type /StructTreeRoot /K [] >>" },
+      ...info,
     ],
     1,
+    infoTitle ? " /Info 7 0 R" : "",
   );
 }
 
-async function openStore(): Promise<EditorStore> {
+async function openStore(bytes = unflaggedPdf()): Promise<EditorStore> {
   const store = new EditorStore();
-  const doc = await EditorDocument.open(unflaggedPdf());
+  const doc = await EditorDocument.open(bytes);
   await store.setDocument(doc);
   const page = doc.page(0);
   store.publishPages([
@@ -173,6 +178,21 @@ describe("report settings applied in the review", () => {
     expect(store.document?.documentTitle()).toBeNull();
     expect(store.getState().dirty).toBe(false);
     clearEditorSession(session);
+    store.dispose();
+  });
+
+  it("opens a file whose title is only in Info with no unsaved edit", async () => {
+    const store = await openStore(unflaggedPdf("Shown"));
+
+    renderHook(() =>
+      useReviewDocumentTitleBridge(store, useStoreState(store), FILE_ID, true),
+    );
+
+    expect(store.getState().dirty).toBe(false);
+    expect(reviewDocumentTitle.get().open).toMatchObject({
+      title: "Shown",
+      complete: false,
+    });
     store.dispose();
   });
 

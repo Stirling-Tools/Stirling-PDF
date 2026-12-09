@@ -1613,12 +1613,7 @@ export class EditorDocument {
 
   /** The document's title as the session has it; null when it has none. */
   documentTitle(): string | null {
-    return (
-      this.titleEdit ??
-      this.fileInfoTitle ??
-      this.fileTitleSettings?.xmpTitle ??
-      null
-    );
+    return this.titleEdit ?? this.fileTitle();
   }
 
   /**
@@ -1627,8 +1622,19 @@ export class EditorDocument {
    */
   documentTitleComplete(): boolean {
     if (this.titleEdit !== undefined) return true;
-    const title = this.fileInfoTitle;
+    const title = this.fileTitle();
     return title !== null && this.fileHasTitle(title);
+  }
+
+  /**
+   * The file's own title when a save must still write it to XMP or Info, or
+   * turn /DisplayDocTitle on; undefined when it has none, has it everywhere
+   * already, or cannot be written.
+   */
+  unsyncedDocumentTitle(): string | undefined {
+    const title = this.fileTitle();
+    if (title === null || !this.canSetDocumentTitle()) return undefined;
+    return this.fileHasTitle(title) ? undefined : title;
   }
 
   /** False when the save cannot write the title: the file was too large to keep, is encrypted, or has metadata or an Info dictionary that cannot be read. */
@@ -1677,6 +1683,11 @@ export class EditorDocument {
   /** True when the save must set /Tabs /S on every page. */
   structureTabOrderChanged(): boolean {
     return this.tabOrderEdit;
+  }
+
+  // XMP before Info: ISO 32000-2 deprecates the Info dictionary in its favour.
+  private fileTitle(): string | null {
+    return this.fileTitleSettings?.xmpTitle ?? this.fileInfoTitle;
   }
 
   private fileHasTitle(title: string): boolean {

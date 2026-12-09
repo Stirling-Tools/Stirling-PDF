@@ -10,7 +10,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ReportTitleField } from "@editor/components/tools/checkAccessibility/ReportTitleField";
 import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 import type {
-  AccessibilityIssue,
   AccessibilityReport,
   AccessibilitySummary,
 } from "@editor/types/checkAccessibility";
@@ -18,26 +17,15 @@ import type { FileId } from "@editor/types/file";
 
 const CHECKED = "checked" as FileId;
 
-const NO_XMP_TITLE: AccessibilityIssue = {
-  clause: "7.1",
-  testNumber: "9",
-  specification: "PDF/UA-1",
-  message: "",
-  severity: "error",
-  occurrences: 1,
-  autoFixable: false,
-};
-
 function report(
   summary: Partial<AccessibilitySummary> = {},
-  issues: AccessibilityIssue[] = [],
 ): AccessibilityReport {
   return {
     profile: "PDF/UA-1",
     tagged: true,
     declaresConformance: false,
     passesAutomatedChecks: false,
-    issues,
+    issues: [],
     humanChecks: [],
     automaticallyFixable: 0,
     needsInput: 0,
@@ -72,7 +60,6 @@ function renderField(checked: AccessibilityReport) {
 }
 
 const input = () => screen.getByTestId<HTMLInputElement>("a11y-report-title");
-const setButton = () => screen.getByTestId("a11y-report-title-set");
 
 afterEach(() => {
   cleanup();
@@ -80,57 +67,49 @@ afterEach(() => {
 });
 
 describe("ReportTitleField", () => {
-  it("shows the checked file's title, with nothing to set while it is complete", () => {
-    renderField(report());
-    expect(input().value).toBe("Report");
-    expect(setButton()).toBeDisabled();
-  });
-
-  it("offers to set the title the file has when readers are not told to show it", () => {
-    const onOpenInReview = renderField(report({ displaysDocTitle: false }));
-    fireEvent.click(setButton());
-    expect(reviewDocumentTitle.get().requested).toEqual({
-      fileId: CHECKED,
-      title: "Report",
-    });
-    expect(onOpenInReview).toHaveBeenCalled();
-  });
-
-  it("offers to set the title the file has when its metadata lacks it", () => {
-    renderField(report({}, [NO_XMP_TITLE]));
-    expect(setButton()).toBeEnabled();
-  });
-
-  it("asks the review to set a typed title, trimmed", () => {
-    renderField(report({ hasTitle: false, title: null }));
-    expect(setButton()).toBeDisabled();
+  it("sets a typed title, trimmed, when the field loses focus", () => {
+    const onOpenInReview = renderField(
+      report({ hasTitle: false, title: null }),
+    );
     fireEvent.change(input(), { target: { value: "  Annual report  " } });
-    fireEvent.click(setButton());
+    fireEvent.blur(input());
     expect(reviewDocumentTitle.get().requested).toEqual({
       fileId: CHECKED,
       title: "Annual report",
     });
+    expect(onOpenInReview).toHaveBeenCalled();
+  });
+
+  it("sets a typed title on Enter", () => {
+    renderField(report());
+    fireEvent.change(input(), { target: { value: "Annual report" } });
+    fireEvent.keyDown(input(), { key: "Enter" });
+    expect(reviewDocumentTitle.get().requested?.title).toBe("Annual report");
+  });
+
+  it.each([
+    ["unchanged", "Report"],
+    ["empty", "   "],
+  ])("sets nothing when the field loses focus %s", (_, typed) => {
+    const onOpenInReview = renderField(report());
+    fireEvent.change(input(), { target: { value: typed } });
+    fireEvent.blur(input());
+    expect(reviewDocumentTitle.get().requested).toBeNull();
+    expect(onOpenInReview).not.toHaveBeenCalled();
   });
 
   it("shows the review's unsaved title while the review has the file open", () => {
     renderField(report());
     act(() =>
       reviewDocumentTitle.set({
-        open: {
-          fileId: CHECKED,
-          title: "Unsaved",
-          complete: true,
-          editable: true,
-        },
+        open: { fileId: CHECKED, title: "Unsaved", editable: true },
       }),
     );
     expect(input().value).toBe("Unsaved");
-    expect(setButton()).toBeDisabled();
   });
 
   it("cannot set the title of an encrypted file", () => {
-    renderField(report({ encrypted: true, displaysDocTitle: false }));
+    renderField(report({ encrypted: true }));
     expect(input()).toBeDisabled();
-    expect(setButton()).toBeDisabled();
   });
 });
