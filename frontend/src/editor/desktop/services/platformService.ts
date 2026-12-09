@@ -8,11 +8,20 @@ export enum DesktopOs {
 }
 
 let desktopOsPromise: Promise<DesktopOs> | null = null;
+let resolvedDesktopOs: DesktopOs | null = null;
 
 export async function getDesktopOs() {
   if (!desktopOsPromise) {
-    desktopOsPromise = invoke<DesktopOs>("get_desktop_os");
+    desktopOsPromise = invoke<DesktopOs>("get_desktop_os").then((os) => {
+      resolvedDesktopOs = os;
+      return os;
+    });
   }
 
   return desktopOsPromise;
+}
+
+/** The OS if {@link getDesktopOs} has already answered, else null. */
+export function peekDesktopOs(): DesktopOs | null {
+  return resolvedDesktopOs;
 }

@@ -3,25 +3,29 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { alert } from "@editor/components/toast";
-import { isMacLike } from "@editor/utils/hotkeys";
+import { DesktopOs } from "@editor/services/platformService";
+import { useDesktopOs } from "@editor/hooks/useDesktopOs";
 import type { RevealInFileManager } from "@editor-core/extensions/revealInFileManager";
 
-/** Read synchronously from the user agent: the async OS lookup would make the
- *  label change under the user's pointer in a menu that has just opened. */
-function fileManagerLabel(t: TFunction): string {
-  if (isMacLike()) return t("revealInFileManager.finder", "Show in Finder");
-  if (/windows/i.test(navigator.userAgent)) {
-    return t("revealInFileManager.fileExplorer", "Show in File Explorer");
+function fileManagerLabel(os: DesktopOs, t: TFunction): string {
+  switch (os) {
+    case DesktopOs.Mac:
+      return t("revealInFileManager.finder", "Show in Finder");
+    case DesktopOs.Windows:
+      return t("revealInFileManager.fileExplorer", "Show in File Explorer");
+    default:
+      return t("revealInFileManager.folder", "Show in folder");
   }
-  return t("revealInFileManager.folder", "Show in folder");
 }
 
-export function useRevealInFileManager(): RevealInFileManager {
+export function useRevealInFileManager(): RevealInFileManager | null {
   const { t } = useTranslation();
+  const os = useDesktopOs();
 
-  return useMemo(
-    () => ({
-      label: fileManagerLabel(t),
+  return useMemo(() => {
+    if (!os) return null;
+    return {
+      label: fileManagerLabel(os, t),
       reveal: (path: string) => {
         revealItemInDir(path).catch((error: unknown) => {
           console.warn("[revealInFileManager] reveal failed", error);
@@ -37,7 +41,6 @@ export function useRevealInFileManager(): RevealInFileManager {
           });
         });
       },
-    }),
-    [t],
-  );
+    };
+  }, [os, t]);
 }
