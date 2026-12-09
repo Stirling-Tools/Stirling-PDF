@@ -8,6 +8,7 @@ import {
   oneObjectPerMarkList,
   restoreObject,
   retagObject,
+  syncShapeTags,
   type ObjectRetag,
 } from "@editor/tools/pdfTextEditor/commands/retagObjects";
 import {
@@ -106,6 +107,7 @@ export class TagTextCommand implements Command {
       image.artifact = tag.name === ARTIFACT_TAG;
       image.mcid = tag.mcid;
     }
+    syncShapeTags(doc, page);
     page.markDirty();
     page.markNeedsGenerate();
   }
@@ -130,6 +132,7 @@ export class TagTextCommand implements Command {
       image.mcid = mcid;
       image.artifact = artifact;
     }
+    syncShapeTags(doc, page);
     page.markDirty();
     page.markNeedsGenerate();
   }
@@ -186,10 +189,29 @@ function planTagging(
 }
 
 /**
+ * The runs and images TagTextCommand would tag as one element with run
+ * `runId`'s text, that run included: those drawn on one of its mark lists.
+ * Null when it cannot tag the text.
+ */
+export function taggedTogether(
+  doc: EditorDocument,
+  pageIndex: number,
+  runId: string,
+): { runIds: string[]; imageIds: string[] } | null {
+  const run = doc.page(pageIndex).findRun(runId);
+  const plan = run ? planTagging(doc, run, "P") : null;
+  if (!plan) return null;
+  return {
+    runIds: plan.runs.map((r) => r.id),
+    imageIds: plan.images.map((image) => image.id),
+  };
+}
+
+/**
  * The other runs, and the images, drawn on one of the mark lists `objects` carry:
  * retagging those objects retags them too.
  */
-function sharingMarkLists(
+export function sharingMarkLists(
   doc: EditorDocument,
   page: Page,
   run: TextRun,
@@ -228,7 +250,7 @@ function artifactTag(furniture: Furniture | null): TagMark {
  * untagged text are MCIDs no element owns. An artifact beside untagged text,
  * such as a bullet, stays one.
  */
-function movable(
+export function movable(
   from: RetaggableText,
   marks: readonly TagMark[],
   owned: (mcid: number) => boolean,
