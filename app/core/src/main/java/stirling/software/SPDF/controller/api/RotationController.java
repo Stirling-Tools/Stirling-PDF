@@ -81,6 +81,9 @@ public class RotationController {
         } catch (IOException e) {
             tempOutputFile.close();
             throw e;
+        } catch (IllegalArgumentException e) {
+            tempOutputFile.close();
+            throw e;
         } catch (RuntimeException | LinkageError e) {
             tempOutputFile.close();
             throw new IOException("JPDFium rotate failed", e);

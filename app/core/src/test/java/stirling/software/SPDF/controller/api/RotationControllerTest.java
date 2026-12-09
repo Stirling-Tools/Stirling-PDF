@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -135,6 +136,18 @@ class RotationControllerTest {
         assertThatThrownBy(() -> rotationController.rotatePDF(request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Angle must be a multiple of 90");
+    }
+
+    @Test
+    @DisplayName("propagates IllegalArgumentException from loading instead of wrapping it")
+    void testRotatePDFPropagatesIllegalArgumentFromLoad() throws IOException {
+        when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                .thenThrow(new IllegalArgumentException("bad pdf"));
+        RotatePDFRequest request = request(pdfWithPageRotations(0), 90);
+
+        assertThatThrownBy(() -> rotationController.rotatePDF(request))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("bad pdf");
     }
 
     private static RotatePDFRequest request(MockMultipartFile file, int angle) {
