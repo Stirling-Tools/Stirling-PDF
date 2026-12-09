@@ -439,11 +439,10 @@ function planTagging(
       continue;
     }
     const kind = furniture.get(image.id);
-    const artifactTag: TagMark | null = kind
-      ? furnitureTag(kind)
-      : isBackdrop(image)
-        ? { name: ARTIFACT_TAG, mcid: null }
-        : null;
+    let artifactTag: TagMark | null = null;
+    if (kind) artifactTag = furnitureTag(kind);
+    else if (isBackdrop(image))
+      artifactTag = { name: ARTIFACT_TAG, mcid: null };
     claim([object], {
       at: order.get(image.pdfiumObjPtr) ?? Infinity,
       step: artifactTag
