@@ -116,8 +116,10 @@ class InitialSetupTest {
             try (MockedStatic<GeneralUtils> util = mockStatic(GeneralUtils.class)) {
                 initialSetup.initLegalUrls();
 
-                assertThat(legal.getTermsAndConditions()).contains("stirlingpdf.com/terms");
-                assertThat(legal.getPrivacyPolicy()).contains("privacy-policy");
+                assertThat(legal.getTermsAndConditions())
+                        .isEqualTo("https://www.stirling.com/terms-conditions");
+                assertThat(legal.getPrivacyPolicy())
+                        .isEqualTo("https://www.stirling.com/privacy-policy");
                 util.verify(
                         () -> GeneralUtils.saveKeyToSettings(eq("legal.termsAndConditions"), any()),
                         times(1));
