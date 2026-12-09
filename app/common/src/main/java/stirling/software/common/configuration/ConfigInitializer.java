@@ -25,11 +25,17 @@ public class ConfigInitializer {
 
     private static final int MIN_SETTINGS_FILE_LINES = 31;
 
-    // Lists whose shipped default changed; a file still holding an old default gets the new one.
-    static final Map<List<String>, List<List<String>>> SUPERSEDED_LIST_DEFAULTS =
+    // Settings whose shipped default changed; a file still holding an old default gets the new one.
+    static final Map<List<String>, List<?>> SUPERSEDED_DEFAULTS =
             Map.of(
                     List.of("mcp", "fileUrlAllowedHosts"),
-                    List.of(List.of("oaiusercontent.com", "openai.com", "chatgpt.com")));
+                    List.of(List.of("oaiusercontent.com", "openai.com", "chatgpt.com")),
+                    List.of("legal", "termsAndConditions"),
+                    List.of(
+                            "https://www.stirlingpdf.com/terms",
+                            "https://www.stirlingpdf.com/terms-and-conditions"),
+                    List.of("legal", "privacyPolicy"),
+                    List.of("https://www.stirlingpdf.com/privacy-policy"));
 
     public void ensureConfigExists() throws IOException, URISyntaxException {
         // 1) If settings file doesn't exist, create from template
@@ -185,14 +191,14 @@ public class ConfigInitializer {
         return false;
     }
 
-    /** Replaces untouched old list defaults with the template's; values users chose are kept. */
+    /** Replaces untouched old defaults with the template's; values users chose are kept. */
     boolean upgradeSupersededDefaults(YamlHelper yaml, YamlHelper template) {
         boolean changed = false;
-        for (Map.Entry<List<String>, List<List<String>>> e : SUPERSEDED_LIST_DEFAULTS.entrySet()) {
+        for (Map.Entry<List<String>, List<?>> e : SUPERSEDED_DEFAULTS.entrySet()) {
             String[] path = e.getKey().toArray(String[]::new);
             Object current = yaml.getValueByExactKeyPath(path);
             Object fresh = template.getValueByExactKeyPath(path);
-            if (current instanceof List<?> list && fresh != null && e.getValue().contains(list)) {
+            if (current != null && fresh != null && e.getValue().contains(current)) {
                 changed |= yaml.updateValue(e.getKey(), fresh);
             }
         }
