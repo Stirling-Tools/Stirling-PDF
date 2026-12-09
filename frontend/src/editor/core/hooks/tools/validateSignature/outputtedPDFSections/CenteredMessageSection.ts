@@ -29,7 +29,7 @@ export const drawCenteredMessage = ({
   const badgePaddingX = 14;
   const badgePaddingY = 6;
   const badgeWidth =
-    font.widthOfTextAtSize(text, badgeFontSize) + badgePaddingX * 2;
+    fontBold.widthOfTextAtSize(text, badgeFontSize) + badgePaddingX * 2;
   const badgeHeight = badgeFontSize + badgePaddingY * 2;
   const badgeX = marginX + (contentWidth - badgeWidth) / 2;
 

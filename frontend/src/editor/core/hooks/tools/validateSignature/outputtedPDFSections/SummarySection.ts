@@ -12,6 +12,8 @@ import {
 } from "@editor/hooks/tools/validateSignature/outputtedPDFSections/ThumbnailSection";
 import { colorPalette } from "@editor/services/reportPdf/reportPalette";
 import { formatFileSize } from "@editor/hooks/tools/validateSignature/utils/pdfText";
+import { formatDateTime } from "@editor/services/reportPdf/reportLanguage";
+import { wrapText } from "@editor/services/reportPdf/reportText";
 
 interface DrawSummarySectionOptions {
   page: PdfiumPage;
@@ -26,6 +28,7 @@ interface DrawSummarySectionOptions {
   statusColor: (typeof colorPalette)["success"];
   loadThumbnail: (url: string) => Promise<{ image: PdfiumImage } | null>;
   t: TFunction<"translation">;
+  language: string;
 }
 
 export const drawSummarySection = async ({
@@ -39,6 +42,7 @@ export const drawSummarySection = async ({
   columnGap,
   loadThumbnail,
   t,
+  language,
 }: DrawSummarySectionOptions): Promise<number> => {
   const thumbnailWidth = 140;
   const thumbnailHeight = 180;
@@ -55,17 +59,27 @@ export const drawSummarySection = async ({
     .filter((value) => !Number.isNaN(value));
 
   const latestSignatureLabel = latestSignatureTimestamp.length
-    ? new Date(Math.max(...latestSignatureTimestamp)).toLocaleString()
+    ? formatDateTime(Math.max(...latestSignatureTimestamp), language)
     : "--";
 
-  const titleBaseline = summaryTop - 12 - titleFontSize;
-  page.drawText(entry.fileName, {
-    x: summaryX,
-    y: titleBaseline,
-    size: titleFontSize,
-    font: fontBold,
-    color: colorPalette.textPrimary,
-  });
+  const titleLines = wrapText(
+    entry.fileName,
+    fontBold,
+    titleFontSize,
+    summaryWidth,
+  ).slice(0, 2);
+  let titleBaseline = summaryTop - 12;
+  for (const line of titleLines) {
+    titleBaseline -= titleFontSize;
+    page.drawText(line, {
+      x: summaryX,
+      y: titleBaseline,
+      size: titleFontSize,
+      font: fontBold,
+      color: colorPalette.textPrimary,
+    });
+    titleBaseline -= titleFontSize * 0.2;
+  }
 
   const subtitle = t(
     "validateSignature.report.shortTitle",
@@ -79,6 +93,20 @@ export const drawSummarySection = async ({
     font,
     color: colorPalette.textMuted,
   });
+  let detailBaseline = subtitleBaseline;
+  if (entry.summaryGeneratedAt) {
+    detailBaseline -= subtitleFontSize + 4;
+    page.drawText(
+      `${t("validateSignature.report.generatedAt", "Generated")} ${formatDateTime(entry.summaryGeneratedAt, language)}`,
+      {
+        x: summaryX,
+        y: detailBaseline,
+        size: subtitleFontSize - 1,
+        font,
+        color: colorPalette.textMuted,
+      },
+    );
+  }
 
   const summaryRows: Array<
     Array<{
@@ -114,7 +142,7 @@ export const drawSummarySection = async ({
     ],
   ];
 
-  let rowTop = subtitleBaseline - subtitleFontSize - 18;
+  let rowTop = detailBaseline - subtitleFontSize - 18;
 
   summaryRows.forEach((fields, rowIndex) => {
     let rowHeight = 0;
@@ -134,6 +162,7 @@ export const drawSummarySection = async ({
         width: fieldWidth,
         label: field.label,
         value: field.value,
+        language,
       });
       rowHeight = Math.max(rowHeight, fieldHeight);
     });
