@@ -554,7 +554,6 @@ title = "Settings"
 
 [adjustPageScale.tooltip.description]
 text = "Adjust the size of PDF content and change the page dimensions."
-title = "Description"
 
 [adjustPageScale.tooltip.header]
 title = "Page Scale Settings Overview"
@@ -2638,7 +2637,6 @@ error = "Failed to open billing portal"
 errorFallback = "Please try again or contact support."
 
 [bookletImposition]
-paperSizeNote = "Paper size is automatically derived from your first page."
 submit = "Create Booklet"
 tags = "booklet,imposition,printing,binding,folding,signature"
 title = "Booklet Imposition"
@@ -2694,7 +2692,6 @@ title = "Advanced Options"
 
 [bookletImposition.tooltip.description]
 text = "Creates professional booklets by arranging pages in the correct printing order. Your PDF pages are placed 2-up on landscape sheets so when folded and bound, they read in proper sequence like a real book."
-title = "What is Booklet Imposition?"
 
 [bookletImposition.tooltip.example]
 bullet1 = "Sheet 1 Front: Pages 8, 1  |  Back: Pages 2, 7"
@@ -3187,26 +3184,23 @@ pdfNotReadyDesc = "The signed PDF is being generated. Please try again in a mome
 results = "Signed PDF"
 submit = "Sign PDF"
 
-[certSign.signMode.tooltip.auto]
-text = "Signs with a server <b>self-signed</b> certificate. Same <b>tamper-evident seal</b> and <b>audit trail</b>; typically shows <b>Unverified</b> in viewers."
-title = "Auto - Zero-setup, instant system seal"
-use = "Use when: you need speed and consistent internal identity across reviews and records."
+[certSign.signMode.tooltip.device]
+text = "Uses a certificate from the local system store or a connected PKCS#11 token, so the private key never leaves the hardware it is installed on."
+title = "This device - system certificate or token"
 
 [certSign.signMode.tooltip.header]
 title = "About PDF Signatures"
 
-[certSign.signMode.tooltip.manual]
-text = "Use your own certificate files for brand-aligned identity. Can display <b>Trusted</b> when your CA/chain is recognized."
-title = "Manual - Bring your certificate"
-use = "Use for: customer-facing, legal, compliance."
-
 [certSign.signMode.tooltip.overview]
 text = "Both modes seal the document (any edits are flagged as tampering) and record who/when/how for auditing. Viewer trust depends on the certificate chain."
-title = "How signatures work"
 
-[certSign.signMode.tooltip.rule]
-text = "Need recipient <b>Trusted</b> status? <b>Manual</b>. Need a fast, tamper-evident seal and audit trail with no setup? <b>Auto</b>."
-title = "Rule of thumb"
+[certSign.signMode.tooltip.server]
+text = "Signs with the certificate configured on the server. The same tamper-evident seal and audit trail, with no per-user certificate handling."
+title = "Server - configured certificate"
+
+[certSign.signMode.tooltip.upload]
+body = "Use your own certificate and key files. Viewer trust depends on whether the certificate chain is recognised, just as it does for a device certificate."
+title = "Upload - bring your certificate"
 
 [certSign.source]
 device = "This device"
@@ -3309,24 +3303,14 @@ description = "Indicates if document is prepared for high-quality printing."
 title = "Trapped Status"
 
 [changeMetadata.tooltip.customFields]
-bullet1 = "Add any custom fields relevant to your document"
-bullet2 = "Examples: Department, Project, Version, Status"
-bullet3 = "Both key and value are required for each entry"
 text = "Add your own custom key-value metadata pairs."
 title = "Custom Metadata"
 
 [changeMetadata.tooltip.dates]
-bullet1 = "Creation Date: When original document was made"
-bullet2 = "Modification Date: When last changed"
 text = "When the document was created and modified."
 title = "Date Fields"
 
 [changeMetadata.tooltip.standardFields]
-bullet1 = "Title: Document name or heading"
-bullet2 = "Author: Person who created the document"
-bullet3 = "Subject: Brief description of content"
-bullet4 = "Keywords: Search terms for the document"
-bullet5 = "Creator/Producer: Software used to create the PDF"
 text = "Common PDF metadata fields that describe the document."
 title = "Standard Fields"
 
@@ -4091,8 +4075,10 @@ error = "Error"
 expand = "Expand"
 filterEmpty = "Nothing to filter on"
 goToSlide = "Go to slide {{number}}"
+help = "Help"
 loading = "Loading..."
 moreInformation = "More information"
+moreInformationAbout = "More information about {{topic}}"
 next = "Next"
 noData = "No data"
 nOfTotal = "{{current}} of {{total}}"
@@ -4286,22 +4272,19 @@ title = "Settings"
 
 [compress.tooltip.description]
 text = "Compression is an easy way to reduce your file size. Pick File Size to enter a target size and have us adjust quality for you. Pick Quality to set compression strength manually."
-title = "Description"
-
-[compress.tooltip.grayscale]
-text = "Select this option to convert all images to black and white, which can significantly reduce file size especially for scanned PDFs or image-heavy documents."
-title = "Grayscale"
 
 [compress.tooltip.header]
 title = "Compress Settings Overview"
 
-[compress.tooltip.lineArt]
-text = "Convert images to high-contrast black and white. Use detail level to control how much content becomes black, and edge emphasis to control how aggressively edges are detected."
-title = "Line Art"
+[compress.tooltip.imageOptions]
+text = "Grayscale converts images to grey, which can significantly reduce the size of scanned or image-heavy documents. Line Art uses ImageMagick for high-contrast black and white; Detail controls how much becomes black, and Edge emphasis controls edge detection."
+title = "Image options"
+
+[compress.tooltip.linearize]
+text = "Reorganises the PDF so a browser can render the first page before downloading the whole file. It improves loading speed but does not change how the pages look."
+title = "Linearize for fast web viewing"
 
 [compress.tooltip.qualityAdjustment]
-bullet1 = "Lower values preserve quality"
-bullet2 = "Higher values reduce file size"
 text = "Drag the slider to adjust the compression strength. Lower values (1-3) preserve quality but result in larger files. Higher values (7-9) shrink the file more but reduce image clarity."
 title = "Quality Adjustment"
 
@@ -4767,8 +4750,10 @@ title = "Crop Results"
 selectArea = "Select Crop Area"
 
 [crop.tooltip]
+auto = "Turn on Auto-crop whitespace to skip the overlay and trim borders automatically"
 description = "Select the area to crop from your PDF by dragging and resizing the blue overlay on the thumbnail."
 drag = "Drag the overlay to move the crop area"
+pages = "Choose which pages to crop before running the tool"
 precision = "Use coordinate inputs for precise positioning"
 resize = "Drag the corner and edge handles to resize"
 title = "How to Crop PDFs"
@@ -5791,18 +5776,10 @@ placeholder = "e.g. 150"
 title = "Flatten Results"
 
 [flatten.tooltip.description]
-bullet1 = "Text boxes become regular text (can't be edited)"
-bullet2 = "Checkboxes and buttons become pictures"
-bullet3 = "Great for final versions you don't want changed"
-bullet4 = "Ensures consistent appearance across all devices"
 text = "Flattening makes your PDF non-editable by turning fillable forms and buttons into regular text and images. The PDF will look exactly the same, but no one can change or fill in the forms anymore. Perfect for sharing completed forms, creating final documents for records, or ensuring the PDF looks the same everywhere."
 title = "What does flattening do?"
 
 [flatten.tooltip.formsOnly]
-bullet1 = "Forms become non-editable"
-bullet2 = "Links still work when clicked"
-bullet3 = "Comments and notes remain visible"
-bullet4 = "Bookmarks still help you navigate"
 text = "This option only removes the ability to fill in forms, but keeps other features working like clicking links, viewing bookmarks, and reading comments."
 title = "What does 'Flatten only forms' mean?"
 
@@ -7124,11 +7101,9 @@ title = "Settings"
 
 [overlay-pdfs.tooltip.counts]
 text = "Provide a positive number for each overlay file showing how many pages to take before moving to the next. Required when mode is Fixed Repeat."
-title = "Counts (Fixed Repeat only)"
 
 [overlay-pdfs.tooltip.description]
 text = "Combine a base PDF with one or more overlay PDFs. Overlays can be applied page-by-page in different modes and placed in the foreground or background."
-title = "Description"
 
 [overlay-pdfs.tooltip.header]
 title = "Overlay PDFs Overview"
@@ -7724,8 +7699,6 @@ upgradeCompleteMessage = "Your subscription has been upgraded successfully. Your
 upgradeSuccess = "Payment successful! Your subscription has been upgraded. The license has been updated on your server. You will receive a confirmation email shortly."
 upgradeTitle = "Upgrade to {{planName}}"
 yearly = "Yearly"
-
-[payment.addCapacity]
 
 [payment.adjustTeam]
 title = "Adjust Team plan"
@@ -9211,8 +9184,6 @@ rateUnknown = "We'll show the exact price at checkout."
 [portal.billing.prepaid.consent]
 label = "I understand that when my prepaid capacity is used up or expires after 12 months, processing automatically continues at the standard metered pay-as-you-go rate (up to my spend limit) unless I cancel, and that I can cancel anytime from the billing portal."
 
-[portal.billing.prepaid.deploy]
-
 [portal.billing.prepaid.offer]
 title = "Get 12 months for the price of 10"
 
@@ -9226,15 +9197,9 @@ payOnline = "Pay online"
 poNumber = "PO number (optional)"
 poNumberPlaceholder = "e.g. PO-2026-0142"
 
-[portal.billing.prepaid.pipelines]
-
-[portal.billing.prepaid.posture]
-
 [portal.billing.prepaid.review]
 download = "Download quote (PDF)"
 downloading = "Preparing…"
-
-[portal.billing.prepaid.size]
 
 [portal.billing.processor]
 activate = "Switch on the Processor"
@@ -9330,8 +9295,6 @@ useSuggested = "Use suggested · {{amount}} / month"
 body_one = "At {{rate}}/day you reach the cap in ~{{count}} day (~{{monthEnd}} month-end). Suggested limit ~{{suggested}}."
 body_other = "At {{rate}}/day you reach the cap in ~{{count}} days (~{{monthEnd}} month-end). Suggested limit ~{{suggested}}."
 label = "Projected to exceed."
-
-[portal.billing.spendLimitModal]
 
 [portal.billing.subscribedPlan.capWarn]
 approachingBody = "Raise it now so automated processing never pauses."
@@ -12546,9 +12509,6 @@ label = "Pixel Whiteness Threshold"
 title = "Remove Blank Pages Settings"
 
 [removeBlanks.tooltip.includeBlankPages]
-bullet1 = "Useful for reviewing what was removed"
-bullet2 = "Helps verify the detection accuracy"
-bullet3 = "Can be disabled to reduce output file size"
 text = "When enabled, creates a separate PDF containing all the blank pages that were detected and removed from the original document."
 title = "Include Detected Blank Pages"
 
@@ -12560,9 +12520,6 @@ text = "Controls how white a pixel must be to be considered 'white'. This helps 
 title = "Pixel Whiteness Threshold"
 
 [removeBlanks.tooltip.whitePercent]
-bullet1 = "Lower values (e.g., 80%) = More pages removed"
-bullet2 = "Higher values (e.g., 95%) = Only very blank pages removed"
-bullet3 = "Use higher values for documents with light backgrounds"
 text = "Sets the minimum percentage of white pixels required for a page to be considered blank and removed."
 title = "White Percentage Threshold"
 
@@ -12717,23 +12674,16 @@ text = "Convert the PDF from RGB color space to CMYK color space, optimized for 
 title = "Convert to CMYK"
 
 [replaceColor.tooltip.custom]
-bullet1 = "Text color - Choose the color for text elements"
-bullet2 = "Background color - Set the background color for the document"
 text = "Define your own text and background colors using the color pickers. Perfect for creating branded documents or specific accessibility requirements."
 title = "Custom Colors"
 
 [replaceColor.tooltip.description]
 text = "Transform PDF colors to improve readability and accessibility. Choose from high contrast presets, invert all colors, or create custom color schemes."
-title = "Description"
 
 [replaceColor.tooltip.header]
 title = "Replace & Invert Color Settings Overview"
 
 [replaceColor.tooltip.highContrast]
-bullet1 = "White text on black background - Classic dark mode"
-bullet2 = "Black text on white background - Standard high contrast"
-bullet3 = "Yellow text on black background - High visibility option"
-bullet4 = "Green text on black background - Alternative high contrast"
 text = "Apply predefined high contrast color combinations designed for better readability and accessibility compliance."
 title = "High Contrast"
 
@@ -12956,15 +12906,9 @@ setupTips = "Setup tips"
 tip1 = "Use a plain, light background"
 tip2 = "Leave a small gap (≈1 cm) between photos"
 tip3 = "Scan at 300-600 DPI"
-tip4 = "Clean the scanner glass"
 title = "Photo Splitter"
-useCase1 = "Scan whole album pages in one go"
-useCase2 = "Split flatbed batches into separate files"
-useCase3 = "Break collages into individual photos"
-useCase4 = "Pull photos from documents"
 whatThisDoes = "What this does"
 whatThisDoesDesc = "Automatically finds and extracts each photo from a scanned page or composite image-no manual cropping."
-whenToUse = "When to use"
 
 [ScannerImageSplit.selectText]
 1 = "Angle Threshold"
@@ -14279,7 +14223,8 @@ title = "Split for Poster Print"
 [split.tooltip.bySections]
 bullet1 = "Horizontal: Number of rows to create"
 bullet2 = "Vertical: Number of columns to create"
-bullet3 = "Merge: Combine all sections into one PDF"
+bullet4 = "Merge combines every section into one PDF"
+splitMode = "Split Mode chooses which pages are cut; Custom lists them"
 text = "Divide each page into a grid of sections. Useful for splitting documents with multiple columns or extracting specific areas."
 title = "Split by Grid Sections"
 
@@ -15368,13 +15313,6 @@ title = "Appearance Settings"
 [watermark.tooltip.file.header]
 title = "Image Upload"
 
-[watermark.tooltip.file.recommendations]
-bullet1 = "Use logos or stamps with transparent backgrounds"
-bullet2 = "Simple designs work better than complex images"
-bullet3 = "Consider the final document size when choosing resolution"
-text = "Tips for optimal image watermark results."
-title = "Best Practices"
-
 [watermark.tooltip.file.upload]
 bullet1 = "Supports common formats: PNG, JPG, GIF, BMP"
 bullet2 = "PNG with transparency works best"
@@ -15394,7 +15332,6 @@ text = "Convert the final PDF to an image-based format for enhanced security."
 title = "Security Option"
 
 [watermark.tooltip.formatting.size]
-bullet1 = "Larger sizes create more prominent watermarks"
 text = "Adjust the size of your watermark (text or image)."
 title = "Size Control"
 
@@ -15410,9 +15347,6 @@ text = "Adjust the spacing between repeated watermarks across the page."
 title = "Spacing Control"
 
 [watermark.tooltip.textStyle.color]
-bullet1 = "Light gray (#d3d3d3) for subtle watermarks"
-bullet2 = "Black or dark colors for high contrast"
-bullet3 = "Custom colors for branding purposes"
 text = "Choose a color that provides good contrast with your document content."
 title = "Color Selection"
 
@@ -15427,16 +15361,10 @@ title = "Choose Your Watermark"
 title = "Watermark Type Selection"
 
 [watermark.tooltip.type.image]
-bullet1 = "Upload any image format"
-bullet2 = "Maintains image quality"
-bullet3 = "Perfect for logos and stamps"
 text = "Use logos, stamps, or any image as a watermark. Great for branding and visual identification."
 title = "Image Watermarks"
 
 [watermark.tooltip.type.text]
-bullet1 = "Customizable fonts and languages"
-bullet2 = "Adjustable colors and transparency"
-bullet3 = "Ideal for legal or branding text"
 text = "Perfect for adding copyright notices, company names, or confidentiality labels. Supports multiple languages and custom colors."
 title = "Text Watermarks"
 

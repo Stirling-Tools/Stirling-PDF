@@ -8,6 +8,8 @@ import { SidebarProvider } from "@editor/contexts/SidebarContext";
 // cannot lay out; the browser specs cover where it lands.
 const HIDDEN_UNTIL_PLACED = { hidden: true };
 const HINT = "Screen readers switch voice to this language.";
+// The i18n mock returns keys, so the trigger's derived name is the key itself.
+const INFO_BUTTON_NAME = "common.moreInformationAbout";
 
 function renderField() {
   render(
@@ -20,14 +22,14 @@ function renderField() {
       </SidebarProvider>
     </MantineProvider>,
   );
-  return screen.getByRole("button", { name: HINT });
+  return screen.getByRole("button", { name: INFO_BUTTON_NAME });
 }
 
 describe("Field hint", () => {
   it("shows the hint when the pointer rests on its icon", async () => {
     fireEvent.pointerEnter(renderField());
     expect(
-      await screen.findByRole("tooltip", HIDDEN_UNTIL_PLACED),
+      await screen.findByRole("dialog", HIDDEN_UNTIL_PLACED),
     ).toHaveTextContent(HINT);
   });
 
@@ -35,7 +37,7 @@ describe("Field hint", () => {
     const icon = renderField();
     fireEvent.focus(icon);
     expect(
-      await screen.findByRole("tooltip", HIDDEN_UNTIL_PLACED),
+      await screen.findByRole("dialog", HIDDEN_UNTIL_PLACED),
     ).toHaveTextContent(HINT);
   });
 });
