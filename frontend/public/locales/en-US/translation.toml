@@ -212,6 +212,7 @@ name = "Image"
 placeholder = "Upload an image"
 
 [addImage.instructions]
+image = "After uploading your image above, click anywhere on the PDF to place it."
 noSignature = "Upload an image above to enable placement."
 paused = "Placement paused"
 resumeHint = "Resume placement to click and add your image."
@@ -12442,7 +12443,7 @@ mode = "Mode"
 title = "Redaction Method"
 
 [redact.presets]
-account = "Labelled account numbers"
+account = "Labeled account numbers"
 card = "Credit / debit cards"
 email = "Email addresses"
 iban = "IBANs"
@@ -12460,7 +12461,7 @@ text = "Customize the appearance of redaction boxes. Black is standard, but you 
 title = "Box Color & Padding"
 
 [redact.tooltip.advanced.convert]
-text = "Converts the PDF to an image-based PDF after redaction. This ensures text behind redaction boxes is completely removed and unrecoverable."
+text = "Turns every page into an image after redaction, leaving no selectable text."
 title = "Convert to PDF-Image"
 
 [redact.tooltip.advanced.header]
@@ -12553,9 +12554,9 @@ text = "When enabled, creates a separate PDF containing all the blank pages that
 title = "Include Detected Blank Pages"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = Pure black (most restrictive)"
-bullet2 = "128 = Medium gray"
-bullet3 = "255 = Pure white (least restrictive)"
+bullet1 = "0 = Only pure white counts (most restrictive)"
+bullet2 = "128 = Medium gray and lighter count"
+bullet3 = "255 = Every pixel counts, even black (least restrictive)"
 text = "Controls how white a pixel must be to be considered 'white'. This helps determine what counts as a blank area on the page."
 title = "Pixel Whiteness Threshold"
 
@@ -12616,7 +12617,7 @@ title = "Settings"
 
 [removePages.tooltip.examples]
 bullet1 = "Remove first page: 1"
-bullet2 = "Remove last 3 pages: -3"
+bullet2 = "Remove a block of pages: 3-7"
 bullet3 = "Remove every other page: 2n"
 bullet4 = "Remove specific scattered pages: 1,5,10,15"
 text = "Here are some common page selection patterns:"
@@ -12628,7 +12629,7 @@ title = "Remove Pages Settings"
 [removePages.tooltip.pageNumbers]
 bullet1 = "Individual pages: 1,3,5 (removes pages 1, 3, and 5)"
 bullet2 = "Page ranges: 1-5,10-15 (removes pages 1-5 and 10-15)"
-bullet3 = "Mathematical: 2n+1 (removes odd pages)"
+bullet3 = "Mathematical: 2n-1 (removes odd pages)"
 bullet4 = "Open ranges: 5- (removes from page 5 to end)"
 text = "Specify which pages to remove from your PDF. You can select individual pages, ranges, or use mathematical expressions."
 title = "Page Selection"
@@ -12948,7 +12949,7 @@ headsUp = "Heads-up"
 headsUpDesc = "Overlapping photos or backgrounds very close in color to the photos can reduce accuracy-try a lighter or darker background and leave more space."
 problem1 = "Photos not detected → increase Tolerance to 30-50"
 problem2 = "Too many false detections → increase Minimum Area to 15,000-20,000"
-problem3 = "Crops are too tight → increase Border Size to 5-10"
+problem3 = "Background left around photos → increase Border Size to 5-10"
 problem4 = "Tilted photos not straightened → lower Angle Threshold to ~5°"
 problem5 = "Dust/noise boxes → increase Minimum Contour Area to 1000-2000"
 quickFixes = "Quick fixes"
@@ -12968,7 +12969,7 @@ whenToUse = "When to use"
 
 [ScannerImageSplit.selectText]
 1 = "Angle Threshold"
-10 = "Extra padding (in pixels) around each saved photo so edges aren't cut."
+10 = "Pixels trimmed from each edge of every saved photo, to cut away leftover background."
 2 = "Tilt (in degrees) needed before we auto-straighten a photo."
 3 = "Tolerance"
 4 = "How closely a color must match the page background to count as background. Higher = looser, lower = stricter."
@@ -14232,7 +14233,7 @@ chooseMethod = "Choose Method"
 settings = "Settings"
 
 [split.tooltip.byChapters]
-bullet1 = "Bookmark Level: Which level to split on (1=top level)"
+bullet1 = "Bookmark Level: Which level to split on (0=top level)"
 bullet2 = "Include Metadata: Preserve document properties"
 bullet3 = "Allow Duplicates: Handle repeated bookmark names"
 text = "Use PDF bookmarks to automatically split at chapter boundaries. Requires PDFs with bookmark structure."
@@ -14263,9 +14264,9 @@ title = "Split by Page Divider"
 
 [split.tooltip.byPages]
 bullet1 = "Single split points: 3,7 (splits after pages 3 and 7)"
-bullet2 = "Range split points: 3-8 (splits before page 3 and after page 8)"
-bullet3 = "Mixed: 2,5-10,15 (splits after page 2, before page 5, after page 10, and after page 15)"
-text = "Split your PDF at specific page numbers. Using 'n' splits after page n. Using 'n-m' splits before page n and after page m."
+bullet2 = "Range split points: 3-8 (splits after every page from 3 to 8)"
+bullet3 = "Mixed: 2,5-10,15 (splits after page 2, after every page from 5 to 10, and after page 15)"
+text = "Split your PDF at specific page numbers. Using 'n' splits after page n. Using 'n-m' splits after every page from n to m."
 title = "Split at Page Numbers"
 
 [split.tooltip.byPoster]
@@ -15487,7 +15488,7 @@ layers = "Layers"
 moreActions = "More actions"
 pageColourDark = "Dark"
 pageColourNormal = "Normal"
-pageColours = "Page colours"
+pageColours = "Page colors"
 pageColourSepia = "Sepia"
 pageEditor = "Page Editor"
 pageLayout = "Layout"
