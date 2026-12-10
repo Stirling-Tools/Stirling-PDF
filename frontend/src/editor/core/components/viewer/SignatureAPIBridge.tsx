@@ -16,6 +16,7 @@ import {
   type PdfStampAnnoObject,
 } from "@embedpdf/models";
 import { useSignature } from "@editor/contexts/SignatureContext";
+import { turnImage } from "@editor/components/viewer/uprightImageStampHandler";
 import type {
   SignatureAPI,
   AnnotationRect,
@@ -479,7 +480,7 @@ export const SignatureAPIBridge = forwardRef<
 
       lastPressWasOnPage: () => lastPageClickRef.current !== null,
 
-      placeImage: async (dataUrl: string) => {
+      placeImage: async (pastedDataUrl: string) => {
         const click = lastPageClickRef.current;
         const core = registry?.getStore().getState().core;
         const page = click
@@ -487,12 +488,18 @@ export const SignatureAPIBridge = forwardRef<
               click.pageIndex
             ]
           : undefined;
-        // A turned page needs the stamp counter-rotated to show upright, which
-        // only the stamp tool's own click does.
-        if (!annotationApi || !click || !page || page.rotation !== 0)
-          return false;
+        if (!annotationApi || !click || !page) return false;
         const pageIndex = click.pageIndex;
-        const buffer = await (await fetch(dataUrl)).arrayBuffer();
+        let dataUrl = pastedDataUrl;
+        let buffer = await (await fetch(dataUrl)).arrayBuffer();
+        // On a page with its own rotation the image itself is turned, as the
+        // stamp tool's click does, so it shows upright.
+        const turns = (4 - (page.rotation % 4)) % 4;
+        if (turns !== 0) {
+          const turned = await turnImage(buffer, turns);
+          if (!turned) return false;
+          ({ buffer, dataUrl } = turned);
+        }
         const meta = getImageMetadata(buffer);
         if (!meta || meta.mimeType === "application/pdf") return false;
         const scale = Math.min(

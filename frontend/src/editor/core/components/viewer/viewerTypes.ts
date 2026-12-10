@@ -45,8 +45,8 @@ export interface SignatureAPI {
   ) => void;
   /**
    * Places an image centred on the last press, when that press was on a page,
-   * fitted to half the page and selected. False when it did not place one: the
-   * last press was elsewhere, or the page is turned.
+   * fitted to half the page and selected. False when it did not place one,
+   * such as when the last press was elsewhere.
    */
   placeImage: (dataUrl: string) => Promise<boolean>;
   /** Whether the last press was on a page, where placeImage would put an image. */

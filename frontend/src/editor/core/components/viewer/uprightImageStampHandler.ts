@@ -13,7 +13,7 @@ const wrapped = new WeakSet<object>();
  * Turns an image clockwise by `turns` quarter turns, as bytes and a data URL. A JPEG stays
  * JPEG: as PNG a photo grows several times over, and it has no transparency to keep.
  */
-async function turnImage(
+export async function turnImage(
   data: ArrayBuffer,
   turns: number,
 ): Promise<{ buffer: ArrayBuffer; dataUrl: string } | null> {

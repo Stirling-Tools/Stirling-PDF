@@ -18,6 +18,11 @@ const SAMPLE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/sample.pdf",
 );
+// Pages 2-4 carry their own /Rotate of 90, 270 and 180 degrees.
+const ROTATED_PDF = path.join(
+  import.meta.dirname,
+  "../test-fixtures/rotated-pages.pdf",
+);
 const PNG_BASE64 = fs
   .readFileSync(path.join(import.meta.dirname, "../test-fixtures/sample.png"))
   .toString("base64");
@@ -162,10 +167,10 @@ test.describe("text editor: paste an image from the clipboard", () => {
 });
 
 test.describe("Add Image tool: paste an image from the clipboard", () => {
-  async function openAddImage(page: Page) {
+  async function openAddImage(page: Page, pdf = SAMPLE_PDF) {
     await page.goto("/add-image");
     await page.waitForLoadState("domcontentloaded");
-    await uploadFiles(page, SAMPLE_PDF);
+    await uploadFiles(page, pdf);
     await expect(page.getByText("Upload an image")).toBeVisible();
     const pdfPage = page.locator('[data-page-index="0"]').first();
     await expect(pdfPage).toBeVisible();
@@ -226,5 +231,45 @@ test.describe("Add Image tool: paste an image from the clipboard", () => {
       await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.6);
       await expect(undo).toBeEnabled({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
+  });
+
+  test("Ctrl+V on a rotated page lands on the click, upright", async ({
+    page,
+  }) => {
+    await openAddImage(page, ROTATED_PDF);
+    await copyImageToClipboard(page);
+    for (const pageIndex of [1, 2, 3]) {
+      const pdfPage = page.locator(`[data-page-index="${pageIndex}"]`).first();
+      await pdfPage.scrollIntoViewIfNeeded();
+      const box = (await pdfPage.boundingBox())!;
+      // Low on the page: the last image's floating menu can overhang its top.
+      const at = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.6 };
+      await page.mouse.click(at.x, at.y);
+      await page.keyboard.press("Control+V");
+      // The sample image is landscape, so upright it shows wider than tall.
+      await expect
+        .poll(() =>
+          pdfPage
+            .locator("img")
+            .evaluateAll((images: HTMLImageElement[], pageWidth: number) => {
+              const r = images
+                .map((image) => image.getBoundingClientRect())
+                .find((b) => b.width > 0 && b.width < pageWidth - 1);
+              return r
+                ? {
+                    centre: [
+                      Math.round(r.x + r.width / 2),
+                      Math.round(r.y + r.height / 2),
+                    ],
+                    landscape: r.width > r.height,
+                  }
+                : null;
+            }, box.width),
+        )
+        .toEqual({
+          centre: [Math.round(at.x), Math.round(at.y)],
+          landscape: true,
+        });
+    }
   });
 });
