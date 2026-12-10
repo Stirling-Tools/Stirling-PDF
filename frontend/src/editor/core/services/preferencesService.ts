@@ -59,16 +59,27 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
 
 const STORAGE_KEY = "stirlingpdf_preferences";
 
+/**
+ * Precedence, lowest first: hardcoded defaults, server defaults, the user's
+ * stored choice, server-enforced values. An enforced value wins over the
+ * stored choice but never overwrites it, so lifting the policy restores what
+ * the user had picked.
+ */
 class PreferencesService {
   private serverDefaults: Partial<UserPreferences> = {};
+  private enforced: Partial<UserPreferences> = {};
   // False until a real /app-config has been applied, so a launch can tell "not
   // loaded yet" apart from "loaded, and the server's choice is the hardcoded
   // one". Callers must not set this for a stand-in config: the launch treats
   // the flag as "the server has answered" and would lock in "tools".
   private serverDefaultsInstalled = false;
 
-  setServerDefaults(defaults: Partial<UserPreferences>): void {
+  setServerDefaults(
+    defaults: Partial<UserPreferences>,
+    enforced: Partial<UserPreferences> = {},
+  ): void {
     this.serverDefaults = defaults;
+    this.enforced = enforced;
     this.serverDefaultsInstalled = true;
   }
 
@@ -78,7 +89,12 @@ class PreferencesService {
 
   clearServerDefaults(): void {
     this.serverDefaults = {};
+    this.enforced = {};
     this.serverDefaultsInstalled = false;
+  }
+
+  isEnforced<K extends keyof UserPreferences>(key: K): boolean {
+    return key in this.enforced && this.enforced[key] !== undefined;
   }
 
   // A missing key is not a choice: it falls through to the server default.
@@ -94,6 +110,9 @@ class PreferencesService {
   }
 
   getPreference<K extends keyof UserPreferences>(key: K): UserPreferences[K] {
+    if (this.isEnforced(key)) {
+      return this.enforced[key] as UserPreferences[K];
+    }
     // Explicitly re-read every time in case preferences have changed in another tab etc.
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
@@ -132,18 +151,17 @@ class PreferencesService {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const preferences = JSON.parse(stored) as Partial<UserPreferences>;
-        // Merge with server defaults first, then stored preferences
         return {
           ...DEFAULT_PREFERENCES,
           ...this.serverDefaults,
           ...preferences,
+          ...this.enforced,
         };
       }
     } catch (error) {
       console.error("Error reading preferences", error);
     }
-    // Merge server defaults with hardcoded defaults
-    return { ...DEFAULT_PREFERENCES, ...this.serverDefaults };
+    return { ...DEFAULT_PREFERENCES, ...this.serverDefaults, ...this.enforced };
   }
 
   clearAllPreferences(): void {
