@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
@@ -18,6 +19,7 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -843,6 +845,219 @@ class CropControllerTest {
                         assertThat(result.getPage(i).getMediaBox().getHeight())
                                 .isCloseTo(400f, within(0.01f));
                     }
+                }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("Rotated and Offset CropBox Visual Alignment")
+    @Tag("integration")
+    class RotatedAndOffsetCropTests {
+
+        private static void paintFourQuadrants(PDDocument doc, PDPage page, PDRectangle region)
+                throws IOException {
+            float x = region.getLowerLeftX();
+            float y = region.getLowerLeftY();
+            float halfW = region.getWidth() / 2f;
+            float halfH = region.getHeight() / 2f;
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                // Paint outside region magenta so leaking outside CropBox is immediately caught.
+                PDRectangle mediaBox = page.getMediaBox();
+                cs.setNonStrokingColor(Color.MAGENTA);
+                cs.addRect(
+                        mediaBox.getLowerLeftX(),
+                        mediaBox.getLowerLeftY(),
+                        mediaBox.getWidth(),
+                        mediaBox.getHeight());
+                cs.fill();
+
+                cs.setNonStrokingColor(Color.RED);
+                cs.addRect(x, y, halfW, halfH);
+                cs.fill();
+
+                cs.setNonStrokingColor(Color.GREEN);
+                cs.addRect(x + halfW, y, halfW, halfH);
+                cs.fill();
+
+                cs.setNonStrokingColor(Color.BLUE);
+                cs.addRect(x, y + halfH, halfW, halfH);
+                cs.fill();
+
+                cs.setNonStrokingColor(Color.YELLOW);
+                cs.addRect(x + halfW, y + halfH, halfW, halfH);
+                cs.fill();
+            }
+        }
+
+        private byte[] createQuadrantPdf(int rotation, PDRectangle mediaBox, PDRectangle cropBox)
+                throws IOException {
+            Path pdfPath = Files.createTempFile(tempDir, "quadrant-" + rotation + "-", ".pdf");
+            try (PDDocument doc = new PDDocument()) {
+                PDPage page = new PDPage(mediaBox);
+                if (cropBox != null) {
+                    page.setCropBox(cropBox);
+                }
+                page.setRotation(rotation);
+                doc.addPage(page);
+                paintFourQuadrants(doc, page, cropBox != null ? cropBox : mediaBox);
+                doc.save(pdfPath.toFile());
+            }
+            return Files.readAllBytes(pdfPath);
+        }
+
+        private byte[] createRotatedContentPdf(
+                int rotation, PDRectangle mediaBox, PDRectangle cropBox) throws IOException {
+            Path pdfPath = Files.createTempFile(tempDir, "autocrop-rot-" + rotation + "-", ".pdf");
+            try (PDDocument doc = new PDDocument()) {
+                PDPage page = new PDPage(mediaBox);
+                if (cropBox != null) {
+                    page.setCropBox(cropBox);
+                }
+                page.setRotation(rotation);
+                doc.addPage(page);
+                PDRectangle visible = cropBox != null ? cropBox : mediaBox;
+                try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                    // White background inside the visible box with an asymmetric dark rectangle.
+                    cs.setNonStrokingColor(Color.WHITE);
+                    cs.addRect(
+                            visible.getLowerLeftX(),
+                            visible.getLowerLeftY(),
+                            visible.getWidth(),
+                            visible.getHeight());
+                    cs.fill();
+
+                    cs.setNonStrokingColor(Color.BLACK);
+                    cs.addRect(
+                            visible.getLowerLeftX() + 30f,
+                            visible.getLowerLeftY() + 60f,
+                            80f,
+                            120f);
+                    cs.fill();
+                }
+                doc.save(pdfPath.toFile());
+            }
+            return Files.readAllBytes(pdfPath);
+        }
+
+        @ParameterizedTest(name = "manual crop matches visual quadrants on page rotated {0} deg")
+        @ValueSource(ints = {0, 90, 180, 270})
+        void manualCropPreservesVisualQuadrantsAcrossRotations(int rotation) throws IOException {
+            PDRectangle mediaBox = new PDRectangle(0f, 0f, 400f, 600f);
+            PDRectangle cropBox = new PDRectangle(50f, 80f, 200f, 300f);
+            byte[] pdfBytes = createQuadrantPdf(rotation, mediaBox, cropBox);
+
+            assertVisualQuadrantMatches(pdfBytes, rotation, false);
+            assertVisualQuadrantMatches(pdfBytes, rotation, true);
+        }
+
+        @ParameterizedTest(name = "manual crop handles non-zero MediaBox origin rotated {0} deg")
+        @ValueSource(ints = {0, 90, 180, 270})
+        void manualCropHandlesShiftedMediaBoxOrigin(int rotation) throws IOException {
+            PDRectangle mediaBox = new PDRectangle(-40f, 30f, 200f, 300f);
+            byte[] pdfBytes = createQuadrantPdf(rotation, mediaBox, null);
+
+            assertVisualQuadrantMatches(pdfBytes, rotation, false);
+            assertVisualQuadrantMatches(pdfBytes, rotation, true);
+        }
+
+        private void assertVisualQuadrantMatches(byte[] pdfBytes, int rotation, boolean bottomRight)
+                throws IOException {
+            float visualWidth;
+            float visualHeight;
+            int expectedRgb;
+            try (PDDocument previewDoc = Loader.loadPDF(pdfBytes)) {
+                BufferedImage preview = new PDFRenderer(previewDoc).renderImage(0, 1f);
+                visualWidth = preview.getWidth();
+                visualHeight = preview.getHeight();
+                int sampleX = bottomRight ? preview.getWidth() * 3 / 4 : preview.getWidth() / 4;
+                int sampleY = bottomRight ? preview.getHeight() * 3 / 4 : preview.getHeight() / 4;
+                expectedRgb = preview.getRGB(sampleX, sampleY) & 0xFFFFFF;
+            }
+
+            float cropW = visualWidth / 2f;
+            float cropH = visualHeight / 2f;
+            float cropX = bottomRight ? cropW : 0f;
+            float cropY = bottomRight ? 0f : cropH;
+
+            MockMultipartFile file =
+                    new MockMultipartFile(
+                            "fileInput", "rotated.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+            CropPdfForm request =
+                    new CropRequestBuilder()
+                            .withFile(file)
+                            .withCoordinates(cropX, cropY, cropW, cropH)
+                            .withRemoveDataOutsideCrop(false)
+                            .withAutoCrop(false)
+                            .build();
+
+            try (PDDocument sourceDoc = Loader.loadPDF(pdfBytes);
+                    PDDocument newDoc = new PDDocument()) {
+                when(pdfDocumentFactory.load(request)).thenReturn(sourceDoc);
+                when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDoc))
+                        .thenReturn(newDoc);
+
+                ResponseEntity<Resource> response = cropController.cropPdf(request);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+                try (PDDocument result = Loader.loadPDF(drainBody(response))) {
+                    PDPage croppedPage = result.getPage(0);
+                    assertThat(croppedPage.getRotation()).isZero();
+                    assertThat(croppedPage.getMediaBox().getWidth()).isCloseTo(cropW, within(0.5f));
+                    assertThat(croppedPage.getMediaBox().getHeight())
+                            .isCloseTo(cropH, within(0.5f));
+
+                    BufferedImage rendered = new PDFRenderer(result).renderImage(0, 1f);
+                    int centerRgb =
+                            rendered.getRGB(rendered.getWidth() / 2, rendered.getHeight() / 2)
+                                    & 0xFFFFFF;
+                    assertThat(centerRgb)
+                            .as(
+                                    "cropped center color for rotation=%d bottomRight=%s",
+                                    rotation, bottomRight)
+                            .isEqualTo(expectedRgb);
+                }
+            }
+        }
+
+        @ParameterizedTest(name = "auto-crop preserves visual dimensions and content at {0} deg")
+        @ValueSource(ints = {0, 90, 180, 270})
+        void autoCropHandlesRotatedAndOffsetCropBox(int rotation) throws IOException {
+            PDRectangle mediaBox = new PDRectangle(0f, 0f, 300f, 400f);
+            PDRectangle cropBox = new PDRectangle(40f, 50f, 200f, 300f);
+            byte[] pdfBytes = createRotatedContentPdf(rotation, mediaBox, cropBox);
+
+            boolean quarterTurned = rotation == 90 || rotation == 270;
+            float expectedW = quarterTurned ? 120f : 80f;
+            float expectedH = quarterTurned ? 80f : 120f;
+
+            MockMultipartFile file =
+                    new MockMultipartFile(
+                            "fileInput", "scan.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+            CropPdfForm request =
+                    new CropRequestBuilder().withFile(file).withAutoCrop(true).build();
+
+            try (PDDocument sourceDoc = Loader.loadPDF(pdfBytes);
+                    PDDocument newDoc = new PDDocument()) {
+                when(pdfDocumentFactory.load(request)).thenReturn(sourceDoc);
+                when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDoc))
+                        .thenReturn(newDoc);
+
+                ResponseEntity<Resource> response = cropController.cropPdf(request);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+                try (PDDocument result = Loader.loadPDF(drainBody(response))) {
+                    PDPage croppedPage = result.getPage(0);
+                    assertThat(croppedPage.getMediaBox().getWidth())
+                            .isCloseTo(expectedW, within(2.0f));
+                    assertThat(croppedPage.getMediaBox().getHeight())
+                            .isCloseTo(expectedH, within(2.0f));
+
+                    BufferedImage rendered = new PDFRenderer(result).renderImage(0, 1f);
+                    int centerRgb =
+                            rendered.getRGB(rendered.getWidth() / 2, rendered.getHeight() / 2)
+                                    & 0xFFFFFF;
+                    assertThat(centerRgb).isEqualTo(0x000000);
                 }
             }
         }
