@@ -35,7 +35,7 @@ vi.mock("@editor/hooks/usePortalAccess", () => ({
 vi.mock("@editor/api/signing", () => ({ fetchSigningSessions: vi.fn() }));
 vi.mock("@editor/components/toast", () => ({ alert: vi.fn() }));
 vi.mock("@editor/components/shared/quickNav/useQuickNavToolReasons", () => ({
-  useQuickNavToolReasons: () => null,
+  useQuickNavToolReasons: () => ({ reasons: null, hidden: [] }),
 }));
 vi.mock("@editor/services/thumbnailGenerationService", () => ({
   thumbnailGenerationService: { generateThumbnails: vi.fn(async () => []) },

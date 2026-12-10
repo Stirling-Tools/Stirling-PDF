@@ -1,5 +1,6 @@
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { getDroppedBase14Chars } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
+import { countPdfiumSignatures } from "@editor/utils/pdfiumSignatures";
 
 // Only losses that are HIGH-confidence under the save path: signatures (the
 // save goes incremental), XFA, encryption, and characters an edit had to drop.
@@ -18,7 +19,7 @@ export function detectSaveRisks(doc: EditorDocument): SaveRisks {
   let xfaForm = false;
   let encrypted = false;
   try {
-    signatures = Math.max(0, m.FPDF_GetSignatureCount(doc.docPtr));
+    signatures = Math.max(0, countPdfiumSignatures(m, doc.docPtr));
   } catch {
     /* API absent in older builds - treat as no signatures */
   }

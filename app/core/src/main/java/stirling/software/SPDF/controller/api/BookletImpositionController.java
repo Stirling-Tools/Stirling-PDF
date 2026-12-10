@@ -199,8 +199,8 @@ public class BookletImpositionController {
 
             // Apply gutter margins with centered gap option
             float g = addGutter ? gutterSize : 0f;
-            float leftCellX = leftCol * cellW + (g / 2f);
-            float rightCellX = rightCol * cellW - (g / 2f);
+            float leftCellX = leftCol * (cellW + g / 2f);
+            float rightCellX = rightCol * (cellW + g / 2f);
             float leftCellW = cellW - (g / 2f);
             float rightCellW = cellW - (g / 2f);
 

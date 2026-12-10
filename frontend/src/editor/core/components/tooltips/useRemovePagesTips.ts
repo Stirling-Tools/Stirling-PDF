@@ -26,7 +26,7 @@ export const useRemovePagesTips = (): SidebarTooltipContent => {
           ),
           t(
             "removePages.tooltip.pageNumbers.bullet3",
-            "Mathematical: 2n+1 (removes odd pages)",
+            "Mathematical: 2n-1 (removes odd pages)",
           ),
           t(
             "removePages.tooltip.pageNumbers.bullet4",
@@ -42,7 +42,10 @@ export const useRemovePagesTips = (): SidebarTooltipContent => {
         ),
         bullets: [
           t("removePages.tooltip.examples.bullet1", "Remove first page: 1"),
-          t("removePages.tooltip.examples.bullet2", "Remove last 3 pages: -3"),
+          t(
+            "removePages.tooltip.examples.bullet2",
+            "Remove a block of pages: 3-7",
+          ),
           t(
             "removePages.tooltip.examples.bullet3",
             "Remove every other page: 2n",

@@ -100,6 +100,11 @@ describe("fileUtils", () => {
       expect(formatFileSize(500)).toBe("500 B");
     });
 
+    it("should return empty text for an unknown size", () => {
+      expect(formatFileSize(-1)).toBe("");
+      expect(formatFileSize(NaN)).toBe("");
+    });
+
     it("should format kilobytes", () => {
       expect(formatFileSize(1024)).toBe("1 KB");
       expect(formatFileSize(2048)).toBe("2 KB");

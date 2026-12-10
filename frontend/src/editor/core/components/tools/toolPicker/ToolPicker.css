@@ -33,28 +33,6 @@
   padding-left: 1rem;
 }
 
-/* New row-style subcategory header with rule */
-.tool-subcategory-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.tool-subcategory-row-title {
-  text-transform: uppercase;
-  font-weight: 600;
-  font-size: 0.75rem;
-  color: var(--c-text-subtle);
-  white-space: nowrap;
-  overflow: visible;
-}
-
-.tool-subcategory-row-rule {
-  height: 1px;
-  background-color: var(--c-border-subtle);
-  flex: 1 1 auto;
-}
-
 /* Selected tool highlight — theme-aware via the adaptive --c-active token */
 :root {
   --tool-button-selected-bg: var(--c-active);
@@ -98,8 +76,10 @@
 
 .tool-button-star {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+  /* No transform: Mantine's :active transform would replace it and drop the star off the cursor. */
+  top: 0;
+  bottom: 0;
+  margin-block: auto;
   right: 0.35rem;
   opacity: 0;
   transition: opacity 0.2s ease;
