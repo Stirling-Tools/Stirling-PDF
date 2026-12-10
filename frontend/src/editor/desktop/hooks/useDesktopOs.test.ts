@@ -38,3 +38,15 @@ it("reads a failed lookup as unknown", async () => {
 
   await waitFor(() => expect(result.current).toBe(DesktopOs.Unknown));
 });
+
+it("starts later callers with unknown after a failed lookup", async () => {
+  invoke.mockRejectedValue(new Error("no backend"));
+  const { useDesktopOs, DesktopOs } = await load();
+
+  const first = renderHook(() => useDesktopOs());
+  await waitFor(() => expect(first.result.current).toBe(DesktopOs.Unknown));
+
+  const later = renderHook(() => useDesktopOs());
+  expect(later.result.current).toBe(DesktopOs.Unknown);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});

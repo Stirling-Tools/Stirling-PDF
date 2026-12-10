@@ -439,7 +439,9 @@ export const FileItem = React.memo(function FileItem({
         onClick={() => onClick(fileId)}
         role="button"
         tabIndex={0}
-        onKeyDown={(e) => e.key === "Enter" && onClick(fileId)}
+        onKeyDown={(e) =>
+          e.target === e.currentTarget && e.key === "Enter" && onClick(fileId)
+        }
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         onFocus={handleFocus}

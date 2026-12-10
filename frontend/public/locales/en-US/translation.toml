@@ -12742,7 +12742,7 @@ text = "Completely invert all colors in the PDF, creating a negative-like effect
 title = "Invert All Colors"
 
 [revealInFileManager]
-failed = "Could not find this on disk"
+failed = "Could not show this in the file manager"
 fileExplorer = "Show in File Explorer"
 finder = "Show in Finder"
 folder = "Show in folder"

@@ -33,7 +33,7 @@ export function useRevealInFileManager(): RevealInFileManager | null {
             alertType: "error",
             title: t(
               "revealInFileManager.failed",
-              "Could not find this on disk",
+              "Could not show this in the file manager",
             ),
             body: path,
             privateBody: true,

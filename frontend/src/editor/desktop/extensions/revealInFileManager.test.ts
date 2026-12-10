@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useRevealInFileManager } from "@editor/extensions/revealInFileManager";
 import { DesktopOs } from "@editor/services/platformService";
 
@@ -19,6 +19,10 @@ beforeEach(() => {
   alert.mockReset();
   desktopOs.current = DesktopOs.Mac;
   vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 it.each([
@@ -54,7 +58,7 @@ it("reveals the path in the file manager", async () => {
   expect(alert).not.toHaveBeenCalled();
 });
 
-it("tells the user when the path can no longer be found", async () => {
+it("tells the user when the file manager cannot show the path", async () => {
   revealItemInDir.mockRejectedValue(new Error("No such file or directory"));
   const { result } = renderHook(() => useRevealInFileManager());
 

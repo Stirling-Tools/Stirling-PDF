@@ -1287,7 +1287,7 @@ const FileCard = React.memo(function FileCard({
           e.preventDefault();
           if (!disabledReason) actions.selectFile(file.id, e.shiftKey, true);
         }
-        if (e.key === "Enter") onDoubleClick();
+        if (e.target === e.currentTarget && e.key === "Enter") onDoubleClick();
       }}
       className={`files-page-card${isSelected ? " is-selected" : ""}${isInWorkspace ? " is-in-workspace" : ""}${locked ? " is-locked" : ""} ${privateContentClassName}`}
       title={disabledReason ?? (locked ? lockedHint : undefined)}
@@ -1947,7 +1947,7 @@ const FileRow = React.memo(function FileRow({
           e.preventDefault();
           if (!disabledReason) actions.selectFile(file.id, e.shiftKey, true);
         }
-        if (e.key === "Enter") onOpen();
+        if (e.target === e.currentTarget && e.key === "Enter") onOpen();
       }}
       className={`files-page-list-row${isSelected ? " is-selected" : ""}${isInWorkspace ? " is-in-workspace" : ""}${locked ? " is-locked" : ""} ${privateContentClassName}`}
       title={disabledReason ?? (locked ? lockedHint : undefined)}
@@ -2134,7 +2134,7 @@ const DiskFileCard = React.memo(function DiskFileCard({
           e.preventDefault();
           if (!locked) actions.selectDiskFile(entry, e.shiftKey);
         }
-        if (e.key === "Enter") onOpen();
+        if (e.target === e.currentTarget && e.key === "Enter") onOpen();
       }}
       title={disabledReason ?? (processingLocked ? lockedHint : entry.path)}
     >
@@ -2285,7 +2285,7 @@ const DiskFileRow = React.memo(function DiskFileRow({
           e.preventDefault();
           if (!locked) actions.selectDiskFile(entry, e.shiftKey);
         }
-        if (e.key === "Enter") onOpen();
+        if (e.target === e.currentTarget && e.key === "Enter") onOpen();
       }}
       title={disabledReason ?? (processingLocked ? lockedHint : entry.path)}
     >
