@@ -21,7 +21,7 @@ import {
 // state, so specs survive engine upgrades.
 
 // Fixtures are built by test-fixtures/generate-viewer-navigation-sample.mjs.
-const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
+export const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
 
 /** Six pages, a nested outline and two attachments. */
 export const NAVIGATION_PDF = path.join(
@@ -160,6 +160,17 @@ function isInsideWindow(page: Page, clip: Clip): boolean {
     clip.x + clip.width <= size.width &&
     clip.y + clip.height <= size.height
   );
+}
+
+/** The average colour of part of an element, as the screen shows it. */
+export async function averageColour(
+  page: Page,
+  target: Locator,
+  part: Fraction = { x: 0, y: 0, width: 1, height: 1 },
+): Promise<Rgb> {
+  const clip = await clipOf(target, part);
+  if (!clip) throw new Error("Element has no bounding box");
+  return colourOfClip(page, clip);
 }
 
 /** The average colour of a screen region. */
