@@ -102,7 +102,12 @@ describe("ReportTitleField", () => {
     renderField(report());
     act(() =>
       reviewDocumentTitle.set({
-        open: { fileId: CHECKED, title: "Unsaved", editable: true },
+        open: {
+          fileId: CHECKED,
+          title: "Unsaved",
+          complete: true,
+          editable: true,
+        },
       }),
     );
     expect(input().value).toBe("Unsaved");
