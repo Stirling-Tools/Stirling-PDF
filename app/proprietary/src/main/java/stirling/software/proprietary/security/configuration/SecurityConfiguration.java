@@ -73,6 +73,8 @@ import stirling.software.proprietary.security.session.SessionPersistentRegistry;
 @Profile("!saas")
 public class SecurityConfiguration {
 
+    private static final Pattern HEADER_SPLITTING = Pattern.compile("[\\r\\n\\x00]");
+
     private final CustomUserDetailsService userDetailsService;
     private final UserService userService;
     private final boolean loginEnabledValue;
@@ -138,25 +140,14 @@ public class SecurityConfiguration {
         this.aiUserDataService = aiUserDataService;
     }
 
-    /**
-     * Configures HttpFirewall to allow non-ASCII characters in header values. This fixes issues
-     * with reverse proxies (like Authelia) that may set headers with non-ASCII characters (e.g.,
-     * "Remote-User: Dvořák").
-     *
-     * <p>By default, StrictHttpFirewall rejects header values containing non-ASCII characters. This
-     * configuration allows valid UTF-8 encoded characters while maintaining security.
-     *
-     * @return Configured HttpFirewall that allows non-ASCII characters in headers
-     */
+    // Proxies send raw UTF-8 headers (Cf-Ipcity, Remote-User) that decode into control chars,
+    // so only reject what can split a header.
     @Bean
     public HttpFirewall httpFirewall() {
         StrictHttpFirewall firewall = new StrictHttpFirewall();
-        // Allow non-ASCII characters but continue to reject control characters such as newlines.
-        // Pattern adapted from Spring Security's StrictHttpFirewall documentation.
-        Pattern allowedChars = Pattern.compile("[\\p{IsAssigned}&&[^\\p{IsControl}]]*");
-
         firewall.setAllowedHeaderValues(
-                headerValue -> headerValue != null && allowedChars.matcher(headerValue).matches());
+                headerValue ->
+                        headerValue != null && !HEADER_SPLITTING.matcher(headerValue).find());
 
         // Allow non-ASCII characters and newlines in parameter values.
         Pattern allowedParamChars = Pattern.compile("[\\p{IsAssigned}&&[^\\p{IsControl}]\\r\\n]*");
