@@ -12461,7 +12461,7 @@ text = "Customize the appearance of redaction boxes. Black is standard, but you 
 title = "Box Color & Padding"
 
 [redact.tooltip.advanced.convert]
-text = "Turns every page into an image after redaction; matched text is already removed without this, so use it only if you want no selectable text left."
+text = "Turns every page into an image after redaction, leaving no selectable text."
 title = "Convert to PDF-Image"
 
 [redact.tooltip.advanced.header]
