@@ -572,6 +572,10 @@ const SignSettings = ({
   };
 
   const placePastedImage = async (dataUrl: string, at: PressedPagePoint) => {
+    // Paused in the same update that sets the image data. Paused any sooner,
+    // the reset for a type with nothing to place clears it, and auto-activate
+    // then arms placement over the placed image.
+    setPlacementManuallyPaused(true);
     const placed = await signatureApiRef.current
       ?.placeImage(dataUrl, at)
       .catch(() => false);
@@ -585,7 +589,6 @@ const SignSettings = ({
       // A paste after a press on the document goes where it was pressed;
       // otherwise it loads like an upload.
       if (pasteTargetRef.current) {
-        setPlacementManuallyPaused(true);
         onDeactivateSignature?.();
         return;
       }
