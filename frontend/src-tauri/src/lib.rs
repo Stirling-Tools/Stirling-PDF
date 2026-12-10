@@ -4,6 +4,8 @@ use tauri_plugin_window_state::StateFlags;
 
 pub mod commands;
 mod directory_drop;
+#[cfg(target_os = "windows")]
+mod shell_print;
 mod state;
 mod utils;
 
@@ -80,6 +82,16 @@ fn is_app_url(url: &tauri::Url) -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Explorer's Print and drag-to-printer verbs: print and exit before any window,
+    // backend or single-instance handling starts.
+    #[cfg(target_os = "windows")]
+    {
+        let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
+        if let Some(request) = shell_print::parse(&args) {
+            std::process::exit(shell_print::run(request));
+        }
+    }
+
     // WebKitGTK's DMA-BUF renderer crashes the web process on NVIDIA and some
     // Wayland stacks (blank window, app dying on tool switch). Opt out unless overridden.
     #[cfg(target_os = "linux")]

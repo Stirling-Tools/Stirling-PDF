@@ -128,6 +128,8 @@ premium:
       captureFileHash: false # Capture SHA-256 hash of uploaded/processed files. Warning: adds 50-200ms per file depending on size. Only enabled independently of audit level.
       capturePdfAuthor: false # Capture author metadata from PDF documents. Warning: requires PDF parsing which increases processing time. Only enabled independently of audit level.
       captureOperationResults: false # Capture operation return values and responses in audit log. Warning: not recommended, significantly increases log volume and disk usage. Use only for debugging.
+      writeToLogFile: false # Also write each audit event as one JSON line to logs/audit.log, for a log forwarder (e.g. Splunk Universal Forwarder) to pick up
+      writeToConsole: false # Also print each audit event as one JSON line on stdout, for container log collectors (Kubernetes, Docker logging drivers)
     databaseNotifications:
       backups:
         successful: false # set to 'true' to enable email notifications for successful database backups
@@ -199,6 +201,7 @@ system:
   enableDesktopInstallSlide: true # Set to 'false' to hide the desktop app installation slide in the onboarding flow
   enableEasterEggs: true # Set to 'false' to remove the app's hidden novelty features
   enableFeedback: true # Set to 'false' to disable ability to send feedback to Stirling from the app
+  logFormat: text # 'text' for readable logs, or 'json' for one JSON object per line (Elastic Common Schema) on the console and in logs/info.log. Takes effect on restart
   enablePosthog: null # Enable PostHog analytics (open-source product analytics): set to 'true' to enable, 'false' to disable, or 'null' to enable by default when analytics is enabled
   enableScarf: null # Enable Scarf tracking pixel: set to 'true' to enable, 'false' to disable, or 'null' to enable by default when analytics is enabled
   enableUrlToPDF: false # Set to 'true' to enable URL to PDF, INTERNAL ONLY, known security issues, should not be used externally
@@ -338,8 +341,8 @@ ui:
   languages: [] # If empty, all languages are enabled. To restrict to specific languages, use a whitelist like ["de_DE", "pl_PL", "sv_SE"]. Empty list or not restricting any languages will enable all available languages.
   defaultToolPanelMode: sidebar # Default user preference: open the tool picker in 'sidebar' or 'fullscreen' mode
   defaultStartupView: tools # Default user preference: first view on launch. Options: 'tools', 'read', or 'automate'
-  defaultHideUnavailableTools: false # Default user preference: hide disabled tools instead of greying them out
-  defaultHideUnavailableConversions: false # Default user preference: hide disabled conversion options instead of greying them out
+  defaultHideUnavailableTools: false # Set to 'true' to hide disabled tools for every user instead of greying them out. Overrides each user's own setting
+  defaultHideUnavailableConversions: false # Set to 'true' to hide disabled conversion options for every user instead of greying them out. Overrides each user's own setting
   hideDisabledTools:
     googleDrive: false # Hide Google Drive button when not enabled
     mobileQRScanner: false # Hide mobile QR scanner button when not enabled

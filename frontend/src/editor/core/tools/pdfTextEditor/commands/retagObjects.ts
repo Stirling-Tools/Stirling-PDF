@@ -1,8 +1,12 @@
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { WrappedPdfiumModule } from "@embedpdf/pdfium";
 import {
+  ARTIFACT_TAG,
   addTagMark,
+  innermostMcid,
   markListKey,
+  readTagMarks,
   removeTagMark,
   type TagMark,
 } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
@@ -70,4 +74,18 @@ export function oneObjectPerMarkList(
     seen.add(key);
     return true;
   });
+}
+
+/**
+ * Re-read the MCID and artifact marking of each shape the page draws itself,
+ * after a command that retags page objects wholesale, so the review sees what
+ * the content now carries.
+ */
+export function syncShapeTags(doc: EditorDocument, page: Page): void {
+  for (const shape of page.shapes) {
+    if (shape.containerPtr !== 0) continue;
+    const marks = readTagMarks(doc.module, shape.pdfiumObjPtr);
+    shape.artifact = marks.some((mark) => mark.name === ARTIFACT_TAG);
+    shape.mcid = shape.artifact ? null : innermostMcid(marks);
+  }
 }
