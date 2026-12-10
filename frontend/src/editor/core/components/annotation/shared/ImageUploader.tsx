@@ -144,6 +144,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         await processImage(dataUrlToProcess, removeBackground);
       } catch (error) {
         console.error("Error processing image file:", error);
+        onProcessedImageData?.(null);
       }
     } else if (!file) {
       // Clear image data when no file is selected
