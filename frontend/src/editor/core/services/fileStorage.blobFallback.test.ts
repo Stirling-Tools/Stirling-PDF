@@ -445,6 +445,21 @@ describe("orphanedAncestorIds", () => {
     );
   });
 
+  test("leaves a kept version and its history", async () => {
+    const { fileStorage } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+    await store(fileStorage, "open-1", undefined, false);
+    await store(fileStorage, "open-2", "open-1", false);
+    await store(fileStorage, "open-3", "open-2", true);
+
+    expect(
+      await fileStorage.orphanedAncestorIds(
+        ["open-3" as never],
+        new Set(["open-2"]),
+      ),
+    ).toEqual([]);
+  });
+
   test("leaves a split sibling's history alone", async () => {
     const { fileStorage } = await freshFileStorage();
     instrumentAdd({ rejectBlobs: false });

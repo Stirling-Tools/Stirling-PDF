@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { expectConsole } from "@editor/tests/failOnConsole";
 import type { StirlingFileStub } from "@editor/types/fileContext";
 import type { FileId } from "@editor/types/file";
 
@@ -85,6 +86,7 @@ function stub(overrides: Partial<StirlingFileStub> = {}): StirlingFileStub {
 beforeEach(() => {
   disk.supported = true;
   disk.present = new Set(["C:/docs/kept.pdf"]);
+  disk.unreachable = new Set();
   setting.removeMissing = false;
   setting.otherWindows = false;
   stored.clear();
@@ -317,7 +319,7 @@ describe("pruneMissingRecentFiles", () => {
       ]);
       const result = await prune([edited()]);
       expect(result).toHaveLength(0);
-      expect(orphanedAncestorIds).toHaveBeenCalledWith(["edited"]);
+      expect(orphanedAncestorIds).toHaveBeenCalledWith(["edited"], new Set());
       expect(deleteMultipleStirlingFiles).toHaveBeenCalledWith([
         "edited",
         "v2",
@@ -409,6 +411,41 @@ describe("pruneMissingRecentFiles", () => {
       const pending = pruneMissingRecentFiles([stub]);
       stored.set(stub.id, { ...stub, isDirty: true });
       expect(await pending).toHaveLength(1);
+      expect(deleteMultipleStirlingFiles).not.toHaveBeenCalled();
+    });
+
+    it("keeps a file opened while its disk state was checked", async () => {
+      const result = await prune([edited()], {
+        currentOpenFileIds: () => new Set(["edited" as FileId]),
+      });
+      expect(result).toHaveLength(1);
+      expect(deleteMultipleStirlingFiles).not.toHaveBeenCalled();
+    });
+
+    it("spares the history of an open older version", async () => {
+      await prune([edited()], {
+        currentOpenFileIds: () => new Set(["v2" as FileId]),
+      });
+      expect(orphanedAncestorIds).toHaveBeenCalledWith(
+        ["edited"],
+        new Set(["v2"]),
+      );
+    });
+
+    it("keeps a record in the list when deleting it fails", async () => {
+      expectConsole.error(/delete failed/);
+      deleteMultipleStirlingFiles.mockRejectedValueOnce(new Error("disk full"));
+      const result = await prune([edited()]);
+      expect(result).toHaveLength(1);
+    });
+
+    it("shows a location that went offline during the second check", async () => {
+      vi.mocked(getDiskFileState).mockResolvedValueOnce({
+        availability: "gone",
+      });
+      disk.unreachable.add("C:/docs/gone.pdf");
+      const [kept] = await prune([edited()]);
+      expect(kept.diskUnavailableReason).toBe("offline");
       expect(deleteMultipleStirlingFiles).not.toHaveBeenCalled();
     });
 

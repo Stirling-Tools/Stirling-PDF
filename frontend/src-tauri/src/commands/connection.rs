@@ -736,10 +736,19 @@ pub async fn set_remove_missing_recent_files(
     {
         return Err("This setting is managed by your administrator".to_string());
     }
+    let previous = store.get(REMOVE_MISSING_RECENTS_KEY);
     store.set(REMOVE_MISSING_RECENTS_KEY, serde_json::json!(enabled));
-    store
-        .save()
-        .map_err(|e| format!("Failed to save store: {}", e))
+    store.save().map_err(|e| {
+        // The cache is what pruning reads, so it must not run ahead of the
+        // file the Settings switch falls back to.
+        match previous {
+            Some(value) => store.set(REMOVE_MISSING_RECENTS_KEY, value),
+            None => {
+                store.delete(REMOVE_MISSING_RECENTS_KEY);
+            }
+        }
+        format!("Failed to save store: {}", e)
+    })
 }
 
 #[tauri::command]

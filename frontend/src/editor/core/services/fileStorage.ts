@@ -1156,9 +1156,13 @@ class FileStorageService {
    * Deleting a file removes one record; its older versions keep their full bytes
    * and are invisible (listings filter on isLeaf), so they accumulate forever.
    * Only for user-facing "delete this file" - deleting ONE version from the
-   * history journey must leave the rest of the chain alone.
+   * history journey must leave the rest of the chain alone. Versions in
+   * {@code keeping}, such as open ones, stay along with their own history.
    */
-  async orphanedAncestorIds(deleting: FileId[]): Promise<FileId[]> {
+  async orphanedAncestorIds(
+    deleting: FileId[],
+    keeping: ReadonlySet<string> = new Set(),
+  ): Promise<FileId[]> {
     if (deleting.length === 0) return [];
     const stubs = await this.getAllStirlingFileStubs();
     const byId = new Map(stubs.map((s) => [s.id as string, s]));
@@ -1167,7 +1171,12 @@ class FileStorageService {
     const candidates: string[] = [];
     for (const id of deleting) {
       let cursor = byId.get(String(id))?.parentFileId as string | undefined;
-      while (cursor && byId.has(cursor) && !doomed.has(cursor)) {
+      while (
+        cursor &&
+        byId.has(cursor) &&
+        !doomed.has(cursor) &&
+        !keeping.has(cursor)
+      ) {
         doomed.add(cursor);
         candidates.push(cursor);
         cursor = byId.get(cursor)?.parentFileId;

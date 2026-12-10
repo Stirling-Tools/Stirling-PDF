@@ -1,4 +1,4 @@
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
 
 export interface MissingRecentFilesSetting {
   enabled: boolean;
@@ -32,7 +32,6 @@ export async function otherEditorWindowsOpen(): Promise<boolean> {
 /** Reads as off when the setting can't be read: removing is the side that
  *  loses data. */
 export async function shouldRemoveMissingRecentFiles(): Promise<boolean> {
-  if (!isTauri()) return false;
   try {
     return (await getMissingRecentFilesSetting()).enabled;
   } catch (error) {

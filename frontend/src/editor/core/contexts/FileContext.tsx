@@ -1292,10 +1292,8 @@ function FileContextInner({
             !spare.has(id) && stub?.folderId == null && stub?.isLeaf !== false
           );
         });
-        // A spared open file can be an older version no kept file needs.
-        const orphans = (await fileStorage.orphanedAncestorIds(targets)).filter(
-          (id) => !spare.has(id),
-        );
+        // A spared open file can be an older version; it keeps its own history.
+        const orphans = await fileStorage.orphanedAncestorIds(targets, spare);
         const doomed = [...targets, ...orphans];
         if (indexedDB && enablePersistence) {
           await indexedDB.deleteMultiple(doomed);

@@ -47,6 +47,7 @@ export function isPristineLocalPassthrough(stub: StirlingFileStub): boolean {
  *  case it was edited while the disk was being checked. */
 async function stillRemovable(
   candidates: { stub: StirlingFileStub; path: string }[],
+  marks: Map<FileId, DiskUnavailableReason | undefined>,
 ): Promise<FileId[]> {
   if (candidates.length === 0) return [];
   await new Promise((resolve) => setTimeout(resolve, GONE_RECHECK_MS));
@@ -54,6 +55,9 @@ async function stillRemovable(
     candidates.map(async ({ stub, path }) => {
       if (isSelfWrite(path)) return false;
       const state = await getDiskFileState(path);
+      if (state.availability === "unavailable" && marks.has(stub.id)) {
+        marks.set(stub.id, state.reason);
+      }
       if (state.availability !== "gone") return false;
       const current = await fileStorage.getStirlingFileStub(stub.id);
       return (
@@ -145,7 +149,7 @@ export async function pruneMissingRecentFiles(
       if (stub.localFilePath) toDetach.push(stub);
     }
   } else {
-    toDelete.push(...(await stillRemovable(removable)));
+    toDelete.push(...(await stillRemovable(removable, marks)));
   }
 
   if (detachedOpen.length > 0) {
@@ -157,15 +161,24 @@ export async function pruneMissingRecentFiles(
   );
   if (toDelete.length === 0 && toDetach.length === 0 && !remarked) return stubs;
 
-  if (toDelete.length > 0) {
+  // The checks above took time; a file opened meanwhile must not lose its
+  // record or the history under it.
+  const openNow = options.currentOpenFileIds?.() ?? openIds ?? new Set();
+  let deleted: FileId[] = [];
+  const deleting = toDelete.filter((id) => !openNow.has(id));
+  if (deleting.length > 0) {
     try {
       // Superseded versions would otherwise linger in storage with no leaf
       // left to reach them.
-      const ancestors = await fileStorage.orphanedAncestorIds(toDelete);
+      const ancestors = await fileStorage.orphanedAncestorIds(
+        deleting,
+        openNow,
+      );
       await fileStorage.deleteMultipleStirlingFiles([
-        ...toDelete,
+        ...deleting,
         ...ancestors,
       ]);
+      deleted = deleting;
     } catch (error) {
       console.error("[pruneMissingRecentFiles] delete failed:", error);
     }
@@ -182,7 +195,7 @@ export async function pruneMissingRecentFiles(
     );
   }
 
-  const deleteSet = new Set<FileId>(toDelete);
+  const deleteSet = new Set<FileId>(deleted);
   const detachSet = new Map<FileId, string | undefined>(
     toDetach.map((stub) => [stub.id, stub.localFilePath]),
   );
