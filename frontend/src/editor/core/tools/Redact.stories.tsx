@@ -201,7 +201,7 @@ export const AdvancedTooltip: Story = {
 
 export const ConvertToImageTooltip: Story = {
   play: openTooltip(
-    { info: /^Converts the PDF to an image-based PDF/ },
+    { info: /^Turns every page into an image/ },
     { after: openAdvanced },
   ),
 };

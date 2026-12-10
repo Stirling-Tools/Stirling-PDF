@@ -48,7 +48,7 @@ const FIELDS = [
     value: "500",
     info: /^Smallest edge\/shape/,
   },
-  { label: /^Border Size/, value: "1", info: /^Extra padding/ },
+  { label: /^Border Size/, value: "1", info: /^Pixels trimmed from each edge/ },
 ] as const;
 
 const [ANGLE, TOLERANCE, MIN_AREA, MIN_CONTOUR_AREA, BORDER_SIZE] = FIELDS;
