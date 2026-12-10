@@ -1,5 +1,6 @@
 package stirling.software.proprietary.service;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +14,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.zip.ZipInputStream;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -30,11 +32,11 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.pdf.parser.PageImageLocator;
 import stirling.software.common.model.ApplicationProperties;
-import stirling.software.common.util.CsvTables;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.officeconvert.OfficeConvert;
+import stirling.software.officeconvert.PdfToXlsx;
 import stirling.software.proprietary.model.api.ai.AiPdfContentType;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileRequest;
 import stirling.software.proprietary.model.api.ai.AiWorkflowTextSelection;
@@ -113,9 +115,18 @@ public class PdfContentExtractor {
             throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         OfficeConvert.Settings settings =
-                OfficeConvert.Settings.defaults().timeout(timeout).pages(pageNumber, pageNumber);
+                OfficeConvert.Settings.defaults()
+                        .timeout(timeout)
+                        .pages(pageNumber, pageNumber)
+                        .csvFiles(PdfToXlsx.CsvFiles.PER_TABLE);
         OfficeConvert.convert(document, out, OfficeConvert.Format.CSV, settings);
-        return CsvTables.split(out.toString(StandardCharsets.UTF_8));
+        List<String> tables = new ArrayList<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(out.toByteArray()))) {
+            while (zip.getNextEntry() != null) {
+                tables.add(new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
+        return tables;
     }
 
     /** The configured Office Convert timeout, which table extraction for one request shares. */
