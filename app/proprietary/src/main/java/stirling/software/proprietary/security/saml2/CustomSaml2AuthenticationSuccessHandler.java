@@ -176,8 +176,10 @@ public class CustomSaml2AuthenticationSuccessHandler
                     if (jwtService.isJwtEnabled()) {
                         Map<String, Object> claims = Map.of("authType", AuthenticationType.SAML2);
 
-                        // Detect desktop client and issue longer-lived tokens
-                        boolean isDesktopClient = DesktopClientUtils.isDesktopClient(request);
+                        // Desktop SSO finishes in the system browser, so trust the relay state
+                        boolean isDesktopClient =
+                                DesktopClientUtils.isDesktopClient(request)
+                                        || TauriSamlUtils.isTauriRelayState(request);
                         String jwt;
                         if (isDesktopClient) {
                             // Desktop: Use configured desktop token expiry (default 30 days)
