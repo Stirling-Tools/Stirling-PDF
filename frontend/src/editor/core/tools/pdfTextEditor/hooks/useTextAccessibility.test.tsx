@@ -18,17 +18,23 @@ import {
 import { SetCaptionCommand } from "@editor/tools/pdfTextEditor/commands/SetCaptionCommand";
 import { useCaptionLink } from "@editor/tools/pdfTextEditor/hooks/useCaptionLink";
 import { useContentsAccessibility } from "@editor/tools/pdfTextEditor/hooks/useContentsAccessibility";
+import { useListAccessibility } from "@editor/tools/pdfTextEditor/hooks/useListAccessibility";
 import {
   setTextTagCommand,
   useTextAccessibility,
 } from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
 import { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
-import { textTag } from "@editor/tools/pdfTextEditor/util/textAccessibility";
+import {
+  innerTags,
+  textTag,
+} from "@editor/tools/pdfTextEditor/util/textAccessibility";
 import {
   buildClassicPdf,
   contentsPdf,
   figureAndTablePdf,
+  fileListPdf,
+  listPdf,
   singleContentPdf,
   streamBody,
   taggedPagePdf,
@@ -276,7 +282,11 @@ async function openPage(bytes: Uint8Array) {
     renderHook(() =>
       useContentsAccessibility(store, store.getState(), store.selection.value),
     );
-  return { store, doc, select, render, renderContents };
+  const renderList = () =>
+    renderHook(() =>
+      useListAccessibility(store, store.getState(), store.selection.value),
+    );
+  return { store, doc, select, render, renderContents, renderList };
 }
 
 describe("useTextAccessibility captions", () => {
@@ -444,5 +454,89 @@ describe("useContentsAccessibility", () => {
     expect(groupOf(one)).not.toBeNull();
     expect(groupOf(two)).toEqual(groupOf(one));
     expect(groupOf(three)).toEqual(groupOf(one));
+  });
+});
+
+describe("useListAccessibility", () => {
+  /** The run's group and the types of its inner tags, as the document has them now. */
+  function itemState(doc: EditorDocument, id: string) {
+    const run = doc.page(0).findRun(id)!.snapshot();
+    return {
+      group: run.mcid === undefined ? null : doc.groupOf(0, run.mcid),
+      inner: innerTags(doc, run).map((tag) => tag.role.type),
+    };
+  }
+
+  it("tags lines laid out as a list as one in one undo step, and untags it, labels and all", async () => {
+    const { store, doc, select, renderList } = await openPage(listPdf());
+    const [pears] = select("Pears");
+    const { result, rerender } = renderList();
+    expect(result.current).toMatchObject({ kind: "untagged", items: 6 });
+
+    act(() => {
+      if (result.current?.kind === "untagged") result.current.onTag();
+    });
+    expect(itemState(doc, pears.id)).toMatchObject({
+      group: { type: "L", size: 6 },
+      inner: ["Lbl"],
+    });
+    rerender();
+    expect(result.current).toMatchObject({ kind: "tagged", items: 6 });
+
+    act(() => {
+      if (result.current?.kind === "tagged") result.current.onUntag?.();
+    });
+    expect(itemState(doc, pears.id)).toEqual({ group: null, inner: [] });
+    act(() => store.undo());
+    expect(itemState(doc, pears.id)).toMatchObject({ inner: ["Lbl"] });
+    act(() => store.undo());
+    expect(doc.structureEdits()).toEqual([]);
+  });
+
+  it("offers nothing for text not laid out as a list", async () => {
+    const { select, renderList } = await openPage(listPdf());
+    select("That is all");
+    expect(renderList().result.current).toBeNull();
+  });
+
+  it("untags the file's list, and puts it back", async () => {
+    const { doc, select, renderList } = await openPage(fileListPdf());
+    select("Green");
+    const { result, rerender } = renderList();
+    expect(result.current).toMatchObject({ kind: "tagged", items: 4 });
+
+    act(() => {
+      if (result.current?.kind === "tagged") result.current.onUntag?.();
+    });
+    rerender();
+    expect(result.current).toMatchObject({ kind: "untagged", items: 4 });
+    expect(doc.structureEdits()).toHaveLength(1);
+
+    act(() => {
+      if (result.current?.kind === "untagged") result.current.onTag();
+    });
+    rerender();
+    expect(result.current).toMatchObject({ kind: "tagged", items: 4 });
+    expect(doc.structureEdits()).toEqual([]);
+  });
+
+  it("takes an item out of its list, and its label off, when given another type", async () => {
+    const { store, doc, select, render, renderList } =
+      await openPage(listPdf());
+    const [apples, pears] = select("Apples", "Pears");
+    const list = renderList().result.current;
+    act(() => {
+      if (list?.kind === "untagged") list.onTag();
+    });
+    select("Pears");
+    const text = render().result.current;
+    act(() => text.setTag("P"));
+    expect(itemState(doc, pears.id)).toEqual({ group: null, inner: [] });
+    expect(itemState(doc, apples.id).group).not.toBeNull();
+    act(() => store.undo());
+    expect(itemState(doc, pears.id)).toMatchObject({
+      group: { type: "L" },
+      inner: ["Lbl"],
+    });
   });
 });

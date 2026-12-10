@@ -460,3 +460,147 @@ export function contentsPdf(): Uint8Array {
     1,
   );
 }
+
+/** Object numbers of listPdf's elements. */
+export const LIST_FIXTURE = { document: 8, pears: 11 };
+
+/**
+ * A list laid out as paragraphs: an H1 (MCID 0), items "1. Apples" and
+ * "2. Pears" (MCIDs 1 and 2), an indented "a. Green" and "b. Red" (3 and 4),
+ * "3. Plums" (5), an untagged "4. Figs", then a P of body text (6), all in
+ * the Document LIST_FIXTURE names. Pears is read in French, the rest in
+ * `catalogLang` when given, the catalog's /Lang.
+ */
+export function listPdf(catalogLang?: string): Uint8Array {
+  const lang = catalogLang ? ` /Lang (${catalogLang})` : "";
+  const text = (mcid: number, x: number, y: number, words: string) =>
+    `/P <</MCID ${mcid}>> BDC BT /F1 12 Tf ${x} ${y} Td (${words}) Tj ET EMC\n`;
+  const element = (num: number, type: string, mcid: number, rest = "") => ({
+    num,
+    body: `<< /Type /StructElem /S /${type} /P ${LIST_FIXTURE.document} 0 R /Pg 3 0 R /K ${mcid}${rest} >>`,
+  });
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: `<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R${lang} >>`,
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          "/H1 <</MCID 0>> BDC BT /F1 12 Tf 72 720 Td (Shopping) Tj ET EMC\n" +
+            text(1, 72, 690, "1. Apples") +
+            text(2, 72, 670, "2. Pears") +
+            text(3, 90, 650, "a. Green") +
+            text(4, 90, 630, "b. Red") +
+            text(5, 72, 610, "3. Plums") +
+            "BT /F1 12 Tf 72 590 Td (4. Figs) Tj ET\n" +
+            text(6, 72, 500, "That is all."),
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [9 0 R 10 0 R 11 0 R 12 0 R 13 0 R 14 0 R 15 0 R]] >> /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: LIST_FIXTURE.document,
+        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R 10 0 R 11 0 R 12 0 R 13 0 R 14 0 R 15 0 R] >>",
+      },
+      element(9, "H1", 0),
+      element(10, "P", 1),
+      element(LIST_FIXTURE.pears, "P", 2, " /Lang (fr-FR)"),
+      element(12, "P", 3),
+      element(13, "P", 4),
+      element(14, "P", 5),
+      element(15, "P", 6),
+    ],
+    1,
+  );
+}
+
+/** Object numbers of fileListPdf's elements. */
+export const FILE_LIST_FIXTURE = {
+  document: 8,
+  list: 10,
+  apples: 11,
+  pears: 14,
+  green: 18,
+  plums: 19,
+  plumsBody: 25,
+};
+
+/**
+ * A list the file tags under an H1 (MCID 0), then a P (9): "1. Apples" an
+ * LI of an Lbl (1) and an LBody (2); "2. Pears" with its LBody holding its
+ * text (4) and a nested list of "a. Green" (5, 6); and "3. Plums", whose
+ * LBody holds only a P (8).
+ */
+export function fileListPdf(): Uint8Array {
+  const text = (
+    tag: string,
+    mcid: number,
+    x: number,
+    y: number,
+    words: string,
+  ) =>
+    `/${tag} <</MCID ${mcid}>> BDC BT /F1 12 Tf ${x} ${y} Td (${words}) Tj ET EMC\n`;
+  const element = (
+    num: number,
+    type: string,
+    parent: number,
+    kids: string,
+  ) => ({
+    num,
+    body: `<< /Type /StructElem /S /${type} /P ${parent} 0 R /Pg 3 0 R /K ${kids} >>`,
+  });
+  const { document, list, apples, pears, green, plums, plumsBody } =
+    FILE_LIST_FIXTURE;
+  return taggedPagePdf(
+    text("H1", 0, 72, 720, "Shopping") +
+      text("Lbl", 1, 72, 690, "1.") +
+      text("LBody", 2, 90, 690, "Apples") +
+      text("Lbl", 3, 72, 670, "2.") +
+      text("LBody", 4, 90, 670, "Pears") +
+      text("Lbl", 5, 90, 650, "a.") +
+      text("LBody", 6, 108, 650, "Green") +
+      text("Lbl", 7, 72, 630, "3.") +
+      text("P", 8, 90, 630, "Plums") +
+      text("P", 9, 72, 500, "That is all."),
+    [
+      element(9, "H1", document, "0"),
+      {
+        num: list,
+        body: `<< /Type /StructElem /S /L /P ${document} 0 R /A << /O /List /ListNumbering /Decimal >> /K [${apples} 0 R ${pears} 0 R ${plums} 0 R] >>`,
+      },
+      element(apples, "LI", list, "[12 0 R 13 0 R]"),
+      element(12, "Lbl", apples, "1"),
+      element(13, "LBody", apples, "2"),
+      element(pears, "LI", list, "[15 0 R 16 0 R]"),
+      element(15, "Lbl", pears, "3"),
+      element(16, "LBody", pears, "[4 17 0 R]"),
+      element(17, "L", 16, `[${green} 0 R]`),
+      element(green, "LI", 17, "[21 0 R 22 0 R]"),
+      element(21, "Lbl", green, "5"),
+      element(22, "LBody", green, "6"),
+      element(plums, "LI", list, "[23 0 R 24 0 R]"),
+      element(23, "Lbl", plums, "7"),
+      element(24, "LBody", plums, `[${plumsBody} 0 R]`),
+      element(plumsBody, "P", 24, "8"),
+      element(20, "P", document, "9"),
+    ],
+    [9, list, 20],
+    [9, 12, 13, 15, 16, 21, 22, 23, plumsBody, 20],
+  );
+}

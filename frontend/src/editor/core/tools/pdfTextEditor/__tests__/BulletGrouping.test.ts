@@ -103,3 +103,57 @@ describe("bullet-to-item grouping (Plus Many More)", () => {
     expect(merge!.text.trimStart().startsWith("•")).toBe(true);
   });
 });
+
+describe("list items as paragraphs", () => {
+  const line = (x: number, f: number, text: string) =>
+    mkRun({ x, width: text.length * 6, f, fs: 12, text });
+  const texts = (runs: TextRun[]) =>
+    group(runs).map((run) => run.text.replace(/ +/g, " "));
+
+  it("starts a paragraph at each bullet, and at the first after a lead-in", () => {
+    expect(
+      texts([
+        line(72, 700, "Shopping list for the week ahead of us all"),
+        line(72, 686, "• Milk"),
+        line(72, 672, "• Eggs"),
+      ]),
+    ).toEqual([
+      "Shopping list for the week ahead of us all",
+      "• Milk",
+      "• Eggs",
+    ]);
+  });
+
+  it("starts a paragraph at a number after a line the author ended", () => {
+    expect(
+      texts([
+        line(72, 700, "Do these:"),
+        line(72, 686, "1. Apples"),
+        line(72, 672, "2. Pears"),
+      ]),
+    ).toEqual(["Do these:", "1. Apples", "2. Pears"]);
+  });
+
+  it("keeps a number a wrapped sentence starts its line with", () => {
+    const wide = "The results are listed in the table that follows section";
+    expect(
+      texts([
+        line(72, 700, wide),
+        line(72, 686, "2. The rest are below it."),
+        line(72, 672, wide),
+      ]),
+    ).toEqual([`${wide}\n2. The rest are below it.\n${wide}`]);
+  });
+
+  it("keeps an item's wrapped lines, lined up after its label, in its paragraph", () => {
+    expect(
+      texts([
+        mkRun({ x: 72, width: 6, f: 700, fs: 12, text: "•" }),
+        mkRun({ x: 90, width: 300, f: 700, fs: 12, text: "A long item that" }),
+        line(90, 686, "wraps onto a second line"),
+        mkRun({ x: 72, width: 6, f: 672, fs: 12, text: "•" }),
+        mkRun({ x: 90, width: 30, f: 672, fs: 12, text: "Next" }),
+      ]),
+    ).toEqual(["• A long item that\nwraps onto a second line", "• Next"]);
+  });
+});
