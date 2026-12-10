@@ -185,6 +185,16 @@ describe("appendRevision's /Info", () => {
     expect(newestTrailer(out)).toContain("/Info 5 0 R");
   });
 
+  it("names the catalog at its own generation", async () => {
+    const src = toLatin1(buildClassicPdf(objects, 1))
+      .replace("\n1 0 obj", "\n1 1 obj")
+      .replace("/Root 1 0 R", "/Root 1 1 R");
+    const pdf = (await RawPdf.parse(fromLatin1(src)))!;
+    expect(newestTrailer(appendRevision(pdf, [pages])!)).toContain(
+      "/Root 1 1 R",
+    );
+  });
+
   it("names no /Info for a file without one", async () => {
     const pdf = (await RawPdf.parse(buildClassicPdf(objects, 1)))!;
     expect(newestTrailer(appendRevision(pdf, [pages])!)).not.toContain("/Info");

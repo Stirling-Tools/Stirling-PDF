@@ -126,8 +126,9 @@ export async function applyDocumentTitle(
       objects.push({ num: prefsNum, body: plainObject(updated) });
     } else {
       const inline = pdf.valueSpan(catalog, "ViewerPreferences")?.text;
+      // A null value is the same as no entry (ISO 32000-1 7.3.9).
       const updated = setDictEntry(
-        inline ?? "<< >>",
+        inline === undefined || inline === "null" ? "<< >>" : inline,
         "DisplayDocTitle",
         "true",
       );

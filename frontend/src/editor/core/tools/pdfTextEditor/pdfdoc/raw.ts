@@ -213,7 +213,7 @@ export class RawPdf {
       usesXrefStream,
       startXref,
       trailerId,
-      infoNum: newestInfo(src),
+      infoNum: newestInfo(src, startXref),
       encrypted: /\/Encrypt\s*(?:\d+\s+\d+\s+R|<<)/.test(src),
       objects,
     });
@@ -714,6 +714,78 @@ export class RawPdf {
   }
 }
 
+// Far past any real trailer or cross-reference stream dictionary; bounds the
+// text a crafted /Prev chain can have each section read.
+const SECTION_DICT_SPAN = 65_536;
+const MAX_XREF_SECTIONS = 1024;
+
+/**
+ * The /Info of the newest cross-reference section that has the entry, walking
+ * /Prev from startxref. Every section should repeat it (ISO 32000-1 7.5.6), so
+ * an older section's stands in for one a writer dropped; a null value is no
+ * Info dictionary. Searching the text for `trailer` instead reads the older
+ * classic trailer of a file updated with a cross-reference stream, so that is
+ * only the fallback for a startxref that leads to no section.
+ */
+function newestInfo(src: string, startXref: number): number | null {
+  const visited = new Set<number>();
+  for (let at = startXref; at >= 0;) {
+    if (visited.has(at) || visited.size >= MAX_XREF_SECTIONS) break;
+    visited.add(at);
+    const dict = sectionDictionary(src, at);
+    if (dict === null) break;
+    const info = infoEntry(dict);
+    if (info !== undefined) return info;
+    const prev = /\/Prev\s+(\d+)/.exec(dict);
+    if (!prev) return null;
+    at = parseInt(prev[1], 10);
+  }
+  return scannedInfo(src);
+}
+
+/** The trailer dictionary of the classic section at `at`, or the dictionary of the cross-reference stream there. */
+function sectionDictionary(src: string, at: number): string | null {
+  let start = at;
+  while (start < src.length && WHITESPACE.has(src[start])) start += 1;
+  let dictAt: number;
+  let endToken: string;
+  if (src.startsWith("xref", start)) {
+    dictAt = src.indexOf("trailer", start);
+    endToken = "startxref";
+  } else if (/^\d+\s+\d+\s+obj\b/.test(src.slice(start, start + 32))) {
+    dictAt = start;
+    endToken = "stream";
+  } else {
+    return null;
+  }
+  if (dictAt < 0) return null;
+  const span = src.slice(dictAt, dictAt + SECTION_DICT_SPAN);
+  const end = span.indexOf(endToken);
+  return end < 0 ? span : span.slice(0, end);
+}
+
+/** The /Info a dictionary names: null for a null value, undefined without the entry. */
+function infoEntry(dict: string): number | null | undefined {
+  const m = /\/Info\s+(?:(\d+)\s+\d+\s+R|null\b)/.exec(dict);
+  if (!m) return undefined;
+  return m[1] === undefined ? null : parseInt(m[1], 10);
+}
+
+function scannedInfo(src: string): number | null {
+  let at = src.lastIndexOf("trailer");
+  if (at < 0) {
+    const last = [...src.matchAll(/\/Info\s+(\d+)\s+\d+\s+R/g)].at(-1);
+    return last ? parseInt(last[1], 10) : null;
+  }
+  for (; at >= 0; at = at > 0 ? src.lastIndexOf("trailer", at - 1) : -1) {
+    const span = src.slice(at, at + 2048);
+    const end = span.indexOf("startxref");
+    const info = infoEntry(end < 0 ? span : span.slice(0, end));
+    if (info !== undefined) return info;
+  }
+  return null;
+}
+
 /**
  * Replace a dictionary entry's value, keeping the result lexable.
  *
@@ -721,26 +793,6 @@ export class RawPdf {
  * `11 0 R` straight in yields the single name token `/Contents11` and the
  * page silently loses its content.
  */
-/**
- * The /Info of the newest trailer that has one. A cross-reference-stream file
- * has no `trailer` keyword, its trailer entries are in the stream's
- * dictionary, so there the last /Info in the file is taken.
- */
-function newestInfo(src: string): number | null {
-  const info = /\/Info\s+(\d+)\s+\d+\s+R/;
-  let at = src.lastIndexOf("trailer");
-  if (at < 0) {
-    const last = [...src.matchAll(new RegExp(info.source, "g"))].at(-1);
-    return last ? parseInt(last[1], 10) : null;
-  }
-  for (; at >= 0; at = at > 0 ? src.lastIndexOf("trailer", at - 1) : -1) {
-    const end = src.indexOf("startxref", at);
-    const m = src.slice(at, end < 0 ? at + 2048 : end).match(info);
-    if (m) return parseInt(m[1], 10);
-  }
-  return null;
-}
-
 export function spliceValue(
   body: string,
   span: ValueSpan,

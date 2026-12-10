@@ -31,9 +31,10 @@ export function useReviewDocumentTitleBridge(
       const { requested, open } = reviewDocumentTitle.get();
       if (requested?.fileId === sourceFileId) {
         reviewDocumentTitle.set({ requested: null });
-        if (editable && (requested.title !== title || !complete)) {
+        const wanted = requested.title ?? title;
+        if (editable && wanted !== null && (wanted !== title || !complete)) {
           // The dispatch changes the title, and this effect runs again with it.
-          store.dispatch(new SetDocumentTitleCommand(requested.title));
+          store.dispatch(new SetDocumentTitleCommand(wanted));
           return;
         }
       }

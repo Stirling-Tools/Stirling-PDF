@@ -56,6 +56,10 @@ export async function exportToBlob(doc: EditorDocument): Promise<Blob> {
   const documentTitle = doc.documentTitleEdit();
   const unsyncedTitle =
     documentTitle === undefined ? doc.unsyncedDocumentTitle() : undefined;
+  const markedTagged = doc.markedTaggedChanged()
+    ? doc.markedTagged()
+    : undefined;
+  const structureTabOrder = doc.structureTabOrderChanged();
   // A signed document is appended to rather than rewritten, so the bytes the
   // signature covers are still there and still verify for their revision.
   const incremental = documentIsSigned(doc);
@@ -71,8 +75,8 @@ export async function exportToBlob(doc: EditorDocument): Promise<Blob> {
       documentLanguage === undefined &&
       conformanceClaim === undefined &&
       documentTitle === undefined &&
-      !doc.markedTaggedChanged() &&
-      !doc.structureTabOrderChanged()
+      markedTagged === undefined &&
+      !structureTabOrder
     ) {
       return pdfBlob(doc.openedBytes);
     }
@@ -108,9 +112,9 @@ export async function exportToBlob(doc: EditorDocument): Promise<Blob> {
       throw accessibilitySaveFailed(err);
     }
   }
-  if (doc.markedTaggedChanged()) {
+  if (markedTagged !== undefined) {
     try {
-      bytes = await applyMarked(bytes, doc.markedTagged());
+      bytes = await applyMarked(bytes, markedTagged);
     } catch (err) {
       if (!(err instanceof MarkInfoError)) throw err;
       throw accessibilitySaveFailed(err);
@@ -140,7 +144,7 @@ export async function exportToBlob(doc: EditorDocument): Promise<Blob> {
       if (!(err instanceof DocumentTitleError)) throw err;
     }
   }
-  if (doc.structureTabOrderChanged()) {
+  if (structureTabOrder) {
     try {
       bytes = await applyStructureTabOrder(bytes);
     } catch (err) {

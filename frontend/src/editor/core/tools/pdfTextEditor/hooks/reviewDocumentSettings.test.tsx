@@ -36,10 +36,27 @@ import {
 
 const FILE_ID = "file-1" as FileId;
 
-/** One page, with a structure tree but not flagged as tagged, in English; `infoTitle` goes in an Info dictionary. */
-function unflaggedPdf(infoTitle?: string): Uint8Array {
+/**
+ * One page, with a structure tree but not flagged as tagged, in English;
+ * `infoTitle` goes in an Info dictionary and `xmpTitle` in an XMP packet.
+ */
+function unflaggedPdf(infoTitle?: string, xmpTitle?: string): Uint8Array {
   const info = infoTitle
     ? [{ num: 7, body: `<< /Title (${infoTitle}) >>` }]
+    : [];
+  const metadata = xmpTitle
+    ? [
+        {
+          num: 8,
+          body: streamBody(
+            "/Type /Metadata /Subtype /XML",
+            `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+              `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">` +
+              `<dc:title><rdf:Alt><rdf:li xml:lang="x-default">${xmpTitle}</rdf:li></rdf:Alt></dc:title>` +
+              `</rdf:Description></rdf:RDF></x:xmpmeta>`,
+          ),
+        },
+      ]
     : [];
   return buildClassicPdf(
     [
@@ -47,7 +64,7 @@ function unflaggedPdf(infoTitle?: string): Uint8Array {
         num: 1,
         body:
           "<< /Type /Catalog /Pages 2 0 R /Lang (en-US) /StructTreeRoot 6 0 R " +
-          "/MarkInfo << /Marked false >> >>",
+          `/MarkInfo << /Marked false >>${xmpTitle ? " /Metadata 8 0 R" : ""} >>`,
       },
       { num: 2, body: "<< /Type /Pages /Kids [4 0 R] /Count 1 >>" },
       {
@@ -63,6 +80,7 @@ function unflaggedPdf(infoTitle?: string): Uint8Array {
       { num: 5, body: streamBody("", "BT /F1 10 Tf 72 400 Td (Body) Tj ET") },
       { num: 6, body: "<< /Type /StructTreeRoot /K [] >>" },
       ...info,
+      ...metadata,
     ],
     1,
     infoTitle ? " /Info 7 0 R" : "",
@@ -178,6 +196,23 @@ describe("report settings applied in the review", () => {
     expect(store.document?.documentTitle()).toBeNull();
     expect(store.getState().dirty).toBe(false);
     clearEditorSession(session);
+    store.dispose();
+  });
+
+  it("writes the file's own title for a request that names none", async () => {
+    const store = await openStore(unflaggedPdf("Old", "Current"));
+    reviewDocumentTitle.set({ requested: { fileId: FILE_ID, title: null } });
+
+    renderHook(() =>
+      useReviewDocumentTitleBridge(store, useStoreState(store), FILE_ID, true),
+    );
+
+    expect(store.document?.documentTitle()).toBe("Current");
+    expect(store.getState().dirty).toBe(true);
+    expect(reviewDocumentTitle.get().open).toMatchObject({
+      title: "Current",
+      complete: true,
+    });
     store.dispose();
   });
 

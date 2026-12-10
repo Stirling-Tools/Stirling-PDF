@@ -108,6 +108,7 @@ export function appendRevision(
   const infoNum = info ?? pdf.infoNum;
   const infoPart =
     infoNum === null ? "" : ` /Info ${infoNum} ${pdf.generationOf(infoNum)} R`;
+  const rootRef = `${pdf.rootNum} ${pdf.generationOf(pdf.rootNum)} R`;
 
   if (xrefStreamNum < 0) {
     const xrefAt = at;
@@ -120,7 +121,7 @@ export function appendRevision(
       }
     }
     table +=
-      `trailer\n<< /Size ${size} /Root ${pdf.rootNum} 0 R ` +
+      `trailer\n<< /Size ${size} /Root ${rootRef} ` +
       `/Prev ${pdf.startXref}${idPart}${infoPart} >>\n` +
       `startxref\n${xrefAt}\n%%EOF\n`;
     parts.push(fromLatin1(table));
@@ -156,7 +157,7 @@ export function appendRevision(
   });
   const dict =
     `<< /Type /XRef /W [1 4 2] /Index [${index.join(" ")}] ` +
-    `/Size ${size} /Root ${pdf.rootNum} 0 R /Prev ${pdf.startXref}${idPart}${infoPart} >>`;
+    `/Size ${size} /Root ${rootRef} /Prev ${pdf.startXref}${idPart}${infoPart} >>`;
   const xrefBody = streamObject(dict, data);
   const header = fromLatin1(`${xrefStreamNum} 0 obj\n`);
   parts.push(header, xrefBody, fromLatin1("\nendobj\n"));

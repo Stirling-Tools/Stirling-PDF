@@ -7,8 +7,11 @@ export interface CheckedFileTitle {
   fileId: FileId;
   title: string | null;
   editable: boolean;
-  /** Opens the file in the review, which sets `title`, shown by viewers, as an unsaved edit. */
-  request: (title: string) => void;
+  /**
+   * Opens the file in the review, which sets `title`, shown by viewers, as an
+   * unsaved edit. Null sets the file's own title.
+   */
+  request: (title: string | null) => void;
 }
 
 /** The report's file's title; null where the report cannot change it. */
@@ -39,6 +42,6 @@ export function useDocumentTitleFix(): DocumentTitleFix | null {
   return {
     done: live?.complete ?? false,
     editable: live ? live.editable : file.editable,
-    apply: () => file.request(title),
+    apply: () => file.request(null),
   };
 }

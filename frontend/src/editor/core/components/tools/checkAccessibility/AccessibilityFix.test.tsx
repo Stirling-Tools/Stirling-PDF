@@ -155,10 +155,10 @@ describe("IssueFixButton for the title", () => {
   it("asks the review to write the title the file has", () => {
     const file = renderTitleFix("Quarterly report");
     fireEvent.click(screen.getByTestId("a11y-fix-issue"));
-    expect(file.request).toHaveBeenCalledWith("Quarterly report");
+    expect(file.request).toHaveBeenCalledWith(null);
   });
 
-  it("uses the review's title while the review has the file open", () => {
+  it("offers the fix while only the review has the file's title", () => {
     reviewDocumentTitle.set({
       open: {
         fileId: CHECKED,
@@ -169,7 +169,7 @@ describe("IssueFixButton for the title", () => {
     });
     const file = renderTitleFix(null);
     fireEvent.click(screen.getByTestId("a11y-fix-issue"));
-    expect(file.request).toHaveBeenCalledWith("From XMP");
+    expect(file.request).toHaveBeenCalledWith(null);
   });
 
   it("shows the review's unsaved title as done", () => {

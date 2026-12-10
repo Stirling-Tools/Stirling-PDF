@@ -96,6 +96,7 @@ describe("ReportTitleField", () => {
     fireEvent.blur(input());
     expect(reviewDocumentTitle.get().requested).toBeNull();
     expect(onOpenInReview).not.toHaveBeenCalled();
+    expect(input().value).toBe("Report");
   });
 
   it("shows the review's unsaved title while the review has the file open", () => {

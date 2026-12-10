@@ -46,7 +46,7 @@ function shownTitle(
   report: AccessibilityReport,
   { open, requested }: ReviewDocumentTitleState,
 ): ShownTitle {
-  if (requested?.fileId === fileId) {
+  if (requested?.fileId === fileId && requested.title !== null) {
     return { title: requested.title, editable: true };
   }
   if (open?.fileId === fileId) return open;
@@ -74,6 +74,7 @@ function TitleInput({
   const commitDraft = () => {
     const value = draft.trim();
     if (editable && value !== "" && value !== title) onSet(value);
+    else setDraft(title ?? "");
   };
   const label = t("checkAccessibility.title.label", "Title");
   return (

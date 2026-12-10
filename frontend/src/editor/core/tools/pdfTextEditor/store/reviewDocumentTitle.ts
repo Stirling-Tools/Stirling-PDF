@@ -15,8 +15,12 @@ export interface ReviewDocumentTitleState {
     complete: boolean;
     editable: boolean;
   } | null;
-  /** A title the report set, waiting for the review to open its file. */
-  requested: { fileId: FileId; title: string } | null;
+  /**
+   * A title the report set, waiting for the review to open its file. A null
+   * title writes the file's own title everywhere it belongs: the report reads
+   * only the Info /Title, which may not be the title the file carries in XMP.
+   */
+  requested: { fileId: FileId; title: string | null } | null;
 }
 
 let state: ReviewDocumentTitleState = { open: null, requested: null };

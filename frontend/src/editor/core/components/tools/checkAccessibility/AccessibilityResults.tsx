@@ -206,7 +206,7 @@ export function AccessibilityResults({
           request: () => openInReview("tabOrder"),
         }
       : null;
-  const requestTitle = (title: string) => {
+  const requestTitle = (title: string | null) => {
     reviewDocumentTitle.set({
       requested: { fileId: selected.fileId, title },
     });

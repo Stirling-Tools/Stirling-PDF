@@ -93,6 +93,18 @@ describe("the structure tab order", () => {
     expect(doc.tabOrderFollowsStructure()).toBe(false);
   });
 
+  test("is saved as it stood when the save began, though undone during it", async () => {
+    const doc = await open(untabbedPdf());
+    const history = new HistoryStack();
+    history.execute(new SetStructureTabOrderCommand(), doc);
+
+    const exporting = exportToBlob(doc);
+    history.undo(doc);
+    const blob = await exporting;
+    const reopened = await open(new Uint8Array(await blob.arrayBuffer()));
+    expect(reopened.tabOrderFollowsStructure()).toBe(true);
+  });
+
   test("is no edit when every page already tabs in structure order", async () => {
     const tabbed = await open(untabbedPdf());
     new HistoryStack().execute(new SetStructureTabOrderCommand(), tabbed);

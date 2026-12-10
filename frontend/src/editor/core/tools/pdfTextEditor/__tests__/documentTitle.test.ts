@@ -161,6 +161,13 @@ describe("applyDocumentTitle", () => {
     expect((await readTitleSettings(out.raw)).displayed).toBe(true);
   });
 
+  test("turns on DisplayDocTitle when the viewer preferences are null", async () => {
+    const out = await written(
+      await applyDocumentTitle(pdf("/ViewerPreferences null "), "New"),
+    );
+    expect((await readTitleSettings(out.raw)).displayed).toBe(true);
+  });
+
   test("keeps the title through a later revision", async () => {
     const titled = await applyDocumentTitle(pdf(), "Kept");
     const num = (await RawPdf.parse(titled))!.infoNum;
