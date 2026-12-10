@@ -63,3 +63,48 @@ export const Default: Story = {
 
 /** Beside an open content panel, which keeps the edge. */
 export const BesidePanel: Story = { args: { rightOffsetRem: 15 } };
+
+/** A page whose thumbnail cannot be drawn shows a Failed tile; the rest still draw. */
+export const RenderFails: Story = {
+  decorators: [
+    (Story) => (
+      <ViewerStoryProviders
+        doc={{
+          totalPages: 3,
+          api: {
+            thumbnail: {
+              renderThumb: (pageIndex: number) => ({
+                toPromise: () =>
+                  pageIndex === 1
+                    ? Promise.reject(new Error("Page could not be drawn"))
+                    : Promise.resolve(
+                        new Blob(
+                          ["<svg xmlns='http://www.w3.org/2000/svg'/>"],
+                          { type: "image/svg+xml" },
+                        ),
+                      ),
+              }),
+            },
+          },
+        }}
+      >
+        <div style={{ height: "40rem" }}>
+          <Story />
+        </div>
+      </ViewerStoryProviders>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("Failed")).toBeVisible();
+    await expect(
+      canvas.getByRole("img", { name: "Page 1 thumbnail" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("img", { name: "Page 3 thumbnail" }),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("img", { name: "Page 2 thumbnail" }),
+    ).toBeNull();
+  },
+};

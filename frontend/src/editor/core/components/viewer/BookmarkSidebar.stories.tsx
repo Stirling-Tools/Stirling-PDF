@@ -116,3 +116,42 @@ export const Empty: Story = {
     ).toBeVisible();
   },
 };
+
+/** The engine's "not open yet" error is retried quietly; any other is shown with Retry. */
+export const LoadFails: Story = {
+  args: { documentCacheKey: "story-doc-failing" },
+  decorators: [
+    (Story) => {
+      let calls = 0;
+      const failingFetch = async () => {
+        calls += 1;
+        if (calls === 1) throw new Error("Document is not open");
+        if (calls === 2) throw new Error("Bookmarks could not be read");
+        return bookmarks;
+      };
+      return (
+        <ViewerStoryProviders
+          doc={{
+            bookmarks,
+            api: { bookmark: { fetchBookmarks: failingFetch } },
+          }}
+        >
+          <div style={{ height: "40rem" }}>
+            <Story />
+          </div>
+        </ViewerStoryProviders>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText("Bookmarks could not be read"),
+    ).toBeVisible();
+    await expect(canvas.queryByText("Document is not open")).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Retry" }));
+    await expect(
+      await canvas.findByRole("button", { name: /Site plan/ }),
+    ).toBeVisible();
+  },
+};

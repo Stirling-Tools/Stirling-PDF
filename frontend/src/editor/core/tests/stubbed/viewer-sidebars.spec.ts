@@ -17,12 +17,14 @@ import {
 import { fileRows } from "@editor/tests/helpers/pdf-text-editor";
 import {
   LAYERS_PDF,
+  LINK_TARGETS_PDF,
   LOCKED_LAYERS_PASSWORD,
   LOCKED_LAYERS_PDF,
   NAVIGATION_PDF,
   NESTED_LAYERS_PDF,
   OUTLINE_PDF,
   PAGE_COLOURS,
+  PAGE_SHAPES_PDF,
   PORTFOLIO_PDF,
   expectColour,
   expectCurrentPage,
@@ -47,6 +49,10 @@ const BLUE_BOX = { x: 0.2, y: 0.65, width: 0.6, height: 0.2 };
 const NESTED_RED_BOX = { x: 0.2, y: 0.1, width: 0.6, height: 0.15 };
 const NESTED_GREEN_BOX = { x: 0.2, y: 0.43, width: 0.6, height: 0.14 };
 const NESTED_BLUE_BOX = { x: 0.2, y: 0.75, width: 0.6, height: 0.14 };
+const TOP = { x: 0.1, y: 0.1, width: 0.8, height: 0.3 };
+const RIGHT = { x: 0.6, y: 0.1, width: 0.3, height: 0.8 };
+const NOTES_TXT = "Attached notes for the viewer spec.\n";
+const DATA_CSV = "name,value\nalpha,1\nbeta,2\n";
 
 /** Names of the layers a saved PDF hides by default. */
 function hiddenLayerNames(doc: PDFDocument): string[] {
@@ -85,6 +91,8 @@ const thumbnailButton = (page: Page, pageNumber: number) =>
   page.getByRole("button", {
     name: new RegExp(`^Page ${pageNumber} thumbnail`),
   });
+const thumbnailImage = (page: Page, pageNumber: number) =>
+  page.getByRole("img", { name: `Page ${pageNumber} thumbnail` });
 
 /** Shows a document from the file list in the viewer. */
 async function viewDocument(page: Page, name: string): Promise<void> {
@@ -218,6 +226,56 @@ test.describe("Viewer side panels", () => {
     });
   });
 
+  test.describe("Pages panel thumbnails", () => {
+    test("draws landscape, rotated and form-filled pages as they are", async ({
+      page,
+    }) => {
+      await openInViewer(page, PAGE_SHAPES_PDF);
+      await toggleViewerPanel(page, "Pages");
+      // The quarter turn is clockwise, so the page's top lands on the right.
+      const shapes = [
+        { wide: false, part: TOP },
+        { wide: true, part: TOP },
+        { wide: true, part: RIGHT },
+        { wide: false, part: TOP },
+      ];
+      for (const [index, { wide, part }] of shapes.entries()) {
+        const thumb = thumbnailImage(page, index + 1);
+        await thumb.scrollIntoViewIfNeeded();
+        await expectColour(page, thumb, PAGE_COLOURS[index], part);
+        const box = await thumb.boundingBox();
+        expect(box!.width > box!.height, `page ${index + 1} is wide`).toBe(
+          wide,
+        );
+      }
+    });
+
+    test("redraws for another open document", async ({ page }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Pages");
+      const first = thumbnailImage(page, 1);
+      await expectColour(page, first, WHITE, BLUE_BOX);
+
+      await viewAnotherDocument(page, LAYERS_PDF);
+      await showViewerPanel(page, "Pages");
+      await expectColour(page, first, BLUE, BLUE_BOX);
+
+      await viewDocument(page, "viewer-navigation-sample.pdf");
+      await showViewerPanel(page, "Pages");
+      await expectColour(page, first, WHITE, BLUE_BOX);
+    });
+
+    test("can be closed from its header", async ({ page }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Pages");
+      await expect(thumbnailImage(page, 1)).toBeVisible();
+      await page
+        .getByRole("button", { name: "Close thumbnails sidebar" })
+        .click();
+      await expect(thumbnailImage(page, 1)).toBeHidden();
+    });
+  });
+
   test.describe("Bookmarks panel", () => {
     test("lists the outline and jumps to its pages", async ({ page }) => {
       await openInViewer(page, NAVIGATION_PDF);
@@ -316,6 +374,126 @@ test.describe("Viewer side panels", () => {
       await expectNavigationPageDrawn(page, 5);
     });
 
+    test("adds a bookmark at the current page and keeps the others", async ({
+      page,
+    }) => {
+      let sent: unknown;
+      await page.route(
+        "**/api/v1/general/edit-table-of-contents",
+        async (route) => {
+          const body = route.request().postDataBuffer()!.toString("latin1");
+          sent = JSON.parse(
+            /name="bookmarkData"\r\n\r\n([^\r]*)/.exec(body)![1],
+          );
+          // Stands in for the server's output: any PDF with an outline of its own.
+          await route.fulfill({
+            contentType: "application/pdf",
+            body: fs.readFileSync(OUTLINE_PDF),
+          });
+        },
+      );
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Bookmarks");
+      await page.getByRole("button", { name: /Section 1\.2/ }).click();
+      await expectCurrentPage(page, 3);
+
+      await page.getByRole("button", { name: "Add bookmark" }).click();
+      const form = page.getByTestId("bookmark-add-form");
+      await expect(form.getByLabel("Page")).toHaveValue("3");
+      const save = form.getByRole("button", { name: "Save" });
+      await expect(save).toBeDisabled();
+      await form.getByLabel("Bookmark title").fill("Summary");
+      await save.click();
+      await expect(form).toBeHidden({ timeout: 15_000 });
+
+      const leaf = (title: string, pageNumber: number) => ({
+        title,
+        pageNumber,
+        children: [],
+      });
+      expect(sent).toEqual([
+        {
+          title: "Chapter 1",
+          pageNumber: 1,
+          children: [leaf("Section 1.1", 2), leaf("Section 1.2", 3)],
+        },
+        {
+          title: "Chapter 2",
+          pageNumber: 4,
+          children: [leaf("Section 2.1", 6)],
+        },
+        leaf("Summary", 3),
+      ]);
+    });
+
+    test("lists the saved document's bookmarks after adding one", async ({
+      page,
+    }) => {
+      test.fail(
+        true,
+        "After the save swaps in the new file, the panel keeps listing the old file's bookmarks.",
+      );
+      await page.route(
+        "**/api/v1/general/edit-table-of-contents",
+        async (route) => {
+          await route.fulfill({
+            contentType: "application/pdf",
+            body: fs.readFileSync(OUTLINE_PDF),
+          });
+        },
+      );
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Bookmarks");
+      await page.getByRole("button", { name: "Add bookmark" }).click();
+      await page.getByLabel("Bookmark title").fill("Summary");
+      await page.getByRole("button", { name: "Save" }).click();
+
+      await expect(page.locator("[data-page-index]")).toHaveCount(4, {
+        timeout: 15_000,
+      });
+      await expect(bookmarkTitles(page)).toHaveText(
+        ["Action bookmark", "Untitled", "Named bookmark", "Website"],
+        { timeout: 15_000 },
+      );
+    });
+
+    test("can be closed from its header", async ({ page }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Bookmarks");
+      await expect(bookmarkTitles(page)).toHaveCount(5);
+      await page
+        .getByRole("button", { name: "Close bookmarks sidebar" })
+        .click();
+      await expect(bookmarkTitles(page)).toHaveCount(0);
+    });
+
+    test("refuses a script link and does not follow a link into another file", async ({
+      page,
+      context,
+    }) => {
+      await openInViewer(page, LINK_TARGETS_PDF);
+      await toggleViewerPanel(page, "Bookmarks");
+      await expect(bookmarkTitles(page)).toHaveText([
+        "Other file",
+        "Script link",
+      ]);
+
+      const blocked = page.waitForEvent("console", (message) =>
+        message.text().includes("Blocked unsafe URL"),
+      );
+      await page.getByText("Script link", { exact: true }).click();
+      await blocked;
+      expect(context.pages()).toHaveLength(1);
+      await expectCurrentPage(page, 1);
+
+      await expect(
+        page.getByRole("button", { name: /Other file/ }),
+      ).toHaveCount(0);
+      await page.getByText("Other file", { exact: true }).click();
+      await expectCurrentPage(page, 1);
+      expect(context.pages()).toHaveLength(1);
+    });
+
     test("follows actions, named destinations and links", async ({
       page,
       context,
@@ -410,15 +588,17 @@ test.describe("Viewer side panels", () => {
         ["data.csv", "notes.txt"],
         { timeout: 15_000 },
       );
+      await expect(page.locator(".attachment-item__meta")).toHaveText([
+        `${DATA_CSV.length} B • A small table`,
+        `${NOTES_TXT.length} B • Plain text notes`,
+      ]);
 
       const row = page.locator(".attachment-item", { hasText: "notes.txt" });
       const downloading = page.waitForEvent("download");
       await row.getByRole("button", { name: "Download attachment" }).click();
       const download = await downloading;
       expect(download.suggestedFilename()).toBe("notes.txt");
-      expect(await downloadedText(download, testInfo)).toBe(
-        "Attached notes for the viewer spec.\n",
-      );
+      expect(await downloadedText(download, testInfo)).toBe(NOTES_TXT);
     });
 
     test("downloads a file from its row, by mouse or keyboard", async ({
@@ -432,15 +612,35 @@ test.describe("Viewer side panels", () => {
       await attachmentNames(page).filter({ hasText: "data.csv" }).click();
       let download = await downloading;
       expect(download.suggestedFilename()).toBe("data.csv");
-      expect(await downloadedText(download, testInfo)).toBe(
-        "name,value\nalpha,1\nbeta,2\n",
-      );
+      expect(await downloadedText(download, testInfo)).toBe(DATA_CSV);
 
       downloading = page.waitForEvent("download");
       await page.getByRole("button", { name: /^notes\.txt/ }).focus();
       await page.keyboard.press("Enter");
       download = await downloading;
       expect(download.suggestedFilename()).toBe("notes.txt");
+    });
+
+    test("can be closed from its header", async ({ page }) => {
+      await openInViewer(page, NAVIGATION_PDF);
+      await toggleViewerPanel(page, "Attachments");
+      await expect(attachmentNames(page)).toHaveCount(2, { timeout: 15_000 });
+      await page
+        .getByRole("button", { name: "Close attachments sidebar" })
+        .click();
+      await expect(attachmentNames(page)).toHaveCount(0);
+    });
+
+    test("without attachments, offers the Add Attachments tool", async ({
+      page,
+    }) => {
+      await openInViewer(page, OUTLINE_PDF);
+      await toggleViewerPanel(page, "Attachments");
+      await page.getByRole("button", { name: "Add attachment" }).click();
+      await expect(page).toHaveURL(/\/add-attachments$/);
+      await expect(
+        page.getByRole("button", { name: "Close attachments sidebar" }),
+      ).toBeHidden();
     });
 
     test("search narrows the list and says when nothing matches", async ({
@@ -658,6 +858,18 @@ test.describe("Viewer side panels", () => {
         await expectColour(page, viewerPage(page, 0), WHITE, box);
       }
       await expect(hideAll).toBeDisabled();
+    });
+
+    test("hiding a layer redraws its thumbnail", async ({ page }) => {
+      await openInViewer(page, LAYERS_PDF);
+      await toggleViewerPanel(page, "Pages");
+      await expectColour(page, thumbnailImage(page, 1), BLUE, BLUE_BOX);
+
+      await toggleViewerPanel(page, "Layers");
+      await layerCheckbox(page, "Blue box").click();
+      await expectColour(page, viewerPage(page, 0), WHITE, BLUE_BOX);
+      await showViewerPanel(page, "Pages");
+      await expectColour(page, thumbnailImage(page, 1), WHITE, BLUE_BOX);
     });
 
     test("can be closed from its header", async ({ page }) => {

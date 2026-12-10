@@ -36,6 +36,18 @@ export const NESTED_LAYERS_PDF = path.join(
 export const LOCKED_LAYERS_PDF = path.join(FIXTURES, "encrypted-layers.pdf");
 export const LOCKED_LAYERS_PASSWORD = "layers-test";
 
+/** Portrait, landscape, rotated a quarter turn, and a form field over the top half. */
+export const PAGE_SHAPES_PDF = path.join(
+  FIXTURES,
+  "viewer-page-shapes-sample.pdf",
+);
+
+/** Bookmarks into another file and to a script URL. */
+export const LINK_TARGETS_PDF = path.join(
+  FIXTURES,
+  "viewer-link-targets-sample.pdf",
+);
+
 /** A portfolio of a one-page PDF and a zip. */
 export const PORTFOLIO_PDF = path.join(FIXTURES, "viewer-portfolio-sample.pdf");
 
