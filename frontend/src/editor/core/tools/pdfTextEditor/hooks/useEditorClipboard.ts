@@ -3,6 +3,7 @@ import {
   isFocusInContentEditable,
   isModalOpen,
 } from "@editor/tools/pdfTextEditor/util/dom";
+import { pastedImageFile } from "@editor/utils/clipboardImage";
 
 export interface EditorClipboardCallbacks {
   /** False while the editor is not on screen, so a paste or cut can't reach the hidden document. */
@@ -114,9 +115,7 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
       }
       // Text wins over an image: Office copies a picture of the selected text
       // alongside it.
-      const image = Array.from(e.clipboardData?.files ?? []).find((f) =>
-        f.type.startsWith("image/"),
-      );
+      const image = pastedImageFile(e.clipboardData);
       if (!image) return;
       e.preventDefault();
       ref.current.insertPastedImage(image);

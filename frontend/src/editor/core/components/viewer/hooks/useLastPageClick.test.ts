@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { unturnPagePoint } from "@editor/components/viewer/SignatureAPIBridge";
+import { unturnPagePoint } from "@editor/components/viewer/hooks/useLastPageClick";
 
 describe("unturnPagePoint", () => {
   // The unrotated page's top-left corner, wherever each turn shows it.

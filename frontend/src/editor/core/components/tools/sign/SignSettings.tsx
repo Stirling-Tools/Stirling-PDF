@@ -558,13 +558,9 @@ const SignSettings = ({
     }
   }, [signaturesApplied]);
 
-  // Arms click-to-place for a newly loaded image.
   const armPlacement = () => {
     setPlacementManuallyPaused(false);
     lastAppliedPlacementKey.current = null;
-    // Image data will be set by onProcessedImageData callback in ImageUploader
-    // This avoids the race condition where both handleImageChange and onProcessedImageData
-    // try to set the image data, potentially with the wrong version
     if (typeof window !== "undefined") {
       window.setTimeout(
         () => onActivateSignaturePlacement?.(),
@@ -582,7 +578,8 @@ const SignSettings = ({
     if (!placed) armPlacement();
   };
 
-  // Handle image upload
+  // The image data itself arrives through onProcessedImageData, so only one
+  // path ever sets it.
   const handleImageChange = async (file: File | null) => {
     if (file && !disabled) {
       // A paste after a press on the document goes where it was pressed;

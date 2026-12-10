@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { removeWhiteBackground } from "@editor/utils/imageTransparency";
 import { alert } from "@editor/components/toast";
+import { pastedImageFile } from "@editor/utils/clipboardImage";
 
 interface ImageUploaderProps {
   onImageChange: (file: File | null) => void;
@@ -162,9 +163,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     if (!acceptPaste || pasteBlocked) return;
     const onPaste = (e: ClipboardEvent) => {
       if (isTextField(e.target)) return;
-      const image = Array.from(e.clipboardData?.files ?? []).find((f) =>
-        f.type.startsWith("image/"),
-      );
+      const image = pastedImageFile(e.clipboardData);
       if (!image) return;
       e.preventDefault();
       onImagePastedRef.current?.();

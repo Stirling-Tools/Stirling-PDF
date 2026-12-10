@@ -16,7 +16,13 @@ import {
   type PdfStampAnnoObject,
 } from "@embedpdf/models";
 import { useSignature } from "@editor/contexts/SignatureContext";
-import { turnImage } from "@editor/components/viewer/uprightImageStampHandler";
+import {
+  rectCentredOnPage,
+  turnImage,
+  uprightTurns,
+} from "@editor/components/viewer/uprightImageStampHandler";
+import { useLastPageClick } from "@editor/components/viewer/hooks/useLastPageClick";
+import { SIGNATURE_IMAGE_SUBJECT } from "@editor/components/viewer/hooks/usePlacedSignatureTracking";
 import type {
   SignatureAPI,
   AnnotationRect,
@@ -192,36 +198,6 @@ const createTextStampImage = (
 /** Largest share of the page's width and height a directly placed image takes. */
 const PLACED_IMAGE_PAGE_FRACTION = 0.5;
 
-/** Where on a page a click landed, as fractions of the unrotated page (y down). */
-const clampToPage = (v: number, max: number) => Math.max(0, Math.min(v, max));
-
-interface PageClick {
-  pageIndex: number;
-  x: number;
-  y: number;
-}
-
-/**
- * Maps a point on a page as shown, as fractions of its box, back to the
- * unrotated page. `turns` is the clockwise quarter turns it is shown at.
- */
-export function unturnPagePoint(
-  u: number,
-  v: number,
-  turns: number,
-): { x: number; y: number } {
-  switch (((turns % 4) + 4) % 4) {
-    case 1:
-      return { x: v, y: 1 - u };
-    case 2:
-      return { x: 1 - u, y: 1 - v };
-    case 3:
-      return { x: 1 - v, y: u };
-    default:
-      return { x: u, y: v };
-  }
-}
-
 interface SignatureAPIBridgeProps {
   /** When true (sign tool context), the general ink/pen annotation tool is blocked. */
   isSignMode?: boolean;
@@ -245,41 +221,8 @@ export const SignatureAPIBridge = forwardRef<
   } = useSignature();
   const documentReady = useDocumentReady();
   const lastStampImageRef = useRef<string | null>(null);
-  // The last press, if it was on a page: a pasted image goes there.
-  const lastPageClickRef = useRef<PageClick | null>(null);
-
-  useEffect(() => {
-    const onPointerDown = (e: PointerEvent) => {
-      const pageEl =
-        e.target instanceof Element
-          ? e.target.closest<HTMLElement>("[data-page-index]")
-          : null;
-      const box = pageEl?.getBoundingClientRect();
-      if (!pageEl || !box || box.width === 0 || box.height === 0) {
-        lastPageClickRef.current = null;
-        return;
-      }
-      const viewTurns =
-        (
-          registry?.getPlugin("rotate")?.provides?.() as
-            | { getRotation(): number }
-            | undefined
-        )?.getRotation() ?? 0;
-      const pageTurns = Number(pageEl.dataset.pageRotation ?? 0);
-      lastPageClickRef.current = {
-        pageIndex: Number(pageEl.dataset.pageIndex),
-        ...unturnPagePoint(
-          (e.clientX - box.left) / box.width,
-          (e.clientY - box.top) / box.height,
-          viewTurns + pageTurns,
-        ),
-      };
-    };
-    // Capture, so a handler that stops the event can't hide the press.
-    document.addEventListener("pointerdown", onPointerDown, true);
-    return () =>
-      document.removeEventListener("pointerdown", onPointerDown, true);
-  }, [registry]);
+  // A pasted image goes where the document was last pressed.
+  const lastPageClickRef = useLastPageClick();
   const placedSignatureIdsRef = useRef(new Set<string>());
 
   useEffect(() => {
@@ -494,7 +437,7 @@ export const SignatureAPIBridge = forwardRef<
         let buffer = await (await fetch(dataUrl)).arrayBuffer();
         // On a page with its own rotation the image itself is turned, as the
         // stamp tool's click does, so it shows upright.
-        const turns = (4 - (page.rotation % 4)) % 4;
+        const turns = uprightTurns(page.rotation);
         if (turns !== 0) {
           const turned = await turnImage(buffer, turns);
           if (!turned) return false;
@@ -514,26 +457,17 @@ export const SignatureAPIBridge = forwardRef<
         const annotation: PdfStampAnnoObject & { imageSrc: string } = {
           type: PdfAnnotationSubtype.STAMP,
           name: PdfAnnotationName.Image,
-          subject: "Digital Signature",
+          subject: SIGNATURE_IMAGE_SUBJECT,
           flags: ["print"],
           imageSrc: dataUrl,
           pageIndex,
           id: uuidV4(),
           created: new Date(),
-          rect: {
-            // Centred on the click, kept on the page.
-            origin: {
-              x: clampToPage(
-                click.x * page.size.width - width / 2,
-                page.size.width - width,
-              ),
-              y: clampToPage(
-                click.y * page.size.height - height / 2,
-                page.size.height - height,
-              ),
-            },
-            size: { width, height },
-          },
+          rect: rectCentredOnPage(
+            { x: click.x * page.size.width, y: click.y * page.size.height },
+            { width, height },
+            page.size,
+          ),
         };
         // Before the create, whose listener would otherwise fall back to the
         // last stamp the tool was armed with.
