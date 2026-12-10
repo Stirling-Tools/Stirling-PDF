@@ -70,6 +70,33 @@ async function stillRemovable(
   return candidates.filter((_, i) => checks[i]).map(({ stub }) => stub.id);
 }
 
+/** The checks before deleting take time, and a file opened meanwhile must keep
+ *  its record and the history under it. The open set is read again after the
+ *  ancestor scan, with nothing awaited between that read and the caller's
+ *  delete; null when files kept opening and nothing is safe to delete yet. */
+async function settleDeletion(
+  toDelete: FileId[],
+  options: PruneOptions,
+  openIds: ReadonlySet<FileId> | undefined,
+): Promise<{ deleting: FileId[]; ancestors: FileId[] } | null> {
+  const currentOpen = () =>
+    options.currentOpenFileIds?.() ?? openIds ?? new Set<FileId>();
+  let open = currentOpen();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const deleting = toDelete.filter((id) => !open.has(id));
+    if (deleting.length === 0) return null;
+    // Superseded versions would otherwise linger in storage with no leaf
+    // left to reach them.
+    const ancestors = await fileStorage.orphanedAncestorIds(deleting, open);
+    const after = currentOpen();
+    if (![...deleting, ...ancestors].some((id) => after.has(id))) {
+      return { deleting, ancestors };
+    }
+    open = after;
+  }
+  return null;
+}
+
 /** Local-only stubs with a dead `localFilePath`: pristine passthroughs are deleted, the rest are
  *  detached (old path kept for the UI). Server-backed skipped - the server may hold the only copy.
  *  With the remove-missing setting on, every closed record known to be saved is deleted
@@ -161,24 +188,17 @@ export async function pruneMissingRecentFiles(
   );
   if (toDelete.length === 0 && toDetach.length === 0 && !remarked) return stubs;
 
-  // The checks above took time; a file opened meanwhile must not lose its
-  // record or the history under it.
-  const openNow = options.currentOpenFileIds?.() ?? openIds ?? new Set();
   let deleted: FileId[] = [];
-  const deleting = toDelete.filter((id) => !openNow.has(id));
-  if (deleting.length > 0) {
+  if (toDelete.length > 0) {
     try {
-      // Superseded versions would otherwise linger in storage with no leaf
-      // left to reach them.
-      const ancestors = await fileStorage.orphanedAncestorIds(
-        deleting,
-        openNow,
-      );
-      await fileStorage.deleteMultipleStirlingFiles([
-        ...deleting,
-        ...ancestors,
-      ]);
-      deleted = deleting;
+      const doomed = await settleDeletion(toDelete, options, openIds);
+      if (doomed) {
+        await fileStorage.deleteMultipleStirlingFiles([
+          ...doomed.deleting,
+          ...doomed.ancestors,
+        ]);
+        deleted = doomed.deleting;
+      }
     } catch (error) {
       console.error("[pruneMissingRecentFiles] delete failed:", error);
     }

@@ -432,6 +432,35 @@ describe("pruneMissingRecentFiles", () => {
       );
     });
 
+    it("keeps a file opened while its history was being collected", async () => {
+      const open = new Set<FileId>();
+      orphanedAncestorIds.mockImplementationOnce(async () => {
+        open.add("edited" as FileId);
+        return ["v2" as FileId];
+      });
+      const result = await prune([edited()], {
+        currentOpenFileIds: () => open,
+      });
+      expect(result).toHaveLength(1);
+      expect(deleteMultipleStirlingFiles).not.toHaveBeenCalled();
+    });
+
+    it("keeps the history of an older version opened during the collection", async () => {
+      const open = new Set<FileId>();
+      orphanedAncestorIds
+        .mockImplementationOnce(async () => {
+          open.add("v2" as FileId);
+          return ["v2" as FileId, "v1" as FileId];
+        })
+        .mockImplementationOnce(async () => []);
+      await prune([edited()], { currentOpenFileIds: () => open });
+      expect(orphanedAncestorIds).toHaveBeenLastCalledWith(
+        ["edited"],
+        new Set(["v2"]),
+      );
+      expect(deleteMultipleStirlingFiles).toHaveBeenCalledWith(["edited"]);
+    });
+
     it("keeps a record in the list when deleting it fails", async () => {
       expectConsole.error(/delete failed/);
       deleteMultipleStirlingFiles.mockRejectedValueOnce(new Error("disk full"));
