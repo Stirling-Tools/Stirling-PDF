@@ -93,3 +93,42 @@ export const Empty: Story = {
     ).toBeVisible();
   },
 };
+
+/** The engine's "not open yet" error is retried quietly; any other is shown with Retry. */
+export const LoadFails: Story = {
+  args: { documentCacheKey: "story-doc-failing" },
+  decorators: [
+    (Story) => {
+      let calls = 0;
+      const failingGet = async () => {
+        calls += 1;
+        if (calls === 1) throw new Error("Document is not open");
+        if (calls === 2) throw new Error("Attachments could not be read");
+        return attachments;
+      };
+      return (
+        <ViewerStoryProviders
+          doc={{
+            attachments,
+            api: { attachment: { getAttachments: failingGet } },
+          }}
+        >
+          <div style={{ height: "40rem" }}>
+            <Story />
+          </div>
+        </ViewerStoryProviders>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText("Attachments could not be read"),
+    ).toBeVisible();
+    await expect(canvas.queryByText("Document is not open")).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Retry" }));
+    await expect(
+      await canvas.findByText("survey-data.csv"),
+    ).toBeInTheDocument();
+  },
+};

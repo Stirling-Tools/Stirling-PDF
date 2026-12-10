@@ -1,25 +1,6 @@
-// One-off script: generate the viewer's navigation fixtures.
-//
-// `viewer-navigation-sample.pdf`: six pages, each filled across its top half
-// with its own colour so a spec can tell from screen pixels alone which page
-// (or thumbnail) is showing, whatever engine drew it. It carries a nested
-// outline and two embedded files.
-//
-// `layers-sample.pdf`: one page with a red box and a blue box, each drawn in
-// its own optional content group, both visible by default.
-//
-// `viewer-outline-sample.pdf`: four coloured pages whose bookmarks reach their
-// pages the other ways a PDF allows: a GoTo action, a named destination, and a
-// bookmark with no title. One more opens a web address.
-//
-// `layers-nested-sample.pdf`: a red, a green and a blue box. Red and blue sit
-// in a "Shapes" group; green is a layer of its own, hidden by default.
-//
-// `encrypted-layers.pdf`: `layers-sample.pdf` behind the password
-// `layers-test`, which the viewer opens read-only.
-//
-// `viewer-portfolio-sample.pdf`: a portfolio (a /Collection) holding a
-// one-page PDF and a zip archive.
+// Generates the viewer fixtures described in helpers/viewer.ts.
+// Each page is filled across its top half with its own colour, so a spec can
+// tell from screen pixels which page is showing, whatever engine drew it.
 //
 // Run with: node generate-viewer-navigation-sample.mjs
 import {
@@ -27,6 +8,7 @@ import {
   PDFName,
   PDFString,
   StandardFonts,
+  degrees,
   rgb,
 } from "@cantoo/pdf-lib";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -346,9 +328,93 @@ async function layersSample() {
   console.log(`wrote layers-sample.pdf (${bytes.length} B)`);
 }
 
+/** Pages a thumbnail must not draw as plain portrait: landscape, rotated, a form field. */
+async function pageShapesSample() {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.HelveticaBold);
+  const [portrait, landscape, rotated, form] = PAGE_COLOURS;
+  addColouredPages(doc, font, [portrait]);
+
+  const wide = doc.addPage([842, 595]);
+  wide.drawRectangle({
+    x: 0,
+    y: 297,
+    width: 842,
+    height: 298,
+    color: rgb(...landscape.map((c) => c / 255)),
+  });
+
+  const [turned] = addColouredPages(doc, font, [rotated]);
+  turned.setRotation(degrees(90));
+
+  const formPage = doc.addPage([595, 842]);
+  const field = doc.getForm().createTextField("filled");
+  field.setText("Filled in");
+  field.addToPage(formPage, {
+    x: 0,
+    y: 421,
+    width: 595,
+    height: 421,
+    borderWidth: 0,
+    backgroundColor: rgb(...form.map((c) => c / 255)),
+    font,
+  });
+  field.setFontSize(12);
+
+  const bytes = await doc.save();
+  writeFileSync(join(__dirname, "viewer-page-shapes-sample.pdf"), bytes);
+  console.log(`wrote viewer-page-shapes-sample.pdf (${bytes.length} B)`);
+}
+
+/** Bookmarks into another file and to a script URL. */
+async function linkTargetsSample() {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.HelveticaBold);
+  addColouredPages(doc, font, PAGE_COLOURS.slice(0, 2));
+
+  const outlinesRef = doc.context.nextRef();
+  const items = [
+    {
+      Title: PDFString.of("Other file"),
+      A: {
+        S: "GoToR",
+        F: PDFString.of("other.pdf"),
+        D: [1, PDFName.of("Fit")],
+      },
+    },
+    {
+      Title: PDFString.of("Script link"),
+      A: { S: "URI", URI: PDFString.of("javascript:alert(1)") },
+    },
+  ];
+  const refs = items.map(() => doc.context.nextRef());
+  items.forEach((item, index) => {
+    const dict = { ...item, Parent: outlinesRef };
+    if (index > 0) dict.Prev = refs[index - 1];
+    if (index < items.length - 1) dict.Next = refs[index + 1];
+    doc.context.assign(refs[index], doc.context.obj(dict));
+  });
+  doc.context.assign(
+    outlinesRef,
+    doc.context.obj({
+      Type: "Outlines",
+      First: refs[0],
+      Last: refs[refs.length - 1],
+      Count: refs.length,
+    }),
+  );
+  doc.catalog.set(PDFName.of("Outlines"), outlinesRef);
+
+  const bytes = await doc.save();
+  writeFileSync(join(__dirname, "viewer-link-targets-sample.pdf"), bytes);
+  console.log(`wrote viewer-link-targets-sample.pdf (${bytes.length} B)`);
+}
+
 await navigationSample();
 await layersSample();
 await outlineSample();
 await nestedLayersSample();
 await lockedLayersSample();
 await portfolioSample();
+await pageShapesSample();
+await linkTargetsSample();
