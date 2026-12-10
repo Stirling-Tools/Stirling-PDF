@@ -31,7 +31,7 @@ import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString"
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
-import { formFieldAccessibility } from "@editor/tools/pdfTextEditor/util/formFieldAccessibility";
+import { annotationAccessibility } from "@editor/tools/pdfTextEditor/util/annotationAccessibility";
 import { fieldLabel } from "@editor/tools/pdfTextEditor/util/formLabel";
 import {
   buildClassicPdf,
@@ -149,6 +149,18 @@ function taggedPdf({ held = false } = {}): Uint8Array {
 }
 
 const opened: EditorDocument[] = [];
+
+/** The accessibility of the widget at `position` in the page's /Annots. */
+function widgetAccessibility(
+  doc: EditorDocument,
+  pageIndex: number,
+  position: number,
+) {
+  return annotationAccessibility(doc, pageIndex, {
+    kind: "widget",
+    index: position,
+  });
+}
 
 async function open(bytes: Uint8Array): Promise<EditorDocument> {
   const doc = await EditorDocument.open(bytes);
@@ -353,7 +365,7 @@ describe("tagging form fields", () => {
     expect(doc.annotationEdits()).toEqual([
       expect.objectContaining({
         annotation: NAME_FIELD,
-        newForm: { after: expect.any(Number) },
+        newElement: { type: "Form", after: expect.any(Number) },
         tooltip: "Name",
       }),
     ]);
@@ -381,13 +393,14 @@ describe("tagging form fields", () => {
 describe("describing form fields", () => {
   test("finds a widget by its place in the page's /Annots", async () => {
     const doc = await open(taggedPdf());
-    expect(formFieldAccessibility(doc, 0, 0)).toEqual({
+    expect(widgetAccessibility(doc, 0, 0)).toEqual({
       kind: "editable",
-      widget: expect.objectContaining({ annotation: NAME_FIELD }),
+      holder: "Form",
+      annotation: NAME_FIELD,
       tagged: false,
       description: null,
     });
-    expect(formFieldAccessibility(doc, 0, 1)).toEqual({
+    expect(widgetAccessibility(doc, 0, 1)).toEqual({
       kind: "blocked",
       blocker: "unknown",
     });
@@ -399,7 +412,7 @@ describe("describing form fields", () => {
       new TagFormFieldCommand({ pageIndex: 0, annotation: NAME_FIELD }),
       doc,
     );
-    expect(formFieldAccessibility(doc, 0, 0)).toMatchObject({
+    expect(widgetAccessibility(doc, 0, 0)).toMatchObject({
       tagged: true,
       description: "Name",
     });
@@ -407,7 +420,7 @@ describe("describing form fields", () => {
 
   test("shows a field the file gives an element as tagged", async () => {
     const doc = await open(taggedPdf({ held: true }));
-    expect(formFieldAccessibility(doc, 0, 0)).toMatchObject({ tagged: true });
+    expect(widgetAccessibility(doc, 0, 0)).toMatchObject({ tagged: true });
   });
 
   test("saves an edited description on the field, and undoing it restores the file's", async () => {
@@ -510,12 +523,14 @@ describe("form fields in a word processor's tagged export", () => {
       "widget",
       "widget",
     ]);
+    const widgets = doc.structure(PAGE).formFields.all();
     for (const box of boxes) {
-      const field = formFieldAccessibility(doc, PAGE, box.index);
+      const field = annotationAccessibility(doc, PAGE, box);
       if (field.kind !== "editable") throw new Error(`no widget ${box.index}`);
-      expect(field.widget.rect).toEqual(box.rect);
+      const widget = widgets.find((w) => w.annotation === field.annotation);
+      expect(widget?.rect).toEqual(box.rect);
     }
-    expect(formFieldAccessibility(doc, PAGE, 0)).toMatchObject({
+    expect(widgetAccessibility(doc, PAGE, 0)).toMatchObject({
       tagged: true,
       description: "Reviewer name",
     });
@@ -614,7 +629,7 @@ describe("fields with several widgets", () => {
       );
     describe(YES, "Agree to the terms");
     describe(NO, "Consent");
-    expect(formFieldAccessibility(doc, 0, 0)).toMatchObject({
+    expect(widgetAccessibility(doc, 0, 0)).toMatchObject({
       description: "Consent",
     });
     expect(doc.annotationEdits()).toEqual([
@@ -623,7 +638,7 @@ describe("fields with several widgets", () => {
     expect(tooltip(await saved(doc), GROUP)).toBe("Consent");
 
     history.undo(doc);
-    expect(formFieldAccessibility(doc, 0, 1)).toMatchObject({
+    expect(widgetAccessibility(doc, 0, 1)).toMatchObject({
       description: "Agree to the terms",
     });
   });

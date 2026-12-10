@@ -1,3 +1,4 @@
+import type { CommentAnnotation } from "@editor/tools/pdfTextEditor/model/CommentAnnotation";
 import type { LinkAnnotation } from "@editor/tools/pdfTextEditor/model/LinkAnnotation";
 import type { WidgetAnnotation } from "@editor/tools/pdfTextEditor/model/WidgetAnnotation";
 import type { StructureElement } from "@editor/tools/pdfTextEditor/model/PageStructure";
@@ -15,6 +16,7 @@ import {
   type ElementNode,
 } from "@editor/tools/pdfTextEditor/pdfdoc/structureNodes";
 import { staleKeyCheck } from "@editor/tools/pdfTextEditor/pdfdoc/parentTreeEntries";
+import { readComments } from "@editor/tools/pdfTextEditor/pdfdoc/readComments";
 import { readLinks } from "@editor/tools/pdfTextEditor/pdfdoc/readLinks";
 import { readWidgets } from "@editor/tools/pdfTextEditor/pdfdoc/readWidgets";
 import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
@@ -46,6 +48,8 @@ export interface FileBlock extends StructureRole {
   /** Its MCIDs on that page, its inline elements' included. */
   mcids: number[];
   alt: string | null;
+  /** The element it is a kid of, and its key; null at the top of the tree. */
+  parent: (StructureRole & { key: string }) | null;
 }
 
 /** An element's /Lang, and its nearest ancestor's. */
@@ -99,6 +103,8 @@ export interface FileStructure {
   tables: Map<string, FileTable>;
   /** By element key: the cell holding each cell and everything inside one, the innermost for a nested table. */
   tableCells: Map<string, TableCellOwner>;
+  /** The annotations the save can give an Annot element, by page index (see readComments). */
+  comments: Map<number, CommentAnnotation[]>;
   /** Whether the file has a /StructTreeRoot at all. */
   hasTree: boolean;
   /** Whether the catalog declares the file tagged (/MarkInfo /Marked). */
@@ -134,6 +140,7 @@ export function fileStructureOf(pdf: RawPdf): FileStructure | null {
           widgets: readWidgets(pdf, null),
           tables: new Map(),
           tableCells: new Map(),
+          comments: readComments(pdf, null),
           hasTree: false,
           marked: isMarked(pdf, catalog),
         };
@@ -203,6 +210,7 @@ export function fileStructureOf(pdf: RawPdf): FileStructure | null {
     widgets: readWidgets(pdf, treeRoot),
     tables,
     tableCells,
+    comments: readComments(pdf, treeRoot),
     hasTree: true,
     marked: isMarked(pdf, catalog),
   };
@@ -237,6 +245,7 @@ function readBlocks(
       const key = String(num);
       if (node.block.key === key) {
         const at = drawn.get(key);
+        const parent = node.parent === null ? null : nodeFor(node.parent);
         blocks.push({
           key,
           role: node.role,
@@ -244,6 +253,11 @@ function readBlocks(
           pageIndex: at?.pageIndex ?? null,
           mcids: at ? [...at.mcids].sort((a, b) => a - b) : [],
           alt: textEntry(pdf, kidBody, "Alt"),
+          parent: parent && {
+            key: String(node.parent),
+            role: parent.role,
+            type: parent.type,
+          },
         });
       }
       visit(kidBody);

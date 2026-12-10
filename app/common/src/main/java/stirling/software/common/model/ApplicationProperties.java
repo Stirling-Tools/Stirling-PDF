@@ -790,8 +790,12 @@ public class ApplicationProperties {
             return cachedNodeName != null ? cachedNodeName : resolvedNodeId();
         }
 
-        // Hostname resolution depends on DNS and can throw; a missing name must never fail startup.
-        private static String localHostname() {
+        /**
+         * {@code HOSTNAME}, {@code COMPUTERNAME}, then the resolved local host name; null when none
+         * is available. Never throws: hostname resolution depends on DNS, and a missing name must
+         * never fail startup.
+         */
+        public static String localHostname() {
             String env = java.lang.System.getenv("HOSTNAME");
             if (env == null || env.isBlank()) {
                 env = java.lang.System.getenv("COMPUTERNAME");
@@ -1476,6 +1480,7 @@ public class ApplicationProperties {
         private Boolean enableDesktopInstallSlide = true;
         private boolean enableEasterEggs = true;
         private boolean enableFeedback = true;
+        private String logFormat = "text";
         private Datasource datasource;
         private boolean disableSanitize;
         private int maxDPI = 500;
@@ -2110,6 +2115,8 @@ public class ApplicationProperties {
                         false; // Capture PDF author metadata (increases processing time)
                 private boolean captureOperationResults =
                         false; // Capture operation return values (not recommended, high volume)
+                private boolean writeToLogFile;
+                private boolean writeToConsole;
             }
 
             @Data

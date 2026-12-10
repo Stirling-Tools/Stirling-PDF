@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpStatus;
@@ -36,6 +37,9 @@ import stirling.software.proprietary.security.model.api.admin.UpdateSettingsRequ
 import stirling.software.proprietary.security.service.IssuerDiscoveryProbe;
 import stirling.software.proprietary.service.AiEngineConfigSync;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -94,6 +98,17 @@ class AdminSettingsControllerTest {
             Field field = AdminSettingsController.class.getDeclaredField("pendingChanges");
             field.setAccessible(true);
             ((ConcurrentHashMap<String, Object>) field.get(null)).put(key, value);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> pending() {
+        try {
+            Field field = AdminSettingsController.class.getDeclaredField("pendingChanges");
+            field.setAccessible(true);
+            return Map.copyOf((ConcurrentHashMap<String, Object>) field.get(null));
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException(e);
         }
@@ -320,6 +335,28 @@ class AdminSettingsControllerTest {
         }
 
         @Test
+        @DisplayName("keeps the licence key out of the log")
+        void licenceKeyNotLogged() {
+            UpdateSettingValueRequest request = new UpdateSettingValueRequest();
+            request.setValue("licence-abc");
+            Logger logger = (Logger) LoggerFactory.getLogger(AdminSettingsController.class);
+            ListAppender<ILoggingEvent> appender = new ListAppender<>();
+            appender.start();
+            logger.addAppender(appender);
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                controller.updateSettingValue("premium.key", request);
+            } finally {
+                logger.detachAppender(appender);
+            }
+
+            assertThat(appender.list)
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .noneMatch(message -> message.contains("licence-abc"))
+                    .anyMatch(message -> message.contains("premium.key = <redacted>"));
+        }
+
+        @Test
         @DisplayName("returns 500 when persistence throws IOException")
         void persistenceIOException() {
             UpdateSettingsRequest request = new UpdateSettingsRequest();
@@ -394,6 +431,44 @@ class AdminSettingsControllerTest {
                                                 m.containsKey("aiEngine.models.provider")
                                                         && !m.containsKey("ui.appName")));
             }
+        }
+
+        @Test
+        @DisplayName("applies User Preferences defaults live instead of waiting for a restart")
+        void appliesUserPreferenceDefaultsLive() {
+            putPending("ui.defaultHideUnavailableTools", false);
+            UpdateSettingsRequest request = new UpdateSettingsRequest();
+            Map<String, Object> settings = new HashMap<>();
+            settings.put("ui.defaultHideUnavailableTools", true);
+            settings.put("ui.defaultHideUnavailableConversions", "true");
+            settings.put("ui.defaultStartupView", "read");
+            settings.put("ui.appName", "My App");
+            request.setSettings(settings);
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                controller.updateSettings(request);
+            }
+
+            ApplicationProperties.Ui ui = applicationProperties.getUi();
+            assertThat(ui.isDefaultHideUnavailableTools()).isTrue();
+            assertThat(ui.isDefaultHideUnavailableConversions()).isTrue();
+            assertThat(ui.getDefaultStartupView()).isEqualTo("read");
+            // Applied keys leave the pending list, including one an earlier save left there.
+            assertThat(pending()).containsOnlyKeys("ui.appName");
+        }
+
+        @Test
+        @DisplayName("keeps an unreadable User Preferences value pending")
+        void keepsUnreadableValuePending() {
+            UpdateSettingsRequest request = new UpdateSettingsRequest();
+            request.setSettings(new HashMap<>(Map.of("ui.defaultHideUnavailableTools", "yes")));
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                controller.updateSettings(request);
+            }
+
+            assertThat(applicationProperties.getUi().isDefaultHideUnavailableTools()).isFalse();
+            assertThat(pending()).containsKey("ui.defaultHideUnavailableTools");
         }
     }
 
@@ -610,6 +685,28 @@ class AdminSettingsControllerTest {
         }
 
         @Test
+        @DisplayName("keeps the licence key out of the log")
+        void licenceKeyNotLogged() {
+            UpdateSettingValueRequest request = new UpdateSettingValueRequest();
+            request.setValue("licence-abc");
+            Logger logger = (Logger) LoggerFactory.getLogger(AdminSettingsController.class);
+            ListAppender<ILoggingEvent> appender = new ListAppender<>();
+            appender.start();
+            logger.addAppender(appender);
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                controller.updateSettingValue("premium.key", request);
+            } finally {
+                logger.detachAppender(appender);
+            }
+
+            assertThat(appender.list)
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .noneMatch(message -> message.contains("licence-abc"))
+                    .anyMatch(message -> message.contains("premium.key = <redacted>"));
+        }
+
+        @Test
         @DisplayName("returns 500 when persistence throws IOException")
         void persistenceIOException() {
             try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
@@ -622,6 +719,26 @@ class AdminSettingsControllerTest {
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
             }
+        }
+
+        @Test
+        @DisplayName("applies the User Preferences card live")
+        void appliesUserPreferencesSectionLive() {
+            java.util.Map<String, Object> section = new java.util.HashMap<>();
+            section.put("defaultHideUnavailableTools", true);
+            section.put("defaultToolPanelMode", "fullscreen");
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                ResponseEntity<Map<String, Object>> response =
+                        controller.updateSettingsSection("ui", section);
+
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            }
+
+            assertThat(applicationProperties.getUi().isDefaultHideUnavailableTools()).isTrue();
+            assertThat(applicationProperties.getUi().getDefaultToolPanelMode())
+                    .isEqualTo("fullscreen");
+            assertThat(pending()).isEmpty();
         }
     }
 
@@ -787,6 +904,28 @@ class AdminSettingsControllerTest {
                                 GeneralUtils.saveKeyToSettings(
                                         "security.oauth2", Map.of("clientId", "stirling")));
             }
+        }
+
+        @Test
+        @DisplayName("keeps the licence key out of the log")
+        void licenceKeyNotLogged() {
+            UpdateSettingValueRequest request = new UpdateSettingValueRequest();
+            request.setValue("licence-abc");
+            Logger logger = (Logger) LoggerFactory.getLogger(AdminSettingsController.class);
+            ListAppender<ILoggingEvent> appender = new ListAppender<>();
+            appender.start();
+            logger.addAppender(appender);
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                controller.updateSettingValue("premium.key", request);
+            } finally {
+                logger.detachAppender(appender);
+            }
+
+            assertThat(appender.list)
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .noneMatch(message -> message.contains("licence-abc"))
+                    .anyMatch(message -> message.contains("premium.key = <redacted>"));
         }
 
         @Test

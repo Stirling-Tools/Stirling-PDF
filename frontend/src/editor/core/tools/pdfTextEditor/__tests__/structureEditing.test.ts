@@ -757,7 +757,7 @@ describe("PageStructure", () => {
       null,
       null,
       () => null,
-      { links: [], widgets: [] },
+      { links: [], widgets: [], comments: [] },
       undefined,
       (key) => (key === "figure" ? "old" : undefined),
     );
