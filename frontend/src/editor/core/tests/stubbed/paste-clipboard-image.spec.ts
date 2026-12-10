@@ -168,7 +168,7 @@ test.describe("Add Image tool: paste an image from the clipboard", () => {
     await page.goto("/add-image");
     await page.waitForLoadState("domcontentloaded");
     await uploadFiles(page, SAMPLE_PDF);
-    await expect(page.getByText(/paste an image with Ctrl\+V/)).toBeVisible();
+    await expect(page.getByText("Upload an image")).toBeVisible();
     const preview = page.getByAltText("Current image signature");
     await expect(preview).toHaveCount(0);
 

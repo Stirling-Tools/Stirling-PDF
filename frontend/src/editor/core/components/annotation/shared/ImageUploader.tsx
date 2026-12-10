@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { removeWhiteBackground } from "@editor/utils/imageTransparency";
 import { alert } from "@editor/components/toast";
-import { modShortcut } from "@editor/utils/hotkeys";
 
 interface ImageUploaderProps {
   onImageChange: (file: File | null) => void;
@@ -327,12 +326,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           disabled={disabled || !currentFile || isProcessing}
         />
       )}
-      {(hint || acceptPaste) && (
+      {hint && (
         <Text size="sm" c="dimmed">
-          {hint ??
-            t("sign.image.pasteHint", "Or paste an image with {{shortcut}}.", {
-              shortcut: modShortcut("V"),
-            })}
+          {hint}
         </Text>
       )}
       {isProcessing && (

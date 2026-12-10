@@ -13701,7 +13701,6 @@ backgroundRemovalFailedMessage = "Could not remove the background from the image
 backgroundRemovalFailedTitle = "Background removal failed"
 hint = "Upload a PNG or JPG image of your signature"
 label = "Upload signature image"
-pasteHint = "Or paste an image with {{shortcut}}."
 placeholder = "Select image file"
 previewAlt = "Current image signature"
 processing = "Processing image..."
