@@ -56,8 +56,8 @@ async function clipboardImageOnly(): Promise<File | null> {
     // Some browsers allow readText() but not read(); the caller falls back to it.
     return null;
   }
+  if (items.some((item) => item.types.includes("text/plain"))) return null;
   for (const item of items) {
-    if (item.types.includes("text/plain")) return null;
     const type = item.types.find((t) => t.startsWith("image/"));
     if (type) {
       const blob = await item.getType(type);

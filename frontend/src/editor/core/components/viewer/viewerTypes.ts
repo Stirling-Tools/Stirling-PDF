@@ -34,6 +34,14 @@ export interface ClearDocumentAnnotationsResult {
   cleared: boolean;
 }
 
+/** A press on a page, as fractions of the unrotated page (y down). */
+export interface PressedPagePoint {
+  documentId: string;
+  pageIndex: number;
+  x: number;
+  y: number;
+}
+
 export interface SignatureAPI {
   addImageSignature: (
     signatureData: string,
@@ -43,14 +51,13 @@ export interface SignatureAPI {
     height: number,
     pageIndex: number,
   ) => void;
+  /** Where the last press landed, or null when it was not on a page. */
+  getPressedPagePoint: () => PressedPagePoint | null;
   /**
-   * Places an image centred on the last press, when that press was on a page,
-   * fitted to half the page and selected. False when it did not place one,
-   * such as when the last press was elsewhere.
+   * Places an image centred on `at`, fitted to half the page and selected.
+   * False when it did not place one, such as when another document has opened.
    */
-  placeImage: (dataUrl: string) => Promise<boolean>;
-  /** Whether the last press was on a page, where placeImage would put an image. */
-  lastPressWasOnPage: () => boolean;
+  placeImage: (dataUrl: string, at: PressedPagePoint) => Promise<boolean>;
   activateDrawMode: () => void;
   activateSignaturePlacementMode: () => void;
   activateDeleteMode: () => void;

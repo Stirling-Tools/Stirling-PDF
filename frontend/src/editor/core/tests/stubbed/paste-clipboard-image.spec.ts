@@ -53,6 +53,45 @@ interface ImageState {
   selectedId: string | null;
 }
 
+/**
+ * Whether the screenshot of `region` matches the sample image upright more
+ * closely than turned half way, which keeps its landscape shape.
+ */
+async function showsSampleUpright(
+  page: Page,
+  region: { x: number; y: number; width: number; height: number },
+): Promise<boolean> {
+  const shot = (await page.screenshot({ clip: region })).toString("base64");
+  return page.evaluate(
+    async ([shotB64, sampleB64]) => {
+      const load = (b64: string) =>
+        createImageBitmap(
+          new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]),
+        );
+      const [shown, sample] = await Promise.all([
+        load(shotB64),
+        load(sampleB64),
+      ]);
+      const w = 64;
+      const h = 32;
+      const pixels = (image: ImageBitmap, halfTurn: boolean) => {
+        const ctx = new OffscreenCanvas(w, h).getContext("2d")!;
+        if (halfTurn) {
+          ctx.translate(w, h);
+          ctx.rotate(Math.PI);
+        }
+        ctx.drawImage(image, 0, 0, w, h);
+        return ctx.getImageData(0, 0, w, h).data;
+      };
+      const target = pixels(shown, false);
+      const distance = (other: Uint8ClampedArray) =>
+        target.reduce((sum, v, i) => sum + Math.abs(v - other[i]), 0);
+      return distance(pixels(sample, false)) < distance(pixels(sample, true));
+    },
+    [shot, PNG_BASE64],
+  );
+}
+
 async function imageState(page: Page): Promise<ImageState> {
   return page.evaluate(() => {
     const s = (window as unknown as EditorTestWindow).__editor_store;
@@ -79,7 +118,7 @@ test.describe("text editor: paste an image from the clipboard", () => {
   }) => {
     const before = await openEditor(page);
     await copyImageToClipboard(page);
-    await page.keyboard.press("Control+V");
+    await page.keyboard.press("ControlOrMeta+V");
 
     await expect
       .poll(async () => (await imageState(page)).count)
@@ -132,7 +171,7 @@ test.describe("text editor: paste an image from the clipboard", () => {
     );
     expect(caretInRun).toBe(true);
     await copyImageToClipboard(page);
-    await page.keyboard.press("Control+V");
+    await page.keyboard.press("ControlOrMeta+V");
     await page.waitForTimeout(1000);
     expect((await imageState(page)).count).toBe(before);
     const imgInRun = await page.evaluate(
@@ -187,7 +226,7 @@ test.describe("Add Image tool: paste an image from the clipboard", () => {
     const box = (await pdfPage.boundingBox())!;
     const at = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.6 };
     await page.mouse.click(at.x, at.y);
-    await page.keyboard.press("Control+V");
+    await page.keyboard.press("ControlOrMeta+V");
 
     await expect(undo).toBeEnabled();
     // Left paused, so the next click moves the image rather than stamping a copy.
@@ -218,7 +257,7 @@ test.describe("Add Image tool: paste an image from the clipboard", () => {
     const undo = page.getByRole("button", { name: "Undo" });
     await copyImageToClipboard(page);
     await page.locator("body").click({ position: { x: 5, y: 5 } });
-    await page.keyboard.press("Control+V");
+    await page.keyboard.press("ControlOrMeta+V");
 
     await expect(page.getByAltText("Current image signature")).toBeVisible();
     await expect(
@@ -245,31 +284,28 @@ test.describe("Add Image tool: paste an image from the clipboard", () => {
       // Low on the page: the last image's floating menu can overhang its top.
       const at = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.6 };
       await page.mouse.click(at.x, at.y);
-      await page.keyboard.press("Control+V");
-      // The sample image is landscape, so upright it shows wider than tall.
+      await page.keyboard.press("ControlOrMeta+V");
+      const imageBox = () =>
+        pdfPage
+          .locator("img")
+          .evaluateAll((images: HTMLImageElement[], pageWidth: number) => {
+            const r = images
+              .map((image) => image.getBoundingClientRect())
+              .find((b) => b.width > 0 && b.width < pageWidth - 1);
+            return r && { x: r.x, y: r.y, width: r.width, height: r.height };
+          }, box.width);
       await expect
-        .poll(() =>
-          pdfPage
-            .locator("img")
-            .evaluateAll((images: HTMLImageElement[], pageWidth: number) => {
-              const r = images
-                .map((image) => image.getBoundingClientRect())
-                .find((b) => b.width > 0 && b.width < pageWidth - 1);
-              return r
-                ? {
-                    centre: [
-                      Math.round(r.x + r.width / 2),
-                      Math.round(r.y + r.height / 2),
-                    ],
-                    landscape: r.width > r.height,
-                  }
-                : null;
-            }, box.width),
-        )
-        .toEqual({
-          centre: [Math.round(at.x), Math.round(at.y)],
-          landscape: true,
-        });
+        .poll(async () => {
+          const r = await imageBox();
+          return (
+            r && [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]
+          );
+        })
+        .toEqual([Math.round(at.x), Math.round(at.y)]);
+      // The sample is landscape, so a quarter turn too few or many shows tall.
+      const r = (await imageBox())!;
+      expect(r.width).toBeGreaterThan(r.height);
+      expect(await showsSampleUpright(page, r)).toBe(true);
     }
   });
 });

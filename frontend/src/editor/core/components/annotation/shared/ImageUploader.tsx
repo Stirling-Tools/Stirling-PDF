@@ -16,7 +16,8 @@ interface ImageUploaderProps {
   onProcessedImageData?: (dataUrl: string | null) => void;
   /**
    * Turns on taking an image pasted anywhere on the page, outside text fields.
-   * Called just before the pasted image goes through the usual change path.
+   * Called just before the pasted image goes through the usual change path,
+   * whose onProcessedImageData call is the next one.
    */
   onImagePasted?: () => void;
 }
@@ -159,15 +160,21 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   onImagePastedRef.current = onImagePasted;
   const acceptPaste = onImagePasted !== undefined;
   const pasteBlocked = disabled || isProcessing;
+  // One paste at a time, so the owner can tie each processed image to the
+  // paste that started it.
+  const pasteInFlightRef = useRef(false);
   useEffect(() => {
     if (!acceptPaste || pasteBlocked) return;
     const onPaste = (e: ClipboardEvent) => {
       if (isTextField(e.target)) return;
       const image = pastedImageFile(e.clipboardData);
-      if (!image) return;
+      if (!image || pasteInFlightRef.current) return;
       e.preventDefault();
+      pasteInFlightRef.current = true;
       onImagePastedRef.current?.();
-      void handleImageChangeRef.current(image);
+      void handleImageChangeRef.current(image).finally(() => {
+        pasteInFlightRef.current = false;
+      });
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);

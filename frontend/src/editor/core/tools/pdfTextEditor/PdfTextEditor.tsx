@@ -470,6 +470,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     async (file: File, at: PagePoint | null) => {
       const doc = store.document;
       if (!doc) return;
+      // An image replaces any armed text or table insert.
+      store.setMode("select");
       // Decode via an <img> element rather than createImageBitmap: the latter
       // lacks codec support in some environments.
       let decoded: { data: ImageData; width: number; height: number };

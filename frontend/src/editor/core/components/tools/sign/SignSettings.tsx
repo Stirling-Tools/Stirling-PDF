@@ -20,6 +20,7 @@ import { Button } from "@editor/ui/Button";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import { useSignature } from "@editor/contexts/SignatureContext";
+import type { PressedPagePoint } from "@editor/components/viewer/viewerTypes";
 import { useHistoryAvailability } from "@editor/hooks/useHistoryAvailability";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import {
@@ -111,9 +112,8 @@ const SignSettings = ({
   const { isPlacementMode, signaturesApplied, historyApiRef, signatureApiRef } =
     useSignature();
   const { activeFileIndex } = useViewer();
-  // Set by a paste: the image goes straight to the point last clicked on the
-  // document rather than waiting for a click.
-  const placePastedImageRef = useRef(false);
+  // Taken when a paste starts, so a press while the image loads cannot move it.
+  const pasteTargetRef = useRef<PressedPagePoint | null>(null);
   const historyAvailability = useHistoryAvailability(historyApiRef);
   const translate = useCallback(
     (key: string, defaultValue: string, options?: Record<string, unknown>) =>
@@ -571,9 +571,9 @@ const SignSettings = ({
     }
   };
 
-  const placePastedImage = async (dataUrl: string) => {
+  const placePastedImage = async (dataUrl: string, at: PressedPagePoint) => {
     const placed = await signatureApiRef.current
-      ?.placeImage(dataUrl)
+      ?.placeImage(dataUrl, at)
       .catch(() => false);
     if (!placed) armPlacement();
   };
@@ -584,15 +584,11 @@ const SignSettings = ({
     if (file && !disabled) {
       // A paste after a press on the document goes where it was pressed;
       // otherwise it loads like an upload.
-      if (
-        placePastedImageRef.current &&
-        signatureApiRef.current?.lastPressWasOnPage()
-      ) {
+      if (pasteTargetRef.current) {
         setPlacementManuallyPaused(true);
         onDeactivateSignature?.();
         return;
       }
-      placePastedImageRef.current = false;
       armPlacement();
     } else if (!file) {
       setImageSignatureData(undefined);
@@ -1075,16 +1071,17 @@ const SignSettings = ({
             disabled={disabled}
             allowBackgroundRemoval={true}
             onImagePasted={() => {
-              placePastedImageRef.current = true;
+              pasteTargetRef.current =
+                signatureApiRef.current?.getPressedPagePoint() ?? null;
             }}
             onProcessedImageData={(dataUrl) => {
               if (dataUrl) {
                 setImageSignatureData(dataUrl);
               }
-              if (placePastedImageRef.current) {
-                placePastedImageRef.current = false;
-                if (dataUrl) void placePastedImage(dataUrl);
-              }
+              const pasteTarget = pasteTargetRef.current;
+              pasteTargetRef.current = null;
+              if (pasteTarget && dataUrl)
+                void placePastedImage(dataUrl, pasteTarget);
             }}
           />
           {renderSaveButtonRow(

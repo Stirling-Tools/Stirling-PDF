@@ -24,6 +24,7 @@ import {
 import { useLastPageClick } from "@editor/components/viewer/hooks/useLastPageClick";
 import { SIGNATURE_IMAGE_SUBJECT } from "@editor/components/viewer/hooks/usePlacedSignatureTracking";
 import type {
+  PressedPagePoint,
   SignatureAPI,
   AnnotationRect,
 } from "@editor/components/viewer/viewerTypes";
@@ -421,17 +422,18 @@ export const SignatureAPIBridge = forwardRef<
         setSignaturesApplied(false);
       },
 
-      lastPressWasOnPage: () => lastPageClickRef.current !== null,
-
-      placeImage: async (pastedDataUrl: string) => {
+      getPressedPagePoint: () => {
         const click = lastPageClickRef.current;
-        const core = registry?.getStore().getState().core;
-        const page = click
-          ? core?.documents[core.activeDocumentId ?? ""]?.document?.pages[
-              click.pageIndex
-            ]
-          : undefined;
-        if (!annotationApi || !click || !page) return false;
+        const documentId = registry?.getStore().getState()
+          .core.activeDocumentId;
+        return click && documentId ? { ...click, documentId } : null;
+      },
+
+      placeImage: async (pastedDataUrl: string, click: PressedPagePoint) => {
+        const page = registry?.getStore().getState().core.documents[
+          click.documentId
+        ]?.document?.pages[click.pageIndex];
+        if (!annotationApi || !page) return false;
         const pageIndex = click.pageIndex;
         let dataUrl = pastedDataUrl;
         let buffer = await (await fetch(dataUrl)).arrayBuffer();
@@ -445,6 +447,12 @@ export const SignatureAPIBridge = forwardRef<
         }
         const meta = getImageMetadata(buffer);
         if (!meta || meta.mimeType === "application/pdf") return false;
+        // The annotation calls below act on whichever document is active.
+        if (
+          registry?.getStore().getState().core.activeDocumentId !==
+          click.documentId
+        )
+          return false;
         const scale = Math.min(
           1,
           (page.size.width * PLACED_IMAGE_PAGE_FRACTION) / meta.width,
