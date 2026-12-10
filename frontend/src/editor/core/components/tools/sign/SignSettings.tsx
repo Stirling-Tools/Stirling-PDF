@@ -108,8 +108,12 @@ const SignSettings = ({
   defaultSignatureSource,
 }: SignSettingsProps) => {
   const { t } = useTranslation();
-  const { isPlacementMode, signaturesApplied, historyApiRef } = useSignature();
-  const { activeFileIndex } = useViewer();
+  const { isPlacementMode, signaturesApplied, historyApiRef, signatureApiRef } =
+    useSignature();
+  const { activeFileIndex, getScrollState } = useViewer();
+  // Set by a paste: the image goes straight onto the page in view rather than
+  // waiting for a click.
+  const placePastedImageRef = useRef(false);
   const historyAvailability = useHistoryAvailability(historyApiRef);
   const translate = useCallback(
     (key: string, defaultValue: string, options?: Record<string, unknown>) =>
@@ -554,9 +558,22 @@ const SignSettings = ({
     }
   }, [signaturesApplied]);
 
+  const placePastedImage = async (dataUrl: string) => {
+    const placed = await signatureApiRef.current
+      ?.placeImage(dataUrl, getScrollState().currentPage - 1)
+      .catch(() => false);
+    if (placed) return;
+    // No page to put it on, or a turned page: wait for a click instead.
+    setPlacementManuallyPaused(false);
+    onActivateSignaturePlacement?.();
+  };
+
   // Handle image upload
   const handleImageChange = async (file: File | null) => {
-    if (file && !disabled) {
+    if (file && !disabled && placePastedImageRef.current) {
+      setPlacementManuallyPaused(true);
+      onDeactivateSignature?.();
+    } else if (file && !disabled) {
       try {
         // Reset pause state and directly activate placement
         setPlacementManuallyPaused(false);
@@ -1058,10 +1075,16 @@ const SignSettings = ({
             onImageChange={handleImageChange}
             disabled={disabled}
             allowBackgroundRemoval={true}
-            acceptPaste
+            onImagePasted={() => {
+              placePastedImageRef.current = true;
+            }}
             onProcessedImageData={(dataUrl) => {
               if (dataUrl) {
                 setImageSignatureData(dataUrl);
+              }
+              if (placePastedImageRef.current) {
+                placePastedImageRef.current = false;
+                if (dataUrl) void placePastedImage(dataUrl);
               }
             }}
           />

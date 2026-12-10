@@ -43,6 +43,11 @@ export interface SignatureAPI {
     height: number,
     pageIndex: number,
   ) => void;
+  /**
+   * Places an image centred on the page, fitted to half its size, and selects
+   * it. False when it could not, such as on a turned page.
+   */
+  placeImage: (dataUrl: string, pageIndex: number) => Promise<boolean>;
   activateDrawMode: () => void;
   activateSignaturePlacementMode: () => void;
   activateDeleteMode: () => void;

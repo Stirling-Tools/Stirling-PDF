@@ -6,10 +6,14 @@ import {
   useRef,
 } from "react";
 import { useAnnotationCapability } from "@embedpdf/plugin-annotation/react";
+import { useRegistry } from "@embedpdf/core/react";
 import {
+  PdfAnnotationName,
   PdfAnnotationSubtype,
+  getImageMetadata,
   uuidV4,
   type PdfAnnotationObject,
+  type PdfStampAnnoObject,
 } from "@embedpdf/models";
 import { useSignature } from "@editor/contexts/SignatureContext";
 import type {
@@ -184,6 +188,9 @@ const createTextStampImage = (
   };
 };
 
+/** Largest share of the page's width and height a directly placed image takes. */
+const PLACED_IMAGE_PAGE_FRACTION = 0.5;
+
 interface SignatureAPIBridgeProps {
   /** When true (sign tool context), the general ink/pen annotation tool is blocked. */
   isSignMode?: boolean;
@@ -194,6 +201,7 @@ export const SignatureAPIBridge = forwardRef<
   SignatureAPIBridgeProps
 >(function SignatureAPIBridge({ isSignMode = false }, ref) {
   const { provides: annotationApi } = useAnnotationCapability();
+  const { registry } = useRegistry();
   const {
     signatureConfig,
     storeImageData,
@@ -404,6 +412,54 @@ export const SignatureAPIBridge = forwardRef<
         setSignaturesApplied(false);
       },
 
+      placeImage: async (dataUrl: string, pageIndex: number) => {
+        const core = registry?.getStore().getState().core;
+        const page =
+          core?.documents[core.activeDocumentId ?? ""]?.document?.pages[
+            pageIndex
+          ];
+        // A turned page needs the stamp counter-rotated to show upright, which
+        // only the stamp tool's own click does.
+        if (!annotationApi || !page || page.rotation !== 0) return false;
+        const buffer = await (await fetch(dataUrl)).arrayBuffer();
+        const meta = getImageMetadata(buffer);
+        if (!meta || meta.mimeType === "application/pdf") return false;
+        const scale = Math.min(
+          1,
+          (page.size.width * PLACED_IMAGE_PAGE_FRACTION) / meta.width,
+          (page.size.height * PLACED_IMAGE_PAGE_FRACTION) / meta.height,
+        );
+        const width = meta.width * scale;
+        const height = meta.height * scale;
+        // The same annotation the stamp tool commits on a click, so it renders,
+        // is tracked and is applied the same way.
+        const annotation: PdfStampAnnoObject & { imageSrc: string } = {
+          type: PdfAnnotationSubtype.STAMP,
+          name: PdfAnnotationName.Image,
+          subject: "Digital Signature",
+          flags: ["print"],
+          imageSrc: dataUrl,
+          pageIndex,
+          id: uuidV4(),
+          created: new Date(),
+          rect: {
+            origin: {
+              x: (page.size.width - width) / 2,
+              y: (page.size.height - height) / 2,
+            },
+            size: { width, height },
+          },
+        };
+        // Before the create, whose listener would otherwise fall back to the
+        // last stamp the tool was armed with.
+        storeImageData(annotation.id, dataUrl);
+        lastStampImageRef.current = dataUrl;
+        annotationApi.setActiveTool(null);
+        annotationApi.createAnnotation(pageIndex, annotation, { data: buffer });
+        annotationApi.selectAnnotation(pageIndex, annotation.id);
+        return true;
+      },
+
       activateDrawMode: () => {
         if (!annotationApi) return;
 
@@ -558,6 +614,7 @@ export const SignatureAPIBridge = forwardRef<
       setSignaturesApplied,
       applyStampDefaults,
       configureStampDefaults,
+      registry,
     ],
   );
 

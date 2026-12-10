@@ -162,39 +162,27 @@ test.describe("text editor: paste an image from the clipboard", () => {
 });
 
 test.describe("Add Image tool: paste an image from the clipboard", () => {
-  test("Ctrl+V loads the clipboard image, which then places on the page", async ({
+  test("Ctrl+V puts the clipboard image straight onto the page", async ({
     page,
   }) => {
     await page.goto("/add-image");
     await page.waitForLoadState("domcontentloaded");
     await uploadFiles(page, SAMPLE_PDF);
     await expect(page.getByText("Upload an image")).toBeVisible();
-    const preview = page.getByAltText("Current image signature");
-    await expect(preview).toHaveCount(0);
+    await expect(page.locator('[data-page-index="0"]').first()).toBeVisible();
+    const undo = page.getByRole("button", { name: "Undo" });
+    await expect(undo).toBeDisabled();
 
     await copyImageToClipboard(page);
     await page.locator("body").click({ position: { x: 5, y: 5 } });
     await page.keyboard.press("Control+V");
 
-    await expect(preview).toBeVisible();
-    await expect(page.getByText("image.png")).toBeVisible();
-
-    const undo = page.getByRole("button", { name: "Undo" });
-    await expect(undo).toBeDisabled();
-    // Placement can settle into paused a moment after the image loads, as it
-    // does after a picked file, so resume it whenever it shows.
-    const resume = page.getByRole("button", { name: "Resume placement" });
-    const pageBox = (await page
-      .locator('[data-page-index="0"]')
-      .first()
-      .boundingBox())!;
-    await expect(async () => {
-      if (await resume.isVisible()) await resume.click();
-      await page.mouse.click(
-        pageBox.x + pageBox.width / 2,
-        pageBox.y + pageBox.height * 0.6,
-      );
-      await expect(undo).toBeEnabled({ timeout: 1000 });
-    }).toPass({ timeout: 15_000 });
+    await expect(page.getByAltText("Current image signature")).toBeVisible();
+    // Placed with no click on the page, and left paused so the next click
+    // moves the image rather than stamping another copy.
+    await expect(undo).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Resume placement" }),
+    ).toBeVisible();
   });
 });

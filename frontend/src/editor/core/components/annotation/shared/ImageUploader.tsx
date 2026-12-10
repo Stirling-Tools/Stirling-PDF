@@ -13,8 +13,11 @@ interface ImageUploaderProps {
   hint?: string;
   allowBackgroundRemoval?: boolean;
   onProcessedImageData?: (dataUrl: string | null) => void;
-  /** Also take an image pasted anywhere on the page, outside text fields. */
-  acceptPaste?: boolean;
+  /**
+   * Turns on taking an image pasted anywhere on the page, outside text fields.
+   * Called just before the pasted image goes through the usual change path.
+   */
+  onImagePasted?: () => void;
 }
 
 const NON_TEXT_INPUTS = new Set([
@@ -43,7 +46,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   hint,
   allowBackgroundRemoval = false,
   onProcessedImageData,
-  acceptPaste = false,
+  onImagePasted,
 }) => {
   const { t } = useTranslation();
   const [removeBackground, setRemoveBackground] = useState(false);
@@ -151,6 +154,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
 
   const handleImageChangeRef = useRef(handleImageChange);
   handleImageChangeRef.current = handleImageChange;
+  const onImagePastedRef = useRef(onImagePasted);
+  onImagePastedRef.current = onImagePasted;
+  const acceptPaste = onImagePasted !== undefined;
   const pasteBlocked = disabled || isProcessing;
   useEffect(() => {
     if (!acceptPaste || pasteBlocked) return;
@@ -161,6 +167,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       );
       if (!image) return;
       e.preventDefault();
+      onImagePastedRef.current?.();
       void handleImageChangeRef.current(image);
     };
     window.addEventListener("paste", onPaste);
