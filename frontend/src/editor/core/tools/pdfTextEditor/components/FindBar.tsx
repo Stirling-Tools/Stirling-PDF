@@ -298,12 +298,14 @@ export function FindBar({ store, pages, onClose }: FindBarProps) {
     }
     await dispatchAfterScanFit(targets, () => {
       const cmds: EditTextCommand[] = [];
+      let replaced = 0;
       for (const { page, run: target } of targets) {
         const run = page.findRun(target.id);
         if (!run || run.locked || run.textReadOnly) continue;
         const ranges = findMatches(run.text, query, options);
         const updated = replaceMatches(run.text, ranges, replace);
         if (updated === run.text) continue;
+        replaced += ranges.length;
         cmds.push(
           new EditTextCommand({
             pageIndex: page.index,
@@ -312,7 +314,7 @@ export function FindBar({ store, pages, onClose }: FindBarProps) {
           }),
         );
       }
-      setReplaceCount(cmds.length);
+      setReplaceCount(replaced);
       return cmds;
     });
   }, [
