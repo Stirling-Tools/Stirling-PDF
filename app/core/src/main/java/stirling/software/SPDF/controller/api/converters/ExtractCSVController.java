@@ -73,7 +73,8 @@ public class ExtractCSVController {
                 tempOut.close();
                 return ResponseEntity.noContent().build();
             }
-            OfficeConvert.Settings settings = officeConversionService.settings();
+            OfficeConvert.Settings settings =
+                    officeConversionService.settings(request.getTableDetection());
             officeConversionService.convertPages(
                     document,
                     pages,

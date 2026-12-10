@@ -2,7 +2,9 @@ package stirling.software.SPDF.controller.api.converters;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -36,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -46,11 +49,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.converters.PdfToCsvRequest;
+import stirling.software.SPDF.model.api.converters.TableExtractionRequest.TableDetection;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.officeconvert.OfficeConvert;
 
 /**
  * {@link ExtractCSVController} against the real in-process Office Convert. Documents are drawn in
@@ -291,6 +296,24 @@ class ExtractCSVControllerMoreTest {
         expected.add("");
         expected.addAll(SECOND_TABLE_LINES);
         assertThat(lines(response)).containsExactlyElementsOf(expected);
+    }
+
+    @ParameterizedTest
+    @EnumSource(TableDetection.class)
+    @DisplayName("hands the table detection level to Office Convert, balanced unless asked")
+    void tableDetectionReachesOfficeConvert(TableDetection detection) throws Exception {
+        assertThat(request("all").getTableDetection()).isEqualTo(TableDetection.BALANCED);
+        PdfToCsvRequest request = request("all");
+        request.setTableDetection(detection);
+        when(pdfDocumentFactory.load(request)).thenReturn(tableDoc(Borders.GRID));
+
+        controller.pdfToCsv(request);
+
+        ArgumentCaptor<OfficeConvert.Settings> settings =
+                ArgumentCaptor.forClass(OfficeConvert.Settings.class);
+        verify(officeConversionService)
+                .convertPages(any(), any(), any(), eq("csv"), settings.capture());
+        assertThat(settings.getValue().tableFilter().name()).isEqualTo(detection.name());
     }
 
     @Test

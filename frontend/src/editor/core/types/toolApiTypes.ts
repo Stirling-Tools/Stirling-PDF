@@ -928,6 +928,10 @@ export interface PdfToCsvRequest {
    * Return every table in one CSV file, separated by a blank line, instead of one CSV per table (zipped when there is more than one)
    */
   singleFile?: boolean;
+  /**
+   * How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.
+   */
+  tableDetection?: "STRICT" | "BALANCED" | "LENIENT";
 }
 export interface PdfToPdfARequest {
   /**
@@ -1604,6 +1608,16 @@ export interface SvgToPdfRequest {
    */
   combineIntoSinglePdf?: boolean;
 }
+export interface TableExtractionRequest {
+  /**
+   * The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')
+   */
+  pageNumbers?: string;
+  /**
+   * How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.
+   */
+  tableDetection?: "STRICT" | "BALANCED" | "LENIENT";
+}
 export interface TimestampPdfRequest {
   /**
    * URL of the RFC 3161 Time Stamp Authority (TSA) server. Must be one of the built-in presets (DigiCert, Sectigo, SSL.com, FreeTSA, MeSign) or an admin-configured URL in settings.yml (security.timestamp.customTsaUrls). If omitted, the server default is used (security.timestamp.defaultTsaUrl, DigiCert unless changed).
@@ -1744,7 +1758,7 @@ export interface ToolApiParams {
   "/api/v1/convert/pdf/text": PdfToTextOrRTFRequest;
   "/api/v1/convert/pdf/ua": PdfToPdfUaRequest;
   "/api/v1/convert/pdf/word": PdfToWordRequest;
-  "/api/v1/convert/pdf/xlsx": PDFWithPageNums;
+  "/api/v1/convert/pdf/xlsx": TableExtractionRequest;
   "/api/v1/convert/pdf/xml": ConvertPdfXmlRequest;
   "/api/v1/convert/svg/pdf": SvgToPdfRequest;
   "/api/v1/convert/url/pdf": UrlToPdfRequest;

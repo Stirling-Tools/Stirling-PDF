@@ -4635,6 +4635,13 @@ any = "Any"
 images = "Images"
 msgOutlook = "MSG (Outlook)"
 
+[convert.tableOptions]
+balanced = "Balanced (recommended)"
+detection = "Table detection"
+detectionDesc = "How sure a grid must look before it counts as a table. Strict leaves out more page headers, letterheads and chart labels; Lenient catches more small tables, along with more of those."
+lenient = "Lenient: finds the most tables"
+strict = "Strict: fewest false tables"
+
 [cookieBanner.popUp]
 acceptAllBtn = "Okay"
 acceptNecessaryBtn = "No Thanks"

@@ -30,6 +30,8 @@ import {
   COLOR_TYPES,
   OUTPUT_OPTIONS,
   FIT_OPTIONS,
+  TABLE_DETECTION_LEVELS,
+  type TableDetection,
 } from "@editor/constants/convertConstants";
 import { useToolCloudStatus } from "@editor/hooks/useToolCloudStatus";
 import { detectFileExtension } from "@editor/utils/fileUtils";
@@ -84,6 +86,7 @@ export const buildConvertFormData = (
     cbrOptions,
     pdfToCbrOptions,
     pdfToCsvOptions,
+    tableOptions,
     cbzOptions,
     cbzOutputOptions,
     ebookOptions,
@@ -157,8 +160,10 @@ export const buildConvertFormData = (
   } else if (fromExtension === "pdf" && toExtension === "csv") {
     formData.append("pageNumbers", "all");
     formData.append("singleFile", String(pdfToCsvOptions.singleFile));
+    formData.append("tableDetection", tableOptions.detection);
   } else if (fromExtension === "pdf" && toExtension === "xlsx") {
     formData.append("pageNumbers", "all");
+    formData.append("tableDetection", tableOptions.detection);
   } else if (fromExtension === "cbr" && toExtension === "pdf") {
     formData.append("optimizeForEbook", cbrOptions.optimizeForEbook.toString());
   } else if (fromExtension === "pdf" && toExtension === "cbr") {
@@ -421,6 +426,13 @@ const asEnum = <T extends string>(
   fallback: T,
 ): T => (allowed.includes(value as T) ? (value as T) : fallback);
 
+const asTableDetection = (value: string | undefined): TableDetection =>
+  asEnum(
+    value,
+    TABLE_DETECTION_LEVELS,
+    defaultParameters.tableOptions.detection,
+  );
+
 const COLOR_TYPE_VALUES = [
   COLOR_TYPES.COLOR,
   COLOR_TYPES.GRAYSCALE,
@@ -526,6 +538,10 @@ const CONVERT_OPTION_READERS: ConvertOptionReaders = {
   }),
   "/api/v1/convert/pdf/csv": (body) => ({
     pdfToCsvOptions: { singleFile: asFlag(body.singleFile) },
+    tableOptions: { detection: asTableDetection(body.tableDetection) },
+  }),
+  "/api/v1/convert/pdf/xlsx": (body) => ({
+    tableOptions: { detection: asTableDetection(body.tableDetection) },
   }),
   "/api/v1/convert/cbz/pdf": (body) => ({
     cbzOptions: { optimizeForEbook: asFlag(body.optimizeForEbook) },

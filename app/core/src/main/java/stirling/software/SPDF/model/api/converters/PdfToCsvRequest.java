@@ -6,11 +6,9 @@ import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import stirling.software.SPDF.model.api.PDFWithPageNums;
-
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class PdfToCsvRequest extends PDFWithPageNums {
+public class PdfToCsvRequest extends TableExtractionRequest {
 
     @Schema(
             description =

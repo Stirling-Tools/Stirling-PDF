@@ -437,6 +437,9 @@ describe("Convert Tool Integration Tests", () => {
         pdfToCsvOptions: {
           singleFile: false,
         },
+        tableOptions: {
+          detection: "BALANCED",
+        },
         cbzOptions: {
           optimizeForEbook: false,
         },
@@ -549,6 +552,9 @@ describe("Convert Tool Integration Tests", () => {
         pdfToCsvOptions: {
           singleFile: false,
         },
+        tableOptions: {
+          detection: "BALANCED",
+        },
         cbzOptions: {
           optimizeForEbook: false,
         },
@@ -618,6 +624,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCsvOptions: {
           singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -694,6 +703,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCsvOptions: {
           singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -776,6 +788,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCsvOptions: {
           singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -860,6 +875,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCsvOptions: {
           singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -946,6 +964,9 @@ describe("Convert Tool Integration Tests", () => {
         pdfToCsvOptions: {
           singleFile: false,
         },
+        tableOptions: {
+          detection: "BALANCED",
+        },
         cbzOptions: {
           optimizeForEbook: false,
         },
@@ -1016,6 +1037,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCsvOptions: {
           singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -1094,6 +1118,9 @@ describe("Convert Tool Integration Tests", () => {
         pdfToCsvOptions: {
           singleFile: false,
         },
+        tableOptions: {
+          detection: "BALANCED",
+        },
         cbzOptions: {
           optimizeForEbook: false,
         },
@@ -1164,6 +1191,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCsvOptions: {
           singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -1241,6 +1271,9 @@ describe("Convert Tool Integration Tests", () => {
         pdfToCsvOptions: {
           singleFile: false,
         },
+        tableOptions: {
+          detection: "BALANCED",
+        },
         cbzOptions: {
           optimizeForEbook: false,
         },
@@ -1316,6 +1349,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCsvOptions: {
           singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,

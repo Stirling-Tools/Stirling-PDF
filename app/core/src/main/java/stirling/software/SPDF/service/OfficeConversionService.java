@@ -27,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.SPDF.model.api.converters.TableExtractionRequest;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
@@ -36,6 +37,7 @@ import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.officeconvert.OfficeConvert;
 import stirling.software.officeconvert.PdfToPptx;
+import stirling.software.officeconvert.PdfToXlsx;
 import stirling.software.officeconvert.legacy.PdfToPpt;
 
 /** PDF to Office in process through Stirling Office Convert, under the configured timeout. */
@@ -83,6 +85,17 @@ public class OfficeConversionService {
 
     public static boolean supports(String format) {
         return FORMATS.containsKey(format) || "ppt".equals(format);
+    }
+
+    /** {@link #settings()} with the table filter a table-extraction request asks for. */
+    public OfficeConvert.Settings settings(TableExtractionRequest.TableDetection detection) {
+        return settings()
+                .tableFilter(
+                        switch (detection) {
+                            case STRICT -> PdfToXlsx.TableFilter.STRICT;
+                            case BALANCED -> PdfToXlsx.TableFilter.BALANCED;
+                            case LENIENT -> PdfToXlsx.TableFilter.LENIENT;
+                        });
     }
 
     public OfficeConvert.Settings settings() {

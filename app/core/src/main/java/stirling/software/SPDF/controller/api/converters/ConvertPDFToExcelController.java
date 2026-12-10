@@ -15,7 +15,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.SPDF.model.api.PDFWithPageNums;
+import stirling.software.SPDF.model.api.converters.TableExtractionRequest;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.ConvertApi;
@@ -50,7 +50,7 @@ public class ConvertPDFToExcelController {
                             + " workbook, one sheet per table. Tables are found with or without"
                             + " ruled borders, and a table that continues across pages stays on"
                             + " one sheet. Scanned pages need OCR first.")
-    public ResponseEntity<Resource> pdfToExcel(@ModelAttribute PDFWithPageNums request)
+    public ResponseEntity<Resource> pdfToExcel(@ModelAttribute TableExtractionRequest request)
             throws Exception {
         String baseName =
                 GeneralUtils.removeExtension(request.getFileInput().getOriginalFilename());
@@ -58,7 +58,7 @@ public class ConvertPDFToExcelController {
         TempFile tempOut = tempFileManager.createManagedTempFile(".xlsx");
         try (PDDocument document = pdfDocumentFactory.load(request)) {
             List<Integer> pages = request.getPageNumbersList(document, true);
-            if (!writeWorkbook(document, pages, tempOut.getPath())) {
+            if (!writeWorkbook(document, pages, tempOut.getPath(), request.getTableDetection())) {
                 tempOut.close();
                 return ResponseEntity.noContent().build();
             }
@@ -73,7 +73,11 @@ public class ConvertPDFToExcelController {
         return WebResponseUtils.fileToWebResponse(tempOut, baseName + ".xlsx", mediaType);
     }
 
-    private boolean writeWorkbook(PDDocument document, List<Integer> pages, Path out)
+    private boolean writeWorkbook(
+            PDDocument document,
+            List<Integer> pages,
+            Path out,
+            TableExtractionRequest.TableDetection detection)
             throws IOException {
         if (pages.isEmpty()) {
             return false;
@@ -83,7 +87,7 @@ public class ConvertPDFToExcelController {
                 pages,
                 out,
                 "xlsx",
-                officeConversionService.settings().sheets(PdfToXlsx.Sheets.TABLE));
+                officeConversionService.settings(detection).sheets(PdfToXlsx.Sheets.TABLE));
         return OfficeConversionService.hasCells(out);
     }
 }
