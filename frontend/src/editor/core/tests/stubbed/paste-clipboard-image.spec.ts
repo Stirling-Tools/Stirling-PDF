@@ -162,27 +162,69 @@ test.describe("text editor: paste an image from the clipboard", () => {
 });
 
 test.describe("Add Image tool: paste an image from the clipboard", () => {
-  test("Ctrl+V puts the clipboard image straight onto the page", async ({
-    page,
-  }) => {
+  async function openAddImage(page: Page) {
     await page.goto("/add-image");
     await page.waitForLoadState("domcontentloaded");
     await uploadFiles(page, SAMPLE_PDF);
     await expect(page.getByText("Upload an image")).toBeVisible();
-    await expect(page.locator('[data-page-index="0"]').first()).toBeVisible();
+    const pdfPage = page.locator('[data-page-index="0"]').first();
+    await expect(pdfPage).toBeVisible();
+    return pdfPage;
+  }
+
+  test("Ctrl+V after clicking the page puts the image where you clicked", async ({
+    page,
+  }) => {
+    const pdfPage = await openAddImage(page);
     const undo = page.getByRole("button", { name: "Undo" });
     await expect(undo).toBeDisabled();
+    await copyImageToClipboard(page);
+    const box = (await pdfPage.boundingBox())!;
+    const at = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.6 };
+    await page.mouse.click(at.x, at.y);
+    await page.keyboard.press("Control+V");
 
+    await expect(undo).toBeEnabled();
+    // Left paused, so the next click moves the image rather than stamping a copy.
+    await expect(
+      page.getByRole("button", { name: "Resume placement" }),
+    ).toBeVisible();
+    // The placed stamp is the page's one image narrower than the page render.
+    await expect
+      .poll(() =>
+        pdfPage
+          .locator("img")
+          .evaluateAll((images: HTMLImageElement[], pageWidth: number) => {
+            const r = images
+              .map((image) => image.getBoundingClientRect())
+              .find((b) => b.width > 0 && b.width < pageWidth - 1);
+            return r
+              ? [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]
+              : null;
+          }, box.width),
+      )
+      .toEqual([Math.round(at.x), Math.round(at.y)]);
+  });
+
+  test("Ctrl+V after clicking elsewhere loads the image to click and place", async ({
+    page,
+  }) => {
+    const pdfPage = await openAddImage(page);
+    const undo = page.getByRole("button", { name: "Undo" });
     await copyImageToClipboard(page);
     await page.locator("body").click({ position: { x: 5, y: 5 } });
     await page.keyboard.press("Control+V");
 
     await expect(page.getByAltText("Current image signature")).toBeVisible();
-    // Placed with no click on the page, and left paused so the next click
-    // moves the image rather than stamping another copy.
-    await expect(undo).toBeEnabled();
     await expect(
-      page.getByRole("button", { name: "Resume placement" }),
+      page.getByRole("button", { name: "Pause placement" }),
     ).toBeVisible();
+    await expect(undo).toBeDisabled();
+    // The stamp tool loads the image a moment after placement arms.
+    const box = (await pdfPage.boundingBox())!;
+    await expect(async () => {
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.6);
+      await expect(undo).toBeEnabled({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
   });
 });

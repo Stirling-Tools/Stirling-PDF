@@ -110,9 +110,9 @@ const SignSettings = ({
   const { t } = useTranslation();
   const { isPlacementMode, signaturesApplied, historyApiRef, signatureApiRef } =
     useSignature();
-  const { activeFileIndex, getScrollState } = useViewer();
-  // Set by a paste: the image goes straight onto the page in view rather than
-  // waiting for a click.
+  const { activeFileIndex } = useViewer();
+  // Set by a paste: the image goes straight to the point last clicked on the
+  // document rather than waiting for a click.
   const placePastedImageRef = useRef(false);
   const historyAvailability = useHistoryAvailability(historyApiRef);
   const translate = useCallback(
@@ -558,43 +558,45 @@ const SignSettings = ({
     }
   }, [signaturesApplied]);
 
+  // Arms click-to-place for a newly loaded image.
+  const armPlacement = () => {
+    setPlacementManuallyPaused(false);
+    lastAppliedPlacementKey.current = null;
+    // Image data will be set by onProcessedImageData callback in ImageUploader
+    // This avoids the race condition where both handleImageChange and onProcessedImageData
+    // try to set the image data, potentially with the wrong version
+    if (typeof window !== "undefined") {
+      window.setTimeout(
+        () => onActivateSignaturePlacement?.(),
+        PLACEMENT_ACTIVATION_DELAY,
+      );
+    } else {
+      onActivateSignaturePlacement?.();
+    }
+  };
+
   const placePastedImage = async (dataUrl: string) => {
     const placed = await signatureApiRef.current
-      ?.placeImage(dataUrl, getScrollState().currentPage - 1)
+      ?.placeImage(dataUrl)
       .catch(() => false);
-    if (placed) return;
-    // No page to put it on, or a turned page: wait for a click instead.
-    setPlacementManuallyPaused(false);
-    onActivateSignaturePlacement?.();
+    if (!placed) armPlacement();
   };
 
   // Handle image upload
   const handleImageChange = async (file: File | null) => {
-    if (file && !disabled && placePastedImageRef.current) {
-      setPlacementManuallyPaused(true);
-      onDeactivateSignature?.();
-    } else if (file && !disabled) {
-      try {
-        // Reset pause state and directly activate placement
-        setPlacementManuallyPaused(false);
-        lastAppliedPlacementKey.current = null;
-
-        // Image data will be set by onProcessedImageData callback in ImageUploader
-        // This avoids the race condition where both handleImageChange and onProcessedImageData
-        // try to set the image data, potentially with the wrong version
-
-        // Directly activate placement on image upload
-        if (typeof window !== "undefined") {
-          window.setTimeout(
-            () => onActivateSignaturePlacement?.(),
-            PLACEMENT_ACTIVATION_DELAY,
-          );
-        } else {
-          onActivateSignaturePlacement?.();
-        }
-      } catch (error) {
-        console.error("Error reading file:", error);
+    if (file && !disabled) {
+      // A paste after a press on the document goes where it was pressed;
+      // otherwise it loads like an upload.
+      if (
+        placePastedImageRef.current &&
+        signatureApiRef.current?.lastPressWasOnPage()
+      ) {
+        setPlacementManuallyPaused(true);
+        onDeactivateSignature?.();
+        return;
       }
+      placePastedImageRef.current = false;
+      armPlacement();
     } else if (!file) {
       setImageSignatureData(undefined);
       onDeactivateSignature?.();

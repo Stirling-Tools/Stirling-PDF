@@ -191,6 +191,36 @@ const createTextStampImage = (
 /** Largest share of the page's width and height a directly placed image takes. */
 const PLACED_IMAGE_PAGE_FRACTION = 0.5;
 
+/** Where on a page a click landed, as fractions of the unrotated page (y down). */
+const clampToPage = (v: number, max: number) => Math.max(0, Math.min(v, max));
+
+interface PageClick {
+  pageIndex: number;
+  x: number;
+  y: number;
+}
+
+/**
+ * Maps a point on a page as shown, as fractions of its box, back to the
+ * unrotated page. `turns` is the clockwise quarter turns it is shown at.
+ */
+export function unturnPagePoint(
+  u: number,
+  v: number,
+  turns: number,
+): { x: number; y: number } {
+  switch (((turns % 4) + 4) % 4) {
+    case 1:
+      return { x: v, y: 1 - u };
+    case 2:
+      return { x: 1 - u, y: 1 - v };
+    case 3:
+      return { x: 1 - v, y: u };
+    default:
+      return { x: u, y: v };
+  }
+}
+
 interface SignatureAPIBridgeProps {
   /** When true (sign tool context), the general ink/pen annotation tool is blocked. */
   isSignMode?: boolean;
@@ -214,6 +244,41 @@ export const SignatureAPIBridge = forwardRef<
   } = useSignature();
   const documentReady = useDocumentReady();
   const lastStampImageRef = useRef<string | null>(null);
+  // The last press, if it was on a page: a pasted image goes there.
+  const lastPageClickRef = useRef<PageClick | null>(null);
+
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      const pageEl =
+        e.target instanceof Element
+          ? e.target.closest<HTMLElement>("[data-page-index]")
+          : null;
+      const box = pageEl?.getBoundingClientRect();
+      if (!pageEl || !box || box.width === 0 || box.height === 0) {
+        lastPageClickRef.current = null;
+        return;
+      }
+      const viewTurns =
+        (
+          registry?.getPlugin("rotate")?.provides?.() as
+            | { getRotation(): number }
+            | undefined
+        )?.getRotation() ?? 0;
+      const pageTurns = Number(pageEl.dataset.pageRotation ?? 0);
+      lastPageClickRef.current = {
+        pageIndex: Number(pageEl.dataset.pageIndex),
+        ...unturnPagePoint(
+          (e.clientX - box.left) / box.width,
+          (e.clientY - box.top) / box.height,
+          viewTurns + pageTurns,
+        ),
+      };
+    };
+    // Capture, so a handler that stops the event can't hide the press.
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () =>
+      document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [registry]);
   const placedSignatureIdsRef = useRef(new Set<string>());
 
   useEffect(() => {
@@ -412,15 +477,21 @@ export const SignatureAPIBridge = forwardRef<
         setSignaturesApplied(false);
       },
 
-      placeImage: async (dataUrl: string, pageIndex: number) => {
+      lastPressWasOnPage: () => lastPageClickRef.current !== null,
+
+      placeImage: async (dataUrl: string) => {
+        const click = lastPageClickRef.current;
         const core = registry?.getStore().getState().core;
-        const page =
-          core?.documents[core.activeDocumentId ?? ""]?.document?.pages[
-            pageIndex
-          ];
+        const page = click
+          ? core?.documents[core.activeDocumentId ?? ""]?.document?.pages[
+              click.pageIndex
+            ]
+          : undefined;
         // A turned page needs the stamp counter-rotated to show upright, which
         // only the stamp tool's own click does.
-        if (!annotationApi || !page || page.rotation !== 0) return false;
+        if (!annotationApi || !click || !page || page.rotation !== 0)
+          return false;
+        const pageIndex = click.pageIndex;
         const buffer = await (await fetch(dataUrl)).arrayBuffer();
         const meta = getImageMetadata(buffer);
         if (!meta || meta.mimeType === "application/pdf") return false;
@@ -443,9 +514,16 @@ export const SignatureAPIBridge = forwardRef<
           id: uuidV4(),
           created: new Date(),
           rect: {
+            // Centred on the click, kept on the page.
             origin: {
-              x: (page.size.width - width) / 2,
-              y: (page.size.height - height) / 2,
+              x: clampToPage(
+                click.x * page.size.width - width / 2,
+                page.size.width - width,
+              ),
+              y: clampToPage(
+                click.y * page.size.height - height / 2,
+                page.size.height - height,
+              ),
             },
             size: { width, height },
           },
