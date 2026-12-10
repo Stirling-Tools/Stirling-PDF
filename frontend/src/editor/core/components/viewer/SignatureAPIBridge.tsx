@@ -484,6 +484,8 @@ export const SignatureAPIBridge = forwardRef<
         annotationApi.setActiveTool(null);
         annotationApi.createAnnotation(pageIndex, annotation, { data: buffer });
         annotationApi.selectAnnotation(pageIndex, annotation.id);
+        // The create listener marks only stamps placed in placement mode.
+        setSignaturesApplied(false);
         return true;
       },
 

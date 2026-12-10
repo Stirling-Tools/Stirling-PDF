@@ -465,9 +465,16 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     else void doSave(pendingDownloadRef.current);
   }, [store, doSave]);
 
-  /** Inserts `file` selected, centred on `at` when given, else on the page in view. */
+  /**
+   * Inserts `file` selected, centred on `at` when given, else on `pageIndex`:
+   * by default the page in view when called, not once the image has decoded.
+   */
   const insertImageFile = useCallback(
-    async (file: File, at: PagePoint | null) => {
+    async (
+      file: File,
+      at: PagePoint | null,
+      pageIndex = at?.pageIndex ?? visiblePageNumber(),
+    ) => {
       const doc = store.document;
       if (!doc) return;
       // An image replaces any armed text or table insert.
@@ -505,8 +512,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       // rather than insert against geometry from the wrong document.
       if (store.document !== doc) return;
       const pages = store.getState().pages;
-      const targetIndex = at?.pageIndex ?? visiblePageNumber();
-      const page = pages.find((p) => p.pageIndex === targetIndex) ?? pages[0];
+      const page = pages.find((p) => p.pageIndex === pageIndex) ?? pages[0];
       if (!page) return;
       const sized = centredImageRect(
         page.display,
