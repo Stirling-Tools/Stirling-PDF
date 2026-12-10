@@ -1,36 +1,12 @@
-import process from "node:process";
-// One-off script: generate `tagged-sample.pdf`, a four-page quarterly report
-// tagged the way a word processor's accessible export tags one.
+// Generates `tagged-sample.pdf`: a report tagged the way a word processor's
+// accessible export tags one, for testing the text editor's tagging.
 //
-// Page 1 is what the structure-editing tests assert on, so keep it as is: a
-// heading (MCID 0), a two-line paragraph in ONE marked-content sequence
-// (MCID 1), a described figure (MCID 2), and a page number artifact.
-//
-// Page 2 has text in each tag the text editor shows: H2, H3 and a deliberately
-// skipped H5, paragraphs holding an inline Link, Quote and Span, a list with
-// Lbl and LBody, a Code block, a Note, a custom role the RoleMap leaves
-// unmapped, a header artifact, and one line of untagged text. Its two link
-// annotations are one the Link holds through an OBJR, with /Contents, and one
-// over "Atlas" that no element holds and that has no /Contents. Its comments
-// are a sticky note beside the Europe paragraph that an Annot holds, with
-// /Contents and a popup; a highlight over "Revenue rose 18% to $4.2 million"
-// with /Contents; a free-text note beside the query; and a "Draft" stamp with
-// no /Contents. Nothing holds the last three.
-//
-// Page 3 is a sign-off form with no heading, so the document's outline stays
-// as pages 1 and 2 give it. "Reviewed by:" has a field a Form holds through an
-// OBJR, with a /TU; "Department:" has a field no element holds and with no /TU,
-// labelled on its left; "Approved for release" has a checkbox likewise
-// untagged and unnamed, labelled on its right.
-//
-// Page 4 has two tables, titled by paragraphs rather than headings so the
-// outline still stays as pages 1 and 2 give it. "Regional revenue" is tagged: a THead and a TBody,
-// column headers, row headers, a corner header with no /Scope, a cell spanning
-// two columns, and a Caption after the rows, over ruling lines drawn as an
-// artifact. "Headcount" is the same kind of grid drawn as untagged text, for
-// tagging as a table.
+// Tests assert on its pages' content, MCIDs and object numbers, so add a new
+// page after the existing ones rather than changing them, and keep headings to
+// pages 1 and 2: tests assert on the outline those give.
 //
 // Run with: npx tsx generate-tagged-sample.mts
+import process from "node:process";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -552,6 +528,89 @@ function tableAttributes(
   return { A: ctx.obj({ O: "Table", ...attributes }) };
 }
 
+/** Page 5: tables of contents, a figure with an untagged caption, and a footnote. */
+function addContentsPage(
+  doc: PDFDocument,
+  tree: StructureBuilder,
+  document: PDFRef,
+  regular: Font,
+  bold: Font,
+  chart: PDFRef,
+): void {
+  const ctx = doc.context;
+  const fifth = doc.addPage([612, 792]);
+  for (const font of [regular, bold]) {
+    fifth.node.setFontDictionary(PDFName.of(font.name), font.pdf.ref);
+  }
+  fifth.node.setXObject(PDFName.of("Im1"), chart);
+  const content = tree.page(fifth);
+  const paragraph = (
+    parent: PDFRef,
+    font: Font,
+    size: number,
+    y: number,
+    text: string,
+  ) =>
+    content.mark("P", tree.element("P", parent, fifth), [
+      show(font, size, 72, y, text),
+    ]);
+
+  paragraph(document, bold, 16, 712, "Contents");
+  paragraph(document, regular, 12, 684, "Regional performance ........ 2");
+  paragraph(document, regular, 12, 656, "Sign-off ........ 3");
+  content.untagged([
+    show(regular, 12, 72, 628, "Regional revenue ........ 4"),
+    show(regular, 12, 72, 600, "Headcount ........ 4"),
+  ]);
+
+  paragraph(document, bold, 16, 560, "Figures");
+  const figures = tree.element("TOC", document, fifth);
+  for (const [y, text] of [
+    [532, "Figure 1: Revenue by region ........ 1"],
+    [504, "Figure 2: Revenue by region, Q3 ........ 5"],
+  ] as const) {
+    paragraph(tree.element("TOCI", figures, fifth), regular, 12, y, text);
+  }
+
+  content.mark(
+    "Figure",
+    tree.element("Figure", document, fifth, {
+      Alt: PDFString.of("Bar chart of Q3 revenue by region"),
+    }),
+    ["q 120 0 0 80 72 380 cm /Im1 Do Q"],
+  );
+  content.untagged([
+    show(regular, 10, 72, 364, "Figure 2: Revenue by region, Q3 2026."),
+  ]);
+
+  paragraph(
+    document,
+    regular,
+    12,
+    320,
+    "Revenue figures exclude one-off licence income [1].",
+  );
+  // PDF/UA-1 (7.9) requires a Note to carry an ID.
+  content.mark(
+    "Note",
+    tree.element("Note", document, fifth, {
+      ID: PDFString.of("note-licence-income"),
+    }),
+    [
+      show(
+        regular,
+        9,
+        72,
+        96,
+        "[1] One-off licence income was $0.3 million in Q3.",
+      ),
+    ],
+  );
+
+  content.artifact("/Type /Pagination", [show(regular, 10, 300, 40, "Page 5")]);
+  content.writeTo(ctx, fifth);
+}
+
 /**
  * Page 4: a tagged table and an untagged one, made after pages 1 to 3 so
  * their object numbers do not move.
@@ -967,6 +1026,7 @@ async function main() {
     },
     { document, annotated: europe },
   );
+  addContentsPage(doc, tree, document, regular, bold, image);
 
   tree.finish(document);
 

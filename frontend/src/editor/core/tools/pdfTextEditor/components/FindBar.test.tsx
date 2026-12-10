@@ -2,6 +2,15 @@ import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+// Interpolating t, so the "N replaced" count is visible to assertions.
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, fallback?: unknown, opts?: Record<string, unknown>) =>
+      typeof fallback === "string"
+        ? fallback.replace(/{{(\w+)}}/g, (_, k: string) => String(opts?.[k]))
+        : key,
+  }),
+}));
 vi.mock("@editor/tools/pdfTextEditor/hooks/useDocumentLoader", () => ({
   readAllPagesInBackground: vi.fn(() => () => {}),
 }));
@@ -185,6 +194,24 @@ describe("Find", () => {
       { runId: "b", range: { start: 0, end: 4 } },
       { runId: "a", range: { start: 0, end: 4 } },
     ]);
+  });
+
+  it("counts every replaced occurrence, not every changed box", async () => {
+    const { dispatch } = setup([
+      { id: "a", text: "Jane met Jane", locked: false },
+      { id: "b", text: "Jane Example", locked: false },
+    ]);
+    fireEvent.change(screen.getByTestId("pdf-editor-find-input"), {
+      target: { value: "Jane" },
+    });
+    fireEvent.change(screen.getByTestId("pdf-editor-replace-input"), {
+      target: { value: "Mary" },
+    });
+
+    fireEvent.click(screen.getByTestId("pdf-editor-replace-all"));
+
+    await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("3 replaced")).toBeInTheDocument();
   });
 
   it("replaces only the current occurrence", () => {

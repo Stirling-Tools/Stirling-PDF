@@ -51,18 +51,17 @@ function teamMid(
     );
   }
   if (!held) {
-    return t(
-      "portal.billing.team.midFree",
-      "The Team plan covers {{users}} users",
-      { users: USERS_PER_BLOCK },
-    );
+    return t("portal.billing.team.midFree", "Add users for $1/user/month", {
+      users: USERS_PER_BLOCK,
+    });
   }
   if (processorActive) {
     return t("portal.billing.team.midIncluded", "Included with your Team base");
   }
-  return t("portal.billing.team.midPrice", "$99/mo per {{users}} users", {
-    users: USERS_PER_BLOCK,
-  });
+  return t(
+    "portal.billing.team.purchasedCapacity",
+    "Free allowance plus purchased seats",
+  );
 }
 
 /** A standalone server's own limit wins; otherwise a free team falls back to the free user cap. */
@@ -208,7 +207,7 @@ export function TeamPlanRow({
   });
 
   const door = onAddCapacity
-    ? t("portal.billing.team.addCapacity", "Add capacity")
+    ? t("portal.billing.team.addSeats", "Add seats")
     : undefined;
   const name = t("portal.billing.team.rowName", "Users");
   const details = wallet.team.breakdown ? (

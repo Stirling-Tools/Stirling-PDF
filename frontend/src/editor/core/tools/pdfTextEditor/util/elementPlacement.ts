@@ -105,7 +105,10 @@ function readingOrder(a: DisplayBox, b: DisplayBox): number {
 }
 
 /** The rect's bounds as displayed, y-up, so a /Rotate page reads as it is shown. */
-export function displayBox(page: Page, rect: PageRect): DisplayBox {
+export function displayBox(
+  page: Pick<Page, "display">,
+  rect: PageRect,
+): DisplayBox {
   const corners = [
     page.display.apply(rect.x, rect.y),
     page.display.apply(rect.x + rect.width, rect.y),

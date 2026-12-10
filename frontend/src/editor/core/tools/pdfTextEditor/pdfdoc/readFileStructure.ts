@@ -48,6 +48,8 @@ export interface FileBlock extends StructureRole {
   /** Its MCIDs on that page, its inline elements' included. */
   mcids: number[];
   alt: string | null;
+  /** The element it is a kid of, and its key; null at the top of the tree. */
+  parent: (StructureRole & { key: string }) | null;
 }
 
 /** An element's /Lang, and its nearest ancestor's. */
@@ -79,6 +81,19 @@ export interface TableCellOwner {
   cell: string;
 }
 
+/** A list the file tags, not inside another's: a list nested in one is part of it. */
+export interface FileList {
+  key: string;
+  /** Its LIs' keys, its nested lists' included. */
+  items: string[];
+  /** The keys of its LIs' Lbl and LBody kids. */
+  itemParts: string[];
+  /** As FileTable.address. */
+  address: ContentAt | null;
+}
+
+type ContentAt = { pageIndex: number; mcid: number };
+
 export interface FileStructure {
   /**
    * Every page with /StructParents, keyed by page index, its elements each
@@ -101,6 +116,10 @@ export interface FileStructure {
   tables: Map<string, FileTable>;
   /** By element key: the cell holding each cell and everything inside one, the innermost for a nested table. */
   tableCells: Map<string, TableCellOwner>;
+  /** Every list not inside another, by its element's key. */
+  lists: Map<string, FileList>;
+  /** By element key: the key of the list holding each element of one, itself included. */
+  listOf: Map<string, string>;
   /** The annotations the save can give an Annot element, by page index (see readComments). */
   comments: Map<number, CommentAnnotation[]>;
   /** Whether the file has a /StructTreeRoot at all. */
@@ -138,6 +157,8 @@ export function fileStructureOf(pdf: RawPdf): FileStructure | null {
           widgets: readWidgets(pdf, null),
           tables: new Map(),
           tableCells: new Map(),
+          lists: new Map(),
+          listOf: new Map(),
           comments: readComments(pdf, null),
           hasTree: false,
           marked: isMarked(pdf, catalog),
@@ -191,7 +212,9 @@ export function fileStructureOf(pdf: RawPdf): FileStructure | null {
     });
   });
   const blocks = readBlocks(pdf, rootBody, nodeFor, byPage);
-  const { tables, tableCells } = readTables(pdf, rootBody, nodes, byPage);
+  const drawn = firstDrawn(byPage);
+  const { tables, tableCells } = readTables(pdf, rootBody, nodes, drawn);
+  const { lists, listOf } = readLists(pdf, rootBody, nodes, drawn);
   const languages = new Map<string, ElementLanguage>();
   for (const [num, { lang, inheritedLang, parent }] of nodes.readNodes()) {
     languages.set(String(num), {
@@ -208,6 +231,8 @@ export function fileStructureOf(pdf: RawPdf): FileStructure | null {
     widgets: readWidgets(pdf, treeRoot),
     tables,
     tableCells,
+    lists,
+    listOf,
     comments: readComments(pdf, treeRoot),
     hasTree: true,
     marked: isMarked(pdf, catalog),
@@ -243,6 +268,7 @@ function readBlocks(
       const key = String(num);
       if (node.block.key === key) {
         const at = drawn.get(key);
+        const parent = node.parent === null ? null : nodeFor(node.parent);
         blocks.push({
           key,
           role: node.role,
@@ -250,6 +276,11 @@ function readBlocks(
           pageIndex: at?.pageIndex ?? null,
           mcids: at ? [...at.mcids].sort((a, b) => a - b) : [],
           alt: textEntry(pdf, kidBody, "Alt"),
+          parent: parent && {
+            key: String(node.parent),
+            role: parent.role,
+            type: parent.type,
+          },
         });
       }
       visit(kidBody);
@@ -267,18 +298,10 @@ function readTables(
   pdf: RawPdf,
   rootBody: string,
   nodes: StructureNodes,
-  pages: Map<number, FilePageStructure>,
+  drawn: ReadonlyMap<string, ContentAt>,
 ): Pick<FileStructure, "tables" | "tableCells"> {
   const tables = new Map<string, FileTable>();
   const tableCells = new Map<string, TableCellOwner>();
-  const drawn = new Map<string, { pageIndex: number; mcid: number }>();
-  for (const [pageIndex, page] of pages) {
-    for (const el of page.elements) {
-      if (!drawn.has(el.key) && el.mcids.length > 0) {
-        drawn.set(el.key, { pageIndex, mcid: el.mcids[0] });
-      }
-    }
-  }
   const body = (num: number) => pdf.objectBody(num);
   const seen = new Set<number>();
   const visit = (kids: number[]): void => {
@@ -292,11 +315,7 @@ function readTables(
       visit(kidElements(pdf, body, num));
     }
   };
-  const root = (elementKids(pdf, rootBody) ?? []).flatMap((kid) => {
-    const ref = referencedObject(kid);
-    return ref === null ? [] : [ref];
-  });
-  visit(root);
+  visit(rootKids(pdf, rootBody));
   // After every table is read, so content in a nested table addresses that one.
   for (const [key, at] of drawn) {
     const owner = tableCells.get(key);
@@ -304,6 +323,72 @@ function readTables(
     if (table) table.address ??= at;
   }
   return { tables, tableCells };
+}
+
+/** Each element's first content the ParentTree gives it, by element key. */
+function firstDrawn(
+  pages: ReadonlyMap<number, FilePageStructure>,
+): Map<string, ContentAt> {
+  const drawn = new Map<string, ContentAt>();
+  for (const [pageIndex, page] of pages) {
+    for (const el of page.elements) {
+      if (!drawn.has(el.key) && el.mcids.length > 0) {
+        drawn.set(el.key, { pageIndex, mcid: el.mcids[0] });
+      }
+    }
+  }
+  return drawn;
+}
+
+function rootKids(pdf: RawPdf, rootBody: string): number[] {
+  return (elementKids(pdf, rootBody) ?? []).flatMap((kid) => {
+    const ref = referencedObject(kid);
+    return ref === null ? [] : [ref];
+  });
+}
+
+/** The lists in the tree, each with the lists nested in it as part of it. */
+function readLists(
+  pdf: RawPdf,
+  rootBody: string,
+  nodes: StructureNodes,
+  drawn: ReadonlyMap<string, ContentAt>,
+): Pick<FileStructure, "lists" | "listOf"> {
+  const lists = new Map<string, FileList>();
+  const listOf = new Map<string, string>();
+  const body = (num: number) => pdf.objectBody(num);
+  const seen = new Set<number>();
+  const visit = (kids: number[], list: FileList | null): void => {
+    for (const num of kids) {
+      if (seen.has(num)) continue;
+      seen.add(num);
+      const node = nodes.node(num);
+      const key = String(num);
+      let holder = list;
+      if (!holder && node?.type === "L") {
+        holder = { key, items: [], itemParts: [], address: null };
+        lists.set(key, holder);
+      }
+      if (holder) {
+        listOf.set(key, holder.key);
+        if (node?.type === "LI") holder.items.push(key);
+        const parent = node?.parent == null ? null : nodes.node(node.parent);
+        if (
+          parent?.type === "LI" &&
+          (node?.type === "Lbl" || node?.type === "LBody")
+        ) {
+          holder.itemParts.push(key);
+        }
+      }
+      visit(kidElements(pdf, body, num), holder);
+    }
+  };
+  visit(rootKids(pdf, rootBody), null);
+  for (const [key, at] of drawn) {
+    const list = lists.get(listOf.get(key) ?? "");
+    if (list) list.address ??= at;
+  }
+  return { lists, listOf };
 }
 
 function readTableOf(

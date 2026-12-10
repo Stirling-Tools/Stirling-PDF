@@ -21,11 +21,13 @@ import {
 import { LanguagePicker } from "@editor/tools/pdfTextEditor/components/inspector/LanguagePicker";
 import { FURNITURE } from "@editor/tools/pdfTextEditor/model/artifactKind";
 import type { Controller } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
+import type { StructureType } from "@editor/tools/pdfTextEditor/model/structureTypes";
 import {
   artifactName,
   typeName,
 } from "@editor/tools/pdfTextEditor/components/inspector/TextAccessibilitySection";
 import type { ReviewProgress } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityProgress";
+import type { CaptionLink } from "@editor/tools/pdfTextEditor/hooks/useCaptionLink";
 import type {
   InnerTagsControl,
   TextDescriptionControl,
@@ -59,6 +61,8 @@ import {
 import type { ReviewItem } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
 import type { AnnotationAccessibility } from "@editor/tools/pdfTextEditor/util/annotationAccessibility";
 import { ReviewStepper } from "@editor/tools/pdfTextEditor/components/review/ReviewStepper";
+import { ContentsQuestion } from "@editor/tools/pdfTextEditor/components/review/ContentsQuestion";
+import { ListQuestion } from "@editor/tools/pdfTextEditor/components/review/ListQuestion";
 import { TableQuestion } from "@editor/tools/pdfTextEditor/components/review/TableQuestion";
 import { PAGES_PAST_INSET_ATTR } from "@editor/components/viewer/usePagesPastInset";
 import "@editor/tools/pdfTextEditor/components/review/review.css";
@@ -134,6 +138,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
   const multiText = !item && tag !== null && controller.selectionCount > 1;
   const asksText = (item?.kind === "text" || multiText) && tag !== null;
   const typed = tag ? canTypeText(tag) : false;
+  const textChoices = textTypeChoices(tag, controller, typed);
   const artifactable = tag ? canBeArtifact(tag) : false;
   const inTaggedTable = controller.table?.kind === "tagged";
   const imageA11y =
@@ -160,7 +165,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
   useTagKeys(
     tagKeyBinding({
       asksText,
-      typed,
+      textChoices,
       artifactable,
       applyText,
       imageA11y,
@@ -201,12 +206,19 @@ export function QuickTagCard({ store, controller, review }: Props) {
         selectionCount={controller.selectionCount}
         graphicShapeCount={graphicA11y ? controller.graphicShapeIds.length : 0}
       />
+      {controller.captionLink && (
+        <CaptionLinkButton link={controller.captionLink} />
+      )}
 
       {asksText && tag && (
         <>
           {controller.table && <TableQuestion control={controller.table} />}
+          {controller.contents && (
+            <ContentsQuestion control={controller.contents} />
+          )}
+          {controller.list && <ListQuestion control={controller.list} />}
           <TextTypeChips
-            tag={tag}
+            choices={textChoices}
             enabled={typed}
             inTaggedTable={inTaggedTable}
             onPick={applyText}
@@ -391,12 +403,41 @@ function SelectionSummary({
   return null;
 }
 
+interface TextTypeChoice {
+  type: StructureType;
+  active: boolean;
+  enabled: boolean;
+}
+
+/** The text types in key order: the usual ones, then Caption where the text can be one or already is. */
+function textTypeChoices(
+  tag: TextTag | null,
+  controller: Controller,
+  typed: boolean,
+): TextTypeChoice[] {
+  const isType = (type: StructureType) =>
+    tag?.kind === "tagged" && tag.block.type === type;
+  const choices: TextTypeChoice[] = QUICK_TYPES.map((type) => ({
+    type,
+    active: isType(type),
+    enabled: typed,
+  }));
+  if (controller.textCanCaption || isType("Caption")) {
+    choices.push({
+      type: "Caption",
+      active: isType("Caption"),
+      enabled: controller.textCanCaption,
+    });
+  }
+  return choices;
+}
+
 function TextTypeChips({
-  tag,
+  choices,
   enabled,
   inTaggedTable,
   onPick,
-}: TextChipsProps) {
+}: Omit<TextChipsProps, "tag"> & { choices: readonly TextTypeChoice[] }) {
   const { t } = useTranslation();
   if (inTaggedTable && !enabled) return null;
   return (
@@ -405,23 +446,51 @@ function TextTypeChips({
         {t("pdfTextEditor.review.card.textType", "Text type")}
       </p>
       <div className="review-card__chips" data-fix-target="untagged heading">
-        {QUICK_TYPES.map((type, i) => (
+        {choices.map((choice, i) => (
           <button
-            key={type}
+            key={choice.type}
             type="button"
             className="review-chip"
-            data-active={tag.kind === "tagged" && tag.block.type === type}
-            aria-pressed={tag.kind === "tagged" && tag.block.type === type}
-            disabled={!enabled}
-            onClick={() => onPick(type)}
+            data-active={choice.active}
+            aria-pressed={choice.active}
+            disabled={!choice.enabled}
+            onClick={() => onPick(choice.type)}
           >
-            {typeName(t, type)}
-            <kbd>{i + 1}</kbd>
+            {typeName(t, choice.type)}
+            {i < 9 && <kbd>{i + 1}</kbd>}
           </button>
         ))}
       </div>
     </>
   );
+}
+
+/** Goes from the selected caption to what it captions, or from a Figure or Table to its caption. */
+function CaptionLinkButton({ link }: { link: CaptionLink }) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      accent="neutral"
+      leftSection={<Icon name="arrow-right" size={16} />}
+      onClick={link.onGo}
+      data-testid="pdf-editor-quick-tag-caption-link"
+    >
+      {captionLinkLabel(t, link.to)}
+    </Button>
+  );
+}
+
+function captionLinkLabel(t: TFunction, to: CaptionLink["to"]): string {
+  switch (to) {
+    case "figure":
+      return t("pdfTextEditor.review.card.goToFigure", "Go to figure");
+    case "table":
+      return t("pdfTextEditor.review.card.goToTable", "Go to table");
+    case "caption":
+      return t("pdfTextEditor.review.card.goToCaption", "Go to caption");
+  }
 }
 
 function IgnoredChips({ tag, enabled, inTaggedTable, onPick }: TextChipsProps) {
@@ -974,7 +1043,7 @@ interface TagKeyBinding {
 
 function tagKeyBinding({
   asksText,
-  typed,
+  textChoices,
   artifactable,
   applyText,
   imageA11y,
@@ -983,7 +1052,7 @@ function tagKeyBinding({
   toggleGraphicDecorative,
 }: {
   asksText: boolean;
-  typed: boolean;
+  textChoices: readonly TextTypeChoice[];
   artifactable: boolean;
   applyText: (choice: TextTagChoice) => void;
   imageA11y: Controller["imageAccessibility"] | null;
@@ -992,9 +1061,17 @@ function tagKeyBinding({
   toggleGraphicDecorative: () => void;
 }): TagKeyBinding | null {
   if (asksText) {
+    const enabled = new Set<TextTagChoice>(
+      textChoices.filter((c) => c.enabled).map((c) => c.type),
+    );
     return {
-      choices: QUICK_TYPES,
-      pick: typed ? applyText : null,
+      choices: textChoices.map((c) => c.type),
+      pick:
+        enabled.size > 0
+          ? (choice) => {
+              if (enabled.has(choice)) applyText(choice);
+            }
+          : null,
       decorative: artifactable ? () => applyText({ artifact: null }) : null,
     };
   }
