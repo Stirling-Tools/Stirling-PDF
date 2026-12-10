@@ -251,9 +251,9 @@ subprojects {
 
         // Security CVE fixes - hardcoded resolution strategy to ensure safe versions
         // Primary fixes via explicit dependencies in app/core/build.gradle:
+        // - CVE-2022-25647: gson 2.8.9+ (explicit dependency overrides tabula 2.8.7)
         // - CVE-2025-66453: rhino 1.7.15 (explicit dependency overrides verapdf 1.7.13)
         // Fallback strategy force declarations for additional safety:
-        // CVE-2022-25647: gson 2.8.9+ prevents unsafe deserialization
         resolutionStrategy.force "com.google.code.gson:gson:${gsonVersion}"
         resolutionStrategy.force "org.mozilla:rhino:${rhinoVersion}"
         // CVE-2025-48924: commons-lang3 3.20.0 DoS prevention

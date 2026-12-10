@@ -2,7 +2,6 @@ package stirling.software.proprietary.service;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -32,7 +31,7 @@ import tools.jackson.databind.ObjectMapper;
  * <p>Manages a four-step Java-Python protocol:
  *
  * <ol>
- *   <li>Classify all pages cheaply with PDFBox (no OCR or table extraction yet).
+ *   <li>Classify all pages cheaply with PDFBox (no OCR or Tabula yet).
  *   <li>Send the {@link FolioManifest} to the Python Examiner; receive a {@link Requisition}.
  *   <li>Fulfil the Requisition (text / tables / OCR) for only the requested pages.
  *   <li>Send the {@link Evidence} to the Python Auditor; receive a {@link Verdict}.
@@ -181,7 +180,6 @@ public class MathAuditorOrchestrator {
         }
         List<Folio> folios = new ArrayList<>();
         List<Integer> unauditablePages = new ArrayList<>();
-        TableBudget tableBudget = new TableBudget(pdfContentExtractor.tableTimeout().toNanos());
 
         for (int page : allPages) {
             // Page indices from Python are 0-based; PdfContentExtractor uses 1-based
@@ -194,10 +192,7 @@ public class MathAuditorOrchestrator {
                 text = pdfContentExtractor.extractPageTextRaw(document, pageNumber);
             }
             if (contains(requisition.needTables(), page)) {
-                tables = tablesOrNull(document, pageNumber, tableBudget, sessionId);
-                if (tables == null) {
-                    unauditablePages.add(page);
-                }
+                tables = pdfContentExtractor.extractTablesAsCsv(document, pageNumber);
             }
             if (contains(requisition.needOcr(), page)) {
                 log.warn(
@@ -205,9 +200,7 @@ public class MathAuditorOrchestrator {
                                 + " wired - marking unauditable",
                         sessionId,
                         page);
-                if (!unauditablePages.contains(page)) {
-                    unauditablePages.add(page);
-                }
+                unauditablePages.add(page);
             }
 
             if (text != null || tables != null) {
@@ -223,50 +216,6 @@ public class MathAuditorOrchestrator {
                 folios.size(),
                 unauditablePages.size());
         return new Evidence(sessionId, folios, round, finalRound, unauditablePages);
-    }
-
-    /**
-     * The page's tables, or null when they cannot be read: the conversion failed, or the round's
-     * shared table time ran out. One bad page then costs only that page, and a slow document takes
-     * at most one Office Convert timeout per round rather than one per page. Only time spent here,
-     * failed calls included, counts against the budget, so text extraction never uses it up.
-     */
-    private List<String> tablesOrNull(
-            PDDocument document, int pageNumber, TableBudget budget, String sessionId)
-            throws IOException {
-        Duration left = Duration.ofNanos(budget.nanosLeft);
-        if (left.isNegative() || left.isZero()) {
-            log.warn(
-                    "[math-auditor-agent] session={} table time used up before page {}",
-                    sessionId,
-                    pageNumber);
-            return null;
-        }
-        long start = System.nanoTime();
-        try {
-            return pdfContentExtractor.extractTablesAsCsv(document, pageNumber, left);
-        } catch (IOException | RuntimeException e) {
-            if (Thread.currentThread().isInterrupted()) {
-                throw e;
-            }
-            log.warn(
-                    "[math-auditor-agent] session={} tables on page {} could not be read: {}",
-                    sessionId,
-                    pageNumber,
-                    e.getMessage());
-            return null;
-        } finally {
-            budget.nanosLeft -= System.nanoTime() - start;
-        }
-    }
-
-    /** Office Convert time left for one round's table extraction, in nanoseconds. */
-    private static final class TableBudget {
-        private long nanosLeft;
-
-        private TableBudget(long nanosLeft) {
-            this.nanosLeft = nanosLeft;
-        }
     }
 
     // -----------------------------------------------------------------------

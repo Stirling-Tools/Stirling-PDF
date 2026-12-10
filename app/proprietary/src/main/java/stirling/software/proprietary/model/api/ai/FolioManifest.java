@@ -5,8 +5,8 @@ import java.util.List;
 /**
  * Java's opening move in the audit negotiation.
  *
- * <p>Built from a cheap PDFBox scan (character count + image detection) with no OCR or table
- * extraction involved. Sent to the Python Examiner, which replies with a {@link Requisition}.
+ * <p>Built from a cheap PDFBox scan (character count + image detection) with no OCR or Tabula
+ * involved. Sent to the Python Examiner, which replies with a {@link Requisition}.
  *
  * @param sessionId Opaque handle Java uses to locate the PDF on disk during this audit session.
  * @param pageCount Total number of pages in the document.

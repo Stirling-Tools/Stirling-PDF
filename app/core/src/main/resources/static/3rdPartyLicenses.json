@@ -2996,6 +2996,13 @@
             "moduleLicenseUrl": "https://aws.amazon.com/apache2.0"
         },
         {
+            "moduleName": "technology.tabula:tabula",
+            "moduleUrl": "http://github.com/tabulapdf/tabula-java",
+            "moduleVersion": "1.0.5",
+            "moduleLicense": "MIT License",
+            "moduleLicenseUrl": "http://www.opensource.org/licenses/mit-license.php"
+        },
+        {
             "moduleName": "tools.jackson.core:jackson-core",
             "moduleUrl": "https://github.com/FasterXML/jackson-core",
             "moduleVersion": "3.1.5",

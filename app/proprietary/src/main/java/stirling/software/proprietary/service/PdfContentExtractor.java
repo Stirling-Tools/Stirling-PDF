@@ -1,9 +1,7 @@
 package stirling.software.proprietary.service;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -14,6 +12,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVPrinter;
+import org.apache.commons.csv.QuoteMode;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
@@ -29,12 +30,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.pdf.parser.PageImageLocator;
-import stirling.software.common.model.ApplicationProperties;
-import stirling.software.common.util.CsvTables;
+import stirling.software.SPDF.pdf.parser.PdfModels.TableFragment;
+import stirling.software.SPDF.pdf.parser.TabulaTableParser;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.RegexPatternUtils;
-import stirling.software.officeconvert.OfficeConvert;
 import stirling.software.proprietary.model.api.ai.AiPdfContentType;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileRequest;
 import stirling.software.proprietary.model.api.ai.AiWorkflowTextSelection;
@@ -45,7 +45,7 @@ import stirling.software.proprietary.model.api.ai.FolioType;
 @RequiredArgsConstructor
 public class PdfContentExtractor {
 
-    private final ApplicationProperties applicationProperties;
+    private final TabulaTableParser tabulaTableParser;
 
     private static final int MAX_CHARACTERS_PER_PAGE = 4_000;
 
@@ -102,29 +102,31 @@ public class PdfContentExtractor {
     }
 
     /**
-     * Extract all tables from a single page as CSV strings, one per table; empty if the page has
-     * none. Cells keep their printed text, except that text a spreadsheet would evaluate as a
-     * formula is prefixed with {@code '}; signed and bracketed numbers are left as they are.
+     * Extract all tables from a single page as CSV strings.
      *
+     * @param document the open PDF
      * @param pageNumber 1-based page number
-     * @param timeout how long the conversion may run before it fails with an {@link IOException}
+     * @return list of CSV strings (one per table), empty if no tables found
      */
-    public List<String> extractTablesAsCsv(PDDocument document, int pageNumber, Duration timeout)
-            throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        OfficeConvert.Settings settings =
-                OfficeConvert.Settings.defaults().timeout(timeout).pages(pageNumber, pageNumber);
-        OfficeConvert.convert(document, out, OfficeConvert.Format.CSV, settings);
-        return CsvTables.split(out.toString(StandardCharsets.UTF_8));
-    }
+    public List<String> extractTablesAsCsv(PDDocument document, int pageNumber) throws IOException {
+        List<TableFragment> fragments = tabulaTableParser.parse(document, pageNumber);
+        if (fragments.isEmpty()) return List.of();
 
-    /** The configured Office Convert timeout, which table extraction for one request shares. */
-    public Duration tableTimeout() {
-        return Duration.ofMinutes(
-                applicationProperties
-                        .getProcessExecutor()
-                        .getTimeoutMinutes()
-                        .getOfficeConvertTimeoutMinutes());
+        CSVFormat format =
+                CSVFormat.EXCEL.builder().setEscape('"').setQuoteMode(QuoteMode.ALL).build();
+        List<String> csvStrings = new ArrayList<>();
+
+        for (TableFragment fragment : fragments) {
+            StringWriter sw = new StringWriter();
+            try (CSVPrinter printer = format.print(sw)) {
+                for (List<String> row : fragment.rawRows()) {
+                    printer.printRecord(row);
+                }
+            }
+            csvStrings.add(sw.toString());
+        }
+
+        return csvStrings;
     }
 
     // -----------------------------------------------------------------------
