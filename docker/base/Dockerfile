@@ -1,5 +1,7 @@
+# syntax=docker/dockerfile:1
+
 # Stirling-PDF Base Image
-# Pre-built tools: Ghostscript, QPDF, Python venv with OCR packages
+# Pre-built tools: Ghostscript, QPDF, unpaper, Tesseract, Python venv with OCR packages, jlinked JRE
 # This image is reused by Dockerfile and Dockerfile.fat to avoid rebuilding tools on every app release
 
 ARG TARGETPLATFORM
@@ -72,39 +74,126 @@ RUN find /opt/venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || tr
     find /opt/venv -name '*.so' -exec strip --strip-unneeded {} + 2>/dev/null || true
 
 
-# Final runtime image - the actual base image
+# Stage 5: Build unpaper on a minimal static FFmpeg (file I/O, PNG and PNM only)
 FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS unpaper-build
-RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential nasm pkg-config meson ninja-build curl ca-certificates xz-utils python3 python3-sphinx zlib1g-dev >/dev/null
-RUN curl -fsSL https://ffmpeg.org/releases/ffmpeg-7.1.2.tar.xz | tar xJ -C /tmp && cd /tmp/ffmpeg-7.1.2 && \
-    ./configure --prefix=/opt/ff --enable-static --disable-shared --disable-programs --disable-doc --disable-network \
-      --disable-autodetect --disable-everything --disable-avdevice --disable-avfilter --disable-swscale --disable-swresample --disable-postproc \
-      --enable-protocol=file --enable-demuxer=image2 --enable-muxer=image2 \
-      --enable-zlib --enable-decoder=png,pbm,pgm,pgmyuv,ppm,pam --enable-parser=png --enable-encoder=pbm,pgm,pgmyuv,ppm,pam >/dev/null && \
-    make -j"$(nproc)" >/dev/null && make install >/dev/null
-RUN curl -fsSL https://github.com/unpaper/unpaper/archive/refs/tags/unpaper-7.0.0.tar.gz | tar xz -C /tmp && cd /tmp/unpaper-unpaper-7.0.0 && \
-    PKG_CONFIG_PATH=/opt/ff/lib/pkgconfig meson setup build --buildtype=release -Dprefer_static=true && ninja -C build && \
-    install -m755 build/unpaper /usr/local/bin/unpaper
+ARG FFMPEG_VERSION=7.1.2
+ARG FFMPEG_SHA256=089bc60fb59d6aecc5d994ff530fd0dcb3ee39aa55867849a2bbc4e555f9c304
+ARG UNPAPER_VERSION=7.0.0
+ARG UNPAPER_SHA256=2575fbbf26c22719d1cb882b59602c9900c7f747118ac130883f63419be46a80
 
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
+      build-essential nasm pkg-config meson ninja-build curl ca-certificates xz-utils \
+      python3 python3-sphinx zlib1g-dev && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN <<EOF
+set -eux
+cd /tmp
+curl -fsSL --retry 3 -o ffmpeg.tar.xz "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz"
+echo "${FFMPEG_SHA256}  ffmpeg.tar.xz" | sha256sum -c -
+tar xJf ffmpeg.tar.xz
+cd "ffmpeg-${FFMPEG_VERSION}"
+./configure \
+  --prefix=/opt/ff \
+  --enable-static --disable-shared \
+  --disable-programs --disable-doc --disable-network --disable-autodetect --disable-everything \
+  --disable-avdevice --disable-avfilter --disable-swscale --disable-swresample --disable-postproc \
+  --enable-protocol=file \
+  --enable-demuxer=image2 --enable-muxer=image2 \
+  --enable-zlib \
+  --enable-parser=png \
+  --enable-decoder=png,pbm,pgm,pgmyuv,ppm,pam \
+  --enable-encoder=pbm,pgm,pgmyuv,ppm,pam
+make -j"$(nproc)"
+make install
+EOF
+
+RUN <<EOF
+set -eux
+cd /tmp
+curl -fsSL --retry 3 -o unpaper.tar.xz \
+  "https://github.com/unpaper/unpaper/releases/download/unpaper-${UNPAPER_VERSION}/unpaper-${UNPAPER_VERSION}.tar.xz"
+echo "${UNPAPER_SHA256}  unpaper.tar.xz" | sha256sum -c -
+tar xJf unpaper.tar.xz
+cd "unpaper-${UNPAPER_VERSION}"
+PKG_CONFIG_PATH=/opt/ff/lib/pkgconfig meson setup build --buildtype=release -Dprefer_static=true
+ninja -C build
+install -m755 -s build/unpaper /usr/local/bin/unpaper
+EOF
+
+
+# Stage 6: Build Tesseract on a static Leptonica (no curl, archive, graphics or training tools)
 FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS tesseract-build
-RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential cmake pkg-config curl ca-certificates libpng-dev libjpeg-turbo8-dev zlib1g-dev libtiff-dev >/dev/null
-RUN curl -fsSL https://github.com/DanBloomberg/leptonica/archive/refs/tags/1.87.0.tar.gz | tar xz -C /tmp && cd /tmp/leptonica-1.87.0 && \
-    cmake -S . -B b -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_PROG=OFF -DCMAKE_INSTALL_PREFIX=/opt/lept \
-      -DENABLE_PNG=ON -DENABLE_JPEG=ON -DENABLE_ZLIB=ON -DENABLE_TIFF=ON -DENABLE_OPENJPEG=OFF -DENABLE_WEBP=OFF -DENABLE_GIF=OFF -DSW_BUILD=OFF >/dev/null && \
-    cmake --build b -j"$(nproc)" >/dev/null && cmake --install b >/dev/null
-RUN curl -fsSL https://github.com/tesseract-ocr/tesseract/archive/ddcd04239a19d3992ecc443dfa0aa025843a6614.tar.gz | tar xz -C /tmp && cd /tmp/tesseract-ddcd04239a19d3992ecc443dfa0aa025843a6614 && \
-    cmake -S . -B b -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_TRAINING_TOOLS=OFF -DBUILD_TESTS=OFF \
-      -DDISABLE_CURL=ON -DDISABLE_ARCHIVE=ON -DGRAPHICS_DISABLED=ON -DOPENMP_BUILD=OFF -DSW_BUILD=OFF -DENABLE_LTO=OFF \
-      -DCMAKE_PREFIX_PATH=/opt/lept -DCMAKE_INSTALL_PREFIX=/opt/tess >/dev/null && \
-    cmake --build b -j"$(nproc)" >/dev/null && cmake --install b >/dev/null && \
-    strip /opt/tess/bin/tesseract
+ARG LEPTONICA_VERSION=1.87.0
+ARG LEPTONICA_SHA256=c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6a7
+ARG TESSERACT_VERSION=5.5.5
+ARG TESSERACT_SHA256=b02cf6f37cfc95be5bf7e4b2d39e51997b1ac41f7beb4e2bd16777bb67561c79
 
-FROM amazoncorretto:25-al2023 AS jdk
-ARG TARGETARCH
-RUN dnf install -y -q binutils tar gzip >/dev/null && A=$([ "$TARGETARCH" = arm64 ] && echo aarch64 || echo x64) && curl -fsSL "https://corretto.aws/downloads/resources/25.0.5.1.2/amazon-corretto-25.0.5.1.2-linux-${A}.tar.gz" | tar xz -C /opt && mv /opt/amazon-corretto-* /opt/jdk && /opt/jdk/bin/jlink --add-modules java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.unsupported,jdk.dynalink,jdk.management,jdk.management.agent,jdk.jfr,jdk.zipfs,jdk.charsets,jdk.localedata,jdk.naming.dns,jdk.net,jdk.attach,jdk.jcmd,jdk.httpserver,jdk.security.auth,jdk.xml.dom --strip-debug --no-header-files --no-man-pages --output /opt/jre
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
+      build-essential cmake pkg-config curl ca-certificates \
+      libpng-dev libjpeg-turbo8-dev zlib1g-dev libtiff-dev && \
+    rm -rf /var/lib/apt/lists/*
 
+RUN <<EOF
+set -eux
+cd /tmp
+curl -fsSL --retry 3 -o leptonica.tar.gz \
+  "https://github.com/DanBloomberg/leptonica/releases/download/${LEPTONICA_VERSION}/leptonica-${LEPTONICA_VERSION}.tar.gz"
+echo "${LEPTONICA_SHA256}  leptonica.tar.gz" | sha256sum -c -
+tar xzf leptonica.tar.gz
+cmake -S "leptonica-${LEPTONICA_VERSION}" -B lept-build \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=/opt/lept \
+  -DBUILD_SHARED_LIBS=OFF -DBUILD_PROG=OFF -DSW_BUILD=OFF \
+  -DENABLE_PNG=ON -DENABLE_JPEG=ON -DENABLE_ZLIB=ON -DENABLE_TIFF=ON \
+  -DENABLE_OPENJPEG=OFF -DENABLE_WEBP=OFF -DENABLE_GIF=OFF
+cmake --build lept-build -j"$(nproc)"
+cmake --install lept-build
+EOF
+
+RUN <<EOF
+set -eux
+cd /tmp
+curl -fsSL --retry 3 -o tesseract.tar.gz \
+  "https://github.com/tesseract-ocr/tesseract/archive/refs/tags/${TESSERACT_VERSION}.tar.gz"
+echo "${TESSERACT_SHA256}  tesseract.tar.gz" | sha256sum -c -
+tar xzf tesseract.tar.gz
+cmake -S "tesseract-${TESSERACT_VERSION}" -B tess-build \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH=/opt/lept \
+  -DCMAKE_INSTALL_PREFIX=/opt/tess \
+  -DBUILD_SHARED_LIBS=OFF -DBUILD_TRAINING_TOOLS=OFF -DBUILD_TESTS=OFF \
+  -DDISABLE_CURL=ON -DDISABLE_ARCHIVE=ON -DGRAPHICS_DISABLED=ON \
+  -DOPENMP_BUILD=OFF -DSW_BUILD=OFF -DENABLE_LTO=OFF
+cmake --build tess-build -j"$(nproc)"
+cmake --install tess-build
+strip /opt/tess/bin/tesseract
+EOF
+
+
+# Stage 7: jlink a trimmed Corretto JRE; Temurin has no build with the Base64 intrinsic fix yet
+FROM amazoncorretto:25.0.5-al2023@sha256:168774a60dd6389732c9f99e04818cd9cd00985f26fd6b28f58dc15fdc336d76 AS jre-build
+ARG CORRETTO_VERSION=25.0.5.1.2
+COPY jre-modules.txt /tmp/jre-modules.txt
+RUN <<EOF
+set -eux
+grep -qx "IMPLEMENTOR_VERSION=\"Corretto-${CORRETTO_VERSION}\"" "${JAVA_HOME}/release"
+dnf install -y -q binutils
+"${JAVA_HOME}/bin/jlink" \
+  --add-modules "$(grep -v '^#' /tmp/jre-modules.txt | paste -sd, -)" \
+  --strip-debug --no-header-files --no-man-pages \
+  --output /opt/jre
+EOF
+
+
+# Final runtime image - the actual base image
 FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS runtime
-COPY --link --from=jdk /opt/jre /opt/java/openjdk
-ENV JAVA_HOME=/opt/java/openjdk PATH=/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+ENV JAVA_HOME=/opt/java/openjdk
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
+COPY --link --from=jre-build /opt/jre ${JAVA_HOME}
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -135,7 +224,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       # Python runtime
       python3 python3-packaging \
       libxml2 \
-      # OCR
+      # OCR (libs below are what the source-built tesseract links)
+      libtiff6 libpng16-16t64 libjpeg-turbo8 \
       tesseract-ocr-eng tesseract-ocr-deu tesseract-ocr-fra \
       tesseract-ocr-por tesseract-ocr-chi-sim \
       # Tesseract OSD for orientation detection
@@ -273,15 +363,20 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 COPY --link --from=pdf-tools-build /usr/local/bin/qpdf    /usr/bin/qpdf
 COPY --link --from=gs-build        /usr/local/bin/gs                /usr/local/bin/gs
 COPY --link --from=gs-build        /usr/local/share/ghostscript     /usr/local/share/ghostscript
+COPY --link --from=unpaper-build   /usr/local/bin/unpaper           /usr/local/bin/unpaper
+COPY --link --from=tesseract-build /opt/tess/bin/tesseract          /usr/local/bin/tesseract
+COPY --link --from=tesseract-build /opt/tess/share/tessdata/configs/ /usr/share/tesseract-ocr/5/tessdata/configs/
 # Python venv pre-built (no pip install at runtime, no build tools needed)
 COPY --link --from=python-venv-build /opt/venv /opt/venv
 
 # Removing a package can silently drop a shared library another tool links; fail the build instead.
 RUN ldconfig /usr/local/lib && \
-    for bin in /usr/local/bin/gs /usr/bin/qpdf /usr/bin/tesseract /usr/bin/unpaper \
+    for bin in /usr/local/bin/gs /usr/bin/qpdf /usr/local/bin/tesseract /usr/local/bin/unpaper \
                /usr/bin/pngquant /usr/bin/pdftoppm; do \
+      test -x "$bin" || { echo "missing $bin" >&2; exit 1; }; \
       if ldd "$bin" | grep 'not found'; then echo "missing library for $bin" >&2; exit 1; fi; \
     done && \
+    tesseract --version && tesseract --list-langs && unpaper --version && java -version && \
     PYTHONDONTWRITEBYTECODE=1 \
       /opt/venv/bin/python -c "import cffi; print('cffi OK:', cffi.__version__)" && \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -332,7 +427,3 @@ LABEL org.opencontainers.image.title="Stirling-PDF Base" \
       maintainer="Stirling-Tools" \
       org.opencontainers.image.authors="Stirling-Tools"
 
-COPY --from=unpaper-build /usr/local/bin/unpaper /usr/local/bin/unpaper
-COPY --from=tesseract-build /opt/tess/bin/tesseract /usr/local/bin/tesseract
-COPY --from=tesseract-build /opt/tess/share/tessdata/configs/ /usr/share/tesseract-ocr/5/tessdata/configs/
-RUN tesseract --version && tesseract --list-langs && unpaper --version
