@@ -12,7 +12,7 @@ import {
 // state, so specs survive engine upgrades.
 
 // Fixtures are built by test-fixtures/generate-viewer-navigation-sample.mjs.
-export const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
+const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
 
 /** Six pages, a nested outline and two attachments. */
 export const NAVIGATION_PDF = path.join(
@@ -141,17 +141,7 @@ function isInsideWindow(page: Page, clip: Clip): boolean {
   );
 }
 
-/** The average colour of part of an element, as the screen shows it. */
-export async function averageColour(
-  page: Page,
-  target: Locator,
-  part: Fraction = { x: 0, y: 0, width: 1, height: 1 },
-): Promise<Rgb> {
-  const clip = await clipOf(target, part);
-  if (!clip) throw new Error("Element has no bounding box");
-  return colourOfClip(page, clip);
-}
-
+/** The average colour of a screen region. */
 async function colourOfClip(page: Page, clip: Clip): Promise<Rgb> {
   const png = (await page.screenshot({ clip })).toString("base64");
   return page.evaluate(async (data) => {
@@ -182,7 +172,7 @@ async function colourOfClip(page: Page, clip: Clip): Promise<Rgb> {
 }
 
 /** Largest channel difference between two colours. */
-export function colourDistance(a: Rgb, b: Rgb): number {
+function colourDistance(a: Rgb, b: Rgb): number {
   return Math.max(...a.map((value, i) => Math.abs(value - b[i])));
 }
 

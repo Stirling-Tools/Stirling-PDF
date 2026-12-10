@@ -18,7 +18,6 @@ import { useViewerWorkbenchBarButtons } from "@editor/components/viewer/useViewe
 import type {
   BridgeApiMap,
   BridgeKey,
-  SearchState,
 } from "@editor/contexts/viewer/viewerBridges";
 
 /** What the stand-in document reports through the viewer's bridges. */
@@ -31,8 +30,6 @@ export interface StoryDocument {
   bookmarks?: PdfBookmarkObject[];
   /** Omit to leave the document without attachment support. */
   attachments?: PdfAttachmentObject[];
-  /** Omit to leave the document without search. */
-  search?: SearchState;
   /** Bridge methods to replace, e.g. with `fn()` spies. A `selection` entry
    * registers that bridge. */
   api?: { [K in StoryBridgeKey]?: Partial<BridgeApiMap[K]> };
@@ -148,19 +145,6 @@ function SeedDocument({
           clearAttachments: noop,
           setLocalAttachments: noop,
           ...api.attachment,
-        },
-      });
-    }
-    if (doc.search) {
-      registerBridge("search", {
-        state: doc.search,
-        api: {
-          search: () => Promise.resolve(),
-          clear: noop,
-          next: noop,
-          previous: noop,
-          goToResult: noop,
-          ...api.search,
         },
       });
     }

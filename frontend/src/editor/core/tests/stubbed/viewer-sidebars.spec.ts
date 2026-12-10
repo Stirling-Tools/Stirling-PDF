@@ -576,7 +576,10 @@ test.describe("Viewer side panels", () => {
     test("its toggle shows only for a document with layers", async ({
       page,
     }) => {
-      await openInViewer(page, NAVIGATION_PDF);
+      // Start with layers so a detection that never finishes can't pass.
+      await openInViewer(page, LAYERS_PDF);
+      await expect(page.getByTestId("viewer-toggle-layers")).toBeVisible();
+      await viewAnotherDocument(page, NAVIGATION_PDF);
       await expectNavigationPageDrawn(page, 0);
       await expect(page.getByTestId("viewer-toggle-layers")).toHaveCount(0);
     });

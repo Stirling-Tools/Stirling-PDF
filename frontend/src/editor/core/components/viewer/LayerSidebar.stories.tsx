@@ -118,6 +118,8 @@ export const ReadOnly: Story = {
     onApplyLayers.mockClear();
     await userEvent.click(canvas.getByText("Furniture"));
     await expect(furniture).toBeChecked();
+    // Past the debounce, so a change would have been applied by now.
+    await new Promise((resolve) => setTimeout(resolve, 500));
     await expect(onApplyLayers).not.toHaveBeenCalled();
   },
 };
