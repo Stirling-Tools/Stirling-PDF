@@ -134,6 +134,9 @@ const SignSettings = ({
   const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
   const [isPlacementManuallyPaused, setPlacementManuallyPaused] =
     useState(false);
+  // From a paste until its image is placed, so auto-activate cannot arm the
+  // previous image meanwhile.
+  const [isPastePending, setPastePending] = useState(false);
   const [isMobileSignModalOpen, setIsMobileSignModalOpen] = useState(false);
   const { config } = useAppConfig();
   const isMobileViewport = useIsMobile();
@@ -559,6 +562,7 @@ const SignSettings = ({
   }, [signaturesApplied]);
 
   const armPlacement = () => {
+    setPastePending(false);
     setPlacementManuallyPaused(false);
     lastAppliedPlacementKey.current = null;
     if (typeof window !== "undefined") {
@@ -572,14 +576,16 @@ const SignSettings = ({
   };
 
   const placePastedImage = async (dataUrl: string, at: PressedPagePoint) => {
-    // Paused in the same update that sets the image data. Paused any sooner,
-    // the reset for a type with nothing to place clears it, and auto-activate
-    // then arms placement over the placed image.
-    setPlacementManuallyPaused(true);
     const placed = await signatureApiRef.current
       ?.placeImage(dataUrl, at)
       .catch(() => false);
-    if (!placed) armPlacement();
+    if (!placed) {
+      armPlacement();
+      return;
+    }
+    // Left paused, so the next click moves the image rather than stamping a copy.
+    setPlacementManuallyPaused(true);
+    setPastePending(false);
   };
 
   // The image data itself arrives through onProcessedImageData, so only one
@@ -737,7 +743,10 @@ const SignSettings = ({
   }, [disabled, isCurrentTypeReady]);
 
   const shouldAutoActivate =
-    shouldEnablePlacement && !isPlacementManuallyPaused && !signaturesApplied;
+    shouldEnablePlacement &&
+    !isPlacementManuallyPaused &&
+    !signaturesApplied &&
+    !isPastePending;
 
   useEffect(() => {
     setSignatureDrafts((prev) => {
@@ -1076,6 +1085,7 @@ const SignSettings = ({
             onImagePasted={() => {
               pasteTargetRef.current =
                 signatureApiRef.current?.getPressedPagePoint() ?? null;
+              if (pasteTargetRef.current) setPastePending(true);
             }}
             onProcessedImageData={(dataUrl) => {
               if (dataUrl) {
@@ -1083,8 +1093,9 @@ const SignSettings = ({
               }
               const pasteTarget = pasteTargetRef.current;
               pasteTargetRef.current = null;
-              if (pasteTarget && dataUrl)
-                void placePastedImage(dataUrl, pasteTarget);
+              if (!pasteTarget) return;
+              if (dataUrl) void placePastedImage(dataUrl, pasteTarget);
+              else setPastePending(false);
             }}
           />
           {renderSaveButtonRow(

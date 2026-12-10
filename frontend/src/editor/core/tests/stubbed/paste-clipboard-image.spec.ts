@@ -306,6 +306,9 @@ test.describe("Add Image tool: paste an image from the clipboard", () => {
       const r = (await imageBox())!;
       expect(r.width).toBeGreaterThan(r.height);
       expect(await showsSampleUpright(page, r)).toBe(true);
+      await expect(
+        page.getByRole("button", { name: "Resume placement" }),
+      ).toBeVisible();
     }
   });
 });
