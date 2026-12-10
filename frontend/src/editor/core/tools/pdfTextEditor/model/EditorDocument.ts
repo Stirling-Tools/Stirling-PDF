@@ -61,6 +61,7 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/conformanceClaim";
 import {
   fileStructureOf,
+  type FileList,
   type FileStructure,
 } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
 import {
@@ -98,6 +99,15 @@ const MAX_RETAINED_BYTES = 64 * 1024 * 1024;
 const EMPTY = new Uint8Array(0);
 /** How long the file stays parsed after the last artifact kind read, for the pages read next. */
 const RAW_PDF_GRACE_MS = 10_000;
+
+/** A list the file tags, as the session has it. */
+export interface FileListState {
+  key: string;
+  /** Its items, its nested lists' included. */
+  items: number;
+  /** Why the session cannot untag it; null when it can. */
+  cannotEdit: ReadOnlyReason | "unaddressed" | null;
+}
 
 /** A retag of one of the file's blocks, with the content the save addresses it by. */
 export interface BlockRetag {
@@ -172,6 +182,8 @@ export class EditorDocument {
   private readonly cellTags = new Map<string, CellTag>();
   /** The file's tables the session untagged, by table key: the save replaces each with paragraphs. */
   private readonly untaggedTables = new Set<string>();
+  /** The file's lists the session untagged, by list key: the save replaces each with paragraphs. */
+  private readonly untaggedLists = new Set<string>();
   /**
    * What the session made blocks captions of, by documentBlockId, each with text
    * on the page the block owns. Counts only while the block is a Caption, and
@@ -519,7 +531,7 @@ export class EditorDocument {
     };
     const retaggedAs = (key: string) => this.retaggedAs(key);
     const describedAs = (key: string) => this.blockDescription(key);
-    const inUntaggedTable = (key: string) => this.inUntaggedTable(key);
+    const untaggedRole = (key: string) => this.untaggedRole(key);
     // PDF/UA-2 8.9.2.4.9 keeps popups out of the tree that PDF/UA-1 7.18.1 puts them in.
     const tagsPopups = () => this.conformanceClaim() !== 2;
     if (!page) {
@@ -531,7 +543,7 @@ export class EditorDocument {
         annotations,
         this.fieldTooltips,
         describedAs,
-        inUntaggedTable,
+        untaggedRole,
         tagsPopups,
       );
     }
@@ -544,7 +556,7 @@ export class EditorDocument {
       annotations,
       this.fieldTooltips,
       describedAs,
-      inUntaggedTable,
+      untaggedRole,
       tagsPopups,
     );
   }
@@ -704,15 +716,19 @@ export class EditorDocument {
     return dropped;
   }
 
-  /** Put back retags setFileTableUntagged dropped. */
+  /** Put back retags setFileTableUntagged or setFileListUntagged dropped. */
   restoreRetags(retags: ReadonlyMap<string, BlockRetag>): void {
     const tables = new Set<string>();
+    const lists = new Set<string>();
     for (const [key, retag] of retags) {
       this.retags.set(key, retag);
       const table = this.fileStructure?.tableCells.get(key)?.table;
       if (table) tables.add(table);
+      const list = this.fileStructure?.listOf.get(key);
+      if (list) lists.add(list);
     }
     for (const table of tables) this.republishTable(table);
+    for (const list of lists) this.republishList(list);
   }
 
   /**
@@ -759,6 +775,98 @@ export class EditorDocument {
     );
   }
 
+  /**
+   * The file's list holding the content `mcid` marks, unless the session
+   * untagged it; null when it is in none.
+   */
+  fileList(pageIndex: number, mcid: number): FileListState | null {
+    const list = this.listHolding(pageIndex, mcid);
+    if (!list || this.untaggedLists.has(list.key)) return null;
+    const cannotEdit =
+      this.structure(pageIndex).readOnly ??
+      (list.address ? null : "unaddressed");
+    return { key: list.key, items: list.items.length, cannotEdit };
+  }
+
+  /**
+   * The file's list the session untagged that the content `mcid` marks was
+   * in; null when it is in none.
+   */
+  untaggedFileList(
+    pageIndex: number,
+    mcid: number,
+  ): { key: string; items: number } | null {
+    const list = this.listHolding(pageIndex, mcid);
+    if (!list || !this.untaggedLists.has(list.key)) return null;
+    return { key: list.key, items: list.items.length };
+  }
+
+  /**
+   * Untag the file's list `key` (FileList.key), the lists nested in it
+   * included, or with `untagged` false restore it: untagged, its items read
+   * as paragraphs and the save replaces it with them. Restoring drops the
+   * session's retags of those paragraphs, which would otherwise retag the
+   * items, and returns them for an undo to put back (restoreRetags). Throws
+   * for a list the save cannot find.
+   */
+  setFileListUntagged(key: string, untagged: boolean): Map<string, BlockRetag> {
+    const list = this.fileStructure?.lists.get(key);
+    if (!list?.address) throw new Error(`No editable list ${key}`);
+    const dropped = new Map<string, BlockRetag>();
+    this.republishList(key);
+    if (untagged) {
+      this.untaggedLists.add(key);
+      return dropped;
+    }
+    this.untaggedLists.delete(key);
+    for (const item of list.items) {
+      const retag = this.retags.get(item);
+      if (!retag) continue;
+      dropped.set(item, retag);
+      this.retags.delete(item);
+    }
+    return dropped;
+  }
+
+  private listHolding(pageIndex: number, mcid: number): FileList | null {
+    const element = this.structure(pageIndex).element(mcid);
+    const listOf = this.fileStructure?.listOf;
+    const key =
+      element && (listOf?.get(element.key) ?? listOf?.get(element.block.key));
+    return key ? (this.fileStructure!.lists.get(key) ?? null) : null;
+  }
+
+  /** As republishTable, for the file's list `key`. */
+  private republishList(key: string): void {
+    const listOf = this.fileStructure?.listOf;
+    if (!listOf) return;
+    for (const [index, structure] of this.structureCache) {
+      if (structure.elements.some((el) => listOf.get(el.key) === key)) {
+        this.pageCache.get(index)?.bumpRevision();
+      }
+    }
+  }
+
+  /** As PageStructure reads the file's elements (UntaggedRole). */
+  private untaggedRole(key: string): "paragraph" | "item-part" | null {
+    if (this.inUntaggedTable(key)) return "paragraph";
+    const listKey = this.fileStructure?.listOf.get(key);
+    if (listKey === undefined || !this.untaggedLists.has(listKey)) return null;
+    const list = this.fileStructure!.lists.get(listKey)!;
+    if (list.items.includes(key)) return "paragraph";
+    return list.itemParts.includes(key) ? "item-part" : null;
+  }
+
+  /** One edit per file list the session untagged, before any retag of what were its items. */
+  private untaggedListEdits(): StructureEdit[] {
+    return [...this.untaggedLists].flatMap((key) => {
+      const address = this.fileStructure?.lists.get(key)?.address;
+      return address
+        ? [{ ...address, decorative: false, untagList: true }]
+        : [];
+    });
+  }
+
   /** One edit per file table the session untagged, before any retag of what were its cells. */
   private untaggedTableEdits(): StructureEdit[] {
     return [...this.untaggedTables].flatMap((key) => {
@@ -786,7 +894,7 @@ export class EditorDocument {
   /** The type the session has retagged block `key` as; null when it has not. */
   retaggedAs(key: string): StructureType | null {
     const retag = this.retags.get(key)?.type;
-    return retag ?? (this.inUntaggedTable(key) ? "P" : null);
+    return retag ?? (this.untaggedRole(key) === "paragraph" ? "P" : null);
   }
 
   /**
@@ -1676,6 +1784,7 @@ export class EditorDocument {
     );
     return [
       ...this.untaggedTableEdits(),
+      ...this.untaggedListEdits(),
       ...this.tableCellEdits(),
       ...[...this.structureCache].flatMap(([pageIndex, structure]) => [
         ...structure.pendingEdits().map((edit) => ({ pageIndex, ...edit })),

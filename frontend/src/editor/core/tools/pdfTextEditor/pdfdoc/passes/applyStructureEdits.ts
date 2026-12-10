@@ -29,6 +29,7 @@ import {
   listElements,
   type BlockList,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/listElements";
+import { replaceListWithParagraphs } from "@editor/tools/pdfTextEditor/pdfdoc/passes/untagLists";
 import {
   replaceTableWithParagraphs,
   retagTableCells,
@@ -92,6 +93,12 @@ export interface StructureEdit {
    * cells, which then sets the paragraph's /S.
    */
   untagTable?: boolean;
+  /**
+   * Replace the list holding the element with paragraphs (see
+   * replaceListWithParagraphs). Must come before any retag of one of its
+   * items, which then sets the paragraph's /S.
+   */
+  untagList?: boolean;
   /**
    * Set when the content was cut out of an element's: give it one of `type`,
    * or give it back to that element with null (see cutElements).
@@ -206,6 +213,15 @@ export async function applyStructureEdits(
     if (edit.untagTable) {
       const reason = replaceTableWithParagraphs(pdf, nodes, bodies, owner);
       if (reason) failures.push({ edit, reason });
+      continue;
+    }
+    if (edit.untagList) {
+      const spans = replaceListWithParagraphs(pdf, nodes, bodies, owner);
+      if (typeof spans === "string") {
+        failures.push({ edit, reason: spans });
+      } else {
+        unwraps.push(...spans.map((span) => ({ edit, owner: span })));
+      }
       continue;
     }
     if (edit.tableCells) {

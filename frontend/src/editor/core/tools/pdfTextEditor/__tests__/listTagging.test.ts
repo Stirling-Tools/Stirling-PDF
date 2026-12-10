@@ -13,7 +13,9 @@ import {
 import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
 import { SetBlockGroupCommand } from "@editor/tools/pdfTextEditor/commands/SetBlockGroupCommand";
+import { RetagBlockCommand } from "@editor/tools/pdfTextEditor/commands/RetagBlockCommand";
 import { SetDecorativeCommand } from "@editor/tools/pdfTextEditor/commands/SetDecorativeCommand";
+import { SetFileListUntaggedCommand } from "@editor/tools/pdfTextEditor/commands/SetFileListUntaggedCommand";
 import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
 import {
   rangeTagTypes,
@@ -29,6 +31,7 @@ import {
   referencedObject,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
+import { fileStructureOf } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
 import { readTagMarks } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
@@ -38,7 +41,10 @@ import {
   detectLists,
   type LaidOutItem,
 } from "@editor/tools/pdfTextEditor/util/listDetection";
+import { innerTags } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 import {
+  FILE_LIST_FIXTURE,
+  fileListPdf,
   LIST_FIXTURE,
   listPdf,
   singleContentPdf,
@@ -632,5 +638,130 @@ describe("lists laid out on the page", () => {
     const [items] = laidOut(doc);
     expect(items).toHaveLength(2);
     expect(listCommand(doc, items)).toBeNull();
+  });
+});
+
+describe("untagging the file's lists", () => {
+  const key = String(FILE_LIST_FIXTURE.list);
+  const untag = (untagged = true) =>
+    new SetFileListUntaggedCommand({ key, untagged });
+
+  /** The element owning each MCID on the page, by the saved ParentTree. */
+  function owners(pdf: RawPdf): Record<number, string> {
+    const out: Record<number, string> = {};
+    for (const el of fileStructureOf(pdf)!.pages.get(0)!.elements) {
+      for (const mcid of el.mcids) out[mcid] = el.key;
+    }
+    return out;
+  }
+
+  test("reads the list and every item in it, its nested list's included", async () => {
+    const doc = await open(fileListPdf());
+    expect(doc.fileList(0, mcidOf(doc, "Green"))).toEqual({
+      key,
+      items: 4,
+      cannotEdit: null,
+    });
+    expect(doc.fileList(0, mcidOf(doc, "That is all"))).toBeNull();
+  });
+
+  test("makes each item a paragraph where it stood, the items nested in it after it", async () => {
+    const doc = await open(fileListPdf());
+    new HistoryStack().execute(untag(), doc);
+    const pears = runWith(doc, "Pears").snapshot();
+    expect(doc.structure(0).block(pears.mcid!)!.type).toBe("P");
+    expect(innerTags(doc, pears)).toEqual([]);
+    expect(doc.fileList(0, pears.mcid!)).toBeNull();
+    expect(doc.untaggedFileList(0, pears.mcid!)).toEqual({ key, items: 4 });
+
+    const pdf = await saved(doc);
+    expect(shape(pdf, DOCUMENT)).toBe(
+      "Document[H1[0] P[1 2] P[3 4] P[5 6] P[7] P[8] P[9]]",
+    );
+    const {
+      apples,
+      pears: pearsItem,
+      green,
+      plums,
+      plumsBody,
+    } = FILE_LIST_FIXTURE;
+    expect(owners(pdf)).toMatchObject({
+      1: String(apples),
+      2: String(apples),
+      4: String(pearsItem),
+      6: String(green),
+      7: String(plums),
+      8: String(plumsBody),
+    });
+  });
+
+  test("puts the list back, dropping its items' retags until that is undone", async () => {
+    const doc = await open(fileListPdf());
+    const history = new HistoryStack();
+    history.execute(untag(), doc);
+    const mcid = mcidOf(doc, "Pears");
+    history.execute(
+      new RetagBlockCommand({ pageIndex: 0, mcid, type: "H2" }),
+      doc,
+    );
+    expect(shape(await saved(doc), DOCUMENT)).toBe(
+      "Document[H1[0] P[1 2] H2[3 4] P[5 6] P[7] P[8] P[9]]",
+    );
+
+    history.execute(untag(false), doc);
+    expect(doc.structureEdits()).toEqual([]);
+    expect(doc.structure(0).block(mcid)!.type).toBe("LI");
+    history.undo(doc);
+    expect(doc.structure(0).block(mcid)!.type).toBe("H2");
+    history.undo(doc);
+    history.undo(doc);
+    expect(doc.structureEdits()).toEqual([]);
+  });
+
+  test("keeps an item's body holding more than marked content as a Span", async () => {
+    const text = (
+      tag: string,
+      mcid: number,
+      x: number,
+      y: number,
+      words: string,
+    ) =>
+      `/${tag} <</MCID ${mcid}>> BDC BT /F1 12 Tf ${x} ${y} Td (${words}) Tj ET EMC\n`;
+    const element = (
+      num: number,
+      type: string,
+      parent: number,
+      kids: string,
+    ) => ({
+      num,
+      body: `<< /Type /StructElem /S /${type} /P ${parent} 0 R /Pg 3 0 R /K ${kids} >>`,
+    });
+    const doc = await open(
+      taggedPagePdf(
+        text("Lbl", 0, 72, 700, "1.") +
+          text("Span", 1, 90, 700, "One") +
+          text("Lbl", 2, 72, 680, "2.") +
+          text("LBody", 3, 90, 680, "Two"),
+        [
+          element(10, "L", DOCUMENT, "[11 0 R 15 0 R]"),
+          element(11, "LI", 10, "[12 0 R 13 0 R]"),
+          element(12, "Lbl", 11, "0"),
+          element(13, "LBody", 11, "[14 0 R]"),
+          element(14, "Span", 13, "1"),
+          element(15, "LI", 10, "[16 0 R 17 0 R]"),
+          element(16, "Lbl", 15, "2"),
+          element(17, "LBody", 15, "3"),
+        ],
+        [10],
+        [12, 14, 16, 17],
+      ),
+    );
+    new HistoryStack().execute(
+      new SetFileListUntaggedCommand({ key: "10", untagged: true }),
+      doc,
+    );
+    expect(shape(await saved(doc), DOCUMENT)).toBe(
+      "Document[P[0 Span[Span[1]]] P[2 3]]",
+    );
   });
 });

@@ -284,6 +284,14 @@ export type RetagBlocker = "untagged" | "not-text" | ReadOnlyReason;
 export type RetagLookup = (key: string) => StructureType | null;
 
 /**
+ * How one of the file's elements reads, by key, once the session untagged
+ * the table or list it is in: "paragraph" for a cell or list item,
+ * "item-part" for a list item's Lbl or LBody, whose text reads as the
+ * item's (see replaceListWithParagraphs); null for any other.
+ */
+export type UntaggedRole = (key: string) => "paragraph" | "item-part" | null;
+
+/**
  * The description of one of the file's blocks as the session has it, by
  * block key; undefined when the document knows no such block.
  */
@@ -469,8 +477,7 @@ export class PageStructure {
    */
   private readonly slotCount: number | null;
   private readonly retaggedAs: RetagLookup;
-  /** True for the key of a cell whose table the session untagged, which then reads as a paragraph. */
-  private readonly inUntaggedTable: (key: string) => boolean;
+  private readonly untaggedRole: UntaggedRole;
   private readonly describedAs: DescriptionLookup;
 
   constructor(
@@ -481,14 +488,14 @@ export class PageStructure {
     annotations: PageAnnotations = NO_ANNOTATIONS,
     fieldTooltips?: FieldTooltips,
     describedAs: DescriptionLookup = () => undefined,
-    inUntaggedTable: (key: string) => boolean = () => false,
+    untaggedRole: UntaggedRole = () => null,
     tagsPopups?: () => boolean,
   ) {
     this.elements = elements;
     this.readOnly = readOnly;
     this.slotCount = slotCount;
     this.retaggedAs = retaggedAs;
-    this.inUntaggedTable = inUntaggedTable;
+    this.untaggedRole = untaggedRole;
     this.describedAs = describedAs;
     this.linkAnnotations = new Map(
       annotations.links.map((link) => [link.annotation, link]),
@@ -544,7 +551,7 @@ export class PageStructure {
     if (!el) return "untagged";
     if (this.readOnly) return this.readOnly;
     // A custom role's meaning is unknown, and giving it a standard one is the fix.
-    const type = this.inUntaggedTable(el.block.key) ? "P" : el.block.type;
+    const type = this.readsAsParagraph(el.block.key) ? "P" : el.block.type;
     if (type !== null && !RETAGGABLE_TYPES.has(type)) return "not-text";
     // The file's own Caption sits inside what it captions: retagged, its
     // text would stay inside the Figure or Table.
@@ -603,16 +610,20 @@ export class PageStructure {
       : "mixed-content";
   }
 
-  // A cell of a table the session untagged is left out: it is still the
-  // table's cell, and turning it into an artifact would break the table when
-  // the table is put back.
+  // A cell or item of a table or list the session untagged is left out: it is
+  // still part of that, and turning it into an artifact would break it when
+  // it is put back.
   private isFileTextBlock(el: StructureElement): boolean {
     return (
       this.fileElements.has(el) &&
       el.key === el.block.key &&
-      !this.inUntaggedTable(el.key) &&
+      !this.readsAsParagraph(el.key) &&
       this.cannotRetag(el.mcids[0]) === null
     );
+  }
+
+  private readsAsParagraph(key: string): boolean {
+    return this.untaggedRole(key) === "paragraph";
   }
 
   /** True when the session cut text out of `el`, which then still reads as part of it. */
@@ -932,11 +943,12 @@ export class PageStructure {
 
   /** True when the element is a block of text, which a block cut out of it can split. */
   canSplit(el: StructureElement): boolean {
-    // A block split from a cell would be written inside its row if the
-    // table were put back; an inline element stays valid either way.
+    // A block split from a cell or list item would be written inside its row
+    // or list if the table or list were put back; an inline element stays
+    // valid either way.
     return (
       el.block.key === el.key &&
-      !this.inUntaggedTable(el.key) &&
+      !this.readsAsParagraph(el.key) &&
       this.cannotRetag(el.mcids[0]) === null
     );
   }
@@ -953,6 +965,7 @@ export class PageStructure {
       return type ? { role: type, type } : null;
     }
     const el = this.fileElement(key);
+    if (this.untaggedRole(key) === "item-part") return null;
     const change = this.innerChanges.get(el);
     if (change === undefined) return el;
     return change === null ? null : { role: change, type: change };
@@ -983,8 +996,13 @@ export class PageStructure {
     }
     const el = this.fileElement(key);
     // In a list item or table cell the element is part of that structure:
-    // an LI's Lbl must stay one.
-    if (el.key === el.block.key || this.cannotRetag(el.mcids[0]) !== null) {
+    // an LI's Lbl must stay one, as must an untagged list's, which the list
+    // may be put back around.
+    if (
+      el.key === el.block.key ||
+      this.untaggedRole(key) === "item-part" ||
+      this.cannotRetag(el.mcids[0]) !== null
+    ) {
       return { types: [], removable: false };
     }
     const inline = el.type !== null && INLINE_RANGE_TYPES.includes(el.type);

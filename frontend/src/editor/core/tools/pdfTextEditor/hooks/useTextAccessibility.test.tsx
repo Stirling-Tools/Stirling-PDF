@@ -33,6 +33,7 @@ import {
   buildClassicPdf,
   contentsPdf,
   figureAndTablePdf,
+  fileListPdf,
   listPdf,
   singleContentPdf,
   streamBody,
@@ -483,7 +484,7 @@ describe("useListAccessibility", () => {
     expect(result.current).toMatchObject({ kind: "tagged", items: 6 });
 
     act(() => {
-      if (result.current?.kind === "tagged") result.current.onUntag();
+      if (result.current?.kind === "tagged") result.current.onUntag?.();
     });
     expect(itemState(doc, pears.id)).toEqual({ group: null, inner: [] });
     act(() => store.undo());
@@ -496,6 +497,27 @@ describe("useListAccessibility", () => {
     const { select, renderList } = await openPage(listPdf());
     select("That is all");
     expect(renderList().result.current).toBeNull();
+  });
+
+  it("untags the file's list, and puts it back", async () => {
+    const { doc, select, renderList } = await openPage(fileListPdf());
+    select("Green");
+    const { result, rerender } = renderList();
+    expect(result.current).toMatchObject({ kind: "tagged", items: 4 });
+
+    act(() => {
+      if (result.current?.kind === "tagged") result.current.onUntag?.();
+    });
+    rerender();
+    expect(result.current).toMatchObject({ kind: "untagged", items: 4 });
+    expect(doc.structureEdits()).toHaveLength(1);
+
+    act(() => {
+      if (result.current?.kind === "untagged") result.current.onTag();
+    });
+    rerender();
+    expect(result.current).toMatchObject({ kind: "tagged", items: 4 });
+    expect(doc.structureEdits()).toEqual([]);
   });
 
   it("takes an item out of its list, and its label off, when given another type", async () => {

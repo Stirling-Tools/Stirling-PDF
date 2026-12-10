@@ -8287,6 +8287,7 @@ asContents_other = "Table of contents ({{count}} entries)"
 [pdfTextEditor.review.list]
 asList_one = "List ({{count}} item)"
 asList_other = "List ({{count}} items)"
+cannotEdit = "This list's tags can't be changed."
 
 [pdfTextEditor.review.summary]
 progress = "Tagging progress"

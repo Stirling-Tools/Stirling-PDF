@@ -6,6 +6,7 @@ import {
   leaveGroupsCommand,
 } from "@editor/tools/pdfTextEditor/commands/groupMembership";
 import { SetBlockGroupCommand } from "@editor/tools/pdfTextEditor/commands/SetBlockGroupCommand";
+import { SetFileListUntaggedCommand } from "@editor/tools/pdfTextEditor/commands/SetFileListUntaggedCommand";
 import {
   rangeTagTypes,
   TagTextRangeCommand,
@@ -23,11 +24,13 @@ import {
 import { innerTags } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 
 /**
- * The list the selected text is in: one the session tags, which can be
- * untagged, or lines the page lays out as one, which can be tagged.
+ * The list the selected text is in: one the session or the file tags, which
+ * can be untagged, or lines the page lays out as one or a list of the
+ * file's the session untagged, which can be tagged.
  */
 export type ListControl =
-  | { kind: "tagged"; items: number; onUntag: () => void }
+  /** `onUntag` is null when the list cannot be changed. */
+  | { kind: "tagged"; items: number; onUntag: (() => void) | null }
   | { kind: "untagged"; items: number; onTag: () => void };
 
 /**
@@ -65,6 +68,36 @@ export function useListAccessibility(
           const command = leaveGroupsCommand(doc, items);
           if (command) store.dispatch(command);
         },
+      };
+    }
+    const fileList =
+      run.mcid === undefined ? null : doc.fileList(page.pageIndex, run.mcid);
+    if (fileList) {
+      const { key, items, cannotEdit } = fileList;
+      return {
+        kind: "tagged",
+        items,
+        onUntag: cannotEdit
+          ? null
+          : () =>
+              store.dispatch(
+                new SetFileListUntaggedCommand({ key, untagged: true }),
+              ),
+      };
+    }
+    const untaggedFile =
+      run.mcid === undefined
+        ? null
+        : doc.untaggedFileList(page.pageIndex, run.mcid);
+    if (untaggedFile) {
+      const { key, items } = untaggedFile;
+      return {
+        kind: "untagged",
+        items,
+        onTag: () =>
+          store.dispatch(
+            new SetFileListUntaggedCommand({ key, untagged: false }),
+          ),
       };
     }
     const laidOut = detectLists(page).find((items) =>

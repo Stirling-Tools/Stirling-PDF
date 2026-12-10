@@ -527,3 +527,78 @@ export function listPdf(): Uint8Array {
     1,
   );
 }
+
+/** Object numbers of fileListPdf's elements. */
+export const FILE_LIST_FIXTURE = {
+  document: 8,
+  list: 10,
+  apples: 11,
+  pears: 14,
+  green: 18,
+  plums: 19,
+  plumsBody: 25,
+};
+
+/**
+ * A list the file tags under an H1 (MCID 0), then a P (9): "1. Apples" an
+ * LI of an Lbl (1) and an LBody (2); "2. Pears" with its LBody holding its
+ * text (4) and a nested list of "a. Green" (5, 6); and "3. Plums", whose
+ * LBody holds only a P (8).
+ */
+export function fileListPdf(): Uint8Array {
+  const text = (
+    tag: string,
+    mcid: number,
+    x: number,
+    y: number,
+    words: string,
+  ) =>
+    `/${tag} <</MCID ${mcid}>> BDC BT /F1 12 Tf ${x} ${y} Td (${words}) Tj ET EMC\n`;
+  const element = (
+    num: number,
+    type: string,
+    parent: number,
+    kids: string,
+  ) => ({
+    num,
+    body: `<< /Type /StructElem /S /${type} /P ${parent} 0 R /Pg 3 0 R /K ${kids} >>`,
+  });
+  const { document, list, apples, pears, green, plums, plumsBody } =
+    FILE_LIST_FIXTURE;
+  return taggedPagePdf(
+    text("H1", 0, 72, 720, "Shopping") +
+      text("Lbl", 1, 72, 690, "1.") +
+      text("LBody", 2, 90, 690, "Apples") +
+      text("Lbl", 3, 72, 670, "2.") +
+      text("LBody", 4, 90, 670, "Pears") +
+      text("Lbl", 5, 90, 650, "a.") +
+      text("LBody", 6, 108, 650, "Green") +
+      text("Lbl", 7, 72, 630, "3.") +
+      text("P", 8, 90, 630, "Plums") +
+      text("P", 9, 72, 500, "That is all."),
+    [
+      element(9, "H1", document, "0"),
+      {
+        num: list,
+        body: `<< /Type /StructElem /S /L /P ${document} 0 R /A << /O /List /ListNumbering /Decimal >> /K [${apples} 0 R ${pears} 0 R ${plums} 0 R] >>`,
+      },
+      element(apples, "LI", list, "[12 0 R 13 0 R]"),
+      element(12, "Lbl", apples, "1"),
+      element(13, "LBody", apples, "2"),
+      element(pears, "LI", list, "[15 0 R 16 0 R]"),
+      element(15, "Lbl", pears, "3"),
+      element(16, "LBody", pears, "[4 17 0 R]"),
+      element(17, "L", 16, `[${green} 0 R]`),
+      element(green, "LI", 17, "[21 0 R 22 0 R]"),
+      element(21, "Lbl", green, "5"),
+      element(22, "LBody", green, "6"),
+      element(plums, "LI", list, "[23 0 R 24 0 R]"),
+      element(23, "Lbl", plums, "7"),
+      element(24, "LBody", plums, `[${plumsBody} 0 R]`),
+      element(plumsBody, "P", 24, "8"),
+      element(20, "P", document, "9"),
+    ],
+    [9, list, 20],
+    [9, 12, 13, 15, 16, 21, 22, 23, plumsBody, 20],
+  );
+}
