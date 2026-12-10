@@ -33,10 +33,8 @@ export interface StoryDocument {
   attachments?: PdfAttachmentObject[];
   /** Omit to leave the document without search. */
   search?: SearchState;
-  /**
-   * Replaces bridge methods, e.g. with `fn()` spies a story asserts on; the
-   * rest stay no-ops. A `selection` entry registers the selection bridge.
-   */
+  /** Bridge methods to replace, e.g. with `fn()` spies. A `selection` entry
+   * registers that bridge. */
   api?: { [K in StoryBridgeKey]?: Partial<BridgeApiMap[K]> };
 }
 

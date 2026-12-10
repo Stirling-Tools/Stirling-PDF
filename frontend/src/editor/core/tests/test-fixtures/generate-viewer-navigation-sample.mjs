@@ -1,25 +1,6 @@
-// One-off script: generate the viewer's navigation fixtures.
-//
-// `viewer-navigation-sample.pdf`: six pages, each filled across its top half
-// with its own colour so a spec can tell from screen pixels alone which page
-// (or thumbnail) is showing, whatever engine drew it. It carries a nested
-// outline and two embedded files.
-//
-// `layers-sample.pdf`: one page with a red box and a blue box, each drawn in
-// its own optional content group, both visible by default.
-//
-// `viewer-outline-sample.pdf`: four coloured pages whose bookmarks reach their
-// pages the other ways a PDF allows: a GoTo action, a named destination, and a
-// bookmark with no title. One more opens a web address.
-//
-// `layers-nested-sample.pdf`: a red, a green and a blue box. Red and blue sit
-// in a "Shapes" group; green is a layer of its own, hidden by default.
-//
-// `encrypted-layers.pdf`: `layers-sample.pdf` behind the password
-// `layers-test`, which the viewer opens read-only.
-//
-// `viewer-portfolio-sample.pdf`: a portfolio (a /Collection) holding a
-// one-page PDF and a zip archive.
+// Generates the viewer fixtures described in helpers/viewer.ts.
+// Each page is filled across its top half with its own colour, so a spec can
+// tell from screen pixels which page is showing, whatever engine drew it.
 //
 // Run with: node generate-viewer-navigation-sample.mjs
 import {

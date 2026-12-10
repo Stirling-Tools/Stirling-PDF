@@ -35,11 +35,7 @@ import {
   viewerPage,
 } from "@editor/tests/helpers/viewer";
 
-/**
- * What the viewer's side panels show for a real document and where their
- * items take the user. Every panel is read from the document itself, so
- * these hold the panels to the PDF rather than to stand-in data.
- */
+// The side panels against real PDFs rather than stand-in data.
 
 const RED: readonly [number, number, number] = [220, 41, 41];
 const GREEN: readonly [number, number, number] = [41, 171, 61];

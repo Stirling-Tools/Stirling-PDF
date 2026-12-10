@@ -8,39 +8,35 @@ import {
   type TestInfo,
 } from "@playwright/test";
 
-/**
- * Viewer helpers that read only what the user sees: page elements, the page
- * bar and screen pixels. They never reach into the PDF engine's own DOM or
- * state, so the same specs hold across engine upgrades.
- */
+// Helpers read only what the user sees, never the PDF engine's own DOM or
+// state, so specs survive engine upgrades.
 
+// Fixtures are built by test-fixtures/generate-viewer-navigation-sample.mjs.
 export const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
 
-/** Six pages, a nested outline and two attachments: generate-viewer-navigation-sample.mjs. */
+/** Six pages, a nested outline and two attachments. */
 export const NAVIGATION_PDF = path.join(
   FIXTURES,
   "viewer-navigation-sample.pdf",
 );
 
-/** One page, a red and a blue box, each in its own layer: generate-viewer-navigation-sample.mjs. */
+/** A red and a blue box, each in its own layer. */
 export const LAYERS_PDF = path.join(FIXTURES, "layers-sample.pdf");
 
-/** Four pages reached by a GoTo action, an untitled bookmark, a named
- * destination and a web link: generate-viewer-navigation-sample.mjs. */
+/** Bookmarks of every target kind: GoTo, named destination, untitled, web link. */
 export const OUTLINE_PDF = path.join(FIXTURES, "viewer-outline-sample.pdf");
 
-/** Red and blue boxes in a "Shapes" group, and a green box hidden by default:
- * generate-viewer-navigation-sample.mjs. */
+/** Red and blue in a "Shapes" group; green hidden by default. */
 export const NESTED_LAYERS_PDF = path.join(
   FIXTURES,
   "layers-nested-sample.pdf",
 );
 
-/** LAYERS_PDF behind LOCKED_LAYERS_PASSWORD: generate-viewer-navigation-sample.mjs. */
+/** LAYERS_PDF behind LOCKED_LAYERS_PASSWORD. */
 export const LOCKED_LAYERS_PDF = path.join(FIXTURES, "encrypted-layers.pdf");
 export const LOCKED_LAYERS_PASSWORD = "layers-test";
 
-/** A portfolio of a one-page PDF and a zip: generate-viewer-navigation-sample.mjs. */
+/** A portfolio of a one-page PDF and a zip. */
 export const PORTFOLIO_PDF = path.join(FIXTURES, "viewer-portfolio-sample.pdf");
 
 /** The colour filling the top half of each page of NAVIGATION_PDF and
@@ -190,11 +186,7 @@ export function colourDistance(a: Rgb, b: Rgb): number {
   return Math.max(...a.map((value, i) => Math.abs(value - b[i])));
 }
 
-/**
- * Waits until part of an element shows `colour`. The tolerance covers
- * anti-aliasing and colour management, not a different colour: the fixture
- * colours sit far further apart than this.
- */
+/** Waits until part of an element shows `colour`, within anti-aliasing tolerance. */
 export async function expectColour(
   page: Page,
   target: Locator,
@@ -224,10 +216,7 @@ export async function expectNavigationPageDrawn(
   await expectColour(page, viewerPage(page, index), PAGE_COLOURS[index]);
 }
 
-/**
- * Downloads the open document from the workbench bar and parses it, so a
- * spec can check what the viewer actually wrote rather than what it shows.
- */
+/** Downloads and parses the open document, to check what the viewer wrote. */
 export async function downloadViewerPdf(
   page: Page,
   testInfo: TestInfo,
