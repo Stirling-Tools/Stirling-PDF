@@ -418,6 +418,71 @@ describe("tagging paragraphs as a list", () => {
     ]);
   });
 
+  test("an item made decorative moves every item nested in it up a level, siblings staying siblings", async () => {
+    const doc = await open(listPdf());
+    const history = new HistoryStack();
+    history.execute(
+      list(doc, [
+        ["Apples", 0],
+        ["Pears", 1],
+        ["Green", 2],
+        ["Red", 2],
+        ["Plums", 1],
+      ]),
+      doc,
+    );
+    history.execute(
+      new SetDecorativeCommand({
+        pageIndex: 0,
+        mcid: mcidOf(doc, "Pears"),
+        decorative: true,
+      }),
+      doc,
+    );
+    expect(lists(await saved(doc))).toEqual([
+      "L[LI[LBody[1 L[LI[LBody[3]] LI[LBody[4]] LI[LBody[5]]]]]]",
+    ]);
+  });
+
+  test("joins a list read beside it of its kind, and not one numbered when it is not", async () => {
+    const doc = await open(listPdf());
+    const history = new HistoryStack();
+    history.execute(list(doc, [["Apples", 0, "Decimal"]]), doc);
+    history.execute(list(doc, [["Pears", 0, "Decimal"]]), doc);
+    history.execute(
+      list(doc, [
+        ["Green", 0, "Disc"],
+        ["Red", 0, "Disc"],
+      ]),
+      doc,
+    );
+    history.execute(list(doc, [["Plums", 0, "Decimal"]]), doc);
+    expect(lists(await saved(doc))).toEqual([
+      "L[LI[LBody[1]] LI[LBody[2]]]",
+      "L[LI[LBody[3]] LI[LBody[4]]]",
+      "L[LI[LBody[5]]]",
+    ]);
+  });
+
+  test("an item nested in one read in another language keeps the document's", async () => {
+    const doc = await open(listPdf("en-US"));
+    new HistoryStack().execute(
+      list(doc, [
+        ["Apples", 0],
+        ["Pears", 0],
+        ["Green", 1],
+      ]),
+      doc,
+    );
+    const pdf = await saved(doc);
+    const lang = (num: number) => {
+      const value = pdf.resolve(pdf.objectBody(num)!, "Lang");
+      return value && decodeTextString(value.trim());
+    };
+    expect(lang(12)).toBe("en-US");
+    expect(lang(10)).toBeNull();
+  });
+
   test("a label moved out of an item keeps the item's language", async () => {
     const doc = await open(listPdf());
     const { command, labels } = labelledList(doc, [
@@ -716,6 +781,49 @@ describe("untagging the file's lists", () => {
     history.undo(doc);
     history.undo(doc);
     expect(doc.structureEdits()).toEqual([]);
+  });
+
+  test("keeps an item's body read in a language of its own as a Span", async () => {
+    const text = (tag: string, mcid: number, y: number, words: string) =>
+      `/${tag} <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${words}) Tj ET EMC\n`;
+    const element = (
+      num: number,
+      type: string,
+      parent: number,
+      kids: string,
+      rest = "",
+    ) => ({
+      num,
+      body: `<< /Type /StructElem /S /${type} /P ${parent} 0 R /Pg 3 0 R /K ${kids}${rest} >>`,
+    });
+    const doc = await open(
+      taggedPagePdf(
+        text("Lbl", 0, 700, "1.") +
+          text("LBody", 1, 700, "One") +
+          text("Lbl", 2, 680, "2.") +
+          text("LBody", 3, 680, "Deux"),
+        [
+          element(10, "L", DOCUMENT, "[11 0 R 14 0 R]"),
+          element(11, "LI", 10, "[12 0 R 13 0 R]"),
+          element(12, "Lbl", 11, "0"),
+          element(13, "LBody", 11, "1"),
+          element(14, "LI", 10, "[15 0 R 16 0 R]"),
+          element(15, "Lbl", 14, "2"),
+          element(16, "LBody", 14, "3", " /Lang (fr-FR)"),
+        ],
+        [10],
+        [12, 13, 15, 16],
+      ),
+    );
+    new HistoryStack().execute(
+      new SetFileListUntaggedCommand({ key: "10", untagged: true }),
+      doc,
+    );
+    const pdf = await saved(doc);
+    expect(shape(pdf, DOCUMENT)).toBe("Document[P[0 1] P[2 Span[3]]]");
+    const [span] = elementsOf(pdf, DOCUMENT, "Span");
+    const lang = pdf.resolve(pdf.objectBody(span)!, "Lang");
+    expect(lang && decodeTextString(lang.trim())).toBe("fr-FR");
   });
 
   test("keeps an item's body holding more than marked content as a Span", async () => {

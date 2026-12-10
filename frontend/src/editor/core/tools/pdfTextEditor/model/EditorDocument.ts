@@ -1231,8 +1231,10 @@ export class EditorDocument {
    * Make the block the text `mcid` marks a member of a `type` group, placed
    * in it as `place` says (GroupMember), wrapped in its item element
    * (BLOCK_GROUP_ITEMS): the group of that type read just before or after
-   * it, joining the two when it sits between them, or a new one. A member
-   * already is one, placed as it is. Throws when cannotGroup refuses it.
+   * it, joining the two when it sits between them, or a new one. A list
+   * joins no list numbered when it is not, or the other way (numberingKind).
+   * A member already is one, placed as it is. Throws when cannotGroup
+   * refuses it.
    */
   joinGroup(
     type: BlockGroupType,
@@ -1248,9 +1250,16 @@ export class EditorDocument {
     }
     const key = this.documentBlockId(pageIndex, block.key);
     const { before, after } = this.readingNeighbours(pageIndex, key);
+    let kind = place.level === 0 ? numberingKind(place.numbering) : null;
     const joined = [before, after].flatMap((id) => {
       const found = id === null ? null : this.groupHolding(id);
-      return found && found[1].type === type ? [found] : [];
+      if (!found || found[1].type !== type) return [];
+      if (type === "L") {
+        const theirs = numberingKind(found[1].members[0].numbering);
+        if (kind !== null && theirs !== kind) return [];
+        kind = theirs;
+      }
+      return [found];
     });
     const members = [
       { pageIndex, mcid, key, ...place },
@@ -1377,18 +1386,19 @@ export class EditorDocument {
     return [...this.groups.values()].flatMap(
       ({ type, members }): StructureEdit[] => {
         const found = nestable(
-          members.flatMap(({ pageIndex, mcid, key, level, numbering }) => {
+          members,
+          ({ pageIndex, mcid, key, level, numbering }) => {
             const structure = this.structure(pageIndex);
             const block = structure.block(mcid);
             if (!block || this.documentBlockId(pageIndex, block.key) !== key) {
-              return [];
+              return null;
             }
-            if (structure.decorative(mcid)) return [];
+            if (structure.decorative(mcid)) return null;
             const address = this.liveAddress(pageIndex, block.key);
             return address === null
-              ? []
-              : [{ pageIndex, mcid: address, level, numbering }];
-          }),
+              ? null
+              : { pageIndex, mcid: address, level, numbering };
+          },
         );
         const [first] = found;
         if (!first) return [];
@@ -2336,16 +2346,37 @@ function withoutCaptionType(edit: StructureEdit): StructureEdit {
 }
 
 /**
- * `members` at levels a group can be written with (GroupMember.level):
- * shifted so the first is at 0, and none more than one deeper than the
- * member before it. A member nested in one since gone moves up to its place.
+ * Whether a list labelled `numbering` is numbered. Lists of the two kinds
+ * read one after another are two lists, as detectLists finds them.
  */
-function nestable<T extends { level: number }>(members: readonly T[]): T[] {
-  const base = members[0]?.level ?? 0;
-  let previous = -1;
-  return members.map((member) => {
-    const level = Math.max(0, Math.min(member.level - base, previous + 1));
-    previous = level;
-    return level === member.level ? member : { ...member, level };
+function numberingKind(
+  numbering: ListNumbering | null,
+): "ordered" | "unordered" {
+  return numbering === null ||
+    numbering === "Disc" ||
+    numbering === "Circle" ||
+    numbering === "Square"
+    ? "unordered"
+    : "ordered";
+}
+
+/**
+ * What `keep` makes of each of `members` it keeps (null drops one), at
+ * levels a group can be written with (GroupMember.level): each as deep as
+ * it has kept members above it it is nested in. Every member nested in one
+ * dropped moves up a level, so siblings stay siblings.
+ */
+function nestable<T extends { level: number }, U extends { level: number }>(
+  members: readonly T[],
+  keep: (member: T) => U | null,
+): U[] {
+  const ancestors: { level: number; kept: boolean }[] = [];
+  return members.flatMap((member) => {
+    while ((ancestors.at(-1)?.level ?? -1) >= member.level) ancestors.pop();
+    const kept = keep(member);
+    const level = ancestors.filter((ancestor) => ancestor.kept).length;
+    ancestors.push({ level: member.level, kept: kept !== null });
+    if (!kept) return [];
+    return kept.level === level ? [kept] : [{ ...kept, level }];
   });
 }

@@ -93,7 +93,9 @@ export function replaceListWithParagraphs(
     }
     if (!updated) return null;
     written.set(num, updated);
-    if (unwrappable(pdf, updated)) spans.push(num);
+    if (unwrappable(pdf, updated) && !carriesMeaning(pdf, updated)) {
+      spans.push(num);
+    }
     return true;
   };
   const flattenItem = (num: number): boolean => {
@@ -139,4 +141,15 @@ function outermostList(nodes: StructureNodes, num: number): number | null {
     at = node.parent;
   }
   return list;
+}
+
+/**
+ * True when an element of body `body` says something of its content, which
+ * removing it would lose: its language, alternate or replacement text, or
+ * expansion.
+ */
+function carriesMeaning(pdf: RawPdf, body: string): boolean {
+  return ["Lang", "Alt", "ActualText", "E"].some(
+    (key) => pdf.valueSpan(body, key) !== null,
+  );
 }

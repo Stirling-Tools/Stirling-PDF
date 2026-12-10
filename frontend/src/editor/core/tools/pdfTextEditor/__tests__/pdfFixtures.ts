@@ -468,9 +468,11 @@ export const LIST_FIXTURE = { document: 8, pears: 11 };
  * A list laid out as paragraphs: an H1 (MCID 0), items "1. Apples" and
  * "2. Pears" (MCIDs 1 and 2), an indented "a. Green" and "b. Red" (3 and 4),
  * "3. Plums" (5), an untagged "4. Figs", then a P of body text (6), all in
- * the Document LIST_FIXTURE names. Pears is read in French.
+ * the Document LIST_FIXTURE names. Pears is read in French, the rest in
+ * `catalogLang` when given, the catalog's /Lang.
  */
-export function listPdf(): Uint8Array {
+export function listPdf(catalogLang?: string): Uint8Array {
+  const lang = catalogLang ? ` /Lang (${catalogLang})` : "";
   const text = (mcid: number, x: number, y: number, words: string) =>
     `/P <</MCID ${mcid}>> BDC BT /F1 12 Tf ${x} ${y} Td (${words}) Tj ET EMC\n`;
   const element = (num: number, type: string, mcid: number, rest = "") => ({
@@ -481,7 +483,7 @@ export function listPdf(): Uint8Array {
     [
       {
         num: 1,
-        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R >>",
+        body: `<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R${lang} >>`,
       },
       { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
       {
