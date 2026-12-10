@@ -2,10 +2,12 @@ package stirling.software.SPDF.controller.api.converters;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -27,11 +29,12 @@ import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.CsvTables;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.officeconvert.OfficeConvert;
+import stirling.software.officeconvert.PdfToXlsx;
 
 @ConvertApi
 @RequiredArgsConstructor
@@ -61,39 +64,46 @@ public class ExtractCSVController {
     public ResponseEntity<?> pdfToCsv(@ModelAttribute PdfToCsvRequest request) throws Exception {
         String baseName =
                 GeneralUtils.removeExtension(request.getFileInput().getOriginalFilename());
+        boolean singleFile = request.isSingleFile();
 
-        TempFile tempOut = tempFileManager.createManagedTempFile(".csv");
+        TempFile tempOut = tempFileManager.createManagedTempFile(singleFile ? ".csv" : ".zip");
         try (PDDocument document = pdfDocumentFactory.load(request)) {
             List<Integer> pages = request.getPageNumbersList(document, true);
             if (pages.isEmpty()) {
                 tempOut.close();
                 return ResponseEntity.noContent().build();
             }
+            OfficeConvert.Settings settings = officeConversionService.settings();
             officeConversionService.convertPages(
-                    document, pages, tempOut.getPath(), "csv", officeConversionService.settings());
-            if (!OfficeConversionService.hasValues(tempOut.getPath())) {
-                tempOut.close();
-                return ResponseEntity.noContent().build();
-            }
+                    document,
+                    pages,
+                    tempOut.getPath(),
+                    "csv",
+                    singleFile ? settings : settings.csvFiles(PdfToXlsx.CsvFiles.PER_TABLE));
         } catch (Exception e) {
             tempOut.close();
             throw e;
         }
 
-        if (request.isSingleFile()) {
+        if (singleFile) {
+            if (!OfficeConversionService.hasValues(tempOut.getPath())) {
+                tempOut.close();
+                return ResponseEntity.noContent().build();
+            }
             return WebResponseUtils.fileToWebResponse(tempOut, baseName + "_extracted.csv", CSV);
         }
-        List<String> tables;
+        List<byte[]> tables;
         try {
-            tables = CsvTables.split(Files.readString(tempOut.getPath(), StandardCharsets.UTF_8));
+            tables = tablesInOrder(tempOut.getPath());
         } finally {
             tempOut.close();
         }
+        if (tables.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
         if (tables.size() == 1) {
             return WebResponseUtils.bytesToWebResponse(
-                    tables.getFirst().getBytes(StandardCharsets.UTF_8),
-                    baseName + "_extracted.csv",
-                    CSV);
+                    tables.getFirst(), baseName + "_extracted.csv", CSV);
         }
         return WebResponseUtils.bytesToWebResponse(
                 zip(tables, baseName),
@@ -101,12 +111,22 @@ public class ExtractCSVController {
                 MediaType.APPLICATION_OCTET_STREAM);
     }
 
-    private static byte[] zip(List<String> tables, String baseName) throws IOException {
+    private static List<byte[]> tablesInOrder(Path zip) throws IOException {
+        List<byte[]> tables = new ArrayList<>();
+        try (ZipInputStream in = new ZipInputStream(Files.newInputStream(zip))) {
+            while (in.getNextEntry() != null) {
+                tables.add(in.readAllBytes());
+            }
+        }
+        return tables;
+    }
+
+    private static byte[] zip(List<byte[]> tables, String baseName) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
             for (int i = 0; i < tables.size(); i++) {
                 zip.putNextEntry(new ZipEntry(baseName + "_t" + (i + 1) + ".csv"));
-                zip.write(tables.get(i).getBytes(StandardCharsets.UTF_8));
+                zip.write(tables.get(i));
                 zip.closeEntry();
             }
         }
