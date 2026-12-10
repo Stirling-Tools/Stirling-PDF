@@ -154,6 +154,7 @@
     "postcss-preset-mantine": "^1.18.0",
     "postcss-simple-vars": "^7.0.1",
     "puppeteer": "^24.25.0",
+    "resedit": "3.1.0",
     "rollup-plugin-visualizer": "^7.0.1",
     "storybook": "^10.6.10",
     "stylelint": "^17.14.1",
