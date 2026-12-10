@@ -315,6 +315,24 @@ class RearrangePagesPDFControllerTest {
     }
 
     @Test
+    void testRearrangePages_BookletSort_OddCountKeepsMiddlePage() throws IOException {
+        MockMultipartFile file = createMockPdf();
+        RearrangePagesRequest request = new RearrangePagesRequest();
+        request.setFileInput(file);
+        request.setPageNumbers("");
+        request.setCustomMode("BOOKLET_SORT");
+
+        try (PDDocument realDoc = buildRealPdf(5)) {
+            when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
+
+            ResponseEntity<Resource> response = controller.rearrangePages(request);
+
+            assertEquals(200, response.getStatusCode().value());
+            assertEquals(5, realDoc.getNumberOfPages());
+        }
+    }
+
+    @Test
     void testRearrangePages_OddEvenSplit() throws IOException {
         MockMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();

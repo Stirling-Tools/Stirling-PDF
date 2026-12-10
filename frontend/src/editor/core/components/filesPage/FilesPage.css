@@ -424,7 +424,7 @@
 .files-page-card-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: transform 0.4s cubic-bezier(0.32, 0.72, 0.32, 1);
 }
 
