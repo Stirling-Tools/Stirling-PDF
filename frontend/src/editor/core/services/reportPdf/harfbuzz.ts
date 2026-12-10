@@ -5,6 +5,9 @@ import subsetWasmUrl from "harfbuzzjs/dist/harfbuzz-subset.wasm?url";
  * HarfBuzz for the generated reports: the shaper that turns text into the glyphs a font's own rules
  * call for (joined Arabic, Indic conjuncts, Tibetan stacks), and the subsetter that cuts an embedded
  * font down to the glyphs a report draws. Both are WebAssembly, loaded on first use only.
+ *
+ * Marked for deletion once the app is on Embed PDF V3, which shapes, embeds and subsets fonts
+ * itself. Goes with reportFonts.ts, reportFonts.test.ts and the glyph path in pdfiumDocBuilder.ts.
  */
 
 export type HarfBuzz = typeof HarfBuzzModule;

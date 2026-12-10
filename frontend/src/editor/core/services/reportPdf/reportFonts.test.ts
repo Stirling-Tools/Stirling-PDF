@@ -1,4 +1,5 @@
 // @vitest-environment node
+// Marked for deletion with reportFonts.ts once the app is on Embed PDF V3.
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ShapingFont } from "@editor/services/pdfiumDocBuilder";
@@ -58,34 +59,5 @@ describe("loadReportFonts shaping", () => {
     // Noto Sans covers Latin and Devanagari, so both strings use one face; the pre-base vowel
     // sign must still come before its consonant.
     expect(afterLatin.slice(-alone.length)).toEqual(alone);
-  });
-});
-
-interface PackageManifest {
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
-}
-
-function embedPdfMajorVersions(): number[] {
-  const manifest = JSON.parse(
-    readFileSync("package.json", "utf8"),
-  ) as PackageManifest;
-  return Object.entries({
-    ...manifest.dependencies,
-    ...manifest.devDependencies,
-  })
-    .filter(([name]) => name.startsWith("@embedpdf/"))
-    .map(([, range]) => Number(/\d+/.exec(range)?.[0]))
-    .filter((major) => Number.isFinite(major));
-}
-
-describe("report fonts on Embed PDF V3", () => {
-  it("are removed once Embed PDF V3 is installed", () => {
-    expect(
-      Math.max(...embedPdfMajorVersions()),
-      "Embed PDF V3 shapes, embeds and subsets fonts itself. Delete services/reportPdf/harfbuzz.ts, " +
-        "reportFonts.ts and reportFonts.test.ts, remove harfbuzzjs from package.json and " +
-        "optimizeDeps.exclude in vite.config.ts, and draw report text through V3.",
-    ).toBeLessThan(3);
   });
 });

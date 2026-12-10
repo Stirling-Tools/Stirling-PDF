@@ -6,6 +6,11 @@
  * so any script draws correctly; the builder embeds each face once, cut to the glyphs the document
  * drew. Page drawing is recorded and replayed on save, because a subset can only be cut once
  * every page is known.
+ *
+ * The glyph path is marked for deletion once the app is on Embed PDF V3, which shapes, embeds and
+ * subsets fonts itself: EmbeddableFace, PlacedGlyph, TextLayout, ShapingFont, the shaped branch of
+ * drawText, emitGlyph, pdfTextString, _noteGlyphs, FaceUse and the font embedding in save(). It goes
+ * with services/reportPdf/harfbuzz.ts and reportFonts.ts.
  */
 import {
   getPdfiumModule,
@@ -38,6 +43,8 @@ function colorToRGBA(c: PdfiumColor): [number, number, number, number] {
 
 /** "rtl" and "ltr" fix a line's base direction; "auto" takes it from its first strong character. */
 export type TextDirection = "ltr" | "rtl" | "auto";
+
+// Marked for deletion on Embed PDF V3, down to ShapingFont: see the file header.
 
 /** A font face the document embeds once, cut to the glyphs drawn from it. */
 export interface EmbeddableFace {
@@ -309,6 +316,7 @@ export class PdfiumPage {
     });
   }
 
+  // Marked for deletion on Embed PDF V3: see the file header.
   private emitGlyph(
     fonts: ReadonlyMap<EmbeddableFace, number>,
     glyph: PlacedGlyph,

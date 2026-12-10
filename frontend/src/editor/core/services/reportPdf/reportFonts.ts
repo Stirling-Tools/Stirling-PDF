@@ -29,6 +29,9 @@ import {
  * of every other script the report needs, shaped with HarfBuzz so each script's letters join, stack
  * and reorder as its font's rules say. Fonts come from the server's editor font list, which bundles
  * these Noto faces; Noto Sans Regular also ships with the frontend, so a report always has Latin.
+ *
+ * Marked for deletion once the app is on Embed PDF V3, which shapes, embeds and subsets fonts
+ * itself. Goes with harfbuzz.ts, reportFonts.test.ts and the glyph path in pdfiumDocBuilder.ts.
  */
 
 interface ScriptFace {
