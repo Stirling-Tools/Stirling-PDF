@@ -2,13 +2,11 @@ package stirling.software.proprietary.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.when;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -25,12 +23,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import stirling.software.SPDF.pdf.parser.PdfModels.Bounds;
-import stirling.software.SPDF.pdf.parser.PdfModels.TableFragment;
-import stirling.software.SPDF.pdf.parser.TabulaTableParser;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.model.api.ai.AiPdfContentType;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileRequest;
 import stirling.software.proprietary.model.api.ai.FolioType;
@@ -44,19 +39,19 @@ import stirling.software.proprietary.service.PdfContentExtractor.WorkflowArtifac
 
 /**
  * Unit tests for {@link PdfContentExtractor}. Exercises the low-level extraction methods against
- * real in-memory {@link PDDocument}s and the workflow extraction/artifact-building paths with a
- * mocked {@link TabulaTableParser}.
+ * real in-memory {@link PDDocument}s, tables included, and the workflow
+ * extraction/artifact-building paths.
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("PdfContentExtractor")
 class PdfContentExtractorTest {
 
-    @Mock private TabulaTableParser tabulaTableParser;
+    private static final Duration MINUTE = Duration.ofMinutes(1);
 
     private PdfContentExtractor extractor;
 
     private PdfContentExtractor newExtractor() {
-        return new PdfContentExtractor(tabulaTableParser);
+        return new PdfContentExtractor(new ApplicationProperties());
     }
 
     // ------------------------------------------------------------------
@@ -212,34 +207,103 @@ class PdfContentExtractorTest {
         @DisplayName("returns empty list when no tables are found")
         void noTablesReturnsEmpty() throws IOException {
             extractor = newExtractor();
-            when(tabulaTableParser.parse(any(PDDocument.class), anyInt())).thenReturn(List.of());
             try (PDDocument doc = textDocument("no tables here")) {
-                assertThat(extractor.extractTablesAsCsv(doc, 1)).isEmpty();
+                assertThat(extractor.extractTablesAsCsv(doc, 1, MINUTE)).isEmpty();
             }
         }
 
         @Test
-        @DisplayName("converts each table fragment into a quoted CSV string")
-        void fragmentsBecomeCsv() throws IOException {
+        @DisplayName("returns one CSV string per table on the requested page")
+        void oneStringPerTable() throws IOException {
             extractor = newExtractor();
-            TableFragment fragment =
-                    new TableFragment(
-                            "tbl-1",
-                            1,
-                            new Bounds(0, 0, 100, 100),
-                            List.of(),
-                            List.of(),
-                            List.of(List.of("a", "b"), List.of("c", "d")),
-                            2,
-                            1.0f,
-                            List.of(),
-                            null);
-            when(tabulaTableParser.parse(any(PDDocument.class), anyInt()))
-                    .thenReturn(List.of(fragment));
-            try (PDDocument doc = textDocument("with table")) {
-                List<String> csv = extractor.extractTablesAsCsv(doc, 1);
-                assertThat(csv).hasSize(1);
-                assertThat(csv.get(0)).contains("\"a\"").contains("\"b\"").contains("\"c\"");
+            try (PDDocument doc = new PDDocument()) {
+                doc.addPage(new PDPage(PDRectangle.A4));
+                PDPage page = new PDPage(PDRectangle.A4);
+                doc.addPage(page);
+                var font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+                try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                    drawTable(cs, font, 760f, "A");
+                    cs.beginText();
+                    cs.setFont(font, 14);
+                    cs.newLineAtOffset(60, 580);
+                    cs.showText("A paragraph of prose between the two tables on this page.");
+                    cs.endText();
+                    drawTable(cs, font, 520f, "B");
+                }
+
+                List<String> tables = extractor.extractTablesAsCsv(doc, 2, MINUTE);
+
+                assertThat(tables).hasSize(2);
+                assertThat(tables.get(0).lines())
+                        .containsExactly(
+                                "Code,Name,Qty,Price",
+                                "A-1,Item 1,1,10.00",
+                                "A-2,Item 2,2,20.00",
+                                "A-3,Item 3,3,30.00",
+                                "A-4,Item 4,4,40.00");
+                assertThat(tables.get(1)).startsWith("Code,Name,Qty,Price").contains("B-4");
+                assertThat(extractor.extractTablesAsCsv(doc, 1, MINUTE)).isEmpty();
+            }
+        }
+
+        private static void drawTable(
+                PDPageContentStream cs, PDType1Font font, float top, String tag)
+                throws IOException {
+            float[] x = {60, 200, 340, 450};
+            for (int r = 0; r < 5; r++) {
+                String[] row =
+                        r == 0
+                                ? new String[] {"Code", "Name", "Qty", "Price"}
+                                : new String[] {
+                                    tag + "-" + r, "Item " + r, String.valueOf(r), r * 10 + ".00"
+                                };
+                for (int c = 0; c < row.length; c++) {
+                    cs.beginText();
+                    cs.setFont(font, 10);
+                    cs.newLineAtOffset(x[c], top - r * 20);
+                    cs.showText(row[c]);
+                    cs.endText();
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("keeps signed and bracketed amounts as printed for the auditor")
+        void signedAmountsArriveAsPrinted() throws IOException {
+            extractor = newExtractor();
+            try (PDDocument doc = new PDDocument()) {
+                PDPage page = new PDPage(PDRectangle.A4);
+                doc.addPage(page);
+                var font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+                String[][] rows = {
+                    {"Item", "Amount"},
+                    {"Refund", "-$1,234.00"},
+                    {"Credit", "(1,234.00)"},
+                    {"Fee", "+$7.50"},
+                    {"Write-off", "-1,234.00"}
+                };
+                try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                    for (int r = 0; r < rows.length; r++) {
+                        for (int c = 0; c < 2; c++) {
+                            cs.beginText();
+                            cs.setFont(font, 10);
+                            cs.newLineAtOffset(60 + c * 200, 760 - r * 20);
+                            cs.showText(rows[r][c]);
+                            cs.endText();
+                        }
+                    }
+                }
+
+                List<String> tables = extractor.extractTablesAsCsv(doc, 1, MINUTE);
+
+                assertThat(tables).hasSize(1);
+                assertThat(tables.getFirst().lines())
+                        .containsExactly(
+                                "Item,Amount",
+                                "Refund,\"-$1,234.00\"",
+                                "Credit,\"(1,234.00)\"",
+                                "Fee,+$7.50",
+                                "Write-off,\"-1,234.00\"");
             }
         }
     }

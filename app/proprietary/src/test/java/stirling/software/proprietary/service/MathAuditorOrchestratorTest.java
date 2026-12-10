@@ -8,8 +8,10 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
-import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -17,7 +19,7 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.List;
+import java.time.Duration;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -30,6 +32,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
@@ -65,11 +68,8 @@ class MathAuditorOrchestratorTest {
     @BeforeEach
     void setUp() throws IOException {
         objectMapper = JsonMapper.builder().build();
-        // Real extractor; tabula is never reached for text-only requisitions but stub leniently.
-        stirling.software.SPDF.pdf.parser.TabulaTableParser tabula =
-                org.mockito.Mockito.mock(stirling.software.SPDF.pdf.parser.TabulaTableParser.class);
-        lenient().when(tabula.parse(any(PDDocument.class), anyInt())).thenReturn(List.of());
-        pdfContentExtractor = new PdfContentExtractor(tabula);
+        pdfContentExtractor =
+                new PdfContentExtractor(new stirling.software.common.model.ApplicationProperties());
         orchestrator =
                 new MathAuditorOrchestrator(
                         aiEngineClient,
@@ -179,7 +179,7 @@ class MathAuditorOrchestratorTest {
         }
 
         @Test
-        @DisplayName("requesting tables triggers tabula extraction for that page")
+        @DisplayName("requesting tables triggers table extraction for that page")
         void tableRequisitionFulfilled() throws IOException {
             when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(loadedDocument());
             when(aiEngineClient.post(eq(EXAMINE_PATH), anyString(), nullable(String.class)))
@@ -189,6 +189,50 @@ class MathAuditorOrchestratorTest {
 
             Verdict verdict = orchestrator.audit(pdfFile(), new BigDecimal("0.01"));
             assertThat(verdict).isNotNull();
+        }
+
+        @Test
+        @DisplayName("a page whose tables cannot be read is marked unauditable, not fatal")
+        void unreadableTablesMarkThePageUnauditable() throws IOException {
+            PdfContentExtractor failing = spy(pdfContentExtractor);
+            doThrow(new IOException("conversion failed"))
+                    .when(failing)
+                    .extractTablesAsCsv(any(PDDocument.class), anyInt(), any(Duration.class));
+            MathAuditorOrchestrator withFailingTables =
+                    new MathAuditorOrchestrator(
+                            aiEngineClient, pdfDocumentFactory, failing, objectMapper, userService);
+            when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(loadedDocument());
+            when(aiEngineClient.post(eq(EXAMINE_PATH), anyString(), nullable(String.class)))
+                    .thenReturn(requisitionJson("[1]", "[0]", "[]"));
+            ArgumentCaptor<String> evidence = ArgumentCaptor.forClass(String.class);
+            when(aiEngineClient.post(
+                            contains("deliberate"), evidence.capture(), nullable(String.class)))
+                    .thenReturn(verdictJson(true));
+
+            assertThat(withFailingTables.audit(pdfFile(), new BigDecimal("0.01"))).isNotNull();
+            assertThat(evidence.getValue()).contains("\"unauditablePages\":[0]");
+        }
+
+        @Test
+        @DisplayName("table extraction stops once the round's shared time is used up")
+        void tablesShareOneTimeout() throws IOException {
+            PdfContentExtractor noTime = spy(pdfContentExtractor);
+            doReturn(Duration.ZERO).when(noTime).tableTimeout();
+            MathAuditorOrchestrator withNoTime =
+                    new MathAuditorOrchestrator(
+                            aiEngineClient, pdfDocumentFactory, noTime, objectMapper, userService);
+            when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(loadedDocument());
+            when(aiEngineClient.post(eq(EXAMINE_PATH), anyString(), nullable(String.class)))
+                    .thenReturn(requisitionJson("[]", "[0, 1]", "[]"));
+            ArgumentCaptor<String> evidence = ArgumentCaptor.forClass(String.class);
+            when(aiEngineClient.post(
+                            contains("deliberate"), evidence.capture(), nullable(String.class)))
+                    .thenReturn(verdictJson(true));
+
+            withNoTime.audit(pdfFile(), new BigDecimal("0.01"));
+            verify(noTime, never())
+                    .extractTablesAsCsv(any(PDDocument.class), anyInt(), any(Duration.class));
+            assertThat(evidence.getValue()).contains("\"unauditablePages\":[0,1]");
         }
 
         @Test

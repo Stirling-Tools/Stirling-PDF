@@ -16,7 +16,7 @@ document's mathematics.
 Rules:
 - Request BOTH text AND table extraction for every 'text' or 'mixed' page. \
   Tables are critical — the Auditor cannot verify totals without them. \
-  Tabula extraction is cheap; missing a table is not.
+  Table extraction is cheap; missing a table is not.
 - Request OCR for any page classified as 'image' or 'mixed' (PDFBox cannot \
   read image-only content).
 - Be conservative — if in doubt, request the page. False negatives \
