@@ -897,6 +897,7 @@ function FileContextInner({
       // An explicit copy must not inherit a save target that could overwrite the protected source.
       stub.localFilePath = undefined;
       stub.isDirty = undefined;
+      stub.orphanedFilePath = undefined;
       stub.diskSyncedSize = undefined;
       stub.diskSyncedModifiedMs = undefined;
       stub.blobUrl = undefined;

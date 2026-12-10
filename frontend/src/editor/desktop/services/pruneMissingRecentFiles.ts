@@ -6,9 +6,15 @@ import {
   getDiskFileState,
 } from "@editor/services/desktopFileLink";
 import {
+  GONE_RECHECK_MS,
   detachedFields,
   diskAvailabilityFields,
+  isSelfWrite,
 } from "@editor/services/diskFileSync";
+import {
+  otherEditorWindowsOpen,
+  shouldRemoveMissingRecentFiles,
+} from "@editor/services/missingRecentFilesSetting";
 import type {
   DetachedOpenFile,
   PruneOptions,
@@ -35,19 +41,60 @@ export function isPristineLocalPassthrough(stub: StirlingFileStub): boolean {
   );
 }
 
+/** Deleting an edited record loses its only copy, so a single "gone" is not
+ *  enough: the path is looked at again after the window in which a
+ *  delete-then-rename save leaves it empty, and the record itself is re-read in
+ *  case it was edited while the disk was being checked. */
+async function stillRemovable(
+  candidates: { stub: StirlingFileStub; path: string }[],
+): Promise<FileId[]> {
+  if (candidates.length === 0) return [];
+  await new Promise((resolve) => setTimeout(resolve, GONE_RECHECK_MS));
+  const checks = await Promise.all(
+    candidates.map(async ({ stub, path }) => {
+      if (isSelfWrite(path)) return false;
+      const state = await getDiskFileState(path);
+      if (state.availability !== "gone") return false;
+      const current = await fileStorage.getStirlingFileStub(stub.id);
+      return (
+        !!current &&
+        current.isLeaf !== false &&
+        (current.isDirty === false || isPristineLocalPassthrough(current))
+      );
+    }),
+  );
+  return candidates.filter((_, i) => checks[i]).map(({ stub }) => stub.id);
+}
+
 /** Local-only stubs with a dead `localFilePath`: pristine passthroughs are deleted, the rest are
- *  detached (old path kept for the UI). Server-backed skipped - the server may hold the only copy. */
+ *  detached (old path kept for the UI). Server-backed skipped - the server may hold the only copy.
+ *  With the remove-missing setting on, every closed record known to be saved is deleted
+ *  instead, including ones detached earlier, for users whose files live on disk only briefly. */
 export async function pruneMissingRecentFiles(
   stubs: StirlingFileStub[],
   options: PruneOptions = {},
 ): Promise<StirlingFileStub[]> {
   if (!desktopFileLinkingSupported) return stubs;
 
-  const linked = stubs.filter(
-    (stub) =>
-      stub.localFilePath && !stub.remoteStorageId && hasLocalRecord(stub),
+  const local = stubs.filter(
+    (stub) => !stub.remoteStorageId && hasLocalRecord(stub),
   );
-  if (linked.length === 0) return stubs;
+  const linked = local.filter((stub) => stub.localFilePath);
+  const openIds = options.openFileIds;
+  // Deleting needs proof the record holds nothing the disk didn't: an untouched
+  // original, or a save since the last edit. No flag at all proves nothing;
+  // older edits to detached files were stored that way.
+  const disposable = (stub: StirlingFileStub) =>
+    (stub.isDirty === false || isPristineLocalPassthrough(stub)) &&
+    stub.isLeaf !== false &&
+    !openIds?.has(stub.id);
+  const orphaned = local.filter(
+    (stub) => !stub.localFilePath && stub.orphanedFilePath && disposable(stub),
+  );
+  if (linked.length === 0 && orphaned.length === 0) return stubs;
+
+  const removeMissing = await shouldRemoveMissingRecentFiles();
+  if (linked.length === 0 && !removeMissing) return stubs;
 
   const states = await Promise.all(
     linked.map((stub) => getDiskFileState(stub.localFilePath!)),
@@ -60,10 +107,10 @@ export async function pruneMissingRecentFiles(
     ]),
   );
 
-  const openIds = options.openFileIds;
   const toDelete: FileId[] = [];
   const toDetach: StirlingFileStub[] = [];
   const detachedOpen: DetachedOpenFile[] = [];
+  const removable: { stub: StirlingFileStub; path: string }[] = [];
   linked.forEach((stub, i) => {
     if (states[i].availability !== "gone") return;
     if (openIds?.has(stub.id)) {
@@ -75,10 +122,31 @@ export async function pruneMissingRecentFiles(
       });
     } else if (isPristineLocalPassthrough(stub)) {
       toDelete.push(stub.id);
+    } else if (removeMissing && disposable(stub)) {
+      removable.push({ stub, path: stub.localFilePath! });
     } else {
       toDetach.push(stub);
     }
   });
+  if (removeMissing) {
+    // A DMS may have put a detached file back by checking it out again.
+    const orphanStates = await Promise.all(
+      orphaned.map((stub) => getDiskFileState(stub.orphanedFilePath!)),
+    );
+    orphaned.forEach((stub, i) => {
+      if (orphanStates[i].availability === "gone") {
+        removable.push({ stub, path: stub.orphanedFilePath! });
+      }
+    });
+  }
+  if (removable.length > 0 && (await otherEditorWindowsOpen())) {
+    // Fall back to the setting-off outcome; a later single-window pass deletes.
+    for (const { stub } of removable) {
+      if (stub.localFilePath) toDetach.push(stub);
+    }
+  } else {
+    toDelete.push(...(await stillRemovable(removable)));
+  }
 
   if (detachedOpen.length > 0) {
     options.onOpenFilesDetached?.(detachedOpen);
@@ -91,7 +159,13 @@ export async function pruneMissingRecentFiles(
 
   if (toDelete.length > 0) {
     try {
-      await fileStorage.deleteMultipleStirlingFiles(toDelete);
+      // Superseded versions would otherwise linger in storage with no leaf
+      // left to reach them.
+      const ancestors = await fileStorage.orphanedAncestorIds(toDelete);
+      await fileStorage.deleteMultipleStirlingFiles([
+        ...toDelete,
+        ...ancestors,
+      ]);
     } catch (error) {
       console.error("[pruneMissingRecentFiles] delete failed:", error);
     }

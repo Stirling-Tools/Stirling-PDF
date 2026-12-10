@@ -420,6 +420,31 @@ describe("orphanedAncestorIds", () => {
     ]);
   });
 
+  test("takes every superseded version down a long chain", async () => {
+    const { fileStorage } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+    await store(fileStorage, "chain-1", undefined, false);
+    await store(fileStorage, "chain-2", "chain-1", false);
+    await store(fileStorage, "chain-3", "chain-2", true);
+
+    expect(await fileStorage.orphanedAncestorIds(["chain-3" as never])).toEqual(
+      ["chain-2", "chain-1"],
+    );
+  });
+
+  test("keeps a split sibling's whole lineage down a long chain", async () => {
+    const { fileStorage } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+    await store(fileStorage, "fork-1", undefined, false);
+    await store(fileStorage, "fork-2", "fork-1", false);
+    await store(fileStorage, "fork-3a", "fork-2", true);
+    await store(fileStorage, "fork-3b", "fork-2", true);
+
+    expect(await fileStorage.orphanedAncestorIds(["fork-3a" as never])).toEqual(
+      [],
+    );
+  });
+
   test("leaves a split sibling's history alone", async () => {
     const { fileStorage } = await freshFileStorage();
     instrumentAdd({ rejectBlobs: false });
