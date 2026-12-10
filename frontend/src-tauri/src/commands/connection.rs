@@ -707,10 +707,21 @@ pub struct RemoveMissingRecentFilesInfo {
     pub locked: bool,
 }
 
+/// Windows can read and write the setting together. A failed save is rolled
+/// back, so neither a read nor another write may land between the write and
+/// its rollback.
+fn lock_missing_recents_setting() -> std::sync::MutexGuard<'static, ()> {
+    static SETTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    SETTING
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 #[tauri::command]
 pub async fn get_remove_missing_recent_files(
     app_handle: AppHandle,
 ) -> Result<RemoveMissingRecentFilesInfo, String> {
+    let _guard = lock_missing_recents_setting();
     let store = app_handle
         .store(STORE_FILE)
         .map_err(|e| format!("Failed to access store: {}", e))?;
@@ -726,12 +737,7 @@ pub async fn set_remove_missing_recent_files(
     app_handle: AppHandle,
     enabled: bool,
 ) -> Result<(), String> {
-    // Windows can call this together; a rollback must not restore a value
-    // another call has since written.
-    static UPDATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _guard = UPDATE
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _guard = lock_missing_recents_setting();
     let store = app_handle
         .store(STORE_FILE)
         .map_err(|e| format!("Failed to access store: {}", e))?;

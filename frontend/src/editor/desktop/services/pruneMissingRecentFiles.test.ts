@@ -461,6 +461,16 @@ describe("pruneMissingRecentFiles", () => {
       expect(deleteMultipleStirlingFiles).toHaveBeenCalledWith(["edited"]);
     });
 
+    it("keeps a file when another window opens during the checks", async () => {
+      const { otherEditorWindowsOpen } =
+        await import("@editor/services/missingRecentFilesSetting");
+      vi.mocked(otherEditorWindowsOpen)
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(true);
+      expect(await prune([edited()])).toHaveLength(1);
+      expect(deleteMultipleStirlingFiles).not.toHaveBeenCalled();
+    });
+
     it("keeps a record in the list when deleting it fails", async () => {
       expectConsole.error(/delete failed/);
       deleteMultipleStirlingFiles.mockRejectedValueOnce(new Error("disk full"));

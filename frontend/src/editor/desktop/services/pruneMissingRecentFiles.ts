@@ -76,14 +76,20 @@ async function stillRemovable(
  *  delete; null when files kept opening and nothing is safe to delete yet. */
 async function settleDeletion(
   toDelete: FileId[],
+  edited: ReadonlySet<FileId>,
   options: PruneOptions,
   openIds: ReadonlySet<FileId> | undefined,
 ): Promise<{ deleting: FileId[]; ancestors: FileId[] } | null> {
   const currentOpen = () =>
     options.currentOpenFileIds?.() ?? openIds ?? new Set<FileId>();
+  // A window opened during the disk checks may be loading an edited file.
+  const candidates =
+    edited.size > 0 && (await otherEditorWindowsOpen())
+      ? toDelete.filter((id) => !edited.has(id))
+      : toDelete;
   let open = currentOpen();
   for (let attempt = 0; attempt < 3; attempt++) {
-    const deleting = toDelete.filter((id) => !open.has(id));
+    const deleting = candidates.filter((id) => !open.has(id));
     if (deleting.length === 0) return null;
     // Superseded versions would otherwise linger in storage with no leaf
     // left to reach them.
@@ -142,6 +148,7 @@ export async function pruneMissingRecentFiles(
   const toDetach: StirlingFileStub[] = [];
   const detachedOpen: DetachedOpenFile[] = [];
   const removable: { stub: StirlingFileStub; path: string }[] = [];
+  let edited: FileId[] = [];
   linked.forEach((stub, i) => {
     if (states[i].availability !== "gone") return;
     if (openIds?.has(stub.id)) {
@@ -176,7 +183,8 @@ export async function pruneMissingRecentFiles(
       if (stub.localFilePath) toDetach.push(stub);
     }
   } else {
-    toDelete.push(...(await stillRemovable(removable, marks)));
+    edited = await stillRemovable(removable, marks);
+    toDelete.push(...edited);
   }
 
   if (detachedOpen.length > 0) {
@@ -191,7 +199,12 @@ export async function pruneMissingRecentFiles(
   let deleted: FileId[] = [];
   if (toDelete.length > 0) {
     try {
-      const doomed = await settleDeletion(toDelete, options, openIds);
+      const doomed = await settleDeletion(
+        toDelete,
+        new Set(edited),
+        options,
+        openIds,
+      );
       if (doomed) {
         await fileStorage.deleteMultipleStirlingFiles([
           ...doomed.deleting,
