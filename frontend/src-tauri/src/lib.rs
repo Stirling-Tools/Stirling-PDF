@@ -4,6 +4,8 @@ use tauri_plugin_window_state::StateFlags;
 
 pub mod commands;
 mod directory_drop;
+#[cfg(target_os = "windows")]
+mod shell_print;
 mod state;
 mod utils;
 
@@ -15,10 +17,11 @@ use commands::{
     get_auth_token, get_backend_port, get_connection_config, get_desktop_os, get_opened_files,
     get_refresh_token, get_update_mode, get_user_info, is_default_pdf_handler, is_first_launch,
     login, open_files_in_new_window, open_in_new_window, pop_opened_files, pop_window_file_ids,
-    print_pdf_file_native, proxy_local_pdf_request, release_window_watches, reset_setup_completion,
-    restart_app, save_auth_token, save_refresh_token, save_user_info, set_as_default_pdf_handler,
-    set_connection_mode, set_update_mode, start_backend, start_oauth_login, target_window_label,
-    unwatch_disk_paths, watch_disk_paths, MAIN_WINDOW_LABEL,
+    print_pdf_file_native, proxy_local_pdf_request, release_window_watches, remember_theme_mode,
+    reset_setup_completion, restart_app, save_auth_token, save_refresh_token, save_user_info,
+    set_as_default_pdf_handler, set_connection_mode, set_update_mode, start_backend,
+    start_oauth_login, target_window_label, unwatch_disk_paths, watch_disk_paths,
+    MAIN_WINDOW_LABEL,
 };
 use state::connection_state::AppConnectionState;
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -79,6 +82,16 @@ fn is_app_url(url: &tauri::Url) -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Explorer's Print and drag-to-printer verbs: print and exit before any window,
+    // backend or single-instance handling starts.
+    #[cfg(target_os = "windows")]
+    {
+        let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
+        if let Some(request) = shell_print::parse(&args) {
+            std::process::exit(shell_print::run(request));
+        }
+    }
+
     // WebKitGTK's DMA-BUF renderer crashes the web process on NVIDIA and some
     // Wayland stacks (blank window, app dying on tool switch). Opt out unless overridden.
     #[cfg(target_os = "linux")]
@@ -237,6 +250,7 @@ pub fn run() {
       open_in_new_window,
       open_files_in_new_window,
       pop_window_file_ids,
+      remember_theme_mode,
       get_tauri_logs,
       get_connection_config,
       set_connection_mode,

@@ -49,11 +49,30 @@
       </Component>
     </DirectoryRef>
 
+    <!-- Explorer's Print and drag-to-printer verbs (src/shell_print) on the .pdf ProgID and the Open With entry. -->
+    <DirectoryRef Id="TARGETDIR">
+      <Component Id="PrintVerbsComponent" Guid="*">
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\Stirling PDF.pdf\shell\print\command">
+          <RegistryValue Type="string" Value="&quot;[INSTALLDIR]Stirling-PDF.exe&quot; --print &quot;%1&quot;" KeyPath="yes" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\Stirling PDF.pdf\shell\printto\command">
+          <RegistryValue Type="string" Value="&quot;[INSTALLDIR]Stirling-PDF.exe&quot; --print-to &quot;%2&quot; &quot;%1&quot;" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\Applications\Stirling-PDF.exe\shell\print\command">
+          <RegistryValue Type="string" Value="&quot;[INSTALLDIR]Stirling-PDF.exe&quot; --print &quot;%1&quot;" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\Applications\Stirling-PDF.exe\shell\printto\command">
+          <RegistryValue Type="string" Value="&quot;[INSTALLDIR]Stirling-PDF.exe&quot; --print-to &quot;%2&quot; &quot;%1&quot;" />
+        </RegistryKey>
+      </Component>
+    </DirectoryRef>
+
     <ComponentGroup Id="ProvisioningComponentGroup">
       <ComponentRef Id="ProvisionerBinaryComponent" />
       <ComponentRef Id="ThumbnailHandlerDllComponent" />
       <ComponentRef Id="ThumbnailHandlerClsidComponent" />
       <ComponentRef Id="ThumbnailHandlerShellexComponent" />
+      <ComponentRef Id="PrintVerbsComponent" />
     </ComponentGroup>
 
     <CustomAction

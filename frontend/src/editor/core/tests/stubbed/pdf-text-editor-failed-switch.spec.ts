@@ -19,17 +19,19 @@ test("a file the editor cannot open does not keep the previous document", async 
 
   await showInTextEditor(page, IMAGE);
 
-  // Saving now would write sample.pdf's pages over the image.
+  // Saving now would write sample.pdf's pages over the image. Asked as a
+  // boolean: returning the document makes Playwright serialize the PDF
+  // engine's whole heap, which outlasts the poll on WebKit.
   await expect
     .poll(
       () =>
         page.evaluate(
           () =>
             (window as unknown as { __editor_store?: { document: unknown } })
-              .__editor_store?.document ?? null,
+              .__editor_store?.document != null,
         ),
       { timeout: 30_000 },
     )
-    .toBeNull();
+    .toBe(false);
   await expect(page.getByTestId("pdf-editor-page-0")).toHaveCount(0);
 });
