@@ -4,6 +4,7 @@ import { Icon } from "@editor/ui/Icon";
 import "@editor/ui/InfoTooltip.css";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import type { SidebarTooltipContent } from "@editor/types/tips";
+import styles from "@editor/components/tools/shared/createToolFlow.module.css";
 import {
   createFilesToolStep,
   FilesToolStepProps,
@@ -47,28 +48,31 @@ const renderTooltipTitle = (
 ) => {
   if (tooltip && (!isCollapsed || alwaysShowTooltip)) {
     return (
-      <Tooltip
-        content={tooltip.content}
-        tips={tooltip.tips}
-        header={tooltip.header}
-        sidebarTooltip={true}
-        pinOnClick={true}
-      >
-        <Flex align="center" gap={6} onClick={(e) => e.stopPropagation()}>
-          <Text fw={500} size="sm">
-            {title}
-          </Text>
-          {/* Same glyph and tone as the field-level ToolInfoTooltip, so a step's (i) and a field's (i) read as one affordance. */}
-          <span className="sui-info">
-            <Icon name="info" size={14} strokeWidth={2} />
+      <Flex component="span" align="center" gap="xs">
+        <Text component="span" fw={400} size="sm">
+          {title}
+        </Text>
+        <Tooltip
+          content={tooltip.content}
+          tips={tooltip.tips}
+          header={tooltip.header}
+          sidebarTooltip={true}
+          pinOnClick={true}
+        >
+          <span style={{ display: "inline-flex" }}>
+            <Icon
+              name="info"
+              size="1.25rem"
+              style={{ color: "var(--icon-files-color)" }}
+            />
           </span>
-        </Flex>
-      </Tooltip>
+        </Tooltip>
+      </Flex>
     );
   }
 
   return (
-    <Text fw={500} size="sm">
+    <Text component="span" fw={500} size="sm">
       {title}
     </Text>
   );
@@ -111,37 +115,80 @@ const ToolStep = ({
         }}
       >
         {/* Chevron icon to collapse/expand the step */}
-        <Flex
-          align="center"
-          justify="space-between"
-          mb="sm"
-          style={{
-            cursor: onCollapsedClick ? "pointer" : "default",
-          }}
-          onClick={onCollapsedClick}
-          data-testid={headerTestId}
-        >
-          <Flex align="center" gap="sm">
-            {shouldShowNumber && (
-              <Text fw={500} size="sm" c="dimmed" mr="0.5rem">
-                {stepNumber}
-              </Text>
-            )}
-            {renderTooltipTitle(title, tooltip, isCollapsed, alwaysShowTooltip)}
+        {onCollapsedClick ? (
+          <div
+            role="button"
+            tabIndex={0}
+            className={styles.stepHeader}
+            aria-expanded={!isCollapsed}
+            onClick={onCollapsedClick}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onCollapsedClick();
+              }
+            }}
+            data-testid={headerTestId}
+          >
+            <Flex component="span" align="center" gap="sm">
+              {shouldShowNumber && (
+                <Text
+                  component="span"
+                  fw={500}
+                  size="sm"
+                  c="dimmed"
+                  mr="0.5rem"
+                >
+                  {stepNumber}
+                </Text>
+              )}
+              {renderTooltipTitle(
+                title,
+                tooltip,
+                isCollapsed,
+                alwaysShowTooltip,
+              )}
+            </Flex>
+            <Flex component="span" align="center" gap="xs">
+              {!isCollapsed && headerAction}
+              <Icon
+                name={isCollapsed ? "chevron-right" : "chevron-down"}
+                size="1.2rem"
+                style={{ color: "var(--mantine-color-dimmed)" }}
+              />
+            </Flex>
+          </div>
+        ) : (
+          <Flex align="center" justify="space-between" mb="sm">
+            <Flex component="span" align="center" gap="sm">
+              {shouldShowNumber && (
+                <Text
+                  component="span"
+                  fw={500}
+                  size="sm"
+                  c="dimmed"
+                  mr="0.5rem"
+                >
+                  {stepNumber}
+                </Text>
+              )}
+              {renderTooltipTitle(
+                title,
+                tooltip,
+                isCollapsed,
+                alwaysShowTooltip,
+              )}
+            </Flex>
+            <Flex component="span" align="center" gap="xs">
+              {!isCollapsed && headerAction}
+              <Icon
+                name={isCollapsed ? "chevron-right" : "chevron-down"}
+                size="1.2rem"
+                style={{ color: "var(--mantine-color-dimmed)", opacity: 0.5 }}
+              />
+            </Flex>
           </Flex>
-
-          <Flex align="center" gap="xs">
-            {!isCollapsed && headerAction}
-            <Icon
-              name={isCollapsed ? "chevron-right" : "chevron-down"}
-              size="1.2rem"
-              style={{
-                color: "var(--mantine-color-dimmed)",
-                opacity: onCollapsedClick ? 1 : 0.5,
-              }}
-            />
-          </Flex>
-        </Flex>
+        )}
 
         {!isCollapsed && (
           <Stack gap="sm" pl={_noPadding ? 0 : "sm"}>
