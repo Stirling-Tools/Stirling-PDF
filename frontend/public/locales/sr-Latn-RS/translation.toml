@@ -4590,6 +4590,9 @@ includeAttachments = "Uključi priloge e‑pošte"
 maintainAspectRatio = "Očuvaj odnos širine i visine"
 maxAttachmentSize = "Maksimalna veličina priloga"
 multiple = "Više"
+noTablesFound = "Nisu pronađene tabele u {{files}}"
+noTablesFoundHint = "Pokušajte sa popustljivom detekcijom tabela ili prvo pokrenite OCR ako su stranice skenirane."
+nothingToConvert = "Nema ničega za konvertovanje u {{files}}"
 optimizeForEbook = "Optimizuj PDF za e-čitače"
 optimizeForEbookInfo = "Koristi Ghostscript za smanjenje veličine datoteke i poboljšanje prikaza na e‑čitačima."
 output = "Izlaz"
@@ -4629,6 +4632,10 @@ title = "Konvertuj"
 webOptions = "Veb u PDF opcije"
 zoomLevel = "Nivo zumiranja"
 
+[convert.csvOptions]
+singleFile = "Sve tabele u jednoj datoteci"
+singleFileDesc = "Stavite svaku tabelu u jedan CSV, sa praznim redom između tabela. Kada je isključeno, svaka tabela je sopstveni CSV, spakovan u ZIP kada ih ima više."
+
 [convert.ebookOptions]
 includePageNumbers = "Uključi brojeve stranica"
 includeTableOfContents = "Uključi sadržaj"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Bilo koji"
 images = "Slike"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Uravnoteženo (preporučeno)"
+detection = "Detekcija tabela"
+detectionDesc = "Koliko uverljivo mreža mora da izgleda pre nego što se računa kao tabela. Strogo izostavlja više zaglavlja stranica, memoranduma i oznaka grafikona; popustljivo pronalazi više malih tabela, zajedno sa više takvih elemenata."
+lenient = "Popustljivo: pronalazi najviše tabela"
+strict = "Strogo: najmanje lažnih tabela"
 
 [cookieBanner.popUp]
 acceptAllBtn = "U redu"

@@ -4590,6 +4590,9 @@ includeAttachments = "E-posta eranskinak sartu"
 maintainAspectRatio = "Eutsi aspektu-erlazioari"
 maxAttachmentSize = "Eranskinaren gehieneko tamaina"
 multiple = "Hainbat"
+noTablesFound = "Ez da taularik aurkitu hemen: {{files}}"
+noTablesFoundHint = "Saiatu taulen detekzio malguagoarekin, edo exekutatu OCR lehenik orriak eskaneatuta badaude."
+nothingToConvert = "Ez dago bihurtzeko ezer hemen: {{files}}"
 optimizeForEbook = "Optimizatu PDFa eBook irakurleetarako"
 optimizeForEbookInfo = "Ghostscript erabiltzen du fitxategiaren tamaina murrizteko eta e-book irakurleetan errendatzea hobetzeko."
 output = "Irteera"
@@ -4629,6 +4632,10 @@ title = "Bihurtu"
 webOptions = "Webetik PDFra aukerak"
 zoomLevel = "Zoom maila"
 
+[convert.csvOptions]
+singleFile = "Taula guztiak fitxategi bakarrean"
+singleFileDesc = "Jarri taula guztiak CSV bakarrean, taulen artean lerro huts bat utzita. Desaktibatuta dagoenean, taula bakoitza bere CSV propioan egongo da, eta ZIP batean konprimituko dira bat baino gehiago daudenean."
+
 [convert.ebookOptions]
 includePageNumbers = "Sartu orrialde-zenbakiak"
 includeTableOfContents = "Sartu aurkibidea"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Edozein"
 images = "Irudiak"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Orekatua (gomendatua)"
+detection = "Taulen detekzioa"
+detectionDesc = "Sareta batek zenbateraino izan behar duen argia taulatzat hartzeko. Zorrotzak orri-goiburu, gutun-buru eta grafiko-etiketa gehiago kanpoan uzten ditu; Malguagoak taula txiki gehiago aurkitzen ditu, baina baita horietako gehiago ere."
+lenient = "Malguagoa: taula gehien aurkitzen ditu"
+strict = "Zorrotza: taula faltsu gutxien"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Ados"

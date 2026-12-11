@@ -4590,6 +4590,9 @@ includeAttachments = "Zahrnout e‑mailové přílohy"
 maintainAspectRatio = "Zachovat poměr stran"
 maxAttachmentSize = "Maximální velikost přílohy"
 multiple = "Více"
+noTablesFound = "V {{files}} nebyly nalezeny žádné tabulky"
+noTablesFoundHint = "Zkuste mírnou detekci tabulek, nebo nejprve spusťte OCR, pokud jsou stránky naskenované."
+nothingToConvert = "V {{files}} není nic k převodu"
 optimizeForEbook = "Optimalizovat PDF pro čtečky e‑knih"
 optimizeForEbookInfo = "Používá Ghostscript ke zmenšení velikosti souboru a zlepšení vykreslování v čtečkách e‑knih."
 output = "Výstup"
@@ -4629,6 +4632,10 @@ title = "Převést"
 webOptions = "Možnosti Web → PDF"
 zoomLevel = "Úroveň přiblížení"
 
+[convert.csvOptions]
+singleFile = "Všechny tabulky v jednom souboru"
+singleFileDesc = "Vloží každou tabulku do jednoho CSV, s prázdným řádkem mezi tabulkami. Je-li vypnuto, každá tabulka bude ve vlastním CSV a při více tabulkách budou soubory zabaleny do ZIP."
+
 [convert.ebookOptions]
 includePageNumbers = "Zahrnout čísla stránek"
 includeTableOfContents = "Zahrnout obsah"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Libovolný"
 images = "Obrázky"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Vyvážená (doporučeno)"
+detection = "Detekce tabulek"
+detectionDesc = "Jak přesvědčivě musí mřížka vypadat, aby byla považována za tabulku. Přísná vynechá více záhlaví stránek, hlavičkových papírů a popisků grafů; mírná zachytí více malých tabulek, ale také více takových prvků."
+lenient = "Mírná: najde nejvíce tabulek"
+strict = "Přísná: nejméně falešných tabulek"
 
 [cookieBanner.popUp]
 acceptAllBtn = "OK"

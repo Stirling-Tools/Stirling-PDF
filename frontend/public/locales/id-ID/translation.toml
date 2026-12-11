@@ -4590,6 +4590,9 @@ includeAttachments = "Sertakan lampiran email"
 maintainAspectRatio = "Pertahankan Rasio Aspek"
 maxAttachmentSize = "Ukuran lampiran maksimum"
 multiple = "Banyak"
+noTablesFound = "Tidak ada tabel yang ditemukan di {{files}}"
+noTablesFoundHint = "Coba deteksi tabel Longgar, atau jalankan OCR terlebih dahulu jika halaman dipindai."
+nothingToConvert = "Tidak ada yang dapat dikonversi di {{files}}"
 optimizeForEbook = "Optimalkan PDF untuk pembaca ebook"
 optimizeForEbookInfo = "Menggunakan Ghostscript untuk mengurangi ukuran file dan meningkatkan rendering pada pembaca ebook."
 output = "Keluaran"
@@ -4629,6 +4632,10 @@ title = "Konversi"
 webOptions = "Opsi Web ke PDF"
 zoomLevel = "Tingkat Zoom"
 
+[convert.csvOptions]
+singleFile = "Semua tabel dalam satu file"
+singleFileDesc = "Masukkan setiap tabel ke dalam satu CSV, dengan baris kosong di antara tabel. Jika nonaktif, setiap tabel menjadi CSV tersendiri, dikompres menjadi ZIP jika ada beberapa."
+
 [convert.ebookOptions]
 includePageNumbers = "Sertakan nomor halaman"
 includeTableOfContents = "Sertakan daftar isi"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Apa pun"
 images = "Gambar"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Seimbang (disarankan)"
+detection = "Deteksi tabel"
+detectionDesc = "Seberapa jelas sebuah kisi harus terlihat sebelum dianggap sebagai tabel. Ketat mengecualikan lebih banyak header halaman, kop surat, dan label bagan; Longgar menemukan lebih banyak tabel kecil, beserta lebih banyak item tersebut."
+lenient = "Longgar: menemukan tabel paling banyak"
+strict = "Ketat: paling sedikit tabel palsu"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Oke"

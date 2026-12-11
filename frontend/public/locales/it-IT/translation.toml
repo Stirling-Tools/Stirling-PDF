@@ -4590,6 +4590,9 @@ includeAttachments = "Includi allegati email"
 maintainAspectRatio = "Mantieni rapporto d’aspetto"
 maxAttachmentSize = "Dimensione massima allegato"
 multiple = "Multipli"
+noTablesFound = "Nessuna tabella trovata in {{files}}"
+noTablesFoundHint = "Prova il rilevamento tabelle Flessibile, oppure esegui prima l'OCR se le pagine sono scansionate."
+nothingToConvert = "Nulla da convertire in {{files}}"
 optimizeForEbook = "Ottimizza PDF per e-reader"
 optimizeForEbookInfo = "Usa Ghostscript per ridurre le dimensioni del file e migliorare la resa sui lettori di ebook."
 output = "Output"
@@ -4629,6 +4632,10 @@ title = "Converti"
 webOptions = "Opzioni Web a PDF"
 zoomLevel = "Livello di zoom"
 
+[convert.csvOptions]
+singleFile = "Tutte le tabelle in un unico file"
+singleFileDesc = "Inserisce ogni tabella in un unico CSV, con una riga vuota tra le tabelle. Quando disattivato, ogni tabella ha il proprio CSV, inserito in un ZIP quando ce ne sono diverse."
+
 [convert.ebookOptions]
 includePageNumbers = "Includi numeri di pagina"
 includeTableOfContents = "Includi indice"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Qualsiasi"
 images = "Immagini"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Bilanciato (consigliato)"
+detection = "Rilevamento tabelle"
+detectionDesc = "Quanto chiaramente una griglia deve sembrare una tabella prima di essere conteggiata come tale. Rigoroso esclude più intestazioni di pagina, carta intestata ed etichette dei grafici; Flessibile rileva più tabelle piccole, insieme a un maggior numero di questi elementi."
+lenient = "Flessibile: trova il maggior numero di tabelle"
+strict = "Rigoroso: meno tabelle false"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Acconsento"

@@ -4590,6 +4590,9 @@ includeAttachments = "包含電子郵件附件"
 maintainAspectRatio = "維持長寬比"
 maxAttachmentSize = "最大附件大小"
 multiple = "多個"
+noTablesFound = "在 {{files}} 中找不到表格"
+noTablesFoundHint = "請嘗試寬鬆表格偵測，或如果頁面是掃描的，請先執行 OCR。"
+nothingToConvert = "{{files}} 中沒有可轉換的內容"
 optimizeForEbook = "為電子書閱讀器最佳化 PDF"
 optimizeForEbookInfo = "使用 Ghostscript 以減少檔案大小並改善在電子書閱讀器上的顯示效果。"
 output = "輸出"
@@ -4629,6 +4632,10 @@ title = "轉換"
 webOptions = "Web 轉 PDF 選項"
 zoomLevel = "縮放等級"
 
+[convert.csvOptions]
+singleFile = "所有表格置於一個檔案"
+singleFileDesc = "將每個表格放入一個 CSV，表格之間以空白行分隔。關閉時，每個表格會各自成為一個 CSV；若有多個，則會壓縮成 ZIP。"
+
 [convert.ebookOptions]
 includePageNumbers = "包含頁碼"
 includeTableOfContents = "包含目錄"
@@ -4661,6 +4668,13 @@ web = "網頁"
 any = "任何"
 images = "影像"
 msgOutlook = "MSG（Outlook）"
+
+[convert.tableOptions]
+balanced = "平衡（建議）"
+detection = "表格偵測"
+detectionDesc = "格線看起來必須多像表格才會被視為表格。嚴格會排除較多頁首、信紙抬頭和圖表標籤；寬鬆會找到更多小型表格，也會包含更多上述內容。"
+lenient = "寬鬆：找到最多表格"
+strict = "嚴格：誤判表格最少"
 
 [cookieBanner.popUp]
 acceptAllBtn = "接受"

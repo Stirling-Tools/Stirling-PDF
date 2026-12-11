@@ -4590,6 +4590,9 @@ includeAttachments = "メールの添付ファイルを含める"
 maintainAspectRatio = "縦横比を維持"
 maxAttachmentSize = "最大添付ファイルサイズ"
 multiple = "複数"
+noTablesFound = "{{files}} にテーブルが見つかりません"
+noTablesFoundHint = "緩やかなテーブル検出を試すか、ページがスキャンされたものの場合は先にOCRを実行してください。"
+nothingToConvert = "{{files}} に変換するものがありません"
 optimizeForEbook = "eBook リーダー向けに PDF を最適化"
 optimizeForEbookInfo = "Ghostscript を使用してファイルサイズを削減し、電子書籍リーダーでのレンダリングを改善します。"
 output = "出力"
@@ -4629,6 +4632,10 @@ title = "変換"
 webOptions = "Web → PDF オプション"
 zoomLevel = "ズームレベル"
 
+[convert.csvOptions]
+singleFile = "すべてのテーブルを1つのファイルに"
+singleFileDesc = "すべてのテーブルを1つのCSVにまとめ、テーブル間に空行を入れます。オフの場合、各テーブルは個別のCSVになり、複数ある場合はZIPにまとめられます。"
+
 [convert.ebookOptions]
 includePageNumbers = "ページ番号を含める"
 includeTableOfContents = "目次を含める"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "任意"
 images = "画像"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "バランス型（推奨）"
+detection = "テーブル検出"
+detectionDesc = "テーブルとして数えるには、グリッドがどの程度確実にテーブルに見える必要があるかを指定します。厳格にすると、ページヘッダー、レターヘッド、図表ラベルをより多く除外します。緩やかにすると、小さなテーブルをより多く検出しますが、それらの誤検出も増えます。"
+lenient = "緩やか: 最も多くのテーブルを検出"
+strict = "厳格: 誤検出されるテーブルが最少"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Ok"

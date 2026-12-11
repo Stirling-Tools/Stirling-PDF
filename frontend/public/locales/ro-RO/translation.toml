@@ -4590,6 +4590,9 @@ includeAttachments = "Include atașamentele emailului"
 maintainAspectRatio = "Păstrează raportul de aspect"
 maxAttachmentSize = "Dimensiunea maximă a atașamentului"
 multiple = "Multiple"
+noTablesFound = "Nu s-au găsit tabele în {{files}}"
+noTablesFoundHint = "Încercați detectarea permisivă a tabelelor sau rulați mai întâi OCR dacă paginile sunt scanate."
+nothingToConvert = "Nimic de convertit în {{files}}"
 optimizeForEbook = "Optimizează PDF-ul pentru e-readere"
 optimizeForEbookInfo = "Folosește Ghostscript pentru a reduce dimensiunea fișierului și a îmbunătăți randarea pe cititoare eBook."
 output = "Ieșire"
@@ -4629,6 +4632,10 @@ title = "Convertește"
 webOptions = "Opțiuni Web la PDF"
 zoomLevel = "Nivel de zoom"
 
+[convert.csvOptions]
+singleFile = "Toate tabelele într-un singur fișier"
+singleFileDesc = "Puneți fiecare tabel într-un singur CSV, cu o linie goală între tabele. Când opțiunea este dezactivată, fiecare tabel are propriul CSV, arhivat ZIP când există mai multe."
+
 [convert.ebookOptions]
 includePageNumbers = "Include numerele de pagină"
 includeTableOfContents = "Include cuprins"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Oricare"
 images = "Imagini"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Echilibrată (recomandat)"
+detection = "Detectarea tabelelor"
+detectionDesc = "Cât de sigur trebuie să arate o grilă înainte să fie considerată tabel. Strictă exclude mai multe antete de pagină, antete de scrisoare și etichete de diagrame; Permisivă găsește mai multe tabele mici, împreună cu mai multe dintre acestea."
+lenient = "Permisivă: găsește cele mai multe tabele"
+strict = "Strictă: cele mai puține tabele false"
 
 [cookieBanner.popUp]
 acceptAllBtn = "OK"

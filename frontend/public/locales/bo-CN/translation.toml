@@ -4590,6 +4590,9 @@ includeAttachments = "གློག་འཕྲིན་སྦྲེལ་མཐ�
 maintainAspectRatio = "ཤེས་བྱའི་ཆ་སྙོམས་རྒྱུན་སྲིང་།"
 maxAttachmentSize = "ཟུར་སྣོད་ཆེ་ཤོས་ཆེ་ཆུང་།"
 multiple = "སྣ་མང་།"
+noTablesFound = "{{files}} ནང་རེའུ་མིག་མ་རྙེད།"
+noTablesFoundHint = "རེའུ་མིག་ངོས་འཛིན་ལྷོད་པོ་ཚོད་ལྟ་བྱོས། ཡང་ན་ཤོག་ངོས་རྣམས་བསྐེན་བྱས་པ་ཡིན་ན་སྔོན་ལ OCR སྤྱོད།"
+nothingToConvert = "{{files}} ནང་བསྒྱུར་རྒྱུ་མེད།"
 optimizeForEbook = "ebook ལ་གཟིགས་པར PDF མཐོ་རིམ་སྒྲིག"
 optimizeForEbookInfo = "Ghostscript སྤྱད་ནས ཡིག་ཆའི་ཆེ་ཆུང་མར་བསྐྱུར་བ་དང eBook ཀློག་ཆས་སྟེང་ལྡན་བཟོས།"
 output = "ཐོན་འབྲས།"
@@ -4629,6 +4632,10 @@ title = "ཆོས་ལ་ཁུག་མཁན"
 webOptions = "དྲ་རྒྱ་ནས་PDFགདམ་ག།"
 zoomLevel = "ཟོམ་རིམ་པ།"
 
+[convert.csvOptions]
+singleFile = "རེའུ་མིག་ཚང་མ་ཡིག་ཆ་གཅིག་ནང་།"
+singleFileDesc = "རེའུ་མིག་རེ་རེ་ CSV གཅིག་ནང་འཇོག རེའུ་མིག་བར་དུ་སྟོང་ཕྲེང་གཅིག་འཇོག མ་སྤྱད་སྐབས། རེའུ་མིག་རེ་རེ་ CSV རང་རང་ཡིན། མང་པོ་ཡོད་ན ZIP ནང་སྒྲིལ།"
+
 [convert.ebookOptions]
 includePageNumbers = "ཤོག་ངོས་ཨང་རྟགས་བཀོད་པ།"
 includeTableOfContents = "ནང་དོན་གྱི་རེའུ་མིག་ཚུད་པ།"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "གང་ཡང"
 images = "པར་རིས"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "དོ་མཉམ (འོས་སྦྱོར།)"
+detection = "རེའུ་མིག་ངོས་འཛིན"
+detectionDesc = "དྲ་མིག་ཞིག་རེའུ་མིག་ཏུ་རྩིས་པའི་སྔོན་ལ་རེའུ་མིག་ལྟར་ཅི་ཙམ་གསལ་པོར་མཐོང་དགོས་པ། ནན་པོས་ཤོག་ངོས་མགོ་བྱང་། ཡིག་ཤོག་མགོ་བྱང་། རི་མོའི་མཚན་བྱང་མང་བ་ཕྱིར་འདོར། ལྷོད་པོས་རེའུ་མིག་ཆུང་བ་མང་བ་དང་། དེ་དག་ཀྱང་མང་བ་འཛིན།"
+lenient = "ལྷོད་པོ། རེའུ་མིག་ཆེས་མང་བ་རྙེད།"
+strict = "ནན་པོ། རེའུ་མིག་རྫུན་མ་ཆེས་ཉུང་།"
 
 [cookieBanner.popUp]
 acceptAllBtn = "ཆོག"

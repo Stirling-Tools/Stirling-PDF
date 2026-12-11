@@ -4590,6 +4590,9 @@ includeAttachments = "Uwzględnij załączniki e-mail"
 maintainAspectRatio = "Zachowaj proporcje"
 maxAttachmentSize = "Maksymalny rozmiar załącznika"
 multiple = "Wiele"
+noTablesFound = "Nie znaleziono tabel w {{files}}"
+noTablesFoundHint = "Spróbuj łagodnego wykrywania tabel albo najpierw uruchom OCR, jeśli strony są zeskanowane."
+nothingToConvert = "Brak elementów do konwersji w {{files}}"
 optimizeForEbook = "Optymalizuj PDF dla czytników e-booków"
 optimizeForEbookInfo = "Używa Ghostscript do zmniejszenia rozmiaru pliku i poprawy renderowania na czytnikach ebooków."
 output = "Wyjście"
@@ -4629,6 +4632,10 @@ title = "Konwertuj"
 webOptions = "Opcje Web do PDF"
 zoomLevel = "Poziom powiększenia"
 
+[convert.csvOptions]
+singleFile = "Wszystkie tabele w jednym pliku"
+singleFileDesc = "Umieść każdą tabelę w jednym CSV, z pustym wierszem między tabelami. Gdy wyłączone, każda tabela jest osobnym CSV, spakowanym do ZIP, jeśli jest ich kilka."
+
 [convert.ebookOptions]
 includePageNumbers = "Dodaj numery stron"
 includeTableOfContents = "Dołącz spis treści"
@@ -4661,6 +4668,13 @@ web = "Sieć Web"
 any = "Dowolny"
 images = "Obrazy"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Zrównoważone (zalecane)"
+detection = "Wykrywanie tabel"
+detectionDesc = "Jak pewnie siatka musi wyglądać, aby została uznana za tabelę. Rygorystyczne pomija więcej nagłówków stron, papierów firmowych i etykiet wykresów; łagodne wykrywa więcej małych tabel, wraz z większą liczbą takich elementów."
+lenient = "Łagodne: znajduje najwięcej tabel"
+strict = "Rygorystyczne: najmniej fałszywych tabel"
 
 [cookieBanner.popUp]
 acceptAllBtn = "OK"

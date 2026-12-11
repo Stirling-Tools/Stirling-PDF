@@ -4590,6 +4590,9 @@ includeAttachments = "Vključi priloge e-pošte"
 maintainAspectRatio = "Ohrani razmerje stranic"
 maxAttachmentSize = "Največja velikost priloge"
 multiple = "Več"
+noTablesFound = "V {{files}} ni bilo najdenih tabel"
+noTablesFoundHint = "Poskusite z ohlapnim zaznavanjem tabel ali najprej zaženite OCR, če so strani skenirane."
+nothingToConvert = "V {{files}} ni ničesar za pretvorbo"
 optimizeForEbook = "Optimiziraj PDF za bralnike e-knjig"
 optimizeForEbookInfo = "Uporabi Ghostscript za zmanjšanje velikosti datoteke in izboljšanje izrisa na bralnikih e-knjig."
 output = "Izhod"
@@ -4629,6 +4632,10 @@ title = "Pretvori"
 webOptions = "Možnosti Splet v PDF"
 zoomLevel = "Raven povečave"
 
+[convert.csvOptions]
+singleFile = "Vse tabele v eni datoteki"
+singleFileDesc = "Vsako tabelo vstavi v en CSV, s prazno vrstico med tabelami. Ko je izklopljeno, je vsaka tabela svoj CSV, stisnjen v ZIP, kadar jih je več."
+
 [convert.ebookOptions]
 includePageNumbers = "Vključi številke strani"
 includeTableOfContents = "Vključi kazalo"
@@ -4661,6 +4668,13 @@ web = "Splet"
 any = "Poljubno"
 images = "Slike"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Uravnoteženo (priporočeno)"
+detection = "Zaznavanje tabel"
+detectionDesc = "Kako prepričljivo mora biti videti mreža, preden se šteje kot tabela. Strogo izpusti več glav strani, glav dopisov in oznak grafikonov; ohlapno zajame več majhnih tabel, skupaj z več takšnimi elementi."
+lenient = "Ohlapno: najde največ tabel"
+strict = "Strogo: najmanj napačnih tabel"
 
 [cookieBanner.popUp]
 acceptAllBtn = "V redu"

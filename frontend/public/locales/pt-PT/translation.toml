@@ -4590,6 +4590,9 @@ includeAttachments = "Incluir anexos de e-mail"
 maintainAspectRatio = "Manter proporção"
 maxAttachmentSize = "Tamanho máximo do anexo"
 multiple = "Múltiplos"
+noTablesFound = "Não foram encontradas tabelas em {{files}}"
+noTablesFoundHint = "Experimente a deteção de tabelas Flexível, ou execute primeiro o OCR se as páginas forem digitalizadas."
+nothingToConvert = "Nada para converter em {{files}}"
 optimizeForEbook = "Otimizar PDF para leitores de ebook"
 optimizeForEbookInfo = "Usa o Ghostscript para reduzir o tamanho do ficheiro e melhorar a renderização em leitores de e-books."
 output = "Saída"
@@ -4629,6 +4632,10 @@ title = "Converter"
 webOptions = "Opções de Web para PDF"
 zoomLevel = "Nível de zoom"
 
+[convert.csvOptions]
+singleFile = "Todas as tabelas num só ficheiro"
+singleFileDesc = "Coloca todas as tabelas num único CSV, com uma linha em branco entre tabelas. Quando desativado, cada tabela fica no seu próprio CSV, compactado em ZIP quando houver várias."
+
 [convert.ebookOptions]
 includePageNumbers = "Incluir números de página"
 includeTableOfContents = "Incluir índice"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Qualquer"
 images = "Imagens"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Equilibrada (recomendada)"
+detection = "Deteção de tabelas"
+detectionDesc = "Quão claramente uma grelha deve parecer uma tabela para ser considerada como tal. Rigorosa exclui mais cabeçalhos de página, cabeçalhos de carta e rótulos de gráficos; Flexível deteta mais tabelas pequenas, bem como mais desses elementos."
+lenient = "Flexível: encontra o maior número de tabelas"
+strict = "Rigorosa: menos tabelas falsas"
 
 [cookieBanner.popUp]
 acceptAllBtn = "OK"

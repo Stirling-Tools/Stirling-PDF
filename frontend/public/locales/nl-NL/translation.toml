@@ -4590,6 +4590,9 @@ includeAttachments = "E-mailbijlagen opnemen"
 maintainAspectRatio = "Beeldverhouding behouden"
 maxAttachmentSize = "Maximale bijlagegrootte"
 multiple = "Meerdere"
+noTablesFound = "Geen tabellen gevonden in {{files}}"
+noTablesFoundHint = "Probeer soepele tabeldetectie, of voer eerst OCR uit als de pagina's gescand zijn."
+nothingToConvert = "Niets om te converteren in {{files}}"
 optimizeForEbook = "PDF optimaliseren voor e-readers"
 optimizeForEbookInfo = "Gebruikt Ghostscript om de bestandsgrootte te verkleinen en de weergave op e-readers te verbeteren."
 output = "Uitvoer"
@@ -4629,6 +4632,10 @@ title = "Omzetten"
 webOptions = "Web-naar-PDF-opties"
 zoomLevel = "Zoomniveau"
 
+[convert.csvOptions]
+singleFile = "Alle tabellen in één bestand"
+singleFileDesc = "Plaats elke tabel in één CSV, met een lege regel tussen tabellen. Als dit uit staat, krijgt elke tabel een eigen CSV, in een ZIP geplaatst als er meerdere zijn."
+
 [convert.ebookOptions]
 includePageNumbers = "Paginanummering toevoegen"
 includeTableOfContents = "Inhoudsopgave toevoegen"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Willekeurig"
 images = "Afbeeldingen"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Gebalanceerd (aanbevolen)"
+detection = "Tabeldetectie"
+detectionDesc = "Hoe duidelijk een raster eruit moet zien voordat het als tabel wordt beschouwd. Strikt laat meer paginakoppen, briefhoofden en grafieklabels weg; soepel vindt meer kleine tabellen, samen met meer daarvan."
+lenient = "Soepel: vindt de meeste tabellen"
+strict = "Strikt: minste onterechte tabellen"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Oké"

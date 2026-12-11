@@ -4590,6 +4590,9 @@ includeAttachments = "Bao gồm tệp đính kèm email"
 maintainAspectRatio = "Giữ tỉ lệ khung hình"
 maxAttachmentSize = "Kích thước tệp đính kèm tối đa"
 multiple = "Nhiều tệp"
+noTablesFound = "Không tìm thấy bảng nào trong {{files}}"
+noTablesFoundHint = "Thử phát hiện bảng Linh hoạt, hoặc chạy OCR trước nếu các trang là bản quét."
+nothingToConvert = "Không có gì để chuyển đổi trong {{files}}"
 optimizeForEbook = "Tối ưu PDF cho thiết bị đọc ebook"
 optimizeForEbookInfo = "Dùng Ghostscript để giảm kích thước tệp và cải thiện hiển thị trên thiết bị đọc ebook."
 output = "Đầu ra"
@@ -4629,6 +4632,10 @@ title = "Chuyển đổi"
 webOptions = "Tùy chọn Web sang PDF"
 zoomLevel = "Mức thu phóng"
 
+[convert.csvOptions]
+singleFile = "Tất cả bảng trong một file"
+singleFileDesc = "Đưa mọi bảng vào một CSV, với một dòng trống giữa các bảng. Khi tắt, mỗi bảng sẽ là một CSV riêng, được nén thành ZIP khi có nhiều bảng."
+
 [convert.ebookOptions]
 includePageNumbers = "Bao gồm số trang"
 includeTableOfContents = "Bao gồm mục lục"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Bất kỳ"
 images = "Hình ảnh"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Cân bằng (khuyến nghị)"
+detection = "Phát hiện bảng"
+detectionDesc = "Mức độ chắc chắn mà một lưới phải trông giống bảng trước khi được tính là bảng. Nghiêm ngặt sẽ loại bỏ nhiều tiêu đề trang, tiêu đề thư và nhãn biểu đồ hơn; Linh hoạt sẽ bắt được nhiều bảng nhỏ hơn, cùng với nhiều mục như vậy hơn."
+lenient = "Linh hoạt: tìm nhiều bảng nhất"
+strict = "Nghiêm ngặt: ít bảng nhận nhầm nhất"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Đồng ý"

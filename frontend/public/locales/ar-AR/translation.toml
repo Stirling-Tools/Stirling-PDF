@@ -4590,6 +4590,9 @@ includeAttachments = "تضمين مرفقات البريد"
 maintainAspectRatio = "الحفاظ على نسبة العرض إلى الارتفاع"
 maxAttachmentSize = "الحد الأقصى لحجم المرفق"
 multiple = "متعدد"
+noTablesFound = "لم يتم العثور على جداول في {{files}}"
+noTablesFoundHint = "جرّب اكتشاف الجداول المتساهل، أو شغّل OCR أولًا إذا كانت الصفحات ممسوحة ضوئيًا."
+nothingToConvert = "لا يوجد شيء لتحويله في {{files}}"
 optimizeForEbook = "تحسين PDF لقارئات الكتب الإلكترونية"
 optimizeForEbookInfo = "يستخدم Ghostscript لتقليل حجم الملف وتحسين العرض على قارئات الكتب الإلكترونية."
 output = "الناتج"
@@ -4629,6 +4632,10 @@ title = "تحويل"
 webOptions = "خيارات الويب إلى PDF"
 zoomLevel = "مستوى التكبير"
 
+[convert.csvOptions]
+singleFile = "كل الجداول في ملف واحد"
+singleFileDesc = "ضع كل جدول في ملف CSV واحد، مع سطر فارغ بين الجداول. عند إيقافه، يكون لكل جدول ملف CSV خاص به، ويتم ضغطها في ملف ZIP عند وجود عدة جداول."
+
 [convert.ebookOptions]
 includePageNumbers = "تضمين أرقام الصفحات"
 includeTableOfContents = "تضمين جدول المحتويات"
@@ -4661,6 +4668,13 @@ web = "ويب"
 any = "أي"
 images = "صور"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "متوازن (موصى به)"
+detection = "اكتشاف الجداول"
+detectionDesc = "مدى وضوح الشبكة المطلوب قبل اعتبارها جدولًا. الوضع الصارم يستبعد المزيد من رؤوس الصفحات والترويسات وتسميات المخططات؛ أما الوضع المتساهل فيلتقط المزيد من الجداول الصغيرة، إلى جانب المزيد من تلك العناصر."
+lenient = "متساهل: يعثر على أكبر عدد من الجداول"
+strict = "صارم: أقل عدد من الجداول الخاطئة"
 
 [cookieBanner.popUp]
 acceptAllBtn = "حسنًا"

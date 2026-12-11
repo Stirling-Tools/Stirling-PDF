@@ -4590,6 +4590,9 @@ includeAttachments = "Incluir anexos do e-mail"
 maintainAspectRatio = "Manter proporção"
 maxAttachmentSize = "Tamanho máximo do anexo"
 multiple = "Múltiplos"
+noTablesFound = "Nenhuma tabela encontrada em {{files}}"
+noTablesFoundHint = "Tente a detecção de tabelas Flexível ou execute OCR primeiro se as páginas forem digitalizadas."
+nothingToConvert = "Nada para converter em {{files}}"
 optimizeForEbook = "Otimizar PDF para e-readers"
 optimizeForEbookInfo = "Usa Ghostscript para reduzir o tamanho do arquivo e melhorar a renderização em leitores de e-book."
 output = "Saída"
@@ -4629,6 +4632,10 @@ title = "Converter"
 webOptions = "Opções de Web para PDF"
 zoomLevel = "Nível de zoom"
 
+[convert.csvOptions]
+singleFile = "Todas as tabelas em um arquivo"
+singleFileDesc = "Coloque todas as tabelas em um CSV, com uma linha em branco entre as tabelas. Quando desativado, cada tabela fica em seu próprio CSV, compactado em ZIP quando houver várias."
+
 [convert.ebookOptions]
 includePageNumbers = "Incluir números de página"
 includeTableOfContents = "Incluir sumário"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Qualquer"
 images = "Imagens"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Equilibrada (recomendado)"
+detection = "Detecção de tabelas"
+detectionDesc = "Quão clara uma grade deve parecer antes de ser considerada uma tabela. Rigorosa deixa de fora mais cabeçalhos de página, timbres e rótulos de gráficos; Flexível captura mais tabelas pequenas, junto com mais desses elementos."
+lenient = "Flexível: encontra mais tabelas"
+strict = "Rigorosa: menos tabelas falsas"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Aceito"

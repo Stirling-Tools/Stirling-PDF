@@ -4590,6 +4590,9 @@ includeAttachments = "ضمیمه‌های ایمیل را شامل کن"
 maintainAspectRatio = "حفظ نسبت تصویر"
 maxAttachmentSize = "حداکثر اندازه پیوست"
 multiple = "چندگانه"
+noTablesFound = "هیچ جدولی در {{files}} یافت نشد"
+noTablesFoundHint = "تشخیص جدول آسان‌گیرانه را امتحان کنید، یا اگر صفحه‌ها اسکن‌شده‌اند ابتدا OCR را اجرا کنید."
+nothingToConvert = "چیزی برای تبدیل در {{files}} وجود ندارد"
 optimizeForEbook = "بهینه‌سازی PDF برای کتاب‌خوان‌ها"
 optimizeForEbookInfo = "از Ghostscript برای کاهش حجم فایل و بهبود رندر در کتاب‌خوان‌ها استفاده می‌کند."
 output = "خروجی"
@@ -4629,6 +4632,10 @@ title = "تبدیل"
 webOptions = "گزینه‌های Web به PDF"
 zoomLevel = "سطح بزرگ‌نمایی"
 
+[convert.csvOptions]
+singleFile = "همه جدول‌ها در یک فایل"
+singleFileDesc = "همه جدول‌ها را در یک CSV قرار دهید، با یک خط خالی بین جدول‌ها. وقتی غیرفعال باشد، هر جدول CSV جداگانه خود را دارد و اگر چند مورد وجود داشته باشد به‌صورت ZIP فشرده می‌شود."
+
 [convert.ebookOptions]
 includePageNumbers = "شامل شماره صفحات"
 includeTableOfContents = "شامل فهرست مطالب"
@@ -4661,6 +4668,13 @@ web = "وب"
 any = "هرکدام"
 images = "تصاویر"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "متعادل (توصیه‌شده)"
+detection = "تشخیص جدول"
+detectionDesc = "اینکه یک شبکه تا چه حد باید مشخص باشد تا به‌عنوان جدول محسوب شود. سخت‌گیرانه سرصفحه‌های صفحه، سربرگ‌ها و برچسب‌های نمودار بیشتری را کنار می‌گذارد؛ آسان‌گیرانه جدول‌های کوچک بیشتری را پیدا می‌کند، همراه با تعداد بیشتری از همان موارد."
+lenient = "آسان‌گیرانه: بیشترین جدول‌ها را پیدا می‌کند"
+strict = "سخت‌گیرانه: کمترین جدول‌های اشتباه"
 
 [cookieBanner.popUp]
 acceptAllBtn = "باشه"

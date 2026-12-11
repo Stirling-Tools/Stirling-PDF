@@ -4590,6 +4590,9 @@ includeAttachments = "Cuir iatáin ríomhphoist san áireamh"
 maintainAspectRatio = "Coinnigh Cóimheas Comhréire"
 maxAttachmentSize = "Uasmhéid an iatáin"
 multiple = "Il"
+noTablesFound = "Níor aimsíodh aon táblaí in {{files}}"
+noTablesFoundHint = "Bain triail as brath táblaí Scaoilte, nó rith OCR ar dtús má tá na leathanaigh scanáilte."
+nothingToConvert = "Níl aon rud le tiontú in {{files}}"
 optimizeForEbook = "Optamaigh PDF do léitheoirí ebook"
 optimizeForEbookInfo = "Úsáideann Ghostscript chun méid comhaid a laghdú agus rindreáil ar léitheoirí ebook a fheabhsú."
 output = "Aschur"
@@ -4629,6 +4632,10 @@ title = "Tiontaigh"
 webOptions = "Roghanna Gréasáin go PDF"
 zoomLevel = "Leibhéal Zúmála"
 
+[convert.csvOptions]
+singleFile = "Gach tábla in aon chomhad amháin"
+singleFileDesc = "Cuir gach tábla in aon CSV amháin, le líne bhán idir táblaí. Nuair atá sé múchta, is CSV ar leith é gach tábla, curtha i ZIP nuair atá roinnt ann."
+
 [convert.ebookOptions]
 includePageNumbers = "Cuir uimhreacha leathanach san áireamh"
 includeTableOfContents = "Cuir clár ábhair san áireamh"
@@ -4661,6 +4668,13 @@ web = "Gréasán"
 any = "Aon cheann"
 images = "Íomhánna"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Cothromaithe (molta)"
+detection = "Brath táblaí"
+detectionDesc = "Cé chomh cinnte is a chaithfidh greille a bheith cosúil sula n-áirítear í mar thábla. Fágann Docht níos mó ceanntásca leathanaigh, páipéar cinn agus lipéid cairteacha amach; aimsíonn Scaoilte níos mó táblaí beaga, mar aon le níos mó díobh sin."
+lenient = "Scaoilte: aimsíonn sé an líon is mó táblaí"
+strict = "Docht: an líon is lú táblaí bréagacha"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Ceart go leor"

@@ -4590,6 +4590,9 @@ includeAttachments = "ईमेल अटैचमेंट शामिल क�
 maintainAspectRatio = "आस्पेक्ट रेशियो बनाए रखें"
 maxAttachmentSize = "अधिकतम अटैचमेंट आकार"
 multiple = "एकाधिक"
+noTablesFound = "{{files}} में कोई तालिका नहीं मिली"
+noTablesFoundHint = "लचीली तालिका पहचान आज़माएँ, या यदि पेज स्कैन किए गए हैं तो पहले OCR चलाएँ।"
+nothingToConvert = "{{files}} में कन्वर्ट करने के लिए कुछ नहीं है"
 optimizeForEbook = "ईबुक रीडर्स के लिए PDF ऑप्टिमाइज़ करें"
 optimizeForEbookInfo = "फ़ाइल आकार घटाने और ईबुक रीडर्स पर रेंडरिंग सुधारने के लिए Ghostscript का उपयोग करता है।"
 output = "आउटपुट"
@@ -4629,6 +4632,10 @@ title = "बदलें"
 webOptions = "Web to PDF विकल्प"
 zoomLevel = "ज़ूम स्तर"
 
+[convert.csvOptions]
+singleFile = "सभी तालिकाएँ एक फ़ाइल में"
+singleFileDesc = "हर तालिका को एक CSV में रखें, तालिकाओं के बीच एक खाली लाइन के साथ। बंद होने पर, प्रत्येक तालिका का अपना CSV होता है, और कई होने पर उन्हें ZIP किया जाता है।"
+
 [convert.ebookOptions]
 includePageNumbers = "पेज नंबर शामिल करें"
 includeTableOfContents = "विषयसूची शामिल करें"
@@ -4661,6 +4668,13 @@ web = "वेब"
 any = "कोई भी"
 images = "छवियाँ"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "संतुलित (अनुशंसित)"
+detection = "तालिका पहचान"
+detectionDesc = "किसी ग्रिड को तालिका माने जाने से पहले वह कितना स्पष्ट दिखना चाहिए। सख्त विकल्प अधिक पेज हेडर, लेटरहेड और चार्ट लेबल छोड़ देता है; लचीला विकल्प अधिक छोटी तालिकाएँ पकड़ता है, साथ ही उनमें से अधिक को भी।"
+lenient = "लचीला: सबसे अधिक तालिकाएँ ढूँढता है"
+strict = "सख्त: सबसे कम गलत तालिकाएँ"
 
 [cookieBanner.popUp]
 acceptAllBtn = "ठीक है"

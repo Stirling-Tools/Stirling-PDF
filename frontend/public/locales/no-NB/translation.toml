@@ -4590,6 +4590,9 @@ includeAttachments = "Inkluder e-postvedlegg"
 maintainAspectRatio = "Bevar sideforhold"
 maxAttachmentSize = "Maksimal vedleggsstørrelse"
 multiple = "Flere"
+noTablesFound = "Ingen tabeller funnet i {{files}}"
+noTablesFoundHint = "Prøv tolerant tabelldeteksjon, eller kjør OCR først hvis sidene er skannet."
+nothingToConvert = "Ingenting å konvertere i {{files}}"
 optimizeForEbook = "Optimaliser PDF for e-boklesere"
 optimizeForEbookInfo = "Bruker Ghostscript for å redusere filstørrelse og forbedre visning på e-boklesere."
 output = "Utdata"
@@ -4629,6 +4632,10 @@ title = "Konverter"
 webOptions = "Alternativer for web til PDF"
 zoomLevel = "Zoomnivå"
 
+[convert.csvOptions]
+singleFile = "Alle tabeller i én fil"
+singleFileDesc = "Legg alle tabeller i én CSV, med en tom linje mellom tabellene. Når dette er av, blir hver tabell sin egen CSV, pakket i ZIP når det er flere."
+
 [convert.ebookOptions]
 includePageNumbers = "Inkluder sidenummer"
 includeTableOfContents = "Inkluder innholdsfortegnelse"
@@ -4661,6 +4668,13 @@ web = "Nett"
 any = "Alle"
 images = "Bilder"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Balansert (anbefalt)"
+detection = "Tabelldeteksjon"
+detectionDesc = "Hvor tydelig et rutenett må se ut før det regnes som en tabell. Streng utelater flere sideoverskrifter, brevhoder og diagrametiketter; tolerant fanger opp flere små tabeller, sammen med mer av dette."
+lenient = "Tolerant: finner flest tabeller"
+strict = "Streng: færrest falske tabeller"
 
 [cookieBanner.popUp]
 acceptAllBtn = "OK"

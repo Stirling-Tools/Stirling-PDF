@@ -4590,6 +4590,9 @@ includeAttachments = "E-posta eklerini dahil et"
 maintainAspectRatio = "En-boy oranını koru"
 maxAttachmentSize = "Maksimum ek boyutu"
 multiple = "Çoklu"
+noTablesFound = "{{files}} içinde tablo bulunamadı"
+noTablesFoundHint = "Esnek tablo algılamayı deneyin veya sayfalar taranmışsa önce OCR çalıştırın."
+nothingToConvert = "{{files}} içinde dönüştürülecek bir şey yok"
 optimizeForEbook = "PDF’yi e-kitap okuyucular için optimize et"
 optimizeForEbookInfo = "Ghostscript kullanarak dosya boyutunu azaltır ve e-kitap okuyucularında görüntülemeyi iyileştirir."
 output = "Çıktı"
@@ -4629,6 +4632,10 @@ title = "Dönüştür"
 webOptions = "Web'den PDF'e Seçenekleri"
 zoomLevel = "Yakınlaştırma Düzeyi"
 
+[convert.csvOptions]
+singleFile = "Tüm tablolar tek dosyada"
+singleFileDesc = "Her tabloyu tek bir CSV içine, tablolar arasında boş bir satır olacak şekilde koyun. Kapalı olduğunda, her tablo kendi CSV dosyası olur; birden fazla olduğunda ZIP olarak sıkıştırılır."
+
 [convert.ebookOptions]
 includePageNumbers = "Sayfa numaralarını ekle"
 includeTableOfContents = "İçindekiler tablosunu ekle"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Herhangi biri"
 images = "Görseller"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Dengeli (önerilir)"
+detection = "Tablo algılama"
+detectionDesc = "Bir ızgaranın tablo sayılması için ne kadar belirgin görünmesi gerektiği. Katı, daha fazla sayfa üst bilgisini, antetli kağıdı ve grafik etiketini dışarıda bırakır; Esnek ise bunlarla birlikte daha fazla küçük tabloyu yakalar."
+lenient = "Esnek: en fazla tabloyu bulur"
+strict = "Katı: en az yanlış tablo"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Tamam"

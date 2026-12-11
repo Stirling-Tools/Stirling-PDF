@@ -4590,6 +4590,9 @@ includeAttachments = "E-Mail-Anhänge einschließen"
 maintainAspectRatio = "Seitenverhältnis beibehalten"
 maxAttachmentSize = "Maximale Anhangsgröße"
 multiple = "Mehrfach"
+noTablesFound = "Keine Tabellen in {{files}} gefunden"
+noTablesFoundHint = "Versuchen Sie die tolerante Tabellenerkennung oder führen Sie zuerst OCR aus, wenn die Seiten gescannt sind."
+nothingToConvert = "Nichts zum Konvertieren in {{files}}"
 optimizeForEbook = "PDF für E-Book-Reader optimieren"
 optimizeForEbookInfo = "Verwendet Ghostscript, um die Dateigröße zu verringern und die Darstellung auf E-Book-Readern zu verbessern."
 output = "Ausgabe"
@@ -4629,6 +4632,10 @@ title = "Umwandeln"
 webOptions = "Web-zu-PDF-Optionen"
 zoomLevel = "Zoomstufe"
 
+[convert.csvOptions]
+singleFile = "Alle Tabellen in einer Datei"
+singleFileDesc = "Alle Tabellen in eine CSV einfügen, mit einer Leerzeile zwischen den Tabellen. Wenn deaktiviert, erhält jede Tabelle eine eigene CSV; bei mehreren wird sie als ZIP gepackt."
+
 [convert.ebookOptions]
 includePageNumbers = "Seitenzahlen einfügen"
 includeTableOfContents = "Inhaltsverzeichnis einfügen"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Beliebig"
 images = "Bilder"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Ausgewogen (empfohlen)"
+detection = "Tabellenerkennung"
+detectionDesc = "Wie eindeutig ein Raster aussehen muss, bevor es als Tabelle gilt. Strikt lässt mehr Seitenköpfe, Briefköpfe und Diagrammbeschriftungen aus; Tolerant findet mehr kleine Tabellen, zusammen mit mehr davon."
+lenient = "Tolerant: findet die meisten Tabellen"
+strict = "Strikt: wenigste fälschlich erkannte Tabellen"
 
 [cookieBanner.popUp]
 acceptAllBtn = "OK"

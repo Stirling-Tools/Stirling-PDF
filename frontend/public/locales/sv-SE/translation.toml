@@ -4590,6 +4590,9 @@ includeAttachments = "Inkludera e‑postbilagor"
 maintainAspectRatio = "Behåll bildförhållande"
 maxAttachmentSize = "Maximal bilagestorlek"
 multiple = "Flera"
+noTablesFound = "Inga tabeller hittades i {{files}}"
+noTablesFoundHint = "Prova tillåtande tabelldetektering, eller kör OCR först om sidorna är skannade."
+nothingToConvert = "Inget att konvertera i {{files}}"
 optimizeForEbook = "Optimera PDF för e-boksläsare"
 optimizeForEbookInfo = "Använder Ghostscript för att minska filstorlek och förbättra rendering på e‑boksläsare."
 output = "Utdata"
@@ -4629,6 +4632,10 @@ title = "Konvertera"
 webOptions = "Webb till PDF‑alternativ"
 zoomLevel = "Zoomnivå"
 
+[convert.csvOptions]
+singleFile = "Alla tabeller i en fil"
+singleFileDesc = "Lägg varje tabell i en CSV, med en tom rad mellan tabellerna. När detta är avstängt blir varje tabell en egen CSV, packad i ZIP när det finns flera."
+
 [convert.ebookOptions]
 includePageNumbers = "Inkludera sidnummer"
 includeTableOfContents = "Inkludera innehållsförteckning"
@@ -4661,6 +4668,13 @@ web = "Webb"
 any = "Valfri"
 images = "Bilder"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Balanserad (rekommenderas)"
+detection = "Tabelldetektering"
+detectionDesc = "Hur tydligt ett rutnät måste se ut innan det räknas som en tabell. Strikt utesluter fler sidhuvuden, brevhuvuden och diagrametiketter; Tillåtande fångar fler små tabeller, tillsammans med fler av dessa."
+lenient = "Tillåtande: hittar flest tabeller"
+strict = "Strikt: minst antal felaktiga tabeller"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Okej"

@@ -4590,6 +4590,9 @@ includeAttachments = "Uključi privitke e-pošte"
 maintainAspectRatio = "Zadrži omjer širine i visine"
 maxAttachmentSize = "Maksimalna veličina privitka"
 multiple = "Više"
+noTablesFound = "Nisu pronađene tablice u {{files}}"
+noTablesFoundHint = "Pokušajte s blagim otkrivanjem tablica ili najprije pokrenite OCR ako su stranice skenirane."
+nothingToConvert = "Nema ničega za pretvorbu u {{files}}"
 optimizeForEbook = "Optimiziraj PDF za e-čitače"
 optimizeForEbookInfo = "Koristi Ghostscript za smanjenje veličine datoteke i poboljšanje prikaza na čitačima e-knjiga."
 output = "Izlaz"
@@ -4629,6 +4632,10 @@ title = "Pretvori"
 webOptions = "Opcije pretvorbe weba u PDF"
 zoomLevel = "Razina zumiranja"
 
+[convert.csvOptions]
+singleFile = "Sve tablice u jednoj datoteci"
+singleFileDesc = "Stavite svaku tablicu u jedan CSV, s praznim retkom između tablica. Kada je isključeno, svaka je tablica zaseban CSV, zapakiran u ZIP kada ih ima više."
+
 [convert.ebookOptions]
 includePageNumbers = "Uključi brojeve stranica"
 includeTableOfContents = "Uključi sadržaj"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Bilo koji"
 images = "Slike"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Uravnoteženo (preporučeno)"
+detection = "Otkrivanje tablica"
+detectionDesc = "Koliko mreža mora pouzdano izgledati prije nego što se računa kao tablica. Strogo izostavlja više zaglavlja stranica, memoranduma i oznaka grafikona; Blago pronalazi više malih tablica, zajedno s više takvih elemenata."
+lenient = "Blago: pronalazi najviše tablica"
+strict = "Strogo: najmanje lažnih tablica"
 
 [cookieBanner.popUp]
 acceptAllBtn = "U redu"

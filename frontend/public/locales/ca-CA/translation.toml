@@ -4590,6 +4590,9 @@ includeAttachments = "Inclou els adjunts del correu"
 maintainAspectRatio = "Mantén la relació d'aspecte"
 maxAttachmentSize = "Mida màxima de l'adjunt"
 multiple = "Múltiples"
+noTablesFound = "No s'han trobat taules a {{files}}"
+noTablesFoundHint = "Proveu la detecció de taules flexible, o executeu OCR primer si les pàgines estan escanejades."
+nothingToConvert = "No hi ha res per convertir a {{files}}"
 optimizeForEbook = "Optimitza el PDF per a lectors de llibres electrònics"
 optimizeForEbookInfo = "Utilitza Ghostscript per reduir la mida del fitxer i millorar la renderització als lectors d'ebook."
 output = "Sortida"
@@ -4629,6 +4632,10 @@ title = "Converteix"
 webOptions = "Opcions de web a PDF"
 zoomLevel = "Nivell de zoom"
 
+[convert.csvOptions]
+singleFile = "Totes les taules en un sol fitxer"
+singleFileDesc = "Posa totes les taules en un únic CSV, amb una línia en blanc entre taules. Quan està desactivat, cada taula és el seu propi CSV, en un ZIP quan n'hi ha diverses."
+
 [convert.ebookOptions]
 includePageNumbers = "Inclou números de pàgina"
 includeTableOfContents = "Inclou la taula de continguts"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Qualsevol"
 images = "Imatges"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Equilibrat (recomanat)"
+detection = "Detecció de taules"
+detectionDesc = "El grau de certesa que ha de tenir una quadrícula abans que es consideri una taula. Estricte exclou més capçaleres de pàgina, membrets i etiquetes de gràfics; Flexible detecta més taules petites, juntament amb més d'aquests elements."
+lenient = "Flexible: troba més taules"
+strict = "Estricte: menys taules falses"
 
 [cookieBanner.popUp]
 acceptAllBtn = "D'acord"

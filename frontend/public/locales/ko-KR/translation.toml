@@ -4590,6 +4590,9 @@ includeAttachments = "이메일 첨부파일 포함"
 maintainAspectRatio = "가로세로 비율 유지"
 maxAttachmentSize = "첨부 파일 최대 크기"
 multiple = "여러 개"
+noTablesFound = "{{files}}에서 표를 찾을 수 없습니다"
+noTablesFoundHint = "완화된 표 감지를 시도하거나, 페이지가 스캔된 경우 먼저 OCR을 실행하세요."
+nothingToConvert = "{{files}}에서 변환할 항목이 없습니다"
 optimizeForEbook = "전자책 리더에 맞게 PDF 최적화"
 optimizeForEbookInfo = "Ghostscript를 사용해 파일 크기를 줄이고 전자책 리더에서의 렌더링을 개선합니다."
 output = "출력"
@@ -4629,6 +4632,10 @@ title = "변환"
 webOptions = "웹 → PDF 옵션"
 zoomLevel = "확대/축소 수준"
 
+[convert.csvOptions]
+singleFile = "모든 표를 하나의 파일에"
+singleFileDesc = "모든 표를 하나의 CSV에 넣고, 표 사이에는 빈 줄을 둡니다. 끄면 각 표가 별도의 CSV가 되며, 여러 개일 경우 ZIP으로 압축됩니다."
+
 [convert.ebookOptions]
 includePageNumbers = "페이지 번호 포함"
 includeTableOfContents = "목차 포함"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "모두"
 images = "이미지"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "균형(권장)"
+detection = "표 감지"
+detectionDesc = "격자가 표로 간주되기 위해 얼마나 확실하게 보여야 하는지입니다. 엄격은 페이지 머리글, 레터헤드 및 차트 레이블을 더 많이 제외하고, 완화는 더 많은 작은 표와 함께 이러한 항목도 더 많이 감지합니다."
+lenient = "완화: 가장 많은 표 찾기"
+strict = "엄격: 잘못 감지된 표 최소화"
 
 [cookieBanner.popUp]
 acceptAllBtn = "확인"

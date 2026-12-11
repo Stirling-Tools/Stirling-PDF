@@ -4590,6 +4590,9 @@ includeAttachments = "รวมไฟล์แนบอีเมล"
 maintainAspectRatio = "รักษาอัตราส่วนภาพ"
 maxAttachmentSize = "ขนาดไฟล์แนบสูงสุด"
 multiple = "หลายรายการ"
+noTablesFound = "ไม่พบตารางใน {{files}}"
+noTablesFoundHint = "ลองใช้การตรวจหาตารางแบบผ่อนปรน หรือเรียกใช้ OCR ก่อนหากหน้าเป็นไฟล์สแกน"
+nothingToConvert = "ไม่มีสิ่งที่จะแปลงใน {{files}}"
 optimizeForEbook = "ปรับ PDF ให้เหมาะกับเครื่องอ่าน ebook"
 optimizeForEbookInfo = "ใช้ Ghostscript เพื่อลดขนาดไฟล์และปรับปรุงการเรนเดอร์บนเครื่องอ่าน ebook"
 output = "ผลลัพธ์"
@@ -4629,6 +4632,10 @@ title = "แปลง"
 webOptions = "ตัวเลือก Web เป็น PDF"
 zoomLevel = "ระดับการซูม"
 
+[convert.csvOptions]
+singleFile = "ตารางทั้งหมดในไฟล์เดียว"
+singleFileDesc = "ใส่ทุกตารางไว้ใน CSV เดียว โดยเว้นบรรทัดว่างระหว่างตาราง เมื่อปิด ตัวเลือกนี้แต่ละตารางจะเป็น CSV ของตัวเอง และจะถูกบีบอัดเป็น ZIP เมื่อมีหลายไฟล์"
+
 [convert.ebookOptions]
 includePageNumbers = "ใส่หมายเลขหน้า"
 includeTableOfContents = "รวมสารบัญ"
@@ -4661,6 +4668,13 @@ web = "เว็บ"
 any = "ใดก็ได้"
 images = "รูปภาพ"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "สมดุล (แนะนำ)"
+detection = "การตรวจหาตาราง"
+detectionDesc = "กำหนดว่าตารางต้องดูเป็นกริดชัดเจนเพียงใดจึงจะนับเป็นตาราง แบบเข้มงวดจะตัดส่วนหัวหน้า หัวจดหมาย และป้ายกำกับแผนภูมิออกมากกว่า ส่วนแบบผ่อนปรนจะจับตารางขนาดเล็กได้มากกว่า รวมถึงจับองค์ประกอบเหล่านั้นได้มากขึ้นด้วย"
+lenient = "ผ่อนปรน: ค้นหาตารางได้มากที่สุด"
+strict = "เข้มงวด: ตารางที่ตรวจผิดน้อยที่สุด"
 
 [cookieBanner.popUp]
 acceptAllBtn = "ตกลง"

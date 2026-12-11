@@ -4590,6 +4590,9 @@ includeAttachments = "Συμπερίληψη συνημμένων email"
 maintainAspectRatio = "Διατήρηση αναλογιών"
 maxAttachmentSize = "Μέγιστο μέγεθος συνημμένου"
 multiple = "Πολλαπλό"
+noTablesFound = "Δεν βρέθηκαν πίνακες στο {{files}}"
+noTablesFoundHint = "Δοκιμάστε Χαλαρή ανίχνευση πινάκων ή εκτελέστε πρώτα OCR αν οι σελίδες είναι σαρωμένες."
+nothingToConvert = "Δεν υπάρχει τίποτα για μετατροπή στο {{files}}"
 optimizeForEbook = "Βελτιστοποίηση PDF για αναγνώστες ebook"
 optimizeForEbookInfo = "Χρησιμοποιεί το Ghostscript για μείωση μεγέθους αρχείου και βελτίωση απόδοσης σε αναγνώστες ebook."
 output = "Έξοδος"
@@ -4629,6 +4632,10 @@ title = "Μετατροπή"
 webOptions = "Επιλογές Web σε PDF"
 zoomLevel = "Επίπεδο ζουμ"
 
+[convert.csvOptions]
+singleFile = "Όλοι οι πίνακες σε ένα αρχείο"
+singleFileDesc = "Τοποθετήστε κάθε πίνακα σε ένα CSV, με μια κενή γραμμή μεταξύ των πινάκων. Όταν είναι απενεργοποιημένο, κάθε πίνακας έχει το δικό του CSV, σε ZIP όταν υπάρχουν πολλοί."
+
 [convert.ebookOptions]
 includePageNumbers = "Συμπερίληψη αριθμών σελίδων"
 includeTableOfContents = "Συμπερίληψη πίνακα περιεχομένων"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Οποιοδήποτε"
 images = "Εικόνες"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Ισορροπημένη (συνιστάται)"
+detection = "Ανίχνευση πινάκων"
+detectionDesc = "Πόσο σίγουρα πρέπει να μοιάζει με πλέγμα πριν θεωρηθεί πίνακας. Η Αυστηρή αφήνει εκτός περισσότερες κεφαλίδες σελίδων, επιστολόχαρτα και ετικέτες γραφημάτων· η Χαλαρή εντοπίζει περισσότερους μικρούς πίνακες, μαζί με περισσότερα από αυτά."
+lenient = "Χαλαρή: βρίσκει τους περισσότερους πίνακες"
+strict = "Αυστηρή: οι λιγότεροι λανθασμένοι πίνακες"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Εντάξει"

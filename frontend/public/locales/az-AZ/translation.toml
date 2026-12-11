@@ -4590,6 +4590,9 @@ includeAttachments = "E-poçt əlavələrini daxil et"
 maintainAspectRatio = "Nisbəti qoruyun"
 maxAttachmentSize = "Maksimum qoşma ölçüsü"
 multiple = "Çoxlu"
+noTablesFound = "{{files}} içində cədvəl tapılmadı"
+noTablesFoundHint = "Yumşaq cədvəl aşkarlamasını sınayın və ya səhifələr skan edilibsə, əvvəlcə OCR işə salın."
+nothingToConvert = "{{files}} içində çevriləcək heç nə yoxdur"
 optimizeForEbook = "PDF-i e-kitab oxuyucuları üçün optimallaşdır"
 optimizeForEbookInfo = "Ghostscript istifadə edərək fayl ölçüsünü azaldır və e-kitab oxuyucularda göstərilməni yaxşılaşdırır."
 output = "Çıxış"
@@ -4629,6 +4632,10 @@ title = "Çevir"
 webOptions = "Web to PDF seçimləri"
 zoomLevel = "Miqyas səviyyəsi"
 
+[convert.csvOptions]
+singleFile = "Bütün cədvəllər bir faylda"
+singleFileDesc = "Hər cədvəli cədvəllər arasında boş sətir olmaqla bir CSV faylına yerləşdirin. Söndürülü olduqda, hər cədvəl ayrıca CSV olur və bir neçə cədvəl varsa ZIP-lənir."
+
 [convert.ebookOptions]
 includePageNumbers = "Səhifə nömrələrini daxil et"
 includeTableOfContents = "Mündəricatı daxil et"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "İstənilən"
 images = "Şəkillər"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Balanslaşdırılmış (tövsiyə olunur)"
+detection = "Cədvəl aşkarlaması"
+detectionDesc = "Bir torun cədvəl sayılması üçün nə qədər əminliklə cədvələ oxşamalı olduğunu müəyyən edir. Sərt rejim daha çox səhifə başlıqlarını, firma blanklarını və diaqram etiketlərini kənarda saxlayır; Yumşaq rejim isə daha çox kiçik cədvəli və onlardan daha çoxunu aşkarlayır."
+lenient = "Yumşaq: ən çox cədvəli tapır"
+strict = "Sərt: ən az yanlış cədvəl"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Oldu"

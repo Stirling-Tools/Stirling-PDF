@@ -4590,6 +4590,9 @@ includeAttachments = "Medtag e-mailvedhæftninger"
 maintainAspectRatio = "Bevar billedformat"
 maxAttachmentSize = "Maksimal størrelse for vedhæftet fil"
 multiple = "Flere"
+noTablesFound = "Ingen tabeller fundet i {{files}}"
+noTablesFoundHint = "Prøv lempelig tabeldetektion, eller kør OCR først, hvis siderne er scannede."
+nothingToConvert = "Intet at konvertere i {{files}}"
 optimizeForEbook = "Optimer PDF til e-bogslæsere"
 optimizeForEbookInfo = "Bruger Ghostscript til at reducere filstørrelsen og forbedre rendering på e-boglæsere."
 output = "Output"
@@ -4629,6 +4632,10 @@ title = "Konvertér"
 webOptions = "Web til PDF-indstillinger"
 zoomLevel = "Zoomniveau"
 
+[convert.csvOptions]
+singleFile = "Alle tabeller i én fil"
+singleFileDesc = "Placer hver tabel i én CSV med en tom linje mellem tabellerne. Når dette er slået fra, bliver hver tabel sin egen CSV, pakket som ZIP når der er flere."
+
 [convert.ebookOptions]
 includePageNumbers = "Medtag sidetal"
 includeTableOfContents = "Medtag indholdsfortegnelse"
@@ -4661,6 +4668,13 @@ web = "Web"
 any = "Enhver"
 images = "Billeder"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Balanceret (anbefales)"
+detection = "Tabeldetektion"
+detectionDesc = "Hvor tydeligt et gitter skal se ud, før det tæller som en tabel. Streng udelader flere sidehoveder, brevhoveder og diagrametiketter; lempelig finder flere små tabeller samt mere af dette."
+lenient = "Lempelig: finder flest tabeller"
+strict = "Streng: færrest falske tabeller"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Okay"
