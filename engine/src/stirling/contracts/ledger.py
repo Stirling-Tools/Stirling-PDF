@@ -64,7 +64,7 @@ class Requisition(ApiModel):
     )
     need_tables: list[int] = Field(
         default_factory=list,
-        description="0-indexed page numbers. Java runs Tabula CSV extraction on these.",
+        description="0-indexed page numbers. Java extracts their tables as CSV.",
     )
     need_ocr: list[int] = Field(
         default_factory=list,
@@ -86,7 +86,7 @@ class Folio(ApiModel):
 
     page: int = Field(ge=0, description="0-indexed page number.")
     text: str | None = Field(default=None, description="PDFBox plain-text extraction.")
-    tables: list[str] | None = Field(default=None, description="Tabula CSV strings, one per table found on the page.")
+    tables: list[str] | None = Field(default=None, description="CSV strings, one per table found on the page.")
     ocr_text: str | None = Field(default=None, description="OCRmyPDF output text.")
     ocr_confidence: float | None = Field(
         default=None, ge=0.0, le=1.0, description="Mean character confidence from OCRmyPDF."
