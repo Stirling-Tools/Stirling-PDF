@@ -55,9 +55,6 @@ const AddPageNumbersSettings = ({
   const { t } = useTranslation();
   const bates = parameters.numberingStyle === "bates";
   const customTextCaret = useRef<{ start: number; end: number } | null>(null);
-  const positionBeforeBates = useRef<
-    AddPageNumbersParameters["position"] | null
-  >(null);
 
   const rememberCaret = (input: HTMLInputElement) => {
     customTextCaret.current = {
@@ -78,27 +75,6 @@ const AddPageNumbersSettings = ({
     );
     const after = start + token.length;
     customTextCaret.current = { start: after, end: after };
-  };
-
-  // Bates goes bottom-right. Switching back puts the number where it was,
-  // unless it was moved while on Bates.
-  const changeStyle = (style: PageNumberingStyle) => {
-    if (style === parameters.numberingStyle) return;
-    onParameterChange("numberingStyle", style);
-    if (style === "bates") {
-      positionBeforeBates.current = parameters.position;
-      onParameterChange("position", 9);
-    } else {
-      if (positionBeforeBates.current !== null) {
-        onParameterChange("position", positionBeforeBates.current);
-      }
-      positionBeforeBates.current = null;
-    }
-  };
-
-  const changeFromPreview: typeof onParameterChange = (key, value) => {
-    if (key === "position") positionBeforeBates.current = null;
-    onParameterChange(key, value);
   };
 
   const startingNumber = (
@@ -125,7 +101,7 @@ const AddPageNumbersSettings = ({
     <Stack gap="md">
       <PageNumberPreview
         parameters={parameters}
-        onParameterChange={changeFromPreview}
+        onParameterChange={onParameterChange}
         file={file}
         showQuickGrid
       />
@@ -144,7 +120,9 @@ const AddPageNumbersSettings = ({
               ),
         )}
         value={parameters.numberingStyle}
-        onChange={changeStyle}
+        onChange={(style: PageNumberingStyle) =>
+          onParameterChange("numberingStyle", style)
+        }
         disabled={disabled}
         options={[
           {

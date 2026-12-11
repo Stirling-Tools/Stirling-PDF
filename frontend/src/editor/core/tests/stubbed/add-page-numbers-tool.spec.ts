@@ -113,7 +113,7 @@ test.describe("Add Page Numbers tool — config validation", () => {
       expect(formField(body, "pagesToNumber")).toBe("");
       expect(formField(body, "customText")).toBe("ABC{n}");
       expect(formField(body, "zeroPad")).toBe("6");
-      expect(formField(body, "position")).toBe("9");
+      expect(formField(body, "position")).toBe("8");
     }
   });
 
