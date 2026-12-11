@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,6 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.CustomPaths.Operations;
@@ -319,6 +322,43 @@ class RuntimePathConfigTest {
             // either of which is non-null.
             assertNotNull(config.getTessDataPath());
             assertFalse(config.getTessDataPath().isEmpty());
+        }
+
+        @Test
+        @DisplayName("First existing system candidate directory is used")
+        void firstExistingCandidateWins(@TempDir Path tempDir) throws IOException {
+            Path existing = Files.createDirectories(tempDir.resolve("tessdata"));
+
+            String resolved = RuntimePathConfig.resolveSystemTessdataPath(
+                    "/usr/share/tesseract-ocr/5/tessdata",
+                    List.of(tempDir.resolve("missing").toString(), existing.toString()));
+
+            assertEquals(existing.toString(), resolved);
+        }
+
+        @Test
+        @DisplayName("Falls back to the Debian default when no candidate exists")
+        void fallsBackToDebianDefault(@TempDir Path tempDir) {
+            String resolved = RuntimePathConfig.resolveSystemTessdataPath(
+                    "/usr/share/tesseract-ocr/5/tessdata",
+                    List.of(
+                            tempDir.resolve("missing1").toString(),
+                            tempDir.resolve("missing2").toString()));
+
+            assertEquals("/usr/share/tesseract-ocr/5/tessdata", resolved);
+        }
+
+        @Test
+        @DisplayName("Candidates are checked in order")
+        void candidatesCheckedInOrder(@TempDir Path tempDir) throws IOException {
+            Path first = Files.createDirectories(tempDir.resolve("first"));
+            Path second = Files.createDirectories(tempDir.resolve("second"));
+
+            String resolved = RuntimePathConfig.resolveSystemTessdataPath(
+                    "/usr/share/tesseract-ocr/5/tessdata",
+                    List.of(first.toString(), second.toString()));
+
+            assertEquals(first.toString(), resolved);
         }
     }
 

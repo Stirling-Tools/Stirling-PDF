@@ -25,6 +25,16 @@ import stirling.software.common.model.ApplicationProperties.System;
 @Configuration
 @Getter
 public class RuntimePathConfig {
+
+    // System tessdata locations checked, in order, when no config setting or
+    // TESSDATA_PREFIX is present
+    static final List<String> SYSTEM_TESSDATA_CANDIDATES =
+            List.of(
+                    "/usr/share/tesseract-ocr/5/tessdata",
+                    "/usr/share/tessdata",
+                    "/usr/share/tesseract/tessdata",
+                    "/usr/local/share/tessdata");
+
     private final ApplicationProperties properties;
     private final String basePath;
 
@@ -91,17 +101,19 @@ public class RuntimePathConfig {
                 resolvePath(
                         defaultOcrMyPdfPath, operations != null ? operations.getOcrmypdf() : null);
         // Initialize Tesseract data path
-        // Priority: config setting > TESSDATA_PREFIX env var > default path
+        // Priority: config setting > TESSDATA_PREFIX env var > first existing system path >
+        // Debian default
         String tessPath = system.getTessdataDir();
         String tessdataPrefix = java.lang.System.getenv("TESSDATA_PREFIX");
-        String defaultPath = "/usr/share/tesseract-ocr/5/tessdata";
+        String debianDefaultPath = "/usr/share/tesseract-ocr/5/tessdata";
 
         if (tessPath != null && !tessPath.isEmpty()) {
             this.tessDataPath = tessPath;
         } else if (tessdataPrefix != null && !tessdataPrefix.isEmpty()) {
             this.tessDataPath = tessdataPrefix;
         } else {
-            this.tessDataPath = defaultPath;
+            this.tessDataPath =
+                    resolveSystemTessdataPath(debianDefaultPath, SYSTEM_TESSDATA_CANDIDATES);
         }
 
         log.info("Using Tesseract data path: {}", this.tessDataPath);
@@ -125,6 +137,22 @@ public class RuntimePathConfig {
 
     private String resolvePath(String defaultPath, String customPath) {
         return StringUtils.isNotBlank(customPath) ? customPath : defaultPath;
+    }
+
+    // Returns the first tessdata candidate that exists on disk; keeps the Debian
+    // path as the fallback so behavior is unchanged when nothing is found
+    static String resolveSystemTessdataPath(String debianDefaultPath, List<String> candidates) {
+        for (String candidate : candidates) {
+            if (Files.isDirectory(Path.of(candidate))) {
+                log.info("Using system tessdata directory: {}", candidate);
+                return candidate;
+            }
+        }
+        log.warn(
+                "No existing tessdata directory found; defaulting to {}. Set system.tessdataDir "
+                        + "in settings.yml or the TESSDATA_PREFIX environment variable to use a custom location.",
+                debianDefaultPath);
+        return debianDefaultPath;
     }
 
     private List<String> resolveWatchedFolderPaths(
