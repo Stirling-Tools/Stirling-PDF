@@ -747,6 +747,20 @@ tasks:
         --coverage.reporter=json-summary
         --coverage.reporter=html
         --coverage.reportsDirectory=./coverage{{end}}
+        {{.CLI_ARGS}}
+
+  test:merge:
+    desc: "Combine sharded test reports, and their coverage, into one report"
+    deps: [prepare]
+    cmds:
+      - >
+        npx vitest --mergeReports .vitest-reports --root .
+        --coverage.enabled
+        --coverage.provider=v8
+        --coverage.reporter=text-summary
+        --coverage.reporter=json-summary
+        --coverage.reporter=html
+        --coverage.reportsDirectory=./coverage
 
   test:watch:
     desc: "Run tests in watch mode"
