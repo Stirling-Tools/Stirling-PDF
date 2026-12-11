@@ -67,7 +67,6 @@ export function useViewerWorkbenchBarButtons(
     isBookmarkSidebarVisible,
     isAttachmentSidebarVisible,
     isLayerSidebarVisible,
-    hasLayers,
     isCommentsSidebarVisible,
     toggleCommentsSidebar,
     isSearchInterfaceVisible,
@@ -506,18 +505,14 @@ export function useViewerWorkbenchBarButtons(
         "row-start",
         3,
       ),
-      ...(hasLayers
-        ? [
-            panelToggle(
-              "viewer-toggle-layers",
-              layersLabel,
-              isLayerSidebarVisible,
-              viewer.toggleLayerSidebar,
-              "row-start",
-              4,
-            ),
-          ]
-        : []),
+      panelToggle(
+        "viewer-toggle-layers",
+        layersLabel,
+        isLayerSidebarVisible,
+        viewer.toggleLayerSidebar,
+        "row-start",
+        4,
+      ),
       panelToggle(
         "viewer-toggle-sidebar",
         thumbnailsLabel,
@@ -705,7 +700,6 @@ export function useViewerWorkbenchBarButtons(
     isBookmarkSidebarVisible,
     isAttachmentSidebarVisible,
     isLayerSidebarVisible,
-    hasLayers,
     isSearchInterfaceVisible,
     isPanning,
     searchLabel,
