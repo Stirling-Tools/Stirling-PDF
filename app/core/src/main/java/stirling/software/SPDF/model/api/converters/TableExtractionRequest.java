@@ -19,7 +19,6 @@ public class TableExtractionRequest extends PDFWithPageNums {
                             + " page headers, letterheads and chart labels, and the odd small"
                             + " table; LENIENT keeps nearly every table, and more of those;"
                             + " BALANCED is between.",
-            allowableValues = {"STRICT", "BALANCED", "LENIENT"},
             defaultValue = "BALANCED",
             requiredMode = RequiredMode.NOT_REQUIRED)
     private TableDetection tableDetection = TableDetection.BALANCED;

@@ -920,9 +920,6 @@ class TableDetection(StrEnum):
     strict = "STRICT"
     balanced = "BALANCED"
     lenient = "LENIENT"
-    strict_1 = "STRICT"
-    balanced_1 = "BALANCED"
-    lenient_1 = "LENIENT"
 
 
 class PdfToCsvParams(ApiModel):
