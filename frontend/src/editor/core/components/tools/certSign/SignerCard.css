@@ -1,0 +1,80 @@
+.signer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--mantine-radius-md);
+  background: var(--c-surface);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.signer-card[data-status="ready"] {
+  border-color: var(--c-primary);
+  box-shadow: inset 0 0 0 1px var(--c-primary);
+  background: var(--c-primary-subtle);
+}
+
+.signer-card[data-status="ready"] .signer-avatar {
+  background: var(--c-surface);
+  color: var(--c-accent-fg, var(--c-primary));
+}
+
+.signer-card[data-status="absent"] {
+  border-style: dashed;
+}
+
+.signer-card[data-status="absent"] .signer-name {
+  color: var(--c-text-muted);
+}
+
+.signer-card[data-status="expired"] {
+  border-color: var(--c-danger);
+}
+
+.signer-change {
+  flex: none;
+  padding: 1px 6px;
+  margin-inline-end: -6px;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+  color: var(--c-accent-fg, var(--c-primary));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.signer-change:hover:not(:disabled) {
+  background: var(--c-hover);
+}
+
+.signer-change:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 1px;
+}
+
+.signer-change:disabled {
+  color: var(--c-text-subtle);
+  cursor: default;
+}
+
+.signer-foot {
+  padding-top: 10px;
+  border-top: 1px solid var(--c-border-subtle);
+}
+
+.signer-card[data-status="absent"] .signer-foot {
+  border-top-style: dashed;
+}
+
+.signer-note {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}

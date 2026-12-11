@@ -1,0 +1,159 @@
+.signer-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/*
+ * Flat rows like the editor's other panel lists (Automate's): no frames, hover fill only. Past
+ * ~7 rows it scrolls, so a long list never pushes Sign below the fold.
+ */
+.signer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.signer-option-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.signer-option {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  transition: background-color 150ms ease;
+}
+
+button.signer-option {
+  cursor: pointer;
+}
+
+button.signer-option:hover:not(:disabled) {
+  background: var(--c-hover);
+}
+
+/* Inset: a scrolling list clips anything drawn outside a row. */
+button.signer-option:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
+}
+
+/* Only the icon fades: the name and the reason it cannot sign must stay readable. */
+.signer-option[data-disabled] {
+  cursor: not-allowed;
+}
+
+.signer-option[data-disabled] .signer-avatar {
+  opacity: 0.5;
+}
+
+.signer-option[data-disabled] .signer-name {
+  color: var(--c-text-muted);
+}
+
+/* Just read off a card: tinted until the tool is next opened, so the new IDs are easy to find. */
+.signer-option-wrap[data-fresh] {
+  border-radius: var(--mantine-radius-sm);
+  background: var(--c-primary-subtle);
+}
+
+.signer-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-text-muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.signer-link:hover:not(:disabled) {
+  color: var(--c-text);
+}
+
+.signer-link:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.signer-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.signer-picker-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 20px;
+}
+
+.signer-list-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 20px;
+}
+
+/* A gap rather than " · " between links: a narrow panel wraps the row, and a separator would be left dangling at a line end. */
+.signer-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  color: var(--c-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.signer-list-foot-end {
+  margin-inline-start: auto;
+}
+
+.signer-using {
+  color: var(--c-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.signer-wait > .signer-picker-foot {
+  justify-content: center;
+}
+
+.signer-list > .signer-note {
+  padding: 6px 8px;
+}
+
+.card-read-locate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card-read-locate > :first-child {
+  align-self: stretch;
+}
