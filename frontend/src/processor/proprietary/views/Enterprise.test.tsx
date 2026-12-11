@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -412,6 +412,75 @@ describe("Enterprise page", () => {
       eulaAgreed: true,
     });
     expect(rememberPendingDestination).toHaveBeenCalledOnce();
+  });
+
+  describe("booking a call", () => {
+    function spyOnOpen() {
+      const open = vi.spyOn(window, "open").mockReturnValue(null);
+      onTestFinished(() => open.mockRestore());
+      return open;
+    }
+
+    function expectDemoForm(open: ReturnType<typeof spyOnOpen>, times: number) {
+      expect(open).toHaveBeenCalledTimes(times);
+      for (const call of open.mock.calls) {
+        expect(call).toEqual([
+          "https://www.stirling.com/book-a-demo",
+          "_blank",
+          "noopener",
+        ]);
+      }
+      expect(
+        screen.queryByText("portal.procurement.schedule.title"),
+      ).not.toBeInTheDocument();
+    }
+
+    it("sends a visitor without an account to the demo form rather than the calendar", () => {
+      state.signedIn = false;
+      const open = spyOnOpen();
+      mount();
+
+      // The trial setup's link and the footer's.
+      for (const button of screen.getAllByRole("button", {
+        name: /scheduleCall/,
+      })) {
+        fireEvent.click(button);
+      }
+
+      expectDemoForm(open, 2);
+    });
+
+    it("sends a signed-in visitor with no deal to the demo form, since an account alone is no screen", async () => {
+      state.controller = controller({ data: null });
+      const open = spyOnOpen();
+      mount();
+      await screen.findByText("portal.procurement.setup.title");
+
+      for (const button of screen.getAllByRole("button", {
+        name: /scheduleCall/,
+      })) {
+        fireEvent.click(button);
+      }
+
+      expectDemoForm(open, 2);
+      expect(state.controller.setExtra).not.toHaveBeenCalled();
+    });
+
+    it("opens the calendar on the page once a deal is underway", async () => {
+      state.controller = controller();
+      const open = spyOnOpen();
+      mount();
+      await screen.findByText("Talk to a solutions engineer");
+
+      const buttons = screen.getAllByRole("button", {
+        name: /scheduleCall/,
+      });
+      expect(buttons).toHaveLength(1);
+      fireEvent.click(buttons[0]);
+
+      expect(state.controller.setExtra).toHaveBeenCalledWith("schedule");
+      expect(open).not.toHaveBeenCalled();
+    });
   });
 
   it("returns a visitor from sign-in to their own answers", async () => {

@@ -23,7 +23,6 @@ import {
 } from "@processor/components/procurement/ProcurementFlow";
 import {
   DocumentsList,
-  ScheduleCallModal,
   TrialSetupForm,
 } from "@processor/components/procurement/ProcurementExtras";
 import { warmCalendly } from "@processor/components/procurement/CalendlyInline";
@@ -88,9 +87,20 @@ function signIn() {
   );
 }
 
+/**
+ * Until a deal is underway, calls are booked through the demo form, which asks for company, size and
+ * use case before offering a time: an account alone says nothing about who is asking. A deal's own
+ * setup has already asked, so from then on the calendar opens on the page. A new tab keeps any trial
+ * answers already filled in here.
+ */
+const BOOK_DEMO_URL = "https://www.stirling.com/book-a-demo";
+
+function bookDemo() {
+  window.open(BOOK_DEMO_URL, "_blank", "noopener");
+}
+
 function SignedOut({ onSignIn }: { onSignIn: () => void }) {
   const { t } = useTranslation();
-  const [scheduling, setScheduling] = useState(false);
   return (
     <Shell
       headerAction={
@@ -98,7 +108,7 @@ function SignedOut({ onSignIn }: { onSignIn: () => void }) {
           {t("portal.enterprise.signIn", "Sign in")}
         </Button>
       }
-      onSchedule={() => setScheduling(true)}
+      onSchedule={bookDemo}
     >
       <Landing>
         <TrialSetupForm
@@ -107,17 +117,13 @@ function SignedOut({ onSignIn }: { onSignIn: () => void }) {
             "portal.enterprise.signInToStart",
             "Sign in to start your trial",
           )}
-          onScheduleCall={() => setScheduling(true)}
+          onScheduleCall={bookDemo}
           onConfirm={(deployment, seats, details) => {
             saveTrialDraft({ deployment, seats, details, eulaAgreed: true });
             onSignIn();
           }}
         />
       </Landing>
-      <ScheduleCallModal
-        open={scheduling}
-        onClose={() => setScheduling(false)}
-      />
     </Shell>
   );
 }
@@ -184,10 +190,6 @@ function SignedIn() {
   }, [data, isLinked, queryClient]);
 
   const schedule = () => procurement.setExtra("schedule");
-  // Every view of the page offers a call.
-  useEffect(() => {
-    warmCalendly();
-  }, []);
 
   // While the trial starts from the saved answers the page stays on its placeholder rather than
   // flashing the form it is about to leave. Settled by the attempt ending as well as by an error:
@@ -199,6 +201,11 @@ function SignedIn() {
     !procurement.loadError &&
     (!firstVisitHandled.current || busy);
   const loading = procurement.loading || wallet.isPending || startingTrial;
+  // Only a deal offers the calendar.
+  const showsDeal = !loading && !procurement.loadError && !exploring;
+  useEffect(() => {
+    if (showsDeal) warmCalendly();
+  }, [showsDeal]);
 
   const company =
     latest?.config.businessName?.trim() || data?.businessName?.trim() || null;
@@ -220,7 +227,7 @@ function SignedIn() {
               busy={busy}
               email={email}
               initial={draft}
-              onScheduleCall={schedule}
+              onScheduleCall={bookDemo}
               onConfirm={procurement.onConfirmSetup}
             />
           </Landing>
@@ -258,7 +265,7 @@ function SignedIn() {
       onInvite={onInvite}
       scrollKey={flowOpen ? "flow" : "page"}
       // A deal carries its own contact section, so the footer would only repeat it.
-      onSchedule={loading || exploring ? schedule : undefined}
+      onSchedule={loading || exploring ? bookDemo : undefined}
     >
       <div className="ent__wrap ent__notices">
         {wallet.isError && (
