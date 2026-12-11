@@ -95,12 +95,38 @@ async function showsSampleUpright(
 async function imageState(page: Page): Promise<ImageState> {
   return page.evaluate(() => {
     const s = (window as unknown as EditorTestWindow).__editor_store;
-    const count = s.doc
-      .loadedPages()
-      .reduce((n: number, p) => n + p.images.length, 0);
+    // Pastes land on the page in view, the first; counting only it keeps
+    // later pages that load in the meantime out of the total.
+    const count = s.doc.page(0).images.length;
     const ids = s.selection.value.imageIds;
     return { count, selectedId: ids.length === 1 ? ids[0] : null };
   });
+}
+
+/**
+ * Pastes through the right-click menu at `at`, on an empty part of the page,
+ * and waits until the image it places there is the one selected.
+ */
+async function pasteFromMenuAt(
+  page: Page,
+  at: { x: number; y: number },
+): Promise<void> {
+  await page.mouse.click(at.x, at.y, { button: "right" });
+  await page.getByTestId("pdf-editor-context-paste").click();
+  await expect
+    .poll(async () => {
+      const { selectedId } = await imageState(page);
+      if (!selectedId) return false;
+      const box = await page
+        .getByTestId(`pdf-editor-image-${selectedId}`)
+        .boundingBox();
+      return (
+        !!box &&
+        Math.abs(box.x + box.width / 2 - at.x) < 5 &&
+        Math.abs(box.y + box.height / 2 - at.y) < 5
+      );
+    })
+    .toBe(true);
 }
 
 async function openEditor(page: Page): Promise<number> {
@@ -108,7 +134,6 @@ async function openEditor(page: Page): Promise<number> {
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
     timeout: 60_000,
   });
-  await page.waitForTimeout(1500);
   return (await imageState(page)).count;
 }
 
@@ -172,8 +197,13 @@ test.describe("text editor: paste an image from the clipboard", () => {
     expect(caretInRun).toBe(true);
     await copyImageToClipboard(page);
     await page.keyboard.press("ControlOrMeta+V");
-    await page.waitForTimeout(1000);
-    expect((await imageState(page)).count).toBe(before);
+    // An image is decoded before it is added, so a second paste that is seen
+    // to land shows any image the first one took would have landed too.
+    const pageBox = (await page
+      .getByTestId("pdf-editor-page-0")
+      .boundingBox())!;
+    await pasteFromMenuAt(page, { x: pageBox.x + 250, y: pageBox.y + 250 });
+    expect((await imageState(page)).count).toBe(before + 1);
     const imgInRun = await page.evaluate(
       () => !!document.querySelector('[data-testid^="pdf-editor-run-"] img'),
     );
@@ -189,19 +219,8 @@ test.describe("text editor: paste an image from the clipboard", () => {
       .getByTestId("pdf-editor-page-0")
       .boundingBox())!;
     // Upper left of the page, on screen and clear of the sample's text.
-    const at = { x: pageBox.x + 250, y: pageBox.y + 250 };
-    await page.mouse.click(at.x, at.y, { button: "right" });
-    await page.getByTestId("pdf-editor-context-paste").click();
-
-    await expect
-      .poll(async () => (await imageState(page)).count)
-      .toBe(before + 1);
-    const { selectedId } = await imageState(page);
-    const box = (await page
-      .getByTestId(`pdf-editor-image-${selectedId}`)
-      .boundingBox())!;
-    expect(Math.abs(box.x + box.width / 2 - at.x)).toBeLessThan(5);
-    expect(Math.abs(box.y + box.height / 2 - at.y)).toBeLessThan(5);
+    await pasteFromMenuAt(page, { x: pageBox.x + 250, y: pageBox.y + 250 });
+    expect((await imageState(page)).count).toBe(before + 1);
   });
 });
 
