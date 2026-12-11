@@ -544,6 +544,13 @@ tasks:
       - task: lint:colors
       - task: lint:icons
       - task: lint:css
+      - task: lint:translations
+
+  lint:translations:
+    desc: "Check that translations meet requirements"
+    deps: [install]
+    cmds:
+      - npx tsx scripts/lint/translation-lint.mts
 
   lint:icons:
     desc: "Enforce one icon system - no inline svg, no retired icon libraries"
