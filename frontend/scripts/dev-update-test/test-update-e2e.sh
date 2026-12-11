@@ -122,11 +122,15 @@ if [ "$SKIP_BUILD" = false ] || ! ls $JAR_GLOB >/dev/null 2>&1 || [ ! -f "$JRE_J
   cp "$BUILT_JAR" "$TAURI_DIR/libs/"
   echo "  JAR: $(basename "$BUILT_JAR") ($(du -h "$BUILT_JAR" | cut -f1))"
 
-  if [ ! -f "$JRE_JAVA" ]; then
+  # Rebuild a cached JRE that was linked without jdk.management or jdk.dynalink.
+  JRE_RELEASE="$TAURI_DIR/runtime/jre/release"
+  if [ ! -f "$JRE_JAVA" ] \
+    || ! grep -Eq '^MODULES=.*[" ]jdk\.management[" ]' "$JRE_RELEASE" 2>/dev/null \
+    || ! grep -Eq '^MODULES=.*[" ]jdk\.dynalink[" ]' "$JRE_RELEASE" 2>/dev/null; then
     echo ""
     echo "=== Building JRE with jlink ==="
     rm -rf "$TAURI_DIR/runtime/jre"
-    MODULES="java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.unsupported,jdk.charsets,jdk.localedata"
+    MODULES="java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.management,jdk.unsupported,jdk.dynalink,jdk.charsets,jdk.localedata"
     jlink \
       --add-modules "$MODULES" \
       --strip-debug \

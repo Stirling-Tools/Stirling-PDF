@@ -12,7 +12,7 @@ vars:
   # - jdk.charsets: every non-core code page (Big5, GBK, Shift_JIS, windows-1255/1256...). POI's
   #   .doc reader fails to initialise without Big5, and RTF and email text decodes as mojibake
   # - jdk.localedata: number, date and month formats beyond English, and Thai line breaking
-  JLINK_MODULES: "java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.unsupported,jdk.dynalink,jdk.charsets,jdk.localedata"
+  JLINK_MODULES: "java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.management,jdk.unsupported,jdk.dynalink,jdk.charsets,jdk.localedata"
 
   # Minimum Java major the bundled JRE must be. Keep in sync with build.gradle
   # `modernJavaVersion` - the app JAR is compiled for this, so an older runtime
@@ -266,8 +266,11 @@ tasks:
       # `ForEach-Object { .IsReadOnly = }`, which fails on every file.
       - cmd: powershell -NoProfile -Command 'Get-ChildItem -Recurse -File runtime/jre | ForEach-Object { $_.IsReadOnly = $false }'
         platforms: [windows]
+    # Also rebuild a cached runtime that predates jdk.management being added to
+    # JLINK_MODULES; without it ResourceMonitor falls back to load average.
     status:
       - test -f runtime/jre/release
+      - grep -Eq '^MODULES=.*[" ]jdk\.management[" ]' runtime/jre/release
 
   jlink:clean:
     desc: "Remove JLink runtime and bundled JARs"

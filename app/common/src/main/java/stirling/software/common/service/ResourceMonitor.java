@@ -43,6 +43,9 @@ public class ResourceMonitor {
     @Value("${stirling.resource.monitor.interval-ms:60000}")
     private long monitorIntervalMs = 60000; // 60 seconds
 
+    private static final boolean JDK_MANAGEMENT_AVAILABLE =
+            ModuleLayer.boot().findModule("jdk.management").isPresent();
+
     private final ScheduledExecutorService scheduler =
             Executors.newSingleThreadScheduledExecutor(
                     Thread.ofVirtual().name("resource-monitor-", 0).factory());
@@ -72,7 +75,9 @@ public class ResourceMonitor {
     /** Detailed metrics about system resources. */
     @Getter
     public static class ResourceMetrics {
+        /** CPU usage fraction in [0, 1], or {@link Double#NaN} when no CPU sample is available. */
         private final double cpuUsage;
+
         private final double memoryUsage;
         private final long freeMemoryBytes;
         private final long totalMemoryBytes;
@@ -134,9 +139,11 @@ public class ResourceMonitor {
     /** Updates the resource metrics by sampling current system state. */
     private void updateResourceMetrics() {
         try {
-            // Get CPU usage
-            double cpuUsage = osMXBean.getSystemLoadAverage() / osMXBean.getAvailableProcessors();
-            if (cpuUsage < 0) cpuUsage = getAlternativeCpuLoad(); // Fallback if not available
+            double cpuUsage = getCpuUsage();
+            boolean cpuAvailable = isAvailableCpuSample(cpuUsage);
+            if (!cpuAvailable) {
+                log.trace("Could not retrieve CPU usage");
+            }
 
             // Get memory usage
             long heapUsed = memoryMXBean.getHeapMemoryUsage().getUsed();
@@ -162,9 +169,11 @@ public class ResourceMonitor {
 
             // Determine system status
             ResourceStatus newStatus;
-            if (cpuUsage > cpuCriticalThreshold || memoryUsage > memoryCriticalThreshold) {
+            if (memoryUsage > memoryCriticalThreshold
+                    || (cpuAvailable && cpuUsage > cpuCriticalThreshold)) {
                 newStatus = ResourceStatus.CRITICAL;
-            } else if (cpuUsage > cpuHighThreshold || memoryUsage > memoryHighThreshold) {
+            } else if (memoryUsage > memoryHighThreshold
+                    || (cpuAvailable && cpuUsage > cpuHighThreshold)) {
                 newStatus = ResourceStatus.WARNING;
             } else {
                 newStatus = ResourceStatus.OK;
@@ -175,8 +184,10 @@ public class ResourceMonitor {
             if (oldStatus != newStatus) {
                 log.info("System resource status changed from {} to {}", oldStatus, newStatus);
                 log.info(
-                        "Current metrics - CPU: {}%, Memory: {}%, Free Memory: {} MB",
-                        String.format(Locale.ROOT, "%.1f", cpuUsage * 100),
+                        "Current metrics - CPU: {}, Memory: {}%, Free Memory: {} MB",
+                        cpuAvailable
+                                ? String.format(Locale.ROOT, "%.1f%%", cpuUsage * 100)
+                                : "unavailable",
                         String.format(Locale.ROOT, "%.1f", memoryUsage * 100),
                         freeMemory / (1024 * 1024));
             }
@@ -185,38 +196,39 @@ public class ResourceMonitor {
         }
     }
 
-    /**
-     * Alternative method to estimate CPU load if getSystemLoadAverage() is not available. This is a
-     * fallback and less accurate than the official JMX method.
-     *
-     * @return Estimated CPU load as a value between 0.0 and 1.0
-     */
-    private double getAlternativeCpuLoad() {
+    private double getCpuUsage() {
         try {
-            // Try to get CPU time if available through reflection
-            // This is a fallback since we can't directly cast to platform-specific classes
-            try {
-                java.lang.reflect.Method m =
-                        osMXBean.getClass().getDeclaredMethod("getProcessCpuLoad");
-                m.setAccessible(true);
-                return (double) m.invoke(osMXBean);
-            } catch (Exception e) {
-                // Try the older method
+            if (JDK_MANAGEMENT_AVAILABLE) {
                 try {
-                    java.lang.reflect.Method m =
-                            osMXBean.getClass().getDeclaredMethod("getSystemCpuLoad");
-                    m.setAccessible(true);
-                    return (double) m.invoke(osMXBean);
-                } catch (Exception e2) {
-                    log.trace(
-                            "Could not get CPU load through reflection, assuming moderate load (0.5)");
-                    return 0.5;
+                    if (osMXBean
+                            instanceof com.sun.management.OperatingSystemMXBean extendedOsMXBean) {
+                        double cpuUsage = extendedOsMXBean.getCpuLoad();
+                        return isAvailableCpuSample(cpuUsage)
+                                ? Math.min(cpuUsage, 1.0)
+                                : Double.NaN;
+                    }
+                } catch (LinkageError e) {
+                    log.debug(
+                            "Extended OperatingSystemMXBean unavailable, falling back to system"
+                                    + " load average",
+                            e);
                 }
             }
-        } catch (Exception e) {
-            log.trace("Could not get CPU load, assuming moderate load (0.5)");
-            return 0.5; // Default to moderate load
+
+            double loadAverage = osMXBean.getSystemLoadAverage();
+            int availableProcessors = osMXBean.getAvailableProcessors();
+            if (isAvailableCpuSample(loadAverage) && availableProcessors > 0) {
+                return Math.min(loadAverage / availableProcessors, 1.0);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            log.warn("Failed to sample CPU usage: {}", e.getMessage(), e);
         }
+
+        return Double.NaN;
+    }
+
+    private static boolean isAvailableCpuSample(double cpuSample) {
+        return Double.isFinite(cpuSample) && cpuSample >= 0;
     }
 
     /**
