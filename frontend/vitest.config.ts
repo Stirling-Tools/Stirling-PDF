@@ -48,6 +48,16 @@ export default defineConfig({
       "src/**/*.spec.ts", // Exclude Playwright E2E tests
       "src/editor/core/tests/test-fixtures/**",
     ],
+    // `--changed` and watch mode follow imports, and these change what tests do
+    // without being imported by one, so touching any of them reruns everything.
+    forceRerunTriggers: [
+      "**/package.json/**",
+      "**/{vitest,vite}.config.*/**",
+      "**/tsconfig*.json",
+      "**/setupTests.ts",
+      "src/editor/core/tests/failOnConsole.ts",
+      "src/editor/core/tests/test-fixtures/**",
+    ],
     ...TEST_DEFAULTS,
     coverage: {
       reporter: ["text", "json", "html"],
