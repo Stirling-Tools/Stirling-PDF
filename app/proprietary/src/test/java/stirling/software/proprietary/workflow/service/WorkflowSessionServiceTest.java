@@ -279,7 +279,8 @@ class WorkflowSessionServiceTest {
                         validator,
                         licenseService,
                         pdfDocumentFactory,
-                        eventPublisher);
+                        eventPublisher,
+                        mock(SigningAppearanceService.class));
 
         User user = user("dave");
         WorkflowParticipant participant = pendingParticipant(user);

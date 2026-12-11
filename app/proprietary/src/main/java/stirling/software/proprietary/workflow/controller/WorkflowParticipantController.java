@@ -161,7 +161,7 @@ public class WorkflowParticipantController {
         try {
             // Build metadata map with certificate and wet signature data
             Map<String, Object> metadata =
-                    buildSubmissionMetadata(request, participant.getWorkflowSession());
+                    buildSubmissionMetadata(request, participant.getWorkflowSession(), participant);
             participant.setParticipantMetadata(metadata);
 
             // Update status to SIGNED
@@ -357,7 +357,10 @@ public class WorkflowParticipantController {
      * wet signature data.
      */
     private Map<String, Object> buildSubmissionMetadata(
-            SignatureSubmissionRequest request, WorkflowSession session) throws IOException {
+            SignatureSubmissionRequest request,
+            WorkflowSession session,
+            WorkflowParticipant participant)
+            throws IOException {
         Map<String, Object> metadata = new HashMap<>();
 
         // Validate certificate before storing — throws 400 if invalid, expired, or wrong password
@@ -380,11 +383,8 @@ public class WorkflowParticipantController {
             certSubmission.put("certType", request.getCertType());
             certSubmission.put(
                     "password", metadataEncryptionService.encrypt(request.getPassword()));
-            certSubmission.put("showSignature", request.getShowSignature());
-            certSubmission.put("pageNumber", request.getPageNumber());
             certSubmission.put("location", request.getLocation());
             certSubmission.put("reason", request.getReason());
-            certSubmission.put("showLogo", request.getShowLogo());
 
             // Store the certificate keystores encrypted at rest.
             if (request.getP12File() != null && !request.getP12File().isEmpty()) {
@@ -441,6 +441,7 @@ public class WorkflowParticipantController {
             metadata.put("wetSignatures", wetSigs);
         }
 
+        workflowSessionService.captureStampAppearance(session, participant, request, metadata);
         return metadata;
     }
 }

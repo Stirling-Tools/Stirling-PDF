@@ -9,7 +9,8 @@ describe("buildWorkflowMetadata", () => {
         pageNumber: 3,
         reason: "Disposable QA verification",
         location: "Local test",
-        showLogo: true,
+        showWatermark: true,
+        showCertificateDetails: true,
         includeSummaryPage: false,
       }),
     ).toEqual({
@@ -18,6 +19,7 @@ describe("buildWorkflowMetadata", () => {
       reason: "Disposable QA verification",
       location: "Local test",
       showLogo: true,
+      showCertificateDetails: true,
       includeSummaryPage: false,
     });
   });
@@ -39,7 +41,11 @@ describe("buildWorkflowMetadata", () => {
 
   it("treats blank reason and location as unset", () => {
     expect(
-      buildWorkflowMetadata({ reason: "   ", location: "", showLogo: false }),
+      buildWorkflowMetadata({
+        reason: "   ",
+        location: "",
+        showWatermark: false,
+      }),
     ).toEqual({ showLogo: false });
   });
 

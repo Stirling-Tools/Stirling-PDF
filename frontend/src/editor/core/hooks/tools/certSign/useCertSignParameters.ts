@@ -11,7 +11,8 @@ export interface CertSignParameters extends BaseParameters {
   // Where the signing certificate comes from:
   //  MANUAL = upload a keystore file, AUTO = server certificate,
   //  DEVICE = a certificate held on this machine (Windows store or USB PKCS#11 token, desktop only).
-  signMode: "MANUAL" | "AUTO" | "DEVICE";
+  //  PERSONAL = the certificate the server keeps for this account (signing requests only).
+  signMode: "MANUAL" | "AUTO" | "DEVICE" | "PERSONAL";
   // For MANUAL this is the uploaded file format; for DEVICE it is the hardware kind
   // (WINDOWS_STORE, MACOS_KEYCHAIN or PKCS11). Hardware kinds are only offered in the desktop app.
   certType:
@@ -88,7 +89,7 @@ export function validateCertSignParameters(
   }
 
   // Auto mode (server certificate) - no additional validation needed
-  if (params.signMode === "AUTO") {
+  if (params.signMode === "AUTO" || params.signMode === "PERSONAL") {
     return true;
   }
 

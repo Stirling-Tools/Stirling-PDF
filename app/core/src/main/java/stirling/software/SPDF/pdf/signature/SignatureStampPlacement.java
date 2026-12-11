@@ -14,6 +14,7 @@ import org.apache.pdfbox.pdmodel.interactive.form.PDSignatureField;
 
 import io.micrometer.common.util.StringUtils;
 
+import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.util.ExceptionUtils;
 
 /**
@@ -27,6 +28,7 @@ public record SignatureStampPlacement(
     static final float DEFAULT_WIDTH = 200;
     static final float DEFAULT_HEIGHT = 50;
     static final float DEFAULT_MARGIN = 36;
+    static final float SLOT_GAP = 8;
 
     // Coordinates from a viewer arrive as rounded floats; a box drawn flush to the page edge
     // must not be rejected for overhanging it by a fraction of a point.
@@ -65,6 +67,34 @@ public record SignatureStampPlacement(
      */
     public static SignatureStampPlacement resolve(
             PDDocument doc, Integer pageIndex, Box box, String fieldName) {
+        return resolve(doc, pageIndex, box, fieldName, 0);
+    }
+
+    /** {@code appearance}'s box, refusing a box or field on an invisible signature. */
+    public static Box boxOf(PdfSigningService.Appearance appearance) {
+        Box box = Box.of(appearance.x(), appearance.y(), appearance.width(), appearance.height());
+        if (!appearance.showSignature()
+                && (box != null || StringUtils.isNotBlank(appearance.fieldName()))) {
+            throw invalid(
+                    "showSignature - x, y, width, height and fieldName place the visible"
+                            + " signature, so they need showSignature=true");
+        }
+        return box;
+    }
+
+    public static SignatureStampPlacement resolve(
+            PDDocument doc, PdfSigningService.Appearance appearance) {
+        return resolve(
+                doc,
+                appearance.pageIndex(),
+                boxOf(appearance),
+                appearance.fieldName(),
+                appearance.defaultSlot());
+    }
+
+    /** As above; {@code defaultSlot} moves the default box clear of earlier signers' boxes. */
+    public static SignatureStampPlacement resolve(
+            PDDocument doc, Integer pageIndex, Box box, String fieldName, int defaultSlot) {
         if (StringUtils.isNotBlank(fieldName)) {
             if (box != null) {
                 throw invalid(
@@ -79,7 +109,7 @@ public record SignatureStampPlacement(
         PDRectangle cropBox = page.getCropBox();
         PDRectangle rectangle =
                 box == null
-                        ? defaultRectangle(cropBox, rotation)
+                        ? defaultRectangle(cropBox, rotation, defaultSlot)
                         : checkInside(box, cropBox, index);
         return new SignatureStampPlacement(index, rectangle, rotation, null);
     }
@@ -97,6 +127,11 @@ public record SignatureStampPlacement(
     }
 
     static PDRectangle defaultRectangle(PDRectangle cropBox, int rotation) {
+        return defaultRectangle(cropBox, rotation, 0);
+    }
+
+    // Later slots stack upwards from the bottom-right corner, then fill columns to the left.
+    static PDRectangle defaultRectangle(PDRectangle cropBox, int rotation, int slot) {
         boolean quarterTurned = rotation == 90 || rotation == 270;
         float pageWidth = quarterTurned ? cropBox.getHeight() : cropBox.getWidth();
         float pageHeight = quarterTurned ? cropBox.getWidth() : cropBox.getHeight();
@@ -104,7 +139,13 @@ public record SignatureStampPlacement(
         float height = Math.min(DEFAULT_HEIGHT, pageHeight);
         float marginX = Math.min(DEFAULT_MARGIN, (pageWidth - width) / 2);
         float marginY = Math.min(DEFAULT_MARGIN, (pageHeight - height) / 2);
-        return toUserSpace(cropBox, rotation, pageWidth - marginX - width, marginY, width, height);
+        int rows = Math.max(1, (int) ((pageHeight - 2 * marginY + SLOT_GAP) / (height + SLOT_GAP)));
+        int columns =
+                Math.max(1, (int) ((pageWidth - 2 * marginX + SLOT_GAP) / (width + SLOT_GAP)));
+        int index = Math.floorMod(slot, rows * columns);
+        float x = pageWidth - marginX - width - (index / rows) * (width + SLOT_GAP);
+        float y = marginY + (index % rows) * (height + SLOT_GAP);
+        return toUserSpace(cropBox, rotation, x, y, width, height);
     }
 
     /**

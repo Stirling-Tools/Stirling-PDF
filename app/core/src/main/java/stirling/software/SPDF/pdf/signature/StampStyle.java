@@ -8,6 +8,7 @@ import java.util.Calendar;
 
 import org.apache.commons.lang3.StringUtils;
 
+import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.util.ExceptionUtils;
 
 /**
@@ -46,6 +47,19 @@ public record StampStyle(
     private static final int MAX_LABEL_LENGTH = 200;
     private static final DateTimeFormatter STAMP_DATE =
             DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
+
+    /** The style {@code appearance} asks for, with {@code watermark} when it shows one. */
+    public static StampStyle from(PdfSigningService.Appearance appearance, byte[] watermark) {
+        return of(
+                appearance.showSignature() && appearance.showWatermark() ? watermark : null,
+                appearance.stampGraphic(),
+                appearance.signatureImage(),
+                appearance.timeZone(),
+                appearance.signedByLabel(),
+                appearance.dateLabel(),
+                appearance.reasonLabel(),
+                appearance.locationLabel());
+    }
 
     public static StampStyle defaults(byte[] watermark) {
         return new StampStyle(

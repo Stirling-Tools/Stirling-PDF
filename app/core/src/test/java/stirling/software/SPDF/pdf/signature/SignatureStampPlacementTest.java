@@ -64,6 +64,18 @@ class SignatureStampPlacementTest {
     }
 
     @Test
+    void laterSignersStackAboveTheFirstDefaultBox() {
+        assertRect(SignatureStampPlacement.defaultRectangle(LETTER, 0, 1), 376, 94, 200, 50);
+        assertRect(SignatureStampPlacement.defaultRectangle(LETTER, 0, 2), 376, 152, 200, 50);
+    }
+
+    @Test
+    void aFullColumnOfSignersContinuesToTheLeft() {
+        // Letter fits twelve 50pt boxes between the margins, so the thirteenth starts a column.
+        assertRect(SignatureStampPlacement.defaultRectangle(LETTER, 0, 12), 168, 36, 200, 50);
+    }
+
+    @Test
     void theDefaultBoxShrinksToFitATinyPage() {
         PDRectangle rect =
                 SignatureStampPlacement.defaultRectangle(new PDRectangle(0, 0, 100, 40), 0);

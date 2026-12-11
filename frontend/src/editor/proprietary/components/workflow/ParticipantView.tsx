@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Stack,
@@ -17,7 +17,11 @@ import { useParticipantSession } from "@editor/hooks/workflow/useParticipantSess
 import { Icon } from "@editor/ui/Icon";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
-import { uploadSafeFormData } from "@editor/utils/inMemoryUpload";
+import { useCertificateValidation } from "@editor/hooks/signing/useCertificateValidation";
+import {
+  defaultParameters,
+  type CertSignParameters,
+} from "@editor/hooks/tools/certSign/useCertSignParameters";
 interface ParticipantViewProps {
   token: string;
 }
@@ -41,8 +45,7 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
   const [reason, setReason] = useState<string>(() =>
     t("workflow.participant.defaultReason", "Document Signing"),
   );
-  const [showSignature, _setShowSignature] = useState<boolean>(true);
-  const [pageNumber, setPageNumber] = useState<number>(1);
+  const [pageNumber, setPageNumber] = useState<number | undefined>();
   const [declineReason, _setDeclineReason] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [notification, setNotification] = useState<{
@@ -50,79 +53,18 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
     message: string;
   } | null>(null);
 
-  type CertValidationState =
-    | { status: "idle" }
-    | { status: "validating" }
-    | { status: "valid"; notAfter: string | null; subjectName: string | null }
-    | { status: "error"; message: string };
-
-  const [certValidation, setCertValidation] = useState<CertValidationState>({
-    status: "idle",
-  });
-  const validationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (certType === "SERVER" || !certFile) {
-      setCertValidation({ status: "idle" });
-      return;
-    }
-
-    if (validationTimerRef.current) clearTimeout(validationTimerRef.current);
-    setCertValidation({ status: "validating" });
-
-    validationTimerRef.current = setTimeout(async () => {
-      try {
-        const formData = new FormData();
-        formData.append("participantToken", token);
-        formData.append("certType", certType);
-        formData.append("password", password);
-        if (certType === "JKS") {
-          formData.append("jksFile", certFile);
-        } else {
-          formData.append("p12File", certFile);
-        }
-
-        const res = await fetch(
-          "/api/v1/workflow/participant/validate-certificate",
-          {
-            method: "POST",
-            body: await uploadSafeFormData(formData),
-          },
-        );
-        const data = await res.json();
-
-        if (data.valid) {
-          setCertValidation({
-            status: "valid",
-            notAfter: data.notAfter,
-            subjectName: data.subjectName,
-          });
-        } else {
-          setCertValidation({
-            status: "error",
-            message:
-              data.error ??
-              t(
-                "certSign.collab.participant.certInvalidFallback",
-                "Invalid certificate",
-              ),
-          });
-        }
-      } catch {
-        setCertValidation({
-          status: "error",
-          message: t(
-            "certSign.collab.participant.certNetworkError",
-            "Could not validate certificate",
-          ),
-        });
-      }
-    }, 600);
-
-    return () => {
-      if (validationTimerRef.current) clearTimeout(validationTimerRef.current);
-    };
-  }, [certFile, password, certType, token]);
+  const validationParameters = useMemo<CertSignParameters>(
+    () => ({
+      ...defaultParameters,
+      signMode: certType === "SERVER" ? "AUTO" : "MANUAL",
+      certType: certType === "JKS" ? "JKS" : "PKCS12",
+      p12File: certType === "JKS" ? undefined : (certFile ?? undefined),
+      jksFile: certType === "JKS" ? (certFile ?? undefined) : undefined,
+      password,
+    }),
+    [certType, certFile, password],
+  );
+  const certValidation = useCertificateValidation(validationParameters, token);
 
   const handleSubmitSignature = async () => {
     if (!certFile && certType !== "SERVER") {
@@ -145,11 +87,9 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
         password,
         p12File: certType === "P12" ? certFile || undefined : undefined,
         jksFile: certType === "JKS" ? certFile || undefined : undefined,
-        showSignature,
         pageNumber,
         location,
         reason,
-        showLogo: true,
       });
       setNotification({
         type: "success",
@@ -507,9 +447,9 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
                 "Page Number (optional)",
               )}
               type="number"
-              value={pageNumber}
+              value={pageNumber ?? ""}
               onChange={(e) =>
-                setPageNumber(parseInt(e.currentTarget.value) || 1)
+                setPageNumber(parseInt(e.currentTarget.value) || undefined)
               }
               size="sm"
               min={1}

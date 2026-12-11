@@ -20,23 +20,13 @@ vi.mock("@editor/components/tools/certSign/panels/SignControlsPanel", () => ({
   default: () => <div>Visible mark editor</div>,
 }));
 vi.mock(
-  "@editor/components/tools/certSign/modals/CertificateConfigModal",
+  "@editor/components/tools/certSign/panels/SignRequestCertificateStep",
   () => ({
-    CertificateConfigModal: ({
-      opened,
-      signatureCount,
-      onClose,
-    }: {
-      opened: boolean;
-      signatureCount: number;
-      onClose: () => void;
-    }) =>
-      opened ? (
-        <div role="dialog" aria-label="Certificate">
-          <span>{signatureCount} visible marks</span>
-          <button onClick={onClose}>Cancel certificate</button>
-        </div>
-      ) : null,
+    SignRequestCertificateStep: ({ onBack }: { onBack: () => void }) => (
+      <section aria-label="Certificate">
+        <button onClick={onBack}>Back to marks</button>
+      </section>
+    ),
   }),
 );
 
@@ -113,15 +103,19 @@ it("releases its own viewer on unmount without clearing a replacement owner prev
   expect(releaseOverlay(ownerOverlay)).toBe(ownerOverlay);
 });
 
-it("opens certificate-only signing without submitting and preserves the editor on cancel", () => {
+it("chooses a certificate in the panel without submitting and keeps the marks on back", () => {
   const { data } = setup();
   fireEvent.click(screen.getByRole("button", { name: "Complete & Sign" }));
-  expect(screen.getByRole("dialog", { name: "Certificate" })).toHaveTextContent(
-    "0 visible marks",
+  expect(
+    screen.getByRole("region", { name: "Certificate" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Visible mark editor")).not.toBeInTheDocument();
+  expect(setOverlay).toHaveBeenLastCalledWith(
+    expect.objectContaining({ signaturePlacementMode: false }),
   );
   expect(data.onSign).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Cancel certificate" }));
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Back to marks" }));
+  expect(screen.queryByRole("region")).not.toBeInTheDocument();
   expect(screen.getByText("Visible mark editor")).toBeInTheDocument();
 });
 

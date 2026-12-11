@@ -3,12 +3,13 @@ import { useSignatureFieldPicker } from "@editor/contexts/SignatureFieldPickerCo
 import { useNavigation } from "@editor/contexts/NavigationContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import type { SignatureLayout } from "@editor/services/signatureFieldLayout";
-import type { StirlingFile } from "@editor/types/fileContext";
+import { isStirlingFile } from "@editor/types/fileContext";
+import { pdfSourceKey } from "@editor/utils/pdfSourceKey";
 
 interface OfferSignatureFieldsOptions {
   /** False withdraws the offer: the page stops outlining fields. */
   enabled: boolean;
-  file: StirlingFile | null;
+  file: File | null;
   layout: SignatureLayout | null;
   selected: string | null;
   onSelect: (fieldName: string) => void;
@@ -37,13 +38,14 @@ export function useOfferSignatureFields({
 
   const chosenOnPage = useRef<string | null>(null);
   const [flash, setFlash] = useState(0);
+  const fileKey = pdfSourceKey(file);
   useEffect(() => {
-    if (!enabled || !file || fields.length === 0) {
+    if (!enabled || !fileKey || fields.length === 0) {
       setPick(null);
       return;
     }
     setPick({
-      fileId: file.fileId,
+      fileId: fileKey,
       fieldNames: new Set(fields.map((field) => field.name)),
       selected,
       preview,
@@ -53,7 +55,7 @@ export function useOfferSignatureFields({
         onSelect(name);
       },
     });
-  }, [enabled, file, fields, selected, preview, flash, onSelect, setPick]);
+  }, [enabled, fileKey, fields, selected, preview, flash, onSelect, setPick]);
   useEffect(() => () => setPick(null), [setPick]);
 
   const shownField = useRef<string | null>(null);
@@ -65,8 +67,10 @@ export function useOfferSignatureFields({
     chosenOnPage.current = null;
     setFlash((count) => count + 1);
     if (first || fromPage) return;
-    if (file && activeFileId !== file.fileId) setActiveFileId(file.fileId);
-    setWorkbench("viewer");
+    if (file && isStirlingFile(file)) {
+      if (activeFileId !== file.fileId) setActiveFileId(file.fileId);
+      setWorkbench("viewer");
+    }
     const crop = layout?.cropBoxes[chosenField.pageIndex];
     if (!crop) {
       scrollActions.scrollToPage(chosenField.pageIndex + 1);
