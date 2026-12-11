@@ -3518,6 +3518,8 @@ summary_other = "པར་རིས {{count}} ལ་འགྲེལ་བཤད�
 [checkAccessibility.fix]
 annotation = "མཆན་འགྲེལ་འགྲེལ་བཤད་བྱེད"
 annotationOnPage = "ཤོག་ངོས་ {{page}} ནང་གི་མཆན་འགྲེལ་འགྲེལ་བཤད"
+documentTitle = "ཁ་བྱང་བཅོས་བྱེད་"
+documentTitleDone = "ཁ་བྱང་བཅོས་ཚར་"
 formField = "འཛུགས་ཤོག་ས་སྟོང་ལ་མཚོན་རྟགས་བཀོད"
 formFieldOnPage = "ཤོག་ངོས་ {{page}} ནང་གི་འཛུགས་ཤོག་ས་སྟོང་ལ་མཚོན་རྟགས"
 heading = "ཁ་བྱང་གོམ་སྒྲིག"
@@ -3531,6 +3533,8 @@ markedTagged = "ཡིག་ཆ་ལ་མཚོན་རྟགས་བཏག�
 markedTaggedDone = "མཚོན་རྟགས་བཏགས་ཟིན"
 markedTaggedUntagged = "ནང་དོན་འགའ་ཞིག་ད་དུང་མཚོན་རྟགས་མ་བཀོད། ཡིག་ཆ་ལ་མཚོན་རྟགས་བཏགས་རྗེས་ screen reader ཚོས་དེ་མངོན་པ་བཞག་སྲིད།"
 show = "མཚོན་རྟགས་ལག་ཆ་སྟོན"
+tabOrder = "Tab གོ་རིམ་མཆན་རྟགས་ལྟར་བཟོ"
+tabOrderDone = "Tab གོ་རིམ་མཆན་རྟགས་ལྟར་གྲུབ་"
 tagEverything = "རང་འགུལ་མཚོན་རྟགས"
 tagging = "མཚོན་རྟགས་བཀོད་བཞིན... {{percent}}%"
 untagged = "ནང་དོན་ལ་མཚོན་རྟགས་བཀོད"
@@ -3693,6 +3697,10 @@ complete = "ཞིབ་བཤེར་ཚར་བ"
 
 [checkAccessibility.steps]
 standard = "ཚད་ལྡན"
+
+[checkAccessibility.title]
+label = "ཁ་བྱང་"
+locked = "ཡིག་ཆ་འདིའི་ཁ་བྱང་ འདི་ནས་བསྒྱུར་བཅོས་མི་ཐུབ།"
 
 [checkAccessibility.where]
 annotation = "མཆན་འགྲེལ {{n}}"
@@ -7857,13 +7865,17 @@ widget = "རེའུ་མིག་ས་ཁོངས - ཤོག་ངོས�
 [pdfTextEditor.commands]
 conformanceClaimLocked = "ཡིག་ཆའི་PDF/UA བཀོད་འགྲེལ་འདི་བསྒྱུར་མི་ཐུབ།"
 declareConformanceClaim = "PDF/UA-{{part}} བཀོད་འགྲེལ"
+documentTitleLocked = "ཡིག་ཆ་འདིའི་ཁ་བྱང་ བསྒྱུར་བཅོས་མི་ཐུབ།"
 edit = "རྩོམ་སྒྲིག"
 markTagged = "ཡོངས་རྫོགས་ངོ་རྟགས་བཀོད་ཟིན་དུ་རྟགས"
 matchScanFont = "སྔོན་བཤར་ཡིག་ཚིག {{face}} ལ་མཐུན"
 mergeRuns_one = "run {{count}} དུམ་མཚམས་ཤིག་ཏུ་ཟླ་སྒྲིལ"
 mergeRuns_other = "runs {{count}} དུམ་མཚམས་ཤིག་ཏུ་ཟླ་སྒྲིལ"
 setColour = "{{run}} ལ་ཚོན་སྒྲིག"
+setDocumentTitle = "ཁ་བྱང་གཏན་འཁེལ་"
 setOutline = "{{run}} ལ་ཕྱི་ཐིག་སྒྲིག"
+structureTabOrder = "Tab གོ་རིམ་མཆན་རྟགས་ལྟར་བཟོ"
+tabOrderLocked = "ཡིག་ཆ་འདིའི་ Tab གོ་རིམ་ བསྒྱུར་བཅོས་མི་ཐུབ།"
 tagComment = "མཆན་ལ་མཚོན་རྟགས"
 tagFormField = "དེབ་གཏུབ་ཡིག་སྒམ་ངོ་རྟགས"
 tagLink = "འབྲེལ་མཐུད་ངོ་རྟགས"
@@ -13288,6 +13300,9 @@ language = "སྐད་ཡིག"
 languageDescription = "མངོན་འཆར་སྐད་ཡིག་འདེམས"
 logout = "ཕྱིར་ཐོབ།"
 managedByAdmin = "དོ་དམ་པས་དོ་དམ།"
+removeMissingRecentFiles = "ཉེ་ཆར་ནས་བསུབ་ཟིན་པའི་ཡིག་ཆ་བསུབ་"
+removeMissingRecentFilesDescription = "ཡིག་ཆ་ཞིག་སྡེར་ནས་བསུབ་ཚར་བ་ཡིན་ན། འདི་ནས་ཞུན་དག་བྱས་ཡང་ ཉེ་ཆར་ནས་བསུབ། བསྲུངས་མ་ཚར་པའི་བཟོ་བཅོས་ཡོད་མི་ཡིག་ཆ་ནི་བཞག་ཡོད།"
+removeMissingRecentFilesLockedDescription = "ཁྱེད་ཀྱི་དོ་དམ་པས་འཕྲུལ་ཆས་འདི་སྟེང་དུ་འདི་གཏན་འཁེལ་བྱས་ཟིན། བསྒྱུར་དགོས་ན་ཁོང་ལ་འབྲེལ་བ་གནང་།"
 setAsDefault = "སྔོན་སྒྲིག་ལྟར་སྒྲིག་དགོས།"
 theme = "དབྱིབས"
 themeAccent = "ནན་སྟོན་ཁ་དོག"

@@ -3518,6 +3518,8 @@ summary_other = "{{count}} छवियों को विवरण चाह�
 [checkAccessibility.fix]
 annotation = "एनोटेशन्स का वर्णन करें"
 annotationOnPage = "पृष्ठ {{page}} पर एनोटेशन का वर्णन करें"
+documentTitle = "शीर्षक ठीक करें"
+documentTitleDone = "शीर्षक ठीक हो गया"
 formField = "फ़ॉर्म फ़ील्ड टैग करें"
 formFieldOnPage = "पृष्ठ {{page}} पर फ़ॉर्म फ़ील्ड टैग करें"
 heading = "शीर्षकों को ठीक करें"
@@ -3531,6 +3533,8 @@ markedTagged = "दस्तावेज़ को टैग्ड के रू
 markedTaggedDone = "टैग्ड के रूप में चिह्नित"
 markedTaggedUntagged = "कुछ सामग्री अभी टैग नहीं की गई है। दस्तावेज़ चिह्नित होने पर, स्क्रीन रीडर इसे छोड़ सकते हैं।"
 show = "टैगिंग टूल दिखाएँ"
+tabOrder = "टैग्स के अनुरूप टैब क्रम बनाएँ"
+tabOrderDone = "टैब क्रम टैग्स के अनुरूप है"
 tagEverything = "ऑटो-टैग"
 tagging = "टैगिंग... {{percent}}%"
 untagged = "सामग्री टैग करें"
@@ -3693,6 +3697,10 @@ complete = "जांच पूरी"
 
 [checkAccessibility.steps]
 standard = "मानक"
+
+[checkAccessibility.title]
+label = "शीर्षक"
+locked = "इस दस्तावेज़ का शीर्षक यहाँ बदला नहीं जा सकता।"
 
 [checkAccessibility.where]
 annotation = "एनोटेशन {{n}}"
@@ -7857,13 +7865,17 @@ widget = "फ़ॉर्म फ़ील्ड - पेज टेक्स्�
 [pdfTextEditor.commands]
 conformanceClaimLocked = "इस फ़ाइल का PDF/UA दावा बदला नहीं जा सकता।"
 declareConformanceClaim = "PDF/UA-{{part}} घोषित करें"
+documentTitleLocked = "इस फ़ाइल का शीर्षक बदला नहीं जा सकता।"
 edit = "एडिट"
 markTagged = "पूर्णतः टैग्ड के रूप में चिह्नित करें"
 matchScanFont = "स्कैन किए गए टेक्स्ट को {{face}} से मिलाएँ"
 mergeRuns_one = "{{count}} run को paragraph में merge करें"
 mergeRuns_other = "{{count}} runs को paragraph में merge करें"
 setColour = "{{run}} पर colour सेट करें"
+setDocumentTitle = "शीर्षक सेट करें"
 setOutline = "{{run}} पर outline सेट करें"
+structureTabOrder = "टैग्स के अनुरूप टैब क्रम बनाएँ"
+tabOrderLocked = "इस फ़ाइल का टैब क्रम बदला नहीं जा सकता।"
 tagComment = "टिप्पणी टैग करें"
 tagFormField = "फ़ॉर्म फ़ील्ड टैग करें"
 tagLink = "लिंक टैग करें"
@@ -13288,6 +13300,9 @@ language = "भाषा"
 languageDescription = "प्रदर्शन भाषा चुनें"
 logout = "लॉग आउट"
 managedByAdmin = "प्रशासक द्वारा प्रबंधित"
+removeMissingRecentFiles = "हाल की सूची से हटाई गई फ़ाइलें हटाएँ"
+removeMissingRecentFilesDescription = "जब कोई फ़ाइल डिस्क से हटाई जाती है, तो उसे हाल की सूची से भी हटा दें, भले ही आपने उसे यहाँ संपादित किया हो। जिन फ़ाइलों में बिना सहेजे गए परिवर्तन हैं, उन्हें रखा जाएगा।"
+removeMissingRecentFilesLockedDescription = "आपके व्यवस्थापक ने इस मशीन पर यह सेट किया है। इसे बदलने के लिए उनसे संपर्क करें।"
 setAsDefault = "डिफ़ॉल्ट बनाएं"
 theme = "थीम"
 themeAccent = "एक्सेंट रंग"

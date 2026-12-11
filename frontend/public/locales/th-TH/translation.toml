@@ -3518,6 +3518,8 @@ summary_other = "{{count}} รูปภาพต้องมีคำอธิ�
 [checkAccessibility.fix]
 annotation = "อธิบายคำอธิบายประกอบ"
 annotationOnPage = "อธิบายคำอธิบายประกอบในหน้า {{page}}"
+documentTitle = "แก้ไขชื่อเรื่อง"
+documentTitleDone = "แก้ไขชื่อเรื่องแล้ว"
 formField = "แท็กช่องแบบฟอร์ม"
 formFieldOnPage = "แท็กช่องแบบฟอร์มในหน้า {{page}}"
 heading = "แก้ไขหัวข้อ"
@@ -3531,6 +3533,8 @@ markedTagged = "ทำเครื่องหมายว่าเอกสา�
 markedTaggedDone = "ทำเครื่องหมายว่าแท็กแล้ว"
 markedTaggedUntagged = "บางเนื้อหายังไม่ได้แท็ก เมื่อทำเครื่องหมายเอกสารแล้ว โปรแกรมอ่านหน้าจออาจข้ามเนื้อหานั้น"
 show = "แสดงเครื่องมือแท็ก"
+tabOrder = "ทำให้ลำดับการแท็บเป็นไปตามแท็ก"
+tabOrderDone = "ลำดับการแท็บเป็นไปตามแท็กแล้ว"
 tagEverything = "แท็กอัตโนมัติ"
 tagging = "กำลังแท็ก... {{percent}}%"
 untagged = "แท็กเนื้อหา"
@@ -3693,6 +3697,10 @@ complete = "ตรวจสอบเสร็จสิ้น"
 
 [checkAccessibility.steps]
 standard = "มาตรฐาน"
+
+[checkAccessibility.title]
+label = "ชื่อเรื่อง"
+locked = "ไม่สามารถเปลี่ยนชื่อเรื่องของเอกสารนี้ได้ที่นี่"
 
 [checkAccessibility.where]
 annotation = "คำอธิบายประกอบ {{n}}"
@@ -7857,13 +7865,17 @@ widget = "ช่องฟอร์ม - ไม่ใช่ข้อความ�
 [pdfTextEditor.commands]
 conformanceClaimLocked = "ไม่สามารถเปลี่ยนการอ้างสิทธิ์ PDF/UA ของไฟล์นี้ได้"
 declareConformanceClaim = "ประกาศ PDF/UA-{{part}}"
+documentTitleLocked = "ไม่สามารถเปลี่ยนชื่อเรื่องของไฟล์นี้ได้"
 edit = "แก้ไข"
 markTagged = "ทำเครื่องหมายว่าแท็กครบถ้วน"
 matchScanFont = "จับคู่ข้อความที่สแกนกับ {{face}}"
 mergeRuns_one = "รวม {{count}} run เป็นย่อหน้า"
 mergeRuns_other = "รวม {{count}} runs เป็นย่อหน้า"
 setColour = "ตั้งค่าสีบน {{run}}"
+setDocumentTitle = "ตั้งชื่อเรื่อง"
 setOutline = "ตั้งค่า outline บน {{run}}"
+structureTabOrder = "ทำให้ลำดับการแท็บเป็นไปตามแท็ก"
+tabOrderLocked = "ไม่สามารถเปลี่ยนลำดับการแท็บของไฟล์นี้ได้"
 tagComment = "แท็กความคิดเห็น"
 tagFormField = "ติดแท็กฟิลด์แบบฟอร์ม"
 tagLink = "แท็กลิงก์"
@@ -13288,6 +13300,9 @@ language = "ภาษา"
 languageDescription = "เลือกภาษาที่แสดง"
 logout = "ออกจากระบบ"
 managedByAdmin = "จัดการโดยผู้ดูแลระบบ"
+removeMissingRecentFiles = "ลบไฟล์ที่ถูกลบออกจากรายการล่าสุด"
+removeMissingRecentFilesDescription = "เมื่อไฟล์ถูกลบออกจากดิสก์ ให้ลบออกจากรายการล่าสุด แม้ว่าคุณจะแก้ไขไฟล์นั้นที่นี่ก็ตาม ไฟล์ที่มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึกจะถูกเก็บไว้"
+removeMissingRecentFilesLockedDescription = "ผู้ดูแลระบบของคุณได้กำหนดค่านี้ไว้ในเครื่องนี้ โปรดติดต่อผู้ดูแลระบบเพื่อเปลี่ยนแปลง"
 setAsDefault = "ตั้งเป็นค่าเริ่มต้น"
 theme = "ธีม"
 themeAccent = "สีเน้น"

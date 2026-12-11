@@ -3518,6 +3518,8 @@ summary_other = "{{count}} تصویر به توضیح نیاز دارند (صف�
 [checkAccessibility.fix]
 annotation = "توضیح حاشیه‌نویسی‌ها"
 annotationOnPage = "توضیح حاشیه‌نویسی در صفحهٔ {{page}}"
+documentTitle = "اصلاح عنوان"
+documentTitleDone = "عنوان اصلاح شد"
 formField = "برچسب‌گذاری فیلدهای فرم"
 formFieldOnPage = "برچسب‌گذاری فیلد فرم در صفحهٔ {{page}}"
 heading = "اصلاح سرفصل‌ها"
@@ -3531,6 +3533,8 @@ markedTagged = "علامت‌گذاری سند به‌عنوان برچسب‌خ
 markedTaggedDone = "به‌عنوان برچسب‌خورده علامت‌گذاری شد"
 markedTaggedUntagged = "برخی محتواها هنوز برچسب‌گذاری نشده‌اند. پس از علامت‌گذاری سند، صفحه‌خوان‌ها ممکن است بخش‌های بدون برچسب را نادیده بگیرند."
 show = "نمایش ابزار برچسب‌گذاری"
+tabOrder = "ترتیب Tab را بر اساس تگ‌ها تنظیم کنید"
+tabOrderDone = "ترتیب Tab مطابق تگ‌هاست"
 tagEverything = "برچسب‌گذاری خودکار"
 tagging = "در حال برچسب‌گذاری... {{percent}}%"
 untagged = "برچسب‌گذاری محتوا"
@@ -3693,6 +3697,10 @@ complete = "بررسی کامل شد"
 
 [checkAccessibility.steps]
 standard = "استاندارد"
+
+[checkAccessibility.title]
+label = "عنوان"
+locked = "عنوان این سند را نمی‌توان اینجا تغییر داد."
 
 [checkAccessibility.where]
 annotation = "حاشیه‌نویسی {{n}}"
@@ -7857,13 +7865,17 @@ widget = "فیلد فرم - متن صفحه نیست، بنابراین اینج
 [pdfTextEditor.commands]
 conformanceClaimLocked = "ادعای PDF/UA این فایل را نمی‌توان تغییر داد."
 declareConformanceClaim = "اعلام PDF/UA-{{part}}"
+documentTitleLocked = "عنوان این فایل قابل تغییر نیست."
 edit = "ویرایش"
 markTagged = "علامت‌گذاری به‌عنوان کاملاً برچسب‌گذاری‌شده"
 matchScanFont = "تطبیق متن اسکن‌شده با {{face}}"
 mergeRuns_one = "ادغام {{count}} run در یک پاراگراف"
 mergeRuns_other = "ادغام {{count}} run در یک پاراگراف"
 setColour = "تنظیم رنگ روی {{run}}"
+setDocumentTitle = "تنظیم عنوان"
 setOutline = "تنظیم outline روی {{run}}"
+structureTabOrder = "ترتیب Tab را بر اساس تگ‌ها تنظیم کنید"
+tabOrderLocked = "ترتیب Tab این فایل قابل تغییر نیست."
 tagComment = "برچسب‌گذاری نظر"
 tagFormField = "برچسب‌گذاری فیلد فرم"
 tagLink = "برچسب‌گذاری پیوند"
@@ -13288,6 +13300,9 @@ language = "زبان"
 languageDescription = "زبان نمایش را انتخاب کنید"
 logout = "خروج"
 managedByAdmin = "مدیریت‌شده توسط مدیر"
+removeMissingRecentFiles = "حذف فایل‌های حذف‌شده از موارد اخیر"
+removeMissingRecentFilesDescription = "وقتی فایلی از دیسک حذف شود، آن از موارد اخیر حذف می‌شود، حتی اگر آن را اینجا ویرایش کرده باشید. فایل‌هایی که تغییرات ذخیره‌نشده دارند نگه داشته می‌شوند."
+removeMissingRecentFilesLockedDescription = "مدیر سیستم شما این تنظیم را روی این دستگاه اعمال کرده است. برای تغییر با او تماس بگیرید."
 setAsDefault = "تنظیم به‌عنوان پیش‌فرض"
 theme = "تم"
 themeAccent = "رنگ تأکیدی"

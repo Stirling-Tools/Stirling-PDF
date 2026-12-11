@@ -3518,6 +3518,8 @@ summary_other = "{{count}} ചിത്രങ്ങൾക്ക് വിവര�
 [checkAccessibility.fix]
 annotation = "അനോട്ടേഷനുകൾ വിശദീകരിക്കുക"
 annotationOnPage = "താൾ {{page}}-ലെ അനോട്ടേഷൻ വിശദീകരിക്കുക"
+documentTitle = "ശീർഷകം ശരിയാക്കുക"
+documentTitleDone = "ശീർഷകം ശരിയാക്കി"
 formField = "ഫോം ഫീൽഡുകൾ ടാഗുചെയ്യുക"
 formFieldOnPage = "താൾ {{page}}-ലെ ഫോം ഫീൽഡ് ടാഗുചെയ്യുക"
 heading = "തലക്കെട്ടുകൾ ശരിയാക്കുക"
@@ -3531,6 +3533,8 @@ markedTagged = "ഡോക്യുമെന്റ് ടാഗ് ചെയ്�
 markedTaggedDone = "ടാഗ് ചെയ്തതായി അടയാളപ്പെടുത്തി"
 markedTaggedUntagged = "ചില ഉള്ളടക്കം ഇതുവരെ ടാഗ് ചെയ്തിട്ടില്ല. ഡോക്യുമെന്റ് അടയാളപ്പെടുത്തിയാൽ ടാഗ് ചെയ്യാത്ത ഉള്ളടക്കം സ്ക്രീൻ റീഡറുകൾ ഒഴിവാക്കാം."
 show = "ടാഗിംഗ് ഉപകരണം കാണിക്കുക"
+tabOrder = "ടാഗുകൾ അനുസരിച്ച് ടാബ് ക്രമമാക്കുക"
+tabOrderDone = "ടാബ് ക്രമം ടാഗുകൾ അനുസരിക്കുന്നു"
 tagEverything = "ഓട്ടോ-ടാഗ്"
 tagging = "ടാഗിംഗ്... {{percent}}%"
 untagged = "ഉള്ളടക്കം ടാഗുചെയ്യുക"
@@ -3693,6 +3697,10 @@ complete = "പരിശോധനം പൂർത്തിയായി"
 
 [checkAccessibility.steps]
 standard = "സ്റ്റാൻഡാർഡ്"
+
+[checkAccessibility.title]
+label = "ശീർഷകം"
+locked = "ഈ പ്രമാണത്തിന്റെ ശീർഷകം ഇവിടെ മാറ്റാനാവില്ല."
 
 [checkAccessibility.where]
 annotation = "അനോട്ടേഷൻ {{n}}"
@@ -7857,13 +7865,17 @@ widget = "ഫോം ഫീൽഡ് - പേജ് ടെക്സ്റ്റ�
 [pdfTextEditor.commands]
 conformanceClaimLocked = "ഈ ഫയലിന്റെ PDF/UA അവകാശവാദം മാറ്റാൻ കഴിയില്ല."
 declareConformanceClaim = "PDF/UA-{{part}} പ്രഖ്യാപിക്കുക"
+documentTitleLocked = "ഈ ഫയലിന്റെ ശീർഷകം മാറ്റാനാവില്ല."
 edit = "എഡിറ്റ് ചെയ്യുക"
 markTagged = "പൂർണ്ണമായി ടാഗ് ചെയ്തതായി മാർക്ക് ചെയ്യുക"
 matchScanFont = "സ്കാൻ ചെയ്ത ടെക്സ്റ്റ് {{face}}-നുമായി പൊരുത്തപ്പെടുത്തുക"
 mergeRuns_one = "{{count}} run ഒരു paragraph-ലേക്ക് merge ചെയ്യുക"
 mergeRuns_other = "{{count}} runs ഒരു paragraph-ലേക്ക് merge ചെയ്യുക"
 setColour = "{{run}}-ൽ colour set ചെയ്യുക"
+setDocumentTitle = "ശീർഷകം സജ്ജമാക്കുക"
 setOutline = "{{run}}-ൽ outline set ചെയ്യുക"
+structureTabOrder = "ടാഗുകൾ അനുസരിച്ച് ടാബ് ക്രമമാക്കുക"
+tabOrderLocked = "ഈ ഫയലിന്റെ ടാബ് ക്രമം മാറ്റാനാവില്ല."
 tagComment = "കമന്റ് ടാഗുചെയ്യുക"
 tagFormField = "ഫോം ഫീൽഡ് ടാഗ് ചെയ്യുക"
 tagLink = "ലിങ്ക് ടാഗ് ചെയ്യുക"
@@ -13288,6 +13300,9 @@ language = "ഭാഷ"
 languageDescription = "പ്രദർശന ഭാഷ തിരഞ്ഞെടുക്കുക"
 logout = "ലോഗ് ഔട്ട്"
 managedByAdmin = "അഡ്മിനിസ്ട്രേറ്റർ നിയന്ത്രിക്കുന്നു"
+removeMissingRecentFiles = "സമീപകാല പട്ടികയിൽ നിന്ന് മായ്ച്ച ഫയലുകൾ നീക്കുക"
+removeMissingRecentFilesDescription = "ഒരു ഫയൽ ഡിസ്‌കിൽ നിന്ന് മായ്ച്ചാൽ, ഇവിടെ നിങ്ങൾ ഇത് തിരുത്തിയിരുന്നാലും അത് സമീപകാല പട്ടികയിൽ നിന്ന് നീക്കുക. സംരക്ഷിക്കാത്ത മാറ്റങ്ങളുള്ള ഫയലുകൾ നിലനിർത്തും."
+removeMissingRecentFilesLockedDescription = "ഈ ഉപകരണത്തിൽ ഇത് നിങ്ങളുടെ അഡ്മിനിസ്ട്രേറ്റർ സജ്ജമാക്കിയിരിക്കുന്നു. ഇത് മാറ്റാൻ അവരെ ബന്ധപ്പെടുക."
 setAsDefault = "സ്വതേയുള്ളതാക്കി സജ്ജമാക്കുക"
 theme = "തീം"
 themeAccent = "ആക്‌സന്റ് നിറം"
