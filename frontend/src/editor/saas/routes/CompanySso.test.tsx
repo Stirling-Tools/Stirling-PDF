@@ -79,9 +79,7 @@ it("SAML-03 installs the admitted company session before continuing into the bro
   });
   expect(sessionStorage.getItem("company-sso-attempt")).toBeNull();
   expect(hasChosenRunLocation()).toBe(false);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Continue" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   await waitFor(() => expect(hasChosenRunLocation()).toBe(true));
   expect(setSession).toHaveBeenCalledWith({
     access_token: "company-token",
