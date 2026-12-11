@@ -4,20 +4,16 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.beans.PropertyEditorSupport;
 import java.io.IOException;
-import java.io.InputStream;
 
 import javax.imageio.ImageIO;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
-import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
 import org.apache.pdfbox.util.Matrix;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
 import stirling.software.SPDF.model.api.security.AddWatermarkRequest;
+import stirling.software.SPDF.pdf.signature.SignatureTextWriter;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.SecurityApi;
 import stirling.software.common.enumeration.ResourceWeight;
@@ -108,7 +105,6 @@ public class WatermarkController {
                 throw new SecurityException("Invalid file path in watermarkImage");
             }
         }
-        String alphabet = request.getAlphabet();
         float fontSize = request.getFontSize();
         float rotation = request.getRotation();
         float opacity = request.getOpacity();
@@ -120,9 +116,9 @@ public class WatermarkController {
         // Load the input PDF with proper resource management
         try (PDDocument document = pdfDocumentFactory.load(pdfFile)) {
 
-            PDFont font =
+            SignatureTextWriter watermarkWriter =
                     "text".equalsIgnoreCase(watermarkType)
-                            ? loadWatermarkFont(document, alphabet)
+                            ? new SignatureTextWriter(document)
                             : null;
 
             // Create a page in the document
@@ -150,7 +146,7 @@ public class WatermarkController {
                                 widthSpacer,
                                 heightSpacer,
                                 fontSize,
-                                font,
+                                watermarkWriter,
                                 customColor);
                     } else if ("image".equalsIgnoreCase(watermarkType)) {
                         addImageWatermark(
@@ -197,27 +193,6 @@ public class WatermarkController {
         return watermarkType;
     }
 
-    /**
-     * Load the watermark font once for the whole document. {@link PDType0Font#load} embeds a font
-     * object into {@code document} on every call, so calling this per page holds one full copy of
-     * the TTF per page in memory (10 MB each for the CJK faces).
-     */
-    private PDFont loadWatermarkFont(PDDocument document, String alphabet) throws IOException {
-        String resourceDir =
-                switch (alphabet) {
-                    case "arabic" -> "static/fonts/NotoSansArabic-Regular.ttf";
-                    case "japanese" -> "static/fonts/NotoSansJP-Regular.ttf";
-                    case "korean" -> "static/fonts/NotoSansKR-Regular.ttf";
-                    case "chinese" -> "static/fonts/NotoSansSC-Regular.ttf";
-                    case "thai" -> "static/fonts/NotoSansThai-Regular.ttf";
-                    default -> "static/fonts/NotoSans-Regular.ttf";
-                };
-
-        try (InputStream is = new ClassPathResource(resourceDir).getInputStream()) {
-            return PDType0Font.load(document, is);
-        }
-    }
-
     private void addTextWatermark(
             PDPageContentStream contentStream,
             String watermarkText,
@@ -226,11 +201,9 @@ public class WatermarkController {
             int widthSpacer,
             int heightSpacer,
             float fontSize,
-            PDFont font,
+            SignatureTextWriter writer,
             String colorString)
             throws IOException {
-        contentStream.setFont(font, fontSize);
-
         Color redactColor;
         try {
             if (!colorString.startsWith("#")) {
@@ -248,11 +221,11 @@ public class WatermarkController {
         float maxLineWidth = 0;
 
         for (int i = 0; i < textLines.length; ++i) {
-            maxLineWidth = Math.max(maxLineWidth, font.getStringWidth(textLines[i]));
+            maxLineWidth = Math.max(maxLineWidth, writer.width(textLines[i], fontSize));
         }
 
         // Set size and location of text watermark
-        float watermarkWidth = widthSpacer + maxLineWidth * fontSize / 1000;
+        float watermarkWidth = widthSpacer + maxLineWidth;
         float watermarkHeight = heightSpacer + fontSize * textLines.length;
         float pageWidth = page.getMediaBox().getWidth();
         float pageHeight = page.getMediaBox().getHeight();
@@ -284,7 +257,7 @@ public class WatermarkController {
                                 i * newWatermarkHeight));
 
                 for (int k = 0; k < textLines.length; ++k) {
-                    contentStream.showText(textLines[k]);
+                    writer.showText(contentStream, textLines[k], fontSize);
                     contentStream.newLineAtOffset(0, -fontSize);
                 }
 

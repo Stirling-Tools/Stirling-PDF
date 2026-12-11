@@ -23,6 +23,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -186,6 +187,42 @@ class WatermarkControllerMoreTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
+    }
+
+    @Test
+    @DisplayName("CJK watermark loads the compact pan-CJK fallback")
+    void cjkAlphabet() throws Exception {
+        AddWatermarkRequest request = baseRequest();
+        request.setWatermarkType("text");
+        request.setWatermarkText("日本語");
+        request.setAlphabet("japanese");
+
+        ResponseEntity<Resource> response = controller.addWatermark(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+    }
+
+    @Test
+    @DisplayName("Japanese watermark keeps the minus sign")
+    void japaneseWatermarkKeepsMinusSign() throws Exception {
+        AddWatermarkRequest request = baseRequest();
+        request.setWatermarkType("text");
+        request.setWatermarkText("温度 −5");
+        request.setAlphabet("japanese");
+
+        ResponseEntity<Resource> response = controller.addWatermark(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+
+        String extracted;
+        try (var is = response.getBody().getInputStream();
+                PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+            extracted = new PDFTextStripper().getText(result);
+        }
+        assertTrue(extracted.contains("温度"), extracted);
+        assertTrue(extracted.contains("−5"), extracted);
     }
 
     @Test

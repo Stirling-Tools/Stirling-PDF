@@ -684,14 +684,18 @@ export default defineConfig(async ({ mode, command }) => {
             src: "src/editor/core/assets/brand/modern-logo/*",
             dest: "modern-logo",
           },
-          // The web compression pass writes the .br/.gz siblings the backend
-          // JAR serves from classpath:/static/fonts/. Desktop keeps the whole
-          // set in its bundle: PDFium loads these with a blocking request from
-          // every new viewer worker, and fetching them from the bundled
-          // backend held text back for seconds on each opened file.
+          // The backend serves compressed fonts; the Noto CJK sources are test
+          // fixtures and must not be copied into either bundle.
           {
             src: "../app/core/src/main/resources/static/fonts/*.ttf",
             dest: "fonts",
+            transform: {
+              encoding: "buffer",
+              handler: (content, filename) =>
+                /NotoSans(?:SC|TC|JP|KR)-Regular\.ttf$/.test(filename)
+                  ? null
+                  : content,
+            },
           },
         ],
       }),

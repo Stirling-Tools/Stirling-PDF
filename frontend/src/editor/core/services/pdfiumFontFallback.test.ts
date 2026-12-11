@@ -19,12 +19,14 @@ describe("pdfiumFontFallback", () => {
     expect(config.defaultFont).toBe("NotoSans-Regular.ttf");
 
     expect(config.fonts[FontCharset.VIETNAMESE]).toBe("NotoSans-Regular.ttf");
-    expect(config.fonts[FontCharset.SHIFTJIS]).toBe("NotoSansJP-Regular.ttf");
-    expect(config.fonts[FontCharset.HANGEUL]).toBe("NotoSansKR-Regular.ttf");
-    expect(config.fonts[FontCharset.GB2312]).toBe("NotoSansSC-Regular.ttf");
-    expect(config.fonts[FontCharset.CHINESEBIG5]).toBe(
-      "NotoSansTC-Regular.ttf",
-    );
+    for (const charset of [
+      FontCharset.SHIFTJIS,
+      FontCharset.HANGEUL,
+      FontCharset.GB2312,
+      FontCharset.CHINESEBIG5,
+    ]) {
+      expect(config.fonts[charset]).toBe("DroidSansFallbackFull.ttf");
+    }
     expect(config.fonts[FontCharset.ARABIC]).toBe("NotoSansArabic-Regular.ttf");
     expect(config.fonts[FontCharset.HEBREW]).toBe("NotoSansHebrew-Regular.ttf");
     expect(config.fonts[FontCharset.THAI]).toBe("NotoSansThai-Regular.ttf");
@@ -132,7 +134,9 @@ describe("pdfiumFontFallback", () => {
       const urls = fontUrls(config.fonts[FontCharset[name]]);
       expect(urls.length).toBeGreaterThan(0);
       for (const url of urls) {
-        expect(url).toMatch(/^(NotoSans|LiberationSans)[A-Za-z-]*\.ttf$/);
+        expect(url).toMatch(
+          /^(NotoSans|LiberationSans|DroidSansFallbackFull)[A-Za-z-]*\.ttf$/,
+        );
       }
     }
   });

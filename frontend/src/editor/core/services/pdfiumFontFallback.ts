@@ -47,10 +47,11 @@ export function getLocalFontFallbackConfig(): LocalFontFallbackConfig {
       [FontCharset.ARABIC]: "NotoSansArabic-Regular.ttf",
       [FontCharset.HEBREW]: "NotoSansHebrew-Regular.ttf",
       [FontCharset.THAI]: "NotoSansThai-Regular.ttf",
-      [FontCharset.SHIFTJIS]: "NotoSansJP-Regular.ttf",
-      [FontCharset.HANGEUL]: "NotoSansKR-Regular.ttf",
-      [FontCharset.GB2312]: "NotoSansSC-Regular.ttf",
-      [FontCharset.CHINESEBIG5]: "NotoSansTC-Regular.ttf",
+      // One pan-CJK face instead of four per-language Noto fonts.
+      [FontCharset.SHIFTJIS]: "DroidSansFallbackFull.ttf",
+      [FontCharset.HANGEUL]: "DroidSansFallbackFull.ttf",
+      [FontCharset.GB2312]: "DroidSansFallbackFull.ttf",
+      [FontCharset.CHINESEBIG5]: "DroidSansFallbackFull.ttf",
     },
     // Times, Courier and Verdana counterparts with matching widths; selected
     // by the local @embedpdf/engines patch (scripts/embedpdfFontFallbackPatch.mts).
