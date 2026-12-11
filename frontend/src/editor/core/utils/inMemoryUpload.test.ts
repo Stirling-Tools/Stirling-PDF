@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import axios, {
   AxiosHeaders,
+  type AxiosError,
   isCancel,
   type InternalAxiosRequestConfig,
 } from "axios";
@@ -174,6 +175,27 @@ describe("installInMemoryUploads", () => {
     }).catch((e: unknown) => e);
     expect(isCancel(error)).toBe(true);
     expect(read).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unreadable file with the request's config, so its options reach the error handler", async () => {
+    const interceptor = safariInterceptor();
+    const { form, file } = pdfForm();
+    vi.spyOn(file, "arrayBuffer").mockRejectedValue(
+      new DOMException("The object can not be found here.", "NotFoundError"),
+    );
+    const config = {
+      data: form,
+      suppressErrorToast: true,
+      headers: new AxiosHeaders(),
+    } as InternalAxiosRequestConfig;
+
+    const error = await interceptor(config).catch((e: unknown) => e);
+
+    expect(axios.isAxiosError(error)).toBe(true);
+    expect((error as AxiosError).config?.suppressErrorToast).toBe(true);
+    expect((error as AxiosError).message).toBe(
+      "The object can not be found here.",
+    );
   });
 
   it("rejects as cancelled once the request's cancel token fires", async () => {

@@ -388,6 +388,59 @@ describe("reads — a stored blob whose bytes are gone", () => {
   });
 });
 
+/** WebKit hands back a File whose bytes are unreadable for a few seconds after its
+ *  record is rewritten; a classification stamp followed by an upload hit it every time. */
+describe("reads — straight after a rewrite", () => {
+  async function stampedFile() {
+    const { fileStorage, store } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+    const id = await store("stamped.pdf");
+    await fileStorage.updateFileMetadata(id, {
+      classificationLabels: ["invoice"],
+    });
+    return { fileStorage, id };
+  }
+
+  test("reads the record again until its bytes answer, without reporting it lost", async () => {
+    const { fileStorage, id } = await stampedFile();
+    loseBackingStoreOnRead(2);
+    const get = vi.spyOn(IDBObjectStore.prototype, "get");
+
+    expect((await fileStorage.getStirlingFile(id))?.name).toBe("stamped.pdf");
+
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(alertMock).not.toHaveBeenCalled();
+  });
+
+  test("does not hold a read that comes long after the rewrite", async () => {
+    expectConsole.warn(/could not read its bytes back/);
+    expectConsole.error(/cannot be read/);
+    const { fileStorage, id } = await stampedFile();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 60_000);
+    loseBackingStoreOnRead(1);
+    const get = vi.spyOn(IDBObjectStore.prototype, "get");
+
+    expect((await fileStorage.getStirlingFile(id))?.name).toBe("stamped.pdf");
+
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  test("hands bytes that never come back to the loss report once the wait runs out", async () => {
+    expectConsole.warn(/could not read its bytes back/);
+    expectConsole.error(/cannot be read/);
+    const { fileStorage, id } = await stampedFile();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    loseBackingStoreOnRead(1000);
+
+    const read = fileStorage.getStirlingFile(id);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect((await read)?.name).toBe("stamped.pdf");
+    await vi.waitFor(() => expect(alertMock).toHaveBeenCalledTimes(1));
+  });
+});
+
 /** Deleting a file used to leave its superseded versions in storage forever,
  *  invisible (listings filter on isLeaf) and still holding their full bytes. */
 describe("orphanedAncestorIds", () => {
