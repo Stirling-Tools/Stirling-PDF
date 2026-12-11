@@ -4,10 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PdfAnnotationSubtype } from "@embedpdf/models";
 import { SignatureAPIBridge } from "@editor/components/viewer/SignatureAPIBridge";
 import type { SignatureAPI } from "@editor/components/viewer/viewerTypes";
+import type { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 
 const mocks = vi.hoisted(() => {
   let annotationListener: ((event: unknown) => void) | undefined;
   let activeTool: { id: string } | null = null;
+  const signatureConfig: Pick<
+    SignParameters,
+    "signatureType" | "signatureData"
+  > = {
+    signatureType: "image",
+    signatureData: "data:image/png;base64,test",
+  };
   const annotationApi = {
     setActiveTool: vi.fn((id: string | null) => {
       activeTool = id ? { id } : null;
@@ -22,15 +30,14 @@ const mocks = vi.hoisted(() => {
 
   return {
     annotationApi,
+    documentReady: true,
+    stampPlacementRequested: false,
     emitAnnotation: (event: unknown) => annotationListener?.(event),
     resetActiveTool: () => {
       activeTool = null;
     },
     signature: {
-      signatureConfig: {
-        signatureType: "image" as const,
-        signatureData: "data:image/png;base64,test",
-      },
+      signatureConfig,
       placementSize: { width: 120, height: 60 },
       storeImageData: vi.fn(),
       setPlacementSize: vi.fn(),
@@ -48,12 +55,13 @@ vi.mock("@editor/contexts/SignatureContext", () => ({
   useSignature: () => ({
     ...mocks.signature,
     isPlacementMode: true,
+    isStampPlacementRequested: mocks.stampPlacementRequested,
     isApplyingSignatures: false,
   }),
 }));
 
 vi.mock("@editor/components/viewer/hooks/useDocumentReady", () => ({
-  useDocumentReady: () => true,
+  useDocumentReady: () => mocks.documentReady,
 }));
 
 vi.mock("@editor/components/viewer/hooks/usePlacedSignatureTracking", () => ({
@@ -64,6 +72,13 @@ describe("SignatureAPIBridge", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.resetActiveTool();
+    mocks.documentReady = true;
+    mocks.stampPlacementRequested = false;
+    mocks.signature.signatureConfig = {
+      signatureType: "image",
+      signatureData: "data:image/png;base64,test",
+    };
+    mocks.signature.placementSize = { width: 120, height: 60 };
   });
 
   it("does not retain sizes from Annotate image stamps", () => {
@@ -100,6 +115,7 @@ describe("SignatureAPIBridge", () => {
     await waitFor(() => expect(ref.current).not.toBeNull());
 
     vi.clearAllMocks();
+    mocks.stampPlacementRequested = true;
     await act(async () => ref.current?.activateSignaturePlacementMode());
 
     const defaultsOrder =
@@ -127,5 +143,71 @@ describe("SignatureAPIBridge", () => {
       expect(mocks.annotationApi.setActiveTool).toHaveBeenCalledWith(null);
       expect(mocks.annotationApi.setActiveTool).toHaveBeenCalledWith("stamp");
     });
+  });
+
+  it("arms the stamp once the document is ready when placement was asked for before it", async () => {
+    mocks.documentReady = false;
+    mocks.stampPlacementRequested = true;
+    const ref = createRef<SignatureAPI>();
+    const rendered = render(<SignatureAPIBridge ref={ref} />);
+    await waitFor(() => expect(ref.current).not.toBeNull());
+
+    await act(async () => ref.current?.activateSignaturePlacementMode());
+    expect(mocks.annotationApi.setActiveTool).not.toHaveBeenCalledWith("stamp");
+
+    mocks.documentReady = true;
+    rendered.rerender(<SignatureAPIBridge ref={ref} />);
+
+    await waitFor(() =>
+      expect(mocks.annotationApi.getActiveTool()).toEqual({ id: "stamp" }),
+    );
+  });
+
+  it("applies a signatureConfig that arrives after placement was asked for", async () => {
+    mocks.signature.signatureConfig = {
+      signatureType: "image",
+      signatureData: undefined,
+    };
+    mocks.stampPlacementRequested = true;
+    const ref = createRef<SignatureAPI>();
+    const rendered = render(<SignatureAPIBridge ref={ref} />);
+    await waitFor(() => expect(ref.current).not.toBeNull());
+    await act(async () => ref.current?.activateSignaturePlacementMode());
+
+    mocks.signature.signatureConfig = {
+      signatureType: "image",
+      signatureData: "data:image/png;base64,late",
+    };
+    rendered.rerender(<SignatureAPIBridge ref={ref} />);
+
+    await waitFor(() => {
+      expect(mocks.annotationApi.setToolDefaults).toHaveBeenCalledWith(
+        "stamp",
+        expect.objectContaining({ imageSrc: "data:image/png;base64,late" }),
+      );
+      expect(mocks.annotationApi.getActiveTool()).toEqual({ id: "stamp" });
+    });
+  });
+
+  it("arms on mount when placement is already requested, as after a file switch", async () => {
+    mocks.stampPlacementRequested = true;
+    render(<SignatureAPIBridge ref={createRef<SignatureAPI>()} />);
+
+    await waitFor(() =>
+      expect(mocks.annotationApi.getActiveTool()).toEqual({ id: "stamp" }),
+    );
+  });
+
+  it("does not take over the stamp tool when placement was never asked for", async () => {
+    const ref = createRef<SignatureAPI>();
+    const rendered = render(<SignatureAPIBridge ref={ref} />);
+    await waitFor(() => expect(ref.current).not.toBeNull());
+
+    mocks.signature.placementSize = { width: 132, height: 66 };
+    rendered.rerender(<SignatureAPIBridge ref={ref} />);
+    await act(async () => {});
+
+    expect(mocks.annotationApi.setToolDefaults).not.toHaveBeenCalled();
+    expect(mocks.annotationApi.setActiveTool).not.toHaveBeenCalled();
   });
 });

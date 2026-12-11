@@ -214,6 +214,7 @@ export const SignatureAPIBridge = forwardRef<
     signatureConfig,
     storeImageData,
     isPlacementMode,
+    isStampPlacementRequested,
     placementSize,
     setPlacementSize,
     setSignaturesApplied,
@@ -508,7 +509,7 @@ export const SignatureAPIBridge = forwardRef<
       },
 
       activateSignaturePlacementMode: () => {
-        if (!annotationApi || !signatureConfig) return;
+        if (!annotationApi || !signatureConfig || !documentReady) return;
 
         configureStampDefaults()
           .then(() => {
@@ -640,6 +641,7 @@ export const SignatureAPIBridge = forwardRef<
       annotationApi,
       signatureConfig,
       placementSize,
+      documentReady,
       setSignaturesApplied,
       applyStampDefaults,
       configureStampDefaults,
@@ -714,14 +716,18 @@ export const SignatureAPIBridge = forwardRef<
   usePlacedSignatureTracking();
 
   useEffect(() => {
-    if (!isSignMode || !isPlacementMode || !documentReady) {
+    if (!isPlacementMode || !isStampPlacementRequested || !documentReady) {
       return;
     }
 
     let cancelled = false;
     configureStampDefaults()
       .then(() => {
-        if (!cancelled && annotationApi?.getActiveTool()?.id === "stamp") {
+        if (cancelled || !annotationApi) return;
+        // Null covers an arm that never took (document not ready yet) and the
+        // sign-mode reset above; another active tool is the user's choice.
+        const activeToolId = annotationApi.getActiveTool()?.id ?? null;
+        if (activeToolId === null || activeToolId === "stamp") {
           annotationApi.setActiveTool(null);
           annotationApi.setActiveTool("stamp");
         }
@@ -736,8 +742,8 @@ export const SignatureAPIBridge = forwardRef<
       cancelled = true;
     };
   }, [
-    isSignMode,
     isPlacementMode,
+    isStampPlacementRequested,
     annotationApi,
     configureStampDefaults,
     placementSize,
