@@ -20,6 +20,7 @@ import { Button } from "@editor/ui/Button";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import { useSignature } from "@editor/contexts/SignatureContext";
+import type { PressedPagePoint } from "@editor/components/viewer/viewerTypes";
 import { useHistoryAvailability } from "@editor/hooks/useHistoryAvailability";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import {
@@ -108,8 +109,11 @@ const SignSettings = ({
   defaultSignatureSource,
 }: SignSettingsProps) => {
   const { t } = useTranslation();
-  const { isPlacementMode, signaturesApplied, historyApiRef } = useSignature();
+  const { isPlacementMode, signaturesApplied, historyApiRef, signatureApiRef } =
+    useSignature();
   const { activeFileIndex } = useViewer();
+  // Taken when a paste starts, so a press while the image loads cannot move it.
+  const pasteTargetRef = useRef<PressedPagePoint | null>(null);
   const historyAvailability = useHistoryAvailability(historyApiRef);
   const translate = useCallback(
     (key: string, defaultValue: string, options?: Record<string, unknown>) =>
@@ -130,6 +134,9 @@ const SignSettings = ({
   const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
   const [isPlacementManuallyPaused, setPlacementManuallyPaused] =
     useState(false);
+  // From a paste until its image is placed, so auto-activate cannot arm the
+  // previous image meanwhile.
+  const [isPastePending, setPastePending] = useState(false);
   const [isMobileSignModalOpen, setIsMobileSignModalOpen] = useState(false);
   const { config } = useAppConfig();
   const isMobileViewport = useIsMobile();
@@ -554,30 +561,44 @@ const SignSettings = ({
     }
   }, [signaturesApplied]);
 
-  // Handle image upload
+  const armPlacement = () => {
+    setPastePending(false);
+    setPlacementManuallyPaused(false);
+    lastAppliedPlacementKey.current = null;
+    if (typeof window !== "undefined") {
+      window.setTimeout(
+        () => onActivateSignaturePlacement?.(),
+        PLACEMENT_ACTIVATION_DELAY,
+      );
+    } else {
+      onActivateSignaturePlacement?.();
+    }
+  };
+
+  const placePastedImage = async (dataUrl: string, at: PressedPagePoint) => {
+    const placed = await signatureApiRef.current
+      ?.placeImage(dataUrl, at)
+      .catch(() => false);
+    if (!placed) {
+      armPlacement();
+      return;
+    }
+    // Left paused, so the next click moves the image rather than stamping a copy.
+    setPlacementManuallyPaused(true);
+    setPastePending(false);
+  };
+
+  // The image data itself arrives through onProcessedImageData, so only one
+  // path ever sets it.
   const handleImageChange = async (file: File | null) => {
     if (file && !disabled) {
-      try {
-        // Reset pause state and directly activate placement
-        setPlacementManuallyPaused(false);
-        lastAppliedPlacementKey.current = null;
-
-        // Image data will be set by onProcessedImageData callback in ImageUploader
-        // This avoids the race condition where both handleImageChange and onProcessedImageData
-        // try to set the image data, potentially with the wrong version
-
-        // Directly activate placement on image upload
-        if (typeof window !== "undefined") {
-          window.setTimeout(
-            () => onActivateSignaturePlacement?.(),
-            PLACEMENT_ACTIVATION_DELAY,
-          );
-        } else {
-          onActivateSignaturePlacement?.();
-        }
-      } catch (error) {
-        console.error("Error reading file:", error);
+      // A paste after a press on the document goes where it was pressed;
+      // otherwise it loads like an upload.
+      if (pasteTargetRef.current) {
+        onDeactivateSignature?.();
+        return;
       }
+      armPlacement();
     } else if (!file) {
       setImageSignatureData(undefined);
       onDeactivateSignature?.();
@@ -722,7 +743,10 @@ const SignSettings = ({
   }, [disabled, isCurrentTypeReady]);
 
   const shouldAutoActivate =
-    shouldEnablePlacement && !isPlacementManuallyPaused && !signaturesApplied;
+    shouldEnablePlacement &&
+    !isPlacementManuallyPaused &&
+    !signaturesApplied &&
+    !isPastePending;
 
   useEffect(() => {
     setSignatureDrafts((prev) => {
@@ -1058,10 +1082,20 @@ const SignSettings = ({
             onImageChange={handleImageChange}
             disabled={disabled}
             allowBackgroundRemoval={true}
+            onImagePasted={() => {
+              pasteTargetRef.current =
+                signatureApiRef.current?.getPressedPagePoint() ?? null;
+              if (pasteTargetRef.current) setPastePending(true);
+            }}
             onProcessedImageData={(dataUrl) => {
               if (dataUrl) {
                 setImageSignatureData(dataUrl);
               }
+              const pasteTarget = pasteTargetRef.current;
+              pasteTargetRef.current = null;
+              if (!pasteTarget) return;
+              if (dataUrl) void placePastedImage(dataUrl, pasteTarget);
+              else setPastePending(false);
             }}
           />
           {renderSaveButtonRow(

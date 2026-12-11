@@ -8026,7 +8026,7 @@ tooltip = "Keyboard shortcuts (?)"
 copyDesc = "Copy selected text"
 cutDesc = "Cut selected (copy + delete)"
 heading = "Clipboard"
-pasteDesc = "Paste clipboard text as new run"
+pasteDesc = "Paste clipboard text or an image"
 pastePlainDesc = "Paste as plain text"
 
 [pdfTextEditor.help.document]
