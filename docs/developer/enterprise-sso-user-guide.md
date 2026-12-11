@@ -19,6 +19,8 @@ You need an active Stirling Enterprise plan or trial, permission to manage the t
 
 Saving a connection does not immediately change everyone's login. It stays in draft until you require SSO. Changing draft metadata requires another successful test. For certificate rotation or changes to an active connection, contact Stirling support.
 
+Use the info icons beside the setup headings for provider instructions. They open on hover, keyboard focus or touch. The copy buttons copy the full Entity ID, ACS URL or company link.
+
 ## Join as a new employee
 
 Open your company's sign-in link and select **Continue with company SSO**. Sign in using your company's identity provider, check the identity displayed, then select **Continue to my company team** and **Continue**.
@@ -30,6 +32,8 @@ You can also select **Continue with company SSO** on Stirling's login page and e
 ## Connect an existing team account
 
 Choose **Connect an existing team account** on the company sign-in page. Verify the Stirling account already in this team and complete your company sign-in. You may be asked to sign in again even if another tab is already open: connecting identities needs a recent sign-in.
+
+For email-code verification, enter your existing account email, expand **Use an email verification code**, and select **Email me a verification code**. Keep this tab open, enter the code and select **Verify code**. If you are returning to setup, **Continue SSO setup** becomes available after verification.
 
 Your existing account and team role are preserved. Matching email addresses do not automatically combine accounts. If your existing account uses a different email, choose the connection option explicitly and prove access to both identities.
 

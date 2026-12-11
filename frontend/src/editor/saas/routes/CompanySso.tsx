@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   Alert,
-  Container,
+  Accordion,
   Group,
-  Paper,
   PasswordInput,
   Stack,
   Text,
@@ -13,6 +12,11 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import axios from "axios";
 import { Button } from "@editor/ui/Button";
+import { Icon } from "@editor/ui/Icon";
+import { InfoTooltip } from "@editor/ui/InfoTooltip";
+import { AuthShell } from "@editor/auth/ui/AuthShell";
+import loginHeader from "@editor/assets/brand/modern-logo/LoginLightModeHeader.svg";
+import "@editor/auth/ui/auth.css";
 import { useTranslation } from "@editor/hooks/useTranslation";
 import { absoluteWithBasePath, withBasePath } from "@editor/constants/app";
 import { supabase } from "@editor/auth/supabase";
@@ -32,9 +36,11 @@ export default function CompanySso() {
     new URLSearchParams(window.location.search).get("connection") ?? "",
   );
   const [email, setEmail] = useState("");
+  const [workEmail, setWorkEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [original, setOriginal] = useState<Session | null>(null);
+  const [verifiedForSetup, setVerifiedForSetup] = useState(false);
   const [company, setCompany] = useState<Session | null>(null);
   const [connect, setConnect] = useState(
     new URLSearchParams(window.location.search).get("connect") === "1",
@@ -92,6 +98,13 @@ export default function CompanySso() {
           originalData.session ??
             (appData.session?.user.is_anonymous ? null : appData.session),
         );
+        setVerifiedForSetup(
+          !!(
+            code &&
+            params.get("proof") === "original" &&
+            originalData.session
+          ),
+        );
       }
     };
     void restore()
@@ -126,7 +139,7 @@ export default function CompanySso() {
       const result = await companySsoRequest<{ connectionId: string }>(
         "discover",
         undefined,
-        { email },
+        { email: workEmail },
       );
       id = result.connectionId;
       setConnection(id);
@@ -180,131 +193,326 @@ export default function CompanySso() {
     `/company-sso?connection=${encodeURIComponent(connection)}&proof=original&connect=1${setup ? "&setup=1" : ""}`,
   );
   return (
-    <Container size="sm" py="xl">
-      <Paper p="xl" radius="md" withBorder>
-        <Stack gap="lg">
-          <Title order={1}>
+    <AuthShell size={connect ? "wide" : "medium"}>
+      <Stack gap="md">
+        <Group justify="center">
+          <img
+            src={loginHeader}
+            alt="Stirling PDF"
+            className="auth-logo-header--light"
+            style={{ height: "3.5rem" }}
+          />
+          <img
+            src={withBasePath("/modern-logo/LoginDarkModeHeader.svg")}
+            alt="Stirling PDF"
+            className="auth-logo-header--dark"
+            style={{ height: "3.5rem" }}
+          />
+        </Group>
+        <Group justify="center" gap="xs" wrap="nowrap">
+          <Title order={1} size="h3" fz={{ base: "lg", sm: "xl" }} ta="center">
             {t("companySso.title", "Company single sign-on")}
           </Title>
-          {error && (
-            <Alert role="alert" color="red">
-              {error}
-            </Alert>
-          )}
-          {notice && <Alert>{notice}</Alert>}
-          {completed ? (
-            <>
-              <Title order={2}>
-                {t("companySso.connected", "Your account is connected")}
-              </Title>
-              <Text>
-                {completed.active
-                  ? t(
-                      "companySso.ready",
-                      "You can now continue to your company team.",
-                    )
-                  : t(
-                      "companySso.testPassed",
-                      "SSO passed its test. Return to Company SSO settings to enable it for your team.",
-                    )}
-              </Text>
-              <Button
-                loading={busy}
-                onClick={() =>
-                  void run(async () => {
-                    if (!company) return;
-                    const { error: sessionError } =
-                      await supabase.auth.setSession(company);
-                    if (sessionError) throw sessionError;
-                    markRunLocationChosen();
-                    for (const key of [
-                      "company-sso-session",
-                      "company-original-session",
-                    ])
-                      sessionStorage.removeItem(key);
-                    window.location.assign(
-                      withBasePath(
-                        completed.active ? "/" : "/settings/identity",
-                      ),
-                    );
-                  })
-                }
-              >
-                {t("companySso.continue", "Continue")}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Text>
+          <InfoTooltip
+            label={t(
+              "companySso.explanation",
+              "Use your company's sign-in to join its team. If you already have a Stirling account in this team, connect it to keep your role and data.",
+            )}
+          />
+        </Group>
+        {error && (
+          <Alert role="alert" color="red">
+            {error}
+          </Alert>
+        )}
+        {notice && <Alert>{notice}</Alert>}
+        {completed ? (
+          <>
+            <Title order={2} size="h4">
+              {t("companySso.connected", "Your account is connected")}
+            </Title>
+            {!completed.active && (
+              <Text size="sm">
                 {t(
-                  "companySso.explanation",
-                  "Use your company's sign-in to join its team. If you already have a Stirling account in this team, connect it to keep your role and data.",
+                  "companySso.testPassed",
+                  "SSO passed its test. Return to Company SSO settings to enable it for your team.",
                 )}
               </Text>
-              {setup && original && (
+            )}
+            <Text fw={600}>{completed.teamName}</Text>
+            <Button
+              fullWidth
+              fat
+              loading={busy}
+              onClick={() =>
+                void run(async () => {
+                  if (!company) return;
+                  const { error: sessionError } =
+                    await supabase.auth.setSession(company);
+                  if (sessionError) throw sessionError;
+                  markRunLocationChosen();
+                  for (const key of [
+                    "company-sso-session",
+                    "company-original-session",
+                  ])
+                    sessionStorage.removeItem(key);
+                  window.location.assign(
+                    withBasePath(completed.active ? "/" : "/settings/identity"),
+                  );
+                })
+              }
+            >
+              {t("companySso.continue", "Continue")}
+            </Button>
+          </>
+        ) : (
+          <>
+            {connect && (
+              <Stack gap="sm">
+                <Group gap="xs" wrap="nowrap">
+                  <Title order={2} size="h4">
+                    {t(
+                      "companySso.originalTitle",
+                      "Verify your existing account",
+                    )}
+                  </Title>
+                  <InfoTooltip
+                    label={t(
+                      "companySso.freshLogin",
+                      "Use the sign-in method for your existing Stirling account. If asked to sign in again, use one of the options below.",
+                    )}
+                  />
+                </Group>
+                {original && (
+                  <Text size="sm" c="dimmed">
+                    {t(
+                      "companySso.originalIdentity",
+                      "Existing account: {{email}}",
+                      { email: original.user.email },
+                    )}
+                  </Text>
+                )}
+                <Group grow>
+                  {(["google", "github"] as const).map((provider) => (
+                    <Button
+                      key={provider}
+                      variant="secondary"
+                      fat
+                      leftSection={<Icon name={provider} size={18} />}
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          const { error: loginError } =
+                            await originalAuth.auth.signInWithOAuth({
+                              provider,
+                              options: { redirectTo },
+                            });
+                          if (loginError) throw loginError;
+                        })
+                      }
+                    >
+                      {provider === "google" ? "Google" : "GitHub"}
+                    </Button>
+                  ))}
+                </Group>
+                <TextInput
+                  label={t("companySso.accountEmail", "Existing account email")}
+                  type="email"
+                  size="md"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.currentTarget.value);
+                    setNotice("");
+                    setOtp("");
+                  }}
+                />
+                <PasswordInput
+                  label={t("companySso.password", "Password")}
+                  size="md"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.currentTarget.value)}
+                />
                 <Button
-                  loading={busy}
+                  variant="secondary"
+                  fullWidth
+                  fat
+                  disabled={busy || !email || !password}
                   onClick={() =>
                     void run(async () => {
-                      const { error: sessionError } =
-                        await supabase.auth.setSession(original);
-                      if (sessionError) throw sessionError;
-                      window.location.assign(
-                        withBasePath("/settings/identity"),
-                      );
+                      const { data, error: loginError } =
+                        await originalAuth.auth.signInWithPassword({
+                          email,
+                          password,
+                        });
+                      if (loginError) throw loginError;
+                      setPassword("");
+                      setOriginal(data.session);
+                      setVerifiedForSetup(!!data.session);
                     })
                   }
                 >
-                  {t("companySso.returnSetup", "Continue SSO setup")}
+                  {t("companySso.verifyPassword", "Verify existing account")}
                 </Button>
-              )}
-              {!company && !setup && (
-                <>
-                  {!connection && (
-                    <TextInput
-                      label={t("companySso.workEmail", "Work email")}
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.currentTarget.value)}
-                    />
+                <Accordion variant="contained">
+                  <Accordion.Item value="email-code">
+                    <Accordion.Control>
+                      {t(
+                        "companySso.useEmailCode",
+                        "Use an email verification code",
+                      )}
+                    </Accordion.Control>
+                    <Accordion.Panel>
+                      <Stack gap="sm">
+                        <Button
+                          variant="tertiary"
+                          disabled={busy || !email}
+                          onClick={() =>
+                            void run(async () => {
+                              const { error: loginError } =
+                                await originalAuth.auth.signInWithOtp({
+                                  email,
+                                  options: {
+                                    shouldCreateUser: false,
+                                    emailRedirectTo: redirectTo,
+                                  },
+                                });
+                              if (loginError) throw loginError;
+                              setNotice(
+                                t(
+                                  "companySso.emailSent",
+                                  "Enter the verification code from your email below. Keep this tab open.",
+                                ),
+                              );
+                            })
+                          }
+                        >
+                          {t(
+                            "companySso.emailCode",
+                            "Email me a verification code",
+                          )}
+                        </Button>
+                        {notice && (
+                          <TextInput
+                            label={t(
+                              "companySso.code",
+                              "Email verification code",
+                            )}
+                            value={otp}
+                            onChange={(e) => setOtp(e.currentTarget.value)}
+                            autoComplete="one-time-code"
+                            inputMode="numeric"
+                          />
+                        )}
+                        {notice && (
+                          <Button
+                            variant="secondary"
+                            fullWidth
+                            fat
+                            disabled={busy || !email || !otp}
+                            onClick={() =>
+                              void run(async () => {
+                                const { data, error: loginError } =
+                                  await originalAuth.auth.verifyOtp({
+                                    email,
+                                    token: otp,
+                                    type: "email",
+                                  });
+                                if (loginError) throw loginError;
+                                setOtp("");
+                                setOriginal(data.session);
+                                setVerifiedForSetup(!!data.session);
+                                setNotice("");
+                              })
+                            }
+                          >
+                            {t("companySso.verifyCode", "Verify code")}
+                          </Button>
+                        )}
+                      </Stack>
+                    </Accordion.Panel>
+                  </Accordion.Item>
+                </Accordion>
+              </Stack>
+            )}
+            {setup && original && (
+              <Button
+                fullWidth
+                fat
+                loading={busy}
+                disabled={!verifiedForSetup}
+                onClick={() =>
+                  void run(async () => {
+                    const { error: sessionError } =
+                      await supabase.auth.setSession(original);
+                    if (sessionError) throw sessionError;
+                    window.location.assign(withBasePath("/settings/identity"));
+                  })
+                }
+              >
+                {t("companySso.returnSetup", "Continue SSO setup")}
+              </Button>
+            )}
+            {!company && !setup && (
+              <>
+                {!connection && (
+                  <TextInput
+                    label={t("companySso.workEmail", "Work email")}
+                    type="email"
+                    size="md"
+                    value={workEmail}
+                    onChange={(e) => setWorkEmail(e.currentTarget.value)}
+                  />
+                )}
+                <Button
+                  fullWidth
+                  fat
+                  loading={busy}
+                  disabled={connect && !original}
+                  onClick={() => void run(start)}
+                >
+                  {t("companySso.signIn", "Continue with company SSO")}
+                </Button>
+              </>
+            )}
+            {company && (
+              <>
+                <Text size="sm" c="dimmed">
+                  {t("companySso.signedInAs", "Company identity: {{email}}", {
+                    email: company.user.email,
+                  })}
+                </Text>
+                <Text size="sm" c="dimmed">
+                  {t(
+                    "companySso.managed",
+                    "Your company manages membership. Team leaders can remove members; members cannot leave this team themselves.",
                   )}
-                  <Button
-                    loading={busy}
-                    disabled={connect && !original}
-                    onClick={() => void run(start)}
-                  >
-                    {t("companySso.signIn", "Continue with company SSO")}
-                  </Button>
-                </>
-              )}
-              {company && (
-                <>
-                  <Text>
-                    {t("companySso.signedInAs", "Company identity: {{email}}", {
-                      email: company.user.email,
-                    })}
-                  </Text>
-                  <Text>
-                    {t(
-                      "companySso.managed",
-                      "Your company manages membership. Team leaders can remove members; members cannot leave this team themselves.",
-                    )}
-                  </Text>
-                  <Button
-                    loading={busy}
-                    disabled={connect && !original}
-                    onClick={() => void run(finish)}
-                  >
-                    {connect
-                      ? t(
-                          "companySso.connectAccount",
-                          "Connect my existing account",
-                        )
-                      : t("companySso.join", "Continue to my company team")}
-                  </Button>
-                </>
-              )}
-              <Button variant="tertiary" onClick={() => setConnect(!connect)}>
+                </Text>
+                <Button
+                  fullWidth
+                  fat
+                  loading={busy}
+                  disabled={connect && !original}
+                  onClick={() => void run(finish)}
+                >
+                  {connect
+                    ? t(
+                        "companySso.connectAccount",
+                        "Connect my existing account",
+                      )
+                    : t("companySso.join", "Continue to my company team")}
+                </Button>
+              </>
+            )}
+            {!setup && (
+              <Button
+                variant="tertiary"
+                fullWidth
+                size="md"
+                disabled={busy}
+                onClick={() => setConnect(!connect)}
+              >
                 {connect
                   ? t(
                       "companySso.newAccount",
@@ -315,138 +523,12 @@ export default function CompanySso() {
                       "Connect an existing team account",
                     )}
               </Button>
-              {connect && (
-                <Stack>
-                  <Title order={2}>
-                    {t(
-                      "companySso.originalTitle",
-                      "Verify your existing account",
-                    )}
-                  </Title>
-                  {original && (
-                    <Text>
-                      {t(
-                        "companySso.originalIdentity",
-                        "Existing account: {{email}}",
-                        { email: original.user.email },
-                      )}
-                    </Text>
-                  )}
-                  <Text size="sm">
-                    {t(
-                      "companySso.freshLogin",
-                      "Use the sign-in method for your existing Stirling account. If asked to sign in again, use one of the options below.",
-                    )}
-                  </Text>
-                  <Group>
-                    {(["google", "github"] as const).map((provider) => (
-                      <Button
-                        key={provider}
-                        variant="secondary"
-                        disabled={busy}
-                        onClick={() =>
-                          void run(async () => {
-                            const { error: loginError } =
-                              await originalAuth.auth.signInWithOAuth({
-                                provider,
-                                options: { redirectTo },
-                              });
-                            if (loginError) throw loginError;
-                          })
-                        }
-                      >
-                        {provider === "google" ? "Google" : "GitHub"}
-                      </Button>
-                    ))}
-                  </Group>
-                  <TextInput
-                    label={t(
-                      "companySso.accountEmail",
-                      "Existing account email",
-                    )}
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.currentTarget.value)}
-                  />
-                  <PasswordInput
-                    label={t("companySso.password", "Password")}
-                    value={password}
-                    onChange={(e) => setPassword(e.currentTarget.value)}
-                  />
-                  <Button
-                    variant="secondary"
-                    disabled={busy || !email || !password}
-                    onClick={() =>
-                      void run(async () => {
-                        const { data, error: loginError } =
-                          await originalAuth.auth.signInWithPassword({
-                            email,
-                            password,
-                          });
-                        if (loginError) throw loginError;
-                        setPassword("");
-                        setOriginal(data.session);
-                      })
-                    }
-                  >
-                    {t("companySso.verifyPassword", "Verify existing account")}
-                  </Button>
-                  <Button
-                    variant="tertiary"
-                    disabled={busy || !email}
-                    onClick={() =>
-                      void run(async () => {
-                        const { error: loginError } =
-                          await originalAuth.auth.signInWithOtp({
-                            email,
-                            options: {
-                              shouldCreateUser: false,
-                              emailRedirectTo: redirectTo,
-                            },
-                          });
-                        if (loginError) throw loginError;
-                        setNotice(
-                          t(
-                            "companySso.emailSent",
-                            "Enter the verification code from your email below. Keep this tab open.",
-                          ),
-                        );
-                      })
-                    }
-                  >
-                    {t("companySso.emailCode", "Email me a verification code")}
-                  </Button>
-                  <TextInput
-                    label={t("companySso.code", "Email verification code")}
-                    value={otp}
-                    onChange={(e) => setOtp(e.currentTarget.value)}
-                    autoComplete="one-time-code"
-                    inputMode="numeric"
-                  />
-                  <Button
-                    variant="secondary"
-                    disabled={busy || !email || !otp}
-                    onClick={() =>
-                      void run(async () => {
-                        const { data, error: loginError } =
-                          await originalAuth.auth.verifyOtp({
-                            email,
-                            token: otp,
-                            type: "email",
-                          });
-                        if (loginError) throw loginError;
-                        setOtp("");
-                        setOriginal(data.session);
-                        setNotice("");
-                      })
-                    }
-                  >
-                    {t("companySso.verifyCode", "Verify code")}
-                  </Button>
-                </Stack>
-              )}
+            )}
+            {(error || company) && (
               <Button
                 variant="tertiary"
+                fullWidth
+                size="md"
                 disabled={busy}
                 onClick={() => {
                   sessionStorage.removeItem("company-sso-attempt");
@@ -456,10 +538,20 @@ export default function CompanySso() {
               >
                 {t("companySso.restart", "Start company sign-in again")}
               </Button>
-            </>
-          )}
-        </Stack>
-      </Paper>
-    </Container>
+            )}
+            <Button
+              as="a"
+              href={withBasePath("/login")}
+              variant="quiet"
+              fullWidth
+              size="md"
+              leftSection={<Icon name="arrow-left" size={16} />}
+            >
+              {t("companySso.backToLogin", "Back to sign in")}
+            </Button>
+          </>
+        )}
+      </Stack>
+    </AuthShell>
   );
 }

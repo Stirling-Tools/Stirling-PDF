@@ -332,7 +332,7 @@ export function Users() {
     if (companyManaged) {
       body = t(
         "companySso.confirmRemove",
-        "Remove {{email}} from the team? Also remove their access to your identity-provider application. A fresh successful SSO login can rejoin.",
+        "Remove {{email}} from the team? First remove their access to your identity-provider application. A fresh successful SSO login can rejoin.",
         { email: member.email },
       );
     } else if (teamScope) {

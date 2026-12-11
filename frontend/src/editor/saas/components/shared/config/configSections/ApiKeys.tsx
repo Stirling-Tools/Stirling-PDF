@@ -8,8 +8,17 @@ import SkeletonLoader from "@editor/components/shared/SkeletonLoader";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@editor/auth/UseSession";
 import { isUserAnonymous } from "@editor/auth/supabase";
+import { CompanySsoCredentialOptions } from "@editor/components/shared/config/configSections/CompanySsoCredentialOptions";
 
 export default function ApiKeys() {
+  return (
+    <CompanySsoCredentialOptions kind="apiKeys">
+      <AvailableApiKeys />
+    </CompanySsoCredentialOptions>
+  );
+}
+
+function AvailableApiKeys() {
   const [copied, setCopied] = useState<string | null>(null);
   const [showRefreshModal, setShowRefreshModal] = useState(false);
   const { t } = useTranslation();

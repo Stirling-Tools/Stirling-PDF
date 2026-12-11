@@ -12,6 +12,9 @@ const {
   exchange,
   appSession,
   signInWithSSO,
+  signInWithPassword,
+  signInWithOtp,
+  verifyOtp,
   setSession,
 } = vi.hoisted(() => ({
   request: vi.fn(),
@@ -20,12 +23,22 @@ const {
   exchange: vi.fn(),
   appSession: vi.fn(),
   signInWithSSO: vi.fn(),
+  signInWithPassword: vi.fn(),
+  signInWithOtp: vi.fn(),
+  verifyOtp: vi.fn(),
   setSession: vi.fn(),
 }));
 vi.mock("@editor/services/companySso", () => ({
   companySsoRequest: request,
   companyAuth: { auth: { getSession: companySession, signInWithSSO } },
-  originalAuth: { auth: { getSession: originalSession } },
+  originalAuth: {
+    auth: {
+      getSession: originalSession,
+      signInWithPassword,
+      signInWithOtp,
+      verifyOtp,
+    },
+  },
   companySsoError: (e: Error) => e.message,
   exchangeCompanyCode: exchange,
 }));
@@ -154,6 +167,45 @@ it("SAML-02 preserves existing-account confirmation across the SAML redirect", a
   });
 });
 
+it("SAML-02 keeps company discovery separate from the existing account email", async () => {
+  window.history.replaceState(null, "", "/company-sso?connect=1");
+  originalSession.mockResolvedValue({
+    data: {
+      session: {
+        access_token: "original-token",
+        user: { email: "owner@personal.example" },
+      },
+    },
+  });
+  request
+    .mockResolvedValueOnce({ connectionId: "company-1" })
+    .mockResolvedValueOnce({ attempt: "attempt", providerId: "provider-1" });
+  render(
+    <MantineProvider>
+      <CompanySso />
+    </MantineProvider>,
+  );
+  fireEvent.change(screen.getByLabelText("Work email"), {
+    target: { value: "owner@company.example" },
+  });
+  fireEvent.change(screen.getByLabelText("Existing account email"), {
+    target: { value: "owner@personal.example" },
+  });
+  const start = screen.getByRole("button", {
+    name: "Continue with company SSO",
+  });
+  await waitFor(() => expect(start).toBeEnabled());
+  fireEvent.click(start);
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith("discover", undefined, {
+      email: "owner@company.example",
+    }),
+  );
+  expect(request).toHaveBeenCalledWith("start", "original-token", {
+    connectionId: "company-1",
+  });
+});
+
 it("never offers a stored company session without its browser ceremony", async () => {
   companySession.mockResolvedValue({
     data: {
@@ -173,6 +225,110 @@ it("never offers a stored company session without its browser ceremony", async (
   expect(
     screen.queryByRole("button", { name: "Continue to my company team" }),
   ).not.toBeInTheDocument();
+  expect(request).not.toHaveBeenCalled();
+});
+
+it.each(["password", "email code"])(
+  "SAML-01 requires successful %s verification before returning a stored session to setup",
+  async (method) => {
+    window.history.replaceState(null, "", "/company-sso?connect=1&setup=1");
+    appSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "stale",
+          user: { email: "owner@example.com" },
+        },
+      },
+    });
+    const fresh = {
+      access_token: "fresh",
+      user: { email: "owner@example.com" },
+    };
+    signInWithPassword.mockResolvedValue({
+      data: { session: fresh },
+      error: null,
+    });
+    signInWithOtp.mockResolvedValue({ error: null });
+    verifyOtp.mockResolvedValue({ data: { session: fresh }, error: null });
+    render(
+      <MantineProvider>
+        <CompanySso />
+      </MantineProvider>,
+    );
+    const continueSetup = await screen.findByRole("button", {
+      name: "Continue SSO setup",
+    });
+    expect(continueSetup).toBeDisabled();
+    fireEvent.click(continueSetup);
+    expect(setSession).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Existing account email"), {
+      target: { value: "owner@example.com" },
+    });
+    if (method === "password") {
+      fireEvent.change(screen.getByLabelText("Password"), {
+        target: { value: "password" },
+      });
+      signInWithPassword.mockResolvedValueOnce({
+        data: { session: null },
+        error: new Error("Invalid credentials"),
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Verify existing account" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Invalid credentials",
+      );
+      expect(continueSetup).toBeDisabled();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Verify existing account" }),
+      );
+    } else {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Use an email verification code" }),
+      );
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Email me a verification code",
+        }),
+      );
+      fireEvent.change(
+        await screen.findByLabelText("Email verification code"),
+        {
+          target: { value: "123456" },
+        },
+      );
+      expect(continueSetup).toBeDisabled();
+      fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+    }
+    await waitFor(() => expect(continueSetup).toBeEnabled());
+    fireEvent.click(continueSetup);
+    await waitFor(() => expect(setSession).toHaveBeenCalledWith(fresh));
+    expect(request).not.toHaveBeenCalled();
+  },
+);
+
+it("SAML-01 allows setup return after exchanging an original-account OAuth callback", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/company-sso?connect=1&setup=1&proof=original&code=oauth-code",
+  );
+  const fresh = { access_token: "fresh", user: { email: "owner@example.com" } };
+  originalSession.mockResolvedValue({ data: { session: fresh } });
+  render(
+    <StrictMode>
+      <MantineProvider>
+        <CompanySso />
+      </MantineProvider>
+    </StrictMode>,
+  );
+  const continueSetup = await screen.findByRole("button", {
+    name: "Continue SSO setup",
+  });
+  await waitFor(() => expect(continueSetup).toBeEnabled());
+  expect(exchange).toHaveBeenCalledWith("oauth-code", "original");
+  fireEvent.click(continueSetup);
+  await waitFor(() => expect(setSession).toHaveBeenCalledWith(fresh));
   expect(request).not.toHaveBeenCalled();
 });
 
