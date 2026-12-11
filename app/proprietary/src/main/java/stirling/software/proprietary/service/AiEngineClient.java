@@ -2,10 +2,12 @@ package stirling.software.proprietary.service;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -116,8 +118,15 @@ public class AiEngineClient {
 
     private static void addUserHeader(HttpRequest.Builder builder, String userId) {
         if (userId != null && !userId.isBlank()) {
-            builder.header("X-User-Id", userId);
+            builder.header("X-User-Id", engineUserId(userId));
         }
+    }
+
+    /** The id the engine knows a user by: ASCII names as-is, others percent-encoded for headers. */
+    public static String engineUserId(String userId) {
+        return userId.chars().allMatch(c -> c >= 0x20 && c < 0x7F)
+                ? userId
+                : URLEncoder.encode(userId, StandardCharsets.UTF_8);
     }
 
     /**

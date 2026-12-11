@@ -1,6 +1,6 @@
 import { act, createRef } from "react";
 import { render, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PdfAnnotationSubtype } from "@embedpdf/models";
 import { SignatureAPIBridge } from "@editor/components/viewer/SignatureAPIBridge";
 import type { SignatureAPI } from "@editor/components/viewer/viewerTypes";
@@ -126,6 +126,53 @@ describe("SignatureAPIBridge", () => {
       );
       expect(mocks.annotationApi.setActiveTool).toHaveBeenCalledWith(null);
       expect(mocks.annotationApi.setActiveTool).toHaveBeenCalledWith("stamp");
+    });
+  });
+
+  describe("outside sign mode", () => {
+    const uploaded = mocks.signature.signatureConfig;
+    const stampImages = () =>
+      mocks.annotationApi.setToolDefaults.mock.calls.map(
+        ([, defaults]) => (defaults as { imageSrc?: string }).imageSrc,
+      );
+
+    beforeEach(() => {
+      mocks.signature.signatureConfig = {
+        signatureType: "image",
+        signatureData: "",
+      };
+    });
+
+    afterEach(() => {
+      mocks.signature.signatureConfig = uploaded;
+    });
+
+    it("gives armed placement the image that arrives after it", async () => {
+      const ref = createRef<SignatureAPI>();
+      const rendered = render(<SignatureAPIBridge ref={ref} />);
+      await waitFor(() => expect(ref.current).not.toBeNull());
+      await act(async () => ref.current?.activateSignaturePlacementMode());
+      expect(stampImages()).not.toContain(uploaded.signatureData);
+
+      mocks.signature.signatureConfig = uploaded;
+      rendered.rerender(<SignatureAPIBridge ref={ref} />);
+
+      await waitFor(() =>
+        expect(stampImages()).toContain(uploaded.signatureData),
+      );
+      expect(mocks.annotationApi.getActiveTool()?.id).toBe("stamp");
+    });
+
+    it("leaves stamp defaults alone when placement was armed elsewhere", async () => {
+      const ref = createRef<SignatureAPI>();
+      const rendered = render(<SignatureAPIBridge ref={ref} />);
+      await waitFor(() => expect(ref.current).not.toBeNull());
+
+      mocks.signature.signatureConfig = uploaded;
+      rendered.rerender(<SignatureAPIBridge ref={ref} />);
+
+      await act(async () => {});
+      expect(mocks.annotationApi.setToolDefaults).not.toHaveBeenCalled();
     });
   });
 });

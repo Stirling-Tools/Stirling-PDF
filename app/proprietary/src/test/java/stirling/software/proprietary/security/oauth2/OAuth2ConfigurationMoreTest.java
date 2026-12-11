@@ -57,6 +57,22 @@ class OAuth2ConfigurationMoreTest {
     class Registrations {
 
         @Test
+        @DisplayName("unused generic entry does not validate useAsUsername against Google")
+        void unusedGenericProviderIgnoresUsernameClaim() throws NoProviderFoundException {
+            ApplicationProperties props = enabledProps();
+            OAUTH2 oauth2 = props.getSecurity().getOauth2();
+            oauth2.setProvider("google");
+            oauth2.setUseAsUsername("preferred_username");
+            oauth2.getClient().getGithub().setClientId("gh-id");
+            oauth2.getClient().getGithub().setClientSecret("gh-secret");
+
+            ClientRegistrationRepository repo = newConfig(props).clientRegistrationRepository();
+
+            assertThat(repo.findByRegistrationId("github")).isNotNull();
+            assertThat(repo.findByRegistrationId("google")).isNull();
+        }
+
+        @Test
         @DisplayName("registers a GitHub client from offline static endpoints")
         void registersGithub() throws NoProviderFoundException {
             ApplicationProperties props = enabledProps();

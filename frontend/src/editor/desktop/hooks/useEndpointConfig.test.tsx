@@ -254,7 +254,7 @@ describe("desktop useMultipleEndpointsEnabled", () => {
   });
 
   it.each(["local", "saas"] as const)(
-    "gates Office Convert endpoints on sign-in in %s mode",
+    "gates endpoints that need an account on sign-in in %s mode",
     async (current) => {
       mode = current;
       mockGet.mockImplementation((url: string) => {
