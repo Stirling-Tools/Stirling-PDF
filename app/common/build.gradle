@@ -159,3 +159,38 @@ tasks.register('stageJpdfiumNatives') {
         }
     }
 }
+
+// Fuzz harnesses live outside src/test, which OpenSSF Scorecard skips
+sourceSets {
+    fuzz {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+        // Jazzer saves crash reproducers under src/test/resources; replay them with the seeds
+        resources {
+            srcDir 'src/test/resources'
+            include '**/*FuzzTestInputs/**'
+        }
+    }
+}
+configurations {
+    fuzzImplementation.extendsFrom testImplementation
+    fuzzRuntimeOnly.extendsFrom testRuntimeOnly
+    fuzzCompileOnly.extendsFrom testCompileOnly
+    fuzzAnnotationProcessor.extendsFrom testAnnotationProcessor
+}
+dependencies {
+    fuzzImplementation 'com.code-intelligence:jazzer-junit:0.30.0'
+}
+def fuzzTest = tasks.register('fuzzTest', Test) {
+    description = 'Replays the fuzz corpus; set JAZZER_FUZZ=1 to fuzz'
+    group = 'verification'
+    testClassesDirs = sourceSets.fuzz.output.classesDirs
+    classpath = sourceSets.fuzz.runtimeClasspath
+    systemProperty 'jazzer.instrument', 'stirling.software.**'
+    def fuzzing = providers.environmentVariable('JAZZER_FUZZ').orElse('')
+    inputs.property('jazzerFuzz', fuzzing)
+    // Each fuzzing run must start a new session; corpus replay stays incremental
+    outputs.upToDateWhen { !fuzzing.get() }
+    outputs.cacheIf { !fuzzing.get() }
+}
+tasks.named('check') { dependsOn fuzzTest }

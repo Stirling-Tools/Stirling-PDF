@@ -111,7 +111,13 @@ export async function installTauri(page: Page, options: TauriStubOptions = {}) {
 
           case "plugin:http|fetch": {
             const rid = nextRid++;
-            httpReqs[rid] = args.clientConfig;
+            // plugin-http sends the config as a header and the body as raw bytes
+            httpReqs[rid] = {
+              ...JSON.parse(
+                decodeURIComponent(options.headers["client-config"]),
+              ),
+              data: args?.byteLength ? args : undefined,
+            };
             return rid;
           }
           case "plugin:http|fetch_send": {

@@ -1,0 +1,17 @@
+From: a@example.com
+To: b@example.com
+Subject: =?UTF-8?B?aGk=?=
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b"
+
+--b
+Content-Type: text/html
+
+<p>hi</p>
+--b
+Content-Type: application/pdf; name="a.pdf"
+Content-Disposition: attachment; filename="a.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0=
+--b--

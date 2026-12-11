@@ -56,6 +56,17 @@ Only the latest version of Stirling-PDF is supported for security updates. We do
 
 **Please note:** Before reporting a security issue, ensure you are using the latest version of Stirling-PDF. Security reports for older versions will not be accepted.
 
+## Verifying Releases
+
+Releases published after release signing was introduced include a detached signature (`.asc`) for each file, made with the release key `EBB9 258B FEA4 7D92 342F 00DF B8C0 96A5 9BEF 2A8B`:
+
+```sh
+curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xEBB9258BFEA47D92342F00DFB8C096A59BEF2A8B" | gpg --import
+gpg --verify Stirling-PDF.jar.asc Stirling-PDF.jar
+```
+
+Older releases were not signed retroactively and have no `.asc` files.
+
 ## Security Best Practices
 
 When deploying Stirling-PDF:
