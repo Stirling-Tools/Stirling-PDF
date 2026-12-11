@@ -318,6 +318,9 @@ subprojects {
 
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
+        // Half the cores per module: org.gradle.parallel runs the modules' test
+        // tasks side by side, and --max-workers caps the forks across all of them.
+        maxParallelForks = Math.max(1, (Runtime.runtime.availableProcessors().intdiv(2)) as int)
         jvmArgs '--enable-native-access=ALL-UNNAMED'
         systemProperty 'java.awt.headless', 'true'
         systemProperty 'apple.awt.UIElement', 'true'
@@ -762,12 +765,6 @@ tasks.register('buildRestartHelper', Jar) {
     doLast {
         println "restart-helper.jar created at: ${destinationDirectory.get()}/restart-helper.jar"
     }
-}
-
-tasks.withType(Test).configureEach {
-    // maxParallelForks: parallelise JUnit across cores
-    // Half of available CPUs is a safe default; bump if your tests are I/O-bound.
-    maxParallelForks = Math.max(1, (Runtime.runtime.availableProcessors().intdiv(2)) as int)
 }
 
 // ----------------------------------------------------------------------------
