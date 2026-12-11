@@ -425,6 +425,21 @@ export class EditorDocument {
     }
   }
 
+  /** The page's display size in points, read without opening (parsing) the page. */
+  pageSize(index: number): { width: number; height: number } {
+    const cached = this.pageCache.get(index);
+    if (cached) return { width: cached.width, height: cached.height };
+    const out = scratchPtr(this.module, SCRATCH.documentPageSize, 8);
+    if (!this.module.FPDF_GetPageSizeByIndexF(this.docPtr, index, out)) {
+      const page = this.page(index);
+      return { width: page.width, height: page.height };
+    }
+    return {
+      width: this.module.pdfium.getValue(out, "float"),
+      height: this.module.pdfium.getValue(out + 4, "float"),
+    };
+  }
+
   page(index: number): Page {
     const cached = this.pageCache.get(index);
     if (cached) return cached;
