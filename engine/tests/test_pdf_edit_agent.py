@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import pytest
 
 from stirling.agents import PdfEditAgent, PdfEditParameterSelector, PdfEditPlanSelection
-from stirling.agents.pdf_edit import PdfEditNeedContentSelection, PdfEditPlanOutput
+from stirling.agents.pdf_edit import PdfEditNeedContentSelection, PdfEditPlanOutput, collapse_per_file_repetition
 from stirling.contracts import (
     AiFile,
     ConversationMessage,
@@ -26,6 +26,7 @@ from stirling.models import OPERATIONS, FileId, ParamToolModel
 from stirling.models.tool_models import (
     Angle,
     FlattenParams,
+    PdfToCsvParams,
     RotatePdfParams,
     SplitPagesParams,
     ToolEndpoint,
@@ -248,6 +249,91 @@ async def test_pdf_edit_agent_accepts_a_chain_that_lines_up(runtime: AppRuntime)
     # A fan-out is information, not a problem, so no retry.
     assert isinstance(response, EditPlanResponse)
     assert agent.repair_notes == [""]
+
+
+def _pdf_files(count: int) -> list[AiFile]:
+    return [AiFile(id=FileId(f"file-{index}"), name=f"report-{index}.pdf") for index in range(count)]
+
+
+@pytest.mark.anyio
+async def test_pdf_edit_agent_runs_an_operation_repeated_once_per_file_as_one_step(runtime: AppRuntime) -> None:
+    # A converter repeated per file fails the chain check (each copy accepts PDF but gets CSV),
+    # and the retry alone does not fix it, so this must be settled before that check runs.
+    parameter_selector = RecordingParameterSelector([PdfToCsvParams(page_numbers="2-4")])
+    agent = StubPdfEditAgent(
+        runtime,
+        PdfEditPlanSelection(
+            operations=[ToolEndpoint.PDF_TO_CSV] * 3,
+            summary="Convert each PDF to CSV.",
+            rationale="One conversion per file.",
+        ),
+        parameter_selector=parameter_selector,
+    )
+    request = PdfEditRequest(
+        user_message="Convert all of these to CSV, only pages 2 to 4.",
+        files=_pdf_files(3),
+    )
+
+    response = await agent.handle(request)
+
+    assert isinstance(response, EditPlanResponse)
+    assert response.steps == [
+        ToolOperationStep(tool=ToolEndpoint.PDF_TO_CSV, parameters=PdfToCsvParams(page_numbers="2-4"))
+    ]
+    assert agent.repair_notes == [""]
+    assert [call.operation_plan for call in parameter_selector.calls] == [[ToolEndpoint.PDF_TO_CSV]]
+    assert parameter_selector.calls[0].request == request
+
+
+@pytest.mark.anyio
+async def test_pdf_edit_agent_runs_a_chain_repeated_once_per_file_once(runtime: AppRuntime) -> None:
+    # PDF to PDF chains pass the chain check, so without this each file would be rotated twice.
+    agent = StubPdfEditAgent(
+        runtime,
+        PdfEditPlanSelection(
+            operations=[ToolEndpoint.ROTATE_PDF, ToolEndpoint.FLATTEN] * 2,
+            summary="Rotate and flatten each PDF.",
+            rationale="Rotate and flatten per file.",
+        ),
+        parameter_selector=RecordingParameterSelector(),
+    )
+
+    response = await agent.handle(PdfEditRequest(user_message="Rotate and flatten both.", files=_pdf_files(2)))
+
+    assert isinstance(response, EditPlanResponse)
+    assert [step.tool for step in response.steps] == [ToolEndpoint.ROTATE_PDF, ToolEndpoint.FLATTEN]
+
+
+@pytest.mark.parametrize(
+    ("operations", "file_count"),
+    [
+        ([ToolEndpoint.ROTATE_PDF, ToolEndpoint.ROTATE_PDF], 1),
+        ([ToolEndpoint.ROTATE_PDF, ToolEndpoint.ROTATE_PDF], 3),
+        ([ToolEndpoint.ROTATE_PDF, ToolEndpoint.FLATTEN, ToolEndpoint.FLATTEN], 3),
+        ([ToolEndpoint.MERGE_PDFS], 4),
+    ],
+)
+def test_plans_that_are_not_a_per_file_repetition_are_kept(operations: list[ToolEndpoint], file_count: int) -> None:
+    assert collapse_per_file_repetition(operations, file_count) == operations
+
+
+def test_parameter_prompt_carries_the_user_settings_for_a_collapsed_plan(runtime: AppRuntime) -> None:
+    selector = PdfEditParameterSelector(runtime)
+    request = PdfEditRequest(
+        user_message="Convert all of these to CSV, only pages 2 to 4.",
+        files=_pdf_files(3),
+    )
+
+    prompt = selector._build_parameter_prompt(request, [ToolEndpoint.PDF_TO_CSV], 0, [])
+
+    assert "User request: Convert all of these to CSV, only pages 2 to 4." in prompt
+    assert "Operation plan: PDF_TO_CSV\n" in prompt
+    assert "Selected operation index: 1 of 1" in prompt
+
+
+def test_plan_selection_schema_tells_the_model_the_plan_runs_on_every_file() -> None:
+    description = PdfEditPlanSelection.model_json_schema()["properties"]["operations"]["description"]
+    assert "every selected file" in description
 
 
 @pytest.mark.anyio
