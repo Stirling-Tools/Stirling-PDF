@@ -28,8 +28,6 @@ ext {
     imageioVersion = "3.15.3"
     lombokVersion = "1.18.46"
     bouncycastleVersion = "1.85"
-    springSecuritySamlVersion = "7.1.1"
-    openSamlVersion = "5.2.1"
     commonmarkVersion = "0.33.0"
     googleJavaFormatVersion = "1.35.0"
     logback = "1.6.5"
@@ -281,10 +279,6 @@ subprojects {
             mavenBom "org.springframework.boot:spring-boot-dependencies:$springBootVersion"
             mavenBom "com.fasterxml.jackson:jackson-bom:${jackson2Version}"
         }
-        dependencies {
-            // Override BOM-managed commons-lang3 for CVE-2025-48924 fix
-            dependency "org.apache.commons:commons-lang3:$commonsLang3"
-        }
     }
 
     dependencies {
@@ -301,7 +295,6 @@ subprojects {
 
         testImplementation 'org.springframework.boot:spring-boot-starter-test'
         testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-        testRuntimeOnly 'org.mockito:mockito-inline:5.2.0'
         testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
         testImplementation platform("com.squareup.okhttp3:okhttp-bom:${okhttpBomVersion}")
@@ -698,12 +691,6 @@ dependencies {
         implementation project(':proprietary')
     }
     rootProject.ext.getEnv()
-
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
-
-    testImplementation platform("com.squareup.okhttp3:okhttp-bom:${okhttpBomVersion}")
-    testImplementation "com.squareup.okhttp3:mockwebserver"
 }
 
 tasks.named("test") {

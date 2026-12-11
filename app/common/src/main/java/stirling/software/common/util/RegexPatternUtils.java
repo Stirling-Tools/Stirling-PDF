@@ -359,9 +359,10 @@ public final class RegexPatternUtils {
         return getPattern("\\|");
     }
 
-    /** Pattern for username validation */
+    /** Usernames: 2-50 Unicode letters/digits with single @._+- separators, no symbols or spaces */
     public Pattern getUsernameValidationPattern() {
-        return getPattern("^[a-zA-Z0-9](?!.*[-@._+]{2,})[a-zA-Z0-9@._+-]{1,48}[a-zA-Z0-9]$");
+        return getPattern(
+                "^[\\p{L}\\p{Nd}](?!.*[-@._+]{2,})[\\p{L}\\p{M}\\p{Nd}@._+-]{0,48}[\\p{L}\\p{M}\\p{Nd}]$");
     }
 
     public static String getExtensionRegex() {

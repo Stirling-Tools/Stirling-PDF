@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { getDesktopOs, DesktopOs } from "@editor/services/platformService";
+import { DesktopOs } from "@editor/services/platformService";
+import { useDesktopOs } from "@editor/hooks/useDesktopOs";
 
 /**
  * Whether multiple windows are supported on the current OS.
@@ -16,13 +16,6 @@ import { getDesktopOs, DesktopOs } from "@editor/services/platformService";
  * unknown (detection failed) stays disabled rather than risking a blank window.
  */
 export function useMultiWindowSupported(): boolean {
-  const [os, setOs] = useState<DesktopOs | null>(null);
-
-  useEffect(() => {
-    getDesktopOs()
-      .then(setOs)
-      .catch(() => setOs(DesktopOs.Unknown));
-  }, []);
-
+  const os = useDesktopOs();
   return os === DesktopOs.Windows || os === DesktopOs.Mac;
 }

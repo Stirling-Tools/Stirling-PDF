@@ -7,6 +7,7 @@ import { FolderRecord } from "@editor/types/folder";
 import { ProcessingFolderState } from "@editor/hooks/useProcessingFolders";
 import { FolderAppearanceModal } from "@editor/components/filesPage/FolderAppearanceModal";
 import { ProcessingMenuItems } from "@editor/components/filesPage/ProcessingMenuItems";
+import { RevealInFileManagerMenuItem } from "@editor/components/shared/RevealInFileManagerMenuItem";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Button } from "@editor/ui/Button";
 
@@ -114,6 +115,10 @@ export function FolderMenu({
               {t("filesPage.open", "Open")}
             </Menu.Item>
           )}
+          <RevealInFileManagerMenuItem
+            path={folder.directory}
+            iconSize={"1.1rem"}
+          />
           {!isMount && (
             <>
               <Menu.Label>{t("filesPage.folder", "Folder")}</Menu.Label>

@@ -76,6 +76,10 @@ public class AccessibilityReport {
     public static class Summary {
         private int pages;
         private boolean hasTitle;
+
+        /** The Info dictionary's /Title as written, or null when there is none. */
+        private String title;
+
         private boolean displaysDocTitle;
         private boolean hasLanguage;
 

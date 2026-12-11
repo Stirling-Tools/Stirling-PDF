@@ -22,6 +22,7 @@ import {
   type CutElement,
   type DescriptionBlocker,
   type GroupBlocker,
+  type ListNumbering,
   type ReadOnlyReason,
   type RetagBlocker,
 } from "@editor/tools/pdfTextEditor/model/PageStructure";
@@ -59,7 +60,16 @@ import {
   type PdfUaPart,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/conformanceClaim";
 import {
+  readTitleSettings,
+  type FileTitleSettings,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/documentTitle";
+import {
+  readTabOrder,
+  type FileTabOrder,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/structureTabOrder";
+import {
   fileStructureOf,
+  type FileList,
   type FileStructure,
 } from "@editor/tools/pdfTextEditor/pdfdoc/readFileStructure";
 import {
@@ -98,6 +108,15 @@ const EMPTY = new Uint8Array(0);
 /** How long the file stays parsed after the last artifact kind read, for the pages read next. */
 const RAW_PDF_GRACE_MS = 10_000;
 
+/** A list the file tags, as the session has it. */
+export interface FileListState {
+  key: string;
+  /** Its items, its nested lists' included. */
+  items: number;
+  /** Why the session cannot untag it; null when it can. */
+  cannotEdit: ReadOnlyReason | "unaddressed" | null;
+}
+
 /** A retag of one of the file's blocks, with the content the save addresses it by. */
 export interface BlockRetag {
   pageIndex: number;
@@ -117,7 +136,20 @@ export interface GroupMember {
   mcid: number;
   /** Its documentBlockId. */
   key: string;
+  /**
+   * How deep it sits: 0 in the group itself, one more in a group nested in
+   * the member before it at one less, such as a sub-list in a list item. The
+   * save reads the levels as nestable makes them.
+   */
+  level: number;
+  /** How a list item's label numbers it; null for a member with none. */
+  numbering: ListNumbering | null;
 }
+
+/** Where a block sits in the group it joins. */
+export type MemberPlace = Pick<GroupMember, "level" | "numbering">;
+
+const TOP_LEVEL: MemberPlace = { level: 0, numbering: null };
 
 /** A group the session makes. */
 export interface SessionGroup {
@@ -158,6 +190,8 @@ export class EditorDocument {
   private readonly cellTags = new Map<string, CellTag>();
   /** The file's tables the session untagged, by table key: the save replaces each with paragraphs. */
   private readonly untaggedTables = new Set<string>();
+  /** The file's lists the session untagged, by list key: the save replaces each with paragraphs. */
+  private readonly untaggedLists = new Set<string>();
   /**
    * What the session made blocks captions of, by documentBlockId, each with text
    * on the page the block owns. Counts only while the block is a Caption, and
@@ -199,6 +233,16 @@ export class EditorDocument {
   private readonly fileClaim: FileConformanceClaim | null;
   /** The session's PDF/UA claim; undefined when unchanged. */
   private claimEdit: PdfUaPart | null | undefined;
+  /** The Info dictionary's /Title as the file has it; null when it has none. */
+  private readonly fileInfoTitle: string | null;
+  /** The file's XMP title and title display; null when the file was not read. */
+  private readonly fileTitleSettings: FileTitleSettings | null;
+  /** The session's title, written with /DisplayDocTitle; undefined when unchanged. */
+  private titleEdit: string | undefined;
+  /** The file's page tab order; null when the file was not read. */
+  private readonly fileTabOrder: FileTabOrder | null;
+  /** The save must set /Tabs /S on every page. */
+  private tabOrderEdit = false;
   private readonly ownedFonts: Map<string, FontRef>;
   private readonly _embeddedFontFiles: Uint8Array[] = [];
   private _disposed: boolean;
@@ -233,9 +277,14 @@ export class EditorDocument {
     fileStructure: FileStructure | null,
     formHazards: Map<number, FormNode[]> | null,
     fileClaim: FileConformanceClaim | null,
+    fileTitleSettings: FileTitleSettings | null,
+    fileTabOrder: FileTabOrder | null,
   ) {
     this.module = module;
     this.fileClaim = fileClaim;
+    this.fileTitleSettings = fileTitleSettings;
+    this.fileTabOrder = fileTabOrder;
+    this.fileInfoTitle = readInfoTitle(module, docPtr);
     this.formHazards = formHazards;
     this.docPtr = docPtr;
     this.openedBytes = openedBytes;
@@ -280,6 +329,10 @@ export class EditorDocument {
     const fileClaim = raw
       ? await readConformanceClaim(raw).catch(() => null)
       : null;
+    const titleSettings = raw
+      ? await readTitleSettings(raw).catch(() => null)
+      : null;
+    const tabOrder = raw ? safely(() => readTabOrder(raw)) : null;
     return new EditorDocument(
       module,
       docPtr,
@@ -287,6 +340,8 @@ export class EditorDocument {
       fileStructure,
       formHazards,
       fileClaim,
+      titleSettings,
+      tabOrder,
     );
   }
 
@@ -505,7 +560,7 @@ export class EditorDocument {
     };
     const retaggedAs = (key: string) => this.retaggedAs(key);
     const describedAs = (key: string) => this.blockDescription(key);
-    const inUntaggedTable = (key: string) => this.inUntaggedTable(key);
+    const untaggedRole = (key: string) => this.untaggedRole(key);
     // PDF/UA-2 8.9.2.4.9 keeps popups out of the tree that PDF/UA-1 7.18.1 puts them in.
     const tagsPopups = () => this.conformanceClaim() !== 2;
     if (!page) {
@@ -517,7 +572,7 @@ export class EditorDocument {
         annotations,
         this.fieldTooltips,
         describedAs,
-        inUntaggedTable,
+        untaggedRole,
         tagsPopups,
       );
     }
@@ -530,7 +585,7 @@ export class EditorDocument {
       annotations,
       this.fieldTooltips,
       describedAs,
-      inUntaggedTable,
+      untaggedRole,
       tagsPopups,
     );
   }
@@ -690,15 +745,19 @@ export class EditorDocument {
     return dropped;
   }
 
-  /** Put back retags setFileTableUntagged dropped. */
+  /** Put back retags setFileTableUntagged or setFileListUntagged dropped. */
   restoreRetags(retags: ReadonlyMap<string, BlockRetag>): void {
     const tables = new Set<string>();
+    const lists = new Set<string>();
     for (const [key, retag] of retags) {
       this.retags.set(key, retag);
       const table = this.fileStructure?.tableCells.get(key)?.table;
       if (table) tables.add(table);
+      const list = this.fileStructure?.listOf.get(key);
+      if (list) lists.add(list);
     }
     for (const table of tables) this.republishTable(table);
+    for (const list of lists) this.republishList(list);
   }
 
   /**
@@ -745,6 +804,98 @@ export class EditorDocument {
     );
   }
 
+  /**
+   * The file's list holding the content `mcid` marks, unless the session
+   * untagged it; null when it is in none.
+   */
+  fileList(pageIndex: number, mcid: number): FileListState | null {
+    const list = this.listHolding(pageIndex, mcid);
+    if (!list || this.untaggedLists.has(list.key)) return null;
+    const cannotEdit =
+      this.structure(pageIndex).readOnly ??
+      (list.address ? null : "unaddressed");
+    return { key: list.key, items: list.items.length, cannotEdit };
+  }
+
+  /**
+   * The file's list the session untagged that the content `mcid` marks was
+   * in; null when it is in none.
+   */
+  untaggedFileList(
+    pageIndex: number,
+    mcid: number,
+  ): { key: string; items: number } | null {
+    const list = this.listHolding(pageIndex, mcid);
+    if (!list || !this.untaggedLists.has(list.key)) return null;
+    return { key: list.key, items: list.items.length };
+  }
+
+  /**
+   * Untag the file's list `key` (FileList.key), the lists nested in it
+   * included, or with `untagged` false restore it: untagged, its items read
+   * as paragraphs and the save replaces it with them. Restoring drops the
+   * session's retags of those paragraphs, which would otherwise retag the
+   * items, and returns them for an undo to put back (restoreRetags). Throws
+   * for a list the save cannot find.
+   */
+  setFileListUntagged(key: string, untagged: boolean): Map<string, BlockRetag> {
+    const list = this.fileStructure?.lists.get(key);
+    if (!list?.address) throw new Error(`No editable list ${key}`);
+    const dropped = new Map<string, BlockRetag>();
+    this.republishList(key);
+    if (untagged) {
+      this.untaggedLists.add(key);
+      return dropped;
+    }
+    this.untaggedLists.delete(key);
+    for (const item of list.items) {
+      const retag = this.retags.get(item);
+      if (!retag) continue;
+      dropped.set(item, retag);
+      this.retags.delete(item);
+    }
+    return dropped;
+  }
+
+  private listHolding(pageIndex: number, mcid: number): FileList | null {
+    const element = this.structure(pageIndex).element(mcid);
+    const listOf = this.fileStructure?.listOf;
+    const key =
+      element && (listOf?.get(element.key) ?? listOf?.get(element.block.key));
+    return key ? (this.fileStructure!.lists.get(key) ?? null) : null;
+  }
+
+  /** As republishTable, for the file's list `key`. */
+  private republishList(key: string): void {
+    const listOf = this.fileStructure?.listOf;
+    if (!listOf) return;
+    for (const [index, structure] of this.structureCache) {
+      if (structure.elements.some((el) => listOf.get(el.key) === key)) {
+        this.pageCache.get(index)?.bumpRevision();
+      }
+    }
+  }
+
+  /** As PageStructure reads the file's elements (UntaggedRole). */
+  private untaggedRole(key: string): "paragraph" | "item-part" | null {
+    if (this.inUntaggedTable(key)) return "paragraph";
+    const listKey = this.fileStructure?.listOf.get(key);
+    if (listKey === undefined || !this.untaggedLists.has(listKey)) return null;
+    const list = this.fileStructure!.lists.get(listKey)!;
+    if (list.items.includes(key)) return "paragraph";
+    return list.itemParts.includes(key) ? "item-part" : null;
+  }
+
+  /** One edit per file list the session untagged, before any retag of what were its items. */
+  private untaggedListEdits(): StructureEdit[] {
+    return [...this.untaggedLists].flatMap((key) => {
+      const address = this.fileStructure?.lists.get(key)?.address;
+      return address
+        ? [{ ...address, decorative: false, untagList: true }]
+        : [];
+    });
+  }
+
   /** One edit per file table the session untagged, before any retag of what were its cells. */
   private untaggedTableEdits(): StructureEdit[] {
     return [...this.untaggedTables].flatMap((key) => {
@@ -772,7 +923,7 @@ export class EditorDocument {
   /** The type the session has retagged block `key` as; null when it has not. */
   retaggedAs(key: string): StructureType | null {
     const retag = this.retags.get(key)?.type;
-    return retag ?? (this.inUntaggedTable(key) ? "P" : null);
+    return retag ?? (this.untaggedRole(key) === "paragraph" ? "P" : null);
   }
 
   /**
@@ -1106,12 +1257,20 @@ export class EditorDocument {
   }
 
   /**
-   * Make the block the text `mcid` marks a member of a `type` group, wrapped
-   * in its item element (BLOCK_GROUP_ITEMS): the group of that type read just
-   * before or after it, joining the two when it sits between them, or a new
-   * one. A member already is one. Throws when cannotGroup refuses it.
+   * Make the block the text `mcid` marks a member of a `type` group, placed
+   * in it as `place` says (GroupMember), wrapped in its item element
+   * (BLOCK_GROUP_ITEMS): the group of that type read just before or after
+   * it, joining the two when it sits between them, or a new one. A list
+   * joins no list numbered when it is not, or the other way (numberingKind).
+   * A member already is one, placed as it is. Throws when cannotGroup
+   * refuses it.
    */
-  joinGroup(type: BlockGroupType, pageIndex: number, mcid: number): void {
+  joinGroup(
+    type: BlockGroupType,
+    pageIndex: number,
+    mcid: number,
+    place: MemberPlace = TOP_LEVEL,
+  ): void {
     const blocker = this.cannotGroup(pageIndex, mcid);
     if (blocker === "grouped") return;
     const block = this.structure(pageIndex).block(mcid);
@@ -1120,12 +1279,19 @@ export class EditorDocument {
     }
     const key = this.documentBlockId(pageIndex, block.key);
     const { before, after } = this.readingNeighbours(pageIndex, key);
+    let kind = place.level === 0 ? numberingKind(place.numbering) : null;
     const joined = [before, after].flatMap((id) => {
       const found = id === null ? null : this.groupHolding(id);
-      return found && found[1].type === type ? [found] : [];
+      if (!found || found[1].type !== type) return [];
+      if (type === "L") {
+        const theirs = numberingKind(found[1].members[0].numbering);
+        if (kind !== null && theirs !== kind) return [];
+        kind = theirs;
+      }
+      return [found];
     });
     const members = [
-      { pageIndex, mcid, key },
+      { pageIndex, mcid, key, ...place },
       ...joined.flatMap(([, group]) => group.members),
     ];
     for (const [old] of joined) this.groups.delete(old);
@@ -1242,25 +1408,41 @@ export class EditorDocument {
 
   /**
    * One edit per group, its members as the save finds them. A member since
-   * made decorative, or whose text was deleted, is left out.
+   * made decorative, or whose text was deleted, is left out, and those
+   * nested in it move up to take its place.
    */
   private groupEdits(): StructureEdit[] {
-    return [...this.groups.values()].flatMap(({ type, members }) => {
-      const found = members.flatMap(({ pageIndex, mcid, key }) => {
-        const structure = this.structure(pageIndex);
-        const block = structure.block(mcid);
-        if (!block || this.documentBlockId(pageIndex, block.key) !== key) {
-          return [];
+    return [...this.groups.values()].flatMap(
+      ({ type, members }): StructureEdit[] => {
+        const found = nestable(
+          members,
+          ({ pageIndex, mcid, key, level, numbering }) => {
+            const structure = this.structure(pageIndex);
+            const block = structure.block(mcid);
+            if (!block || this.documentBlockId(pageIndex, block.key) !== key) {
+              return null;
+            }
+            if (structure.decorative(mcid)) return null;
+            const address = this.liveAddress(pageIndex, block.key);
+            return address === null
+              ? null
+              : { pageIndex, mcid: address, level, numbering };
+          },
+        );
+        const [first] = found;
+        if (!first) return [];
+        const at = { pageIndex: first.pageIndex, mcid: first.mcid };
+        if (type === "L") {
+          return [{ ...at, decorative: false, list: { items: found } }];
         }
-        if (structure.decorative(mcid)) return [];
-        const address = this.liveAddress(pageIndex, block.key);
-        return address === null ? [] : [{ pageIndex, mcid: address }];
-      });
-      const [first] = found;
-      if (!first) return [];
-      const group = { type, item: BLOCK_GROUP_ITEMS[type], members: found };
-      return [{ ...first, decorative: false, group }];
-    });
+        const group = {
+          type,
+          item: BLOCK_GROUP_ITEMS[type],
+          members: found.map(({ pageIndex, mcid }) => ({ pageIndex, mcid })),
+        };
+        return [{ ...at, decorative: false, group }];
+      },
+    );
   }
 
   /**
@@ -1582,6 +1764,94 @@ export class EditorDocument {
     return this.claimEdit;
   }
 
+  /** The document's title as the session has it; null when it has none. */
+  documentTitle(): string | null {
+    return this.titleEdit ?? this.fileTitle();
+  }
+
+  /**
+   * True when the saved file will carry the title both where PDF/UA checks for
+   * it (XMP) and where older readers look (Info), with /DisplayDocTitle on.
+   */
+  documentTitleComplete(): boolean {
+    if (this.titleEdit !== undefined) return true;
+    const title = this.fileTitle();
+    return title !== null && this.fileHasTitle(title);
+  }
+
+  /**
+   * The file's own title when a save must still write it to XMP or Info, or
+   * turn /DisplayDocTitle on; undefined when it has none, has it everywhere
+   * already, or cannot be written.
+   */
+  unsyncedDocumentTitle(): string | undefined {
+    const title = this.fileTitle();
+    if (title === null || !this.canSetDocumentTitle()) return undefined;
+    return this.fileHasTitle(title) ? undefined : title;
+  }
+
+  /** False when the save cannot write the title: the file was too large to keep, is encrypted, or has metadata or an Info dictionary that cannot be read. */
+  canSetDocumentTitle(): boolean {
+    return this.fileTitleSettings?.writable ?? false;
+  }
+
+  /**
+   * Title the document `title` and have readers show it, or with undefined go
+   * back to the file's own. Throws when canSetDocumentTitle() is false.
+   */
+  setDocumentTitle(title: string | undefined): void {
+    if (!this.canSetDocumentTitle()) {
+      throw new Error("this file's title can't be changed");
+    }
+    this.titleEdit =
+      title !== undefined && this.fileHasTitle(title) ? undefined : title;
+  }
+
+  /** The title the save must write, with /DisplayDocTitle; undefined when unchanged. */
+  documentTitleEdit(): string | undefined {
+    return this.titleEdit;
+  }
+
+  /** True when every page of the saved file will tab through its annotations in structure order (/Tabs /S). */
+  tabOrderFollowsStructure(): boolean {
+    return this.tabOrderEdit || (this.fileTabOrder?.followsStructure ?? false);
+  }
+
+  /** False when the save cannot write /Tabs: the file was too large to keep, is encrypted, or its pages cannot be read. */
+  canSetStructureTabOrder(): boolean {
+    return this.fileTabOrder?.writable ?? false;
+  }
+
+  /**
+   * Have the save set /Tabs /S on every page, or with false leave each page's
+   * own. Throws when canSetStructureTabOrder() is false.
+   */
+  setStructureTabOrder(on: boolean): void {
+    if (!this.canSetStructureTabOrder()) {
+      throw new Error("this file's tab order can't be changed");
+    }
+    this.tabOrderEdit = on && !this.fileTabOrder?.followsStructure;
+  }
+
+  /** True when the save must set /Tabs /S on every page. */
+  structureTabOrderChanged(): boolean {
+    return this.tabOrderEdit;
+  }
+
+  // XMP before Info: ISO 32000-2 deprecates the Info dictionary in its favour.
+  private fileTitle(): string | null {
+    return this.fileTitleSettings?.xmpTitle ?? this.fileInfoTitle;
+  }
+
+  private fileHasTitle(title: string): boolean {
+    const settings = this.fileTitleSettings;
+    return (
+      !!settings?.displayed &&
+      settings.xmpTitle === title &&
+      this.fileInfoTitle === title
+    );
+  }
+
   /** True when the saved file will have a structure tree, the file's own or one the save creates. */
   hasStructureTree(): boolean {
     if (this.fileStructure?.hasTree) return true;
@@ -1641,6 +1911,7 @@ export class EditorDocument {
     );
     return [
       ...this.untaggedTableEdits(),
+      ...this.untaggedListEdits(),
       ...this.tableCellEdits(),
       ...[...this.structureCache].flatMap(([pageIndex, structure]) => [
         ...structure.pendingEdits().map((edit) => ({ pageIndex, ...edit })),
@@ -1881,6 +2152,8 @@ export class EditorDocument {
       null,
       new Map(),
       null,
+      null,
+      null,
     );
     return { doc: this.scratch, page: this.scratch.blankPageLike(page) };
   }
@@ -1968,6 +2241,22 @@ function readCatalogLang(
 ): string | null {
   try {
     return readString(module, docPtr, module.FPDFCatalog_GetLanguage) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** The Info dictionary's /Title; null when absent, empty, or unreadable. */
+function readInfoTitle(
+  module: WrappedPdfiumModule,
+  docPtr: number,
+): string | null {
+  try {
+    return (
+      readString(module, docPtr, (doc, buf, len) =>
+        module.FPDF_GetMetaText(doc, "Title", buf, len),
+      )?.trim() || null
+    );
   } catch {
     return null;
   }
@@ -2189,4 +2478,40 @@ function withoutCaptionType(edit: StructureEdit): StructureEdit {
   }
   if (out.cut?.type === "Caption") out.cut = { ...out.cut, type: "P" };
   return out;
+}
+
+/**
+ * Whether a list labelled `numbering` is numbered. Lists of the two kinds
+ * read one after another are two lists, as detectLists finds them.
+ */
+function numberingKind(
+  numbering: ListNumbering | null,
+): "ordered" | "unordered" {
+  return numbering === null ||
+    numbering === "Disc" ||
+    numbering === "Circle" ||
+    numbering === "Square"
+    ? "unordered"
+    : "ordered";
+}
+
+/**
+ * What `keep` makes of each of `members` it keeps (null drops one), at
+ * levels a group can be written with (GroupMember.level): each as deep as
+ * it has kept members above it it is nested in. Every member nested in one
+ * dropped moves up a level, so siblings stay siblings.
+ */
+function nestable<T extends { level: number }, U extends { level: number }>(
+  members: readonly T[],
+  keep: (member: T) => U | null,
+): U[] {
+  const ancestors: { level: number; kept: boolean }[] = [];
+  return members.flatMap((member) => {
+    while ((ancestors.at(-1)?.level ?? -1) >= member.level) ancestors.pop();
+    const kept = keep(member);
+    const level = ancestors.filter((ancestor) => ancestor.kept).length;
+    ancestors.push({ level: member.level, kept: kept !== null });
+    if (!kept) return [];
+    return kept.level === level ? [kept] : [{ ...kept, level }];
+  });
 }
