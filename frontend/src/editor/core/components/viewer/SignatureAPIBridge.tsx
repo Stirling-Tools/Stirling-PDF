@@ -225,6 +225,10 @@ export const SignatureAPIBridge = forwardRef<
   // A pasted image goes where the document was last pressed.
   const lastPageClickRef = useLastPageClick();
   const placedSignatureIdsRef = useRef(new Set<string>());
+  // Set while placement armed through activateSignaturePlacementMode is live. Stamp tools outside
+  // sign mode (Add Image) can arm before their image reaches the config, and need the defaults
+  // refreshed when it does; Annotate arms its own stamps, whose sizing these defaults would override.
+  const placementArmedRef = useRef(false);
 
   useEffect(() => {
     placedSignatureIdsRef.current.clear();
@@ -509,6 +513,7 @@ export const SignatureAPIBridge = forwardRef<
 
       activateSignaturePlacementMode: () => {
         if (!annotationApi || !signatureConfig) return;
+        placementArmedRef.current = true;
 
         configureStampDefaults()
           .then(() => {
@@ -588,6 +593,7 @@ export const SignatureAPIBridge = forwardRef<
       },
 
       deactivateTools: () => {
+        placementArmedRef.current = false;
         if (!annotationApi) return;
         annotationApi.setActiveTool(null);
       },
@@ -714,7 +720,11 @@ export const SignatureAPIBridge = forwardRef<
   usePlacedSignatureTracking();
 
   useEffect(() => {
-    if (!isSignMode || !isPlacementMode || !documentReady) {
+    if (
+      !(isSignMode || placementArmedRef.current) ||
+      !isPlacementMode ||
+      !documentReady
+    ) {
       return;
     }
 
