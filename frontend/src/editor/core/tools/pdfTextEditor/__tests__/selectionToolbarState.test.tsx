@@ -65,17 +65,20 @@ function select(store: EditorStore, run: TextRun, part: string | null): void {
   store.selection.setTextRange(run.id, { start, end: start + part.length });
 }
 
-function toolbar(store: EditorStore) {
-  return renderHook(() =>
+async function toolbar(store: EditorStore) {
+  const { result } = renderHook(() =>
     useToolbarController(store, store.getState(), store.selection.value),
-  ).result.current.state;
+  );
+  // Lets the rejected server-font fetch settle inside act.
+  await act(async () => {});
+  return result.current.state;
 }
 
 test("Bold reads on for a selected bold word inside a regular box", async () => {
   const { store, run } = await styledLine();
   select(store, run, "every");
 
-  const state = toolbar(store);
+  const state = await toolbar(store);
 
   expect(state.bold).toBe(true);
   expect(state.mixed.bold).toBe(false);
@@ -87,7 +90,7 @@ test("Bold reads mixed for a selection of bold and regular words of one family, 
   const { store, run } = await styledLine();
   select(store, run, "in every");
 
-  const state = toolbar(store);
+  const state = await toolbar(store);
 
   expect(state.bold).toBe(false);
   expect(state.mixed.bold).toBe(true);
@@ -98,18 +101,18 @@ test("Bold reads mixed for a selection of bold and regular words of one family, 
 test("the family reads as the selected words' own, and as mixed when they differ", async () => {
   const { store, run } = await styledLine();
   select(store, run, "region");
-  expect(toolbar(store).fontFamily).toMatch(/Times-Roman$/);
-  expect(toolbar(store).mixed.fontFamily).toBe(false);
+  expect((await toolbar(store)).fontFamily).toMatch(/Times-Roman$/);
+  expect((await toolbar(store)).mixed.fontFamily).toBe(false);
 
   select(store, run, "every region");
-  expect(toolbar(store).mixed.fontFamily).toBe(true);
+  expect((await toolbar(store)).mixed.fontFamily).toBe(true);
 });
 
 test("with no characters selected the controls describe the box", async () => {
   const { store, run } = await styledLine();
   select(store, run, null);
 
-  const state = toolbar(store);
+  const state = await toolbar(store);
 
   expect(state.bold).toBe(false);
   expect(state.mixed.bold).toBe(false);
@@ -125,19 +128,21 @@ function Toolbar({ store }: { store: EditorStore }) {
   return <FormatGroup controller={controller} />;
 }
 
-function renderToolbar(store: EditorStore) {
-  return render(
+async function renderToolbar(store: EditorStore) {
+  const view = render(
     <MantineProvider env="test">
       <Toolbar store={store} />
     </MantineProvider>,
   );
+  await act(async () => {});
+  return view;
 }
 
 test("the Bold toggle and family field show a selection of mixed words as mixed", async () => {
   const { store, run } = await styledLine();
   select(store, run, "every region");
 
-  renderToolbar(store);
+  await renderToolbar(store);
 
   expect(screen.getByTestId("pdf-editor-bold")).toHaveAttribute(
     "aria-pressed",
@@ -152,7 +157,7 @@ test("the Bold toggle and family field show a selection of mixed words as mixed"
 test("the Bold toggle shows on for a bold word and off for a regular one beside it", async () => {
   const { store, run } = await styledLine();
   select(store, run, "every");
-  const { unmount } = renderToolbar(store);
+  const { unmount } = await renderToolbar(store);
   expect(screen.getByTestId("pdf-editor-bold")).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -160,7 +165,7 @@ test("the Bold toggle shows on for a bold word and off for a regular one beside 
   unmount();
 
   act(() => select(store, run, "grew"));
-  renderToolbar(store);
+  await renderToolbar(store);
   expect(screen.getByTestId("pdf-editor-bold")).toHaveAttribute(
     "aria-pressed",
     "false",

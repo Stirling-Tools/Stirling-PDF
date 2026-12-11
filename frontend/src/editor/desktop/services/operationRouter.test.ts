@@ -217,7 +217,7 @@ describe("operationRouter — URL shared by two endpoint keys", () => {
   });
 });
 
-describe("operationRouter — Office Convert needs an account", () => {
+describe("operationRouter — tools that need an account in local mode", () => {
   const dispatchEvent = vi.fn();
 
   beforeEach(() => {
@@ -233,7 +233,6 @@ describe("operationRouter — Office Convert needs an account", () => {
     ["/api/v1/convert/file/pdf", undefined],
     ["/api/v1/convert/pdf/word", undefined],
     ["/api/v1/convert/pdf/text", "pdf-to-rtf"],
-    ["/api/v1/convert/pdf/xlsx", undefined],
     ["/api/v1/misc/extract-image-scans", undefined],
   ])("refuses %s (%s) in local mode and opens sign-in", async (url, key) => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
@@ -249,9 +248,10 @@ describe("operationRouter — Office Convert needs an account", () => {
       operationRouter.getBaseUrl("/api/v1/convert/pdf/img"),
     ).resolves.toBe("http://localhost:62994");
     for (const path of [
-      "/api/v1/convert/pdf/csv",
       "/api/v1/convert/pdf/text",
       "/api/v1/convert/pdf/markdown",
+      "/api/v1/convert/pdf/xlsx",
+      "/api/v1/convert/pdf/csv",
     ]) {
       await expect(operationRouter.getBaseUrl(path)).resolves.toBe(
         "http://localhost:62994",
@@ -260,7 +260,7 @@ describe("operationRouter — Office Convert needs an account", () => {
     expect(dispatchEvent).not.toHaveBeenCalled();
   });
 
-  test("badges Office Convert tools as needing sign-in only in local mode", async () => {
+  test("badges tools that need an account only in local mode", async () => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
     await expect(
       operationRouter.willRouteToSaaS("/api/v1/misc/extract-image-scans"),

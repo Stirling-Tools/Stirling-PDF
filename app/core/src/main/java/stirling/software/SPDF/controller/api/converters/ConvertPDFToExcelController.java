@@ -5,7 +5,6 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +15,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.SPDF.model.api.PDFWithPageNums;
+import stirling.software.SPDF.model.api.converters.TableExtractionRequest;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.ConvertApi;
@@ -30,7 +29,6 @@ import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
-import stirling.software.officeconvert.OfficeConvert;
 import stirling.software.officeconvert.PdfToXlsx;
 
 @ConvertApi
@@ -54,7 +52,7 @@ public class ConvertPDFToExcelController {
                             + " workbook, one sheet per table. Tables are found with or without"
                             + " ruled borders, and a table that continues across pages stays on"
                             + " one sheet. Scanned pages need OCR first.")
-    public ResponseEntity<Resource> pdfToExcel(@ModelAttribute PDFWithPageNums request)
+    public ResponseEntity<Resource> pdfToExcel(@ModelAttribute TableExtractionRequest request)
             throws Exception {
         String baseName =
                 GeneralUtils.removeExtension(request.getFileInput().getOriginalFilename());
@@ -62,7 +60,7 @@ public class ConvertPDFToExcelController {
         TempFile tempOut = tempFileManager.createManagedTempFile(".xlsx");
         try (PDDocument document = pdfDocumentFactory.load(request)) {
             List<Integer> pages = request.getPageNumbersList(document, true);
-            if (!writeWorkbook(document, pages, tempOut.getPath())) {
+            if (!writeWorkbook(document, pages, tempOut.getPath(), request.getTableDetection())) {
                 throw PdfUtils.looksImageOnly(document, pages)
                         ? ExceptionUtils.createNoTextLayerException()
                         : ExceptionUtils.createNoTablesFoundException();
@@ -78,44 +76,21 @@ public class ConvertPDFToExcelController {
         return WebResponseUtils.fileToWebResponse(tempOut, baseName + ".xlsx", mediaType);
     }
 
-    private boolean writeWorkbook(PDDocument document, List<Integer> pages, Path out)
+    private boolean writeWorkbook(
+            PDDocument document,
+            List<Integer> pages,
+            Path out,
+            TableExtractionRequest.TableDetection detection)
             throws IOException {
         if (pages.isEmpty()) {
             return false;
         }
-        OfficeConvert.Settings settings =
-                officeConversionService.settings().sheets(PdfToXlsx.Sheets.TABLE);
-        if (consecutive(pages)) {
-            // A run of pages converts in place, so sheet names keep the PDF's page numbers.
-            officeConversionService.convert(
-                    document, out, "xlsx", settings.pages(pages.getFirst(), pages.getLast()));
-        } else {
-            try (PDDocument chosen = new PDDocument()) {
-                for (int page : pages) {
-                    copyPage(document.getPage(page - 1), chosen);
-                }
-                officeConversionService.convert(chosen, out, "xlsx", settings);
-            }
-        }
+        officeConversionService.convertPages(
+                document,
+                pages,
+                out,
+                "xlsx",
+                officeConversionService.settings(detection).sheets(PdfToXlsx.Sheets.TABLE));
         return OfficeConversionService.hasCells(out);
-    }
-
-    // importPage drops what a page inherits from its page tree, so without this a page whose fonts
-    // sit on the tree root loses its text, and an inherited rotation lays the table out sideways.
-    private static void copyPage(PDPage source, PDDocument target) throws IOException {
-        PDPage copy = target.importPage(source);
-        copy.setResources(source.getResources());
-        copy.setMediaBox(source.getMediaBox());
-        copy.setCropBox(source.getCropBox());
-        copy.setRotation(source.getRotation());
-    }
-
-    private static boolean consecutive(List<Integer> pages) {
-        for (int i = 1; i < pages.size(); i++) {
-            if (pages.get(i) != pages.get(i - 1) + 1) {
-                return false;
-            }
-        }
-        return true;
     }
 }

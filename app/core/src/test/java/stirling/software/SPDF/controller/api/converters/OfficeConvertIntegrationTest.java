@@ -746,10 +746,10 @@ class OfficeConvertIntegrationTest {
                 pdf.addPage(page);
                 try (var content = new PDPageContentStream(pdf, page)) {
                     for (int x = 72; x <= 272; x += 100) {
-                        content.moveTo(x, 550);
+                        content.moveTo(x, 500);
                         content.lineTo(x, 650);
                     }
-                    for (int y = 550; y <= 650; y += 50) {
+                    for (int y = 500; y <= 650; y += 50) {
                         content.moveTo(72, y);
                         content.lineTo(272, y);
                     }
@@ -764,13 +764,17 @@ class OfficeConvertIntegrationTest {
                     content.showText("Row");
                     content.newLineAtOffset(100, 0);
                     content.showText("42");
+                    content.newLineAtOffset(-100, -50);
+                    content.showText("Total");
+                    content.newLineAtOffset(100, 0);
+                    content.showText("84");
                     content.endText();
                 }
             }
             pdf.save(out);
             input = out.toByteArray();
         }
-        var request = new stirling.software.SPDF.model.api.PDFWithPageNums();
+        var request = new stirling.software.SPDF.model.api.converters.TableExtractionRequest();
         request.setPageNumbers(pages);
         request.setFileInput(
                 new MockMultipartFile("fileInput", "tables.pdf", "application/pdf", input));

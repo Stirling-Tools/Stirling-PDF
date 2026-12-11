@@ -62,6 +62,7 @@ import type { ReviewItem } from "@editor/tools/pdfTextEditor/util/accessibilityP
 import type { AnnotationAccessibility } from "@editor/tools/pdfTextEditor/util/annotationAccessibility";
 import { ReviewStepper } from "@editor/tools/pdfTextEditor/components/review/ReviewStepper";
 import { ContentsQuestion } from "@editor/tools/pdfTextEditor/components/review/ContentsQuestion";
+import { ListQuestion } from "@editor/tools/pdfTextEditor/components/review/ListQuestion";
 import { TableQuestion } from "@editor/tools/pdfTextEditor/components/review/TableQuestion";
 import { PAGES_PAST_INSET_ATTR } from "@editor/components/viewer/usePagesPastInset";
 import "@editor/tools/pdfTextEditor/components/review/review.css";
@@ -215,6 +216,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
           {controller.contents && (
             <ContentsQuestion control={controller.contents} />
           )}
+          {controller.list && <ListQuestion control={controller.list} />}
           <TextTypeChips
             choices={textChoices}
             enabled={typed}

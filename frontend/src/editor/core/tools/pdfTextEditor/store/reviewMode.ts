@@ -3,6 +3,7 @@ import type { FileId } from "@editor/types/file";
 import type { AccessibilityFixTarget } from "@editor/utils/accessibilityFixes";
 import { currentEditorSession } from "@editor/tools/pdfTextEditor/store/EditorSession";
 import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage";
+import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 
 export interface ReviewModeState {
   /** The editor is in accessibility review: tags on show, quick-tag card on. */
@@ -48,9 +49,10 @@ export const reviewMode = {
     listeners.forEach((listener) => listener());
   },
   close(): void {
-    // A language the report picked for a file the review never opened would
-    // otherwise apply, unasked, the next time that file is reviewed.
+    // A language or title the report set for a file the review never opened
+    // would otherwise apply, unasked, the next time that file is reviewed.
     reviewLanguage.set({ requested: null });
+    reviewDocumentTitle.set({ requested: null });
     reviewMode.set({
       reviewing: false,
       startAt: null,

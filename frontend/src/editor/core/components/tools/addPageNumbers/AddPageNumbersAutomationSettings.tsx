@@ -24,6 +24,7 @@ const AddPageNumbersAutomationSettings = ({
     parameters={parameters}
     onParameterChange={onParameterChange}
     disabled={disabled}
+    automation
   />
 );
 

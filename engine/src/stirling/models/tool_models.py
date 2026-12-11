@@ -912,14 +912,32 @@ class PdfToCbzParams(ApiModel):
     dpi: int = Field(..., description="The DPI (Dots Per Inch) for rendering PDF pages as images", examples=[150])
 
 
+class TableDetection(StrEnum):
+    """
+    How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.
+    """
+
+    strict = "STRICT"
+    balanced = "BALANCED"
+    lenient = "LENIENT"
+
+
 class PdfToCsvParams(ApiModel):
     """
-    This operation takes an input PDF file and returns CSV file of whole page. Input:PDF Output:CSV Type:SIMO
+    Extracts the tables from the selected pages of a PDF. By default each table is its own CSV, zipped when there is more than one; with singleFile, every table goes in one CSV with a blank line between tables. Tables are found with or without ruled borders, and a table that continues across pages stays one table. Scanned pages need OCR first. Input:PDF Output:CSV Type:SIMO
     """
 
     page_numbers: str = Field(
         "all",
         description="The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')",
+    )
+    single_file: bool = Field(
+        False,
+        description="Return every table in one CSV file, separated by a blank line, instead of one CSV per table (zipped when there is more than one)",
+    )
+    table_detection: TableDetection = Field(
+        TableDetection.balanced,
+        description="How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.",
     )
 
 
@@ -1184,6 +1202,10 @@ class PdfToXlsxParams(ApiModel):
     page_numbers: str = Field(
         "all",
         description="The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')",
+    )
+    table_detection: TableDetection = Field(
+        TableDetection.balanced,
+        description="How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.",
     )
 
 

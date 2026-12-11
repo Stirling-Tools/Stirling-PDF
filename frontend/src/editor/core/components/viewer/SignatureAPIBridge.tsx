@@ -6,13 +6,25 @@ import {
   useRef,
 } from "react";
 import { useAnnotationCapability } from "@embedpdf/plugin-annotation/react";
+import { useRegistry } from "@embedpdf/core/react";
 import {
+  PdfAnnotationName,
   PdfAnnotationSubtype,
+  getImageMetadata,
   uuidV4,
   type PdfAnnotationObject,
+  type PdfStampAnnoObject,
 } from "@embedpdf/models";
 import { useSignature } from "@editor/contexts/SignatureContext";
+import {
+  rectCentredOnPage,
+  turnImage,
+  uprightTurns,
+} from "@editor/components/viewer/uprightImageStampHandler";
+import { useLastPageClick } from "@editor/components/viewer/hooks/useLastPageClick";
+import { SIGNATURE_IMAGE_SUBJECT } from "@editor/components/viewer/hooks/usePlacedSignatureTracking";
 import type {
+  PressedPagePoint,
   SignatureAPI,
   AnnotationRect,
 } from "@editor/components/viewer/viewerTypes";
@@ -184,6 +196,9 @@ const createTextStampImage = (
   };
 };
 
+/** Largest share of the page's width and height a directly placed image takes. */
+const PLACED_IMAGE_PAGE_FRACTION = 0.5;
+
 interface SignatureAPIBridgeProps {
   /** When true (sign tool context), the general ink/pen annotation tool is blocked. */
   isSignMode?: boolean;
@@ -194,6 +209,7 @@ export const SignatureAPIBridge = forwardRef<
   SignatureAPIBridgeProps
 >(function SignatureAPIBridge({ isSignMode = false }, ref) {
   const { provides: annotationApi } = useAnnotationCapability();
+  const { registry } = useRegistry();
   const {
     signatureConfig,
     storeImageData,
@@ -206,7 +222,13 @@ export const SignatureAPIBridge = forwardRef<
   } = useSignature();
   const documentReady = useDocumentReady();
   const lastStampImageRef = useRef<string | null>(null);
+  // A pasted image goes where the document was last pressed.
+  const lastPageClickRef = useLastPageClick();
   const placedSignatureIdsRef = useRef(new Set<string>());
+  // Set while placement armed through activateSignaturePlacementMode is live. Stamp tools outside
+  // sign mode (Add Image) can arm before their image reaches the config, and need the defaults
+  // refreshed when it does; Annotate arms its own stamps, whose sizing these defaults would override.
+  const placementArmedRef = useRef(false);
 
   useEffect(() => {
     placedSignatureIdsRef.current.clear();
@@ -404,6 +426,73 @@ export const SignatureAPIBridge = forwardRef<
         setSignaturesApplied(false);
       },
 
+      getPressedPagePoint: () => {
+        const click = lastPageClickRef.current;
+        const documentId = registry?.getStore().getState()
+          .core.activeDocumentId;
+        return click && documentId ? { ...click, documentId } : null;
+      },
+
+      placeImage: async (pastedDataUrl: string, click: PressedPagePoint) => {
+        const page = registry?.getStore().getState().core.documents[
+          click.documentId
+        ]?.document?.pages[click.pageIndex];
+        if (!annotationApi || !page) return false;
+        const pageIndex = click.pageIndex;
+        let dataUrl = pastedDataUrl;
+        let buffer = await (await fetch(dataUrl)).arrayBuffer();
+        // On a page with its own rotation the image itself is turned, as the
+        // stamp tool's click does, so it shows upright.
+        const turns = uprightTurns(page.rotation);
+        if (turns !== 0) {
+          const turned = await turnImage(buffer, turns);
+          if (!turned) return false;
+          ({ buffer, dataUrl } = turned);
+        }
+        const meta = getImageMetadata(buffer);
+        if (!meta || meta.mimeType === "application/pdf") return false;
+        // The annotation calls below act on whichever document is active.
+        if (
+          registry?.getStore().getState().core.activeDocumentId !==
+          click.documentId
+        )
+          return false;
+        const scale = Math.min(
+          1,
+          (page.size.width * PLACED_IMAGE_PAGE_FRACTION) / meta.width,
+          (page.size.height * PLACED_IMAGE_PAGE_FRACTION) / meta.height,
+        );
+        const width = meta.width * scale;
+        const height = meta.height * scale;
+        // The same annotation the stamp tool commits on a click, so it renders,
+        // is tracked and is applied the same way.
+        const annotation: PdfStampAnnoObject & { imageSrc: string } = {
+          type: PdfAnnotationSubtype.STAMP,
+          name: PdfAnnotationName.Image,
+          subject: SIGNATURE_IMAGE_SUBJECT,
+          flags: ["print"],
+          imageSrc: dataUrl,
+          pageIndex,
+          id: uuidV4(),
+          created: new Date(),
+          rect: rectCentredOnPage(
+            { x: click.x * page.size.width, y: click.y * page.size.height },
+            { width, height },
+            page.size,
+          ),
+        };
+        // Before the create, whose listener would otherwise fall back to the
+        // last stamp the tool was armed with.
+        storeImageData(annotation.id, dataUrl);
+        lastStampImageRef.current = dataUrl;
+        annotationApi.setActiveTool(null);
+        annotationApi.createAnnotation(pageIndex, annotation, { data: buffer });
+        annotationApi.selectAnnotation(pageIndex, annotation.id);
+        // The create listener marks only stamps placed in placement mode.
+        setSignaturesApplied(false);
+        return true;
+      },
+
       activateDrawMode: () => {
         if (!annotationApi) return;
 
@@ -424,6 +513,7 @@ export const SignatureAPIBridge = forwardRef<
 
       activateSignaturePlacementMode: () => {
         if (!annotationApi || !signatureConfig) return;
+        placementArmedRef.current = true;
 
         configureStampDefaults()
           .then(() => {
@@ -503,6 +593,7 @@ export const SignatureAPIBridge = forwardRef<
       },
 
       deactivateTools: () => {
+        placementArmedRef.current = false;
         if (!annotationApi) return;
         annotationApi.setActiveTool(null);
       },
@@ -558,6 +649,7 @@ export const SignatureAPIBridge = forwardRef<
       setSignaturesApplied,
       applyStampDefaults,
       configureStampDefaults,
+      registry,
     ],
   );
 
@@ -628,7 +720,11 @@ export const SignatureAPIBridge = forwardRef<
   usePlacedSignatureTracking();
 
   useEffect(() => {
-    if (!isSignMode || !isPlacementMode || !documentReady) {
+    if (
+      !(isSignMode || placementArmedRef.current) ||
+      !isPlacementMode ||
+      !documentReady
+    ) {
       return;
     }
 

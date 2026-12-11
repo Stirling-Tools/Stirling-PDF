@@ -87,6 +87,10 @@ export function detachedFields(
 
 const AUTO_RELOAD_MAX_BYTES = 512 * 1024 * 1024; // 512 MB
 
+// Editors and sync clients that delete the original before moving the new file
+// in leave the path empty for a moment, so "gone" is only trusted on a second look.
+export const GONE_RECHECK_MS = 500;
+
 // A save writes onto the watched path, so the watcher reports our own write as
 // an external change. Paths are muted until the post-save re-baseline lands.
 const SELF_WRITE_MAX_MS = 10_000;
