@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.LongStream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -199,12 +200,27 @@ public class TempFileManager {
         return deletedCount;
     }
 
-    // Leftover sweep age; above the 30-minute process timeout so it never hits a running job.
-    static final Duration MAX_TEMP_FILE_AGE = Duration.ofMinutes(60);
+    static final Duration MIN_TEMP_FILE_AGE = Duration.ofMinutes(60);
+    static final Duration RUNNING_JOB_MARGIN = Duration.ofMinutes(30);
 
-    /** Age after which the scheduled sweep removes temp files a job failed to delete. */
+    /** Age after which the sweep removes leftovers; outlasts the longest process timeout. */
     public long getMaxAgeMillis() {
-        return MAX_TEMP_FILE_AGE.toMillis();
+        ApplicationProperties.ProcessExecutor.TimeoutMinutes t =
+                applicationProperties.getProcessExecutor().getTimeoutMinutes();
+        long longest =
+                LongStream.of(
+                                t.getOfficeConvertTimeoutMinutes(),
+                                t.getPythonOpenCvTimeoutMinutes(),
+                                t.getInstallAppTimeoutMinutes(),
+                                t.getTesseractTimeoutMinutes(),
+                                t.getQpdfTimeoutMinutes(),
+                                t.getGhostscriptTimeoutMinutes(),
+                                t.getOcrMyPdfTimeoutMinutes(),
+                                t.getFfmpegTimeoutMinutes())
+                        .max()
+                        .orElse(0);
+        Duration afterLongestJob = Duration.ofMinutes(longest).plus(RUNNING_JOB_MARGIN);
+        return Math.max(MIN_TEMP_FILE_AGE.toMillis(), afterLongestJob.toMillis());
     }
 
     /**
