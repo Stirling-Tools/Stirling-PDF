@@ -43,7 +43,13 @@ logger = logging.getLogger(__name__)
 class PdfEditPlanSelection(ApiModel):
     outcome: Literal["plan"] = "plan"
     rationale: str
-    operations: list[ToolEndpoint] = Field(min_length=1)
+    operations: list[ToolEndpoint] = Field(
+        min_length=1,
+        description=(
+            "The steps of one pipeline, in order. The pipeline runs on every selected file, so list "
+            "each step once, not once per file."
+        ),
+    )
     summary: str
 
 
@@ -65,6 +71,20 @@ class PdfEditNeedContentSelection(ApiModel):
     )
     max_pages: int | None = None
     max_characters: int | None = None
+
+
+def collapse_per_file_repetition(operations: list[ToolEndpoint], file_count: int) -> list[ToolEndpoint]:
+    """The plan as one pass, when the model wrote the same sequence out once per selected file.
+
+    The backend runs a plan as one pipeline over all the files, so a per-file copy would apply
+    each step to every file ``file_count`` times. Anything that is not an exact repetition, one
+    copy per file, is returned unchanged: with one file, or another count, a repeated step may be
+    meant.
+    """
+    if file_count < 2 or len(operations) % file_count:
+        return operations
+    single_pass = operations[: len(operations) // file_count]
+    return single_pass if single_pass * file_count == operations else operations
 
 
 type PdfEditPlanOutput = (
@@ -256,7 +276,13 @@ class PdfEditAgent:
                         + ", ".join(op.name for op in unsupported)
                     )
                 )
-            problems = self._chain_problems(selection.operations)
+            operations = collapse_per_file_repetition(selection.operations, len(request.files))
+            if operations != selection.operations:
+                logger.info(
+                    "[pdf-edit] plan repeated %s once per file; running it once",
+                    [op.name for op in operations],
+                )
+            problems = self._chain_problems(operations)
             if not problems:
                 break
             logger.warning("[pdf-edit] plan rejected on attempt %d: %s", attempt + 1, problems)
@@ -265,12 +291,12 @@ class PdfEditAgent:
             return EditCannotDoResponse(
                 reason=("No workable order of the available operations achieves this: " + repair_note)
             )
-        logger.info("[pdf-edit] plan: %s", [op.name for op in selection.operations])
+        logger.info("[pdf-edit] plan: %s", [op.name for op in operations])
         steps: list[ToolOperationStep] = []
-        for operation_index, operation_id in enumerate(selection.operations):
+        for operation_index, operation_id in enumerate(operations):
             parameters = await self.parameter_selector.select(
                 request,
-                selection.operations,
+                operations,
                 operation_index,
                 steps,
             )
