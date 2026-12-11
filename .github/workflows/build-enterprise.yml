@@ -56,6 +56,8 @@ jobs:
       PREMIUM_KEY: ${{ secrets.PREMIUM_KEY_ENTERPRISE }}
       PREMIUM_ENABLED: "true"
       SYSTEM_ENABLEANALYTICS: "false"
+      # The HTML reporter wipes its folder each run; keep it apart so the phase JSON reports survive
+      PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ github.workspace }}/frontend/playwright-report/html
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -195,6 +197,36 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/frontend/playwright-report/results-oauth.json
         run: task e2e:enterprise -- --grep "OAuth"
+      - name: Stop backend (plain OAuth)
+        if: always()
+        run: |
+          source /tmp/helpers.sh
+          stop_backend
+      # Same realm, but the client whose ID tokens Keycloak encrypts (JWE)
+      - name: Boot Stirling-PDF (OAuth env, encrypted ID tokens)
+        env:
+          SYSTEM_SETUPCOMPLETED: "true"
+          SECURITY_ENABLELOGIN: "true"
+          SECURITY_LOGINMETHOD: "all"
+          SECURITY_OAUTH2_ENABLED: "true"
+          SECURITY_OAUTH2_AUTOCREATEUSER: "true"
+          SECURITY_OAUTH2_CLIENT_KEYCLOAK_ISSUER: "http://kubernetes.docker.internal:9080/realms/stirling-oauth"
+          SECURITY_OAUTH2_CLIENT_KEYCLOAK_CLIENTID: "stirling-pdf-client-jwe"
+          SECURITY_OAUTH2_CLIENT_KEYCLOAK_CLIENTSECRET: "test-client-secret-jwe-change-in-production"
+          SECURITY_OAUTH2_CLIENT_KEYCLOAK_USEASUSERNAME: "email"
+          SECURITY_OAUTH2_CLIENT_KEYCLOAK_SCOPES: "openid,profile,email"
+          SECURITY_OAUTH2_IDTOKENDECRYPTIONKEY: ${{ github.workspace }}/testing/compose/keycloak-oauth-idtoken-enc.key
+        run: |
+          source /tmp/helpers.sh
+          nohup ./gradlew :stirling-pdf:bootRun -PbuildWithFrontend=true > /tmp/backend.log 2>&1 &
+          echo $! > /tmp/backend.pid
+          wait_for_backend
+      - name: Run enterprise OAuth encrypted ID token Playwright tests
+        id: oauth-jwe-tests
+        env:
+          OAUTH_JWE: "1"
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/frontend/playwright-report/results-oauth-jwe.json
+        run: task e2e:enterprise -- --grep "encrypted ID token"
       - name: Stop backend + tear down OAuth Keycloak
         if: always()
         run: |
@@ -318,7 +350,7 @@ jobs:
       - name: Flag flaky tests
         # Runs regardless of the test outcomes: a flaky test (passed on retry)
         # leaves its step green, so this is the only place it surfaces. Merges
-        # all three phase reports (some may be absent if an earlier phase hard-
+        # all phase reports (some may be absent if an earlier phase hard-
         # failed and skipped the rest). Emits ::warning:: annotations + a job
         # summary; never fails the job.
         if: always()
@@ -326,6 +358,7 @@ jobs:
         run: >
           npx tsx scripts/report-flaky-tests.mts
           "${{ github.workspace }}/frontend/playwright-report/results-oauth.json"
+          "${{ github.workspace }}/frontend/playwright-report/results-oauth-jwe.json"
           "${{ github.workspace }}/frontend/playwright-report/results-saml.json"
           "${{ github.workspace }}/frontend/playwright-report/results-feature.json"
       - name: Upload Playwright report

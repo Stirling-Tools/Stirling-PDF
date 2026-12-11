@@ -183,6 +183,32 @@ class AdminSettingsControllerTest {
             assertThat(body.get("hasPendingChanges")).isEqualTo(true);
             assertThat(body.get("count")).isEqualTo(2);
         }
+
+        @Test
+        @DisplayName("masks a pending inline ID token decryption key")
+        void masksPendingIdTokenDecryptionKey() {
+            putPending("security.oauth2.idTokenDecryptionKey", "-----BEGIN PRIVATE KEY-----");
+
+            Map<?, ?> body = (Map<?, ?>) controller.getSettingsDelta().getBody();
+
+            Map<?, ?> pending = (Map<?, ?>) body.get("pendingChanges");
+            assertThat(pending.get("security.oauth2.idTokenDecryptionKey")).isEqualTo("********");
+        }
+
+        @Test
+        @DisplayName("masks secrets nested in a pending parent value")
+        void masksNestedPendingSecrets() {
+            putPending(
+                    "security.oauth2",
+                    Map.of("clientSecret", "real-secret", "idTokenDecryptionKey", "pem"));
+
+            Map<?, ?> body = (Map<?, ?>) controller.getSettingsDelta().getBody();
+
+            Map<?, ?> oauth2 =
+                    (Map<?, ?>) ((Map<?, ?>) body.get("pendingChanges")).get("security.oauth2");
+            assertThat(oauth2.get("clientSecret")).isEqualTo("********");
+            assertThat(oauth2.get("idTokenDecryptionKey")).isEqualTo("********");
+        }
     }
 
     @Nested
@@ -587,6 +613,32 @@ class AdminSettingsControllerTest {
         }
 
         @Test
+        @DisplayName("keeps the real secret when a masked section is submitted back")
+        void dropsMaskedSecretFromSection() {
+            Map<String, Object> oauth2 = new HashMap<>();
+            oauth2.put("idTokenDecryptionKey", "********");
+            oauth2.put("clientId", "stirling");
+            Map<String, Object> section = new HashMap<>();
+            section.put("oauth2", oauth2);
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                ResponseEntity<Map<String, Object>> response =
+                        controller.updateSettingsSection("security", section);
+
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+                mocked.verify(
+                        () ->
+                                GeneralUtils.updateSettingsTransactional(
+                                        argThat(
+                                                (Map<String, Object> m) ->
+                                                        !m.containsKey(
+                                                                        "security.oauth2.idTokenDecryptionKey")
+                                                                && m.containsKey(
+                                                                        "security.oauth2.clientId"))));
+            }
+        }
+
+        @Test
         @DisplayName("auto-enables premium when license key provided")
         void autoEnablesPremium() {
             java.util.Map<String, Object> section = new java.util.HashMap<>();
@@ -738,6 +790,37 @@ class AdminSettingsControllerTest {
         }
 
         @Test
+        @DisplayName("masks an inline PEM OIDC ID token decryption key")
+        void masksIdTokenDecryptionKey() {
+            applicationProperties
+                    .getSecurity()
+                    .getOauth2()
+                    .setIdTokenDecryptionKey("-----BEGIN PRIVATE KEY-----\nabc\n");
+
+            ResponseEntity<?> response =
+                    controller.getSettingValue("security.oauth2.idTokenDecryptionKey");
+
+            SettingValueResponse body = (SettingValueResponse) response.getBody();
+            assertThat(body.getValue()).isEqualTo("********");
+        }
+
+        @Test
+        @DisplayName("masks secrets nested inside a requested parent setting")
+        void masksSecretsInParentSetting() {
+            applicationProperties.getSecurity().getOauth2().setClientSecret("real-secret");
+            applicationProperties
+                    .getSecurity()
+                    .getOauth2()
+                    .setIdTokenDecryptionKey("-----BEGIN PRIVATE KEY-----");
+
+            ResponseEntity<?> response = controller.getSettingValue("security.oauth2");
+
+            Map<?, ?> value = (Map<?, ?>) ((SettingValueResponse) response.getBody()).getValue();
+            assertThat(value.get("clientSecret")).isEqualTo("********");
+            assertThat(value.get("idTokenDecryptionKey")).isEqualTo("********");
+        }
+
+        @Test
         @DisplayName("masks aiEngine apiKey but NOT the maxTokens numeric fields")
         void masksApiKeyButNotMaxTokens() {
             applicationProperties.getAiEngine().getModels().setApiKey("sk-real-key");
@@ -798,6 +881,28 @@ class AdminSettingsControllerTest {
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
                 assertThat(response.getBody()).contains("Successfully updated");
                 mocked.verify(() -> GeneralUtils.saveKeyToSettings("ui.appName", "Renamed"));
+            }
+        }
+
+        @Test
+        @DisplayName("keeps stored secrets when a masked parent value is saved back")
+        void dropsMaskedSecretsInParentValue() {
+            Map<String, Object> oauth2 = new HashMap<>();
+            oauth2.put("clientId", "stirling");
+            oauth2.put("clientSecret", "********");
+            oauth2.put("idTokenDecryptionKey", "********");
+            UpdateSettingValueRequest request = new UpdateSettingValueRequest();
+            request.setValue(oauth2);
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                ResponseEntity<String> response =
+                        controller.updateSettingValue("security.oauth2", request);
+
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+                mocked.verify(
+                        () ->
+                                GeneralUtils.saveKeyToSettings(
+                                        "security.oauth2", Map.of("clientId", "stirling")));
             }
         }
 

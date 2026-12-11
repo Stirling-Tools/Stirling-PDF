@@ -69,6 +69,7 @@ services:
       - ../../../stirling/keycloak-oauth-test/data:/usr/share/tessdata:rw
       - ../../../stirling/keycloak-oauth-test/config:/configs:rw
       - ../../../stirling/keycloak-oauth-test/logs:/logs:rw
+      - ./keycloak-oauth-idtoken-enc.key:/app/keycloak-oauth-idtoken-enc.key:ro
     environment:
       # Basic settings
       DOCKER_ENABLE_SECURITY: "true"
@@ -91,8 +92,10 @@ services:
       SECURITY_OAUTH2_AUTOCREATEUSER: "true"
       # Must match Keycloak's advertised issuer
       SECURITY_OAUTH2_CLIENT_KEYCLOAK_ISSUER: "http://${KEYCLOAK_HOST:-kubernetes.docker.internal}:9080/realms/stirling-oauth"
-      SECURITY_OAUTH2_CLIENT_KEYCLOAK_CLIENTID: "stirling-pdf-client"
-      SECURITY_OAUTH2_CLIENT_KEYCLOAK_CLIENTSECRET: "test-client-secret-change-in-production"
+      # start-oauth-test.sh --jwe switches to the client whose ID tokens Keycloak encrypts
+      SECURITY_OAUTH2_CLIENT_KEYCLOAK_CLIENTID: "${OAUTH_CLIENT_ID:-stirling-pdf-client}"
+      SECURITY_OAUTH2_CLIENT_KEYCLOAK_CLIENTSECRET: "${OAUTH_CLIENT_SECRET:-test-client-secret-change-in-production}"
+      SECURITY_OAUTH2_IDTOKENDECRYPTIONKEY: "${OAUTH_IDTOKEN_DECRYPTION_KEY:-}"
       SECURITY_OAUTH2_CLIENT_KEYCLOAK_USEASUSERNAME: "email"
       SECURITY_OAUTH2_CLIENT_KEYCLOAK_SCOPES: "openid,profile,email"
 
