@@ -36,11 +36,29 @@ vi.mock("@editor/components/toast", () => ({ alert: vi.fn() }));
 import { addFiles } from "@editor/contexts/file/fileActions";
 import { openFilesFromDisk } from "@editor/services/openFilesFromDisk";
 import { readDiskFile } from "@editor/services/localFolderContents";
-import { captureDroppedFilePaths } from "@editor/services/fileImportPaths";
+import {
+  captureDroppedFilePaths,
+  markDroppedFile,
+} from "@editor/services/fileImportPaths";
+import { filesWithOwnBytes } from "@editor/services/importedFileBytes";
 
 const PATH = "/Downloads/report.pdf";
 const BYTES = new Uint8Array([37, 80, 68, 70]);
 let stopCapturingDrops: () => void;
+
+function bytesOf(file: Blob): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function readableThroughWebview(file: File): File {
+  vi.spyOn(file, "arrayBuffer").mockResolvedValue(BYTES.slice().buffer);
+  return file;
+}
 
 function dropFiles(files: File[]) {
   const event = new Event("drop", { bubbles: true });
@@ -164,6 +182,90 @@ describe("desktop imports retain a save target on the initial stored record", ()
     ]);
   });
 
+  it("stores a dropped file with bytes the app read itself", async () => {
+    const dropped = new File([BYTES], "report.pdf", {
+      type: "application/pdf",
+      lastModified: 5000,
+    });
+    vi.spyOn(dropped, "arrayBuffer").mockRejectedValue(
+      new DOMException("The I/O read operation failed.", "NotReadableError"),
+    );
+    dropFiles([dropped]);
+    const [stub] = await importFiles([dropped]);
+    const [[stored]] = storeStirlingFile.mock.calls;
+    expect(readFile).toHaveBeenCalledWith(PATH);
+    expect(stored).not.toBe(dropped);
+    expect(await bytesOf(stored)).toEqual(BYTES);
+    expect(stored).toMatchObject({
+      name: "report.pdf",
+      type: "application/pdf",
+      lastModified: 5000,
+    });
+    expect(stub.localFilePath).toBe(PATH);
+  });
+
+  it("copies a dropped file through the webview when its path cannot be read", async () => {
+    readFile.mockRejectedValue(new Error("forbidden path"));
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const dropped = readableThroughWebview(
+      new File([BYTES], "report.pdf", { lastModified: 5000 }),
+    );
+    dropFiles([dropped]);
+    await importFiles([dropped]);
+    const [[stored]] = storeStirlingFile.mock.calls;
+    expect(stored).not.toBe(dropped);
+    expect(await bytesOf(stored)).toEqual(BYTES);
+    expect(consoleError).toHaveBeenCalledWith(
+      "[desktopFileLink] readFileFromDisk failed:",
+      PATH,
+      expect.any(Error),
+    );
+    consoleError.mockRestore();
+  });
+
+  it("ignores disk bytes that no longer match the dropped file", async () => {
+    readFile.mockResolvedValue(new Uint8Array([1, 2, 3, 4, 5]));
+    const dropped = readableThroughWebview(
+      new File([BYTES], "report.pdf", { lastModified: 5000 }),
+    );
+    dropFiles([dropped]);
+    await importFiles([dropped]);
+    const [[stored]] = storeStirlingFile.mock.calls;
+    expect(await bytesOf(stored)).toEqual(BYTES);
+  });
+
+  it("leaves files that were not dropped as they are", async () => {
+    const upload = new File([BYTES], "report.pdf", { lastModified: 5000 });
+    await importFiles([upload]);
+    const [[stored]] = storeStirlingFile.mock.calls;
+    expect(stored).toBe(upload);
+    expect(readFile).not.toHaveBeenCalled();
+  });
+
+  it("stops copying once a drop has used its copy budget", async () => {
+    const first = readableThroughWebview(new File([BYTES], "a.pdf"));
+    const second = readableThroughWebview(new File([BYTES], "b.pdf"));
+    [first, second].forEach(markDroppedFile);
+    const [copiedFirst, copiedSecond] = await filesWithOwnBytes(
+      [first, second],
+      BYTES.length,
+    );
+    expect(copiedFirst).not.toBe(first);
+    expect(copiedSecond).toBe(second);
+  });
+
+  it("copies files from a dropped folder", async () => {
+    readFile.mockRejectedValue(new Error("no path"));
+    const nested = readableThroughWebview(new File([BYTES], "nested.pdf"));
+    markDroppedFile(nested);
+    await importFiles([nested]);
+    const [[stored]] = storeStirlingFile.mock.calls;
+    expect(stored).not.toBe(nested);
+    expect(await bytesOf(stored)).toEqual(BYTES);
+  });
+
   it("removes the global drop listener during app cleanup", async () => {
     stopCapturingDrops();
     const file = new File([BYTES], "report.pdf");
@@ -231,5 +333,38 @@ describe("desktop imports retain a save target on the initial stored record", ()
       "resolve_dropped_file_paths",
       expect.anything(),
     );
+  });
+
+  it("keeps the WebView2 path when copying a dropped File the drop listener never saw", async () => {
+    vi.stubGlobal("crypto", { ...crypto, randomUUID: () => "copy-request" });
+    let listener: ((event: MessageEvent) => void) | undefined;
+    vi.stubGlobal("chrome", {
+      webview: {
+        postMessageWithAdditionalObjects: (message: string) =>
+          listener?.(
+            new MessageEvent("message", {
+              data: {
+                type: "stirling-file-drop-result",
+                requestId: JSON.parse(message).requestId,
+                paths: [PATH],
+              },
+            }),
+          ),
+        addEventListener: (
+          _type: string,
+          handler: (event: MessageEvent) => void,
+        ) => {
+          listener = handler;
+        },
+        removeEventListener: vi.fn(),
+      },
+    });
+    const fromGetAsFile = new File([BYTES], "report.pdf");
+    markDroppedFile(fromGetAsFile);
+    const [stub] = await importFiles([fromGetAsFile]);
+    const [[stored]] = storeStirlingFile.mock.calls;
+    expect(stored).not.toBe(fromGetAsFile);
+    expect(readFile).toHaveBeenCalledWith(PATH);
+    expect(stub.localFilePath).toBe(PATH);
   });
 });
