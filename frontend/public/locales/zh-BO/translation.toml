@@ -27,7 +27,7 @@ confirmCloseUnsavedList_one = "您有 {{count}} 个文件 含有未保存的更�
 confirmCloseUnsavedList_other = "您有 {{count}} 个文件存在未保存的更改。\n\n{{fileList}}"
 custom = "མཚན་ཉིད་རང་སྒྲིག..."
 customPosition = "自定义位置"
-customTextTooltip = "页码的可选自定义格式。使用 {n} 作为数字占位符。示例：“Page {n}” 将显示 “Page 1”、“Page 2”等。"
+customTextTooltip = "将打印在每个编号的页面上。<code>{n}</code> 为页码，<code>{total}</code> 为文件的总页数，<code>{filename}</code> 为文件名。留空则仅打印数字。"
 delete = "སུབ་པ།"
 details = "详情"
 discardChanges = "放弃并离开"
@@ -76,7 +76,7 @@ openInViewer = "在查看器中打开"
 operationCancelled = "操作已取消"
 page = "ཤོག་ངོས།"
 pageNum = "ཤོག་གིངས།"
-pageOrderPrompt = "ཤོག་ངོས་གོ་རིམ་རང་སྒྲིག（ཤོག་གྲངས་ཀྱི་ཐོ་གཞུང་ངམ་རྩིས་རྒྱག་བྱེད་ཐབས་ 2n+1 ལྟ་བུ་འཇུག་རོགས།）"
+pageOrderPrompt = "页面顺序"
 pages = "ཤོག་ངོས་ཁག"
 pageSelectionPrompt = "自定义页面选择（输入以逗号分隔的页码列表，如 1,5,6，或类似 2n+1 的函数）"
 password = "གསང་ཚིག།"
@@ -274,13 +274,13 @@ text = "文本"
 batesDigits = "位数"
 batesPrefix = "前缀"
 batesSuffix = "后缀"
-customNumberDesc = "例如 \"Page {n}\"，或留空仅显示数字"
+customNumberDesc = "例如：第 {n} 页，共 {total} 页"
 fontName = "ཡིག་གཟུགས་མིང་"
 fontSize = "ཡིག་གཟུགས་ཆེ་ཆུང་"
 numberingStyle = "样式"
 numberingStyleInfo = "Bates 编码会按所示顺序，在所有选定文件的每一页上分配一个连续编号，并使用固定的位数，例如 ABC000001。"
 numberingStyleInfoAutomation = "Bates 编码为每页提供一个固定位数的连续编号，例如 ABC000001。在自动化中，每个文件都从起始号码开始编号。"
-numberPagesDesc = "例如 1,3,5-8，或留空表示所有页面"
+numberPagesDesc = "所有页面"
 pagePreviewAlt = "页面预览"
 pagesToNumberInfo = "以逗号分隔的页码或范围，如 1,3,5-8，或函数如 2n+1。留空则为每一页编号。"
 preview = "位置选择"
@@ -290,7 +290,7 @@ submit = "ཤོག་གྲངས་སྣོན་པ།"
 tags = "编号,分页,计数,添加页码,页面编号,页码,页脚,页眉,给页面编号,顺序,分页工具"
 title = "ཤོག་གྲངས་སྣོན་པ།"
 variablesButton = "变量"
-zeroPad = "零填充宽度（Bates Stamping）"
+zeroPad = "零填充"
 zeroPadTooltip = "将页码零填充（Bates Stamp）到此宽度（例如 3 ⇒ 001）。设为 0 可禁用。"
 
 [addPageNumbers.error]
@@ -302,8 +302,8 @@ pageCount = "无法统计 {{name}} 的页数。"
 title = "页码结果"
 
 [addPageNumbers.selectText]
-2 = "མཐའ་མཚམས་ཀྱི་ཆེ་ཆུང་།"
-4 = "འགོ་འཛུགས་ཨང་གྲངས།"
+2 = "边距"
+4 = "起始值"
 5 = "ཨང་གྲངས་རྒྱག་རྒྱུའི་ཤོག་ངོས།"
 6 = "自定义文本格式"
 
@@ -323,10 +323,10 @@ tags = "加密,密码,锁定,安全,保护,安全性,加密,防护,机密,私密
 title = "གསང་ཚིག་སྣོན་པ།"
 
 [addPassword.encryption.keyLength]
-128bit = "128 位（标准）"
-256bit = "256 位（高）"
-40bit = "40 位（低）"
-label = "加密密钥长度"
+128bit = "128 位"
+256bit = "256 位"
+40bit = "40 位"
+label = "加密强度"
 
 [addPassword.error]
 failed = "加密 PDF 时发生错误。"
@@ -345,13 +345,13 @@ title = "加密级别"
 title = "密码保护概览"
 
 [addPassword.tooltip.passwords]
-bullet1 = "用户密码：打开 PDF 所需"
-bullet2 = "所有者密码：控制文档权限（并非所有 PDF 查看器都支持）"
-text = "用户密码限制打开文档，而所有者密码控制文档打开后可执行的操作。您可以设置两者或仅设置其一。"
+bullet1 = "打开密码：查看 PDF 需要此密码"
+bullet2 = "权限密码：保护对打印、复制和编辑的限制。某些应用或查看器可能会忽略这些限制。"
+text = "可设置其中任一密码或同时设置二者。打开 PDF 不会验证权限密码。"
 title = "密码类型"
 
 [addPassword.tooltip.permissions]
-text = "这些权限控制用户对 PDF 的操作。与所有者密码结合使用效果最佳。"
+text = "选择要限制的操作。更改这些限制需要单独的权限密码。"
 title = "更改权限"
 
 [addStamp]
@@ -516,16 +516,16 @@ text = "文本"
 tags = "ཚོས་གཞི་ལེགས་སྒྲིག,སྙོམ་སྒྲིག,བཟོ་བཅོས།,ཡར་རྒྱས།,ཚོས་མདངས་ལེགས་སྒྲིག"
 
 [adjustContrast]
-adjustColors = "调整颜色"
+adjustColors = "颜色"
 basic = "基础调整"
 blue = "蓝"
-brightness = "གསལ་ཚད།"
-confirm = "确认"
-contrast = "འོད་ཁྱད།"
+brightness = "亮度"
+confirm = "应用调整"
+contrast = "对比度"
 green = "绿"
 noPreview = "选择一个 PDF 以预览"
 red = "红"
-saturation = "མདོག་ཚད།"
+saturation = "饱和度"
 tags = "对比度,亮度,饱和度,调整颜色,色彩校正,增强,变亮,变暗,提高质量,色彩平衡,色相,鲜艳度"
 title = "调整颜色/对比度"
 
@@ -574,7 +574,7 @@ title = "说明"
 title = "页面缩放设置概览"
 
 [adjustPageScale.tooltip.pageSize]
-text = "设置输出 PDF 页面的尺寸。“保持原始大小”将维持当前尺寸，其他选项则调整为标准纸张大小。"
+text = "设置输出 PDF 页面尺寸。“保持原尺寸”保留当前尺寸，“自定义”使用你输入的宽度和高度，其它选项将调整为标准纸张大小。"
 title = "目标页面大小"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -682,7 +682,7 @@ label = "进程执行器限制"
 ocrMyPdf = "OCRmyPDF"
 officeConvert = "Office 转换"
 officeConvertSessionLimit = "最大并发转换数；0 将根据 CPU 和内存选择限制"
-pythonOpenCv = "Python OpenCV"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "Tesseract OCR"
 
@@ -1124,7 +1124,7 @@ description = "SAML2 注册标识符"
 label = "注册 ID"
 
 [admin.settings.connections.ssoAutoLogin]
-description = "当需要身份验证时自动重定向到 SSO 登录"
+description = "当需要认证且仅配置了一个提供商时，自动重定向到 SSO 登录。打开 /login?all 可直接进入登录表单。"
 enable = "启用 SSO 自动登录"
 label = "SSO 自动登录"
 
@@ -1213,16 +1213,16 @@ label = "用户名"
 description = "控制哪些 API 端点和端点组可用。"
 management = "端点管理"
 title = "API 端点"
-userDefaults = "用户偏好默认值"
-userDefaultsDescription = "设置用户偏好的默认值。用户可在个人设置中覆盖。"
+userDefaults = "用户首选项"
+userDefaultsDescription = "设置用户启动时的工具选择模式和初始视图，以及是否为所有人隐藏不可用的工具。"
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "不以灰显方式显示已禁用的转换选项，而是直接隐藏"
-label = "默认隐藏不可用的转换"
+description = "适用于此服务器上的每位用户。开启后，将为所有人移除已禁用的转换选项，覆盖每个用户自己的设置。关闭后，每个用户可在其设置中自行选择。"
+label = "隐藏不可用的转换"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "不以灰显方式显示已禁用的工具，而是直接隐藏"
-label = "默认隐藏不可用的工具"
+description = "适用于此服务器上的每位用户。开启后，将为所有人移除已禁用的工具，覆盖每个用户自己的设置。关闭后，每个用户可在其设置中自行选择。"
+label = "隐藏不可用的工具"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "选择要禁用的端点组"
@@ -1276,7 +1276,7 @@ upload = "上传徽标"
 
 [admin.settings.folderAccess]
 description = "允许文件夹源和文件夹输出读取和写入的目录。这是安全边界：自动化永远不能指向此列表之外的服务器路径。"
-securityNote = "留空可完全禁用文件夹源和输出。Stirling 自身的配置目录始终禁止访问。"
+securityNote = "将此留空可完全禁用文件夹作为来源和输出。Stirling 自身的配置目录、服务器文件存储以及流水线监控的文件夹始终禁止访问；在托管（SaaS）模式下始终禁用文件夹访问。"
 title = "文件夹访问"
 
 [admin.settings.folderAccess.roots]
@@ -1567,7 +1567,7 @@ placeholder = "从 issuer 自动发现"
 [admin.settings.mcp.mode]
 apikey = "API key（Stirling 每用户密钥）"
 builtin = "内置 OAuth 2.1"
-description = "OAuth 需要外部 IdP。API key 使用 Stirling 的每用户 API key（X-API-KEY）——最适合自托管。"
+description = "内置模式运行 Stirling 自有的 OAuth 服务器且无 IdP——这是 ChatGPT 和 claude.ai 连接器所需的模式。OAuth 使用外部 IdP。API key 使用 Stirling 的按用户密钥（X-API-KEY），不发布任何 OAuth 元数据。"
 label = "身份验证模式"
 oauth = "OAuth 2.1（外部 IdP）"
 
@@ -2391,12 +2391,12 @@ title = "自动化"
 
 [automate.creation]
 cancel = "取消"
-createTitle = "创建自动化"
+createTitle = "新建自动化"
 editTitle = "编辑自动化"
 export = "导出"
 exportAutomate = "自动化 JSON"
 exportFolderScanning = "文件夹扫描 JSON"
-save = "保存自动化"
+save = "保存"
 saveFailed = "无法保存此自动化。"
 
 [automate.creation.blocker]
@@ -2406,24 +2406,24 @@ stepNeedsConfiguration = "在保存前，需要先配置第 {{n}} 步。"
 stepNoTool = "为第 {{n}} 步选择一个工具，或将其移除。"
 
 [automate.creation.description]
-label = "描述（可选）"
-placeholder = "描述此自动化的作用..."
+label = "描述"
+placeholder = "此自动化做什么？"
 
 [automate.creation.icon]
 choose = "选择图标"
 
 [automate.creation.name]
-label = "自动化名称"
+label = "名称"
 placeholder = "我的自动化"
 
 [automate.creation.tools]
 add = "添加一个工具..."
 
 [automate.creation.unsavedChanges]
-cancel = "取消"
-confirm = "返回"
-message = "您有未保存的更改。确定要返回吗？所有更改都将丢失。"
-title = "未保存的更改"
+cancel = "继续编辑"
+confirm = "放弃"
+message = "你对该自动化的更改尚未保存。"
+title = "放弃更改？"
 
 [automate.delete]
 cancel = "取消"
@@ -2467,7 +2467,7 @@ cancel = "取消"
 cancelled = "已取消运行"
 editStep = "编辑步骤"
 finishing = "正在完成…"
-progress = "进度：{{current}}/{{total}}"
+progress = "正在运行第 {{current}} 步，共 {{total}} 步…"
 progressStep = "正在运行第 {{current}}/{{total}} 步：{{tool}}"
 results = "结果"
 retry = "重试"
@@ -2601,7 +2601,7 @@ tags = "pdf,ཁ་གྱེས།,ཡིག་ཆ།,གོ་སྒྲིག"
 
 [autoSplitPDF]
 dividerDownload2 = "'རང་འགུལ་ཁ་གྱེས་བར་མཚམས། (བཀོལ་སྤྱོད་ལམ་སྟོན་དང་བཅས་པ།).pdf' ཕབ་ལེན།"
-duplexMode = "ཕྱོགས་གཉིས་ཀྱི་རྣམ་པ། (མདུན་རྒྱབ་བཤེར་འབེབས།)"
+duplexMode = "双面模式"
 duplexModeDesc = "当页面为双面扫描时请开启。"
 tags = "QR གཞིར་བཟུང་།,ཁ་གྱེས།,བཤེར་དུམ།,གོ་སྒྲིག"
 title = "PDF རང་འགུལ་ཁ་གྱེས།"
@@ -2685,10 +2685,10 @@ manualNote = "手动模式不需要—您将自己翻转纸叠"
 tooltip = "为短边双面打印启用（仅自动双面 - 在手动模式下忽略）"
 
 [bookletImposition.gutterSize]
-label = "装订边距大小（点）"
+label = "装订边距"
 
 [bookletImposition.manualDuplex]
-instructions = "适用于无自动双面的打印机。您需要运行两次："
+instructions = "适用于不支持自动双面的打印机。将此工具运行两次，分别对应下面的两次打印。"
 title = "手动双面模式"
 
 [bookletImposition.rtlBinding]
@@ -2943,7 +2943,7 @@ title = "不可见签名"
 [certSign.appearance.tooltip.visible]
 bullet1 = "在文档上显示签名者姓名和日期"
 bullet2 = "可包含签名原因和地点"
-bullet3 = "可选择放置签名的页面"
+bullet3 = "在空的签名字段中签名，或在页面上放置并调整签名框大小"
 bullet4 = "可选地包含徽标"
 text = "在 PDF 上显示包含您的姓名、日期和可选信息的签名区块。当您希望读者清楚看到文档已签名时很有用。"
 title = "可见签名"
@@ -2969,7 +2969,7 @@ title = "我该使用哪个选项？"
 
 [certSign.certTypeStep]
 formatLabel = "格式"
-stepTitle = "证书格式"
+stepTitle = "证书"
 
 [certSign.collab.addParticipants]
 add_one = "添加 {{count}} 位参与者"
@@ -3157,31 +3157,31 @@ failed = "处理签名时发生错误。"
 allExpired = "此处的数字 ID 均无法在今天用于签名。"
 backToDigitalIds = "返回数字 ID"
 capabilitiesError = "无法检查此设备可使用哪些数字 ID。"
-customLibrary = "自定义驱动程序路径…"
+customLibrary = "其他位置…"
 digitalId = "数字 ID"
-driver = "PKCS#11 驱动程序"
-driverPath = "驱动程序库路径"
-driverPathPlaceholder = "您的 PKCS#11 驱动程序的完整路径（.dll、.so 或 .dylib）"
+driver = "卡片软件（PKCS#11）"
+driverPath = "卡片软件路径"
+driverPathPlaceholder = "PKCS#11 库的完整路径（.dll、.so 或 .dylib）"
 driverSetup = "直接读取卡片"
 expiredOn = "已过期 {{date}}"
 expiresOn = "到期 {{date}}"
 expiresSoon = "即将到期 {{date}}"
 hideExpired = "隐藏已过期"
 issuedBy = "由 {{issuer}} 签发"
-listCerts = "列出证书"
+listCerts = "显示数字 ID"
 macLoadError = "无法读取 macOS 钥匙串"
-noCerts = "未找到签名证书"
-noDriver = "未检测到 PKCS#11 驱动程序。请安装您令牌的驱动程序（例如 OpenSC），然后重新打开此界面，或在下方手动输入驱动程序路径。"
+noCerts = "未找到数字 ID。请检查卡是否已插入，然后刷新。"
+noDriver = "未检测到卡片软件。请安装随卡提供的软件，然后重新打开此处，或在下方输入其路径。"
 notListed = "没看到你的 ID？"
 onDevice = "存储在此设备上"
 onToken = "在安全密钥或智能卡上"
 osStoreHint = "插入你的智能卡或安全密钥，然后选择你的数字 ID。"
-pin = "令牌 PIN"
-pkcs11Hint = "选择您令牌的 PKCS#11 驱动程序，输入 PIN，然后列出令牌上的证书。"
-pkcs11LoadError = "无法从该令牌读取证书。请检查 PIN 和驱动程序。"
+pin = "PIN"
+pkcs11Hint = "用于电脑未列出的卡。选择随卡提供的软件并输入其 PIN。"
+pkcs11LoadError = "无法读取该卡。请检查 PIN 和卡片软件。"
 refreshList = "刷新列表"
 retry = "重试"
-selectDriver = "选择驱动程序"
+selectDriver = "选择卡片软件"
 serial = "序列号 …{{serial}}"
 showExpired = "显示 {{count}} 个已过期"
 slot = "插槽（可选）"
@@ -3249,11 +3249,11 @@ ssoManaged = "您的账户由身份提供商管理。"
 title = "ངོ་སྤྲོད་ལག་ཁྱེར་བསྒྱུར་བ།"
 
 [changeMetadata]
-submit = "བསྒྱུར་བ།"
+submit = "更新元数据"
 tags = "编辑,修改,更新,元数据,属性,文档属性,作者,标题,主题,关键词,创建者,生成器,信息,文档信息,文件属性"
 
 [changeMetadata.advanced]
-title = "高级选项"
+title = "高级"
 
 [changeMetadata.author]
 label = "作者"
@@ -3383,7 +3383,7 @@ label = "禁止修改注释"
 label = "禁止打印"
 
 [changePermissions.permissions.preventPrintingFaithful]
-label = "禁止以不同格式打印"
+label = "禁止高质量打印"
 
 [changePermissions.results]
 title = "已修改的 PDF"
@@ -3395,7 +3395,7 @@ text = "更改文档权限，允许/禁止在 PDF 阅读器中的不同功能。
 title = "更改权限"
 
 [changePermissions.tooltip.warning]
-text = "要使这些权限不可更改，请使用添加密码工具设置所有者密码。"
+text = "兼容的 PDF 应用会遵守这些权限。请保留单独的权限密码以控制对这些限制的更改。"
 
 [chat.actions]
 copy = "复制消息"
@@ -4272,14 +4272,14 @@ label = "应用灰度进行压缩"
 label = "线性化 PDF 以便快速网页浏览"
 
 [compress.lineArt]
-description = "使用 ImageMagick 将页面转换为高对比度的黑白线稿，以最大限度减小体积。"
+description = "将图像转换为高对比度黑白，以实现最大程度的体积压缩。"
 detailLevel = "细节级别"
 edgeEmphasis = "边缘强化"
 edgeHigh = "强"
 edgeLow = "柔和"
 edgeMedium = "平衡"
 label = "将图像转换为线稿"
-unavailable = "此服务器未安装或未启用 ImageMagick"
+unavailable = "此服务器不支持线稿转换"
 
 [compress.method]
 filesize = "文件大小"
@@ -4310,7 +4310,7 @@ title = "灰度"
 title = "压缩设置概览"
 
 [compress.tooltip.lineArt]
-text = "使用 ImageMagick 将页面转换为高对比度黑白。通过细节级别控制有多少内容变为黑色，通过边缘强化控制边缘检测的强度。"
+text = "将图像转换为高对比度黑白。通过“细节级别”控制有多少内容被判为黑色，通过“边缘强调”控制边缘检测的强度。"
 title = "线稿"
 
 [compress.tooltip.qualityAdjustment]
@@ -4580,9 +4580,9 @@ imageOptions = "图像选项"
 includeAllRecipients = "在页眉中包含 CC 和 BCC 收件人"
 includeAttachments = "包含邮件附件"
 maintainAspectRatio = "保持纵横比"
-maxAttachmentSize = "最大附件大小（MB）"
+maxAttachmentSize = "最大附件大小"
 multiple = "多个"
-optimizeForEbook = "为电子书阅读器优化 PDF（使用 Ghostscript）"
+optimizeForEbook = "为电子书阅读器优化 PDF"
 optimizeForEbookInfo = "使用 Ghostscript 减小文件大小并改进在电子书阅读器上的渲染。"
 output = "输出"
 pdfOptions = "PDF 选项"
@@ -4598,7 +4598,7 @@ pdfUaFigureLabel = "第 {{page}} 页 {{kind}}"
 pdfUaFigurePlaceholder = "此图像告诉读者的内容"
 pdfUaFindImages = "查找需要描述的图像"
 pdfUaLanguage = "文档语言"
-pdfUaLanguageHelp = "BCP-47 标签，例如 en-GB。仅在文档尚未声明自身语言时使用。"
+pdfUaLanguageHelp = "例如 en-US 之类的 BCP-47 标签。仅在文档未声明自身语言时使用。"
 pdfUaNoImagesNeedingText = "没有缺少描述的图像。"
 pdfUaOptions = "PDF/UA 选项"
 pdfUaOverrideLanguage = "替换文档自身语言"
@@ -4980,8 +4980,8 @@ subtitle = "在下方下载处理后的文件或撤销操作。"
 title = "含书签的已更新 PDF"
 
 [editTableOfContents.settings]
-replaceExisting = "替换现有书签（取消勾选为追加）"
-replaceExistingHint = "禁用时，新大纲会追加在当前书签之后。"
+replaceExisting = "替换现有书签"
+replaceExistingHint = "未勾选时，新大纲将追加到当前书签之后。"
 title = "书签与大纲"
 
 [editTableOfContents.tooltip.header]
@@ -5056,22 +5056,22 @@ sessionSuccessBodyWithName = "已为 {{fileName}} 保留保护。"
 sessionSuccessTitle = "PDF 已打开"
 sessionTitle = "打开 PDF"
 signedReadOnly = "此已签名的 PDF 可以查看，但无法在此处编辑。"
-title = "移除密码以继续"
+title = "输入 PDF 密码"
 toolUnavailable = "此工具不支持加密 PDF。请先移除密码。"
 toolUnavailableDetails = "为什么 {{name}} 不可用"
-unlock = "解锁并继续"
+unlock = "解锁"
 unlockAll = "用于全部（{{count}}）"
 unlockAllPartialFail = "密码错误：{{names}}"
 unlockAllSuccess_one = "已解锁 {{count}} 个文件。"
 unlockAllSuccess_other = "已解锁 {{count}} 个文件。"
 unlockedForSession = "已使用您的权限密码为此会话解锁。"
-unlockPrompt = "解锁 PDF 以继续"
+unlockPrompt = "打开 PDF 以继续"
 unprotectedCopyConsequence = "副本将没有密码或限制。原文件保持受保护。"
 unsupportedTool = "此工具尚无法保留此 PDF 的保护。"
 verifiedForSession = "已为此会话验证"
 verifyPermissions = "验证此会话的权限"
 viewerLocked = "此 PDF 受密码保护"
-viewerUnlock = "解锁"
+viewerUnlock = "打开 PDF"
 
 [encryptedPdfUnlock.password]
 label = "PDF 密码"
@@ -5116,8 +5116,8 @@ title = "出现问题"
 tryAgain = "重试"
 
 [extractImages]
-selectText = "ཕྱིར་བཏོན་པའི་པར་རིས་རྣམས་བསྒྱུར་རྒྱུའི་པར་རིས་རྣམ་གཞག་འདེམས་པ།"
-submit = "ཕྱིར་འདོན།"
+selectText = "图像格式"
+submit = "提取图像"
 tags = "པར།,འདྲ་པར།,ཉར་ཚགས།,ཡིག་མཛོད།,zip,འཛིན་པ།,ལེན་པ།"
 title = "提取图像"
 
@@ -5306,13 +5306,13 @@ addFiles = "添加文件"
 addingFiles = "正在添加文件…"
 collapse = "折叠侧边栏"
 customizeGroups = "自定义分组"
-dataLostBody = "此浏览器丢失了此文件的内容。请重新上传以继续处理。"
+dataLostBody = "无法找到此文件的内容。请重新添加以继续处理。"
 dataLostTitle = "文件数据不可用"
 downloadFailed = "下载失败"
 dropHint = "打开文件以开始"
 duplicateFailed = "无法复制文件"
 expand = "展开侧边栏"
-googleDrive = "Google Drive"
+googleDrive = "从 Google Drive 打开"
 library = "PDF 库"
 myFiles = "文件库"
 noFiles = "尚无文件"
@@ -5342,7 +5342,7 @@ title = "清除最近？"
 [fileSidebar.fileItem]
 closeViewer = "关闭查看器"
 dataLost = "数据丢失"
-dataLostTooltip = "此浏览器丢失了此文件的内容。请重新上传以继续处理。"
+dataLostTooltip = "无法找到此文件的内容。请重新添加以继续处理。"
 delete = "删除"
 duplicate = "复制"
 moreActions = "更多操作"
@@ -5782,7 +5782,7 @@ welcomeMessage = "出于安全原因，首次登录时必须更改密码。"
 welcomeTitle = "欢迎！"
 
 [flatten]
-submit = "སྙོམས་པ།"
+submit = "扁平化 PDF"
 tags = "简化,移除,交互式,扁平化,扁平化表单,移除表单字段,变为静态,完成表单,锁定表单,禁用编辑,转换为图像,不可编辑"
 title = "སྙ�མས་པ།"
 
@@ -5790,15 +5790,15 @@ title = "སྙ�མས་པ།"
 failed = "扁平化 PDF 时发生错误。"
 
 [flatten.options]
-stepTitle = "扁平化选项"
+stepTitle = "设置"
 
 [flatten.options.flattenOnlyForms]
 desc = "只扁平化表单字段，保留其他交互元素"
 label = "仅扁平化表单"
 
 [flatten.renderDpi]
-help = "留空以使用系统默认值。更高的 DPI 可提升清晰度，但会增加处理时间和文件大小。"
-label = "渲染 DPI（可选，建议 150 DPI）"
+help = "可选。留空以使用系统默认；建议 150 DPI。更高的 DPI 会提高清晰度，但会增加处理时间和文件大小。"
+label = "渲染 DPI"
 placeholder = "例如 150"
 
 [flatten.results]
@@ -5829,14 +5829,14 @@ issues = "GitHub"
 
 [formFill]
 analyzingFields = "正在分析表单字段..."
-applyFailed = "无法应用更改"
+applyFailed = "无法保存更改"
 buttonHint = "{{label}}（{{action}}）"
 buttonScript = "运行脚本"
 buttonSubmit = "提交表单"
 buttonSubmitTo = "提交到 {{url}}"
 exportData = "导出表单数据"
-extractCsvError = "提取 CSV 失败"
-extractXlsxError = "提取 XLSX 失败"
+extractCsvError = "无法导出 CSV"
+extractXlsxError = "无法导出 XLSX"
 fieldCount_one = "{{count}} 个字段"
 fieldCount_other = "{{count}} 个字段"
 fieldRequiredError = "此字段为必填项。"
@@ -5852,14 +5852,14 @@ requiredLeft_one = "剩余 {{count}} 个必填项"
 requiredLeft_other = "剩余 {{count}} 个必填项"
 rescanFields = "重新扫描字段"
 save = "保存"
-selectOptionPlaceholder = "— 选择 —"
+selectOptionPlaceholder = "请选择..."
 skippedEdits_one = "1 个更改无法应用："
 skippedEdits_other = "{{count}} 个更改无法应用："
 skippedEditsTruncated = "还有 {{count}} 个未列出。"
 
 [formFill.create]
 goToField = "转到此字段"
-placing = "在页面上绘制一个 {{type}} 字段。按 Esc 停止。"
+placing = "在页面上绘制一个 {{type}} 字段。"
 preview = "按住预览"
 previewHelp = "按住可查看字段添加后的外观，不显示编辑轮廓。"
 removeField = "移除字段"
@@ -5879,29 +5879,29 @@ caption = "按钮标题"
 defaultValue = "默认值"
 fontSize = "字体大小"
 label = "标签"
-maxLength = "最大长度（comb）"
+maxLength = "最大长度"
 maxLengthHelp = "限制可容纳的字符数，并绘制为等距方框。"
 moreOptions = "更多选项"
 multiline = "多行"
 multilineHelp = "允许多于一行文本，并在字段边缘自动换行。"
 multiSelect = "允许多选"
 name = "字段名称"
-nameHelp = "字段的内部名称。导出数据或从其他系统填写表单时使用，因此请保持唯一且不含空格。"
+nameHelp = "用于在导出数据中标识该字段。必须唯一。"
 noLimit = "无限制"
 optionGap = "选项间距"
-optionGapHelp = "按钮之间的间距，以点为单位。留空可在框内均匀向下分布。"
+optionGapHelp = "按钮之间的间距。"
 optionPlaceholder = "选项 {{n}}"
 options = "选项"
 optionsEmpty = "请至少添加一个选项。"
 optionSize = "选项大小"
-optionSizeHelp = "每个按钮的宽度和高度，以点为单位。留空可适配你绘制的框。"
+optionSizeHelp = "每个按钮的宽度和高度。"
 pointsUnit = "pt"
 readOnly = "只读"
 readOnlyHelp = "显示值，但阻止任何人编辑。"
 removeOption = "移除选项"
 required = "必填"
 requiredHelp = "在填写此字段之前，表单无法提交。"
-signatureNote = "仅为占位符 - 你不在这里签名。它标记签名应放置的位置，以便 PDF 签名工具（Adobe Acrobat、签名服务等）在文档签名时将签名放在此处。"
+signatureNote = "这会添加一个签名位置占位符。"
 tooltip = "工具提示"
 tooltipHelp = "当有人在 PDF 阅读器中将鼠标悬停在字段上时显示的提示。"
 type = "类型"
@@ -6128,7 +6128,7 @@ title = "པར་རིས་སྣོན་པ།"
 
 [home.addPageNumbers]
 desc = "ཡིག་ཆའི་ནང་གནས་ས་ངེས་ཅན་དུ་ཤོག་གྲངས་སྣོན་པ།"
-tags = "编号,分页,计数,添加页码,页码编号,页码,页脚,页眉,为页面编号,顺序,分页工具"
+tags = "数字,分页,计数,添加页码,页码编号,页码,页脚,页眉,给页面编号,顺序,分页工具,bates,bates 编号,bates 章"
 title = "ཤོག་གྲངས་སྣོན་པ།"
 
 [home.addPassword]
@@ -6175,7 +6175,7 @@ title = "自动化"
 [home.autoRename]
 desc = "根据检测到的页眉自动重命名 PDF 文件"
 tags = "自动检测,基于页眉,整理,重新标记,自动重命名,自动重命名,智能重命名,按内容重命名,文件名,文件命名,检测标题"
-title = "自动重命名 PDF 文件"
+title = "自动重命名文件"
 
 [home.autoRotate]
 desc = "检测每页方向并自动旋转为正向。"
@@ -6211,9 +6211,9 @@ tags = "权限,限制,权利,访问控制,允许,拒绝,打印,复制,编辑,修
 title = "更改权限"
 
 [home.checkAccessibility]
-desc = "根据 PDF/UA 为 PDF 打分，并查看是什么阻碍了屏幕阅读器，而不改变它"
+desc = "依据 PDF/UA 检查 PDF，并为屏幕阅读器遗漏的内容添加标签与描述"
 tags = "accessibility,a11y,PDF/UA,screen reader,WCAG,Section 508,veraPDF,tagged PDF,alt text,accessibility checker,accessibility report,compliance,UA"
-title = "检查 PDF 无障碍"
+title = "PDF 无障碍"
 
 [home.classify]
 desc = "识别这是什么类型的文档并为其添加标签。"
@@ -6320,7 +6320,7 @@ title = "PDF ལག་ཆ་མང་པོ།"
 [home.ocr]
 desc = "བཤེར་འབེབས་གཙང་སེལ་དང་ PDF ནང་གི་པར་རིས་ནས་ཡི་གེ་ངོས་འཛིན་བྱས་ཏེ་ཡི་གེའི་རྣམ་པར་བསྐྱར་སྣོན་བྱེད་པ།"
 tags = "提取,扫描,OCR,optical character recognition,文本识别,扫描转文本,图像转文本,扫描文档,可搜索 PDF,使可搜索,提取文本,识别文本,读取扫描件"
-title = "OCR / བཤེར་འབེབས་གཙང་སེལ།"
+title = "识别文本（OCR）"
 
 [home.overlay-pdfs]
 desc = "将一个 PDF 叠加到另一个 PDF 上"
@@ -6369,12 +6369,12 @@ title = "སྟོང་ཤོག་སུབ་པ།"
 [home.removeCertSign]
 desc = "PDF ནས་ལག་ཁྱེར་མིང་རྟགས་སུབ་པ།"
 tags = "移除,删除,解锁,移除证书,移除签名,删除签名,未签名,移除数字签名,剥离签名,移除证书,取消签名"
-title = "ས་ཡིག མིང་རྟགས སུབ"
+title = "移除证书签名"
 
 [home.removeImage]
 desc = "ཡིག་ཆའི་ཆེ་ཆུང་ཆུང་དུ་གཏོང་ཆེད་ PDF ནས་པར་རིས་སུབ་པ།"
 tags = "移除,删除,清理,移除图像,删除图像,剥离图像,移除图片,删除照片,清理图像,减小大小,移除图形"
-title = "པར་རིས་སུབ་པ།"
+title = "移除图像"
 
 [home.removePages]
 desc = "从 PDF 文档中删除特定页面"
@@ -6382,7 +6382,7 @@ tags = "删除,提取,排除,移除页面,删除页面,移除页面,删除页面
 title = "删除页面"
 
 [home.removePassword]
-desc = "PDF ཡིག་ཆ་ནས་གསང་ཚིག་སྲུང་སྐྱོབ་སུབ་པ།"
+desc = "移除打开密码、权限密码，或两者都移除。"
 tags = "解锁,移除密码,解锁 PDF,解密,移除加密,取消保护,打开受保护 PDF,密码移除,解锁受保护,禁用密码,移除安全性,移除所有者密码"
 title = "གསང་ཚིག་སུབ་པ།"
 
@@ -6815,7 +6815,7 @@ failed = "无法启动此连接请求。请从你的应用中重试连接。"
 [oauthConsent]
 approve = "允许访问"
 approving = "正在允许..."
-decisionFailed = "无法提交您的决定。请重试。"
+decisionFailed = "无法完成此授权。它可能已被使用或已过期——请从你的应用中重新发起连接。"
 deny = "拒绝"
 denying = "正在拒绝..."
 loadFailed = "This authorisation request is invalid or has expired. Close this tab and try connecting again from the app."
@@ -6849,7 +6849,7 @@ toolsWrite = "转换、编辑、签署并保护你的文档"
 [ocr]
 desc = "清理扫描并检测 PDF 中图像里的文本，然后以文本形式重新加入。"
 tags = "ངོས་འཛིན།,ཡི་གེ,པར་རིས།,བཤེར་འབེབས།,ཀློག་པ།,ངོས་འཛིན།,འཚོལ་ཞིབ།,རྩོམ་སྒྲིག་རུང་བ།"
-title = "OCR / བ�ེར་འབེབས་གཙང་སེལ།"
+title = "识别文本（OCR）"
 
 [ocr.advanced]
 title = "高级"
@@ -6863,7 +6863,7 @@ loading = "正在加载可用语言..."
 viewSetupGuide = "查看设置指南 →"
 
 [ocr.operation]
-submit = "处理 OCR 并审阅"
+submit = "运行 OCR"
 
 [ocr.results]
 title = "OCR 结果"
@@ -6874,10 +6874,10 @@ rotatePages = "自动旋转页面"
 title = "设置"
 
 [ocr.settings.advancedOptions]
-sidecar = "创建文本文件"
+sidecar = "同时另存为纯文本文件"
 
 [ocr.settings.compatibilityMode]
-label = "兼容模式"
+label = "提升与旧版 PDF 阅读器的兼容性"
 
 [ocr.settings.languages]
 label = "语言"
@@ -6896,8 +6896,8 @@ ocrAndOutput = "在 OCR 之前与输出中"
 off = "关闭"
 
 [ocr.tooltip.advanced.compatibility]
-text = "使用 OCR “三明治 PDF” 模式：文件更大，但对某些语言和旧版 PDF 软件更可靠。默认我们使用 hOCR，以获得更小、现代的 PDF。"
-title = "兼容模式"
+text = "与较旧的 PDF 软件及某些语言更可靠，但会产生更大的文件。"
+title = "与旧版 PDF 阅读器的兼容性"
 
 [ocr.tooltip.advanced.header]
 title = "高级 OCR 处理"
@@ -6910,7 +6910,7 @@ title = "移除扫描噪点"
 
 [ocr.tooltip.advanced.sidecar]
 text = "在 PDF 旁生成单独的 .txt 文件，包含所有提取文本，便于访问与处理。"
-title = "创建文本文件"
+title = "另存为纯文本文件"
 
 [ocr.tooltip.deskew]
 text = "自动校正倾斜页面以提升 OCR 准确度，适用于未完全对齐的扫描文档。"
@@ -7050,9 +7050,9 @@ roleUser = "用户"
 title = "安全检查"
 
 [onboarding.serverLicense]
-freeBody = "我们的 <strong>开源内核（Open-Core）</strong> 许可免费提供 <strong>OAuth SSO</strong>，并支持最多 <strong>{{freeTierLimit}}</strong> 名用户。为顺畅扩展，我们推荐 Stirling Team 方案 — 每月 99 美元，包含 <strong>100 名用户</strong>。"
+freeBody = "我们的<strong>开源核心（Open-Core）</strong>许可包含<strong>OAuth SSO</strong>，并为最多 <strong>{{freeTierLimit}}</strong> 名用户免费提供。为实现不中断扩展，我们推荐 Stirling Team 方案——额外用户 <strong>$1/user/month</strong>，或 $10/user/year。"
 freeTitle = "团队套餐"
-overLimitBody = "我们的许可允许最多 <strong>{{freeTierLimit}}</strong> 位用户免费使用。您有 <strong>{{overLimitUserCopy}}</strong> 位 Stirling 用户。要继续不间断使用，请升级到 Stirling Team plan - <strong>100 位用户</strong>、PDF 文本编辑和完整管理员控制，每月 $99。"
+overLimitBody = "我们的许可可为最多 <strong>{{freeTierLimit}}</strong> 名用户免费提供。你当前有 <strong>{{overLimitUserCopy}}</strong> 名 Stirling 用户。若要持续使用，请升级到 Stirling Team 方案——额外用户 <strong>$1/user/month</strong>，支持 PDF 文本编辑并提供完整的管理员控制。"
 overLimitTitle = "需要团队套餐"
 seePlans = "查看方案 →"
 upgrade = "立即升级 →"
@@ -7102,13 +7102,13 @@ saveAll = "在 OneDrive 中全部更新"
 
 [overlay-pdfs]
 desc = "将一个 PDF 叠加到另一个之上"
-submit = "ཕུལ་བ།"
+submit = "叠加 PDF"
 tags = "སྟེང་བརྩེགས།"
 title = "叠加 PDF"
 
 [overlay-pdfs.counts]
 item = "文件计数"
-label = "བརྩེགས་གྲངས། (བསྐྱར་ཟློས་གཏན་འཇགས་རྣམ་པའི་ཆེད།)"
+label = "叠加次数"
 noFiles = "添加叠加文件以配置计数"
 
 [overlay-pdfs.error]
@@ -7117,18 +7117,18 @@ failed = "叠加 PDF 时发生错误。"
 [overlay-pdfs.mode]
 fixedRepeat = "བསྐྱར་ཟློས་གཏན་འཇགས་བརྩེགས་པ།"
 interleaved = "སྤེལ་མར་བརྩེགས་པ།"
-label = "བརྩེགས་སྟངས་འདེམས་པ།"
+label = "叠加模式"
 sequential = "རིམ་བཞིན་བརྩེགས་པ།"
 
 [overlay-pdfs.overlayFiles]
 addMore = "添加更多 PDF..."
-label = "བརྩེགས་རྒྱུའི་ PDF ཡིག་ཆ་འདེམས་པ།"
+label = "叠加文件"
 placeholder = "选择 PDF..."
 
 [overlay-pdfs.position]
 background = "རྒྱབ་ལྗོངས།"
 foreground = "མདུན་ངོས།"
-label = "བརྩེགས་སའི་གནས་ས་འདེམས་པ།"
+label = "叠加位置"
 
 [overlay-pdfs.results]
 title = "叠加结果"
@@ -7241,11 +7241,11 @@ cols = "列"
 colsPlaceholder = "输入列数"
 innerMargin = "内间距"
 left = "左边距"
-pagesPerSheet = "ཤོག་ལྷེ་རེར་ཤོག་ངོས་གྲངས།"
+pagesPerSheet = "每张纸的页面数"
 right = "右边距"
 rows = "行"
 rowsPlaceholder = "输入行数"
-submit = "ཕུལ་བ།"
+submit = "创建版式"
 tags = "སྡེབ་སྦྱོར།,བསྡུས་པ།,ལྟ་ཚུལ་གཅིག,གོ་སྒྲིག"
 title = "ཤོག་ངོས་མང་པོའི་བཀོད་པ།"
 top = "上边距"
@@ -7272,7 +7272,7 @@ title = "阅读方向"
 [pageLayout.arrangement]
 byColumns = "按列"
 byRows = "按行"
-label = "页面排列："
+label = "页面排列"
 
 [pageLayout.desc]
 16 = "将 16 页放置在一张纸上（4 × 4 网格）。"
@@ -7316,22 +7316,22 @@ title = "边距"
 [pageLayout.mode]
 custom = "自定义"
 default = "默认"
-label = "模式："
+label = "模式"
 
 [pageLayout.orientation]
-label = "方向："
+label = "方向"
 landscape = "横向"
 portrait = "纵向"
 
 [pageLayout.readingDirection]
-label = "阅读方向："
+label = "阅读方向"
 ltr = "从左到右"
 rtl = "从右到左"
 
 [pageLayout.steps]
-advanced = "高级设置"
-layout = "布局设置"
-marginsBorders = "边距和边框"
+advanced = "高级"
+layout = "版式"
+marginsBorders = "边距与边框"
 
 [pageLayout.tooltip.header]
 title = "页面布局指南"
@@ -7713,7 +7713,7 @@ monthly = "按月"
 paymentCanceled = "已取消支付。未产生任何费用。"
 perMonth = "/月"
 perUser = "每用户"
-perUserBlock = "每 100 位用户"
+perUserBlock = "每 {{users}} 位用户"
 perUserMonth = "/用户/月"
 perUserYear = "/用户/年"
 planPeriodUnavailable = "所选套餐周期不可用"
@@ -7743,7 +7743,7 @@ yearly = "按年"
 title = "调整 Team 方案"
 
 [payment.capacityStage]
-adjustmentNote = "Stripe 会在您确认前显示确切费用、任何按比例计费以及下次账单日期。如可用，将使用您保存的付款方式。"
+adjustmentNote = "在确认前，请在 Stripe 中查看费用与按比例分摊。"
 billingLabel = "计费"
 continue = "继续付款"
 conversionNotice = "确认后将你的订阅切换为按用户计费。"
@@ -7754,7 +7754,7 @@ enterpriseQuote = "获取企业报价"
 enterUsers = "输入用户数量。"
 estimatedTotal = "预估总计"
 includedSeats = "{{free}} 个免费 + {{paid}} 个付费席位"
-lineItem = "Team · 每 {{block}} 位用户 {{price}}{{period}}"
+lineItem = "{{price}}{{period}}，每 {{block}} 位用户"
 minimumForCurrentUsers = "您有 {{users}} 位用户，因此方案必须至少覆盖 {{minimum}} 位。"
 modalTitle = "升级到 {{planName}}"
 newPlanTotal = "新方案总计"
@@ -7805,7 +7805,7 @@ totalSeats_one = "总计（{{count}} 个席位）"
 totalSeats_other = "总计（{{count}} 个席位）"
 
 [payment.upgradeTeam]
-title = "升级到 Team"
+title = "获取 Stirling Team"
 
 [pdfOrganiser]
 placeholder = "(དཔེར་ན། 1,3,2 ཡང་ན་ 4-8,2,10-12 ཡང་ན་ 2n-1)"
@@ -7831,8 +7831,8 @@ BOOKLET_SORT = "为小册子打印排列页面（最后、第一、第二、倒�
 CUSTOM = "使用自定义页码或表达式序列定义新顺序。"
 DUPLEX_SORT = "以前后面分离的方式交错页面，如同双面扫描仪先扫正面再扫反面（1, n, 2, n-1, …）。"
 DUPLICATE = "按自定义次数重复每页（例如，每页重复 4 次）。"
-ODD_EVEN_MERGE = "交替合并两个 PDF：第一个取奇数页，第二个取偶数页。"
-ODD_EVEN_SPLIT = "将文档拆分为两个输出：所有奇数页与所有偶数页。"
+ODD_EVEN_MERGE = "将文档前半部分与后半部分的页面交错排列"
+ODD_EVEN_SPLIT = "重新排序文档页面：先是所有 odd 页，再是所有 even 页。"
 REMOVE_FIRST = "从文档中移除第一页。"
 REMOVE_FIRST_AND_LAST = "从文档中同时移除第一页和最后一页。"
 REMOVE_LAST = "从文档中移除最后一页。"
@@ -7988,15 +7988,15 @@ weightSemibold = "半粗"
 weightThin = "极细"
 
 [pdfTextEditor.fonts]
-allPresent = "所有字母和数字均存在"
+allPresent = "包含所有字母和数字。"
 coverageUnknown = "无法检查其包含哪些字母。"
 missing = "缺失：{{glyphs}}"
 title = "字体"
 
 [pdfTextEditor.fonts.compat]
-info = "现有文本可完美编辑。嵌入字体不包含的新字符会回退到标准字体。"
-ok = "每种字体都包含完整字母表和数字 - 可自由输入。"
-warnOther = "{{count}} 种字体缺少某些字母或数字 - 输入这些字符时会使用标准回退字体。"
+info = "你输入的新字符外观可能略有不同。"
+ok = "你可以使用这些字体输入任意字母或数字。"
+warnOther = "某些字体缺少部分字形。输入这些字形时外观可能略有不同。"
 
 [pdfTextEditor.fonts.pill]
 info = "已嵌入"
@@ -8024,7 +8024,7 @@ tooltip = "键盘快捷键 (?)"
 copyDesc = "复制所选文本"
 cutDesc = "剪切所选内容（复制 + 删除）"
 heading = "剪贴板"
-pasteDesc = "将剪贴板文本粘贴为新文本段"
+pasteDesc = "粘贴剪贴板中的文本或图像"
 pastePlainDesc = "粘贴为纯文本"
 
 [pdfTextEditor.help.document]
@@ -8059,7 +8059,7 @@ zoomDesc = "放大 / 缩小"
 
 [pdfTextEditor.inspector]
 document = "文档"
-fontGap = "{{name}} · 缺少 {{glyphs}} - 输入这些字符时会回退到 Helvetica。"
+fontGap = "{{name}} · 缺少 {{glyphs}} —— 输入这些字形时将回退为 {{fallback}}。"
 geometry = "位置和大小"
 height = "高度"
 heightHint = "文本框高度随其字号和行数变化。"
@@ -8067,7 +8067,7 @@ heightShort = "H"
 image = "图片"
 multiGeometry = "选择单个对象以编辑其位置和大小。"
 nothingSelected = "未选择任何内容"
-nothingSelectedHint = "点击页面上的任意文本、图像或形状以在此处编辑。"
+nothingSelectedHint = "单击页面上的任意文本、图像或形状以进行编辑。"
 ocrDocumentChanged = "OCR 运行时文档已更改。请再次运行 OCR 以包含最新更改。"
 ocrInvalidResult = "OCR 未返回 PDF。请重试。"
 ocrNoLanguages = "服务器上未安装 OCR 语言。"
@@ -8651,7 +8651,7 @@ sso = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "最多 5 个用户"
 upToFiveUsersLowercase = "最多 5 个用户"
 usageTracking = "使用情况跟踪"
-usersIncluded = "包含 100 位用户"
+usersIncluded = "免费额度加按用户付费席位"
 usersLimitedToSeats = "用户数量受席位限制"
 
 [plan.free]
@@ -8682,7 +8682,7 @@ selfHostedOnInfrastructure = "在你的基础设施上自托管"
 ssoOAuth = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "最多 5 个用户"
 usageTrackingPrometheus = "使用情况跟踪与 Prometheus"
-usersIncluded = "包含 100 位用户"
+usersIncluded = "免费额度加按用户付费席位"
 
 [plan.period]
 month = "月"
@@ -9093,12 +9093,12 @@ rowUsers = "用户"
 rowWhere = "运行位置"
 teamData = "Google Drive、你自己的数据库"
 teamName = "团队版"
-teamPrice = "每 100 位用户 $99/月"
+teamPrice = "$1/user/month or $10/user/year"
 teamProcessing = "每月 {{allowance}}，之后按量计费"
 teamProcessingUnknown = "更高额度，之后按量计费"
 teamSignIn = "相同"
 teamSupport = "Email"
-teamUsers = "每个区块 100 人"
+teamUsers = "免费额度加按用户付费席位"
 teamWhere = "Cloud、桌面或自托管"
 title = "比较计划"
 upgradeTeam = "升级到团队版"
@@ -9354,7 +9354,7 @@ title = "无法打开 Stripe 门户"
 addSeats = "添加席位"
 fact = "{{users}} / {{licensed}} 位用户"
 factNoLimit = "{{users}} 位用户"
-midFree = "Team 计划覆盖 100 位用户"
+midFree = "以 $1/user/month 添加用户"
 midFreeSelfHosted = "免费层级覆盖您的首批用户"
 midIncluded = "包含在您的 Team 基础费中"
 midLocalCapacity = "此服务器可用容量"
@@ -10289,7 +10289,7 @@ detailBody = "适用于您的发行版的原生构建。"
 downloadAppImage = "AppImage"
 downloadDeb = "下载 .deb (Debian, Ubuntu)"
 downloadRpm = ".rpm (Fedora, RHEL)"
-note = "常见发行版可使用 AppImage、.deb 和 .rpm 构建。"
+note = "64 位 x86 构建。AppImage 可在大多数其他发行版上运行。"
 tagline = "适用于您发行版的原生桌面应用"
 title = "Linux"
 
@@ -11457,17 +11457,17 @@ paperEyebrow = "企业报价"
 paperFor = "准备给"
 pdfSize = "PDF 大小"
 poNumber = "PO 编号"
-poNumberPlaceholder = "可选"
+poNumberPlaceholder = "例如：PO-10042"
 postalCode = "邮政编码"
 postalCodePlaceholder = "94105"
-posture = "治理"
-posture_count = "~{{count}} 个策略"
+posture = "自动化"
+posture_count = "每个 PDF {{count}} 条流水线"
 posture_essentials = "基础"
-posture_essentialsSub = "分类 + 共享 — 默认项"
+posture_essentialsSub = "分类与共享"
 posture_governed = "受治理"
 posture_governedSub = "添加安全和路由"
 posture_regulated = "受监管"
-posture_regulatedSub = "每个类别 — 合规、保留、摄取"
+posture_regulatedSub = "增加合规、保留与摄取"
 qbr = "季度业务评审"
 qbrSub = "您的 SE 每季度评审使用情况和路线图"
 raiseUsage = "提高预计用量"
@@ -11498,7 +11498,7 @@ slStandard = "标准"
 slStandardSub = "下一工作日 · 共享 CSM · 已包含"
 stepOf = "第 {{n}} 步，共 {{total}} 步"
 taxId = "VAT / 税务 ID"
-taxIdPlaceholder = "可选"
+taxIdPlaceholder = "例如：GB123456789"
 term = "期限"
 termDiscount = "已应用 {{pct}}% 多年承诺折扣"
 title = "构建您的报价"
@@ -11507,7 +11507,7 @@ trainingSub = "实时课程，帮助您的团队开始使用"
 users = "用户总数"
 usersPlaceholder = "例如 250"
 viewEula = "阅读"
-volEstimated = "根据 {{count}} 位用户估算（每人约 2,000 个 PDF，包括自动化）。如果您更清楚，可进行编辑。"
+volEstimated = "基于 {{count}} 位用户、每人每年约 2,000 个 PDF 的估算。若你有自己的数据，请改为输入该数值。"
 volManual = "正在使用您的数值。可随时根据团队规模重新估算。"
 volNoUsers = "不确定？输入您的团队规模，我们会进行估算。"
 volume = "年度 PDF 量"
@@ -11565,7 +11565,7 @@ inviteTeammates = "邀请队友"
 liveSub = "您的组织已完成配置，许可证处于活跃状态。"
 liveTitle = "您已在 Stirling Enterprise 上线"
 next = "下一步：{{stage}}"
-open = "打开采购"
+open = "Open Enterprise"
 scheduleCall = "安排通话"
 sentenceAgreement = "审阅并签署协议"
 sentenceLive = "配置和推出"
@@ -11654,10 +11654,10 @@ deployment = "应部署在哪里？"
 eula = "我同意 Stirling EULA 和商业条款。"
 fullName = "全名"
 fullNamePlaceholder = "您的姓名"
-invites = "邀请队友 · 可选"
+invites = "邀请团队成员"
 invitesPlaceholder = "sam@acme.com, lee@acme.com"
 scheduleCall = "安排通话"
-seats = "测试人数"
+seats = "将有多少人试用？"
 seatsPlaceholder = "例如：15"
 selfhost = "自托管"
 selfhostSub = "Docker 或 Kubernetes"
@@ -11872,7 +11872,7 @@ description = "轮询 FTP 或 FTPS 服务器文件夹以获取新文档。"
 label = "FTP"
 
 [portal.sources.types.googledrive]
-description = "从共享 Google Drive 文件夹中拉取文档。"
+description = "监控一个 Google Drive 文件夹的新文档。"
 label = "Google Drive"
 outputDescription = "将结果保存到 Google Drive 文件夹。"
 
@@ -11881,7 +11881,7 @@ description = "监视 SMB 网络共享以获取新文档。"
 label = "网络驱动器"
 
 [portal.sources.types.onedrive]
-description = "监视 OneDrive 文件夹以获取新文档。"
+description = "监控一个 OneDrive 文件夹的新文档。"
 label = "OneDrive"
 outputDescription = "将结果保存到 OneDrive 文件夹。"
 
@@ -11912,7 +11912,7 @@ description = "轮询 SFTP 投递文件夹以获取新文档。"
 label = "SFTP"
 
 [portal.sources.types.sharepoint]
-description = "从 SharePoint 文档库中拉取文档。"
+description = "监控一个 SharePoint 文档库文件夹。"
 label = "SharePoint"
 outputDescription = "将结果保存到 SharePoint 文档库文件夹。"
 
@@ -12091,7 +12091,7 @@ waiting = "已排队 ..."
 
 [provider.googledrive]
 name = "Google Drive"
-scope = "文件导入"
+scope = "文件与流水线"
 
 [provider.googledrive.accountScope]
 description = "drive 访问所有文件（Google 必须验证公开应用）；drive.file 仅访问用户选择的文件或 Stirling 创建的文件"
@@ -12118,8 +12118,8 @@ description = "允许用户为其流水线连接各自的 Google 账号。将下
 label = "客户端密钥"
 
 [provider.googledrive.enabled]
-description = "允许用户直接从 Google Drive 导入文件"
-label = "启用 Google Drive 文件选择器"
+description = "涵盖在编辑器中从 Google Drive 打开文件，以及为流水线连接 Google 账号。集成中的组织连接不依赖于此。"
+label = "启用 Google Drive"
 
 [provider.googledrive.errors]
 connectFailed = "无法连接你的 Google 账户。请在 设置 > 已连接的账户 中重试。"
@@ -12467,7 +12467,7 @@ text = "自定义遮盖框的外观。黑色为标准，但您可以选择任何
 title = "框颜色与内边距"
 
 [redact.tooltip.advanced.convert]
-text = "在遮盖后将 PDF 转换为基于图像的 PDF。这可确保遮盖框后的文本被完全移除且无法恢复。"
+text = "在涂黑后将每一页转换为图像，不留可选择的文本。"
 title = "转换为 PDF-Image"
 
 [redact.tooltip.advanced.header]
@@ -12509,17 +12509,17 @@ title = "自动遮盖"
 title = "遮盖方式"
 
 [redact.tooltip.mode.manual]
-text = "点击并拖动以手动选择要遮盖的特定区域。让您精确控制遮盖内容。（即将推出）"
+text = "点击并拖动以手动选择需要涂黑的区域，从而精确控制被涂黑的内容。"
 title = "手动遮盖"
 
 [redact.tooltip.words.header]
-title = "要遮盖的词语"
+title = "涂黑设置"
 
 [releases]
 title = "པར་གཞི་གསར་པའི་གསལ་བསྒྲགས།"
 
 [removeAnnotations]
-submit = "སུབ་པ།"
+submit = "移除注释"
 tags = "མཆན་འགྲེལ་སུབ་པ། དཔྱད་བརྗོད་སུབ་པ། མཆན་བུ་སུབ་པ། PDF མཆན་འགྲེལ་སུབ་པ།"
 title = "མཆན་འགྲེལ་སུབ་པ།"
 
@@ -12560,9 +12560,9 @@ text = "启用后，会创建一个单独的 PDF，包含从原始文档中检�
 title = "包含检测到的空白页"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = 纯黑（最严格）"
-bullet2 = "128 = 中灰"
-bullet3 = "255 = 纯白（最宽松）"
+bullet1 = "0 = 仅纯白计入（最严格）"
+bullet2 = "128 = 中灰及更浅计入"
+bullet3 = "255 = 每个像素都计入，甚至包括黑色（最宽松）"
 text = "控制一个像素需要多白才被视为“白色”。这有助于判断页面上的空白区域。"
 title = "像素白度阈值"
 
@@ -12589,9 +12589,9 @@ failed = "移除证书签名时发生错误。"
 title = "证书移除结果"
 
 [removeImage]
-submit = "པར་རིས་སུབ་པ།"
+submit = "移除图像"
 tags = "移除,删除,清理,移除图片,删除图片,剥离图片,移除照片,删除照片,清理图片,减小大小,移除图形"
-title = "པ�་རིས་སུབ་པ།"
+title = "移除图像"
 
 [removeImage.error]
 failed = "从 PDF 移除图像失败。"
@@ -12623,7 +12623,7 @@ title = "设置"
 
 [removePages.tooltip.examples]
 bullet1 = "删除第一页：1"
-bullet2 = "删除最后 3 页：-3"
+bullet2 = "移除一段页面：3-7"
 bullet3 = "每隔一页删除：2n"
 bullet4 = "删除特定分散页面：1,5,10,15"
 text = "以下是一些常见的页面选择模式："
@@ -12635,7 +12635,7 @@ title = "删除页面设置"
 [removePages.tooltip.pageNumbers]
 bullet1 = "单独页面：1,3,5（删除第 1、3、5 页）"
 bullet2 = "页面范围：1-5,10-15（删除第 1-5 页和 10-15 页）"
-bullet3 = "数学表达式：2n+1（删除奇数页）"
+bullet3 = "数学：2n-1（移除 odd 页面）"
 bullet4 = "开放范围：5-（从第 5 页删除到末尾）"
 text = "指定要从 PDF 中删除的页面。可选择单页、范围，或使用数学表达式。"
 title = "页面选择"
@@ -12659,7 +12659,7 @@ label = "当前密码"
 placeholder = "输入当前密码"
 
 [removePassword.results]
-title = "已解密的 PDF"
+title = "已更新的 PDF"
 
 [reorganizePages]
 submit = "重新整理页面"
@@ -12690,7 +12690,7 @@ failed = "修复 PDF 时发生错误。"
 title = "修复结果"
 
 [replace-color]
-submit = "བརྗེ་སྒྱུར།"
+submit = "替换颜色"
 title = "替换-反转-颜色"
 
 [replace-color.selectText]
@@ -12757,7 +12757,7 @@ folder = "在文件夹中显示"
 [rotate]
 rotateLeft = "逆时针旋转"
 rotateRight = "顺时针旋转"
-selectRotation = "选择旋转角度（顺时针）"
+selectRotation = "旋转角度"
 selectRotationDirection = "页面将按所选角度顺时针旋转。"
 submit = "应用旋转"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
@@ -12961,7 +12961,7 @@ headsUp = "注意"
 headsUpDesc = "照片重叠或背景颜色与照片过于接近会降低准确性——试试更浅或更深的背景，并留出更多空隙。"
 problem1 = "未检测到照片 → 将 Tolerance 提高到 30-50"
 problem2 = "误检太多 → 将 Minimum Area 提高到 15,000-20,000"
-problem3 = "裁剪过紧 → 将 Border Size 提高到 5-10"
+problem3 = "照片周围残留背景 → 将边框大小提高到 5-10"
 problem4 = "倾斜的照片未被拉直 → 将 Angle Threshold 降低到约 ~5°"
 problem5 = "灰尘/噪点方框 → 将 Minimum Contour Area 提高到 1000-2000"
 quickFixes = "快速修复"
@@ -12980,16 +12980,16 @@ whatThisDoesDesc = "自动从扫描页面或组合图像中查找并提取每张
 whenToUse = "适用场景"
 
 [ScannerImageSplit.selectText]
-1 = "�ུར་ཚད་མཚམས།"
-10 = "每张已保存照片周围的额外边距（像素），避免边缘被裁掉。"
+1 = "角度阈值"
+10 = "从每张保存的照片四边裁去的像素数，以去除残留背景。"
 2 = "自动校正照片前所需的倾斜角度（度）。"
-3 = "བཟོད་སྲན་ཚད།"
+3 = "容差"
 4 = "颜色与页面背景匹配到什么程度才算背景。值越高越宽松，越低越严格。"
-5 = "ཉུང་མཐའི་རྒྱ་ཁྱོན།"
+5 = "最小面积"
 6 = "保留的最小照片大小（像素²），用于避免微小碎片。"
-7 = "ཉུང་མཐའི་མཐའ་འཁོར་རྒྱ་ཁྱོན།"
+7 = "最小轮廓面积"
 8 = "查找照片时考虑的最小边缘/形状（过滤灰尘和斑点）。"
-9 = "མཐའ་མཚམས་ཆེ་ཆུང་།"
+9 = "边框大小"
 
 [search]
 noResults = "未找到结果"
@@ -13279,10 +13279,10 @@ defaultViewerZoom = "阅读器默认缩放"
 defaultViewerZoomDescription = "设置在阅读器中打开 PDF 时的默认缩放级别"
 description = "配置通用应用偏好。"
 hideUnavailableConversions = "隐藏不可用的转换"
-hideUnavailableConversionsDescription = "在转换工具中移除已禁用的选项，而不是以灰色显示。"
+hideUnavailableConversionsDescription = "仅影响你当前的浏览器。将移除“转换”工具中已禁用的转换选项，而不是将其灰显。"
 hideUnavailableConversionsEnforcedDescription = "您的管理员已为此服务器上的所有人隐藏了已禁用的转换选项，因此您无法在此更改。"
 hideUnavailableTools = "隐藏不可用工具"
-hideUnavailableToolsDescription = "将服务器已禁用的工具移除，而不是以灰色显示。"
+hideUnavailableToolsDescription = "仅影响你当前的浏览器。将移除此服务器上已禁用的工具，而不是将其灰显。"
 hideUnavailableToolsEnforcedDescription = "您的管理员已为此服务器上的所有人隐藏了已禁用的工具，因此您无法在此更改。"
 language = "语言"
 languageDescription = "选择显示语言"
@@ -13655,7 +13655,7 @@ active = "活跃"
 done = "已提取 JavaScript"
 processing = "正在提取 JavaScript..."
 results = "结果"
-submit = "སྟོན་པ།"
+submit = "显示 JavaScript"
 tags = "JS"
 title = "Javascript ས�ོན་པ།"
 
@@ -14245,7 +14245,7 @@ chooseMethod = "选择方法"
 settings = "设置"
 
 [split.tooltip.byChapters]
-bullet1 = "书签级别：在第几个级别拆分（1=顶级）"
+bullet1 = "书签级别：要按哪个级别拆分（0 = 顶层）"
 bullet2 = "包含元数据：保留文档属性"
 bullet3 = "允许重复：处理重复的书签名称"
 text = "使用 PDF 书签在章节边界处自动拆分。需要带有书签结构的 PDF。"
@@ -14276,9 +14276,9 @@ title = "按分隔页拆分"
 
 [split.tooltip.byPages]
 bullet1 = "单个拆分点：3,7（在第 3 页和第 7 页之后拆分）"
-bullet2 = "范围拆分点：3-8（在第 3 页之前与第 8 页之后拆分）"
-bullet3 = "混合：2,5-10,15（在第 2 页之后、第 5 页之前、第 10 页之后以及第 15 页之后拆分）"
-text = "在特定页码处拆分 PDF。使用 'n' 表示在第 n 页之后拆分。使用 'n-m' 表示在第 n 页之前与第 m 页之后拆分。"
+bullet2 = "范围分割点：3-8（在第 3 到 8 页的每一页之后拆分）"
+bullet3 = "混合：2,5-10,15（在第 2 页之后拆分，在第 5 到 10 页的每一页之后拆分，以及在第 15 页之后拆分）"
+text = "在特定页码处拆分你的 PDF。使用 'n' 将在第 n 页之后拆分；使用 'n-m' 将在第 n 到 m 页的每一页之后拆分。"
 title = "按页码拆分"
 
 [split.tooltip.byPoster]
@@ -14582,7 +14582,7 @@ failed = "为 PDF 添加时间戳时出错。"
 note = "仅会将您文档的 SHA-256 哈希发送至 TSA 服务器；PDF 文件本身不会被发送到 TSA 服务器。"
 
 [timestampPdf.options.tsaUrl]
-label = "选择 TSA 服务器"
+label = "时间戳服务器"
 
 [timestampPdf.steps]
 settings = "设置"
@@ -14769,7 +14769,7 @@ urgent = "紧急"
 attentionBody = "管理员需要登录以查看更多信息。请立即联系他们。"
 attentionBodyAdmin = "查看许可要求以保持此服务器合规。"
 attentionTitle = "此服务器需要管理员关注"
-message = "充分利用 Stirling PDF，享受 100 名用户、PDF 文本编辑和高级功能"
+message = "以 $1/user/month 添加用户，享受 PDF 文本编辑与高级功能"
 seeInfo = "查看信息"
 title = "升级到 Team 方案"
 upgradeButton = "立即升级"
@@ -15016,7 +15016,7 @@ noSignaturesShort = "无签名"
 processing = "正在验证签名..."
 reason = "རྒྱུ་མཚན།"
 results = "ར་སྤྲོད་འབྲས་བུ།"
-selectCustomCert = "རང་སྒྲིག་ལག་ཁྱེར་ཡིག་ཆ་ X.509 (འདམ་ག)"
+selectCustomCert = "受信任的证书"
 signatureDate = "签署日期"
 signer = "མིང་རྟགས་འགོད་མཁན།"
 submit = "མིང་རྟགས་ར་སྤྲོད།"
@@ -15093,7 +15093,7 @@ certHint = "上传受信任的 X.509 证书以针对自定义信任源进行验�
 certOnly = "仅使用此证书验证签名（{{size}} KB）。"
 noCert = "没有受信任的证书。签名将根据服务器的受信任证书进行验证。"
 removeCert = "移除证书"
-title = "验证设置"
+title = "设置"
 
 [validateSignature.signature]
 _value = "མིང་རྟགས།"
@@ -15348,8 +15348,8 @@ title = "水印结果"
 alphabet = "字体/语言"
 color = "水印颜色"
 convertToImage = "将 PDF 页面转换为图像"
-opacity = "不透明度（%）"
-rotation = "旋转（度）"
+opacity = "不透明度"
+rotation = "旋转"
 size = "大小"
 
 [watermark.settings.image]

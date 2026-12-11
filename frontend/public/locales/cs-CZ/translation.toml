@@ -27,7 +27,7 @@ confirmCloseUnsavedList_one = "Máte {{count}} soubor s neuloženými změnami.\
 confirmCloseUnsavedList_other = "Máte {{count}} souborů s neuloženými změnami.\n\n{{fileList}}"
 custom = "Vlastní..."
 customPosition = "Vlastní umístění"
-customTextTooltip = "Volitelný vlastní formát čísel stránek. Použijte {n} jako zástupný symbol pro číslo. Příklad: \"Strana {n}\" zobrazí \"Strana 1\", \"Strana 2\" atd."
+customTextTooltip = "Vytištěno na každé číslované stránce. <code>{n}</code> je číslo stránky, <code>{total}</code> je počet stránek v souboru a <code>{filename}</code> je název souboru. Ponechte prázdné, chcete-li vytisknout pouze číslo."
 delete = "Smazat"
 details = "Podrobnosti"
 discardChanges = "Zahodit a odejít"
@@ -76,7 +76,7 @@ openInViewer = "Otevřít v prohlížeči"
 operationCancelled = "Operace zrušena"
 page = "Stránka"
 pageNum = "Číslo stránky"
-pageOrderPrompt = "Vlastní pořadí stránek (Zadejte seznam čísel stránek oddělených čárkou nebo funkci jako např. 2n+1):"
+pageOrderPrompt = "Pořadí stránek"
 pages = "Stránky"
 pageSelectionPrompt = "Vlastní výběr stránek (zadejte seznam čísel stránek oddělený čárkami, např. 1,5,6, nebo funkce jako 2n+1)"
 password = "Heslo"
@@ -274,13 +274,13 @@ text = "Text"
 batesDigits = "Číslice"
 batesPrefix = "Předpona"
 batesSuffix = "Přípona"
-customNumberDesc = "např. \"Stránka {n}\" nebo ponechte prázdné pouze pro čísla"
+customNumberDesc = "např. Strana {n} z {total}"
 fontName = "Název písma"
 fontSize = "Velikost písma"
 numberingStyle = "Styl"
 numberingStyleInfo = "Batesovo číslování dává každé stránce průběžné číslo napříč všemi vybranými soubory v uvedeném pořadí s pevným počtem číslic, například ABC000001."
 numberingStyleInfoAutomation = "Batesovo číslování dává každé stránce průběžné číslo s pevným počtem číslic, například ABC000001. V automatizaci je každý soubor číslován od počátečního čísla."
-numberPagesDesc = "např. 1,3,5-8 nebo ponechte prázdné pro všechny stránky"
+numberPagesDesc = "Všechny stránky"
 pagePreviewAlt = "Náhled stránky"
 pagesToNumberInfo = "Čárkami oddělená čísla stránek nebo rozsahy, například 1,3,5-8, nebo funkce jako 2n+1. Nechte prázdné pro očíslování všech stránek."
 preview = "Výběr pozice"
@@ -290,7 +290,7 @@ submit = "Přidat čísla stránek"
 tags = "číslo,stránkování,počet,přidat čísla stránek,číslování stránek,čísla stránek,zápatí,záhlaví,číslovat stránky,sekvenční,nástroj stránkování"
 title = "Přidat čísla stránek"
 variablesButton = "Proměnné"
-zeroPad = "Šířka doplnění nulami (Batesovo razítkování)"
+zeroPad = "Doplnit nulami"
 zeroPadTooltip = "Doplňte čísla stránek nulami (Batesovo razítko) na tuto šířku (např. 3 ⇒ 001). Nastavte 0 pro vypnutí."
 
 [addPageNumbers.error]
@@ -302,8 +302,8 @@ pageCount = "Nelze spočítat stránky souboru {{name}}."
 title = "Výsledky číslování stránek"
 
 [addPageNumbers.selectText]
-2 = "Velikost okraje"
-4 = "Počáteční číslo"
+2 = "Okraj"
+4 = "Začít od"
 5 = "Stránky k číslování"
 6 = "Vlastní formát textu"
 
@@ -323,10 +323,10 @@ tags = "šifrovat,heslo,zamknout,zabezpečit,chránit,zabezpečení,šifrování
 title = "Přidat heslo"
 
 [addPassword.encryption.keyLength]
-128bit = "128-bit (Standardní)"
-256bit = "256-bit (Vysoká)"
-40bit = "40-bit (Nízká)"
-label = "Délka šifrovacího klíče"
+128bit = "128bitový"
+256bit = "256bitový"
+40bit = "40bitový"
+label = "Síla šifrování"
 
 [addPassword.error]
 failed = "Při šifrování PDF došlo k chybě."
@@ -345,13 +345,13 @@ title = "Úrovně šifrování"
 title = "Přehled ochrany heslem"
 
 [addPassword.tooltip.passwords]
-bullet1 = "Uživatelské heslo: Vyžadováno k otevření PDF"
-bullet2 = "Heslo vlastníka: Řídí oprávnění k dokumentu (nepodporováno všemi prohlížeči PDF)"
-text = "Uživatelská hesla omezují otevření dokumentu, zatímco hesla vlastníka řídí, co lze s dokumentem po otevření dělat. Můžete nastavit obě nebo jen jedno."
+bullet1 = "Heslo pro otevření: Vyžadováno k zobrazení PDF"
+bullet2 = "Heslo oprávnění: Chrání omezení tisku, kopírování a úprav. Některé aplikace nebo prohlížeče mohou tato omezení ignorovat."
+text = "Nastavte jedno z hesel nebo obě. Při otevření PDF se heslo oprávnění neověřuje."
 title = "Typy hesel"
 
 [addPassword.tooltip.permissions]
-text = "Tato oprávnění určují, co mohou uživatelé s PDF dělat. Nejlépe fungují v kombinaci s heslem vlastníka."
+text = "Zvolte, která akce omezit. Ke změně těchto omezení je vyžadováno samostatné heslo oprávnění."
 title = "Změnit oprávnění"
 
 [addStamp]
@@ -516,16 +516,16 @@ text = "Text"
 tags = "korekce-barev,ladit,upravit,vylepšit"
 
 [adjustContrast]
-adjustColors = "Upravit barvy"
+adjustColors = "Barvy"
 basic = "Základní úpravy"
 blue = "Modrá"
-brightness = "Jas:"
-confirm = "Potvrdit"
-contrast = "Kontrast:"
+brightness = "Jas"
+confirm = "Použít úpravy"
+contrast = "Kontrast"
 green = "Zelená"
 noPreview = "Vyberte PDF pro náhled"
 red = "Červená"
-saturation = "Sytost:"
+saturation = "Sytost"
 tags = "kontrast,jas,sytost,upravit barvy,korekce barev,vylepšit,zesvětlit,ztmavit,zlepšit kvalitu,vyvážení barev,odstín,živost"
 title = "Upravit barvy/kontrast"
 
@@ -574,7 +574,7 @@ title = "Popis"
 title = "Přehled nastavení měřítka stránky"
 
 [adjustPageScale.tooltip.pageSize]
-text = "Nastaví rozměry výstupních stránek PDF. 'Zachovat původní velikost' ponechá současné rozměry, zatímco ostatní možnosti změní na standardní formáty papíru."
+text = "Nastaví rozměry výstupních stránek PDF. „Zachovat původní velikost“ ponechá aktuální rozměry, „Vlastní“ použije zadanou šířku a výšku a ostatní volby změní velikost na standardní formáty papíru."
 title = "Cílová velikost stránky"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -682,7 +682,7 @@ label = "Limity vykonavatelů procesů"
 ocrMyPdf = "OCRmyPDF"
 officeConvert = "Konverze Office"
 officeConvertSessionLimit = "Maximální počet souběžných konverzí; 0 zvolí limit podle počtu CPU a paměti"
-pythonOpenCv = "Python OpenCV"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "Tesseract OCR"
 
@@ -1124,7 +1124,7 @@ description = "Identifikátor registrace SAML2"
 label = "ID registrace"
 
 [admin.settings.connections.ssoAutoLogin]
-description = "Automaticky přesměrovat na přihlášení SSO, když je vyžadována autentizace"
+description = "Automaticky přesměrovat na přihlášení SSO, když je vyžadováno ověření a je nakonfigurován právě jeden poskytovatel. Otevřete /login?all pro přímý přístup k přihlašovacímu formuláři."
 enable = "Povolit automatické přihlášení SSO"
 label = "Automatické přihlášení SSO"
 
@@ -1213,16 +1213,16 @@ label = "Uživatelské jméno"
 description = "Ovládejte, které API koncové body a skupiny koncových bodů jsou dostupné."
 management = "Správa koncových bodů"
 title = "API koncové body"
-userDefaults = "Výchozí předvolby uživatelů"
-userDefaultsDescription = "Nastavte výchozí hodnoty uživatelských předvoleb. Uživatelé je mohou přepsat ve svém osobním nastavení."
+userDefaults = "Uživatelské předvolby"
+userDefaultsDescription = "Nastavte režim výběru nástroje a úvodní zobrazení, kterým uživatelé začínají, a zda se nedostupné nástroje skryjí pro všechny."
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "Odebrat zakázané možnosti konverze místo jejich zobrazení šedě"
-label = "Ve výchozím nastavení skrýt nedostupné konverze"
+description = "Platí pro všechny uživatele na tomto serveru. Je-li zapnuto, zakázané možnosti konverze jsou pro všechny odstraněny a přepíší se tak vlastní nastavení uživatelů. Je-li vypnuto, každý si volí ve svém nastavení."
+label = "Skrýt nedostupné konverze"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "Odebrat zakázané nástroje místo jejich zobrazení šedě"
-label = "Ve výchozím nastavení skrýt nedostupné nástroje"
+description = "Platí pro všechny uživatele na tomto serveru. Je-li zapnuto, zakázané nástroje jsou pro všechny odstraněny a přepíší tak vlastní nastavení uživatelů. Je-li vypnuto, každý si volí ve svém nastavení."
+label = "Skrýt nedostupné nástroje"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "Vyberte skupiny koncových bodů k zakázání"
@@ -1276,7 +1276,7 @@ upload = "Nahrát logo"
 
 [admin.settings.folderAccess]
 description = "Adresáře, ze kterých mohou zdroje složek a výstupy složek číst a do kterých mohou zapisovat. Toto je bezpečnostní hranice: automatizace nikdy nelze nasměrovat na cestu na serveru mimo tento seznam."
-securityNote = "Ponechte prázdné, chcete-li zdroje složek a výstupy úplně zakázat. Vlastní konfigurační adresář Stirling je vždy nepřístupný."
+securityNote = "Ponechte prázdné pro úplné vypnutí zdrojů a výstupů složek. Vlastní konfigurační adresář Stirlingu, úložiště souborů serveru a sledované složky pipeline jsou vždy nedostupné a přístup ke složkám je v hostovaném režimu (SaaS) vždy zakázán."
 title = "Přístup ke složkám"
 
 [admin.settings.folderAccess.roots]
@@ -1567,7 +1567,7 @@ placeholder = "Automaticky zjištěno od vydavatele"
 [admin.settings.mcp.mode]
 apikey = "API klíč (klíč Stirling pro jednotlivé uživatele)"
 builtin = "Vestavěné OAuth 2.1"
-description = "OAuth vyžaduje externí IdP. API key používá uživatelský Stirling API key (X-API-KEY) - nejjednodušší pro self-host."
+description = "Vestavěný provozuje vlastní OAuth server Stirlingu bez IdP – režim, který potřebují ChatGPT a konektor claude.ai. OAuth používá externí IdP. API key používá Stirlingův uživatelský klíč (X-API-KEY) a nezveřejňuje žádná metadata OAuth."
 label = "Režim ověřování"
 oauth = "OAuth 2.1 (externí IdP)"
 
@@ -2391,12 +2391,12 @@ title = "Automatizace"
 
 [automate.creation]
 cancel = "Zrušit"
-createTitle = "Vytvořit automatizaci"
+createTitle = "Nová automatizace"
 editTitle = "Upravit automatizaci"
 export = "Export"
 exportAutomate = "JSON automatizace"
 exportFolderScanning = "JSON skenování složek"
-save = "Uložit automatizaci"
+save = "Uložit"
 saveFailed = "Tuto automatizaci se nepodařilo uložit."
 
 [automate.creation.blocker]
@@ -2406,24 +2406,24 @@ stepNeedsConfiguration = "Krok {{n}} vyžaduje konfiguraci před uložením."
 stepNoTool = "Vyberte nástroj pro krok {{n}}, nebo ho odeberte."
 
 [automate.creation.description]
-label = "Popis (volitelné)"
-placeholder = "Popište, co tato automatizace dělá..."
+label = "Popis"
+placeholder = "K čemu tato automatizace slouží?"
 
 [automate.creation.icon]
 choose = "Vybrat ikonu"
 
 [automate.creation.name]
-label = "Název automatizace"
+label = "Název"
 placeholder = "Moje automatizace"
 
 [automate.creation.tools]
 add = "Přidat nástroj..."
 
 [automate.creation.unsavedChanges]
-cancel = "Zrušit"
-confirm = "Vrátit se"
-message = "Máte neuložené změny. Opravdu se chcete vrátit? Všechny změny budou ztraceny."
-title = "Neuložené změny"
+cancel = "Pokračovat v úpravách"
+confirm = "Zahodit"
+message = "Vaše změny této automatizace nebyly uloženy."
+title = "Zahodit změny?"
 
 [automate.delete]
 cancel = "Zrušit"
@@ -2467,7 +2467,7 @@ cancel = "Zrušit"
 cancelled = "Spuštění zrušeno"
 editStep = "Upravit krok"
 finishing = "Dokončování…"
-progress = "Průběh: {{current}}/{{total}}"
+progress = "Probíhá krok {{current}} z {{total}}…"
 progressStep = "Probíhá krok {{current}} z {{total}}: {{tool}}"
 results = "Výsledky"
 retry = "Zkusit znovu"
@@ -2601,7 +2601,7 @@ tags = "pdf,rozdělit,dokument,organizace"
 
 [autoSplitPDF]
 dividerDownload2 = "Stáhnout 'Automatický oddělovač (s instrukcemi).pdf'"
-duplexMode = "Duplexní režim (skenování přední a zadní strany)"
+duplexMode = "Dvoustranný režim"
 duplexModeDesc = "Zapněte, pokud byly stránky skenovány oboustranně."
 tags = "QR-kód,oddělit,sken-segment,uspořádat"
 title = "Automatické rozdělení PDF"
@@ -2685,10 +2685,10 @@ manualNote = "V ručním režimu není potřeba – balík otáčíte ručně"
 tooltip = "Povolte pro duplexní tisk na krátké hraně (pouze automatický duplex – v ručním režimu ignorováno)"
 
 [bookletImposition.gutterSize]
-label = "Velikost vnitřního okraje (body)"
+label = "Velikost hřbetu"
 
 [bookletImposition.manualDuplex]
-instructions = "Pro tiskárny bez automatického duplexu. Budete to muset spustit dvakrát:"
+instructions = "Pro tiskárny bez automatického duplexu. Spusťte nástroj dvakrát, jednou pro každý tiskový průchod níže."
 title = "Režim ručního oboustranného tisku"
 
 [bookletImposition.rtlBinding]
@@ -2943,7 +2943,7 @@ title = "Neviditelné podpisy"
 [certSign.appearance.tooltip.visible]
 bullet1 = "Zobrazuje na dokumentu jméno podepisujícího a datum"
 bullet2 = "Může zahrnovat důvod a místo podpisu"
-bullet3 = "Zvolte stránku, na kterou podpis umístit"
+bullet3 = "Podepište se do prázdného podpisového pole, nebo na stránku umístěte a upravte velikost rámečku"
 bullet4 = "Lze přidat volitelné logo"
 text = "Zobrazí v PDF blok podpisu s vaším jménem, datem a volitelnými údaji. Užitečné, když chcete, aby čtenáři jasně viděli, že je dokument podepsán."
 title = "Viditelné podpisy"
@@ -2969,7 +2969,7 @@ title = "Kterou možnost mám použít?"
 
 [certSign.certTypeStep]
 formatLabel = "Formát"
-stepTitle = "Formát certifikátu"
+stepTitle = "Certifikát"
 
 [certSign.collab.addParticipants]
 add_one = "Přidat {{count}} účastníka"
@@ -3157,31 +3157,31 @@ failed = "Při zpracování podpisů došlo k chybě."
 allExpired = "Žádné z uvedených digitálních ID dnes nemůže podepisovat."
 backToDigitalIds = "Zpět na digitální ID"
 capabilitiesError = "Nepodařilo se ověřit, která digitální ID toto zařízení může použít."
-customLibrary = "Vlastní cesta k ovladači…"
+customLibrary = "Jiné umístění…"
 digitalId = "Digitální ID"
-driver = "Ovladač PKCS#11"
-driverPath = "Cesta ke knihovně ovladače"
-driverPathPlaceholder = "Úplná cesta k vašemu ovladači PKCS#11 (.dll, .so nebo .dylib)"
+driver = "Software karty (PKCS#11)"
+driverPath = "Cesta k softwaru karty"
+driverPathPlaceholder = "Úplná cesta ke knihovně PKCS#11 (.dll, .so nebo .dylib)"
 driverSetup = "Číst kartu přímo"
 expiredOn = "Platnost vypršela {{date}}"
 expiresOn = "Platnost vyprší {{date}}"
 expiresSoon = "Vyprší brzy {{date}}"
 hideExpired = "Skrýt prošlé"
 issuedBy = "Vydal {{issuer}}"
-listCerts = "Zobrazit certifikáty"
+listCerts = "Zobrazit digitální ID"
 macLoadError = "Nepodařilo se načíst klíčenku macOS"
-noCerts = "Nebyly nalezeny žádné certifikáty pro podepisování"
-noDriver = "Nebyl zjištěn žádný ovladač PKCS#11. Nainstalujte ovladač vašeho tokenu (např. OpenSC), poté toto znovu otevřete - nebo níže ručně zadejte cestu k ovladači."
+noCerts = "Nebyly nalezeny žádné digitální ID. Zkontrolujte vložení karty a poté obnovte."
+noDriver = "Nebyl zjištěn žádný software karty. Nainstalujte software dodaný s vaší kartou a poté toto znovu otevřete – nebo níže zadejte jeho cestu."
 notListed = "Nevidíte své ID?"
 onDevice = "Uloženo v tomto zařízení"
 onToken = "Na bezpečnostním klíči nebo čipové kartě"
 osStoreHint = "Vložte svou čipovou kartu nebo bezpečnostní klíč a poté zvolte své digitální ID."
-pin = "PIN tokenu"
-pkcs11Hint = "Vyberte ovladač PKCS#11 vašeho tokenu, zadejte PIN a poté zobrazte certifikáty na tokenu."
-pkcs11LoadError = "Nelze přečíst certifikáty z tokenu. Zkontrolujte PIN a ovladač."
+pin = "PIN"
+pkcs11Hint = "Pro karty, které váš počítač nezobrazuje v seznamu. Zvolte software dodaný s vaší kartou a zadejte jeho PIN."
+pkcs11LoadError = "Kartu se nepodařilo přečíst. Zkontrolujte PIN a software karty."
 refreshList = "Obnovit seznam"
 retry = "Zkusit znovu"
-selectDriver = "Vybrat ovladač"
+selectDriver = "Vyberte software karty"
 serial = "Sériové číslo …{{serial}}"
 showExpired = "Zobrazit {{count}} prošlých"
 slot = "Slot (volitelné)"
@@ -3249,11 +3249,11 @@ ssoManaged = "Váš účet spravuje váš poskytovatel identity."
 title = "Změnit přihlašovací údaje"
 
 [changeMetadata]
-submit = "Změnit"
+submit = "Aktualizovat metadata"
 tags = "upravit,změnit,aktualizovat,metadata,vlastnosti,vlastnosti dokumentu,autor,název,předmět,klíčová slova,tvůrce,producent,info,informace o dokumentu,vlastnosti souboru"
 
 [changeMetadata.advanced]
-title = "Pokročilé možnosti"
+title = "Pokročilé"
 
 [changeMetadata.author]
 label = "Autor"
@@ -3383,7 +3383,7 @@ label = "Zabránit úpravám poznámek"
 label = "Zabránit tisku"
 
 [changePermissions.permissions.preventPrintingFaithful]
-label = "Zabránit tisku v různých formátech"
+label = "Zabránit vysoce kvalitnímu tisku"
 
 [changePermissions.results]
 title = "Upravené PDF"
@@ -3395,7 +3395,7 @@ text = "Změní oprávnění dokumentu, čímž povolí/zakáže přístup k rů
 title = "Změnit oprávnění"
 
 [changePermissions.tooltip.warning]
-text = "Abyste tato oprávnění učinili nezměnitelnými, použijte nástroj Přidat heslo a nastavte heslo vlastníka."
+text = "Kompatibilní aplikace PDF tato oprávnění respektují. Pro řízení změn omezení ponechte samostatné heslo oprávnění."
 
 [chat.actions]
 copy = "Kopírovat zprávu"
@@ -4272,14 +4272,14 @@ label = "Použít stupnici šedi pro kompresi"
 label = "Linearizovat PDF pro rychlé zobrazení na webu"
 
 [compress.lineArt]
-description = "Používá ImageMagick k převodu stránek na vysoce kontrastní černobílý obraz pro maximální zmenšení velikosti."
+description = "Převede obrázky na vysoce kontrastní černobílé pro maximální zmenšení velikosti."
 detailLevel = "Úroveň detailů"
 edgeEmphasis = "Zvýraznění hran"
 edgeHigh = "Silné"
 edgeLow = "Jemné"
 edgeMedium = "Vyvážené"
 label = "Převést obrázky na perokresbu"
-unavailable = "ImageMagick není na tomto serveru nainstalován nebo povolen"
+unavailable = "Konverze line art není na tomto serveru dostupná"
 
 [compress.method]
 filesize = "Velikost souboru"
@@ -4310,7 +4310,7 @@ title = "Stupně šedi"
 title = "Přehled nastavení komprese"
 
 [compress.tooltip.lineArt]
-text = "Převeďte stránky na vysoce kontrastní černobílý obraz pomocí ImageMagick. Pomocí úrovně detailů určíte, kolik obsahu bude černé, a zvýrazněním hran nastavíte, jak agresivně budou detekovány hrany."
+text = "Převeďte obrázky na vysoce kontrastní černobílé. Úroveň detailů určuje, kolik obsahu zčerná, a zdůraznění hran jak agresivně se detekují hrany."
 title = "Perokresba"
 
 [compress.tooltip.qualityAdjustment]
@@ -4580,9 +4580,9 @@ imageOptions = "Možnosti obrázků"
 includeAllRecipients = "Zahrnout příjemce CC a BCC v záhlaví"
 includeAttachments = "Zahrnout e‑mailové přílohy"
 maintainAspectRatio = "Zachovat poměr stran"
-maxAttachmentSize = "Maximální velikost příloh (MB)"
+maxAttachmentSize = "Maximální velikost přílohy"
 multiple = "Více"
-optimizeForEbook = "Optimalizovat PDF pro čtečky e‑knih (používá Ghostscript)"
+optimizeForEbook = "Optimalizovat PDF pro čtečky e‑knih"
 optimizeForEbookInfo = "Používá Ghostscript ke zmenšení velikosti souboru a zlepšení vykreslování v čtečkách e‑knih."
 output = "Výstup"
 pdfOptions = "Možnosti PDF"
@@ -4598,7 +4598,7 @@ pdfUaFigureLabel = "Stránka {{page}} {{kind}}"
 pdfUaFigurePlaceholder = "Co tento obrázek sděluje čtenáři"
 pdfUaFindImages = "Najít obrázky vyžadující popis"
 pdfUaLanguage = "Jazyk dokumentu"
-pdfUaLanguageHelp = "BCP-47 tag, například en-GB. Použije se pouze tehdy, když dokument již neuvádí vlastní jazyk."
+pdfUaLanguageHelp = "Značka BCP‑47, například en-US. Použije se pouze, pokud dokument již neurčuje vlastní jazyk."
 pdfUaNoImagesNeedingText = "Žádnému obrázku nechybí popis."
 pdfUaOptions = "Možnosti PDF/UA"
 pdfUaOverrideLanguage = "Nahradit vlastní jazyk dokumentu"
@@ -4980,8 +4980,8 @@ subtitle = "Stáhněte zpracovaný soubor nebo níže akci vraťte."
 title = "Aktualizované PDF se záložkami"
 
 [editTableOfContents.settings]
-replaceExisting = "Nahradit stávající záložky (zrušte zaškrtnutí pro připojení)"
-replaceExistingHint = "Když je vypnuto, nová osnova se přidá za stávající záložky."
+replaceExisting = "Nahradit stávající záložky"
+replaceExistingHint = "Pokud není zaškrtnuto, nová osnova se připojí za stávající záložky."
 title = "Záložky a osnova"
 
 [editTableOfContents.tooltip.header]
@@ -5056,22 +5056,22 @@ sessionSuccessBodyWithName = "Ochrana zachována pro {{fileName}}."
 sessionSuccessTitle = "PDF otevřeno"
 sessionTitle = "Otevřít PDF"
 signedReadOnly = "Toto podepsané PDF lze zobrazit, ale zde ho nelze upravovat."
-title = "Odstraňte heslo pro pokračování"
+title = "Zadejte heslo PDF"
 toolUnavailable = "Tento nástroj nepodporuje šifrovaná PDF. Nejprve odstraňte heslo."
 toolUnavailableDetails = "Proč {{name}} není dostupné"
-unlock = "Odemknout a pokračovat"
+unlock = "Odemknout"
 unlockAll = "Použít pro všechny ({{count}})"
 unlockAllPartialFail = "Nesprávné heslo pro: {{names}}"
 unlockAllSuccess_one = "Odemčen {{count}} soubor."
 unlockAllSuccess_other = "Odemčeno {{count}} souborů."
 unlockedForSession = "Odemčeno pro tuto relaci pomocí vašeho hesla pro oprávnění."
-unlockPrompt = "Odemkněte PDF pro pokračování"
+unlockPrompt = "Otevřete PDF pro pokračování"
 unprotectedCopyConsequence = "Kopie nebude mít žádná hesla ani omezení. Originál zůstane chráněný."
 unsupportedTool = "Tento nástroj zatím nedokáže zachovat ochranu tohoto PDF."
 verifiedForSession = "Ověřeno pro tuto relaci"
 verifyPermissions = "Ověřit oprávnění pro tuto relaci"
 viewerLocked = "Toto PDF je chráněno heslem"
-viewerUnlock = "Odemknout"
+viewerUnlock = "Otevřít PDF"
 
 [encryptedPdfUnlock.password]
 label = "Heslo k PDF"
@@ -5116,8 +5116,8 @@ title = "Něco se pokazilo"
 tryAgain = "Zkusit znovu"
 
 [extractImages]
-selectText = "Vyberte formát obrázku pro převod extrahovaných obrázků"
-submit = "Extrahovat"
+selectText = "Formát obrázku"
+submit = "Extrahovat obrázky"
 tags = "obrázek,fotka,uložit,archiv,zip,zachytit,získat"
 title = "Extrahovat obrázky"
 
@@ -5306,13 +5306,13 @@ addFiles = "Přidat soubory"
 addingFiles = "Přidávání souborů…"
 collapse = "Sbalit postranní panel"
 customizeGroups = "Přizpůsobit skupiny"
-dataLostBody = "Tento prohlížeč ztratil obsah tohoto souboru. Nahrajte jej znovu, abyste s ním mohli pokračovat v práci."
+dataLostBody = "Obsah tohoto souboru se nepodařilo najít. Přidejte jej znovu, abyste s ním mohli dál pracovat."
 dataLostTitle = "Data souboru nejsou dostupná"
 downloadFailed = "Stažení selhalo"
 dropHint = "Otevřete soubory a začněte"
 duplicateFailed = "Soubor se nepodařilo duplikovat"
 expand = "Rozbalit postranní panel"
-googleDrive = "Google Drive"
+googleDrive = "Otevřít z Google Drive"
 library = "Knihovna PDF"
 myFiles = "Knihovna souborů"
 noFiles = "Zatím žádné soubory"
@@ -5342,7 +5342,7 @@ title = "Vymazat nedávné?"
 [fileSidebar.fileItem]
 closeViewer = "Zavřít prohlížeč"
 dataLost = "Data ztracena"
-dataLostTooltip = "Tento prohlížeč ztratil obsah tohoto souboru. Nahrajte jej znovu, abyste s ním mohli pokračovat v práci."
+dataLostTooltip = "Obsah tohoto souboru se nepodařilo najít. Přidejte jej znovu, abyste s ním mohli dál pracovat."
 delete = "Odstranit"
 duplicate = "Duplikovat"
 moreActions = "Další akce"
@@ -5782,7 +5782,7 @@ welcomeMessage = "Z bezpečnostních důvodů musíte při prvním přihlášen�
 welcomeTitle = "Vítejte!"
 
 [flatten]
-submit = "Zploštit"
+submit = "Zploštit PDF"
 tags = "zjednodušit,odebrat,interaktivní,flatten,sloučit formulář,odebrat pole formuláře,udělat statické,dokončit formulář,uzamknout formulář,zakázat úpravy,převést na obrázek,neupravitelné"
 title = "Zploštit"
 
@@ -5790,15 +5790,15 @@ title = "Zploštit"
 failed = "Při zplošťování PDF došlo k chybě."
 
 [flatten.options]
-stepTitle = "Možnosti zploštění"
+stepTitle = "Nastavení"
 
 [flatten.options.flattenOnlyForms]
 desc = "Zploštit pouze formulářová pole, ostatní interaktivní prvky ponechat"
 label = "Zploštit pouze formuláře"
 
 [flatten.renderDpi]
-help = "Ponechte prázdné pro použití výchozí hodnoty systému. Vyšší DPI zostří výstup, ale prodlouží dobu zpracování a zvětší velikost souboru."
-label = "DPI vykreslování (volitelné, doporučeno 150 DPI)"
+help = "Volitelné. Ponechte prázdné pro použití výchozí hodnoty systému; doporučeno 150 DPI. Vyšší DPI zostří výstup, ale zvýší dobu zpracování a velikost souboru."
+label = "DPI vykreslování"
 placeholder = "např. 150"
 
 [flatten.results]
@@ -5829,14 +5829,14 @@ issues = "GitHub"
 
 [formFill]
 analyzingFields = "Analyzují se pole formuláře..."
-applyFailed = "Změny se nepodařilo použít"
+applyFailed = "Změny se nepodařilo uložit"
 buttonHint = "{{label}} ({{action}})"
 buttonScript = "Spustí skript"
 buttonSubmit = "Odeslat formulář"
 buttonSubmitTo = "Odeslat na {{url}}"
 exportData = "Exportovat data formuláře"
-extractCsvError = "Nepodařilo se extrahovat CSV"
-extractXlsxError = "Nepodařilo se extrahovat XLSX"
+extractCsvError = "Nepodařilo se exportovat CSV"
+extractXlsxError = "Nepodařilo se exportovat XLSX"
 fieldCount_one = "{{count}} pole"
 fieldCount_other = "{{count}} polí"
 fieldRequiredError = "Toto pole je povinné."
@@ -5852,14 +5852,14 @@ requiredLeft_one = "Zbývá {{count}} povinné pole"
 requiredLeft_other = "Zbývá {{count}} povinných polí"
 rescanFields = "Znovu detekovat pole"
 save = "Uložit"
-selectOptionPlaceholder = "— vyberte —"
+selectOptionPlaceholder = "Vyberte..."
 skippedEdits_one = "1 změnu se nepodařilo použít:"
 skippedEdits_other = "{{count}} změn se nepodařilo použít:"
 skippedEditsTruncated = "{{count}} dalších není uvedeno."
 
 [formFill.create]
 goToField = "Přejít na toto pole"
-placing = "Nakreslete pole {{type}} na stránku. Stisknutím Esc skončíte."
+placing = "Nakreslete na stránku pole {{type}}."
 preview = "Podržte pro náhled"
 previewHelp = "Podržením zobrazíte pole tak, jak budou vypadat po přidání, bez obrysů pro úpravy."
 removeField = "Odebrat pole"
@@ -5879,29 +5879,29 @@ caption = "Popisek tlačítka"
 defaultValue = "Výchozí hodnota"
 fontSize = "Velikost písma"
 label = "Štítek"
-maxLength = "Maximální délka (comb)"
+maxLength = "Max. délka"
 maxLengthHelp = "Omezuje počet znaků, které se vejdou, vykreslené jako rovnoměrně rozmístěná políčka."
 moreOptions = "Další možnosti"
 multiline = "Víceřádkové"
 multilineHelp = "Umožňuje více než jeden řádek textu a zalamuje ho na okraji pole."
 multiSelect = "Povolit vícenásobný výběr"
 name = "Název pole"
-nameHelp = "Interní název pole. Používá se při exportu dat nebo vyplňování formuláře z jiného systému, proto musí být jedinečný a bez mezer."
+nameHelp = "Identifikuje pole v exportovaných datech. Musí být jedinečné."
 noLimit = "Bez omezení"
 optionGap = "Mezera mezi možnostmi"
-optionGapHelp = "Mezera mezi tlačítky v bodech. Nechte prázdné, aby se rovnoměrně rozmístila po rámečku."
+optionGapHelp = "Mezera mezi tlačítky."
 optionPlaceholder = "Možnost {{n}}"
 options = "Možnosti"
 optionsEmpty = "Přidejte alespoň jednu možnost."
 optionSize = "Velikost možnosti"
-optionSizeHelp = "Šířka a výška každého tlačítka v bodech. Nechte prázdné, aby se přizpůsobily nakreslenému rámečku."
+optionSizeHelp = "Šířka a výška každého tlačítka."
 pointsUnit = "pt"
 readOnly = "Pouze pro čtení"
 readOnlyHelp = "Zobrazuje hodnotu, ale brání jejím úpravám."
 removeOption = "Odebrat možnost"
 required = "Povinné"
 requiredHelp = "Formulář nelze odeslat, dokud není toto pole vyplněno."
-signatureNote = "Pouze zástupné místo - zde nepodepisujete. Označuje, kam patří podpis, aby nástroj pro podepisování PDF (Adobe Acrobat, podpisová služba atd.) při podpisu dokumentu umístil podpis na toto místo."
+signatureNote = "Přidá zástupný symbol pro umístění podpisu."
 tooltip = "Popisek"
 tooltipHelp = "Nápověda zobrazená, když někdo najede na pole v prohlížeči PDF."
 type = "Typ"
@@ -6128,7 +6128,7 @@ title = "Přidat obrázek"
 
 [home.addPageNumbers]
 desc = "Přidat čísla stránek v celém dokumentu na určeném místě"
-tags = "číslo,stránkování,počet,přidat čísla stránek,číslování stránek,čísla stránek,zápatí,záhlaví,číslovat stránky,sekvenční,nástroj stránkování"
+tags = "číslo,stránkování,počet,přidat čísla stránek,číslování stránek,čísla stránek,zápatí,záhlaví,očíslovat stránky,sekvenční,nástroj stránkování,bates,bates numbering,bates stamp"
 title = "Přidat čísla stránek"
 
 [home.addPassword]
@@ -6175,7 +6175,7 @@ title = "Automatizace"
 [home.autoRename]
 desc = "Automaticky přejmenuje soubor PDF podle detekovaného záhlaví"
 tags = "automatická detekce,podle záhlaví,uspořádat,přeštítkovat,automatické přejmenování,automaticky přejmenovat,chytré přejmenování,přejmenovat podle obsahu,název souboru,pojmenování souborů,detekovat název"
-title = "Automaticky přejmenovat soubor PDF"
+title = "Automaticky přejmenovat soubor"
 
 [home.autoRotate]
 desc = "Detekujte orientaci každé stránky a automaticky ji otočte do správné polohy."
@@ -6211,9 +6211,9 @@ tags = "oprávnění,omezení,práva,řízení přístupu,povolit,zakázat,tisk,
 title = "Změnit oprávnění"
 
 [home.checkAccessibility]
-desc = "Ohodnoťte PDF podle PDF/UA a zjistěte, co brání čtečkám obrazovky, aniž byste jej měnili"
+desc = "Zkontrolujte PDF podle PDF/UA a poté označte a popište to, co čtečky obrazovky opomíjejí"
 tags = "accessibility,a11y,PDF/UA,screen reader,WCAG,Section 508,veraPDF,tagged PDF,alt text,accessibility checker,accessibility report,compliance,UA"
-title = "Zkontrolovat přístupnost PDF"
+title = "Přístupnost PDF"
 
 [home.classify]
 desc = "Určete, o jaký druh dokumentu jde, a označte ho štítkem."
@@ -6320,7 +6320,7 @@ title = "PDF Multi nástroj"
 [home.ocr]
 desc = "Vyčistí skeny a detekuje text z obrázků v PDF a znovu ho přidá jako text."
 tags = "extrahovat,skenovat,OCR,optical character recognition,rozpoznávání textu,sken na text,obrázek na text,naskenovaný dokument,prohledávatelné PDF,udělat prohledávatelné,extrahovat text,rozpoznat text,číst naskenované"
-title = "OCR / Vyčištění skenů"
+title = "Rozpoznat text (OCR)"
 
 [home.overlay-pdfs]
 desc = "Překryjte jedno PDF přes druhé"
@@ -6369,12 +6369,12 @@ title = "Odstranit prázdné stránky"
 [home.removeCertSign]
 desc = "Odstranit podpis certifikátu z PDF"
 tags = "odebrat,odstranit,odemknout,odebrat certifikát,odebrat podpis,odstranit podpis,nepodepsané,odebrat digitální podpis,strip podpisu,odebrat certifikát,odstranit podpis"
-title = "Odebrat cert. podpis"
+title = "Odebrat certifikovaný podpis"
 
 [home.removeImage]
 desc = "Odstranit obrázek z PDF pro zmenšení velikosti souboru"
 tags = "odebrat,odstranit,vyčistit,odebrat obrázek,odstranit obrázek,strip obrázků,odebrat obrázky,odstranit fotky,vyčistit obrázky,zmenšit velikost,odebrat grafiku"
-title = "Odstranit obrázek"
+title = "Odstranit obrázky"
 
 [home.removePages]
 desc = "Smazat nežádoucí stránky z vašeho PDF dokumentu."
@@ -6382,7 +6382,7 @@ tags = "odstranit,extrahovat,vyloučit,odebrat stránky,odstranit stránky,odebr
 title = "Odstranit"
 
 [home.removePassword]
-desc = "Odstranit ochranu heslem z vašeho PDF dokumentu."
+desc = "Odstraňte heslo pro otevření, heslo oprávnění, nebo obě."
 tags = "odemknout,odebrat heslo,odemknout PDF,dešifrovat,odebrat šifrování,zrušit ochranu,otevřít chráněné PDF,odstranění hesla,odemknout chráněné,zakázat heslo,odebrat zabezpečení,odebrat heslo vlastníka"
 title = "Odstranit heslo"
 
@@ -6815,7 +6815,7 @@ failed = "Tuto žádost o připojení se nepodařilo zahájit. Zkuste se připoj
 [oauthConsent]
 approve = "Povolit přístup"
 approving = "Povolování..."
-decisionFailed = "Vaše rozhodnutí se nepodařilo odeslat. Zkuste to prosím znovu."
+decisionFailed = "Tuto autorizaci se nepodařilo dokončit. Možná už byla použita nebo vypršela – spusťte připojení z vaší aplikace znovu."
 deny = "Odmítnout"
 denying = "Odmítání..."
 loadFailed = "This authorisation request is invalid or has expired. Close this tab and try connecting again from the app."
@@ -6849,7 +6849,7 @@ toolsWrite = "Převádět, upravovat, podepisovat a zabezpečovat vaše dokument
 [ocr]
 desc = "Vyčistí skeny a detekuje text z obrázků v PDF a znovu ho přidá jako text."
 tags = "rozpoznání,text,obrázek,sken,číst,identifikovat,detekce,upravitelný"
-title = "OCR / Čištění skenů"
+title = "Rozpoznat text (OCR)"
 
 [ocr.advanced]
 title = "Pokročilé"
@@ -6863,7 +6863,7 @@ loading = "Načítání dostupných jazyků..."
 viewSetupGuide = "Zobrazit průvodce nastavením →"
 
 [ocr.operation]
-submit = "Spustit OCR a zkontrolovat"
+submit = "Spustit OCR"
 
 [ocr.results]
 title = "Výsledky OCR"
@@ -6874,10 +6874,10 @@ rotatePages = "Automaticky otáčet stránky"
 title = "Nastavení"
 
 [ocr.settings.advancedOptions]
-sidecar = "Vytvořit textový soubor"
+sidecar = "Také uložit jako soubor prostého textu"
 
 [ocr.settings.compatibilityMode]
-label = "Režim kompatibility"
+label = "Zlepšit kompatibilitu se staršími prohlížeči PDF"
 
 [ocr.settings.languages]
 label = "Jazyky"
@@ -6896,8 +6896,8 @@ ocrAndOutput = "Před OCR a i ve výstupu"
 off = "Vypnuto"
 
 [ocr.tooltip.advanced.compatibility]
-text = "Používá režim OCR „sandwich PDF“: vede k větším souborům, ale je spolehlivější u některých jazyků a staršího PDF softwaru. Ve výchozím nastavení používáme hOCR pro menší, moderní PDF."
-title = "Režim kompatibility"
+text = "Spolehlivěji funguje se starším softwarem pro PDF a některými jazyky, ale vytváří větší soubory."
+title = "Kompatibilita se staršími prohlížeči PDF"
 
 [ocr.tooltip.advanced.header]
 title = "Pokročilé zpracování OCR"
@@ -6910,7 +6910,7 @@ title = "Odstranit šum ze skenování"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Vygeneruje samostatný .txt soubor vedle PDF s veškerým extrahovaným textem pro snadný přístup a zpracování."
-title = "Vytvořit textový soubor"
+title = "Uložit jako soubor prostého textu"
 
 [ocr.tooltip.deskew]
 text = "Automaticky opraví nakřivené či nakloněné stránky pro přesnější OCR. Užitečné pro naskenované dokumenty, které nebyly přesně zarovnány."
@@ -7050,9 +7050,9 @@ roleUser = "Uživatel"
 title = "Kontrola zabezpečení"
 
 [onboarding.serverLicense]
-freeBody = "Naše licence <strong>Open-Core</strong> zahrnuje <strong>OAuth SSO</strong> a až <strong>{{freeTierLimit}}</strong> uživatelů zdarma. Pro růst bez přerušení doporučujeme plán Stirling Team — <strong>100 uživatelů</strong> za 99 $/měsíc."
+freeBody = "Naše licence <strong>Open‑Core</strong> zahrnuje <strong>OAuth SSO</strong> a až <strong>{{freeTierLimit}}</strong> uživatelů zdarma. Pro nerušené škálování doporučujeme plán Stirling Team – další uživatelé za <strong>$1/uživatel/měsíc</strong>, nebo $10/uživatel/rok."
 freeTitle = "Plán Team"
-overLimitBody = "Naše licence umožňuje zdarma až <strong>{{freeTierLimit}}</strong> uživatelů. Máte <strong>{{overLimitUserCopy}}</strong> uživatelů Stirling. Chcete-li pokračovat bez přerušení, upgradujte na plán Stirling Team – <strong>100 uživatelů</strong>, úpravy textu PDF a plná administrátorská kontrola za $99/mo."
+overLimitBody = "Naše licence umožňuje až <strong>{{freeTierLimit}}</strong> uživatelů zdarma. Máte <strong>{{overLimitUserCopy}}</strong> uživatelů Stirling. Chcete‑li pokračovat bez přerušení, upgradujte na plán Stirling Team – další uživatelé za <strong>$1/uživatel/měsíc</strong>, úpravy textu PDF a plná správa."
 overLimitTitle = "Je potřeba plán Team"
 seePlans = "Zobrazit plány →"
 upgrade = "Upgradovat nyní →"
@@ -7102,13 +7102,13 @@ saveAll = "Aktualizovat vše na OneDrive"
 
 [overlay-pdfs]
 desc = "Překryjte jedno PDF přes jiné"
-submit = "Odeslat"
+submit = "Překrýt PDF"
 tags = "Překrýt"
 title = "Překrytí PDF"
 
 [overlay-pdfs.counts]
 item = "Počet pro soubor"
-label = "Počty překrytí (pro režim pevného opakování)"
+label = "Počet překrytí"
 noFiles = "Přidejte překryvné soubory pro nastavení počtů"
 
 [overlay-pdfs.error]
@@ -7117,18 +7117,18 @@ failed = "Při překrývání PDF došlo k chybě."
 [overlay-pdfs.mode]
 fixedRepeat = "Pevné opakované překrytí"
 interleaved = "Prokládané překrytí"
-label = "Vyberte režim překrytí"
+label = "Režim překrytí"
 sequential = "Sekvenční překrytí"
 
 [overlay-pdfs.overlayFiles]
 addMore = "Přidat další PDF..."
-label = "Vyberte PDF soubory pro překrytí"
+label = "Překrývací soubory"
 placeholder = "Vyberte PDF..."
 
 [overlay-pdfs.position]
 background = "Pozadí"
 foreground = "Popředí"
-label = "Vyberte pozici překrytí"
+label = "Pozice překrytí"
 
 [overlay-pdfs.results]
 title = "Výsledky překrytí"
@@ -7241,11 +7241,11 @@ cols = "Sloupce"
 colsPlaceholder = "Zadejte počet sloupců"
 innerMargin = "Vnitřní okraj"
 left = "Levý okraj"
-pagesPerSheet = "Stránek na list:"
+pagesPerSheet = "Stránky na list"
 right = "Pravý okraj"
 rows = "Řádky"
 rowsPlaceholder = "Zadejte počet řádků"
-submit = "Odeslat"
+submit = "Vytvořit rozvržení"
 tags = "sloučit,kompozitní,jedno-zobrazení,uspořádat"
 title = "Rozvržení více stránek"
 top = "Horní okraj"
@@ -7272,7 +7272,7 @@ title = "Směr čtení"
 [pageLayout.arrangement]
 byColumns = "Podle sloupců"
 byRows = "Podle řádků"
-label = "Uspořádání stránek:"
+label = "Uspořádání stránek"
 
 [pageLayout.desc]
 16 = "Umístěte 16 stránek na jeden list (mřížka 4 × 4)."
@@ -7316,22 +7316,22 @@ title = "Okraje"
 [pageLayout.mode]
 custom = "Vlastní"
 default = "Výchozí"
-label = "Režim:"
+label = "Režim"
 
 [pageLayout.orientation]
-label = "Orientace:"
+label = "Orientace"
 landscape = "Na šířku"
 portrait = "Na výšku"
 
 [pageLayout.readingDirection]
-label = "Směr čtení:"
+label = "Směr čtení"
 ltr = "Zleva doprava"
 rtl = "Zprava doleva"
 
 [pageLayout.steps]
-advanced = "Pokročilá nastavení"
-layout = "Nastavení rozvržení"
-marginsBorders = "Okraje a ohraničení"
+advanced = "Pokročilé"
+layout = "Rozvržení"
+marginsBorders = "Okraje a rámečky"
 
 [pageLayout.tooltip.header]
 title = "Průvodce rozložením stránky"
@@ -7713,7 +7713,7 @@ monthly = "Měsíčně"
 paymentCanceled = "Platba byla zrušena. Nic vám nebylo účtováno."
 perMonth = "/měsíc"
 perUser = "za uživatele"
-perUserBlock = "za 100 uživatelů"
+perUserBlock = "na {{users}} uživatelů"
 perUserMonth = "/uživatel/měsíc"
 perUserYear = "/uživatel/rok"
 planPeriodUnavailable = "Vybrané období plánu není dostupné"
@@ -7743,7 +7743,7 @@ yearly = "Ročně"
 title = "Upravit plán Team"
 
 [payment.capacityStage]
-adjustmentNote = "Stripe před potvrzením zobrazí přesnou částku, případné poměrné účtování a datum další fakturace. Pokud je k dispozici uložená platební metoda, bude použita."
+adjustmentNote = "Před potvrzením zkontrolujte poplatky a poměrné částky ve Stripe."
 billingLabel = "Fakturace"
 continue = "Pokračovat k platbě"
 conversionNotice = "Potvrzením přepnete své předplatné na cenu za uživatele."
@@ -7754,7 +7754,7 @@ enterpriseQuote = "Získat firemní nabídku"
 enterUsers = "Zadejte počet uživatelů."
 estimatedTotal = "Odhadovaný celkem"
 includedSeats = "{{free}} zdarma + {{paid}} placených míst"
-lineItem = "Team · {{price}}{{period}} za {{block}} uživatelů"
+lineItem = "{{price}}{{period}} na {{block}} uživatelů"
 minimumForCurrentUsers = "Máte {{users}} uživatelů, takže plán musí pokrýt alespoň {{minimum}}."
 modalTitle = "Upgradovat na {{planName}}"
 newPlanTotal = "Nový celkový plán"
@@ -7805,7 +7805,7 @@ totalSeats_one = "Celkem ({{count}} místo)"
 totalSeats_other = "Celkem ({{count}} míst)"
 
 [payment.upgradeTeam]
-title = "Upgradovat na Team"
+title = "Získat Stirling Team"
 
 [pdfOrganiser]
 placeholder = "(např. 1,3,2 nebo 4-8,2,10-12 nebo 2n-1)"
@@ -7831,8 +7831,8 @@ BOOKLET_SORT = "Uspořádat stránky pro tisk brožury (poslední, první, druh�
 CUSTOM = "Použít vlastní posloupnost čísel stránek nebo výrazů pro nový pořad."
 DUPLEX_SORT = "Proložit přední a zadní strany, jako by duplexní skener naskenoval nejprve všechny přední a poté všechny zadní (1, n, 2, n-1, …)."
 DUPLICATE = "Duplikovat každou stránku podle zadaného počtu (např. 4 duplikáty, každá stránka 4×)."
-ODD_EVEN_MERGE = "Sloučit dvě PDF střídáním stránek: liché z prvního, sudé z druhého."
-ODD_EVEN_SPLIT = "Rozdělit dokument na dva výstupy: všechny liché stránky a všechny sudé stránky."
+ODD_EVEN_MERGE = "Proložit stránky první a druhé poloviny dokumentu"
+ODD_EVEN_SPLIT = "Přeuspořádat stránky dokumentu tak, že nejdříve budou všechny liché a poté všechny sudé."
 REMOVE_FIRST = "Odstranit první stránku z dokumentu."
 REMOVE_FIRST_AND_LAST = "Odstranit první i poslední stránku z dokumentu."
 REMOVE_LAST = "Odstranit poslední stránku z dokumentu."
@@ -7988,15 +7988,15 @@ weightSemibold = "Polotučné"
 weightThin = "Tenké"
 
 [pdfTextEditor.fonts]
-allPresent = "Všechna písmena a číslice jsou přítomny"
+allPresent = "Obsahuje všechna písmena a číslice."
 coverageUnknown = "Nelze zjistit, která písmena obsahuje."
 missing = "Chybí: {{glyphs}}"
 title = "Písma"
 
 [pdfTextEditor.fonts.compat]
-info = "Stávající úpravy textu fungují dokonale. Nový znak, který vložené písmo neobsahuje, se nahradí standardním písmem."
-ok = "Každé písmo obsahuje celou abecedu a číslice – pište bez omezení."
-warnOther = "{{count}} písem postrádá některá písmena nebo číslice – při psaní těchto znaků se použije standardní náhradní písmo."
+info = "Nově psaná písmena mohou vypadat mírně odlišně."
+ok = "V těchto písmech můžete psát libovolná písmena i číslice."
+warnOther = "V některých písmech chybí písmena. Ta budou při psaní vypadat trochu jinak."
 
 [pdfTextEditor.fonts.pill]
 info = "Vložené"
@@ -8024,7 +8024,7 @@ tooltip = "Klávesové zkratky (?)"
 copyDesc = "Kopírovat vybraný text"
 cutDesc = "Vyjmout vybrané (kopírovat + odstranit)"
 heading = "Schránka"
-pasteDesc = "Vložit text ze schránky jako nový úsek"
+pasteDesc = "Vložit text ze schránky nebo obrázek"
 pastePlainDesc = "Vložit jako prostý text"
 
 [pdfTextEditor.help.document]
@@ -8059,7 +8059,7 @@ zoomDesc = "Přiblížit / oddálit"
 
 [pdfTextEditor.inspector]
 document = "Dokument"
-fontGap = "{{name}} · chybí {{glyphs}} – při psaní těchto znaků se použije Helvetica."
+fontGap = "{{name}} · chybí {{glyphs}} – při psaní se použije {{fallback}}."
 geometry = "Poloha a velikost"
 height = "Výška"
 heightHint = "Výška textového pole se řídí velikostí písma a počtem řádků."
@@ -8067,7 +8067,7 @@ heightShort = "H"
 image = "Obrázek"
 multiGeometry = "Vyberte jeden objekt pro úpravu jeho polohy a velikosti."
 nothingSelected = "Nic není vybráno"
-nothingSelectedHint = "Klikněte na libovolný text, obrázek nebo tvar na stránce a zde jej upravte."
+nothingSelectedHint = "Kliknutím na libovolný text, obrázek nebo tvar na stránce jej upravíte."
 ocrDocumentChanged = "Dokument se během běhu OCR změnil. Spusťte OCR znovu, aby zahrnovalo nejnovější změny."
 ocrInvalidResult = "OCR nevrátilo PDF. Zkuste to prosím znovu."
 ocrNoLanguages = "Na serveru nejsou nainstalovány žádné jazyky OCR."
@@ -8651,7 +8651,7 @@ sso = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Až 5 uživatelů"
 upToFiveUsersLowercase = "až 5 uživatelů"
 usageTracking = "Sledování používání"
-usersIncluded = "Zahrnuto 100 uživatelů"
+usersIncluded = "Bezplatná kvóta plus individuální placená místa"
 usersLimitedToSeats = "Uživatelé omezeni počtem míst"
 
 [plan.free]
@@ -8682,7 +8682,7 @@ selfHostedOnInfrastructure = "Samostatně hostované ve vaší infrastruktuře"
 ssoOAuth = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Až 5 uživatelů"
 usageTrackingPrometheus = "Sledování používání a Prometheus"
-usersIncluded = "Zahrnuto 100 uživatelů"
+usersIncluded = "Bezplatná kvóta plus individuální placená místa"
 
 [plan.period]
 month = "měsíc"
@@ -9093,12 +9093,12 @@ rowUsers = "Uživatelé"
 rowWhere = "Kde běží"
 teamData = "Google Drive, vaše vlastní databáze"
 teamName = "Tým"
-teamPrice = "99 $/měs. za 100 uživatelů"
+teamPrice = "$1/uživatel/měsíc nebo $10/uživatel/rok"
 teamProcessing = "{{allowance}} měsíčně, poté dle využití"
 teamProcessingUnknown = "Větší příděl, poté dle využití"
 teamSignIn = "Stejné"
 teamSupport = "E-mail"
-teamUsers = "100 na blok"
+teamUsers = "Bezplatná kvóta plus individuální placená místa"
 teamWhere = "Cloud, desktop nebo vlastní hosting"
 title = "Porovnat tarify"
 upgradeTeam = "Upgradovat na Team"
@@ -9354,7 +9354,7 @@ title = "Nepodařilo se otevřít portál Stripe"
 addSeats = "Přidat místa"
 fact = "{{users}} z {{licensed}} uživatelů"
 factNoLimit = "{{users}} uživatelů"
-midFree = "Plán Team pokrývá 100 uživatelů"
+midFree = "Přidávejte uživatele za $1/uživatel/měsíc"
 midFreeSelfHosted = "Bezplatná úroveň pokrývá vaše první uživatele"
 midIncluded = "Zahrnuto v základu Team"
 midLocalCapacity = "Kapacita dostupná pro tento server"
@@ -10289,7 +10289,7 @@ detailBody = "Nativní sestavení pro vaši distribuci."
 downloadAppImage = "AppImage"
 downloadDeb = "Stáhnout .deb (Debian, Ubuntu)"
 downloadRpm = ".rpm (Fedora, RHEL)"
-note = "Pro běžné distribuce jsou k dispozici sestavení AppImage, .deb a .rpm."
+note = "64bitová x86 sestavení. AppImage běží na většině dalších distribucí."
 tagline = "Nativní desktopová aplikace pro vaši distribuci"
 title = "Linux"
 
@@ -11457,17 +11457,17 @@ paperEyebrow = "Enterprise nabídka"
 paperFor = "Připraveno pro"
 pdfSize = "Velikost PDF"
 poNumber = "Číslo PO"
-poNumberPlaceholder = "Volitelné"
+poNumberPlaceholder = "např. PO-10042"
 postalCode = "PSČ"
 postalCodePlaceholder = "94105"
-posture = "Správa"
-posture_count = "~{{count}} zásad"
+posture = "Automatizace"
+posture_count = "{{count}} pipelines na PDF"
 posture_essentials = "Základní"
-posture_essentialsSub = "Klasifikace + sdílení — výchozí nastavení"
+posture_essentialsSub = "Klasifikace a sdílení"
 posture_governed = "Řízený"
 posture_governedSub = "Přidává zabezpečení a směrování"
 posture_regulated = "Regulovaný"
-posture_regulatedSub = "Každá kategorie — Compliance, Retention, Ingestion"
+posture_regulatedSub = "Přidává compliance, retenci a ingest"
 qbr = "Čtvrtletní obchodní hodnocení"
 qbrSub = "Váš SE každý kvartál zkontroluje používání a roadmapu"
 raiseUsage = "Zvýšit odhadované použití"
@@ -11498,7 +11498,7 @@ slStandard = "Standardní"
 slStandardSub = "Následující pracovní den · sdílený CSM · zahrnuto"
 stepOf = "Krok {{n}} z {{total}}"
 taxId = "DIČ / Tax ID"
-taxIdPlaceholder = "Volitelné"
+taxIdPlaceholder = "např. GB123456789"
 term = "Období"
 termDiscount = "Uplatněna sleva {{pct}} % za víceletý závazek"
 title = "Sestavte svou nabídku"
@@ -11507,7 +11507,7 @@ trainingSub = "Živé relace, aby se váš tým rychle rozběhl"
 users = "Celkový počet uživatelů"
 usersPlaceholder = "např. 250"
 viewEula = "Přečíst"
-volEstimated = "Odhadnuto z {{count}} uživatelů (~2 000 PDFs na každého, včetně automatizace). Upravte, pokud máte přesnější údaj."
+volEstimated = "Na základě {{count}} uživatelů přibližně 2 000 PDF na každého ročně. Pokud znáte vlastní číslo, zadejte jej."
 volManual = "Používá se váš údaj. Kdykoli můžete znovu odhadnout podle velikosti týmu."
 volNoUsers = "Nejste si jisti? Zadejte velikost týmu a my to odhadneme."
 volume = "Roční objem PDF"
@@ -11565,7 +11565,7 @@ inviteTeammates = "Pozvat členy týmu"
 liveSub = "Vaše organizace je zprovozněna a vaše licence je aktivní."
 liveTitle = "Jste živě na Stirling Enterprise"
 next = "Další: {{stage}}"
-open = "Otevřít pořízení"
+open = "Open Enterprise"
 scheduleCall = "Naplánovat hovor"
 sentenceAgreement = "zkontrolujte a podepište dohodu"
 sentenceLive = "zprovoznění a nasazení"
@@ -11654,10 +11654,10 @@ deployment = "Kam se má nasadit?"
 eula = "Souhlasím se Stirling EULA a obchodními podmínkami."
 fullName = "Celé jméno"
 fullNamePlaceholder = "Vaše jméno"
-invites = "Pozvat spolupracovníky · volitelné"
+invites = "Pozvat členy týmu"
 invitesPlaceholder = "sam@acme.com, lee@acme.com"
 scheduleCall = "Naplánovat hovor"
-seats = "Testující osoby"
+seats = "Kolik lidí jej bude zkoušet?"
 seatsPlaceholder = "např. 15"
 selfhost = "Vlastní hostování"
 selfhostSub = "Docker nebo Kubernetes"
@@ -11872,7 +11872,7 @@ description = "Kontrolujte složku FTP nebo FTPS serveru na nové dokumenty."
 label = "FTP"
 
 [portal.sources.types.googledrive]
-description = "Načítejte dokumenty ze sdílených složek Google Drive."
+description = "Sledovat složku na Google Drive pro nové dokumenty."
 label = "Google Drive"
 outputDescription = "Uložit výsledky do složky v Google Drive."
 
@@ -11881,7 +11881,7 @@ description = "Sledujte SMB síťové sdílení pro nové dokumenty."
 label = "Síťový disk"
 
 [portal.sources.types.onedrive]
-description = "Sledujte složky OneDrive pro nové dokumenty."
+description = "Sledovat složku OneDrive pro nové dokumenty."
 label = "OneDrive"
 outputDescription = "Uložit výsledky do složky v OneDrive."
 
@@ -11912,7 +11912,7 @@ description = "Kontrolujte SFTP drop složku na nové dokumenty."
 label = "SFTP"
 
 [portal.sources.types.sharepoint]
-description = "Načítejte dokumenty z knihoven dokumentů SharePoint."
+description = "Sledovat složku knihovny dokumentů SharePoint."
 label = "SharePoint"
 outputDescription = "Uložit výsledky do složky v knihovně dokumentů SharePoint."
 
@@ -12091,7 +12091,7 @@ waiting = "Ve frontě ..."
 
 [provider.googledrive]
 name = "Google Drive"
-scope = "Import souborů"
+scope = "Soubory a pipelines"
 
 [provider.googledrive.accountScope]
 description = "drive dosáhne na každý soubor (Google musí pro to ověřit veřejnou aplikaci); drive.file pouze na soubory, které lidé vyberou, nebo které Stirling vytvoří"
@@ -12118,8 +12118,8 @@ description = "Umožní lidem připojit svůj účet Google pro jejich pracovní
 label = "Tajný klíč klienta"
 
 [provider.googledrive.enabled]
-description = "Umožnit uživatelům importovat soubory přímo z Google Drive"
-label = "Povolit výběr souborů z Google Drive"
+description = "Zahrnuje otevírání souborů z Google Drive v editoru a připojení účtu Google pro pipelines. Připojení organizace v Integrations fungují i bez toho."
+label = "Povolit Google Drive"
 
 [provider.googledrive.errors]
 connectFailed = "Nepodařilo se připojit váš účet Google. Zkuste to znovu v Nastavení > Propojené účty."
@@ -12467,7 +12467,7 @@ text = "Přizpůsobte vzhled rámečků začernění. Standardem je černá, ale
 title = "Barva rámečku a odsazení"
 
 [redact.tooltip.advanced.convert]
-text = "Po začernění převede PDF na obrazové PDF. Zajistí, že text pod začerněnými políčky je zcela odstraněn a nelze jej obnovit."
+text = "Po začernění převede každou stránku na obrázek, takže nezůstane žádný označitelný text."
 title = "Převést na PDF-Image"
 
 [redact.tooltip.advanced.header]
@@ -12509,17 +12509,17 @@ title = "Automatické začernění"
 title = "Metoda začernění"
 
 [redact.tooltip.mode.manual]
-text = "Kliknutím a tažením ručně vyberte konkrétní oblasti k začernění. Poskytuje přesnou kontrolu nad tím, co bude začerněno. (Již brzy)"
+text = "Klikněte a tažením ručně vyberte konkrétní oblasti k začernění. Poskytuje přesnou kontrolu nad tím, co bude začerněno."
 title = "Ruční začernění"
 
 [redact.tooltip.words.header]
-title = "Slova k začernění"
+title = "Nastavení začernění"
 
 [releases]
 title = "Poznámky k vydání"
 
 [removeAnnotations]
-submit = "Odstranit"
+submit = "Odstranit anotace"
 tags = "komentáře,zvýraznění,poznámky,značky,odstranit"
 title = "Odstranit poznámky"
 
@@ -12560,9 +12560,9 @@ text = "Pokud je zapnuto, vytvoří samostatné PDF obsahující všechny prázd
 title = "Zahrnout detekované prázdné stránky"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = Čistě černá (nejpřísnější)"
-bullet2 = "128 = Středně šedá"
-bullet3 = "255 = Čistě bílá (nejméně přísná)"
+bullet1 = "0 = Počítá se pouze čistě bílá (nejpřísnější)"
+bullet2 = "128 = Počítá se střední šedá a světlejší"
+bullet3 = "255 = Počítá se každý pixel, i černý (nejméně přísné)"
 text = "Určuje, jak světlý musí být pixel, aby byl považován za „bílý“. Pomáhá určit, co je na stránce považováno za prázdnou oblast."
 title = "Práh bělosti pixelů"
 
@@ -12589,9 +12589,9 @@ failed = "Při odstraňování certifikačních podpisů došlo k chybě."
 title = "Výsledky odstranění certifikačních podpisů"
 
 [removeImage]
-submit = "Odstranit obrázek"
+submit = "Odstranit obrázky"
 tags = "odstranit,smazat,vyčistit,odstranit obrázek,smazat obrázek,odebrat obrázky,odstranit obrázky,smazat fotografie,vyčistit obrázky,zmenšit velikost,odstranit grafiku"
-title = "Odstranit obrázek"
+title = "Odstranit obrázky"
 
 [removeImage.error]
 failed = "Nepodařilo se odstranit obrázky z PDF."
@@ -12623,7 +12623,7 @@ title = "Nastavení"
 
 [removePages.tooltip.examples]
 bullet1 = "Odstranit první stránku: 1"
-bullet2 = "Odstranit poslední 3 stránky: -3"
+bullet2 = "Odstranit blok stránek: 3–7"
 bullet3 = "Odstranit každou druhou stránku: 2n"
 bullet4 = "Odstranit konkrétní rozptýlené stránky: 1,5,10,15"
 text = "Zde jsou běžné vzory výběru stránek:"
@@ -12635,7 +12635,7 @@ title = "Nastavení Odebrat stránky"
 [removePages.tooltip.pageNumbers]
 bullet1 = "Jednotlivé stránky: 1,3,5 (odstraní stránky 1, 3 a 5)"
 bullet2 = "Rozsahy stránek: 1-5,10-15 (odstraní stránky 1–5 a 10–15)"
-bullet3 = "Matematické: 2n+1 (odstraní liché stránky)"
+bullet3 = "Matematicky: 2n-1 (odstraní liché stránky)"
 bullet4 = "Otevřené rozsahy: 5- (odstraní od stránky 5 do konce)"
 text = "Určete, které stránky chcete z PDF odstranit. Můžete vybrat jednotlivé stránky, rozsahy nebo použít matematické výrazy."
 title = "Výběr stránek"
@@ -12659,7 +12659,7 @@ label = "Současné heslo"
 placeholder = "Zadejte aktuální heslo"
 
 [removePassword.results]
-title = "Dešifrovaná PDF"
+title = "Aktualizovaná PDF"
 
 [reorganizePages]
 submit = "Přeuspořádat stránky"
@@ -12690,7 +12690,7 @@ failed = "Při opravě PDF došlo k chybě."
 title = "Výsledky opravy"
 
 [replace-color]
-submit = "Nahradit"
+submit = "Nahradit barvy"
 title = "Nahradit-Invertovat-Barvu"
 
 [replace-color.selectText]
@@ -12757,7 +12757,7 @@ folder = "Zobrazit ve složce"
 [rotate]
 rotateLeft = "Otočit proti směru hodinových ručiček"
 rotateRight = "Otočit po směru hodinových ručiček"
-selectRotation = "Vyberte úhel otočení (po směru hodinových ručiček)"
+selectRotation = "Úhel otočení"
 selectRotationDirection = "Stránky se otočí ve směru hodinových ručiček o zvolený úhel."
 submit = "Použít otočení"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
@@ -12961,7 +12961,7 @@ headsUp = "Upozornění"
 headsUpDesc = "Překrývající se fotografie nebo pozadí barevně velmi podobná fotografiím mohou snížit přesnost – zkuste světlejší či tmavší pozadí a ponechte více místa."
 problem1 = "Fotografie se nedetekují → zvyšte Tolerance na 30–50"
 problem2 = "Příliš mnoho chybných detekcí → zvyšte Minimum Area na 15 000–20 000"
-problem3 = "Ořezy jsou příliš těsné → zvyšte Border Size na 5–10"
+problem3 = "Pozadí zůstává kolem fotek → zvyšte velikost okraje na 5–10"
 problem4 = "Nakloněné fotografie nejsou narovnány → snižte Angle Threshold na ~5°"
 problem5 = "Rámečky ze šumu/prachu → zvyšte Minimum Contour Area na 1000–2000"
 quickFixes = "Rychlé opravy"
@@ -12980,16 +12980,16 @@ whatThisDoesDesc = "Automaticky najde a extrahuje každou fotografii z naskenova
 whenToUse = "Kdy použít"
 
 [ScannerImageSplit.selectText]
-1 = "Prahová hodnota úhlu:"
-10 = "Dodatečné odsazení (v pixelech) kolem každé uložené fotografie, aby nebyly oříznuty okraje."
+1 = "Prahová hodnota úhlu"
+10 = "Pixely oříznuté z každé hrany každé uložené fotografie pro odříznutí zbylého pozadí."
 2 = "Naklonění (ve stupních) potřebné před automatickým narovnáním fotografie."
-3 = "Tolerance:"
+3 = "Tolerance"
 4 = "Jak přesně se barva musí shodovat s pozadím stránky, aby se počítala jako pozadí. Vyšší = volnější, nižší = přísnější."
-5 = "Minimální plocha:"
+5 = "Minimální plocha"
 6 = "Nejmenší velikost fotografie (v pixelech²), kterou ponecháme, abychom se vyhnuli drobným fragmentům."
-7 = "Minimální plocha obrysu:"
+7 = "Minimální plocha kontury"
 8 = "Nejmenší hrana/tvar, který bereme v úvahu při hledání fotografií (filtruje prach a tečky)."
-9 = "Velikost okraje:"
+9 = "Velikost okraje"
 
 [search]
 noResults = "Nebyly nalezeny žádné výsledky"
@@ -13279,10 +13279,10 @@ defaultViewerZoom = "Výchozí přiblížení čtečky"
 defaultViewerZoomDescription = "Nastavte výchozí úroveň přiblížení při otevírání PDF ve čtečce"
 description = "Nastavte obecné předvolby aplikace."
 hideUnavailableConversions = "Skrýt nedostupné konverze"
-hideUnavailableConversionsDescription = "Místo šedých voleb odeberte zakázané možnosti převodu v nástroji Převod."
+hideUnavailableConversionsDescription = "Ovlivní pouze vás v tomto prohlížeči. Odstraní zakázané možnosti konverze v nástroji Převod místo jejich zobrazení zašedle."
 hideUnavailableConversionsEnforcedDescription = "Váš administrátor skrývá zakázané možnosti převodu pro všechny na tomto serveru, proto to zde nemůžete změnit."
 hideUnavailableTools = "Skrýt nedostupné nástroje"
-hideUnavailableToolsDescription = "Místo šedých ikon odeberte nástroje, které váš server zakázal."
+hideUnavailableToolsDescription = "Ovlivní pouze vás v tomto prohlížeči. Odstraní nástroje zakázané na tomto serveru místo jejich zobrazení zašedle."
 hideUnavailableToolsEnforcedDescription = "Váš administrátor skrývá zakázané nástroje pro všechny na tomto serveru, proto to zde nemůžete změnit."
 language = "Jazyk"
 languageDescription = "Zvolte zobrazovaný jazyk"
@@ -13655,7 +13655,7 @@ active = "Aktivní"
 done = "JavaScript byl extrahován"
 processing = "Extrahuje se JavaScript..."
 results = "Výsledek"
-submit = "Zobrazit"
+submit = "Zobrazit JavaScript"
 tags = "JS"
 title = "Zobrazit Javascript"
 
@@ -14245,7 +14245,7 @@ chooseMethod = "Vybrat metodu"
 settings = "Nastavení"
 
 [split.tooltip.byChapters]
-bullet1 = "Úroveň záložek: Na které úrovni rozdělit (1 = nejvyšší úroveň)"
+bullet1 = "Úroveň záložek: Na které úrovni rozdělit (0 = nejvyšší úroveň)"
 bullet2 = "Zahrnout metadata: Zachovat vlastnosti dokumentu"
 bullet3 = "Povolit duplicity: Ošetřit opakující se názvy záložek"
 text = "Pomocí záložek PDF automaticky rozdělí na hranicích kapitol. Vyžaduje PDF se strukturou záložek."
@@ -14276,9 +14276,9 @@ title = "Rozdělit pomocí oddělovače stránek"
 
 [split.tooltip.byPages]
 bullet1 = "Jednotlivé body: 3,7 (rozdělí po stránkách 3 a 7)"
-bullet2 = "Rozsahové body: 3–8 (rozdělí před stránkou 3 a po stránce 8)"
-bullet3 = "Smíšené: 2,5–10,15 (rozdělí po stránce 2, před stránkou 5, po stránce 10 a po stránce 15)"
-text = "Rozdělte PDF na konkrétních číslech stránek. Použití 'n' rozdělí po stránce n. Použití 'n-m' rozdělí před stránkou n a po stránce m."
+bullet2 = "Rozsah dělicích bodů: 3–8 (rozdělí po každé stránce od 3 do 8)"
+bullet3 = "Smíšené: 2,5–10,15 (rozdělí po stránce 2, po každé stránce od 5 do 10 a po stránce 15)"
+text = "Rozdělte PDF na konkrétních číslech stránek. Použití „n“ rozdělí po stránce n. Použití „n-m“ rozdělí po každé stránce od n do m."
 title = "Rozdělit na číslech stránek"
 
 [split.tooltip.byPoster]
@@ -14582,7 +14582,7 @@ failed = "Při vytváření časového razítka PDF došlo k chybě."
 note = "Na server TSA se odesílá pouze hash SHA-256 vašeho dokumentu; samotný soubor PDF se na server TSA nikdy neposílá."
 
 [timestampPdf.options.tsaUrl]
-label = "Vyberte server TSA"
+label = "Server časového razítka"
 
 [timestampPdf.steps]
 settings = "Nastavení"
@@ -14769,7 +14769,7 @@ urgent = "Naléhavá"
 attentionBody = "Váš správce se musí přihlásit, aby zobrazil další informace. Kontaktujte jej prosím co nejdříve."
 attentionBodyAdmin = "Zkontrolujte licenční požadavky, aby byl tento server v souladu."
 attentionTitle = "Tento server vyžaduje zásah správce"
-message = "Využijte Stirling PDF naplno se 100 uživateli, úpravami textu v PDF a pokročilými funkcemi"
+message = "Přidávejte uživatele za $1/uživatel/měsíc, s úpravami textu PDF a pokročilými funkcemi"
 seeInfo = "Zobrazit informace"
 title = "Upgradujte na tarif Team"
 upgradeButton = "Upgradovat nyní"
@@ -15016,7 +15016,7 @@ noSignaturesShort = "Žádné podpisy"
 processing = "Ověřování podpisů..."
 reason = "Důvod"
 results = "Výsledky ověření"
-selectCustomCert = "Vlastní certifikát X.509 (Volitelné)"
+selectCustomCert = "Důvěryhodný certifikát"
 signatureDate = "Datum podpisu"
 signer = "Podepisující"
 submit = "Ověřit podpisy"
@@ -15093,7 +15093,7 @@ certHint = "Nahrajte důvěryhodný certifikát X.509 pro ověřování vůči v
 certOnly = "Podpisy se ověřují jen proti tomuto certifikátu ({{size}} KB)."
 noCert = "Žádný důvěryhodný certifikát. Podpisy se ověřují proti důvěryhodným certifikátům serveru."
 removeCert = "Odebrat certifikát"
-title = "Nastavení ověřování"
+title = "Nastavení"
 
 [validateSignature.signature]
 _value = "Podpis"
@@ -15348,8 +15348,8 @@ title = "Výsledky vodoznaku"
 alphabet = "Písmo/Jazyk"
 color = "Barva vodoznaku"
 convertToImage = "Zploštit stránky PDF na obrázky"
-opacity = "Průhlednost (%)"
-rotation = "Otočení (stupně)"
+opacity = "Neprůhlednost"
+rotation = "Otočení"
 size = "Velikost"
 
 [watermark.settings.image]

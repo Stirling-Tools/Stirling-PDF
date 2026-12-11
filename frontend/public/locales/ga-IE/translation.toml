@@ -27,7 +27,7 @@ confirmCloseUnsavedList_one = "Tá athruithe gan sábháil ar {{count}} comhad a
 confirmCloseUnsavedList_other = "Tá {{count}} comhad agat le hathruithe gan sábháil.\n\n{{fileList}}"
 custom = "Saincheaptha..."
 customPosition = "Suíomh Saincheaptha"
-customTextTooltip = "Formáid shaincheaptha roghnach do huimhreacha leathanaigh. Úsáid {n} mar ionadchoinneálaí don uimhir. Sampla: \"Leathanach {n}\" taispeánfaidh \"Leathanach 1\", \"Leathanach 2\", srl."
+customTextTooltip = "Priontáiltear ar gach leathanach uimhrithe. Is é <code>{n}</code> uimhir an leathanaigh, is é <code>{total}</code> líon na leathanach sa chomhad agus is é <code>{filename}</code> ainm an chomhaid. Fág folamh é chun an uimhir amháin a phriontáil."
 delete = "Scrios"
 details = "Sonraí"
 discardChanges = "Caith uait & Fág"
@@ -76,7 +76,7 @@ openInViewer = "Oscail san Amharcán"
 operationCancelled = "Cealaíodh an oibríocht"
 page = "Leathanach"
 pageNum = "Uimhir an Leathanaigh"
-pageOrderPrompt = "Ordú Leathanach Saincheaptha (Iontráil liosta uimhreacha leathanaigh nó Feidhmeanna ar nós 2n+1 le camóga deighilte):"
+pageOrderPrompt = "Ord na Leathanach"
 pages = "Leathanaigh"
 pageSelectionPrompt = "Roghnú Leathanach Saincheaptha (Iontráil liosta uimhreacha leathanaigh scartha le camóga 1,5,6 nó feidhmeanna cosúil le 2n+1)"
 password = "Pasfhocal"
@@ -274,13 +274,13 @@ text = "Téacs"
 batesDigits = "Digití"
 batesPrefix = "Réimír"
 batesSuffix = "Iarmhír"
-customNumberDesc = "m.sh., \"Leathanach {n}\" nó fág bán é le haghaidh uimhreacha amháin"
+customNumberDesc = "m.sh. Leathanach {n} as {total}"
 fontName = "Ainm Cló"
 fontSize = "Méid an Chló"
 numberingStyle = "Stíl"
 numberingStyleInfo = "Cuireann uimhriú Bates uimhir shraitheach amháin ar gach leathanach trasna na gcomhad roghnaithe go léir, san ord atá le feiceáil, le líon seasta digití, mar shampla ABC000001."
 numberingStyleInfoAutomation = "Tugann uimhriú Bates uimhir shraitheach do gach leathanach le líon seasta digití, mar shampla ABC000001. I mbun uathoibrithe uimhriítear gach comhad ón uimhir tosaigh."
-numberPagesDesc = "m.sh., 1,3,5-8 nó fág bán é le haghaidh gach leathanach"
+numberPagesDesc = "Gach leathanach"
 pagePreviewAlt = "Réamhamharc leathanaigh"
 pagesToNumberInfo = "Uimhreacha leathanach scartha le camóga nó raonta, mar 1,3,5-8, nó feidhm ar nós 2n+1. Fág bán é chun gach leathanach a uimhriú."
 preview = "Roghnú Suímh"
@@ -290,7 +290,7 @@ submit = "Cuir Uimhreacha Leathanaigh leis"
 tags = "uimhir,leathanachú,comhaireamh,cuir uimhreacha leathanaigh leis,uimhriú leathanaigh,uimhreacha leathanaigh,buntásc,ceanntásc,uimhrigh leathanaigh,seicheamhach,uirlis leathanachaithe"
 title = "Cuir Uimhreacha Leathanaigh leis"
 variablesButton = "Athróga"
-zeroPad = "Leithead nialas‑líonta (Bates Stamping)"
+zeroPad = "Líonadh le nialais"
 zeroPadTooltip = "Líon uimhreacha leathanaigh le nialais (Bates Stamp) go dtí an leithead seo (m.sh., 3 ⇒ 001). Socraigh 0 chun díchumasú."
 
 [addPageNumbers.error]
@@ -302,8 +302,8 @@ pageCount = "Níorbh fhéidir líon na leathanach i {{name}} a chomhaireamh."
 title = "Torthaí Uimhreacha Leathanach"
 
 [addPageNumbers.selectText]
-2 = "Méid Imeall"
-4 = "Uimhir Tosaigh"
+2 = "Imeall"
+4 = "Tosaigh ag"
 5 = "Leathanaigh go hUimhir"
 6 = "Formáid Téacs Saincheaptha"
 
@@ -323,10 +323,10 @@ tags = "criptigh,pasfhocal,glasáil,slán,cosain,slándáil,criptiú,cosaint,rú
 title = "Cuir Pasfhocal leis"
 
 [addPassword.encryption.keyLength]
-128bit = "128-giotán (Caighdeánach)"
-256bit = "256-giotán (Ard)"
-40bit = "40-giotán (Íseal)"
-label = "Fad Eochrach Criptiúcháin"
+128bit = "128-giotán"
+256bit = "256-giotán"
+40bit = "40-giotán"
+label = "Neart Criptiúcháin"
 
 [addPassword.error]
 failed = "Tharla earráid agus an PDF á chriptiú."
@@ -345,13 +345,13 @@ title = "Leibhéil Chriptiúcháin"
 title = "Forbhreathnú ar Chosaint le Focal Faire"
 
 [addPassword.tooltip.passwords]
-bullet1 = "Focal Faire Úsáideora: Riachtanach chun an PDF a oscailt"
-bullet2 = "Focal Faire an Úinéara: Rialaíonn ceadanna an doiciméid (ní thacaíonn gach léitheoir PDF leis)"
-text = "Cuireann focail fhaire úsáideora srian ar an doiciméad a oscailt, agus rialaíonn focail fhaire an úinéara cad is féidir a dhéanamh leis an doiciméad nuair a osclaítear é. Is féidir an dá cheann nó ceann amháin a shocrú."
+bullet1 = "Focal faire oscailte: Riachtanach chun an PDF a fheiceáil"
+bullet2 = "Focal faire ceadanna: Cosnaíonn sé srianta ar phriontáil, cóipeáil agus eagarthóireacht. D'fhéadfadh roinnt aipeanna nó breathnóirí neamhaird a dhéanamh díobh seo."
+text = "Socraigh ceachtar focal faire nó an dá cheann. Ní fhíoraíonn PDF a oscailt an focal faire ceadanna."
 title = "Cineálacha Focal Faire"
 
 [addPassword.tooltip.permissions]
-text = "Rialaíonn na ceadanna seo cad is féidir le húsáideoirí a dhéanamh leis an PDF. Is éifeachtaí iad nuair a úsáidtear i dteannta fhocal faire an úinéara iad."
+text = "Roghnaigh cé na gníomhaíochtaí le srianadh. Tá focal faire ceadanna ar leith ag teastáil chun na srianta seo a athrú."
 title = "Athrú Ceadanna"
 
 [addStamp]
@@ -516,16 +516,16 @@ text = "Téacs"
 tags = "dath-cheartú, tune, a mhodhnú, a fheabhsú"
 
 [adjustContrast]
-adjustColors = "Coigeartaigh Dathanna"
+adjustColors = "Dathanna"
 basic = "Coigeartuithe Bunúsacha"
 blue = "Gorm"
-brightness = "Gile:"
-confirm = "Deimhnigh"
-contrast = "Codarsnacht:"
+brightness = "Gile"
+confirm = "Cuir na Coigeartuithe i bhFeidhm"
+contrast = "Codarsnacht"
 green = "Uaine"
 noPreview = "Roghnaigh PDF le réamhamharc"
 red = "Dearg"
-saturation = "Sáithiú:"
+saturation = "Sáithiú"
 tags = "codarsnacht,gile,sáithiú,coigeartaigh dathanna,ceartú dathanna,feabhsaigh,éadromaigh,dorchaigh,feabhsaigh cáilíocht,cothromaíocht dathanna,lí,beogacht"
 title = "Coigeartaigh Dathanna/Codarsnacht"
 
@@ -574,7 +574,7 @@ title = "Cur Síos"
 title = "Forbhreathnú ar Shocruithe Scála Leathanaigh"
 
 [adjustPageScale.tooltip.pageSize]
-text = "Socraíonn sé toisí na leathanach aschuir PDF. Coinníonn 'Coinnigh an méid bunaidh' na toisí reatha, agus athraíonn roghanna eile go méideanna caighdeánacha páipéir."
+text = "Socraíonn sé toisí leathanaigh aschuir an PDF. Coinníonn 'Keep Original Size' na toisí reatha, úsáideann 'Custom' an leithead agus an airde a iontrálann tú, agus athraíonn na roghanna eile go méideanna caighdeánacha páipéir."
 title = "Spriocmhéid Leathanaigh"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -682,7 +682,7 @@ label = "Teorainneacha Forghníomhaithe Próisis"
 ocrMyPdf = "OCRmyPDF"
 officeConvert = "Tiontú Office"
 officeConvertSessionLimit = "Uasmhéid na dtiontuithe comhthráthacha; roghnaíonn 0 teorainn bunaithe ar na CPUanna agus ar an gcuimhne"
-pythonOpenCv = "Python OpenCV"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "OCR Tesseract"
 
@@ -1124,7 +1124,7 @@ description = "Aitheantóir clárúcháin SAML2"
 label = "Aitheantas Cláraithe"
 
 [admin.settings.connections.ssoAutoLogin]
-description = "Athsheol go huathoibríoch chuig logáil isteach SSO nuair is gá fíordheimhniú"
+description = "Athdhírigh go huathoibríoch chuig SSO login nuair is gá fíordheimhniú agus nuair atá soláthraí amháin cumraithe go beacht. Oscail /login?all chun an fhoirm sínithe isteach a rochtain go díreach."
 enable = "Cumasaigh Logáil Isteach Uathoibríoch SSO"
 label = "Logáil Isteach Uathoibríoch SSO"
 
@@ -1213,16 +1213,16 @@ label = "Ainm Úsáideora"
 description = "Rialaigh cé na críochphointí API agus grúpaí críochphointí atá ar fáil."
 management = "Bainistíocht Críochphointí"
 title = "Críochphointí API"
-userDefaults = "Réamhshocruithe na Roghanna Úsáideora"
-userDefaultsDescription = "Socraigh luachanna réamhshocraithe do roghanna úsáideora. Is féidir le húsáideoirí iad seo a shárú ina socruithe pearsanta."
+userDefaults = "Sainroghanna Úsáideora"
+userDefaultsDescription = "Socraigh mód roghnóra uirlisí agus an radharc tosaigh a thosaíonn úsáideoirí leis, agus cibé an bhfolófar uirlisí nach bhfuil ar fáil do chách."
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "Bain roghanna tiontaithe díchumasaithe in ionad iad a thaispeáint liathaithe"
-label = "Folaigh tiontuithe nach bhfuil ar fáil de réir réamhshocraithe"
+description = "Baineann sé le gach úsáideoir ar an bhfreastalaí seo. Nuair atá sé ar siúl, baintear roghanna comhshó díchumasaithe do chách, rud a sháraíonn socrú pearsanta gach úsáideora. Nuair atá sé múchta, roghnaíonn gach úsáideoir ina shocruithe féin."
+label = "Folaigh comhshó nach bhfuil ar fáil"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "Bain uirlisí díchumasaithe in ionad iad a thaispeáint liathaithe"
-label = "Folaigh uirlisí nach bhfuil ar fáil de réir réamhshocraithe"
+description = "Baineann sé le gach úsáideoir ar an bhfreastalaí seo. Nuair atá sé ar siúl, baintear uirlisí díchumasaithe do chách, rud a sháraíonn socrú pearsanta gach úsáideora. Nuair atá sé múchta, roghnaíonn gach úsáideoir ina shocruithe féin."
+label = "Folaigh uirlisí nach bhfuil ar fáil"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "Roghnaigh grúpaí críochphointe le díchumasú"
@@ -1276,7 +1276,7 @@ upload = "Uaslódáil lógó"
 
 [admin.settings.folderAccess]
 description = "Comhadlanna a bhfuil cead ag foinsí fillteáin agus aschuir fillteáin léamh uathu agus scríobh chucu. Is teorainn slándála í seo: ní féidir uathoibrithe a dhíriú riamh ar chonair freastalaí lasmuigh den liosta seo."
-securityNote = "Fág folamh é seo chun foinsí agus aschuir fillteáin a dhíchumasú go hiomlán. Bíonn comhadlann chumraíochta Stirling féin i gcónaí as teorainn."
+securityNote = "Fág é seo folamh chun foinsí agus haschuir fillteáin a dhíchumasú go hiomlán. Tá eolaire cumraíochta Stirling PDF féin, stóráil comhad an fhreastalaí agus na fillteáin faire píblíne as teorainn i gcónaí, agus bíonn rochtain ar fhillteáin díchumasaithe i mód óstáilte (SaaS) i gcónaí."
 title = "Rochtain Fillteáin"
 
 [admin.settings.folderAccess.roots]
@@ -1567,7 +1567,7 @@ placeholder = "Aimsithe go huathoibríoch ón eisitheoir"
 [admin.settings.mcp.mode]
 apikey = "API key (eochair in aghaidh an úsáideora Stirling)"
 builtin = "OAuth 2.1 ionsuite"
-description = "Teastaíonn IdP seachtrach ó OAuth. Úsáideann eochair API eochair Stirling API in aghaidh an úsáideora (X-API-KEY) - an ceann is simplí do self-host."
+description = "'Built-in' ritheann freastalaí OAuth féin Stirling gan IdP - an mód a theastaíonn ó ChatGPT agus ó cheanglóir claude.ai. Úsáideann OAuth IdP seachtrach. Úsáideann 'API key' eochair in aghaidh úsáideora Stirling (X-API-KEY) agus ní fhoilsíonn sé meiteashonraí OAuth ar bith."
 label = "Mód fíordheimhnithe"
 oauth = "OAuth 2.1 (IdP seachtrach)"
 
@@ -2391,12 +2391,12 @@ title = "Uathoibriú"
 
 [automate.creation]
 cancel = "Cealaigh"
-createTitle = "Cruthaigh Uathoibriú"
+createTitle = "Uathoibriú nua"
 editTitle = "Cuir Uathoibriú in Eagar"
 export = "Easpórtáil"
 exportAutomate = "Uathoibriú JSON"
 exportFolderScanning = "JSON scanadh fillteáin"
-save = "Sábháil an tUathoibriú"
+save = "Sábháil"
 saveFailed = "Níorbh fhéidir an t-uathoibriú seo a shábháil."
 
 [automate.creation.blocker]
@@ -2406,24 +2406,24 @@ stepNeedsConfiguration = "Teastaíonn cumraíocht ón gcéim {{n}} sula féidir 
 stepNoTool = "Roghnaigh uirlis don chéim {{n}}, nó bain í."
 
 [automate.creation.description]
-label = "Cur síos (roghnach)"
-placeholder = "Déan cur síos ar a dhéanann an t-uathoibriú seo..."
+label = "Cur Síos"
+placeholder = "Cad a dhéanann an t-uathoibriú seo?"
 
 [automate.creation.icon]
 choose = "Roghnaigh deilbhín"
 
 [automate.creation.name]
-label = "Ainm an Uathoibrithe"
+label = "Ainm"
 placeholder = "Mo Uathoibriú"
 
 [automate.creation.tools]
 add = "Cuir uirlis leis..."
 
 [automate.creation.unsavedChanges]
-cancel = "Cealaigh"
-confirm = "Téigh Ar Ais"
-message = "Tá athruithe gan sábháil agat. An bhfuil tú cinnte gur mhaith leat dul ar ais? Caillefar na hathruithe go léir."
-title = "Athruithe Gan Sábháil"
+cancel = "Coinnigh ag eagarthóireacht"
+confirm = "Scrios"
+message = "Níor sábháladh do chuid athruithe ar an uathoibriú seo."
+title = "An bhfuil fonn ort na hathruithe a scriosadh?"
 
 [automate.delete]
 cancel = "Cealaigh"
@@ -2467,7 +2467,7 @@ cancel = "Cealaigh"
 cancelled = "Cuireadh an rith ar ceal"
 editStep = "Cuir an chéim in eagar"
 finishing = "Ag críochnú…"
-progress = "Dul chun cinn: {{current}}/{{total}}"
+progress = "Ag rith céim {{current}} as {{total}}…"
 progressStep = "Céim {{current}} as {{total}} á rith: {{tool}}"
 results = "Torthaí"
 retry = "Atriail"
@@ -2601,7 +2601,7 @@ tags = "pdf, scoilt, doiciméad, eagraíocht"
 
 [autoSplitPDF]
 dividerDownload2 = "Íoslódáil 'Auto Splitter Divider (le treoracha).pdf'"
-duplexMode = "Mód Duplex (scanadh tosaigh agus cúil)"
+duplexMode = "Mód déthaobhach"
 duplexModeDesc = "Cuir ar siúl nuair a scannaíodh na leathanaigh ar an dá thaobh."
 tags = "QR-bhunaithe, ar leith, scanadh-deighleog, eagrú"
 title = "Auto Scoilt PDF"
@@ -2685,10 +2685,10 @@ manualNote = "Ní gá i mód láimhe - is tú féin a iompóidh an carn"
 tooltip = "Cumasaigh do phriontáil dhéthaobhach ar an imeall gearr (uathoibríoch amháin - neamhaird i mód láimhe)"
 
 [bookletImposition.gutterSize]
-label = "Méid an imeall ceangail (pointí)"
+label = "Méid na bearna cheangail"
 
 [bookletImposition.manualDuplex]
-instructions = "Do phrintéirí gan dúphléacs uathoibríoch. Beidh ort é seo a rith faoi dhó:"
+instructions = "Do phrintéirí gan déthaobhach uathoibríoch. Rith an uirlis faoi dhó, uair amháin do gach Pas Priontála thíos."
 title = "Mód Déthaobhach Láimhe"
 
 [bookletImposition.rtlBinding]
@@ -2943,7 +2943,7 @@ title = "Síntithe Dofheicthe"
 [certSign.appearance.tooltip.visible]
 bullet1 = "Taispeánann sé ainm an tsínitheora agus an dáta ar an doiciméad"
 bullet2 = "Is féidir cúis agus suíomh an tsínithe a áireamh"
-bullet3 = "Roghnaigh cén leathanach a gcuirfear an síniú"
+bullet3 = "Sínigh i réimse sínithe folamh, nó cuir an bosca ar an leathanach agus socraigh a mhéid"
 bullet4 = "Is féidir lógó roghnach a áireamh"
 text = "Taispeánann sé bloic shínithe ar an PDF le d’ainm, dáta, agus sonraí roghnacha. Úsáideach nuair is mian leat go bhfeicfeadh léitheoirí go soiléir go bhfuil an doiciméad sínithe."
 title = "Síntithe Infheicthe"
@@ -2969,7 +2969,7 @@ title = "Cén rogha ba chóir dom a úsáid?"
 
 [certSign.certTypeStep]
 formatLabel = "Formáid"
-stepTitle = "Formáid Teastais"
+stepTitle = "Teastas"
 
 [certSign.collab.addParticipants]
 add_one = "Cuir {{count}} Rannpháirtí Leis"
@@ -3157,31 +3157,31 @@ failed = "Tharla earráid agus sínithe á bpróiseáil."
 allExpired = "Ní féidir le haon cheann de na haitheantais dhigiteacha anseo síniú inniu."
 backToDigitalIds = "Siar chuig aitheantais dhigiteacha"
 capabilitiesError = "Níorbh fhéidir a sheiceáil cé na haitheantais dhigiteacha is féidir leis an ngléas seo a úsáid."
-customLibrary = "Conair shaincheaptha an tiománaí…"
+customLibrary = "Suíomh eile…"
 digitalId = "Aitheantas digiteach"
-driver = "Tiománaí PKCS#11"
-driverPath = "Conair leabharlainne an tiománaí"
-driverPathPlaceholder = "An chonair iomlán chuig do thiománaí PKCS#11 (.dll, .so nó .dylib)"
+driver = "Bogearraí cárta (PKCS#11)"
+driverPath = "Conair bhogearraí an chárta"
+driverPathPlaceholder = "Conair iomlán chuig an leabharlann PKCS#11 (.dll, .so nó .dylib)"
 driverSetup = "Léigh an cárta go díreach"
 expiredOn = "Imithe in éag {{date}}"
 expiresOn = "In éag {{date}}"
 expiresSoon = "In éag go luath {{date}}"
 hideExpired = "Folaigh imithe in éag"
 issuedBy = "Eisithe ag {{issuer}}"
-listCerts = "Liostaigh teastais"
+listCerts = "Taispeáin aitheantais dhigitigh"
 macLoadError = "Níorbh fhéidir an macOS Keychain a léamh"
-noCerts = "Níor aimsíodh teastais sínithe"
-noDriver = "Níor braitheadh aon tiománaí PKCS#11. Suiteáil tiománaí do thócain (m.sh. OpenSC), ansin oscail é seo arís – nó cuir isteach conair an tiománaí de láimh thíos."
+noCerts = "Níor aimsíodh aitheantais dhigiteacha. Seiceáil go bhfuil do chárta curtha isteach, ansin athnuaigh."
+noDriver = "Níor braitheadh bogearraí cárta. Suiteáil an bogearra a tháinig le do chárta, ansin athoscail é seo - nó iontráil a chonair thíos."
 notListed = "Nach bhfeiceann tú d’aitheantas?"
 onDevice = "Stóráilte ar an ngléas seo"
 onToken = "Ar eochair slándála nó ar chárta cliste"
 osStoreHint = "Cuir do chárta cliste nó d’eochair slándála isteach, ansin roghnaigh d’aitheantas digiteach."
-pin = "PIN an tócan"
-pkcs11Hint = "Roghnaigh tiománaí PKCS#11 don tócan, cuir isteach an PIN, ansin liostaigh na teastais ar an tócan."
-pkcs11LoadError = "Níorbh fhéidir teastais a léamh ón tócan. Seiceáil an PIN agus an tiománaí."
+pin = "PIN"
+pkcs11Hint = "Do chártaí nach liostaíonn do ríomhaire. Roghnaigh an bogearra a tháinig le do chárta agus cuir isteach a PIN."
+pkcs11LoadError = "Níorbh fhéidir an cárta a léamh. Seiceáil an PIN agus bogearraí an chárta."
 refreshList = "Athnuaigh an liosta"
 retry = "Déan iarracht arís"
-selectDriver = "Roghnaigh tiománaí"
+selectDriver = "Roghnaigh bogearraí cárta"
 serial = "Sraithuimhir …{{serial}}"
 showExpired = "Taispeáin {{count}} imithe in éag"
 slot = "Sliotán (roghnach)"
@@ -3249,11 +3249,11 @@ ssoManaged = "Déanann do sholáthraí aitheantais bainistíocht ar do chuntas."
 title = "Athraigh Dintiúir"
 
 [changeMetadata]
-submit = "Athrú"
+submit = "Nuashonraigh Meiteashonraí"
 tags = "eagar,modhnaigh,nuashonraigh,meiteashonraí,airíonna,airíonna doiciméid,údar,teideal,ábhar,eochairfhocail,cruthaitheoir,táirgeoir,eolas,eolas doiciméid,airíonna comhaid"
 
 [changeMetadata.advanced]
-title = "Roghanna Casta"
+title = "Ardshocruithe"
 
 [changeMetadata.author]
 label = "Údar"
@@ -3383,7 +3383,7 @@ label = "Cosc a chur ar mhodhnú anótála"
 label = "Cosc a chur ar phriontáil"
 
 [changePermissions.permissions.preventPrintingFaithful]
-label = "Cosc a chur ar phriontáil bhformáidí éagsúla"
+label = "Cosc ar phriontáil ar ardchaighdeán"
 
 [changePermissions.results]
 title = "PDFanna Athraithe"
@@ -3395,7 +3395,7 @@ text = "Athraíonn sé ceadanna doiciméid, ag ceadú nó ag toirmeasc rochtana 
 title = "Athrú Ceadanna"
 
 [changePermissions.tooltip.warning]
-text = "Chun na ceadanna seo a dhéanamh dodhéanta a athrú, úsáid an uirlis Cuir Focal Faire Leis chun focal faire úinéara a shocrú."
+text = "Aithní feidhmchláir PDF chomhoiriúnacha na ceadanna seo. Coinnigh focal faire ceadanna ar leith chun athruithe ar na srianta a rialú."
 
 [chat.actions]
 copy = "Cóipeáil teachtaireacht"
@@ -4272,14 +4272,14 @@ label = "Cuir Scála Liath i bhFeidhm le Comhbhrú"
 label = "Líneáil PDF le haghaidh féachana gréasáin thapa"
 
 [compress.lineArt]
-description = "Úsáideann sé ImageMagick chun leathanaigh a laghdú go dubh agus bán ardchodarsnachta chun an laghdú méide is mó is féidir a bhaint amach."
+description = "Laghdaíonn sé íomhánna go dubh agus bán ar ardchodarsnacht chun an méid comhaid a íoslaghdú."
 detailLevel = "Leibhéal mionsonraí"
 edgeEmphasis = "Béim imeall"
 edgeHigh = "Láidir"
 edgeLow = "Séimh"
 edgeMedium = "Cothromaithe"
 label = "Íomhánna a thiontú go healaín líne"
-unavailable = "Níl ImageMagick suiteáilte ná cumasaithe ar an bhfreastalaí seo"
+unavailable = "Níl tiontú líníochta líne ar fáil ar an bhfreastalaí seo"
 
 [compress.method]
 filesize = "Méid an Chomhaid"
@@ -4310,7 +4310,7 @@ title = "Liathscála"
 title = "Forbhreathnú ar Shocruithe Comhbhrúite"
 
 [compress.tooltip.lineArt]
-text = "Tiontaigh leathanaigh go dubh agus bán ardchodarsnachta ag baint úsáide as ImageMagick. Bain úsáid as leibhéal mionsonraí chun rialú a dhéanamh ar cé mhéad ábhair a thagann chun bheith dubh, agus béim imeall chun rialú a dhéanamh ar cé chomh ionsaitheach agus a bhraitear imill."
+text = "Tiontaigh íomhánna go dubh agus bán ar ardchodarsnacht. Úsáid an leibhéal mionsonraí chun rialú cé mhéad ábhar a éiríonn dubh, agus béim ar imill chun cé chomh ionsaitheach a aimsítear imill a rialú."
 title = "Ealaín Líne"
 
 [compress.tooltip.qualityAdjustment]
@@ -4580,9 +4580,9 @@ imageOptions = "Roghanna Íomhá"
 includeAllRecipients = "Cuir faighteoirí CC agus BCC san áireamh sa cheanntásc"
 includeAttachments = "Cuir iatáin ríomhphoist san áireamh"
 maintainAspectRatio = "Coinnigh Cóimheas Comhréire"
-maxAttachmentSize = "Uasmhéid iatáin (MB)"
+maxAttachmentSize = "Uasmhéid an iatáin"
 multiple = "Il"
-optimizeForEbook = "Optamaigh PDF do léitheoirí ríomhleabhar (úsáideann Ghostscript)"
+optimizeForEbook = "Optamaigh PDF do léitheoirí ebook"
 optimizeForEbookInfo = "Úsáideann Ghostscript chun méid comhaid a laghdú agus rindreáil ar léitheoirí ebook a fheabhsú."
 output = "Aschur"
 pdfOptions = "Roghanna PDF"
@@ -4598,7 +4598,7 @@ pdfUaFigureLabel = "Leathanach {{page}} {{kind}}"
 pdfUaFigurePlaceholder = "Cad a insíonn an íomhá seo don léitheoir"
 pdfUaFindImages = "Aimsigh íomhánna a dteastaíonn cur síos uathu"
 pdfUaLanguage = "Teanga doiciméid"
-pdfUaLanguageHelp = "Clib BCP-47 cosúil le en-GB. Úsáidtear í amháin nuair nach ndearbhaíonn an doiciméad a theanga féin cheana."
+pdfUaLanguageHelp = "Clib BCP-47 mar shampla en-US. Úsáidtear í ach amháin nuair nach sonraíonn an cháipéis a teanga féin cheana."
 pdfUaNoImagesNeedingText = "Níl aon íomhá gan cur síos."
 pdfUaOptions = "Roghanna PDF/UA"
 pdfUaOverrideLanguage = "Ionadaigh teanga an doiciméid féin"
@@ -4980,8 +4980,8 @@ subtitle = "Íoslódáil an comhad próiseáilte nó cealaigh an oibríocht thí
 title = "PDF nuashonraithe le leabharmharcanna"
 
 [editTableOfContents.settings]
-replaceExisting = "Cuir na leabharmharcanna reatha in ionad (bain an tic chun cur leis)"
-replaceExistingHint = "Nuair atá sé díchumasaithe, cuirfear an imlíne nua leis i ndiaidh na leabharmharcanna reatha."
+replaceExisting = "Ionadaigh na leabharmharcanna atá ann"
+replaceExistingHint = "Nuair nach bhfuil sé ticáilte, cuirtear an imlíne nua leis i ndiaidh na leabharmharcanna reatha."
 title = "Leabharmharcanna & imlíne"
 
 [editTableOfContents.tooltip.header]
@@ -5056,22 +5056,22 @@ sessionSuccessBodyWithName = "Cosaint coinnithe do {{fileName}}."
 sessionSuccessTitle = "PDF oscailte"
 sessionTitle = "Oscail PDF"
 signedReadOnly = "Is féidir an PDF sínithe seo a fheiceáil, ach ní féidir é a chur in eagar anseo."
-title = "Bain pasfhocal chun leanúint"
+title = "Iontráil focal faire an PDF"
 toolUnavailable = "Ní thacaíonn an uirlis seo le PDFs criptithe. Bain an pasfhocal ar dtús."
 toolUnavailableDetails = "Cén fáth nach bhfuil {{name}} ar fáil"
-unlock = "Díghlasáil & Lean ar aghaidh"
+unlock = "Díghlasáil"
 unlockAll = "Úsáid do gach ceann ({{count}})"
 unlockAllPartialFail = "Pasfhocal mícheart do: {{names}}"
 unlockAllSuccess_one = "Díghlasáladh {{count}} chomhad."
 unlockAllSuccess_other = "Díghlasáladh {{count}} comhad."
 unlockedForSession = "Díghlasáilte don seisiún seo le do phasfhocal ceadanna."
-unlockPrompt = "Díghlasáil PDF chun leanúint"
+unlockPrompt = "Oscail an PDF chun leanúint ar aghaidh"
 unprotectedCopyConsequence = "Ní bheidh aon phasfhocail ná srianta ar an gcóip. Fanann an bhunchóip cosanta."
 unsupportedTool = "Ní féidir leis an uirlis seo cosaint an PDF seo a chaomhnú fós."
 verifiedForSession = "Fíoraithe don seisiún seo"
 verifyPermissions = "Fíoraigh ceadanna don seisiún seo"
 viewerLocked = "Tá an PDF seo cosanta le focal faire"
-viewerUnlock = "Díghlasáil"
+viewerUnlock = "Oscail an PDF"
 
 [encryptedPdfUnlock.password]
 label = "Pasfhocal PDF"
@@ -5116,8 +5116,8 @@ title = "Chuaigh rud éigin mícheart"
 tryAgain = "Bain Triail Arís"
 
 [extractImages]
-selectText = "Roghnaigh formáid íomhá chun íomhánna bainte a thiontú go"
-submit = "Sliocht"
+selectText = "Formáid Íomhá"
+submit = "Bain Íomhánna Amach"
 tags = "pictiúr, grianghraf, shábháil, cartlann, zip, gabháil, grab"
 title = "Sliocht Íomhánna"
 
@@ -5306,13 +5306,13 @@ addFiles = "Cuir comhaid leis"
 addingFiles = "Comhaid á gcur leis…"
 collapse = "Fill an barra taoibh"
 customizeGroups = "Saincheap grúpaí"
-dataLostBody = "Chaill an brabhsálaí seo ábhar an chomhaid seo. Uaslódáil arís é chun leanúint ag obair leis."
+dataLostBody = "Níorbh fhéidir ábhar an chomhaid seo a aimsiú. Cuir leis arís chun leanúint den obair leis."
 dataLostTitle = "Níl sonraí comhaid ar fáil"
 downloadFailed = "Theip ar íoslódáil"
 dropHint = "Oscail comhaid chun tosú"
 duplicateFailed = "Níorbh fhéidir an comhad a dhúbailt"
 expand = "Leathnaigh an barra taoibh"
-googleDrive = "Google Drive"
+googleDrive = "Oscail ó Google Drive"
 library = "Leabharlann PDF"
 myFiles = "Leabharlann comhad"
 noFiles = "Níl aon chomhaid go fóill"
@@ -5342,7 +5342,7 @@ title = "Glan na cinn le déanaí?"
 [fileSidebar.fileItem]
 closeViewer = "Dún an t-amharcán"
 dataLost = "Sonraí caillte"
-dataLostTooltip = "Chaill an brabhsálaí seo ábhar an chomhaid seo. Uaslódáil arís é chun leanúint ag obair leis."
+dataLostTooltip = "Níorbh fhéidir ábhar an chomhaid seo a aimsiú. Cuir leis arís chun leanúint den obair leis."
 delete = "Scrios"
 duplicate = "Dúblaigh"
 moreActions = "Tuilleadh gníomhartha"
@@ -5782,7 +5782,7 @@ welcomeMessage = "Ar chúiseanna slándála, ní mór duit d'fhocal faire a athr
 welcomeTitle = "Fáilte!"
 
 [flatten]
-submit = "Comhcheangail"
+submit = "Cothromaigh an PDF"
 tags = "simpligh,bain,idirghníomhach,leacaigh,leacaigh foirm,bain réimsí foirme,déan statach,críochnaigh foirm,glasáil foirm,díchumasaigh eagarthóireacht,tiontaigh go híomhá,neamh-in-eagarthóireachta"
 title = "Comhcheangail"
 
@@ -5790,15 +5790,15 @@ title = "Comhcheangail"
 failed = "Tharla earráid agus an PDF á mhaolú."
 
 [flatten.options]
-stepTitle = "Roghanna Maolaithe"
+stepTitle = "Socruithe"
 
 [flatten.options.flattenOnlyForms]
 desc = "Maolaigh réimsí foirme amháin, fág eilimintí idirghníomhacha eile slán"
 label = "Flatten foirmeacha amháin"
 
 [flatten.renderDpi]
-help = "Fág bán chun réamhshocrú an chórais a úsáid. Géaraíonn DPI níos airde an t-aschur ach méadaíonn sé an t-am próiseála agus méid an chomhaid."
-label = "DPI rindreála (roghnach, molta 150 DPI)"
+help = "Roghnach. Fág folamh chun réamhshocrú an chórais a úsáid; moltar 150 DPI. Géaraíonn DPI níos airde an t-aschur ach méadaíonn sé an t-am próiseála agus an méid comhaid."
+label = "DPI Rindreála"
 placeholder = "m.sh. 150"
 
 [flatten.results]
@@ -5829,14 +5829,14 @@ issues = "GitHub"
 
 [formFill]
 analyzingFields = "Ag anailísiú réimsí foirme..."
-applyFailed = "Níorbh fhéidir na hathruithe a chur i bhfeidhm"
+applyFailed = "Níorbh fhéidir na hathruithe a shábháil"
 buttonHint = "{{label}} ({{action}})"
 buttonScript = "Ritheann script"
 buttonSubmit = "Cuir an fhoirm isteach"
 buttonSubmitTo = "Cuir isteach chuig {{url}}"
 exportData = "Easpórtáil sonraí foirme"
-extractCsvError = "Theip ar eastóscadh CSV"
-extractXlsxError = "Theip ar eastóscadh XLSX"
+extractCsvError = "Níorbh fhéidir an CSV a easpórtáil"
+extractXlsxError = "Níorbh fhéidir an XLSX a easpórtáil"
 fieldCount_one = "{{count}} réimse"
 fieldCount_other = "{{count}} réimsí"
 fieldRequiredError = "Tá an réimse seo riachtanach."
@@ -5852,14 +5852,14 @@ requiredLeft_one = "Tá {{count}} riachtanach fágtha"
 requiredLeft_other = "Tá {{count}} riachtanach fágtha"
 rescanFields = "Athscan na réimsí"
 save = "Sábháil"
-selectOptionPlaceholder = "— roghnaigh —"
+selectOptionPlaceholder = "Roghnaigh..."
 skippedEdits_one = "Níorbh fhéidir 1 athrú a chur i bhfeidhm:"
 skippedEdits_other = "Níorbh fhéidir {{count}} athrú a chur i bhfeidhm:"
 skippedEditsTruncated = "{{count}} eile nach bhfuil liostaithe."
 
 [formFill.create]
 goToField = "Téigh go dtí an réimse seo"
-placing = "Tarraing réimse {{type}} ar an leathanach. Brúigh Esc chun stopadh."
+placing = "Tarraing réimse {{type}} ar an leathanach."
 preview = "Coinnigh brúite chun réamhamharc a fheiceáil"
 previewHelp = "Coinnigh brúite chun na réimsí a fheiceáil mar a bheidh siad tar éis iad a chur leis, gan imlínte eagarthóireachta."
 removeField = "Bain réimse"
@@ -5879,29 +5879,29 @@ caption = "Foscríbhinn an chnaipe"
 defaultValue = "Luach réamhshocraithe"
 fontSize = "Clómhéid"
 label = "Lipéad"
-maxLength = "Fad uasta (comb)"
+maxLength = "Fad uasta"
 maxLengthHelp = "Cuireann sé teorainn leis an líon carachtar a oireann, arna tharraingt mar bhoscaí spásáilte go cothrom."
 moreOptions = "Tuilleadh roghanna"
 multiline = "Illíneach"
 multilineHelp = "Ceadaíonn sé níos mó ná líne amháin téacs agus fillteann sé ag imeall an réimse."
 multiSelect = "Ceadaigh ilroghnú"
 name = "Ainm an réimse"
-nameHelp = "Ainm inmheánach an réimse. Úsáidtear é agus sonraí á n-easpórtáil nó agus an fhoirm á líonadh ó chóras eile, mar sin coinnigh uathúil é agus gan spásanna."
+nameHelp = "Aithníonn sé an réimse i sonraí easpórtáilte. Caithfidh sé a bheith uathúil."
 noLimit = "Gan teorainn"
 optionGap = "Spásáil roghanna"
-optionGapHelp = "Bearna idir cnaipí, i bpointí. Fág bán é chun iad a leathadh go cothrom síos an bosca."
+optionGapHelp = "Spás idir cnaipí."
 optionPlaceholder = "Rogha {{n}}"
 options = "Roghanna"
 optionsEmpty = "Cuir rogha amháin ar a laghad leis."
 optionSize = "Méid rogha"
-optionSizeHelp = "Leithead agus airde gach cnaipe, i bpointí. Fág bán é chun iad a chur in oiriúint don bhosca a tharraing tú."
+optionSizeHelp = "Leithead agus airde gach cnaipe."
 pointsUnit = "pt"
 readOnly = "Léamh amháin"
 readOnlyHelp = "Taispeánann sé luach ach cuireann sé cosc ar aon duine é a chur in eagar."
 removeOption = "Bain rogha"
 required = "Riachtanach"
 requiredHelp = "Ní féidir an fhoirm a sheoladh go dtí go mbeidh an réimse seo líonta isteach."
-signatureNote = "Áitshealbhóir amháin - ní shíníonn tú anseo. Marcálann sé an áit a mbaineann síniú léi ionas go gcuirfidh sínitheoir PDF (Adobe Acrobat, seirbhís sínithe, srl.) an síniú san áit seo nuair a shínítear an doiciméad."
+signatureNote = "Cuireann sé seo sealbhán don áit a gcuirtear síniú."
 tooltip = "Leid uirlisí"
 tooltipHelp = "An leid a thaispeántar nuair a fhanann duine os cionn an réimse i léitheoir PDF."
 type = "Cineál"
@@ -6128,7 +6128,7 @@ title = "Cuir íomhá leis"
 
 [home.addPageNumbers]
 desc = "Cuir uimhreacha Leathanach leis an doiciméad i suíomh socraithe"
-tags = "uimhir,leathanaigh,uimhirigh,cuir uimhreacha leathanaigh leis,uimhriú leathanaigh,uimhreacha leathanaigh,buntásc,ceanntásc,uimhrigh leathanaigh,seicheamhach,uirlis leathanaigh"
+tags = "uimhir,leathanachú,áireamh,cuir uimhreacha leathanach leis,uimhriú leathanach,uimhreacha leathanach,buntásc,ceanntásc,uimhrigh leathanaigh,i ndiaidh a chéile,uirlis leathanachaithe,bates,uimhriú bates,stampa bates"
 title = "Cuir Uimhreacha Leathanaigh leis"
 
 [home.addPassword]
@@ -6175,7 +6175,7 @@ title = "Uathoibrigh"
 [home.autoRename]
 desc = "Athainmníonn comhad PDF go huathoibríoch bunaithe ar a cheannteideal braite"
 tags = "uathbhraith,bunaithe ar cheanntásc,eagraigh,athlipéadaigh,uath-athainmnigh,athainmniú uathoibríoch,athainmniú cliste,athainmnigh de réir ábhair,filename,ainmniú comhaid,braith teideal"
-title = "Athainmnigh Comhad PDF go hUathoibríoch"
+title = "Athainmnigh an Comhad go hUathoibríoch"
 
 [home.autoRotate]
 desc = "Braith treoshuíomh gach leathanaigh agus rothlaigh go díreach é go huathoibríoch."
@@ -6211,9 +6211,9 @@ tags = "ceadanna,srianta,cearta,rialú rochtana,ceadaigh,diúltaigh,priontáil,c
 title = "Athrú Ceadanna"
 
 [home.checkAccessibility]
-desc = "Faigh scór PDF i gcoinne PDF/UA agus féach cad a chuireann bac ar léitheoirí scáileáin, gan é a athrú"
+desc = "Seiceáil PDF i gcoinne PDF/UA, ansin cuir clibeanna agus déan cur síos ar a bhfuil scáileánléitheoirí ag cailleadh"
 tags = "accessibility,a11y,PDF/UA,screen reader,WCAG,Section 508,veraPDF,tagged PDF,alt text,accessibility checker,accessibility report,compliance,UA"
-title = "Seiceáil inrochtaineacht PDF"
+title = "Inrochtaineacht PDF"
 
 [home.classify]
 desc = "Aithin cén cineál doiciméid é seo agus clibeáil é."
@@ -6320,7 +6320,7 @@ title = "Il-uirlis PDF"
 [home.ocr]
 desc = "Scanann glantachán agus aimsíonn sé téacs ó íomhánna laistigh de PDF agus cuireann sé isteach arís é mar théacs."
 tags = "eastósc,scan,OCR,optical character recognition,aithint téacs,scan go téacs,íomhá go téacs,doiciméad scanáilte,PDF inchuardaithe,déan inchuardaithe,eastósc téacs,aithin téacs,léigh scanáilte"
-title = "OCR / Scananna glanta"
+title = "Aithin Téacs (OCR)"
 
 [home.overlay-pdfs]
 desc = "Cuir PDF amháin mar fhorleagan ar PDF eile"
@@ -6369,12 +6369,12 @@ title = "Bain leathanaigh Bhána"
 [home.removeCertSign]
 desc = "Bain síniú teastas ó PDF"
 tags = "bain,scrios,díghlasáil,bain deimhniú,bain síniú,scrios síniú,gan síniú,bain síniú digiteach,bain síniú,bain cert,dísínigh"
-title = "Bain Comhartha Teastais"
+title = "Bain Síniú Teastais"
 
 [home.removeImage]
 desc = "Bain íomhá de PDF chun méid comhaid a laghdú"
 tags = "bain,scrios,glan,bain íomhá,scrios íomhá,bain íomhánna,bain pictiúir,scrios grianghraif,glan íomhánna,laghdaigh méid,bain grafaicí"
-title = "Bain íomhá"
+title = "Bain Íomhánna"
 
 [home.removePages]
 desc = "Scrios leathanaigh nach dteastaíonn ó do dhoiciméad PDF."
@@ -6382,7 +6382,7 @@ tags = "scrios,eastósc,eisiamh,bain leathanaigh,scrios leathanaigh,bain leathan
 title = "Bain"
 
 [home.removePassword]
-desc = "Bain cosaint phasfhocal ó do dhoiciméad PDF."
+desc = "Bain an focal faire oscailte, an focal faire ceadanna, nó an dá cheann."
 tags = "díghlasáil,bain pasfhocal,díghlasáil PDF,díchriptigh,bain criptiú,díchosain,oscail PDF cosanta,bain pasfhocal,díghlasáil cosanta,díchumasaigh pasfhocal,bain slándáil,bain pasfhocal úinéara"
 title = "Bain Pasfhocal"
 
@@ -6815,7 +6815,7 @@ failed = "Níorbh fhéidir an t‑iarratas ceangail a thosú. Déan iarracht nas
 [oauthConsent]
 approve = "Ceadaigh rochtain"
 approving = "Á cheadú..."
-decisionFailed = "Níorbh fhéidir do chinneadh a chur isteach. Bain triail eile as."
+decisionFailed = "Níorbh fhéidir an t-údarú seo a chríochnú. Seans gur úsáideadh nó gur imithe in éag é cheana - tosaigh an nasc arís ó d'aip."
 deny = "Diúltaigh"
 denying = "Á dhiúltú..."
 loadFailed = "This authorisation request is invalid or has expired. Close this tab and try connecting again from the app."
@@ -6849,7 +6849,7 @@ toolsWrite = "Tiontaigh, cuir in eagar, sínigh agus daingnigh do cháipéisí"
 [ocr]
 desc = "Scanann glantachán agus aimsíonn sé téacs ó íomhánna laistigh de PDF agus cuireann sé isteach arís é mar théacs."
 tags = "aithint, téacs, íomhá, scanadh, léamh, a aithint, a bhrath, in eagar"
-title = "OCR / Glanta Scan"
+title = "Aithin Téacs (OCR)"
 
 [ocr.advanced]
 title = "Ardroghanna"
@@ -6863,7 +6863,7 @@ loading = "Teangacha ar fáil á lódáil..."
 viewSetupGuide = "Féach treoir socraithe →"
 
 [ocr.operation]
-submit = "Próiseáil OCR agus Athbhreithnigh"
+submit = "Rith OCR"
 
 [ocr.results]
 title = "Torthaí OCR"
@@ -6874,10 +6874,10 @@ rotatePages = "Cas leathanaigh go huathoibríoch"
 title = "Socruithe"
 
 [ocr.settings.advancedOptions]
-sidecar = "Cruthaigh comhad téacs"
+sidecar = "Sábháil mar Chomhad Plain Text freisin"
 
 [ocr.settings.compatibilityMode]
-label = "Mód Comhoiriúnachta"
+label = "Feabhsaigh comhoiriúnacht le léitheoirí PDF níos sine"
 
 [ocr.settings.languages]
 label = "Teangacha"
@@ -6896,8 +6896,8 @@ ocrAndOutput = "Roimh OCR agus san aschur"
 off = "Múchta"
 
 [ocr.tooltip.advanced.compatibility]
-text = "Úsáideann sé mód OCR 'sandwich PDF': cruthaíonn sé comhaid níos mó, ach níos iontaofa le teangacha áirithe agus le bogearraí PDF níos sine. De réir réamhshocraithe úsáidimid hOCR le haghaidh PDFanna níos lú, nua-aimseartha."
-title = "Mód Comhoiriúnachta"
+text = "Oibríonn sé níos iontaofa le bogearraí PDF níos sine agus le roinnt teangacha, ach gineann sé comhaid níos mó."
+title = "Comhoiriúnacht le Léitheoirí PDF Níos Sine"
 
 [ocr.tooltip.advanced.header]
 title = "Próiseáil OCR Casta"
@@ -6910,7 +6910,7 @@ title = "Bain Torann Scanta"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Gineann sé comhad .txt ar leith taobh leis an PDF ina bhfuil an t-ábhar téacs ar fad a baineadh, le haghaidh rochtana agus próiseála éasca."
-title = "Cruthaigh Comhad Téacs"
+title = "Sábháil mar Chomhad Plain Text"
 
 [ocr.tooltip.deskew]
 text = "Ceartaíonn sé leathanaigh claonta nó claonta go huathoibríoch chun cruinneas OCR a fheabhsú. Tá sé úsáideach do dhoiciméid scanta nár ailíníodh go foirfe."
@@ -7050,9 +7050,9 @@ roleUser = "Úsáideoir"
 title = "Seiceáil Slándála"
 
 [onboarding.serverLicense]
-freeBody = "Cuimsíonn ár gceadúnas <strong>Open-Core</strong> <strong>OAuth SSO</strong> agus suas le <strong>{{freeTierLimit}}</strong> úsáideoir saor in aisce. Chun fás gan bhriseadh, molaimid plean Stirling Team — <strong>100 úsáideoir</strong> ar $99 sa mhí."
+freeBody = "Cuimsíonn ár gceadúnú <strong>Open-Core</strong> <strong>OAuth SSO</strong> agus suas le <strong>{{freeTierLimit}}</strong> úsáideoir saor in aisce. Chun scálú gan bhriseadh, molaimid an plean Stirling Team - úsáideoirí breise ar <strong>$1/úsáideoir/mí</strong>, nó $10/úsáideoir/bliain."
 freeTitle = "Plean foirne"
-overLimitBody = "Ceadaíonn ár gceadúnú suas le <strong>{{freeTierLimit}}</strong> úsáideoir saor in aisce. Tá <strong>{{overLimitUserCopy}}</strong> úsáideoir Stirling agat. Chun leanúint ar aghaidh gan bhriseadh, uasghrádaigh go plean Stirling Team - <strong>100 úsáideoir</strong>, eagarthóireacht téacs PDF, agus rialú iomlán riaracháin ar $99/mo."
+overLimitBody = "Ceadaíonn ár gceadúnú suas le <strong>{{freeTierLimit}}</strong> úsáideoir saor in aisce. Tá <strong>{{overLimitUserCopy}}</strong> úsáideoir Stirling agat. Chun leanúint gan bhac, uasghrádaigh go plean Stirling Team - úsáideoirí breise ar <strong>$1/úsáideoir/mí</strong>, eagarthóireacht téacs PDF, agus rialú lánriaracháin."
 overLimitTitle = "Tá plean foirne ag teastáil"
 seePlans = "Féach ar Phleananna →"
 upgrade = "Uasghrádaigh anois →"
@@ -7102,13 +7102,13 @@ saveAll = "Nuashonraigh gach ceann in OneDrive"
 
 [overlay-pdfs]
 desc = "Forleag PDF amháin os cionn PDF eile"
-submit = "Cuir isteach"
+submit = "Forleag PDFanna"
 tags = "Forleagan"
 title = "Forleag PDFanna"
 
 [overlay-pdfs.counts]
 item = "Líon don chomhad"
-label = "Áireamh Forleagan (do Mhód Athdhéanta Seasta)"
+label = "Líon forleaganacha"
 noFiles = "Cuir comhaid forleagain leis chun comhaireamh a chumrú"
 
 [overlay-pdfs.error]
@@ -7117,18 +7117,18 @@ failed = "Tharla earráid agus PDFanna á bhforleagan."
 [overlay-pdfs.mode]
 fixedRepeat = "Forleagan Athdhéanta Seasta"
 interleaved = "Forleagan Interleaved"
-label = "Roghnaigh Mód Forleagan"
+label = "Mód Forleagain"
 sequential = "Forleagan Seicheamhach"
 
 [overlay-pdfs.overlayFiles]
 addMore = "Cuir PDFanna eile leis..."
-label = "Roghnaigh Forleagan Comhaid PDF"
+label = "Comhaid Fhorleagain"
 placeholder = "Roghnaigh PDF(anna)..."
 
 [overlay-pdfs.position]
 background = "Cúlra"
 foreground = "Tulra"
-label = "Roghnaigh Post Forleagan"
+label = "Seasamh Forleagain"
 
 [overlay-pdfs.results]
 title = "Torthaí Forleagain"
@@ -7241,11 +7241,11 @@ cols = "Colúin"
 colsPlaceholder = "Iontráil colúin"
 innerMargin = "Imeall Istigh"
 left = "Imeall Clé"
-pagesPerSheet = "Leathanaigh in aghaidh na bileoige:"
+pagesPerSheet = "Leathanaigh sa bhileog"
 right = "Imeall Deas"
 rows = "Sraitheanna"
 rowsPlaceholder = "Iontráil róanna"
-submit = "Cuir isteach"
+submit = "Cruthaigh Leagan Amach"
 tags = "chumasc, ilchodach, aon-amharc, a eagrú"
 title = "Leagan Amach Illeathanaigh"
 top = "Imeall Barr"
@@ -7272,7 +7272,7 @@ title = "Treo Léitheoireachta"
 [pageLayout.arrangement]
 byColumns = "De réir Colúin"
 byRows = "De réir Sraitheanna"
-label = "Socrú leathanach:"
+label = "Socrú leathanach"
 
 [pageLayout.desc]
 16 = "Cuir 16 leathanach ar bhileog aonair (greille 4 × 4)."
@@ -7316,22 +7316,22 @@ title = "Imill"
 [pageLayout.mode]
 custom = "Saincheaptha"
 default = "Réamhshocrú"
-label = "Mód:"
+label = "Mód"
 
 [pageLayout.orientation]
-label = "Treoshuíomh:"
+label = "Treoshuíomh"
 landscape = "Tírdhreach"
 portrait = "Portráid"
 
 [pageLayout.readingDirection]
-label = "Treo Léitheoireachta:"
+label = "Treo léitheoireachta"
 ltr = "Ó Chlé go Deas"
 rtl = "Ó Dheas go Clé"
 
 [pageLayout.steps]
-advanced = "Ardsocruithe"
-layout = "Socruithe leagain amach"
-marginsBorders = "Imill agus teorainneacha"
+advanced = "Ardshocruithe"
+layout = "Leagan Amach"
+marginsBorders = "Imill & Teorainneacha"
 
 [pageLayout.tooltip.header]
 title = "Treoir Leagain Amach Leathanach"
@@ -7713,7 +7713,7 @@ monthly = "Míosúil"
 paymentCanceled = "Cuireadh an íocaíocht ar ceal. Níor gearradh aon táillí."
 perMonth = "/mí"
 perUser = "in aghaidh an úsáideora"
-perUserBlock = "in aghaidh gach 100 úsáideoir"
+perUserBlock = "in aghaidh {{users}} úsáideoir"
 perUserMonth = "/úsáideoir/mí"
 perUserYear = "/úsáideoir/bliain"
 planPeriodUnavailable = "Níl tréimhse an phlean roghnaithe ar fáil"
@@ -7743,7 +7743,7 @@ yearly = "Bliantúil"
 title = "Coigeartaigh plean Foirne"
 
 [payment.capacityStage]
-adjustmentNote = "Taispeánfaidh Stripe an muirear cruinn, aon phrótáiliú agus do chéad dáta billeála eile sula ndeimhníonn tú. Úsáidfear do mhodh íocaíochta sábháilte má tá sé ar fáil."
+adjustmentNote = "Athbhreithnigh táillí agus coigeartuithe pro-rata i Stripe sula ndearbhaíonn tú."
 billingLabel = "Billeáil"
 continue = "Lean ar aghaidh chuig íocaíocht"
 conversionNotice = "Athróidh dearbhú go praghsáil in aghaidh an úsáideora do shíntiús."
@@ -7754,7 +7754,7 @@ enterpriseQuote = "Faigh luachan fiontair"
 enterUsers = "Iontráil líon úsáideoirí."
 estimatedTotal = "Iomlán measta"
 includedSeats = "{{free}} suíochán saor in aisce + {{paid}} suíochán íoctha"
-lineItem = "Foireann · {{price}}{{period}} in aghaidh gach {{block}} úsáideoir"
+lineItem = "{{price}}{{period}} in aghaidh {{block}} úsáideoir"
 minimumForCurrentUsers = "Tá {{users}} úsáideoir agat, mar sin caithfidh an plean {{minimum}} ar a laghad a chlúdach."
 modalTitle = "Uasghrádaigh go {{planName}}"
 newPlanTotal = "Iomlán an phlean nua"
@@ -7805,7 +7805,7 @@ totalSeats_one = "Iomlán ({{count}} suíochán)"
 totalSeats_other = "Iomlán ({{count}} suíochán)"
 
 [payment.upgradeTeam]
-title = "Uasghrádaigh go Foireann"
+title = "Faigh Stirling Team"
 
 [pdfOrganiser]
 placeholder = "(m.sh. 1,3,2 nó 4-8,2,10-12 nó 2n-1)"
@@ -7831,8 +7831,8 @@ BOOKLET_SORT = "Socraigh leathanaigh le haghaidh priontála leabhráin (deireana
 CUSTOM = "Úsáid sraith shaincheaptha uimhreacha leathanaigh nó nathanna chun ord nua a shainiú."
 DUPLEX_SORT = "Measc leathanaigh thosaigh agus ansin leathanaigh chúl amhail is dá scánnódh scanóir dé‑aghaidh na tosaigh ar fad agus ansin na cúlta ar fad (1, n, 2, n-1, …)."
 DUPLICATE = "Dúblaigh gach leathanach de réir líon an ordaithe shaincheaptha (m.sh., 4 dúblach = gach leathanach 4×)."
-ODD_EVEN_MERGE = "Cumaisc dhá PDF trí leathanaigh a mhalartú: corr ón gcéad cheann, cothrom ón dara ceann."
-ODD_EVEN_SPLIT = "Roinn an cháipéis ina dhá aschur: gach leathanach corr agus gach leathanach cothrom."
+ODD_EVEN_MERGE = "Idirleagann sé leathanaigh an chéad leath agus an dara leath den cháipéis"
+ODD_EVEN_SPLIT = "Athordaíonn sé leathanaigh na cáipéise le gach leathanach corr ar dtús, ansin gach leathanach cothrom."
 REMOVE_FIRST = "Bain an chéad leathanach den cháipéis."
 REMOVE_FIRST_AND_LAST = "Bain an chéad agus an leathanach deireanach den cháipéis."
 REMOVE_LAST = "Bain an leathanach deireanach den cháipéis."
@@ -7988,15 +7988,15 @@ weightSemibold = "Leaththrom"
 weightThin = "Tanaí"
 
 [pdfTextEditor.fonts]
-allPresent = "Tá gach litir & uimhir ann"
+allPresent = "Tá gach litir agus uimhir ann."
 coverageUnknown = "Níorbh fhéidir a sheiceáil cé na litreacha atá ann."
 missing = "Ar iarraidh: {{glyphs}}"
 title = "Clónna"
 
 [pdfTextEditor.fonts.compat]
-info = "Cuirtear téacs atá ann cheana in eagar go foirfe. Má tá carachtar nua nach bhfuil i gcló leabaithe, úsáidtear cló caighdeánach mar chúltaca."
-ok = "Tá an aibítir iomlán agus digití i ngach cló - clóscríobh go saor."
-warnOther = "Tá roinnt litreacha nó uimhreacha ar iarraidh ó {{count}} chló - nuair a chlóscríobhtar iad sin úsáidtear cló caighdeánach cúltaca."
+info = "Seans go mbeidh cuma beagán éagsúil ar litreacha nua a chlóscríobhann tú."
+ok = "Is féidir leat aon litir nó uimhir a chlóscríobh sna clónna seo."
+warnOther = "Tá litreacha ar iarraidh i roinnt clónna. Beidh cuma beagán éagsúil orthu sin nuair a chlóscríobhtar iad."
 
 [pdfTextEditor.fonts.pill]
 info = "Leabaithe"
@@ -8024,7 +8024,7 @@ tooltip = "Aicearraí méarchláir (?)"
 copyDesc = "Cóipeáil téacs roghnaithe"
 cutDesc = "Gearr roghnaithe (cóipeáil + scrios)"
 heading = "Gearrthaisce"
-pasteDesc = "Greamaigh téacs ón ngearrthaisce mar rith nua"
+pasteDesc = "Greamaigh téacs nó íomhá ón ghearrthaisce"
 pastePlainDesc = "Greamaigh mar ghnáth-théacs"
 
 [pdfTextEditor.help.document]
@@ -8059,7 +8059,7 @@ zoomDesc = "Súmáil isteach / amach"
 
 [pdfTextEditor.inspector]
 document = "Doiciméad"
-fontGap = "{{name}} · {{glyphs}} ar iarraidh - nuair a chlóscríobhtar iad sin úsáidtear Helvetica mar chúltaca."
+fontGap = "{{name}} · ar iarraidh: {{glyphs}} - úsáidfear {{fallback}} nuair a chlóscríobhtar iad sin."
 geometry = "Suíomh & méid"
 height = "Airde"
 heightHint = "Leanann airde bosca téacs a mhéid cló agus líon línte."
@@ -8067,7 +8067,7 @@ heightShort = "H"
 image = "Íomhá"
 multiGeometry = "Roghnaigh réad amháin chun a shuíomh agus a mhéid a chur in eagar."
 nothingSelected = "Níl aon rud roghnaithe"
-nothingSelectedHint = "Cliceáil aon téacs, íomhá nó cruth ar an leathanach chun é a chur in eagar anseo."
+nothingSelectedHint = "Cliceáil ar aon téacs, íomhá nó cruth ar an leathanach chun eagarthóireacht a dhéanamh air."
 ocrDocumentChanged = "D’athraigh an doiciméad agus OCR ar siúl. Rith OCR arís chun na hathruithe is déanaí a chur san áireamh."
 ocrInvalidResult = "Níor thug OCR PDF ar ais. Bain triail eile as."
 ocrNoLanguages = "Níl aon teangacha OCR suiteáilte ar an bhfreastalaí."
@@ -8651,7 +8651,7 @@ sso = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Suas le 5 úsáideoir"
 upToFiveUsersLowercase = "suas le 5 úsáideoir"
 usageTracking = "Rianú úsáide"
-usersIncluded = "100 úsáideoir san áireamh"
+usersIncluded = "Liúntas saor in aisce móide suíocháin íoctha aonair"
 usersLimitedToSeats = "Úsáideoirí teoranta do shuíocháin"
 
 [plan.free]
@@ -8682,7 +8682,7 @@ selfHostedOnInfrastructure = "Féin‑óstáilte ar d’infreastruchtúr"
 ssoOAuth = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Suas le 5 úsáideoir"
 usageTrackingPrometheus = "Rianú úsáide & Prometheus"
-usersIncluded = "100 úsáideoir san áireamh"
+usersIncluded = "Liúntas saor in aisce móide suíocháin íoctha aonair"
 
 [plan.period]
 month = "mí"
@@ -9093,12 +9093,12 @@ rowUsers = "Úsáideoirí"
 rowWhere = "Cá ritheann sé"
 teamData = "Google Drive, do bhunachar sonraí féin"
 teamName = "Foireann"
-teamPrice = "$99/mo in aghaidh 100 úsáideoir"
+teamPrice = "$1/úsáideoir/mí nó $10/úsáideoir/bliain"
 teamProcessing = "{{allowance}} sa mhí, ansin tomhaiste"
 teamProcessingUnknown = "Liúntas níos mó, ansin tomhaiste"
 teamSignIn = "Mar an gcéanna"
 teamSupport = "Ríomhphost"
-teamUsers = "100 in aghaidh an bhloic"
+teamUsers = "Liúntas saor in aisce móide suíocháin íoctha aonair"
 teamWhere = "Cloud, deasc nó féinóstáilte"
 title = "Cuir pleananna i gcomparáid"
 upgradeTeam = "Uasghrádaigh go Team"
@@ -9354,7 +9354,7 @@ title = "Níorbh fhéidir portal Stripe a oscailt"
 addSeats = "Cuir suíocháin leis"
 fact = "{{users}} de {{licensed}} úsáideoir"
 factNoLimit = "{{users}} úsáideoir"
-midFree = "Clúdaíonn an plean Team 100 úsáideoir"
+midFree = "Cuir úsáideoirí leis ar $1/úsáideoir/mí"
 midFreeSelfHosted = "Clúdaíonn an tsraith saor in aisce do chéad úsáideoirí"
 midIncluded = "San áireamh le do bhonn Team"
 midLocalCapacity = "Acmhainn ar fáil don fhreastalaí seo"
@@ -10289,7 +10289,7 @@ detailBody = "Tógálacha dúchasacha do do dháileadh."
 downloadAppImage = "AppImage"
 downloadDeb = "Íoslódáil .deb (Debian, Ubuntu)"
 downloadRpm = ".rpm (Fedora, RHEL)"
-note = "Tá tógálacha AppImage, .deb agus .rpm ar fáil do dháiltí coitianta."
+note = "Tógálacha x86 64-giotán. Ritíonn AppImage ar fhormhór na ndáileachán eile."
 tagline = "Aip deisce dhúchasach do do distro"
 title = "Linux"
 
@@ -11457,17 +11457,17 @@ paperEyebrow = "Luachan fiontair"
 paperFor = "Ullmhaithe do"
 pdfSize = "Méid PDF"
 poNumber = "Uimhir PO"
-poNumberPlaceholder = "Roghnach"
+poNumberPlaceholder = "m.sh. PO-10042"
 postalCode = "Cód poist"
 postalCodePlaceholder = "94105"
-posture = "Rialachas"
-posture_count = "~{{count}} polasaí"
+posture = "Uathoibriú"
+posture_count = "{{count}} píblíne in aghaidh PDF"
 posture_essentials = "Bunriachtanais"
-posture_essentialsSub = "Aicmiú + Comhroinnt — na réamhshocruithe"
+posture_essentialsSub = "Aicmiú agus comhroinnt"
 posture_governed = "Rialaithe"
 posture_governedSub = "Cuireann Slándáil agus Ródú leis"
 posture_regulated = "Rialáilte"
-posture_regulatedSub = "Gach catagóir — Comhlíonadh, Coinneáil, Iontógáil"
+posture_regulatedSub = "Cuireann sé comhlíonadh, coinneáil agus ionghabháil leis"
 qbr = "Athbhreithnithe gnó ráithiúla"
 qbrSub = "Déanann do SE athbhreithniú ar úsáid agus treochlár gach ráithe"
 raiseUsage = "Ardaigh úsáid mheastaithe"
@@ -11498,7 +11498,7 @@ slStandard = "Caighdeánach"
 slStandardSub = "An chéad lá gnó eile · CSM comhroinnte · san áireamh"
 stepOf = "Céim {{n}} as {{total}}"
 taxId = "VAT / ID cánach"
-taxIdPlaceholder = "Roghnach"
+taxIdPlaceholder = "m.sh. GB123456789"
 term = "Téarma"
 termDiscount = "Cuireadh lascaine tiomantais ilbhliantúil {{pct}}% i bhfeidhm"
 title = "Tóg do luachan"
@@ -11507,7 +11507,7 @@ trainingSub = "Seisiúin bheo chun d’fhoireann a chur ag obair"
 users = "Úsáideoirí iomlána"
 usersPlaceholder = "m.sh. 250"
 viewEula = "Léigh é"
-volEstimated = "Measta ó {{count}} úsáideoir (~2,000 PDFs an duine, uathoibriú san áireamh). Cuir in eagar é má tá eolas níos fearr agat."
+volEstimated = "Bunaithe ar {{count}} úsáideoir ag thart ar 2,000 PDF an duine sa bhliain. Má tá do fhigiúr féin agat, cuir isteach é ina ionad."
 volManual = "Ag úsáid d’fhigiúir. Athmheas ó mhéid d’fhoirne am ar bith."
 volNoUsers = "Níl tú cinnte? Cuir isteach méid d’fhoirne agus meastóimid é."
 volume = "Toirt bhliantúil PDF"
@@ -11565,7 +11565,7 @@ inviteTeammates = "Tabhair cuireadh do chomhpháirtithe foirne"
 liveSub = "Tá d'eagraíocht soláthraithe agus tá do cheadúnas gníomhach."
 liveTitle = "Tá tú beo ar Stirling Enterprise"
 next = "Ar aghaidh: {{stage}}"
-open = "Oscail soláthar"
+open = "Fiontar Oscailte"
 scheduleCall = "Sceideal glao"
 sentenceAgreement = "athbhreithniú agus síniú an chomhaontaithe"
 sentenceLive = "soláthar agus rolladh amach"
@@ -11654,10 +11654,10 @@ deployment = "Cá háit ar cheart é a imscaradh?"
 eula = "Aontaím le Stirling EULA & Téarmaí Tráchtála."
 fullName = "Ainm iomlán"
 fullNamePlaceholder = "D'ainm"
-invites = "Tabhair cuireadh do chomhghleacaithe · roghnach"
+invites = "Tabhair cuireadh do chomhoibrithe"
 invitesPlaceholder = "sam@acme.com, lee@acme.com"
 scheduleCall = "Sceidealaigh glao"
-seats = "Daoine ag tástáil"
+seats = "Cé mhéad duine a dhéanfaidh triail air?"
 seatsPlaceholder = "m.sh. 15"
 selfhost = "Féin-óstáilte"
 selfhostSub = "Docker nó Kubernetes"
@@ -11872,7 +11872,7 @@ description = "Polláil fillteán freastalaí FTP nó FTPS le haghaidh doiciméa
 label = "FTP"
 
 [portal.sources.types.googledrive]
-description = "Tarraing doiciméid ó fhillteáin Google Drive comhroinnte."
+description = "Bí ag faire ar fhillteán Google Drive le haghaidh doiciméad nua."
 label = "Google Drive"
 outputDescription = "Sábháil torthaí i bhfillteán Google Drive."
 
@@ -11881,7 +11881,7 @@ description = "Faire ar chomhroinnt líonra SMB le haghaidh doiciméad nua."
 label = "Tiomántán líonra"
 
 [portal.sources.types.onedrive]
-description = "Faire ar fhillteáin OneDrive le haghaidh doiciméad nua."
+description = "Bí ag faire ar fhillteán OneDrive le haghaidh doiciméad nua."
 label = "OneDrive"
 outputDescription = "Sábháil torthaí i bhfillteán OneDrive."
 
@@ -11912,7 +11912,7 @@ description = "Polláil fillteán titim SFTP le haghaidh doiciméad nua."
 label = "SFTP"
 
 [portal.sources.types.sharepoint]
-description = "Tarraing doiciméid ó leabharlanna doiciméad SharePoint."
+description = "Bí ag faire ar fhillteán i leabharlann doiciméad SharePoint."
 label = "SharePoint"
 outputDescription = "Sábháil torthaí i bhfillteán leabharlainne doiciméad SharePoint."
 
@@ -12091,7 +12091,7 @@ waiting = "I scuaine ..."
 
 [provider.googledrive]
 name = "Google Drive"
-scope = "Iompórtáil Comhad"
+scope = "Comhaid & píblínte"
 
 [provider.googledrive.accountScope]
 description = "sroicheann drive gach comhad (ní mór do Google aip phoiblí a fhíorú chuige); drive.file — ach na comhaid a roghnaíonn daoine nó a chruthaíonn Stirling"
@@ -12118,8 +12118,8 @@ description = "Ligeann sé do dhaoine a gcuntas Google a cheangal lena bpíblín
 label = "Rún cliaint"
 
 [provider.googledrive.enabled]
-description = "Ceadaigh d’úsáideoirí comhaid a iompórtáil go díreach ó Google Drive"
-label = "Cumasaigh Roghnóir Comhad Google Drive"
+description = "Clúdaíonn sé comhaid a oscailt ó Google Drive san eagarthóir agus cuntas Google a nascadh do phíblínte. Oibríonn naisc eagraíochta faoi Chomhtháthuithe gan é."
+label = "Cumasaigh Google Drive"
 
 [provider.googledrive.errors]
 connectFailed = "Níorbh fhéidir do chuntas Google a nascadh. Bain triail eile as ó Socruithe > Cuntais nasctha."
@@ -12467,7 +12467,7 @@ text = "Saincheap cuma bhoscaí ceilte. Is é dubh an caighdeán, ach is féidir
 title = "Dath an Bhosca & Stuáil"
 
 [redact.tooltip.advanced.convert]
-text = "Athraíonn sé an PDF go PDF bunaithe ar íomhá tar éis eagarthóireachta. Cinntíonn sé seo go mbaintear téacs taobh thiar de bhoscaí eagarthóireachta go hiomlán agus nach féidir é a aisghabháil."
+text = "Déanann sé gach leathanach ina íomhá i ndiaidh ceilte, gan aon téacs inroghnaithe a fhágáil."
 title = "Tiontaigh go PDF-Image"
 
 [redact.tooltip.advanced.header]
@@ -12509,17 +12509,17 @@ title = "Ceilt Uathoibríoch"
 title = "Modh Ceilte"
 
 [redact.tooltip.mode.manual]
-text = "Cliceáil agus tarraing chun limistéir shonracha a roghnú le ceilt de láimh. Tugann sé smacht cruinn duit ar a gceiltear. (Ag teacht go luath)"
+text = "Cliceáil agus tarraing chun limistéir shonracha a roghnú de láimh le ceilt. Tugann sé smacht cruinn duit ar a cheiltear."
 title = "Ceilt Láimhe"
 
 [redact.tooltip.words.header]
-title = "Focail le Ceilt"
+title = "Socruithe Ceilte"
 
 [releases]
 title = "Nótaí Eisiúna"
 
 [removeAnnotations]
-submit = "Bain"
+submit = "Bain Anótálacha"
 tags = "tuairimí, aibhsiú, nótaí, marcáil, bain"
 title = "Bain Anótálacha"
 
@@ -12560,9 +12560,9 @@ text = "Nuair a chumasaítear, cruthaíonn sé PDF ar leith ina bhfuil na leatha
 title = "Cuir Leathanaigh Bhána Braitheadh san Áireamh"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = Dubh glan (is sriantaí)"
-bullet2 = "128 = Liath meánach"
-bullet3 = "255 = Bán glan (is lú srianta)"
+bullet1 = "0 = Ní comhaítear ach bán glan (an ceann is sriantaí)"
+bullet2 = "128 = Comhaítear liath meánach agus níos éadroime"
+bullet3 = "255 = Comhaítear gach picteilín, fiú dubh (an ceann is lú srianta)"
 text = "Rialaíonn sé cé chomh bán is gá do phicteilín a bheith chun a mheas ‘bán’. Cabhraíonn sé seo le cinneadh a dhéanamh cad is limistéar bán ar an leathanach ann."
 title = "Tairseach Báine Picteilín"
 
@@ -12589,9 +12589,9 @@ failed = "Tharla earráid agus sínithe teastais á mbaint."
 title = "Torthaí Bainte Teastais"
 
 [removeImage]
-submit = "Bain íomhá"
+submit = "Bain Íomhánna"
 tags = "bain,scrios,glan,bain íomhá,scrios íomhá,bain íomhánna,bain pictiúir,scrios grianghraif,glan íomhánna,laghdaigh méid,bain grafaicí"
-title = "Bain íomhá"
+title = "Bain Íomhánna"
 
 [removeImage.error]
 failed = "Theip ar íomhánna a bhaint den PDF."
@@ -12623,7 +12623,7 @@ title = "Socruithe"
 
 [removePages.tooltip.examples]
 bullet1 = "Bain an chéad leathanach: 1"
-bullet2 = "Bain na 3 leathanach deireanacha: -3"
+bullet2 = "Bain bloc leathanach: 3-7"
 bullet3 = "Bain gach dara leathanach: 2n"
 bullet4 = "Bain leathanaigh scaipthe ar leith: 1,5,10,15"
 text = "Seo roinnt patrúin roghnaithe leathanaigh choitianta:"
@@ -12635,7 +12635,7 @@ title = "Socruithe Bainte Leathanach"
 [removePages.tooltip.pageNumbers]
 bullet1 = "Leathanaigh aonair: 1,3,5 (baineann leathanaigh 1, 3, agus 5)"
 bullet2 = "Raonta leathanaigh: 1-5,10-15 (baineann leathanaigh 1-5 agus 10-15)"
-bullet3 = "Matamaiticiúil: 2n+1 (baineann leathanaigh chorr)"
+bullet3 = "Matamaiticiúil: 2n-1 (baineann sé leathanaigh chorr)"
 bullet4 = "Raonta oscailte: 5- (baineann ó leathanach 5 go dtí an deireadh)"
 text = "Sonraigh cé na leathanaigh le baint as do PDF. Is féidir leat leathanaigh aonair, raonta a roghnú, nó sloinn mhatamaiticiúla a úsáid."
 title = "Roghnú Leathanach"
@@ -12659,7 +12659,7 @@ label = "Pasfhocal reatha"
 placeholder = "Cuir isteach an focal faire reatha"
 
 [removePassword.results]
-title = "PDFanna Díchriptithe"
+title = "PDFanna Nuashonraithe"
 
 [reorganizePages]
 submit = "Ath-eagraigh Leathanaigh"
@@ -12690,7 +12690,7 @@ failed = "Tharla earráid agus an PDF á dheisiú."
 title = "Torthaí Deisiúcháin"
 
 [replace-color]
-submit = "Ionadaigh"
+submit = "Ionadaigh Dathanna"
 title = "Ionadaigh-Inbhéartaigh-Dath"
 
 [replace-color.selectText]
@@ -12757,7 +12757,7 @@ folder = "Taispeáin sa fhillteán"
 [rotate]
 rotateLeft = "Rothlaigh tuathalach"
 rotateRight = "Rothlaigh deiseal"
-selectRotation = "Roghnaigh Uillinn Rothlaithe (deiseal)"
+selectRotation = "Uillinn Rothlaithe"
 selectRotationDirection = "Rothlaítear leathanaigh deiseal de réir an uillinn roghnaithe."
 submit = "Cuir Rothlú i bhFeidhm"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
@@ -12961,7 +12961,7 @@ headsUp = "Aire"
 headsUpDesc = "Is féidir le grianghraif forluiteacha nó cúlraí an-chosúil lena ndath laghdú a dhéanamh ar an cruinneas - bain triail as cúlra níos éadroime nó níos dorcha agus fág níos mó spáis."
 problem1 = "Grianghraif gan bhrath → méadaigh an Lamháltas go 30-50"
 problem2 = "An iomarca braite bréagacha → méadaigh an Limistéar Íosta go 15,000-20,000"
-problem3 = "Tá na bearrtha ró-dhlúth → méadaigh Méid na Teorann go 5-10"
+problem3 = "Cúlra fágtha timpeall ar ghrianghraif → méadaigh Méid Imeall go 5-10"
 problem4 = "Grianghraif chlaonta gan a bheith díreach → ísligh an Tairseach Uillinne go ~5°"
 problem5 = "Boscaí deannaigh/torainn → méadaigh an Limistéar Comhrian Íosta go 1000-2000"
 quickFixes = "Deisiúcháin thapa"
@@ -12980,16 +12980,16 @@ whatThisDoesDesc = "Aimsíonn agus eastóscann sé gach grianghraf go huathoibr�
 whenToUse = "Cathain le húsáid"
 
 [ScannerImageSplit.selectText]
-1 = "Tairseach Uillinn:"
-10 = "Stuáil bhreise (i bpicteilíní) timpeall ar gach grianghraf sábháilte ionas nach ngearrtar na himill."
+1 = "Tairseach Uillinne"
+10 = "Picteilíní gearrtha ó gach imeall de gach grianghraf sábháilte, chun cúlra fágtha a bhaint."
 2 = "Claonadh (i gcéimeanna) atá riachtanach sula ndéanaimid grianghraf a dhíriú go huathoibríoch."
-3 = "Caoinfhulaingt:"
+3 = "Lamhlacht"
 4 = "Cé chomh dlúth is gá do dhath meaitseáil le cúlra an leathanaigh chun é a áireamh mar chúlra. Níos airde = níos scaoilte, níos ísle = níos déine."
-5 = "Achar Íosta:"
+5 = "Achar Íosta"
 6 = "An méid grianghraif is lú (i bpicteilíní²) a choinneoimid chun blúirí bídeacha a sheachaint."
-7 = "Íos-Limistéar Comhrianta:"
+7 = "Achar Imlíne Íosta"
 8 = "An imeall/cruth is lú a mheasaimid agus grianghraif á n-aimsiú againn (scagann sé deannach agus gráinníní)."
-9 = "Méid na Teorann:"
+9 = "Méid Imeall"
 
 [search]
 noResults = "Níor aimsíodh torthaí"
@@ -13279,10 +13279,10 @@ defaultViewerZoom = "Súmáil réamhshocraithe an léitheora"
 defaultViewerZoomDescription = "Socraigh an leibhéal súmála réamhshocraithe nuair a osclaítear PDFanna sa léitheoir"
 description = "Cumraigh sainroghanna ginearálta an fheidhmchláir."
 hideUnavailableConversions = "Folaigh tiontaithe nach bhfuil ar fáil"
-hideUnavailableConversionsDescription = "Bain roghanna tiontaithe díchumasaithe san uirlis Convert seachas iad a thaispeáint i liath."
+hideUnavailableConversionsDescription = "Ní bhaineann sé ach leat, sa bhrabhsálaí seo. Baintear roghanna comhshó díchumasaithe san uirlis Convert in ionad iad a thaispeáint i liath."
 hideUnavailableConversionsEnforcedDescription = "Folaíonn do riarthóir roghanna tiontaithe díchumasaithe do chách ar an bhfreastalaí seo, mar sin ní féidir leat é seo a athrú anseo."
 hideUnavailableTools = "Folaigh uirlisí nach bhfuil ar fáil"
-hideUnavailableToolsDescription = "Bain uirlisí a díchumasaíodh ag do fhreastalaí seachas iad a thaispeáint i liath."
+hideUnavailableToolsDescription = "Ní bhaineann sé ach leat, sa bhrabhsálaí seo. Baintear uirlisí díchumasaithe ar an bhfreastalaí seo in ionad iad a thaispeáint i liath."
 hideUnavailableToolsEnforcedDescription = "Folaíonn do riarthóir uirlisí díchumasaithe do chách ar an bhfreastalaí seo, mar sin ní féidir leat é seo a athrú anseo."
 language = "Teanga"
 languageDescription = "Roghnaigh an teanga taispeána"
@@ -13655,7 +13655,7 @@ active = "Gníomhach"
 done = "JavaScript bainte"
 processing = "JavaScript á bhaint..."
 results = "Toradh"
-submit = "Taispeáin"
+submit = "Taispeáin JavaScript"
 tags = "JS"
 title = "Taispeáin Javascript"
 
@@ -14245,7 +14245,7 @@ chooseMethod = "Roghnaigh Modh"
 settings = "Socruithe"
 
 [split.tooltip.byChapters]
-bullet1 = "Leibhéal Leabharmhairc: Cén leibhéal le scoilt (1=barrleibhéal)"
+bullet1 = "Leibhéal Leabharmhairc: Cén leibhéal le scoilteadh air (0=barrleibhéal)"
 bullet2 = "Cuir Meiteashonraí San Áireamh: Caomhnaigh airíonna cáipéise"
 bullet3 = "Ceadaigh Dúblacha: Láimhseáil ainmneacha leabharmharcanna athchleachtacha"
 text = "Úsáid leabharmharcanna PDF chun scoilteadh go huathoibríoch ag teorainneacha caibidil. Éilíonn sé PDFanna le struchtúr leabharmharcanna."
@@ -14276,9 +14276,9 @@ title = "Scoilt de réir Rannáin Leathanach"
 
 [split.tooltip.byPages]
 bullet1 = "Pointí scoilte aonair: 3,7 (scoilteann sé tar éis leathanaigh 3 agus 7)"
-bullet2 = "Pointí scoilte raoin: 3-8 (scoilteann sé roimh leathanach 3 agus tar éis leathanach 8)"
-bullet3 = "Measctha: 2,5-10,15 (scoilteann sé tar éis leathanach 2, roimh leathanach 5, tar éis leathanach 10, agus tar éis leathanach 15)"
-text = "Scoilt do PDF ag uimhreacha leathanaigh ar leith. Úsáid 'n' chun scoilteadh tar éis leathanach n. Úsáid 'n-m' chun scoilteadh roimh leathanach n agus tar éis leathanach m."
+bullet2 = "Pointí scoilte raoin: 3-8 (scoilteann sé i ndiaidh gach leathanaigh ó 3 go 8)"
+bullet3 = "Measctha: 2,5-10,15 (scoilteann sé i ndiaidh leathanach 2, i ndiaidh gach leathanaigh ó 5 go 10, agus i ndiaidh leathanach 15)"
+text = "Scoilt do PDF ag uimhreacha leathanaigh ar leith. Agus 'n' á úsáid scoilteann sé i ndiaidh leathanaigh n. Agus 'n-m' á úsáid scoilteann sé i ndiaidh gach leathanaigh ó n go m."
 title = "Scoilt ag Uimhreacha Leathanach"
 
 [split.tooltip.byPoster]
@@ -14582,7 +14582,7 @@ failed = "Tharla earráid agus stampa ama á chur leis an PDF."
 note = "Ní sheoltar ach SHA-256 hash de do dhoiciméad chuig an bhfreastalaí TSA; ní sheoltar an comhad PDF féin riamh chuig an bhfreastalaí TSA."
 
 [timestampPdf.options.tsaUrl]
-label = "Roghnaigh freastalaí TSA"
+label = "Freastalaí stampa ama"
 
 [timestampPdf.steps]
 settings = "Socruithe"
@@ -14769,7 +14769,7 @@ urgent = "Práinneach"
 attentionBody = "Ní mór do d’riarthóir síniú isteach chun tuilleadh eolais a fheiceáil. Déan teagmháil leo láithreach."
 attentionBodyAdmin = "Athbhreithnigh na riachtanais ceadúnais chun an freastalaí seo a choinneáil comhlíontach."
 attentionTitle = "Teastaíonn aird riarthóra ón bhfreastalaí seo"
-message = "Bain an leas is fearr as Stirling PDF le 100 úsáideoir, eagarthóireacht téacs PDF agus gnéithe ardleibhéil"
+message = "Cuir úsáideoirí leis ar $1/úsáideoir/mí, le heagarthóireacht téacs PDF agus ardghnéithe"
 seeInfo = "Féach eolas"
 title = "Uasghrádaigh go dtí an plean Team"
 upgradeButton = "Uasghrádaigh Anois"
@@ -15016,7 +15016,7 @@ noSignaturesShort = "Gan sínithe"
 processing = "Sínithe á mbailíochtú..."
 reason = "Cúis"
 results = "Torthaí Bailíochtaithe"
-selectCustomCert = "Comhad Teastais Saincheaptha X.509 (Roghnach)"
+selectCustomCert = "Teastas iontaofa"
 signatureDate = "Dáta Sínithe"
 signer = "Sínitheoir"
 submit = "Bailíochtaigh Sínithe"
@@ -15093,7 +15093,7 @@ certHint = "Uaslódáil teastas X.509 iontaofa le bailíochtú i gcoinne foinse 
 certOnly = "Seiceálfar sínithe i gcoinne an teastais seo amháin ({{size}} KB)."
 noCert = "Gan teastas iontaofa. Seiceáiltear sínithe i gcoinne theastais iontaofa an fhreastalaí."
 removeCert = "Bain an teastas"
-title = "Socruithe Bailíochtaithe"
+title = "Socruithe"
 
 [validateSignature.signature]
 _value = "Síniú"
@@ -15348,8 +15348,8 @@ title = "Torthaí Comhartha Uisce"
 alphabet = "Cló/Teanga"
 color = "Dath an Chomhartha Uisce"
 convertToImage = "Leacaigh leathanaigh PDF go híomhánna"
-opacity = "Teimhneacht (%)"
-rotation = "Rothlú (céimeanna)"
+opacity = "Teimhneacht"
+rotation = "Rothlú"
 size = "Méid"
 
 [watermark.settings.image]

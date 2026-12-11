@@ -27,7 +27,7 @@ confirmCloseUnsavedList_one = "Anda memiliki {{count}} file dengan perubahan yan
 confirmCloseUnsavedList_other = "Anda memiliki {{count}} file dengan perubahan yang belum disimpan.\n\n{{fileList}}"
 custom = "Kustom..."
 customPosition = "Posisi Kustom"
-customTextTooltip = "Format kustom opsional untuk nomor halaman. Gunakan {n} sebagai placeholder untuk angka. Contoh: \"Halaman {n}\" akan menampilkan \"Halaman 1\", \"Halaman 2\", dll."
+customTextTooltip = "Dicetak pada setiap halaman bernomor. <code>{n}</code> adalah nomor halaman, <code>{total}</code> jumlah halaman dalam file dan <code>{filename}</code> nama file. Biarkan kosong untuk mencetak hanya nomornya."
 delete = "Hapus"
 details = "Detail"
 discardChanges = "Buang & Keluar"
@@ -76,7 +76,7 @@ openInViewer = "Buka di Penampil"
 operationCancelled = "Operasi dibatalkan"
 page = "Halaman"
 pageNum = "Nomor Halaman"
-pageOrderPrompt = "Urutan Halaman Khusus (Masukkan daftar nomor halaman yang dipisahkan dengan koma atau Fungsi seperti 2n + 1) :"
+pageOrderPrompt = "Urutan Halaman"
 pages = "Halaman-halaman"
 pageSelectionPrompt = "Pilihan Halaman Kustom (Masukkan daftar nomor halaman yang dipisahkan koma 1,5,6 atau fungsi seperti 2n+1)"
 password = "Kata sandi"
@@ -274,13 +274,13 @@ text = "Teks"
 batesDigits = "Digit"
 batesPrefix = "Prefiks"
 batesSuffix = "Sufiks"
-customNumberDesc = "mis., \"Halaman {n}\" atau biarkan kosong untuk hanya angka"
+customNumberDesc = "mis. Halaman {n} dari {total}"
 fontName = "Nama Fonta"
 fontSize = "Ukuran Fonta"
 numberingStyle = "Gaya"
 numberingStyleInfo = "Penomoran Bates memberikan setiap halaman satu nomor berurutan di seluruh file yang dipilih, dalam urutan yang ditampilkan, dengan jumlah digit tetap, seperti ABC000001."
 numberingStyleInfoAutomation = "Penomoran Bates memberikan setiap halaman nomor berurutan dengan jumlah digit tetap, seperti ABC000001. Dalam otomatisasi setiap file dinomori mulai dari nomor awal."
-numberPagesDesc = "mis., 1,3,5-8 atau biarkan kosong untuk semua halaman"
+numberPagesDesc = "Semua halaman"
 pagePreviewAlt = "Pratinjau halaman"
 pagesToNumberInfo = "Nomor atau rentang halaman yang dipisahkan koma, seperti 1,3,5-8, atau fungsi seperti 2n+1. Biarkan kosong untuk menomori setiap halaman."
 preview = "Pemilihan Posisi"
@@ -290,7 +290,7 @@ submit = "Tambahkan Nomor Halaman"
 tags = "nomor,paginasi,hitung,tambah nomor halaman,penomoran halaman,nomor halaman,footer,header,nomori halaman,berurutan,alat paginasi"
 title = "Tambahkan Nomor Halaman"
 variablesButton = "Variabel"
-zeroPad = "Lebar Zero‑pad (Bates Stamping)"
+zeroPad = "Isi dengan nol"
 zeroPadTooltip = "Zero‑pad (Bates Stamp) nomor halaman ke lebar ini (mis., 3 ⇒ 001). Atur 0 untuk menonaktifkan."
 
 [addPageNumbers.error]
@@ -302,8 +302,8 @@ pageCount = "Tidak dapat menghitung halaman dari {{name}}."
 title = "Hasil Penomoran Halaman"
 
 [addPageNumbers.selectText]
-2 = "Ukuran Margin"
-4 = "Nomor Awal"
+2 = "Margin"
+4 = "Mulai dari"
 5 = "Halaman ke Nomor"
 6 = "Format Teks Kustom"
 
@@ -323,10 +323,10 @@ tags = "enkripsi,kata sandi,kunci,amankan,lindungi,keamanan,enkripsi,pengamanan,
 title = "Tambahkan kata sandi"
 
 [addPassword.encryption.keyLength]
-128bit = "128-bit (Standar)"
-256bit = "256-bit (Tinggi)"
-40bit = "40-bit (Rendah)"
-label = "Panjang Kunci Enkripsi"
+128bit = "128-bit"
+256bit = "256-bit"
+40bit = "40-bit"
+label = "Kekuatan Enkripsi"
 
 [addPassword.error]
 failed = "Terjadi kesalahan saat mengenkripsi PDF."
@@ -345,13 +345,13 @@ title = "Tingkat Enkripsi"
 title = "Ikhtisar Perlindungan Kata Sandi"
 
 [addPassword.tooltip.passwords]
-bullet1 = "Kata Sandi Pengguna: Diperlukan untuk membuka PDF"
-bullet2 = "Kata Sandi Pemilik: Mengontrol izin dokumen (tidak didukung oleh semua penampil PDF)"
-text = "Kata sandi pengguna membatasi pembukaan dokumen, sedangkan kata sandi pemilik mengontrol apa yang dapat dilakukan dengan dokumen setelah dibuka. Anda dapat menetapkan keduanya atau hanya salah satu."
+bullet1 = "Kata sandi untuk membuka: Diperlukan untuk melihat PDF"
+bullet2 = "Kata sandi izin: Melindungi pembatasan pencetakan, penyalinan, dan pengeditan. Beberapa aplikasi atau penampil mungkin mengabaikan pembatasan ini."
+text = "Atur salah satu atau keduanya. Membuka PDF tidak memverifikasi kata sandi izin."
 title = "Jenis Kata Sandi"
 
 [addPassword.tooltip.permissions]
-text = "Izin ini mengontrol apa yang dapat dilakukan pengguna dengan PDF. Paling efektif bila digabungkan dengan kata sandi pemilik."
+text = "Pilih tindakan yang akan dibatasi. Kata sandi izin terpisah diperlukan untuk mengubah pembatasan ini."
 title = "Ganti Perizinan"
 
 [addStamp]
@@ -516,16 +516,16 @@ text = "Teks"
 tags = "koreksi warna, menyetel, memodifikasi, meningkatkan"
 
 [adjustContrast]
-adjustColors = "Sesuaikan Warna"
+adjustColors = "Warna"
 basic = "Penyesuaian Dasar"
 blue = "Biru"
-brightness = "Kecerahan:"
-confirm = "Konfirmasi"
-contrast = "Kontras:"
+brightness = "Kecerahan"
+confirm = "Terapkan Penyesuaian"
+contrast = "Kontras"
 green = "Hijau"
 noPreview = "Pilih PDF untuk pratinjau"
 red = "Merah"
-saturation = "Saturasi:"
+saturation = "Saturasi"
 tags = "kontras,kecerahan,saturasi,sesuaikan warna,koreksi warna,tingkatkan,terangkan,gelapkan,tingkatkan kualitas,keseimbangan warna,hue,vibrance"
 title = "Sesuaikan Warna/Kontras"
 
@@ -574,7 +574,7 @@ title = "Deskripsi"
 title = "Ringkasan Pengaturan Skala Halaman"
 
 [adjustPageScale.tooltip.pageSize]
-text = "Mengatur dimensi halaman PDF keluaran. 'Pertahankan Ukuran Asli' menjaga dimensi saat ini, sedangkan opsi lain mengubah ukuran ke ukuran kertas standar."
+text = "Mengatur dimensi halaman PDF keluaran. 'Pertahankan Ukuran Asli' menjaga dimensi saat ini, 'Kustom' menggunakan lebar dan tinggi yang Anda masukkan, dan opsi lainnya mengubah ukuran ke ukuran kertas standar."
 title = "Ukuran Halaman Target"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -682,7 +682,7 @@ label = "Batas Eksekutor Proses"
 ocrMyPdf = "OCRmyPDF"
 officeConvert = "Konversi Office"
 officeConvertSessionLimit = "Jumlah maksimum konversi serentak; 0 memilih batas berdasarkan CPU dan memori"
-pythonOpenCv = "Python OpenCV"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "Tesseract OCR"
 
@@ -1124,7 +1124,7 @@ description = "Pengenal registrasi SAML2"
 label = "ID Registrasi"
 
 [admin.settings.connections.ssoAutoLogin]
-description = "Secara otomatis mengarahkan ke login SSO saat autentikasi diperlukan"
+description = "Alihkan otomatis ke login SSO saat autentikasi diperlukan dan tepat satu penyedia dikonfigurasi. Buka /login?all untuk menuju langsung ke formulir masuk."
 enable = "Aktifkan Login Otomatis SSO"
 label = "Login Otomatis SSO"
 
@@ -1213,16 +1213,16 @@ label = "Nama Pengguna"
 description = "Kendalikan endpoint API dan grup endpoint mana yang tersedia."
 management = "Manajemen Endpoint"
 title = "Endpoint API"
-userDefaults = "Bawaan Preferensi Pengguna"
-userDefaultsDescription = "Atur nilai bawaan untuk preferensi pengguna. Pengguna dapat menimpanya di setelan pribadi mereka."
+userDefaults = "Preferensi Pengguna"
+userDefaultsDescription = "Atur mode pemilih alat dan tampilan awal saat diluncurkan, serta apakah alat yang tidak tersedia disembunyikan untuk semua orang."
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "Hapus opsi konversi yang dinonaktifkan alih-alih menampilkannya dalam warna abu-abu"
-label = "Sembunyikan konversi yang tidak tersedia secara bawaan"
+description = "Berlaku untuk setiap pengguna di server ini. Saat aktif, opsi konversi yang dinonaktifkan dihapus untuk semua orang, menimpa pengaturan masing-masing pengguna. Saat nonaktif, tiap pengguna memilih di pengaturan mereka sendiri."
+label = "Sembunyikan konversi yang tidak tersedia"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "Hapus alat yang dinonaktifkan alih-alih menampilkannya dalam warna abu-abu"
-label = "Sembunyikan alat yang tidak tersedia secara bawaan"
+description = "Berlaku untuk setiap pengguna di server ini. Saat aktif, alat yang dinonaktifkan dihapus untuk semua orang, menimpa pengaturan masing-masing pengguna. Saat nonaktif, tiap pengguna memilih di pengaturan mereka sendiri."
+label = "Sembunyikan alat yang tidak tersedia"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "Pilih grup endpoint untuk dinonaktifkan"
@@ -1276,7 +1276,7 @@ upload = "Unggah logo"
 
 [admin.settings.folderAccess]
 description = "Direktori yang boleh dibaca dan ditulis oleh sumber folder dan output folder. Ini adalah batas keamanan: automations tidak pernah dapat diarahkan ke path server di luar daftar ini."
-securityNote = "Biarkan kosong untuk menonaktifkan sumber dan output folder sepenuhnya. Direktori konfigurasi milik Stirling selalu tidak boleh diakses."
+securityNote = "Biarkan kosong untuk menonaktifkan sumber dan keluaran folder sepenuhnya. Direktori konfigurasi Stirling, penyimpanan file server, dan folder pemantauan pipeline selalu tidak dapat diakses, dan akses folder selalu dinonaktifkan dalam mode hosted (SaaS)."
 title = "Akses Folder"
 
 [admin.settings.folderAccess.roots]
@@ -1567,7 +1567,7 @@ placeholder = "Ditemukan otomatis dari issuer"
 [admin.settings.mcp.mode]
 apikey = "API key (kunci per pengguna Stirling)"
 builtin = "OAuth 2.1 bawaan"
-description = "OAuth memerlukan IdP eksternal. Kunci API menggunakan kunci API per pengguna Stirling (X-API-KEY) - paling sederhana untuk self-host."
+description = "Bawaan menjalankan server OAuth Stirling sendiri tanpa IdP - mode yang dibutuhkan ChatGPT dan konektor claude.ai. OAuth menggunakan IdP eksternal. Kunci API menggunakan kunci per pengguna Stirling (X-API-KEY) dan tidak memublikasikan metadata OAuth."
 label = "Mode autentikasi"
 oauth = "OAuth 2.1 (IdP eksternal)"
 
@@ -2391,12 +2391,12 @@ title = "Otomatisasi"
 
 [automate.creation]
 cancel = "Batal"
-createTitle = "Buat Otomatisasi"
+createTitle = "Otomasi baru"
 editTitle = "Edit Otomatisasi"
 export = "Ekspor"
 exportAutomate = "JSON Otomatisasi"
 exportFolderScanning = "JSON Pemindaian Folder"
-save = "Simpan Otomatisasi"
+save = "Simpan"
 saveFailed = "Tidak dapat menyimpan otomatisasi ini."
 
 [automate.creation.blocker]
@@ -2406,24 +2406,24 @@ stepNeedsConfiguration = "Langkah {{n}} perlu dikonfigurasi sebelum Anda dapat m
 stepNoTool = "Pilih alat untuk langkah {{n}}, atau hapus."
 
 [automate.creation.description]
-label = "Deskripsi (opsional)"
-placeholder = "Jelaskan apa yang dilakukan otomatisasi ini..."
+label = "Deskripsi"
+placeholder = "Apa yang dilakukan otomasi ini?"
 
 [automate.creation.icon]
 choose = "Pilih ikon"
 
 [automate.creation.name]
-label = "Nama Otomatisasi"
+label = "Nama"
 placeholder = "Otomatisasi Saya"
 
 [automate.creation.tools]
 add = "Tambahkan alat..."
 
 [automate.creation.unsavedChanges]
-cancel = "Batal"
-confirm = "Kembali"
-message = "Anda memiliki perubahan yang belum disimpan. Yakin ingin kembali? Semua perubahan akan hilang."
-title = "Perubahan Belum Disimpan"
+cancel = "Lanjutkan mengedit"
+confirm = "Buang"
+message = "Perubahan Anda pada otomasi ini belum disimpan."
+title = "Buang perubahan?"
 
 [automate.delete]
 cancel = "Batal"
@@ -2467,7 +2467,7 @@ cancel = "Batal"
 cancelled = "Jalankan dibatalkan"
 editStep = "Edit langkah"
 finishing = "Menyelesaikan…"
-progress = "Kemajuan: {{current}}/{{total}}"
+progress = "Menjalankan langkah {{current}} dari {{total}}…"
 progressStep = "Menjalankan langkah {{current}} dari {{total}}: {{tool}}"
 results = "Hasil"
 retry = "Coba lagi"
@@ -2601,7 +2601,7 @@ tags = "pdf, membagi, dokumen, organisasi"
 
 [autoSplitPDF]
 dividerDownload2 = "Unduh 'Pembagi Pembagi Otomatis (dengan instruksi).pdf'"
-duplexMode = "Mode Dupleks (Pemindaian depan dan belakang)"
+duplexMode = "Mode dupleks"
 duplexModeDesc = "Aktifkan saat halaman dipindai bolak-balik."
 tags = "Berbasis QR, pisahkan, pindai segmen, atur"
 title = "PDF Pisah Otomatis"
@@ -2685,10 +2685,10 @@ manualNote = "Tidak diperlukan pada mode manual - Anda membalik tumpukan sendiri
 tooltip = "Aktifkan untuk pencetakan dupleks sisi pendek (hanya dupleks otomatis - diabaikan pada mode manual)"
 
 [bookletImposition.gutterSize]
-label = "Ukuran gutter (poin)"
+label = "Ukuran gutter"
 
 [bookletImposition.manualDuplex]
-instructions = "Untuk printer tanpa dupleks otomatis. Anda perlu menjalankannya dua kali:"
+instructions = "Untuk printer tanpa dupleks otomatis. Jalankan alat ini dua kali, sekali untuk tiap Putaran Cetak di bawah."
 title = "Mode Dupleks Manual"
 
 [bookletImposition.rtlBinding]
@@ -2943,7 +2943,7 @@ title = "Tanda Tangan Tidak Terlihat"
 [certSign.appearance.tooltip.visible]
 bullet1 = "Menampilkan nama penanda tangan dan tanggal pada dokumen"
 bullet2 = "Dapat menyertakan alasan dan lokasi penandatanganan"
-bullet3 = "Pilih halaman tempat menaruh tanda tangan"
+bullet3 = "Tandatangani pada bidang tanda tangan kosong, atau letakkan dan atur ukuran kotak di halaman"
 bullet4 = "Dapat menyertakan logo opsional"
 text = "Menampilkan blok tanda tangan pada PDF dengan nama Anda, tanggal, dan detail opsional. Berguna ketika Anda ingin pembaca jelas melihat bahwa dokumen telah ditandatangani."
 title = "Tanda Tangan Terlihat"
@@ -2969,7 +2969,7 @@ title = "Opsi mana yang harus saya gunakan?"
 
 [certSign.certTypeStep]
 formatLabel = "Format"
-stepTitle = "Format Sertifikat"
+stepTitle = "Sertifikat"
 
 [certSign.collab.addParticipants]
 add_one = "Tambahkan {{count}} Peserta"
@@ -3157,31 +3157,31 @@ failed = "Terjadi kesalahan saat memproses tanda tangan."
 allExpired = "Tidak satu pun ID digital di sini yang dapat menandatangani hari ini."
 backToDigitalIds = "Kembali ke ID digital"
 capabilitiesError = "Tidak dapat memeriksa ID digital mana yang dapat digunakan perangkat ini."
-customLibrary = "Path driver kustom…"
+customLibrary = "Lokasi lain…"
 digitalId = "ID digital"
-driver = "Driver PKCS#11"
-driverPath = "Path pustaka driver"
-driverPathPlaceholder = "Path lengkap ke driver PKCS#11 Anda (.dll, .so atau .dylib)"
+driver = "Perangkat lunak kartu (PKCS#11)"
+driverPath = "Jalur perangkat lunak kartu"
+driverPathPlaceholder = "Jalur lengkap ke pustaka PKCS#11 (.dll, .so, atau .dylib)"
 driverSetup = "Baca kartu langsung"
 expiredOn = "Kedaluwarsa {{date}}"
 expiresOn = "Berakhir {{date}}"
 expiresSoon = "Segera berakhir {{date}}"
 hideExpired = "Sembunyikan yang kedaluwarsa"
 issuedBy = "Diterbitkan oleh {{issuer}}"
-listCerts = "Daftar sertifikat"
+listCerts = "Tampilkan ID digital"
 macLoadError = "Tidak dapat membaca macOS Keychain"
-noCerts = "Tidak ditemukan sertifikat penandatanganan"
-noDriver = "Tidak ada driver PKCS#11 terdeteksi. Instal driver token Anda (mis. OpenSC), lalu buka kembali ini - atau masukkan path driver secara manual di bawah."
+noCerts = "Tidak ditemukan ID digital. Periksa kartu sudah terpasang, lalu segarkan."
+noDriver = "Perangkat lunak kartu tidak terdeteksi. Instal perangkat lunak yang disertakan dengan kartu Anda, lalu buka kembali ini — atau masukkan jalurnya di bawah."
 notListed = "Tidak melihat ID Anda?"
 onDevice = "Disimpan di perangkat ini"
 onToken = "Pada kunci keamanan atau smart card"
 osStoreHint = "Masukkan smart card atau kunci keamanan Anda, lalu pilih ID digital Anda."
-pin = "PIN Token"
-pkcs11Hint = "Pilih driver PKCS#11 untuk token Anda, masukkan PIN, lalu daftar sertifikat pada token."
-pkcs11LoadError = "Tidak dapat membaca sertifikat dari token. Periksa PIN dan driver."
+pin = "PIN"
+pkcs11Hint = "Untuk kartu yang tidak terdaftar di komputer Anda. Pilih perangkat lunak yang disertakan dengan kartu Anda dan masukkan PIN-nya."
+pkcs11LoadError = "Tidak dapat membaca kartu. Periksa PIN dan perangkat lunak kartu."
 refreshList = "Segarkan daftar"
 retry = "Coba lagi"
-selectDriver = "Pilih driver"
+selectDriver = "Pilih perangkat lunak kartu"
 serial = "Nomor seri …{{serial}}"
 showExpired = "Tampilkan {{count}} yang kedaluwarsa"
 slot = "Slot (opsional)"
@@ -3249,11 +3249,11 @@ ssoManaged = "Akun Anda dikelola oleh penyedia identitas Anda."
 title = "Ubah Kredensial"
 
 [changeMetadata]
-submit = "Ganti"
+submit = "Perbarui Metadata"
 tags = "edit,ubah,perbarui,metadata,properti,properti dokumen,penulis,judul,subjek,kata kunci,pembuat,produser,info,info dokumen,properti file"
 
 [changeMetadata.advanced]
-title = "Opsi Lanjutan"
+title = "Lanjutan"
 
 [changeMetadata.author]
 label = "Penulis"
@@ -3383,7 +3383,7 @@ label = "Pencegahan untuk perubahan anotasi"
 label = "Pencegahan untuk mencetak"
 
 [changePermissions.permissions.preventPrintingFaithful]
-label = "Pencegahan untuk mencetak format yang berbeda"
+label = "Cegah pencetakan berkualitas tinggi"
 
 [changePermissions.results]
 title = "PDF yang diubah"
@@ -3395,7 +3395,7 @@ text = "Mengubah izin dokumen, mengizinkan/melarang akses ke berbagai fitur di p
 title = "Ganti Perizinan"
 
 [changePermissions.tooltip.warning]
-text = "Agar izin ini tidak dapat diubah, gunakan alat Tambah Kata Sandi untuk menetapkan kata sandi pemilik."
+text = "Aplikasi PDF yang kompatibel menghormati izin ini. Simpan kata sandi izin terpisah untuk mengendalikan perubahan pada pembatasan."
 
 [chat.actions]
 copy = "Salin pesan"
@@ -4272,14 +4272,14 @@ label = "Terapkan Skala Abu-Abu untuk Kompresi"
 label = "Lineariskan PDF untuk penayangan web cepat"
 
 [compress.lineArt]
-description = "Menggunakan ImageMagick untuk mengubah halaman menjadi hitam-putih kontras tinggi untuk pengurangan ukuran maksimal."
+description = "Mengubah gambar menjadi hitam-putih kontras tinggi untuk pengurangan ukuran maksimal."
 detailLevel = "Tingkat detail"
 edgeEmphasis = "Penekanan tepi"
 edgeHigh = "Kuat"
 edgeLow = "Lembut"
 edgeMedium = "Seimbang"
 label = "Konversi gambar ke line art"
-unavailable = "ImageMagick tidak terpasang atau tidak diaktifkan pada server ini"
+unavailable = "Konversi line art tidak tersedia di server ini"
 
 [compress.method]
 filesize = "Ukuran Berkas"
@@ -4310,7 +4310,7 @@ title = "Skala abu-abu"
 title = "Ringkasan Pengaturan Kompresi"
 
 [compress.tooltip.lineArt]
-text = "Konversi halaman ke hitam-putih kontras tinggi menggunakan ImageMagick. Gunakan tingkat detail untuk mengontrol seberapa banyak konten menjadi hitam, dan penekanan tepi untuk mengontrol seberapa agresif tepi terdeteksi."
+text = "Konversi gambar ke hitam-putih kontras tinggi. Gunakan tingkat detail untuk mengatur seberapa banyak konten menjadi hitam, dan penekanan tepi untuk mengatur seberapa agresif tepi dideteksi."
 title = "Seni Garis"
 
 [compress.tooltip.qualityAdjustment]
@@ -4580,9 +4580,9 @@ imageOptions = "Opsi Gambar"
 includeAllRecipients = "Sertakan penerima CC dan BCC di header"
 includeAttachments = "Sertakan lampiran email"
 maintainAspectRatio = "Pertahankan Rasio Aspek"
-maxAttachmentSize = "Ukuran lampiran maksimum (MB)"
+maxAttachmentSize = "Ukuran lampiran maksimum"
 multiple = "Banyak"
-optimizeForEbook = "Optimalkan PDF untuk pembaca ebook (menggunakan Ghostscript)"
+optimizeForEbook = "Optimalkan PDF untuk pembaca ebook"
 optimizeForEbookInfo = "Menggunakan Ghostscript untuk mengurangi ukuran file dan meningkatkan rendering pada pembaca ebook."
 output = "Keluaran"
 pdfOptions = "Opsi PDF"
@@ -4598,7 +4598,7 @@ pdfUaFigureLabel = "Halaman {{page}} {{kind}}"
 pdfUaFigurePlaceholder = "Apa yang gambar ini sampaikan kepada pembaca"
 pdfUaFindImages = "Temukan gambar yang memerlukan deskripsi"
 pdfUaLanguage = "Bahasa dokumen"
-pdfUaLanguageHelp = "Tag BCP-47 seperti en-GB. Digunakan hanya ketika dokumen belum mendeklarasikan bahasanya sendiri."
+pdfUaLanguageHelp = "Tag BCP-47 seperti en-US. Hanya digunakan ketika dokumen belum menyatakan bahasanya sendiri."
 pdfUaNoImagesNeedingText = "Tidak ada gambar yang kehilangan deskripsi."
 pdfUaOptions = "Opsi PDF/UA"
 pdfUaOverrideLanguage = "Ganti bahasa dokumen sendiri"
@@ -4980,8 +4980,8 @@ subtitle = "Unduh file yang diproses atau batalkan operasi di bawah."
 title = "PDF diperbarui dengan bookmark"
 
 [editTableOfContents.settings]
-replaceExisting = "Ganti bookmark yang ada (hapus centang untuk menambahkan)"
-replaceExistingHint = "Saat dinonaktifkan, outline baru ditambahkan setelah bookmark saat ini."
+replaceExisting = "Ganti penanda buku yang ada"
+replaceExistingHint = "Jika tidak dicentang, kerangka baru ditambahkan setelah penanda buku saat ini."
 title = "Bookmark & outline"
 
 [editTableOfContents.tooltip.header]
@@ -5056,22 +5056,22 @@ sessionSuccessBodyWithName = "Perlindungan dipertahankan untuk {{fileName}}."
 sessionSuccessTitle = "PDF dibuka"
 sessionTitle = "Buka PDF"
 signedReadOnly = "PDF bertanda tangan ini dapat dilihat, tetapi tidak dapat diedit di sini."
-title = "Hapus sandi untuk melanjutkan"
+title = "Masukkan kata sandi PDF"
 toolUnavailable = "Alat ini tidak mendukung PDF terenkripsi. Hapus kata sandi terlebih dahulu."
 toolUnavailableDetails = "Mengapa {{name}} tidak tersedia"
-unlock = "Buka & Lanjutkan"
+unlock = "Buka kunci"
 unlockAll = "Gunakan untuk semua ({{count}})"
 unlockAllPartialFail = "Kata sandi salah untuk: {{names}}"
 unlockAllSuccess_one = "Membuka kunci {{count}} file."
 unlockAllSuccess_other = "Membuka kunci {{count}} file."
 unlockedForSession = "Dibuka untuk sesi ini menggunakan kata sandi izin Anda."
-unlockPrompt = "Buka kunci PDF untuk melanjutkan"
+unlockPrompt = "Buka PDF untuk melanjutkan"
 unprotectedCopyConsequence = "Salinan tidak akan memiliki kata sandi atau pembatasan. Dokumen asli tetap terlindungi."
 unsupportedTool = "Alat ini belum dapat mempertahankan perlindungan PDF ini."
 verifiedForSession = "Diverifikasi untuk sesi ini"
 verifyPermissions = "Verifikasi izin untuk sesi ini"
 viewerLocked = "PDF ini dilindungi kata sandi"
-viewerUnlock = "Buka kunci"
+viewerUnlock = "Buka PDF"
 
 [encryptedPdfUnlock.password]
 label = "Sandi PDF"
@@ -5116,8 +5116,8 @@ title = "Terjadi kesalahan"
 tryAgain = "Coba Lagi"
 
 [extractImages]
-selectText = "Pilih format gambar yang akan dikonversi"
-submit = "Ekstrak"
+selectText = "Format Gambar"
+submit = "Ekstrak Gambar"
 tags = "gambar, foto, simpan, arsip, zip, tangkap, ambil"
 title = "Ekstrak Gambar"
 
@@ -5306,13 +5306,13 @@ addFiles = "Tambahkan file"
 addingFiles = "Menambahkan file…"
 collapse = "Ciutkan bilah samping"
 customizeGroups = "Sesuaikan grup"
-dataLostBody = "Browser ini kehilangan isi file ini. Unggah lagi untuk terus mengerjakannya."
+dataLostBody = "Tidak dapat menemukan konten file ini. Tambahkan lagi untuk terus mengerjakannya."
 dataLostTitle = "Data file tidak tersedia"
 downloadFailed = "Unduhan gagal"
 dropHint = "Buka file untuk memulai"
 duplicateFailed = "Tidak dapat menggandakan file"
 expand = "Perluas bilah samping"
-googleDrive = "Google Drive"
+googleDrive = "Buka dari Google Drive"
 library = "Perpustakaan PDF"
 myFiles = "Pustaka file"
 noFiles = "Belum ada file"
@@ -5342,7 +5342,7 @@ title = "Hapus terbaru?"
 [fileSidebar.fileItem]
 closeViewer = "Tutup penampil"
 dataLost = "Data hilang"
-dataLostTooltip = "Browser ini kehilangan isi file ini. Unggah lagi untuk terus mengerjakannya."
+dataLostTooltip = "Tidak dapat menemukan konten file ini. Tambahkan lagi untuk terus mengerjakannya."
 delete = "Hapus"
 duplicate = "Gandakan"
 moreActions = "Tindakan lainnya"
@@ -5782,7 +5782,7 @@ welcomeMessage = "Demi keamanan, Anda harus mengubah kata sandi pada login perta
 welcomeTitle = "Selamat Datang!"
 
 [flatten]
-submit = "Ratakan"
+submit = "Ratakan PDF"
 tags = "sederhanakan,hapus,interaktif,flatten,flatten form,hapus kolom formulir,jadikan statis,finalisasi formulir,kunci formulir,nonaktifkan pengeditan,konversi ke gambar,tidak dapat diedit"
 title = "Ratakan"
 
@@ -5790,15 +5790,15 @@ title = "Ratakan"
 failed = "Terjadi kesalahan saat meratakan PDF."
 
 [flatten.options]
-stepTitle = "Opsi Perataan"
+stepTitle = "Pengaturan"
 
 [flatten.options.flattenOnlyForms]
 desc = "Hanya meratakan bidang formulir, membiarkan elemen interaktif lainnya tetap utuh"
 label = "Ratakan hanya formulir"
 
 [flatten.renderDpi]
-help = "Biarkan kosong untuk menggunakan bawaan sistem. DPI lebih tinggi mempertajam keluaran tetapi meningkatkan waktu pemrosesan dan ukuran file."
-label = "DPI Perenderan (opsional, disarankan 150 DPI)"
+help = "Opsional. Biarkan kosong untuk menggunakan bawaan sistem; 150 DPI direkomendasikan. DPI lebih tinggi menajamkan keluaran tetapi menambah waktu pemrosesan dan ukuran file."
+label = "DPI Perenderan"
 placeholder = "mis. 150"
 
 [flatten.results]
@@ -5828,15 +5828,15 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-analyzingFields = "Menganalisis kolom formulir..."
-applyFailed = "Tidak dapat menerapkan perubahan"
+analyzingFields = "Menganalisis bidang formulir..."
+applyFailed = "Tidak dapat menyimpan perubahan"
 buttonHint = "{{label}} ({{action}})"
 buttonScript = "Menjalankan skrip"
 buttonSubmit = "Kirim formulir"
 buttonSubmitTo = "Kirim ke {{url}}"
 exportData = "Ekspor data formulir"
-extractCsvError = "Gagal mengekstrak CSV"
-extractXlsxError = "Gagal mengekstrak XLSX"
+extractCsvError = "Tidak dapat mengekspor CSV"
+extractXlsxError = "Tidak dapat mengekspor XLSX"
 fieldCount_one = "{{count}} kolom"
 fieldCount_other = "{{count}} kolom"
 fieldRequiredError = "Kolom ini wajib diisi."
@@ -5852,14 +5852,14 @@ requiredLeft_one = "Tersisa {{count}} yang wajib"
 requiredLeft_other = "Tersisa {{count}} yang wajib"
 rescanFields = "Pindai ulang bidang"
 save = "Simpan"
-selectOptionPlaceholder = "— pilih —"
+selectOptionPlaceholder = "Pilih..."
 skippedEdits_one = "1 perubahan tidak dapat diterapkan:"
 skippedEdits_other = "{{count}} perubahan tidak dapat diterapkan:"
 skippedEditsTruncated = "{{count}} lainnya tidak tercantum."
 
 [formFill.create]
 goToField = "Buka bidang ini"
-placing = "Gambar bidang {{type}} di halaman. Tekan Esc untuk berhenti."
+placing = "Gambar bidang {{type}} pada halaman."
 preview = "Tahan untuk pratinjau"
 previewHelp = "Tahan untuk melihat bidang sebagaimana tampilannya setelah ditambahkan, tanpa garis tepi pengeditan."
 removeField = "Hapus bidang"
@@ -5879,29 +5879,29 @@ caption = "Keterangan tombol"
 defaultValue = "Nilai default"
 fontSize = "Ukuran font"
 label = "Label"
-maxLength = "Panjang maks (comb)"
+maxLength = "Panjang maksimum"
 maxLengthHelp = "Membatasi jumlah karakter yang muat, digambar sebagai kotak-kotak dengan jarak merata."
 moreOptions = "Opsi lainnya"
 multiline = "Multi-baris"
 multilineHelp = "Memungkinkan lebih dari satu baris teks dan membungkus di tepi bidang."
 multiSelect = "Izinkan beberapa pilihan"
 name = "Nama bidang"
-nameHelp = "Nama internal bidang. Digunakan saat mengekspor data atau mengisi formulir dari sistem lain, jadi buat tetap unik dan tanpa spasi."
+nameHelp = "Mengidentifikasi bidang dalam data yang diekspor. Harus unik."
 noLimit = "Tanpa batas"
 optionGap = "Jarak opsi"
-optionGapHelp = "Jarak antar tombol, dalam poin. Biarkan kosong untuk menyebarkannya secara merata ke bawah kotak."
+optionGapHelp = "Jarak antar tombol."
 optionPlaceholder = "Opsi {{n}}"
 options = "Opsi"
 optionsEmpty = "Tambahkan setidaknya satu opsi."
 optionSize = "Ukuran opsi"
-optionSizeHelp = "Lebar dan tinggi setiap tombol, dalam poin. Biarkan kosong agar disesuaikan dengan kotak yang Anda gambar."
+optionSizeHelp = "Lebar dan tinggi setiap tombol."
 pointsUnit = "pt"
 readOnly = "Hanya baca"
 readOnlyHelp = "Menampilkan nilai tetapi mencegah siapa pun mengeditnya."
 removeOption = "Hapus opsi"
 required = "Wajib"
 requiredHelp = "Formulir tidak dapat dikirim sampai bidang ini diisi."
-signatureNote = "Hanya placeholder - Anda tidak menandatangani di sini. Ini menandai tempat tanda tangan berada sehingga penanda tangan PDF (Adobe Acrobat, layanan penandatanganan, dll.) menempatkan tanda tangan di lokasi ini saat dokumen ditandatangani."
+signatureNote = "Ini menambahkan placeholder untuk lokasi tanda tangan."
 tooltip = "Keterangan alat"
 tooltipHelp = "Petunjuk yang ditampilkan saat seseorang mengarahkan kursor ke bidang di pembaca PDF."
 type = "Jenis"
@@ -6128,7 +6128,7 @@ title = "Tambahkan gambar"
 
 [home.addPageNumbers]
 desc = "Menambahkan nomor Halaman di seluruh dokumen di lokasi yang ditetapkan"
-tags = "nomor,paginasi,hitung,tambah nomor halaman,penomoran halaman,nomor halaman,footer,header,beri nomor halaman,berurutan,alat paginasi"
+tags = "angka,paginasi,hitung,tambah nomor halaman,penomoran halaman,nomor halaman,footer,header,menomori halaman,berurutan,alat paginasi,bates,penomoran bates,stempel bates"
 title = "Tambahkan Nomor Halaman"
 
 [home.addPassword]
@@ -6175,7 +6175,7 @@ title = "Otomasi"
 [home.autoRename]
 desc = "Mengganti nama file PDF secara otomatis berdasarkan header yang terdeteksi"
 tags = "deteksi otomatis,berbasis header,atur,label ulang,ganti nama otomatis,ganti nama otomatis,ganti nama cerdas,ganti nama berdasarkan konten,nama file,penamaan file,deteksi judul"
-title = "Ganti Nama File PDF Otomatis"
+title = "Ganti Nama File Otomatis"
 
 [home.autoRotate]
 desc = "Deteksi orientasi setiap halaman dan putar tegak secara otomatis."
@@ -6211,9 +6211,9 @@ tags = "izin,pembatasan,hak,kontrol akses,izinkan,tolak,pencetakan,penyalinan,pe
 title = "Ganti Perizinan"
 
 [home.checkAccessibility]
-desc = "Nilai sebuah PDF terhadap PDF/UA dan lihat apa yang menghambat pembaca layar, tanpa mengubahnya"
+desc = "Periksa PDF terhadap PDF/UA, lalu beri tag dan jelaskan apa yang terlewat oleh pembaca layar"
 tags = "aksesibilitas,a11y,PDF/UA,pembaca layar,WCAG,Section 508,veraPDF,PDF bertagar,teks alt,pemeriksa aksesibilitas,laporan aksesibilitas,kepatuhan,UA"
-title = "Periksa aksesibilitas PDF"
+title = "Aksesibilitas PDF"
 
 [home.classify]
 desc = "Identifikasi jenis dokumen ini dan beri tag."
@@ -6320,7 +6320,7 @@ title = "Alat Multi PDF"
 [home.ocr]
 desc = "Memindai dan mendeteksi teks dari gambar di dalam PDF dan menambahkannya kembali sebagai teks."
 tags = "ekstrak,pindai,OCR,optical character recognition,pengenalan teks,pindai ke teks,gambar ke teks,dokumen terpindai,PDF yang dapat dicari,jadikan dapat dicari,ekstrak teks,kenali teks,baca hasil pindai"
-title = "Pemindaian/Pembersihan OCR"
+title = "Kenali Teks (OCR)"
 
 [home.overlay-pdfs]
 desc = "Overlay satu PDF di atas PDF lain"
@@ -6382,7 +6382,7 @@ tags = "hapus,ekstrak,kecualikan,hapus halaman,hapus halaman,hapus halaman,hapus
 title = "Menghapus"
 
 [home.removePassword]
-desc = "Menghapus perlindungan kata sandi dari dokumen PDF Anda."
+desc = "Hapus kata sandi pembuka, kata sandi izin, atau keduanya."
 tags = "buka kunci,hapus kata sandi,buka kunci PDF,dekripsi,hapus enkripsi,buka perlindungan,buka PDF terlindungi,penghapusan kata sandi,buka kunci terlindungi,nonaktifkan kata sandi,hapus keamanan,hapus kata sandi pemilik"
 title = "Hapus Kata Sandi"
 
@@ -6815,7 +6815,7 @@ failed = "Permintaan koneksi ini tidak dapat dimulai. Coba sambungkan lagi dari 
 [oauthConsent]
 approve = "Izinkan akses"
 approving = "Mengizinkan..."
-decisionFailed = "Tidak dapat mengirim keputusan Anda. Silakan coba lagi."
+decisionFailed = "Tidak dapat menyelesaikan otorisasi ini. Mungkin sudah digunakan atau kedaluwarsa - mulai ulang koneksi dari aplikasi Anda."
 deny = "Tolak"
 denying = "Menolak..."
 loadFailed = "This authorisation request is invalid or has expired. Close this tab and try connecting again from the app."
@@ -6849,7 +6849,7 @@ toolsWrite = "Konversi, edit, tanda tangani, dan amankan dokumen Anda"
 [ocr]
 desc = "Memindai dan mendeteksi teks dari gambar di dalam PDF dan menambahkannya kembali sebagai teks."
 tags = "rekognisi,teks,gambar,pindai,baca,identifikasi,deteksi,dapat diedit"
-title = "OCR / Pembersihan Pindaian"
+title = "Kenali Teks (OCR)"
 
 [ocr.advanced]
 title = "Lanjutan"
@@ -6863,7 +6863,7 @@ loading = "Memuat bahasa yang tersedia..."
 viewSetupGuide = "Lihat panduan penyiapan →"
 
 [ocr.operation]
-submit = "Proses OCR dan Tinjau"
+submit = "Jalankan OCR"
 
 [ocr.results]
 title = "Hasil OCR"
@@ -6874,10 +6874,10 @@ rotatePages = "Putar halaman secara otomatis"
 title = "Pengaturan"
 
 [ocr.settings.advancedOptions]
-sidecar = "Buat berkas teks"
+sidecar = "Juga simpan sebagai file Teks Polos"
 
 [ocr.settings.compatibilityMode]
-label = "Mode Kompatibilitas"
+label = "Tingkatkan kompatibilitas dengan pembaca PDF lama"
 
 [ocr.settings.languages]
 label = "Bahasa"
@@ -6896,8 +6896,8 @@ ocrAndOutput = "Sebelum OCR dan di output"
 off = "Nonaktif"
 
 [ocr.tooltip.advanced.compatibility]
-text = "Menggunakan mode OCR 'sandwich PDF': menghasilkan berkas lebih besar, tetapi lebih andal untuk bahasa tertentu dan perangkat lunak PDF lama. Secara bawaan kami menggunakan hOCR untuk PDF yang lebih kecil dan modern."
-title = "Mode Kompatibilitas"
+text = "Bekerja lebih andal dengan perangkat lunak PDF lama dan beberapa bahasa, namun menghasilkan file yang lebih besar."
+title = "Kompatibilitas dengan Pembaca PDF yang Lebih Lama"
 
 [ocr.tooltip.advanced.header]
 title = "Pemrosesan OCR Lanjutan"
@@ -6910,7 +6910,7 @@ title = "Hapus Noise Pemindaian"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Menghasilkan berkas .txt terpisah bersama PDF yang berisi semua teks yang diekstrak untuk akses dan pemrosesan mudah."
-title = "Buat Berkas Teks"
+title = "Simpan sebagai File Teks Polos"
 
 [ocr.tooltip.deskew]
 text = "Secara otomatis mengoreksi halaman yang miring untuk meningkatkan akurasi OCR. Berguna untuk dokumen hasil pemindaian yang tidak sejajar sempurna."
@@ -7050,9 +7050,9 @@ roleUser = "Pengguna"
 title = "Pemeriksaan Keamanan"
 
 [onboarding.serverLicense]
-freeBody = "Lisensi <strong>Open-Core</strong> kami mencakup <strong>OAuth SSO</strong> dan hingga <strong>{{freeTierLimit}}</strong> pengguna secara gratis. Untuk berkembang tanpa hambatan, kami menyarankan paket Stirling Team — <strong>100 pengguna</strong> seharga $99/bulan."
+freeBody = "Lisensi <strong>Open-Core</strong> kami mencakup <strong>OAuth SSO</strong> dan hingga <strong>{{freeTierLimit}}</strong> pengguna gratis. Untuk berkembang tanpa gangguan, kami merekomendasikan paket Stirling Team - pengguna tambahan sebesar <strong>$1/pengguna/bulan</strong>, atau $10/pengguna/tahun."
 freeTitle = "Paket Team"
-overLimitBody = "Lisensi kami mengizinkan hingga <strong>{{freeTierLimit}}</strong> pengguna secara gratis. Anda memiliki <strong>{{overLimitUserCopy}}</strong> pengguna Stirling. Untuk terus tanpa gangguan, upgrade ke paket Stirling Team - <strong>100 pengguna</strong>, pengeditan teks PDF, dan kontrol admin penuh seharga $99/bln."
+overLimitBody = "Lisensi kami memungkinkan hingga <strong>{{freeTierLimit}}</strong> pengguna gratis. Anda memiliki <strong>{{overLimitUserCopy}}</strong> pengguna Stirling. Untuk terus tanpa gangguan, tingkatkan ke paket Stirling Team - pengguna tambahan sebesar <strong>$1/pengguna/bulan</strong>, pengeditan teks PDF, dan kontrol admin penuh."
 overLimitTitle = "Paket Team diperlukan"
 seePlans = "Lihat Paket →"
 upgrade = "Upgrade sekarang →"
@@ -7102,13 +7102,13 @@ saveAll = "Perbarui semua di OneDrive"
 
 [overlay-pdfs]
 desc = "Letakkan satu PDF di atas PDF lainnya"
-submit = "Kirim"
+submit = "Tumpangkan PDF"
 tags = "Overlays"
 title = "Overlay PDF"
 
 [overlay-pdfs.counts]
 item = "Jumlah untuk file"
-label = "Jumlah Overlay (Untuk hamparan fixed repeat)"
+label = "Jumlah Overlay"
 noFiles = "Tambahkan file overlay untuk mengonfigurasi jumlah"
 
 [overlay-pdfs.error]
@@ -7117,18 +7117,18 @@ failed = "Terjadi kesalahan saat melakukan overlay PDF."
 [overlay-pdfs.mode]
 fixedRepeat = "Hamparan Fixed Repeat"
 interleaved = "Hamparan Interleaved"
-label = "Pilih Mode Hamparan"
+label = "Mode Overlay"
 sequential = "Hamparan Sequential"
 
 [overlay-pdfs.overlayFiles]
 addMore = "Tambahkan PDF lainnya..."
-label = "Pilih hamparan berkas PDF"
+label = "File Overlay"
 placeholder = "Pilih PDF..."
 
 [overlay-pdfs.position]
 background = "Latar belakang"
 foreground = "Latar depan"
-label = "Pilih posisi hamparan"
+label = "Posisi Overlay"
 
 [overlay-pdfs.results]
 title = "Hasil Overlay"
@@ -7241,11 +7241,11 @@ cols = "Kolom"
 colsPlaceholder = "Masukkan kolom"
 innerMargin = "Margin Dalam"
 left = "Margin Kiri"
-pagesPerSheet = "Halaman per lembar:"
+pagesPerSheet = "Halaman per lembar"
 right = "Margin Kanan"
 rows = "Baris"
 rowsPlaceholder = "Masukkan baris"
-submit = "Kirim"
+submit = "Buat Tata Letak"
 tags = "menggabungkan, komposit, tampilan tunggal, mengatur"
 title = "Tata Letak Multi Halaman"
 top = "Margin Atas"
@@ -7272,7 +7272,7 @@ title = "Arah Baca"
 [pageLayout.arrangement]
 byColumns = "Berdasarkan Kolom"
 byRows = "Berdasarkan Baris"
-label = "Susunan Halaman:"
+label = "Susunan halaman"
 
 [pageLayout.desc]
 16 = "Letakkan 16 halaman pada satu lembar (grid 4 × 4)."
@@ -7316,22 +7316,22 @@ title = "Margin"
 [pageLayout.mode]
 custom = "Kustom"
 default = "Default"
-label = "Mode:"
+label = "Mode"
 
 [pageLayout.orientation]
-label = "Orientasi:"
+label = "Orientasi"
 landscape = "Lanskap"
 portrait = "Potret"
 
 [pageLayout.readingDirection]
-label = "Arah Baca:"
+label = "Arah pembacaan"
 ltr = "Kiri ke Kanan"
 rtl = "Kanan ke Kiri"
 
 [pageLayout.steps]
-advanced = "Pengaturan lanjutan"
-layout = "Pengaturan tata letak"
-marginsBorders = "Margin dan batas"
+advanced = "Lanjutan"
+layout = "Tata letak"
+marginsBorders = "Margin & Batas"
 
 [pageLayout.tooltip.header]
 title = "Panduan Tata Letak Halaman"
@@ -7713,7 +7713,7 @@ monthly = "Bulanan"
 paymentCanceled = "Pembayaran dibatalkan. Tidak ada biaya yang dikenakan."
 perMonth = "/bulan"
 perUser = "per pengguna"
-perUserBlock = "per 100 pengguna"
+perUserBlock = "per {{users}} pengguna"
 perUserMonth = "/pengguna/bulan"
 perUserYear = "/pengguna/tahun"
 planPeriodUnavailable = "Periode paket yang dipilih tidak tersedia"
@@ -7743,7 +7743,7 @@ yearly = "Tahunan"
 title = "Sesuaikan paket Team"
 
 [payment.capacityStage]
-adjustmentNote = "Stripe akan menampilkan biaya tepatnya, prorata apa pun, dan tanggal penagihan berikutnya sebelum Anda mengonfirmasi. Metode pembayaran tersimpan Anda akan digunakan jika tersedia."
+adjustmentNote = "Tinjau biaya dan prorata di Stripe sebelum mengonfirmasi."
 billingLabel = "Penagihan"
 continue = "Lanjutkan ke pembayaran"
 conversionNotice = "Mengonfirmasi akan mengalihkan langganan Anda ke harga per pengguna."
@@ -7754,7 +7754,7 @@ enterpriseQuote = "Dapatkan penawaran enterprise"
 enterUsers = "Masukkan jumlah pengguna."
 estimatedTotal = "Total perkiraan"
 includedSeats = "{{free}} kursi gratis + {{paid}} kursi berbayar"
-lineItem = "Team · {{price}}{{period}} per {{block}} pengguna"
+lineItem = "{{price}}{{period}} per {{block}} pengguna"
 minimumForCurrentUsers = "Anda memiliki {{users}} pengguna, jadi paket harus mencakup setidaknya {{minimum}}."
 modalTitle = "Upgrade ke {{planName}}"
 newPlanTotal = "Total paket baru"
@@ -7805,7 +7805,7 @@ totalSeats_one = "Total ({{count}} kursi)"
 totalSeats_other = "Total ({{count}} kursi)"
 
 [payment.upgradeTeam]
-title = "Upgrade ke Team"
+title = "Dapatkan Stirling Team"
 
 [pdfOrganiser]
 placeholder = "(misalnya 1,3,2 atau 4-8,2,10-12 atau 2n-1)"
@@ -7831,8 +7831,8 @@ BOOKLET_SORT = "Susun halaman untuk pencetakan buklet (terakhir, pertama, kedua,
 CUSTOM = "Gunakan urutan khusus nomor halaman atau ekspresi untuk menentukan urutan baru."
 DUPLEX_SORT = "Sisipkan selang-seling depan lalu belakang seolah pemindai dupleks memindai semua sisi depan, lalu semua sisi belakang (1, n, 2, n-1, …)."
 DUPLICATE = "Gandakan setiap halaman sesuai jumlah dalam urutan khusus (mis., 4 duplikasi berarti tiap halaman 4×)."
-ODD_EVEN_MERGE = "Gabungkan dua PDF dengan halaman selang-seling: ganjil dari pertama, genap dari kedua."
-ODD_EVEN_SPLIT = "Bagi dokumen menjadi dua keluaran: semua halaman ganjil dan semua halaman genap."
+ODD_EVEN_MERGE = "Selingi halaman paruh pertama dan kedua dokumen"
+ODD_EVEN_SPLIT = "Susun ulang halaman dokumen dengan semua halaman ganjil terlebih dahulu, lalu semua halaman genap."
 REMOVE_FIRST = "Hapus halaman pertama dari dokumen."
 REMOVE_FIRST_AND_LAST = "Hapus halaman pertama dan terakhir dari dokumen."
 REMOVE_LAST = "Hapus halaman terakhir dari dokumen."
@@ -7988,15 +7988,15 @@ weightSemibold = "Semi tebal"
 weightThin = "Sangat tipis"
 
 [pdfTextEditor.fonts]
-allPresent = "Semua huruf & angka ada"
+allPresent = "Memiliki semua huruf dan angka."
 coverageUnknown = "Tidak dapat memeriksa huruf yang dimilikinya."
 missing = "Hilang: {{glyphs}}"
 title = "Font"
 
 [pdfTextEditor.fonts.compat]
-info = "Edit teks yang ada berjalan sempurna. Karakter baru yang tidak disertakan font tertanam akan menggunakan font standar sebagai fallback."
-ok = "Setiap font menyertakan alfabet lengkap dan digit - ketik dengan bebas."
-warnOther = "{{count}} font kehilangan beberapa huruf atau angka - mengetik karakter tersebut akan menggunakan font fallback standar."
+info = "Huruf baru yang Anda ketik mungkin terlihat sedikit berbeda."
+ok = "Anda dapat mengetik huruf atau angka apa pun dalam font ini."
+warnOther = "Beberapa font tidak memiliki huruf tertentu. Huruf tersebut akan terlihat sedikit berbeda saat diketik."
 
 [pdfTextEditor.fonts.pill]
 info = "Tertanam"
@@ -8024,7 +8024,7 @@ tooltip = "Pintasan keyboard (?)"
 copyDesc = "Salin teks yang dipilih"
 cutDesc = "Potong yang dipilih (salin + hapus)"
 heading = "Papan klip"
-pasteDesc = "Tempel teks papan klip sebagai run baru"
+pasteDesc = "Tempel teks papan klip atau gambar"
 pastePlainDesc = "Tempel sebagai teks polos"
 
 [pdfTextEditor.help.document]
@@ -8059,7 +8059,7 @@ zoomDesc = "Perbesar / perkecil"
 
 [pdfTextEditor.inspector]
 document = "Dokumen"
-fontGap = "{{name}} · hilang {{glyphs}} - mengetik karakter tersebut akan menggunakan Helvetica sebagai fallback."
+fontGap = "{{name}} · kekurangan {{glyphs}} - saat diketik akan menggunakan {{fallback}}."
 geometry = "Posisi & ukuran"
 height = "Tinggi"
 heightHint = "Tinggi kotak teks mengikuti ukuran jenis dan jumlah barisnya."
@@ -8067,7 +8067,7 @@ heightShort = "H"
 image = "Gambar"
 multiGeometry = "Pilih satu objek untuk mengedit posisi dan ukurannya."
 nothingSelected = "Tidak ada yang dipilih"
-nothingSelectedHint = "Klik teks, gambar, atau bentuk apa pun di halaman untuk mengeditnya di sini."
+nothingSelectedHint = "Klik teks, gambar, atau bentuk apa pun di halaman untuk mengeditnya."
 ocrDocumentChanged = "Dokumen berubah saat OCR sedang berjalan. Jalankan OCR lagi untuk menyertakan perubahan terbaru Anda."
 ocrInvalidResult = "OCR tidak mengembalikan PDF. Silakan coba lagi."
 ocrNoLanguages = "Tidak ada bahasa OCR yang terpasang di server."
@@ -8651,7 +8651,7 @@ sso = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Hingga 5 pengguna"
 upToFiveUsersLowercase = "hingga 5 pengguna"
 usageTracking = "Pelacakan penggunaan"
-usersIncluded = "100 pengguna disertakan"
+usersIncluded = "Kuota gratis plus kursi berbayar per individu"
 usersLimitedToSeats = "Pengguna dibatasi sesuai jumlah kursi"
 
 [plan.free]
@@ -8682,7 +8682,7 @@ selfHostedOnInfrastructure = "Self-hosted pada infrastruktur Anda"
 ssoOAuth = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Hingga 5 pengguna"
 usageTrackingPrometheus = "Pelacakan penggunaan & Prometheus"
-usersIncluded = "100 pengguna disertakan"
+usersIncluded = "Kuota gratis plus kursi berbayar per individu"
 
 [plan.period]
 month = "bulan"
@@ -9093,12 +9093,12 @@ rowUsers = "Pengguna"
 rowWhere = "Tempat dijalankan"
 teamData = "Google Drive, database Anda sendiri"
 teamName = "Team"
-teamPrice = "$99/bln per 100 pengguna"
+teamPrice = "$1/pengguna/bulan atau $10/pengguna/tahun"
 teamProcessing = "{{allowance}} per bulan, lalu berbasis pemakaian"
 teamProcessingUnknown = "Jatah lebih besar, lalu berbasis pemakaian"
 teamSignIn = "Sama"
 teamSupport = "Email"
-teamUsers = "100 per blok"
+teamUsers = "Kuota gratis plus kursi berbayar per individu"
 teamWhere = "Cloud, desktop, atau self-hosted"
 title = "Bandingkan paket"
 upgradeTeam = "Upgrade ke Team"
@@ -9354,7 +9354,7 @@ title = "Tidak dapat membuka portal Stripe"
 addSeats = "Tambah kursi"
 fact = "{{users}} dari {{licensed}} pengguna"
 factNoLimit = "{{users}} pengguna"
-midFree = "Paket Team mencakup 100 pengguna"
+midFree = "Tambahkan pengguna seharga $1/pengguna/bulan"
 midFreeSelfHosted = "Tingkat gratis mencakup pengguna pertama Anda"
 midIncluded = "Termasuk dengan basis Team Anda"
 midLocalCapacity = "Kapasitas tersedia untuk server ini"
@@ -10289,7 +10289,7 @@ detailBody = "Build native untuk distribusi Anda."
 downloadAppImage = "AppImage"
 downloadDeb = "Unduh .deb (Debian, Ubuntu)"
 downloadRpm = ".rpm (Fedora, RHEL)"
-note = "Build AppImage, .deb, dan .rpm tersedia untuk distro umum."
+note = "Build x86 64-bit. AppImage berjalan di sebagian besar distro lain."
 tagline = "Aplikasi desktop native untuk distro Anda"
 title = "Linux"
 
@@ -11457,17 +11457,17 @@ paperEyebrow = "Penawaran enterprise"
 paperFor = "Disiapkan untuk"
 pdfSize = "Ukuran PDF"
 poNumber = "Nomor PO"
-poNumberPlaceholder = "Opsional"
+poNumberPlaceholder = "mis. PO-10042"
 postalCode = "Kode pos"
 postalCodePlaceholder = "94105"
-posture = "Tata kelola"
-posture_count = "~{{count}} kebijakan"
+posture = "Otomasi"
+posture_count = "{{count}} pipeline per PDF"
 posture_essentials = "Esensial"
-posture_essentialsSub = "Klasifikasi + Berbagi — default"
+posture_essentialsSub = "Klasifikasi dan berbagi"
 posture_governed = "Terkelola"
 posture_governedSub = "Menambahkan Keamanan dan Routing"
 posture_regulated = "Teregulasi"
-posture_regulatedSub = "Setiap kategori — Kepatuhan, Retensi, Ingesti"
+posture_regulatedSub = "Menambahkan compliance, retensi, dan ingestion"
 qbr = "Tinjauan bisnis triwulanan"
 qbrSub = "SE Anda meninjau penggunaan dan roadmap setiap kuartal"
 raiseUsage = "Naikkan perkiraan penggunaan"
@@ -11498,7 +11498,7 @@ slStandard = "Standard"
 slStandardSub = "Hari kerja berikutnya · CSM bersama · termasuk"
 stepOf = "Langkah {{n}} dari {{total}}"
 taxId = "VAT / Tax ID"
-taxIdPlaceholder = "Opsional"
+taxIdPlaceholder = "mis. GB123456789"
 term = "Jangka waktu"
 termDiscount = "Diskon komitmen multi-tahun {{pct}}% diterapkan"
 title = "Buat penawaran Anda"
@@ -11507,7 +11507,7 @@ trainingSub = "Sesi langsung untuk membuat tim Anda berjalan"
 users = "Total pengguna"
 usersPlaceholder = "mis. 250"
 viewEula = "Baca"
-volEstimated = "Diperkirakan dari {{count}} pengguna (~2.000 PDF masing-masing, termasuk otomatisasi). Edit jika Anda lebih tahu."
+volEstimated = "Berdasarkan {{count}} pengguna sekitar 2.000 PDF per orang per tahun. Jika Anda mengetahui angka Anda sendiri, masukkan itu sebagai gantinya."
 volManual = "Menggunakan angka Anda. Perkirakan ulang dari ukuran tim Anda kapan saja."
 volNoUsers = "Tidak yakin? Masukkan ukuran tim Anda dan kami akan memperkirakannya."
 volume = "Volume PDF tahunan"
@@ -11565,7 +11565,7 @@ inviteTeammates = "Undang rekan tim"
 liveSub = "Organisasi Anda sudah diprovisikan dan lisensi Anda aktif."
 liveTitle = "Anda sudah live di Stirling Enterprise"
 next = "Berikutnya: {{stage}}"
-open = "Buka pengadaan"
+open = "Open Enterprise"
 scheduleCall = "Jadwalkan panggilan"
 sentenceAgreement = "tinjau dan tandatangani perjanjian"
 sentenceLive = "provisioning dan peluncuran"
@@ -11654,10 +11654,10 @@ deployment = "Di mana harus di-deploy?"
 eula = "Saya menyetujui Stirling EULA & Ketentuan Komersial."
 fullName = "Nama lengkap"
 fullNamePlaceholder = "Nama Anda"
-invites = "Undang rekan tim · opsional"
+invites = "Undang rekan tim"
 invitesPlaceholder = "sam@acme.com, lee@acme.com"
 scheduleCall = "Jadwalkan panggilan"
-seats = "Orang yang menguji"
+seats = "Berapa orang yang akan mencobanya?"
 seatsPlaceholder = "mis. 15"
 selfhost = "Dihosting sendiri"
 selfhostSub = "Docker atau Kubernetes"
@@ -11872,7 +11872,7 @@ description = "Polling folder server FTP atau FTPS untuk dokumen baru."
 label = "FTP"
 
 [portal.sources.types.googledrive]
-description = "Ambil dokumen dari folder Google Drive bersama."
+description = "Pantau folder Google Drive untuk dokumen baru."
 label = "Google Drive"
 outputDescription = "Simpan hasil ke folder Google Drive."
 
@@ -11912,7 +11912,7 @@ description = "Polling folder drop SFTP untuk dokumen baru."
 label = "SFTP"
 
 [portal.sources.types.sharepoint]
-description = "Ambil dokumen dari pustaka dokumen SharePoint."
+description = "Pantau folder pustaka dokumen SharePoint."
 label = "SharePoint"
 outputDescription = "Simpan hasil ke folder perpustakaan dokumen SharePoint."
 
@@ -12091,7 +12091,7 @@ waiting = "Dalam antrean ..."
 
 [provider.googledrive]
 name = "Google Drive"
-scope = "Impor File"
+scope = "File & pipeline"
 
 [provider.googledrive.accountScope]
 description = "drive menjangkau setiap file (Google harus memverifikasi aplikasi publik untuk itu); drive.file hanya file yang dipilih orang atau yang dibuat Stirling"
@@ -12118,8 +12118,8 @@ description = "Memungkinkan orang menghubungkan akun Google mereka untuk pipelin
 label = "Rahasia klien"
 
 [provider.googledrive.enabled]
-description = "Izinkan pengguna mengimpor file langsung dari Google Drive"
-label = "Aktifkan Google Drive File Picker"
+description = "Mencakup pembukaan file dari Google Drive di editor dan menghubungkan akun Google untuk pipeline. Koneksi organisasi di bawah Integrations tetap berfungsi tanpanya."
+label = "Aktifkan Google Drive"
 
 [provider.googledrive.errors]
 connectFailed = "Tidak dapat menghubungkan akun Google Anda. Coba lagi dari Pengaturan > Akun terhubung."
@@ -12467,7 +12467,7 @@ text = "Sesuaikan tampilan kotak penyensoran. Hitam adalah standar, tetapi Anda 
 title = "Warna Kotak & Padding"
 
 [redact.tooltip.advanced.convert]
-text = "Mengonversi PDF menjadi PDF berbasis gambar setelah penyensoran. Ini memastikan teks di belakang kotak sensor benar-benar dihapus dan tidak dapat dipulihkan."
+text = "Mengubah setiap halaman menjadi gambar setelah penyensoran, sehingga tidak ada teks yang dapat dipilih."
 title = "Konversi ke PDF-Image"
 
 [redact.tooltip.advanced.header]
@@ -12509,17 +12509,17 @@ title = "Penyensoran Otomatis"
 title = "Metode Penyensoran"
 
 [redact.tooltip.mode.manual]
-text = "Klik dan seret untuk memilih area tertentu yang akan disensor secara manual. Memberi Anda kontrol presisi atas apa yang disensor. (Segera hadir)"
+text = "Klik dan seret untuk memilih area tertentu yang akan disensor secara manual. Memberi Anda kontrol presisi atas apa yang disensor."
 title = "Penyensoran Manual"
 
 [redact.tooltip.words.header]
-title = "Kata untuk Disensor"
+title = "Pengaturan Penyensoran"
 
 [releases]
 title = "Catatan Rilis"
 
 [removeAnnotations]
-submit = "Hapus"
+submit = "Hapus Anotasi"
 tags = "komentar, sorot, catatan, markup, hapus"
 title = "Hapus Anotasi"
 
@@ -12560,9 +12560,9 @@ text = "Saat diaktifkan, membuat PDF terpisah yang berisi semua halaman kosong y
 title = "Sertakan Halaman Kosong yang Terdeteksi"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = Hitam pekat (paling ketat)"
-bullet2 = "128 = Abu-abu sedang"
-bullet3 = "255 = Putih pekat (paling longgar)"
+bullet1 = "0 = Hanya putih murni yang dihitung (paling ketat)"
+bullet2 = "128 = Abu-abu sedang dan lebih terang dihitung"
+bullet3 = "255 = Setiap piksel dihitung, bahkan hitam (paling longgar)"
 text = "Mengontrol seberapa putih sebuah piksel agar dianggap 'putih'. Ini membantu menentukan area mana yang dihitung sebagai area kosong pada halaman."
 title = "Ambang Keputihan Piksel"
 
@@ -12589,9 +12589,9 @@ failed = "Terjadi kesalahan saat menghapus tanda tangan sertifikat."
 title = "Hasil Penghapusan Tanda Tangan Sertifikat"
 
 [removeImage]
-submit = "Hapus gambar"
+submit = "Hapus Gambar"
 tags = "hapus,delete,bersihkan,hapus gambar,delete gambar,hilangkan gambar,hapus foto,delete foto,bersihkan gambar,kurangi ukuran,hapus grafis"
-title = "Hapus gambar"
+title = "Hapus Gambar"
 
 [removeImage.error]
 failed = "Gagal menghapus gambar dari PDF."
@@ -12623,7 +12623,7 @@ title = "Pengaturan"
 
 [removePages.tooltip.examples]
 bullet1 = "Hapus halaman pertama: 1"
-bullet2 = "Hapus 3 halaman terakhir: -3"
+bullet2 = "Hapus satu blok halaman: 3-7"
 bullet3 = "Hapus selang-seling: 2n"
 bullet4 = "Hapus halaman tertentu yang terpencar: 1,5,10,15"
 text = "Berikut beberapa pola pemilihan halaman yang umum:"
@@ -12635,7 +12635,7 @@ title = "Pengaturan Hapus Halaman"
 [removePages.tooltip.pageNumbers]
 bullet1 = "Halaman individu: 1,3,5 (menghapus halaman 1, 3, dan 5)"
 bullet2 = "Rentang halaman: 1-5,10-15 (menghapus halaman 1-5 dan 10-15)"
-bullet3 = "Matematis: 2n+1 (menghapus halaman ganjil)"
+bullet3 = "Matematis: 2n-1 (menghapus halaman ganjil)"
 bullet4 = "Rentang terbuka: 5- (menghapus dari halaman 5 hingga akhir)"
 text = "Tentukan halaman mana yang akan dihapus dari PDF Anda. Anda dapat memilih halaman individu, rentang, atau menggunakan ekspresi matematis."
 title = "Pemilihan Halaman"
@@ -12659,7 +12659,7 @@ label = "Kata Sandi Saat Ini"
 placeholder = "Masukkan kata sandi saat ini"
 
 [removePassword.results]
-title = "PDF terdekripsi"
+title = "PDF yang Diperbarui"
 
 [reorganizePages]
 submit = "Susun Ulang Halaman"
@@ -12690,7 +12690,7 @@ failed = "Terjadi kesalahan saat memperbaiki PDF."
 title = "Hasil Perbaikan"
 
 [replace-color]
-submit = "Ganti"
+submit = "Ganti Warna"
 title = "Ganti-Balik-Warna"
 
 [replace-color.selectText]
@@ -12757,7 +12757,7 @@ folder = "Tampilkan di folder"
 [rotate]
 rotateLeft = "Putar Berlawanan Arah Jarum Jam"
 rotateRight = "Putar Searah Jarum Jam"
-selectRotation = "Pilih Sudut Rotasi (Searah Jarum Jam)"
+selectRotation = "Sudut Rotasi"
 selectRotationDirection = "Halaman diputar searah jarum jam sesuai sudut yang dipilih."
 submit = "Terapkan Rotasi"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
@@ -12961,7 +12961,7 @@ headsUp = "Perhatian"
 headsUpDesc = "Foto yang saling tumpang tindih atau latar belakang yang sangat mirip warnanya dengan foto dapat mengurangi akurasi—cobalah latar yang lebih terang atau lebih gelap dan sisakan lebih banyak ruang."
 problem1 = "Foto tidak terdeteksi → tingkatkan Tolerance ke 30-50"
 problem2 = "Terlalu banyak deteksi keliru → tingkatkan Minimum Area ke 15.000-20.000"
-problem3 = "Pangkas terlalu rapat → tingkatkan Border Size ke 5-10"
+problem3 = "Latar belakang tersisa di sekitar foto → tingkatkan Ukuran Batas ke 5–10"
 problem4 = "Foto miring tidak diluruskan → turunkan Angle Threshold ke ~5°"
 problem5 = "Kotak debu/noise → tingkatkan Minimum Contour Area ke 1000-2000"
 quickFixes = "Perbaikan cepat"
@@ -12980,16 +12980,16 @@ whatThisDoesDesc = "Secara otomatis menemukan dan mengekstrak setiap foto dari h
 whenToUse = "Kapan digunakan"
 
 [ScannerImageSplit.selectText]
-1 = "Ambang Batas Sudut:"
-10 = "Padding ekstra (dalam piksel) di sekitar setiap foto yang disimpan agar tepi tidak terpotong."
+1 = "Ambang Sudut"
+10 = "Piksel yang dipangkas dari setiap tepi tiap foto yang disimpan, untuk memotong latar belakang yang tersisa."
 2 = "Kemiringan (dalam derajat) yang diperlukan sebelum kami meluruskan foto secara otomatis."
-3 = "Toleransi:"
+3 = "Toleransi"
 4 = "Seberapa dekat warna harus cocok dengan latar belakang halaman agar dihitung sebagai latar belakang. Lebih tinggi = lebih longgar, lebih rendah = lebih ketat."
-5 = "Area Minimum:"
+5 = "Luas Minimum"
 6 = "Ukuran foto terkecil (dalam piksel²) yang akan kami simpan untuk menghindari fragmen kecil."
-7 = "Area Kontur Minimum:"
+7 = "Luas Kontur Minimum"
 8 = "Tepi/bentuk terkecil yang kami pertimbangkan saat menemukan foto (menyaring debu dan bintik)."
-9 = "Ukuran Batas:"
+9 = "Ukuran Batas"
 
 [search]
 noResults = "Tidak ada hasil"
@@ -13279,10 +13279,10 @@ defaultViewerZoom = "Zoom pembaca default"
 defaultViewerZoomDescription = "Atur tingkat zoom default saat membuka PDF di pembaca"
 description = "Konfigurasikan preferensi aplikasi umum."
 hideUnavailableConversions = "Sembunyikan konversi yang tidak tersedia"
-hideUnavailableConversionsDescription = "Hapus opsi konversi yang dinonaktifkan di alat Convert alih-alih menampilkannya pudar."
+hideUnavailableConversionsDescription = "Hanya memengaruhi Anda, di browser ini. Menghapus opsi konversi yang dinonaktifkan di alat Konversi alih-alih menampilkannya dalam keadaan abu-abu."
 hideUnavailableConversionsEnforcedDescription = "Administrator Anda menyembunyikan opsi konversi yang dinonaktifkan untuk semua orang di server ini, jadi Anda tidak dapat mengubahnya di sini."
 hideUnavailableTools = "Sembunyikan alat yang tidak tersedia"
-hideUnavailableToolsDescription = "Hapus alat yang dinonaktifkan oleh server Anda alih-alih menampilkannya pudar."
+hideUnavailableToolsDescription = "Hanya memengaruhi Anda, di browser ini. Menghapus alat yang dinonaktifkan di server ini alih-alih menampilkannya dalam keadaan abu-abu."
 hideUnavailableToolsEnforcedDescription = "Administrator Anda menyembunyikan alat yang dinonaktifkan untuk semua orang di server ini, jadi Anda tidak dapat mengubahnya di sini."
 language = "Bahasa"
 languageDescription = "Pilih bahasa tampilan"
@@ -13655,7 +13655,7 @@ active = "Aktif"
 done = "JavaScript diekstrak"
 processing = "Mengekstrak JavaScript..."
 results = "Hasil"
-submit = "Tampilkan"
+submit = "Tampilkan JavaScript"
 tags = "JS"
 title = "Tampilkan Javascript"
 
@@ -14245,7 +14245,7 @@ chooseMethod = "Pilih Metode"
 settings = "Pengaturan"
 
 [split.tooltip.byChapters]
-bullet1 = "Tingkat Bookmark: Tingkat mana yang akan dipecah (1=tingkat atas)"
+bullet1 = "Tingkat Penanda Buku: Tingkat mana yang akan dipisah (0=tingkat teratas)"
 bullet2 = "Sertakan Metadata: Pertahankan properti dokumen"
 bullet3 = "Izinkan Duplikasi: Tangani nama bookmark yang berulang"
 text = "Gunakan bookmark PDF untuk memecah otomatis pada batas bab. Memerlukan PDF dengan struktur bookmark."
@@ -14276,9 +14276,9 @@ title = "Bagi berdasarkan Pemisah Halaman"
 
 [split.tooltip.byPages]
 bullet1 = "Titik pemisahan tunggal: 3,7 (pecah setelah halaman 3 dan 7)"
-bullet2 = "Rentang pemisahan: 3-8 (pecah sebelum halaman 3 dan setelah halaman 8)"
-bullet3 = "Campuran: 2,5-10,15 (pecah setelah halaman 2, sebelum halaman 5, setelah halaman 10, dan setelah halaman 15)"
-text = "Bagi PDF Anda pada nomor halaman tertentu. Menggunakan 'n' memecah setelah halaman n. Menggunakan 'n-m' memecah sebelum halaman n dan setelah halaman m."
+bullet2 = "Titik pisah rentang: 3-8 (memisah setelah setiap halaman dari 3 hingga 8)"
+bullet3 = "Campuran: 2,5-10,15 (memisah setelah halaman 2, setelah setiap halaman dari 5 hingga 10, dan setelah halaman 15)"
+text = "Pisahkan PDF Anda pada nomor halaman tertentu. Menggunakan 'n' akan memisah setelah halaman n. Menggunakan 'n-m' akan memisah setelah setiap halaman dari n hingga m."
 title = "Bagi pada Nomor Halaman"
 
 [split.tooltip.byPoster]
@@ -14582,7 +14582,7 @@ failed = "Terjadi kesalahan saat memberi cap waktu PDF."
 note = "Hanya hash SHA-256 dokumen Anda yang dikirim ke server TSA; berkas PDF itu sendiri tidak pernah dikirim ke server TSA."
 
 [timestampPdf.options.tsaUrl]
-label = "Pilih server TSA"
+label = "Server Penanda Waktu"
 
 [timestampPdf.steps]
 settings = "Pengaturan"
@@ -14769,7 +14769,7 @@ urgent = "Mendesak"
 attentionBody = "Admin Anda perlu masuk untuk melihat info lebih lanjut. Harap hubungi mereka segera."
 attentionBodyAdmin = "Tinjau persyaratan lisensi untuk menjaga kepatuhan server ini."
 attentionTitle = "Server ini memerlukan perhatian admin"
-message = "Dapatkan manfaat maksimal Stirling PDF dengan 100 pengguna, pengeditan teks PDF, dan fitur lanjutan"
+message = "Tambahkan pengguna seharga $1/pengguna/bulan, dengan pengeditan teks PDF dan fitur lanjutan"
 seeInfo = "Lihat info"
 title = "Upgrade ke paket Team"
 upgradeButton = "Upgrade Sekarang"
@@ -15016,7 +15016,7 @@ noSignaturesShort = "Tidak ada tanda tangan"
 processing = "Memvalidasi tanda tangan..."
 reason = "Alasan"
 results = "Hasil Validasi"
-selectCustomCert = "File Sertifikat Kustom X.509 (Opsional)"
+selectCustomCert = "Sertifikat tepercaya"
 signatureDate = "Tanggal Tanda Tangan"
 signer = "Penanda Tangan"
 submit = "Validasi Tanda Tangan"
@@ -15093,7 +15093,7 @@ certHint = "Unggah sertifikat X.509 tepercaya untuk validasi terhadap sumber tep
 certOnly = "Tanda tangan hanya diperiksa terhadap sertifikat ini ({{size}} KB)."
 noCert = "Tidak ada sertifikat tepercaya. Tanda tangan diperiksa terhadap sertifikat tepercaya server."
 removeCert = "Hapus sertifikat"
-title = "Pengaturan Validasi"
+title = "Pengaturan"
 
 [validateSignature.signature]
 _value = "Tanda Tangan"
@@ -15348,8 +15348,8 @@ title = "Hasil Tanda Air"
 alphabet = "Font/Bahasa"
 color = "Warna Tanda Air"
 convertToImage = "Ratakan halaman PDF menjadi gambar"
-opacity = "Opasitas (%)"
-rotation = "Rotasi (derajat)"
+opacity = "Opasitas"
+rotation = "Rotasi"
 size = "Ukuran"
 
 [watermark.settings.image]

@@ -27,7 +27,7 @@ confirmCloseUnsavedList_one = "未保存の変更がある {{count}} file があ
 confirmCloseUnsavedList_other = "未保存の変更があるファイルが {{count}} 個あります。\n\n{{fileList}}"
 custom = "カスタム..."
 customPosition = "カスタム位置"
-customTextTooltip = "ページ番号の任意のカスタム形式。{n} を番号のプレースホルダーとして使用。例: \"Page {n}\" は \"Page 1\"、\"Page 2\" のように表示されます。"
+customTextTooltip = "各連番ページに印字されます。<code>{n}</code> はページ番号、<code>{total}</code> はファイルの総ページ数、<code>{filename}</code> はファイル名です。番号のみを印字する場合は空欄にします。"
 delete = "削除"
 details = "詳細"
 discardChanges = "破棄して終了"
@@ -76,7 +76,7 @@ openInViewer = "ビューアで開く"
 operationCancelled = "操作をキャンセルしました"
 page = "ページ"
 pageNum = "ページ番号"
-pageOrderPrompt = "ページ順序 (ページ番号をカンマ区切り又は2n+1のような関数で入力):"
+pageOrderPrompt = "ページ順序"
 pages = "ページ"
 pageSelectionPrompt = "カスタムページ選択（ページ番号を 1,5,6 のようにカンマ区切りで入力、または 2n+1 のような関数）"
 password = "パスワード"
@@ -274,13 +274,13 @@ text = "テキスト"
 batesDigits = "桁数"
 batesPrefix = "接頭辞"
 batesSuffix = "接尾辞"
-customNumberDesc = "例: \"Page {n}\"、または数字のみの場合は空白のままにします"
+customNumberDesc = "例: {total} ページ中 {n} ページ"
 fontName = "フォント名"
 fontSize = "フォントサイズ"
 numberingStyle = "スタイル"
 numberingStyleInfo = "Bates 番号は、表示順で選択したすべてのファイルを通して各ページに連番を付け、ABC000001 のように固定の桁数にします。"
 numberingStyleInfoAutomation = "Bates 番号は、ABC000001 のように固定の桁数で各ページに連番を付けます。オートメーションでは各ファイルが開始番号から番号付けされます。"
-numberPagesDesc = "例: 1,3,5-8、または全ページの場合は空白のままにします"
+numberPagesDesc = "すべてのページ"
 pagePreviewAlt = "ページプレビュー"
 pagesToNumberInfo = "1,3,5-8 のようにカンマ区切りでページ番号または範囲、または 2n+1 などの関数を指定します。空欄のままにすると全ページに番号を付けます。"
 preview = "位置の選択"
@@ -290,7 +290,7 @@ submit = "ページ番号の追加"
 tags = "番号,ページ付け,カウント,ページ番号を追加,ページ番号付け,ページ番号,フッター,ヘッダー,ページに番号,連番,ページ付けツール"
 title = "ページ番号の追加"
 variablesButton = "変数"
-zeroPad = "ゼロ埋め幅（Bates Stamping）"
+zeroPad = "ゼロ埋め"
 zeroPadTooltip = "ページ番号をこの幅までゼロ埋め（Bates Stamp）します（例: 3 ⇒ 001）。無効にするには 0 を設定します。"
 
 [addPageNumbers.error]
@@ -302,7 +302,7 @@ pageCount = "{{name}} のページ数を数えられませんでした。"
 title = "ページ番号の結果"
 
 [addPageNumbers.selectText]
-2 = "余白サイズ"
+2 = "余白"
 4 = "開始番号"
 5 = "番号をつけるページ"
 6 = "カスタムテキスト形式"
@@ -323,10 +323,10 @@ tags = "暗号化,パスワード,ロック,安全,保護,セキュリティ,暗
 title = "パスワードの追加"
 
 [addPassword.encryption.keyLength]
-128bit = "128 ビット（標準）"
-256bit = "256 ビット（高）"
-40bit = "40 ビット（低）"
-label = "暗号鍵長"
+128bit = "128 ビット"
+256bit = "256 ビット"
+40bit = "40 ビット"
+label = "暗号化強度"
 
 [addPassword.error]
 failed = "PDF の暗号化中にエラーが発生しました。"
@@ -345,13 +345,13 @@ title = "暗号化レベル"
 title = "パスワード保護の概要"
 
 [addPassword.tooltip.passwords]
-bullet1 = "ユーザーパスワード：PDF を開くために必要"
-bullet2 = "オーナーパスワード：文書の権限を制御（すべての PDF ビューアーでサポートされるわけではありません）"
-text = "ユーザーパスワードは文書のオープンを制限し、オーナーパスワードは開いた後に実行できる操作を制御します。両方、またはいずれか一方を設定できます。"
+bullet1 = "開封用パスワード: PDF を表示するために必要"
+bullet2 = "権限パスワード: 印刷、コピー、編集の制限を保護します。一部のアプリやビューアはこれらの制限を無視する場合があります。"
+text = "どちらか一方、または両方のパスワードを設定します。PDF を開いても権限パスワードは検証されません。"
 title = "パスワードの種類"
 
 [addPassword.tooltip.permissions]
-text = "これらの権限は、PDF でユーザーができることを制御します。オーナーパスワードと併用すると最も効果的です。"
+text = "制限する操作を選択します。これらの制限を変更するには別の権限パスワードが必要です。"
 title = "権限の変更"
 
 [addStamp]
@@ -516,16 +516,16 @@ text = "テキスト"
 tags = "色補正,調整,変更,強化"
 
 [adjustContrast]
-adjustColors = "色を調整"
+adjustColors = "色"
 basic = "基本調整"
 blue = "青"
-brightness = "明度:"
-confirm = "確定"
-contrast = "コントラスト:"
+brightness = "明るさ"
+confirm = "調整を適用"
+contrast = "コントラスト"
 green = "緑"
 noPreview = "プレビューする PDF を選択"
 red = "赤"
-saturation = "彩度:"
+saturation = "彩度"
 tags = "コントラスト,明るさ,彩度,色を調整,色補正,強化,明るく,暗く,品質向上,色バランス,色相,鮮やかさ"
 title = "色/コントラストを調整"
 
@@ -574,7 +574,7 @@ title = "説明"
 title = "ページスケール設定の概要"
 
 [adjustPageScale.tooltip.pageSize]
-text = "出力 PDF ページの寸法を設定します。「元のサイズを保持」は現在の寸法を維持し、その他は標準的な用紙サイズにリサイズします。"
+text = "出力 PDF ページの寸法を設定します。「元のサイズを保持」は現在の寸法を維持し、「カスタム」は入力した幅と高さを使用し、その他のオプションは標準用紙サイズに変更します。"
 title = "出力ページサイズ"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -682,7 +682,7 @@ label = "プロセス実行制限"
 ocrMyPdf = "OCRmyPDF"
 officeConvert = "Office 変換"
 officeConvertSessionLimit = "同時変換の最大数。0 にすると CPU とメモリに基づき上限を自動設定します"
-pythonOpenCv = "Python OpenCV"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "Tesseract OCR"
 
@@ -1124,7 +1124,7 @@ description = "SAML2 の登録識別子"
 label = "登録ID"
 
 [admin.settings.connections.ssoAutoLogin]
-description = "認証が必要な場合に自動的に SSO ログインへリダイレクト"
+description = "認証が必要で、プロバイダーがちょうど 1 つ設定されている場合に SSO ログインへ自動リダイレクトします。/login?all を開くとサインインフォームに直接移動します。"
 enable = "SSO 自動ログインを有効化"
 label = "SSO 自動ログイン"
 
@@ -1213,16 +1213,16 @@ label = "ユーザー名"
 description = "利用可能な API エンドポイントおよびエンドポイントグループを制御します。"
 management = "エンドポイント管理"
 title = "API エンドポイント"
-userDefaults = "ユーザー設定の既定値"
-userDefaultsDescription = "ユーザー設定の既定値を設定します。ユーザーは個人設定で上書きできます。"
+userDefaults = "ユーザー設定"
+userDefaultsDescription = "ユーザーが開始するツールピッカーモードと起動時ビュー、さらに利用不可のツールを全員に対して非表示にするかどうかを設定します。"
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "無効な変換オプションをグレー表示ではなく一覧から非表示にする"
-label = "利用できない変換をデフォルトで非表示にする"
+description = "このサーバー上のすべてのユーザーに適用されます。オンの場合、無効な変換オプションは全員に対して削除され、各ユーザーの設定を上書きします。オフの場合、各ユーザーが自身の設定で選択します。"
+label = "利用不可の変換を非表示"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "無効なツールをグレー表示ではなく一覧から非表示にする"
-label = "利用できないツールをデフォルトで非表示にする"
+description = "このサーバー上のすべてのユーザーに適用されます。オンの場合、無効なツールは全員に対して削除され、各ユーザーの設定を上書きします。オフの場合、各ユーザーが自身の設定で選択します。"
+label = "利用不可のツールを非表示"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "無効化するエンドポイントグループを選択"
@@ -1276,7 +1276,7 @@ upload = "ロゴをアップロード"
 
 [admin.settings.folderAccess]
 description = "フォルダーソースとフォルダー出力が読み書きできるディレクトリ。これはセキュリティ境界です。自動化はこのリスト外のサーバーパスを指すことはできません。"
-securityNote = "フォルダーソースと出力を完全に無効化するには、ここを空のままにします。Stirling 独自の構成ディレクトリは常にアクセス禁止です。"
+securityNote = "これを空のままにすると、フォルダのソースと出力は完全に無効になります。Stirling の構成ディレクトリ、サーバーのファイルストレージ、およびパイプラインの監視フォルダは常に立ち入り禁止であり、ホスト（SaaS）モードではフォルダアクセスは常に無効です。"
 title = "フォルダーアクセス"
 
 [admin.settings.folderAccess.roots]
@@ -1567,7 +1567,7 @@ placeholder = "issuer から自動検出"
 [admin.settings.mcp.mode]
 apikey = "API key (Stirling ユーザーごとのキー)"
 builtin = "内蔵 OAuth 2.1"
-description = "OAuth には外部 IdP が必要です。API key は Stirling のユーザー別 API key（X-API-KEY）を使用します。セルフホストでは最も簡単です。"
+description = "内蔵は IdP なしで Stirling 独自の OAuth サーバーを実行します—ChatGPT と claude.ai コネクタに必要なモードです。OAuth は外部の IdP を使用します。API key は Stirling のユーザーごとのキー（X-API-KEY）を使用し、OAuth メタデータは公開しません。"
 label = "認証モード"
 oauth = "OAuth 2.1 (外部 IdP)"
 
@@ -2391,12 +2391,12 @@ title = "自動化"
 
 [automate.creation]
 cancel = "キャンセル"
-createTitle = "自動処理を作成"
+createTitle = "新しい自動化"
 editTitle = "自動処理を編集"
 export = "エクスポート"
 exportAutomate = "オートメーション JSON"
 exportFolderScanning = "フォルダー スキャン JSON"
-save = "自動処理を保存"
+save = "保存"
 saveFailed = "このオートメーションを保存できませんでした。"
 
 [automate.creation.blocker]
@@ -2406,24 +2406,24 @@ stepNeedsConfiguration = "保存するには、ステップ {{n}} の設定が�
 stepNoTool = "ステップ {{n}} にツールを選択するか、削除してください。"
 
 [automate.creation.description]
-label = "説明（任意）"
-placeholder = "この自動処理が何を行うかを説明..."
+label = "説明"
+placeholder = "この自動化は何をしますか？"
 
 [automate.creation.icon]
 choose = "アイコンを選択"
 
 [automate.creation.name]
-label = "自動処理名"
+label = "名前"
 placeholder = "マイ自動処理"
 
 [automate.creation.tools]
 add = "ツールを追加..."
 
 [automate.creation.unsavedChanges]
-cancel = "キャンセル"
-confirm = "戻る"
-message = "未保存の変更があります。本当に戻りますか？すべての変更は失われます。"
-title = "未保存の変更"
+cancel = "編集を続ける"
+confirm = "破棄"
+message = "この自動化への変更は保存されていません。"
+title = "変更を破棄しますか？"
 
 [automate.delete]
 cancel = "キャンセル"
@@ -2467,7 +2467,7 @@ cancel = "キャンセル"
 cancelled = "実行をキャンセルしました"
 editStep = "ステップを編集"
 finishing = "終了処理中…"
-progress = "進行状況: {{current}}/{{total}}"
+progress = "ステップ {{current}}/{{total}} を実行中…"
 progressStep = "{{total}} 件中 {{current}} 件目を実行中：{{tool}}"
 results = "結果"
 retry = "再試行"
@@ -2601,7 +2601,7 @@ tags = "pdf,分割,ドキュメント,整理"
 
 [autoSplitPDF]
 dividerDownload2 = "ダウンロード '自動仕切り用紙 (手順書付き).pdf'"
-duplexMode = "両面モード (表裏スキャン)"
+duplexMode = "両面モード"
 duplexModeDesc = "両面でスキャンされた場合に有効にします。"
 tags = "QR ベース,分離,スキャン分割,整理"
 title = "PDFの自動分割"
@@ -2685,10 +2685,10 @@ manualNote = "手動モードでは不要です—束を自分で反転します
 tooltip = "短辺反転の自動両面印刷向けに有効化（手動モードでは無視）"
 
 [bookletImposition.gutterSize]
-label = "ノド幅（ポイント）"
+label = "のど幅"
 
 [bookletImposition.manualDuplex]
-instructions = "自動両面機能のないプリンター用。次の 2 回に分けて印刷します："
+instructions = "自動両面のないプリンター向け。以下の各印刷パスについて、このツールを 2 回実行してください。"
 title = "手動両面モード"
 
 [bookletImposition.rtlBinding]
@@ -2943,7 +2943,7 @@ title = "不可視署名"
 [certSign.appearance.tooltip.visible]
 bullet1 = "署名者名と日付を文書上に表示"
 bullet2 = "署名理由と場所を含めることが可能"
-bullet3 = "署名を配置するページを選択可能"
+bullet3 = "空の署名フィールドに署名するか、ページ上にボックスを配置してサイズを調整します"
 bullet4 = "任意でロゴを含められます"
 text = "PDF 上に署名ブロックを表示し、氏名、日付、任意の詳細を示します。文書が署名済みであることを読者に明確に示したい場合に有用です。"
 title = "可視署名"
@@ -2969,7 +2969,7 @@ title = "どのオプションを使うべき？"
 
 [certSign.certTypeStep]
 formatLabel = "形式"
-stepTitle = "証明書形式"
+stepTitle = "証明書"
 
 [certSign.collab.addParticipants]
 add_one = "{{count}} 人の参加者を追加"
@@ -3157,31 +3157,31 @@ failed = "署名の処理中にエラーが発生しました。"
 allExpired = "ここにあるデジタル ID には、本日署名できるものがありません。"
 backToDigitalIds = "デジタルIDに戻る"
 capabilitiesError = "このデバイスで使用可能なデジタルIDを確認できませんでした。"
-customLibrary = "カスタムドライバーのパス…"
+customLibrary = "別の場所…"
 digitalId = "デジタルID"
-driver = "PKCS#11 ドライバー"
-driverPath = "ドライバーライブラリのパス"
-driverPathPlaceholder = "お使いの PKCS#11 ドライバーへのフルパス（.dll、.so または .dylib）"
+driver = "カードソフトウェア (PKCS#11)"
+driverPath = "カードソフトウェアのパス"
+driverPathPlaceholder = "PKCS#11 ライブラリへのフルパス（.dll、.so、.dylib）"
 driverSetup = "カードを直接読み取る"
 expiredOn = "{{date}} に期限切れ"
 expiresOn = "{{date}} に有効期限"
 expiresSoon = "まもなく期限切れ {{date}}"
 hideExpired = "期限切れを非表示"
 issuedBy = "発行者 {{issuer}}"
-listCerts = "証明書を一覧表示"
+listCerts = "デジタル ID を表示"
 macLoadError = "macOS キーチェーンを読み取れませんでした"
-noCerts = "署名用証明書が見つかりません"
-noDriver = "PKCS#11 ドライバーが検出されませんでした。お使いのトークンのドライバー（例: OpenSC）をインストールしてから、この画面を再度開くか、下にドライバーのパスを手動で入力してください。"
+noCerts = "デジタル ID が見つかりません。カードが挿入されていることを確認し、再読み込みしてください。"
+noDriver = "カードソフトウェアが検出されませんでした。カード付属のソフトウェアをインストールしてからこれを再度開くか、下にそのパスを入力してください。"
 notListed = "ID が見つかりませんか？"
 onDevice = "このデバイスに保存"
 onToken = "セキュリティキーまたはスマートカード上"
 osStoreHint = "スマートカードまたはセキュリティキーを挿入し、デジタルIDを選択してください。"
-pin = "トークン PIN"
-pkcs11Hint = "お使いのトークンの PKCS#11 ドライバーを選択し、PIN を入力して、トークン上の証明書を一覧表示してください。"
-pkcs11LoadError = "トークンから証明書を読み取れませんでした。PIN とドライバーを確認してください。"
+pin = "PIN"
+pkcs11Hint = "コンピューターに一覧表示されないカード用。カード付属のソフトウェアを選択し、その PIN を入力してください。"
+pkcs11LoadError = "カードを読み取れませんでした。PIN とカードソフトウェアを確認してください。"
 refreshList = "リストを更新"
 retry = "もう一度試す"
-selectDriver = "ドライバーを選択"
+selectDriver = "カードソフトウェアを選択"
 serial = "シリアル…{{serial}}"
 showExpired = "期限切れ {{count}} 件を表示"
 slot = "スロット（任意）"
@@ -3249,11 +3249,11 @@ ssoManaged = "あなたのアカウントはアイデンティティプロバイ
 title = "資格情報の変更"
 
 [changeMetadata]
-submit = "変更"
+submit = "メタデータを更新"
 tags = "編集,変更,更新,metadata,プロパティ,ドキュメントプロパティ,作成者,タイトル,件名,キーワード,作成元,生成元,情報,ドキュメント情報,ファイルプロパティ"
 
 [changeMetadata.advanced]
-title = "詳細オプション"
+title = "詳細"
 
 [changeMetadata.author]
 label = "著者"
@@ -3383,7 +3383,7 @@ label = "注釈の変更を禁止"
 label = "印刷を禁止"
 
 [changePermissions.permissions.preventPrintingFaithful]
-label = "異なる形式の印刷を禁止"
+label = "高品質印刷を禁止"
 
 [changePermissions.results]
 title = "変更済み PDF"
@@ -3395,7 +3395,7 @@ text = "PDF リーダーで利用できる各種機能へのアクセス可否�
 title = "権限の変更"
 
 [changePermissions.tooltip.warning]
-text = "これらの権限を変更不可にするには、パスワード追加ツールでオーナーパスワードを設定してください。"
+text = "互換性のある PDF アプリケーションはこれらの制限を尊重します。制限の変更を管理するには、別途権限パスワードを保持してください。"
 
 [chat.actions]
 copy = "メッセージをコピー"
@@ -4272,14 +4272,14 @@ label = "圧縮にグレースケールを適用する"
 label = "Web 表示を高速化するために PDF をリニアライズ"
 
 [compress.lineArt]
-description = "ImageMagick を使用し、ページを高コントラストの白黒にして最大限のサイズ削減を行います。"
+description = "画像を高コントラストの白黒にして最大限にサイズ削減します。"
 detailLevel = "詳細レベル"
 edgeEmphasis = "エッジ強調"
 edgeHigh = "強め"
 edgeLow = "弱め"
 edgeMedium = "バランス"
 label = "画像を線画に変換"
-unavailable = "このサーバーに ImageMagick がインストールまたは有効化されていません"
+unavailable = "このサーバーではラインアート変換を利用できません"
 
 [compress.method]
 filesize = "ファイルサイズ"
@@ -4310,7 +4310,7 @@ title = "グレースケール"
 title = "圧縮設定の概要"
 
 [compress.tooltip.lineArt]
-text = "ImageMagick を使ってページを高コントラストの白黒に変換します。詳細レベルで黒になる範囲を、エッジ強調でエッジ検出の強さを調整できます。"
+text = "画像を高コントラストの白黒に変換します。詳細レベルで黒になる範囲を、エッジ強調でエッジ検出の強さを調整します。"
 title = "線画"
 
 [compress.tooltip.qualityAdjustment]
@@ -4580,9 +4580,9 @@ imageOptions = "画像オプション"
 includeAllRecipients = "ヘッダーに CC と BCC 受信者を含める"
 includeAttachments = "メールの添付ファイルを含める"
 maintainAspectRatio = "縦横比を維持"
-maxAttachmentSize = "最大添付サイズ（MB）"
+maxAttachmentSize = "最大添付ファイルサイズ"
 multiple = "複数"
-optimizeForEbook = "PDF を eBook リーダー向けに最適化（Ghostscript 使用）"
+optimizeForEbook = "eBook リーダー向けに PDF を最適化"
 optimizeForEbookInfo = "Ghostscript を使用してファイルサイズを削減し、電子書籍リーダーでのレンダリングを改善します。"
 output = "出力"
 pdfOptions = "PDF オプション"
@@ -4598,7 +4598,7 @@ pdfUaFigureLabel = "ページ {{page}} {{kind}}"
 pdfUaFigurePlaceholder = "この画像が読者に伝える内容"
 pdfUaFindImages = "説明が必要な画像を検索"
 pdfUaLanguage = "ドキュメント言語"
-pdfUaLanguageHelp = "en-GB などの BCP-47 タグ。ドキュメントが独自の言語をまだ宣言していない場合にのみ使用されます。"
+pdfUaLanguageHelp = "en-US のような BCP-47 タグ。文書が言語を宣言していない場合にのみ使用します。"
 pdfUaNoImagesNeedingText = "説明が不足している画像はありません。"
 pdfUaOptions = "PDF/UA オプション"
 pdfUaOverrideLanguage = "ドキュメント独自の言語を置き換える"
@@ -4980,8 +4980,8 @@ subtitle = "処理済みファイルをダウンロードするか、下で操�
 title = "ブックマーク付きでPDFを更新"
 
 [editTableOfContents.settings]
-replaceExisting = "既存のブックマークを置換（オフで末尾に追加）"
-replaceExistingHint = "無効にすると、新しいアウトラインは現在のブックマークの後ろに追加されます。"
+replaceExisting = "既存のブックマークを置換"
+replaceExistingHint = "オフの場合、新しいアウトラインは現在のブックマークの後に追加されます。"
 title = "ブックマークとアウトライン"
 
 [editTableOfContents.tooltip.header]
@@ -5056,22 +5056,22 @@ sessionSuccessBodyWithName = "{{fileName}} の保護は保持されました。"
 sessionSuccessTitle = "PDF を開きました"
 sessionTitle = "PDF を開く"
 signedReadOnly = "この署名済み PDF は表示できますが、ここでは編集できません。"
-title = "続行するにはパスワードを削除"
+title = "PDF のパスワードを入力"
 toolUnavailable = "このツールは暗号化された PDF に対応していません。先にパスワードを削除してください。"
 toolUnavailableDetails = "{{name}} が利用できない理由"
-unlock = "解除して続行"
+unlock = "ロック解除"
 unlockAll = "すべてに適用（{{count}}）"
 unlockAllPartialFail = "パスワードが違います: {{names}}"
 unlockAllSuccess_one = "{{count}} 個のファイルのロックを解除しました。"
 unlockAllSuccess_other = "{{count}} 個のファイルのロックを解除しました。"
 unlockedForSession = "権限パスワードを使用して、このセッションでロックを解除しました。"
-unlockPrompt = "続行するにはPDFを解除"
+unlockPrompt = "続行するには PDF を開いてください"
 unprotectedCopyConsequence = "コピーにはパスワードや制限がありません。元のファイルは保護されたままです。"
 unsupportedTool = "このツールはまだこの PDF の保護を保持できません。"
 verifiedForSession = "このセッションで確認済み"
 verifyPermissions = "このセッションの権限を確認"
 viewerLocked = "この PDF はパスワードで保護されています"
-viewerUnlock = "ロック解除"
+viewerUnlock = "PDF を開く"
 
 [encryptedPdfUnlock.password]
 label = "PDF のパスワード"
@@ -5116,8 +5116,8 @@ title = "問題が発生しました"
 tryAgain = "再試行"
 
 [extractImages]
-selectText = "抽出した画像のフォーマットを選択"
-submit = "抽出"
+selectText = "画像形式"
+submit = "画像を抽出"
 tags = "画像,写真,保存,アーカイブ,ZIP,キャプチャ,取得"
 title = "画像の抽出"
 
@@ -5306,13 +5306,13 @@ addFiles = "ファイルを追加"
 addingFiles = "ファイルを追加中…"
 collapse = "サイドバーを折りたたむ"
 customizeGroups = "グループをカスタマイズ"
-dataLostBody = "このブラウザーはこのファイルの内容を失いました。作業を続けるには再度アップロードしてください。"
+dataLostBody = "このファイルの内容が見つかりません。引き続き操作するには、もう一度追加してください。"
 dataLostTitle = "ファイルデータを利用できません"
 downloadFailed = "ダウンロードに失敗しました"
 dropHint = "開始するにはファイルを開いてください"
 duplicateFailed = "ファイルを複製できませんでした"
 expand = "サイドバーを展開"
-googleDrive = "Google Drive"
+googleDrive = "Google Drive から開く"
 library = "PDF ライブラリ"
 myFiles = "ファイルライブラリ"
 noFiles = "まだファイルがありません"
@@ -5342,7 +5342,7 @@ title = "最近のファイルを消去しますか？"
 [fileSidebar.fileItem]
 closeViewer = "ビューアを閉じる"
 dataLost = "データが失われました"
-dataLostTooltip = "このブラウザーはこのファイルの内容を失いました。作業を続けるには再度アップロードしてください。"
+dataLostTooltip = "このファイルの内容が見つかりません。引き続き操作するには、もう一度追加してください。"
 delete = "削除"
 duplicate = "複製"
 moreActions = "その他の操作"
@@ -5782,7 +5782,7 @@ welcomeMessage = "セキュリティのため、初回ログイン時にパス�
 welcomeTitle = "ようこそ！"
 
 [flatten]
-submit = "平坦化"
+submit = "PDF をフラット化"
 tags = "簡素化,削除,インタラクティブ,フラット化,フォームをフラット化,フォームフィールドを削除,静的にする,フォームを確定,フォームをロック,編集を無効化,画像に変換,編集不可"
 title = "平坦化"
 
@@ -5790,15 +5790,15 @@ title = "平坦化"
 failed = "PDF のフラット化中にエラーが発生しました。"
 
 [flatten.options]
-stepTitle = "フラット化オプション"
+stepTitle = "設定"
 
 [flatten.options.flattenOnlyForms]
 desc = "フォームフィールドのみをフラット化し、その他のインタラクティブ要素は維持します"
 label = "フォームのみフラット化"
 
 [flatten.renderDpi]
-help = "空欄の場合はシステムのデフォルトを使用します。DPI を上げると出力はシャープになりますが、処理時間とファイルサイズが増加します。"
-label = "レンダリング DPI（任意、150 DPI 推奨）"
+help = "任意。空欄の場合はシステムの既定を使用します。150 DPI を推奨。DPI を上げると出力は鮮明になりますが、処理時間とファイルサイズが増加します。"
+label = "レンダリング DPI"
 placeholder = "例: 150"
 
 [flatten.results]
@@ -5828,15 +5828,15 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-analyzingFields = "フォームフィールドを解析中..."
-applyFailed = "変更を適用できませんでした"
+analyzingFields = "フォームフィールドを解析しています..."
+applyFailed = "変更を保存できませんでした"
 buttonHint = "{{label}}（{{action}}）"
 buttonScript = "スクリプトを実行"
 buttonSubmit = "フォームを送信"
 buttonSubmitTo = "{{url}} に送信"
 exportData = "フォームデータをエクスポート"
-extractCsvError = "CSV の抽出に失敗しました"
-extractXlsxError = "XLSX の抽出に失敗しました"
+extractCsvError = "CSV をエクスポートできませんでした"
+extractXlsxError = "XLSX をエクスポートできませんでした"
 fieldCount_one = "{{count}} 個のフィールド"
 fieldCount_other = "{{count}} 個のフィールド"
 fieldRequiredError = "このフィールドは必須です。"
@@ -5852,14 +5852,14 @@ requiredLeft_one = "必須が残り {{count}}"
 requiredLeft_other = "必須が残り {{count}}"
 rescanFields = "フィールドを再スキャン"
 save = "保存"
-selectOptionPlaceholder = "— 選択 —"
+selectOptionPlaceholder = "選択..."
 skippedEdits_one = "1 件の変更を適用できませんでした:"
 skippedEdits_other = "{{count}} 件の変更を適用できませんでした:"
 skippedEditsTruncated = "さらに {{count}} 件は表示されていません。"
 
 [formFill.create]
 goToField = "このフィールドへ移動"
-placing = "ページ上に {{type}} フィールドを描画します。停止するには Esc を押してください。"
+placing = "ページ上に {{type}} フィールドを配置してください。"
 preview = "長押しでプレビュー"
 previewHelp = "長押しすると、編集用のアウトラインなしで、追加後のフィールドの見た目を確認できます。"
 removeField = "フィールドを削除"
@@ -5879,29 +5879,29 @@ caption = "ボタンキャプション"
 defaultValue = "デフォルト値"
 fontSize = "フォントサイズ"
 label = "ラベル"
-maxLength = "最大長（comb）"
+maxLength = "最大文字数"
 maxLengthHelp = "入力できる文字数を制限し、等間隔のボックスとして描画します。"
 moreOptions = "さらにオプション"
 multiline = "複数行"
 multilineHelp = "複数行のテキストを許可し、フィールドの端で折り返します。"
 multiSelect = "複数選択を許可"
 name = "フィールド名"
-nameHelp = "フィールドの内部名です。データのエクスポートや別システムからのフォーム入力時に使用されるため、一意でスペースを含まない名前にしてください。"
+nameHelp = "エクスポートデータ内でフィールドを識別します。一意である必要があります。"
 noLimit = "制限なし"
 optionGap = "オプション間隔"
-optionGapHelp = "ボタン間の間隔（ポイント単位）です。空欄にすると、ボックス内で均等に縦方向へ配置されます。"
+optionGapHelp = "ボタン間の間隔。"
 optionPlaceholder = "オプション {{n}}"
 options = "オプション"
 optionsEmpty = "少なくとも 1 つのオプションを追加してください。"
 optionSize = "オプションサイズ"
-optionSizeHelp = "各ボタンの幅と高さ（ポイント単位）です。空欄にすると、描画したボックスに合わせます。"
+optionSizeHelp = "各ボタンの幅と高さ。"
 pointsUnit = "pt"
 readOnly = "読み取り専用"
 readOnlyHelp = "値は表示しますが、編集はできないようにします。"
 removeOption = "オプションを削除"
 required = "必須"
 requiredHelp = "このフィールドが入力されるまでフォームを送信できません。"
-signatureNote = "プレースホルダーのみです - ここで署名するわけではありません。署名の位置を示すもので、ドキュメントに署名する際に PDF 署名ツール（Adobe Acrobat、署名サービスなど）がこの場所に署名を配置します。"
+signatureNote = "署名位置のプレースホルダーを追加します。"
 tooltip = "ツールチップ"
 tooltipHelp = "PDF リーダーでフィールドにカーソルを合わせたときに表示されるヒントです。"
 type = "種類"
@@ -6128,7 +6128,7 @@ title = "画像の追加"
 
 [home.addPageNumbers]
 desc = "ドキュメント全体の設定された場所にページ番号を追加します。"
-tags = "番号,ページネーション,カウント,ページ番号追加,ページ番号付け,ページ番号,フッター,ヘッダー,連番,ページネーションツール"
+tags = "番号,ページ付け,カウント,ページ番号を追加,ページ番号付け,ページ番号,フッター,ヘッダー,ページに番号を振る,連番,ページ付けツール,ベイツ,ベイツ番号,ベイツスタンプ"
 title = "ページ番号の追加"
 
 [home.addPassword]
@@ -6175,7 +6175,7 @@ title = "自動化"
 [home.autoRename]
 desc = "検出されたヘッダーに基づいて PDF ファイル名を自動変更"
 tags = "自動検出,ヘッダーベース,整理,ラベル変更,自動名前変更,スマート名前変更,内容で名前変更,filename,ファイル名付け,タイトル検出"
-title = "PDF ファイル名を自動変更"
+title = "ファイル名を自動変更"
 
 [home.autoRotate]
 desc = "各ページの向きを検出し、自動的に正しい向きへ回転します。"
@@ -6211,9 +6211,9 @@ tags = "権限,制限,権利,アクセス制御,許可,拒否,印刷,コピー,�
 title = "権限の変更"
 
 [home.checkAccessibility]
-desc = "PDF を PDF/UA に照らして採点し、変更せずにスクリーンリーダーの妨げになる点を確認"
+desc = "PDF/UA に照らして PDF をチェックし、スクリーンリーダーが見落とす部分にタグ付けと説明を追加"
 tags = "accessibility,a11y,PDF/UA,screen reader,WCAG,Section 508,veraPDF,tagged PDF,alt text,accessibility checker,accessibility report,compliance,UA"
-title = "PDF のアクセシビリティをチェック"
+title = "PDF アクセシビリティ"
 
 [home.classify]
 desc = "このドキュメントの種類を識別してタグ付けします。"
@@ -6320,7 +6320,7 @@ title = "PDFマルチツール"
 [home.ocr]
 desc = "クリーンアップはPDF内の画像からテキストを検出してテキストとして再追加します。"
 tags = "抽出,スキャン,OCR,optical character recognition,テキスト認識,スキャンをテキストに,画像をテキストに,スキャン済みドキュメント,検索可能PDF,検索可能にする,テキスト抽出,テキスト認識,スキャン読み取り"
-title = "OCR / クリーンアップ"
+title = "テキスト認識 (OCR)"
 
 [home.overlay-pdfs]
 desc = "1つのPDFを別のPDFの上に重ねます"
@@ -6369,12 +6369,12 @@ title = "空白ページの削除"
 [home.removeCertSign]
 desc = "PDFから証明書署名を削除する"
 tags = "削除,削除,ロック解除,証明書削除,署名削除,署名削除,未署名,デジタル署名削除,署名除去,証明書削除,署名解除"
-title = "証明書の署名を削除する"
+title = "証明書署名を削除"
 
 [home.removeImage]
 desc = "PDFから画像を削除してファイルサイズを小さくします"
 tags = "削除,削除,クリーン,画像削除,画像削除,画像除去,写真削除,写真削除,画像クリーン,サイズ削減,グラフィック削除"
-title = "画像の削除"
+title = "画像を削除"
 
 [home.removePages]
 desc = "PDFから不要なページを削除します。"
@@ -6382,7 +6382,7 @@ tags = "削除,抽出,除外,ページ削除,ページ削除,ページ削除,ペ
 title = "削除"
 
 [home.removePassword]
-desc = "PDFからパスワードの削除します。"
+desc = "閲覧パスワード、権限パスワード、またはその両方を削除します。"
 tags = "ロック解除,パスワード削除,PDFロック解除,復号,暗号化削除,保護解除,保護PDFを開く,パスワード削除,保護解除,パスワード無効化,セキュリティ削除,所有者パスワード削除"
 title = "パスワードの削除"
 
@@ -6815,7 +6815,7 @@ failed = "この接続リクエストを開始できませんでした。アプ�
 [oauthConsent]
 approve = "アクセスを許可"
 approving = "許可中..."
-decisionFailed = "選択を送信できませんでした。もう一度お試しください。"
+decisionFailed = "この認可を完了できませんでした。既に使用済みか有効期限切れの可能性があります。アプリから接続をやり直してください。"
 deny = "拒否"
 denying = "拒否中..."
 loadFailed = "This authorisation request is invalid or has expired. Close this tab and try connecting again from the app."
@@ -6849,7 +6849,7 @@ toolsWrite = "ドキュメントの変換、編集、署名、保護"
 [ocr]
 desc = "クリーンアップはPDF内の画像からテキストを検出してテキストとして再追加します。"
 tags = "認識,テキスト,画像,スキャン,読み取り,識別,検出,編集可能"
-title = "OCR / クリーンアップ"
+title = "テキスト認識 (OCR)"
 
 [ocr.advanced]
 title = "詳細"
@@ -6863,7 +6863,7 @@ loading = "利用可能な言語を読み込み中..."
 viewSetupGuide = "セットアップガイドを見る →"
 
 [ocr.operation]
-submit = "OCR を実行してレビュー"
+submit = "OCR を実行"
 
 [ocr.results]
 title = "OCR 結果"
@@ -6874,10 +6874,10 @@ rotatePages = "ページを自動回転"
 title = "設定"
 
 [ocr.settings.advancedOptions]
-sidecar = "テキストファイルを作成"
+sidecar = "プレーンテキストファイルとしても保存"
 
 [ocr.settings.compatibilityMode]
-label = "互換モード"
+label = "旧式の PDF リーダーとの互換性を向上"
 
 [ocr.settings.languages]
 label = "言語"
@@ -6896,8 +6896,8 @@ ocrAndOutput = "OCR 前と出力"
 off = "オフ"
 
 [ocr.tooltip.advanced.compatibility]
-text = "OCR の “サンドイッチ PDF” モードを使用します：ファイルサイズは大きくなりますが、一部の言語や古い PDF ソフトでより確実です。既定では小さくモダンな hOCR を使用します。"
-title = "互換モード"
+text = "旧式の PDF ソフトウェアや一部の言語でより安定しますが、ファイルサイズは大きくなります。"
+title = "旧式 PDF リーダーとの互換性"
 
 [ocr.tooltip.advanced.header]
 title = "高度な OCR 処理"
@@ -6910,7 +6910,7 @@ title = "スキャンノイズを除去"
 
 [ocr.tooltip.advanced.sidecar]
 text = "抽出された全テキストを含む .txt ファイルを PDF と並行して生成し、アクセスや処理を容易にします。"
-title = "テキストファイルを作成"
+title = "プレーンテキストとして保存"
 
 [ocr.tooltip.deskew]
 text = "自動的に傾いたページを補正して OCR 精度を向上します。完全に整列していない状態でスキャンされた文書に有効です。"
@@ -7050,9 +7050,9 @@ roleUser = "ユーザー"
 title = "セキュリティチェック"
 
 [onboarding.serverLicense]
-freeBody = "当社の <strong>Open-Core</strong> ライセンスでは、<strong>OAuth SSO</strong> と最大 <strong>{{freeTierLimit}}</strong> ユーザーまで無料でご利用いただけます。スムーズに規模を拡大するには、月額99ドルで <strong>100ユーザー</strong> を利用できる Stirling Team プランをお勧めします。"
+freeBody = "当社の <strong>Open-Core</strong> ライセンスには <strong>OAuth SSO</strong> と最大 <strong>{{freeTierLimit}}</strong> ユーザーが無料で含まれます。中断なく拡張するには Stirling Team プランをお勧めします - 追加ユーザーは <strong>$1/ユーザー/月</strong>、または $10/ユーザー/年。"
 freeTitle = "Teamプラン"
-overLimitBody = "ライセンスでは最大<strong>{{freeTierLimit}}</strong>ユーザーまで無料で利用できます。現在<strong>{{overLimitUserCopy}}</strong>人のStirlingユーザーがいます。中断なく続行するには、Stirling Teamプランにアップグレードしてください - <strong>100ユーザー</strong>、PDFテキスト編集、完全な管理者制御が月額$99です。"
+overLimitBody = "当社のライセンスでは最大 <strong>{{freeTierLimit}}</strong> ユーザーまで無料です。現在 <strong>{{overLimitUserCopy}}</strong> の Stirling ユーザーがいます。中断なく継続するには Stirling Team プランにアップグレードしてください - 追加ユーザーは <strong>$1/ユーザー/月</strong>、PDF テキスト編集、完全な管理機能付き。"
 overLimitTitle = "Teamプランが必要です"
 seePlans = "プランを見る →"
 upgrade = "今すぐアップグレード →"
@@ -7102,13 +7102,13 @@ saveAll = "OneDrive 上のすべてを更新"
 
 [overlay-pdfs]
 desc = "1 つの PDF を別の PDF の上に重ねます"
-submit = "重ねる"
+submit = "PDF を重ね合わせ"
 tags = "オーバーレイ"
 title = "PDF をオーバーレイ"
 
 [overlay-pdfs.counts]
 item = "ファイルのカウント"
-label = "オーバーレイ回数 (固定リピートモード用)"
+label = "重ね合わせ回数"
 noFiles = "カウントを設定するにはオーバーレイ用ファイルを追加してください"
 
 [overlay-pdfs.error]
@@ -7117,18 +7117,18 @@ failed = "PDF のオーバーレイ中にエラーが発生しました。"
 [overlay-pdfs.mode]
 fixedRepeat = "固定リピート・オーバーレイ"
 interleaved = "インターリーブ・オーバーレイ"
-label = "オーバーレイモードの選択"
+label = "重ね合わせモード"
 sequential = "シーケンシャル・オーバーレイ"
 
 [overlay-pdfs.overlayFiles]
 addMore = "PDF をさらに追加..."
-label = "重ねるPDFを選択"
+label = "重ね合わせファイル"
 placeholder = "PDF を選択..."
 
 [overlay-pdfs.position]
 background = "背面"
 foreground = "前面"
-label = "重ね位置の選択"
+label = "重ね合わせ位置"
 
 [overlay-pdfs.results]
 title = "オーバーレイ結果"
@@ -7241,11 +7241,11 @@ cols = "列"
 colsPlaceholder = "列数を入力"
 innerMargin = "内側の余白"
 left = "左余白"
-pagesPerSheet = "1枚あたりのページ数:"
+pagesPerSheet = "用紙1枚あたりのページ数"
 right = "右余白"
 rows = "行"
 rowsPlaceholder = "行数を入力"
-submit = "送信"
+submit = "レイアウトを作成"
 tags = "結合,合成,単一表示,整理"
 title = "マルチページレイアウト"
 top = "上余白"
@@ -7272,7 +7272,7 @@ title = "読み方向"
 [pageLayout.arrangement]
 byColumns = "列単位"
 byRows = "行単位"
-label = "ページ配置:"
+label = "ページ配置"
 
 [pageLayout.desc]
 16 = "1 枚に 16 ページを配置（4 × 4 グリッド）。"
@@ -7316,22 +7316,22 @@ title = "余白"
 [pageLayout.mode]
 custom = "カスタム"
 default = "デフォルト"
-label = "モード:"
+label = "モード"
 
 [pageLayout.orientation]
-label = "向き:"
+label = "向き"
 landscape = "横向き"
 portrait = "縦向き"
 
 [pageLayout.readingDirection]
-label = "読み方向:"
+label = "読み方向"
 ltr = "左から右"
 rtl = "右から左"
 
 [pageLayout.steps]
-advanced = "詳細設定"
-layout = "レイアウト設定"
-marginsBorders = "余白と境界線"
+advanced = "詳細"
+layout = "レイアウト"
+marginsBorders = "余白と枠線"
 
 [pageLayout.tooltip.header]
 title = "ページレイアウトガイド"
@@ -7713,7 +7713,7 @@ monthly = "月額"
 paymentCanceled = "支払いをキャンセルしました。課金は行われていません。"
 perMonth = "/月"
 perUser = "ユーザーあたり"
-perUserBlock = "100ユーザーごと"
+perUserBlock = "{{users}} ユーザーあたり"
 perUserMonth = "/ユーザー/月"
 perUserYear = "/ユーザー/年"
 planPeriodUnavailable = "選択したプラン期間は利用できません"
@@ -7743,7 +7743,7 @@ yearly = "年額"
 title = "Team プランを調整"
 
 [payment.capacityStage]
-adjustmentNote = "確定する前に、Stripe に正確な請求額、日割り調整、次回請求日が表示されます。利用可能な場合は保存済みの支払い方法が使用されます。"
+adjustmentNote = "確定前に Stripe で料金と日割り計算を確認してください。"
 billingLabel = "請求"
 continue = "支払いに進む"
 conversionNotice = "確認するとサブスクリプションがユーザーあたりの料金に切り替わります。"
@@ -7754,7 +7754,7 @@ enterpriseQuote = "エンタープライズ見積もりを取得"
 enterUsers = "ユーザー数を入力してください。"
 estimatedTotal = "推定合計"
 includedSeats = "無料 {{free}} + 有料 {{paid}} 席"
-lineItem = "Team · {{block}}ユーザーごとに {{price}}{{period}}"
+lineItem = "{{price}}{{period}}（{{block}} ユーザーごと）"
 minimumForCurrentUsers = "{{users}}ユーザーいるため、プランは少なくとも{{minimum}}をカバーする必要があります。"
 modalTitle = "{{planName}} にアップグレード"
 newPlanTotal = "新しいプラン合計"
@@ -7805,7 +7805,7 @@ totalSeats_one = "合計 ({{count}} シート)"
 totalSeats_other = "合計 ({{count}} シート)"
 
 [payment.upgradeTeam]
-title = "Team にアップグレード"
+title = "Stirling Team を入手"
 
 [pdfOrganiser]
 placeholder = "(例:1,3,2または4-8,2,10-12または2n-1)"
@@ -7831,8 +7831,8 @@ BOOKLET_SORT = "小冊子印刷用にページを配置（最後、最初、2番
 CUSTOM = "ページ番号や式のカスタムシーケンスで新しい順序を定義。"
 DUPLEX_SORT = "両面スキャナーで表面をすべて、次に裏面をすべてスキャンしたかのように交互（1, n, 2, n-1, …）。"
 DUPLICATE = "カスタム順序数に従って各ページを複製（例: 各ページを4×）。"
-ODD_EVEN_MERGE = "2つの PDF をページ交互で結合: 1つ目から奇数、2つ目から偶数。"
-ODD_EVEN_SPLIT = "文書を2つに分割: 奇数ページと偶数ページ。"
+ODD_EVEN_MERGE = "文書の前半と後半のページを交互に挿入します"
+ODD_EVEN_SPLIT = "奇数ページを先に、次に偶数ページとなるように並べ替えます。"
 REMOVE_FIRST = "最初のページを削除。"
 REMOVE_FIRST_AND_LAST = "最初と最後のページを削除。"
 REMOVE_LAST = "最後のページを削除。"
@@ -7988,15 +7988,15 @@ weightSemibold = "Semibold"
 weightThin = "Thin"
 
 [pdfTextEditor.fonts]
-allPresent = "すべての文字と数字があります"
+allPresent = "すべての文字と数字が含まれています。"
 coverageUnknown = "どの文字が含まれているかを確認できませんでした。"
 missing = "不足: {{glyphs}}"
 title = "フォント"
 
 [pdfTextEditor.fonts.compat]
-info = "既存のテキストは完全に編集できます。埋め込みフォントに含まれない新しい文字は標準フォントにフォールバックします。"
-ok = "すべてのフォントに完全なアルファベットと数字が含まれています - 自由に入力できます。"
-warnOther = "{{count}}個のフォントで一部の文字または数字が不足しています - それらを入力すると標準フォールバックフォントが使用されます。"
+info = "新しく入力した文字はわずかに異なる見た目になる場合があります。"
+ok = "これらのフォントでは、任意の文字や数字を入力できます。"
+warnOther = "一部のフォントに欠けている文字があります。欠けている文字は入力時に見た目が少し異なります。"
 
 [pdfTextEditor.fonts.pill]
 info = "埋め込み"
@@ -8024,7 +8024,7 @@ tooltip = "キーボードショートカット（?）"
 copyDesc = "選択したテキストをコピー"
 cutDesc = "選択項目を切り取り（コピー + 削除）"
 heading = "クリップボード"
-pasteDesc = "クリップボードのテキストを新しいランとして貼り付け"
+pasteDesc = "クリップボードのテキストや画像を貼り付け"
 pastePlainDesc = "プレーンテキストとして貼り付け"
 
 [pdfTextEditor.help.document]
@@ -8059,7 +8059,7 @@ zoomDesc = "ズームイン / ズームアウト"
 
 [pdfTextEditor.inspector]
 document = "ドキュメント"
-fontGap = "{{name}} · {{glyphs}} が不足 - それらを入力すると Helvetica にフォールバックします。"
+fontGap = "{{name}} · 欠落: {{glyphs}} - これらを入力すると {{fallback}} にフォールバックします。"
 geometry = "位置とサイズ"
 height = "高さ"
 heightHint = "テキストボックスの高さは、文字サイズと行数に従います。"
@@ -8067,7 +8067,7 @@ heightShort = "H"
 image = "画像"
 multiGeometry = "位置とサイズを編集するには、単一のオブジェクトを選択してください。"
 nothingSelected = "何も選択されていません"
-nothingSelectedHint = "ページ上のテキスト、画像、図形をクリックすると、ここで編集できます。"
+nothingSelectedHint = "編集するには、ページ上の任意のテキスト、画像、または図形をクリックしてください。"
 ocrDocumentChanged = "OCRの実行中にドキュメントが変更されました。最新の変更を含めるには、OCRを再度実行してください。"
 ocrInvalidResult = "OCRがPDFを返しませんでした。もう一度お試しください。"
 ocrNoLanguages = "サーバーにOCR言語がインストールされていません。"
@@ -8651,7 +8651,7 @@ sso = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "最大 5 ユーザー"
 upToFiveUsersLowercase = "最大 5 ユーザー"
 usageTracking = "利用状況の追跡"
-usersIncluded = "100ユーザー含む"
+usersIncluded = "無料枠 + 個別の有料席"
 usersLimitedToSeats = "ユーザー数は席数に制限"
 
 [plan.free]
@@ -8682,7 +8682,7 @@ selfHostedOnInfrastructure = "あなたのインフラ上でセルフホスト"
 ssoOAuth = "SSO（OAuth2/OIDC）"
 upToFiveUsers = "最大 5 ユーザー"
 usageTrackingPrometheus = "利用状況の追跡 & Prometheus"
-usersIncluded = "100ユーザー含む"
+usersIncluded = "無料枠 + 個別の有料席"
 
 [plan.period]
 month = "月"
@@ -9093,12 +9093,12 @@ rowUsers = "ユーザー"
 rowWhere = "実行場所"
 teamData = "Google Drive、お客様のデータベース"
 teamName = "Team"
-teamPrice = "100 ユーザーあたり $99/月"
+teamPrice = "$1/ユーザー/月 または $10/ユーザー/年"
 teamProcessing = "月 {{allowance}}、その後は従量制"
 teamProcessingUnknown = "より大きな枠、その後は従量制"
 teamSignIn = "同じ"
 teamSupport = "メール"
-teamUsers = "1 ブロックあたり 100 人"
+teamUsers = "無料枠 + 個別の有料席"
 teamWhere = "Cloud、デスクトップ、またはセルフホスト"
 title = "プランを比較"
 upgradeTeam = "Team にアップグレード"
@@ -9354,7 +9354,7 @@ title = "Stripe ポータルを開けませんでした"
 addSeats = "シートを追加"
 fact = "{{licensed}} ユーザー中 {{users}}"
 factNoLimit = "{{users}} ユーザー"
-midFree = "Team プランは 100 ユーザーをカバーします"
+midFree = "ユーザーを $1/ユーザー/月 で追加"
 midFreeSelfHosted = "無料枠は最初のユーザーをカバーします"
 midIncluded = "Team 基本料金に含まれています"
 midLocalCapacity = "このサーバーで利用可能な容量"
@@ -10289,7 +10289,7 @@ detailBody = "お使いのディストリビューション向けのネイティ
 downloadAppImage = "AppImage"
 downloadDeb = ".deb をダウンロード (Debian, Ubuntu)"
 downloadRpm = ".rpm (Fedora, RHEL)"
-note = "一般的なディストロ向けに AppImage、.deb、.rpm ビルドを利用できます。"
+note = "64-bit x86 ビルド。AppImage はほとんどの他のディストロで動作します。"
 tagline = "お使いのディストロ向けネイティブデスクトップアプリ"
 title = "Linux"
 
@@ -11457,17 +11457,17 @@ paperEyebrow = "エンタープライズ見積"
 paperFor = "宛先"
 pdfSize = "PDF サイズ"
 poNumber = "PO 番号"
-poNumberPlaceholder = "任意"
+poNumberPlaceholder = "例: PO-10042"
 postalCode = "郵便番号"
 postalCodePlaceholder = "94105"
-posture = "ガバナンス"
-posture_count = "約{{count}}個のポリシー"
+posture = "自動化"
+posture_count = "PDF あたり {{count}} パイプライン"
 posture_essentials = "基本"
-posture_essentialsSub = "分類 + 共有 — デフォルト"
+posture_essentialsSub = "分類と共有"
 posture_governed = "ガバナンス対応"
 posture_governedSub = "セキュリティとルーティングを追加"
 posture_regulated = "規制対応"
-posture_regulatedSub = "すべてのカテゴリ — コンプライアンス、保持、取り込み"
+posture_regulatedSub = "コンプライアンス、保持、取り込みを追加"
 qbr = "四半期ビジネスレビュー"
 qbrSub = "担当 SE が四半期ごとに使用状況とロードマップをレビューします"
 raiseUsage = "推定利用量を増やす"
@@ -11498,7 +11498,7 @@ slStandard = "標準"
 slStandardSub = "翌営業日 · 共有 CSM · 含まれています"
 stepOf = "ステップ {{n}} / {{total}}"
 taxId = "VAT / Tax ID"
-taxIdPlaceholder = "任意"
+taxIdPlaceholder = "例: GB123456789"
 term = "期間"
 termDiscount = "{{pct}}% の複数年契約割引が適用されました"
 title = "見積もりを作成"
@@ -11507,7 +11507,7 @@ trainingSub = "チームが使い始められるようにするライブセッ�
 users = "総ユーザー数"
 usersPlaceholder = "例: 250"
 viewEula = "読む"
-volEstimated = "{{count}} ユーザーから推定（各ユーザー約2,000 PDF、オートメーションを含む）。より正確な数が分かる場合は編集してください。"
+volEstimated = "年間 1 人あたり約 2,000 件として、{{count}} 人のユーザーに基づく推定です。自社の数値が分かっている場合は、それを入力してください。"
 volManual = "入力した数値を使用しています。いつでもチームサイズから再推定できます。"
 volNoUsers = "不明ですか？チームサイズを入力すると推定します。"
 volume = "年間 PDF 処理量"
@@ -11565,7 +11565,7 @@ inviteTeammates = "チームメイトを招待"
 liveSub = "組織はプロビジョニング済みで、ライセンスは有効です。"
 liveTitle = "Stirling Enterprise で本番稼働中です"
 next = "次: {{stage}}"
-open = "調達を開く"
+open = "Open Enterprise"
 scheduleCall = "通話を予約"
 sentenceAgreement = "契約書の確認と署名"
 sentenceLive = "プロビジョニングとロールアウト"
@@ -11654,10 +11654,10 @@ deployment = "どこにデプロイしますか？"
 eula = "Stirling EULA と商用条件に同意します。"
 fullName = "氏名"
 fullNamePlaceholder = "あなたの名前"
-invites = "チームメイトを招待 · 任意"
+invites = "チームメイトを招待"
 invitesPlaceholder = "sam@acme.com, lee@acme.com"
 scheduleCall = "通話を予約"
-seats = "テスト人数"
+seats = "何人でトライアルしますか？"
 seatsPlaceholder = "例: 15"
 selfhost = "セルフホスト"
 selfhostSub = "Docker または Kubernetes"
@@ -11872,7 +11872,7 @@ description = "新しいドキュメントがないか FTP または FTPS サー
 label = "FTP"
 
 [portal.sources.types.googledrive]
-description = "共有 Google Drive フォルダーからドキュメントを取得します。"
+description = "Google Drive のフォルダを監視し、新しいドキュメントを検出します。"
 label = "Google Drive"
 outputDescription = "結果を Google Drive のフォルダに保存します。"
 
@@ -11881,7 +11881,7 @@ description = "新しいドキュメントがないか SMB ネットワーク共
 label = "ネットワークドライブ"
 
 [portal.sources.types.onedrive]
-description = "新しいドキュメントがないか OneDrive フォルダーを監視します。"
+description = "OneDrive のフォルダを監視し、新しいドキュメントを検出します。"
 label = "OneDrive"
 outputDescription = "結果を OneDrive のフォルダに保存します。"
 
@@ -11912,7 +11912,7 @@ description = "新しいドキュメントがないか SFTP ドロップフォ�
 label = "SFTP"
 
 [portal.sources.types.sharepoint]
-description = "SharePoint ドキュメントライブラリからドキュメントを取得します。"
+description = "SharePoint のドキュメント ライブラリ フォルダを監視します。"
 label = "SharePoint"
 outputDescription = "結果を SharePoint のドキュメント ライブラリ フォルダに保存します。"
 
@@ -12091,7 +12091,7 @@ waiting = "キューに登録済み ..."
 
 [provider.googledrive]
 name = "Google Drive"
-scope = "ファイルのインポート"
+scope = "ファイルとパイプライン"
 
 [provider.googledrive.accountScope]
 description = "drive はすべてのファイルにアクセス（公開アプリには Google の検証が必要）; drive.file はユーザーが選んだファイルまたは Stirling が作成したファイルのみ"
@@ -12118,8 +12118,8 @@ description = "ユーザーがパイプライン用に自分の Google アカウ
 label = "クライアントシークレット"
 
 [provider.googledrive.enabled]
-description = "ユーザーが Google Drive から直接ファイルをインポートできるようにする"
-label = "Google Drive ファイルピッカーを有効化"
+description = "エディタでの Google Drive からのファイルオープンと、パイプライン用の Google アカウント接続を対象とします。Integrations の組織接続はこれがなくても機能します。"
+label = "Google Drive を有効化"
 
 [provider.googledrive.errors]
 connectFailed = "Google アカウントに接続できませんでした。Settings > Connected accounts から再試行してください。"
@@ -12467,7 +12467,7 @@ text = "墨消しボックスの見た目をカスタマイズします。標準
 title = "ボックスの色と余白"
 
 [redact.tooltip.advanced.convert]
-text = "墨消し後に PDF を画像ベースの PDF に変換します。これにより、墨消しボックスの背後にあるテキストが完全に除去され、復元不能になります。"
+text = "墨消し後に各ページを画像化し、選択可能なテキストを残しません。"
 title = "PDF-Image に変換"
 
 [redact.tooltip.advanced.header]
@@ -12509,17 +12509,17 @@ title = "自動墨消し"
 title = "墨消し方法"
 
 [redact.tooltip.mode.manual]
-text = "クリック＆ドラッグで墨消しする領域を手動選択します。どこを墨消しするかを正確に制御できます。（近日対応）"
+text = "クリックしてドラッグし、墨消しする領域を手動で選択します。墨消し対象を細かく制御できます。"
 title = "手動墨消し"
 
 [redact.tooltip.words.header]
-title = "墨消し語句"
+title = "墨消し設定"
 
 [releases]
 title = "リリースノート"
 
 [removeAnnotations]
-submit = "削除"
+submit = "注釈を削除"
 tags = "コメント,ハイライト,ノート,マークアップ,削除"
 title = "注釈の削除"
 
@@ -12560,9 +12560,9 @@ text = "有効にすると、元の文書から検出・削除された空白ペ
 title = "検出した空白ページを含める"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = 完全な黒（最も厳しい）"
-bullet2 = "128 = 中間のグレー"
-bullet3 = "255 = 完全な白（最も緩い）"
+bullet1 = "0 = 完全な白のみが対象（最も厳密）"
+bullet2 = "128 = 中間のグレー以下が対象"
+bullet3 = "255 = 黒でもすべて対象（最も緩い）"
 text = "ピクセルを「白」と見なすための白さの度合いを制御します。ページ上の空白領域と判断する基準に役立ちます。"
 title = "ピクセル白さのしきい値"
 
@@ -12591,7 +12591,7 @@ title = "証明書削除の結果"
 [removeImage]
 submit = "画像を削除"
 tags = "削除,削除,クリーン,画像を削除,画像を削除,画像を取り除く,写真を削除,写真を削除,画像をクリーン,サイズを縮小,グラフィックを削除"
-title = "画像の削除"
+title = "画像を削除"
 
 [removeImage.error]
 failed = "PDF から画像の削除に失敗しました。"
@@ -12623,7 +12623,7 @@ title = "設定"
 
 [removePages.tooltip.examples]
 bullet1 = "先頭ページを削除: 1"
-bullet2 = "最後の3ページを削除: -3"
+bullet2 = "ページの範囲を削除: 3-7"
 bullet3 = "1ページおきに削除: 2n"
 bullet4 = "散在する特定ページを削除: 1,5,10,15"
 text = "一般的なページ選択パターンの例:"
@@ -12635,7 +12635,7 @@ title = "ページ削除の設定"
 [removePages.tooltip.pageNumbers]
 bullet1 = "個別ページ: 1,3,5（1、3、5ページを削除）"
 bullet2 = "ページ範囲: 1-5,10-15（1-5 と 10-15 ページを削除）"
-bullet3 = "数式: 2n+1（奇数ページを削除）"
+bullet3 = "数式: 2n-1（奇数ページを削除）"
 bullet4 = "開いた範囲: 5-（5ページ目から末尾まで削除）"
 text = "PDF から削除するページを指定します。個別ページ、範囲、数式が使用できます。"
 title = "ページ選択"
@@ -12659,7 +12659,7 @@ label = "現在のパスワード"
 placeholder = "現在のパスワードを入力"
 
 [removePassword.results]
-title = "復号済み PDF"
+title = "更新された PDF"
 
 [reorganizePages]
 submit = "ページを再構成"
@@ -12690,7 +12690,7 @@ failed = "PDF の修復中にエラーが発生しました。"
 title = "修復結果"
 
 [replace-color]
-submit = "置換"
+submit = "色を置換"
 title = "色の置換・反転"
 
 [replace-color.selectText]
@@ -12757,7 +12757,7 @@ folder = "フォルダーで表示"
 [rotate]
 rotateLeft = "反時計回りに回転"
 rotateRight = "時計回りに回転"
-selectRotation = "回転角度を選択（時計回り）"
+selectRotation = "回転角度"
 selectRotationDirection = "選択した角度でページを時計回りに回転します。"
 submit = "回転を適用"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
@@ -12961,7 +12961,7 @@ headsUp = "注意"
 headsUpDesc = "写真が重なっている、または写真と背景の色が近い場合は精度が低下することがあります。より明るい/暗い背景を試し、間隔を広くしてください。"
 problem1 = "写真が検出されない → 許容値を 30〜50 に上げる"
 problem2 = "誤検出が多い → 最小面積を 15,000〜20,000 に上げる"
-problem3 = "トリミングがきつい → 枠の太さを 5〜10 に上げる"
+problem3 = "写真の周囲に背景が残る → 境界サイズを 5〜10 に上げてください"
 problem4 = "傾いた写真が補正されない → 角度しきい値を約 5° に下げる"
 problem5 = "ホコリ/ノイズの四角が出る → 最小輪郭面積を 1000〜2000 に上げる"
 quickFixes = "クイック修正"
@@ -12980,16 +12980,16 @@ whatThisDoesDesc = "スキャンしたページまたは合成画像から各写
 whenToUse = "使用タイミング"
 
 [ScannerImageSplit.selectText]
-1 = "角度のしきい値:"
-10 = "端が切れないよう、保存される各写真の周囲に追加する余白（ピクセル単位）。"
+1 = "角度しきい値"
+10 = "保存する各写真の各辺からトリミングするピクセル数。残った背景を切り取ります。"
 2 = "写真を自動補正する前に必要な傾き（度単位）。"
-3 = "許容範囲:"
+3 = "許容値"
 4 = "背景として扱うために、色がページ背景にどの程度一致する必要があるか。高いほど緩く、低いほど厳しくなります。"
-5 = "最小面積:"
+5 = "最小面積"
 6 = "小さな断片を避けるために保持する最小写真サイズ（ピクセル²）。"
-7 = "最小輪郭面積:"
+7 = "最小輪郭面積"
 8 = "写真を検出する際に考慮する最小のエッジ/形状（ほこりや斑点を除外）。"
-9 = "境界線サイズ:"
+9 = "境界サイズ"
 
 [search]
 noResults = "結果が見つかりませんでした"
@@ -13279,10 +13279,10 @@ defaultViewerZoom = "既定のリーダーのズーム"
 defaultViewerZoomDescription = "リーダーでPDFを開く際の既定のズームレベルを設定します"
 description = "アプリの一般設定を構成します。"
 hideUnavailableConversions = "利用不可の変換を非表示"
-hideUnavailableConversionsDescription = "グレー表示の代わりに、Convert ツールで無効な変換オプションを非表示にします。"
+hideUnavailableConversionsDescription = "このブラウザー内のあなたにのみ影響します。Convert ツールで、無効な変換オプションをグレー表示の代わりに非表示にします。"
 hideUnavailableConversionsEnforcedDescription = "管理者がこのサーバー上のすべてのユーザーに対して無効な変換オプションを非表示にしているため、ここでは変更できません。"
 hideUnavailableTools = "利用不可のツールを非表示"
-hideUnavailableToolsDescription = "グレー表示の代わりに、サーバーで無効化されたツールを非表示にします。"
+hideUnavailableToolsDescription = "このブラウザー内のあなたにのみ影響します。サーバーで無効なツールを、グレー表示の代わりに非表示にします。"
 hideUnavailableToolsEnforcedDescription = "管理者がこのサーバー上のすべてのユーザーに対して無効なツールを非表示にしているため、ここでは変更できません。"
 language = "言語"
 languageDescription = "表示言語を選択"
@@ -13655,7 +13655,7 @@ active = "アクティブ"
 done = "JavaScript を抽出しました"
 processing = "JavaScript を抽出中..."
 results = "結果"
-submit = "表示"
+submit = "JavaScript を表示"
 tags = "JS"
 title = "Javascriptを表示"
 
@@ -14245,7 +14245,7 @@ chooseMethod = "方法を選択"
 settings = "設定"
 
 [split.tooltip.byChapters]
-bullet1 = "ブックマークレベル: どのレベルで分割するか（1=最上位）"
+bullet1 = "ブックマーク階層: 分割するレベル（0=最上位）"
 bullet2 = "メタデータを含める: 文書プロパティを保持"
 bullet3 = "重複を許可: 同名ブックマークの扱い"
 text = "PDF のブックマークを使用して章の境界で自動分割します。ブックマーク構造のある PDF が必要です。"
@@ -14276,9 +14276,9 @@ title = "仕切りページで分割"
 
 [split.tooltip.byPages]
 bullet1 = "単一の分割点: 3,7（3ページ目と7ページ目の後で分割）"
-bullet2 = "範囲の分割点: 3-8（3ページ目の前と8ページ目の後で分割）"
-bullet3 = "混在: 2,5-10,15（2の後、5の前、10の後、15の後で分割）"
-text = "PDF を特定のページ番号で分割します。'n' はページ n の後で分割。'n-m' はページ n の前とページ m の後で分割します。"
+bullet2 = "範囲の分割点: 3-8（3〜8 の各ページの後で分割）"
+bullet3 = "混在: 2,5-10,15（2 ページ目の後、5〜10 の各ページの後、15 ページ目の後で分割）"
+text = "特定のページ番号で PDF を分割します。'n' を使うと n ページ目の後で分割します。'n-m' を使うと n〜m の各ページの後で分割します。"
 title = "ページ番号で分割"
 
 [split.tooltip.byPoster]
@@ -14582,7 +14582,7 @@ failed = "PDF のタイムスタンプ中にエラーが発生しました。"
 note = "ドキュメントの SHA-256 ハッシュのみが TSA サーバーに送信され、PDF ファイル自体が TSA サーバーに送信されることはありません。"
 
 [timestampPdf.options.tsaUrl]
-label = "TSA サーバーを選択"
+label = "タイムスタンプサーバー"
 
 [timestampPdf.steps]
 settings = "設定"
@@ -14769,7 +14769,7 @@ urgent = "緊急"
 attentionBody = "詳細を見るには管理者がサインインする必要があります。至急ご連絡ください。"
 attentionBodyAdmin = "このサーバーを準拠させるため、ライセンス要件を確認してください。"
 attentionTitle = "このサーバーには管理者の対応が必要です"
-message = "100ユーザー、PDFテキスト編集、高度な機能で Stirling PDF を最大限に活用しましょう"
+message = "ユーザーを $1/ユーザー/月 で追加。PDF テキスト編集や高度な機能付き"
 seeInfo = "詳細を見る"
 title = "Team プランにアップグレード"
 upgradeButton = "今すぐアップグレード"
@@ -15016,7 +15016,7 @@ noSignaturesShort = "署名なし"
 processing = "署名を検証中..."
 reason = "理由"
 results = "検証結果"
-selectCustomCert = "カスタム証明書ファイル X.509 (オプション)"
+selectCustomCert = "信頼済み証明書"
 signatureDate = "署名日時"
 signer = "署名者"
 submit = "署名の検証"
@@ -15093,7 +15093,7 @@ certHint = "信頼できる X.509 証明書をアップロードし、カスタ�
 certOnly = "署名はこの証明書（{{size}} KB）のみに対して検証されます。"
 noCert = "信頼できる証明書がありません。署名はサーバーの信頼済み証明書に対して検証されます。"
 removeCert = "証明書を削除"
-title = "検証設定"
+title = "設定"
 
 [validateSignature.signature]
 _value = "署名"
@@ -15348,8 +15348,8 @@ title = "透かしの結果"
 alphabet = "フォント/言語"
 color = "透かしの色"
 convertToImage = "PDFページを画像化してフラット化"
-opacity = "不透明度（%）"
-rotation = "回転（度）"
+opacity = "不透明度"
+rotation = "回転"
 size = "サイズ"
 
 [watermark.settings.image]

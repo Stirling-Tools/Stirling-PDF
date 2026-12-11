@@ -27,7 +27,7 @@ confirmCloseUnsavedList_one = "Du har {{count}} fil med ikke-gemte ændringer.\n
 confirmCloseUnsavedList_other = "Du har {{count}} filer med ændringer, der ikke er gemt.\n\n{{fileList}}"
 custom = "Brugerdefineret..."
 customPosition = "Tilpasset placering"
-customTextTooltip = "Valgfrit brugerdefineret format for sidetal. Brug {n} som pladsholder for tallet. Eksempel: \"Side {n}\" viser \"Side 1\", \"Side 2\" osv."
+customTextTooltip = "Trykkes på hver nummererede side. <code>{n}</code> er sidetallet, <code>{total}</code> antallet af sider i filen og <code>{filename}</code> filnavnet. Lad stå tomt for kun at trykke tallet."
 delete = "Slet"
 details = "Detaljer"
 discardChanges = "Kassér og forlad"
@@ -76,7 +76,7 @@ openInViewer = "Åbn i fremviser"
 operationCancelled = "Handling annulleret"
 page = "Sidenummer"
 pageNum = "Sidenummer"
-pageOrderPrompt = "Brugerdefineret siderækkefølge (Indtast en kommasepareret liste af sidenumre eller funktioner som 2n+1) :"
+pageOrderPrompt = "Sideorden"
 pages = "Sideantal"
 pageSelectionPrompt = "Brugerdefineret sidevalg (indtast en kommasepareret liste med sidetal 1,5,6 eller funktioner som 2n+1)"
 password = "Adgangskode"
@@ -274,13 +274,13 @@ text = "Tekst"
 batesDigits = "Cifre"
 batesPrefix = "Præfiks"
 batesSuffix = "Suffiks"
-customNumberDesc = "f.eks. \"Side {n}\" eller lad feltet stå tomt for kun tal"
+customNumberDesc = "f.eks. Side {n} af {total}"
 fontName = "Skriftnavn"
 fontSize = "Skriftstørrelse"
 numberingStyle = "Stil"
 numberingStyleInfo = "Bates-nummerering giver hver side et fortløbende nummer på tværs af alle de valgte filer i den viste rækkefølge med et fast antal cifre, f.eks. ABC000001."
 numberingStyleInfoAutomation = "Bates-nummerering giver hver side et fortløbende nummer med et fast antal cifre, f.eks. ABC000001. I en automatisering nummereres hver fil fra startnummeret."
-numberPagesDesc = "f.eks. 1,3,5-8 eller lad feltet stå tomt for alle sider"
+numberPagesDesc = "Alle sider"
 pagePreviewAlt = "Forhåndsvisning af side"
 pagesToNumberInfo = "Kommaseparerede sidetal eller intervaller, f.eks. 1,3,5-8, eller en funktion som 2n+1. Lad stå tomt for at nummerere alle sider."
 preview = "Positionsvalg"
@@ -290,7 +290,7 @@ submit = "Tilføj Sidenumre"
 tags = "nummer,paginering,optælling,tilføj sidetal,sidenummerering,sidetal,sidefod,sidehoved,nummerer sider,sekventiel,pagineringsværktøj"
 title = "Tilføj Sidenumre"
 variablesButton = "Variabler"
-zeroPad = "Nuludfyldningsbredde (Bates Stamping)"
+zeroPad = "Nulutfyld"
 zeroPadTooltip = "Nuludfyld (Bates Stamp) sidetal til denne bredde (f.eks. 3 ⇒ 001). Sæt til 0 for at deaktivere."
 
 [addPageNumbers.error]
@@ -302,8 +302,8 @@ pageCount = "Kunne ikke tælle siderne i {{name}}."
 title = "Resultater for sidetal"
 
 [addPageNumbers.selectText]
-2 = "Marginstørrelse"
-4 = "Startnummer"
+2 = "Margen"
+4 = "Start ved"
 5 = "Sider at nummerere"
 6 = "Brugerdefineret tekstformat"
 
@@ -323,10 +323,10 @@ tags = "krypter,adgangskode,lås,sikker,beskyt,sikkerhed,kryptering,beskyttelse,
 title = "Tilføj Adgangskode"
 
 [addPassword.encryption.keyLength]
-128bit = "128-bit (standard)"
-256bit = "256-bit (Høj)"
-40bit = "40-bit (Lav)"
-label = "Længde på krypteringsnøgle"
+128bit = "128-bit"
+256bit = "256-bit"
+40bit = "40-bit"
+label = "Krypteringsstyrke"
 
 [addPassword.error]
 failed = "Der opstod en fejl under kryptering af PDF'en."
@@ -345,13 +345,13 @@ title = "Krypteringsniveauer"
 title = "Oversigt over adgangskodebeskyttelse"
 
 [addPassword.tooltip.passwords]
-bullet1 = "Brugeradgangskode: Kræves for at åbne PDF'en"
-bullet2 = "Ejeradgangskode: Styrer dokumenttilladelser (understøttes ikke af alle PDF-fremvisere)"
-text = "Brugeradgangskoder begrænser åbning af dokumentet, mens ejeradgangskoder styrer, hvad der kan gøres med dokumentet, når det er åbnet. Du kan angive begge eller kun én."
+bullet1 = "Adgangskode til åbning: Kræves for at se PDF'en"
+bullet2 = "Adgangskode til tilladelser: Beskytter begrænsninger for udskrivning, kopiering og redigering. Nogle apps eller visere kan ignorere disse begrænsninger."
+text = "Angiv enten én adgangskode eller begge. Åbning af PDF'en verificerer ikke adgangskoden til tilladelser."
 title = "Adgangskodetyper"
 
 [addPassword.tooltip.permissions]
-text = "Disse tilladelser styrer, hvad brugere kan gøre med PDF'en. Mest effektivt i kombination med en ejeradgangskode."
+text = "Vælg hvilke handlinger der skal begrænses. En separat adgangskode til tilladelser kræves for at ændre disse begrænsninger."
 title = "Ændre Tilladelser"
 
 [addStamp]
@@ -516,16 +516,16 @@ text = "Tekst"
 tags = "farvekorrektion,juster,modificér,forbedre"
 
 [adjustContrast]
-adjustColors = "Juster farver"
+adjustColors = "Farver"
 basic = "Grundlæggende justeringer"
 blue = "Blå"
-brightness = "Lysstyrke:"
-confirm = "Bekræft"
-contrast = "Kontrast:"
+brightness = "Lysstyrke"
+confirm = "Anvend justeringer"
+contrast = "Kontrast"
 green = "Grøn"
 noPreview = "Vælg en PDF for at få forhåndsvisning"
 red = "Rød"
-saturation = "Mætning:"
+saturation = "Mætning"
 tags = "kontrast,lysstyrke,mætning,juster farver,farvekorrektion,forbedr,gør lysere,gør mørkere,forbedr kvalitet,farvebalance,farvetone,vibrans"
 title = "Juster farver/kontrast"
 
@@ -574,7 +574,7 @@ title = "Beskrivelse"
 title = "Overblik over indstillinger for sideskalering"
 
 [adjustPageScale.tooltip.pageSize]
-text = "Angiver dimensionerne for output-PDF-siderne. 'Behold original størrelse' bevarer de aktuelle dimensioner, mens andre muligheder ændrer til standard papirstørrelser."
+text = "Indstiller dimensionerne på output-PDF-siderne. 'Behold originalstørrelse' bevarer de nuværende dimensioner, 'Brugerdefineret' bruger den bredde og højde, du angiver, og de andre muligheder ændrer til standardpapirstørrelser."
 title = "Mål-papirstørrelse"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -682,7 +682,7 @@ label = "Grænser for proceskører"
 ocrMyPdf = "OCRmyPDF"
 officeConvert = "Office-konvertering"
 officeConvertSessionLimit = "Maksimalt antal samtidige konverteringer; 0 vælger en grænse ud fra CPU'er og hukommelse"
-pythonOpenCv = "Python OpenCV"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "Tesseract OCR"
 
@@ -1124,7 +1124,7 @@ description = "SAML2-registreringsidentifikatoren"
 label = "Registrerings-id"
 
 [admin.settings.connections.ssoAutoLogin]
-description = "Omdirigér automatisk til SSO-login, når godkendelse kræves"
+description = "Omdirigér automatisk til SSO-login, når godkendelse kræves, og præcis én udbyder er konfigureret. Åbn /login?all for at nå loginsiden direkte."
 enable = "Aktivér SSO automatisk login"
 label = "SSO automatisk login"
 
@@ -1213,16 +1213,16 @@ label = "Brugernavn"
 description = "Styr hvilke API-endpoints og endpointgrupper der er tilgængelige."
 management = "Endpointstyring"
 title = "API-endpoints"
-userDefaults = "Standardindstillinger for brugerpræferencer"
-userDefaultsDescription = "Angiv standardværdier for brugerpræferencer. Brugere kan tilsidesætte disse i deres personlige indstillinger."
+userDefaults = "Brugerpræferencer"
+userDefaultsDescription = "Angiv den værktøjsvælgertilstand og startvisning, brugere begynder med, samt om utilgængelige værktøjer skjules for alle."
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "Fjern deaktiverede konverteringer i stedet for at vise dem nedtonet"
-label = "Skjul utilgængelige konverteringer som standard"
+description = "Gælder for hver bruger på denne server. Når slået til, fjernes deaktiverede konverteringsmuligheder for alle og tilsidesætter den enkelte brugers egen indstilling. Når slået fra, vælger hver bruger i sine egne indstillinger."
+label = "Skjul utilgængelige konverteringer"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "Fjern deaktiverede værktøjer i stedet for at vise dem nedtonet"
-label = "Skjul utilgængelige værktøjer som standard"
+description = "Gælder for hver bruger på denne server. Når slået til, fjernes deaktiverede værktøjer for alle og tilsidesætter den enkelte brugers egen indstilling. Når slået fra, vælger hver bruger i sine egne indstillinger."
+label = "Skjul utilgængelige værktøjer"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "Vælg endpointgrupper, der skal deaktiveres"
@@ -1276,7 +1276,7 @@ upload = "Upload logo"
 
 [admin.settings.folderAccess]
 description = "Mapper, som mappekilder og mappeoutput har tilladelse til at læse fra og skrive til. Dette er en sikkerhedsgrænse: automatiseringer kan aldrig peges mod en serversti uden for denne liste."
-securityNote = "Lad dette stå tomt for at deaktivere mappekilder og output helt. Stirlings egen konfigurationsmappe er altid forbudt område."
+securityNote = "Lad dette være tomt for helt at deaktivere mappekilder og -output. Stirlings egen konfigurationsmappe, serverens fillager og pipeline-overvågede mapper er altid forbudte, og mappeadgang er altid deaktiveret i hostet (SaaS) tilstand."
 title = "Mappeadgang"
 
 [admin.settings.folderAccess.roots]
@@ -1567,7 +1567,7 @@ placeholder = "Findes automatisk fra issuer"
 [admin.settings.mcp.mode]
 apikey = "API key (Stirling-nøgle pr. bruger)"
 builtin = "Indbygget OAuth 2.1"
-description = "OAuth kræver en ekstern IdP. API key bruger en Stirling API key pr. bruger (X-API-KEY) - enklest til self-host."
+description = "Indbygget kører Stirlings egen OAuth-server uden IdP – tilstanden som ChatGPT og claude.ai-forbindelsen har brug for. OAuth bruger en ekstern IdP. API-nøgle bruger en Stirling per-bruger nøgle (X-API-KEY) og udgiver ingen OAuth-metadata."
 label = "Godkendelsestilstand"
 oauth = "OAuth 2.1 (ekstern IdP)"
 
@@ -2391,12 +2391,12 @@ title = "Automatiser"
 
 [automate.creation]
 cancel = "Annuller"
-createTitle = "Opret automatisering"
+createTitle = "Ny automatisering"
 editTitle = "Rediger automatisering"
 export = "Eksporter"
 exportAutomate = "Automatiserings-JSON"
 exportFolderScanning = "Mappescannings-JSON"
-save = "Gem automatisering"
+save = "Gem"
 saveFailed = "Kunne ikke gemme denne automatisering."
 
 [automate.creation.blocker]
@@ -2406,24 +2406,24 @@ stepNeedsConfiguration = "Trin {{n}} skal konfigureres, før du kan gemme."
 stepNoTool = "Vælg et værktøj til trin {{n}}, eller fjern det."
 
 [automate.creation.description]
-label = "Beskrivelse (valgfrit)"
-placeholder = "Beskriv, hvad denne automatisering gør..."
+label = "Beskrivelse"
+placeholder = "Hvad gør denne automatisering?"
 
 [automate.creation.icon]
 choose = "Vælg ikon"
 
 [automate.creation.name]
-label = "Navn på automatisering"
+label = "Navn"
 placeholder = "Min automatisering"
 
 [automate.creation.tools]
 add = "Tilføj et værktøj..."
 
 [automate.creation.unsavedChanges]
-cancel = "Annullér"
-confirm = "Gå tilbage"
-message = "Du har ikke-gemte ændringer. Er du sikker på, at du vil gå tilbage? Alle ændringer går tabt."
-title = "Ikke-gemte ændringer"
+cancel = "Fortsæt redigering"
+confirm = "Kassér"
+message = "Dine ændringer af denne automatisering er ikke blevet gemt."
+title = "Kassér ændringer?"
 
 [automate.delete]
 cancel = "Annuller"
@@ -2467,7 +2467,7 @@ cancel = "Annuller"
 cancelled = "Kørsel annulleret"
 editStep = "Rediger trin"
 finishing = "Afslutter…"
-progress = "Fremskridt: {{current}}/{{total}}"
+progress = "Kører trin {{current}} af {{total}}…"
 progressStep = "Kører trin {{current}} af {{total}}: {{tool}}"
 results = "Resultater"
 retry = "Prøv igen"
@@ -2601,7 +2601,7 @@ tags = "pdf,opdel,dokument,organisation"
 
 [autoSplitPDF]
 dividerDownload2 = "Download 'Auto Splitter Divider (med instruktioner).pdf'"
-duplexMode = "Duplex-tilstand (For- og bagside scanning)"
+duplexMode = "Dupleks-tilstand"
 duplexModeDesc = "Slå til, når siderne blev scannet på begge sider."
 tags = "QR-baseret,adskil,scan-segment,organisér"
 title = "Auto Opdel PDF"
@@ -2685,10 +2685,10 @@ manualNote = "Ikke nødvendigt i manuel tilstand – du vender selv bunken"
 tooltip = "Aktivér til kortkant-dupleksudskrivning (kun automatisk dupleks – ignoreres i manuel tilstand)"
 
 [bookletImposition.gutterSize]
-label = "Rygmargens størrelse (punkter)"
+label = "Indermargens størrelse"
 
 [bookletImposition.manualDuplex]
-instructions = "Til printere uden automatisk dupleks. Du skal køre dette to gange:"
+instructions = "For printere uden automatisk dupleks. Kør værktøjet to gange, én gang for hver udskrivningsomgang nedenfor."
 title = "Manuel dupleks-tilstand"
 
 [bookletImposition.rtlBinding]
@@ -2943,7 +2943,7 @@ title = "Usynlige signaturer"
 [certSign.appearance.tooltip.visible]
 bullet1 = "Viser underskrivers navn og dato i dokumentet"
 bullet2 = "Kan inkludere årsag og sted for underskrift"
-bullet3 = "Vælg hvilken side signaturen skal placeres på"
+bullet3 = "Signer i et tomt underskriftsfelt, eller placer og størrelsesbestem boksen på siden"
 bullet4 = "Valgfrit logo kan inkluderes"
 text = "Viser en signaturblok på PDF'en med dit navn, dato og valgfrie detaljer. Nyttigt når du vil, at læserne tydeligt kan se, at dokumentet er underskrevet."
 title = "Synlige signaturer"
@@ -2969,7 +2969,7 @@ title = "Hvilken mulighed skal jeg bruge?"
 
 [certSign.certTypeStep]
 formatLabel = "Format"
-stepTitle = "Certifikatformat"
+stepTitle = "Certifikat"
 
 [certSign.collab.addParticipants]
 add_one = "Tilføj {{count}} deltager"
@@ -3157,31 +3157,31 @@ failed = "Der opstod en fejl under behandling af signaturer."
 allExpired = "Ingen af de digitale ID'er her kan underskrive i dag."
 backToDigitalIds = "Tilbage til digitale ID'er"
 capabilitiesError = "Kunne ikke kontrollere, hvilke digitale ID'er denne enhed kan bruge."
-customLibrary = "Brugerdefineret driversti…"
+customLibrary = "Anden placering…"
 digitalId = "Digitalt ID"
-driver = "PKCS#11-driver"
-driverPath = "Sti til driverbibliotek"
-driverPathPlaceholder = "Fuld sti til din PKCS#11-driver (.dll, .so eller .dylib)"
+driver = "Kortsoftware (PKCS#11)"
+driverPath = "Sti til kortsoftware"
+driverPathPlaceholder = "Fuld sti til PKCS#11-biblioteket (.dll, .so eller .dylib)"
 driverSetup = "Læs kortet direkte"
 expiredOn = "Udløb {{date}}"
 expiresOn = "Udløber {{date}}"
 expiresSoon = "Udløber snart {{date}}"
 hideExpired = "Skjul udløbne"
 issuedBy = "Udstedt af {{issuer}}"
-listCerts = "Vis certifikater"
+listCerts = "Vis digitale ID'er"
 macLoadError = "Kunne ikke læse macOS-nøgleringen"
-noCerts = "Ingen signeringscertifikater fundet"
-noDriver = "Ingen PKCS#11-driver blev fundet. Installer din tokens driver (f.eks. OpenSC), genåbn dette - eller indtast driverstien manuelt nedenfor."
+noCerts = "Ingen digitale ID'er fundet. Kontroller, at dit kort er isat, og opdater derefter."
+noDriver = "Der blev ikke registreret nogen kortsoftware. Installer softwaren, der fulgte med dit kort, og åbn dette igen – eller angiv dens sti nedenfor."
 notListed = "Kan du ikke se dit ID?"
 onDevice = "Gemt på denne enhed"
 onToken = "På en sikkerhedsnøgle eller smartkort"
 osStoreHint = "Indsæt dit smartkort eller din sikkerhedsnøgle, og vælg derefter dit digitale ID."
-pin = "PIN til token"
-pkcs11Hint = "Vælg din tokens PKCS#11-driver, indtast PIN-koden, og vis derefter certifikaterne på tokenet."
-pkcs11LoadError = "Kunne ikke læse certifikater fra tokenet. Kontroller PIN-koden og driveren."
+pin = "PIN"
+pkcs11Hint = "Til kort, som din computer ikke viser. Vælg softwaren, der fulgte med dit kort, og indtast dens PIN."
+pkcs11LoadError = "Kunne ikke læse kortet. Kontroller PIN og kortsoftwaren."
 refreshList = "Opdater liste"
 retry = "Prøv igen"
-selectDriver = "Vælg driver"
+selectDriver = "Vælg kortsoftware"
 serial = "Serienummer …{{serial}}"
 showExpired = "Vis {{count}} udløbne"
 slot = "Slot (valgfrit)"
@@ -3249,11 +3249,11 @@ ssoManaged = "Din konto administreres af din identitetsudbyder."
 title = "Skift Legitimationsoplysninger"
 
 [changeMetadata]
-submit = "Ændre"
+submit = "Opdater metadata"
 tags = "rediger,ændr,opdater,metadata,egenskaber,dokumentegenskaber,forfatter,titel,emne,nøgleord,opretter,producent,info,dokumentinfo,filegenskaber"
 
 [changeMetadata.advanced]
-title = "Avancerede indstillinger"
+title = "Avanceret"
 
 [changeMetadata.author]
 label = "Forfatter"
@@ -3383,7 +3383,7 @@ label = "Forhindre anmærkningsændring"
 label = "Forhindre udskrivning"
 
 [changePermissions.permissions.preventPrintingFaithful]
-label = "Forhindre udskrivning af forskellige formater"
+label = "Forhindr udskrivning i høj kvalitet"
 
 [changePermissions.results]
 title = "Ændrede PDF'er"
@@ -3395,7 +3395,7 @@ text = "Ændrer dokumenttilladelser og tillader/forhindrer adgang til forskellig
 title = "Ændre Tilladelser"
 
 [changePermissions.tooltip.warning]
-text = "For at gøre disse tilladelser uændrerlige skal du bruge værktøjet Tilføj adgangskode til at sætte en ejeradgangskode."
+text = "Kompatible PDF-programmer respekterer disse tilladelser. Behold en separat adgangskode til tilladelser for at styre ændringer af begrænsningerne."
 
 [chat.actions]
 copy = "Kopiér besked"
@@ -4272,14 +4272,14 @@ label = "Anvend gråskala til komprimering"
 label = "Lineariser PDF for hurtig webvisning"
 
 [compress.lineArt]
-description = "Bruger ImageMagick til at reducere sider til højkontrast sort/hvid for maksimal størrelsesreduktion."
+description = "Reducerer billeder til højkontrast sort-hvid for maksimal størrelsesreduktion."
 detailLevel = "Detaljeniveau"
 edgeEmphasis = "Kantfremhævning"
 edgeHigh = "Kraftig"
 edgeLow = "Let"
 edgeMedium = "Balanceret"
 label = "Konvertér billeder til stregtegning"
-unavailable = "ImageMagick er ikke installeret eller aktiveret på denne server"
+unavailable = "Linjetegningskonvertering er ikke tilgængelig på denne server"
 
 [compress.method]
 filesize = "Filstørrelse"
@@ -4310,7 +4310,7 @@ title = "Gråtoner"
 title = "Overblik over komprimeringsindstillinger"
 
 [compress.tooltip.lineArt]
-text = "Konvertér sider til højkontrast sort/hvid med ImageMagick. Brug detaljeniveau til at styre, hvor meget indhold bliver sort, og kantfremhævning til at styre, hvor aggressivt kanter detekteres."
+text = "Konverter billeder til højkontrast sort-hvid. Brug detaljeniveau til at styre, hvor meget indhold bliver sort, og kantbetoning til at styre, hvor aggressivt kanter registreres."
 title = "Stregtegning"
 
 [compress.tooltip.qualityAdjustment]
@@ -4580,9 +4580,9 @@ imageOptions = "Billedindstillinger"
 includeAllRecipients = "Medtag CC- og BCC-modtagere i header"
 includeAttachments = "Medtag e-mailvedhæftninger"
 maintainAspectRatio = "Bevar billedformat"
-maxAttachmentSize = "Maksimal vedhæftningsstørrelse (MB)"
+maxAttachmentSize = "Maksimal størrelse for vedhæftet fil"
 multiple = "Flere"
-optimizeForEbook = "Optimer PDF til e-bogslæsere (bruger Ghostscript)"
+optimizeForEbook = "Optimer PDF til e-bogslæsere"
 optimizeForEbookInfo = "Bruger Ghostscript til at reducere filstørrelsen og forbedre rendering på e-boglæsere."
 output = "Output"
 pdfOptions = "PDF-indstillinger"
@@ -4598,7 +4598,7 @@ pdfUaFigureLabel = "Side {{page}} {{kind}}"
 pdfUaFigurePlaceholder = "Hvad dette billede fortæller læseren"
 pdfUaFindImages = "Find billeder, der kræver en beskrivelse"
 pdfUaLanguage = "Dokumentsprog"
-pdfUaLanguageHelp = "Et BCP-47-tag som en-GB. Bruges kun når dokumentet ikke allerede erklærer sit eget sprog."
+pdfUaLanguageHelp = "Et BCP-47-tag såsom en-US. Bruges kun, når dokumentet ikke allerede angiver sit eget sprog."
 pdfUaNoImagesNeedingText = "Intet billede mangler en beskrivelse."
 pdfUaOptions = "PDF/UA-indstillinger"
 pdfUaOverrideLanguage = "Erstat dokumentets eget sprog"
@@ -4980,8 +4980,8 @@ subtitle = "Download den behandlede fil, eller fortryd handlingen nedenfor."
 title = "Opdateret PDF med bogmærker"
 
 [editTableOfContents.settings]
-replaceExisting = "Erstat eksisterende bogmærker (fjern markering for at tilføje efter)"
-replaceExistingHint = "Når deaktiveret, tilføjes den nye oversigt efter de nuværende bogmærker."
+replaceExisting = "Erstat eksisterende bogmærker"
+replaceExistingHint = "Når ikke markeret, føjes den nye disposition til efter de nuværende bogmærker."
 title = "Bogmærker og oversigt"
 
 [editTableOfContents.tooltip.header]
@@ -5056,22 +5056,22 @@ sessionSuccessBodyWithName = "Beskyttelse bevaret for {{fileName}}."
 sessionSuccessTitle = "PDF åbnet"
 sessionTitle = "Åbn PDF"
 signedReadOnly = "Denne signerede PDF kan vises, men kan ikke redigeres her."
-title = "Fjern adgangskode for at fortsætte"
+title = "Indtast PDF-adgangskode"
 toolUnavailable = "Dette værktøj understøtter ikke krypterede PDFs. Fjern adgangskoden først."
 toolUnavailableDetails = "Hvorfor {{name}} ikke er tilgængelig"
-unlock = "Lås op og fortsæt"
+unlock = "Lås op"
 unlockAll = "Brug for alle ({{count}})"
 unlockAllPartialFail = "Forkert adgangskode for: {{names}}"
 unlockAllSuccess_one = "Låste {{count}} fil op."
 unlockAllSuccess_other = "Låste {{count}} filer op."
 unlockedForSession = "Låst op for denne session med din tilladelsesadgangskode."
-unlockPrompt = "Lås PDF op for at fortsætte"
+unlockPrompt = "Åbn PDF for at fortsætte"
 unprotectedCopyConsequence = "Kopien vil ikke have adgangskoder eller begrænsninger. Originalen forbliver beskyttet."
 unsupportedTool = "Dette værktøj kan endnu ikke bevare denne PDFs beskyttelse."
 verifiedForSession = "Bekræftet for denne session"
 verifyPermissions = "Bekræft tilladelser for denne session"
 viewerLocked = "Denne PDF er adgangskodebeskyttet"
-viewerUnlock = "Lås op"
+viewerUnlock = "Åbn PDF"
 
 [encryptedPdfUnlock.password]
 label = "PDF-adgangskode"
@@ -5116,8 +5116,8 @@ title = "Noget gik galt"
 tryAgain = "Prøv igen"
 
 [extractImages]
-selectText = "Vælg billedformat til at konvertere udtrukne billeder til"
-submit = "Udtræk"
+selectText = "Billedformat"
+submit = "Udtræk billeder"
 tags = "billede,foto,gem,arkiv,zip,fang,grib"
 title = "Udtræk Billeder"
 
@@ -5306,13 +5306,13 @@ addFiles = "Tilføj filer"
 addingFiles = "Tilføjer filer…"
 collapse = "Sammenfold sidepanel"
 customizeGroups = "Tilpas grupper"
-dataLostBody = "Denne browser mistede denne fils indhold. Upload den igen for at fortsætte arbejdet med den."
+dataLostBody = "Kunne ikke finde filens indhold. Tilføj den igen for at fortsætte arbejdet med den."
 dataLostTitle = "Fildata er utilgængelige"
 downloadFailed = "Download mislykkedes"
 dropHint = "Åbn filer for at komme i gang"
 duplicateFailed = "Kunne ikke duplikere fil"
 expand = "Udvid sidepanel"
-googleDrive = "Google Drive"
+googleDrive = "Åbn fra Google Drive"
 library = "PDF-bibliotek"
 myFiles = "Filbibliotek"
 noFiles = "Ingen filer endnu"
@@ -5342,7 +5342,7 @@ title = "Ryd Seneste?"
 [fileSidebar.fileItem]
 closeViewer = "Luk fremviser"
 dataLost = "Data mistet"
-dataLostTooltip = "Denne browser mistede denne fils indhold. Upload den igen for at fortsætte arbejdet med den."
+dataLostTooltip = "Kunne ikke finde filens indhold. Tilføj den igen for at fortsætte arbejdet med den."
 delete = "Slet"
 duplicate = "Duplikér"
 moreActions = "Flere handlinger"
@@ -5782,7 +5782,7 @@ welcomeMessage = "Af sikkerhedshensyn skal du ændre din adgangskode ved første
 welcomeTitle = "Velkommen!"
 
 [flatten]
-submit = "Udjævn"
+submit = "Fladgør PDF"
 tags = "forenkle,fjern,interaktiv,flatten,flatten formular,fjern formularfelter,gør statisk,afslut formular,lås formular,deaktiver redigering,konverter til billede,ikke-redigerbar"
 title = "Udjævn"
 
@@ -5790,15 +5790,15 @@ title = "Udjævn"
 failed = "Der opstod en fejl under udfladning af PDF'en."
 
 [flatten.options]
-stepTitle = "Udfladningsindstillinger"
+stepTitle = "Indstillinger"
 
 [flatten.options.flattenOnlyForms]
 desc = "Udflad kun formularfelter og lad andre interaktive elementer være intakte"
 label = "Udjævn kun formularer"
 
 [flatten.renderDpi]
-help = "Lad være tom for at bruge systemets standard. Højere DPI skærper output men øger behandlingstid og filstørrelse."
-label = "Renderings-DPI (valgfrit, anbefalet 150 DPI)"
+help = "Valgfrit. Lad stå tomt for at bruge systemstandarden; 150 DPI anbefales. Højere DPI gør output skarpere, men øger behandlingstid og filstørrelse."
+label = "Rendering-DPI"
 placeholder = "f.eks. 150"
 
 [flatten.results]
@@ -5829,14 +5829,14 @@ issues = "GitHub"
 
 [formFill]
 analyzingFields = "Analyserer formularfelter..."
-applyFailed = "Kunne ikke anvende ændringerne"
+applyFailed = "Kunne ikke gemme ændringerne"
 buttonHint = "{{label}} ({{action}})"
 buttonScript = "Kører et script"
 buttonSubmit = "Send formular"
 buttonSubmitTo = "Send til {{url}}"
 exportData = "Eksporter formulardata"
-extractCsvError = "Kunne ikke udtrække CSV"
-extractXlsxError = "Kunne ikke udtrække XLSX"
+extractCsvError = "Kunne ikke eksportere CSV"
+extractXlsxError = "Kunne ikke eksportere XLSX"
 fieldCount_one = "{{count}} felt"
 fieldCount_other = "{{count}} felter"
 fieldRequiredError = "Dette felt er påkrævet."
@@ -5852,14 +5852,14 @@ requiredLeft_one = "{{count}} påkrævet tilbage"
 requiredLeft_other = "{{count}} påkrævede tilbage"
 rescanFields = "Scan felter igen"
 save = "Gem"
-selectOptionPlaceholder = "— vælg —"
+selectOptionPlaceholder = "Vælg..."
 skippedEdits_one = "1 ændring kunne ikke anvendes:"
 skippedEdits_other = "{{count}} ændringer kunne ikke anvendes:"
 skippedEditsTruncated = "{{count}} mere ikke vist."
 
 [formFill.create]
 goToField = "Gå til dette felt"
-placing = "Tegn et {{type}}-felt på siden. Tryk på Esc for at stoppe."
+placing = "Tegn et {{type}}-felt på siden."
 preview = "Hold nede for at forhåndsvise"
 previewHelp = "Hold nede for at se felterne, som de vil se ud, når de er tilføjet, uden redigeringskonturerne."
 removeField = "Fjern felt"
@@ -5879,29 +5879,29 @@ caption = "Knaptekst"
 defaultValue = "Standardværdi"
 fontSize = "Skriftstørrelse"
 label = "Etiket"
-maxLength = "Maks. længde (comb)"
+maxLength = "Maks. længde"
 maxLengthHelp = "Begrænser, hvor mange tegn der kan være, tegnet som jævnt fordelte bokse."
 moreOptions = "Flere indstillinger"
 multiline = "Flere linjer"
 multilineHelp = "Tillader mere end én tekstlinje og ombryder ved feltets kant."
 multiSelect = "Tillad flere valg"
 name = "Feltnavn"
-nameHelp = "Feltets interne navn. Bruges ved eksport af data eller udfyldning af formularen fra et andet system, så hold det unikt og uden mellemrum."
+nameHelp = "Identificerer feltet i eksporterede data. Skal være unikt."
 noLimit = "Ingen grænse"
 optionGap = "Afstand mellem valgmuligheder"
-optionGapHelp = "Afstand mellem knapper, i punkter. Lad det stå tomt for at fordele dem jævnt ned gennem boksen."
+optionGapHelp = "Afstand mellem knapper."
 optionPlaceholder = "Valgmulighed {{n}}"
 options = "Valgmuligheder"
 optionsEmpty = "Tilføj mindst én valgmulighed."
 optionSize = "Størrelse på valgmulighed"
-optionSizeHelp = "Bredde og højde for hver knap, i punkter. Lad det stå tomt for at tilpasse dem til den boks, du tegnede."
+optionSizeHelp = "Bredde og højde på hver knap."
 pointsUnit = "pt"
 readOnly = "Skrivebeskyttet"
 readOnlyHelp = "Viser en værdi, men forhindrer redigering."
 removeOption = "Fjern valgmulighed"
 required = "Påkrævet"
 requiredHelp = "Formularen kan ikke sendes, før dette felt er udfyldt."
-signatureNote = "Kun pladsholder - du underskriver ikke her. Den markerer, hvor en signatur hører til, så en PDF-underskriver (Adobe Acrobat, en underskriftstjeneste osv.) placerer signaturen på dette sted, når dokumentet underskrives."
+signatureNote = "Dette tilføjer en pladsholder for, hvor en underskrift skal placeres."
 tooltip = "Værktøjstip"
 tooltipHelp = "Det tip, der vises, når nogen holder musen over feltet i en PDF-læser."
 type = "Type"
@@ -6128,7 +6128,7 @@ title = "Tilføj billede"
 
 [home.addPageNumbers]
 desc = "Tilføj Sidenumre gennem hele dokumentet på et bestemt sted"
-tags = "nummer,paginering,antal,tilføj sidetal,sidenummerering,sidetal,sidefod,sidehoved,nummerer sider,sekventiel,pagineringsværktøj"
+tags = "nummer,paginering,antal,tilføj sidetal,sidenummerering,sidetal,fodtekst,sidehoved,numrér sider,sekventiel,paginering-værktøj,bates,bates-nummerering,bates-stempel"
 title = "Tilføj Sidenumre"
 
 [home.addPassword]
@@ -6175,7 +6175,7 @@ title = "Automatiser"
 [home.autoRename]
 desc = "Omdøber automatisk en PDF-fil baseret på dens detekterede overskrift"
 tags = "automatisk registrering,header-baseret,organiser,omdøb etiket,automatisk omdøbning,smart omdøbning,omdøb efter indhold,filnavn,filnavngivning,registrer titel"
-title = "Omdøb PDF-fil automatisk"
+title = "Omdøb fil automatisk"
 
 [home.autoRotate]
 desc = "Registrér hver sides retning, og rotér den automatisk opret."
@@ -6211,9 +6211,9 @@ tags = "tilladelser,begrænsninger,rettigheder,adgangskontrol,tillad,afvis,udskr
 title = "Ændre Tilladelser"
 
 [home.checkAccessibility]
-desc = "Bedøm en PDF mod PDF/UA og se, hvad der spærrer for skærmlæsere – uden at ændre den"
+desc = "Kontrollér en PDF mod PDF/UA, og mærk og beskriv derefter det, som skærmlæsere overser"
 tags = "accessibility,a11y,PDF/UA,screen reader,WCAG,Section 508,veraPDF,tagged PDF,alt text,accessibility checker,accessibility report,compliance,UA"
-title = "Kontrollér PDF-tilgængelighed"
+title = "PDF-tilgængelighed"
 
 [home.classify]
 desc = "Identificér, hvilken slags dokument dette er, og mærk det."
@@ -6320,7 +6320,7 @@ title = "PDF Multi Værktøj"
 [home.ocr]
 desc = "Oprydning af scanninger og genkender tekst fra billeder i en PDF og tilføjer den igen som tekst."
 tags = "udtræk,scan,OCR,optical character recognition,tekstgenkendelse,scan til tekst,billede til tekst,scannet dokument,søgbar PDF,gør søgbar,udtræk tekst,genkend tekst,læs scannet"
-title = "OCR / Oprydning af scanninger"
+title = "Genkend tekst (OCR)"
 
 [home.overlay-pdfs]
 desc = "Læg én PDF oven på en anden"
@@ -6369,12 +6369,12 @@ title = "Fjern Tomme sider"
 [home.removeCertSign]
 desc = "Fjern certifikatunderskrift fra PDF"
 tags = "fjern,slet,lås op,fjern certifikat,fjern signatur,slet signatur,usigneret,fjern digital signatur,fjern signatur,fjern cert,ophæv signering"
-title = "Fjern Certifikatunderskrift"
+title = "Fjern certifikatunderskrift"
 
 [home.removeImage]
 desc = "Fjern billede fra PDF for at reducere filstørrelse"
 tags = "fjern,slet,ryd,fjern billede,slet billede,fjern billeder,fjern billeder,slet fotos,ryd billeder,reducer størrelse,fjern grafik"
-title = "Fjern billede"
+title = "Fjern billeder"
 
 [home.removePages]
 desc = "Slet uønskede sider fra dit PDF-dokument."
@@ -6382,7 +6382,7 @@ tags = "slet,udtræk,udelad,fjern sider,slet sider,fjern side,slet side,udelad s
 title = "Fjern"
 
 [home.removePassword]
-desc = "Fjern adgangskodebeskyttelse fra dit PDF-dokument."
+desc = "Fjern åbningsadgangskoden, adgangskoden til tilladelser eller begge dele."
 tags = "lås op,fjern adgangskode,lås PDF op,dekrypter,fjern kryptering,fjern beskyttelse,åbn beskyttet PDF,fjernelse af adgangskode,lås beskyttet op,deaktiver adgangskode,fjern sikkerhed,fjern ejeradgangskode"
 title = "Fjern Adgangskode"
 
@@ -6815,7 +6815,7 @@ failed = "Denne forbindelsesanmodning kunne ikke startes. Prøv at oprette forbi
 [oauthConsent]
 approve = "Tillad adgang"
 approving = "Tillader..."
-decisionFailed = "Kunne ikke sende din beslutning. Prøv igen."
+decisionFailed = "Kunne ikke fuldføre denne autorisation. Den kan allerede være brugt eller udløbet – start forbindelsen igen fra din app."
 deny = "Afvis"
 denying = "Afviser..."
 loadFailed = "This authorisation request is invalid or has expired. Close this tab and try connecting again from the app."
@@ -6849,7 +6849,7 @@ toolsWrite = "Konvertere, redigere, underskrive og sikre dine dokumenter"
 [ocr]
 desc = "Oprydning af scanninger og genkender tekst fra billeder i en PDF og tilføjer den igen som tekst."
 tags = "genkendelse,tekst,billede,scan,læs,identificér,detektion,redigerbar"
-title = "OCR / Scan Oprydning"
+title = "Genkend tekst (OCR)"
 
 [ocr.advanced]
 title = "Avanceret"
@@ -6863,7 +6863,7 @@ loading = "Indlæser tilgængelige sprog..."
 viewSetupGuide = "Se opsætningsvejledning →"
 
 [ocr.operation]
-submit = "Kør OCR og gennemse"
+submit = "Kør OCR"
 
 [ocr.results]
 title = "OCR-resultater"
@@ -6874,10 +6874,10 @@ rotatePages = "Roter sider automatisk"
 title = "Indstillinger"
 
 [ocr.settings.advancedOptions]
-sidecar = "Opret en tekstfil"
+sidecar = "Gem også som en almindelig tekstfil"
 
 [ocr.settings.compatibilityMode]
-label = "Kompatibilitetstilstand"
+label = "Forbedr kompatibilitet med ældre PDF-læsere"
 
 [ocr.settings.languages]
 label = "Sprog"
@@ -6896,8 +6896,8 @@ ocrAndOutput = "Før OCR og i output"
 off = "Fra"
 
 [ocr.tooltip.advanced.compatibility]
-text = "Bruger OCR 'sandwich PDF'-tilstand: giver større filer, men er mere pålidelig med visse sprog og ældre PDF-software. Som standard bruger vi hOCR til mindre, moderne PDF'er."
-title = "Kompatibilitetstilstand"
+text = "Virker mere pålideligt med ældre PDF-software og nogle sprog, men producerer større filer."
+title = "Kompatibilitet med ældre PDF-læsere"
 
 [ocr.tooltip.advanced.header]
 title = "Avanceret OCR-behandling"
@@ -6910,7 +6910,7 @@ title = "Fjern scanningsstøj"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Genererer en separat .txt-fil sammen med PDF'en, der indeholder alt udtrukket tekstindhold for nem adgang og behandling."
-title = "Opret tekstfil"
+title = "Gem som en almindelig tekstfil"
 
 [ocr.tooltip.deskew]
 text = "Retter automatisk skæve eller vinklede sider for at forbedre OCR-nøjagtigheden. Nyttigt til scannede dokumenter, der ikke var perfekt justeret."
@@ -7050,9 +7050,9 @@ roleUser = "Bruger"
 title = "Sikkerhedstjek"
 
 [onboarding.serverLicense]
-freeBody = "Vores <strong>Open-Core</strong>-licens inkluderer <strong>OAuth SSO</strong> og op til <strong>{{freeTierLimit}}</strong> brugere gratis. For at vokse uden afbrydelser anbefaler vi Stirling Team-abonnementet — <strong>100 brugere</strong> for $99/md."
+freeBody = "Vores <strong>Open-Core</strong>-licenser omfatter <strong>OAuth SSO</strong> og op til <strong>{{freeTierLimit}}</strong> brugere gratis. For at skalere uden afbrydelser anbefaler vi Stirling Team-planen - yderligere brugere til <strong>$1/bruger/måned</strong>, eller $10/bruger/år."
 freeTitle = "Team-plan"
-overLimitBody = "Vores licens tillader op til <strong>{{freeTierLimit}}</strong> brugere gratis. Du har <strong>{{overLimitUserCopy}}</strong> Stirling-brugere. For at fortsætte uden afbrydelser skal du opgradere til Stirling Team-planen – <strong>100 brugere</strong>, PDF-tekstredigering og fuld adminkontrol for $99/md."
+overLimitBody = "Vores licenser tillader op til <strong>{{freeTierLimit}}</strong> brugere gratis. Du har <strong>{{overLimitUserCopy}}</strong> Stirling-brugere. For at fortsætte uden afbrydelser skal du opgradere til Stirling Team-planen - yderligere brugere til <strong>$1/bruger/måned</strong>, PDF-tekstredigering og fuld admin-kontrol."
 overLimitTitle = "Team-plan påkrævet"
 seePlans = "Se planer →"
 upgrade = "Opgrader nu →"
@@ -7102,13 +7102,13 @@ saveAll = "Opdater alle i OneDrive"
 
 [overlay-pdfs]
 desc = "Overlejr én PDF oven på en anden"
-submit = "Indsend"
+submit = "Læg PDF'er oven på hinanden"
 tags = "Overlejr"
 title = "Overlejr PDF'er"
 
 [overlay-pdfs.counts]
 item = "Antal for fil"
-label = "Antal overlejringer (for Fast Gentaget tilstand)"
+label = "Overlægningsantal"
 noFiles = "Tilføj overlejringsfiler for at konfigurere antal"
 
 [overlay-pdfs.error]
@@ -7117,18 +7117,18 @@ failed = "Der opstod en fejl under overlejring af PDF'er."
 [overlay-pdfs.mode]
 fixedRepeat = "Fast Gentaget Overlejring"
 interleaved = "Flettet Overlejring"
-label = "Vælg Overlejringstilstand"
+label = "Overlægningstilstand"
 sequential = "Sekventiel Overlejring"
 
 [overlay-pdfs.overlayFiles]
 addMore = "Tilføj flere PDF'er..."
-label = "Vælg Overlejrings PDF-filer"
+label = "Overlægningsfiler"
 placeholder = "Vælg PDF(er)..."
 
 [overlay-pdfs.position]
 background = "Baggrund"
 foreground = "Forgrund"
-label = "Vælg overlejringsposition"
+label = "Overlægningsposition"
 
 [overlay-pdfs.results]
 title = "Overlejringsresultater"
@@ -7241,11 +7241,11 @@ cols = "Kolonner"
 colsPlaceholder = "Indtast kolonner"
 innerMargin = "Indre margen"
 left = "Venstremargen"
-pagesPerSheet = "Sider pr. ark:"
+pagesPerSheet = "Sider pr. ark"
 right = "Højremargen"
 rows = "Rækker"
 rowsPlaceholder = "Indtast rækker"
-submit = "Indsend"
+submit = "Opret layout"
 tags = "flet,sammensæt,enkelt-visning,organisér"
 title = "Multi-Side Layout"
 top = "Topmargen"
@@ -7272,7 +7272,7 @@ title = "Læseretning"
 [pageLayout.arrangement]
 byColumns = "Efter kolonner"
 byRows = "Efter rækker"
-label = "Sidearrangement:"
+label = "Sidearrangement"
 
 [pageLayout.desc]
 16 = "Placer 16 sider på ét ark (4 × 4 gitter)."
@@ -7316,21 +7316,21 @@ title = "Margener"
 [pageLayout.mode]
 custom = "Brugerdefineret"
 default = "Standard"
-label = "Tilstand:"
+label = "Tilstand"
 
 [pageLayout.orientation]
-label = "Retning:"
+label = "Retning"
 landscape = "Liggende"
 portrait = "Stående"
 
 [pageLayout.readingDirection]
-label = "Læseretning:"
+label = "Læseretning"
 ltr = "Venstre til højre"
 rtl = "Højre til venstre"
 
 [pageLayout.steps]
-advanced = "Avancerede indstillinger"
-layout = "Layoutindstillinger"
+advanced = "Avanceret"
+layout = "Layout"
 marginsBorders = "Margener og kanter"
 
 [pageLayout.tooltip.header]
@@ -7713,7 +7713,7 @@ monthly = "Månedlig"
 paymentCanceled = "Betalingen blev annulleret. Du er ikke blevet opkrævet."
 perMonth = "/måned"
 perUser = "pr. bruger"
-perUserBlock = "pr. 100 brugere"
+perUserBlock = "pr. {{users}} brugere"
 perUserMonth = "/bruger/måned"
 perUserYear = "/bruger/år"
 planPeriodUnavailable = "Den valgte planperiode er ikke tilgængelig"
@@ -7743,7 +7743,7 @@ yearly = "Årlig"
 title = "Juster Team-plan"
 
 [payment.capacityStage]
-adjustmentNote = "Stripe viser den nøjagtige opkrævning, eventuelle forholdsmæssige justeringer og din næste faktureringsdato, før du bekræfter. Din gemte betalingsmetode bruges, hvis den er tilgængelig."
+adjustmentNote = "Gennemse gebyrer og forholdsmæssige beregninger i Stripe før bekræftelse."
 billingLabel = "Fakturering"
 continue = "Fortsæt til betaling"
 conversionNotice = "Bekræftelse skifter dit abonnement til pr.-bruger-pris."
@@ -7754,7 +7754,7 @@ enterpriseQuote = "Få et enterprise-tilbud"
 enterUsers = "Angiv et antal brugere."
 estimatedTotal = "Anslået total"
 includedSeats = "{{free}} gratis + {{paid}} betalte pladser"
-lineItem = "Team · {{price}}{{period}} pr. {{block}} brugere"
+lineItem = "{{price}}{{period}} pr. {{block}} brugere"
 minimumForCurrentUsers = "Du har {{users}} brugere, så planen skal dække mindst {{minimum}}."
 modalTitle = "Opgrader til {{planName}}"
 newPlanTotal = "Ny plan i alt"
@@ -7805,7 +7805,7 @@ totalSeats_one = "I alt ({{count}} plads)"
 totalSeats_other = "I alt ({{count}} pladser)"
 
 [payment.upgradeTeam]
-title = "Opgrader til Team"
+title = "Få Stirling Team"
 
 [pdfOrganiser]
 placeholder = "(f.eks. 1,3,2 eller 4-8,2,10-12 eller 2n-1)"
@@ -7831,8 +7831,8 @@ BOOKLET_SORT = "Arrangér sider til hæfteudskrivning (sidste, første, anden, n
 CUSTOM = "Brug en brugerdefineret sekvens af sidetal eller udtryk til at definere en ny orden."
 DUPLEX_SORT = "Flet forsider og derefter bagsider, som hvis en dupleks-scanner scannede alle forsider og derefter alle bagsider (1, n, 2, n-1, …)."
 DUPLICATE = "Duplikér hver side efter det brugerdefinerede antal (fx 4 giver hver side 4×)."
-ODD_EVEN_MERGE = "Flet to PDF'er ved at skifte sider: ulige fra den første, lige fra den anden."
-ODD_EVEN_SPLIT = "Opdel dokumentet i to output: alle ulige sider og alle lige sider."
+ODD_EVEN_MERGE = "Flet siderne fra den første og anden halvdel af dokumentet skiftevis"
+ODD_EVEN_SPLIT = "Omarranger dokumentets sider med alle ulige sider først, derefter alle lige sider."
 REMOVE_FIRST = "Fjern den første side fra dokumentet."
 REMOVE_FIRST_AND_LAST = "Fjern både den første og sidste side fra dokumentet."
 REMOVE_LAST = "Fjern den sidste side fra dokumentet."
@@ -7988,15 +7988,15 @@ weightSemibold = "Semibold"
 weightThin = "Thin"
 
 [pdfTextEditor.fonts]
-allPresent = "Alle bogstaver og tal findes"
+allPresent = "Har alle bogstaver og tal."
 coverageUnknown = "Kunne ikke kontrollere, hvilke bogstaver den har."
 missing = "Mangler: {{glyphs}}"
 title = "Skrifttyper"
 
 [pdfTextEditor.fonts.compat]
-info = "Eksisterende tekst redigeres perfekt. Et nyt tegn, som en indlejret skrifttype ikke indeholder, falder tilbage til en standardskrifttype."
-ok = "Hver skrifttype indeholder hele alfabetet og cifre - skriv frit."
-warnOther = "{{count}} skrifttyper mangler nogle bogstaver eller tal - hvis du skriver dem, bruges en standard fallback-skrifttype."
+info = "Nye bogstaver, du skriver, kan se en smule anderledes ud."
+ok = "Du kan skrive alle bogstaver og tal i disse skrifttyper."
+warnOther = "Nogle skrifttyper mangler bogstaver. De vil se en smule anderledes ud, når de skrives."
 
 [pdfTextEditor.fonts.pill]
 info = "Indlejret"
@@ -8024,7 +8024,7 @@ tooltip = "Tastaturgenveje (?)"
 copyDesc = "Kopiér valgt tekst"
 cutDesc = "Klip valgt (kopiér + slet)"
 heading = "Udklipsholder"
-pasteDesc = "Indsæt tekst fra udklipsholder som ny kørsel"
+pasteDesc = "Indsæt tekst eller et billede fra udklipsholderen"
 pastePlainDesc = "Indsæt som almindelig tekst"
 
 [pdfTextEditor.help.document]
@@ -8059,7 +8059,7 @@ zoomDesc = "Zoom ind / ud"
 
 [pdfTextEditor.inspector]
 document = "Dokument"
-fontGap = "{{name}} · mangler {{glyphs}} - hvis du skriver dem, falder det tilbage til Helvetica."
+fontGap = "{{name}} · mangler {{glyphs}} - indtastning af dem falder tilbage til {{fallback}}."
 geometry = "Position og størrelse"
 height = "Højde"
 heightHint = "En tekstboks' højde følger dens skriftstørrelse og linjeantal."
@@ -8067,7 +8067,7 @@ heightShort = "H"
 image = "Billede"
 multiGeometry = "Vælg et enkelt objekt for at redigere dets position og størrelse."
 nothingSelected = "Intet valgt"
-nothingSelectedHint = "Klik på tekst, billede eller form på siden for at redigere det her."
+nothingSelectedHint = "Klik på en vilkårlig tekst, et billede eller en figur på siden for at redigere den."
 ocrDocumentChanged = "Dokumentet blev ændret, mens OCR kørte. Kør OCR igen for at inkludere dine seneste ændringer."
 ocrInvalidResult = "OCR returnerede ikke en PDF. Prøv igen."
 ocrNoLanguages = "Der er ikke installeret nogen OCR-sprog på serveren."
@@ -8651,7 +8651,7 @@ sso = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Op til 5 brugere"
 upToFiveUsersLowercase = "op til 5 brugere"
 usageTracking = "Brugssporing"
-usersIncluded = "100 brugere inkluderet"
+usersIncluded = "Gratis kvote plus individuelle betalte pladser"
 usersLimitedToSeats = "Brugere begrænset til pladser"
 
 [plan.free]
@@ -8682,7 +8682,7 @@ selfHostedOnInfrastructure = "Selvhostet på din infrastruktur"
 ssoOAuth = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Op til 5 brugere"
 usageTrackingPrometheus = "Brugssporing & Prometheus"
-usersIncluded = "100 brugere inkluderet"
+usersIncluded = "Gratis kvote plus individuelle betalte pladser"
 
 [plan.period]
 month = "måned"
@@ -9093,12 +9093,12 @@ rowUsers = "Brugere"
 rowWhere = "Hvor det kører"
 teamData = "Google Drive, din egen database"
 teamName = "Team"
-teamPrice = "$99/md. per 100 brugere"
+teamPrice = "$1/bruger/måned eller $10/bruger/år"
 teamProcessing = "{{allowance}} om måneden, derefter forbrugsafregnet"
 teamProcessingUnknown = "En større kvote, derefter forbrugsafregnet"
 teamSignIn = "Det samme"
 teamSupport = "Email"
-teamUsers = "100 per blok"
+teamUsers = "Gratis kvote plus individuelle betalte pladser"
 teamWhere = "Cloud, desktop eller self-hosted"
 title = "Sammenlign planer"
 upgradeTeam = "Opgrader til Team"
@@ -9354,7 +9354,7 @@ title = "Kunne ikke åbne Stripe-portalen"
 addSeats = "Tilføj pladser"
 fact = "{{users}} af {{licensed}} brugere"
 factNoLimit = "{{users}} brugere"
-midFree = "Team-planen dækker 100 brugere"
+midFree = "Tilføj brugere for $1/bruger/måned"
 midFreeSelfHosted = "Det gratis niveau dækker dine første brugere"
 midIncluded = "Inkluderet med din Team-base"
 midLocalCapacity = "Kapacitet tilgængelig for denne server"
@@ -10289,7 +10289,7 @@ detailBody = "Native builds til din distribution."
 downloadAppImage = "AppImage"
 downloadDeb = "Download .deb (Debian, Ubuntu)"
 downloadRpm = ".rpm (Fedora, RHEL)"
-note = "AppImage, .deb og .rpm builds er tilgængelige til almindelige distros."
+note = "64-bit x86-builds. AppImage kører på de fleste andre distroer."
 tagline = "Native desktop-app til din distro"
 title = "Linux"
 
@@ -11457,17 +11457,17 @@ paperEyebrow = "Enterprise-tilbud"
 paperFor = "Udarbejdet til"
 pdfSize = "PDF-størrelse"
 poNumber = "PO-nummer"
-poNumberPlaceholder = "Valgfrit"
+poNumberPlaceholder = "f.eks. PO-10042"
 postalCode = "Postnummer"
 postalCodePlaceholder = "94105"
-posture = "Governance"
-posture_count = "~{{count}} politikker"
+posture = "Automatisering"
+posture_count = "{{count}} pipelines pr. PDF"
 posture_essentials = "Essentials"
-posture_essentialsSub = "Klassifikation + Deling — standardindstillingerne"
+posture_essentialsSub = "Klassificering og deling"
 posture_governed = "Governed"
 posture_governedSub = "Tilføjer Sikkerhed og Routing"
 posture_regulated = "Regulated"
-posture_regulatedSub = "Hver kategori — Compliance, Retention, Ingestion"
+posture_regulatedSub = "Tilføjer compliance, opbevaring og indlæsning"
 qbr = "Kvartalsvise forretningsgennemgange"
 qbrSub = "Din SE gennemgår brug og roadmap hvert kvartal"
 raiseUsage = "Hæv estimeret forbrug"
@@ -11498,7 +11498,7 @@ slStandard = "Standard"
 slStandardSub = "Næste arbejdsdag · delt CSM · inkluderet"
 stepOf = "Trin {{n}} af {{total}}"
 taxId = "VAT / Tax ID"
-taxIdPlaceholder = "Valgfrit"
+taxIdPlaceholder = "f.eks. GB123456789"
 term = "Periode"
 termDiscount = "{{pct}}% rabat for flerårig forpligtelse anvendt"
 title = "Byg dit tilbud"
@@ -11507,7 +11507,7 @@ trainingSub = "Live-sessioner til at få dit team i gang"
 users = "Samlet antal brugere"
 usersPlaceholder = "f.eks. 250"
 viewEula = "Læs den"
-volEstimated = "Estimeret ud fra {{count}} brugere (~2.000 PDFs hver, inklusive automatisering). Rediger, hvis du ved bedre."
+volEstimated = "Baseret på {{count}} brugere med ca. 2.000 PDF'er hver om året. Hvis du kender dit eget tal, så indtast det i stedet."
 volManual = "Bruger dit tal. Genberegn ud fra teamstørrelsen når som helst."
 volNoUsers = "Ikke sikker? Indtast din teamstørrelse, så estimerer vi det."
 volume = "Årlig PDF-mængde"
@@ -11565,7 +11565,7 @@ inviteTeammates = "Inviter teammedlemmer"
 liveSub = "Din organisation er provisioneret, og din licens er aktiv."
 liveTitle = "Du er live på Stirling Enterprise"
 next = "Næste: {{stage}}"
-open = "Åbn indkøb"
+open = "Open Enterprise"
 scheduleCall = "Planlæg et opkald"
 sentenceAgreement = "gennemgå og underskrive aftalen"
 sentenceLive = "provisionering og udrulning"
@@ -11654,10 +11654,10 @@ deployment = "Hvor skal det udrulles?"
 eula = "Jeg accepterer Stirling EULA & Commercial Terms."
 fullName = "Fulde navn"
 fullNamePlaceholder = "Dit navn"
-invites = "Inviter teammedlemmer · valgfrit"
+invites = "Invitér teammedlemmer"
 invitesPlaceholder = "sam@acme.com, lee@acme.com"
 scheduleCall = "Planlæg et opkald"
-seats = "Personer, der tester"
+seats = "Hvor mange personer vil prøve det?"
 seatsPlaceholder = "f.eks. 15"
 selfhost = "Selvhostet"
 selfhostSub = "Docker eller Kubernetes"
@@ -11872,7 +11872,7 @@ description = "Poll en FTP- eller FTPS-servermappe for nye dokumenter."
 label = "FTP"
 
 [portal.sources.types.googledrive]
-description = "Hent dokumenter fra delte Google Drive-mapper."
+description = "Overvåg en Google Drive-mappe for nye dokumenter."
 label = "Google Drive"
 outputDescription = "Gem resultater i en Google Drive-mappe."
 
@@ -11881,7 +11881,7 @@ description = "Overvåg et SMB-netværksshare for nye dokumenter."
 label = "Netværksdrev"
 
 [portal.sources.types.onedrive]
-description = "Overvåg OneDrive-mapper for nye dokumenter."
+description = "Overvåg en OneDrive-mappe for nye dokumenter."
 label = "OneDrive"
 outputDescription = "Gem resultater i en OneDrive-mappe."
 
@@ -11912,7 +11912,7 @@ description = "Poll en SFTP-dropmappe for nye dokumenter."
 label = "SFTP"
 
 [portal.sources.types.sharepoint]
-description = "Hent dokumenter fra SharePoint-dokumentbiblioteker."
+description = "Overvåg en SharePoint-dokumentbibliotekmappe."
 label = "SharePoint"
 outputDescription = "Gem resultater i en mappe i et SharePoint-dokumentbibliotek."
 
@@ -12091,7 +12091,7 @@ waiting = "I kø ..."
 
 [provider.googledrive]
 name = "Google Drive"
-scope = "Filimport"
+scope = "Filer og pipelines"
 
 [provider.googledrive.accountScope]
 description = "drive giver adgang til alle filer (Google skal verificere en offentlig app for det); drive.file kun til filer, som folk vælger, eller som Stirling opretter"
@@ -12118,8 +12118,8 @@ description = "Lader folk forbinde deres Google-konto til deres pipelines. Tilf�
 label = "Klienthemmelighed"
 
 [provider.googledrive.enabled]
-description = "Tillad brugere at importere filer direkte fra Google Drive"
-label = "Aktivér Google Drive-filvælger"
+description = "Dækker åbning af filer fra Google Drive i editoren og tilkobling af en Google-konto til pipelines. Organisationsforbindelser under Integrationer fungerer uden det."
+label = "Aktivér Google Drive"
 
 [provider.googledrive.errors]
 connectFailed = "Kunne ikke forbinde din Google-konto. Prøv igen via Indstillinger > Forbundne konti."
@@ -12467,7 +12467,7 @@ text = "Tilpas udseendet af maskeringsbokse. Sort er standard, men du kan vælge
 title = "Boksfarve og afstand"
 
 [redact.tooltip.advanced.convert]
-text = "Konverterer PDF'en til en billedbaseret PDF efter maskering. Dette sikrer, at tekst bag maskeringsboksene fjernes fuldstændigt og ikke kan genskabes."
+text = "Gør hver side til et billede efter maskering, så der ikke er nogen markerbar tekst."
 title = "Konvertér til PDF-billede"
 
 [redact.tooltip.advanced.header]
@@ -12509,17 +12509,17 @@ title = "Automatisk maskering"
 title = "Maskeringsmetode"
 
 [redact.tooltip.mode.manual]
-text = "Klik og træk for manuelt at vælge bestemte områder til maskering. Giver dig præcis kontrol over, hvad der maskeres. (Kommer snart)"
+text = "Klik og træk for manuelt at vælge specifikke områder, der skal maskeres. Giver dig præcis kontrol over, hvad der maskeres."
 title = "Manuel maskering"
 
 [redact.tooltip.words.header]
-title = "Ord der skal maskeres"
+title = "Maskeringsindstillinger"
 
 [releases]
 title = "Udgivelsesnoter"
 
 [removeAnnotations]
-submit = "Fjern"
+submit = "Fjern annoteringer"
 tags = "kommentarer,fremhæv,noter,markup,fjern"
 title = "Fjern Anmærkninger"
 
@@ -12560,9 +12560,9 @@ text = "Når aktiveret, oprettes en separat PDF, der indeholder alle de tomme si
 title = "Medtag registrerede tomme sider"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = Kulsort (mest restriktiv)"
-bullet2 = "128 = Mellemgrå"
-bullet3 = "255 = Kridhvid (minst restriktiv)"
+bullet1 = "0 = Kun rent hvidt tæller (mest restriktiv)"
+bullet2 = "128 = Mellemgrå og lysere tæller"
+bullet3 = "255 = Hver pixel tæller, selv sort (mindst restriktiv)"
 text = "Styrer hvor hvid en pixel skal være for at blive anset som 'hvid'. Dette hjælper med at bestemme, hvad der tæller som et tomt område på siden."
 title = "Tærskel for pixelhvidhed"
 
@@ -12589,9 +12589,9 @@ failed = "Der opstod en fejl under fjernelse af certifikatsignaturer."
 title = "Resultater af fjernelse af certifikat"
 
 [removeImage]
-submit = "Fjern"
+submit = "Fjern billeder"
 tags = "fjern,slet,ryd,fjern billede,slet billede,fjern billeder,fjern fotos,slet fotos,ryd billeder,reducer størrelse,fjern grafik"
-title = "Fjern billede"
+title = "Fjern billeder"
 
 [removeImage.error]
 failed = "Kunne ikke fjerne billeder fra PDF'en."
@@ -12623,7 +12623,7 @@ title = "Indstillinger"
 
 [removePages.tooltip.examples]
 bullet1 = "Fjern første side: 1"
-bullet2 = "Fjern sidste 3 sider: -3"
+bullet2 = "Fjern en blok af sider: 3-7"
 bullet3 = "Fjern hver anden side: 2n"
 bullet4 = "Fjern specifikke spredte sider: 1,5,10,15"
 text = "Her er nogle almindelige mønstre for sidevalg:"
@@ -12635,7 +12635,7 @@ title = "Indstillinger for fjernelse af sider"
 [removePages.tooltip.pageNumbers]
 bullet1 = "Enkelt­sider: 1,3,5 (fjerner siderne 1, 3 og 5)"
 bullet2 = "Sideintervaller: 1-5,10-15 (fjerner siderne 1-5 og 10-15)"
-bullet3 = "Matematisk: 2n+1 (fjerner ulige sider)"
+bullet3 = "Matematisk: 2n-1 (fjerner ulige sider)"
 bullet4 = "Åbne intervaller: 5- (fjerner fra side 5 til slut)"
 text = "Angiv hvilke sider, der skal fjernes fra din PDF. Du kan vælge enkelte sider, intervaller eller bruge matematiske udtryk."
 title = "Sidevalg"
@@ -12659,7 +12659,7 @@ label = "Nuværende Adgangskode"
 placeholder = "Indtast nuværende adgangskode"
 
 [removePassword.results]
-title = "Dekrypterede PDF'er"
+title = "Opdaterede PDF'er"
 
 [reorganizePages]
 submit = "Omorganisér sider"
@@ -12690,7 +12690,7 @@ failed = "Der opstod en fejl under reparation af PDF'en."
 title = "Reparationsresultater"
 
 [replace-color]
-submit = "Erstat"
+submit = "Erstat farver"
 title = "Erstat-Invertér-farver"
 
 [replace-color.selectText]
@@ -12757,7 +12757,7 @@ folder = "Vis i mappe"
 [rotate]
 rotateLeft = "Rotér mod uret"
 rotateRight = "Rotér med uret"
-selectRotation = "Vælg rotationsvinkel (med uret)"
+selectRotation = "Rotationsvinkel"
 selectRotationDirection = "Sider roteres med uret med den valgte vinkel."
 submit = "Anvend rotation"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
@@ -12961,7 +12961,7 @@ headsUp = "Bemærk"
 headsUpDesc = "Overlapning af fotos eller baggrunde, der ligger meget tæt på fotos i farve, kan reducere nøjagtigheden – prøv en lysere eller mørkere baggrund og lad mere plads."
 problem1 = "Fotos registreres ikke → øg Tolerance til 30-50"
 problem2 = "For mange falske detektioner → øg Minimum Area til 15,000-20,000"
-problem3 = "Beskæringer er for stramme → øg Border Size til 5-10"
+problem3 = "Baggrund tilbage omkring fotos → øg Kantstørrelse til 5-10"
 problem4 = "Skæve fotos rettes ikke ud → sænk Angle Threshold til ~5°"
 problem5 = "Støv/støj-kasser → øg Minimum Contour Area til 1000-2000"
 quickFixes = "Hurtige løsninger"
@@ -12980,16 +12980,16 @@ whatThisDoesDesc = "Finder og udtrækker automatisk hvert foto fra en scannet si
 whenToUse = "Hvornår det bruges"
 
 [ScannerImageSplit.selectText]
-1 = "Vinkeltærskel:"
-10 = "Ekstra padding (i pixels) omkring hvert gemt foto, så kanterne ikke skæres af."
+1 = "Tærskel for vinkel"
+10 = "Antal pixels beskåret fra hver kant af hvert gemt foto for at fjerne resterende baggrund."
 2 = "Hældning (i grader), der kræves, før vi automatisk retter et foto op."
-3 = "Tolerancen:"
+3 = "Tolerance"
 4 = "Hvor tæt en farve skal matche sidebaggrunden for at tælle som baggrund. Højere = mere løs, lavere = strengere."
-5 = "Minimum Areal:"
+5 = "Minimumsareal"
 6 = "Mindste fotostørrelse (i pixels²), vi beholder for at undgå bittesmå fragmenter."
-7 = "Minimum Kontur Areal:"
+7 = "Mindste konturområde"
 8 = "Mindste kant/form, vi tager med, når vi finder fotos (filtrerer støv og prikker)."
-9 = "Kantstørrelse:"
+9 = "Kantstørrelse"
 
 [search]
 noResults = "Ingen resultater fundet"
@@ -13279,10 +13279,10 @@ defaultViewerZoom = "Standardzoom i læseren"
 defaultViewerZoomDescription = "Angiv standardzoomniveau, når PDF'er åbnes i læseren"
 description = "Konfigurer generelle programindstillinger."
 hideUnavailableConversions = "Skjul utilgængelige konverteringer"
-hideUnavailableConversionsDescription = "Fjern deaktiverede konverteringsmuligheder i Konverter-værktøjet i stedet for at vise dem nedtonet."
+hideUnavailableConversionsDescription = "Gælder kun for dig i denne browser. Fjerner deaktiverede konverteringsmuligheder i Konverter-værktøjet i stedet for at vise dem nedtonet."
 hideUnavailableConversionsEnforcedDescription = "Din administrator skjuler deaktiverede konverteringsmuligheder for alle på denne server, så du kan ikke ændre dette her."
 hideUnavailableTools = "Skjul utilgængelige værktøjer"
-hideUnavailableToolsDescription = "Fjern værktøjer, som din server har deaktiveret, i stedet for at vise dem nedtonet."
+hideUnavailableToolsDescription = "Gælder kun for dig i denne browser. Fjerner værktøjer, der er deaktiveret på denne server, i stedet for at vise dem nedtonet."
 hideUnavailableToolsEnforcedDescription = "Din administrator skjuler deaktiverede værktøjer for alle på denne server, så du kan ikke ændre dette her."
 language = "Sprog"
 languageDescription = "Vælg visningssprog"
@@ -13655,7 +13655,7 @@ active = "Aktive"
 done = "JavaScript udtrukket"
 processing = "Uddrager JavaScript..."
 results = "Resultat"
-submit = "Vis"
+submit = "Vis JavaScript"
 tags = "JS"
 title = "Vis Javascript"
 
@@ -14245,7 +14245,7 @@ chooseMethod = "Vælg metode"
 settings = "Indstillinger"
 
 [split.tooltip.byChapters]
-bullet1 = "Bogmærkeniveau: Hvilket niveau der skal opdeles på (1=topniveau)"
+bullet1 = "Bogmærkeniveau: Hvilket niveau der skal deles på (0=topniveau)"
 bullet2 = "Medtag metadata: Bevar dokumentegenskaber"
 bullet3 = "Tillad dubletter: Håndtér gentagne bogmærkenavne"
 text = "Brug PDF-bogmærker til automatisk at opdele ved kapitelgrænser. Kræver PDF'er med bogmærkestruktur."
@@ -14276,9 +14276,9 @@ title = "Opdel med delerark"
 
 [split.tooltip.byPages]
 bullet1 = "Enkelt opdelingspunkter: 3,7 (opdeler efter siderne 3 og 7)"
-bullet2 = "Intervalpunkter: 3-8 (opdeler før side 3 og efter side 8)"
-bullet3 = "Blandet: 2,5-10,15 (opdeler efter side 2, før side 5, efter side 10 og efter side 15)"
-text = "Opdel din PDF ved specifikke sidetal. Brug 'n' for at opdele efter side n. Brug 'n-m' for at opdele før side n og efter side m."
+bullet2 = "Intervaldelingspunkter: 3-8 (deler efter hver side fra 3 til 8)"
+bullet3 = "Blandet: 2,5-10,15 (deler efter side 2, efter hver side fra 5 til 10 og efter side 15)"
+text = "Opdel din PDF ved specifikke sidetal. Brug af 'n' deler efter side n. Brug af 'n-m' deler efter hver side fra n til m."
 title = "Opdel ved sidetal"
 
 [split.tooltip.byPoster]
@@ -14582,7 +14582,7 @@ failed = "Der opstod en fejl under tidsstempling af PDF'en."
 note = "Kun en SHA-256-hash af dit dokument sendes til TSA-serveren; selve PDF-filen sendes aldrig til TSA-serveren."
 
 [timestampPdf.options.tsaUrl]
-label = "Vælg en TSA-server"
+label = "Tidsstempelserver"
 
 [timestampPdf.steps]
 settings = "Indstillinger"
@@ -14769,7 +14769,7 @@ urgent = "Hastende"
 attentionBody = "Din admin skal logge ind for at se flere oplysninger. Kontakt dem straks."
 attentionBodyAdmin = "Gennemgå licenskravene for at holde denne server i overensstemmelse."
 attentionTitle = "Denne server kræver admin-opmærksomhed"
-message = "Få mest ud af Stirling PDF med 100 brugere, PDF-tekstredigering og avancerede funktioner"
+message = "Tilføj brugere for $1/bruger/måned, med PDF-tekstredigering og avancerede funktioner"
 seeInfo = "Se info"
 title = "Opgrader til Team-abonnementet"
 upgradeButton = "Opgrader nu"
@@ -15016,7 +15016,7 @@ noSignaturesShort = "Ingen signaturer"
 processing = "Validerer signaturer..."
 reason = "Årsag"
 results = "Valideringsresultater"
-selectCustomCert = "Brugerdefineret certifikatfil X.509 (valgfrit)"
+selectCustomCert = "Betroet certifikat"
 signatureDate = "Signaturdato"
 signer = "Underskriver"
 submit = "Validér signaturer"
@@ -15093,7 +15093,7 @@ certHint = "Upload et betroet X.509-certifikat for at validere mod en brugerdefi
 certOnly = "Signaturer kontrolleres kun mod dette certifikat ({{size}} KB)."
 noCert = "Intet betroet certifikat. Signaturer kontrolleres mod serverens betroede certifikater."
 removeCert = "Fjern certifikat"
-title = "Valideringsindstillinger"
+title = "Indstillinger"
 
 [validateSignature.signature]
 _value = "Signatur"
@@ -15348,8 +15348,8 @@ title = "Vandmærkeresultater"
 alphabet = "Skrifttype/sprog"
 color = "Vandmærkefarve"
 convertToImage = "Konverter PDF-sider til billeder"
-opacity = "Gennemsigtighed (%)"
-rotation = "Rotation (grader)"
+opacity = "Opacitet"
+rotation = "Rotation"
 size = "Størrelse"
 
 [watermark.settings.image]

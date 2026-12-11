@@ -27,7 +27,7 @@ confirmCloseUnsavedList_one = "Sizdə yadda saxlanılmamış dəyişiklikləri o
 confirmCloseUnsavedList_other = "Saxlanılmamış dəyişiklikləri olan {{count}} faylınız var.\n\n{{fileList}}"
 custom = "Xüsusi..."
 customPosition = "Xüsusi mövqe"
-customTextTooltip = "Səhifə nömrələri üçün ixtiyari format. Nömrə üçün {n} yer tutucusundan istifadə edin. Nümunə: \"Səhifə {n}\" \"Səhifə 1\", \"Səhifə 2\" və s. göstərəcək."
+customTextTooltip = "Nömrələnmiş hər səhifədə çap olunur. <code>{n}</code> səhifə nömrəsidir, <code>{total}</code> fayldakı səhifələrin sayıdır və <code>{filename}</code> fayl adıdır. Yalnız nömrəni çap etmək üçün boş saxlayın."
 delete = "Sil"
 details = "Təfərrüatlar"
 discardChanges = "Ləğv et və çıx"
@@ -76,7 +76,7 @@ openInViewer = "Baxışda aç"
 operationCancelled = "Əməliyyat ləğv edildi"
 page = "Səhifə"
 pageNum = "Səhifə nömrəsi"
-pageOrderPrompt = "Xüsusi Səhifə Ardıcıllığı (Vergüllə ayrılmış səhifə nömrələri listini və ya 2n+1 tərzində Funksiyalar daxil edin) :"
+pageOrderPrompt = "Səhifə sırası"
 pages = "Səhifələr"
 pageSelectionPrompt = "Fərdi səhifə seçimi (Vergüllə ayrılmış səhifə nömrələri siyahısını daxil edin: 1,5,6 və ya 2n+1 kimi funksiyalar)"
 password = "Şifr"
@@ -274,13 +274,13 @@ text = "Mətn"
 batesDigits = "Rəqəmlər"
 batesPrefix = "Prefiks"
 batesSuffix = "Suffiks"
-customNumberDesc = "məs., \"Səhifə {n}\" və ya yalnız nömrələr üçün boş buraxın"
+customNumberDesc = "məs., Səhifə {n} / {total}"
 fontName = "Şrift Adı"
 fontSize = "Şrift Ölçüsü"
 numberingStyle = "Üslub"
 numberingStyleInfo = "Bates nömrələnməsi seçilmiş bütün fayllardakı hər səhifəyə, göstərilən qaydada, sabit sayda rəqəmlə bir ardıcıl nömrə verir, məsələn ABC000001."
 numberingStyleInfoAutomation = "Bates nömrələnməsi hər səhifəyə sabit sayda rəqəmlə bir ardıcıl nömrə verir, məsələn ABC000001. Avtomatlaşdırmada hər fayl başlanğıc nömrəsindən nömrələnir."
-numberPagesDesc = "məs., 1,3,5-8 və ya bütün səhifələr üçün boş buraxın"
+numberPagesDesc = "Bütün səhifələr"
 pagePreviewAlt = "Səhifəyə önbaxış"
 pagesToNumberInfo = "Vergüllə ayrılmış səhifə nömrələri və ya aralıqlar, məsələn 1,3,5-8, yaxud 2n+1 kimi funksiya. Hər səhifəni nömrələmək üçün boş buraxın."
 preview = "Mövqe seçimi"
@@ -290,7 +290,7 @@ submit = "Səhifə Nömrələri əlavə edin"
 tags = "nömrə,səhifələmə,say,səhifə nömrələri əlavə et,səhifə nömrələmə,səhifə nömrələri,altbilgi,başlıq,səhifələri nömrələ,ardıcıl,səhifələmə aləti"
 title = "Səhifə Nömrələri əlavə edin"
 variablesButton = "Dəyişənlər"
-zeroPad = "Sıfırla doldurma eni (Bates möhürü)"
+zeroPad = "Sıfırla doldur"
 zeroPadTooltip = "Səhifə nömrələrini bu enə qədər sıfırla doldurun (Bates Stamp) (məs., 3 ⇒ 001). Söndürmək üçün 0 təyin edin."
 
 [addPageNumbers.error]
@@ -302,8 +302,8 @@ pageCount = "{{name}} faylının səhifələrini saymaq mümkün olmadı."
 title = "Səhifə nömrəsi nəticələri"
 
 [addPageNumbers.selectText]
-2 = "Margin Ölçüsü"
-4 = "Başlanğıc nömrəsi"
+2 = "Kənar boşluq"
+4 = "Buradan başla"
 5 = "Səhifələrə nömrə əlavə edin"
 6 = "Fərdi mətn formatı"
 
@@ -323,10 +323,10 @@ tags = "şifrələ,parol,kilidlə,təhlükəsiz,qoru,təhlükəsizlik,şifrələ
 title = "Şifr Əlavə Et"
 
 [addPassword.encryption.keyLength]
-128bit = "128-bit (Standart)"
-256bit = "256-bit (Yüksək)"
-40bit = "40-bit (Aşağı)"
-label = "Şifrələmə Açarının Uzunluğu"
+128bit = "128-bit"
+256bit = "256-bit"
+40bit = "40-bit"
+label = "Şifrələmə gücü"
 
 [addPassword.error]
 failed = "PDF-i şifrələyərkən xəta baş verdi."
@@ -345,13 +345,13 @@ title = "Şifrələmə Səviyyələri"
 title = "Parol Mühafizəsinə Baxış"
 
 [addPassword.tooltip.passwords]
-bullet1 = "İstifadəçi Parolu: PDF-i açmaq üçün tələb olunur"
-bullet2 = "Sahib Parolu: Sənəd icazələrini idarə edir (bütün PDF oxuyucuları tərəfindən dəstəklənmir)"
-text = "İstifadəçi parolları sənədi açmağı məhdudlaşdırır, sahib parolları isə açıldıqdan sonra sənədlə nə edilə biləcəyini idarə edir. Həm hər ikisini, həm də yalnız birini təyin edə bilərsiniz."
+bullet1 = "Açma parolu: PDF-i görmək üçün tələb olunur"
+bullet2 = "İcazə parolu: Çap, kopyalama və redaktə məhdudiyyətlərini qoruyur. Bəzi tətbiq və görüntüləyicilər bu məhdudiyyətləri görməzlikdən gələ bilər."
+text = "Hər iki parolu və ya onlardan birini təyin edin. PDF-in açılması icazə parolunu yoxlamır."
 title = "Parol Növləri"
 
 [addPassword.tooltip.permissions]
-text = "Bu icazələr istifadəçilərin PDF ilə nə edə biləcəyini idarə edir. Ən təsirli hal sahib parolu ilə birlikdə istifadə olanda olur."
+text = "Hansı əməliyyatlara məhdudiyyət qoyacağınızı seçin. Bu məhdudiyyətləri dəyişdirmək üçün ayrıca icazə parolu tələb olunur."
 title = "İcazələri Dəyişdir"
 
 [addStamp]
@@ -516,16 +516,16 @@ text = "Mətn"
 tags = "rəng-tənzimləmə,köklə,modifikasiya et,yaxşılaşdır"
 
 [adjustContrast]
-adjustColors = "Rəngləri tənzimlə"
+adjustColors = "Rənglər"
 basic = "Əsas tənzimləmələr"
 blue = "Mavi"
-brightness = "Parlaqlıq:"
-confirm = "Təsdiqlə"
-contrast = "Kontrast:"
+brightness = "Parlaqlıq"
+confirm = "Düzəlişləri tətbiq et"
+contrast = "Kontrast"
 green = "Yaşıl"
 noPreview = "Önbaxış üçün PDF seçin"
 red = "Qırmızı"
-saturation = "Doyma:"
+saturation = "Doyma"
 tags = "kontrast,parlaqlıq,doyğunluq,rəngləri tənzimlə,rəng korreksiyası,yaxşılaşdır,işıqlandır,tündləşdir,keyfiyyəti yaxşılaşdır,rəng balansı,çalar,canlılıq"
 title = "Rəngləri/kontrastı tənzimlə"
 
@@ -574,7 +574,7 @@ title = "Təsvir"
 title = "Səhifə miqyası ayarlarına ümumi baxış"
 
 [adjustPageScale.tooltip.pageSize]
-text = "Çıxış PDF səhifələrinin ölçülərini təyin edir. 'Orijinal ölçünü saxla' cari ölçüləri saxlayır, digər seçimlər isə standart kağız ölçülərinə dəyişir."
+text = "Çıxış PDF səhifələrinin ölçülərini təyin edir. 'Orijinal ölçünü saxla' cari ölçüləri qoruyur, 'Fərdi' daxil etdiyiniz en və hündürlükdən istifadə edir, digər seçimlər isə standart kağız ölçülərinə ölçüləndirir."
 title = "Hədəf səhifə ölçüsü"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -682,7 +682,7 @@ label = "Proses İcraedicisi Limitləri"
 ocrMyPdf = "OCRmyPDF"
 officeConvert = "Office çevrilməsi"
 officeConvertSessionLimit = "Eyni vaxtda maksimum çevirmə sayı; 0 olduqda limit CPU və yaddaşa əsasən avtomatik təyin olunur"
-pythonOpenCv = "Python OpenCV"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "Tesseract OCR"
 
@@ -1124,7 +1124,7 @@ description = "SAML2 qeydiyyat identifikatoru"
 label = "Qeydiyyat ID-si"
 
 [admin.settings.connections.ssoAutoLogin]
-description = "Autentifikasiya tələb olunduqda avtomatik SSO girişinə yönləndir"
+description = "Autentifikasiya tələb olunduqda və dəqiq bir provayder konfiqurasiya edildikdə avtomatik olaraq SSO girişinə yönləndir. Giriş formasına birbaşa keçmək üçün /login?all açın."
 enable = "SSO Avto Girişi aktiv et"
 label = "SSO Avto Giriş"
 
@@ -1213,16 +1213,16 @@ label = "İstifadəçi adı"
 description = "Hansı API endpointlərin və endpoint qruplarının mövcud olduğunu idarə edin."
 management = "Endpoint İdarəetməsi"
 title = "API Endpointlər"
-userDefaults = "İstifadəçi Seçimlərinin İlkin Dəyərləri"
-userDefaultsDescription = "İstifadəçi seçimləri üçün ilkin dəyərləri təyin edin. İstifadəçilər bunları şəxsi ayarlarında dəyişə bilər."
+userDefaults = "İstifadəçi seçimləri"
+userDefaultsDescription = "İstifadəçilərin başladığı alət seçimi rejimini və başlanğıc görünüşünü, həmçinin hər kəs üçün əlçatmaz alətlərin gizlədilməsini qurun."
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "Deaktiv edilmiş çevirmə seçimlərini boz rəngdə göstərmək əvəzinə gizlədin"
-label = "Standart olaraq mövcud olmayan çevirmələri gizlət"
+description = "Bu serverdəki bütün istifadəçilərə tətbiq olunur. Açıq olduqda, deaktiv edilmiş konvertasiya seçimləri hər kəs üçün silinir, hər bir istifadəçinin öz parametrlərini üstələyir. Bağlı olduqda, hər istifadəçi bunu öz parametrlərində seçir."
+label = "Əlçatmaz konvertasiyaları gizlət"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "Deaktiv edilmiş alətləri boz rəngdə göstərmək əvəzinə gizlədin"
-label = "Standart olaraq mövcud olmayan alətləri gizlət"
+description = "Bu serverdəki bütün istifadəçilərə tətbiq olunur. Açıq olduqda, deaktiv edilmiş alətlər hər kəs üçün silinir, hər bir istifadəçinin öz parametrlərini üstələyir. Bağlı olduqda, hər istifadəçi bunu öz parametrlərində seçir."
+label = "Əlçatmaz alətləri gizlət"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "Deaktiv ediləcək endpoint qruplarını seçin"
@@ -1276,7 +1276,7 @@ upload = "Loqo yüklə"
 
 [admin.settings.folderAccess]
 description = "Qovluq mənbələri və qovluq çıxışlarının oxuya və yaza biləcəyi direktoriyalar. Bu təhlükəsizlik sərhədidir: avtomatlaşdırmalar heç vaxt bu siyahıdan kənar server yoluna yönəldilə bilməz."
-securityNote = "Qovluq mənbələri və çıxışlarını tamamilə deaktiv etmək üçün bunu boş buraxın. Stirling-in öz konfiqurasiya direktoriyası həmişə qadağandır."
+securityNote = "Qovluq mənbələrini və çıxışlarını tamamilə deaktiv etmək üçün bunu boş buraxın. Stirling-in öz konfiqurasiya qovluğu, server fayl saxlanması və pipeline izlənən qovluqlar həmişə əlçatmazdır və host edilmiş (SaaS) rejimində qovluq girişi həmişə deaktivdir."
 title = "Qovluq girişi"
 
 [admin.settings.folderAccess.roots]
@@ -1567,7 +1567,7 @@ placeholder = "Issuer-dən avtomatik aşkarlanır"
 [admin.settings.mcp.mode]
 apikey = "API açarı (Stirling-in hər istifadəçi üçün açarı)"
 builtin = "Daxili OAuth 2.1"
-description = "OAuth xarici IdP tələb edir. API açarı hər istifadəçi üçün Stirling API açarından (X-API-KEY) istifadə edir - self-host üçün ən sadədir."
+description = "Daxili, IdP olmadan Stirling-in öz OAuth serverini işlədir — bu, ChatGPT və claude.ai birləşdiricisinin ehtiyac duyduğu rejimdir. OAuth xarici IdP istifadə edir. API key Stirling-in istifadəçiyə məxsus açarından (X-API-KEY) istifadə edir və heç bir OAuth metadata dərc etmir."
 label = "Autentifikasiya rejimi"
 oauth = "OAuth 2.1 (xarici IdP)"
 
@@ -2391,12 +2391,12 @@ title = "Avtomatlaşdırma"
 
 [automate.creation]
 cancel = "Ləğv et"
-createTitle = "Avtomatlaşdırma Yaradın"
+createTitle = "Yeni avtomatlaşdırma"
 editTitle = "Avtomatlaşdırmanı Redaktə edin"
 export = "İxrac et"
 exportAutomate = "Avtomatlaşdırma JSON-u"
 exportFolderScanning = "Qovluq skanı JSON-u"
-save = "Avtomatlaşdırmanı Yadda saxla"
+save = "Yadda saxla"
 saveFailed = "Bu avtomatlaşdırmanı yadda saxlamaq mümkün olmadı."
 
 [automate.creation.blocker]
@@ -2406,24 +2406,24 @@ stepNeedsConfiguration = "Addım {{n}} yadda saxlamazdan əvvəl konfiqurasiya t
 stepNoTool = "Addım {{n}} üçün alət seçin və ya onu silin."
 
 [automate.creation.description]
-label = "Təsvir (istəyə bağlı)"
-placeholder = "Bu avtomatlaşdırmanın nə etdiyini təsvir edin..."
+label = "Təsvir"
+placeholder = "Bu avtomatlaşdırma nə edir?"
 
 [automate.creation.icon]
 choose = "İkon seç"
 
 [automate.creation.name]
-label = "Avtomatlaşdırmanın Adı"
+label = "Ad"
 placeholder = "Avtomatlaşdırmam"
 
 [automate.creation.tools]
 add = "Alət əlavə edin..."
 
 [automate.creation.unsavedChanges]
-cancel = "Ləğv et"
-confirm = "Geri qayıt"
-message = "Yadda saxlanmayan dəyişiklikləriniz var. Geri qayıtmaq istədiyinizə əminsiniz? Bütün dəyişikliklər itəcək."
-title = "Yadda saxlanmayan dəyişikliklər"
+cancel = "Redaktəni davam etdir"
+confirm = "İmtina et"
+message = "Bu avtomatlaşdırmadakı dəyişiklikləriniz yadda saxlanmayıb."
+title = "Dəyişikliklər ləğv edilsin?"
 
 [automate.delete]
 cancel = "Ləğv et"
@@ -2467,7 +2467,7 @@ cancel = "Ləğv et"
 cancelled = "İcra ləğv edildi"
 editStep = "Addımı redaktə et"
 finishing = "Bitirilir…"
-progress = "Gedişat: {{current}}/{{total}}"
+progress = "Addım {{current}} / {{total}} icra olunur…"
 progressStep = "{{total}} addımdan {{current}} icra olunur: {{tool}}"
 results = "Nəticələr"
 retry = "Yenidən cəhd et"
@@ -2601,7 +2601,7 @@ tags = "pdf,ayır,sənəd,nizamla"
 
 [autoSplitPDF]
 dividerDownload2 = "'Auto Splitter Divider (with instructions).pdf'-ı yükləyin"
-duplexMode = "Dupleks rejimi (Ön və arxa skanlama)"
+duplexMode = "İkitərəfli rejim"
 duplexModeDesc = "Səhifələr ikiüzlü skan edilibsə, bunu aktivləşdirin."
 tags = "QR-əsaslı,ayrı,skan-seqment,nizamla"
 title = "PDF-i avtomatik bölmə"
@@ -2685,10 +2685,10 @@ manualNote = "Əl rejimində lazım deyil - dəstəni siz özünüz çevirirsini
 tooltip = "Qısa kənarda dupleks çap üçün aktiv edin (yalnız avtomatik dupleks - əl rejimində nəzərə alınmır)"
 
 [bookletImposition.gutterSize]
-label = "Gutter ölçüsü (points)"
+label = "Bağlama boşluğu"
 
 [bookletImposition.manualDuplex]
-instructions = "Avtomatik dupleks olmayan printerlər üçün. Bunu iki dəfə işlətməlisiniz:"
+instructions = "Avtomatik ikitərəfli çapı olmayan printerlər üçün. Aləti iki dəfə işə salın, aşağıdakı hər Çap Keçidi üçün bir dəfə."
 title = "Əl ilə dupleks rejimi"
 
 [bookletImposition.rtlBinding]
@@ -2943,7 +2943,7 @@ title = "Görünməyən imzalar"
 [certSign.appearance.tooltip.visible]
 bullet1 = "Sənəddə imzalayanın adını və tarixi göstərir"
 bullet2 = "İmza səbəbini və məkanını daxil edə bilər"
-bullet3 = "İmzanın qoyulacağı səhifəni seçin"
+bullet3 = "Boş imza sahəsinə imza atın və ya səhifədə çərçivəni yerləşdirib ölçüləndirin"
 bullet4 = "İstəyə bağlı loqo əlavə edilə bilər"
 text = "PDF-də adınız, tarix və istəyə bağlı detallarla imza bloku göstərir. Oxucuların sənədin imzalandığını aydın görməsini istədikdə faydalıdır."
 title = "Görünən imzalar"
@@ -2969,7 +2969,7 @@ title = "Hansı seçimi istifadə etməliyəm?"
 
 [certSign.certTypeStep]
 formatLabel = "Format"
-stepTitle = "Sertifikat formatı"
+stepTitle = "Sertifikat"
 
 [certSign.collab.addParticipants]
 add_one = "{{count}} iştirakçı əlavə et"
@@ -3157,31 +3157,31 @@ failed = "İmzaları emal edərkən xəta baş verdi."
 allExpired = "Buradakı rəqəmsal ID-lərin heç biri bu gün imza ata bilmir."
 backToDigitalIds = "Rəqəmsal ID-lərə qayıt"
 capabilitiesError = "Bu cihazın hansı rəqəmsal ID-lərdən istifadə edə biləcəyini yoxlamaq mümkün olmadı."
-customLibrary = "Xüsusi sürücü yolu…"
+customLibrary = "Digər yer…"
 digitalId = "Rəqəmsal ID"
-driver = "PKCS#11 sürücüsü"
-driverPath = "Sürücü kitabxanasının yolu"
-driverPathPlaceholder = "PKCS#11 sürücünüzə tam yol (.dll, .so və ya .dylib)"
+driver = "Kart proqramı (PKCS#11)"
+driverPath = "Kart proqramının yolu"
+driverPathPlaceholder = "PKCS#11 kitabxanasına tam yol (.dll, .so və ya .dylib)"
 driverSetup = "Kartı birbaşa oxu"
 expiredOn = "Müddəti bitib {{date}}"
 expiresOn = "Müddəti bitir {{date}}"
 expiresSoon = "Yaxında bitir {{date}}"
 hideExpired = "Müddəti bitənləri gizlət"
 issuedBy = "Buraxan: {{issuer}}"
-listCerts = "Sertifikatları siyahıya al"
+listCerts = "Rəqəmsal şəxsiyyətləri göstər"
 macLoadError = "macOS açar zəncirini oxumaq mümkün olmadı"
-noCerts = "İmzalama sertifikatları tapılmadı"
-noDriver = "Heç bir PKCS#11 sürücüsü aşkar edilmədi. Tokeninizin sürücüsünü (məs., OpenSC) quraşdırın, sonra bunu yenidən açın — və ya aşağıda sürücünün yolunu əl ilə daxil edin."
+noCerts = "Rəqəmsal şəxsiyyət tapılmadı. Kartın daxil edildiyini yoxlayın, sonra yeniləyin."
+noDriver = "Heç bir kart proqramı aşkar edilmədi. Kartınızla gələn proqramı quraşdırın, sonra bunu yenidən açın — və ya aşağıda onun yolunu daxil edin."
 notListed = "ID-nizi görmürsünüz?"
 onDevice = "Bu cihazda saxlanılır"
 onToken = "Təhlükəsizlik açarında və ya smart kartda"
 osStoreHint = "Smart kartınızı və ya təhlükəsizlik açarınızı daxil edin, sonra rəqəmsal ID-nizi seçin."
-pin = "Token PIN-i"
-pkcs11Hint = "Tokeniniz üçün PKCS#11 sürücüsünü seçin, PIN-i daxil edin, sonra tokendəki sertifikatları siyahıya alın."
-pkcs11LoadError = "Tokendən sertifikatları oxumaq mümkün olmadı. PIN-i və sürücünü yoxlayın."
+pin = "PIN"
+pkcs11Hint = "Kompüterinizin siyahıya almadığı kartlar üçün. Kartla gələn proqramı seçin və onun PIN kodunu daxil edin."
+pkcs11LoadError = "Kart oxunmadı. PIN və kart proqramını yoxlayın."
 refreshList = "Siyahını yenilə"
 retry = "Yenidən cəhd et"
-selectDriver = "Sürücünü seçin"
+selectDriver = "Kart proqramını seçin"
 serial = "Seriya …{{serial}}"
 showExpired = "{{count}} müddəti bitənləri göstər"
 slot = "Slot (istəyə bağlı)"
@@ -3249,11 +3249,11 @@ ssoManaged = "Hesabınız kimlik təminatçınız tərəfindən idarə olunur."
 title = "Məlumatları dəyişdirin"
 
 [changeMetadata]
-submit = "Dəyiş"
+submit = "Meta məlumatları yenilə"
 tags = "redaktə et,dəyişdir,yenilə,metadata,xüsusiyyətlər,sənəd xüsusiyyətləri,müəllif,başlıq,mövzu,açar sözlər,yaradıcı,istehsalçı,məlumat,sənəd məlumatı,fayl xüsusiyyətləri"
 
 [changeMetadata.advanced]
-title = "Qabaqcıl seçimlər"
+title = "Qabaqcıl"
 
 [changeMetadata.author]
 label = "Müəllif"
@@ -3383,7 +3383,7 @@ label = "Annotasiyanın Dəyişdirilməsinin Qarşısını Almaq"
 label = "Çapın Qarşısını Al"
 
 [changePermissions.permissions.preventPrintingFaithful]
-label = "Fərqli Formatlarda Çapın Qarşısını Al"
+label = "Yüksək keyfiyyətli çapı qadağan et"
 
 [changePermissions.results]
 title = "Dəyişdirilmiş PDF-lər"
@@ -3395,7 +3395,7 @@ text = "Sənəd icazələrini dəyişdirir, PDF oxuyucularında müxtəlif xüsu
 title = "İcazələri Dəyişdir"
 
 [changePermissions.tooltip.warning]
-text = "Bu icazələri dəyişdirilməz etmək üçün, Parol əlavə etmə alətindən istifadə edərək sahib parolu təyin edin."
+text = "Uyğun PDF tətbiqləri bu icazələrə əməl edir. Məhdudiyyətlərdə dəyişiklikləri idarə etmək üçün ayrıca icazə parolu saxlayın."
 
 [chat.actions]
 copy = "Mesajı kopyala"
@@ -4272,14 +4272,14 @@ label = "Sıxma üçün Boz Rəng Tətbiq Edin"
 label = "Sürətli veb görüntüləmə üçün PDF-i linearlaşdır"
 
 [compress.lineArt]
-description = "Maksimum ölçü azaldılması üçün ImageMagick istifadə edərək səhifələri yüksək kontrastlı ağ-qara edir."
+description = "Şəkilləri maksimum ölçü azaldılması üçün yüksək kontrastlı qara-ağ formaya çevirir."
 detailLevel = "Detallar səviyyəsi"
 edgeEmphasis = "Kənar vurğulaması"
 edgeHigh = "Güclü"
 edgeLow = "Yumşaq"
 edgeMedium = "Balanslı"
 label = "Şəkilləri xətt qrafikasına çevir"
-unavailable = "ImageMagick bu serverdə quraşdırılmayıb və ya aktiv deyil"
+unavailable = "Xətti qrafika çevrilməsi bu serverdə mövcud deyil"
 
 [compress.method]
 filesize = "Fayl Ölçüsü"
@@ -4310,7 +4310,7 @@ title = "Boz tonlama"
 title = "Sıxma ayarlarına ümumi baxış"
 
 [compress.tooltip.lineArt]
-text = "ImageMagick vasitəsilə səhifələri yüksək kontrastlı ağ-qara rəngə çevirir. Detallar səviyyəsi ilə nə qədər məzmunun qara olacağını, kənar vurğulaması ilə isə kənarların nə dərəcədə aqressiv aşkarlanacağını idarə edin."
+text = "Şəkilləri yüksək kontrastlı qara-ağ rəngə çevirin. Detal səviyyəsi ilə nə qədər məzmunun qara olacağını, kənar vurğusu ilə isə kənarların nə qədər aqressiv aşkarlanacağını idarə edin."
 title = "Xətt qrafikası"
 
 [compress.tooltip.qualityAdjustment]
@@ -4580,9 +4580,9 @@ imageOptions = "Şəkil seçimləri"
 includeAllRecipients = "Başlıqda CC və BCC alıcılarını daxil et"
 includeAttachments = "E-poçt əlavələrini daxil et"
 maintainAspectRatio = "Nisbəti qoruyun"
-maxAttachmentSize = "Maksimum əlavə ölçüsü (MB)"
+maxAttachmentSize = "Maksimum qoşma ölçüsü"
 multiple = "Çoxlu"
-optimizeForEbook = "PDF-i e-oxuyucular üçün optimallaşdır (Ghostscript istifadə olunur)"
+optimizeForEbook = "PDF-i e-kitab oxuyucuları üçün optimallaşdır"
 optimizeForEbookInfo = "Ghostscript istifadə edərək fayl ölçüsünü azaldır və e-kitab oxuyucularda göstərilməni yaxşılaşdırır."
 output = "Çıxış"
 pdfOptions = "PDF seçimləri"
@@ -4598,7 +4598,7 @@ pdfUaFigureLabel = "Səhifə {{page}} {{kind}}"
 pdfUaFigurePlaceholder = "Bu şəkilin oxucuya nə dediyi"
 pdfUaFindImages = "Təsvirə ehtiyacı olan şəkilləri tap"
 pdfUaLanguage = "Sənəd dili"
-pdfUaLanguageHelp = "en-GB kimi BCP-47 teqi. Yalnız sənəd artıq öz dilini bəyan etmədikdə istifadə olunur."
+pdfUaLanguageHelp = "en-US kimi BCP-47 teqi. Yalnız sənəd öz dilini elan etmədikdə istifadə olunur."
 pdfUaNoImagesNeedingText = "Təsviri çatışmayan şəkil yoxdur."
 pdfUaOptions = "PDF/UA seçimləri"
 pdfUaOverrideLanguage = "Sənədin öz dilini əvəz et"
@@ -4980,8 +4980,8 @@ subtitle = "Emal olunmuş faylı yükləyin və ya aşağıdan əməliyyatı ger
 title = "Əlfəcinlərlə yenilənmiş PDF"
 
 [editTableOfContents.settings]
-replaceExisting = "Mövcud əlfəcinləri əvəz et (əlavə etmək üçün işarəni silin)"
-replaceExistingHint = "Söndürüləndə yeni mündəricat mövcud əlfəcinlərin ardınca əlavə olunur."
+replaceExisting = "Mövcud əlfəcinləri əvəz et"
+replaceExistingHint = "Seçilmədikdə, yeni kontur mövcud əlfəcinlərin ardınca əlavə olunur."
 title = "Əlfəcinlər və mündəricat"
 
 [editTableOfContents.tooltip.header]
@@ -5056,10 +5056,10 @@ sessionSuccessBodyWithName = "{{fileName}} üçün qoruma saxlanıldı."
 sessionSuccessTitle = "PDF açıldı"
 sessionTitle = "PDF aç"
 signedReadOnly = "Bu imzalanmış PDF-ə baxmaq olar, lakin burada redaktə edilə bilməz."
-title = "Davam etmək üçün şifrəni silin"
+title = "PDF parolunu daxil edin"
 toolUnavailable = "Bu alət şifrələnmiş PDF-ləri dəstəkləmir. Əvvəlcə parolu silin."
 toolUnavailableDetails = "{{name}} niyə əlçatan deyil"
-unlock = "Kilidi aç və davam et"
+unlock = "Kilidi aç"
 unlockAll = "Hamısına tətbiq et ({{count}})"
 unlockAllPartialFail = "{{names}} üçün parol yanlışdır"
 unlockAllSuccess_one = "{{count}} faylın kilidi açıldı."
@@ -5071,7 +5071,7 @@ unsupportedTool = "Bu alət hələ bu PDF-in qorumasını saxlaya bilmir."
 verifiedForSession = "Bu sessiya üçün təsdiqləndi"
 verifyPermissions = "Bu sessiya üçün icazələri təsdiqlə"
 viewerLocked = "Bu PDF parolla qorunur"
-viewerUnlock = "Kilidi aç"
+viewerUnlock = "PDF-i aç"
 
 [encryptedPdfUnlock.password]
 label = "PDF parolu"
@@ -5116,8 +5116,8 @@ title = "Nəsə səhv getdi"
 tryAgain = "Yenidən cəhd et"
 
 [extractImages]
-selectText = "Çıxarılan şəkilləri çevirmək üçün şəkil formatını seçin"
-submit = "Çıxarış"
+selectText = "Şəkil formatı"
+submit = "Şəkilləri çıxar"
 tags = "şəkil,foto,saxla,arxiv,zip,çək,götür"
 title = "Şəkilləri çıxarın"
 
@@ -5306,13 +5306,13 @@ addFiles = "Fayllar əlavə et"
 addingFiles = "Fayllar əlavə edilir…"
 collapse = "Yan paneli yığ"
 customizeGroups = "Qrupları fərdiləşdir"
-dataLostBody = "Bu brauzer bu faylın məzmununu itirib. Onunla işləməyə davam etmək üçün faylı yenidən yükləyin."
+dataLostBody = "Bu faylın məzmunu tapılmadı. Onunla işləməyə davam etmək üçün yenidən əlavə edin."
 dataLostTitle = "Fayl məlumatı əlçatan deyil"
 downloadFailed = "Endirmə uğursuz oldu"
 dropHint = "Başlamaq üçün faylları açın"
 duplicateFailed = "Fayl dublikatlana bilmədi"
 expand = "Yan paneli genişləndir"
-googleDrive = "Google Drive"
+googleDrive = "Google Drive-dan aç"
 library = "PDF kitabxanası"
 myFiles = "Fayl kitabxanası"
 noFiles = "Hələ fayl yoxdur"
@@ -5342,7 +5342,7 @@ title = "Son faylları təmizləyək?"
 [fileSidebar.fileItem]
 closeViewer = "Görüntüləyicini bağla"
 dataLost = "Məlumat itdi"
-dataLostTooltip = "Bu brauzer bu faylın məzmununu itirib. Onunla işləməyə davam etmək üçün faylı yenidən yükləyin."
+dataLostTooltip = "Bu faylın məzmunu tapılmadı. Onunla işləməyə davam etmək üçün yenidən əlavə edin."
 delete = "Sil"
 duplicate = "Dublikatla"
 moreActions = "Daha çox əməliyyat"
@@ -5782,7 +5782,7 @@ welcomeMessage = "Təhlükəsizlik səbəblərinə görə ilk girişinizdə paro
 welcomeTitle = "Xoş gəldiniz!"
 
 [flatten]
-submit = "Düzləşdirin"
+submit = "PDF-i yastılaşdır"
 tags = "sadələşdir,sil,interaktiv,yastılaşdır,formu yastılaşdır,form sahələrini sil,statik et,formu yekunlaşdır,formu kilidlə,redaktəni deaktiv et,şəkilə çevir,redaktə olunmayan"
 title = "Düzləşdirin"
 
@@ -5790,15 +5790,15 @@ title = "Düzləşdirin"
 failed = "PDF yastılaşdırılarkən xəta baş verdi."
 
 [flatten.options]
-stepTitle = "Yastılaşdırma seçimləri"
+stepTitle = "Ayarlar"
 
 [flatten.options.flattenOnlyForms]
 desc = "Yalnız forma sahələrini yastılaşdırın, digər interaktiv elementlər toxunulmaz qalsın"
 label = "Yalnız formaları düzəldin"
 
 [flatten.renderDpi]
-help = "Sistem susmaya görə dəyərini istifadə etmək üçün boş buraxın. Yüksək DPI çıxışı kəskinləşdirir, lakin emal vaxtını və fayl ölçüsünü artırır."
-label = "Render DPI-si (ixtiyari, tövsiyə 150 DPI)"
+help = "İstəyə bağlıdır. Sistem standartından istifadə etmək üçün boş saxlayın; 150 DPI tövsiyə olunur. Daha yüksək DPI çıxışı kəskinləşdirir, lakin emal vaxtını və fayl ölçüsünü artırır."
+label = "Görüntüləmə DPI-si"
 placeholder = "məs. 150"
 
 [flatten.results]
@@ -5828,15 +5828,15 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-analyzingFields = "Form sahələri təhlil edilir..."
-applyFailed = "Dəyişiklikləri tətbiq etmək mümkün olmadı"
+analyzingFields = "Forma sahələri analiz edilir..."
+applyFailed = "Dəyişiklikləri saxlamaq mümkün olmadı"
 buttonHint = "{{label}} ({{action}})"
 buttonScript = "Skript işə salır"
 buttonSubmit = "Formanı göndər"
 buttonSubmitTo = "{{url}} ünvanına göndər"
 exportData = "Form məlumatlarını ixrac et"
-extractCsvError = "CSV çıxarmaq alınmadı"
-extractXlsxError = "XLSX çıxarmaq alınmadı"
+extractCsvError = "CSV ixracı mümkün olmadı"
+extractXlsxError = "XLSX ixracı mümkün olmadı"
 fieldCount_one = "{{count}} sahə"
 fieldCount_other = "{{count}} sahə"
 fieldRequiredError = "Bu sahə tələb olunur."
@@ -5852,14 +5852,14 @@ requiredLeft_one = "{{count}} məcburi sahə qalıb"
 requiredLeft_other = "{{count}} məcburi sahə qalıb"
 rescanFields = "Sahələri yenidən skan et"
 save = "Saxla"
-selectOptionPlaceholder = "— seçin —"
+selectOptionPlaceholder = "Seçin..."
 skippedEdits_one = "1 dəyişiklik tətbiq edilə bilmədi:"
 skippedEdits_other = "{{count}} dəyişiklik tətbiq edilə bilmədi:"
 skippedEditsTruncated = "{{count}} əlavə qeyd göstərilmir."
 
 [formFill.create]
 goToField = "Bu sahəyə keç"
-placing = "Səhifədə {{type}} sahəsi çəkin. Dayandırmaq üçün Esc düyməsini basın."
+placing = "Səhifədə {{type}} sahəsi çəkin."
 preview = "Önizləmə üçün basılı saxlayın"
 previewHelp = "Sahələrin əlavə edildikdən sonra necə görünəcəyini redaktə konturları olmadan görmək üçün basılı saxlayın."
 removeField = "Sahəni sil"
@@ -5879,29 +5879,29 @@ caption = "Düymə başlığı"
 defaultValue = "Standart dəyər"
 fontSize = "Şrift ölçüsü"
 label = "Etiket"
-maxLength = "Maks. uzunluq (comb)"
+maxLength = "Maks. uzunluq"
 maxLengthHelp = "Neçə simvolun sığacağını məhdudlaşdırır, bərabər aralıqlı xanalar kimi çəkilir."
 moreOptions = "Daha çox seçim"
 multiline = "Çoxsətirli"
 multilineHelp = "Birdən çox mətn sətrinə icazə verir və sahənin kənarında sətirə keçirir."
 multiSelect = "Çoxlu seçimə icazə ver"
 name = "Sahə adı"
-nameHelp = "Sahənin daxili adı. Məlumat ixrac edilərkən və ya forma başqa sistemdən doldurularkən istifadə olunur, buna görə unikal və boşluqsuz saxlayın."
+nameHelp = "İxrac olunan məlumatlarda sahəni tanıdır. Unikal olmalıdır."
 noLimit = "Məhdudiyyət yoxdur"
 optionGap = "Seçim aralığı"
-optionGapHelp = "Düymələr arasındakı məsafə, punktla. Onları qutuda bərabər yaymaq üçün boş buraxın."
+optionGapHelp = "Düymələr arasındakı məsafə."
 optionPlaceholder = "Seçim {{n}}"
 options = "Seçimlər"
 optionsEmpty = "Ən azı bir seçim əlavə edin."
 optionSize = "Seçim ölçüsü"
-optionSizeHelp = "Hər düymənin eni və hündürlüyü, punktla. Çəkdiyiniz qutuya uyğunlaşdırmaq üçün boş buraxın."
+optionSizeHelp = "Hər düymənin eni və hündürlüyü."
 pointsUnit = "pt"
 readOnly = "Yalnız oxuma"
 readOnlyHelp = "Dəyəri göstərir, lakin heç kimin onu redaktə etməsinə imkan vermir."
 removeOption = "Seçimi sil"
 required = "Məcburi"
 requiredHelp = "Bu sahə doldurulmayana qədər forma göndərilə bilməz."
-signatureNote = "Yalnız yer tutucudur - burada imza atmırsınız. Bu, imzanın harada yerləşməli olduğunu göstərir ki, sənəd imzalananda PDF imzalayıcı (Adobe Acrobat, imzalama xidməti və s.) imzanı bu yerə yerləşdirsin."
+signatureNote = "Bu, imzanın qoyulacağı yer üçün yer tutucu əlavə edir."
 tooltip = "İpucu"
 tooltipHelp = "Kimsə PDF oxuyucusunda sahənin üzərinə gəldikdə göstərilən ipucu."
 type = "Növ"
@@ -6128,7 +6128,7 @@ title = "Şəkil əlavə et"
 
 [home.addPageNumbers]
 desc = "Sənədin səhifələrinə təyin edilmiş yerdə nömrələr əlavə edin"
-tags = "nömrə,səhifələmə,say,səhifə nömrələri əlavə et,səhifə nömrələmə,səhifə nömrələri,altbilgi,başlıq,səhifələri nömrələ,ardıcıl,səhifələmə aləti"
+tags = "number,pagination,count,add page numbers,page numbering,page numbers,footer,header,number pages,sequential,pagination tool,bates,bates numbering,bates stamp"
 title = "Səhifələri nömrələ"
 
 [home.addPassword]
@@ -6175,7 +6175,7 @@ title = "Avtomatlaşdır"
 [home.autoRename]
 desc = "Aşkarlanmış başlığa əsasən PDF faylını avtomatik adlandırır"
 tags = "avtomatik aşkarlama,başlığa əsaslanan,təşkil et,yenidən etiketlə,avtomatik adlandır,avtomatik ad dəyişmə,ağıllı ad dəyişmə,məzmuna görə adlandır,fayl adı,fayl adlandırma,başlığı aşkar et"
-title = "PDF faylını avtomatik adlandır"
+title = "Faylı avto-adlandır"
 
 [home.autoRotate]
 desc = "Hər səhifənin orientasiyasını aşkar edin və avtomatik olaraq düz vəziyyətə döndərin."
@@ -6211,9 +6211,9 @@ tags = "icazələr,məhdudiyyətlər,hüquqlar,giriş nəzarəti,icazə ver,inka
 title = "İcazələri Dəyişdir"
 
 [home.checkAccessibility]
-desc = "PDF-i PDF/UA-ya görə qiymətləndir və ekran oxuyucularına nə mane olur, bunu faylı dəyişmədən gör"
+desc = "PDF/UA-ya qarşı bir PDF-i yoxlayın, sonra ekran oxuyucularının diqqətdən qaçırdıqlarını etiketləyin və təsvir edin"
 tags = "accessibility,a11y,PDF/UA,screen reader,WCAG,Section 508,veraPDF,tagged PDF,alt text,accessibility checker,accessibility report,compliance,UA"
-title = "PDF əlçatanlığını yoxla"
+title = "PDF əlçatanlığı"
 
 [home.classify]
 desc = "Bunun hansı növ sənəd olduğunu müəyyənləşdirin və etiketləyin."
@@ -6320,7 +6320,7 @@ title = "PDF Multi-alət"
 [home.ocr]
 desc = "Skanları təmizləyir və PDF-in içərisindəki şəkillərdəki yazını tapıb mətn olaraq əlavə edir."
 tags = "çıxar,skan,OCR,optical character recognition,mətn tanıma,skandan mətnə,şəkildən mətnə,skan edilmiş sənəd,axtarıla bilən PDF,axtarıla bilən et,mətn çıxar,mətni tanı,skan edilmişi oxu"
-title = "OCR / Skanları Təmizlə"
+title = "Mətni Tanı (OCR)"
 
 [home.overlay-pdfs]
 desc = "Bir PDF-i digərinin üzərinə qoyun"
@@ -6374,7 +6374,7 @@ title = "Sertifikat imzasını sil"
 [home.removeImage]
 desc = "Fayl ölçüsünü azaltmaq üçün PDF-dən şəkil sil"
 tags = "sil,poz,təmizlə,şəkli sil,şəkli poz,şəkilləri çıxar,rəsmləri sil,fotoları poz,şəkilləri təmizlə,ölçünü azalt,qrafikanı sil"
-title = "Şəkli Sil"
+title = "Şəkilləri sil"
 
 [home.removePages]
 desc = "PDF Sənədindən istəmədiyin şəkilləri sil."
@@ -6382,7 +6382,7 @@ tags = "sil,çıxar,xaric et,səhifələri sil,səhifələri poz,səhifəni sil,
 title = "Sil"
 
 [home.removePassword]
-desc = "PDF Sənədindən şifr qorumasını götür."
+desc = "Açılış parolunu, icazə parolunu və ya hər ikisini silin."
 tags = "kilidi aç,şifrəni sil,PDF kilidini aç,decrypt,şifrələməni sil,qorumanı götür,qorunan PDF-i aç,şifrə silinməsi,qorunanın kilidini aç,şifrəni deaktiv et,təhlükəsizliyi sil,sahib şifrəsini sil"
 title = "Şifri Sil"
 
@@ -6815,7 +6815,7 @@ failed = "Bu bağlantı sorğusunu başlatmaq mümkün olmadı. Tətbiqinizdən 
 [oauthConsent]
 approve = "Girişə icazə ver"
 approving = "İcazə verilir..."
-decisionFailed = "Qərarınız göndərilə bilmədi. Zəhmət olmasa yenidən cəhd edin."
+decisionFailed = "Bu icazəni tamamlamaq mümkün olmadı. O, artıq istifadə edilmiş və ya müddəti bitmiş ola bilər — bağlantını tətbiqinizdən yenidən başladın."
 deny = "Rədd et"
 denying = "Rədd edilir..."
 loadFailed = "This authorisation request is invalid or has expired. Close this tab and try connecting again from the app."
@@ -6849,7 +6849,7 @@ toolsWrite = "Sənədlərinizi çevirmək, redaktə etmək, imzalamaq və qoruma
 [ocr]
 desc = "Skanları təmizləyir və PDF-in içərisindəki şəkillərdəki yazını tapıb mətn olaraq əlavə edir."
 tags = "tanıma,mətn,şəkil,skan,oxu,tanı,təyin et,redaktəediləbilən"
-title = "OST (OCR) / Skan Təmizləmə"
+title = "Mətni Tanı (OCR)"
 
 [ocr.advanced]
 title = "Qabaqcıl"
@@ -6863,7 +6863,7 @@ loading = "Mövcud dillər yüklənir..."
 viewSetupGuide = "Quraşdırma bələdçisinə bax →"
 
 [ocr.operation]
-submit = "OCR-u emal et və nəzərdən keçirt"
+submit = "OCR-i işə sal"
 
 [ocr.results]
 title = "OCR nəticələri"
@@ -6874,10 +6874,10 @@ rotatePages = "Səhifələri avtomatik döndür"
 title = "Parametrlər"
 
 [ocr.settings.advancedOptions]
-sidecar = "Mətn faylı yarat"
+sidecar = "Həmçinin sadə mətn faylı kimi saxla"
 
 [ocr.settings.compatibilityMode]
-label = "Uyğunluq rejimi"
+label = "Köhnə PDF oxuyucularla uyğunluğu yaxşılaşdır"
 
 [ocr.settings.languages]
 label = "Dillər"
@@ -6896,8 +6896,8 @@ ocrAndOutput = "OCR-dən əvvəl və çıxışda"
 off = "Söndürülüb"
 
 [ocr.tooltip.advanced.compatibility]
-text = "OCR 'sandwich PDF' rejimindən istifadə edir: fayllar daha böyük olur, lakin bəzi dillər və köhnə PDF proqramları ilə daha etibarlıdır. Susmaya görə daha kiçik, müasir PDF-lər üçün hOCR istifadə edirik."
-title = "Uyğunluq rejimi"
+text = "Köhnə PDF proqramları və bəzi dillərlə daha etibarlı işləyir, lakin daha böyük fayllar yaradır."
+title = "Köhnə PDF oxuyucularla uyğunluq"
 
 [ocr.tooltip.advanced.header]
 title = "Qabaqcıl OCR emalı"
@@ -6910,7 +6910,7 @@ title = "Skan səs-küyünü sil"
 
 [ocr.tooltip.advanced.sidecar]
 text = "PDF-lə yanaşı çıxarılan bütün məzmunu əhatə edən ayrıca .txt faylı yaradır ki, asanlıqla baxıla və emal oluna bilsin."
-title = "Mətn faylı yarat"
+title = "Sadə mətn faylı kimi saxla"
 
 [ocr.tooltip.deskew]
 text = "Səhifələrdəki əyriliyi avtomatik düzəldir və OCR dəqiqliyini artırır. Tam düz nizamlanmamış skanlar üçün faydalıdır."
@@ -7050,9 +7050,9 @@ roleUser = "İstifadəçi"
 title = "Təhlükəsizlik yoxlaması"
 
 [onboarding.serverLicense]
-freeBody = "Bizim <strong>Open-Core</strong> lisenziyamıza <strong>OAuth SSO</strong> və maksimum <strong>{{freeTierLimit}}</strong> istifadəçi pulsuz daxildir. Fasiləsiz böyümək üçün Stirling Team planını tövsiyə edirik — ayda $99 qarşılığında <strong>100 istifadəçi</strong>."
+freeBody = "Bizim <strong>Open-Core</strong> lisenziyamıza <strong>OAuth SSO</strong> və <strong>{{freeTierLimit}}</strong> istifadəçiyə qədər pulsuz daxildir. Fasiləsiz miqyaslama üçün Stirling Team planını tövsiyə edirik — əlavə istifadəçilər <strong>$1/istifadəçi/ay</strong> və ya $10/istifadəçi/il."
 freeTitle = "Team planı"
-overLimitBody = "Lisenziyamız pulsuz olaraq <strong>{{freeTierLimit}}</strong> istifadəçiyə qədər icazə verir. Sizdə <strong>{{overLimitUserCopy}}</strong> Stirling istifadəçisi var. Fasiləsiz davam etmək üçün Stirling Team planına yüksəldin - <strong>100 istifadəçi</strong>, PDF mətn redaktəsi və $99/ay üçün tam admin nəzarəti."
+overLimitBody = "Lisenziyamız pulsuz olaraq <strong>{{freeTierLimit}}</strong> istifadəçiyə qədər icazə verir. Sizdə <strong>{{overLimitUserCopy}}</strong> Stirling istifadəçisi var. Fasiləsiz davam etmək üçün Stirling Team planına yüksəldin — əlavə istifadəçilər <strong>$1/istifadəçi/ay</strong>, PDF mətn redaktəsi və tam admin nəzarəti."
 overLimitTitle = "Team planı lazımdır"
 seePlans = "Planlara baxın →"
 upgrade = "İndi yüksəlt →"
@@ -7102,13 +7102,13 @@ saveAll = "Hamısını OneDrive-da yeniləyin"
 
 [overlay-pdfs]
 desc = "Bir PDF-i digərinin üstünə qoyun"
-submit = "Təsdiq et"
+submit = "PDF-ləri üst-üstə qoy"
 tags = "üst-üstə"
 title = "PDF-ləri üst-üstə qoy"
 
 [overlay-pdfs.counts]
 item = "Fayl üçün say"
-label = "Overlay Sayları (Sabit Təkrar Rejimi üçün)"
+label = "Üst-üstə qoyma sayları"
 noFiles = "Sayları tənzimləmək üçün örtük faylları əlavə edin"
 
 [overlay-pdfs.error]
@@ -7117,18 +7117,18 @@ failed = "PDF-lər örtüşdürülərkən xəta baş verdi."
 [overlay-pdfs.mode]
 fixedRepeat = "Sabit Təkrar Yerləşdirmə"
 interleaved = "Növbəli örtüşdürmə"
-label = "Overlay Modu seçin"
+label = "Üst-üstə qoyma rejimi"
 sequential = "Ardıcıl örtüşdürmə"
 
 [overlay-pdfs.overlayFiles]
 addMore = "Daha çox PDF əlavə et..."
-label = "Overlay PDF fayllarını seçin"
+label = "Üst-üstə qoyulacaq fayllar"
 placeholder = "PDF(lər) seçin..."
 
 [overlay-pdfs.position]
 background = "Arxa plan"
 foreground = "Ön plan"
-label = "Overlay Position seçin"
+label = "Üst-üstə qoyma mövqeyi"
 
 [overlay-pdfs.results]
 title = "Örtüşdürmə nəticələri"
@@ -7241,11 +7241,11 @@ cols = "Sütunlar"
 colsPlaceholder = "Sütun sayını daxil edin"
 innerMargin = "Daxili kənar boşluğu"
 left = "Sol kənar boşluğu"
-pagesPerSheet = "Vərəqdəki Səhifə Sayı:"
+pagesPerSheet = "Hər vərəqdə səhifə sayı"
 right = "Sağ kənar boşluğu"
 rows = "Sətirlər"
 rowsPlaceholder = "Sətir sayını daxil edin"
-submit = "Təsdiq et"
+submit = "Maket yarat"
 tags = "birləşdir,sintez,tək-baxış,nizamla"
 title = "Çoxsəhifəli Tərtibat"
 top = "Yuxarı kənar boşluğu"
@@ -7272,7 +7272,7 @@ title = "Oxuma istiqaməti"
 [pageLayout.arrangement]
 byColumns = "Sütunlara görə"
 byRows = "Sətirlərə görə"
-label = "Səhifə düzümü:"
+label = "Səhifə düzümü"
 
 [pageLayout.desc]
 16 = "Bir vərəqdə 16 səhifə yerləşdirir (4 × 4 şəbəkə)."
@@ -7316,22 +7316,22 @@ title = "Kənar boşluqları"
 [pageLayout.mode]
 custom = "Fərdi"
 default = "Standart"
-label = "Rejim:"
+label = "Rejim"
 
 [pageLayout.orientation]
-label = "Orientasiya:"
+label = "Oriyentasiya"
 landscape = "Üfüqi"
 portrait = "Şaquli"
 
 [pageLayout.readingDirection]
-label = "Oxuma istiqaməti:"
+label = "Oxu istiqaməti"
 ltr = "Soldan sağa"
 rtl = "Sağdan sola"
 
 [pageLayout.steps]
-advanced = "Qabaqcıl parametrlər"
-layout = "Tərtibat parametrləri"
-marginsBorders = "Kənar boşluqlar və sərhədlər"
+advanced = "Qabaqcıl"
+layout = "Maket"
+marginsBorders = "Kənarlar və çərçivələr"
 
 [pageLayout.tooltip.header]
 title = "Səhifə düzümü bələdçisi"
@@ -7713,7 +7713,7 @@ monthly = "Aylıq"
 paymentCanceled = "Ödəniş ləğv edildi. Heç bir ödəniş tutulmadı."
 perMonth = "/ay"
 perUser = "hər istifadəçi üçün"
-perUserBlock = "hər 100 istifadəçi üçün"
+perUserBlock = "{{users}} istifadəçiyə görə"
 perUserMonth = "/istifadəçi/ay"
 perUserYear = "/istifadəçi/il"
 planPeriodUnavailable = "Seçilmiş plan dövrü mövcud deyil"
@@ -7743,7 +7743,7 @@ yearly = "İllik"
 title = "Team planını tənzimlə"
 
 [payment.capacityStage]
-adjustmentNote = "Təsdiqləməzdən əvvəl Stripe dəqiq məbləği, hər hansı proporsional hesablamaları və növbəti hesablaşma tarixinizi göstərəcək. Əlçatan olarsa, saxlanmış ödəniş metodunuz istifadə olunacaq."
+adjustmentNote = "Təsdiqləməzdən əvvəl Stripe-də ödənişləri və proporsional düzəlişləri gözdən keçirin."
 billingLabel = "Ödəniş"
 continue = "Ödənişə davam et"
 conversionNotice = "Təsdiq etdikdə abunəliyiniz istifadəçi-başı qiymətə keçəcək."
@@ -7754,7 +7754,7 @@ enterpriseQuote = "Enterprise təklifi alın"
 enterUsers = "İstifadəçi sayını daxil edin."
 estimatedTotal = "Təxmini cəm"
 includedSeats = "{{free}} pulsuz + {{paid}} ödənişli yer"
-lineItem = "Team · hər {{block}} istifadəçi üçün {{price}}{{period}}"
+lineItem = "{{price}}{{period}} hər {{block}} istifadəçi üçün"
 minimumForCurrentUsers = "Sizin {{users}} istifadəçiniz var, buna görə plan ən azı {{minimum}} istifadəçini əhatə etməlidir."
 modalTitle = "{{planName}}-a yüksəlt"
 newPlanTotal = "Yeni planın cəmi"
@@ -7805,7 +7805,7 @@ totalSeats_one = "Cəmi ({{count}} yer)"
 totalSeats_other = "Cəmi ({{count}} yer)"
 
 [payment.upgradeTeam]
-title = "Team-a yüksəlt"
+title = "Stirling Team əldə edin"
 
 [pdfOrganiser]
 placeholder = "(məs., 1,3,2 və ya 4-8,2,10-12 və ya 2n-1)"
@@ -7831,8 +7831,8 @@ BOOKLET_SORT = "Broşür çapı üçün səhifələri düz (son, birinci, ikinci
 CUSTOM = "Yeni düzülüşü müəyyən etmək üçün xüsusi səhifə nömrələri və ya ifadələrdən istifadə edin."
 DUPLEX_SORT = "Sanki duplex skaner əvvəlcə bütün önləri, sonra arxaları skan edibmiş kimi qarşılıqlı düz (1, n, 2, n-1, …)."
 DUPLICATE = "Hər səhifəni xüsusi sayda təkrarlayın (məs., 4× dublikat)."
-ODD_EVEN_MERGE = "İki PDF-i növbə ilə birləşdirin: birincidən tək, ikincidən cüt səhifələr."
-ODD_EVEN_SPLIT = "Sənədi iki çıxışa bölün: bütün tək səhifələr və bütün cüt səhifələr."
+ODD_EVEN_MERGE = "Sənədin birinci və ikinci yarısının səhifələrini növbə ilə birləşdirin"
+ODD_EVEN_SPLIT = "Sənədin səhifələrini əvvəlcə bütün tək, sonra bütün cüt səhifələr olacaq şəkildə yenidən düzün."
 REMOVE_FIRST = "Sənədin ilk səhifəsini silin."
 REMOVE_FIRST_AND_LAST = "Sənədin həm ilk, həm də son səhifəsini silin."
 REMOVE_LAST = "Sənədin son səhifəsini silin."
@@ -7988,15 +7988,15 @@ weightSemibold = "Yarı qalın"
 weightThin = "İncə"
 
 [pdfTextEditor.fonts]
-allPresent = "Bütün hərflər və rəqəmlər mövcuddur"
+allPresent = "Bütün hərf və rəqəmlər var."
 coverageUnknown = "Hansı hərflərinin olduğunu yoxlamaq mümkün olmadı."
 missing = "Çatışmır: {{glyphs}}"
 title = "Şriftlər"
 
 [pdfTextEditor.fonts.compat]
-info = "Mövcud mətn ideal redaktə olunur. Daxili şriftin daxil etmədiyi yeni simvol standart şriftə keçir."
-ok = "Hər şrift tam əlifbanı və rəqəmləri ehtiva edir - sərbəst yazın."
-warnOther = "{{count}} şriftdə bəzi hərflər və ya rəqəmlər çatışmır - onları yazmaq standart ehtiyat şriftdən istifadə edir."
+info = "Yazacağınız yeni hərflər bir az fərqli görünə bilər."
+ok = "Bu şriftlərlə istənilən hərf və rəqəmi yaza bilərsiniz."
+warnOther = "Bəzi şriftlərdə hərflər çatışmır. Onları yazdıqda bir az fərqli görünəcək."
 
 [pdfTextEditor.fonts.pill]
 info = "Daxili"
@@ -8024,7 +8024,7 @@ tooltip = "Klaviatura qısayolları (?)"
 copyDesc = "Seçilmiş mətni kopyala"
 cutDesc = "Seçilmişi kəs (kopyala + sil)"
 heading = "Mübadilə buferi"
-pasteDesc = "Mübadilə buferi mətnini yeni fraqment kimi yapışdır"
+pasteDesc = "Mübadilə buferindən mətn və ya şəkil yapışdırın"
 pastePlainDesc = "Sadə mətn kimi yapışdır"
 
 [pdfTextEditor.help.document]
@@ -8059,7 +8059,7 @@ zoomDesc = "Yaxınlaşdır / uzaqlaşdır"
 
 [pdfTextEditor.inspector]
 document = "Sənəd"
-fontGap = "{{name}} · {{glyphs}} çatışmır - onları yazmaq Helvetica-ya keçir."
+fontGap = "{{name}} · {{glyphs}} çatışmır — bunları yazanda {{fallback}} istifadə olunacaq."
 geometry = "Mövqe və ölçü"
 height = "Hündürlük"
 heightHint = "Mətn qutusunun hündürlüyü onun yazı ölçüsünə və sətir sayına uyğun olur."
@@ -8067,7 +8067,7 @@ heightShort = "H"
 image = "Şəkil"
 multiGeometry = "Mövqeyini və ölçüsünü redaktə etmək üçün tək obyekt seçin."
 nothingSelected = "Heç nə seçilməyib"
-nothingSelectedHint = "Burada redaktə etmək üçün səhifədə istənilən mətnə, şəkilə və ya fiqura klikləyin."
+nothingSelectedHint = "Səhifədəki hər hansı mətn, şəkil və ya fiqura klikləyin və redaktə edin."
 ocrDocumentChanged = "OCR işləyərkən sənəd dəyişdi. Son dəyişikliklərinizi daxil etmək üçün OCR-ni yenidən işə salın."
 ocrInvalidResult = "OCR PDF qaytarmadı. Yenidən cəhd edin."
 ocrNoLanguages = "Serverdə OCR dilləri quraşdırılmayıb."
@@ -8651,7 +8651,7 @@ sso = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "5 istifadəçiyədək"
 upToFiveUsersLowercase = "5 istifadəçiyədək"
 usageTracking = "İstifadənin izlənməsi"
-usersIncluded = "100 istifadəçi daxildir"
+usersIncluded = "Pulsuz limit üstəgəl fərdi ödənişli yerlər"
 usersLimitedToSeats = "İstifadəçilər yerlərlə məhdudlaşdırılır"
 
 [plan.free]
@@ -8682,7 +8682,7 @@ selfHostedOnInfrastructure = "Öz infrastrukturunuzda yerləşdirmə"
 ssoOAuth = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "5 istifadəçiyədək"
 usageTrackingPrometheus = "İstifadənin izlənməsi və Prometheus"
-usersIncluded = "100 istifadəçi daxildir"
+usersIncluded = "Pulsuz limit üstəgəl fərdi ödənişli yerlər"
 
 [plan.period]
 month = "ay"
@@ -9093,12 +9093,12 @@ rowUsers = "İstifadəçilər"
 rowWhere = "Harada işləyir"
 teamData = "Google Drive, öz verilənlər bazanız"
 teamName = "Team"
-teamPrice = "100 istifadəçi üçün $99/ay"
+teamPrice = "$1/istifadəçi/ay və ya $10/istifadəçi/il"
 teamProcessing = "Ayda {{allowance}}, sonra ölçülən"
 teamProcessingUnknown = "Daha böyük limit, sonra ölçülən"
 teamSignIn = "Eyni"
 teamSupport = "E-poçt"
-teamUsers = "Hər blokda 100"
+teamUsers = "Pulsuz limit üstəgəl fərdi ödənişli yerlər"
 teamWhere = "Cloud, desktop və ya self-hosted"
 title = "Planları müqayisə et"
 upgradeTeam = "Team-ə yüksəlt"
@@ -9354,7 +9354,7 @@ title = "Stripe portalını açmaq mümkün olmadı"
 addSeats = "Yerlər əlavə et"
 fact = "{{licensed}} istifadəçidən {{users}}"
 factNoLimit = "{{users}} istifadəçi"
-midFree = "Team planı 100 istifadəçini əhatə edir"
+midFree = "İstifadəçiləri $1/istifadəçi/ay əlavə edin"
 midFreeSelfHosted = "Pulsuz səviyyə ilk istifadəçilərinizi əhatə edir"
 midIncluded = "Team bazanıza daxildir"
 midLocalCapacity = "Bu server üçün əlçatan tutum"
@@ -10289,7 +10289,7 @@ detailBody = "Distribusiyanız üçün native build-lər."
 downloadAppImage = "AppImage"
 downloadDeb = ".deb endir (Debian, Ubuntu)"
 downloadRpm = ".rpm (Fedora, RHEL)"
-note = "Ümumi distro-lar üçün AppImage, .deb və .rpm build-ləri mövcuddur."
+note = "64-bit x86 yığımlar. AppImage digər paylanmaların çoxunda işləyir."
 tagline = "Distro-nuz üçün native desktop tətbiqi"
 title = "Linux"
 
@@ -11457,17 +11457,17 @@ paperEyebrow = "Enterprise təklifi"
 paperFor = "Bunun üçün hazırlanıb"
 pdfSize = "PDF ölçüsü"
 poNumber = "PO nömrəsi"
-poNumberPlaceholder = "İstəyə bağlı"
+poNumberPlaceholder = "məs., PO-10042"
 postalCode = "Poçt indeksi"
 postalCodePlaceholder = "94105"
-posture = "İdarəetmə"
-posture_count = "~{{count}} siyasət"
+posture = "Avtomatlaşdırma"
+posture_count = "Hər PDF üçün {{count}} pipeline"
 posture_essentials = "Əsaslar"
-posture_essentialsSub = "Təsnifat + Paylaşım — standartlar"
+posture_essentialsSub = "Təsnifat və paylaşma"
 posture_governed = "İdarə olunan"
 posture_governedSub = "Təhlükəsizlik və Yönləndirmə əlavə edir"
 posture_regulated = "Tənzimlənən"
-posture_regulatedSub = "Hər kateqoriya — Uyğunluq, Saxlama, Qəbul"
+posture_regulatedSub = "Uyğunluq, saxlama və idxal əlavə edir"
 qbr = "Rüblük biznes icmalları"
 qbrSub = "SE-niz hər rüb istifadəni və yol xəritəsini nəzərdən keçirir"
 raiseUsage = "Təxmini istifadəni artır"
@@ -11498,7 +11498,7 @@ slStandard = "Standart"
 slStandardSub = "Növbəti iş günü · paylaşılan CSM · daxildir"
 stepOf = "Addım {{n}} / {{total}}"
 taxId = "VAT / Vergi ID-si"
-taxIdPlaceholder = "İstəyə bağlı"
+taxIdPlaceholder = "məs., GB123456789"
 term = "Müddət"
 termDiscount = "{{pct}}% çoxillik öhdəlik endirimi tətbiq edildi"
 title = "Təklifinizi qurun"
@@ -11507,7 +11507,7 @@ trainingSub = "Komandanızı işə salmaq üçün canlı sessiyalar"
 users = "Ümumi istifadəçilər"
 usersPlaceholder = "məs. 250"
 viewEula = "Oxu"
-volEstimated = "{{count}} istifadəçidən təxmin edilib (hər biri ~2,000 PDF, avtomatlaşdırma daxil). Daha yaxşı bilirsinizsə, redaktə edin."
+volEstimated = "İldə hər biri təxminən 2,000 PDF ilə {{count}} istifadəçiyə əsasən. Öz rəqəminizi bilirsinizsə, bunun əvəzinə onu daxil edin."
 volManual = "Sizin rəqəminiz istifadə olunur. İstənilən vaxt komanda ölçüsündən yenidən təxmin edin."
 volNoUsers = "Əmin deyilsiniz? Komanda ölçüsünü daxil edin, biz təxmin edək."
 volume = "İllik PDF həcmi"
@@ -11565,7 +11565,7 @@ inviteTeammates = "Komanda yoldaşlarını dəvət et"
 liveSub = "Təşkilatınız təmin edilib və lisenziyanız aktivdir."
 liveTitle = "Stirling Enterprise-də canlıdasınız"
 next = "Növbəti: {{stage}}"
-open = "Satınalmanı aç"
+open = "Open Enterprise"
 scheduleCall = "Zəng planlaşdır"
 sentenceAgreement = "razılaşmanı nəzərdən keçirin və imzalayın"
 sentenceLive = "təminetmə və yayım"
@@ -11654,10 +11654,10 @@ deployment = "Harada yerləşdirilməlidir?"
 eula = "Stirling EULA və Kommersiya Şərtləri ilə razıyam."
 fullName = "Tam ad"
 fullNamePlaceholder = "Adınız"
-invites = "Komanda yoldaşlarını dəvət et · istəyə bağlı"
+invites = "Komanda yoldaşlarını dəvət et"
 invitesPlaceholder = "sam@acme.com, lee@acme.com"
 scheduleCall = "Zəng planlaşdır"
-seats = "Test edən insanlar"
+seats = "Neçə nəfər sınaqdan keçirəcək?"
 seatsPlaceholder = "məs. 15"
 selfhost = "Öz serverində yerləşdirilən"
 selfhostSub = "Docker və ya Kubernetes"
@@ -11872,7 +11872,7 @@ description = "Yeni sənədlər üçün FTP və ya FTPS server qovluğunu yoxlay
 label = "FTP"
 
 [portal.sources.types.googledrive]
-description = "Paylaşılan Google Drive qovluqlarından sənədləri çəkin."
+description = "Yeni sənədlər üçün Google Drive qovluğunu izləyin."
 label = "Google Drive"
 outputDescription = "Nəticələri Google Drive qovluğuna saxlayın."
 
@@ -11881,7 +11881,7 @@ description = "Yeni sənədlər üçün SMB network share-i izləyin."
 label = "Şəbəkə drive-ı"
 
 [portal.sources.types.onedrive]
-description = "Yeni sənədlər üçün OneDrive qovluqlarını izləyin."
+description = "Yeni sənədlər üçün OneDrive qovluğunu izləyin."
 label = "OneDrive"
 outputDescription = "Nəticələri OneDrive qovluğuna saxlayın."
 
@@ -11912,7 +11912,7 @@ description = "Yeni sənədlər üçün SFTP drop qovluğunu yoxlayın."
 label = "SFTP"
 
 [portal.sources.types.sharepoint]
-description = "SharePoint sənəd kitabxanalarından sənədləri çəkin."
+description = "SharePoint sənəd kitabxanası qovluğunu izləyin."
 label = "SharePoint"
 outputDescription = "Nəticələri SharePoint sənəd kitabxanası qovluğuna saxlayın."
 
@@ -12091,7 +12091,7 @@ waiting = "Növbəyə əlavə edildi ..."
 
 [provider.googledrive]
 name = "Google Drive"
-scope = "Fayl idxalı"
+scope = "Fayllar və pipeline-lar"
 
 [provider.googledrive.accountScope]
 description = "drive hər fayla çıxış əldə edir (bunun üçün Google ictimai tətbiqi təsdiqləməlidir); drive.file isə yalnız insanların seçdiyi və ya Stirling-in yaratdığı fayllar"
@@ -12118,8 +12118,8 @@ description = "İnsanlara pipeline-ları üçün Google hesablarını qoşmağa 
 label = "Client secret"
 
 [provider.googledrive.enabled]
-description = "İstifadəçilərə faylları birbaşa Google Drive-dan idxal etməyə icazə ver"
-label = "Google Drive fayl seçicisini aktiv et"
+description = "Redaktorda faylları Google Drive-dan açmağı və pipeline-lar üçün Google hesabını bağlamağı əhatə edir. İnteqrasiyalar bölməsində təşkilat bağlantıları onsuz da işləyir."
+label = "Google Drive-ı aktiv et"
 
 [provider.googledrive.errors]
 connectFailed = "Google hesabınızı qoşmaq mümkün olmadı. Parametrlər > Qoşulmuş hesablar bölməsindən yenidən cəhd edin."
@@ -12467,7 +12467,7 @@ text = "Məxfiləşdirmə qutularının görünüşünü fərdiləşdirin. Stand
 title = "Qutu rəngi və boşluq"
 
 [redact.tooltip.advanced.convert]
-text = "Məxfiləşdirmədən sonra PDF-i şəkil əsaslı PDF-ə çevirir. Bu, məxfiləşdirmə qutularının arxasındakı mətnin tamamilə silinib bərpaolunmaz olmasını təmin edir."
+text = "Məxfiləşdirmədən sonra hər səhifəni şəklə çevirir, seçilə bilən mətn qalmır."
 title = "PDF-Image-ə çevir"
 
 [redact.tooltip.advanced.header]
@@ -12509,17 +12509,17 @@ title = "Avtomatik məxfiləşdirmə"
 title = "Məxfiləşdirmə üsulu"
 
 [redact.tooltip.mode.manual]
-text = "Məxfiləşdiriləcək xüsusi sahələri əl ilə seçmək üçün klikləyin və sürüşdürün. Nəyin məxfiləşdirildiyinə dəqiq nəzarət verir. (Tezliklə)"
+text = "Məxfiləşdiriləcək sahələri əl ilə seçmək üçün klikləyin və sürükləyin. Nəyin məxfiləşdiriləcəyinə dəqiq nəzarət imkanı verir."
 title = "Əl ilə məxfiləşdirmə"
 
 [redact.tooltip.words.header]
-title = "Məxfiləşdiriləcək sözlər"
+title = "Məxfiləşdirmə ayarları"
 
 [releases]
 title = "Buraxılış Qeydləri"
 
 [removeAnnotations]
-submit = "Sil"
+submit = "Annotasiyaları sil"
 tags = "şərhlər,önə çıxanlar,qeydlər,işarələmə,sil"
 title = "Annotasiyaları silin"
 
@@ -12560,9 +12560,9 @@ text = "Aktiv olduqda, orijinal sənəddən aşkarlanıb silinmiş bütün boş 
 title = "Aşkarlanan boş səhifələri daxil et"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = Tam qara (ən sərt)"
-bullet2 = "128 = Orta boz"
-bullet3 = "255 = Tam ağ (ən yumşaq)"
+bullet1 = "0 = Yalnız saf ağ sayılır (ən sərt)"
+bullet2 = "128 = Orta boz və ondan açıq sayılır"
+bullet3 = "255 = Hətta qara da daxil, hər piksel sayılır (ən yumşaq)"
 text = "Bir pikselin 'ağ' sayılması üçün nə qədər ağ olmalı olduğunu idarə edir. Bu, səhifədə hansı sahələrin boş sayılacağını müəyyən etməyə kömək edir."
 title = "Piksel ağlıq həddi"
 
@@ -12589,9 +12589,9 @@ failed = "Sertifikat imzalarını silərkən xəta baş verdi."
 title = "Sertifikatın silinməsi nəticələri"
 
 [removeImage]
-submit = "Şəkli silin"
+submit = "Şəkilləri sil"
 tags = "sil, təmizlə, şəkli sil, şəkilləri sil, şəkilləri çıxar, fotoları sil, şəkilləri təmizlə, ölçünü azalt, qrafikləri sil"
-title = "Şəkli silin"
+title = "Şəkilləri sil"
 
 [removeImage.error]
 failed = "PDF-dən şəkilləri silmək alınmadı."
@@ -12623,7 +12623,7 @@ title = "Ayarlar"
 
 [removePages.tooltip.examples]
 bullet1 = "İlk səhifəni sil: 1"
-bullet2 = "Son 3 səhifəni sil: -3"
+bullet2 = "Səhifə bloku silin: 3-7"
 bullet3 = "Hər ikinci səhifəni sil: 2n"
 bullet4 = "Müxtəlif konkret səhifələri sil: 1,5,10,15"
 text = "Bəzi yayğın səhifə seçimi nümunələri:"
@@ -12635,7 +12635,7 @@ title = "Səhifələri silmə ayarları"
 [removePages.tooltip.pageNumbers]
 bullet1 = "Fərdi səhifələr: 1,3,5 (1, 3 və 5-ci səhifələri silir)"
 bullet2 = "Səhifə aralıqları: 1-5,10-15 (1-5 və 10-15-ci səhifələri silir)"
-bullet3 = "Riyazi: 2n+1 (tək səhifələri silir)"
+bullet3 = "Riyazi: 2n-1 (tək səhifələri silir)"
 bullet4 = "Açıq aralıqlar: 5- (5-ci səhifədən sona qədər silir)"
 text = "PDF-dən hansı səhifələri siləcəyinizi göstərin. Ayrı-ayrı səhifələr, aralıqlar seçə və ya riyazi ifadələrdən istifadə edə bilərsiniz."
 title = "Səhifə seçimi"
@@ -12659,7 +12659,7 @@ label = "Cari Şifr"
 placeholder = "Cari parolu daxil edin"
 
 [removePassword.results]
-title = "Şifrəsi açılmış PDF-lər"
+title = "Yenilənmiş PDF-lər"
 
 [reorganizePages]
 submit = "Səhifələri yenidən düz"
@@ -12690,7 +12690,7 @@ failed = "PDF bərpa edilərkən xəta baş verdi."
 title = "Bərpa nəticələri"
 
 [replace-color]
-submit = "Əvəzlə"
+submit = "Rəngləri əvəz et"
 title = "Rəngi əvəz et-çevir"
 
 [replace-color.selectText]
@@ -12757,7 +12757,7 @@ folder = "Qovluqda göstər"
 [rotate]
 rotateLeft = "Saat əksinə döndür"
 rotateRight = "Saat istiqamətində döndür"
-selectRotation = "Döndürmə bucağını seçin (saat istiqamətində)"
+selectRotation = "Fırlanma bucağı"
 selectRotationDirection = "Səhifələr seçilən bucaqla saat istiqamətində fırladılır."
 submit = "Fırlatmanı tətbiq et"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
@@ -12961,7 +12961,7 @@ headsUp = "Diqqət"
 headsUpDesc = "Üst-üstə düşən fotolar və ya fotolara çox yaxın rəngdə fonda dəqiqlik azalır — daha açıq və ya daha tünd fonu sınayın və daha çox boşluq buraxın."
 problem1 = "Fotolar aşkar edilmir → Tolerance dəyərini 30–50-yə artırın"
 problem2 = "Çox sayda yalnış aşkarlama → Minimum Area dəyərini 15,000–20,000-ə artırın"
-problem3 = "Kəslər çox sıxdır → Border Size dəyərini 5–10-a artırın"
+problem3 = "Şəkillərin ətrafında qalan fon → Kənar ölçüsünü 5–10-a artırın"
 problem4 = "Maili fotolar düzləndirilməyib → Angle Threshold dəyərini ~5°-ə endirin"
 problem5 = "Toz/səs-küy qutuları görünür → Minimum Contour Area dəyərini 1000–2000-ə artırın"
 quickFixes = "Tez düzəlişlər"
@@ -12980,16 +12980,16 @@ whatThisDoesDesc = "Skan edilmiş səhifə və ya kompozit şəkildən hər foto
 whenToUse = "Nə zaman istifadə etməli"
 
 [ScannerImageSplit.selectText]
-1 = "Bucaq Aşağı Limiti:"
-10 = "Kənarların kəsilməməsi üçün hər saxlanmış fotonun ətrafında əlavə boşluq (piksel ilə)."
+1 = "Bucaq həddi"
+10 = "Artıq fonu kəsmək üçün saxlanılan hər bir şəkilin hər kənarından kəsiləcək piksel sayı."
 2 = "Fotunu avtomatik düzəltməzdən əvvəl tələb olunan əyilmə (dərəcə ilə)."
-3 = "Rəng Toleransı:"
+3 = "Tolerantlıq"
 4 = "Fon sayılması üçün rəngin səhifə fonuna nə qədər yaxın uyğun gəlməli olduğu. Daha yüksək = daha sərbəst, daha aşağı = daha sərt."
-5 = "Minimal Sahə:"
+5 = "Minimum sahə"
 6 = "Kiçik fraqmentlərdən qaçmaq üçün saxlayacağımız ən kiçik foto ölçüsü (piksel² ilə)."
-7 = "Minimal Kontur Sahəsi:"
+7 = "Minimum kontur sahəsi"
 8 = "Fotoları taparkən nəzərə aldığımız ən kiçik kənar/forma (toz və ləkələri filtrləyir)."
-9 = "Sərhəd Ölçüsü:"
+9 = "Kənar ölçüsü"
 
 [search]
 noResults = "Nəticə tapılmadı"
@@ -13279,10 +13279,10 @@ defaultViewerZoom = "Standart oxuyucu miqyası"
 defaultViewerZoomDescription = "PDF-ləri oxuyucuda açarkən standart miqyas səviyyəsini təyin edin"
 description = "Tətbiqin ümumi parametrlərini konfiqurasiya edin."
 hideUnavailableConversions = "Mövcud olmayan çevirmələri gizlət"
-hideUnavailableConversionsDescription = "Convert alətində deaktiv edilmiş çevirmə seçimlərini boz göstərmək əvəzinə siyahıdan çıxarın."
+hideUnavailableConversionsDescription = "Yalnız bu brauzerdə sizi təsir edir. Convert alətində deaktiv edilmiş konvertasiya seçimlərini solğun göstərmək əvəzinə silir."
 hideUnavailableConversionsEnforcedDescription = "Administratorunuz bu serverdə hamı üçün deaktiv edilmiş çevirmə seçimlərini gizlədir, ona görə bunu burada dəyişə bilməzsiniz."
 hideUnavailableTools = "Mövcud olmayan alətləri gizlət"
-hideUnavailableToolsDescription = "Serveriniz tərəfindən deaktiv edilən alətləri boz göstərmək əvəzinə siyahıdan çıxarın."
+hideUnavailableToolsDescription = "Yalnız bu brauzerdə sizi təsir edir. Bu serverdə deaktiv edilmiş alətləri solğun göstərmək əvəzinə gizlədir."
 hideUnavailableToolsEnforcedDescription = "Administratorunuz bu serverdə hamı üçün deaktiv edilmiş alətləri gizlədir, ona görə bunu burada dəyişə bilməzsiniz."
 language = "Dil"
 languageDescription = "Görüntüləmə dilini seçin"
@@ -13655,7 +13655,7 @@ active = "Aktiv"
 done = "JavaScript çıxarıldı"
 processing = "JavaScript çıxarılır..."
 results = "Nəticə"
-submit = "Göstər"
+submit = "JavaScript-i göstər"
 tags = "JS"
 title = "Javascripti Göstər"
 
@@ -14245,7 +14245,7 @@ chooseMethod = "Üsulu seçin"
 settings = "Parametrlər"
 
 [split.tooltip.byChapters]
-bullet1 = "Əlfəcin səviyyəsi: Hansı səviyyədə bölmək (1=ən üst səviyyə)"
+bullet1 = "Əlfəcin səviyyəsi: Hansı səviyyədə bölünəcək (0=ən yuxarı səviyyə)"
 bullet2 = "Metadatanı daxil et: Sənəd xüsusiyyətlərini qoruyun"
 bullet3 = "Dublikatlara icazə ver: Təkrarlanan əlfəcin adlarını idarə edin"
 text = "Fəsil sərhədlərində avtomatik bölmək üçün PDF əlfəcinlərindən istifadə edin. Əlfəcin strukturu olan PDF-lər tələb olunur."
@@ -14276,9 +14276,9 @@ title = "Ayırıcı səhifəyə görə böl"
 
 [split.tooltip.byPages]
 bullet1 = "Tək nöqtələr: 3,7 (3 və 7-ci səhifələrdən sonra bölür)"
-bullet2 = "Aralıqlar: 3-8 (3-cü səhifədən əvvəl və 8-ci səhifədən sonra bölür)"
-bullet3 = "Qarışıq: 2,5-10,15 (2-dən sonra, 5-dən əvvəl, 10-dan sonra və 15-dən sonra bölür)"
-text = "PDF-i konkret səhifə nömrələrində bölün. 'n' istifadə edildikdə n-ci səhifədən sonra bölünür. 'n-m' istifadə edildikdə n-dən əvvəl və m-dən sonra bölünür."
+bullet2 = "Aralıq bölmə nöqtələri: 3-8 (3-dən 8-ə qədər hər səhifədən sonra bölür)"
+bullet3 = "Qarışıq: 2,5-10,15 (2-ci səhifədən sonra, 5-dən 10-a qədər hər səhifədən sonra və 15-ci səhifədən sonra bölür)"
+text = "PDF-inizi müəyyən səhifə nömrələrində bölün. 'n' istifadə edərkən n-ci səhifədən sonra bölür. 'n-m' istifadə edərkən n-dən m-ə qədər hər səhifədən sonra bölür."
 title = "Səhifə nömrələrində böl"
 
 [split.tooltip.byPoster]
@@ -14582,7 +14582,7 @@ failed = "PDF-ə zaman damğası tətbiq edilərkən xəta baş verdi."
 note = "Sənədinizin yalnız SHA-256 heşi TSA serverinə göndərilir; PDF faylının özü heç vaxt TSA serverinə göndərilmir."
 
 [timestampPdf.options.tsaUrl]
-label = "TSA serveri seçin"
+label = "Timestamp serveri"
 
 [timestampPdf.steps]
 settings = "Ayarlar"
@@ -14769,7 +14769,7 @@ urgent = "Təcili"
 attentionBody = "Daha çox məlumat üçün admin daxil olmalıdır. Zəhmət olmasa, dərhal əlaqə saxlayın."
 attentionBodyAdmin = "Bu serverin uyğunluğunu qorumaq üçün lisenziya tələblərini nəzərdən keçirin."
 attentionTitle = "Bu server admin diqqəti tələb edir"
-message = "100 istifadəçi, PDF mətn redaktəsi və qabaqcıl xüsusiyyətlərlə Stirling PDF-dən maksimum yararlanın"
+message = "PDF mətn redaktəsi və qabaqcıl funksiyalarla, istifadəçiləri $1/istifadəçi/ay əlavə edin"
 seeInfo = "Məlumata bax"
 title = "Team planına yüksəldin"
 upgradeButton = "İndi yüksəlt"
@@ -15016,7 +15016,7 @@ noSignaturesShort = "İmza yoxdur"
 processing = "İmzalar doğrulanır..."
 reason = "Səbəb"
 results = "Doğrulama nəticələri"
-selectCustomCert = "Xüsusi Certificate Faylı X.509 (İstəyə bağlı)"
+selectCustomCert = "Etibarlı sertifikat"
 signatureDate = "İmza tarixi"
 signer = "İmzalayan"
 submit = "İmzaları doğrula"
@@ -15093,7 +15093,7 @@ certHint = "Xüsusi etibar mənbəyinə qarşı doğrulamaq üçün etibarlı X.
 certOnly = "İmzalar yalnız bu sertifikatla yoxlanılır ({{size}} KB)."
 noCert = "Etibarlı sertifikat yoxdur. İmzalar serverin etibarlı sertifikatlarına qarşı yoxlanılır."
 removeCert = "Sertifikatı sil"
-title = "Doğrulama ayarları"
+title = "Ayarlar"
 
 [validateSignature.signature]
 _value = "İmza"
@@ -15348,8 +15348,8 @@ title = "Filigran nəticələri"
 alphabet = "Şrift/Dil"
 color = "Su nişanı rəngi"
 convertToImage = "PDF səhifələrini şəkillərə çevirməklə yastılaşdır"
-opacity = "Şəffaflıq (%)"
-rotation = "Fırlanma (dərəcə)"
+opacity = "Şəffaflıq"
+rotation = "Fırlanma"
 size = "Ölçü"
 
 [watermark.settings.image]

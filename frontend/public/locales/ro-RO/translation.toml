@@ -27,7 +27,7 @@ confirmCloseUnsavedList_one = "Ai {{count}} file cu modificări nesalvate.\n\n{{
 confirmCloseUnsavedList_other = "Aveți {{count}} fișiere cu modificări nesalvate.\n\n{{fileList}}"
 custom = "Personalizat..."
 customPosition = "Poziție personalizată"
-customTextTooltip = "Format opțional pentru numerele de pagină. Folosiți {n} ca înlocuitor pentru număr. Exemplu: \"Pagina {n}\" va afișa \"Pagina 1\", \"Pagina 2\", etc."
+customTextTooltip = "Tipărit pe fiecare pagină numerotată. <code>{n}</code> este numărul paginii, <code>{total}</code> numărul de pagini din fișier, iar <code>{filename}</code> numele fișierului. Lăsați gol pentru a imprima doar numărul."
 delete = "Șterge"
 details = "Detalii"
 discardChanges = "Renunțați și ieșiți"
@@ -76,7 +76,7 @@ openInViewer = "Deschideți în Vizualizator"
 operationCancelled = "Operațiune anulată"
 page = "Pagină"
 pageNum = "Numărul paginii"
-pageOrderPrompt = "Ordinea paginilor (Introdu o listă separată prin virgulă de numere de pagină):"
+pageOrderPrompt = "Ordinea paginilor"
 pages = "Pagini"
 pageSelectionPrompt = "Selecție personalizată de pagini (Introduceți o listă de numere de pagină separate prin virgulă, 1,5,6, sau funcții precum 2n+1)"
 password = "Parolă"
@@ -274,13 +274,13 @@ text = "Text"
 batesDigits = "Cifre"
 batesPrefix = "Prefix"
 batesSuffix = "Sufix"
-customNumberDesc = "de ex., „Pagina {n}” sau lăsați necompletat doar pentru numere"
+customNumberDesc = "de ex. Pagina {n} din {total}"
 fontName = "Nume Font"
 fontSize = "Dimensiune Font"
 numberingStyle = "Stil"
 numberingStyleInfo = "Numerotarea Bates atribuie fiecărei pagini un număr secvențial unic în toate fișierele selectate, în ordinea afișată, cu un număr fix de cifre, de exemplu ABC000001."
 numberingStyleInfoAutomation = "Numerotarea Bates atribuie fiecărei pagini un număr secvențial cu un număr fix de cifre, de exemplu ABC000001. Într-o automatizare, fiecare fișier este numerotat de la numărul de pornire."
-numberPagesDesc = "de ex., 1,3,5-8 sau lăsați necompletat pentru toate paginile"
+numberPagesDesc = "Toate paginile"
 pagePreviewAlt = "Previzualizare pagină"
 pagesToNumberInfo = "Numere sau intervale de pagini separate prin virgulă, de exemplu 1,3,5-8, sau o funcție precum 2n+1. Lăsați gol pentru a numerota fiecare pagină."
 preview = "Selecție poziție"
@@ -290,7 +290,7 @@ submit = "Adaugă Numere de Pagină"
 tags = "număr,paginare,numărătoare,adaugă numere de pagină,numerotare pagini,numere pagini,subsol,antet,numerotează pagini,secvențial,instrument paginare"
 title = "Adaugă Numere de Pagină"
 variablesButton = "Variabile"
-zeroPad = "Lățime cu zerouri la început (Bates Stamping)"
+zeroPad = "Completare cu zerouri"
 zeroPadTooltip = "Adaugă zerouri la început (Bates Stamp) pentru numerele de pagină până la această lățime (de ex., 3 ⇒ 001). Setați 0 pentru dezactivare."
 
 [addPageNumbers.error]
@@ -302,8 +302,8 @@ pageCount = "Nu s-a putut număra paginile din {{name}}."
 title = "Rezultatele numerotării paginilor"
 
 [addPageNumbers.selectText]
-2 = "Dimensiunea Marginii"
-4 = "Număr de Start"
+2 = "Margine"
+4 = "Începe de la"
 5 = "Pagini de Numerotat"
 6 = "Format text personalizat"
 
@@ -323,10 +323,10 @@ tags = "criptează,parolă,blocare,securizat,protejează,securitate,criptare,pro
 title = "Adaugă parolă"
 
 [addPassword.encryption.keyLength]
-128bit = "128-bit (Standard)"
-256bit = "256-bit (Ridicat)"
-40bit = "40-bit (Scăzut)"
-label = "Lungimea cheii de criptare"
+128bit = "128-biți"
+256bit = "256-biți"
+40bit = "40-biți"
+label = "Puterea criptării"
 
 [addPassword.error]
 failed = "A apărut o eroare în timpul criptării PDF-ului."
@@ -345,13 +345,13 @@ title = "Niveluri de criptare"
 title = "Prezentare generală a protecției cu parolă"
 
 [addPassword.tooltip.passwords]
-bullet1 = "Parola utilizatorului: necesară pentru a deschide PDF-ul"
-bullet2 = "Parola proprietarului: controlează permisiunile documentului (nu este acceptată de toate vizualizatoarele PDF)"
-text = "Parolele de utilizator restricționează deschiderea documentului, în timp ce parolele de proprietar controlează ce se poate face cu documentul după deschidere. Puteți seta ambele sau doar una."
+bullet1 = "Parolă de deschidere: Necesară pentru a vizualiza PDF-ul"
+bullet2 = "Parolă de permisiuni: Protejează restricțiile la imprimare, copiere și editare. Unele aplicații sau vizualizatoare pot ignora aceste restricții."
+text = "Setați una dintre parole sau ambele. Deschiderea PDF-ului nu verifică parola de permisiuni."
 title = "Tipuri de parole"
 
 [addPassword.tooltip.permissions]
-text = "Aceste permisiuni controlează ce pot face utilizatorii cu PDF-ul. Sunt cele mai eficiente când sunt combinate cu o parolă de proprietar."
+text = "Alegeți ce acțiuni să restricționați. Este necesară o parolă separată de permisiuni pentru a modifica aceste restricții."
 title = "Schimbă Permisiunile"
 
 [addStamp]
@@ -516,16 +516,16 @@ text = "Text"
 tags = "corectare-culoare,reglează,modifică,îmbunătățește"
 
 [adjustContrast]
-adjustColors = "Ajustează culorile"
+adjustColors = "Culori"
 basic = "Ajustări de bază"
 blue = "Albastru"
-brightness = "Luminozitate:"
-confirm = "Confirmați"
-contrast = "Contrast:"
+brightness = "Luminozitate"
+confirm = "Aplică ajustările"
+contrast = "Contrast"
 green = "Verde"
 noPreview = "Selectați un PDF pentru previzualizare"
 red = "Roșu"
-saturation = "Saturație:"
+saturation = "Saturație"
 tags = "contrast,luminozitate,saturație,ajustează culorile,corecție culoare,îmbunătățește,luminează,întunecă,îmbunătățește calitatea,balans culoare,nuanță,vibrație"
 title = "Ajustează culorile/contrastul"
 
@@ -574,7 +574,7 @@ title = "Descriere"
 title = "Prezentare setări scală pagină"
 
 [adjustPageScale.tooltip.pageSize]
-text = "Setează dimensiunile paginilor PDF de ieșire. „Păstrează dimensiunea originală” menține dimensiunile actuale, în timp ce celelalte opțiuni redimensionează la formate standard de hârtie."
+text = "Stabilește dimensiunile paginilor PDF de ieșire. 'Păstrează dimensiunea originală' menține dimensiunile curente, 'Personalizat' folosește lățimea și înălțimea introduse, iar celelalte opțiuni redimensionează la formate standard de hârtie."
 title = "Dimensiunea paginii țintă"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -682,7 +682,7 @@ label = "Limite executor procese"
 ocrMyPdf = "OCRmyPDF"
 officeConvert = "Conversie Office"
 officeConvertSessionLimit = "Număr maxim de conversii simultane; 0 selectează o limită pe baza CPU-urilor și memoriei"
-pythonOpenCv = "Python OpenCV"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "Tesseract OCR"
 
@@ -1124,7 +1124,7 @@ description = "Identificatorul de înregistrare SAML2"
 label = "ID înregistrare"
 
 [admin.settings.connections.ssoAutoLogin]
-description = "Redirecționează automat la autentificarea SSO când este necesară autentificarea"
+description = "Redirecționează automat la autentificarea SSO când este necesară autentificarea și este configurat exact un singur furnizor. Deschideți /login?all pentru a accesa direct formularul de autentificare."
 enable = "Activează autentificarea automată SSO"
 label = "Autentificare automată SSO"
 
@@ -1213,16 +1213,16 @@ label = "Nume de utilizator"
 description = "Controlați ce puncte finale API și grupuri de puncte finale sunt disponibile."
 management = "Administrare puncte finale"
 title = "Puncte finale API"
-userDefaults = "Valori implicite pentru preferințele utilizatorilor"
-userDefaultsDescription = "Stabilește valorile implicite pentru preferințele utilizatorilor. Utilizatorii le pot suprascrie în setările personale."
+userDefaults = "Preferințe utilizator"
+userDefaultsDescription = "Stabiliți modul selectorului de instrumente și vizualizarea de pornire cu care încep utilizatorii, precum și dacă instrumentele indisponibile sunt ascunse pentru toți."
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "Elimină opțiunile de conversie dezactivate în loc să le afișezi gri"
-label = "Ascunde conversiile indisponibile în mod implicit"
+description = "Se aplică fiecărui utilizator de pe acest server. Când este activ, opțiunile de conversie dezactivate sunt eliminate pentru toți, suprascriind setarea fiecărui utilizator. Când este dezactivat, fiecare utilizator alege în propriile setări."
+label = "Ascunde conversiile indisponibile"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "Elimină instrumentele dezactivate în loc să le afișezi gri"
-label = "Ascunde instrumentele indisponibile în mod implicit"
+description = "Se aplică fiecărui utilizator de pe acest server. Când este activ, instrumentele dezactivate sunt eliminate pentru toți, suprascriind setarea fiecărui utilizator. Când este dezactivat, fiecare utilizator alege în propriile setări."
+label = "Ascunde instrumentele indisponibile"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "Selectați grupuri de puncte finale pentru dezactivare"
@@ -1276,7 +1276,7 @@ upload = "Încărcați logo"
 
 [admin.settings.folderAccess]
 description = "Directoare din care sursele de folder și ieșirile de folder au permisiunea să citească și în care să scrie. Aceasta este o limită de securitate: automatizările nu pot fi niciodată direcționate către o cale de server din afara acestei liste."
-securityNote = "Lăsați necompletat pentru a dezactiva complet sursele și ieșirile de folder. Directorul de configurare propriu al Stirling este întotdeauna interzis."
+securityNote = "Lăsați gol pentru a dezactiva complet sursele și ieșirile din foldere. Directorul de configurare al Stirling, stocarea de fișiere a serverului și folderele urmărite de pipeline sunt întotdeauna interzise, iar accesul la foldere este mereu dezactivat în modul găzduit (SaaS)."
 title = "Acces la foldere"
 
 [admin.settings.folderAccess.roots]
@@ -1567,7 +1567,7 @@ placeholder = "Descoperit automat din issuer"
 [admin.settings.mcp.mode]
 apikey = "Cheie API (cheie Stirling per utilizator)"
 builtin = "OAuth 2.1 integrat"
-description = "OAuth necesită un IdP extern. Cheia API folosește o cheie API Stirling per utilizator (X-API-KEY) - cel mai simplu pentru self-host."
+description = "Built-in rulează propriul server OAuth al Stirling fără IdP – modul necesar pentru ChatGPT și conectorul claude.ai. OAuth folosește un IdP extern. API key utilizează o cheie Stirling per utilizator (X-API-KEY) și nu publică metadate OAuth."
 label = "Mod de autentificare"
 oauth = "OAuth 2.1 (IdP extern)"
 
@@ -2391,12 +2391,12 @@ title = "Automatizare"
 
 [automate.creation]
 cancel = "Anulați"
-createTitle = "Creați automatizare"
+createTitle = "Automatizare nouă"
 editTitle = "Editați automatizarea"
 export = "Exportă"
 exportAutomate = "JSON de automatizare"
 exportFolderScanning = "JSON de scanare a folderelor"
-save = "Salvați automatizarea"
+save = "Salvează"
 saveFailed = "Nu s-a putut salva această automatizare."
 
 [automate.creation.blocker]
@@ -2406,24 +2406,24 @@ stepNeedsConfiguration = "Pasul {{n}} necesită configurare înainte de a putea 
 stepNoTool = "Alegeți un instrument pentru pasul {{n}} sau eliminați-l."
 
 [automate.creation.description]
-label = "Descriere (opțional)"
-placeholder = "Descrieți ce face această automatizare..."
+label = "Descriere"
+placeholder = "Ce face această automatizare?"
 
 [automate.creation.icon]
 choose = "Alegeți pictogramă"
 
 [automate.creation.name]
-label = "Numele automatizării"
+label = "Nume"
 placeholder = "Automatizarea mea"
 
 [automate.creation.tools]
 add = "Adăugați un instrument..."
 
 [automate.creation.unsavedChanges]
-cancel = "Anulați"
-confirm = "Înapoi"
-message = "Aveți modificări nesalvate. Sigur doriți să vă întoarceți? Toate modificările vor fi pierdute."
-title = "Modificări nesalvate"
+cancel = "Continuă editarea"
+confirm = "Renunță"
+message = "Modificările aduse acestei automatizări nu au fost salvate."
+title = "Renunțați la modificări?"
 
 [automate.delete]
 cancel = "Anulați"
@@ -2467,7 +2467,7 @@ cancel = "Anulați"
 cancelled = "Rulare anulată"
 editStep = "Editați pasul"
 finishing = "Se finalizează…"
-progress = "Progres: {{current}}/{{total}}"
+progress = "Se rulează pasul {{current}} din {{total}}…"
 progressStep = "Se rulează pasul {{current}} din {{total}}: {{tool}}"
 results = "Rezultate"
 retry = "Reîncercați"
@@ -2601,7 +2601,7 @@ tags = "pdf,împarte,document,organizare"
 
 [autoSplitPDF]
 dividerDownload2 = "Descarcă 'Separator Auto Splitter (cu instrucțiuni).pdf'"
-duplexMode = "Mod Duplex (Scanare față-verso)"
+duplexMode = "Mod duplex"
 duplexModeDesc = "Porniți când paginile au fost scanate față-verso."
 tags = "bazat-pe-QR,separă,segment-scanat,organizează"
 title = "Împarte Automat PDF"
@@ -2685,10 +2685,10 @@ manualNote = "Nu este necesar în modul manual - întoarceți teancul manual"
 tooltip = "Activați pentru tipărirea duplex pe marginea scurtă (doar duplex automat - ignorat în modul manual)"
 
 [bookletImposition.gutterSize]
-label = "Dimensiune margine de prindere (puncte)"
+label = "Dimensiunea cotorului"
 
 [bookletImposition.manualDuplex]
-instructions = "Pentru imprimante fără duplex automat. Va trebui să rulați de două ori:"
+instructions = "Pentru imprimante fără duplex automat. Rulați instrumentul de două ori, câte o dată pentru fiecare trecere de imprimare de mai jos."
 title = "Mod duplex manual"
 
 [bookletImposition.rtlBinding]
@@ -2943,7 +2943,7 @@ title = "Semnături invizibile"
 [certSign.appearance.tooltip.visible]
 bullet1 = "Afișează numele semnatarului și data în document"
 bullet2 = "Poate include motivul și locația semnării"
-bullet3 = "Alegeți pagina pe care să plasați semnătura"
+bullet3 = "Semnați într-un câmp de semnătură gol sau plasați și dimensionați caseta pe pagină"
 bullet4 = "Se poate include un logo opțional"
 text = "Afișează un bloc de semnătură în PDF cu numele, data și detalii opționale. Util când doriți ca cititorii să vadă clar că documentul este semnat."
 title = "Semnături vizibile"
@@ -2969,7 +2969,7 @@ title = "Ce opțiune ar trebui să folosesc?"
 
 [certSign.certTypeStep]
 formatLabel = "Format"
-stepTitle = "Formatul certificatului"
+stepTitle = "Certificat"
 
 [certSign.collab.addParticipants]
 add_one = "Adaugă {{count}} participant"
@@ -3157,31 +3157,31 @@ failed = "A apărut o eroare la procesarea semnăturilor."
 allExpired = "Niciunul dintre ID-urile digitale de aici nu poate semna astăzi."
 backToDigitalIds = "Înapoi la ID-urile digitale"
 capabilitiesError = "Nu s-a putut verifica ce ID-uri digitale poate folosi acest dispozitiv."
-customLibrary = "Cale către driver personalizat…"
+customLibrary = "Altă locație…"
 digitalId = "ID digital"
-driver = "Driver PKCS#11"
-driverPath = "Calea bibliotecii driverului"
-driverPathPlaceholder = "Calea completă către driverul PKCS#11 (.dll, .so sau .dylib)"
+driver = "Software-ul cardului (PKCS#11)"
+driverPath = "Calea software-ului cardului"
+driverPathPlaceholder = "Calea completă către biblioteca PKCS#11 (.dll, .so sau .dylib)"
 driverSetup = "Citește cardul direct"
 expiredOn = "Expirat la {{date}}"
 expiresOn = "Expiră la {{date}}"
 expiresSoon = "Expiră curând {{date}}"
 hideExpired = "Ascunde cele expirate"
 issuedBy = "Emis de {{issuer}}"
-listCerts = "Listează certificatele"
+listCerts = "Afișează ID-urile digitale"
 macLoadError = "Nu s-a putut citi Keychain-ul din macOS"
-noCerts = "Nu s-au găsit certificate de semnare"
-noDriver = "Nu a fost detectat niciun driver PKCS#11. Instalați driverul tokenului (de ex. OpenSC), apoi redeschideți aceasta - sau introduceți manual mai jos calea driverului."
+noCerts = "Nu s-au găsit ID-uri digitale. Verificați că cardul este introdus, apoi reîmprospătați."
+noDriver = "Nu a fost detectat niciun software al cardului. Instalați software-ul furnizat cu cardul, apoi redeschideți aceasta – sau introduceți mai jos calea sa."
 notListed = "Nu vezi ID-ul tău?"
 onDevice = "Stocat pe acest dispozitiv"
 onToken = "Pe o cheie de securitate sau pe un card inteligent"
 osStoreHint = "Introdu cardul inteligent sau cheia de securitate, apoi alege ID-ul digital."
-pin = "PIN token"
-pkcs11Hint = "Selectați driverul PKCS#11 al tokenului, introduceți PIN-ul, apoi listați certificatele de pe token."
-pkcs11LoadError = "Nu s-au putut citi certificatele de pe token. Verificați PIN-ul și driverul."
+pin = "PIN"
+pkcs11Hint = "Pentru carduri pe care computerul nu le listează. Alegeți software-ul care a venit cu cardul și introduceți PIN-ul acestuia."
+pkcs11LoadError = "Nu s-a putut citi cardul. Verificați PIN-ul și software-ul cardului."
 refreshList = "Reîmprospătează lista"
 retry = "Încearcă din nou"
-selectDriver = "Selectați driverul"
+selectDriver = "Selectați software-ul cardului"
 serial = "Număr de serie …{{serial}}"
 showExpired = "Afișează {{count}} expirate"
 slot = "Slot (opțional)"
@@ -3249,11 +3249,11 @@ ssoManaged = "Contul dvs. este gestionat de furnizorul de identitate."
 title = "Schimbă Credențialele"
 
 [changeMetadata]
-submit = "Schimbă"
+submit = "Actualizează metadatele"
 tags = "editează,modifică,actualizează,metadate,proprietăți,proprietăți document,autor,titlu,subiect,cuvinte cheie,creator,producător,informații,informații document,proprietăți fișier"
 
 [changeMetadata.advanced]
-title = "Opțiuni avansate"
+title = "Avansat"
 
 [changeMetadata.author]
 label = "Autor"
@@ -3383,7 +3383,7 @@ label = "Previne modificarea adnotărilor"
 label = "Previne tipărirea"
 
 [changePermissions.permissions.preventPrintingFaithful]
-label = "Previne tipărirea în formate diferite"
+label = "Împiedică imprimarea de înaltă calitate"
 
 [changePermissions.results]
 title = "PDF-uri modificate"
@@ -3395,7 +3395,7 @@ text = "Modifică permisiunile documentului, permițând/interzicând accesul la
 title = "Schimbă Permisiunile"
 
 [changePermissions.tooltip.warning]
-text = "Pentru ca aceste permisiuni să nu poată fi schimbate, utilizați instrumentul Adăugare parolă pentru a seta o parolă de proprietar."
+text = "Aplicațiile PDF compatibile respectă aceste permisiuni. Păstrați o parolă separată de permisiuni pentru a controla modificările la restricții."
 
 [chat.actions]
 copy = "Copiați mesajul"
@@ -4272,14 +4272,14 @@ label = "Aplicare scală de gri pentru compresie"
 label = "Linearizează PDF pentru vizualizare web rapidă"
 
 [compress.lineArt]
-description = "Folosește ImageMagick pentru a reduce paginile la alb-negru cu contrast ridicat pentru o reducere maximă a dimensiunii."
+description = "Reduce imaginile la alb-negru cu contrast ridicat pentru o reducere maximă a dimensiunii."
 detailLevel = "Nivel de detaliu"
 edgeEmphasis = "Accentuare muchii"
 edgeHigh = "Puternică"
 edgeLow = "Ușoară"
 edgeMedium = "Echilibrată"
 label = "Convertește imaginile în line art"
-unavailable = "ImageMagick nu este instalat sau activat pe acest server"
+unavailable = "Conversia în line art nu este disponibilă pe acest server"
 
 [compress.method]
 filesize = "Dimensiune Fișier"
@@ -4310,7 +4310,7 @@ title = "Nuanțe de gri"
 title = "Prezentare generală a setărilor de comprimare"
 
 [compress.tooltip.lineArt]
-text = "Convertește paginile în alb-negru cu contrast ridicat folosind ImageMagick. Folosiți nivelul de detaliu pentru a controla cât conținut devine negru și accentuarea muchiilor pentru a controla cât de agresiv sunt detectate muchiile."
+text = "Convertește imaginile la alb-negru cu contrast ridicat. Folosiți nivelul de detaliu pentru a controla cât conținut devine negru și accentuarea marginilor pentru a controla cât de agresiv sunt detectate muchiile."
 title = "Artă liniară"
 
 [compress.tooltip.qualityAdjustment]
@@ -4580,9 +4580,9 @@ imageOptions = "Opțiuni imagine"
 includeAllRecipients = "Include destinatarii CC și BCC în antet"
 includeAttachments = "Include atașamentele emailului"
 maintainAspectRatio = "Păstrează raportul de aspect"
-maxAttachmentSize = "Dimensiune maximă atașament (MB)"
+maxAttachmentSize = "Dimensiunea maximă a atașamentului"
 multiple = "Multiple"
-optimizeForEbook = "Optimizați PDF pentru e-readere (folosește Ghostscript)"
+optimizeForEbook = "Optimizează PDF-ul pentru e-readere"
 optimizeForEbookInfo = "Folosește Ghostscript pentru a reduce dimensiunea fișierului și a îmbunătăți randarea pe cititoare eBook."
 output = "Ieșire"
 pdfOptions = "Opțiuni PDF"
@@ -4598,7 +4598,7 @@ pdfUaFigureLabel = "Pagina {{page}} {{kind}}"
 pdfUaFigurePlaceholder = "Ce îi spune această imagine cititorului"
 pdfUaFindImages = "Găsește imaginile care necesită o descriere"
 pdfUaLanguage = "Limba documentului"
-pdfUaLanguageHelp = "O etichetă BCP-47 precum en-GB. Folosită doar când documentul nu își declară deja propria limbă."
+pdfUaLanguageHelp = "O etichetă BCP-47, de exemplu en-US. Folosită doar când documentul nu își declară deja limba."
 pdfUaNoImagesNeedingText = "Nicio imagine nu are descriere lipsă."
 pdfUaOptions = "Opțiuni PDF/UA"
 pdfUaOverrideLanguage = "Înlocuiește limba proprie a documentului"
@@ -4980,8 +4980,8 @@ subtitle = "Descarcă fișierul procesat sau anulează operația mai jos."
 title = "PDF actualizat cu semne de carte"
 
 [editTableOfContents.settings]
-replaceExisting = "Înlocuiește semnele de carte existente (debifează pentru a adăuga)"
-replaceExistingHint = "Când este dezactivat, noul cuprins este adăugat după semnele de carte curente."
+replaceExisting = "Înlocuiește semnele de carte existente"
+replaceExistingHint = "Când este debifat, noua structură se adaugă după semnele de carte curente."
 title = "Semne de carte și cuprins"
 
 [editTableOfContents.tooltip.header]
@@ -5056,22 +5056,22 @@ sessionSuccessBodyWithName = "Protecție păstrată pentru {{fileName}}."
 sessionSuccessTitle = "PDF deschis"
 sessionTitle = "Deschideți PDF"
 signedReadOnly = "Acest PDF semnat poate fi vizualizat, dar nu poate fi editat aici."
-title = "Elimină parola pentru a continua"
+title = "Introduceți parola PDF"
 toolUnavailable = "Acest instrument nu acceptă PDF-uri criptate. Eliminați mai întâi parola."
 toolUnavailableDetails = "De ce {{name}} nu este disponibil"
-unlock = "Deblochează și continuă"
+unlock = "Deblochează"
 unlockAll = "Utilizați pentru toate ({{count}})"
 unlockAllPartialFail = "Parolă greșită pentru: {{names}}"
 unlockAllSuccess_one = "Deblocat {{count}} fișier."
 unlockAllSuccess_other = "Deblocate {{count}} fișiere."
 unlockedForSession = "Deblocat pentru această sesiune folosind parola dvs. pentru permisiuni."
-unlockPrompt = "Deblochează PDF-ul pentru a continua"
+unlockPrompt = "Deschideți PDF-ul pentru a continua"
 unprotectedCopyConsequence = "Copia nu va avea parole sau restricții. Originalul rămâne protejat."
 unsupportedTool = "Acest instrument nu poate păstra încă protecția acestui PDF."
 verifiedForSession = "Verificat pentru această sesiune"
 verifyPermissions = "Verificați permisiunile pentru această sesiune"
 viewerLocked = "Acest PDF este protejat cu parolă"
-viewerUnlock = "Deblochează"
+viewerUnlock = "Deschide PDF"
 
 [encryptedPdfUnlock.password]
 label = "Parola PDF"
@@ -5116,8 +5116,8 @@ title = "Ceva nu a funcționat corect"
 tryAgain = "Încercați din nou"
 
 [extractImages]
-selectText = "Selectați formatul imaginii în care să se convertească imaginile extrase"
-submit = "Extrage"
+selectText = "Format imagine"
+submit = "Extrage imagini"
 tags = "poză,fotografie,salvează,arhivă,zip,captură,extrage"
 title = "Extrage Imagini"
 
@@ -5306,13 +5306,13 @@ addFiles = "Adaugă fișiere"
 addingFiles = "Se adaugă fișiere…"
 collapse = "Restrânge bara laterală"
 customizeGroups = "Personalizează grupurile"
-dataLostBody = "Acest browser a pierdut conținutul acestui fișier. Încărcați-l din nou pentru a continua lucrul cu el."
+dataLostBody = "Nu s-a putut găsi conținutul acestui fișier. Adăugați-l din nou pentru a continua lucrul cu el."
 dataLostTitle = "Datele fișierului nu sunt disponibile"
 downloadFailed = "Descărcarea a eșuat"
 dropHint = "Deschide fișiere pentru a începe"
 duplicateFailed = "Fișierul nu a putut fi duplicat"
 expand = "Extinde bara laterală"
-googleDrive = "Google Drive"
+googleDrive = "Deschide din Google Drive"
 library = "Bibliotecă PDF"
 myFiles = "Bibliotecă fișiere"
 noFiles = "Încă nu există fișiere"
@@ -5342,7 +5342,7 @@ title = "Ștergeți recentele?"
 [fileSidebar.fileItem]
 closeViewer = "Închideți vizualizatorul"
 dataLost = "Date pierdute"
-dataLostTooltip = "Acest browser a pierdut conținutul acestui fișier. Încărcați-l din nou pentru a continua lucrul cu el."
+dataLostTooltip = "Nu s-a putut găsi conținutul acestui fișier. Adăugați-l din nou pentru a continua lucrul cu el."
 delete = "Șterge"
 duplicate = "Duplică"
 moreActions = "Mai multe acțiuni"
@@ -5782,7 +5782,7 @@ welcomeMessage = "Din motive de securitate, trebuie să vă schimbați parola la
 welcomeTitle = "Bun venit!"
 
 [flatten]
-submit = "Nivelează"
+submit = "Aplatizează PDF"
 tags = "simplificare,eliminare,interactiv,aplatizare,aplatizează formular,elimină câmpuri formular,fă static,finalizează formular,blochează formular,dezactivează editarea,convertește în imagine,needitabil"
 title = "Nivelare"
 
@@ -5790,15 +5790,15 @@ title = "Nivelare"
 failed = "A apărut o eroare la aplatizarea PDF-ului."
 
 [flatten.options]
-stepTitle = "Opțiuni de aplatizare"
+stepTitle = "Setări"
 
 [flatten.options.flattenOnlyForms]
 desc = "Aplatizează doar câmpurile de formular, lăsând celelalte elemente interactive intacte"
 label = "Nivelează doar formularele"
 
 [flatten.renderDpi]
-help = "Lăsați necompletat pentru a folosi valoarea implicită a sistemului. Un DPI mai mare îmbunătățește claritatea, dar crește timpul de procesare și dimensiunea fișierului."
-label = "DPI de randare (opțional, recomandat 150 DPI)"
+help = "Opțional. Lăsați necompletat pentru a folosi valoarea implicită a sistemului; 150 DPI este recomandat. Un DPI mai mare ascuțește rezultatul, dar crește timpul de procesare și dimensiunea fișierului."
+label = "DPI de randare"
 placeholder = "ex. 150"
 
 [flatten.results]
@@ -5828,15 +5828,15 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-analyzingFields = "Se analizează câmpurile formularului..."
-applyFailed = "Nu s-au putut aplica modificările"
+analyzingFields = "Se analizează câmpurile formularului…"
+applyFailed = "Nu s-au putut salva modificările"
 buttonHint = "{{label}} ({{action}})"
 buttonScript = "Rulează un script"
 buttonSubmit = "Trimite formularul"
 buttonSubmitTo = "Trimite către {{url}}"
 exportData = "Exportă datele formularului"
-extractCsvError = "Extragerea CSV a eșuat"
-extractXlsxError = "Extragerea XLSX a eșuat"
+extractCsvError = "Nu s-a putut exporta CSV"
+extractXlsxError = "Nu s-a putut exporta XLSX"
 fieldCount_one = "{{count}} câmp"
 fieldCount_other = "{{count}} câmpuri"
 fieldRequiredError = "Acest câmp este obligatoriu."
@@ -5852,14 +5852,14 @@ requiredLeft_one = "A mai rămas {{count}} obligatoriu"
 requiredLeft_other = "Au mai rămas {{count}} obligatorii"
 rescanFields = "Rescanați câmpurile"
 save = "Salvați"
-selectOptionPlaceholder = "— selectați —"
+selectOptionPlaceholder = "Selectați..."
 skippedEdits_one = "1 modificare nu a putut fi aplicată:"
 skippedEdits_other = "{{count}} modificări nu au putut fi aplicate:"
 skippedEditsTruncated = "Încă {{count}} nu sunt listate."
 
 [formFill.create]
 goToField = "Mergi la acest câmp"
-placing = "Desenează un câmp {{type}} pe pagină. Apasă Esc pentru a opri."
+placing = "Desenați un câmp {{type}} pe pagină."
 preview = "Ține apăsat pentru previzualizare"
 previewHelp = "Ține apăsat pentru a vedea cum vor arăta câmpurile după adăugare, fără contururile de editare."
 removeField = "Elimină câmpul"
@@ -5879,29 +5879,29 @@ caption = "Text buton"
 defaultValue = "Valoare implicită"
 fontSize = "Dimensiune font"
 label = "Etichetă"
-maxLength = "Lungime maximă (comb)"
+maxLength = "Lungime maximă"
 maxLengthHelp = "Limitează câte caractere încap, desenate ca niște casete spațiate uniform."
 moreOptions = "Mai multe opțiuni"
 multiline = "Pe mai multe linii"
 multilineHelp = "Permite mai mult de o linie de text și trece la rând la marginea câmpului."
 multiSelect = "Permite selecție multiplă"
 name = "Nume câmp"
-nameHelp = "Numele intern al câmpului. Folosit la exportarea datelor sau la completarea formularului din alt sistem, așa că păstrează-l unic și fără spații."
+nameHelp = "Identifică câmpul în datele exportate. Trebuie să fie unic."
 noLimit = "Fără limită"
 optionGap = "Spațiere opțiuni"
-optionGapHelp = "Spațiul dintre butoane, în puncte. Lasă necompletat pentru a le distribui uniform pe verticală în casetă."
+optionGapHelp = "Spațiu între butoane."
 optionPlaceholder = "Opțiunea {{n}}"
 options = "Opțiuni"
 optionsEmpty = "Adaugă cel puțin o opțiune."
 optionSize = "Dimensiune opțiune"
-optionSizeHelp = "Lățimea și înălțimea fiecărui buton, în puncte. Lasă necompletat pentru a le potrivi în caseta pe care ai desenat-o."
+optionSizeHelp = "Lățimea și înălțimea fiecărui buton."
 pointsUnit = "pt"
 readOnly = "Doar citire"
 readOnlyHelp = "Afișează o valoare, dar împiedică editarea ei."
 removeOption = "Elimină opțiunea"
 required = "Obligatoriu"
 requiredHelp = "Formularul nu poate fi trimis până când acest câmp nu este completat."
-signatureNote = "Doar substituent - nu semnezi aici. Marchează locul unde trebuie să fie o semnătură, astfel încât un semnatar PDF (Adobe Acrobat, un serviciu de semnare etc.) să plaseze semnătura în acest loc când documentul este semnat."
+signatureNote = "Aceasta adaugă un placeholder pentru locul unde se va pune o semnătură."
 tooltip = "Tooltip"
 tooltipHelp = "Indiciul afișat când cineva trece cu cursorul peste câmp într-un cititor PDF."
 type = "Tip"
@@ -6128,7 +6128,7 @@ title = "Adaugă imagine"
 
 [home.addPageNumbers]
 desc = "Adaugă numere de pagină în tot documentul într-o locație setată"
-tags = "număr,paginare,contor,adaugă numere de pagină,numerotare pagini,numere pagini,subsol,antet,numerotează pagini,secvențial,instrument de paginare"
+tags = "număr,paginare,contor,adăugare numere de pagină,numerotarea paginilor,numere de pagină,subsol,antet,numerotează paginile,secvențial,instrument de paginare,bates,numerotare bates,ștampilă bates"
 title = "Adaugă Numere de Pagină"
 
 [home.addPassword]
@@ -6175,7 +6175,7 @@ title = "Automatizare"
 [home.autoRename]
 desc = "Redenumește automat un fișier PDF pe baza antetului detectat"
 tags = "detectare automată,bazat pe antet,organizare,reetichetare,redenumește automat,redenumire automată,redenumire inteligentă,redenumește după conținut,nume fișier,denumire fișiere,detectează titlu"
-title = "Redenumire automată fișier PDF"
+title = "Redenumire automată fișier"
 
 [home.autoRotate]
 desc = "Detectați orientarea fiecărei pagini și rotiți-o automat în poziție dreaptă."
@@ -6211,9 +6211,9 @@ tags = "permisiuni,restricții,drepturi,control acces,permite,refuză,tipărire,
 title = "Schimbă Permisiunile"
 
 [home.checkAccessibility]
-desc = "Atribuiți un scor unui PDF în raport cu PDF/UA și vedeți ce blochează cititoarele de ecran, fără a-l modifica"
+desc = "Verificați un PDF conform PDF/UA, apoi etichetați și descrieți ceea ce cititoarele de ecran omit"
 tags = "accessibility,a11y,PDF/UA,screen reader,WCAG,Section 508,veraPDF,tagged PDF,alt text,accessibility checker,accessibility report,compliance,UA"
-title = "Verificați accesibilitatea PDF-ului"
+title = "Accesibilitate PDF"
 
 [home.classify]
 desc = "Identifică ce fel de document este acesta și etichetează-l."
@@ -6320,7 +6320,7 @@ title = "Instrument multiplu PDF"
 [home.ocr]
 desc = "Curăță scanările și detectează textul din imaginile dintr-un PDF și îl adaugă ca text."
 tags = "extragere,scanare,OCR,recunoaștere optică a caracterelor,recunoaștere text,scanare în text,imagine în text,document scanat,PDF căutabil,fă căutabil,extrage text,recunoaște text,citește scanat"
-title = "OCR / Curățare scanări"
+title = "Recunoaștere text (OCR)"
 
 [home.overlay-pdfs]
 desc = "Suprapune un PDF peste altul"
@@ -6369,12 +6369,12 @@ title = "Elimină pagini goale"
 [home.removeCertSign]
 desc = "Elimină semnătura cu certificat din PDF"
 tags = "elimină,șterge,deblochează,elimină certificat,elimină semnătură,șterge semnătură,nesemnat,elimină semnătură digitală,elimină semnătură,elimină cert,anulează semnarea"
-title = "Elimină Semnătura cu Certificat"
+title = "Elimină semnătura certificată"
 
 [home.removeImage]
 desc = "Elimină imaginea din PDF pentru a reduce dimensiunea fișierului"
 tags = "elimină,șterge,curăță,elimină imagine,șterge imagine,elimină imagini,elimină poze,șterge fotografii,curăță imagini,redu dimensiunea,elimină grafică"
-title = "Elimină imagine"
+title = "Elimină imagini"
 
 [home.removePages]
 desc = "Șterge paginile nedorite din documentul PDF."
@@ -6382,7 +6382,7 @@ tags = "șterge,extrage,exclude,elimină pagini,șterge pagini,elimină pagină,
 title = "Elimină"
 
 [home.removePassword]
-desc = "Elimină protecția cu parolă din documentul PDF."
+desc = "Eliminați parola de deschidere, parola de permisiuni sau ambele."
 tags = "deblochează,elimină parola,deblochează PDF,decriptare,elimină criptarea,elimină protecția,deschide PDF protejat,eliminare parolă,deblochează protejat,dezactivează parola,elimină securitatea,elimină parola proprietarului"
 title = "Elimină Parola"
 
@@ -6815,7 +6815,7 @@ failed = "Această cerere de conectare nu a putut fi inițiată. Încearcă să 
 [oauthConsent]
 approve = "Permite accesul"
 approving = "Se permite..."
-decisionFailed = "Nu s-a putut trimite decizia ta. Te rugăm să încerci din nou."
+decisionFailed = "Nu s-a putut finaliza această autorizare. Este posibil să fi fost deja folosită sau să fi expirat – porniți din nou conectarea din aplicația dvs."
 deny = "Refuză"
 denying = "Se refuză..."
 loadFailed = "This authorisation request is invalid or has expired. Close this tab and try connecting again from the app."
@@ -6849,7 +6849,7 @@ toolsWrite = "Convertește, editează, semnează și securizează documentele ta
 [ocr]
 desc = "Curăță scanările și detectează textul din imaginile dintr-un PDF și îl adaugă ca text."
 tags = "recunoaștere,text,imagine,scanare,citește,identifică,detectare,editabil"
-title = "OCR / Curățare scanare"
+title = "Recunoaștere text (OCR)"
 
 [ocr.advanced]
 title = "Avansat"
@@ -6863,7 +6863,7 @@ loading = "Se încarcă limbile disponibile..."
 viewSetupGuide = "Vezi ghidul de configurare →"
 
 [ocr.operation]
-submit = "Procesează OCR și revizuiește"
+submit = "Rulează OCR"
 
 [ocr.results]
 title = "Rezultate OCR"
@@ -6874,10 +6874,10 @@ rotatePages = "Rotește automat paginile"
 title = "Setări"
 
 [ocr.settings.advancedOptions]
-sidecar = "Creează un fișier text"
+sidecar = "Salvează și ca fișier Text simplu"
 
 [ocr.settings.compatibilityMode]
-label = "Mod compatibilitate"
+label = "Îmbunătățește compatibilitatea cu cititoarele PDF mai vechi"
 
 [ocr.settings.languages]
 label = "Limbi"
@@ -6896,8 +6896,8 @@ ocrAndOutput = "Înainte de OCR și în rezultat"
 off = "Oprit"
 
 [ocr.tooltip.advanced.compatibility]
-text = "Folosește modul OCR 'sandwich PDF': rezultă fișiere mai mari, dar mai fiabile pentru anumite limbi și software PDF mai vechi. Implicit folosim hOCR pentru PDF-uri mai mici și moderne."
-title = "Mod compatibilitate"
+text = "Funcționează mai fiabil cu software PDF mai vechi și unele limbi, dar produce fișiere mai mari."
+title = "Compatibilitate cu cititoare PDF mai vechi"
 
 [ocr.tooltip.advanced.header]
 title = "Procesare OCR avansată"
@@ -6910,7 +6910,7 @@ title = "Elimină zgomotul de scanare"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Generează un fișier .txt separat alături de PDF care conține tot conținutul text extras, pentru acces și procesare ușoare."
-title = "Creează fișier text"
+title = "Salvare ca fișier Text simplu"
 
 [ocr.tooltip.deskew]
 text = "Corectează automat paginile înclinate sau strâmbe pentru a îmbunătăți acuratețea OCR. Util pentru documentele scanate care nu au fost aliniate perfect."
@@ -7050,9 +7050,9 @@ roleUser = "Utilizator"
 title = "Verificare de securitate"
 
 [onboarding.serverLicense]
-freeBody = "Licența noastră <strong>Open-Core</strong> include <strong>OAuth SSO</strong> și până la <strong>{{freeTierLimit}}</strong> utilizatori gratuit. Pentru a crește fără întreruperi, recomandăm planul Stirling Team — <strong>100 de utilizatori</strong> pentru 99 USD/lună."
+freeBody = "Licențierea noastră <strong>Open-Core</strong> include <strong>OAuth SSO</strong> și până la <strong>{{freeTierLimit}}</strong> utilizatori gratuit. Pentru a scala fără întreruperi, recomandăm planul Stirling Team – utilizatori suplimentari la <strong>$1/utilizator/lună</strong> sau $10/utilizator/an."
 freeTitle = "Plan Team"
-overLimitBody = "Licențierea noastră permite până la <strong>{{freeTierLimit}}</strong> utilizatori gratuit. Ai <strong>{{overLimitUserCopy}}</strong> utilizatori Stirling. Pentru a continua fără întreruperi, fă upgrade la planul Stirling Team - <strong>100 de utilizatori</strong>, editare text PDF și control complet de administrator pentru $99/lună."
+overLimitBody = "Licențierea noastră permite până la <strong>{{freeTierLimit}}</strong> utilizatori gratuit. Aveți <strong>{{overLimitUserCopy}}</strong> utilizatori Stirling. Pentru a continua fără întreruperi, faceți upgrade la planul Stirling Team – utilizatori suplimentari la <strong>$1/utilizator/lună</strong>, editare text PDF și control administrativ complet."
 overLimitTitle = "Este necesar planul Team"
 seePlans = "Vezi planuri →"
 upgrade = "Fă upgrade acum →"
@@ -7102,13 +7102,13 @@ saveAll = "Actualizați totul în OneDrive"
 
 [overlay-pdfs]
 desc = "Suprapune un PDF peste altul"
-submit = "Trimite"
+submit = "Suprapune PDF-uri"
 tags = "Suprapune"
 title = "Suprapune PDF-uri"
 
 [overlay-pdfs.counts]
 item = "Număr pentru fișier"
-label = "Numere de Suprapunere (pentru Modul de Repetare Fixă)"
+label = "Număr de suprapuneri"
 noFiles = "Adăugați fișiere de suprapunere pentru a configura numerele"
 
 [overlay-pdfs.error]
@@ -7117,18 +7117,18 @@ failed = "A apărut o eroare la suprapunerea PDF-urilor."
 [overlay-pdfs.mode]
 fixedRepeat = "Suprapunere cu Repetare Fixă"
 interleaved = "Suprapunere Intercalată"
-label = "Selectează Modul de Suprapunere"
+label = "Mod de suprapunere"
 sequential = "Suprapunere Secvențială"
 
 [overlay-pdfs.overlayFiles]
 addMore = "Adăugați mai multe PDF-uri..."
-label = "Selectează Fișierele PDF de Suprapus"
+label = "Fișiere de suprapus"
 placeholder = "Alegeți PDF-uri..."
 
 [overlay-pdfs.position]
 background = "Fundal"
 foreground = "Prim-plan"
-label = "Selectează Poziția de Suprapunere"
+label = "Poziția suprapunerii"
 
 [overlay-pdfs.results]
 title = "Rezultatele suprapunerii"
@@ -7241,11 +7241,11 @@ cols = "Coloane"
 colsPlaceholder = "Introduceți numărul de coloane"
 innerMargin = "Margine interioară"
 left = "Margine stânga"
-pagesPerSheet = "Pagini per foaie:"
+pagesPerSheet = "Pagini pe coală"
 right = "Margine dreapta"
 rows = "Rânduri"
 rowsPlaceholder = "Introduceți numărul de rânduri"
-submit = "Trimite"
+submit = "Creează aranjamentul"
 tags = "îmbină,compozit,vizualizare-unică,organizează"
 title = "Aspect Multi-Pagină"
 top = "Margine sus"
@@ -7272,7 +7272,7 @@ title = "Direcția de citire"
 [pageLayout.arrangement]
 byColumns = "Pe coloane"
 byRows = "Pe rânduri"
-label = "Aranjare pagini:"
+label = "Aranjarea paginilor"
 
 [pageLayout.desc]
 16 = "Plasează 16 pagini pe o singură coală (grilă 4 × 4)."
@@ -7316,22 +7316,22 @@ title = "Margini"
 [pageLayout.mode]
 custom = "Personalizat"
 default = "Implicit"
-label = "Mod:"
+label = "Mod"
 
 [pageLayout.orientation]
-label = "Orientare:"
+label = "Orientare"
 landscape = "Peisaj"
 portrait = "Portret"
 
 [pageLayout.readingDirection]
-label = "Direcție de citire:"
+label = "Sensul de citire"
 ltr = "Stânga la dreapta"
 rtl = "Dreapta la stânga"
 
 [pageLayout.steps]
-advanced = "Setări avansate"
-layout = "Setări aspect"
-marginsBorders = "Margini și borduri"
+advanced = "Avansat"
+layout = "Aranjament"
+marginsBorders = "Margini și chenare"
 
 [pageLayout.tooltip.header]
 title = "Ghid pentru aspectul paginii"
@@ -7713,7 +7713,7 @@ monthly = "Lunar"
 paymentCanceled = "Plata a fost anulată. Nu s-au făcut debiteri."
 perMonth = "/lună"
 perUser = "per utilizator"
-perUserBlock = "per 100 de utilizatori"
+perUserBlock = "per {{users}} utilizatori"
 perUserMonth = "/utilizator/lună"
 perUserYear = "/utilizator/an"
 planPeriodUnavailable = "Perioada planului selectat nu este disponibilă"
@@ -7743,7 +7743,7 @@ yearly = "Anual"
 title = "Ajustează planul Team"
 
 [payment.capacityStage]
-adjustmentNote = "Stripe va afișa taxa exactă, orice proratări și următoarea dată de facturare înainte să confirmi. Metoda ta de plată salvată va fi folosită dacă este disponibilă."
+adjustmentNote = "Revizuiți taxele și ajustările proporționale în Stripe înainte de confirmare."
 billingLabel = "Facturare"
 continue = "Continuă la plată"
 conversionNotice = "Confirmarea comută abonamentul tău la preț per utilizator."
@@ -7754,7 +7754,7 @@ enterpriseQuote = "Obține o ofertă enterprise"
 enterUsers = "Introduceți un număr de utilizatori."
 estimatedTotal = "Total estimat"
 includedSeats = "{{free}} locuri gratuite + {{paid}} locuri plătite"
-lineItem = "Team · {{price}}{{period}} per {{block}} utilizatori"
+lineItem = "{{price}}{{period}} per {{block}} utilizatori"
 minimumForCurrentUsers = "Ai {{users}} utilizatori, deci planul trebuie să acopere cel puțin {{minimum}}."
 modalTitle = "Fă upgrade la {{planName}}"
 newPlanTotal = "Total nou plan"
@@ -7805,7 +7805,7 @@ totalSeats_one = "Total ({{count}} loc)"
 totalSeats_other = "Total ({{count}} locuri)"
 
 [payment.upgradeTeam]
-title = "Fă upgrade la Team"
+title = "Obțineți Stirling Team"
 
 [pdfOrganiser]
 placeholder = "(ex. 1,3,2 sau 4-8,2,10-12 sau 2n-1)"
@@ -7831,8 +7831,8 @@ BOOKLET_SORT = "Aranjează paginile pentru tipărire în broșură (ultima, prim
 CUSTOM = "Utilizați o secvență personalizată de numere de pagină sau expresii pentru a defini o nouă ordine."
 DUPLEX_SORT = "Intercalează fețele apoi verso-urile ca și cum un scanner duplex ar scana mai întâi toate fețele, apoi toate verso-urile (1, n, 2, n-1, …)."
 DUPLICATE = "Duplichează fiecare pagină conform numărului din ordinea personalizată (de ex., 4 duplicate înseamnă fiecare pagină 4×)."
-ODD_EVEN_MERGE = "Îmbină două PDF-uri alternând paginile: impare din primul, pare din al doilea."
-ODD_EVEN_SPLIT = "Împarte documentul în două rezultate: toate paginile impare și toate paginile pare."
+ODD_EVEN_MERGE = "Îmbinați intercalat paginile din prima și a doua jumătate a documentului"
+ODD_EVEN_SPLIT = "Reordonați paginile documentului cu toate paginile impare mai întâi, apoi toate paginile pare."
 REMOVE_FIRST = "Elimină prima pagină din document."
 REMOVE_FIRST_AND_LAST = "Elimină atât prima, cât și ultima pagină din document."
 REMOVE_LAST = "Elimină ultima pagină din document."
@@ -7988,15 +7988,15 @@ weightSemibold = "Semialdin"
 weightThin = "Foarte subțire"
 
 [pdfTextEditor.fonts]
-allPresent = "Toate literele și cifrele sunt prezente"
+allPresent = "Are toate literele și cifrele."
 coverageUnknown = "Nu s-a putut verifica ce litere are."
 missing = "Lipsesc: {{glyphs}}"
 title = "Fonturi"
 
 [pdfTextEditor.fonts.compat]
-info = "Editările textului existent funcționează perfect. Un caracter nou pe care un font încorporat nu îl include folosește un font standard de rezervă."
-ok = "Fiecare font include alfabetul complet și cifrele - scrie liber."
-warnOther = "{{count}} fonturi nu au unele litere sau cifre - tastarea acestora folosește un font standard de rezervă."
+info = "Literele noi pe care le tastați pot arăta ușor diferit."
+ok = "Puteți tasta orice literă sau cifră în aceste fonturi."
+warnOther = "Unele fonturi au litere lipsă. Acestea vor arăta ușor diferit la tastare."
 
 [pdfTextEditor.fonts.pill]
 info = "Încorporat"
@@ -8024,7 +8024,7 @@ tooltip = "Comenzi rapide de la tastatură (?)"
 copyDesc = "Copiază textul selectat"
 cutDesc = "Decupează selecția (copiere + ștergere)"
 heading = "Clipboard"
-pasteDesc = "Lipește textul din clipboard ca secvență nouă"
+pasteDesc = "Lipiți textul din clipboard sau o imagine"
 pastePlainDesc = "Lipește ca text simplu"
 
 [pdfTextEditor.help.document]
@@ -8059,7 +8059,7 @@ zoomDesc = "Mărește / micșorează"
 
 [pdfTextEditor.inspector]
 document = "Document"
-fontGap = "{{name}} · lipsesc {{glyphs}} - tastarea acestora folosește Helvetica ca rezervă."
+fontGap = "{{name}} · lipsesc {{glyphs}} - tastarea acestora va folosi {{fallback}}."
 geometry = "Poziție și dimensiune"
 height = "Înălțime"
 heightHint = "Înălțimea unei casete de text urmează dimensiunea fontului și numărul de rânduri."
@@ -8067,7 +8067,7 @@ heightShort = "H"
 image = "Imagine"
 multiGeometry = "Selectează un singur obiect pentru a-i edita poziția și dimensiunea."
 nothingSelected = "Nimic selectat"
-nothingSelectedHint = "Fă clic pe orice text, imagine sau formă de pe pagină pentru a o edita aici."
+nothingSelectedHint = "Faceți clic pe orice text, imagine sau formă de pe pagină pentru a o edita."
 ocrDocumentChanged = "Documentul s-a schimbat în timp ce OCR rula. Rulează OCR din nou pentru a include cele mai recente modificări."
 ocrInvalidResult = "OCR nu a returnat un PDF. Te rugăm să încerci din nou."
 ocrNoLanguages = "Nu sunt instalate limbi OCR pe server."
@@ -8651,7 +8651,7 @@ sso = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Până la 5 utilizatori"
 upToFiveUsersLowercase = "până la 5 utilizatori"
 usageTracking = "Urmărire a utilizării"
-usersIncluded = "100 de utilizatori incluși"
+usersIncluded = "Alocație gratuită plus locuri plătite individual"
 usersLimitedToSeats = "Utilizatori limitați la locuri"
 
 [plan.free]
@@ -8682,7 +8682,7 @@ selfHostedOnInfrastructure = "Self-hosted pe infrastructura dvs."
 ssoOAuth = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Până la 5 utilizatori"
 usageTrackingPrometheus = "Urmărire a utilizării și Prometheus"
-usersIncluded = "100 de utilizatori incluși"
+usersIncluded = "Alocație gratuită plus locuri plătite individual"
 
 [plan.period]
 month = "lună"
@@ -9093,12 +9093,12 @@ rowUsers = "Utilizatori"
 rowWhere = "Unde rulează"
 teamData = "Google Drive, propria dvs. bază de date"
 teamName = "Team"
-teamPrice = "$99/lună per 100 utilizatori"
+teamPrice = "$1/utilizator/lună sau $10/utilizator/an"
 teamProcessing = "{{allowance}} pe lună, apoi contorizat"
 teamProcessingUnknown = "O alocare mai mare, apoi contorizat"
 teamSignIn = "La fel"
 teamSupport = "E-mail"
-teamUsers = "100 per bloc"
+teamUsers = "Alocație gratuită plus locuri plătite individual"
 teamWhere = "Cloud, desktop sau self-hosted"
 title = "Comparați planurile"
 upgradeTeam = "Faceți upgrade la Team"
@@ -9354,7 +9354,7 @@ title = "Nu s-a putut deschide portalul Stripe"
 addSeats = "Adaugă locuri"
 fact = "{{users}} din {{licensed}} utilizatori"
 factNoLimit = "{{users}} utilizatori"
-midFree = "Planul Team acoperă 100 de utilizatori"
+midFree = "Adăugați utilizatori la $1/utilizator/lună"
 midFreeSelfHosted = "Nivelul gratuit acoperă primii dvs. utilizatori"
 midIncluded = "Inclus cu baza Team"
 midLocalCapacity = "Capacitate disponibilă pentru acest server"
@@ -10289,7 +10289,7 @@ detailBody = "Build-uri native pentru distribuția dvs."
 downloadAppImage = "AppImage"
 downloadDeb = "Descarcă .deb (Debian, Ubuntu)"
 downloadRpm = ".rpm (Fedora, RHEL)"
-note = "Build-uri AppImage, .deb și .rpm sunt disponibile pentru distribuțiile uzuale."
+note = "Build-uri x86 pe 64 de biți. AppImage rulează pe majoritatea celorlalte distro-uri."
 tagline = "Aplicație desktop nativă pentru distribuția dvs."
 title = "Linux"
 
@@ -11457,17 +11457,17 @@ paperEyebrow = "Ofertă Enterprise"
 paperFor = "Pregătită pentru"
 pdfSize = "Dimensiune PDF"
 poNumber = "Număr PO"
-poNumberPlaceholder = "Opțional"
+poNumberPlaceholder = "de ex. PO-10042"
 postalCode = "Cod poștal"
 postalCodePlaceholder = "94105"
-posture = "Guvernanță"
-posture_count = "~{{count}} politici"
+posture = "Automatizare"
+posture_count = "{{count}} pipeline-uri per PDF"
 posture_essentials = "Esențiale"
-posture_essentialsSub = "Clasificare + Partajare — valorile implicite"
+posture_essentialsSub = "Clasificare și partajare"
 posture_governed = "Guvernat"
 posture_governedSub = "Adaugă Securitate și Rutare"
 posture_regulated = "Reglementat"
-posture_regulatedSub = "Fiecare categorie — Conformitate, Retenție, Ingestie"
+posture_regulatedSub = "Adaugă conformitate, retenție și ingestie"
 qbr = "Evaluări trimestriale de business"
 qbrSub = "SE-ul tău revizuiește utilizarea și foaia de parcurs în fiecare trimestru"
 raiseUsage = "Măriți utilizarea estimată"
@@ -11498,7 +11498,7 @@ slStandard = "Standard"
 slStandardSub = "Următoarea zi lucrătoare · CSM partajat · inclus"
 stepOf = "Pasul {{n}} din {{total}}"
 taxId = "TVA / ID fiscal"
-taxIdPlaceholder = "Opțional"
+taxIdPlaceholder = "de ex. GB123456789"
 term = "Termen"
 termDiscount = "Reducere de {{pct}}% aplicată pentru angajament pe mai mulți ani"
 title = "Construiește oferta"
@@ -11507,7 +11507,7 @@ trainingSub = "Sesiuni live pentru a-ți pune echipa în mișcare"
 users = "Total utilizatori"
 usersPlaceholder = "de ex. 250"
 viewEula = "Citiți-l"
-volEstimated = "Estimat din {{count}} utilizatori (~2.000 PDF-uri fiecare, inclusiv automatizarea). Editează dacă știi mai bine."
+volEstimated = "Bazat pe {{count}} utilizatori, aproximativ 2.000 de PDF-uri fiecare pe an. Dacă aveți propria estimare, introduceți-o în schimb."
 volManual = "Se folosește valoarea ta. Reestimează din dimensiunea echipei oricând."
 volNoUsers = "Nu ești sigur? Introdu dimensiunea echipei și o vom estima."
 volume = "Volum anual de PDF-uri"
@@ -11565,7 +11565,7 @@ inviteTeammates = "Invită coechipieri"
 liveSub = "Organizația dvs. este provisionată și licența dvs. este activă."
 liveTitle = "Sunteți live pe Stirling Enterprise"
 next = "Următorul: {{stage}}"
-open = "Deschide achizițiile"
+open = "Open Enterprise"
 scheduleCall = "Programează un apel"
 sentenceAgreement = "revizuiți și semnați acordul"
 sentenceLive = "provisionare și lansare"
@@ -11654,10 +11654,10 @@ deployment = "Unde ar trebui implementat?"
 eula = "Sunt de acord cu Stirling EULA și Termenii comerciali."
 fullName = "Nume complet"
 fullNamePlaceholder = "Numele dvs."
-invites = "Invitați colegi · opțional"
+invites = "Invitați colegi de echipă"
 invitesPlaceholder = "sam@acme.com, lee@acme.com"
 scheduleCall = "Programați un apel"
-seats = "Persoane care testează"
+seats = "Câte persoane îl vor testa?"
 seatsPlaceholder = "de ex. 15"
 selfhost = "Auto-găzduit"
 selfhostSub = "Docker sau Kubernetes"
@@ -11872,7 +11872,7 @@ description = "Interogați un folder de server FTP sau FTPS pentru documente noi
 label = "FTP"
 
 [portal.sources.types.googledrive]
-description = "Preluați documente din foldere Google Drive partajate."
+description = "Monitorizează un folder Google Drive pentru documente noi."
 label = "Google Drive"
 outputDescription = "Salvează rezultatele într-un folder Google Drive."
 
@@ -11881,7 +11881,7 @@ description = "Monitorizați un share de rețea SMB pentru documente noi."
 label = "Drive de rețea"
 
 [portal.sources.types.onedrive]
-description = "Monitorizați foldere OneDrive pentru documente noi."
+description = "Monitorizează un folder OneDrive pentru documente noi."
 label = "OneDrive"
 outputDescription = "Salvează rezultatele într-un folder OneDrive."
 
@@ -11912,7 +11912,7 @@ description = "Interogați un folder drop SFTP pentru documente noi."
 label = "SFTP"
 
 [portal.sources.types.sharepoint]
-description = "Preluați documente din bibliotecile de documente SharePoint."
+description = "Monitorizează un folder din biblioteca de documente SharePoint."
 label = "SharePoint"
 outputDescription = "Salvează rezultatele într-un folder dintr-o bibliotecă de documente SharePoint."
 
@@ -12091,7 +12091,7 @@ waiting = "În coadă ..."
 
 [provider.googledrive]
 name = "Google Drive"
-scope = "Import fișiere"
+scope = "Fișiere și pipeline-uri"
 
 [provider.googledrive.accountScope]
 description = "drive are acces la fiecare fișier (Google trebuie să verifice o aplicație publică pentru asta); drive.file doar fișierele pe care utilizatorii le aleg sau pe care le creează Stirling"
@@ -12118,8 +12118,8 @@ description = "Permite utilizatorilor să își conecteze contul Google pentru p
 label = "Client secret"
 
 [provider.googledrive.enabled]
-description = "Permiteți utilizatorilor să importe fișiere direct din Google Drive"
-label = "Activați selectorul de fișiere Google Drive"
+description = "Acoperă deschiderea fișierelor din Google Drive în editor și conectarea unui cont Google pentru pipeline-uri. Conexiunile de organizație din Integrations funcționează fără aceasta."
+label = "Activează Google Drive"
 
 [provider.googledrive.errors]
 connectFailed = "Nu s-a putut conecta contul Google. Încercați din nou din Setări > Conturi conectate."
@@ -12467,7 +12467,7 @@ text = "Personalizați aspectul casetelor de redactare. Negrul este standard, da
 title = "Culoarea casetei și spațiere"
 
 [redact.tooltip.advanced.convert]
-text = "Convertește PDF-ul într-un PDF bazat pe imagine după redactare. Acest lucru asigură că textul din spatele casetelor de redactare este complet eliminat și nerecuperabil."
+text = "Transformă fiecare pagină într-o imagine după redactare, fără text selectabil."
 title = "Convertește în PDF-imagine"
 
 [redact.tooltip.advanced.header]
@@ -12509,17 +12509,17 @@ title = "Redactare automată"
 title = "Metoda de redactare"
 
 [redact.tooltip.mode.manual]
-text = "Faceți clic și trageți pentru a selecta manual zone specifice de redactat. Oferă control precis asupra a ceea ce este redactat. (În curând)"
+text = "Faceți clic și trageți pentru a selecta manual zonele specifice de redactat. Vă oferă control precis asupra a ceea ce este redactat."
 title = "Redactare manuală"
 
 [redact.tooltip.words.header]
-title = "Cuvinte de redactat"
+title = "Setări de redactare"
 
 [releases]
 title = "Note de lansare"
 
 [removeAnnotations]
-submit = "Elimină"
+submit = "Elimină adnotările"
 tags = "comentarii,evidențiere,note,marcaje,elimină"
 title = "Elimină Adnotările"
 
@@ -12560,9 +12560,9 @@ text = "Când este activat, creează un PDF separat care conține toate paginile
 title = "Include paginile detectate ca goale"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = Negru pur (cel mai restrictiv)"
-bullet2 = "128 = Gri mediu"
-bullet3 = "255 = Alb pur (cel mai puțin restrictiv)"
+bullet1 = "0 = Contează doar alb pur (cel mai restrictiv)"
+bullet2 = "128 = Contează gri mediu și mai deschis"
+bullet3 = "255 = Contează fiecare pixel, chiar și negru (cel mai puțin restrictiv)"
 text = "Controlează cât de alb trebuie să fie un pixel pentru a fi considerat „alb”. Aceasta ajută la determinarea zonelor considerate goale pe pagină."
 title = "Pragul de alb al pixelilor"
 
@@ -12589,9 +12589,9 @@ failed = "A apărut o eroare la eliminarea semnăturilor cu certificat."
 title = "Rezultatele eliminării certificatelor"
 
 [removeImage]
-submit = "Elimină imagine"
+submit = "Elimină imaginile"
 tags = "elimină,șterge,curăță,elimină imagine,șterge imagine,elimină imagini,elimină poze,șterge fotografii,curăță imagini,redu dimensiunea,elimină grafice"
-title = "Elimină imagine"
+title = "Elimină imaginile"
 
 [removeImage.error]
 failed = "Nu s-au putut elimina imaginile din PDF."
@@ -12623,7 +12623,7 @@ title = "Setări"
 
 [removePages.tooltip.examples]
 bullet1 = "Elimină prima pagină: 1"
-bullet2 = "Elimină ultimele 3 pagini: -3"
+bullet2 = "Eliminați un bloc de pagini: 3-7"
 bullet3 = "Elimină fiecare a doua pagină: 2n"
 bullet4 = "Elimină pagini dispersate specifice: 1,5,10,15"
 text = "Iată câteva modele comune de selectare a paginilor:"
@@ -12635,7 +12635,7 @@ title = "Setări pentru eliminarea paginilor"
 [removePages.tooltip.pageNumbers]
 bullet1 = "Pagini individuale: 1,3,5 (elimină paginile 1, 3 și 5)"
 bullet2 = "Intervale de pagini: 1-5,10-15 (elimină paginile 1-5 și 10-15)"
-bullet3 = "Matematic: 2n+1 (elimină paginile impare)"
+bullet3 = "Matematic: 2n-1 (elimină paginile impare)"
 bullet4 = "Intervale deschise: 5- (elimină de la pagina 5 până la final)"
 text = "Specificați ce pagini să eliminați din PDF. Puteți selecta pagini individuale, intervale sau folosi expresii matematice."
 title = "Selectarea paginilor"
@@ -12659,7 +12659,7 @@ label = "Parola Curentă"
 placeholder = "Introduceți parola curentă"
 
 [removePassword.results]
-title = "PDF-uri decriptate"
+title = "PDF-uri actualizate"
 
 [reorganizePages]
 submit = "Reorganizați paginile"
@@ -12690,7 +12690,7 @@ failed = "A apărut o eroare la repararea PDF-ului."
 title = "Rezultatele reparării"
 
 [replace-color]
-submit = "Înlocuiți"
+submit = "Înlocuiește culorile"
 title = "Înlocuire-Inversare-Culoare"
 
 [replace-color.selectText]
@@ -12757,7 +12757,7 @@ folder = "Afișează în folder"
 [rotate]
 rotateLeft = "Rotiți în sens antiorar"
 rotateRight = "Rotiți în sens orar"
-selectRotation = "Selectați unghiul de rotație (sens orar)"
+selectRotation = "Unghi de rotație"
 selectRotationDirection = "Paginile sunt rotite în sens orar cu unghiul selectat."
 submit = "Aplică rotația"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
@@ -12961,7 +12961,7 @@ headsUp = "Atenție"
 headsUpDesc = "Fotografiile suprapuse sau fundalurile foarte apropiate ca culoare de fotografii pot reduce acuratețea — încercați un fundal mai deschis sau mai închis și lăsați mai mult spațiu."
 problem1 = "Fotografii nedetectate → creșteți Toleranța la 30-50"
 problem2 = "Prea multe detecții false → creșteți Aria minimă la 15.000-20.000"
-problem3 = "Decupaje prea strânse → creșteți Dimensiunea marginii la 5-10"
+problem3 = "Fundal rămas în jurul fotografiilor → măriți Dimensiunea marginii la 5–10"
 problem4 = "Fotografii înclinate neîndreptate → micșorați Pragul de unghi la ~5°"
 problem5 = "Zone cu praf/zgomot → creșteți Aria minimă a conturului la 1000-2000"
 quickFixes = "Soluții rapide"
@@ -12980,16 +12980,16 @@ whatThisDoesDesc = "Găsește și extrage automat fiecare fotografie dintr-o pag
 whenToUse = "Când se folosește"
 
 [ScannerImageSplit.selectText]
-1 = "Prag unghi:"
-10 = "Spațiere suplimentară (în pixeli) în jurul fiecărei fotografii salvate, astfel încât marginile să nu fie tăiate."
+1 = "Prag unghi"
+10 = "Pixeli tăiați de pe fiecare margine a fiecărei fotografii salvate, pentru a elimina fundalul rămas."
 2 = "Înclinare (în grade) necesară înainte să îndreptăm automat o fotografie."
-3 = "Toleranță:"
+3 = "Toleranță"
 4 = "Cât de aproape trebuie să se potrivească o culoare cu fundalul paginii pentru a fi considerată fundal. Mai mare = mai permisiv, mai mic = mai strict."
-5 = "Arie minimă:"
+5 = "Arie minimă"
 6 = "Cea mai mică dimensiune a fotografiei (în pixeli²) pe care o vom păstra pentru a evita fragmentele foarte mici."
-7 = "Arie minimă a conturului:"
+7 = "Arie minimă a conturului"
 8 = "Cea mai mică margine/formă pe care o luăm în considerare când găsim fotografii (filtrează praful și particulele)."
-9 = "Mărimea marginii:"
+9 = "Dimensiunea marginii"
 
 [search]
 noResults = "Nu s-au găsit rezultate"
@@ -13279,10 +13279,10 @@ defaultViewerZoom = "Zoom implicit al cititorului"
 defaultViewerZoomDescription = "Setați nivelul implicit de zoom la deschiderea fișierelor PDF în cititor"
 description = "Configurați preferințele generale ale aplicației."
 hideUnavailableConversions = "Ascunde conversiile indisponibile"
-hideUnavailableConversionsDescription = "Elimină opțiunile de conversie dezactivate în instrumentul Convert, în loc să fie afișate estompate."
+hideUnavailableConversionsDescription = "Vă afectează doar pe dvs., în acest browser. Elimină opțiunile de conversie dezactivate în instrumentul Convert în loc să le afișeze estompate."
 hideUnavailableConversionsEnforcedDescription = "Administratorul tău ascunde opțiunile de conversie dezactivate pentru toată lumea pe acest server, astfel că nu poți schimba asta aici."
 hideUnavailableTools = "Ascunde instrumentele indisponibile"
-hideUnavailableToolsDescription = "Elimină din listă instrumentele dezactivate de server, în loc să fie afișate estompate."
+hideUnavailableToolsDescription = "Vă afectează doar pe dvs., în acest browser. Elimină instrumentele dezactivate pe acest server în loc să le afișeze estompate."
 hideUnavailableToolsEnforcedDescription = "Administratorul tău ascunde instrumentele dezactivate pentru toată lumea pe acest server, astfel că nu poți schimba asta aici."
 language = "Limbă"
 languageDescription = "Alege limba afișată"
@@ -13655,7 +13655,7 @@ active = "Active"
 done = "JavaScript extras"
 processing = "Se extrage JavaScript..."
 results = "Rezultat"
-submit = "Arată"
+submit = "Afișează JavaScript"
 tags = "JS"
 title = "Arată Javascript"
 
@@ -14245,7 +14245,7 @@ chooseMethod = "Alegeți metoda"
 settings = "Setări"
 
 [split.tooltip.byChapters]
-bullet1 = "Nivel semn de carte: Nivelul la care se împarte (1=top level)"
+bullet1 = "Nivelul semnului de carte: La ce nivel se face împărțirea (0 = nivel superior)"
 bullet2 = "Include metadate: Păstrează proprietățile documentului"
 bullet3 = "Permite duplicate: Gestionează numele de semn de carte repetate"
 text = "Folosiți semnele de carte PDF pentru a împărți automat la limitele capitolelor. Necesită PDF-uri cu structură de semne de carte."
@@ -14276,9 +14276,9 @@ title = "Împarte cu foaie separatoare"
 
 [split.tooltip.byPages]
 bullet1 = "Puncte de împărțire simple: 3,7 (împarte după paginile 3 și 7)"
-bullet2 = "Puncte de împărțire interval: 3-8 (împarte înainte de pagina 3 și după pagina 8)"
-bullet3 = "Mix: 2,5-10,15 (împarte după pagina 2, înainte de pagina 5, după pagina 10 și după pagina 15)"
-text = "Împărțiți PDF-ul la anumite numere de pagină. Folosirea 'n' împarte după pagina n. Folosirea 'n-m' împarte înainte de pagina n și după pagina m."
+bullet2 = "Puncte de împărțire pe interval: 3-8 (împarte după fiecare pagină de la 3 la 8)"
+bullet3 = "Mixt: 2,5-10,15 (împarte după pagina 2, după fiecare pagină de la 5 la 10 și după pagina 15)"
+text = "Împărțiți PDF-ul la anumite numere de pagină. Folosirea 'n' împarte după pagina n. Folosirea 'n-m' împarte după fiecare pagină de la n la m."
 title = "Împarte la numerele de pagină"
 
 [split.tooltip.byPoster]
@@ -14582,7 +14582,7 @@ failed = "A apărut o eroare la marcarea temporală a PDF-ului."
 note = "Doar un hash SHA-256 al documentului dvs. este trimis către serverul TSA; fișierul PDF în sine nu este trimis niciodată către serverul TSA."
 
 [timestampPdf.options.tsaUrl]
-label = "Selectați un server TSA"
+label = "Server de timestamp"
 
 [timestampPdf.steps]
 settings = "Setări"
@@ -14769,7 +14769,7 @@ urgent = "Urgentă"
 attentionBody = "Adminul tău trebuie să se conecteze pentru mai multe informații. Contactează-l imediat."
 attentionBodyAdmin = "Revizuiește cerințele de licențiere pentru a menține conformitatea acestui server."
 attentionTitle = "Acest server necesită atenția adminului"
-message = "Profită la maximum de Stirling PDF cu 100 de utilizatori, editarea textului PDF și funcții avansate"
+message = "Adăugați utilizatori la $1/utilizator/lună, cu editare text PDF și funcții avansate"
 seeInfo = "Vezi info"
 title = "Fă upgrade la planul Team"
 upgradeButton = "Fă upgrade acum"
@@ -15016,7 +15016,7 @@ noSignaturesShort = "Fără semnături"
 processing = "Se validează semnăturile..."
 reason = "Motivul"
 results = "Rezultatele validării"
-selectCustomCert = "Fișier certificat X.509 personalizat (opțional)"
+selectCustomCert = "Certificat de încredere"
 signatureDate = "Data semnăturii"
 signer = "Semnatar"
 submit = "Validează semnăturile"
@@ -15093,7 +15093,7 @@ certHint = "Încărcați un certificat X.509 de încredere pentru a valida faț�
 certOnly = "Semnăturile sunt verificate doar față de acest certificat ({{size}} KB)."
 noCert = "Niciun certificat de încredere. Semnăturile sunt verificate față de certificatele de încredere ale serverului."
 removeCert = "Elimină certificatul"
-title = "Setări de validare"
+title = "Setări"
 
 [validateSignature.signature]
 _value = "Semnătură"
@@ -15348,8 +15348,8 @@ title = "Rezultate filigran"
 alphabet = "Font/Limbă"
 color = "Culoarea filigranului"
 convertToImage = "Transformă paginile PDF în imagini"
-opacity = "Opacitate (%)"
-rotation = "Rotire (grade)"
+opacity = "Opacitate"
+rotation = "Rotire"
 size = "Dimensiune"
 
 [watermark.settings.image]

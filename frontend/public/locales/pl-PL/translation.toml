@@ -27,7 +27,7 @@ confirmCloseUnsavedList_one = "Masz {{count}} plik z niezapisanymi zmianami.\n\n
 confirmCloseUnsavedList_other = "Masz {{count}} plików z niezapisanymi zmianami.\n\n{{fileList}}"
 custom = "Własny..."
 customPosition = "Pozycja niestandardowa"
-customTextTooltip = "Opcjonalny własny format numerów stron. Użyj {n} jako symbolu zastępczego dla numeru. Przykład: \"Strona {n}\" pokaże \"Strona 1\", \"Strona 2\", itd."
+customTextTooltip = "Drukowane na każdej ponumerowanej stronie. <code>{n}</code> to numer strony, <code>{total}</code> to liczba stron w pliku, a <code>{filename}</code> to nazwa pliku. Pozostaw puste, aby wydrukować tylko numer."
 delete = "usuń"
 details = "Szczegóły"
 discardChanges = "Odrzuć i wyjdź"
@@ -76,7 +76,7 @@ openInViewer = "Otwórz w podglądzie"
 operationCancelled = "Operacja anulowana"
 page = "Strona"
 pageNum = "Numer strony"
-pageOrderPrompt = "Kolejność stron (wprowadź listę numerów stron oddzielonych przecinkami) :"
+pageOrderPrompt = "Kolejność stron"
 pages = "Strony"
 pageSelectionPrompt = "Niestandardowy wybór stron (wprowadź listę numerów stron oddzielonych przecinkami, np. 1,5,6, lub funkcje, takie jak 2n+1)"
 password = "hasło"
@@ -274,13 +274,13 @@ text = "Tekst"
 batesDigits = "Cyfry"
 batesPrefix = "Prefiks"
 batesSuffix = "Sufiks"
-customNumberDesc = "np. „Strona {n}” lub pozostaw puste, aby użyć samych numerów"
+customNumberDesc = "np. Strona {n} z {total}"
 fontName = "Nazwa Czcionki"
 fontSize = "Rozmiar Czcionki"
 numberingStyle = "Styl"
 numberingStyleInfo = "Numeracja Batesa nadaje każdej stronie jeden kolejny numer we wszystkich wybranych plikach, w podanej kolejności, z ustaloną liczbą cyfr, np. ABC000001."
 numberingStyleInfoAutomation = "Numeracja Batesa nadaje każdej stronie kolejny numer z ustaloną liczbą cyfr, np. ABC000001. W automatyzacji każdy plik jest numerowany od numeru początkowego."
-numberPagesDesc = "np. 1,3,5-8 lub pozostaw puste dla wszystkich stron"
+numberPagesDesc = "Wszystkie strony"
 pagePreviewAlt = "Podgląd strony"
 pagesToNumberInfo = "Numery stron lub zakresy oddzielone przecinkami, np. 1,3,5-8, albo funkcja, np. 2n+1. Pozostaw puste, aby ponumerować każdą stronę."
 preview = "Wybór położenia"
@@ -290,7 +290,7 @@ submit = "Dodaj numerację stron"
 tags = "numer,numeracja stron,liczba,dodaj numery stron,numerowanie stron,numery stron,stopka,nagłówek,numeruj strony,sekwencyjne,narzędzie numeracji stron"
 title = "Dodaj numerację stron"
 variablesButton = "Zmienne"
-zeroPad = "Szerokość dopełniania zerami (Bates Stamping)"
+zeroPad = "Dopełnij zerami"
 zeroPadTooltip = "Dopełniaj numery stron zerami (Bates Stamp) do tej szerokości (np. 3 ⇒ 001). Ustaw 0, aby wyłączyć."
 
 [addPageNumbers.error]
@@ -302,8 +302,8 @@ pageCount = "Nie można było zliczyć stron pliku {{name}}."
 title = "Wyniki numeracji stron"
 
 [addPageNumbers.selectText]
-2 = "Rozmiar marginesu"
-4 = "Numer początkowy"
+2 = "Margines"
+4 = "Zacznij od"
 5 = "Ilość stron do ponumerowania"
 6 = "Niestandardowy format tekstu"
 
@@ -323,10 +323,10 @@ tags = "szyfruj,hasło,zablokuj,zabezpiecz,chroń,bezpieczeństwo,szyfrowanie,oc
 title = "Dodaj hasło"
 
 [addPassword.encryption.keyLength]
-128bit = "128-bit (standardowe)"
-256bit = "256-bit (wysokie)"
-40bit = "40-bit (niskie)"
-label = "Długość klucza szyfrowania"
+128bit = "128-bit"
+256bit = "256-bit"
+40bit = "40-bit"
+label = "Siła szyfrowania"
 
 [addPassword.error]
 failed = "Wystąpił błąd podczas szyfrowania PDF."
@@ -345,13 +345,13 @@ title = "Poziomy szyfrowania"
 title = "Przegląd ochrony hasłem"
 
 [addPassword.tooltip.passwords]
-bullet1 = "Hasło użytkownika: Wymagane do otwarcia PDF"
-bullet2 = "Hasło właściciela: Kontroluje uprawnienia dokumentu (nieobsługiwane przez wszystkie czytniki PDF)"
-text = "Hasła użytkownika ograniczają otwieranie dokumentu, a hasła właściciela kontrolują, co można robić z dokumentem po otwarciu. Możesz ustawić oba lub tylko jedno."
+bullet1 = "Hasło do otwarcia: Wymagane, aby wyświetlić PDF"
+bullet2 = "Hasło uprawnień: Chroni ograniczenia dotyczące drukowania, kopiowania i edytowania. Niektóre aplikacje lub przeglądarki mogą ignorować te ograniczenia."
+text = "Ustaw jedno z haseł lub oba. Otwarcie PDF nie weryfikuje hasła uprawnień."
 title = "Typy haseł"
 
 [addPassword.tooltip.permissions]
-text = "Te uprawnienia kontrolują, co użytkownicy mogą robić z PDF. Najskuteczniejsze w połączeniu z hasłem właściciela."
+text = "Wybierz, które działania ograniczyć. Do zmiany tych ograniczeń wymagane jest osobne hasło uprawnień."
 title = "Zmień uprawnienia"
 
 [addStamp]
@@ -516,16 +516,16 @@ text = "Tekst"
 tags = "Korekcja kolorów, dostrajanie, modyfikacja, ulepszanie"
 
 [adjustContrast]
-adjustColors = "Dostosuj kolory"
+adjustColors = "Kolory"
 basic = "Podstawowe korekty"
 blue = "Niebieski"
-brightness = "Jasność:"
-confirm = "Potwierdź"
-contrast = "Kontrast:"
+brightness = "Jasność"
+confirm = "Zastosuj korekty"
+contrast = "Kontrast"
 green = "Zielony"
 noPreview = "Wybierz PDF do podglądu"
 red = "Czerwony"
-saturation = "Nasycenie:"
+saturation = "Nasycenie"
 tags = "kontrast,jasność,nasycenie,dostosuj kolory,korekcja kolorów,popraw,rozjaśnij,przyciemnij,popraw jakość,balans kolorów,odcień,żywość"
 title = "Dostosuj kolory/kontrast"
 
@@ -574,7 +574,7 @@ title = "Opis"
 title = "Przegląd ustawień skali strony"
 
 [adjustPageScale.tooltip.pageSize]
-text = "'Zachowaj oryginalny rozmiar' utrzymuje obecne wymiary, a inne opcje zmieniają na standardowe rozmiary papieru."
+text = "Ustawia wymiary wyjściowych stron PDF. 'Zachowaj oryginalny rozmiar' utrzymuje bieżące wymiary, 'Niestandardowy' używa podanej szerokości i wysokości, a pozostałe opcje zmieniają rozmiar do standardowych formatów papieru."
 title = "Docelowy rozmiar strony"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -682,7 +682,7 @@ label = "Limity wykonawców procesów"
 ocrMyPdf = "OCRmyPDF"
 officeConvert = "Konwersja Office"
 officeConvertSessionLimit = "Maksymalna liczba równoczesnych konwersji; 0 wybiera limit na podstawie CPU i pamięci"
-pythonOpenCv = "Python OpenCV"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "Tesseract OCR"
 
@@ -1124,7 +1124,7 @@ description = "Identyfikator rejestracji SAML2"
 label = "ID rejestracji"
 
 [admin.settings.connections.ssoAutoLogin]
-description = "Automatycznie przekierowuj do logowania SSO, gdy wymagane jest uwierzytelnienie"
+description = "Automatycznie przekierowuj do logowania SSO, gdy wymagana jest autoryzacja i skonfigurowano dokładnie jednego dostawcę. Otwórz /login?all, aby przejść bezpośrednio do formularza logowania."
 enable = "Włącz automatyczne logowanie SSO"
 label = "Automatyczne logowanie SSO"
 
@@ -1213,16 +1213,16 @@ label = "Nazwa użytkownika"
 description = "Kontroluj, które endpointy API i grupy endpointów są dostępne."
 management = "Zarządzanie endpointami"
 title = "Endpointy API"
-userDefaults = "Domyślne wartości preferencji użytkownika"
-userDefaultsDescription = "Ustaw domyślne wartości preferencji użytkownika. Użytkownicy mogą je zastąpić w ustawieniach osobistych."
+userDefaults = "Preferencje użytkownika"
+userDefaultsDescription = "Ustaw tryb selektora narzędzi i widok uruchomienia, od którego startują użytkownicy, oraz czy niedostępne narzędzia są ukryte dla wszystkich."
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "Usuń wyłączone opcje konwersji zamiast wyświetlać je wyszarzone"
-label = "Domyślnie ukrywaj niedostępne konwersje"
+description = "Dotyczy każdego użytkownika na tym serwerze. Gdy włączone, wyłączone opcje konwersji są usuwane dla wszystkich, nadpisując ustawienia poszczególnych użytkowników. Gdy wyłączone, każdy użytkownik wybiera to we własnych ustawieniach."
+label = "Ukryj niedostępne konwersje"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "Usuń wyłączone narzędzia zamiast wyświetlać je wyszarzone"
-label = "Domyślnie ukrywaj niedostępne narzędzia"
+description = "Dotyczy każdego użytkownika na tym serwerze. Gdy włączone, wyłączone narzędzia są usuwane dla wszystkich, nadpisując ustawienia poszczególnych użytkowników. Gdy wyłączone, każdy użytkownik wybiera to we własnych ustawieniach."
+label = "Ukryj niedostępne narzędzia"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "Wybierz grupy endpointów do wyłączenia"
@@ -1276,7 +1276,7 @@ upload = "Prześlij logo"
 
 [admin.settings.folderAccess]
 description = "Katalogi, z których źródła folderów i wyjścia folderów mogą czytać oraz do których mogą zapisywać. To granica bezpieczeństwa: automatyzacje nigdy nie mogą wskazywać ścieżki serwera spoza tej listy."
-securityNote = "Pozostaw puste, aby całkowicie wyłączyć źródła folderów i wyjścia. Własny katalog konfiguracji Stirling jest zawsze niedostępny."
+securityNote = "Pozostaw to puste, aby całkowicie wyłączyć źródła i miejsca wyjściowe folderów. Własny katalog konfiguracyjny Stirlinga, serwerowa pamięć plików oraz foldery obserwowane przez potoki są zawsze poza zasięgiem, a dostęp do folderów jest zawsze wyłączony w trybie hostowanym (SaaS)."
 title = "Dostęp do folderów"
 
 [admin.settings.folderAccess.roots]
@@ -1567,7 +1567,7 @@ placeholder = "Automatycznie wykryte z wystawcy"
 [admin.settings.mcp.mode]
 apikey = "Klucz API (klucz Stirling dla użytkownika)"
 builtin = "Wbudowany OAuth 2.1"
-description = "OAuth wymaga zewnętrznego IdP. Klucz API używa klucza API Stirling dla użytkownika (X-API-KEY) — najprostsze dla self-host."
+description = "Wbudowany uruchamia własny serwer OAuth Stirlinga bez IdP - tryb wymagany przez ChatGPT i łącznik claude.ai. OAuth używa zewnętrznego IdP. API key używa przypisanego do użytkownika klucza Stirling (X-API-KEY) i nie publikuje metadanych OAuth."
 label = "Tryb uwierzytelniania"
 oauth = "OAuth 2.1 (zewnętrzny IdP)"
 
@@ -2391,12 +2391,12 @@ title = "Automatyzuj"
 
 [automate.creation]
 cancel = "Anuluj"
-createTitle = "Utwórz automatyzację"
+createTitle = "Nowa automatyzacja"
 editTitle = "Edytuj automatyzację"
 export = "Eksportuj"
 exportAutomate = "JSON automatyzacji"
 exportFolderScanning = "JSON skanowania folderów"
-save = "Zapisz automatyzację"
+save = "Zapisz"
 saveFailed = "Nie można było zapisać tej automatyzacji."
 
 [automate.creation.blocker]
@@ -2406,24 +2406,24 @@ stepNeedsConfiguration = "Krok {{n}} wymaga konfiguracji przed zapisaniem."
 stepNoTool = "Wybierz narzędzie dla kroku {{n}} lub usuń go."
 
 [automate.creation.description]
-label = "Opis (opcjonalnie)"
-placeholder = "Opisz, co robi ta automatyzacja..."
+label = "Opis"
+placeholder = "Do czego służy ta automatyzacja?"
 
 [automate.creation.icon]
 choose = "Wybierz ikonę"
 
 [automate.creation.name]
-label = "Nazwa automatyzacji"
+label = "Nazwa"
 placeholder = "Moja automatyzacja"
 
 [automate.creation.tools]
 add = "Dodaj narzędzie..."
 
 [automate.creation.unsavedChanges]
-cancel = "Anuluj"
-confirm = "Wróć"
-message = "Masz niezapisane zmiany. Na pewno chcesz wrócić? Wszystkie zmiany zostaną utracone."
-title = "Niezapisane zmiany"
+cancel = "Kontynuuj edycję"
+confirm = "Odrzuć"
+message = "Twoje zmiany tej automatyzacji nie zostały zapisane."
+title = "Odrzucić zmiany?"
 
 [automate.delete]
 cancel = "Anuluj"
@@ -2467,7 +2467,7 @@ cancel = "Anuluj"
 cancelled = "Uruchomienie anulowane"
 editStep = "Edytuj krok"
 finishing = "Kończenie…"
-progress = "Postęp: {{current}}/{{total}}"
+progress = "Uruchamianie kroku {{current}} z {{total}}…"
 progressStep = "Wykonywanie kroku {{current}} z {{total}}: {{tool}}"
 results = "Wyniki"
 retry = "Ponów"
@@ -2601,7 +2601,7 @@ tags = "pdf, dzielenie, dokument, organizacja"
 
 [autoSplitPDF]
 dividerDownload2 = "Pobierz 'Auto Splitter Divider (with instructions).pdf'"
-duplexMode = "Skanowanie dwustronne"
+duplexMode = "Tryb dupleksu"
 duplexModeDesc = "Włącz, gdy strony zeskanowano dwustronnie."
 tags = "Oparty na QR, rozdzielanie, skanowanie, organizowanie"
 title = "Automatycznie podziel PDF"
@@ -2685,10 +2685,10 @@ manualNote = "Niepotrzebne w trybie ręcznym — samodzielnie odwracasz stos"
 tooltip = "Włącz dla druku dupleksem na krótkiej krawędzi (tylko automatyczny dupleks — ignorowane w trybie ręcznym)"
 
 [bookletImposition.gutterSize]
-label = "Rozmiar marginesu grzbietowego (punkty)"
+label = "Szerokość grzbietu"
 
 [bookletImposition.manualDuplex]
-instructions = "Dla drukarek bez automatycznego dupleksu. Musisz uruchomić to dwa razy:"
+instructions = "Dla drukarek bez automatycznego dupleksu. Uruchom narzędzie dwukrotnie, po razie dla każdego przebiegu druku poniżej."
 title = "Tryb ręcznego dupleksu"
 
 [bookletImposition.rtlBinding]
@@ -2943,7 +2943,7 @@ title = "Niewidoczne podpisy"
 [certSign.appearance.tooltip.visible]
 bullet1 = "Pokazuje na dokumencie nazwisko podpisującego i datę"
 bullet2 = "Może zawierać powód i lokalizację podpisu"
-bullet3 = "Wybierz stronę do umieszczenia podpisu"
+bullet3 = "Podpisz w pustym polu podpisu albo umieść i dopasuj rozmiar pola na stronie"
 bullet4 = "Można dołączyć opcjonalne logo"
 text = "Pokazuje blok podpisu w PDF z Twoim imieniem, datą i opcjonalnymi szczegółami. Przydatne, gdy chcesz, aby czytelnicy widzieli, że dokument jest podpisany."
 title = "Widoczne podpisy"
@@ -2969,7 +2969,7 @@ title = "Którą opcję wybrać?"
 
 [certSign.certTypeStep]
 formatLabel = "Format"
-stepTitle = "Format certyfikatu"
+stepTitle = "Certyfikat"
 
 [certSign.collab.addParticipants]
 add_one = "Dodaj {{count}} uczestnika"
@@ -3157,31 +3157,31 @@ failed = "Wystąpił błąd podczas przetwarzania podpisów."
 allExpired = "Żaden z tutejszych identyfikatorów cyfrowych nie może dziś podpisać."
 backToDigitalIds = "Wróć do cyfrowych identyfikatorów"
 capabilitiesError = "Nie udało się sprawdzić, jakich cyfrowych identyfikatorów to urządzenie może używać."
-customLibrary = "Niestandardowa ścieżka sterownika…"
+customLibrary = "Inna lokalizacja…"
 digitalId = "Cyfrowy identyfikator"
-driver = "Sterownik PKCS#11"
-driverPath = "Ścieżka do biblioteki sterownika"
-driverPathPlaceholder = "Pełna ścieżka do sterownika PKCS#11 (.dll, .so lub .dylib)"
+driver = "Oprogramowanie karty (PKCS#11)"
+driverPath = "Ścieżka do oprogramowania karty"
+driverPathPlaceholder = "Pełna ścieżka do biblioteki PKCS#11 (.dll, .so lub .dylib)"
 driverSetup = "Bezpośredni odczyt karty"
 expiredOn = "Wygasł {{date}}"
 expiresOn = "Wygasa {{date}}"
 expiresSoon = "Wkrótce wygasa {{date}}"
 hideExpired = "Ukryj wygasłe"
 issuedBy = "Wystawiony przez {{issuer}}"
-listCerts = "Wyświetl certyfikaty"
+listCerts = "Pokaż identyfikatory cyfrowe"
 macLoadError = "Nie można odczytać pęku kluczy macOS"
-noCerts = "Nie znaleziono certyfikatów do podpisywania"
-noDriver = "Nie wykryto sterownika PKCS#11. Zainstaluj sterownik tokena (np. OpenSC), następnie otwórz to ponownie - lub wprowadź poniżej ścieżkę do sterownika ręcznie."
+noCerts = "Nie znaleziono identyfikatorów cyfrowych. Sprawdź, czy karta jest włożona, a następnie odśwież."
+noDriver = "Nie wykryto oprogramowania karty. Zainstaluj oprogramowanie dostarczone z kartą, potem otwórz to ponownie - lub podaj poniżej jego ścieżkę."
 notListed = "Nie widzisz swojego identyfikatora?"
 onDevice = "Przechowywany na tym urządzeniu"
 onToken = "Na kluczu zabezpieczającym lub karcie inteligentnej"
 osStoreHint = "Włóż kartę inteligentną lub klucz zabezpieczający, a następnie wybierz swój cyfrowy identyfikator."
-pin = "PIN tokena"
-pkcs11Hint = "Wybierz sterownik PKCS#11 dla tokena, wprowadź PIN, a następnie wyświetl certyfikaty z tokena."
-pkcs11LoadError = "Nie można odczytać certyfikatów z tokena. Sprawdź PIN i sterownik."
+pin = "PIN"
+pkcs11Hint = "Dla kart, których komputer nie wyświetla na liście. Wybierz oprogramowanie dostarczone z kartą i wprowadź jej PIN."
+pkcs11LoadError = "Nie można odczytać karty. Sprawdź PIN i oprogramowanie karty."
 refreshList = "Odśwież listę"
 retry = "Spróbuj ponownie"
-selectDriver = "Wybierz sterownik"
+selectDriver = "Wybierz oprogramowanie karty"
 serial = "Numer seryjny …{{serial}}"
 showExpired = "Pokaż {{count}} wygasłe"
 slot = "Slot (opcjonalnie)"
@@ -3249,11 +3249,11 @@ ssoManaged = "Twoje konto jest zarządzane przez dostawcę tożsamości."
 title = "Zmień dane logowania"
 
 [changeMetadata]
-submit = "Zmień"
+submit = "Zaktualizuj metadane"
 tags = "edytuj,modyfikuj,aktualizuj,metadane,właściwości,właściwości dokumentu,autor,tytuł,temat,słowa kluczowe,twórca,producent,info,informacje o dokumencie,właściwości pliku"
 
 [changeMetadata.advanced]
-title = "Opcje zaawansowane"
+title = "Zaawansowane"
 
 [changeMetadata.author]
 label = "Autor"
@@ -3383,7 +3383,7 @@ label = "Zablokuj modyfikacje adnotacji"
 label = "Zablokuj drukowanie"
 
 [changePermissions.permissions.preventPrintingFaithful]
-label = "Zablokuj drukowanie różnych formatów"
+label = "Uniemożliwiaj drukowanie w wysokiej jakości"
 
 [changePermissions.results]
 title = "Zmodyfikowane pliki PDF"
@@ -3395,7 +3395,7 @@ text = "Zmienia uprawnienia dokumentu, zezwalając/zabraniając dostępu do ró�
 title = "Zmień uprawnienia"
 
 [changePermissions.tooltip.warning]
-text = "Aby uniemożliwić zmianę tych uprawnień, użyj narzędzia Dodaj hasło, aby ustawić hasło właściciela."
+text = "Zgodne aplikacje PDF respektują te uprawnienia. Zachowaj osobne hasło uprawnień, aby kontrolować zmiany ograniczeń."
 
 [chat.actions]
 copy = "Kopiuj wiadomość"
@@ -4272,14 +4272,14 @@ label = "Zastosuj skalę szarości do kompresji"
 label = "Linearyzuj PDF dla szybkiego przeglądania w sieci"
 
 [compress.lineArt]
-description = "Używa ImageMagick do redukcji stron do czarno-białych o wysokim kontraście w celu maksymalnego zmniejszenia rozmiaru."
+description = "Zmniejsza obrazy do czarno-białych o wysokim kontraście, aby maksymalnie zredukować rozmiar."
 detailLevel = "Poziom szczegółów"
 edgeEmphasis = "Wzmocnienie krawędzi"
 edgeHigh = "Silne"
 edgeLow = "Łagodne"
 edgeMedium = "Zrównoważone"
 label = "Konwertuj obrazy na grafikę liniową"
-unavailable = "ImageMagick nie jest zainstalowany ani włączony na tym serwerze"
+unavailable = "Konwersja grafiki liniowej jest niedostępna na tym serwerze"
 
 [compress.method]
 filesize = "Rozmiar pliku"
@@ -4310,7 +4310,7 @@ title = "Skala szarości"
 title = "Przegląd ustawień kompresji"
 
 [compress.tooltip.lineArt]
-text = "Konwertuj strony do czarno-białych o wysokim kontraście za pomocą ImageMagick. Użyj poziomu szczegółów, aby kontrolować, jak dużo treści stanie się czarna, oraz wzmocnienia krawędzi, aby określić agresywność wykrywania krawędzi."
+text = "Konwertuj obrazy na czarno-białe o wysokim kontraście. Użyj poziomu szczegółów, aby kontrolować, ile treści stanie się czarne, a wzmocnienia krawędzi, by określić agresywność wykrywania krawędzi."
 title = "Grafika liniowa"
 
 [compress.tooltip.qualityAdjustment]
@@ -4580,9 +4580,9 @@ imageOptions = "Opcje obrazu"
 includeAllRecipients = "Uwzględnij adresatów DW i UDW w nagłówku"
 includeAttachments = "Uwzględnij załączniki e-mail"
 maintainAspectRatio = "Zachowaj proporcje"
-maxAttachmentSize = "Maksymalny rozmiar załącznika (MB)"
+maxAttachmentSize = "Maksymalny rozmiar załącznika"
 multiple = "Wiele"
-optimizeForEbook = "Optymalizuj PDF dla czytników e-booków (używa Ghostscript)"
+optimizeForEbook = "Optymalizuj PDF dla czytników e-booków"
 optimizeForEbookInfo = "Używa Ghostscript do zmniejszenia rozmiaru pliku i poprawy renderowania na czytnikach ebooków."
 output = "Wyjście"
 pdfOptions = "Opcje PDF"
@@ -4598,7 +4598,7 @@ pdfUaFigureLabel = "Strona {{page}} {{kind}}"
 pdfUaFigurePlaceholder = "Co ten obraz przekazuje czytelnikowi"
 pdfUaFindImages = "Znajdź obrazy wymagające opisu"
 pdfUaLanguage = "Język dokumentu"
-pdfUaLanguageHelp = "Tag BCP-47, taki jak en-GB. Używany tylko wtedy, gdy dokument nie deklaruje już własnego języka."
+pdfUaLanguageHelp = "Tag BCP-47, np. en-US. Używany tylko, gdy dokument nie określa własnego języka."
 pdfUaNoImagesNeedingText = "Żadnemu obrazowi nie brakuje opisu."
 pdfUaOptions = "Opcje PDF/UA"
 pdfUaOverrideLanguage = "Zastąp własny język dokumentu"
@@ -4980,8 +4980,8 @@ subtitle = "Pobierz przetworzony plik lub cofnij operację poniżej."
 title = "Zaktualizowany PDF z zakładkami"
 
 [editTableOfContents.settings]
-replaceExisting = "Zastąp istniejące zakładki (odznacz, aby dołączyć)"
-replaceExistingHint = "Gdy wyłączone, nowy konspekt zostanie dołączony po bieżących zakładkach."
+replaceExisting = "Zastąp istniejące zakładki"
+replaceExistingHint = "Gdy odznaczone, nowy konspekt zostanie dołączony po bieżących zakładkach."
 title = "Zakładki i konspekt"
 
 [editTableOfContents.tooltip.header]
@@ -5056,22 +5056,22 @@ sessionSuccessBodyWithName = "Ochrona zachowana dla {{fileName}}."
 sessionSuccessTitle = "PDF otwarty"
 sessionTitle = "Otwórz PDF"
 signedReadOnly = "Ten podpisany PDF można wyświetlać, ale nie można go tutaj edytować."
-title = "Usuń hasło, aby kontynuować"
+title = "Wprowadź hasło do PDF"
 toolUnavailable = "To narzędzie nie obsługuje zaszyfrowanych PDF. Najpierw usuń hasło."
 toolUnavailableDetails = "Dlaczego {{name}} jest niedostępne"
-unlock = "Odblokuj i kontynuuj"
+unlock = "Odblokuj"
 unlockAll = "Użyj dla wszystkich ({{count}})"
 unlockAllPartialFail = "Nieprawidłowe hasło dla: {{names}}"
 unlockAllSuccess_one = "Odblokowano {{count}} plik."
 unlockAllSuccess_other = "Odblokowano {{count}} plików."
 unlockedForSession = "Odblokowano dla tej sesji przy użyciu Twojego hasła uprawnień."
-unlockPrompt = "Odblokuj PDF, aby kontynuować"
+unlockPrompt = "Otwórz PDF, aby kontynuować"
 unprotectedCopyConsequence = "Kopia nie będzie miała żadnych haseł ani ograniczeń. Oryginał pozostanie zabezpieczony."
 unsupportedTool = "To narzędzie nie może jeszcze zachować ochrony tego PDF."
 verifiedForSession = "Zweryfikowano dla tej sesji"
 verifyPermissions = "Zweryfikuj uprawnienia dla tej sesji"
 viewerLocked = "Ten PDF jest zabezpieczony hasłem"
-viewerUnlock = "Odblokuj"
+viewerUnlock = "Otwórz PDF"
 
 [encryptedPdfUnlock.password]
 label = "Hasło PDF"
@@ -5116,8 +5116,8 @@ title = "Coś poszło nie tak"
 tryAgain = "Spróbuj ponownie"
 
 [extractImages]
-selectText = "Wybierz format obrazu, na który chcesz przekonwertować wyodrębniony obraz."
-submit = "Wyodrębnij"
+selectText = "Format obrazu"
+submit = "Wyodrębnij obrazy"
 tags = "obraz, zdjęcie, zapisz, archiwum, zip, przechwyć, złap"
 title = "Wyodrębnij obrazy"
 
@@ -5306,13 +5306,13 @@ addFiles = "Dodaj pliki"
 addingFiles = "Dodawanie plików…"
 collapse = "Zwiń pasek boczny"
 customizeGroups = "Dostosuj grupy"
-dataLostBody = "Ta przeglądarka utraciła zawartość tego pliku. Prześlij go ponownie, aby kontynuować pracę."
+dataLostBody = "Nie udało się znaleźć zawartości tego pliku. Dodaj go ponownie, aby kontynuować pracę."
 dataLostTitle = "Dane pliku są niedostępne"
 downloadFailed = "Pobieranie nie powiodło się"
 dropHint = "Otwórz pliki, aby rozpocząć"
 duplicateFailed = "Nie udało się zduplikować pliku"
 expand = "Rozwiń pasek boczny"
-googleDrive = "Google Drive"
+googleDrive = "Otwórz z Google Drive"
 library = "Biblioteka PDF"
 myFiles = "Biblioteka plików"
 noFiles = "Brak plików"
@@ -5342,7 +5342,7 @@ title = "Wyczyścić ostatnie?"
 [fileSidebar.fileItem]
 closeViewer = "Zamknij przeglądarkę"
 dataLost = "Utracono dane"
-dataLostTooltip = "Ta przeglądarka utraciła zawartość tego pliku. Prześlij go ponownie, aby kontynuować pracę."
+dataLostTooltip = "Nie udało się znaleźć zawartości tego pliku. Dodaj go ponownie, aby kontynuować pracę."
 delete = "Usuń"
 duplicate = "Duplikuj"
 moreActions = "Więcej akcji"
@@ -5782,7 +5782,7 @@ welcomeMessage = "Ze względów bezpieczeństwa musisz zmienić hasło przy pier
 welcomeTitle = "Witamy!"
 
 [flatten]
-submit = "Spłaszcz"
+submit = "Spłaszcz PDF"
 tags = "uprość,usuń,interaktywne,spłaszcz,spłaszcz formularz,usuń pola formularza,utwórz statyczny,sfinalizuj formularz,zablokuj formularz,wyłącz edycję,konwertuj na obraz,nieedytowalne"
 title = "Spłaszcz"
 
@@ -5790,15 +5790,15 @@ title = "Spłaszcz"
 failed = "Wystąpił błąd podczas spłaszczania PDF."
 
 [flatten.options]
-stepTitle = "Opcje spłaszczania"
+stepTitle = "Ustawienia"
 
 [flatten.options.flattenOnlyForms]
 desc = "Spłaszczaj tylko pola formularzy, pozostawiając inne elementy interaktywne bez zmian"
 label = "Spłaszcz tylko formularze"
 
 [flatten.renderDpi]
-help = "Pozostaw puste, aby użyć domyślnych ustawień systemu. Wyższe DPI wyostrza wynik, ale zwiększa czas przetwarzania i rozmiar pliku."
-label = "DPI renderowania (opcjonalnie, zalecane 150 DPI)"
+help = "Opcjonalne. Pozostaw puste, aby użyć domyślnych ustawień systemu; zalecane 150 DPI. Wyższe DPI wyostrza wynik, ale zwiększa czas przetwarzania i rozmiar pliku."
+label = "DPI renderowania"
 placeholder = "np. 150"
 
 [flatten.results]
@@ -5829,14 +5829,14 @@ issues = "GitHub"
 
 [formFill]
 analyzingFields = "Analizowanie pól formularza..."
-applyFailed = "Nie udało się zastosować zmian"
+applyFailed = "Nie udało się zapisać zmian"
 buttonHint = "{{label}} ({{action}})"
 buttonScript = "Uruchamia skrypt"
 buttonSubmit = "Wyślij formularz"
 buttonSubmitTo = "Wyślij do {{url}}"
 exportData = "Eksportuj dane formularza"
-extractCsvError = "Nie udało się wyodrębnić CSV"
-extractXlsxError = "Nie udało się wyodrębnić XLSX"
+extractCsvError = "Nie udało się wyeksportować CSV"
+extractXlsxError = "Nie udało się wyeksportować XLSX"
 fieldCount_one = "{{count}} pole"
 fieldCount_other = "{{count}} pól"
 fieldRequiredError = "To pole jest wymagane."
@@ -5852,14 +5852,14 @@ requiredLeft_one = "Pozostało {{count}} wymagane"
 requiredLeft_other = "Pozostało {{count}} wymaganych"
 rescanFields = "Skanuj pola ponownie"
 save = "Zapisz"
-selectOptionPlaceholder = "— wybierz —"
+selectOptionPlaceholder = "Wybierz..."
 skippedEdits_one = "Nie udało się zastosować 1 zmiany:"
 skippedEdits_other = "Nie udało się zastosować {{count}} zmian:"
 skippedEditsTruncated = "{{count}} kolejnych nie wymieniono."
 
 [formFill.create]
 goToField = "Przejdź do tego pola"
-placing = "Narysuj pole {{type}} na stronie. Naciśnij Esc, aby zakończyć."
+placing = "Narysuj pole {{type}} na stronie."
 preview = "Przytrzymaj, aby wyświetlić podgląd"
 previewHelp = "Przytrzymaj, aby zobaczyć pola tak, jak będą wyglądać po dodaniu, bez obrysów edycji."
 removeField = "Usuń pole"
@@ -5879,29 +5879,29 @@ caption = "Podpis przycisku"
 defaultValue = "Wartość domyślna"
 fontSize = "Rozmiar czcionki"
 label = "Etykieta"
-maxLength = "Maks. długość (comb)"
+maxLength = "Maks. długość"
 maxLengthHelp = "Ogranicza liczbę znaków, rysując je jako równomiernie rozmieszczone pola."
 moreOptions = "Więcej opcji"
 multiline = "Wielowierszowe"
 multilineHelp = "Pozwala na więcej niż jeden wiersz tekstu i zawija go przy krawędzi pola."
 multiSelect = "Zezwól na wielokrotny wybór"
 name = "Nazwa pola"
-nameHelp = "Wewnętrzna nazwa pola. Używana podczas eksportowania danych lub wypełniania formularza z innego systemu, więc powinna być unikalna i bez spacji."
+nameHelp = "Identyfikuje pole w eksportowanych danych. Musi być unikalna."
 noLimit = "Bez limitu"
 optionGap = "Odstęp opcji"
-optionGapHelp = "Odstęp między przyciskami, w punktach. Pozostaw puste, aby rozmieścić je równomiernie w dół pola."
+optionGapHelp = "Odstęp między przyciskami."
 optionPlaceholder = "Opcja {{n}}"
 options = "Opcje"
 optionsEmpty = "Dodaj co najmniej jedną opcję."
 optionSize = "Rozmiar opcji"
-optionSizeHelp = "Szerokość i wysokość każdego przycisku, w punktach. Pozostaw puste, aby dopasować je do narysowanego pola."
+optionSizeHelp = "Szerokość i wysokość każdego przycisku."
 pointsUnit = "pt"
 readOnly = "Tylko do odczytu"
 readOnlyHelp = "Wyświetla wartość, ale uniemożliwia jej edycję."
 removeOption = "Usuń opcję"
 required = "Wymagane"
 requiredHelp = "Formularza nie można przesłać, dopóki to pole nie zostanie wypełnione."
-signatureNote = "Tylko symbol zastępczy — tutaj nie składasz podpisu. Wskazuje miejsce na podpis, aby osoba podpisująca PDF (Adobe Acrobat, usługa podpisywania itp.) umieściła podpis w tym miejscu podczas podpisywania dokumentu."
+signatureNote = "To dodaje znacznik miejsca na podpis."
 tooltip = "Podpowiedź"
 tooltipHelp = "Wskazówka wyświetlana, gdy ktoś najedzie kursorem na pole w czytniku PDF."
 type = "Typ"
@@ -6128,7 +6128,7 @@ title = "Dodaj obraz"
 
 [home.addPageNumbers]
 desc = "Dodaj numery strony w dokumencie PDF w podanej lokalizacji"
-tags = "numer,paginacja,liczba,dodaj numery stron,numerowanie stron,numery stron,stopka,nagłówek,numeruj strony,sekwencyjnie,narzędzie paginacji"
+tags = "liczba,paginacja,licznik,dodaj numery stron,numerowanie stron,numery stron,stopka,nagłówek,numeruj strony,sekwencyjne,narzędzie paginacji,bates,numerowanie bates,stempel bates"
 title = "Dodaj numery stron"
 
 [home.addPassword]
@@ -6175,7 +6175,7 @@ title = "Automatyzuj"
 [home.autoRename]
 desc = "Automatycznie zmienia nazwę pliku PDF na podstawie wykrytego nagłówka"
 tags = "automatyczne wykrywanie,na podstawie nagłówka,organizuj,zmień etykietę,automatyczna zmiana nazwy,inteligentna zmiana nazwy,zmień nazwę według treści,nazwa pliku,nazywanie plików,wykryj tytuł"
-title = "Autozmiana nazwy PDF"
+title = "Automatyczna zmiana nazwy pliku"
 
 [home.autoRotate]
 desc = "Wykryj orientację każdej strony i automatycznie obróć ją do pionu."
@@ -6211,9 +6211,9 @@ tags = "uprawnienia,ograniczenia,prawa,kontrola dostępu,zezwól,odmów,drukowan
 title = "Zmień uprawnienia"
 
 [home.checkAccessibility]
-desc = "Oceń PDF względem PDF/UA i zobacz, co blokuje czytniki ekranu — bez zmieniania pliku"
+desc = "Sprawdź PDF względem PDF/UA, a następnie oznacz i opisz to, czego czytniki ekranu nie wykrywają"
 tags = "accessibility,a11y,PDF/UA,screen reader,WCAG,Section 508,veraPDF,tagged PDF,alt text,accessibility checker,accessibility report,compliance,UA"
-title = "Sprawdź dostępność PDF"
+title = "Dostępność PDF"
 
 [home.classify]
 desc = "Określ, jakiego rodzaju jest ten dokument, i oznacz go tagiem."
@@ -6320,7 +6320,7 @@ title = "Wielofunkcyjne Narzędzie PDF"
 [home.ocr]
 desc = "OCR skanuje i wykrywa tekst z obrazów w dokumencie PDF i zamienia go na tekst."
 tags = "wyodrębnij,skanuj,OCR,optyczne rozpoznawanie znaków,rozpoznawanie tekstu,skan do tekstu,obraz do tekstu,zeskanowany dokument,przeszukiwalny PDF,uczyń przeszukiwalnym,wyodrębnij tekst,rozpoznaj tekst,czytaj skany"
-title = "OCR / Zamiana na tekst"
+title = "Rozpoznaj tekst (OCR)"
 
 [home.overlay-pdfs]
 desc = "Nałóż jeden PDF na drugi"
@@ -6374,7 +6374,7 @@ title = "Usuń podpis certyfikatem"
 [home.removeImage]
 desc = "Usuń obraz z pliku PDF, aby zmniejszyć rozmiar pliku"
 tags = "usuń,skasuj,wyczyść,usuń obraz,skasuj obraz,usuń obrazy,usuń obrazki,skasuj zdjęcia,wyczyść obrazy,zmniejsz rozmiar,usuń grafikę"
-title = "Usuń obraz"
+title = "Usuń obrazy"
 
 [home.removePages]
 desc = "Usuń niechciane strony z dokumentu PDF."
@@ -6382,7 +6382,7 @@ tags = "usuń,wyodrębnij,wyklucz,usuń strony,skasuj strony,usuń stronę,skasu
 title = "Usuń"
 
 [home.removePassword]
-desc = "Usuń ochronę hasłem z dokumentu PDF."
+desc = "Usuń hasło otwierania, hasło uprawnień lub oba."
 tags = "odblokuj,usuń hasło,odblokuj PDF,odszyfruj,usuń szyfrowanie,usuń ochronę,otwórz chroniony PDF,usuwanie hasła,odblokuj chroniony,wyłącz hasło,usuń zabezpieczenia,usuń hasło właściciela"
 title = "Usuń hasło"
 
@@ -6815,7 +6815,7 @@ failed = "Nie można było rozpocząć tego żądania połączenia. Spróbuj po�
 [oauthConsent]
 approve = "Zezwól na dostęp"
 approving = "Zezwalanie..."
-decisionFailed = "Nie udało się przesłać decyzji. Spróbuj ponownie."
+decisionFailed = "Nie można ukończyć tej autoryzacji. Mogła już zostać użyta lub wygasła - rozpocznij połączenie ponownie ze swojej aplikacji."
 deny = "Odmów"
 denying = "Odmawianie..."
 loadFailed = "This authorisation request is invalid or has expired. Close this tab and try connecting again from the app."
@@ -6849,7 +6849,7 @@ toolsWrite = "Konwertuj, edytuj, podpisuj i zabezpieczaj Twoje dokumenty"
 [ocr]
 desc = "OCR skanuje i wykrywa tekst z obrazów w dokumencie PDF i zamienia go na tekst."
 tags = "rozpoznawanie, tekst, obraz, skanowanie, odczyt, identyfikacja, wykrywanie, edytowalność"
-title = "OCR / Zamiana na tekst"
+title = "Rozpoznaj tekst (OCR)"
 
 [ocr.advanced]
 title = "Zaawansowane"
@@ -6863,7 +6863,7 @@ loading = "Ładowanie dostępnych języków..."
 viewSetupGuide = "Zobacz przewodnik konfiguracji →"
 
 [ocr.operation]
-submit = "Uruchom OCR i przejrzyj"
+submit = "Uruchom OCR"
 
 [ocr.results]
 title = "Wyniki OCR"
@@ -6874,10 +6874,10 @@ rotatePages = "Automatycznie obracaj strony"
 title = "Ustawienia"
 
 [ocr.settings.advancedOptions]
-sidecar = "Utwórz plik tekstowy"
+sidecar = "Zapisz także jako plik zwykłego tekstu"
 
 [ocr.settings.compatibilityMode]
-label = "Tryb zgodności"
+label = "Popraw zgodność ze starszymi czytnikami PDF"
 
 [ocr.settings.languages]
 label = "Języki"
@@ -6896,8 +6896,8 @@ ocrAndOutput = "Przed OCR i w wyniku"
 off = "Wyłączone"
 
 [ocr.tooltip.advanced.compatibility]
-text = "Używa trybu OCR 'sandwich PDF': skutkuje większymi plikami, ale jest bardziej niezawodny dla niektórych języków i starszego oprogramowania PDF. Domyślnie używamy hOCR dla mniejszych, nowoczesnych PDF-ów."
-title = "Tryb zgodności"
+text = "Działa bardziej niezawodnie ze starszym oprogramowaniem PDF i niektórymi językami, ale generuje większe pliki."
+title = "Zgodność ze starszymi czytnikami PDF"
 
 [ocr.tooltip.advanced.header]
 title = "Zaawansowane przetwarzanie OCR"
@@ -6910,7 +6910,7 @@ title = "Usuń szumy skanowania"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Generuje osobny plik .txt obok PDF, zawierający cały wyodrębniony tekst dla łatwego dostępu i przetwarzania."
-title = "Utwórz plik tekstowy"
+title = "Zapisz jako plik zwykłego tekstu"
 
 [ocr.tooltip.deskew]
 text = "Automatycznie koryguje przekrzywione lub pochylone strony, aby poprawić dokładność OCR. Przydatne dla zeskanowanych dokumentów, które nie były idealnie wyrównane."
@@ -7050,9 +7050,9 @@ roleUser = "Użytkownik"
 title = "Kontrola bezpieczeństwa"
 
 [onboarding.serverLicense]
-freeBody = "Nasza licencja <strong>Open-Core</strong> obejmuje <strong>OAuth SSO</strong> i maksymalnie <strong>{{freeTierLimit}}</strong> użytkowników bez opłat. Aby rozwijać się bez przerw, polecamy plan Stirling Team — <strong>100 użytkowników</strong> za 99 USD/miesiąc."
+freeBody = "Nasze licencjonowanie <strong>Open-Core</strong> obejmuje <strong>OAuth SSO</strong> i do <strong>{{freeTierLimit}}</strong> użytkowników za darmo. Aby skalować bez przerw, zalecamy plan Stirling Team - dodatkowi użytkownicy po <strong>$1/użytkownik/miesiąc</strong>, lub $10/użytkownik/rok."
 freeTitle = "Plan Team"
-overLimitBody = "Nasza licencja pozwala na maksymalnie <strong>{{freeTierLimit}}</strong> użytkowników za darmo. Masz <strong>{{overLimitUserCopy}}</strong> użytkowników Stirling. Aby kontynuować bez przerw, przejdź na plan Stirling Team — <strong>100 użytkowników</strong>, edycja tekstu PDF i pełna kontrola administracyjna za 99 USD/mies."
+overLimitBody = "Nasza licencja pozwala na maksymalnie <strong>{{freeTierLimit}}</strong> użytkowników za darmo. Masz <strong>{{overLimitUserCopy}}</strong> użytkowników Stirling. Aby kontynuować bez przerw, uaktualnij do planu Stirling Team - dodatkowi użytkownicy po <strong>$1/użytkownik/miesiąc</strong>, edycja tekstu w PDF i pełna kontrola administratora."
 overLimitTitle = "Wymagany plan Team"
 seePlans = "Zobacz plany →"
 upgrade = "Ulepsz teraz →"
@@ -7102,13 +7102,13 @@ saveAll = "Zaktualizuj wszystko w OneDrive"
 
 [overlay-pdfs]
 desc = "Nałóż jeden PDF na drugi"
-submit = "Wyślij"
+submit = "Nałóż PDF-y"
 tags = "Nakładka"
 title = "Nakładanie PDF-ów"
 
 [overlay-pdfs.counts]
 item = "Liczba dla pliku"
-label = "Ile potwórzeń"
+label = "Liczba nakładek"
 noFiles = "Dodaj pliki nakładki, aby skonfigurować liczby"
 
 [overlay-pdfs.error]
@@ -7117,18 +7117,18 @@ failed = "Wystąpił błąd podczas nakładania PDF-ów."
 [overlay-pdfs.mode]
 fixedRepeat = "Ustalona ilośc powtórzeń"
 interleaved = "Przeplatany"
-label = "Wybierz tryb nakładania"
+label = "Tryb nakładki"
 sequential = "Sekwencyjny"
 
 [overlay-pdfs.overlayFiles]
 addMore = "Dodaj więcej PDF-ów..."
-label = "Wybierz plik(i) nakładane PDF"
+label = "Pliki do nałożenia"
 placeholder = "Wybierz PDF-y..."
 
 [overlay-pdfs.position]
 background = "Tło"
 foreground = "Przód"
-label = "Wybierz miejsce nakładania"
+label = "Pozycja nakładki"
 
 [overlay-pdfs.results]
 title = "Wyniki nakładania"
@@ -7241,11 +7241,11 @@ cols = "Kolumny"
 colsPlaceholder = "Wprowadź liczbę kolumn"
 innerMargin = "Margines wewnętrzny"
 left = "Margines lewy"
-pagesPerSheet = "Stron na jednym arkuszu:"
+pagesPerSheet = "Strony na arkuszu"
 right = "Margines prawy"
 rows = "Wiersze"
 rowsPlaceholder = "Wprowadź liczbę wierszy"
-submit = "Wykonaj"
+submit = "Utwórz układ"
 tags = "scalanie, kompozycja, pojedynczy widok, organizowanie, porządkowanie"
 title = "Układ wielu stron"
 top = "Margines górny"
@@ -7272,7 +7272,7 @@ title = "Kierunek czytania"
 [pageLayout.arrangement]
 byColumns = "Kolumnami"
 byRows = "Wierszami"
-label = "Układ stron:"
+label = "Ułożenie stron"
 
 [pageLayout.desc]
 16 = "Umieść 16 stron na jednym arkuszu (siatka 4 × 4)."
@@ -7316,21 +7316,21 @@ title = "Marginesy"
 [pageLayout.mode]
 custom = "Niestandardowy"
 default = "Domyślny"
-label = "Tryb:"
+label = "Tryb"
 
 [pageLayout.orientation]
-label = "Orientacja:"
+label = "Orientacja"
 landscape = "Pozioma"
 portrait = "Pionowa"
 
 [pageLayout.readingDirection]
-label = "Kierunek czytania:"
+label = "Kierunek czytania"
 ltr = "Od lewej do prawej"
 rtl = "Od prawej do lewej"
 
 [pageLayout.steps]
-advanced = "Ustawienia zaawansowane"
-layout = "Ustawienia układu"
+advanced = "Zaawansowane"
+layout = "Układ"
 marginsBorders = "Marginesy i obramowania"
 
 [pageLayout.tooltip.header]
@@ -7713,7 +7713,7 @@ monthly = "Miesięcznie"
 paymentCanceled = "Płatność została anulowana. Nic nie pobrano."
 perMonth = "/mies."
 perUser = "na użytkownika"
-perUserBlock = "za 100 użytkowników"
+perUserBlock = "na {{users}} użytkowników"
 perUserMonth = "/użytkownik/miesiąc"
 perUserYear = "/użytkownik/rok"
 planPeriodUnavailable = "Wybrany okres planu jest niedostępny"
@@ -7743,7 +7743,7 @@ yearly = "Rocznie"
 title = "Dostosuj plan Team"
 
 [payment.capacityStage]
-adjustmentNote = "Stripe pokaże dokładną opłatę, ewentualne proporcjonalne rozliczenia i następną datę rozliczenia przed potwierdzeniem. Zapisana metoda płatności zostanie użyta, jeśli jest dostępna."
+adjustmentNote = "Przed potwierdzeniem przejrzyj opłaty i naliczenia proporcjonalne w Stripe."
 billingLabel = "Fakturowanie"
 continue = "Przejdź do płatności"
 conversionNotice = "Potwierdzenie przełączy Twoją subskrypcję na rozliczanie za użytkownika."
@@ -7754,7 +7754,7 @@ enterpriseQuote = "Uzyskaj ofertę enterprise"
 enterUsers = "Wpisz liczbę użytkowników."
 estimatedTotal = "Szacowana suma"
 includedSeats = "{{free}} bezpłatnych + {{paid}} płatnych miejsc"
-lineItem = "Team · {{price}}{{period}} za {{block}} użytkowników"
+lineItem = "{{price}}{{period}} za {{block}} użytkowników"
 minimumForCurrentUsers = "Masz {{users}} użytkowników, więc plan musi obejmować co najmniej {{minimum}}."
 modalTitle = "Przejdź na {{planName}}"
 newPlanTotal = "Nowa łączna kwota planu"
@@ -7805,7 +7805,7 @@ totalSeats_one = "Łącznie ({{count}} stanowisko)"
 totalSeats_other = "Łącznie ({{count}} stanowisk)"
 
 [payment.upgradeTeam]
-title = "Przejdź na Team"
+title = "Wybierz Stirling Team"
 
 [pdfOrganiser]
 placeholder = "(przykład 1,3,2 lub 4-8,2,10-12 lub 2n-1)"
@@ -7831,8 +7831,8 @@ BOOKLET_SORT = "Ułóż strony do druku broszury (ostatnia, pierwsza, druga, prz
 CUSTOM = "Użyj niestandardowej sekwencji numerów stron lub wyrażeń, aby zdefiniować nową kolejność."
 DUPLEX_SORT = "Przeplataj przody, a potem tyły, jakby skaner dupleksowy zeskanował najpierw wszystkie przody, potem wszystkie tyły (1, n, 2, n-1, …)."
 DUPLICATE = "Duplikuj każdą stronę zgodnie z liczbą w niestandardowym porządku (np. 4 duplikaty — każda strona 4×)."
-ODD_EVEN_MERGE = "Scal dwa PDF-y, naprzemiennie: nieparzyste z pierwszego, parzyste z drugiego."
-ODD_EVEN_SPLIT = "Podziel dokument na dwa wyniki: wszystkie strony nieparzyste i wszystkie parzyste."
+ODD_EVEN_MERGE = "Przepleć strony pierwszej i drugiej połowy dokumentu"
+ODD_EVEN_SPLIT = "Zmień kolejność stron dokumentu: najpierw wszystkie nieparzyste, potem wszystkie parzyste."
 REMOVE_FIRST = "Usuń pierwszą stronę z dokumentu."
 REMOVE_FIRST_AND_LAST = "Usuń zarówno pierwszą, jak i ostatnią stronę z dokumentu."
 REMOVE_LAST = "Usuń ostatnią stronę z dokumentu."
@@ -7988,15 +7988,15 @@ weightSemibold = "Semibold"
 weightThin = "Thin"
 
 [pdfTextEditor.fonts]
-allPresent = "Wszystkie litery i cyfry obecne"
+allPresent = "Zawiera wszystkie litery i cyfry."
 coverageUnknown = "Nie udało się sprawdzić, które litery zawiera."
 missing = "Brakujące: {{glyphs}}"
 title = "Czcionki"
 
 [pdfTextEditor.fonts.compat]
-info = "Istniejący tekst edytuje się idealnie. Nowy znak, którego nie zawiera osadzona czcionka, użyje standardowej czcionki zastępczej."
-ok = "Każda czcionka zawiera pełny alfabet i cyfry — pisz swobodnie."
-warnOther = "{{count}} czcionek nie ma niektórych liter lub cyfr — ich wpisywanie użyje standardowej czcionki zastępczej."
+info = "Nowe wpisywane znaki mogą wyglądać nieco inaczej."
+ok = "Możesz wpisywać dowolne litery i cyfry w tych czcionkach."
+warnOther = "Niektórym czcionkom brakuje liter. Te będą wyglądać nieco inaczej podczas wpisywania."
 
 [pdfTextEditor.fonts.pill]
 info = "Osadzona"
@@ -8024,7 +8024,7 @@ tooltip = "Skróty klawiaturowe (?)"
 copyDesc = "Kopiuj zaznaczony tekst"
 cutDesc = "Wytnij zaznaczone (kopiuj + usuń)"
 heading = "Schowek"
-pasteDesc = "Wklej tekst ze schowka jako nowy fragment"
+pasteDesc = "Wklej tekst ze schowka lub obraz"
 pastePlainDesc = "Wklej jako zwykły tekst"
 
 [pdfTextEditor.help.document]
@@ -8059,7 +8059,7 @@ zoomDesc = "Powiększ / pomniejsz"
 
 [pdfTextEditor.inspector]
 document = "Dokument"
-fontGap = "{{name}} · brak {{glyphs}} — ich wpisywanie zostanie zastąpione przez Helvetica."
+fontGap = "{{name}} · brakujące {{glyphs}} - wpisanie ich spowoduje użycie czcionki {{fallback}}."
 geometry = "Pozycja i rozmiar"
 height = "Wysokość"
 heightHint = "Wysokość pola tekstowego zależy od rozmiaru tekstu i liczby wierszy."
@@ -8067,7 +8067,7 @@ heightShort = "W"
 image = "Obraz"
 multiGeometry = "Wybierz pojedynczy obiekt, aby edytować jego pozycję i rozmiar."
 nothingSelected = "Nic nie zaznaczono"
-nothingSelectedHint = "Kliknij dowolny tekst, obraz lub kształt na stronie, aby edytować go tutaj."
+nothingSelectedHint = "Kliknij dowolny tekst, obraz lub kształt na stronie, aby go edytować."
 ocrDocumentChanged = "Dokument zmienił się podczas działania OCR. Uruchom OCR ponownie, aby uwzględnić najnowsze zmiany."
 ocrInvalidResult = "OCR nie zwrócił PDF. Spróbuj ponownie."
 ocrNoLanguages = "Na serwerze nie zainstalowano żadnych języków OCR."
@@ -8651,7 +8651,7 @@ sso = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Do 5 użytkowników"
 upToFiveUsersLowercase = "do 5 użytkowników"
 usageTracking = "Śledzenie użycia"
-usersIncluded = "100 użytkowników w cenie"
+usersIncluded = "Darmowy przydział plus indywidualne płatne miejsca"
 usersLimitedToSeats = "Użytkownicy ograniczeni liczbą miejsc"
 
 [plan.free]
@@ -8682,7 +8682,7 @@ selfHostedOnInfrastructure = "Self-hosted na Twojej infrastrukturze"
 ssoOAuth = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Do 5 użytkowników"
 usageTrackingPrometheus = "Śledzenie użycia i Prometheus"
-usersIncluded = "100 użytkowników w cenie"
+usersIncluded = "Darmowy przydział plus indywidualne płatne miejsca"
 
 [plan.period]
 month = "miesiąc"
@@ -9093,12 +9093,12 @@ rowUsers = "Użytkownicy"
 rowWhere = "Gdzie działa"
 teamData = "Google Drive, Twoja własna baza danych"
 teamName = "Zespół"
-teamPrice = "$99/mies. za 100 użytkowników"
+teamPrice = "$1/użytkownik/miesiąc lub $10/użytkownik/rok"
 teamProcessing = "{{allowance}} miesięcznie, potem według zużycia"
 teamProcessingUnknown = "Większy limit, potem według zużycia"
 teamSignIn = "Tak samo"
 teamSupport = "Email"
-teamUsers = "100 na blok"
+teamUsers = "Darmowy przydział plus indywidualne płatne miejsca"
 teamWhere = "Cloud, desktop lub self-hosted"
 title = "Porównaj plany"
 upgradeTeam = "Przejdź na Team"
@@ -9354,7 +9354,7 @@ title = "Nie udało się otworzyć portalu Stripe"
 addSeats = "Dodaj miejsca"
 fact = "{{users}} z {{licensed}} użytkowników"
 factNoLimit = "{{users}} użytkowników"
-midFree = "Plan Team obejmuje 100 użytkowników"
+midFree = "Dodaj użytkowników za $1/użytkownik/miesiąc"
 midFreeSelfHosted = "Darmowy poziom obejmuje pierwszych użytkowników"
 midIncluded = "Wliczone w podstawę Team"
 midLocalCapacity = "Pojemność dostępna dla tego serwera"
@@ -10289,7 +10289,7 @@ detailBody = "Natywne kompilacje dla Twojej dystrybucji."
 downloadAppImage = "AppImage"
 downloadDeb = "Pobierz .deb (Debian, Ubuntu)"
 downloadRpm = ".rpm (Fedora, RHEL)"
-note = "Kompilacje AppImage, .deb i .rpm są dostępne dla popularnych dystrybucji."
+note = "Wersje x86 64-bit. AppImage działa na większości innych dystrybucji."
 tagline = "Natywna aplikacja desktopowa dla Twojej dystrybucji"
 title = "Linux"
 
@@ -11457,17 +11457,17 @@ paperEyebrow = "Wycena Enterprise"
 paperFor = "Przygotowano dla"
 pdfSize = "Rozmiar PDF"
 poNumber = "Numer zamówienia"
-poNumberPlaceholder = "Opcjonalnie"
+poNumberPlaceholder = "np. PO-10042"
 postalCode = "Kod pocztowy"
 postalCodePlaceholder = "94105"
-posture = "Ład organizacyjny"
-posture_count = "~{{count}} zasad"
+posture = "Automatyzacja"
+posture_count = "{{count}} potoków na PDF"
 posture_essentials = "Podstawowe"
-posture_essentialsSub = "Klasyfikacja + Udostępnianie — ustawienia domyślne"
+posture_essentialsSub = "Klasyfikacja i udostępnianie"
 posture_governed = "Zarządzane"
 posture_governedSub = "Dodaje Bezpieczeństwo i Routing"
 posture_regulated = "Regulowane"
-posture_regulatedSub = "Każda kategoria — Zgodność, Retencja, Pobieranie"
+posture_regulatedSub = "Dodaje zgodność, retencję i wczytywanie"
 qbr = "Kwartalne przeglądy biznesowe"
 qbrSub = "Twój SE przegląda wykorzystanie i plan rozwoju co kwartał"
 raiseUsage = "Podnieś szacowane użycie"
@@ -11498,7 +11498,7 @@ slStandard = "Standardowy"
 slStandardSub = "Następny dzień roboczy · współdzielony CSM · wliczone"
 stepOf = "Krok {{n}} z {{total}}"
 taxId = "VAT / Tax ID"
-taxIdPlaceholder = "Opcjonalnie"
+taxIdPlaceholder = "np. GB123456789"
 term = "Okres"
 termDiscount = "Zastosowano {{pct}}% rabatu za wieloletnie zobowiązanie"
 title = "Utwórz wycenę"
@@ -11507,7 +11507,7 @@ trainingSub = "Sesje na żywo, aby uruchomić Twój zespół"
 users = "Łączna liczba użytkowników"
 usersPlaceholder = "np. 250"
 viewEula = "Przeczytaj"
-volEstimated = "Oszacowano na podstawie {{count}} użytkowników (~2 000 PDF każdy, w tym automatyzacja). Edytuj, jeśli znasz lepszą wartość."
+volEstimated = "Na podstawie {{count}} użytkowników, około 2 000 PDF-ów na osobę rocznie. Jeśli znasz własną wartość, wprowadź ją zamiast tego."
 volManual = "Używamy podanej przez Ciebie wartości. W każdej chwili możesz ponownie oszacować na podstawie wielkości zespołu."
 volNoUsers = "Nie masz pewności? Wpisz wielkość zespołu, a oszacujemy ją."
 volume = "Roczny wolumen PDF"
@@ -11565,7 +11565,7 @@ inviteTeammates = "Zaproś członków zespołu"
 liveSub = "Twoja organizacja została przygotowana, a licencja jest aktywna."
 liveTitle = "Działasz już na Stirling Enterprise"
 next = "Dalej: {{stage}}"
-open = "Otwórz zakupy"
+open = "Open Enterprise"
 scheduleCall = "Zaplanuj rozmowę"
 sentenceAgreement = "sprawdzenie i podpisanie umowy"
 sentenceLive = "prowizjonowanie i wdrożenie"
@@ -11654,10 +11654,10 @@ deployment = "Gdzie wdrożyć?"
 eula = "Akceptuję Stirling EULA i warunki komercyjne."
 fullName = "Imię i nazwisko"
 fullNamePlaceholder = "Twoje imię i nazwisko"
-invites = "Zaproś członków zespołu · opcjonalnie"
+invites = "Zaproś członków zespołu"
 invitesPlaceholder = "sam@acme.com, lee@acme.com"
 scheduleCall = "Umów rozmowę"
-seats = "Osoby testujące"
+seats = "Ile osób to przetestuje?"
 seatsPlaceholder = "np. 15"
 selfhost = "Samodzielnie hostowane"
 selfhostSub = "Docker lub Kubernetes"
@@ -11872,7 +11872,7 @@ description = "Odpytuj folder serwera FTP lub FTPS pod kątem nowych dokumentów
 label = "FTP"
 
 [portal.sources.types.googledrive]
-description = "Pobieraj dokumenty z udostępnionych folderów Google Drive."
+description = "Monitoruj folder Google Drive pod kątem nowych dokumentów."
 label = "Google Drive"
 outputDescription = "Zapisz wyniki w folderze Google Drive."
 
@@ -11881,7 +11881,7 @@ description = "Monitoruj udział sieciowy SMB pod kątem nowych dokumentów."
 label = "Dysk sieciowy"
 
 [portal.sources.types.onedrive]
-description = "Monitoruj foldery OneDrive pod kątem nowych dokumentów."
+description = "Monitoruj folder OneDrive pod kątem nowych dokumentów."
 label = "OneDrive"
 outputDescription = "Zapisz wyniki w folderze OneDrive."
 
@@ -11912,7 +11912,7 @@ description = "Odpytuj folder zrzutu SFTP pod kątem nowych dokumentów."
 label = "SFTP"
 
 [portal.sources.types.sharepoint]
-description = "Pobieraj dokumenty z bibliotek dokumentów SharePoint."
+description = "Monitoruj folder biblioteki dokumentów SharePoint."
 label = "SharePoint"
 outputDescription = "Zapisz wyniki w folderze biblioteki dokumentów SharePoint."
 
@@ -12091,7 +12091,7 @@ waiting = "W kolejce..."
 
 [provider.googledrive]
 name = "Google Drive"
-scope = "Import plików"
+scope = "Pliki i potoki"
 
 [provider.googledrive.accountScope]
 description = "drive obejmuje każdy plik (Google musi zweryfikować publiczną aplikację w tym celu); drive.file tylko pliki, które ludzie wybiorą lub które utworzy Stirling"
@@ -12118,8 +12118,8 @@ description = "Umożliwia użytkownikom podłączenie konta Google do swoich pot
 label = "Tajny klucz klienta"
 
 [provider.googledrive.enabled]
-description = "Pozwól użytkownikom importować pliki bezpośrednio z Google Drive"
-label = "Włącz selektor plików Google Drive"
+description = "Obejmuje otwieranie plików z Google Drive w edytorze i łączenie konta Google dla potoków. Połączenia organizacji w Integrations działają bez tego."
+label = "Włącz Google Drive"
 
 [provider.googledrive.errors]
 connectFailed = "Nie udało się połączyć Twojego konta Google. Spróbuj ponownie z Ustawienia > Połączone konta."
@@ -12467,7 +12467,7 @@ text = "Dostosuj wygląd pól redakcji. Czarny to standard, ale możesz wybrać 
 title = "Kolor pola i odstęp"
 
 [redact.tooltip.advanced.convert]
-text = "Konwertuje PDF do PDF opartego na obrazie po redakcji. Zapewnia to całkowite usunięcie i brak możliwości odzyskania tekstu pod polami redakcji."
+text = "Po redakcji zamienia każdą stronę na obraz, nie pozostawiając zaznaczalnego tekstu."
 title = "Konwertuj do PDF-Image"
 
 [redact.tooltip.advanced.header]
@@ -12509,17 +12509,17 @@ title = "Automatyczna redakcja"
 title = "Metoda redakcji"
 
 [redact.tooltip.mode.manual]
-text = "Kliknij i przeciągnij, aby ręcznie zaznaczyć konkretne obszary do redakcji. Daje precyzyjną kontrolę nad tym, co zostanie zredagowane. (Wkrótce)"
+text = "Kliknij i przeciągnij, aby ręcznie zaznaczyć konkretne obszary do redakcji. Daje precyzyjną kontrolę nad tym, co zostanie zredagowane."
 title = "Ręczna redakcja"
 
 [redact.tooltip.words.header]
-title = "Słowa do zredagowania"
+title = "Ustawienia redakcji"
 
 [releases]
 title = "Informacje o wydaniu"
 
 [removeAnnotations]
-submit = "Usuń"
+submit = "Usuń adnotacje"
 tags = "komentarze, podświetlanie, notatki, znaczniki, usuwanie"
 title = "Usuń notatki"
 
@@ -12560,9 +12560,9 @@ text = "Po włączeniu tworzy osobny PDF zawierający wszystkie puste strony wyk
 title = "Dołącz wykryte puste stron"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = Czysta czerń (najbardziej rygorystyczne)"
-bullet2 = "128 = Średnia szarość"
-bullet3 = "255 = Czysta biel (najmniej rygorystyczne)"
+bullet1 = "0 = Liczy się tylko czysta biel (najbardziej restrykcyjne)"
+bullet2 = "128 = Liczy się średnia szarość i jaśniejsze"
+bullet3 = "255 = Liczy się każdy piksel, nawet czarny (najmniej restrykcyjne)"
 text = "Kontroluje, jak biały musi być piksel, aby uznać go za 'biały'. Pomaga to określić, co jest traktowane jako pusta powierzchnia na stronie."
 title = "Próg bieli piksela"
 
@@ -12589,9 +12589,9 @@ failed = "Wystąpił błąd podczas usuwania podpisów certyfikacyjnych."
 title = "Wyniki usuwania certyfikatów"
 
 [removeImage]
-submit = "Usuń obraz"
+submit = "Usuń obrazy"
 tags = "usuń,skasuj,wyczyść,usuń obraz,usuń obraz,usuń obrazy,usuń zdjęcia,usuń fotografie,wyczyść obrazy,zmniejsz rozmiar,usuń grafikę"
-title = "Usuń obraz"
+title = "Usuń obrazy"
 
 [removeImage.error]
 failed = "Nie udało się usunąć obrazów z PDF."
@@ -12623,7 +12623,7 @@ title = "Ustawienia"
 
 [removePages.tooltip.examples]
 bullet1 = "Usuń pierwszą stronę: 1"
-bullet2 = "Usuń ostatnie 3 strony: -3"
+bullet2 = "Usuń blok stron: 3-7"
 bullet3 = "Usuń co drugą stronę: 2n"
 bullet4 = "Usuń konkretne, rozproszone strony: 1,5,10,15"
 text = "Oto kilka popularnych schematów wyboru stron:"
@@ -12635,7 +12635,7 @@ title = "Ustawienia usuwania stron"
 [removePages.tooltip.pageNumbers]
 bullet1 = "Pojedyncze strony: 1,3,5 (usuwa strony 1, 3 i 5)"
 bullet2 = "Zakresy stron: 1-5,10-15 (usuwa strony 1-5 i 10-15)"
-bullet3 = "Matematyczne: 2n+1 (usuwa strony nieparzyste)"
+bullet3 = "Matematyczne: 2n-1 (usuwa strony nieparzyste)"
 bullet4 = "Zakresy otwarte: 5- (usuwa od strony 5 do końca)"
 text = "Określ, które strony usunąć z PDF. Możesz wybrać pojedyncze strony, zakresy lub użyć wyrażeń matematycznych."
 title = "Wybór stron"
@@ -12659,7 +12659,7 @@ label = "Obecne hasło"
 placeholder = "Wprowadź obecne hasło"
 
 [removePassword.results]
-title = "Odszyfrowane pliki PDF"
+title = "Zaktualizowane pliki PDF"
 
 [reorganizePages]
 submit = "Przeorganizuj strony"
@@ -12690,7 +12690,7 @@ failed = "Wystąpił błąd podczas naprawy PDF."
 title = "Wyniki naprawy"
 
 [replace-color]
-submit = "Zamień"
+submit = "Zastąp kolory"
 title = "Zamień-odwróć-kolor"
 
 [replace-color.selectText]
@@ -12757,7 +12757,7 @@ folder = "Pokaż w folderze"
 [rotate]
 rotateLeft = "Obróć przeciwnie do ruchu wskazówek zegara"
 rotateRight = "Obróć zgodnie z ruchem wskazówek zegara"
-selectRotation = "Wybierz kąt obrotu (zgodnie z ruchem wskazówek zegara)"
+selectRotation = "Kąt obrotu"
 selectRotationDirection = "Strony są obracane zgodnie z ruchem wskazówek zegara o wybrany kąt."
 submit = "Zastosuj obrót"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
@@ -12961,7 +12961,7 @@ headsUp = "Uwaga"
 headsUpDesc = "Nakładające się zdjęcia lub tła bardzo zbliżone kolorem do zdjęć mogą obniżyć dokładność - spróbuj jaśniejszego lub ciemniejszego tła i zostaw więcej miejsca."
 problem1 = "Nie wykryto zdjęć → zwiększ Tolerancję do 30–50"
 problem2 = "Zbyt wiele fałszywych detekcji → zwiększ Minimalny obszar do 15 000–20 000"
-problem3 = "Kadrowania są zbyt ciasne → zwiększ Rozmiar obramowania do 5–10"
+problem3 = "Pozostało tło wokół zdjęć → zwiększ Rozmiar obramowania do 5-10"
 problem4 = "Przechylone zdjęcia nie są prostowane → obniż Próg kąta do ~5°"
 problem5 = "Ramki od kurzu/szumu → zwiększ Minimalny obszar konturu do 1000–2000"
 quickFixes = "Szybkie poprawki"
@@ -12980,16 +12980,16 @@ whatThisDoesDesc = "Automatycznie znajduje i wyodrębnia każde zdjęcie ze zesk
 whenToUse = "Kiedy używać"
 
 [ScannerImageSplit.selectText]
-1 = "Próg kąta:"
-10 = "Dodatkowy margines (w pikselach) wokół każdego zapisanego zdjęcia, aby krawędzie nie zostały obcięte."
+1 = "Próg kąta"
+10 = "Piksele przycięte z każdej krawędzi każdego zapisanego zdjęcia, aby odciąć pozostałe tło."
 2 = "Nachylenie (w stopniach) wymagane, zanim automatycznie wyprostujemy zdjęcie."
-3 = "Tolerancja:"
+3 = "Tolerancja"
 4 = "Jak dokładnie kolor musi pasować do tła strony, aby został uznany za tło. Wyżej = luźniej, niżej = bardziej rygorystycznie."
-5 = "Minimalna powierzchnia:"
+5 = "Minimalny obszar"
 6 = "Najmniejszy rozmiar zdjęcia (w pikselach²), jaki zachowamy, aby uniknąć drobnych fragmentów."
-7 = "Minimalny obszar konturu:"
+7 = "Minimalny obszar konturu"
 8 = "Najmniejsza krawędź/kształt brany pod uwagę przy znajdowaniu zdjęć (filtruje kurz i drobinki)."
-9 = "Rozmiar obramowania:"
+9 = "Rozmiar obramowania"
 
 [search]
 noResults = "Brak wyników"
@@ -13279,10 +13279,10 @@ defaultViewerZoom = "Domyślne powiększenie czytnika"
 defaultViewerZoomDescription = "Ustaw domyślny poziom powiększenia podczas otwierania PDF w czytniku"
 description = "Skonfiguruj ogólne ustawienia aplikacji."
 hideUnavailableConversions = "Ukryj niedostępne konwersje"
-hideUnavailableConversionsDescription = "Usuń wyłączone opcje konwersji w narzędziu Konwertuj zamiast wyświetlać je wyszarzone."
+hideUnavailableConversionsDescription = "Dotyczy tylko Ciebie, w tej przeglądarce. Usuwa wyłączone opcje konwersji w narzędziu Konwertuj zamiast pokazywać je wyszarzone."
 hideUnavailableConversionsEnforcedDescription = "Administrator ukrywa wyłączone opcje konwersji dla wszystkich na tym serwerze, więc nie możesz tego tutaj zmienić."
 hideUnavailableTools = "Ukryj niedostępne narzędzia"
-hideUnavailableToolsDescription = "Usuń narzędzia wyłączone na serwerze zamiast wyświetlać je wyszarzone."
+hideUnavailableToolsDescription = "Dotyczy tylko Ciebie, w tej przeglądarce. Usuwa narzędzia wyłączone na tym serwerze zamiast pokazywać je wyszarzone."
 hideUnavailableToolsEnforcedDescription = "Administrator ukrywa wyłączone narzędzia dla wszystkich na tym serwerze, więc nie możesz tego tutaj zmienić."
 language = "Język"
 languageDescription = "Wybierz język wyświetlania"
@@ -13655,7 +13655,7 @@ active = "Aktywne"
 done = "JavaScript wyodrębniony"
 processing = "Wyodrębnianie JavaScript..."
 results = "Wynik"
-submit = "Pokaż"
+submit = "Pokaż JavaScript"
 tags = "JS"
 title = "Pokaż Javascript"
 
@@ -14245,7 +14245,7 @@ chooseMethod = "Wybierz metodę"
 settings = "Ustawienia"
 
 [split.tooltip.byChapters]
-bullet1 = "Poziom zakładek: na którym poziomie dzielić (1 = najwyższy)"
+bullet1 = "Poziom zakładek: Na którym poziomie dzielić (0=poziom najwyższy)"
 bullet2 = "Dołącz metadane: zachowaj właściwości dokumentu"
 bullet3 = "Zezwól na duplikaty: obsługuj powtarzające się nazwy zakładek"
 text = "Użyj zakładek PDF, aby automatycznie dzielić na granicach rozdziałów. Wymaga PDF-ów ze strukturą zakładek."
@@ -14276,9 +14276,9 @@ title = "Podział według separatora stron"
 
 [split.tooltip.byPages]
 bullet1 = "Pojedyncze punkty podziału: 3,7 (dzieli po stronach 3 i 7)"
-bullet2 = "Zakresy: 3-8 (dzieli przed stroną 3 i po stronie 8)"
-bullet3 = "Mieszane: 2,5-10,15 (dzieli po stronie 2, przed stroną 5, po stronie 10 i po stronie 15)"
-text = "Podziel PDF w określonych numerach stron. Użycie 'n' dzieli po stronie n. Użycie 'n-m' dzieli przed stroną n i po stronie m."
+bullet2 = "Zakresowe punkty podziału: 3-8 (dzieli po każdej stronie od 3 do 8)"
+bullet3 = "Mieszane: 2,5-10,15 (dzieli po stronie 2, po każdej stronie od 5 do 10 oraz po stronie 15)"
+text = "Podziel PDF w określonych numerach stron. Użycie 'n' dzieli po stronie n. Użycie 'n-m' dzieli po każdej stronie od n do m."
 title = "Podział na numery stron"
 
 [split.tooltip.byPoster]
@@ -14582,7 +14582,7 @@ failed = "Wystąpił błąd podczas dodawania znacznika czasu do PDF."
 note = "Do serwera TSA wysyłany jest tylko skrót SHA-256 Twojego dokumentu; sam plik PDF nigdy nie jest wysyłany do serwera TSA."
 
 [timestampPdf.options.tsaUrl]
-label = "Wybierz serwer TSA"
+label = "Serwer znaczników czasu"
 
 [timestampPdf.steps]
 settings = "Ustawienia"
@@ -14769,7 +14769,7 @@ urgent = "Pilny"
 attentionBody = "Administrator musi się zalogować, aby zobaczyć więcej informacji. Skontaktuj się z nim niezwłocznie."
 attentionBodyAdmin = "Sprawdź wymagania licencyjne, aby zachować zgodność serwera."
 attentionTitle = "Ten serwer wymaga uwagi administratora"
-message = "Wykorzystaj Stirling PDF w pełni dzięki 100 użytkownikom, edycji tekstu PDF i zaawansowanym funkcjom"
+message = "Dodaj użytkowników za $1/użytkownik/miesiąc, z edycją tekstu w PDF i zaawansowanymi funkcjami"
 seeInfo = "Zobacz informacje"
 title = "Przejdź na plan Team"
 upgradeButton = "Ulepsz teraz"
@@ -15016,7 +15016,7 @@ noSignaturesShort = "Brak podpisów"
 processing = "Weryfikowanie podpisów..."
 reason = "Powód"
 results = "Wyniki weryfikacji"
-selectCustomCert = "Niestandardowy plik certyfikatu X.509 (Opcjonalne)"
+selectCustomCert = "Zaufany certyfikat"
 signatureDate = "Data podpisu"
 signer = "Podpisujący"
 submit = "Sprawdź podpisy"
@@ -15093,7 +15093,7 @@ certHint = "Prześlij zaufany certyfikat X.509, aby weryfikować względem włas
 certOnly = "Podpisy są sprawdzane wyłącznie względem tego certyfikatu ({{size}} KB)."
 noCert = "Brak zaufanego certyfikatu. Podpisy są sprawdzane względem zaufanych certyfikatów serwera."
 removeCert = "Usuń certyfikat"
-title = "Ustawienia weryfikacji"
+title = "Ustawienia"
 
 [validateSignature.signature]
 _value = "Podpis"
@@ -15348,8 +15348,8 @@ title = "Wyniki znaku wodnego"
 alphabet = "Czcionka/Język"
 color = "Kolor znaku wodnego"
 convertToImage = "Spłaszcz strony PDF do obrazów"
-opacity = "Nieprzezroczystość (%)"
-rotation = "Obrót (stopnie)"
+opacity = "Nieprzezroczystość"
+rotation = "Obrót"
 size = "Rozmiar"
 
 [watermark.settings.image]

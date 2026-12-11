@@ -27,7 +27,7 @@ confirmCloseUnsavedList_one = "U heeft {{count}} bestand met niet-opgeslagen wij
 confirmCloseUnsavedList_other = "Je hebt {{count}} bestanden met niet-opgeslagen wijzigingen.\n\n{{fileList}}"
 custom = "Aangepast..."
 customPosition = "Aangepaste positie"
-customTextTooltip = "Optioneel aangepast formaat voor paginanummers. Gebruik {n} als plaatsvervanger voor het nummer. Voorbeeld: \"Pagina {n}\" toont \"Pagina 1\", \"Pagina 2\", enz."
+customTextTooltip = "Afgedrukt op elke genummerde pagina. <code>{n}</code> is het paginanummer, <code>{total}</code> het aantal pagina's in het bestand en <code>{filename}</code> de bestandsnaam. Laat leeg om alleen het nummer af te drukken."
 delete = "Verwijderen"
 details = "Details"
 discardChanges = "Verwerpen en verlaten"
@@ -76,7 +76,7 @@ openInViewer = "Openen in Viewer"
 operationCancelled = "Bewerking geannuleerd"
 page = "Pagina"
 pageNum = "Paginanummer"
-pageOrderPrompt = "Aangepaste pagina volgorde (Voer een komma-gescheiden lijst van paginanummers of functies in, zoals 2n+1) :"
+pageOrderPrompt = "Paginavolgorde"
 pages = "Pagen"
 pageSelectionPrompt = "Aangepaste paginaselectie (voer een kommagescheiden lijst met paginanummers in, 1,5,6, of functies zoals 2n+1)"
 password = "Wachtwoord"
@@ -274,13 +274,13 @@ text = "Tekst"
 batesDigits = "Cijfers"
 batesPrefix = "Voorvoegsel"
 batesSuffix = "Achtervoegsel"
-customNumberDesc = "bijv. \"Pagina {n}\" of laat leeg voor alleen nummers"
+customNumberDesc = "bijv. Pagina {n} van {total}"
 fontName = "Lettertypenaam"
 fontSize = "Lettertypegrootte"
 numberingStyle = "Stijl"
 numberingStyleInfo = "Bates-nummering geeft elke pagina één doorlopend nummer over alle geselecteerde bestanden, in de getoonde volgorde, met een vast aantal cijfers, zoals ABC000001."
 numberingStyleInfoAutomation = "Bates-nummering geeft elke pagina een doorlopend nummer met een vast aantal cijfers, zoals ABC000001. In een automatisering wordt elk bestand genummerd vanaf het startnummer."
-numberPagesDesc = "bijv. 1,3,5-8 of laat leeg voor alle pagina's"
+numberPagesDesc = "Alle pagina's"
 pagePreviewAlt = "Paginavoorbeeld"
 pagesToNumberInfo = "Door komma's gescheiden paginanummers of -reeksen, zoals 1,3,5-8, of een functie zoals 2n+1. Laat leeg om alle pagina's te nummeren."
 preview = "Positie selecteren"
@@ -290,7 +290,7 @@ submit = "Paginanummers toevoegen"
 tags = "nummer,paginering,aantal,paginanummers toevoegen,paginanummering,paginanummers,voettekst,koptekst,pagina's nummeren,opeenvolgend,pagineringstool"
 title = "Paginanummers toevoegen"
 variablesButton = "Variabelen"
-zeroPad = "Breedte met voorloopnullen (Bates Stamping)"
+zeroPad = "Voorloopnullen"
 zeroPadTooltip = "Vul paginanummers met voorloopnullen (Bates Stamp) aan tot deze breedte (bijv. 3 ⇒ 001). Stel in op 0 om uit te schakelen."
 
 [addPageNumbers.error]
@@ -302,8 +302,8 @@ pageCount = "Kon de pagina's van {{name}} niet tellen."
 title = "Resultaten paginanummering"
 
 [addPageNumbers.selectText]
-2 = "Margegrootte"
-4 = "Startnummer"
+2 = "Marge"
+4 = "Start bij"
 5 = "Pagina's om te nummeren"
 6 = "Aangepaste tekstopmaak"
 
@@ -323,10 +323,10 @@ tags = "versleutelen,wachtwoord,vergrendelen,beveiligen,beschermen,beveiliging,v
 title = "Wachtwoord toevoegen"
 
 [addPassword.encryption.keyLength]
-128bit = "128-bit (Standaard)"
-256bit = "256-bit (Hoog)"
-40bit = "40-bit (Laag)"
-label = "Sleutellengte voor versleuteling"
+128bit = "128-bit"
+256bit = "256-bit"
+40bit = "40-bit"
+label = "Versleutelingssterkte"
 
 [addPassword.error]
 failed = "Er is een fout opgetreden bij het versleutelen van de PDF."
@@ -345,13 +345,13 @@ title = "Versleutelingsniveaus"
 title = "Overzicht wachtwoordbeveiliging"
 
 [addPassword.tooltip.passwords]
-bullet1 = "Gebruikerswachtwoord: vereist om de PDF te openen"
-bullet2 = "Eigenaarwachtwoord: beheert documentmachtigingen (niet door alle PDF-viewers ondersteund)"
-text = "Gebruikerswachtwoorden beperken het openen van het document, terwijl eigenaarwachtwoorden bepalen wat er met het document kan worden gedaan zodra het is geopend. U kunt beide instellen of slechts één."
+bullet1 = "Wachtwoord om te openen: Vereist om de PDF te bekijken"
+bullet2 = "Rechtenwachtwoord: Beschermt beperkingen op afdrukken, kopiëren en bewerken. Sommige apps of viewers kunnen deze beperkingen negeren."
+text = "Stel één van de wachtwoorden of beide in. Het openen van de PDF controleert het rechtenwachtwoord niet."
 title = "Wachtwoordtypen"
 
 [addPassword.tooltip.permissions]
-text = "Deze machtigingen bepalen wat gebruikers met de PDF kunnen doen. Het meest effectief in combinatie met een eigenaarwachtwoord."
+text = "Kies welke acties u wilt beperken. Een apart rechtenwachtwoord is vereist om deze beperkingen te wijzigen."
 title = "Rechten wijzigen"
 
 [addStamp]
@@ -516,16 +516,16 @@ text = "Tekst"
 tags = "kleur-correctie,afstemmen,aanpassen,verbeteren"
 
 [adjustContrast]
-adjustColors = "Kleuren aanpassen"
+adjustColors = "Kleuren"
 basic = "Basisaanpassingen"
 blue = "Blauw"
-brightness = "Helderheid:"
-confirm = "Bevestigen"
-contrast = "Contrast:"
+brightness = "Helderheid"
+confirm = "Aanpassingen toepassen"
+contrast = "Contrast"
 green = "Groen"
 noPreview = "Selecteer een PDF voor een voorbeeld"
 red = "Rood"
-saturation = "Verzadiging:"
+saturation = "Verzadiging"
 tags = "contrast,helderheid,verzadiging,kleuren aanpassen,kleurcorrectie,verbeteren,lichter maken,donkerder maken,kwaliteit verbeteren,kleurbalans,tint,levendigheid"
 title = "Kleuren/contrast aanpassen"
 
@@ -574,7 +574,7 @@ title = "Beschrijving"
 title = "Overzicht van instellingen voor paginaschaal"
 
 [adjustPageScale.tooltip.pageSize]
-text = "Stelt de afmetingen in van de uitvoer-PDF-pagina's. 'Oorspronkelijk formaat behouden' behoudt de huidige afmetingen, terwijl andere opties naar standaard papierformaten schalen."
+text = "Stelt de afmetingen van de uitvoer-PDF-pagina's in. 'Originele grootte behouden' behoudt de huidige afmetingen, 'Aangepast' gebruikt de door u ingevoerde breedte en hoogte, en de andere opties schalen naar standaard papierformaten."
 title = "Doelpaginaformaat"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -682,7 +682,7 @@ label = "Limieten voor procesuitvoerder"
 ocrMyPdf = "OCRmyPDF"
 officeConvert = "Office-conversie"
 officeConvertSessionLimit = "Maximaal aantal gelijktijdige conversies; 0 kiest een limiet op basis van CPU's en geheugen"
-pythonOpenCv = "Python OpenCV"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "Tesseract OCR"
 
@@ -1124,7 +1124,7 @@ description = "De SAML2-registratie-identificatie"
 label = "Registratie-ID"
 
 [admin.settings.connections.ssoAutoLogin]
-description = "Automatisch omleiden naar SSO-login wanneer authenticatie vereist is"
+description = "Automatisch doorsturen naar SSO-login wanneer authenticatie vereist is en precies één provider is geconfigureerd. Open /login?all om het aanmeldformulier direct te openen."
 enable = "SSO automatisch inloggen inschakelen"
 label = "SSO automatisch inloggen"
 
@@ -1213,16 +1213,16 @@ label = "Gebruikersnaam"
 description = "Bepaal welke API-endpoints en endpointgroepen beschikbaar zijn."
 management = "Endpointbeheer"
 title = "API-endpoints"
-userDefaults = "Standaardinstellingen voor gebruikersvoorkeuren"
-userDefaultsDescription = "Stel standaardwaarden in voor gebruikersvoorkeuren. Gebruikers kunnen deze overschrijven in hun persoonlijke instellingen."
+userDefaults = "Gebruikersvoorkeuren"
+userDefaultsDescription = "Stel de modus van de toolkiezer en de startweergave voor gebruikers in, en of niet-beschikbare tools voor iedereen worden verborgen."
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "Uitgeschakelde conversieopties verbergen in plaats van ze grijs weer te geven"
-label = "Onbeschikbare conversies standaard verbergen"
+description = "Geldt voor elke gebruiker op deze server. Als dit is ingeschakeld, worden uitgeschakelde conversieopties voor iedereen verwijderd, waarmee de eigen instelling van elke gebruiker wordt overschreven. Als dit is uitgeschakeld, kiest elke gebruiker dit in de eigen instellingen."
+label = "Niet-beschikbare conversies verbergen"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "Uitgeschakelde tools verbergen in plaats van ze grijs weer te geven"
-label = "Onbeschikbare tools standaard verbergen"
+description = "Geldt voor elke gebruiker op deze server. Als dit is ingeschakeld, worden uitgeschakelde tools voor iedereen verwijderd, waarmee de eigen instelling van elke gebruiker wordt overschreven. Als dit is uitgeschakeld, kiest elke gebruiker dit in de eigen instellingen."
+label = "Niet-beschikbare tools verbergen"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "Selecteer endpointgroepen om uit te schakelen"
@@ -1276,7 +1276,7 @@ upload = "Logo uploaden"
 
 [admin.settings.folderAccess]
 description = "Mappen waaruit mapbronnen en mapuitvoer mogen lezen en naar mogen schrijven. Dit is een beveiligingsgrens: automatiseringen kunnen nooit naar een serverpad buiten deze lijst worden verwezen."
-securityNote = "Laat dit leeg om mapbronnen en mapuitvoer volledig uit te schakelen. De eigen configuratiemap van Stirling is altijd verboden terrein."
+securityNote = "Laat dit leeg om mapbronnen en -uitvoer volledig uit te schakelen. Stirling's eigen configuratiemap, serverbestandsopslag en de bewaakte mappen van de pipeline zijn altijd verboden terrein, en maptoegang is altijd uitgeschakeld in gehoste (SaaS-)modus."
 title = "Maptoegang"
 
 [admin.settings.folderAccess.roots]
@@ -1567,7 +1567,7 @@ placeholder = "Automatisch ontdekt via issuer"
 [admin.settings.mcp.mode]
 apikey = "API-sleutel (Stirling-sleutel per gebruiker)"
 builtin = "Ingebouwde OAuth 2.1"
-description = "OAuth heeft een externe IdP nodig. API key gebruikt een Stirling API key per gebruiker (X-API-KEY) - het eenvoudigst voor self-host."
+description = "Ingebouwd draait Stirling's eigen OAuth-server zonder IdP - de modus die ChatGPT en de claude.ai-connector nodig hebben. OAuth gebruikt een externe IdP. API-sleutel gebruikt een Stirling-sleutel per gebruiker (X-API-KEY) en publiceert geen OAuth-metadata."
 label = "Authenticatiemodus"
 oauth = "OAuth 2.1 (externe IdP)"
 
@@ -2391,12 +2391,12 @@ title = "Automatiseren"
 
 [automate.creation]
 cancel = "Annuleren"
-createTitle = "Automatisering maken"
+createTitle = "Nieuwe automatisering"
 editTitle = "Automatisering bewerken"
 export = "Exporteren"
 exportAutomate = "Automatisering-JSON"
 exportFolderScanning = "Mapscannen-JSON"
-save = "Automatisering opslaan"
+save = "Opslaan"
 saveFailed = "Kon deze automatisering niet opslaan."
 
 [automate.creation.blocker]
@@ -2406,24 +2406,24 @@ stepNeedsConfiguration = "Stap {{n}} moet worden geconfigureerd voordat u kunt o
 stepNoTool = "Kies een tool voor stap {{n}} of verwijder deze."
 
 [automate.creation.description]
-label = "Beschrijving (optioneel)"
-placeholder = "Beschrijf wat deze automatisering doet..."
+label = "Beschrijving"
+placeholder = "Wat doet deze automatisering?"
 
 [automate.creation.icon]
 choose = "Pictogram kiezen"
 
 [automate.creation.name]
-label = "Naam automatisering"
+label = "Naam"
 placeholder = "Mijn automatisering"
 
 [automate.creation.tools]
 add = "Een tool toevoegen..."
 
 [automate.creation.unsavedChanges]
-cancel = "Annuleren"
-confirm = "Teruggaan"
-message = "U heeft niet-opgeslagen wijzigingen. Weet u zeker dat u terug wilt gaan? Alle wijzigingen gaan verloren."
-title = "Niet-opgeslagen wijzigingen"
+cancel = "Doorgaan met bewerken"
+confirm = "Verwerpen"
+message = "Uw wijzigingen aan deze automatisering zijn niet opgeslagen."
+title = "Wijzigingen verwerpen?"
 
 [automate.delete]
 cancel = "Annuleren"
@@ -2467,7 +2467,7 @@ cancel = "Annuleren"
 cancelled = "Uitvoering geannuleerd"
 editStep = "Stap bewerken"
 finishing = "Bezig met afronden…"
-progress = "Voortgang: {{current}}/{{total}}"
+progress = "Stap {{current}} van {{total}} wordt uitgevoerd…"
 progressStep = "Stap {{current}} van {{total}} uitvoeren: {{tool}}"
 results = "Resultaten"
 retry = "Opnieuw proberen"
@@ -2601,7 +2601,7 @@ tags = "pdf,splitsen,document,organiseren"
 
 [autoSplitPDF]
 dividerDownload2 = "Download 'Auto Splitter Divider (with instructions).pdf'"
-duplexMode = "Duplex Modus (voor- en achterkant scannen)"
+duplexMode = "Duplexmodus"
 duplexModeDesc = "Inschakelen wanneer de pagina's dubbelzijdig zijn gescand."
 tags = "QR-gebaseerd,scheiden,scan-segment,organiseren"
 title = "PDF automatisch splitsen"
@@ -2685,10 +2685,10 @@ manualNote = "Niet nodig in handmatige modus - u draait de stapel zelf om"
 tooltip = "Inschakelen voor korte-zijde duplex afdrukken (alleen automatische duplex - genegeerd in handmatige modus)"
 
 [bookletImposition.gutterSize]
-label = "Gootmarge (punten)"
+label = "Binnenmarge"
 
 [bookletImposition.manualDuplex]
-instructions = "Voor printers zonder automatische duplex. U moet dit twee keer uitvoeren:"
+instructions = "Voor printers zonder automatische duplex. Voer de tool twee keer uit, één keer voor elke afdrukgang hieronder."
 title = "Handmatige duplexmodus"
 
 [bookletImposition.rtlBinding]
@@ -2943,7 +2943,7 @@ title = "Onzichtbare handtekeningen"
 [certSign.appearance.tooltip.visible]
 bullet1 = "Toont naam van ondertekenaar en datum op het document"
 bullet2 = "Kan reden en locatie van ondertekening bevatten"
-bullet3 = "Kies op welke pagina de handtekening wordt geplaatst"
+bullet3 = "Onderteken in een leeg handtekeningveld, of plaats en schaal het kader op de pagina"
 bullet4 = "Optioneel kan een logo worden toegevoegd"
 text = "Toont een handtekeningblok op de PDF met uw naam, datum en optionele details. Handig wanneer u lezers duidelijk wilt laten zien dat het document is ondertekend."
 title = "Zichtbare handtekeningen"
@@ -2969,7 +2969,7 @@ title = "Welke optie moet ik gebruiken?"
 
 [certSign.certTypeStep]
 formatLabel = "Formaat"
-stepTitle = "Certificaatindeling"
+stepTitle = "Certificaat"
 
 [certSign.collab.addParticipants]
 add_one = "{{count}} deelnemer toevoegen"
@@ -3157,31 +3157,31 @@ failed = "Er is een fout opgetreden bij het verwerken van handtekeningen."
 allExpired = "Geen van de digitale ID's hier kan vandaag ondertekenen."
 backToDigitalIds = "Terug naar digitale ID's"
 capabilitiesError = "Kon niet controleren welke digitale ID's dit apparaat kan gebruiken."
-customLibrary = "Aangepast stuurprogrammapad…"
+customLibrary = "Andere locatie…"
 digitalId = "Digitale ID"
-driver = "PKCS#11-stuurprogramma"
-driverPath = "Pad naar stuurprogrammabibliotheek"
-driverPathPlaceholder = "Volledig pad naar uw PKCS#11-stuurprogramma (.dll, .so of .dylib)"
+driver = "Kaartsoftware (PKCS#11)"
+driverPath = "Pad naar kaartsoftware"
+driverPathPlaceholder = "Volledig pad naar de PKCS#11-bibliotheek (.dll, .so of .dylib)"
 driverSetup = "Kaart direct uitlezen"
 expiredOn = "Verlopen op {{date}}"
 expiresOn = "Verloopt op {{date}}"
 expiresSoon = "Verloopt binnenkort {{date}}"
 hideExpired = "Verlopen verbergen"
 issuedBy = "Uitgegeven door {{issuer}}"
-listCerts = "Certificaten weergeven"
+listCerts = "Digitale ID's weergeven"
 macLoadError = "Kon de macOS-sleutelhanger niet lezen"
-noCerts = "Geen ondertekeningscertificaten gevonden"
-noDriver = "Er is geen PKCS#11-stuurprogramma gedetecteerd. Installeer het stuurprogramma van uw token (bijv. OpenSC), open dit daarna opnieuw of voer hieronder handmatig het pad naar het stuurprogramma in."
+noCerts = "Geen digitale ID's gevonden. Controleer of uw kaart is geplaatst en vernieuw daarna."
+noDriver = "Er is geen kaartsoftware gedetecteerd. Installeer de software die bij uw kaart werd geleverd en open dit opnieuw, of voer hieronder het pad in."
 notListed = "Ziet u uw ID niet?"
 onDevice = "Op dit apparaat opgeslagen"
 onToken = "Op een beveiligingssleutel of smartcard"
 osStoreHint = "Plaats uw smartcard of beveiligingssleutel en kies vervolgens uw digitale ID."
-pin = "Token-PIN"
-pkcs11Hint = "Selecteer het PKCS#11-stuurprogramma van uw token, voer de PIN in en geef vervolgens de certificaten op het token weer."
-pkcs11LoadError = "Kon de certificaten niet van het token lezen. Controleer de PIN en het stuurprogramma."
+pin = "PIN"
+pkcs11Hint = "Voor kaarten die uw computer niet weergeeft. Kies de software die bij uw kaart werd geleverd en voer de bijbehorende PIN in."
+pkcs11LoadError = "Kon de kaart niet lezen. Controleer de PIN en de kaartsoftware."
 refreshList = "Lijst vernieuwen"
 retry = "Opnieuw proberen"
-selectDriver = "Selecteer stuurprogramma"
+selectDriver = "Selecteer kaartsoftware"
 serial = "Serienummer …{{serial}}"
 showExpired = "Toon {{count}} verlopen"
 slot = "Slot (optioneel)"
@@ -3249,11 +3249,11 @@ ssoManaged = "Uw account wordt beheerd door uw identity-provider."
 title = "Inloggegevens wijzigen"
 
 [changeMetadata]
-submit = "Wijzigen"
+submit = "Metadata bijwerken"
 tags = "bewerken,wijzigen,bijwerken,metadata,eigenschappen,documenteigenschappen,auteur,titel,onderwerp,trefwoorden,maker,producent,info,documentinfo,bestandseigenschappen"
 
 [changeMetadata.advanced]
-title = "Geavanceerde opties"
+title = "Geavanceerd"
 
 [changeMetadata.author]
 label = "Auteur"
@@ -3383,7 +3383,7 @@ label = "Voorkom annotatie wijziging"
 label = "Voorkom afdrukken"
 
 [changePermissions.permissions.preventPrintingFaithful]
-label = "Voorkom afdrukken in verschillende formaten"
+label = "Afdrukken in hoge kwaliteit voorkomen"
 
 [changePermissions.results]
 title = "Aangepaste PDF's"
@@ -3395,7 +3395,7 @@ text = "Wijzigt documentmachtigingen en staat toegang toe of weigert toegang tot
 title = "Rechten wijzigen"
 
 [changePermissions.tooltip.warning]
-text = "Om deze machtigingen niet wijzigbaar te maken, gebruik de tool Wachtwoord toevoegen om een eigenaarwachtwoord in te stellen."
+text = "Compatibele PDF-toepassingen respecteren deze rechten. Houd een apart rechtenwachtwoord aan om wijzigingen aan de beperkingen te beheren."
 
 [chat.actions]
 copy = "Bericht kopiëren"
@@ -4272,14 +4272,14 @@ label = "Grijstinten toepassen voor compressie"
 label = "PDF lineariseren voor snelle webweergave"
 
 [compress.lineArt]
-description = "Gebruikt ImageMagick om pagina's te reduceren tot hoogcontrast zwart-wit voor maximale verkleining van de bestandsgrootte."
+description = "Reduceert afbeeldingen naar zwart-wit met hoog contrast voor maximale verkleining."
 detailLevel = "Detailniveau"
 edgeEmphasis = "Randaccent"
 edgeHigh = "Sterk"
 edgeLow = "Zacht"
 edgeMedium = "Gebalanceerd"
 label = "Afbeeldingen omzetten in lijntekening"
-unavailable = "ImageMagick is niet geïnstalleerd of ingeschakeld op deze server"
+unavailable = "Lijntekeningconversie is niet beschikbaar op deze server"
 
 [compress.method]
 filesize = "Bestandsgrootte"
@@ -4310,7 +4310,7 @@ title = "Grijstinten"
 title = "Overzicht compressie-instellingen"
 
 [compress.tooltip.lineArt]
-text = "Zet pagina's om naar hoogcontrast zwart-wit met ImageMagick. Gebruik het detailniveau om te bepalen hoeveel inhoud zwart wordt, en randaccentuering om te controleren hoe agressief randen worden gedetecteerd."
+text = "Zet afbeeldingen om naar zwart-wit met hoog contrast. Gebruik het detailniveau om te bepalen hoeveel inhoud zwart wordt, en randaccentuering om te bepalen hoe agressief randen worden gedetecteerd."
 title = "Lijntekening"
 
 [compress.tooltip.qualityAdjustment]
@@ -4580,9 +4580,9 @@ imageOptions = "Afbeeldingsopties"
 includeAllRecipients = "CC- en BCC-ontvangers opnemen in kop"
 includeAttachments = "E-mailbijlagen opnemen"
 maintainAspectRatio = "Beeldverhouding behouden"
-maxAttachmentSize = "Maximale bijlagengrootte (MB)"
+maxAttachmentSize = "Maximale bijlagegrootte"
 multiple = "Meerdere"
-optimizeForEbook = "PDF optimaliseren voor e-readers (gebruikt Ghostscript)"
+optimizeForEbook = "PDF optimaliseren voor e-readers"
 optimizeForEbookInfo = "Gebruikt Ghostscript om de bestandsgrootte te verkleinen en de weergave op e-readers te verbeteren."
 output = "Uitvoer"
 pdfOptions = "PDF-opties"
@@ -4598,7 +4598,7 @@ pdfUaFigureLabel = "Pagina {{page}} {{kind}}"
 pdfUaFigurePlaceholder = "Wat deze afbeelding de lezer vertelt"
 pdfUaFindImages = "Afbeeldingen zoeken die een beschrijving nodig hebben"
 pdfUaLanguage = "Documenttaal"
-pdfUaLanguageHelp = "Een BCP-47-tag zoals en-GB. Alleen gebruikt wanneer het document nog geen eigen taal declareert."
+pdfUaLanguageHelp = "Een BCP-47-tag zoals en-US. Alleen gebruikt wanneer het document niet al een eigen taal opgeeft."
 pdfUaNoImagesNeedingText = "Geen enkele afbeelding mist een beschrijving."
 pdfUaOptions = "PDF/UA-opties"
 pdfUaOverrideLanguage = "De eigen taal van het document vervangen"
@@ -4980,8 +4980,8 @@ subtitle = "Download het verwerkte bestand of maak de bewerking hieronder ongeda
 title = "Bijgewerkte PDF met bladwijzers"
 
 [editTableOfContents.settings]
-replaceExisting = "Bestaande bladwijzers vervangen (uitvinken om toe te voegen)"
-replaceExistingHint = "Wanneer uitgeschakeld, wordt de nieuwe inhoud na de huidige bladwijzers toegevoegd."
+replaceExisting = "Bestaande bladwijzers vervangen"
+replaceExistingHint = "Indien uitgeschakeld wordt de nieuwe structuur achter de huidige bladwijzers toegevoegd."
 title = "Bladwijzers & inhoud"
 
 [editTableOfContents.tooltip.header]
@@ -5056,22 +5056,22 @@ sessionSuccessBodyWithName = "Bescherming behouden voor {{fileName}}."
 sessionSuccessTitle = "PDF geopend"
 sessionTitle = "PDF openen"
 signedReadOnly = "Deze ondertekende PDF kan worden bekeken, maar kan hier niet worden bewerkt."
-title = "Verwijder wachtwoord om door te gaan"
+title = "Voer PDF-wachtwoord in"
 toolUnavailable = "Deze tool ondersteunt geen versleutelde PDF's. Verwijder eerst het wachtwoord."
 toolUnavailableDetails = "Waarom {{name}} niet beschikbaar is"
-unlock = "Ontgrendelen en doorgaan"
+unlock = "Ontgrendelen"
 unlockAll = "Voor alle ({{count}}) gebruiken"
 unlockAllPartialFail = "Onjuist wachtwoord voor: {{names}}"
 unlockAllSuccess_one = "{{count}} bestand ontgrendeld."
 unlockAllSuccess_other = "{{count}} bestanden ontgrendeld."
 unlockedForSession = "Ontgrendeld voor deze sessie met uw machtigingswachtwoord."
-unlockPrompt = "Ontgrendel PDF om door te gaan"
+unlockPrompt = "Open de PDF om door te gaan"
 unprotectedCopyConsequence = "De kopie heeft geen wachtwoorden of beperkingen. Het origineel blijft beveiligd."
 unsupportedTool = "Deze tool kan de bescherming van deze PDF nog niet behouden."
 verifiedForSession = "Geverifieerd voor deze sessie"
 verifyPermissions = "Machtigingen voor deze sessie verifiëren"
 viewerLocked = "Deze PDF is met een wachtwoord beveiligd"
-viewerUnlock = "Ontgrendelen"
+viewerUnlock = "PDF openen"
 
 [encryptedPdfUnlock.password]
 label = "PDF-wachtwoord"
@@ -5116,8 +5116,8 @@ title = "Er is iets misgegaan"
 tryAgain = "Probeer opnieuw"
 
 [extractImages]
-selectText = "Selecteer het beeldformaat voor geëxtraheerde afbeeldingen"
-submit = "Extraheren"
+selectText = "Afbeeldingsindeling"
+submit = "Afbeeldingen extraheren"
 tags = "foto,opslaan,archief,zip,vastleggen,plukken"
 title = "Afbeeldingen extraheren"
 
@@ -5306,13 +5306,13 @@ addFiles = "Bestanden toevoegen"
 addingFiles = "Bestanden toevoegen…"
 collapse = "Zijbalk samenvouwen"
 customizeGroups = "Groepen aanpassen"
-dataLostBody = "Deze browser is de inhoud van dit bestand kwijtgeraakt. Upload het opnieuw om ermee te blijven werken."
+dataLostBody = "De inhoud van dit bestand kon niet worden gevonden. Voeg het opnieuw toe om ermee te blijven werken."
 dataLostTitle = "Bestandsgegevens zijn niet beschikbaar"
 downloadFailed = "Downloaden mislukt"
 dropHint = "Open bestanden om te beginnen"
 duplicateFailed = "Kon bestand niet dupliceren"
 expand = "Zijbalk uitvouwen"
-googleDrive = "Google Drive"
+googleDrive = "Openen vanuit Google Drive"
 library = "PDF-bibliotheek"
 myFiles = "Bestandsbibliotheek"
 noFiles = "Nog geen bestanden"
@@ -5342,7 +5342,7 @@ title = "Recente bestanden wissen?"
 [fileSidebar.fileItem]
 closeViewer = "Viewer sluiten"
 dataLost = "Gegevens verloren"
-dataLostTooltip = "Deze browser is de inhoud van dit bestand kwijtgeraakt. Upload het opnieuw om ermee te blijven werken."
+dataLostTooltip = "De inhoud van dit bestand kon niet worden gevonden. Voeg het opnieuw toe om ermee te blijven werken."
 delete = "Verwijderen"
 duplicate = "Dupliceren"
 moreActions = "Meer acties"
@@ -5782,7 +5782,7 @@ welcomeMessage = "Om veiligheidsredenen moet u bij uw eerste aanmelding uw wacht
 welcomeTitle = "Welkom!"
 
 [flatten]
-submit = "Afvlakken"
+submit = "PDF afvlakken"
 tags = "vereenvoudigen,verwijderen,interactief,flatten,formulier flatten,formuliervelden verwijderen,statisch maken,formulier finaliseren,formulier vergrendelen,bewerken uitschakelen,converteren naar afbeelding,niet-bewerkbaar"
 title = "Afvlakken"
 
@@ -5790,15 +5790,15 @@ title = "Afvlakken"
 failed = "Er is een fout opgetreden bij het afvlakken van de PDF."
 
 [flatten.options]
-stepTitle = "Opties afvlakken"
+stepTitle = "Instellingen"
 
 [flatten.options.flattenOnlyForms]
 desc = "Alleen formuliervelden afvlakken; andere interactieve elementen blijven intact"
 label = "Alleen formulieren afvlakken"
 
 [flatten.renderDpi]
-help = "Laat leeg om de systeemstandaard te gebruiken. Een hogere DPI maakt de uitvoer scherper, maar vergroot de verwerkingstijd en bestandsgrootte."
-label = "Weergave-DPI (optioneel, 150 DPI aanbevolen)"
+help = "Optioneel. Laat leeg om de systeemstandaard te gebruiken; 150 DPI wordt aanbevolen. Een hogere DPI scherpt de uitvoer aan maar vergroot de verwerkingstijd en bestandsgrootte."
+label = "Rendering-DPI"
 placeholder = "bijv. 150"
 
 [flatten.results]
@@ -5829,14 +5829,14 @@ issues = "GitHub"
 
 [formFill]
 analyzingFields = "Formuliervelden analyseren..."
-applyFailed = "Kon de wijzigingen niet toepassen"
+applyFailed = "De wijzigingen konden niet worden opgeslagen"
 buttonHint = "{{label}} ({{action}})"
 buttonScript = "Voert een script uit"
 buttonSubmit = "Formulier verzenden"
 buttonSubmitTo = "Verzenden naar {{url}}"
 exportData = "Formuliergegevens exporteren"
-extractCsvError = "CSV extraheren mislukt"
-extractXlsxError = "XLSX extraheren mislukt"
+extractCsvError = "Kon CSV niet exporteren"
+extractXlsxError = "Kon XLSX niet exporteren"
 fieldCount_one = "{{count}} veld"
 fieldCount_other = "{{count}} velden"
 fieldRequiredError = "Dit veld is verplicht."
@@ -5852,14 +5852,14 @@ requiredLeft_one = "Nog {{count}} vereist"
 requiredLeft_other = "Nog {{count}} vereist"
 rescanFields = "Velden opnieuw scannen"
 save = "Opslaan"
-selectOptionPlaceholder = "— selecteren —"
+selectOptionPlaceholder = "Selecteer..."
 skippedEdits_one = "1 wijziging kon niet worden toegepast:"
 skippedEdits_other = "{{count}} wijzigingen konden niet worden toegepast:"
 skippedEditsTruncated = "{{count}} meer niet vermeld."
 
 [formFill.create]
 goToField = "Ga naar dit veld"
-placing = "Teken een {{type}}-veld op de pagina. Druk op Esc om te stoppen."
+placing = "Teken een {{type}}-veld op de pagina."
 preview = "Ingedrukt houden voor voorbeeldweergave"
 previewHelp = "Houd ingedrukt om de velden te zien zoals ze eruitzien nadat ze zijn toegevoegd, zonder de bewerkingscontouren."
 removeField = "Veld verwijderen"
@@ -5879,29 +5879,29 @@ caption = "Knoptekst"
 defaultValue = "Standaardwaarde"
 fontSize = "Lettergrootte"
 label = "Label"
-maxLength = "Max. lengte (comb)"
+maxLength = "Max. lengte"
 maxLengthHelp = "Beperkt hoeveel tekens passen, weergegeven als gelijkmatig verdeelde vakjes."
 moreOptions = "Meer opties"
 multiline = "Meerregelig"
 multilineHelp = "Staat meer dan één tekstregel toe en breekt af aan de rand van het veld."
 multiSelect = "Meerdere selecties toestaan"
 name = "Veldnaam"
-nameHelp = "De interne naam van het veld. Wordt gebruikt bij het exporteren van gegevens of het invullen van het formulier vanuit een ander systeem, dus houd deze uniek en zonder spaties."
+nameHelp = "Identificeert het veld in geëxporteerde gegevens. Moet uniek zijn."
 noLimit = "Geen limiet"
 optionGap = "Optieafstand"
-optionGapHelp = "Ruimte tussen knoppen, in punten. Laat leeg om ze gelijkmatig over het vak te verdelen."
+optionGapHelp = "Ruimte tussen knoppen."
 optionPlaceholder = "Optie {{n}}"
 options = "Opties"
 optionsEmpty = "Voeg ten minste één optie toe."
 optionSize = "Optiegrootte"
-optionSizeHelp = "Breedte en hoogte van elke knop, in punten. Laat leeg om ze passend te maken in het vak dat je hebt getekend."
+optionSizeHelp = "Breedte en hoogte van elke knop."
 pointsUnit = "pt"
 readOnly = "Alleen-lezen"
 readOnlyHelp = "Toont een waarde maar voorkomt dat iemand deze bewerkt."
 removeOption = "Optie verwijderen"
 required = "Verplicht"
 requiredHelp = "Het formulier kan niet worden verzonden totdat dit veld is ingevuld."
-signatureNote = "Alleen een tijdelijke aanduiding - je ondertekent hier niet. Het markeert waar een handtekening hoort, zodat een PDF-ondertekenaar (Adobe Acrobat, een ondertekeningsservice, enz.) de handtekening op deze plek plaatst wanneer het document wordt ondertekend."
+signatureNote = "Dit voegt een placeholder toe voor waar een handtekening komt."
 tooltip = "Tooltip"
 tooltipHelp = "De hint die wordt getoond wanneer iemand met de muis over het veld beweegt in een PDF-lezer."
 type = "Type"
@@ -6128,7 +6128,7 @@ title = "Afbeelding toevoegen"
 
 [home.addPageNumbers]
 desc = "Voeg paginanummers toe binnen het volledige document op een vastgestelde locatie"
-tags = "nummer,paginering,tellen,paginanummers toevoegen,paginanummering,paginanummers,footer,header,pagina's nummeren,sequentieel,pagineringstool"
+tags = "nummer,paginering,aantal,paginanummers toevoegen,paginanummering,paginanummers,voettekst,koptekst,pagina's nummeren,opeenvolgend,pagineringstool,bates,Bates-nummering,Bates-stempel"
 title = "Paginanummers toevoegen"
 
 [home.addPassword]
@@ -6175,7 +6175,7 @@ title = "Automatiseren"
 [home.autoRename]
 desc = "Hernoemt een PDF-bestand automatisch op basis van de gedetecteerde kop"
 tags = "auto-detectie,op koptekst gebaseerd,organiseren,opnieuw labelen,automatisch hernoemen,slim hernoemen,hernoemen op inhoud,bestandsnaam,bestandsnaamgeving,titel detecteren"
-title = "PDF automatisch hernoemen"
+title = "Bestand automatisch hernoemen"
 
 [home.autoRotate]
 desc = "Detecteer de oriëntatie van elke pagina en roteer deze automatisch rechtop."
@@ -6211,9 +6211,9 @@ tags = "machtigingen,beperkingen,rechten,toegangscontrole,toestaan,weigeren,afdr
 title = "Rechten wijzigen"
 
 [home.checkAccessibility]
-desc = "Beoordeel een PDF op PDF/UA en zie wat schermlezers belemmert, zonder het bestand te wijzigen"
+desc = "Controleer een PDF op PDF/UA en tag en beschrijf vervolgens wat schermlezers missen"
 tags = "accessibility,a11y,PDF/UA,screen reader,WCAG,Section 508,veraPDF,tagged PDF,alt text,accessibility checker,accessibility report,compliance,UA"
-title = "PDF-toegankelijkheid controleren"
+title = "PDF-toegankelijkheid"
 
 [home.classify]
 desc = "Bepaal wat voor soort document dit is en voorzie het van een tag."
@@ -6320,7 +6320,7 @@ title = "PDF multitool"
 [home.ocr]
 desc = "Ruim scans op, detecteert tekst van afbeeldingen in een PDF en voegt deze opnieuw toe als tekst."
 tags = "extraheren,scannen,OCR,optical character recognition,tekstherkenning,scan naar tekst,afbeelding naar tekst,gescand document,doorzoekbare PDF,doorzoekbaar maken,tekst extraheren,tekst herkennen,gescande lezen"
-title = "OCR / Scans opruimen"
+title = "Tekst herkennen (OCR)"
 
 [home.overlay-pdfs]
 desc = "Plaatst PDF's over een andere PDF heen"
@@ -6369,12 +6369,12 @@ title = "Lege pagina's verwijderen"
 [home.removeCertSign]
 desc = "Verwijder certificaat van PDF"
 tags = "verwijderen,wissen,ontgrendelen,certificaat verwijderen,handtekening verwijderen,handtekening wissen,niet-ondertekend,digitale handtekening verwijderen,handtekening strippen,cert verwijderen,ondertekening verwijderen"
-title = "Cert.-handtekening verwijderen"
+title = "Certificaathandtekening verwijderen"
 
 [home.removeImage]
 desc = "Afbeeldingen uit PDF verwijderen om het bestandsgrootte te verminderen"
 tags = "verwijderen,wissen,opschonen,afbeelding verwijderen,afbeelding wissen,afbeeldingen strippen,plaatjes verwijderen,foto's verwijderen,afbeeldingen opschonen,grootte verkleinen,graphics verwijderen"
-title = "Afbeelding verwijderen"
+title = "Afbeeldingen verwijderen"
 
 [home.removePages]
 desc = "Verwijder ongewenste pagina's uit uw PDF-document."
@@ -6382,7 +6382,7 @@ tags = "verwijderen,extraheren,uitsluiten,pagina's verwijderen,pagina's wissen,p
 title = "Verwijderen"
 
 [home.removePassword]
-desc = "Verwijder wachtwoordbeveiliging van uw PDF-document."
+desc = "Verwijder het openingswachtwoord, het rechtenwachtwoord of beide."
 tags = "ontgrendelen,wachtwoord verwijderen,PDF ontgrendelen,decrypten,encryptie verwijderen,beveiliging opheffen,beveiligde PDF openen,wachtwoordverwijdering,beveiligde ontgrendelen,wachtwoord uitschakelen,beveiliging verwijderen,eigenaarwachtwoord verwijderen"
 title = "Wachtwoord verwijderen"
 
@@ -6815,7 +6815,7 @@ failed = "Dit verbindingsverzoek kon niet worden gestart. Probeer opnieuw te ver
 [oauthConsent]
 approve = "Toegang toestaan"
 approving = "Toestaan..."
-decisionFailed = "Kon je beslissing niet indienen. Probeer opnieuw."
+decisionFailed = "Deze autorisatie kon niet worden voltooid. Mogelijk is deze al gebruikt of verlopen - start de verbinding opnieuw vanuit uw app."
 deny = "Weigeren"
 denying = "Weigeren..."
 loadFailed = "This authorisation request is invalid or has expired. Close this tab and try connecting again from the app."
@@ -6849,7 +6849,7 @@ toolsWrite = "Uw documenten converteren, bewerken, ondertekenen en beveiligen"
 [ocr]
 desc = "Ruim scans op, detecteert tekst van afbeeldingen in een PDF en voegt deze opnieuw toe als tekst."
 tags = "herkenning,tekst,afbeelding,scan,lezen,identificeren,detectie,bewerkbaar"
-title = "OCR / Scan opruimen"
+title = "Tekst herkennen (OCR)"
 
 [ocr.advanced]
 title = "Geavanceerd"
@@ -6863,7 +6863,7 @@ loading = "Beschikbare talen laden..."
 viewSetupGuide = "Bekijk de installatiehandleiding →"
 
 [ocr.operation]
-submit = "OCR uitvoeren en controleren"
+submit = "OCR uitvoeren"
 
 [ocr.results]
 title = "OCR-resultaten"
@@ -6874,10 +6874,10 @@ rotatePages = "Pagina's automatisch draaien"
 title = "Instellingen"
 
 [ocr.settings.advancedOptions]
-sidecar = "Maak een tekstbestand"
+sidecar = "Ook opslaan als een tekstbestand"
 
 [ocr.settings.compatibilityMode]
-label = "Compatibiliteitsmodus"
+label = "Compatibiliteit met oudere PDF-readers verbeteren"
 
 [ocr.settings.languages]
 label = "Talen"
@@ -6896,8 +6896,8 @@ ocrAndOutput = "Vóór OCR en in uitvoer"
 off = "Uit"
 
 [ocr.tooltip.advanced.compatibility]
-text = "Gebruikt OCR-'sandwich PDF'-modus: resulteert in grotere bestanden, maar betrouwbaarder met bepaalde talen en oudere PDF-software. Standaard gebruiken we hOCR voor kleinere, moderne PDF's."
-title = "Compatibiliteitsmodus"
+text = "Werkt betrouwbaarder met oudere PDF-software en sommige talen, maar levert grotere bestanden op."
+title = "Compatibiliteit met oudere PDF-readers"
 
 [ocr.tooltip.advanced.header]
 title = "Geavanceerde OCR-verwerking"
@@ -6910,7 +6910,7 @@ title = "Scanruis verwijderen"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Genereert een apart .txt-bestand naast de PDF met alle geëxtraheerde tekstinhoud voor gemakkelijke toegang en verwerking."
-title = "Tekstbestand maken"
+title = "Opslaan als een tekstbestand"
 
 [ocr.tooltip.deskew]
 text = "Corrigeert automatisch scheve of gekantelde pagina's om de OCR-nauwkeurigheid te verbeteren. Nuttig voor gescande documenten die niet perfect waren uitgelijnd."
@@ -7050,9 +7050,9 @@ roleUser = "Gebruiker"
 title = "Beveiligingscontrole"
 
 [onboarding.serverLicense]
-freeBody = "Onze <strong>Open-Core</strong>-licentie omvat <strong>OAuth SSO</strong> en maximaal <strong>{{freeTierLimit}}</strong> gebruikers gratis. Om zonder onderbrekingen te groeien, raden we het Stirling Team-abonnement aan — <strong>100 gebruikers</strong> voor $99/maand."
+freeBody = "Onze <strong>Open-Core</strong>-licentie omvat <strong>OAuth SSO</strong> en tot <strong>{{freeTierLimit}}</strong> gebruikers gratis. Om ononderbroken op te schalen raden we het Stirling Team-abonnement aan - extra gebruikers voor <strong>$1/gebruiker/maand</strong>, of $10/gebruiker/jaar."
 freeTitle = "Team-abonnement"
-overLimitBody = "Onze licentie staat maximaal <strong>{{freeTierLimit}}</strong> gebruikers gratis toe. Je hebt <strong>{{overLimitUserCopy}}</strong> Stirling-gebruikers. Upgrade naar het Stirling Team-abonnement om ononderbroken door te gaan - <strong>100 gebruikers</strong>, PDF-tekstbewerking en volledige beheerderscontrole voor $99/mnd."
+overLimitBody = "Onze licentie staat tot <strong>{{freeTierLimit}}</strong> gebruikers gratis toe. U heeft <strong>{{overLimitUserCopy}}</strong> Stirling-gebruikers. Om ononderbroken door te gaan, upgrade naar het Stirling Team-abonnement - extra gebruikers voor <strong>$1/gebruiker/maand</strong>, PDF-tekstbewerking en volledige beheerderscontrole."
 overLimitTitle = "Team-abonnement nodig"
 seePlans = "Abonnementen bekijken →"
 upgrade = "Nu upgraden →"
@@ -7102,13 +7102,13 @@ saveAll = "Alles bijwerken in OneDrive"
 
 [overlay-pdfs]
 desc = "Leg een PDF over een andere heen"
-submit = "Indienen"
+submit = "PDF's over elkaar leggen"
 tags = "Overlappen"
 title = "PDF's over elkaar leggen"
 
 [overlay-pdfs.counts]
 item = "Aantal voor bestand"
-label = "Aantal keren overlappen (voor vaste herhalings modus)"
+label = "Aantal overlays"
 noFiles = "Voeg overlay-bestanden toe om aantallen te configureren"
 
 [overlay-pdfs.error]
@@ -7117,18 +7117,18 @@ failed = "Er is een fout opgetreden bij het over elkaar leggen van PDF's."
 [overlay-pdfs.mode]
 fixedRepeat = "Overlappen met vaste herhaling"
 interleaved = "Geïnterlinieerd overlappen"
-label = "Selecteer overlappingsmodus"
+label = "Overlaymodus"
 sequential = "Sequentieel overlappen"
 
 [overlay-pdfs.overlayFiles]
 addMore = "Meer PDF's toevoegen..."
-label = "Selecteer overlappende PDF-bestanden"
+label = "Overlay-bestanden"
 placeholder = "Kies PDF('s)..."
 
 [overlay-pdfs.position]
 background = "Achtergrond"
 foreground = "Voorgrond"
-label = "Selecteer overlappingspositie"
+label = "Overlay-positie"
 
 [overlay-pdfs.results]
 title = "Resultaten overlay"
@@ -7241,11 +7241,11 @@ cols = "Kolommen"
 colsPlaceholder = "Aantal kolommen invoeren"
 innerMargin = "Binnenmarge"
 left = "Linkermarge"
-pagesPerSheet = "Pagina's per vel:"
+pagesPerSheet = "Pagina's per vel"
 right = "Rechtermarge"
 rows = "Rijen"
 rowsPlaceholder = "Aantal rijen invoeren"
-submit = "Indienen"
+submit = "Lay-out maken"
 tags = "samenvoegen,composiet,enkel-zicht,organiseren"
 title = "Meerdere pagina indeling"
 top = "Bovenmarge"
@@ -7272,7 +7272,7 @@ title = "Leesrichting"
 [pageLayout.arrangement]
 byColumns = "Op kolommen"
 byRows = "Op rijen"
-label = "Paginavolgorde:"
+label = "Pagina-indeling"
 
 [pageLayout.desc]
 16 = "Plaats 16 pagina's op één vel (4 × 4 raster)."
@@ -7316,22 +7316,22 @@ title = "Marges"
 [pageLayout.mode]
 custom = "Aangepast"
 default = "Standaard"
-label = "Modus:"
+label = "Modus"
 
 [pageLayout.orientation]
-label = "Oriëntatie:"
+label = "Oriëntatie"
 landscape = "Liggend"
 portrait = "Staand"
 
 [pageLayout.readingDirection]
-label = "Leesrichting:"
+label = "Leesrichting"
 ltr = "Links naar rechts"
 rtl = "Rechts naar links"
 
 [pageLayout.steps]
-advanced = "Geavanceerde instellingen"
-layout = "Lay-outinstellingen"
-marginsBorders = "Marges en randen"
+advanced = "Geavanceerd"
+layout = "Lay-out"
+marginsBorders = "Marges & randen"
 
 [pageLayout.tooltip.header]
 title = "Handleiding pagina-indeling"
@@ -7713,7 +7713,7 @@ monthly = "Maandelijks"
 paymentCanceled = "Betaling geannuleerd. Er zijn geen kosten in rekening gebracht."
 perMonth = "/maand"
 perUser = "per gebruiker"
-perUserBlock = "per 100 gebruikers"
+perUserBlock = "per {{users}} gebruikers"
 perUserMonth = "/gebruiker/maand"
 perUserYear = "/gebruiker/jaar"
 planPeriodUnavailable = "Geselecteerde abonnementsperiode is niet beschikbaar"
@@ -7743,7 +7743,7 @@ yearly = "Jaarlijks"
 title = "Team-plan aanpassen"
 
 [payment.capacityStage]
-adjustmentNote = "Stripe toont de exacte kosten, eventuele pro rata verrekeningen en je volgende factuurdatum voordat je bevestigt. Je opgeslagen betaalmethode wordt gebruikt als die beschikbaar is."
+adjustmentNote = "Controleer kosten en verrekeningen in Stripe voordat u bevestigt."
 billingLabel = "Facturering"
 continue = "Doorgaan naar betaling"
 conversionNotice = "Bevestigen zet uw abonnement om naar prijs per gebruiker."
@@ -7754,7 +7754,7 @@ enterpriseQuote = "Enterprise-offerte aanvragen"
 enterUsers = "Voer een aantal gebruikers in."
 estimatedTotal = "Geschat totaal"
 includedSeats = "{{free}} gratis + {{paid}} betaalde plaatsen"
-lineItem = "Team · {{price}}{{period}} per {{block}} gebruikers"
+lineItem = "{{price}}{{period}} per {{block}} gebruikers"
 minimumForCurrentUsers = "Je hebt {{users}} gebruikers, dus het plan moet ten minste {{minimum}} dekken."
 modalTitle = "Upgraden naar {{planName}}"
 newPlanTotal = "Nieuw plantotaal"
@@ -7805,7 +7805,7 @@ totalSeats_one = "Totaal ({{count}} licentieplek)"
 totalSeats_other = "Totaal ({{count}} licentieplekken)"
 
 [payment.upgradeTeam]
-title = "Upgraden naar Team"
+title = "Stirling Team aanschaffen"
 
 [pdfOrganiser]
 placeholder = "(bijv. 1,3,2 of 4-8,2,10-12 of 2n-1)"
@@ -7831,8 +7831,8 @@ BOOKLET_SORT = "Pagina's rangschikken voor boekjes afdrukken (laatste, eerste, t
 CUSTOM = "Gebruik een aangepaste reeks paginanummers of expressies om een nieuwe volgorde te definiëren."
 DUPLEX_SORT = "Voorkanten en daarna achterkanten verweven alsof een duplexscanner eerst alle voorkanten en daarna alle achterkanten heeft gescand (1, n, 2, n-1, ...)."
 DUPLICATE = "Dupliceer elke pagina volgens het aantal in de aangepaste volgorde (bijv. 4 duplicaten betekent elke pagina 4×)."
-ODD_EVEN_MERGE = "Twee PDF's samenvoegen door pagina's af te wisselen: oneven uit de eerste, even uit de tweede."
-ODD_EVEN_SPLIT = "Het document splitst in twee uitvoerbestanden: alle oneven pagina's en alle even pagina's."
+ODD_EVEN_MERGE = "Vlecht de pagina's van de eerste en tweede helft van het document in elkaar"
+ODD_EVEN_SPLIT = "Herschik de pagina's van het document met eerst alle oneven pagina's, daarna alle even pagina's."
 REMOVE_FIRST = "De eerste pagina uit het document verwijderen."
 REMOVE_FIRST_AND_LAST = "Zowel de eerste als de laatste pagina uit het document verwijderen."
 REMOVE_LAST = "De laatste pagina uit het document verwijderen."
@@ -7988,15 +7988,15 @@ weightSemibold = "Halfvet"
 weightThin = "Dun"
 
 [pdfTextEditor.fonts]
-allPresent = "Alle letters en cijfers aanwezig"
+allPresent = "Bevat alle letters en cijfers."
 coverageUnknown = "Kon niet controleren welke letters het bevat."
 missing = "Ontbreekt: {{glyphs}}"
 title = "Lettertypen"
 
 [pdfTextEditor.fonts.compat]
-info = "Bestaande tekstbewerkingen werken perfect. Een nieuw teken dat een ingesloten lettertype niet bevat, valt terug op een standaardlettertype."
-ok = "Elk lettertype bevat het volledige alfabet en cijfers - typ vrijuit."
-warnOther = "{{count}} lettertypen missen enkele letters of cijfers - bij het typen daarvan wordt een standaard fallback-lettertype gebruikt."
+info = "Nieuwe letters die u typt kunnen er licht anders uitzien."
+ok = "U kunt in deze lettertypen elke letter of elk cijfer typen."
+warnOther = "In sommige lettertypen ontbreken letters. Die zien er bij het typen licht anders uit."
 
 [pdfTextEditor.fonts.pill]
 info = "Ingesloten"
@@ -8024,7 +8024,7 @@ tooltip = "Sneltoetsen (?)"
 copyDesc = "Geselecteerde tekst kopiëren"
 cutDesc = "Geselecteerde knippen (kopiëren + verwijderen)"
 heading = "Klembord"
-pasteDesc = "Klembordtekst plakken als nieuwe run"
+pasteDesc = "Tekst of een afbeelding uit het klembord plakken"
 pastePlainDesc = "Plakken als platte tekst"
 
 [pdfTextEditor.help.document]
@@ -8059,7 +8059,7 @@ zoomDesc = "Inzoomen / uitzoomen"
 
 [pdfTextEditor.inspector]
 document = "Document"
-fontGap = "{{name}} · ontbreekt {{glyphs}} - bij het typen daarvan wordt teruggevallen op Helvetica."
+fontGap = "{{name}} · mist {{glyphs}} - bij het typen daarvan wordt teruggevallen op {{fallback}}."
 geometry = "Positie en grootte"
 height = "Hoogte"
 heightHint = "De hoogte van een tekstvak volgt de tekengrootte en het aantal regels."
@@ -8067,7 +8067,7 @@ heightShort = "H"
 image = "Afbeelding"
 multiGeometry = "Selecteer één object om de positie en grootte te bewerken."
 nothingSelected = "Niets geselecteerd"
-nothingSelectedHint = "Klik op tekst, een afbeelding of een vorm op de pagina om deze hier te bewerken."
+nothingSelectedHint = "Klik op tekst, afbeelding of vorm op de pagina om deze te bewerken."
 ocrDocumentChanged = "Het document is gewijzigd terwijl OCR werd uitgevoerd. Voer OCR opnieuw uit om je laatste wijzigingen mee te nemen."
 ocrInvalidResult = "OCR heeft geen PDF geretourneerd. Probeer het opnieuw."
 ocrNoLanguages = "Er zijn geen OCR-talen op de server geïnstalleerd."
@@ -8651,7 +8651,7 @@ sso = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Tot 5 gebruikers"
 upToFiveUsersLowercase = "tot 5 gebruikers"
 usageTracking = "Gebruiksregistratie"
-usersIncluded = "100 gebruikers inbegrepen"
+usersIncluded = "Gratis tegoed plus afzonderlijke betaalde plaatsen"
 usersLimitedToSeats = "Gebruikers beperkt tot seats"
 
 [plan.free]
@@ -8682,7 +8682,7 @@ selfHostedOnInfrastructure = "Self-hosted op uw infrastructuur"
 ssoOAuth = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Tot 5 gebruikers"
 usageTrackingPrometheus = "Gebruiksregistratie & Prometheus"
-usersIncluded = "100 gebruikers inbegrepen"
+usersIncluded = "Gratis tegoed plus afzonderlijke betaalde plaatsen"
 
 [plan.period]
 month = "maand"
@@ -9093,12 +9093,12 @@ rowUsers = "Gebruikers"
 rowWhere = "Waar het draait"
 teamData = "Google Drive, uw eigen database"
 teamName = "Team"
-teamPrice = "$99/mnd per 100 gebruikers"
+teamPrice = "$1/gebruiker/maand of $10/gebruiker/jaar"
 teamProcessing = "{{allowance}} per maand, daarna op basis van verbruik"
 teamProcessingUnknown = "Een hogere limiet, daarna op basis van verbruik"
 teamSignIn = "Hetzelfde"
 teamSupport = "E-mail"
-teamUsers = "100 per blok"
+teamUsers = "Gratis tegoed plus afzonderlijke betaalde plaatsen"
 teamWhere = "Cloud, desktop of self-hosted"
 title = "Abonnementen vergelijken"
 upgradeTeam = "Upgraden naar Team"
@@ -9354,7 +9354,7 @@ title = "Kon Stripe-portal niet openen"
 addSeats = "Plaatsen toevoegen"
 fact = "{{users}} van {{licensed}} gebruikers"
 factNoLimit = "{{users}} gebruikers"
-midFree = "Het Team-plan dekt 100 gebruikers"
+midFree = "Gebruikers toevoegen voor $1/gebruiker/maand"
 midFreeSelfHosted = "De gratis laag dekt je eerste gebruikers"
 midIncluded = "Inbegrepen bij je Team-basis"
 midLocalCapacity = "Capaciteit beschikbaar voor deze server"
@@ -10289,7 +10289,7 @@ detailBody = "Native builds voor je distributie."
 downloadAppImage = "AppImage"
 downloadDeb = "Download .deb (Debian, Ubuntu)"
 downloadRpm = ".rpm (Fedora, RHEL)"
-note = "AppImage-, .deb- en .rpm-builds zijn beschikbaar voor gangbare distro's."
+note = "64-bit x86-builds. AppImage werkt op de meeste andere distro's."
 tagline = "Native desktop-app voor je distro"
 title = "Linux"
 
@@ -11457,17 +11457,17 @@ paperEyebrow = "Enterprise-offerte"
 paperFor = "Opgesteld voor"
 pdfSize = "PDF-grootte"
 poNumber = "PO-nummer"
-poNumberPlaceholder = "Optioneel"
+poNumberPlaceholder = "bijv. PO-10042"
 postalCode = "Postcode"
 postalCodePlaceholder = "94105"
-posture = "Governance"
-posture_count = "~{{count}} beleid"
+posture = "Automatisering"
+posture_count = "{{count}} pipelines per PDF"
 posture_essentials = "Essentials"
-posture_essentialsSub = "Classificatie + Delen — de standaardinstellingen"
+posture_essentialsSub = "Classificatie en delen"
 posture_governed = "Governed"
 posture_governedSub = "Voegt Beveiliging en Routering toe"
 posture_regulated = "Gereguleerd"
-posture_regulatedSub = "Elke categorie — Compliance, Bewaring, Ingestie"
+posture_regulatedSub = "Voegt compliance, retentie en ingestie toe"
 qbr = "Kwartaalreviews"
 qbrSub = "Je SE beoordeelt elk kwartaal gebruik en roadmap"
 raiseUsage = "Geschat gebruik verhogen"
@@ -11498,7 +11498,7 @@ slStandard = "Standaard"
 slStandardSub = "Volgende werkdag · gedeelde CSM · inbegrepen"
 stepOf = "Stap {{n}} van {{total}}"
 taxId = "BTW / belastingnummer"
-taxIdPlaceholder = "Optioneel"
+taxIdPlaceholder = "bijv. GB123456789"
 term = "Looptijd"
 termDiscount = "{{pct}}% korting voor meerjarig commitment toegepast"
 title = "Stel je offerte samen"
@@ -11507,7 +11507,7 @@ trainingSub = "Live sessies om je team op weg te helpen"
 users = "Totaal aantal gebruikers"
 usersPlaceholder = "bijv. 250"
 viewEula = "Lees het"
-volEstimated = "Geschat op basis van {{count}} gebruikers (~2.000 PDFs elk, inclusief automatisering). Pas aan als je het beter weet."
+volEstimated = "Gebaseerd op {{count}} gebruikers met elk ongeveer 2.000 PDF's per jaar. Als u uw eigen getal weet, voer dat dan in."
 volManual = "Je eigen cijfer wordt gebruikt. Schat op elk moment opnieuw op basis van je teamgrootte."
 volNoUsers = "Niet zeker? Voer je teamgrootte in en wij schatten het."
 volume = "Jaarlijks PDF-volume"
@@ -11565,7 +11565,7 @@ inviteTeammates = "Teamgenoten uitnodigen"
 liveSub = "Je organisatie is ingericht en je licentie is actief."
 liveTitle = "Je bent live op Stirling Enterprise"
 next = "Volgende: {{stage}}"
-open = "Inkoop openen"
+open = "Open Enterprise"
 scheduleCall = "Gesprek plannen"
 sentenceAgreement = "de overeenkomst bekijken en ondertekenen"
 sentenceLive = "provisioning en uitrol"
@@ -11654,10 +11654,10 @@ deployment = "Waar moet het worden geïmplementeerd?"
 eula = "Ik ga akkoord met de Stirling EULA & commerciële voorwaarden."
 fullName = "Volledige naam"
 fullNamePlaceholder = "Je naam"
-invites = "Teamgenoten uitnodigen · optioneel"
+invites = "Teamleden uitnodigen"
 invitesPlaceholder = "sam@acme.com, lee@acme.com"
 scheduleCall = "Een gesprek plannen"
-seats = "Mensen die testen"
+seats = "Met hoeveel personen gaat u het uitproberen?"
 seatsPlaceholder = "bijv. 15"
 selfhost = "Zelf gehost"
 selfhostSub = "Docker of Kubernetes"
@@ -11872,7 +11872,7 @@ description = "Poll een FTP- of FTPS-servermap op nieuwe documenten."
 label = "FTP"
 
 [portal.sources.types.googledrive]
-description = "Haal documenten op uit gedeelde Google Drive-mappen."
+description = "Houd een Google Drive-map in de gaten voor nieuwe documenten."
 label = "Google Drive"
 outputDescription = "Resultaten opslaan in een Google Drive-map."
 
@@ -11881,7 +11881,7 @@ description = "Bewaak een SMB-netwerkshare op nieuwe documenten."
 label = "Netwerkdrive"
 
 [portal.sources.types.onedrive]
-description = "Bewaak OneDrive-mappen op nieuwe documenten."
+description = "Houd een OneDrive-map in de gaten voor nieuwe documenten."
 label = "OneDrive"
 outputDescription = "Resultaten opslaan in een OneDrive-map."
 
@@ -11912,7 +11912,7 @@ description = "Poll een SFTP-dropmap op nieuwe documenten."
 label = "SFTP"
 
 [portal.sources.types.sharepoint]
-description = "Haal documenten op uit SharePoint-documentbibliotheken."
+description = "Houd een SharePoint-documentbibliotheekmap in de gaten."
 label = "SharePoint"
 outputDescription = "Resultaten opslaan in een map van een SharePoint-documentbibliotheek."
 
@@ -12091,7 +12091,7 @@ waiting = "In wachtrij ..."
 
 [provider.googledrive]
 name = "Google Drive"
-scope = "Bestandsimport"
+scope = "Bestanden & pipelines"
 
 [provider.googledrive.accountScope]
 description = "drive bereikt elk bestand (Google moet een openbare app daarvoor verifiëren); drive.file alleen bestanden die mensen selecteren of die Stirling aanmaakt"
@@ -12118,8 +12118,8 @@ description = "Laat mensen hun Google-account koppelen voor hun pipelines. Voeg 
 label = "Clientgeheim"
 
 [provider.googledrive.enabled]
-description = "Sta gebruikers toe om bestanden rechtstreeks vanaf Google Drive te importeren"
-label = "Google Drive-bestandskiezer inschakelen"
+description = "Omvat het openen van bestanden uit Google Drive in de editor en het koppelen van een Google-account voor pipelines. Organisatieverbindingen onder Integraties werken zonder dit."
+label = "Google Drive inschakelen"
 
 [provider.googledrive.errors]
 connectFailed = "Kan uw Google-account niet koppelen. Probeer het opnieuw via Instellingen > Gekoppelde accounts."
@@ -12467,7 +12467,7 @@ text = "Pas de weergave van zwartlakvakken aan. Zwart is standaard, maar u kunt 
 title = "Kleur van vak & marge"
 
 [redact.tooltip.advanced.convert]
-text = "Converteert de PDF na zwartlakken naar een op afbeeldingen gebaseerde PDF. Dit zorgt ervoor dat tekst achter zwartlakvakken volledig wordt verwijderd en onherstelbaar is."
+text = "Zet na redactie elke pagina om in een afbeelding, zodat er geen selecteerbare tekst overblijft."
 title = "Converteren naar PDF-afbeelding"
 
 [redact.tooltip.advanced.header]
@@ -12509,17 +12509,17 @@ title = "Automatisch zwartlakken"
 title = "Methode voor zwartlakken"
 
 [redact.tooltip.mode.manual]
-text = "Klik en sleep om handmatig specifieke gebieden te selecteren om te zwartlakken. Geeft nauwkeurige controle over wat wordt zwartgelakt. (Binnenkort beschikbaar)"
+text = "Klik en sleep om handmatig specifieke gebieden te selecteren om te redigeren. Geeft u nauwkeurige controle over wat wordt geredigeerd."
 title = "Handmatig zwartlakken"
 
 [redact.tooltip.words.header]
-title = "Woorden om te zwartlakken"
+title = "Instellingen voor redactie"
 
 [releases]
 title = "Release-opmerkingen"
 
 [removeAnnotations]
-submit = "Verwijderen"
+submit = "Aantekeningen verwijderen"
 tags = "opmerkingen,highlight,notities,opmaak,verwijderen"
 title = "Verwijder annotaties"
 
@@ -12560,9 +12560,9 @@ text = "Indien ingeschakeld, wordt een aparte PDF gemaakt met alle lege pagina's
 title = "Gedetecteerde lege pagina's opnemen"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = Zuiver zwart (meest restrictief)"
-bullet2 = "128 = Middelgrijs"
-bullet3 = "255 = Zuiver wit (minst restrictief)"
+bullet1 = "0 = Alleen zuiver wit telt (meest beperkend)"
+bullet2 = "128 = Middelgrijs en lichter telt"
+bullet3 = "255 = Elke pixel telt, zelfs zwart (minst beperkend)"
 text = "Bepaalt hoe wit een pixel moet zijn om als 'wit' te worden beschouwd. Dit helpt bepalen wat als een leeg gebied op de pagina telt."
 title = "Drempel voor pixelwit"
 
@@ -12589,9 +12589,9 @@ failed = "Er is een fout opgetreden bij het verwijderen van certificaathandteken
 title = "Resultaten certificaatverwijdering"
 
 [removeImage]
-submit = "Afbeelding verwijderen"
+submit = "Afbeeldingen verwijderen"
 tags = "verwijderen,wissen,opschonen,afbeelding verwijderen,afbeelding wissen,afbeeldingen strippen,plaatjes verwijderen,foto's verwijderen,afbeeldingen opschonen,grootte verkleinen,graphics verwijderen"
-title = "Afbeelding verwijderen"
+title = "Afbeeldingen verwijderen"
 
 [removeImage.error]
 failed = "Afbeeldingen verwijderen uit de PDF is mislukt."
@@ -12623,7 +12623,7 @@ title = "Instellingen"
 
 [removePages.tooltip.examples]
 bullet1 = "Eerste pagina verwijderen: 1"
-bullet2 = "Laatste 3 pagina's verwijderen: -3"
+bullet2 = "Een blok pagina's verwijderen: 3-7"
 bullet3 = "Elke tweede pagina verwijderen: 2n"
 bullet4 = "Specifieke verspreide pagina's verwijderen: 1,5,10,15"
 text = "Hier zijn enkele veelgebruikte selectiepatronen:"
@@ -12635,7 +12635,7 @@ title = "Instellingen pagina's verwijderen"
 [removePages.tooltip.pageNumbers]
 bullet1 = "Afzonderlijke pagina's: 1,3,5 (verwijdert pagina's 1, 3 en 5)"
 bullet2 = "Paginareeksen: 1-5,10-15 (verwijdert pagina's 1-5 en 10-15)"
-bullet3 = "Wiskundig: 2n+1 (verwijdert oneven pagina's)"
+bullet3 = "Wiskundig: 2n-1 (verwijdert oneven pagina's)"
 bullet4 = "Open reeksen: 5- (verwijdert vanaf pagina 5 tot het einde)"
 text = "Geef op welke pagina's u uit uw PDF wilt verwijderen. U kunt afzonderlijke pagina's, reeksen selecteren of wiskundige uitdrukkingen gebruiken."
 title = "Paginaselectie"
@@ -12659,7 +12659,7 @@ label = "Huidige wachtwoord"
 placeholder = "Huidig wachtwoord invoeren"
 
 [removePassword.results]
-title = "Ontsleutelde PDF's"
+title = "Bijgewerkte PDF's"
 
 [reorganizePages]
 submit = "Pagina's ordenen"
@@ -12690,7 +12690,7 @@ failed = "Er is een fout opgetreden bij het repareren van de PDF."
 title = "Resultaten reparatie"
 
 [replace-color]
-submit = "Vervangen"
+submit = "Kleuren vervangen"
 title = "Kleur vervangen/omkeren"
 
 [replace-color.selectText]
@@ -12757,7 +12757,7 @@ folder = "In map weergeven"
 [rotate]
 rotateLeft = "Tegen de klok in draaien"
 rotateRight = "Met de klok mee draaien"
-selectRotation = "Selecteer rotatiehoek (met de klok mee)"
+selectRotation = "Draaihoek"
 selectRotationDirection = "Pagina's worden met de geselecteerde hoek met de klok mee gedraaid."
 submit = "Rotatie toepassen"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
@@ -12961,7 +12961,7 @@ headsUp = "Let op"
 headsUpDesc = "Overlappende foto's of achtergronden die qua kleur erg op de foto's lijken, kunnen de nauwkeurigheid verminderen—probeer een lichtere of donkerdere achtergrond en laat meer ruimte."
 problem1 = "Foto's niet gedetecteerd → verhoog Tolerance naar 30-50"
 problem2 = "Te veel foutieve detecties → verhoog Minimum Area naar 15,000-20,000"
-problem3 = "Uitsnedes te krap → verhoog Border Size naar 5-10"
+problem3 = "Achtergrond rond foto's blijft over → verhoog Randgrootte naar 5-10"
 problem4 = "Scheve foto's niet rechtgezet → verlaag Angle Threshold naar ~5°"
 problem5 = "Stof/ruis-vakjes → verhoog Minimum Contour Area naar 1000-2000"
 quickFixes = "Snelle oplossingen"
@@ -12980,16 +12980,16 @@ whatThisDoesDesc = "Vindt en extraheert automatisch elke foto uit een gescande p
 whenToUse = "Wanneer te gebruiken"
 
 [ScannerImageSplit.selectText]
-1 = "Hoek drempel:"
-10 = "Extra opvulling (in pixels) rond elke opgeslagen foto zodat randen niet worden afgesneden."
+1 = "Hoekdrempel"
+10 = "Aantal pixels afgesneden van elke rand van elke opgeslagen foto, om resterende achtergrond weg te snijden."
 2 = "Kanteling (in graden) die nodig is voordat we een foto automatisch rechtzetten."
-3 = "Tolerantie:"
+3 = "Tolerantie"
 4 = "Hoe nauw een kleur moet overeenkomen met de pagina-achtergrond om als achtergrond te tellen. Hoger = ruimer, lager = strenger."
-5 = "Minimum oppervlakte:"
+5 = "Minimumoppervlak"
 6 = "Kleinste fotoformaat (in pixels²) dat we behouden om kleine fragmenten te voorkomen."
-7 = "Minimum contour oppervlakte:"
+7 = "Minimaal contouroppervlak"
 8 = "Kleinste rand/vorm die we meenemen bij het vinden van foto's (filtert stof en spikkels)."
-9 = "Randgrootte:"
+9 = "Randgrootte"
 
 [search]
 noResults = "Geen resultaten gevonden"
@@ -13279,10 +13279,10 @@ defaultViewerZoom = "Standaard zoomniveau van de lezer"
 defaultViewerZoomDescription = "Stel het standaard zoomniveau in bij het openen van PDF's in de lezer"
 description = "Configureer algemene app-voorkeuren."
 hideUnavailableConversions = "Niet-beschikbare conversies verbergen"
-hideUnavailableConversionsDescription = "Verwijder uitgeschakelde conversie-opties in de tool Converteren in plaats van ze grijs te tonen."
+hideUnavailableConversionsDescription = "Heeft alleen invloed op u, in deze browser. Verwijdert uitgeschakelde conversieopties in de tool Converteren in plaats van ze grijs weer te geven."
 hideUnavailableConversionsEnforcedDescription = "Je beheerder verbergt uitgeschakelde conversieopties voor iedereen op deze server, dus je kunt dit hier niet wijzigen."
 hideUnavailableTools = "Niet-beschikbare tools verbergen"
-hideUnavailableToolsDescription = "Verwijder tools die door de server zijn uitgeschakeld in plaats van ze grijs te tonen."
+hideUnavailableToolsDescription = "Heeft alleen invloed op u, in deze browser. Verwijdert tools die op deze server zijn uitgeschakeld in plaats van ze grijs weer te geven."
 hideUnavailableToolsEnforcedDescription = "Je beheerder verbergt uitgeschakelde tools voor iedereen op deze server, dus je kunt dit hier niet wijzigen."
 language = "Taal"
 languageDescription = "Kies de weergavetaal"
@@ -13655,7 +13655,7 @@ active = "Actief"
 done = "JavaScript geëxtraheerd"
 processing = "JavaScript extraheren..."
 results = "Resultaat"
-submit = "Tonen"
+submit = "JavaScript weergeven"
 tags = "JS"
 title = "Toon Javascript"
 
@@ -14245,7 +14245,7 @@ chooseMethod = "Methode kiezen"
 settings = "Instellingen"
 
 [split.tooltip.byChapters]
-bullet1 = "Bladwijzerniveau: welk niveau om op te splitsen (1=bovenste niveau)"
+bullet1 = "Bladwijzerniveau: op welk niveau te splitsen (0 = bovenste niveau)"
 bullet2 = "Metadata opnemen: documenteigenschappen behouden"
 bullet3 = "Duplicaten toestaan: herhaalde bladwijzernamen afhandelen"
 text = "Gebruik PDF-bladwijzers om automatisch te splitsen op hoofdstukgrenzen. Vereist PDF's met bladwijzerstructuur."
@@ -14276,9 +14276,9 @@ title = "Splitsen met paginascheider"
 
 [split.tooltip.byPages]
 bullet1 = "Enkele splitspunten: 3,7 (splitst na pagina's 3 en 7)"
-bullet2 = "Reeks-splitspunten: 3-8 (splitst vóór pagina 3 en na pagina 8)"
-bullet3 = "Gemengd: 2,5-10,15 (splitst na pagina 2, vóór pagina 5, na pagina 10 en na pagina 15)"
-text = "Splits de PDF op specifieke paginanummers. Met 'n' wordt gesplitst na pagina n. Met 'n-m' wordt gesplitst vóór pagina n en na pagina m."
+bullet2 = "Bereik-splitspunten: 3-8 (splitst na elke pagina van 3 tot en met 8)"
+bullet3 = "Gemengd: 2,5-10,15 (splitst na pagina 2, na elke pagina van 5 tot en met 10 en na pagina 15)"
+text = "Split uw PDF op specifieke paginanummers. Met 'n' wordt gesplitst na pagina n. Met 'n-m' wordt gesplitst na elke pagina van n tot en met m."
 title = "Splitsen op paginanummers"
 
 [split.tooltip.byPoster]
@@ -14582,7 +14582,7 @@ failed = "Er is een fout opgetreden bij het tijdstempelen van de PDF."
 note = "Alleen een SHA-256-hash van je document wordt naar de TSA-server gestuurd; het PDF-bestand zelf wordt nooit naar de TSA-server verzonden."
 
 [timestampPdf.options.tsaUrl]
-label = "Selecteer een TSA-server"
+label = "Tijdstempelserver"
 
 [timestampPdf.steps]
 settings = "Instellingen"
@@ -14769,7 +14769,7 @@ urgent = "Dringend"
 attentionBody = "Uw admin moet inloggen om meer info te zien. Neem direct contact met hen op."
 attentionBodyAdmin = "Controleer de licentievereisten om deze server compliant te houden."
 attentionTitle = "Deze server heeft aandacht van een admin nodig"
-message = "Haal het meeste uit Stirling PDF met 100 gebruikers, PDF-tekstbewerking en geavanceerde functies"
+message = "Voeg gebruikers toe voor $1/gebruiker/maand, met PDF-tekstbewerking en geavanceerde functies"
 seeInfo = "Info bekijken"
 title = "Upgrade naar het Team-abonnement"
 upgradeButton = "Nu upgraden"
@@ -15016,7 +15016,7 @@ noSignaturesShort = "Geen handtekeningen"
 processing = "Handtekeningen valideren..."
 reason = "Reden"
 results = "Validatieresultaten"
-selectCustomCert = "Aangepast certificaatbestand X.509 (optioneel)"
+selectCustomCert = "Vertrouwd certificaat"
 signatureDate = "Ondertekeningsdatum"
 signer = "Ondertekenaar"
 submit = "Handtekeningen valideren"
@@ -15093,7 +15093,7 @@ certHint = "Upload een vertrouwd X.509-certificaat om te valideren tegen een aan
 certOnly = "Handtekeningen worden alleen gecontroleerd aan de hand van dit certificaat ({{size}} KB)."
 noCert = "Geen vertrouwd certificaat. Handtekeningen worden gecontroleerd aan de hand van de vertrouwde certificaten van de server."
 removeCert = "Certificaat verwijderen"
-title = "Validatie-instellingen"
+title = "Instellingen"
 
 [validateSignature.signature]
 _value = "Handtekening"
@@ -15348,8 +15348,8 @@ title = "Watermerkresultaten"
 alphabet = "Lettertype/Taal"
 color = "Kleur van watermerk"
 convertToImage = "PDF-pagina's omzetten naar afbeeldingen"
-opacity = "Dekking (%)"
-rotation = "Rotatie (graden)"
+opacity = "Dekking"
+rotation = "Rotatie"
 size = "Grootte"
 
 [watermark.settings.image]
