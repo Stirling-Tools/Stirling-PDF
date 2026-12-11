@@ -199,15 +199,12 @@ public class TempFileManager {
         return deletedCount;
     }
 
-    /**
-     * Get the maximum age for temporary files in milliseconds.
-     *
-     * @return Maximum age in milliseconds
-     */
+    // Leftover sweep age; above the 30-minute process timeout so it never hits a running job.
+    static final Duration MAX_TEMP_FILE_AGE = Duration.ofMinutes(60);
+
+    /** Age after which the scheduled sweep removes temp files a job failed to delete. */
     public long getMaxAgeMillis() {
-        long maxAgeMinutes =
-                applicationProperties.getSystem().getTempFileManagement().getMaxAgeMinutes();
-        return Duration.ofMinutes(maxAgeMinutes).toMillis();
+        return MAX_TEMP_FILE_AGE.toMillis();
     }
 
     /**

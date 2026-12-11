@@ -46,7 +46,6 @@ export interface AdvancedSettingsData {
     baseTmpDir?: string;
     systemTempDir?: string;
     prefix?: string;
-    maxAgeMinutes?: number;
     cleanupIntervalMinutes?: number;
     startupCleanup?: boolean;
     cleanupSystemTemp?: boolean;

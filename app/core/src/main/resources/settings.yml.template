@@ -263,7 +263,6 @@ system:
     libreofficeDir: "" # Unused since Office Convert replaced it; kept so a rollback keeps your value
     systemTempDir: "" # Only used if cleanupSystemTemp is true
     prefix: stirling-pdf- # Prefix for temp file names
-    maxAgeMinutes: 1440 # Maximum age in minutes before temp files are cleaned up
     cleanupIntervalMinutes: 30 # How often to run cleanup (in minutes)
     startupCleanup: true # Clean up old temp files on startup
     cleanupSystemTemp: false # Whether to clean broader system temp directory

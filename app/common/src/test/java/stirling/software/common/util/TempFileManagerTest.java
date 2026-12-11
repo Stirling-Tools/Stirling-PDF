@@ -119,9 +119,7 @@ class TempFileManagerTest {
 
     @Test
     void testGetMaxAgeMillis() {
-        applicationProperties.getSystem().getTempFileManagement().setMaxAgeMinutes(5);
-        long millis = manager.getMaxAgeMillis();
-        assertEquals(5 * 60 * 1000L, millis);
+        assertEquals(60 * 60 * 1000L, manager.getMaxAgeMillis());
     }
 
     @Test
