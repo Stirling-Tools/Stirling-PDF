@@ -124,7 +124,9 @@ class SaasMcpSecurityTest {
                                 WebSecurity.class,
                                 McpSecurityConfig.class,
                                 SaasMcpAuthenticationPolicy.class,
-                                CompanySsoPolicy.class)
+                                CompanySsoPolicy.class,
+                                CompanySsoController.class)
+                        .withBean(CompanySsoService.class, () -> mock(CompanySsoService.class))
                         .withBean(UserService.class, () -> userService)
                         .withBean(UserRepository.class, () -> users)
                         .withBean(CompanySsoStore.class, () -> store)

@@ -34,6 +34,10 @@ test("SP discovery accepts namespace prefixes and rejects wrong ACS or a missing
   const authUrl = `${target.supabaseUrl}/auth/v1`;
   const xml = `<md:EntityDescriptor entityID="${authUrl}/sso/saml/metadata"><ds:X509Certificate>YWJj\nZA==</ds:X509Certificate><md:AssertionConsumerService Binding="post" Location="${authUrl}/sso/saml/acs" /></md:EntityDescriptor>`;
   assert.equal(spMetadata(xml, authUrl).certificate, "YWJjZA==");
+  const hostedXml = xml
+    .replaceAll("ds:X509Certificate", "X509Certificate")
+    .replace("<X509Certificate>", '<X509Certificate xmlns="http://www.w3.org/2000/09/xmldsig#">');
+  assert.equal(spMetadata(hostedXml, authUrl).certificate, "YWJjZA==");
   assert.throws(() => spMetadata(xml.replace("/sso/saml/acs", "/saml/acs"), authUrl));
   assert.throws(() => spMetadata(xml.replace("X509Certificate>", "Other>"), authUrl));
 });

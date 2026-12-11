@@ -16,6 +16,7 @@ import { Button } from "@editor/ui/Button";
 import { useTranslation } from "@editor/hooks/useTranslation";
 import { absoluteWithBasePath, withBasePath } from "@editor/constants/app";
 import { supabase } from "@editor/auth/supabase";
+import { markRunLocationChosen } from "@editor/components/runLocation/runLocationChosen";
 import {
   companyAuth,
   originalAuth,
@@ -145,7 +146,7 @@ export default function CompanySso() {
         options: {
           skipBrowserRedirect: true,
           redirectTo: absoluteWithBasePath(
-            `/company-sso?connection=${encodeURIComponent(id)}`,
+            `/company-sso?connection=${encodeURIComponent(id)}${connect ? "&connect=1" : ""}`,
           ),
         },
       });
@@ -215,6 +216,7 @@ export default function CompanySso() {
                     const { error: sessionError } =
                       await supabase.auth.setSession(company);
                     if (sessionError) throw sessionError;
+                    markRunLocationChosen();
                     for (const key of [
                       "company-sso-session",
                       "company-original-session",

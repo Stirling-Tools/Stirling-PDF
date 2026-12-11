@@ -1,6 +1,6 @@
 # Sign in to your enterprise team with company SSO
 
-Documentation-site draft for the enterprise SaaS SAML release. Publish after the feature is enabled and its live-provider acceptance checks pass.
+Documentation-site draft for the enterprise SaaS SAML release. Keycloak and a Supabase preview have been tested; publish after the feature is enabled and Entra assignment/MFA acceptance passes. Password-based account proof has been tested live; Google, GitHub and email-code proof still need live acceptance.
 
 Company single sign-on lets employees use their organization's identity provider to enter the correct Stirling team. Microsoft Entra ID and other SAML 2.0 providers are supported. Your company controls who is assigned to its application; team leaders manage Stirling membership.
 
@@ -33,7 +33,7 @@ Choose **Connect an existing team account** on the company sign-in page. Verify 
 
 Your existing account and team role are preserved. Matching email addresses do not automatically combine accounts. If your existing account uses a different email, choose the connection option explicitly and prove access to both identities.
 
-An account in a different team cannot be moved into this enterprise team through this screen. Contact your team leader or Stirling support to resolve membership before connecting it. If you cannot access your existing account, recover that account first.
+An account in a separate personal team or another company team cannot be moved into this enterprise team through this screen. Contact your team leader or Stirling support to resolve membership before connecting it. If you cannot access your existing account, recover that account first.
 
 ## Manage members and leavers
 
@@ -44,7 +44,9 @@ To remove an employee:
 1. Remove their access to the company's identity-provider application.
 2. Open **Users** in Stirling and remove them from the team.
 
-Removal blocks their existing company sessions on subsequent requests. This release has no directory sync: removing someone only in Entra does not automatically remove their Stirling membership or immediately end an existing Stirling session. If they remain eligible for a new company login, they can rejoin as a Member while Enterprise access is active.
+Removal blocks their existing company sessions when Stirling next checks access. Previously opened profile images may remain accessible from caches, and downloaded copies cannot be recalled. This release has no directory sync: removing someone only in Entra does not automatically remove their Stirling membership or immediately end an existing Stirling session. If they remain eligible for a new company login, they can rejoin as a Member while Enterprise access is active.
+
+A sign-in already authenticated by the identity provider can still finish after team removal. Remove identity-provider access first to prevent further sign-ins; this release does not cancel pending sign-ins or keep a separate blocked-user list.
 
 Members cannot leave a company-managed team themselves or use an invitation to switch away. They can sign out normally and ask a leader to remove them. Ordinary login and personal API keys cannot access a team that requires company SSO.
 
@@ -62,7 +64,7 @@ New employees and removed members cannot join until Enterprise access is renewed
 | Start company sign-in again | Restart in the same tab. The attempt may have expired, already been used, or been replaced by a configuration change. |
 | Company not found | Use the company link supplied by your team leader. Work-email discovery may not be configured. |
 | Account connection required | Prove your existing Stirling account so its data and role can be preserved. |
-| Wrong company or account | Use the intended company's link and the existing account that belongs to that team. |
+| Wrong company or account | Use the intended company's link and the existing account that belongs to that team. If your provider keeps choosing the wrong identity, retry in a private browser window. |
 | Active Enterprise plan or trial required | Ask a leader to start or renew Enterprise access. Existing members should use company sign-in or connect their original team account. |
 | SAML sign-in is rejected | Ask your company administrator to check application assignment, email claims and SAML configuration. |
 | Your organization is locked out | Contact Stirling support. Do not create replacement accounts to recover ownership. |

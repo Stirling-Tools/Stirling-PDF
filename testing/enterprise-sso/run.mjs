@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { createBoundaryChecks } from "./boundaries.mjs";
 import {
   assertSaml,
   browserTools,
@@ -75,13 +76,35 @@ async function main() {
     return;
   }
 
+  let ownerBoundaries;
+  if (!settings.active) {
+    step = "SAML-02/04: original owner avatar fixture";
+    ownerBoundaries = await createBoundaryChecks(c, original.access_token, checkpoint.originalAuthId);
+  }
+
   step = "browser startup";
-  const { chromium, expect } = browserTools();
+  const { chromium, expect: browserExpect } = browserTools();
+  const expect = browserExpect.configure({ timeout: 120_000 });
   browser = await chromium.launch({ headless: c.idp !== "entra" && !process.argv.includes("--headed") });
 
   /** A new browser context forces a fresh SAML ceremony; no auth responses or API calls are mocked. */
   async function companyLogin(username, connect = false) {
-    const context = await browser.newContext({ locale: "en-US" });
+    const contextOptions = { locale: "en-US" };
+    if (connect) {
+      contextOptions.storageState = {
+        cookies: [],
+        origins: [
+          {
+            origin: new URL(c.appUrl).origin,
+            localStorage: [
+              { name: `sb-${c.projectRef}-auth-token`, value: JSON.stringify(original) },
+              { name: "stirling.runLocationChosen.v1", value: "true" },
+            ],
+          },
+        ],
+      };
+    }
+    const context = await browser.newContext(contextOptions);
     await context.addCookies([
       {
         name: "cc_cookie",
@@ -90,17 +113,38 @@ async function main() {
       },
     ]);
     const page = await context.newPage();
-    page.setDefaultTimeout(45_000);
+    page.setDefaultTimeout(120_000);
     try {
-      await page.goto(
-        `${c.appUrl.replace(/\/$/, "")}/company-sso?connection=${settings.connectionId}${connect ? "&connect=1" : ""}`,
-      );
       if (connect) {
+        step = "SAML-01: leader settings and metadata upload";
+        await page.goto(`${c.appUrl.replace(/\/$/, "")}/settings/identity`);
+        await expect(page.getByRole("heading", { name: "Company single sign-on", level: 2, exact: true })).toBeVisible();
+        await expect(page.getByLabel("Identifier (Entity ID)", { exact: true })).toHaveValue(sp.entityId);
+        await expect(page.getByLabel("Reply URL (ACS)", { exact: true })).toHaveValue(sp.acsUrl);
+        const chooseFile = page.waitForEvent("filechooser");
+        await page.getByLabel("Federation Metadata XML", { exact: true }).click();
+        await (await chooseFile).setFiles(path.join(stateDir, "idp.xml"));
+        const saveResponse = page.waitForResponse(
+          (response) => response.url().endsWith("/api/v1/company-sso/settings") && response.request().method() === "POST",
+        );
+        await page.getByRole("button", { name: "Save SAML connection", exact: true }).click();
+        assert.equal((await saveResponse).status(), 200, "SAML-01: Saving metadata from settings failed.");
+        settings = await api("company-sso/settings", original.access_token);
+        checkpoint.connectionId = settings.connectionId;
+        await save("checkpoint.json", checkpoint);
+        await expect(page.getByRole("button", { name: "Require company SSO", exact: true })).toBeDisabled();
+        await page.getByRole("button", { name: "Test and connect my account", exact: true }).click();
+        pass("SAML-01: Leader uploads metadata and starts its test from settings");
+        step = "SAML-02: owner existing-account password proof";
         await page.getByLabel("Existing account email", { exact: true }).fill(c.leader.email);
         await page.getByLabel("Password", { exact: true }).fill(c.leader.password);
         await page.getByRole("button", { name: "Verify existing account", exact: true }).click();
         await expect(page.getByText(`Existing account: ${c.leader.email}`, { exact: true })).toBeVisible();
+      } else {
+        step = `SAML-03: ${username} opens company sign-in`;
+        await page.goto(`${c.appUrl.replace(/\/$/, "")}/company-sso?connection=${settings.connectionId}`);
       }
+      step = `SAML-03: ${username} starts company sign-in`;
       const startResponse = page.waitForResponse(
         (response) => response.url().endsWith("/api/v1/company-sso/start") && response.request().method() === "POST",
       );
@@ -108,6 +152,7 @@ async function main() {
       const started = await startResponse;
       assert.equal(started.status(), 200, "The company sign-in attempt was rejected.");
       const start = await started.json();
+      step = `SAML-08: ${username} authenticates with ${c.idp}`;
       if (c.idp === "keycloak") {
         await page.waitForURL((url) => url.origin === idpUrl);
         await page.locator("#username").fill(username);
@@ -116,31 +161,52 @@ async function main() {
       } else {
         console.log(`Complete Entra sign-in in the opened browser as the ${username} test user (including MFA).`);
       }
-      await expect(page.getByText(/^Company identity:/)).toBeVisible({ timeout: 300_000 });
-      if (connect && (await page.getByRole("button", { name: "Connect an existing team account", exact: true }).isVisible())) {
-        await page.getByRole("button", { name: "Connect an existing team account", exact: true }).click();
-      }
+      step = `SAML-08: ${username} returns from ${c.idp} to company confirmation`;
+      await expect(page.getByText(/^Company identity:/)).toBeVisible({ timeout: c.idp === "entra" ? 300_000 : 120_000 });
       const session = await page.evaluate(() => JSON.parse(sessionStorage.getItem("company-sso-session")));
       assertSaml(session, start.providerId);
       if (username === "employee") {
+        step = "SAML-04: unadmitted employee API, Storage and billing denial";
         await required(session.access_token);
+        await ownerBoundaries.denied(session.access_token);
       }
+      step = `SAML-02/03: ${username} confirms account admission`;
       await page
         .getByRole("button", { name: connect ? "Connect my existing account" : "Continue to my company team", exact: true })
         .click();
       await expect(page.getByRole("heading", { name: "Your account is connected", exact: true })).toBeVisible();
+      step = `SAML-03: ${username} enters the application with the admitted session`;
+      const teamResponse = page.waitForResponse(
+        (response) => response.url().endsWith("/api/v1/team/my") && response.request().method() === "GET",
+      );
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      const loadedTeams = await teamResponse;
+      assert.equal(loadedTeams.status(), 200, "SAML-03: The application could not load the admitted user's teams.");
+      const currentTeam = (await loadedTeams.json()).find((team) => team.current);
+      assert.equal(currentTeam?.teamId, c.expectedTeamId, "SAML-03: The application opened a different team.");
+      assert.equal(currentTeam.isLeader, username === "owner", "SAML-02/03: The application has the wrong team role.");
+      await expect(page.getByRole("heading", { name: "Your account is connected", exact: true })).not.toBeVisible();
+      if (connect) {
+        step = "SAML-01: tested leader acknowledges and requires company SSO";
+        const activate = page.getByRole("button", { name: "Require company SSO", exact: true });
+        await expect(activate).toBeDisabled();
+        await page
+          .getByLabel("I have tested my own access and told members how to connect their accounts.", { exact: true })
+          .check();
+        const activationResponse = page.waitForResponse(
+          (response) => response.url().endsWith("/api/v1/company-sso/activate") && response.request().method() === "POST",
+        );
+        await activate.click();
+        assert.equal((await activationResponse).status(), 200, "SAML-01: Activation from settings failed.");
+        await expect(page.getByLabel("Company sign-in link", { exact: true })).toHaveValue(
+          `${c.appUrl.replace(/\/$/, "")}/company-sso?connection=${settings.connectionId}`,
+        );
+        pass("SAML-01: Tested leader acknowledges activation and receives the company link");
+      }
       return { session, provider: start.providerId };
     } finally {
       await context.close();
     }
-  }
-
-  step = "draft provider registration";
-  if (!settings.active) {
-    await api("company-sso/settings", original.access_token, { metadataXml });
-    settings = await api("company-sso/settings", original.access_token);
-    checkpoint.connectionId = settings.connectionId;
-    await save("checkpoint.json", checkpoint);
   }
 
   step = "owner conversion through the real SAML browser flow";
@@ -158,12 +224,17 @@ async function main() {
   );
   pass("Owner conversion preserves account ID, company team, leadership and billing UUID");
 
+  step = "SAML-02/04: canonical owner Data API, avatar and billing access";
+  ownerBoundaries ??= await createBoundaryChecks(c, owner.session.access_token, checkpoint.originalAuthId);
+  await ownerBoundaries.admitted(owner.session.access_token);
+  pass("SAML-02/04: Admitted owner retains the original Data API identity, avatar and billing access");
+
   step = "SSO activation and ordinary-login denial";
-  if (!settings.active) await api("company-sso/activate", owner.session.access_token, {});
   settings = await api("company-sso/settings", owner.session.access_token);
   assert.equal(settings.active, true);
   await required(original.access_token);
-  pass("Required SSO blocks the original password session");
+  await ownerBoundaries.denied(original.access_token);
+  pass("SAML-04: Required SSO blocks the original password session across Java, Data API, Storage and billing");
 
   step = "new employee admission";
   const membersBeforeAdmission = await members(owner.session.access_token);
@@ -184,6 +255,10 @@ async function main() {
   assert.equal(member?.role, "MEMBER");
   pass("Unadmitted SAML session is denied; admitted employee joins the correct team as Member");
 
+  step = "SAML-04: admitted employee Data API, Storage and billing access";
+  const employeeBoundaries = await createBoundaryChecks(c, employee.session.access_token, employee.session.user.id);
+  await employeeBoundaries.admitted(employee.session.access_token);
+
   step = "membership restrictions";
   const leave = await api(`team/${c.expectedTeamId}/leave`, employee.session.access_token, {}, { expected: [400] });
   assert.match(leave.error, /company manages this team/i);
@@ -195,26 +270,37 @@ async function main() {
   const refreshed = await auth("token?grant_type=refresh_token", { refresh_token: employee.session.refresh_token });
   assertSaml(refreshed, employee.provider);
   assert.equal((await me(refreshed.access_token)).id, employeeMe.id);
+  await employeeBoundaries.admitted(refreshed.access_token);
   await api(`team/${c.expectedTeamId}/members/${employeeMe.id}`, owner.session.access_token, undefined, { method: "DELETE" });
   await required(employee.session.access_token);
   await required(refreshed.access_token);
+  await employeeBoundaries.denied(employee.session.access_token);
+  await employeeBoundaries.denied(refreshed.access_token);
   const refreshedAfterRemoval = await auth("token?grant_type=refresh_token", { refresh_token: refreshed.refresh_token });
   await required(refreshedAfterRemoval.access_token);
-  pass("Removal rejects existing sessions and tokens refreshed before or after removal");
+  await employeeBoundaries.denied(refreshedAfterRemoval.access_token);
+  pass("SAML-06: Removal rejects admitted and refreshed sessions across Java, Data API, uncached Storage and billing");
 
   step = "fresh SAML rejoin";
   const rejoined = await companyLogin("employee");
   assert.equal((await me(rejoined.session.access_token)).id, employeeMe.id);
   assert.equal((await members(owner.session.access_token)).find((row) => row.id === employeeMe.id)?.role, "MEMBER");
+  await employeeBoundaries.admitted(rejoined.session.access_token);
   await required(refreshedAfterRemoval.access_token);
+  await employeeBoundaries.denied(refreshedAfterRemoval.access_token);
   pass("Fresh SAML rejoin preserves the user as Member and cannot revive the old session");
+  step = "boundary fixture cleanup";
+  await employeeBoundaries.cleanup(rejoined.session.access_token);
+  await ownerBoundaries.cleanup(owner.session.access_token);
   await save("result.json", {
     status: "passed",
     at: new Date().toISOString(),
     projectRef: c.projectRef,
     teamId: c.expectedTeamId,
     connectionId: settings.connectionId,
+    mcpTested: c.testMcp === true,
     checks: passed,
+    limitations: [...new Set([...ownerBoundaries.limitations, ...employeeBoundaries.limitations])],
   });
   console.log(`Live SAML acceptance passed. Company link: ${c.appUrl}/company-sso?connection=${settings.connectionId}`);
 }
@@ -226,6 +312,8 @@ try {
   console.error(
     `FAIL ${step}. Check the prerequisites in testing/enterprise-sso/README.md; no credential-bearing browser traces are saved.`,
   );
+  const location = error.stack?.match(/(?:run|mcp|boundaries|lib)\.mjs:\d+:\d+/)?.[0];
+  if (location) console.error(`Failing harness assertion: ${location}`);
   if (error.code === "ERR_ASSERTION" && !error.generatedMessage) {
     console.error(error.message.split("\n")[0]);
   }

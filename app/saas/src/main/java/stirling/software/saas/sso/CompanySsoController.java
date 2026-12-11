@@ -3,6 +3,7 @@ package stirling.software.saas.sso;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -17,16 +18,19 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import lombok.RequiredArgsConstructor;
-
 /** Validates ceremony tokens without invoking the normal filter's personal-team provisioning. */
 @RestController
 @Profile("saas")
 @RequestMapping("/api/v1/company-sso")
-@RequiredArgsConstructor
 public class CompanySsoController {
     private final CompanySsoService service;
     private final JwtDecoder decoder;
+
+    public CompanySsoController(
+            CompanySsoService service, @Qualifier("jwtDecoder") JwtDecoder decoder) {
+        this.service = service;
+        this.decoder = decoder;
+    }
 
     public record SaveRequest(String metadataXml) {}
 

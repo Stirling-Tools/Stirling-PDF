@@ -105,7 +105,9 @@ export function assertSaml(session, provider) {
 export function spMetadata(xml, authUrl) {
   const entityId = xml.match(/\bentityID="([^"]+)"/)?.[1];
   const acsUrl = xml.match(/<(?:\w+:)?AssertionConsumerService\b[^>]*\bLocation="([^"]+)"/)?.[1];
-  const certificate = xml.match(/<(?:\w+:)?X509Certificate>([\s\S]*?)<\/(?:\w+:)?X509Certificate>/)?.[1]?.replace(/\s/g, "");
+  const certificate = xml
+    .match(/<(?:\w+:)?X509Certificate\b[^>]*>([\s\S]*?)<\/(?:\w+:)?X509Certificate>/)?.[1]
+    ?.replace(/\s/g, "");
   assert.equal(entityId, `${authUrl}/sso/saml/metadata`, "Unexpected SP entity ID in live metadata.");
   assert.equal(acsUrl, `${authUrl}/sso/saml/acs`, "Unexpected ACS in live metadata.");
   assert.ok(certificate && /^[a-zA-Z0-9+/=]+$/.test(certificate), "Missing SP signing certificate.");

@@ -36,6 +36,8 @@ tasks:
     cmds:
       - node --check testing/enterprise-sso/lab.mjs
       - node --check testing/enterprise-sso/run.mjs
+      - node --check testing/enterprise-sso/boundaries.mjs
+      - node --check testing/enterprise-sso/mcp.mjs
       - node --test testing/enterprise-sso/lib.test.mjs
 
   install:
