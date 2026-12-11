@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
 import type { ReactElement } from "react";
 import { type TFunction } from "i18next";

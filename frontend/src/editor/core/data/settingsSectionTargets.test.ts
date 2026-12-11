@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { BASE_SECTION_ALIASES } from "@editor/data/settingsAliases";
 import { SETTINGS_SEARCH_INDEX } from "@editor/data/settingsSearchIndex";

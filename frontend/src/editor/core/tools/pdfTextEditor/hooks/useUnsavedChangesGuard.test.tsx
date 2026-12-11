@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";

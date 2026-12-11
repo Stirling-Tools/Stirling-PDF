@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileAnalyzer } from "@editor/services/fileAnalyzer";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";

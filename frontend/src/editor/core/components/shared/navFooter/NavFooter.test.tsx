@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";

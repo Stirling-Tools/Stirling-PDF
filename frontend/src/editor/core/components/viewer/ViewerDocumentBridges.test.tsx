@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { useLayoutEffect } from "react";
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";

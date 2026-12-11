@@ -1,4 +1,3 @@
-// @vitest-environment node
 // jsdom's Blob cannot stream, so the fixture's object stream would not inflate.
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";

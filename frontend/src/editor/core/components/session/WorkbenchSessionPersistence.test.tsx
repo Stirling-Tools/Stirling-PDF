@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, waitFor, act } from "@testing-library/react";
 
@@ -42,6 +43,14 @@ vi.mock("@editor/contexts/ViewerContext", () => ({
     activeFileId: mocks.activeFileId,
     setActiveFileId: mocks.setActiveFileId,
   }),
+}));
+// Ownership is under test here, not hashing. Real WebCrypto settles off the main thread, so
+// under load it lands after an act() flush; this one differs per user and settles with it.
+vi.mock("@editor/services/workbenchSession", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@editor/services/workbenchSession")
+  >()),
+  fingerprintOwner: async (userId: string) => `fp:${userId}`,
 }));
 
 import { WorkbenchSessionPersistence } from "@editor/components/session/WorkbenchSessionPersistence";

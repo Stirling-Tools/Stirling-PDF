@@ -10,16 +10,28 @@ import { installFailOnConsole } from "@editor/tests/failOnConsole";
 import "@editor/utils/engineShims";
 
 // The save passes read and write XMP with the browser's XML parser, which the
-// node environment some PDF tests run in lacks.
+// node environment lacks. Built on first use: loading jsdom costs a node test
+// file nearly as much as the jsdom environment it skipped.
 if (typeof DOMParser === "undefined") {
-  const { JSDOM } = createRequire(import.meta.url)("jsdom") as {
-    JSDOM: new () => {
-      window: Pick<typeof globalThis, "DOMParser" | "XMLSerializer">;
-    };
+  type XmlApis = Pick<typeof globalThis, "DOMParser" | "XMLSerializer">;
+  let xmlApis: XmlApis | undefined;
+  const loadXmlApis = (): XmlApis => {
+    if (!xmlApis) {
+      const { JSDOM } = createRequire(import.meta.url)("jsdom") as {
+        JSDOM: new () => { window: XmlApis };
+      };
+      xmlApis = new JSDOM().window;
+    }
+    return xmlApis;
   };
-  const { window } = new JSDOM();
-  globalThis.DOMParser = window.DOMParser;
-  globalThis.XMLSerializer = window.XMLSerializer;
+  Object.defineProperty(globalThis, "DOMParser", {
+    configurable: true,
+    get: () => loadXmlApis().DOMParser,
+  });
+  Object.defineProperty(globalThis, "XMLSerializer", {
+    configurable: true,
+    get: () => loadXmlApis().XMLSerializer,
+  });
 }
 
 // Modules outside React call i18n.t directly; no resources means the English defaults render.

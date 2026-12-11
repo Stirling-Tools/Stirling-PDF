@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { runsToStats, runsToActivity } from "@editor/policies/runs";
 import type { PolicyRunView } from "@editor/policies/types";

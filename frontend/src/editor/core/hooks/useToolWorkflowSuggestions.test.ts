@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, test, expect } from "vitest";
 import { excludeExisting } from "@editor/hooks/useToolWorkflowSuggestions";
 import type { ActivityChain } from "@editor/utils/activityChains";

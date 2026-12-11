@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { HttpError } from "@processor/api/http";
 import { classifyAccountLinkBlock } from "@processor/services/accountLinkBlock";

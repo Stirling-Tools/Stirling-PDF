@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { createFolderId, type FolderRecord } from "@editor/types/folder";
 import { getFolderChain, getFolderPath } from "@editor/utils/folderPath";

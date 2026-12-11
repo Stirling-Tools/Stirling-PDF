@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";

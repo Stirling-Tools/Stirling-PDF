@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { PluginOption } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 import tsconfigPaths from "vite-tsconfig-paths";
@@ -35,13 +36,55 @@ const TEST_DEFAULTS = {
   },
 };
 
+interface Layer {
+  name: string;
+  /** Source roots whose tests this layer runs. */
+  roots: string[];
+  setupFile: string;
+  tsconfig: string;
+  /** Plugins that must run before the shared ones. */
+  plugins?: () => PluginOption[];
+  server?: { deps: { inline: RegExp[] } };
+}
+
+// Vitest keys its transform cache on plugin names, not their options, so every
+// layer's tsconfig-paths plugin would share one cache: a file transformed for one
+// layer would then run with another layer's @editor imports baked in.
+function projectCachePath(name: string): string {
+  return `node_modules/.vitest-cache/${name}`;
+}
+
+// Node starts far faster than jsdom, so tests run in node unless they opt into
+// the DOM with a `// @vitest-environment jsdom` first line.
+function layerProject(layer: Layer) {
+  return {
+    test: {
+      name: layer.name,
+      ...TEST_DEFAULTS,
+      include: layer.roots.map((root) => `${root}/**/*.test.{ts,tsx}`),
+      environment: "node",
+      globals: true,
+      setupFiles: [layer.setupFile],
+      ...(layer.server ? { server: layer.server } : {}),
+      fsModuleCachePath: projectCachePath(layer.name),
+    },
+    plugins: [
+      ...(layer.plugins?.() ?? []),
+      iconSvgr(),
+      react(),
+      tsconfigPaths({ projects: [layer.tsconfig] }),
+    ],
+    esbuild: { target: "es2020" },
+  };
+}
+
 export default defineConfig({
   test: {
     // Inline projects extend this root config and array options concatenate, so
     // anything here (setupFiles above all) runs in every project. Keep
     // per-layer setup on the project.
     globals: true,
-    environment: "jsdom",
+    environment: "node",
     css: false,
     exclude: [
       "node_modules/",
@@ -72,127 +115,51 @@ export default defineConfig({
       ],
     },
     projects: [
-      {
-        test: {
-          name: "core",
-          ...TEST_DEFAULTS,
-          include: ["src/editor/core/**/*.test.{ts,tsx}"],
-          environment: "jsdom",
-          globals: true,
-          setupFiles: ["./src/editor/core/setupTests.ts"],
-          // Transformed rather than externalized, so the engine patches apply.
-          server: { deps: { inline: [/@embedpdf\/engines/] } },
-        },
-        plugins: [
-          embedpdfEnginesPlugin(),
-          iconSvgr(),
-          react(),
-          tsconfigPaths({
-            projects: ["./tsconfig.core.vite.json"],
-          }),
-        ],
-        esbuild: {
-          target: "es2020",
-        },
-      },
-      {
-        test: {
-          name: "processor",
-          ...TEST_DEFAULTS,
-          include: ["src/processor/proprietary/**/*.test.{ts,tsx}"],
-          environment: "jsdom",
-          globals: true,
-          setupFiles: ["./src/processor/proprietary/setupTests.ts"],
-        },
-        plugins: [
-          iconSvgr(),
-          react(),
-          tsconfigPaths({
-            // Broad project so @editor/@processor resolve in every editor file the
-            // portal tests pull in (core/ui, core, ...).
-            projects: ["./tsconfig.processor.vite.json"],
-          }),
-        ],
-        esbuild: {
-          target: "es2020",
-        },
-      },
-      {
-        test: {
-          name: "proprietary",
-          ...TEST_DEFAULTS,
-          include: ["src/editor/proprietary/**/*.test.{ts,tsx}"],
-          environment: "jsdom",
-          globals: true,
-          setupFiles: ["./src/editor/core/setupTests.ts"],
-        },
-        plugins: [
-          iconSvgr(),
-          react(),
-          tsconfigPaths({
-            projects: ["./tsconfig.proprietary.vite.json"],
-          }),
-        ],
-        esbuild: {
-          target: "es2020",
-        },
-      },
-      {
-        test: {
-          name: "desktop",
-          ...TEST_DEFAULTS,
-          include: [
-            "src/editor/desktop/**/*.test.{ts,tsx}",
-            "src/processor/desktop/**/*.test.{ts,tsx}",
-          ],
-          environment: "jsdom",
-          globals: true,
-          setupFiles: ["./src/editor/core/setupTests.ts"],
-        },
-        plugins: [
-          iconSvgr(),
-          react(),
-          tsconfigPaths({
-            projects: ["./tsconfig.desktop.vite.json"],
-          }),
-        ],
-        esbuild: {
-          target: "es2020",
-        },
-      },
-      {
-        test: {
-          name: "saas",
-          ...TEST_DEFAULTS,
-          // src/editor/saas = editor-saas layer; src/processor/saas = the processor's
-          // saas overrides and src/processor/cloud = the hosted edition it shares with
-          // desktop. All build under the saas flavor, so all resolve @processor via the
-          // saas cascade (tsconfig.saas.vite.json).
-          include: [
-            "src/editor/saas/**/*.test.{ts,tsx}",
-            "src/processor/saas/**/*.test.{ts,tsx}",
-            "src/processor/cloud/**/*.test.{ts,tsx}",
-          ],
-          environment: "jsdom",
-          globals: true,
-          setupFiles: ["./src/editor/saas/setupTests.ts"],
-        },
-        plugins: [
-          iconSvgr(),
-          react(),
-          tsconfigPaths({
-            projects: ["./tsconfig.saas.vite.json"],
-          }),
-        ],
-        esbuild: {
-          target: "es2020",
-        },
-      },
+      layerProject({
+        name: "core",
+        roots: ["src/editor/core"],
+        setupFile: "./src/editor/core/setupTests.ts",
+        tsconfig: "./tsconfig.core.vite.json",
+        plugins: () => [embedpdfEnginesPlugin()],
+        // Transformed rather than externalized, so the engine patches apply.
+        server: { deps: { inline: [/@embedpdf\/engines/] } },
+      }),
+      layerProject({
+        name: "processor",
+        roots: ["src/processor/proprietary"],
+        setupFile: "./src/processor/proprietary/setupTests.ts",
+        // Broad project so @editor/@processor resolve in every editor file the
+        // portal tests pull in (core/ui, core, ...).
+        tsconfig: "./tsconfig.processor.vite.json",
+      }),
+      layerProject({
+        name: "proprietary",
+        roots: ["src/editor/proprietary"],
+        setupFile: "./src/editor/core/setupTests.ts",
+        tsconfig: "./tsconfig.proprietary.vite.json",
+      }),
+      layerProject({
+        name: "desktop",
+        roots: ["src/editor/desktop", "src/processor/desktop"],
+        setupFile: "./src/editor/core/setupTests.ts",
+        tsconfig: "./tsconfig.desktop.vite.json",
+      }),
+      layerProject({
+        name: "saas",
+        // src/editor/saas = editor-saas layer; src/processor/saas = the processor's
+        // saas overrides and src/processor/cloud = the hosted edition it shares with
+        // desktop. All build under the saas flavor, so all resolve @processor via the
+        // saas cascade (tsconfig.saas.vite.json).
+        roots: ["src/editor/saas", "src/processor/saas", "src/processor/cloud"],
+        setupFile: "./src/editor/saas/setupTests.ts",
+        tsconfig: "./tsconfig.saas.vite.json",
+      }),
       {
         test: {
           name: "scripts",
           include: ["scripts/**/*.test.ts"],
           environment: "node",
+          fsModuleCachePath: projectCachePath("scripts"),
           testTimeout: 10000,
           hookTimeout: 10000,
           pool: process.env.CI ? "forks" : "threads",

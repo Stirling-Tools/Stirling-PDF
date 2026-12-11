@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 vi.mock("@editor/services/apiClient", () => ({

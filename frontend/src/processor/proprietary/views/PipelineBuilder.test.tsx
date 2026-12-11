@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { classificationCondition } from "@editor/data/classificationConditions";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
