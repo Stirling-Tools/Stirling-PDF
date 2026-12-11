@@ -432,6 +432,7 @@ export const FileItem = React.memo(function FileItem({
     <>
       <div
         ref={itemRef}
+        data-library-file-id={fileId}
         data-tool-skipped={isToolSkipped}
         title={toolSkipReason}
         aria-description={toolSkipReason}

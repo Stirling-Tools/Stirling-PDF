@@ -56,12 +56,14 @@ import stirling.software.common.service.InternalApiTimeoutException;
 import stirling.software.common.service.ToolMetadataService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.proprietary.model.api.ai.AiUiAction;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileInput;
 import stirling.software.proprietary.model.api.ai.AiWorkflowOutcome;
 import stirling.software.proprietary.model.api.ai.AiWorkflowRequest;
 import stirling.software.proprietary.model.api.ai.AiWorkflowResponse;
 import stirling.software.proprietary.policy.engine.PolicyExecutor;
 
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -490,6 +492,49 @@ class AiWorkflowServiceTest {
         // The first step actually executed; the failure happened on the second.
         verify(internalApiClient, times(1)).post(eq(ROTATE_ENDPOINT), any());
         verify(internalApiClient, times(1)).post(eq(COMPRESS_ENDPOINT), any());
+    }
+
+    @Test
+    void uiActionsPassThroughUntouchedAndTheWorkbenchReachesTheEngine() throws IOException {
+        MockMultipartFile input = pdf("invoice.pdf", "bytes");
+        stubOrchestrator(
+                """
+                {
+                  "outcome":"ui_actions",
+                  "message":"Loaded your two invoices.",
+                  "actions":[{"type":"load_files","fileIds":["inv-1","inv-2"]}]
+                }
+                """);
+        AiWorkflowRequest request = requestFor(input, "load all my invoices");
+        request.setWorkbench(
+                """
+                {
+                  "view":"viewer",
+                  "files":[{"id":"f-open","name":"invoice.pdf","selected":true}],
+                  "library":[{"id":"inv-1","name":"a.pdf","labels":["Invoice"],"added":"2026-11-28"}],
+                  "tools":[{"id":"sign","name":"Sign"}]
+                }
+                """);
+
+        AiWorkflowResponse result = service.orchestrate(request);
+
+        assertEquals(AiWorkflowOutcome.UI_ACTIONS, result.getOutcome());
+        assertEquals("Loaded your two invoices.", result.getMessage());
+        AiUiAction action = result.getActions().get(0);
+        assertEquals("load_files", action.getType());
+        assertEquals(List.of("inv-1", "inv-2"), action.getFileIds());
+        verify(internalApiClient, never()).post(anyString(), any());
+
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        verify(aiEngineClient)
+                .streamPost(
+                        eq("/api/v1/orchestrator"), body.capture(), nullable(String.class), any());
+        JsonNode sentWorkbench = objectMapper.readTree(body.getValue()).path("workbench");
+        assertEquals("viewer", sentWorkbench.path("view").asString());
+        assertTrue(sentWorkbench.path("files").get(0).path("selected").asBoolean());
+        assertEquals(
+                "Invoice", sentWorkbench.path("library").get(0).path("labels").get(0).asString());
+        assertEquals("sign", sentWorkbench.path("tools").get(0).path("id").asString());
     }
 
     @Test

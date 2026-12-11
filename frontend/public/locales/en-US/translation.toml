@@ -3453,6 +3453,18 @@ processing = "Processing ({{outcome}})..."
 unsupported_capability = "Unsupported capability: {{capability}}"
 usage_limit_reached = "You've reached your usage limit. Check your plan options to keep going."
 
+[chat.uiActions]
+failed = "Couldn't finish that step"
+gathering = "Gathering {{name}} ({{index}} of {{count}})"
+loaded = "Loaded {{count}} file(s)"
+loading = "Loading {{count}} file(s) into the workbench"
+missingFile = "Those files are no longer in your library"
+noTool = "That tool isn't available here"
+opened = "Opened {{name}}"
+opening = "Opening {{name}}"
+overToYou = "Over to you"
+readingScreen = "Looking at your workbench and library"
+
 [checkAccessibility]
 aboutRow = "About {{label}}"
 clauseRef = "{{profile}} §{{clauses}}"

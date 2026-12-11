@@ -1,0 +1,53 @@
+.ui-action-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-action-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--c-text);
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border-subtle);
+  animation: ui-action-chip-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ui-action-chip--done {
+  color: var(--c-success);
+}
+
+.ui-action-chip--done span,
+.ui-action-chip--skipped span {
+  color: var(--c-text);
+}
+
+.ui-action-chip--failed {
+  color: var(--c-danger);
+  border-color: color-mix(in srgb, var(--c-danger) 40%, transparent);
+}
+
+.ui-action-chip--skipped {
+  opacity: 0.6;
+}
+
+@keyframes ui-action-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-action-chip {
+    animation: none;
+  }
+}

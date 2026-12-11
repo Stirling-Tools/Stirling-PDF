@@ -125,6 +125,17 @@ from .progress import (
     WholeDocReadStarted,
     WholeDocSliceDone,
 )
+from .ui_actions import (
+    AppTool,
+    LibraryFile,
+    LoadFilesAction,
+    OpenToolAction,
+    UiAction,
+    UiActionsResponse,
+    UiActionType,
+    WorkbenchFile,
+    WorkbenchState,
+)
 
 __all__ = [
     "AgentDraft",
@@ -228,4 +239,13 @@ __all__ = [
     "WholeDocSliceDone",
     "WorkflowArtifact",
     "WorkflowOutcome",
+    "OpenToolAction",
+    "UiAction",
+    "UiActionType",
+    "UiActionsResponse",
+    "WorkbenchFile",
+    "WorkbenchState",
+    "AppTool",
+    "LibraryFile",
+    "LoadFilesAction",
 ]

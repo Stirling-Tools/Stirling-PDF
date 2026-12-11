@@ -1,0 +1,164 @@
+/*
+ * The glow around the window while the agent drives the UI. Three layers of Stirling red:
+ * a thin ring with a highlight travelling round it and a faint neon edge, a soft bloom drifting
+ * the other way, and a faint haze washing in from the edges.
+ *
+ * Two numbers drive everything, so opening and closing read as one breath, not a fade:
+ * --ai-reveal (0 to 1) eases in with a slight overshoot and eases out slowly; --ai-breath
+ * cycles gently while the glow is up. Both are registered so they can transition and animate.
+ */
+
+@property --ai-reveal {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --ai-breath {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@property --ai-ring-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --ai-bloom-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 180deg;
+}
+
+.ai-aura {
+  position: absolute;
+  inset: 0;
+  --ai-reveal: 0;
+  --ai-highlight: color-mix(in srgb, white 55%, var(--c-ai-glow-light));
+  transition: --ai-reveal 1100ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Breathing in: a quick swell just past full, then settle. */
+.ai-aura--open {
+  --ai-reveal: 1;
+  transition: --ai-reveal 950ms cubic-bezier(0.16, 1.35, 0.3, 1);
+}
+
+.ai-aura--open,
+.ai-aura--closing {
+  animation: ai-aura-breath 4.8s ease-in-out infinite;
+}
+
+.ai-aura__ring,
+.ai-aura__bloom,
+.ai-aura__haze,
+.ai-aura__band {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+
+/* The band is cut out first and its wrapper blurred after, so light falls off softly into
+   the page instead of ending in a hard stripe. */
+.ai-aura__band {
+  mask:
+    linear-gradient(black 0 0) content-box,
+    linear-gradient(black 0 0);
+  mask-composite: exclude;
+}
+
+.ai-aura__ring {
+  opacity: min(1, var(--ai-reveal));
+  filter: drop-shadow(0 0 6px var(--c-ai-glow-light));
+}
+
+.ai-aura__ring .ai-aura__band {
+  padding: calc(var(--ai-reveal) * 3px);
+  background: conic-gradient(
+    from var(--ai-ring-angle),
+    var(--c-ai-glow-deep) 0%,
+    var(--c-ai-glow) 10%,
+    var(--c-ai-glow-light) 17%,
+    var(--ai-highlight) 20%,
+    var(--c-ai-glow-light) 23%,
+    var(--c-ai-glow) 30%,
+    var(--c-ai-glow-deep) 48%,
+    var(--c-ai-glow) 60%,
+    var(--c-ai-glow-light) 66%,
+    var(--c-ai-glow) 72%,
+    var(--c-ai-glow-deep) 100%
+  );
+}
+
+.ai-aura__bloom {
+  opacity: min(1, calc(var(--ai-reveal) * var(--ai-breath)));
+  filter: blur(22px);
+}
+
+.ai-aura__bloom .ai-aura__band {
+  padding: calc(var(--ai-reveal) * 18px);
+  background: conic-gradient(
+    from var(--ai-bloom-angle),
+    var(--c-ai-glow-light) 0%,
+    var(--c-ai-glow) 22%,
+    var(--c-ai-glow-deep) 40%,
+    var(--c-ai-glow) 58%,
+    var(--c-ai-glow-light) 76%,
+    var(--c-ai-glow) 90%,
+    var(--c-ai-glow-light) 100%
+  );
+}
+
+.ai-aura__haze {
+  opacity: calc(var(--ai-reveal) * var(--ai-breath) * 0.55);
+  box-shadow: inset 0 0 calc(var(--ai-reveal) * 90px)
+    color-mix(in srgb, var(--c-ai-glow) 18%, transparent);
+}
+
+.ai-aura--open .ai-aura__ring .ai-aura__band,
+.ai-aura--closing .ai-aura__ring .ai-aura__band {
+  animation: ai-aura-ring-turn 9s linear infinite;
+}
+
+.ai-aura--open .ai-aura__bloom .ai-aura__band,
+.ai-aura--closing .ai-aura__bloom .ai-aura__band {
+  animation: ai-aura-bloom-turn 15s linear infinite;
+}
+
+@keyframes ai-aura-breath {
+  0%,
+  100% {
+    --ai-breath: 1;
+  }
+  50% {
+    --ai-breath: 0.68;
+  }
+}
+
+@keyframes ai-aura-ring-turn {
+  to {
+    --ai-ring-angle: 360deg;
+  }
+}
+
+@keyframes ai-aura-bloom-turn {
+  to {
+    --ai-bloom-angle: -180deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-aura,
+  .ai-aura--open {
+    transition: --ai-reveal 200ms linear;
+  }
+
+  .ai-aura--open,
+  .ai-aura--closing,
+  .ai-aura--open .ai-aura__band,
+  .ai-aura--closing .ai-aura__band {
+    animation: none;
+  }
+}
