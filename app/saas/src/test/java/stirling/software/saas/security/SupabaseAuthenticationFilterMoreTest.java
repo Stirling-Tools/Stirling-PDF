@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -48,6 +50,8 @@ import stirling.software.saas.model.SupabaseUser;
 import stirling.software.saas.model.exception.UserNotFoundException;
 import stirling.software.saas.service.SaasTeamService;
 import stirling.software.saas.service.SupabaseUserService;
+import stirling.software.saas.sso.CompanySsoException;
+import stirling.software.saas.sso.CompanySsoPolicy;
 
 /**
  * Additional branch coverage for {@link SupabaseAuthenticationFilter}: public-auth and
@@ -201,6 +205,30 @@ class SupabaseAuthenticationFilterMoreTest {
                     .noneMatch(name -> name.equalsIgnoreCase("Authorization"));
             assertThat(response.getStatus()).isEqualTo(200);
             assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        }
+
+        @Test
+        void shareLinkReadCannotAuthenticateACompanyMemberWithAnUnadmittedSession()
+                throws Exception {
+            CompanySsoPolicy policy = mock(CompanySsoPolicy.class);
+            filter.withCompanySsoPolicy(policy);
+            Jwt jwt = fullJwt(UUID.randomUUID(), "company@example.com", false, "email");
+            User member = newUser("company@example.com");
+            when(jwtDecoder.decode("token")).thenReturn(jwt);
+            when(policy.resolve(jwt)).thenReturn(Optional.of(member));
+            doThrow(new CompanySsoException("COMPANY_SSO_REQUIRED", "Sign in"))
+                    .when(policy)
+                    .assertAccess(member, jwt);
+            request.setRequestURI(SHARE_LINK);
+            request.setMethod("GET");
+            request.addHeader("Authorization", "Bearer token");
+
+            filter.doFilter(request, response, chain);
+
+            HttpServletRequest forwarded = (HttpServletRequest) chain.getRequest();
+            assertThat(forwarded.getHeader("Authorization")).isNull();
+            assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+            assertThat(response.getStatus()).isEqualTo(200);
         }
 
         @Test

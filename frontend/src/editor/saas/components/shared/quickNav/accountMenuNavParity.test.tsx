@@ -37,6 +37,12 @@ vi.mock("@editor/hooks/useFeedback", () => ({ useFeedback: () => null }));
 vi.mock("@editor/components/shared/config/configSections/Overview", () => ({
   default: () => null,
 }));
+vi.mock(
+  "@editor/components/shared/config/configSections/CompanySsoSection",
+  () => ({
+    default: () => null,
+  }),
+);
 
 beforeAll(async () => {
   await import("@editor/components/settings/useSettingsNav");

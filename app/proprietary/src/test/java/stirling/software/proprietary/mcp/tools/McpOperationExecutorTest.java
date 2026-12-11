@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +19,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Set;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -27,6 +29,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -80,6 +85,53 @@ class McpOperationExecutorTest {
                         anyLong(),
                         eq(true)))
                 .thenReturn(saved);
+    }
+
+    @AfterEach
+    void clearAuthentication() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void admittedJwtIsForwardedToTheToolApiWithoutApiKeyFallback() throws Exception {
+        when(api.post(eq("/api/v1/misc/compress-pdf"), any(), eq("admitted-session")))
+                .thenReturn(pdfResponse("RESULT".getBytes(StandardCharsets.UTF_8)));
+        authenticateCompanySession();
+        assertFalse(
+                executor.execute(compressOp(), base64Args(), context)
+                        .path("isError")
+                        .asBoolean(false));
+        verify(api).post(eq("/api/v1/misc/compress-pdf"), any(), eq("admitted-session"));
+        verify(api, never()).post(anyString(), any());
+    }
+
+    @Test
+    void pipelineForwardsTheAdmittedSessionOnEveryStep() throws Exception {
+        when(api.post(eq("/api/v1/misc/compress-pdf"), any(), eq("admitted-session")))
+                .thenAnswer(invocation -> pdfResponse("RESULT".getBytes(StandardCharsets.UTF_8)));
+        authenticateCompanySession();
+        var steps =
+                List.of(
+                        new McpPipelineStep(compressOp(), null),
+                        new McpPipelineStep(compressOp(), null));
+
+        assertFalse(
+                executor.executePipeline(steps, base64Args(), context)
+                        .path("isError")
+                        .asBoolean(false));
+
+        verify(api, times(2)).post(eq("/api/v1/misc/compress-pdf"), any(), eq("admitted-session"));
+        verify(api, never()).post(anyString(), any());
+    }
+
+    private void authenticateCompanySession() {
+        var jwt =
+                Jwt.withTokenValue("admitted-session")
+                        .header("alg", "RS256")
+                        .subject("company-user")
+                        .build();
+        SecurityContextHolder.getContext()
+                .setAuthentication(new JwtAuthenticationToken(jwt, List.of(), "original-user"));
     }
 
     private OperationMeta compressOp() {

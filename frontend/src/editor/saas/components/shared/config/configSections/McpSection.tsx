@@ -17,6 +17,7 @@ import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { openAppSettings } from "@editor/utils/appSettings";
 import { useAuth } from "@editor/auth/UseSession";
 import { isUserAnonymous } from "@editor/auth/supabase";
+import { CompanySsoCredentialOptions } from "@editor/components/shared/config/configSections/CompanySsoCredentialOptions";
 
 /** Strip a single trailing slash so we can safely append paths. */
 function trimTrailingSlash(url: string): string {
@@ -286,11 +287,13 @@ export default function McpSection() {
   return (
     <div className="settings-section-container">
       <Stack gap="md" className="settings-section-content">
-        {isAnonymous ? (
-          <McpGuestNotice onGoToAccount={goToAccount} />
-        ) : (
-          <McpConnectionGuide mcpUrl={`${baseUrl}/mcp`} />
-        )}
+        <CompanySsoCredentialOptions kind="mcp">
+          {isAnonymous ? (
+            <McpGuestNotice onGoToAccount={goToAccount} />
+          ) : (
+            <McpConnectionGuide mcpUrl={`${baseUrl}/mcp`} />
+          )}
+        </CompanySsoCredentialOptions>
       </Stack>
     </div>
   );
