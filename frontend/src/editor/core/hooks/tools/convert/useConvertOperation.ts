@@ -30,8 +30,11 @@ import {
   COLOR_TYPES,
   OUTPUT_OPTIONS,
   FIT_OPTIONS,
+  TABLE_DETECTION_LEVELS,
+  type TableDetection,
 } from "@editor/constants/convertConstants";
 import { useToolCloudStatus } from "@editor/hooks/useToolCloudStatus";
+import { alert } from "@editor/components/toast";
 import { detectFileExtension } from "@editor/utils/fileUtils";
 
 /** Only the image and SVG endpoints can combine several uploads in one request. */
@@ -83,6 +86,8 @@ export const buildConvertFormData = (
     pdfxOptions,
     cbrOptions,
     pdfToCbrOptions,
+    pdfToCsvOptions,
+    tableOptions,
     cbzOptions,
     cbzOutputOptions,
     ebookOptions,
@@ -155,8 +160,11 @@ export const buildConvertFormData = (
     formData.append("outputFormat", pdfxOptions?.outputFormat || "pdfx");
   } else if (fromExtension === "pdf" && toExtension === "csv") {
     formData.append("pageNumbers", "all");
+    formData.append("singleFile", String(pdfToCsvOptions.singleFile));
+    formData.append("tableDetection", tableOptions.detection);
   } else if (fromExtension === "pdf" && toExtension === "xlsx") {
     formData.append("pageNumbers", "all");
+    formData.append("tableDetection", tableOptions.detection);
   } else if (fromExtension === "cbr" && toExtension === "pdf") {
     formData.append("optimizeForEbook", cbrOptions.optimizeForEbook.toString());
   } else if (fromExtension === "pdf" && toExtension === "cbr") {
@@ -246,9 +254,14 @@ const rethrowWithServerReason = async (error: unknown): Promise<never> => {
   throw error;
 };
 
+// 204 is how an endpoint says the file held nothing to convert, such as a PDF with no tables.
+const isEmptyResponse = (response: { status: number; data: Blob }) =>
+  response.status === 204 || response.data.size === 0;
+
 /**
  * Keeps successful files after partial batch failures. If every file fails, rethrows the first
- * error with the server's reason while preserving its HTTP metadata.
+ * error with the server's reason while preserving its HTTP metadata. A file the endpoint finds
+ * nothing to convert in comes back in skippedInputs, with no output and no error.
  */
 export const convertProcessor = async (
   rawParameters: ConvertParameters,
@@ -257,6 +270,8 @@ export const convertProcessor = async (
 ): Promise<CustomProcessorResult> => {
   const parameters = withoutCrossFileAltText(rawParameters, selectedFiles);
   const processedFiles: File[] = [];
+  const succeededInputs: File[] = [];
+  const skippedInputs: File[] = [];
   let firstFailure: unknown;
 
   const { toExtension } = parameters;
@@ -284,6 +299,7 @@ export const convertProcessor = async (
         const fileParameters = parametersForFile(parameters, file);
         if (fileParameters.fromExtension === "pdf" && toExtension === "pdf") {
           processedFiles.push(file);
+          succeededInputs.push(file);
           continue;
         }
         endpoint = getEndpointUrl(fileParameters.fromExtension, toExtension);
@@ -299,6 +315,11 @@ export const convertProcessor = async (
           .post(endpoint, formData, requestConfig)
           .catch(rethrowWithServerReason);
 
+        if (isEmptyResponse(response)) {
+          skippedInputs.push(file);
+          continue;
+        }
+
         const convertedFile = createFileFromResponse(
           response.data,
           response.headers,
@@ -307,6 +328,7 @@ export const convertProcessor = async (
         );
 
         processedFiles.push(convertedFile);
+        succeededInputs.push(file);
       } catch (error) {
         firstFailure ??= error;
         console.warn(`Failed to convert file ${file.name}:`, error);
@@ -322,6 +344,10 @@ export const convertProcessor = async (
       .post(endpoint, formData, requestConfig)
       .catch(rethrowWithServerReason);
 
+    if (isEmptyResponse(response)) {
+      return { files: [], succeededInputs: [], skippedInputs: selectedFiles };
+    }
+
     const baseFilename =
       selectedFiles.length === 1 ? selectedFiles[0].name : "converted_files";
 
@@ -332,16 +358,16 @@ export const convertProcessor = async (
       toExtension,
     );
     processedFiles.push(convertedFile);
+    succeededInputs.push(...selectedFiles);
   }
 
   // When batch processing multiple files into one output (e.g., 3 images → 1 PDF),
   // mark all inputs as consumed even though there's only 1 output file
   const isCombiningMultiple = !isSeparateProcessing && selectedFiles.length > 1;
 
-  return {
-    files: processedFiles,
-    consumedAllInputs: isCombiningMultiple,
-  };
+  return isCombiningMultiple
+    ? { files: processedFiles, consumedAllInputs: true }
+    : { files: processedFiles, succeededInputs, skippedInputs };
 };
 
 // Every backend endpoint the Convert tool may resolve to. Declaring the full set lets a stored
@@ -418,6 +444,13 @@ const asEnum = <T extends string>(
   allowed: readonly T[],
   fallback: T,
 ): T => (allowed.includes(value as T) ? (value as T) : fallback);
+
+const asTableDetection = (value: string | undefined): TableDetection =>
+  asEnum(
+    value,
+    TABLE_DETECTION_LEVELS,
+    defaultParameters.tableOptions.detection,
+  );
 
 const COLOR_TYPE_VALUES = [
   COLOR_TYPES.COLOR,
@@ -522,6 +555,13 @@ const CONVERT_OPTION_READERS: ConvertOptionReaders = {
       dpi: asInt(body.dpi, defaultParameters.pdfToCbrOptions.dpi),
     },
   }),
+  "/api/v1/convert/pdf/csv": (body) => ({
+    pdfToCsvOptions: { singleFile: asFlag(body.singleFile) },
+    tableOptions: { detection: asTableDetection(body.tableDetection) },
+  }),
+  "/api/v1/convert/pdf/xlsx": (body) => ({
+    tableOptions: { detection: asTableDetection(body.tableDetection) },
+  }),
   "/api/v1/convert/cbz/pdf": (body) => ({
     cbzOptions: { optimizeForEbook: asFlag(body.optimizeForEbook) },
   }),
@@ -612,9 +652,37 @@ export const useConvertOperation = (parameters?: ConvertParameters) => {
       parameters: ConvertParameters,
       selectedFiles: File[],
     ): Promise<CustomProcessorResult> => {
-      return convertProcessor(parameters, selectedFiles);
+      const result = await convertProcessor(parameters, selectedFiles);
+      const skipped = result.skippedInputs ?? [];
+      if (skipped.length > 0) {
+        const files = skipped.map((file) => file.name).join(", ");
+        alert({
+          alertType: "warning",
+          privateTitle: true,
+          title:
+            parameters.toExtension === "csv"
+              ? t("convert.noTablesFound", "No tables found in {{files}}", {
+                  files,
+                })
+              : t(
+                  "convert.nothingToConvert",
+                  "Nothing to convert in {{files}}",
+                  {
+                    files,
+                  },
+                ),
+          body:
+            parameters.toExtension === "csv"
+              ? t(
+                  "convert.noTablesFoundHint",
+                  "Try Lenient table detection, or run OCR first if the pages are scanned.",
+                )
+              : undefined,
+        });
+      }
+      return result;
     },
-    [],
+    [t],
   );
 
   const operation = useToolOperation<ConvertParameters>({
