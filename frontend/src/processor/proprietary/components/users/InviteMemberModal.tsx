@@ -52,7 +52,7 @@ const ROLE_SELECT_OPTIONS: { value: InviteRole; labelKey: string }[] = [
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE =
-  /^[a-zA-Z0-9](?!.*[-@._+]{2,})[a-zA-Z0-9@._+-]{1,48}[a-zA-Z0-9]$/;
+  /^[\p{L}\p{Nd}](?!.*[-@._+]{2,})[\p{L}\p{M}\p{Nd}@._+-]{0,48}[\p{L}\p{M}\p{Nd}]$/u;
 const RESERVED_USERNAMES = new Set(["all_users", "anonymoususer"]);
 
 interface TouchedFields {
