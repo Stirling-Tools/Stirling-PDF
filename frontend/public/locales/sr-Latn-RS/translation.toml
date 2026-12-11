@@ -2,6 +2,7 @@ alphabet = "Alfabet"
 apply = "Primeni"
 applyAndContinue = "Sačuvaj i napusti"
 back = "Nazad"
+batchStopped = "Nijedna datoteka nije izmenjena jer {{name}} nije moguće obraditi."
 black = "Crno"
 blue = "Plavo"
 cancel = "Otkaži"
@@ -12,9 +13,11 @@ comingSoon = "Uskoro"
 confirm = "Potvrdi"
 confirmClose = "Potvrdi zatvaranje"
 confirmCloseCancel = "Otkaži"
+confirmCloseCheckFailed = "Stirling PDF nije mogao da proveri vaše otvorene datoteke za nesačuvane izmene."
 confirmCloseConfirm = "Zatvori datoteku"
 confirmCloseDiscard = "Odbaci promene i zatvori"
 confirmCloseMessage = "Da li ste sigurni da želite da zatvorite ovu datoteku?"
+confirmCloseOpenEditor = "Otvori u uređivaču"
 confirmCloseSave = "Sačuvaj i zatvori"
 confirmCloseSaveFailed_one = "Sačuvano sa greškama. Nije bilo moguće sačuvati {{count}} fajl."
 confirmCloseSaveFailed_other = "Sačuvano sa greškama. {{count}} datoteka nije moglo biti sačuvano."
@@ -44,7 +47,6 @@ fileSavedToDisk = "Fajl je sačuvan na disk"
 filesSelected = "{{count}} fajlova"
 font = "Font"
 fontSizeTooltip = "Veličina teksta broja stranice u tačkama. Veće vrednosti daju veći tekst."
-fontTypeTooltip = "Porodica fonta za brojeve stranica. Izaberite prema stilu dokumenta."
 green = "Zeleno"
 help = "Pomoć"
 incorrectPasswordMessage = "Trenutna šifra je netačna."
@@ -211,6 +213,7 @@ name = "Slika"
 placeholder = "Otpremite sliku"
 
 [addImage.instructions]
+image = "Nakon otpremanja slike iznad, kliknite bilo gde na PDF da je postavite."
 noSignature = "Otpremite sliku iznad da omogućite postavljanje."
 paused = "Postavljanje pauzirano"
 resumeHint = "Nastavite postavljanje da kliknete i dodate sliku."
@@ -249,9 +252,7 @@ image = "Otpremanje"
 text = "Tekst"
 
 [addImage.step]
-createDesc = "Otpremite sliku koju želite da dodate"
 place = "Postavi sliku"
-placeDesc = "Kliknite na PDF da dodate svoju sliku"
 
 [addImage.steps]
 configure = "Podesi sliku"
@@ -270,24 +271,32 @@ saved = "Sačuvano"
 text = "Tekst"
 
 [addPageNumbers]
-customize = "Prilagodite izgled"
+batesDigits = "Cifre"
+batesPrefix = "Prefiks"
+batesSuffix = "Sufiks"
 customNumberDesc = "Podrazumevano je {n}, takođe prihvata 'Stranica {n} od {ukupno}', 'Tekst-{n}', '{ime_fajla}-{n}'"
 fontName = "Naziv fonta"
 fontSize = "Veličina fonta"
+numberingStyle = "Stil"
+numberingStyleInfo = "Bates numeracija dodeljuje svakoj stranici tekući broj preko svih izabranih datoteka, u prikazanom redosledu, sa fiksnim brojem cifara, kao ABC000001."
+numberingStyleInfoAutomation = "Bates numeracija dodeljuje svakoj stranici tekući broj sa fiksnim brojem cifara, kao ABC000001. U automatizaciji se svaka datoteka numeriše od početnog broja."
 numberPagesDesc = "Koje stranice brojati, podrazumevano 'sve', takođe prihvata 1-5 ili 2,5,9 itd."
 pagePreviewAlt = "Pregled stranice"
-pagesAndStarting = "Strane i početni broj"
-positionAndPages = "Pozicija i strane"
+pagesToNumberInfo = "Brojevi stranica ili opsezi odvojeni zapetama, npr. 1,3,5-8, ili funkcija kao 2n+1. Ostavite prazno da biste numerisali svaku stranicu."
 preview = "Izbor pozicije"
 previewDisclaimer = "Pregled je približan. Konačni rezultat može varirati zbog PDF metrika fontova."
+settings = "Podešavanja"
 submit = "Dodaj brojeve stranica"
 tags = "broj,paginacija,brojanje,dodaj brojeve stranica,numerisanje stranica,brojevi stranica,podnožje,zaglavlje,numeriši stranice,sekvencijalno,alat za paginaciju"
 title = "Dodavanje brojeva stranica"
+variablesButton = "Promenljive"
 zeroPad = "Širina dopune nulama (Bates Stamping)"
 zeroPadTooltip = "Dopuni brojeve stranica nulama (Bates Stamp) do ove širine (npr. 3 ⇒ 001). Postavite 0 da onemogućite."
 
 [addPageNumbers.error]
+batesLimit = "Bates brojevi ne mogu da pređu {{max}}. Izaberite manji početni broj."
 failed = "Dodavanje brojeva stranica nije uspelo"
+pageCount = "Nije moguće prebrojati stranice u {{name}}."
 
 [addPageNumbers.results]
 title = "Rezultati numerisanja stranica"
@@ -298,8 +307,18 @@ title = "Rezultati numerisanja stranica"
 5 = "Brojane stranice"
 6 = "Prilagođeni tekst"
 
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "Brojevi stranica"
+
+[addPageNumbers.variables]
+filename = "Naziv datoteke bez ekstenzije"
+n = "Broj stranice"
+total = "Broj stranica u datoteci"
+
 [addPassword]
 desc = "Šifrujte svoj PDF dokument lozinkom."
+submit = "Dodaj lozinku"
 tags = "šifruj,lozinka,zaključaj,bezbedno,zaštiti,bezbednost,šifrovanje,osiguraj,poverljivo,privatno,ograniči pristup"
 title = "Dodaj šifru"
 
@@ -342,15 +361,14 @@ stampPreviewAlt = "Pregled pečata"
 tags = "pečat,oznaka,žig,odobreno,odbijeno,poverljivo,alat za pečat,gumeni pečat,pečat datuma,pečat odobrenja,primljeno,nevažeće,kopija,original"
 
 [AddStampRequest]
+adjustSetting = "Podešavanje za izmenu"
 alphabet = "Pismo:"
-clickToExpand = "Kliknite za proširenje"
 customColor = "Prilagođena boja teksta"
 customDateDesc = "Prilagođeni format"
 customPosition = "Prevucite pečat na željenu lokaciju u prozoru za pregled."
 dateDesc = "Trenutni datum"
 datetimeDesc = "Datum i vreme zajedno"
 dateTimeVars = "Datum i vreme"
-dynamicVariables = "Dinamičke promenljive"
 examples = "Primeri"
 filenameDesc = "Naziv datoteke bez ekstenzije"
 filenameFullDesc = "Naziv datoteke sa ekstenzijom"
@@ -365,6 +383,8 @@ noStampSelected = "Nije izabran pečat. Vratite se na korak 1."
 opacity = "Providnost:"
 otherVars = "Ostalo"
 pageNumberDesc = "Broj trenutne stranice"
+pagesToStamp = "Stranice za pečat"
+pagesToStampInfo = "Brojevi stranica ili opsezi odvojeni zapetama, npr. 1,3,5-8, ili funkcija kao 2n+1."
 pageVars = "Informacije o stranici"
 position = "Pozicija:"
 positionAndFormatting = "Pozicija i formatiranje"
@@ -378,9 +398,10 @@ quickPosition = "Izaberite poziciju na stranici za postavljanje pečata."
 rotation = "Rotacija:"
 selectedImageAlt = "Izabrana slika pečata"
 selectTemplate = "Izaberite šablon..."
+size = "Veličina"
 stampSetup = "Podešavanje pečata"
 stampText = "Tekst pečata:"
-stampTextDescription = "Koristite dinamičke promenljive ispod. Koristite @@ za doslovno @. Koristite \\n za nove redove."
+stampTextInfo = "Štampa se na svakoj pečatiranoj stranici. Reči koje počinju sa @, kao <code>@page_number</code>, popunjavaju se kada se primeni pečat. Unesite <code>\\n</code> za novi red i <code>@@</code> za doslovni @."
 stampType = "Tip pečeta:"
 submit = "Pošalji"
 tags = "Pečat, Dodaj sliku, centriraj sliku, Vodeni žig, PDF, Ugradi, Prilagodi"
@@ -389,7 +410,6 @@ title = "Dodavanje pečata u PDF"
 totalPagesDesc = "Ukupan broj stranica"
 useTemplate = "Koristi šablon"
 uuidDesc = "Kratak jedinstveni identifikator (8 znakova)"
-variablesHelp = "Kliknite na bilo koju promenljivu da je umetnete u tekst pečata. Koristite @@ za doslovno @."
 yearMonthDayDesc = "Pojedinačni delovi datuma"
 
 [AddStampRequest.error]
@@ -397,6 +417,12 @@ failed = "Došlo je do greške prilikom dodavanja pečata u PDF."
 
 [AddStampRequest.results]
 title = "Rezultati pečata"
+
+[AddStampRequest.stampTextTips]
+description = "Ovaj tekst se štampa na svakoj pečatiranoj stranici. Reči koje počinju sa @ su promenljive i popunjavaju se kada se pečat primeni."
+literalAt = "Unesite <code>@@</code> za doslovni @"
+newLine = "Unesite <code>\\n</code> da započnete novi red"
+title = "Šta se štampa"
 
 [AddStampRequest.template]
 custom = "Prilagođeno"
@@ -410,6 +436,11 @@ legal-footer = "Pravno podnožje"
 page-numbers = "Brojevi stranica"
 pageNumberFooter = "Podnožje sa brojem stranice"
 timestamp = "Vremenska oznaka"
+
+[AddStampRequest.variablePicker]
+examplesHint = "Zamenjuje tekst pečata"
+help = "Šta znači svaka promenljiva"
+open = "Dinamičke promenljive"
 
 [addText]
 applySignatures = "Primeni tekst"
@@ -462,9 +493,7 @@ image = "Otpremanje"
 text = "Tekst"
 
 [addText.step]
-createDesc = "Unesite tekst koji želite da dodate"
 place = "Postavi tekst"
-placeDesc = "Kliknite na PDF da dodate tekst"
 
 [addText.steps]
 configure = "Podesi tekst"
@@ -1233,6 +1262,18 @@ label = "Ponovo generiši pri pokretanju"
 description = "Broj dana tokom kojih će sertifikat važiti"
 label = "Važenje sertifikata (dani)"
 
+[admin.settings.features.signatureLogo]
+current = "Trenutni logo potpisa"
+customInUse = "Logo vaše organizacije"
+defaultInUse = "Stirling PDF logo (podrazumevano)"
+description = "Iscrtan izbleđeno iza vidljivih sertifikacionih potpisa. Stirling PDF logo se koristi dok ne otpremite logo vaše organizacije. PNG ili JPEG, do 2 MB."
+failed = "Nije moguće ažurirati logo potpisa"
+label = "Logo potpisa"
+reset = "Koristi Stirling PDF logo"
+resetDone = "Vraćeno na Stirling PDF logo"
+saved = "Logo potpisa je sačuvan"
+upload = "Otpremi logo"
+
 [admin.settings.folderAccess]
 description = "Direktorijumi iz kojih izvori fascikli i izlazi fascikli smeju da čitaju i u koje smeju da pišu. Ovo je bezbednosna granica: automatizacije nikada ne mogu biti usmerene na serversku putanju van ove liste."
 securityNote = "Ostavite ovo prazno da biste potpuno onemogućili izvore i izlaze fascikli. Stirling-ov sopstveni konfiguracioni direktorijum je uvek zabranjen."
@@ -1456,7 +1497,9 @@ label = "SMTP korisničko ime"
 
 [admin.settings.mcp]
 apikeyNote = "Klijenti šalju Stirling API ključ u X-API-KEY zaglavlju (ili Authorization: Bearer <key>). Ključ se mapira na svog Stirling korisnika - pristup imaju samo provisioned nalozi, a radnje se evidentiraju kao taj korisnik. Upravljajte ključevima u Account > API Keys."
+connectorUrl = "URL konektora za ChatGPT i Claude"
 description = "Izložite Stirling PDF alate i AI agente MCP klijentima preko krajnje tačke zaštićene OAuth-om."
+endpointUrl = "MCP endpoint URL"
 title = "MCP Server"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1514,45 @@ label = "Dozvoljeni alati"
 description = "Operation ids koje treba sakriti od MCP-a (odvojeno zarezom ili razmakom), npr. add-password remove-password. Ostavite prazno da izložite sve omogućene alate."
 label = "Blokirani alati"
 
+[admin.settings.mcp.builtin.cimd]
+description = "Omogućava klijentu kao što je ChatGPT da se identifikuje putem https client_id URL-a. Stirling preuzima taj dokument (samo javni hostovi) umesto da zahteva registraciju."
+label = "Dozvoli URL-ove metapodataka klijenta"
+
+[admin.settings.mcp.builtin.dcr]
+description = "Omogućava klijentima koji ne mogu biti unapred registrovani, kao što je Claude, da se sami registruju (RFC 7591)."
+label = "Dozvoli dinamičku registraciju klijenta"
+
+[admin.settings.mcp.downloadLinks]
+description = "Linkovi za preuzimanje na rezultatima alata. Za privatne linkove potrebna je prijava korisnika; javni linkovi rade za svakoga ko ih ima dok ne isteknu."
+label = "Linkovi rezultata"
+off = "Isključeno"
+private = "Privatno (potrebna prijava)"
+public = "Javno (bilo ko sa linkom)"
+
 [admin.settings.mcp.enabled]
 description = "Kada je isključeno (podrazumevano), ne učitavaju se /mcp krajnja tačka, metapodaci niti MCP beans."
 label = "Omogući MCP Server"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "HTTPS hostovi sa kojih chat aplikacije mogu proslediti URL-ove za preuzimanje datoteka (razdvojeni zarezom ili razmakom). Poklapanje sufiksa, * unutar jedne oznake, ili * sam za bilo koji javni host. Privatne adrese su uvek blokirane. Prazno isključuje priloge."
+label = "Hostovi priloga"
+
 [admin.settings.mcp.guide]
 step1 = "Unesite svog OAuth izdavaoca + resource ID iznad, sačuvajte i restartujte."
 step1ApiKey = "Kreirajte API ključ u Account > API Keys (svaki korisnik koristi svoj)."
+step1Builtin = "Postavite Resource ID na javni /mcp URL ovog servera, sačuvajte i ponovo pokrenite."
 step2 = "U svom MCP klijentu dodajte"
 step2b = "server koji pokazuje na:"
+step2Builtin = "U ChatGPT ili claude.ai dodajte prilagođeni konektor sa URL-om konektora:"
 step3 = "Klijent automatski otkriva OAuth iz:"
 step3ApiKey = "Pošaljite ključ u"
 step3ApiKeyb = "zaglavlju (ili Authorization: Bearer <key>). Ne koristi se OAuth niti otkrivanje metapodataka."
+step3Builtin = "Prijavite se svojim Stirling nalogom i odobrite pristup. Svaki korisnik može opozvati aplikacije pod Podešavanja > MCP Server."
 step4 = "Odobrite prijavu; klijent ponovo pokušava sa tokenom. Alati se pojavljuju grupisani: convert, pages, misc, security, ai."
 step4ApiKey = "Alati se pojavljuju grupisani: convert, pages, misc, security, ai - i svaki poziv se evidentira kao vlasnik ključa."
 tip = "Savet: registrujte resource ID kao dozvoljenu publiku u svom IdP-u. Testirano sa MCP Inspector i Claude Desktop."
 tipApiKey = "Savet: režim API ključa ne zahteva eksterni IdP - najjednostavnije za self-host. Ključ se mapira na svog Stirling korisnika."
+tipBuiltin = "Savet: ugrađeni režim ne zahteva spoljnog IdP i radi sa klijentima koji koriste samo OAuth. Koristite Testiraj vezu da proverite šta će videti."
 title = "Povežite MCP klijenta"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1566,7 @@ placeholder = "Automatski otkriveno od izdavaoca"
 
 [admin.settings.mcp.mode]
 apikey = "API ključ (Stirling ključ po korisniku)"
+builtin = "Ugrađeni OAuth 2.1"
 description = "OAuth zahteva eksterni IdP. API ključ koristi Stirling API ključ po korisniku (X-API-KEY) - najjednostavnije za self-host."
 label = "Režim autentifikacije"
 oauth = "OAuth 2.1 (spoljni IdP)"
@@ -1515,6 +1582,18 @@ label = "Resource ID"
 [admin.settings.mcp.scopes]
 description = "Zahtevaj mcp.tools.read za operacije čitanja i mcp.tools.write za operacije pisanja/AI."
 label = "Sprovodi OAuth scopes"
+
+[admin.settings.mcp.status]
+off = "Onemogućeno"
+on = "Omogućeno"
+
+[admin.settings.mcp.test]
+error = "Nije moguće pokrenuti test. Sačuvajte i ponovo pokrenite ako ste upravo promenili ova podešavanja."
+notReady = "Nije spremno – ispravite stavke označene ispod"
+ready = "Klijenti mogu da se povežu"
+run = "Testiraj vezu"
+running = "Testiranje..."
+turnedOff = "Uključite MCP server i sačuvajte pre testiranja veze."
 
 [admin.settings.mcp.usernameClaim]
 description = "JWT claim koji se uparuje sa Stirling korisničkim imenom (npr. sub, email, preferred_username)."
@@ -1943,9 +2022,6 @@ title = "Želiš li da učiniš Stirling PDF boljim?"
 tags = "beleži,istakni,crtaj,označavanje,komentar,beleške,pregled,redline,povratne informacije,alati za označavanje,lepljive beleške,oblici,strelice,tekstualni okvir,slobodno crtanje"
 
 [annotation]
-alignCenter = "Poravnaj po sredini"
-alignLeft = "Poravnaj levo"
-alignRight = "Poravnaj desno"
 annotationStyle = "Stil anotacije"
 backgroundColor = "Boja pozadine"
 borderOff = "Okvir: isključen"
@@ -2016,18 +2092,53 @@ underline = "Podvuci"
 undoDelete = "Opozovi"
 width = "Širina"
 
+[annotation.align]
+center = "Centar"
+left = "Levo"
+right = "Desno"
+
 [app]
 description = "Besplatna alternativa Adobe Acrobat‑u (10M+ preuzimanja)"
 
 [appBanner]
 dismiss = "Odbaci"
 
+[archivePdf]
+accessibleFormat = "{{format}} (pristupačno)"
+signatureWarning = "Ovaj PDF je digitalno potpisan. Pretvaranje u PDF/A uklanja potpis."
+submit = "Pretvori u PDF/A"
+
+[archivePdf.error]
+failed = "Došlo je do greške pri pretvaranju PDF-a u PDF/A."
+
+[archivePdf.options]
+stepTitle = "Podešavanja"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b odgovara većini arhiva."
+label = "Verzija PDF/A"
+
+[archivePdf.results]
+title = "PDF/A rezultati"
+
+[archivePdf.tooltip.description]
+text = "PDF/A je standard za očuvanje čitljivosti dokumenata decenijama. Fontovi i boje su ugrađeni u datoteku tako da se svuda otvara na isti način."
+
+[archivePdf.tooltip.header]
+title = "O PDF/A"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: najstarija verzija, prihvaćena gotovo svuda"
+bullet2 = "PDF/A-2b: odgovara većini arhiva"
+bullet3 = "PDF/A-3b: može da sadrži i priložene datoteke, kao što su podaci iza e-računa"
+bullet4 = "Pristupačne verzije: takođe označavaju dokument kako bi čitači ekrana mogli da ga prate"
+text = "Koristite verziju koju vaš arhiv zahteva. Ako nije navedeno, PDF/A-2b je uobičajen izbor."
+title = "Verzija PDF/A"
+
 [attachments]
 addAttachments = "Dodaj priloge..."
 convertToPdfA3b = "Konvertuj u PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b je arhivski format koji obezbeđuje dugoročno čuvanje. Dozvoljava ugrađivanje proizvoljnih formata fajlova kao priloga. Konverzija zahteva Ghostscript i može duže trajati za velike fajlove."
-convertToPdfA3bTooltipHeader = "O konverziji u PDF/A-3b"
-convertToPdfA3bTooltipTitle = "Šta radi"
 discardChanges = "Odbaci"
 downloadSingle = "Preuzmi prilog"
 duplicateName = "Prilog pod nazivom '{{name}}' već postoji."
@@ -2208,7 +2319,6 @@ guest = "Gost"
 user = "Korisnik"
 
 [auto-rename]
-description = "Automatski pronalazi naslov iz sadržaja vašeg PDF-a i koristi ga kao naziv fajla."
 submit = "Automatsko preimenovanje"
 tags = "auto-detekcija,zaglavlje-bazirano,organizacija,preimenovanje"
 title = "Automatsko preimenovanje"
@@ -2218,21 +2328,6 @@ failed = "Došlo je do greške prilikom automatskog preimenovanja PDF-a."
 
 [auto-rename.results]
 title = "Rezultati automatskog preimenovanja"
-
-[auto-rename.settings]
-title = "O"
-
-[auto-rename.tooltip.description]
-title = "Šta radi"
-
-[auto-rename.tooltip.header]
-title = "Kako radi automatsko preimenovanje"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "Traži tekst koji izgleda kao naslov ili zaglavlje"
-bullet2 = "Kreira čist, važeći naziv fajla od detektovanog naslova"
-bullet3 = "Zadržava originalni naziv ako nije pronađen odgovarajući naslov"
-title = "Pametno preimenovanje"
 
 [autoFormDetection]
 loading = "Otkrivanje polja obrasca..."
@@ -2279,40 +2374,43 @@ title_one = "Dodato je {{count}} popunjivo polje"
 title_other = "Dodato je {{count}} popunjivih polja"
 
 [automate]
-copyToSaved = "Kopiraj u sačuvano"
+about = "O ovoj automatizaciji"
+back = "Nazad na automatizacije"
+backTo = "Nazad na {{name}}"
+copyName = "{{name}} (kopija)"
+customize = "Prilagodi"
 desc = "Kreirajte višekorakne tokove rada povezivanjem PDF akcija. Idealno za ponavljajuće zadatke."
+duplicate = "Dupliraj"
 export = "Izvoz"
 exportForFolderScanning = "Izvoz za skeniranje foldera"
-import = "Uvoz"
 importPartialSuccess_one = "Uvezeno sa {{count}} nemapiranom operacijom: {{ops}}"
 importPartialSuccess_other = "Uvezeno sa {{count}} nemapiranih operacija: {{ops}}"
 importSuccess = "Uvezena automatizacija: {{name}}"
-invalidStep = "Nevažeći korak"
-reviewTitle = "Rezultati automatizacije"
 tags = "workflow,sekvenca,automatizacija,automatizuj,batch,batch obrada,pipeline,lanac,više koraka,ponavljajuće,zakazano,automatsko,obradi više,bulk operacije"
 title = "Automatizuj"
 
-[automate.config]
-cancel = "Otkaži"
-description = "Podesite opcije za ovaj alat. Ova podešavanja će biti primenjena kada se automatizacija pokrene."
-noSettings = "Ovaj alat nema konfigurabilna podešavanja."
-save = "Sačuvaj konfiguraciju"
-title = "Podesi {{toolName}}"
-
 [automate.creation]
+cancel = "Otkaži"
 createTitle = "Kreiraj automatizaciju"
 editTitle = "Uredi automatizaciju"
 export = "Izvoz"
-exportForFolderScanning = "Izvoz za skeniranje foldera"
-intro = "Automatizacije pokreću alate sekvencijalno. Za početak, dodajte alate redosledom kojim želite da se izvršavaju."
+exportAutomate = "JSON automatizacije"
+exportFolderScanning = "JSON skeniranja fascikle"
 save = "Sačuvaj automatizaciju"
+saveFailed = "Nije moguće sačuvati ovu automatizaciju."
+
+[automate.creation.blocker]
+name = "Imenujte automatizaciju da biste je sačuvali."
+noSteps = "Dodajte korak da biste sačuvali."
+stepNeedsConfiguration = "Koraku {{n}} je potrebno podešavanje pre nego što možete da sačuvate."
+stepNoTool = "Izaberite alat za korak {{n}} ili ga uklonite."
 
 [automate.creation.description]
 label = "Opis (opciono)"
 placeholder = "Opišite šta ova automatizacija radi..."
 
 [automate.creation.icon]
-label = "Ikona"
+choose = "Izaberi ikonu"
 
 [automate.creation.name]
 label = "Naziv automatizacije"
@@ -2320,18 +2418,18 @@ placeholder = "Moja automatizacija"
 
 [automate.creation.tools]
 add = "Dodajte alat..."
-addTool = "Dodaj alat"
-configure = "Podesi alat"
-notConfigured = "! Nije podešeno"
-remove = "Ukloni alat"
-selected = "Izabrani alati"
-selectTool = "Izaberite alat..."
 
 [automate.creation.unsavedChanges]
 cancel = "Otkaži"
 confirm = "Vrati se"
 message = "Imate nesačuvane izmene. Da li ste sigurni da želite da se vratite? Sve izmene će biti izgubljene."
 title = "Nesačuvane izmene"
+
+[automate.delete]
+cancel = "Otkaži"
+confirm = "Obriši"
+message = "„{{name}}” će biti uklonjena iz vaših sačuvanih automatizacija. Ovo se ne može poništiti."
+title = "Obrisati automatizaciju?"
 
 [automate.entryMenu]
 label = "Otvori meni za {{title}}"
@@ -2353,15 +2451,34 @@ pastePlaceholder = "Ovde nalepite svoj JSON automatizacije…"
 title = "Uvoz automatizacije"
 unresolved = "Nemapirano: {{ops}}"
 
+[automate.library]
+fromScratch = "Kreiraj od nule"
+fromScratchDescription = "Izaberite alate i redosled njihovog pokretanja"
+importAutomation = "Uvezi automatizaciju"
+importDescription = "Učitaj izvezenu kao JSON"
+new = "Novo"
+newAutomation = "Nova automatizacija"
+title = "Automatizacije"
+
 [automate.run]
+allDone_one = "{{count}} korak završen"
+allDone_other = "Svi {{count}} koraci završeni"
+cancel = "Otkaži"
+cancelled = "Pokretanje otkazano"
+editStep = "Izmeni korak"
+finishing = "Završavanje…"
 progress = "Napredak: {{current}}/{{total}}"
-title = "Pokreni automatizaciju"
+progressStep = "Pokretanje koraka {{current}} od {{total}}: {{tool}}"
+results = "Rezultati"
+retry = "Pokušaj ponovo"
+runOn_one = "Pokreni na {{count}} datoteci"
+runOn_other = "Pokreni na {{count}} datoteka"
+starting = "Pokretanje…"
+stepDone = "Korak {{current}} od {{total}} završen: {{tool}}"
 
-[automate.selection]
-title = "Izbor automatizacije"
-
-[automate.selection.createNew]
-title = "Kreiraj novu automatizaciju"
+[automate.selection.activity]
+description = "Sačuvajte to kao automatizaciju i pokrenite jednim klikom."
+title = "Česti tokovi rada"
 
 [automate.selection.saved]
 title = "Sačuvano"
@@ -2370,13 +2487,32 @@ title = "Sačuvano"
 title = "Predloženo"
 
 [automate.sequence]
-finish = "Završi"
+needsConfiguring = "Izmenite ovu automatizaciju da biste dovršili podešavanje njenih koraka."
 run = "Pokreni automatizaciju"
-running = "Pokretanje automatizacije..."
 signInToRun = "Prijavite se da biste pokrenuli automatizacije."
 steps_one = "{{count}} korak"
 steps_other = "{{count}} koraka"
 unnamed = "Automatizacija bez naziva"
+
+[automate.steps]
+add = "Dodaj korak"
+changeTool = "Promeni alat"
+chooseTool = "Izaberi alat"
+done = "Gotovo"
+label = "Koraci"
+menu = "Još opcija za korak {{n}}"
+moveDown = "Pomeri dole"
+moveUp = "Pomeri gore"
+needsConfiguration = "Potrebno podešavanje"
+position = "Korak {{n}}:"
+remove = "Ukloni korak"
+searchTools = "Pretraži alate..."
+settings = "Podešavanja koraka"
+
+[automate.steps.status]
+completed = "Gotovo"
+error = "Neuspešno"
+running = "U toku"
 
 [automation.suggested]
 emailPreparation = "Priprema za e-poštu"
@@ -2391,7 +2527,6 @@ secureWorkflow = "Bezbednosni tok"
 secureWorkflowDesc = "Obezbeđuje PDF dokumente uklanjanjem potencijalno zlonamernog sadržaja kao što su JavaScript i ugrađene datoteke, zatim dodaje zaštitu lozinkom da spreči neovlašćen pristup. Lozinka je podrazumevano postavljena na 'password'."
 
 [autoRename]
-description = "Ovaj alat će automatski preimenovati PDF fajlove na osnovu njihovog sadržaja. Analizira dokument kako bi iz teksta pronašao najprikladniji naslov."
 tags = "automatsko otkrivanje,na osnovu zaglavlja,organizuj,ponovo označi,automatsko preimenovanje,pametno preimenovanje,preimenuj po sadržaju,naziv datoteke,imenovanje datoteke,otkrij naslov"
 
 [autoRotate]
@@ -2467,6 +2602,7 @@ tags = "pdf,delenje,dokumenti,organizacija"
 [autoSplitPDF]
 dividerDownload2 = "Preuzmi 'Auto Splitter Divider (sa uputstvima).pdf'"
 duplexMode = "Dupleks režim (skeniranje prednje i zadnje strane)"
+duplexModeDesc = "Uključite kada su stranice skenirane obostrano."
 tags = "QR-bazirano,razdvoji,segment-skeniranja,organizacija"
 title = "Automatsko Deljenje PDF-a"
 
@@ -2528,9 +2664,6 @@ tooltip = "Dodaje okvire oko svakog segmenta stranice radi lakšeg sečenja i po
 [bookletImposition.addGutter]
 label = "Dodaj unutrašnju marginu"
 tooltip = "Dodaje unutrašnji razmak za povez"
-
-[bookletImposition.advanced]
-toggle = "Napredne opcije"
 
 [bookletImposition.doubleSided]
 label = "Obostrano štampanje"
@@ -2714,14 +2847,15 @@ chooseJksFile = "Izaberite JKS fajl"
 chooseP12File = "Izaberite PKCS12 fajl"
 choosePfxFile = "Izaberite PFX fajl"
 choosePrivateKey = "Izaberite fajl privatnog ključa"
+companyLogoHidden = "Nije prikazano"
+companyLogoShown = "Prikazano"
 declined = "Odbijeno"
 fetchFailed = "Učitavanje podataka o potpisivanju nije uspelo"
 finalized = "Finalizovano"
 location = "Lokacija"
-logoTitle = "Logo"
-name = "Ime"
-noLogo = "Bez logotipa"
+locationInfo = "Gde ste potpisali, na primer \"London Office\". Čuva se u detaljima potpisa; ne pomera potpis na stranici."
 pageNumber = "Broj stranice"
+pageNumberInfo = "Stranica na kojoj je nacrtan vidljivi potpis. Prva stranica je 1."
 password = "Unesite lozinku vašeg keystore-a ili privatnog ključa (ako je ima):"
 passwordOptional = "Ostavite prazno ako nema lozinke"
 pemCertificateLabel = "Sertifikat (.pem / .crt)"
@@ -2729,8 +2863,8 @@ pemPrivateKeyLabel = "Privatni ključ (.pem / .key)"
 pending = "Na čekanju"
 readyToFinalize = "Spremno za finalizaciju"
 reason = "Razlog"
+reasonInfo = "Zašto potpisujete, na primer \"Odobrenje\". Čuva se u detaljima potpisa."
 serverCertMessage = "Korišćenje serverskog sertifikata - nisu potrebni fajlovi ni lozinka"
-showLogo = "Prikaži logo"
 signatureProgress = "{{signedCount}}/{{totalCount}} potpisa"
 tags = "autentifikacija,PEM,P12,zvanično,šifrovanje"
 title = "Potpisivanje Sertifikatom"
@@ -2738,12 +2872,63 @@ viewed = "Pregledano"
 
 [certSign.appearance]
 invisible = "Nevidljiv"
+moreOptions = "Više opcija"
+showOnPage = "Prikaži potpis na stranici"
 stepTitle = "Izgled potpisa"
 visibility = "Vidljivost"
 visible = "Vidljiv"
 
+[certSign.appearance.details]
+locationSaved = "Gde ste potpisali, na primer \"London Office\". Sačuvano u svojstvima potpisa."
+locationShown = "Gde ste potpisali, na primer \"London Office\". Odštampano u detaljima potpisa na stranici i sačuvano u njegovim svojstvima. Ne pomera potpis."
+nameSaved = "Sačuvano u unosu Ime potpisa. PDF čitači obično prikazuju ime iz sertifikata kao potpisnika."
+nameShown = "Odštampano kao veliko ime na potpisu i sačuvano u unosu Ime. Ostavite prazno da bi se odštampalo ime sa sertifikata. \"Digitalno potpisao\" uvek navodi imaoca sertifikata, a PDF čitači obično to ime prikazuju kao potpisnika."
+nameWithImage = "Sačuvano u unosu Ime potpisa. Ne štampa se na stranici, koja umesto toga prikazuje vaš potpis. PDF čitači obično prikazuju ime iz sertifikata kao potpisnika."
+nameWithoutSignature = "Sačuvano u unosu Ime potpisa. Ne štampa se na stranici dok je \"Dodaj vaš potpis\" isključeno. PDF čitači obično prikazuju ime iz sertifikata kao potpisnika."
+reasonSaved = "Zašto potpisujete, na primer \"Odobrenje\". Sačuvano u svojstvima potpisa."
+reasonShown = "Zašto potpisujete, na primer \"Odobrenje\". Odštampano u detaljima potpisa na stranici i sačuvano u njegovim svojstvima."
+
+[certSign.appearance.graphic]
+add = "Dodaj"
+certificateDetails = "Detalji sertifikata"
+certificateDetailsInfo = "Dodaje liniju sa punim imenom sertifikata, npr. CN=Ada Lovelace, O=Example Ltd."
+image = "Slika"
+imageHint = "Rukom pisan potpis ili pečat, PNG ili JPEG"
+imageTitle = "Slika potpisa"
+include = "Dodaj vaš potpis"
+includeInfo = "Prikazuje se pored detalja o potpisu: vaše ime ili potpis koji nacrtate, otkucate ili otpremite."
+savedFailed = "Taj potpis nije moguće koristiti. Pokušajte drugi ili dodajte novi."
+showLess = "Prikaži manje"
+showMore = "Prikaži više"
+watermark = "Logo iza potpisa"
+watermarkInfo = "Logo vaše organizacije ako ga je administrator otpremio, u suprotnom Stirling PDF logo, izbleđen iza potpisa."
+yourName = "Vaše ime"
+
 [certSign.appearance.options]
-title = "Detalji potpisa"
+signerName = "Ime potpisnika"
+
+[certSign.appearance.placement]
+adjust = "Prevucite okvir da biste ga pomerili ili prevucite ugao da biste promenili veličinu."
+chosenField = "Potpisuje u polje „{{field}}“"
+clickPage = "Kliknite na stranicu gde potpis treba da bude."
+cornerHint = "Potpis ide u donji desni ugao ove stranice."
+cornerHintUnplaced = "Podrazumevano ide u donji desni ugao ove stranice ako ručno ne postavite potpis."
+fieldsTitle = "Prazna polja za potpis"
+guide = "Pozicija potpisa: prevucite da pomerite, prevucite ugao da promenite veličinu"
+holderPlaceholder = "(ime iz vašeg sertifikata)"
+page = "Stranica"
+place = "Postavi na stranicu"
+rePlace = "Ponovo postavi potpis"
+signatureField = "Polje za potpis"
+signaturePage = "Stranica potpisa"
+signaturePageHint = "Stranica na kojoj je potpis. Promenite je da biste premestili potpis na tu stranicu."
+stampPreview = "Kako će potpis izgledati"
+stepTitle = "Postavljanje potpisa"
+stop = "Zaustavi"
+useCustomPosition = "Koristi prilagođenu poziciju"
+where = "Gde potpisati"
+yourName = "Ime iz vašeg sertifikata"
+yourSubject = "(detalji iz vašeg sertifikata)"
 
 [certSign.appearance.tooltip.header]
 title = "O izgledu potpisa"
@@ -2762,9 +2947,6 @@ bullet3 = "Izaberite na kojoj strani da postavite potpis"
 bullet4 = "Može se uključiti opciono logo"
 text = "Prikazuje blok potpisa na PDF-u sa vašim imenom, datumom i opcionim detaljima. Korisno kada želite da čitaoci jasno vide da je dokument potpisan."
 title = "Vidljivi potpisi"
-
-[certSign.certFiles]
-stepTitle = "Fajlovi sertifikata"
 
 [certSign.certType.tooltip.convert]
 text = "Konvertujte svoj fajl u Java keystore (.jks) pomoću keytool, zatim izaberite JKS."
@@ -2786,6 +2968,7 @@ text = "Izaberite format koji odgovara vašoj datoteci sertifikata:"
 title = "Koju opciju da koristim?"
 
 [certSign.certTypeStep]
+formatLabel = "Format"
 stepTitle = "Format sertifikata"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3153,40 @@ stepTitle = "Ovaj uređaj"
 [certSign.error]
 failed = "Došlo je do greške pri obradi potpisa."
 
-[certSign.format]
-pkcs11 = "USB token"
-windowsStore = "Windows skladište sertifikata"
-
 [certSign.hardware]
-certificate = "Sertifikat"
+allExpired = "Nijedan od digitalnih ID-jeva ovde ne može danas da potpiše."
+backToDigitalIds = "Nazad na digitalne ID‑ove"
+capabilitiesError = "Nije moguće proveriti koje digitalne ID‑ove ovaj uređaj može da koristi."
 customLibrary = "Prilagođena putanja upravljačkog programa…"
+digitalId = "Digitalni ID"
 driver = "PKCS#11 upravljački program"
 driverPath = "Putanja biblioteke upravljačkog programa"
 driverPathPlaceholder = "Puna putanja do vašeg PKCS#11 upravljačkog programa (.dll, .so ili .dylib)"
-expired = "istekao"
-expires = "ističe"
+driverSetup = "Čitaj karticu direktno"
+expiredOn = "Isteklo {{date}}"
+expiresOn = "Ističe {{date}}"
+expiresSoon = "Uskoro ističe {{date}}"
+hideExpired = "Sakrij istekle"
+issuedBy = "Izdato od {{issuer}}"
 listCerts = "Prikaži sertifikate"
-loading = "Učitavanje sertifikata…"
+macLoadError = "Nije moguće pročitati macOS Keychain"
 noCerts = "Nisu pronađeni sertifikati za potpisivanje"
 noDriver = "PKCS#11 upravljački program nije detektovan. Instalirajte upravljački program za vaš token (npr. OpenSC), zatim ponovo otvorite ovo - ili ručno unesite putanju do upravljačkog programa ispod."
-notYetValid = "još nije važeći"
+notListed = "Ne vidite svoj ID?"
+onDevice = "Smešteno na ovom uređaju"
+onToken = "Na bezbednosnom ključu ili smart kartici"
+osStoreHint = "Ubacite svoju smart karticu ili bezbednosni ključ, zatim izaberite svoj digitalni ID."
 pin = "PIN tokena"
 pkcs11Hint = "Izaberite PKCS#11 upravljački program za vaš token, unesite PIN, a zatim prikažite sertifikate na tokenu."
 pkcs11LoadError = "Nije moguće pročitati sertifikate sa tokena. Proverite PIN i upravljački program."
-refresh = "Osveži"
-selectCert = "Izaberite sertifikat"
+refreshList = "Osveži listu"
+retry = "Pokušaj ponovo"
 selectDriver = "Izaberite upravljački program"
+serial = "Serijski broj …{{serial}}"
+showExpired = "Prikaži {{count}} isteklih"
 slot = "Slot (opciono)"
-windowsHint = "Izaberite sertifikat iz Windows skladišta sertifikata. Potpisivanje koristi ključ na vašoj kartici/tokenu - Windows će zatražiti PIN."
+useDriver = "Čitaj karticu direktno"
+validFrom = "Važi od {{date}}"
 windowsLoadError = "Nije moguće pročitati Windows skladište sertifikata"
 
 [certSign.sessions]
@@ -3034,8 +3226,16 @@ title = "Pravilo palca"
 device = "Ovaj uređaj"
 noOtherSources = "Nema drugih dostupnih izvora sertifikata."
 server = "Server"
+serverCertUnavailable = "Serverski sertifikat za potpisivanje nije dostupan."
+signsAs = "Potpisuje kao"
 stepTitle = "Izvor sertifikata"
 upload = "Otpremi"
+
+[certSign.stamp]
+date = "Datum:"
+location = "Lokacija:"
+reason = "Razlog:"
+signedBy = "Digitalno potpisao/la {{name}}"
 
 [changeCreds]
 changeUsername = "Ažurirajte korisničko ime. Bićete odjavljeni nakon ažuriranja."
@@ -3069,7 +3269,6 @@ placeholder = "Tvorac dokumenta"
 
 [changeMetadata.customFields]
 add = "Dodaj polje"
-description = "Dodajte prilagođena polja metapodataka dokumentu"
 key = "Ključ"
 keyPlaceholder = "Prilagođeni ključ"
 remove = "Ukloni"
@@ -3135,10 +3334,6 @@ bullet1 = "Datum kreiranja: kada je originalni dokument napravljen"
 bullet2 = "Datum izmene: kada je poslednji put promenjen"
 text = "Kada je dokument kreiran i izmenjen."
 title = "Polja datuma"
-
-[changeMetadata.tooltip.deleteAll]
-text = "Potpuno brisanje metapodataka radi obezbeđenja privatnosti."
-title = "Ukloni postojeće metapodatke"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "Naslov: naziv ili zaglavlje dokumenta"
@@ -3260,12 +3455,12 @@ usage_limit_reached = "Dostigli ste ograničenje korišćenja. Proverite opcije 
 
 [checkAccessibility]
 aboutRow = "O {{label}}"
-checking = "Proveravam..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "Preuzmi izveštaj o pristupačnosti"
 fileFailed = "neuspešno"
+noFiles = "Izaberite PDF da biste ga proverili."
 pickFile = "Prikaži rezultate za"
-submit = "Proveri pristupačnost"
+retry = "Proveri ponovo"
 
 [checkAccessibility.category]
 altText = "Alternativni tekst"
@@ -3286,10 +3481,17 @@ structure = "Oznake govore čitačima ekrana šta je koji deo strane, kao što s
 [checkAccessibility.checks]
 label = "{{passed}} od {{total}} provera je prošlo"
 
+[checkAccessibility.claim]
+declared = "Deklarisano kao usklađeno sa PDF/UA‑{{part}}"
+hint = "Upisuje u metapodatke datoteke da je usklađena sa PDF/UA‑{{part}}. Alati za proveru pristupačnosti to traže. Obeležite kada datoteka ispunjava standard."
+label = "Deklariši datoteku kao usklađenu sa PDF/UA‑{{part}}"
+
 [checkAccessibility.error]
+conformanceClaim = "Izjava o usklađenosti sa PDF/UA nije mogla biti sačuvana."
 download = "Izveštaj o pristupačnosti nije mogao biti napravljen. Pokušajte ponovo."
 fileTitle = "Ovu datoteku nije moguće proveriti"
 partial = "Neke datoteke nije bilo moguće proveriti."
+unreachable = "Server nije odgovorio. Proverite da je pokrenut, zatim proverite ponovo."
 
 [checkAccessibility.facts]
 declares = "Deklariše PDF/UA"
@@ -3312,6 +3514,27 @@ title = "Datoteka ima naslov u svojim metapodacima."
 [checkAccessibility.figures]
 summary_one = "{{count}} slika zahteva opis (strana {{pages}})"
 summary_other = "{{count}} slika zahteva opis (strane {{pages}})"
+
+[checkAccessibility.fix]
+annotation = "Opišite anotacije"
+annotationOnPage = "Opišite anotaciju na stranici {{page}}"
+formField = "Označi polja obrasca"
+formFieldOnPage = "Označi polje obrasca na stranici {{page}}"
+heading = "Popravi naslove"
+headingOnPage = "Popravi naslov na stranici {{page}}"
+hide = "Sakrij alat za označavanje"
+image = "Opišite slike"
+imageOnPage = "Opišite sliku na stranici {{page}}"
+link = "Označi linkove"
+linkOnPage = "Označi link na stranici {{page}}"
+markedTagged = "Označi dokument kao označen oznakama"
+markedTaggedDone = "Označeno da sadrži oznake"
+markedTaggedUntagged = "Neki sadržaj još nema oznake. Kada se dokument označi, čitači ekrana ga mogu preskočiti."
+show = "Prikaži alat za označavanje"
+tagEverything = "Automatsko označavanje"
+tagging = "Označavanje... {{percent}}%"
+untagged = "Označi sadržaj"
+untaggedOnPage = "Označi sadržaj na stranici {{page}}"
 
 [checkAccessibility.issue]
 appliesTo = "Odnosi se na"
@@ -3337,6 +3560,10 @@ inProgress = "U toku"
 markAllDone = "Označi sve kao završeno"
 tip = "Stvari koje samo osoba može da proceni, kao što su redosled čitanja i da li opisi slika imaju smisla. Označite svaku kada je proverite, a vaša označavanja biće uključena u preuzeti izveštaj."
 title = "Ručne provere"
+
+[checkAccessibility.markedTagged]
+hint = "Upisuje u datoteku da su njene oznake kompletne. Čitači ekrana koji to vide čitaće samo oznake, zato označite kada je sve označeno."
+label = "Označi dokument kao označen oznakama"
 
 [checkAccessibility.objects]
 annotation = "Anotacija"
@@ -3465,19 +3692,7 @@ checking = "Proveravam {{current}} od {{total}}..."
 complete = "Provera završena"
 
 [checkAccessibility.steps]
-results = "Rezultati"
 standard = "Standard"
-
-[checkAccessibility.tooltip.header]
-title = "Koji standard proveriti"
-
-[checkAccessibility.tooltip.ua1]
-text = "Prva verzija PDF/UA, objavljena 2012. kao ISO 14289-1, za PDF 1.7 datoteke."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "Novija verzija, objavljena 2024. kao ISO 14289-2, za PDF 2.0 datoteke. PDF 1.7 datoteka proverena prema njoj neće proći pravila koja važe samo za PDF 2.0."
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "Anotacija {{n}}"
@@ -3868,6 +4083,7 @@ title = "Izaberite boju"
 transparent = "Providno"
 
 [common]
+aboutField = "O polju {{field}}"
 actions = "Radnje"
 back = "Nazad"
 cancel = "Otkaži"
@@ -4206,7 +4422,9 @@ title = "Osveži API ključeve"
 warning = "⚠️ Upozorenje: Ova radnja će generisati nove API ključeve i poništiti vaše prethodne ključeve."
 
 [config.mcp]
+apiKeyModeNotice = "Ovaj server koristi režim API ključa. Klijenti koji mogu da pošalju zaglavlje - Claude Desktop, Claude Code, VS Code - rade sa isečcima ispod. ChatGPT i konektor za claude.ai podržavaju samo OAuth, pa administrator mora da prebaci MCP režim autentifikacije na ugrađeni za njih."
 description = "Model Context Protocol (MCP) omogućava AI asistentima kao što je Claude da direktno koriste vaše Stirling PDF alate. Povežite klijenta jednom i vaš asistent može da konvertuje, uređuje, obezbeđuje i obrađuje dokumente u vaše ime."
+disabled = "MCP server je isključen na ovoj instanci. Administrator ga može omogućiti pod Settings > Integrations."
 guestInfo = "Gosti ne mogu da povežu MCP klijente. Kreirajte nalog da koristite MCP server i omogućite svom AI asistentu da pokreće Stirling PDF alate u vaše ime."
 navLabel = "MCP Server"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4439,26 @@ tooltip = "Kopiraj {{label}}"
 tooltipCopied = "{{label}} kopirano"
 
 [config.mcp.endpoint]
+connectorHint = "U ChatGPT ili claude.ai dodajte prilagođeni konektor sa ovim URL‑om. Prijavićete se svojim Stirling nalogom i odobriti pristup."
 label = "Vaš MCP endpoint"
+
+[config.mcp.grants]
+empty = "Još nema povezanih aplikacija. Kada neku odobrite, pojaviće se ovde i možete je opozvati u bilo kom trenutku."
+lastUsed = "Poslednje korišćeno {{when}}"
+loadFailed = "Nije moguće učitati povezane aplikacije."
+loading = "Učitavanje povezanih aplikacija..."
+neverUsed = "Još nije korišćeno"
+revoke = "Opozovi"
+revokeConfirm = "{{app}} gubi pristup vašem Stirling PDF nalogu i mora ponovo da zatraži vaše odobrenje da bi se ponovo povezao."
+revokeFailed = "Nije moguće opozvati ovu aplikaciju. Pokušajte ponovo."
+revokeTitle = "Opozvati ovu aplikaciju?"
+revoking = "Opozivanje..."
+title = "Povezane aplikacije"
 
 [config.mcp.setup]
 addTo = "Dodaj u"
 hint = "Izaberite svog klijenta, nalepite isečak u prikazanu datoteku, zatim ga restartujte. Pri prvoj upotrebi prijavićete se svojim Stirling nalogom - nema ključeva za kopiranje."
+hintApiKey = "Kreirajte API ključ pod API Keys, nalepite isečak u prikazanu datoteku, zamenite YOUR_API_KEY, zatim ponovo pokrenite klijenta."
 title = "Povežite svog AI asistenta"
 
 [config.overview]
@@ -4350,12 +4583,8 @@ maintainAspectRatio = "Očuvaj odnos širine i visine"
 maxAttachmentSize = "Maksimalna veličina priloga (MB)"
 multiple = "Više"
 optimizeForEbook = "Optimizuj PDF za čitače e‑knjiga (koristi Ghostscript)"
+optimizeForEbookInfo = "Koristi Ghostscript za smanjenje veličine datoteke i poboljšanje prikaza na e‑čitačima."
 output = "Izlaz"
-outputFormat = "Izlazni format"
-pdfaAccessibleFormat = "{{format}} (pristupačno)"
-pdfaDigitalSignatureWarning = "PDF sadrži digitalni potpis. Biće uklonjen u sledećem koraku."
-pdfaNote = "PDF/A-1b je kompatibilniji, PDF/A-2b podržava više funkcija."
-pdfaOptions = "Opcije PDF/A"
 pdfOptions = "Opcije za PDF"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4612,6 @@ settings = "Podešavanja"
 signInToUse = "Prijavite se za korišćenje"
 single = "Jedan"
 sourceFormatPlaceholder = "Izvorni format"
-strictMode = "Strogi režim"
-strictModeDesc = "Greška ako konverzija nije savršena (koristi VeraPDF verifikaciju)"
 svgPdfOptions = "Opcije za SVG u PDF"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "SVG datoteke se renderuju kao vektorska grafika za oštar izlaz u bilo kojoj rezoluciji. Dimenzije iz SVG-a određuju veličinu PDF stranice."
@@ -4396,9 +4623,7 @@ zoomLevel = "Nivo zumiranja"
 
 [convert.ebookOptions]
 includePageNumbers = "Uključi brojeve stranica"
-includePageNumbersDesc = "Dodaj brojeve stranica u generisani PDF"
 includeTableOfContents = "Uključi sadržaj"
-includeTableOfContentsDesc = "Dodaj generisani sadržaj u rezultatni PDF"
 optimizeForEbookPdf = "Optimizuj za eBook čitače"
 optimizeForEbookPdfDesc = "Optimizuj PDF za čitanje e-knjiga (manja veličina fajla, bolje renderovanje na eInk uređajima)"
 
@@ -4407,7 +4632,6 @@ detectChapters = "Otkrij poglavlja"
 detectChaptersDesc = "Otkriva naslove koji liče na poglavlja i ubacuje EPUB prelome stranica"
 kindleEink = "Kindle e-Ink (optimizovano za tekst)"
 outputFormat = "Izlazni format"
-outputFormatDesc = "Izaberite izlazni format za eBook"
 tabletPhone = "Tablet/Telefon (sa slikama)"
 targetDevice = "Ciljni uređaj"
 targetDeviceDesc = "Izaberite izlazni profil optimizovan za uređaj za čitanje"
@@ -4469,8 +4693,24 @@ description = "These cookies are essential for the website to function properly.
 posthog = "PostHog analitika"
 scarf = "Scarf piksel"
 
+[createPdf]
+blank = "Prazna stranica"
+blankDesc = "Počnite da pišete na praznoj stranici"
+button = "Kreiraj PDF"
+convertFailed = "Ovu datoteku nije moguće konvertovati u PDF."
+convertFailedTitle = "Nije moguće konvertovati {{name}}"
+converting = "Konvertovanje..."
+creating = "Kreiranje..."
+failed = "Nije moguće kreirati PDF"
+newPdf = "Kreiraj novi PDF"
+openFailed = "Novi PDF nije moguće otvoriti."
+source = "Iz druge datoteke"
+sourceDesc = "Konvertuj Word, Excel, slike i drugo"
+sourceFilter = "Dokumenti i slike"
+
 [createPortfolio]
 coverTitle = "Naslov naslovne strane"
+coverTitleInfo = "Naslov na naslovnoj strani koji će se otvoriti čitačima bez podrške za portfolio."
 coverTitlePlaceholder = "PDF portfolio"
 description = "Svaka izabrana datoteka ostaje cela unutar novog PDF-a, bez obzira na njen tip. Čitači koji ne podržavaju portfolije prikazuju naslovnu stranu sa priloženim datotekama."
 goToFileEditor = "Idi na uređivač datoteka"
@@ -4488,6 +4728,9 @@ title = "Šta radi"
 
 [createPortfolio.tooltip.header]
 title = "O PDF portfolijima"
+
+[createPortfolio.tooltip.olderReaders]
+title = "Stariji čitači"
 
 [crop]
 autoCrop = "Automatski iseci beline"
@@ -4674,12 +4917,13 @@ clipboardUnavailable = "Pristup clipboard-u nije dostupan u ovom pregledaču."
 export = "Izvezi obeleživače"
 exportClipboard = "Kopiraj JSON u clipboard"
 exportJson = "Preuzmi JSON"
+exportMenu = "Izvoz"
 importClipboard = "Nalepi JSON iz clipboard-a"
 importJson = "Uvezi JSON"
+importMenu = "Uvoz"
 loadFromPdf = "Učitaj iz izabranog PDF-a"
 noFile = "Izaberite PDF da izdvojite postojeće obeleživače."
 selectedFile = "Učitano iz {{file}}"
-source = "Učitaj obeleživače"
 
 [editTableOfContents.editor]
 addTopLevel = "Dodaj obeleživač najvišeg nivoa"
@@ -4740,6 +4984,9 @@ replaceExisting = "Zameni postojeće obeleživače (poništite izbor za dodavanj
 replaceExistingHint = "Kada je onemogućeno, nova struktura se dodaje posle trenutnih obeleživača."
 title = "Obeleživači i sadržaj"
 
+[editTableOfContents.tooltip.header]
+title = "O obeleživačima"
+
 [editTableOfContents.workbench]
 changeFile = "Promeni PDF"
 filePrompt = "Izaberite PDF iz biblioteke ili otpremite novi da počnete."
@@ -4753,7 +5000,6 @@ title = "Otvorite alat da započnete uređivanje"
 [encryptedPdfUnlock]
 actionIgnored = "Ograničenje {{action}} je zanemareno"
 actionUnlocked = "{{action}} otključano za ovu sesiju"
-advanced = "Napredno"
 allowed = "Dozvoljeno"
 annotations = "Beleške"
 authoriseAction = "Ovaj PDF zahteva dozvolu za korišćenje {{action}}."
@@ -4801,7 +5047,6 @@ restricted = "Ograničeno"
 restrictedActions = "ograničene radnje"
 restrictedOperation = "Ova radnja zahteva lozinku za dozvole."
 retainOwnerVerification = "Potvrdite lozinku za dozvole da ostane nepromenjena dok uklanjate lozinku za otvaranje. Ovo je neće ukloniti."
-saveProtection = "Sačuvaj zaštitu"
 securityChangeFailed = "Nije moguće promeniti zaštitu. Proverite lozinku za dozvole i nova bezbednosna podešavanja."
 sessionDetails = "Otvoreno za ovu sesiju. PDF ostaje zaštićen."
 sessionDetailsLabel = "O otključavanju sesije"
@@ -4871,7 +5116,6 @@ title = "Nešto je pošlo naopako"
 tryAgain = "Pokušajte ponovo"
 
 [extractImages]
-allowDuplicates = "Sačuvaj duplirane slike"
 selectText = "Odaberite format slike za konvertovanje izdvojenih slika"
 submit = "Izdvajanje"
 tags = "slika,foto,sačuvaj,arhiva,zip,zahvati,uhvati"
@@ -4927,12 +5171,15 @@ closeFile = "Zatvori fajl"
 
 [fileEditor]
 closedFile = "Zatvoreno {{name}}"
+filesAdded_one = "Dodata {{count}} datoteka"
+filesAdded_other = "Dodate {{count}} datoteke"
 filesReordered_one = "Datoteka je preraspoređena"
 filesReordered_other = "{{count}} datoteka je preraspoređeno"
 loadedFromStorage_one = "Učitana je {{count}} datoteka iz skladišta"
 loadedFromStorage_other = "Učitano je {{count}} datoteka iz skladišta"
 loadFromStorageFailed = "Učitavanje nekih datoteka iz skladišta nije uspelo"
 pinnedFile = "Zakačeno {{name}}"
+processFilesFailed = "Obrada datoteka nije uspela"
 savedAndClosed = "Sačuvano i zatvoreno {{name}}"
 saveFailed = "Čuvanje nije uspelo"
 unpinnedFile = "Otkačeno {{name}}"
@@ -5019,11 +5266,20 @@ locked = "Zaključano"
 previewOf = "Pregled za {{name}}"
 
 [files]
+addAtLeast = "Dodajte najmanje {{count}} datoteka"
 addFiles = "Dodaj datoteke"
 created = "Kreirano"
 notIncludedInToolRun = "Nije uključeno u ovo pokretanje alata"
 size = "Veličina datoteke"
 title = "Datoteke"
+
+[files.source]
+computer = "Računar"
+fromComputer = "Sa računara"
+fromLibrary = "Iz biblioteke"
+fromPhone = "Sa telefona"
+library = "Biblioteka"
+phone = "Telefon"
 
 [fileSelectorPicker]
 empty = "Nema dostupnih datoteka"
@@ -5104,6 +5360,7 @@ subtitle = "Grupišite fajlove u nadređene kategorije. Dodajte postojeće ili n
 title = "Kategorije bočne trake"
 
 [fileSidebar.rename]
+action = "Preimenuj {{name}}"
 cancel = "Otkaži"
 error = "Nije moguće preimenovati datoteku."
 illegalCharacters = "Naziv datoteke ne može da sadrži \\ / : * ? \" < > |"
@@ -5571,75 +5828,74 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "Sve je sačuvano"
 analyzingFields = "Analiziranje polja obrasca..."
 applyFailed = "Nije moguće primeniti izmene"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "Pokreće skriptu"
+buttonSubmit = "Pošalji obrazac"
+buttonSubmitTo = "Pošalji na {{url}}"
+exportData = "Izvezi podatke obrasca"
 extractCsvError = "Izdvajanje CSV-a nije uspelo"
 extractXlsxError = "Izdvajanje XLSX-a nije uspelo"
-filled = "popunjeno"
+fieldCount_one = "{{count}} polje"
+fieldCount_other = "{{count}} polja"
+fieldRequiredError = "Ovo polje je obavezno."
+fileTooLarge = "Datoteka je prevelika. Pokušajte prvo da smanjite veličinu PDF‑a."
 flattenAfterFilling = "Zapečati nakon popunjavanja"
 goToPage = "Idi na ovu stranicu"
+moreActions = "Više radnji"
 noFields = "U ovom PDF-u nisu pronađena polja obrasca koja se mogu popuniti."
-page = "Stranica"
-placeholderEnter = "Unesite"
-placeholderSelect = "Izaberite"
-requiredAbbreviation = "obav"
+pageLabel = "Stranica {{page}}"
+progress = "{{filled}} od {{total}} popunjeno"
 requiredFieldsError = "Popunite sva obavezna polja"
+requiredLeft_one = "Preostalo {{count}} obavezno polje"
+requiredLeft_other = "Preostalo {{count}} obaveznih polja"
 rescanFields = "Ponovo skeniraj polja"
-rescanFormFields = "Ponovo skeniraj polja obrasca"
 save = "Sačuvaj"
-saveShortcut = "Ctrl+S za čuvanje"
-saving = "Čuvanje..."
 selectOptionPlaceholder = "— izaberite —"
 skippedEdits_one = "1 izmena nije mogla biti primenjena:"
 skippedEdits_other = "{{count}} izmena nije moglo biti primenjeno:"
 skippedEditsTruncated = "Još {{count}} nije navedeno."
-unsavedChanges = "Nesačuvane promene"
 
 [formFill.create]
-empty = "Još nema nacrtanih polja."
 goToField = "Idi na ovo polje"
-hint = "Izaberi tip polja, zatim ga nacrtaj na stranici."
 placing = "Nacrtaj polje tipa {{type}} na stranici. Pritisni Esc za zaustavljanje."
 preview = "Drži za pregled"
 previewHelp = "Drži da vidiš kako će polja izgledati kada budu dodata, bez okvira za uređivanje."
 removeField = "Ukloni polje"
+stop = "Zaustavi"
 
 [formFill.editor]
 action = "Radnja dugmeta"
-actionHelp = "Šta dugme radi kada se klikne."
 actionNone = "Ništa"
 actionPrint = "Štampaj"
 actionReset = "Resetuj obrazac"
 actionSubmit = "Pošalji na URL"
 actionUri = "Otvori URL"
 actionUrl = "URL"
-actionUrlHelp = "Adresa koju dugme otvara ili na koju šalje."
 addOption = "Dodaj opciju"
+auto = "Auto"
 caption = "Natpis dugmeta"
-captionHelp = "Tekst odštampan na površini dugmeta."
 defaultValue = "Podrazumevana vrednost"
-defaultValueHelp = "Šta polje sadrži pre nego što ga neko popuni. Ostavi prazno za prazno polje."
 fontSize = "Veličina fonta"
-fontSizeHelp = "Veličina teksta unutar polja. Ostavi prazno da čitač prilagodi veličinu da stane."
 label = "Oznaka"
-labelHelp = "Tekst prikazan osobi koja popunjava obrazac. Ostavi prazno da se koristi naziv polja."
 maxLength = "Maksimalna dužina (comb)"
 maxLengthHelp = "Ograničava koliko karaktera staje, nacrtano kao ravnomerno razmaknuti okviri."
+moreOptions = "Više opcija"
 multiline = "Više redova"
 multilineHelp = "Omogućava više od jednog reda teksta i prelama na ivici polja."
 multiSelect = "Dozvoli višestruki izbor"
-multiSelectHelp = "Omogućava izbor više od jedne opcije odjednom."
 name = "Naziv polja"
 nameHelp = "Interni naziv polja. Koristi se pri izvozu podataka ili popunjavanju obrasca iz drugog sistema, zato neka bude jedinstven i bez razmaka."
+noLimit = "Bez ograničenja"
 optionGap = "Razmak opcija"
 optionGapHelp = "Razmak između dugmadi, u tačkama. Ostavi prazno da se ravnomerno rasporede niz okvir."
 optionPlaceholder = "Opcija {{n}}"
 options = "Opcije"
 optionsEmpty = "Dodaj najmanje jednu opciju."
-optionsHelp = "Izbori ponuđeni na listi. Svaki se čuva onako kako je unet, zato neka budu kratki i različiti."
 optionSize = "Veličina opcije"
 optionSizeHelp = "Širina i visina svakog dugmeta, u tačkama. Ostavi prazno da se prilagode okviru koji si nacrtao."
+pointsUnit = "pt"
 readOnly = "Samo za čitanje"
 readOnlyHelp = "Prikazuje vrednost, ali sprečava bilo koga da je uređuje."
 removeOption = "Ukloni opciju"
@@ -5649,7 +5905,6 @@ signatureNote = "Samo čuvar mesta - ovde se ne potpisuje. Označava gde potpis 
 tooltip = "Opis alata"
 tooltipHelp = "Savet prikazan kada neko pređe pokazivačem preko polja u PDF čitaču."
 type = "Tip"
-typeHelp = "Koja je vrsta ovog polja. Promena ponovo kreira polje, pa se njegova trenutna vrednost ne prenosi."
 
 [formFill.fieldTypes]
 button = "Dugme"
@@ -5657,7 +5912,6 @@ checkbox = "Polje za potvrdu"
 combobox = "Padajuća lista"
 listbox = "Lista"
 radio = "Radio"
-radioGroup = "Radio grupa"
 signature = "Potpis"
 text = "Tekst"
 
@@ -5668,19 +5922,18 @@ label = "Režim uređivača obrazaca"
 modify = "Izmeni"
 
 [formFill.modify]
-commit = "Sačuvaj {{count}} izmenu(a)"
+commit_one = "Sačuvaj {{count}} izmenu"
+commit_other = "Sačuvaj {{count}} izmene"
+commit_zero = "Sačuvaj izmene"
 delete = "Obriši"
 empty = "Ovaj PDF još nema polja obrasca."
+geometry = "Pozicija i veličina"
 groupSizeHint = "Koristi veličinu opcije"
-hint = "Izaberi polje da urediš njegova svojstva, prevuci ga na stranici ili ga obriši."
+height = "Visina"
 restore = "Vrati"
-
-[formFill.sidebar]
-close = "Zatvori bočnu traku"
-empty = "U ovom PDF nisu pronađena polja obrasca"
-loading = "Učitavanje polja obrasca..."
-pageNumber = "Stranica {{page}}"
-title = "Polja obrasca"
+width = "Širina"
+x = "X pozicija"
+y = "Y pozicija"
 
 [getPdfInfo]
 downloadJson = "Preuzmi JSON"
@@ -5902,6 +6155,11 @@ title = "Podesi boje/kontrast"
 desc = "Istaknite, crtajte, dodajte beleške i oblike u pregledaču"
 tags = "anotiraj,istakni,crtaj"
 title = "Anotiraj"
+
+[home.archivePdf]
+desc = "Konvertuj PDF‑ove u arhivski standard PDF/A za dugoročno čuvanje"
+tags = "pdf/a,pdfa,arhiva,arhivski,dugoročno,čuvanje,zapisi,zadržavanje,iso 19005,usklađenost,standard"
+title = "Pripremi za arhivu (PDF/A)"
 
 [home.autoFormDetection]
 desc = "Automatski otkrijte polja obrasca pomoću AI i učinite vaš PDF popunjivim."
@@ -6405,6 +6663,9 @@ sort = "Sortiraj"
 [merge.sortFiles]
 title = "Sortiraj datoteke"
 
+[merge.sortFiles.tooltip.header]
+title = "Redosled datoteka"
+
 [merge.tooltip.header]
 title = "Pregled podešavanja spajanja"
 
@@ -6548,6 +6809,9 @@ title = "Autentikacija neuspešna"
 message = "Možete zatvoriti ovaj prozor i vratiti se u Stirling PDF."
 title = "Autentikacija uspešna"
 
+[oauthAuthorize]
+failed = "Ovaj zahtev za povezivanje nije mogao da se pokrene. Pokušajte ponovo da se povežete iz svoje aplikacije."
+
 [oauthConsent]
 approve = "Dozvoli pristup"
 approving = "Dozvoljavanje..."
@@ -6558,6 +6822,7 @@ loadFailed = "This authorisation request is invalid or has expired. Close this t
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "Vraćamo vas u aplikaciju..."
+redirectsElsewhere = "Pristup ide ka {{host}}, a ne ka {{domain}}, zato nastavite samo ako verujete tom sajtu."
 requesting = "{{app}} želi da pristupi vašem Stirling PDF nalogu"
 scopesIntro = "Ovo će omogućiti aplikaciji {{app}} da:"
 signedInAs = "Prijavljeni ste kao {{name}}"
@@ -6565,6 +6830,8 @@ signInButton = "Prijavite se za nastavak"
 signInPrompt = "Prijavite se na svoj Stirling PDF nalog da biste nastavili povezivanje aplikacije."
 title = "Authorise access"
 unknownApp = "Aplikacija treće strane"
+unverifiedApp = "Neovereni naziv aplikacije. Pristup ide ka {{host}}, zato nastavite samo ako verujete tom sajtu."
+verifiedDomain = "Objavio {{domain}}"
 
 [oauthConsent.access]
 actAsYou = "Deluje u vaše ime - sve što {{app}} radi izvršava se pod vašim nalogom i računa se u vašu upotrebu"
@@ -6572,9 +6839,12 @@ tools = "Koristi vaše Stirling PDF alate u vaše ime - konvertuje, uređuje, po
 
 [oauthConsent.scope]
 email = "Vidi vašu email adresu"
+offlineAccess = "Ostanite povezani bez ponovnog traženja prijave"
 openid = "Potvrdi vaš identitet"
 phone = "Vidi vaš broj telefona"
 profile = "Vidi osnovne informacije vašeg profila"
+toolsRead = "Čitajte vaše dokumente i pokrećite alate samo za čitanje"
+toolsWrite = "Konvertujte, uređujte, potpisujte i obezbedite vaše dokumente"
 
 [ocr]
 desc = "Čišćenje skenova i detektovanje teksta na slikama unutar PDF-a i ponovno dodavanje kao teksta"
@@ -6599,13 +6869,11 @@ submit = "Obradi OCR i pregledaj"
 title = "Rezultati OCR-a"
 
 [ocr.settings]
+deskew = "Ispravi nakrivljene stranice"
+rotatePages = "Automatski rotiraj stranice"
 title = "Podešavanja"
 
 [ocr.settings.advancedOptions]
-clean = "Očisti ulaznu datoteku"
-cleanFinal = "Očisti završni izlaz"
-deskew = "Ispravi nagib stranica"
-label = "Opcije obrade"
 sidecar = "Kreiraj tekstualnu datoteku"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6889,32 @@ force = "Forsiraj (ponovi OCR na svemu, zameni tekst)"
 label = "Režim OCR-a:"
 strict = "Strogo (prekini ako je pronađen tekst)"
 
-[ocr.tooltip.advanced.clean]
-text = "Predobrada ulaza uklanjanjem šuma, poboljšanjem kontrasta i optimizovanjem slike radi boljeg prepoznavanja pre obrade."
-title = "Očisti ulaznu datoteku"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Postprocesira završni PDF uklanjanjem OCR artefakata i optimizuje tekstualni sloj radi bolje čitljivosti i manje veličine datoteke."
-title = "Očisti završni izlaz"
+[ocr.settings.scanNoise]
+label = "Ukloni šum skeniranja"
+ocr = "Samo pre OCR‑a"
+ocrAndOutput = "Pre OCR‑a i u izlazu"
+off = "Isključeno"
 
 [ocr.tooltip.advanced.compatibility]
 text = "Koristi OCR 'sandwich PDF' režim: rezultira većim fajlovima, ali pouzdanije za određene jezike i stariji PDF softver. Podrazumevano koristimo hOCR za manje, moderne PDF-ove."
 title = "Režim kompatibilnosti"
 
-[ocr.tooltip.advanced.deskew]
-text = "Automatski ispravlja nakrivljene ili nagnute stranice radi poboljšanja tačnosti OCR-a. Korisno za skenirane dokumente koji nisu savršeno poravnati."
-title = "Ispravi nagib stranica"
-
 [ocr.tooltip.advanced.header]
 title = "Napredna OCR obrada"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "Samo pre OCR‑a čisti kopiju koja se koristi za čitanje teksta. Stranice u izlazu ostaju nepromenjene."
+bullet2 = "Pre OCR‑a i u izlazu takođe stavlja očišćene stranice u izlaz. Ovo ponekad može ukloniti blede tragove koje ste želeli da zadržite."
+text = "Uklanja tačkice, tamne ivice i druge artefakte skeniranja da bi prepoznavanje teksta bilo tačnije."
+title = "Ukloni šum skeniranja"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Generiše zasebnu .txt datoteku pored PDF-a koja sadrži sav ekstrahovan tekstualni sadržaj radi lakšeg pristupa i obrade."
 title = "Kreiraj tekstualnu datoteku"
+
+[ocr.tooltip.deskew]
+text = "Automatski ispravlja zakošene ili nakrivljene stranice radi bolje tačnosti OCR‑a. Korisno za skenirane dokumente koji nisu savršeno poravnati."
+title = "Ispravi nakrivljene stranice"
 
 [ocr.tooltip.header]
 title = "Pregled OCR podešavanja"
@@ -6658,12 +6930,9 @@ bullet3 = "Strogo prekida ako je pronađen bilo kakav selektabilan tekst."
 text = "Optičko prepoznavanje znakova (OCR) pomaže da skenirane ili slikane stranice pretvorite u tekst koji možete pretraživati, kopirati ili označavati."
 title = "Režim OCR-a:"
 
-[ocr.tooltip.output]
-bullet1 = "Pretraživi PDF ugrađuje tekst iza originalne slike."
-bullet2 = "HOCR XML vraća strukturisan mašinski čitljiv fajl."
-bullet3 = "Prateći običan tekst kreira zasebnu .txt datoteku sa sirovim sadržajem."
-text = "Odlučite kako želite da formatirate tekstualni izlaz:"
-title = "Izlaz"
+[ocr.tooltip.rotatePages]
+text = "Otkriva stranice koje su skenirane postrani ili naopako i okreće ih u pravom smeru."
+title = "Automatski rotiraj stranice"
 
 [onboarding]
 activeFiles = "Prikaz <strong>Active Files</strong> pokazuje sve PDF-ove koje ste učitali u alat i omogućava da izaberete koje ćete obraditi."
@@ -6956,6 +7225,10 @@ yourCloudAccess = "Postaćete član tima i izgubićete vlasnički pristup."
 [pageEdit]
 deselectAll = "Poništi izbor"
 selectAll = "Izaberi sve"
+
+[pageEditor.toolbar]
+redo = "Ponovi"
+undo = "Poništi"
 
 [pageExtracter]
 title = "Izdvajanje stranica"
@@ -7439,7 +7712,10 @@ manageSubscription = "Upravljaj pretplatom"
 monthly = "Mesečno"
 paymentCanceled = "Plaćanje je otkazano. Nije izvršena naplata."
 perMonth = "/mesec"
+perUser = "po korisniku"
 perUserBlock = "po 100 korisnika"
+perUserMonth = "/korisnik/mesec"
+perUserYear = "/korisnik/godina"
 planPeriodUnavailable = "Izabrani period plana nije dostupan"
 preparing = "Priprema vaše kupovine..."
 redirecting = "Preusmeravanje na sigurnu naplatu..."
@@ -7450,7 +7726,7 @@ syncingLicense = "Sinhronizujemo vašu nadograđenu licencu..."
 teamActivated = "Vaš Team kapacitet je aktivan"
 teamActivating = "Potvrđivanje vašeg Team kapaciteta..."
 teamChangeCurrent = "Vaša trenutna kvota ostaje dostupna do tada. Zadržite trenutni plan da otkažete ovu promenu pre nego što napravite drugo prilagođavanje."
-teamChangePending = "{{users}} korisnika · {{period}} od {{date}}"
+teamChangePaidPending = "{{users}} plaćenih mesta · {{period}} od {{date}}"
 teamChangeSupport = "Vaša Team pretplata ima zakazanu promenu za čije prilagođavanje je potrebna podrška za naplatu."
 teamChangeUnavailable = "Zakazane Team promene nije moguće učitati. Osvežite da pokušate ponovo."
 teamPending = "Vaša Team kupovina se još obrađuje. Uskoro osvežite ovu stranicu."
@@ -7470,13 +7746,14 @@ title = "Prilagodi Team plan"
 adjustmentNote = "Stripe će prikazati tačan iznos, sva proporcionalna zaduženja i sledeći datum naplate pre nego što potvrdite. Vaš sačuvani način plaćanja biće korišćen ako je dostupan."
 billingLabel = "Naplata"
 continue = "Nastavi na plaćanje"
-currencyAtCheckout = "Stripe potvrđuje konačan iznos i valutu plaćanja pri plaćanju."
+conversionNotice = "Potvrdom prelazite pretplatu na obračun po korisniku."
 custom = "Prilagođeno"
 customLabel = "Broj korisnika"
 dueToday = "Dospeva danas"
 enterpriseQuote = "Zatraži enterprise ponudu"
 enterUsers = "Unesite broj korisnika."
 estimatedTotal = "Procenjeni ukupan iznos"
+includedSeats = "{{free}} besplatnih + {{paid}} plaćenih mesta"
 lineItem = "Team · {{price}}{{period}} po {{block}} korisnika"
 minimumForCurrentUsers = "Imate {{users}} korisnika, pa plan mora da pokrije najmanje {{minimum}}."
 modalTitle = "Nadogradi na {{planName}}"
@@ -7488,12 +7765,12 @@ overCapacityTitle = "Vaš server ima više korisnika nego što vaš plan pokriva
 perMonth = "/mes"
 perYear = "/god"
 planName = "Stirling Team"
-reductionNote = "Manji kapacitet počinje pri sledećoj obnovi. Do tada možete koristiti trenutnu kvotu. Postojeći korisnici ostaju; novi korisnici su blokirani ako ste preko kapaciteta kada promena stupi na snagu."
 renewalNote = "Obnavlja se po {{total}}{{period}}. Otkažite bilo kada u Korišćenje i naplata."
 reviewChange = "Pregledaj promenu u Stripe"
 roundsUp = "Zaokružuje na {{users}} korisnika."
+seatLineItem = "{{price}}{{period}}"
+seatSubscriptionTotal = "Novi ukupni iznos pretplate"
 selfServeLimit = "Do {{users}} korisnika ovde."
-subheading = "Pokriva sve koje pozovete, u blokovima od {{users}} korisnika."
 subheadingAdd = "Vaš plan danas pokriva {{current}} korisnika. Izaberite novi ukupan broj."
 talkToEnterprise = "Za više, razgovarajte s nama o Enterprise."
 usersCovered = "obuhvaćeni korisnici"
@@ -7572,11 +7849,14 @@ title = "PDF JSON uređivač"
 unsaved = "(nesačuvano)"
 
 [pdfTextEditor.annotations]
+comment = "Komentar"
 freetext = "Tekst anotacije - nije tekst stranice, pa se ovde ne može uređivati"
 stamp = "Anotacija pečata - nije tekst stranice, pa se ovde ne može uređivati"
 widget = "Polje obrasca - nije tekst stranice, pa se ovde ne može uređivati"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "Izjava o usklađenosti sa PDF/UA za ovu datoteku ne može se menjati."
+declareConformanceClaim = "Deklariši usklađenost PDF/UA‑{{part}}"
 edit = "Uredi"
 markTagged = "Označi kao u potpunosti označen"
 matchScanFont = "Uskladi skenirani tekst sa {{face}}"
@@ -7584,13 +7864,31 @@ mergeRuns_one = "Objedini {{count}} segment u pasus"
 mergeRuns_other = "Objedini {{count}} segmenata u pasus"
 setColour = "Podesi boju za {{run}}"
 setOutline = "Podesi konturu za {{run}}"
+tagComment = "Označi komentar"
 tagFormField = "Označi polje obrasca"
 tagLink = "Označi link"
 tagPageContent = "Automatski označi stranu"
 typeInto = "Kucaj u {{run}}"
 ungroupParagraph = "Razgrupiši pasus {{run}}"
 unmarkTagged = "Označi kao nije u potpunosti označen"
+withdrawConformanceClaim = "Povuci izjavu o usklađenosti sa PDF/UA"
 wrap = "Prelomi {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "Dodaj sliku ovde"
+addTableHere = "Dodaj tabelu ovde"
+addTextHere = "Dodaj tekst ovde"
+clipboardBlocked = "Pregledač nije dozvolio pristup međuspremniku."
+copy = "Kopiraj"
+cut = "Iseci"
+insertColumnLeft = "Umetni kolonu levo"
+insertColumnRight = "Umetni kolonu desno"
+insertRowAbove = "Umetni red iznad"
+insertRowBelow = "Umetni red ispod"
+paste = "Nalepi"
+saveImage = "Sačuvaj sliku"
+table = "Tabela"
+unlock = "Otključaj"
 
 [pdfTextEditor.discard]
 body = "Otvaranje {{name}} zatvara dokument koji uređujete. Vaše nesačuvane izmene će biti izgubljene."
@@ -7599,12 +7897,33 @@ confirm = "Odbaci i otvori"
 hint = "Otkažite, zatim Sačuvaj PDF da ih prvo zadržite u svom radnom prostoru."
 title = "Odbaciti nesačuvane izmene?"
 
+[pdfTextEditor.document]
+locked = "{{count}} zaključano"
+unlockAll = "Otključaj sve"
+unnamedFont = "Ugrađeni font"
+usedTimes_one = "Upotrebljeno jednom"
+usedTimes_other = "Upotrebljeno {{uses}} puta"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "Svi fontovi koje dokument koristi i koliko često. Standardni fontovi odgovaraju svemu što otkucate. Ugrađeni fontovi takođe odgovaraju, osim ako im nedostaje neko slovo. Podskup sadrži samo neka slova, pa nova slova mogu izgledati drugačije."
+groupingAuto = "Auto: linije sa ravnomernim razmakom postaju jedan pasus"
+groupingLine = "Linija: svaka linija je svoj tekstualni okvir"
+groupingText = "Kako se linije na stranici pretvaraju u tekstualne okvire. Promena ovoga ponovo učitava dokument i briše istoriju opozivanja."
+lockedText = "Zaključani tekst i slike ne mogu se pomerati ili menjati. Otključaj sve oslobađa sve njih."
+lockedTitle = "Zaključane stavke"
+rulersText = "Lenjiri duž ivica stranice i vođice koje pokazuju kada se elementi poravnaju dok ih pomerate."
+widthGrow = "Raste: okvir se širi dok kucate, do ivice stranice"
+widthText = "Kako se okvir teksta koji dodate prilagođava dok kucate."
+widthWrap = "Prelamanje: okvir zadržava širinu i prelazi u nove redove"
+
 [pdfTextEditor.error]
 decodeImage = "Nije moguće dekodirati izabranu sliku."
+documentLost = "PDF mehanizam je prestao da radi, pa je ovaj dokument zatvoren i nesačuvane izmene su izgubljene. Sama datoteka nije promenjena. Veoma veliki dokumenti mogu to uzrokovati."
 duplicateDropsLetters = "Nije moguće duplirati ovaj tekst: nijedan dostupni font ne iscrtava sva njegova slova."
 formLiftChangesDrawing = "Nije moguće urediti ovo: iscrtano je kao deo grupe čija isecanja ili grafička podešavanja uređivač ne može da zadrži pri izmeni."
 insertImage = "Nije moguće umetnuti izabranu sliku."
 needsShaping = "Uređivač još ne može ispravno da iscrta spojena slova i znakove za samoglasnike ovog pisma, pa ova izmena nije izvršena."
+reopenLost = "Ponovo otvori"
 replaceClippedImage = "Nije moguće zameniti ovu sliku: isečena je, a zamena bi prikazala delove koje isecanje skriva."
 scanOffInk = "Ne mogu da uredim ovaj tekst: njegove prepoznate reči se ne poklapaju sa skenom. Pokrenite OCR ponovo."
 unsafeRtlEdit = "Nije moguće izvršiti ovu izmenu: uređivač ne može da ponovo iscrta tekst ove linije s desna na levo bez izmene."
@@ -7616,6 +7935,7 @@ pngFileType = "PNG slika"
 close = "Zatvori traku za pretragu"
 count = "{{current}} od {{total}}"
 findPlaceholder = "Pronađi"
+hideReplace = "Sakrij zamenu"
 ignoreAccents = "Ignoriši akcente"
 matchCase = "Razlikuj velika i mala slova"
 next = "Sledeće podudaranje"
@@ -7625,6 +7945,7 @@ replace = "Zameni"
 replaceAll = "Zameni sve"
 replaced = "{{count}} zamenjeno"
 replacePlaceholder = "Zameni sa"
+showReplace = "Prikaži zamenu"
 wholeWord = "Cela reč"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7989,7 @@ weightThin = "Vrlo tanko"
 
 [pdfTextEditor.fonts]
 allPresent = "Sva slova i brojevi su prisutni"
+coverageUnknown = "Nije moguće proveriti koja slova sadrži."
 missing = "Nedostaje: {{glyphs}}"
 title = "Fontovi"
 
@@ -7682,12 +8004,15 @@ ok = "Svi glifovi"
 warn = "{{count}} sa prazninama"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "Ugrađen u ovaj PDF. Slova koja nedostaju izgledaće drugačije kada se kucaju."
 label = "Ugrađeno"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "Uobičajen font. Sve što otkucate će se podudarati."
 label = "Standardno"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "Samo deo ovog fonta je uključen. Neka slova koja otkucate mogu izgledati drugačije."
 label = "Podskup"
 
 [pdfTextEditor.help]
@@ -7712,6 +8037,7 @@ saveDesc = "Sačuvaj u radni prostor"
 boldItalicDesc = "Podebljano / Kurziv, za izabrane reči ili ceo okvir"
 deleteDesc = "Ukloni izabrano"
 duplicateDesc = "Dupliraj izabrano"
+focusSelectionBarDesc = "Pređi na traku formatiranja izbora"
 groupDesc = "Grupiši izabrane nizove u jedan pasus"
 heading = "Uređivanje"
 marqueeDesc = "Prevucite po praznom prostoru da izaberete više objekata (Shift dodaje)"
@@ -7733,21 +8059,12 @@ zoomDesc = "Uvećaj / umanji"
 
 [pdfTextEditor.inspector]
 document = "Dokument"
-fontCompletedClosest = "Ugrađeni font · znakovi koji nedostaju crtaju se u {{name}}, najbližem dostupnom podudaranju."
-fontCompletedOriginal = "Ugrađeni font · znakovi koji nedostaju crtaju se u {{name}}, istom fontu."
-fontEmbedded = "Ugrađeni font · znak koji mu nedostaje koristi rezervni Helvetica."
 fontGap = "{{name}} · nedostaje {{glyphs}} - kucanje njih koristi rezervni Helvetica."
-fontUnknownCoverage = "{{name}} · za znak koji nedostaje koristi se {{fallback}}."
-formField = "Polje obrasca"
 geometry = "Položaj i veličina"
 height = "Visina"
 heightHint = "Visina tekstualnog okvira prati veličinu tipa i broj redova."
+heightShort = "V"
 image = "Slika"
-images = "Slike"
-manyImages = "{{count}} slika"
-manyShapes = "{{count}} oblika"
-manyText = "Tekst · {{count}} okvira"
-mixed = "{{count}} objekata"
 multiGeometry = "Izaberite jedan objekat da uredite njegov položaj i veličinu."
 nothingSelected = "Ništa nije izabrano"
 nothingSelectedHint = "Kliknite na bilo koji tekst, sliku ili oblik na stranici da ga uredite ovde."
@@ -7757,25 +8074,18 @@ ocrNoLanguages = "Na serveru nisu instalirani OCR jezici."
 ocrProtected = "OCR još ne može da sačuva zaštitu ovog PDF-a. Zaštićeni original ostaje dostupan za pregled."
 ocrRunning = "Prepoznavanje teksta..."
 ocrUnavailable = "OCR nije dostupan na ovom serveru."
-oneImage = "Slika"
-oneShape = "Oblik"
-oneText = "Tekst"
 outlinedTextHint_one = "Tekst na ovoj stranici je iscrtan kao oblici, pa nema teksta za uređivanje. Najpre pokrenite OCR da biste ga učinili izmenjivim."
 outlinedTextHint_other = "{{count}} stranica ima tekst iscrtan kao oblike, pa nema teksta za uređivanje. Najpre pokrenite OCR da biste ga učinili izmenjivim."
-pages = "Stranice"
 runOcr = "Pokreni OCR"
 scanHint_one = "Ova stranica je skenirana slika bez teksta za uređivanje. Prvo pokrenite OCR da bi njen tekst mogao da se uređuje."
 scanHint_other = "{{count}} stranica su skenirane slike bez teksta za uređivanje. Prvo pokrenite OCR da bi njihov tekst mogao da se uređuje."
-scannedText = "Skenirani tekst · izmenjene reči su prekrivene i ponovo iscrtane odgovarajućim fontom."
 scannedTextMisaligned = "Skenirani tekst · njegove prepoznate reči se ne poklapaju sa skenom, pa se ovaj blok ne može uređivati ili brisati."
 scannedTextNoFont = "Skenirani tekst · kucane reči ovim pismom još ne mogu da se iscrtaju, pa se ne zadržavaju. Brisanje reči i dalje radi."
 scannedTextOffInk = "Skenirani tekst · njegove prepoznate reči stoje van skeniranih reči, pa se ovaj blok ne može uređivati. Pokrenite OCR ponovo."
-tabDocument = "Dokument"
-tabSelected = "Izabrano"
-textBoxes = "Tekstualni okviri"
 unreadPagesHint = "{{count}} stranica nema tekst za uređivanje: neke su skenirane slike, a neke iscrtavaju svoj tekst kao oblike. Najpre pokrenite OCR da biste ih učinili izmenjivim."
 width = "Širina"
 widthHint = "Tekst se ponovo prelama da odgovara širini."
+widthShort = "Š"
 x = "X"
 y = "Y"
 
@@ -7785,35 +8095,34 @@ applyToOtherPages_one = "Primeni na još {{count}} stranu"
 applyToOtherPages_other = "Primeni na još {{count}} strana"
 artifactGroup = "Preskaču čitači ekrana"
 artifactText = "Dekorativno"
+cannotCaption = "Ovaj tekst ne može biti natpis."
 cannotChange = "Pristupačnost ove slike ne može da se promeni."
+cannotDescribeComment = "Opis ovog komentara nije moguće izmeniti."
 cannotDescribeFormField = "Opis ovog polja obrasca ne može da se promeni."
 cannotDescribeLink = "Opis ovog linka se ne može promeniti."
+cannotGroup = "Ove blokove nije moguće grupisati."
 cannotRetag = "Oznaka ovog teksta ne može da se promeni."
 cannotSetDecorative = "Ovo se ne može označiti ili odznačiti kao dekorativno."
+cannotTagComment = "Ovaj komentar nije moguće označiti."
 cannotTagFormField = "Ovo polje obrasca ne može da se označi."
+cannotTagGraphic = "Ovi oblici ne mogu biti označeni kao jedna grafika."
 cannotTagLink = "Ovaj link se ne može označiti."
 cannotTagPage = "Sadržaj ove strane se ne može označiti."
 contentGroup = "Sadržaj"
 customTag = "{{role}} (prilagođena oznaka)"
-decorativeInfo = "Čitači ekrana preskaču dekorativne slike. Koristite ovo za ivice, pozadine i druge slike koje ne nose informacije."
-decorativeLabel = "Dekorativna slika"
-description = "Opis slike"
-descriptionInfo = "Čitači ekrana čitaju ovo umesto slike."
+describeLinks_one = "Opišite link"
+describeLinks_other = "Opišite {{count}} linkova"
 encrypted = "Oznake ne mogu da se uređuju u šifrovanoj datoteci"
 figureDescription = "Opis slike"
 figureDescriptionInfo = "Čitači ekrana ovo čitaju umesto slike."
-formFieldDescription = "Opis polja"
 formulaDescription = "Opis formule"
 formulaDescriptionInfo = "Čitači ekrana ovo čitaju umesto formule. Recite to onako kako biste rekli naglas, na primer \"x na kvadrat plus jedan\"."
 heading = "Pristupačnost"
 innerTagLabel = "Oznaka {{number}}"
 innerTags = "Oznake u ovom tekstu"
 linkDescription = "Opis linka"
-markedTagged = "Dokument je u potpunosti označen"
-markedTaggedHint = "Govori PDF čitačima da koriste oznake pristupačnosti. Označite kada je sve označeno."
-markedWithUntagged = "Deo sadržaja nema oznake, pa ga čitači ekrana mogu preskočiti."
 missingDescriptions = "Nedostaju opisi"
-mixedContent = "Figura sadrži drugi sadržaj"
+mixedGraphic = "Ovaj fajl označava ove oblike zasebno, pa ne mogu deliti jedan opis"
 mixedTags = "Mešovito"
 needsDescriptionBadge = "Nema opisa"
 nextToReview = "Sledeće za pregled"
@@ -7821,22 +8130,18 @@ notFigure = "Označeno kao deo teksta"
 removeTag = "Ukloni oznaku"
 saveFailed = "Vaše izmene pristupačnosti nisu mogle da budu sačuvane, pa datoteka nije sačuvana. Opozovite ih i pokušajte ponovo."
 selectedText = "Izabrani tekst"
-tagFormField = "Označi polje obrasca"
 tagging = "Označavanje strana"
 tagLabel = "Oznaka"
 tagLinks_one = "Označi link"
 tagLinks_other = "Označi {{count}} linkova"
-tagUntagged = "Automatski označi dokument"
 tagUntaggedHint = "Automatski dodaje oznake pristupačnosti kroz ceo dokument. Rezultat je grub: proverite naslove, liste i redosled čitanja posle toga."
 unknownTag = "Ne može se pročitati ovde"
-unmarkedWithTags = "Neki PDF čitači će ipak koristiti oznake i mogu preskočiti sadržaj bez njih."
 unreadable = "Oznake ove datoteke ne mogu da se uređuju"
 untaggableImages = "Ne mogu se označiti ovde"
 untaggedBadge = "Nije označeno"
 untaggedDocument = "Dokument nema oznake"
 untaggedImage = "Ne može se označiti ovde"
 untaggedImages = "Neoznačene slike"
-untaggedPages = "Strane za označavanje"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "Podnožje"
@@ -7851,7 +8156,7 @@ heading = "Naslovi"
 mixedNumbering = "Meša numerisane i nenumerisane naslove"
 none = "Nema naslova"
 onPage = "Naslov na strani {{page}}"
-problems = "Problemi sa naslovima"
+problemCount = "{{count}} za ispravku"
 skippedLevel = "Preskače nivo posle naslova {{previous}}"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8211,19 @@ title = "Naslov"
 allLanguages = "Svi jezici"
 cannotSetDocument = "Jezik ovog dokumenta se ne može promeniti."
 cannotSetText = "Jezik ovog teksta se ne može promeniti."
-documentHint = "Jezik koji čitači ekrana koriste osim ako ga deo teksta ne promeni."
 documentLabel = "Jezik"
 documentLocked = "Jezik šifrovanog dokumenta se ovde ne može promeniti."
 inDocument = "U ovom dokumentu"
 innerLabel = "Jezik oznake {{number}}"
 label = "Jezik"
-missing = "Nije postavljen jezik. Čitači ekrana će nagađati i mogu ceo dokument čitati pogrešnim glasom."
 mixed = "Mešovito"
 noMatch = "Nema podudarnog jezika. Umesto toga unesite njegov kod, kao što su mt ili en-IE."
 placeholder = "Izaberite jezik"
 selectedText = "Jezik izabranog teksta"
 textHint = "Čitači ekrana menjaju glas i izgovor na ovaj jezik."
+
+[pdfTextEditor.lock]
+unlockTip = "Zaključano. Kliknite da otključate"
 
 [pdfTextEditor.mobile]
 actions = "Radnje uređivača"
@@ -7943,6 +8249,83 @@ renderFailed = "Renderovanje stranice nije uspelo"
 [pdfTextEditor.password]
 incorrect = "Pogrešna lozinka - pokušajte ponovo."
 label = "Lozinka"
+
+[pdfTextEditor.review]
+allDone = "Sve je označeno"
+counting = "još se broji"
+left = "Preostalo za označavanje: {{count}}"
+next = "Sledeće neoznačeno (N)"
+previous = "Prethodno neoznačeno (Shift+N)"
+untaggedCount = "{{count}} neoznačeno"
+untaggedPosition = "{{index}} od {{count}} neoznačenih"
+
+[pdfTextEditor.review.badge]
+noDescription = "Potreban je opis"
+untagged = "Potrebna je oznaka"
+
+[pdfTextEditor.review.card]
+annotationTag = "Oznaka"
+autoAdvance = "Idi na sledeću stavku posle označavanja"
+commentPlaceholder = "Opišite komentar"
+description = "Opis"
+formFieldPlaceholder = "Na primer: Email adresa"
+formulaPlaceholder = "Na primer: x na kvadrat plus jedan"
+goToCaption = "Idi na natpis"
+goToFigure = "Idi na figuru"
+goToTable = "Idi na tabelu"
+graphicPlaceholder = "Opišite šta grafika prikazuje"
+graphicType = "Tip grafike"
+ignored = "Ignorišu čitači ekrana"
+imagePlaceholder = "Opišite sliku"
+imageType = "Tip slike"
+label = "Provera pristupačnosti"
+pickHint = "Kliknite blok, sliku ili oblik na stranici, ili pritisnite strelicu da pređete na sledeći koji treba označiti. Shift-klik za označavanje više odjednom: zajedno izabrani oblici označavaju se kao jedna grafika."
+readAloudAs = "Čitaj naglas kao"
+saveDescription = "Sačuvaj opis"
+selectedCount_one = "{{count}} blok izabran"
+selectedCount_other = "{{count}} blokova izabrano"
+shapesSelected_one = "{{count}} oblik izabran"
+shapesSelected_other = "{{count}} oblika izabrano, čita se kao jedna grafika"
+showAllTags = "Prikaži oznake na svakom bloku"
+textType = "Tip teksta"
+
+[pdfTextEditor.review.closePrompt]
+body = "Vaše oznake još nisu u vašem radnom prostoru. Ako zatvorite podešavanja pristupačnosti bez čuvanja, izgubićete ih."
+discard = "Odbaci"
+keep = "Nastavi označavanje"
+save = "Sačuvaj i zatvori"
+title = "Sačuvati oznake?"
+
+[pdfTextEditor.review.contents]
+asContents_one = "Sadržaj ({{count}} stavka)"
+asContents_other = "Sadržaj ({{count}} stavki)"
+
+[pdfTextEditor.review.list]
+asList_one = "Lista ({{count}} stavka)"
+asList_other = "Lista ({{count}} stavki)"
+cannotEdit = "Oznake ove liste nije moguće menjati."
+
+[pdfTextEditor.review.summary]
+progress = "Napredak označavanja"
+tagged = "{{done}} od {{total}} označeno"
+title = "Označavanje"
+untaggedPages = "Stranice sa neoznačenim sadržajem"
+
+[pdfTextEditor.review.table]
+asTable = "Tabela ({{rows}}x{{cols}})"
+asText = "Tekst"
+bothHeader = "Zaglavlje reda i kolone"
+cannotEdit = "Oznake ove tabele nije moguće menjati."
+cannotTag = "Tekst ove tabele nije moguće označiti kao tabelu."
+cellType = "Tip ćelije"
+columnHeader = "Zaglavlje kolone"
+contentType = "Tip sadržaja"
+dataCell = "Podaci"
+header = "Zaglavlje"
+headerColumn = "Kolona zaglavlja"
+headerRow = "Red zaglavlja"
+rowHeader = "Zaglavlje reda"
+title = "Tabela"
 
 [pdfTextEditor.rulers]
 guide = "Vodič za poravnanje na {{value}} {{unit}} - prevucite na lenjir da uklonite"
@@ -7992,24 +8375,28 @@ score = "{{match}}% slično"
 title = "Uskladite skenirani font"
 unmeasurable = "Ovaj sken je previše bled ili mali da bi se mogao uporediti sa fontom."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "Font: {{name}}"
+label = "Izbor"
+outline = "Kontura"
+
 [pdfTextEditor.settings]
-advanced = "Napredno"
 find = "Pronađi u dokumentu"
-findTooltip = "Pronađi ({{shortcut}})"
-view = "Prikaz"
 
 [pdfTextEditor.shape]
 groupedTitle = "Deo grupe u ovom PDF-u: može se izbrisati, ali ne i pomeriti."
 
 [pdfTextEditor.sidebar]
 addImage = "Dodaj sliku"
-addTable = "Dodaj tabelu"
-addText = "Dodaj tekst"
+addToPage = "Dodaj na stranicu"
+awayHint = "Uređivanje je pauzirano dok je otvoren drugi prikaz."
+awayHintUnsaved = "Uređivanje je pauzirano dok je otvoren drugi prikaz. Vaše izmene su zadržane dok ih ne sačuvate ili odbacite."
+awayUntitled = "Vaš dokument"
+backToDocument = "Nazad na dokument"
 clickPageToAddTable = "Kliknite na stranicu da dodate tabelu"
 clickPageToAddText = "Kliknite na stranicu da dodate tekst"
 group = "Grupiši"
 groupingAuto = "Automatski"
-groupingAutoHint = "Grupiše jednako razmaknute redove u pasuse. Promena ovoga ponovo čita dokument i briše istoriju poništavanja."
 groupingLine = "Red"
 groupTooltip = "Spoji izabrane nizove u jedan pasus ({{shortcut}})"
 groupTooltipDisabled = "Izaberite 2+ niza za spajanje"
@@ -8017,6 +8404,7 @@ image = "Slika"
 noFile = "Nema učitane datoteke"
 noFileHint = "Izaberite PDF iz panela Datoteke levo ili ga ispustite ovde. Uređivač će ga automatski otvoriti."
 opening = "Otvaranje dokumenta..."
+pagesRead = "{{current}} od {{total}} stranica pročitano"
 paragraph = "Pasus"
 rulers = "Lenjiri i vodiči"
 table = "Tabela"
@@ -8026,14 +8414,9 @@ textGrouping = "Grupisanje teksta"
 ungroup = "Razgrupiši"
 ungroupTooltip = "Podeli ovaj pasus na jedan niz po redu"
 ungroupTooltipDisabled = "Izaberite višeredni pasus za razgrupisavanje"
+unsaved = "Nesačuvane izmene"
 widthGrow = "Rasti"
-widthGrowHint = "Rasti širi okvir dok kucate; Prelomi zadržava njegovu širinu i prebacuje tekst u nove redove."
 widthWrap = "Prelomi"
-
-[pdfTextEditor.spellcheck]
-auto = "Automatski"
-enable = "Proveravaj pravopis dok kucate"
-language = "Jezik rečnika"
 
 [pdfTextEditor.table]
 addColumn = "Dodaj kolonu"
@@ -8055,7 +8438,6 @@ resizeTable = "Prevucite da promenite veličinu cele tabele"
 row = "Red"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "Dodajte tekstualni okvir - zatim kliknite na stranicu"
 advancedColour = "Napredna boja"
 advancedColourTooltip = "Napredna boja (kontura glifa)"
 alignBottom = "Poravnaj dole"
@@ -8082,18 +8464,18 @@ deleteTooltip = "Izbriši (Del ili Backspace)"
 distributeHorizontally = "Raspodeli horizontalno"
 distributeLabel = "Raspodeli · potrebno 3+ objekta"
 distributeVertically = "Raspodeli vertikalno"
+duplicate = "Dupliraj"
+duplicateTooltip = "Dupliraj ({{shortcut}})"
 editImageExternally = "Uredi u drugoj aplikaciji"
 flipHorizontal = "Preokreni horizontalno"
 flipVertical = "Preokreni vertikalno"
 fontColour = "Boja fonta"
 fontSize = "Veličina fonta"
-formatting = "Formatiranje teksta"
 italic = "Kurziv"
 italicOnly = "Ovaj font ima samo kurzivnu varijantu"
 italicUnavailable = "Ovaj font nema kurzivnu verziju. Učitajte fontove uređaja ili izaberite drugu porodicu fonta."
 lock = "Zaključaj izbor"
 lockTooltip = "Zaključaj izbor - sprečava slučajne izmene"
-more = "Više radnji"
 noBoldItalic = "Nema podebljane kurzivne varijante ovog fonta"
 order = "Redosled"
 outlineColour = "Boja konture"
@@ -8343,7 +8725,7 @@ success = "Licenca aktivirana!"
 successMessage = "Vaša licenca je uspešno aktivirana. Sada možete zatvoriti ovaj prozor."
 
 [plan.team]
-maxUsers = "100 korisnika"
+individualUsers = "5 besplatnih korisnika, zatim $1/korisnik/mesec"
 name = "Tim"
 
 [policies.activity]
@@ -8383,17 +8765,6 @@ hideCategory = "Sakrij kategoriju"
 labelCount = "oznake"
 sharedNote = "Ove oznake su ugrađene i dele se u celom vašem timu."
 showCategory = "Prikaži kategoriju"
-
-[policies.pii]
-account = "Brojevi računa (označeni)"
-card = "Kreditne/debitne kartice"
-email = "Adrese e-pošte"
-fieldLabel = "PII za redigovanje"
-iban = "IBAN-ovi"
-phone = "Telefonski brojevi"
-placeholder = "Izaberite PII tipove"
-routing = "Brojevi za rutiranje u SAD (ABA)"
-ssn = "Brojevi socijalnog osiguranja"
 
 [policy]
 badgeEnforcing = "{{name}} se primenjuje..."
@@ -8980,14 +9351,14 @@ reachedTitle = "Dostignut je mesečni limit potrošnje"
 title = "Nije moguće otvoriti Stripe portal"
 
 [portal.billing.team]
-addCapacity = "Dodaj kapacitet"
+addSeats = "Dodaj mesta"
 fact = "{{users}} od {{licensed}} korisnika"
 factNoLimit = "{{users}} korisnika"
 midFree = "Team plan pokriva 100 korisnika"
 midFreeSelfHosted = "Besplatni nivo pokriva vaše prve korisnike"
 midIncluded = "Uključeno u vašu Team osnovu"
 midLocalCapacity = "Kapacitet dostupan ovom serveru"
-midPrice = "$99/mes. po 100 korisnika"
+purchasedCapacity = "Besplatna kvota plus kupljena mesta"
 rowName = "Korisnici"
 
 [portal.components.billingUnit]
@@ -10317,6 +10688,10 @@ title = "Procesni tokovi"
 [portal.pipelines.actions]
 newCustomPipeline = "Novi prilagođeni tok obrade"
 
+[portal.pipelines.activity]
+build = "Kreiraj pipeline"
+title = "Česti radni tokovi"
+
 [portal.pipelines.all]
 title = "Svi tokovi obrade"
 
@@ -10573,10 +10948,6 @@ label = "Usklađenost"
 description = "Čitajte dokumente, pripremite delove za pretragu i isporučite ih u bazu znanja ili izvozno odredište."
 label = "Unos"
 
-[portal.policies.categories.retention]
-desc = "Podesite koliko dugo se dokumenti čuvaju, kada se arhiviraju i kada se brišu."
-label = "Zadržavanje"
-
 [portal.policies.categories.routing]
 desc = "Automatski usmeravajte dokumente ka pravom timu, folderu ili sistemu."
 label = "Rutiranje"
@@ -10639,19 +11010,6 @@ label = "Pročitaj Microsoft Purview oznaku"
 [portal.policies.config.purviewRead.fields]
 connection = "Purview tenant"
 connectionHelp = "Čita oznaku koju dokument već nosi, kako bi kasniji koraci mogli da deluju na osnovu nje."
-
-[portal.policies.config.retention]
-summary = "Sprovodi koliko dugo se dokumenti čuvaju, kada se arhiviraju i kada se brišu."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Arhiviraj posle"
-immutableHold = "Nepromeljivo zadržavanje"
-keepFor = "Čuvaj tokom"
-
-[portal.policies.config.retention.rules]
-0 = "Zadržavanje"
-1 = "Automatsko arhiviranje"
-2 = "Blokada brisanja"
 
 [portal.policies.config.routing]
 summary = "Rutira dokumente ka pravom odredištu na osnovu tipa i klasifikacije."
@@ -12045,9 +12403,6 @@ close = "Zatvori dokument"
 comment = "Komentari"
 label = "Alati za čitanje"
 readAloud = "Čitaj naglas"
-rotateLeft = "Rotiraj ulevo"
-rotateRight = "Rotiraj udesno"
-search = "Pronađi u dokumentu"
 switchDocument = "Promeni dokument"
 thumbnails = "Stranice"
 
@@ -12062,6 +12417,7 @@ colorLabel = "Boja okvira"
 convertPDFToImageLabel = "Konvertuj PDF u PDF-Image"
 customPaddingLabel = "Prilagođeno dodatno odstojanje"
 useRegexLabel = "Koristi Regex"
+useRegexLockedTooltip = "Uobičajeni tipovi su regularni izrazi, zato Use Regex ostaje uključen dok je bilo koji izabran."
 wholeWordSearchLabel = "Pretraga celih reči"
 
 [redact.auto.settings]
@@ -12070,7 +12426,7 @@ title = "Podešavanja zacrnjivanja"
 
 [redact.auto.wordsToRedact]
 add = "Dodaj"
-examples = "Primeri: Confidential, Top-Secret"
+info = "Svaka reč ili fraza se pronalazi i zacrni pojedinačno, na primer Confidential ili Top-Secret."
 placeholder = "Unesite reč"
 title = "Reči za zacrnjivanje"
 
@@ -12083,7 +12439,6 @@ applyWarning = "⚠️ Trajna primena, ne može se opozvati i podaci ispod će b
 colorLabel = "Boja zacrnjivanja"
 controlsTitle = "Kontrole ručnog zacrnjivanja"
 instructions = "Izaberite tekst ili nacrtajte oblasti na PDF-u da označite sadržaj za zacrnjivanje."
-notImplemented = "Interfejs za ručnu redakciju biće dostupan ovde kada bude implementiran."
 title = "Alati za zacrnjivanje"
 
 [redact.modeSelector]
@@ -12092,6 +12447,16 @@ automaticDisabledTooltip = "Izaberite fajlove u menadžeru fajlova da biste zacr
 manual = "Ručno"
 mode = "Režim"
 title = "Metod zacrnjivanja"
+
+[redact.presets]
+account = "Označeni brojevi računa"
+card = "Kreditne / debitne kartice"
+email = "Email adrese"
+iban = "IBAN brojevi"
+phone = "Brojevi telefona"
+routing = "US routing brojevi"
+ssn = "Brojevi socijalnog osiguranja"
+title = "Uobičajeni tipovi"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "Podudara samo tekst sa istom veličinom slova. Kada je omogućeno, 'Secret' se neće podudariti sa 'SECRET', a [A-Z] u regex-u podudara samo velika slova."
@@ -12147,19 +12512,6 @@ title = "Metod zacrnjivanja"
 text = "Kliknite i prevucite da ručno izaberete konkretne oblasti za zacrnjivanje. Daje vam preciznu kontrolu nad onim što se zacrnjuje. (Uskoro)"
 title = "Ručno zacrnjivanje"
 
-[redact.tooltip.words]
-bullet1 = "Dodajte jednu po jednu reč"
-bullet2 = "Pritisnite Enter ili kliknite 'Dodaj još' da dodate"
-bullet3 = "Kliknite × da uklonite reči"
-
-[redact.tooltip.words.description]
-text = "Unesite reči ili fraze koje treba pronaći i zacrniti u dokumentu. Svaka reč se pretražuje zasebno."
-title = "Poklapanje teksta"
-
-[redact.tooltip.words.examples]
-text = "Tipične reči za zacrnjivanje uključuju: bankovne detalje, e-mail adrese ili određena imena."
-title = "Uobičajeni primeri"
-
 [redact.tooltip.words.header]
 title = "Reči za zacrnjivanje"
 
@@ -12176,15 +12528,6 @@ failed = "Došlo je do greške pri uklanjanju anotacija iz PDF-a."
 
 [removeAnnotations.info]
 description = "Ovaj alat će ukloniti sve anotacije (komentare, isticanja, beleške, itd.) iz vaših PDF dokumenata."
-
-[removeAnnotations.settings]
-title = "Podešavanja"
-
-[removeAnnotations.tooltip.description]
-title = "Šta radi"
-
-[removeAnnotations.tooltip.header]
-title = "O uklanjanju anotacija"
 
 [removeBlanks]
 submit = "Ukloni prazne"
@@ -12325,6 +12668,9 @@ tags = "preuredi,promeni redosled,organizuj,reorganizuj,pomeri stranice,redosled
 [reorganizePages.error]
 failed = "Nije uspelo reorganizovanje stranica"
 
+[reorganizePages.pageOrder]
+info = "Zarezom razdvojena lista brojeva stranica, opsega kao što su 4-8, ili funkcija kao što su 2n+1. Za Dupliraj sve stranice, unesite koliko kopija svake stranice da napravite."
+
 [reorganizePages.results]
 title = "Stranice reorganizovane"
 
@@ -12402,10 +12748,17 @@ title = "Visok kontrast"
 text = "Potpuno invertuje sve boje u PDF-u, stvarajući efekat sličan negativu. Korisno za kreiranje tamnog režima dokumenata ili smanjenje zamora očiju u uslovima slabog osvetljenja."
 title = "Invertuj sve boje"
 
+[revealInFileManager]
+failed = "Nije moguće prikazati ovo u menadžeru fajlova"
+fileExplorer = "Prikaži u File Exploreru"
+finder = "Prikaži u Finderu"
+folder = "Prikaži u folderu"
+
 [rotate]
 rotateLeft = "Rotiraj suprotno od kazaljke na satu"
 rotateRight = "Rotiraj u smeru kazaljke na satu"
 selectRotation = "Izaberite ugao rotacije (u smeru kazaljke na satu)"
+selectRotationDirection = "Stranice se rotiraju u smeru kazaljke na satu za izabrani ugao."
 submit = "Rotiraj"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "Rotiranje PDF-a"
@@ -12516,8 +12869,7 @@ title = "Sanitizacija"
 failed = "Došlo je do greške pri sanitizaciji PDF-a."
 
 [sanitize.options]
-note = "Izaberite elemente koje želite da uklonite iz PDF-a. Mora biti izabrana najmanje jedna opcija."
-title = "Opcije sanitizacije"
+noneSelected = "Izaberite najmanje jedan element za uklanjanje."
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "Ukloni sve datoteke ugrađene u PDF"
@@ -12649,6 +13001,7 @@ title = "Pretraži PDF"
 hideTools = "Sakrij nedostupne alate ▴"
 messageNoFallback = "Alati nisu dostupni dok se vaš server ne vrati na mrežu."
 messageWithFallback = "Neki alati zahtevaju vezu sa serverom."
+serverSigning = "Vaš Stirling-PDF server je van mreže. Potpisivanje sertifikatom servera to zahteva, pa se ponovo povežite i pokušajte opet."
 showTools = "Prikaži nedostupne alate ▾"
 title = "Vaš Stirling-PDF server je nedostupan"
 toolNotAvailableLocally = "Vaš Stirling-PDF server je van mreže i \"{{endpoint}}\" nije dostupan na lokalnom pozadinskom servisu."
@@ -12927,11 +13280,14 @@ defaultViewerZoomDescription = "Podesite podrazumevani nivo uvećanja pri otvara
 description = "Podesite opšte preferencije aplikacije."
 hideUnavailableConversions = "Sakrij nedostupne konverzije"
 hideUnavailableConversionsDescription = "Uklonite onemogućene opcije konverzije u alatu Convert umesto da budu zasivljene."
+hideUnavailableConversionsEnforcedDescription = "Vaš administrator skriva onemogućene opcije konverzije za sve na ovom serveru, zato to ne možete promeniti ovde."
 hideUnavailableTools = "Sakrij nedostupne alate"
 hideUnavailableToolsDescription = "Uklonite alate koje je vaš server onemogućio umesto da budu zasivljeni."
+hideUnavailableToolsEnforcedDescription = "Vaš administrator skriva onemogućene alate za sve na ovom serveru, zato to ne možete promeniti ovde."
 language = "Jezik"
 languageDescription = "Izaberite jezik prikaza"
 logout = "Odjavi se"
+managedByAdmin = "Pod upravom administratora"
 setAsDefault = "Postavi kao podrazumevano"
 theme = "Tema"
 themeAccent = "Akcentna boja"
@@ -13033,6 +13389,12 @@ title = "Prečice na tastaturi"
 [settings.hotkeys.errorModifier]
 mac = "Uključite ⌘ (Command), ⌥ (Option) ili neki drugi modifikator u prečicu."
 windows = "Uključite Ctrl, Alt ili neki drugi modifikator u prečicu."
+
+[settings.leaveDraft]
+leave = "Otvori podešavanja"
+message = "Ono što ste ovde uređivali nije sačuvano i biće izgubljeno."
+stay = "Ostani"
+title = "Izaći bez čuvanja?"
 
 [settings.legal]
 description = "Uslovi, politika privatnosti i vaše postavke kolačića."
@@ -13148,6 +13510,14 @@ description = "Kako uređivač izgleda i ponaša se za vas i vaš nalog."
 downloads = "Preuzimanja"
 editorDefaults = "Podrazumevana podešavanja uređivača"
 title = "Preferencije"
+
+[settings.privacy]
+title = "Privatnost"
+
+[settings.privacy.analytics]
+description = "Delite anonimne podatke o korišćenju da biste pomogli unapređenju Stirling PDF. Sadržaj fajlova i lični podaci se nikada ne prikupljaju."
+error = "Nije moguće ažurirati podešavanje analitike."
+label = "Analitika korišćenja"
 
 [settings.security]
 description = "Ažurirajte lozinku da biste svoj nalog održali bezbednim."
@@ -13418,9 +13788,7 @@ image = "Otpremanje"
 text = "Tekst"
 
 [sign.step]
-createDesc = "Izaberite kako želite da kreirate potpis"
 place = "Postavi i sačuvaj"
-placeDesc = "Pozicionirajte potpis na PDF-u"
 
 [sign.steps]
 configure = "Podesi potpis"
@@ -13561,7 +13929,6 @@ draftExists = "Prvo sačuvajte ili odbacite nesačuvani potpis"
 initialsFailed = "Nije moguće sačuvati vaše inicijale"
 initialsPartial = "Vaš potpis je sačuvan, ali vaši inicijali nisu. Pokušajte da sačuvate inicijale zasebno."
 renameFailed = "Nije moguće preimenovati potpis"
-saved = "Sačuvano u vaše potpise"
 saveFailed = "Nije moguće sačuvati potpis"
 saveFailedBody = "I dalje je spreman za postavljanje na ovaj dokument."
 shared = "Deljeno sa svima"
@@ -13597,6 +13964,10 @@ rotateLeft = "Rotiraj ulevo"
 rotateRight = "Rotiraj udesno"
 trim = "Opseci na potpis"
 trimHint = "Opseca prazan prostor oko njega"
+
+[signatureFields]
+customPosition = "Prilagođena pozicija"
+page = "Stranica {{page}}"
 
 [signatureSettings.tooltip]
 header = "Podešavanja izgleda potpisa"
@@ -13959,7 +14330,6 @@ placeholder = "Unesite broj horizontalnih podele"
 
 [split-by-sections.splitMode]
 custom = "Prilagođene stranice"
-description = "Izaberite kako da podelite stranice"
 label = "Režim deljenja"
 splitAll = "Podeli sve stranice"
 splitAllExceptFirst = "Podeli sve osim prve"
@@ -14210,10 +14580,8 @@ failed = "Došlo je do greške pri dodavanju vremenske oznake PDF-u."
 
 [timestampPdf.options]
 note = "Samo SHA-256 heš vašeg dokumenta se šalje TSA serveru; sam PDF se nikada ne šalje TSA serveru."
-title = "Server vremenske oznake (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "Izaberite pouzdan Autoritet vremenske oznake"
 label = "Izaberite TSA server"
 
 [timestampPdf.steps]
@@ -14332,6 +14700,20 @@ noTools = "Nema dostupnih alata"
 
 [tooltip]
 close = "Zatvori oblačić"
+
+[toolWorkflows]
+draftName = "{{first}} + još {{count}} koraka"
+longName = "{{first}} → … → {{last}} ({{count}} koraka)"
+
+[toolWorkflows.ranBy]
+install = "Vaše kolege su ovo uradile {{count, number}} puta."
+team = "Vaš tim je ovo uradio {{count, number}} puta."
+user = "Vi ste ovo uradili {{count, number}} puta."
+
+[toolWorkflows.ranByShort]
+install = "Kolege su ovo pokrenule {{count, number}} puta"
+team = "Vaš tim je ovo pokrenuo {{count, number}} puta"
+user = "Vi ste ovo pokrenuli {{count, number}} puta"
 
 [unlockPDFForms]
 description = "Ovaj alat će ukloniti ograničenja samo za čitanje sa polja PDF formulara, čineći ih izmenjivim i popunjivim."
@@ -14607,8 +14989,10 @@ orgOwner = "Vlasnik organizacije"
 teamOwner = "Vlasnik tima"
 
 [users.seats]
+add = "Dodaj mesta"
 full = "Sva licencirana mesta su u upotrebi. Oslobodite jedno ili povećajte broj mesta da biste dodali još nekoga."
-update = "Ažuriraj mesta"
+remaining_one = "{{count}} mesto preostalo"
+remaining_other = "{{count}} mesta preostalo"
 
 [users.tabs]
 all = "Svi"
@@ -14706,6 +15090,9 @@ signatureDate = "Datum potpisa"
 
 [validateSignature.settings]
 certHint = "Otpremite pouzdani X.509 sertifikat za validaciju prema prilagođenom izvoru poverenja."
+certOnly = "Potpisi se proveravaju samo u odnosu na ovaj sertifikat ({{size}} KB)."
+noCert = "Nema pouzdanog sertifikata. Potpisi se proveravaju u odnosu na pouzdane sertifikate servera."
+removeCert = "Ukloni sertifikat"
 title = "Podešavanja validacije"
 
 [validateSignature.signature]
@@ -14723,12 +15110,9 @@ cannotPreviewFile = "Nije moguće pregledati datoteku"
 copyRestricted = "Kopiranje je onemogućeno dozvolama ovog PDF-a."
 copyText = "Kopiraj"
 coverPageView = "Prikaži naslovnu stranu odvojeno"
-disableColorFilter = "Onemogući filter boja"
 documentUpdated = "Dokument je ažuriran"
 dualPageView = "Prikaz dve stranice"
 editText = "Uredi tekst"
-enableDarkFilter = "Omogući tamni filter"
-enableSepiaFilter = "Omogući sepija filter"
 engineLoadError = "Nije uspelo inicijalizovanje PDF viewer engine-a"
 engineSlowWarning = "Inicijalizacija PDF engine-a traje duže nego što je očekivano. Proverite WebAssembly i Worker podešavanja pregledača ili ponovo učitajte stranicu."
 firstPage = "Prva stranica"
@@ -14736,20 +15120,27 @@ fitPage = "Prilagodi stranici"
 fitWidth = "Prilagodi širini"
 lastPage = "Poslednja stranica"
 loadingEngine = "Učitavanje PDF Engine-a..."
+menuSelected = "Izabrano"
 moreOptions = "Više"
 nextPage = "Sledeća stranica"
 noPdfProvided = "Nije obezbeđen PDF"
 onlyPdfSupported = "Prikazivač podržava samo PDF datoteke. Izgleda da je ova datoteka drugačijeg formata."
 pageNavigation = "Navigacija po stranicama"
+pageNumber = "Broj stranice"
 previousPage = "Prethodna stranica"
 readAloudFromHere = "Čitaj naglas odavde"
+resetZoomFitPage = "Resetuj zum: uklopi u stranicu"
+resetZoomFitWidth = "Resetuj zum: uklopi u širinu"
+resetZoomPercent = "Resetuj zum: {{percent}}%"
+rotate = "Rotiraj"
 saveChangesErrorBody = "Dokument nije moguće sačuvati. Pokušajte ponovo."
 saveChangesErrorTitle = "Nije moguće sačuvati izmene"
 singlePageView = "Prikaz jedne stranice"
+tools = "Alati"
 unknownFile = "Nepoznata datoteka"
-view = "Prikaz"
 zoom = "Zum"
 zoomIn = "Uvećaj"
+zoomLevel = "Nivo zuma"
 zoomOut = "Umanji"
 
 [viewer.attachments]
@@ -14919,9 +15310,11 @@ previewAlt = "Pregled potpisa"
 
 [viewer.signatureField]
 badge = "Potpis"
+clickToSign = "Kliknite da ovde potpišete"
 fieldTitle = "Polje za potpis: {{name}}"
 signed = "Potpisano"
 signedWithReason = "Potpisano: {{reason}}"
+signHere = "Potpišite ovde: {{name}}"
 unsignedFieldTitle = "Nepotpisano polje za potpis: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15482,13 @@ partial = "Vraćeno je {{restored}} od {{total}} datoteka. Ostale više nisu sa�
 
 [workbenchBar]
 activeFiles = "Aktivne datoteke"
-annotations = "Anotacije"
+annotate = "Anotiraj"
 applyRedactionsFirst = "Prvo primeni zacrnjivanje"
+attachments = "Prilozi"
+bookmarks = "Obeleživači"
 closeAll = "Zatvori sve datoteke"
 closePdf = "Zatvori PDF"
+defaultZoom = "Podrazumevani zum"
 deselectAll = "Poništi sav izbor"
 downloadAll = "Preuzmi sve"
 editText = "Uredi tekst"
@@ -15100,18 +15496,26 @@ exitAnnotations = "Izađi iz režima anotacija"
 exitRedaction = "Izađi iz režima zacrnjivanja"
 findReplace = "Pronađi i zameni"
 formFill = "Popuni obrazac"
-hideToolbar = "Sakrij traku sa alatkama"
+layers = "Slojevi"
 moreActions = "Još radnji"
+pageColourDark = "Tamno"
+pageColourNormal = "Normalno"
+pageColours = "Boje stranice"
+pageColourSepia = "Sepija"
 pageEditor = "Uređivač stranica"
+pageLayout = "Raspored"
+pageView = "Prikaz"
 panMode = "Režim pomeranja"
 print = "Štampaj PDF"
 readAloud = "Čitaj naglas"
 readAloudLanguage = "Jezik"
 readAloudSpeed = "Brzina"
 redact = "Zacrni"
+reviewAccessibility = "Pristupačnost"
 rotateLeft = "Rotiraj ulevo"
 rotateRight = "Rotiraj udesno"
 ruler = "Lenjir / Merenje"
+rulerScaleUnset = "Nije postavljeno"
 rulerSettings = "Podešavanja razmere"
 save = "Sačuvaj"
 saveAll = "Sačuvaj sve"
@@ -15123,14 +15527,23 @@ selectLanguage = "Izaberi jezik"
 share = "Podeli"
 showAllTools = "Prikaži sve alate"
 showFewerTools = "Skupi traku sa alatkama"
-showToolbar = "Prikaži traku sa alatkama"
+thumbnails = "Stranice"
 toggleAnnotations = "Uključi/isključi vidljivost anotacija"
-toggleAttachments = "Uključi/isključi priloge"
-toggleBookmarks = "Obeleživači (Sadržaj)"
 toggleComments = "Komentari"
-toggleLayers = "Uključi/isključi slojeve"
-toggleSidebar = "Uključi/isključi bočnu traku"
 viewer = "Pregledač"
+
+[workbenchBar.docMenu]
+close = "Zatvori dokument"
+compress = "Komprimuj"
+document = "Dokument"
+duplicated = "Kopija sačuvana u vašoj biblioteci fajlova"
+info = "Informacije o dokumentu"
+metadata = "Promeni metapodatke"
+more = "Još radnji nad dokumentom"
+password = "Dodaj lozinku"
+protect = "Zaštiti i optimizuj"
+rename = "Preimenuj…"
+sign = "Potpiši"
 
 [workflow.participant]
 accessExpired = "Vaš pristup ovom dokumentu je istekao."

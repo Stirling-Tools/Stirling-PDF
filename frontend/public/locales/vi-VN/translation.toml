@@ -2,6 +2,7 @@ alphabet = "Bảng chữ cái"
 apply = "Áp dụng"
 applyAndContinue = "Lưu và rời đi"
 back = "Quay lại"
+batchStopped = "Không có tệp nào được thay đổi vì {{name}} không thể được xử lý."
 black = "Đen"
 blue = "Xanh dương"
 cancel = "Hủy"
@@ -12,9 +13,11 @@ comingSoon = "Sắp ra mắt"
 confirm = "Xác nhận"
 confirmClose = "Xác nhận đóng"
 confirmCloseCancel = "Hủy"
+confirmCloseCheckFailed = "Stirling PDF không thể kiểm tra các tệp đang mở của bạn để tìm thay đổi chưa lưu."
 confirmCloseConfirm = "Đóng tệp"
 confirmCloseDiscard = "Bỏ các thay đổi và đóng"
 confirmCloseMessage = "Bạn có chắc muốn đóng tệp này không?"
+confirmCloseOpenEditor = "Mở trong trình chỉnh sửa"
 confirmCloseSave = "Lưu và đóng"
 confirmCloseSaveFailed_one = "Đã lưu nhưng có lỗi. {{count}} tệp không thể lưu."
 confirmCloseSaveFailed_other = "Đã lưu với lỗi. Không thể lưu {{count}} tệp."
@@ -44,7 +47,6 @@ fileSavedToDisk = "Tệp đã được lưu vào ổ đĩa"
 filesSelected = "{{count}} tệp"
 font = "Phông chữ"
 fontSizeTooltip = "Kích thước chữ số trang theo point. Số lớn hơn sẽ tạo chữ lớn hơn."
-fontTypeTooltip = "Họ phông chữ cho số trang. Chọn theo phong cách tài liệu của bạn."
 green = "Xanh lá"
 help = "Trợ giúp"
 incorrectPasswordMessage = "Mật khẩu hiện tại không chính xác."
@@ -211,6 +213,7 @@ name = "Ảnh"
 placeholder = "Tải lên một ảnh"
 
 [addImage.instructions]
+image = "Sau khi tải ảnh của bạn lên ở trên, hãy nhấp vào bất kỳ đâu trên PDF để đặt nó."
 noSignature = "Tải lên ảnh để bật chế độ đặt."
 paused = "Tạm dừng đặt"
 resumeHint = "Tiếp tục đặt để nhấp và thêm ảnh."
@@ -249,9 +252,7 @@ image = "Tải lên"
 text = "Văn bản"
 
 [addImage.step]
-createDesc = "Tải lên ảnh bạn muốn thêm"
 place = "Đặt ảnh"
-placeDesc = "Nhấp vào PDF để thêm ảnh"
 
 [addImage.steps]
 configure = "Cấu hình ảnh"
@@ -270,24 +271,32 @@ saved = "Đã lưu"
 text = "Văn bản"
 
 [addPageNumbers]
-customize = "Tùy chỉnh giao diện"
+batesDigits = "Số chữ số"
+batesPrefix = "Tiền tố"
+batesSuffix = "Hậu tố"
 customNumberDesc = "ví dụ: \"Trang {n}\" hoặc để trống nếu chỉ dùng số"
 fontName = "Tên phông"
 fontSize = "Cỡ phông"
+numberingStyle = "Kiểu"
+numberingStyleInfo = "Đánh số Bates gán cho mỗi trang một số chạy liên tục trên tất cả các tệp đã chọn, theo thứ tự hiển thị, với số chữ số cố định, như ABC000001."
+numberingStyleInfoAutomation = "Đánh số Bates gán cho mỗi trang một số chạy liên tục với số chữ số cố định, như ABC000001. Trong một tự động hóa, mỗi tệp được đánh số từ số bắt đầu."
 numberPagesDesc = "ví dụ: 1,3,5-8 hoặc để trống cho tất cả các trang"
 pagePreviewAlt = "Bản xem trước trang"
-pagesAndStarting = "Trang & số bắt đầu"
-positionAndPages = "Vị trí & trang"
+pagesToNumberInfo = "Các số trang hoặc khoảng, cách nhau bằng dấu phẩy, như 1,3,5-8, hoặc một hàm như 2n+1. Để trống để đánh số mọi trang."
 preview = "Chọn vị trí"
 previewDisclaimer = "Bản xem trước chỉ mang tính ước lượng. Kết quả cuối có thể khác do thông số phông chữ của PDF."
+settings = "Cài đặt"
 submit = "Thêm số trang"
 tags = "số,phân trang,đếm,thêm số trang,đánh số trang,số trang,chân trang,đầu trang,đánh số trang,tuần tự,công cụ phân trang"
 title = "Thêm số trang"
+variablesButton = "Biến"
 zeroPad = "Độ rộng thêm số 0 (Bates Stamping)"
 zeroPadTooltip = "Thêm số 0 (Bates Stamp) vào số trang đến độ rộng này (ví dụ: 3 ⇒ 001). Đặt 0 để tắt."
 
 [addPageNumbers.error]
+batesLimit = "Số Bates không thể vượt quá {{max}}. Chọn số bắt đầu thấp hơn."
 failed = "Thao tác thêm số trang thất bại"
+pageCount = "Không thể đếm số trang của {{name}}."
 
 [addPageNumbers.results]
 title = "Kết quả đánh số trang"
@@ -298,8 +307,18 @@ title = "Kết quả đánh số trang"
 5 = "Trang cần đánh số"
 6 = "Định dạng văn bản tùy chỉnh"
 
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "Số trang"
+
+[addPageNumbers.variables]
+filename = "Tên tệp không gồm phần mở rộng"
+n = "Số trang"
+total = "Số trang trong tệp"
+
 [addPassword]
 desc = "Mã hóa tài liệu PDF của bạn bằng mật khẩu."
+submit = "Thêm mật khẩu"
 tags = "mã hóa,mật khẩu,khóa,bảo mật,bảo vệ,an ninh,mã hóa,bảo vệ,bí mật,riêng tư,hạn chế truy cập"
 title = "Thêm mật khẩu"
 
@@ -342,15 +361,14 @@ stampPreviewAlt = "Bản xem trước con dấu"
 tags = "đóng dấu,đánh dấu,con dấu,đã phê duyệt,bị từ chối,bí mật,công cụ đóng dấu,dấu cao su,dấu ngày,dấu phê duyệt,đã nhận,vô hiệu,bản sao,bản gốc"
 
 [AddStampRequest]
+adjustSetting = "Cài đặt cần điều chỉnh"
 alphabet = "Bảng chữ cái"
-clickToExpand = "Nhấp để mở rộng"
 customColor = "Màu văn bản tùy chỉnh"
 customDateDesc = "Định dạng tùy chỉnh"
 customPosition = "Kéo con dấu đến vị trí mong muốn trong cửa sổ xem trước."
 dateDesc = "Ngày hiện tại"
 datetimeDesc = "Ngày và giờ kết hợp"
 dateTimeVars = "Ngày & Giờ"
-dynamicVariables = "Biến động"
 examples = "Ví dụ"
 filenameDesc = "Tên tệp không có phần mở rộng"
 filenameFullDesc = "Tên tệp có phần mở rộng"
@@ -365,6 +383,8 @@ noStampSelected = "Chưa chọn con dấu. Quay lại Bước 1."
 opacity = "Độ mờ"
 otherVars = "Khác"
 pageNumberDesc = "Số trang hiện tại"
+pagesToStamp = "Trang cần đóng dấu"
+pagesToStampInfo = "Các số trang hoặc khoảng, cách nhau bằng dấu phẩy, như 1,3,5-8, hoặc một hàm như 2n+1."
 pageVars = "Thông tin trang"
 position = "Vị trí"
 positionAndFormatting = "Vị trí & định dạng"
@@ -378,9 +398,10 @@ quickPosition = "Chọn một vị trí trên trang để đặt con dấu."
 rotation = "Xoay"
 selectedImageAlt = "Hình ảnh con dấu đã chọn"
 selectTemplate = "Chọn một mẫu..."
+size = "Kích thước"
 stampSetup = "Thiết lập con dấu"
 stampText = "Văn bản dấu"
-stampTextDescription = "Sử dụng các biến động bên dưới. Dùng @@ cho ký tự @. Dùng \\n cho dòng mới."
+stampTextInfo = "Được in trên mọi trang được đóng dấu. Các từ bắt đầu bằng @, như <code>@page_number</code>, sẽ được điền khi áp dụng dấu. Nhập <code>\\n</code> để xuống dòng mới và <code>@@</code> cho ký tự @ nguyên văn."
 stampType = "Loại dấu"
 submit = "Thêm dấu"
 tags = "Dấu,Thêm hình ảnh,căn giữa hình ảnh,Hình mờ,PDF,Nhúng,Tùy chỉnh"
@@ -389,7 +410,6 @@ title = "Đóng dấu PDF"
 totalPagesDesc = "Tổng số trang"
 useTemplate = "Dùng mẫu"
 uuidDesc = "Mã định danh duy nhất ngắn (8 ký tự)"
-variablesHelp = "Nhấp vào bất kỳ biến nào để chèn vào văn bản dấu của bạn. Dùng @@ cho ký tự @."
 yearMonthDayDesc = "Các phần ngày riêng lẻ"
 
 [AddStampRequest.error]
@@ -397,6 +417,12 @@ failed = "Đã xảy ra lỗi khi thêm con dấu vào PDF."
 
 [AddStampRequest.results]
 title = "Kết quả đóng dấu"
+
+[AddStampRequest.stampTextTips]
+description = "Văn bản này được in trên mọi trang được đóng dấu. Các từ bắt đầu bằng @ là biến, sẽ được điền khi áp dụng dấu."
+literalAt = "Nhập <code>@@</code> cho ký tự @ nguyên văn"
+newLine = "Nhập <code>\\n</code> để bắt đầu dòng mới"
+title = "Những gì sẽ được in"
 
 [AddStampRequest.template]
 custom = "Tùy chỉnh"
@@ -410,6 +436,11 @@ legal-footer = "Chân trang pháp lý"
 page-numbers = "Số trang"
 pageNumberFooter = "Chân trang số trang"
 timestamp = "Dấu thời gian"
+
+[AddStampRequest.variablePicker]
+examplesHint = "Thay thế văn bản đóng dấu"
+help = "Ý nghĩa của từng biến"
+open = "Biến động"
 
 [addText]
 applySignatures = "Áp dụng văn bản"
@@ -462,9 +493,7 @@ image = "Tải lên"
 text = "Văn bản"
 
 [addText.step]
-createDesc = "Nhập văn bản bạn muốn thêm"
 place = "Đặt văn bản"
-placeDesc = "Nhấp vào PDF để thêm văn bản của bạn"
 
 [addText.steps]
 configure = "Thiết lập văn bản"
@@ -1233,6 +1262,18 @@ label = "Tạo lại khi khởi động"
 description = "Số ngày chứng chỉ còn hiệu lực"
 label = "Hiệu lực chứng chỉ (ngày)"
 
+[admin.settings.features.signatureLogo]
+current = "Logo chữ ký hiện tại"
+customInUse = "Logo của tổ chức bạn"
+defaultInUse = "Logo Stirling PDF (mặc định)"
+description = "Được vẽ mờ phía sau các chữ ký chứng chỉ hiển thị. Logo Stirling PDF được dùng cho đến khi bạn tải lên logo của tổ chức. PNG hoặc JPEG, tối đa 2 MB."
+failed = "Không thể cập nhật logo chữ ký"
+label = "Logo chữ ký"
+reset = "Dùng logo Stirling PDF"
+resetDone = "Quay lại logo Stirling PDF"
+saved = "Đã lưu logo chữ ký"
+upload = "Tải logo lên"
+
 [admin.settings.folderAccess]
 description = "Các thư mục mà nguồn thư mục và đầu ra thư mục được phép đọc và ghi. Đây là ranh giới bảo mật: tự động hóa không bao giờ có thể được trỏ tới đường dẫn máy chủ nằm ngoài danh sách này."
 securityNote = "Để trống mục này để tắt hoàn toàn nguồn thư mục và đầu ra thư mục. Thư mục cấu hình riêng của Stirling luôn bị cấm truy cập."
@@ -1456,7 +1497,9 @@ label = "Tên người dùng SMTP"
 
 [admin.settings.mcp]
 apikeyNote = "Client gửi Stirling API key trong header X-API-KEY (hoặc Authorization: Bearer <key>). Khóa ánh xạ tới người dùng Stirling sở hữu nó - chỉ các tài khoản đã được cấp quyền mới truy cập được, và các hành động được kiểm tra với tư cách người dùng đó. Quản lý khóa trong Tài khoản > API Keys."
+connectorUrl = "URL Trình kết nối cho ChatGPT và Claude"
 description = "Cung cấp các công cụ PDF và tác tử AI của Stirling cho MCP client qua endpoint được bảo vệ bằng OAuth."
+endpointUrl = "URL endpoint MCP"
 title = "MCP Server"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1514,45 @@ label = "Công cụ được phép"
 description = "Operation id cần ẩn khỏi MCP (phân tách bằng dấu phẩy hoặc khoảng trắng), ví dụ: add-password remove-password. Để trống để hiển thị tất cả công cụ đã bật."
 label = "Công cụ bị chặn"
 
+[admin.settings.mcp.builtin.cimd]
+description = "Cho phép một máy khách như ChatGPT tự nhận dạng bằng URL https client_id. Stirling truy xuất tài liệu đó (chỉ máy chủ công khai) thay vì yêu cầu đăng ký."
+label = "Cho phép URL siêu dữ liệu máy khách"
+
+[admin.settings.mcp.builtin.dcr]
+description = "Cho phép các máy khách không thể được đăng ký trước, như Claude, tự đăng ký (RFC 7591)."
+label = "Cho phép đăng ký máy khách động"
+
+[admin.settings.mcp.downloadLinks]
+description = "Liên kết tải xuống trên kết quả công cụ. Liên kết riêng tư cần người dùng đăng nhập; liên kết công khai hoạt động cho bất kỳ ai giữ chúng cho đến khi hết hạn."
+label = "Liên kết kết quả"
+off = "Tắt"
+private = "Riêng tư (yêu cầu đăng nhập)"
+public = "Công khai (bất kỳ ai có liên kết)"
+
 [admin.settings.mcp.enabled]
 description = "Khi tắt (mặc định), không tải endpoint /mcp, metadata hoặc MCP beans."
 label = "Bật MCP Server"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "Các máy chủ HTTPS mà ứng dụng chat có thể truyền URL tải xuống tệp từ đó (phân tách bằng dấu phẩy hoặc dấu cách). Khớp hậu tố, * trong một nhãn, hoặc * một mình cho mọi máy chủ công khai. Các địa chỉ riêng tư luôn bị chặn. Để trống sẽ tắt tệp đính kèm."
+label = "Máy chủ tệp đính kèm"
+
 [admin.settings.mcp.guide]
 step1 = "Nhập OAuth issuer + resource ID của bạn ở trên, Lưu và khởi động lại."
 step1ApiKey = "Tạo API key trong Tài khoản > API Keys (mỗi người dùng dùng khóa riêng)."
+step1Builtin = "Đặt Resource ID thành URL /mcp công khai của máy chủ này, Lưu và khởi động lại."
 step2 = "Trong MCP client của bạn, thêm một"
 step2b = "server trỏ đến:"
+step2Builtin = "Trong ChatGPT hoặc claude.ai, thêm một trình kết nối tùy chỉnh với URL trình kết nối:"
 step3 = "Client tự động phát hiện OAuth từ:"
 step3ApiKey = "Gửi khóa trong header"
 step3ApiKeyb = "(hoặc Authorization: Bearer <key>). Không dùng OAuth hoặc phát hiện metadata."
+step3Builtin = "Đăng nhập bằng tài khoản Stirling của bạn và chấp thuận quyền truy cập. Mỗi người dùng có thể thu hồi ứng dụng tại Cài đặt > Máy chủ MCP."
 step4 = "Phê duyệt đăng nhập; client thử lại với token. Công cụ xuất hiện theo nhóm: chuyển đổi, trang, khác, bảo mật, ai."
 step4ApiKey = "Công cụ xuất hiện theo nhóm: chuyển đổi, trang, khác, bảo mật, ai - và mọi lệnh gọi được kiểm tra với tư cách chủ sở hữu khóa."
 tip = "Mẹo: đăng ký resource ID làm audience được phép trong IdP của bạn. Đã thử nghiệm với MCP Inspector và Claude Desktop."
 tipApiKey = "Mẹo: chế độ API-key không cần IdP bên ngoài - đơn giản nhất cho self-host. Khóa ánh xạ tới người dùng Stirling sở hữu nó."
+tipBuiltin = "Mẹo: chế độ tích hợp sẵn không cần IdP bên ngoài và hoạt động với các máy khách chỉ dùng OAuth. Dùng Kiểm tra kết nối để xem họ sẽ thấy gì."
 title = "Kết nối MCP client"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1566,7 @@ placeholder = "Tự động phát hiện từ issuer"
 
 [admin.settings.mcp.mode]
 apikey = "API key (khóa theo người dùng của Stirling)"
+builtin = "OAuth 2.1 tích hợp sẵn"
 description = "OAuth cần IdP bên ngoài. API key dùng API key theo từng người dùng của Stirling (X-API-KEY) - đơn giản nhất cho self-host."
 label = "Chế độ xác thực"
 oauth = "OAuth 2.1 (IdP bên ngoài)"
@@ -1515,6 +1582,18 @@ label = "Resource ID"
 [admin.settings.mcp.scopes]
 description = "Yêu cầu mcp.tools.read cho thao tác đọc và mcp.tools.write cho thao tác ghi/AI."
 label = "Bắt buộc OAuth scopes"
+
+[admin.settings.mcp.status]
+off = "Đã tắt"
+on = "Đã bật"
+
+[admin.settings.mcp.test]
+error = "Không thể chạy kiểm tra. Hãy lưu và khởi động lại nếu bạn vừa thay đổi các cài đặt này."
+notReady = "Chưa sẵn sàng - hãy sửa các mục được đánh dấu bên dưới"
+ready = "Máy khách có thể kết nối"
+run = "Kiểm tra kết nối"
+running = "Đang kiểm tra..."
+turnedOff = "Bật máy chủ MCP và lưu trước khi kiểm tra kết nối."
 
 [admin.settings.mcp.usernameClaim]
 description = "JWT claim được khớp với username Stirling (ví dụ: sub, email, preferred_username)."
@@ -1943,9 +2022,6 @@ title = "Bạn có muốn giúp Stirling PDF tốt hơn không?"
 tags = "chú thích,tô sáng,vẽ,đánh dấu,bình luận,ghi chú,đánh giá,redline,phản hồi,công cụ đánh dấu,ghi chú dán,hình dạng,mũi tên,hộp văn bản,vẽ tay"
 
 [annotation]
-alignCenter = "Căn giữa"
-alignLeft = "Căn trái"
-alignRight = "Căn phải"
 annotationStyle = "Kiểu chú thích"
 backgroundColor = "Màu nền"
 borderOff = "Viền: Tắt"
@@ -2016,18 +2092,53 @@ underline = "Gạch dưới"
 undoDelete = "Hoàn tác"
 width = "Độ rộng"
 
+[annotation.align]
+center = "Căn giữa"
+left = "Căn trái"
+right = "Căn phải"
+
 [app]
 description = "Trình chỉnh sửa PDF miễn phí, riêng tư mà bạn có thể chạy trên bất kỳ hạ tầng nào."
 
 [appBanner]
 dismiss = "Bỏ qua"
 
+[archivePdf]
+accessibleFormat = "{{format}} (hỗ trợ tiếp cận)"
+signatureWarning = "PDF này được ký số. Chuyển đổi sang PDF/A sẽ loại bỏ chữ ký."
+submit = "Chuyển đổi sang PDF/A"
+
+[archivePdf.error]
+failed = "Đã xảy ra lỗi khi chuyển đổi PDF sang PDF/A."
+
+[archivePdf.options]
+stepTitle = "Cài đặt"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b phù hợp với hầu hết kho lưu trữ."
+label = "Phiên bản PDF/A"
+
+[archivePdf.results]
+title = "Kết quả PDF/A"
+
+[archivePdf.tooltip.description]
+text = "PDF/A là tiêu chuẩn để giữ tài liệu có thể đọc được trong nhiều thập kỷ. Phông chữ và màu sắc được nhúng vào tệp để nó mở giống nhau ở mọi nơi."
+
+[archivePdf.tooltip.header]
+title = "Giới thiệu về PDF/A"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: phiên bản lâu đời nhất, được chấp nhận hầu như ở mọi nơi"
+bullet2 = "PDF/A-2b: phù hợp với hầu hết kho lưu trữ"
+bullet3 = "PDF/A-3b: cũng có thể kèm các tệp đính kèm, chẳng hạn dữ liệu phía sau một hóa đơn điện tử"
+bullet4 = "Phiên bản hỗ trợ tiếp cận: cũng gắn thẻ tài liệu để trình đọc màn hình có thể theo dõi"
+text = "Dùng phiên bản mà kho lưu trữ của bạn yêu cầu. Nếu không nói rõ, PDF/A-2b là lựa chọn thông thường."
+title = "Phiên bản PDF/A"
+
 [attachments]
 addAttachments = "Thêm tệp đính kèm..."
 convertToPdfA3b = "Chuyển sang PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b là định dạng lưu trữ đảm bảo bảo quản lâu dài. Nó cho phép nhúng các định dạng tệp bất kỳ dưới dạng tệp đính kèm. Chuyển đổi yêu cầu Ghostscript và có thể mất nhiều thời gian hơn với tệp lớn."
-convertToPdfA3bTooltipHeader = "Giới thiệu về chuyển đổi PDF/A-3b"
-convertToPdfA3bTooltipTitle = "Chức năng"
 discardChanges = "Hủy bỏ"
 downloadSingle = "Tải xuống tệp đính kèm"
 duplicateName = "Tệp đính kèm tên '{{name}}' đã tồn tại."
@@ -2208,7 +2319,6 @@ guest = "Khách"
 user = "Người dùng"
 
 [auto-rename]
-description = "Tự động tìm tiêu đề từ nội dung PDF của bạn và dùng làm tên tệp."
 submit = "Tự động đổi tên"
 tags = "tự động phát hiện,dựa trên tiêu đề,sắp xếp,đổi nhãn"
 title = "Tự động đổi tên"
@@ -2218,21 +2328,6 @@ failed = "Đã xảy ra lỗi khi tự động đổi tên PDF."
 
 [auto-rename.results]
 title = "Kết quả tự động đổi tên"
-
-[auto-rename.settings]
-title = "Giới thiệu"
-
-[auto-rename.tooltip.description]
-title = "Chức năng"
-
-[auto-rename.tooltip.header]
-title = "Cách tự động đổi tên hoạt động"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "Tìm văn bản có vẻ là tiêu đề hoặc đề mục"
-bullet2 = "Tạo tên tệp sạch, hợp lệ từ tiêu đề phát hiện được"
-bullet3 = "Giữ tên gốc nếu không tìm thấy tiêu đề phù hợp"
-title = "Đổi tên thông minh"
 
 [autoFormDetection]
 loading = "Đang phát hiện các trường biểu mẫu..."
@@ -2279,40 +2374,43 @@ title_one = "Đã thêm {{count}} trường có thể điền"
 title_other = "Đã thêm {{count}} trường có thể điền"
 
 [automate]
-copyToSaved = "Sao chép vào Đã lưu"
+about = "Giới thiệu về tự động hóa này"
+back = "Quay lại tự động hóa"
+backTo = "Quay lại {{name}}"
+copyName = "{{name}} (bản sao)"
+customize = "Tùy chỉnh"
 desc = "Xây dựng quy trình nhiều bước bằng cách xâu chuỗi các thao tác PDF. Lý tưởng cho tác vụ lặp lại."
+duplicate = "Nhân bản"
 export = "Xuất"
 exportForFolderScanning = "Xuất cho quét thư mục"
-import = "Nhập"
 importPartialSuccess_one = "Đã nhập với {{count}} thao tác chưa được ánh xạ: {{ops}}"
 importPartialSuccess_other = "Đã nhập với {{count}} thao tác chưa được ánh xạ: {{ops}}"
 importSuccess = "Đã nhập tự động hóa: {{name}}"
-invalidStep = "Bước không hợp lệ"
-reviewTitle = "Kết quả tự động hóa"
 tags = "workflow,trình tự,tự động hóa,tự động,xử lý hàng loạt,pipeline,chuỗi,nhiều bước,lặp lại,đã lên lịch,tự động,xử lý nhiều,thao tác hàng loạt"
 title = "Tự động hóa"
 
-[automate.config]
-cancel = "Hủy"
-description = "Cấu hình cài đặt cho công cụ này. Các cài đặt sẽ được áp dụng khi tự động hóa chạy."
-noSettings = "Công cụ này không có cài đặt cấu hình."
-save = "Lưu cấu hình"
-title = "Cấu hình {{toolName}}"
-
 [automate.creation]
+cancel = "Hủy"
 createTitle = "Tạo tự động hóa"
 editTitle = "Chỉnh sửa tự động hóa"
 export = "Xuất"
-exportForFolderScanning = "Xuất cho quét thư mục"
-intro = "Tự động hóa chạy các công cụ tuần tự. Để bắt đầu, hãy thêm công cụ theo thứ tự bạn muốn chạy."
+exportAutomate = "JSON Tự động hóa"
+exportFolderScanning = "JSON Quét thư mục"
 save = "Lưu tự động hóa"
+saveFailed = "Không thể lưu tự động hóa này."
+
+[automate.creation.blocker]
+name = "Đặt tên cho tự động hóa để lưu."
+noSteps = "Thêm một bước để lưu."
+stepNeedsConfiguration = "Bước {{n}} cần được cấu hình trước khi bạn có thể lưu."
+stepNoTool = "Chọn một công cụ cho bước {{n}}, hoặc xóa nó."
 
 [automate.creation.description]
 label = "Mô tả (tùy chọn)"
 placeholder = "Mô tả tự động hóa này làm gì..."
 
 [automate.creation.icon]
-label = "Biểu tượng"
+choose = "Chọn biểu tượng"
 
 [automate.creation.name]
 label = "Tên tự động hóa"
@@ -2320,18 +2418,18 @@ placeholder = "Tự động hóa của tôi"
 
 [automate.creation.tools]
 add = "Thêm một công cụ..."
-addTool = "Thêm công cụ"
-configure = "Cấu hình công cụ"
-notConfigured = "! Chưa cấu hình"
-remove = "Xóa công cụ"
-selected = "Công cụ đã chọn"
-selectTool = "Chọn một công cụ..."
 
 [automate.creation.unsavedChanges]
 cancel = "Hủy"
 confirm = "Quay lại"
 message = "Bạn có thay đổi chưa lưu. Bạn có chắc muốn quay lại? Mọi thay đổi sẽ bị mất."
 title = "Thay đổi chưa lưu"
+
+[automate.delete]
+cancel = "Hủy"
+confirm = "Xóa"
+message = "“{{name}}” sẽ bị xóa khỏi các tự động hóa đã lưu của bạn. Không thể hoàn tác."
+title = "Xóa tự động hóa?"
 
 [automate.entryMenu]
 label = "Mở menu cho {{title}}"
@@ -2353,15 +2451,34 @@ pastePlaceholder = "Dán JSON tự động hóa của bạn vào đây…"
 title = "Nhập tự động hóa"
 unresolved = "Chưa ánh xạ: {{ops}}"
 
+[automate.library]
+fromScratch = "Tạo từ đầu"
+fromScratchDescription = "Chọn các công cụ và thứ tự chúng chạy"
+importAutomation = "Nhập tự động hóa"
+importDescription = "Tải một bản đã xuất dưới dạng JSON"
+new = "Mới"
+newAutomation = "Tự động hóa mới"
+title = "Tự động hóa"
+
 [automate.run]
+allDone_one = "{{count}} bước đã xong"
+allDone_other = "Tất cả {{count}} bước đã xong"
+cancel = "Hủy"
+cancelled = "Đã hủy chạy"
+editStep = "Sửa bước"
+finishing = "Đang hoàn tất…"
 progress = "Tiến trình: {{current}}/{{total}}"
-title = "Chạy tự động hóa"
+progressStep = "Đang chạy bước {{current}} của {{total}}: {{tool}}"
+results = "Kết quả"
+retry = "Thử lại"
+runOn_one = "Chạy trên {{count}} tệp"
+runOn_other = "Chạy trên {{count}} tệp"
+starting = "Đang bắt đầu…"
+stepDone = "Đã xong bước {{current}} của {{total}}: {{tool}}"
 
-[automate.selection]
-title = "Chọn tự động hóa"
-
-[automate.selection.createNew]
-title = "Tạo tự động hóa mới"
+[automate.selection.activity]
+description = "Lưu nó thành một tự động hóa và chạy chỉ với một cú nhấp."
+title = "Quy trình thường dùng"
 
 [automate.selection.saved]
 title = "Đã lưu"
@@ -2370,13 +2487,32 @@ title = "Đã lưu"
 title = "Đề xuất"
 
 [automate.sequence]
-finish = "Hoàn tất"
+needsConfiguring = "Chỉnh sửa tự động hóa này để hoàn tất cấu hình các bước của nó."
 run = "Chạy tự động hóa"
-running = "Đang chạy tự động hóa..."
 signInToRun = "Đăng nhập để chạy tự động hóa."
 steps_one = "{{count}} bước"
 steps_other = "{{count}} bước"
 unnamed = "Tự động hóa chưa đặt tên"
+
+[automate.steps]
+add = "Thêm bước"
+changeTool = "Đổi công cụ"
+chooseTool = "Chọn công cụ"
+done = "Xong"
+label = "Các bước"
+menu = "Thêm cho bước {{n}}"
+moveDown = "Di chuyển xuống"
+moveUp = "Di chuyển lên"
+needsConfiguration = "Cần cấu hình"
+position = "Bước {{n}}:"
+remove = "Xóa bước"
+searchTools = "Tìm kiếm công cụ..."
+settings = "Cài đặt bước"
+
+[automate.steps.status]
+completed = "Xong"
+error = "Thất bại"
+running = "Đang chạy"
 
 [automation.suggested]
 emailPreparation = "Chuẩn bị email"
@@ -2391,7 +2527,6 @@ secureWorkflow = "Quy trình bảo mật"
 secureWorkflowDesc = "Bảo vệ tài liệu PDF bằng cách loại bỏ nội dung có thể gây hại như JavaScript và tệp nhúng, sau đó thêm bảo vệ bằng mật khẩu để ngăn truy cập trái phép. Mật khẩu mặc định là 'password'."
 
 [autoRename]
-description = "Công cụ này sẽ tự động đổi tên tệp PDF dựa trên nội dung của chúng. Nó phân tích tài liệu để tìm tiêu đề phù hợp nhất từ văn bản."
 tags = "tự phát hiện,dựa trên tiêu đề,tổ chức,gắn nhãn lại,tự động đổi tên,đổi tên tự động,đổi tên thông minh,đổi tên theo nội dung,tên tệp,đặt tên tệp,phát hiện tiêu đề"
 
 [autoRotate]
@@ -2467,6 +2602,7 @@ tags = "pdf,chia,tài liệu,tổ chức"
 [autoSplitPDF]
 dividerDownload2 = "Tải xuống 'Trang phân cách tự động (có hướng dẫn).pdf'"
 duplexMode = "Chế độ hai mặt (Quét mặt trước và sau)"
+duplexModeDesc = "Bật khi các trang được quét hai mặt."
 tags = "Dựa trên QR,tách,phân đoạn quét,sắp xếp"
 title = "Tự động chia PDF"
 
@@ -2528,9 +2664,6 @@ tooltip = "Thêm viền quanh từng phần trang để hỗ trợ cắt và can
 [bookletImposition.addGutter]
 label = "Thêm lề gáy"
 tooltip = "Thêm khoảng lề trong để đóng gáy"
-
-[bookletImposition.advanced]
-toggle = "Tùy chọn nâng cao"
 
 [bookletImposition.doubleSided]
 label = "In hai mặt"
@@ -2714,14 +2847,15 @@ chooseJksFile = "Chọn tệp JKS"
 chooseP12File = "Chọn tệp PKCS12"
 choosePfxFile = "Chọn tệp PFX"
 choosePrivateKey = "Chọn tệp khóa riêng"
+companyLogoHidden = "Không hiển thị"
+companyLogoShown = "Hiển thị"
 declined = "Đã từ chối"
 fetchFailed = "Không tải được dữ liệu ký"
 finalized = "Đã hoàn tất"
 location = "Vị trí"
-logoTitle = "Logo"
-name = "Tên"
-noLogo = "Không logo"
+locationInfo = "Nơi bạn ký, như “Văn phòng London”. Được lưu trong chi tiết của chữ ký; không di chuyển chữ ký trên trang."
 pageNumber = "Số trang"
+pageNumberInfo = "Trang mà chữ ký hiển thị được vẽ. Trang đầu là 1."
 password = "Mật khẩu chứng chỉ"
 passwordOptional = "Để trống nếu không có mật khẩu"
 pemCertificateLabel = "Chứng chỉ (.pem / .crt)"
@@ -2729,8 +2863,8 @@ pemPrivateKeyLabel = "Khóa riêng (.pem / .key)"
 pending = "Đang chờ"
 readyToFinalize = "Sẵn sàng hoàn tất"
 reason = "Lý do"
+reasonInfo = "Lý do bạn ký, như “Phê duyệt”. Được lưu trong chi tiết của chữ ký."
 serverCertMessage = "Dùng chứng chỉ máy chủ - không cần tệp hoặc mật khẩu"
-showLogo = "Hiển thị logo"
 signatureProgress = "{{signedCount}}/{{totalCount}} chữ ký"
 tags = "xác thực,PEM,P12,chính thức,mã hóa,ký,chứng chỉ,PKCS12,JKS,server,thủ công,tự động"
 title = "Ký bằng chứng chỉ"
@@ -2738,12 +2872,63 @@ viewed = "Đã xem"
 
 [certSign.appearance]
 invisible = "Ẩn"
+moreOptions = "Tùy chọn khác"
+showOnPage = "Hiển thị chữ ký trên trang"
 stepTitle = "Hiển thị chữ ký"
 visibility = "Mức hiển thị"
 visible = "Hiển thị"
 
+[certSign.appearance.details]
+locationSaved = "Nơi bạn ký, như “Văn phòng London”. Được lưu trong thuộc tính của chữ ký."
+locationShown = "Nơi bạn ký, như “Văn phòng London”. Được in trong chi tiết của chữ ký trên trang và được lưu trong thuộc tính của nó. Không di chuyển chữ ký."
+nameSaved = "Được lưu trong mục Name của chữ ký. Trình đọc PDF thường hiển thị tên trên chứng chỉ là người ký."
+nameShown = "Được in làm tên lớn trên chữ ký và lưu trong mục Name của nó. Để trống để in tên trên chứng chỉ. \"Digitally signed by\" luôn nêu tên chủ sở hữu chứng chỉ, và trình đọc PDF thường hiển thị tên đó là người ký."
+nameWithImage = "Được lưu trong mục Name của chữ ký. Không in trên trang, trang sẽ hiển thị chữ ký của bạn thay thế. Trình đọc PDF thường hiển thị tên trên chứng chỉ là người ký."
+nameWithoutSignature = "Được lưu trong mục Name của chữ ký. Không in trên trang khi Thêm chữ ký của bạn tắt. Trình đọc PDF thường hiển thị tên trên chứng chỉ là người ký."
+reasonSaved = "Lý do bạn ký, như “Phê duyệt”. Được lưu trong thuộc tính của chữ ký."
+reasonShown = "Lý do bạn ký, như “Phê duyệt”. Được in trong chi tiết của chữ ký trên trang và được lưu trong thuộc tính của nó."
+
+[certSign.appearance.graphic]
+add = "Thêm"
+certificateDetails = "Chi tiết chứng chỉ"
+certificateDetailsInfo = "Thêm một dòng với tên đầy đủ của chứng chỉ, như CN=Ada Lovelace, O=Example Ltd."
+image = "Hình ảnh"
+imageHint = "Chữ ký viết tay hoặc con dấu, PNG hoặc JPEG"
+imageTitle = "Ảnh chữ ký"
+include = "Thêm chữ ký của bạn"
+includeInfo = "Hiển thị bên cạnh chi tiết ký: tên của bạn, hoặc một chữ ký bạn vẽ, gõ hoặc tải lên."
+savedFailed = "Không thể dùng chữ ký đó. Hãy thử cái khác hoặc thêm chữ ký mới."
+showLess = "Thu gọn"
+showMore = "Xem thêm"
+watermark = "Logo phía sau chữ ký"
+watermarkInfo = "Logo của tổ chức bạn nếu quản trị viên đã tải lên, nếu không sẽ là logo Stirling PDF, mờ phía sau chữ ký."
+yourName = "Tên của bạn"
+
 [certSign.appearance.options]
-title = "Chi tiết chữ ký"
+signerName = "Tên người ký"
+
+[certSign.appearance.placement]
+adjust = "Kéo hộp để di chuyển, hoặc kéo một góc để thay đổi kích thước."
+chosenField = "Ký vào trường “{{field}}”"
+clickPage = "Nhấp vào trang nơi chữ ký sẽ đặt."
+cornerHint = "Chữ ký sẽ ở góc dưới bên phải của trang này."
+cornerHintUnplaced = "Mặc định ở góc dưới bên phải của trang này nếu bạn không đặt thủ công."
+fieldsTitle = "Trường chữ ký trống"
+guide = "Vị trí chữ ký: kéo để di chuyển, kéo góc để thay đổi kích thước"
+holderPlaceholder = "(tên từ chứng chỉ của bạn)"
+page = "Trang"
+place = "Đặt trên trang"
+rePlace = "Đặt lại chữ ký"
+signatureField = "Trường chữ ký"
+signaturePage = "Trang chữ ký"
+signaturePageHint = "Trang chứa chữ ký. Thay đổi nó để di chuyển chữ ký tới trang đó."
+stampPreview = "Cách chữ ký sẽ hiển thị"
+stepTitle = "Đặt vị trí chữ ký"
+stop = "Dừng"
+useCustomPosition = "Dùng vị trí tùy chỉnh"
+where = "Nơi ký"
+yourName = "Tên từ chứng chỉ của bạn"
+yourSubject = "(chi tiết từ chứng chỉ của bạn)"
 
 [certSign.appearance.tooltip.header]
 title = "Giới thiệu về hiển thị chữ ký"
@@ -2762,9 +2947,6 @@ bullet3 = "Chọn trang để đặt chữ ký"
 bullet4 = "Có thể kèm logo tùy chọn"
 text = "Hiển thị một khối chữ ký trên PDF với tên, ngày và thông tin tùy chọn. Hữu ích khi bạn muốn người đọc thấy rõ tài liệu đã được ký."
 title = "Chữ ký hiển thị"
-
-[certSign.certFiles]
-stepTitle = "Tệp chứng chỉ"
 
 [certSign.certType.tooltip.convert]
 text = "Chuyển tệp của bạn sang Java keystore (.jks) bằng keytool, rồi chọn JKS."
@@ -2786,6 +2968,7 @@ text = "Chọn định dạng khớp với tệp chứng chỉ của bạn:"
 title = "Nên dùng tùy chọn nào?"
 
 [certSign.certTypeStep]
+formatLabel = "Định dạng"
 stepTitle = "Định dạng chứng chỉ"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3153,40 @@ stepTitle = "Thiết bị này"
 [certSign.error]
 failed = "Đã xảy ra lỗi khi xử lý chữ ký."
 
-[certSign.format]
-pkcs11 = "USB Token"
-windowsStore = "Kho chứng chỉ Windows"
-
 [certSign.hardware]
-certificate = "Chứng chỉ"
+allExpired = "Không ID số nào ở đây có thể ký hôm nay."
+backToDigitalIds = "Quay lại ID kỹ thuật số"
+capabilitiesError = "Không thể kiểm tra thiết bị này có thể dùng những ID kỹ thuật số nào."
 customLibrary = "Đường dẫn trình điều khiển tùy chỉnh…"
+digitalId = "ID kỹ thuật số"
 driver = "Trình điều khiển PKCS#11"
 driverPath = "Đường dẫn thư viện trình điều khiển"
 driverPathPlaceholder = "Đường dẫn đầy đủ tới trình điều khiển PKCS#11 của bạn (.dll, .so hoặc .dylib)"
-expired = "đã hết hạn"
-expires = "hết hạn vào"
+driverSetup = "Đọc thẻ trực tiếp"
+expiredOn = "Hết hạn {{date}}"
+expiresOn = "Hết hạn vào {{date}}"
+expiresSoon = "Sắp hết hạn {{date}}"
+hideExpired = "Ẩn đã hết hạn"
+issuedBy = "Được phát hành bởi {{issuer}}"
 listCerts = "Liệt kê chứng chỉ"
-loading = "Đang đọc chứng chỉ…"
+macLoadError = "Không thể đọc Keychain của macOS"
 noCerts = "Không tìm thấy chứng chỉ ký"
 noDriver = "Không phát hiện trình điều khiển PKCS#11. Hãy cài đặt trình điều khiển cho token của bạn (ví dụ: OpenSC), sau đó mở lại phần này - hoặc nhập thủ công đường dẫn trình điều khiển bên dưới."
-notYetValid = "chưa có hiệu lực"
+notListed = "Không thấy ID của bạn?"
+onDevice = "Lưu trên thiết bị này"
+onToken = "Trên khóa bảo mật hoặc thẻ thông minh"
+osStoreHint = "Cắm thẻ thông minh hoặc khóa bảo mật của bạn, rồi chọn ID kỹ thuật số."
 pin = "PIN của token"
 pkcs11Hint = "Chọn trình điều khiển PKCS#11 của token, nhập PIN, rồi liệt kê các chứng chỉ trên token."
 pkcs11LoadError = "Không thể đọc chứng chỉ từ token. Hãy kiểm tra PIN và trình điều khiển."
-refresh = "Làm mới"
-selectCert = "Chọn chứng chỉ"
+refreshList = "Làm mới danh sách"
+retry = "Thử lại"
 selectDriver = "Chọn trình điều khiển"
+serial = "Số sê-ri …{{serial}}"
+showExpired = "Hiện {{count}} đã hết hạn"
 slot = "Khe (tùy chọn)"
-windowsHint = "Chọn một chứng chỉ từ kho chứng chỉ Windows của bạn. Việc ký sử dụng khóa trên thẻ/token của bạn - Windows sẽ yêu cầu nhập PIN."
+useDriver = "Đọc thẻ trực tiếp"
+validFrom = "Hợp lệ từ {{date}}"
 windowsLoadError = "Không thể đọc kho chứng chỉ Windows"
 
 [certSign.sessions]
@@ -3034,8 +3226,16 @@ title = "Nguyên tắc chung"
 device = "Thiết bị này"
 noOtherSources = "Không có nguồn chứng chỉ nào khác."
 server = "Máy chủ"
+serverCertUnavailable = "Chứng chỉ ký của máy chủ không sẵn có."
+signsAs = "Ký là"
 stepTitle = "Nguồn chứng chỉ"
 upload = "Tải lên"
+
+[certSign.stamp]
+date = "Ngày:"
+location = "Vị trí:"
+reason = "Lý do:"
+signedBy = "Đã ký số bởi {{name}}"
 
 [changeCreds]
 changeUsername = "Cập nhật tên người dùng. Bạn sẽ bị đăng xuất sau khi cập nhật."
@@ -3069,7 +3269,6 @@ placeholder = "Trình tạo tài liệu"
 
 [changeMetadata.customFields]
 add = "Thêm trường"
-description = "Thêm các trường siêu dữ liệu tùy chỉnh vào tài liệu"
 key = "Khóa"
 keyPlaceholder = "Khóa tùy chỉnh"
 remove = "Xóa"
@@ -3135,10 +3334,6 @@ bullet1 = "Ngày tạo: Khi tài liệu gốc được tạo"
 bullet2 = "Ngày sửa đổi: Lần thay đổi cuối"
 text = "Thời điểm tài liệu được tạo và sửa đổi."
 title = "Trường ngày"
-
-[changeMetadata.tooltip.deleteAll]
-text = "Xóa toàn bộ siêu dữ liệu để đảm bảo quyền riêng tư."
-title = "Xóa siêu dữ liệu hiện có"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "Tiêu đề: Tên hoặc tiêu đề tài liệu"
@@ -3260,12 +3455,12 @@ usage_limit_reached = "Bạn đã đạt giới hạn sử dụng. Kiểm tra c�
 
 [checkAccessibility]
 aboutRow = "Thông tin về {{label}}"
-checking = "Đang kiểm tra..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "Tải báo cáo khả năng truy cập"
 fileFailed = "không thành công"
+noFiles = "Chọn một PDF để kiểm tra."
 pickFile = "Hiển thị kết quả cho"
-submit = "Kiểm tra khả năng truy cập"
+retry = "Kiểm tra lại"
 
 [checkAccessibility.category]
 altText = "Văn bản thay thế"
@@ -3286,10 +3481,17 @@ structure = "Thẻ cho trình đọc màn hình biết từng phần của trang
 [checkAccessibility.checks]
 label = "{{passed}} trên {{total}} kiểm tra đạt"
 
+[checkAccessibility.claim]
+declared = "Đã khai báo là tuân thủ PDF/UA-{{part}}"
+hint = "Ghi vào siêu dữ liệu của tệp rằng nó đáp ứng PDF/UA-{{part}}. Trình kiểm tra khả năng truy cập tìm mục này. Chỉ đánh dấu khi tệp đáp ứng tiêu chuẩn."
+label = "Khai báo tệp là tuân thủ PDF/UA-{{part}}"
+
 [checkAccessibility.error]
+conformanceClaim = "Không thể lưu khai báo PDF/UA."
 download = "Không thể tạo báo cáo khả năng truy cập. Hãy thử lại."
 fileTitle = "Không thể kiểm tra tệp này"
 partial = "Một số tệp không thể kiểm tra."
+unreachable = "Máy chủ không phản hồi. Kiểm tra xem nó đang chạy, rồi kiểm tra lại."
 
 [checkAccessibility.facts]
 declares = "Khai báo PDF/UA"
@@ -3312,6 +3514,27 @@ title = "Tệp có tiêu đề trong siêu dữ liệu."
 [checkAccessibility.figures]
 summary_one = "{{count}} hình ảnh cần mô tả (trang {{pages}})"
 summary_other = "{{count}} hình ảnh cần mô tả (trang {{pages}})"
+
+[checkAccessibility.fix]
+annotation = "Mô tả chú thích"
+annotationOnPage = "Mô tả chú thích ở trang {{page}}"
+formField = "Gắn thẻ các trường biểu mẫu"
+formFieldOnPage = "Gắn thẻ trường biểu mẫu ở trang {{page}}"
+heading = "Sửa tiêu đề"
+headingOnPage = "Sửa tiêu đề ở trang {{page}}"
+hide = "Ẩn công cụ gắn thẻ"
+image = "Mô tả hình ảnh"
+imageOnPage = "Mô tả hình ảnh ở trang {{page}}"
+link = "Gắn thẻ liên kết"
+linkOnPage = "Gắn thẻ liên kết ở trang {{page}}"
+markedTagged = "Đánh dấu tài liệu là đã gắn thẻ"
+markedTaggedDone = "Đã đánh dấu là đã gắn thẻ"
+markedTaggedUntagged = "Một số nội dung vẫn chưa được gắn thẻ. Khi tài liệu được đánh dấu, trình đọc màn hình có thể bỏ qua chúng."
+show = "Hiện công cụ gắn thẻ"
+tagEverything = "Tự động gắn thẻ"
+tagging = "Đang gắn thẻ... {{percent}}%"
+untagged = "Gắn thẻ nội dung"
+untaggedOnPage = "Gắn thẻ nội dung ở trang {{page}}"
 
 [checkAccessibility.issue]
 appliesTo = "Áp dụng cho"
@@ -3337,6 +3560,10 @@ inProgress = "Đang thực hiện"
 markAllDone = "Đánh dấu tất cả là đã xong"
 tip = "Những việc chỉ con người mới đánh giá được, như thứ tự đọc và việc mô tả hình ảnh có hợp lý hay không. Hãy tích vào từng mục sau khi bạn đã kiểm tra; các mục đã tích sẽ xuất hiện trong báo cáo tải về."
 title = "Kiểm tra thủ công"
+
+[checkAccessibility.markedTagged]
+hint = "Ghi trong tệp rằng việc gắn thẻ đã hoàn tất. Trình đọc màn hình nhìn thấy sẽ chỉ đọc theo thẻ, nên chỉ đánh dấu khi mọi thứ đã được gắn thẻ."
+label = "Đánh dấu tài liệu là đã gắn thẻ"
 
 [checkAccessibility.objects]
 annotation = "Một chú thích"
@@ -3465,19 +3692,7 @@ checking = "Đang kiểm tra {{current}} trên {{total}}..."
 complete = "Kiểm tra hoàn tất"
 
 [checkAccessibility.steps]
-results = "Kết quả"
 standard = "Tiêu chuẩn"
-
-[checkAccessibility.tooltip.header]
-title = "Tiêu chuẩn cần kiểm tra"
-
-[checkAccessibility.tooltip.ua1]
-text = "Phiên bản đầu tiên của PDF/UA, phát hành năm 2012 dưới tên ISO 14289-1, dành cho tệp PDF 1.7."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "Phiên bản mới hơn, phát hành năm 2024 dưới tên ISO 14289-2, dành cho tệp PDF 2.0. Tệp PDF 1.7 kiểm tra theo tiêu chuẩn này sẽ không đạt các quy tắc chỉ áp dụng cho PDF 2.0."
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "Chú thích {{n}}"
@@ -3868,6 +4083,7 @@ title = "Chọn màu"
 transparent = "Trong suốt"
 
 [common]
+aboutField = "Giới thiệu về {{field}}"
 actions = "Hành động"
 back = "Quay lại"
 cancel = "Hủy"
@@ -4206,7 +4422,9 @@ title = "Làm mới khóa API"
 warning = "⚠️ Cảnh báo: Thao tác này sẽ tạo khóa API mới và khiến các khóa trước đó không còn hiệu lực."
 
 [config.mcp]
+apiKeyModeNotice = "Máy chủ này dùng chế độ API key. Các client có thể gửi header - Claude Desktop, Claude Code, VS Code - hoạt động với các đoạn mã bên dưới. ChatGPT và trình kết nối claude.ai chỉ hỗ trợ OAuth, nên quản trị viên phải chuyển chế độ xác thực MCP sang built-in cho chúng."
 description = "Model Context Protocol (MCP) cho phép trợ lý AI như Claude dùng trực tiếp các công cụ Stirling PDF của bạn. Kết nối client một lần và trợ lý của bạn có thể chuyển đổi, chỉnh sửa, bảo mật và xử lý tài liệu thay mặt bạn."
+disabled = "Máy chủ MCP đang tắt trên phiên bản này. Quản trị viên có thể bật nó trong Cài đặt > Tích hợp."
 guestInfo = "Người dùng khách không thể kết nối MCP client. Tạo tài khoản để dùng MCP server và cho phép trợ lý AI chạy công cụ Stirling PDF thay mặt bạn."
 navLabel = "MCP Server"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4439,26 @@ tooltip = "Sao chép {{label}}"
 tooltipCopied = "Đã sao chép {{label}}"
 
 [config.mcp.endpoint]
+connectorHint = "Trong ChatGPT hoặc claude.ai, thêm một connector tùy chỉnh với URL này. Bạn sẽ đăng nhập bằng tài khoản Stirling của mình và phê duyệt quyền truy cập."
 label = "MCP endpoint của bạn"
+
+[config.mcp.grants]
+empty = "Chưa có ứng dụng kết nối. Khi bạn phê duyệt một ứng dụng, nó sẽ xuất hiện ở đây và bạn có thể thu hồi bất cứ lúc nào."
+lastUsed = "Sử dụng lần cuối {{when}}"
+loadFailed = "Không thể tải ứng dụng đã kết nối."
+loading = "Đang tải ứng dụng đã kết nối..."
+neverUsed = "Chưa sử dụng"
+revoke = "Thu hồi"
+revokeConfirm = "{{app}} sẽ mất quyền truy cập vào tài khoản Stirling PDF của bạn và phải xin phê duyệt lại để kết nối lại."
+revokeFailed = "Không thể thu hồi ứng dụng này. Thử lại."
+revokeTitle = "Thu hồi ứng dụng này?"
+revoking = "Đang thu hồi..."
+title = "Ứng dụng đã kết nối"
 
 [config.mcp.setup]
 addTo = "Thêm vào"
 hint = "Chọn client của bạn, dán đoạn snippet vào tệp được hiển thị, rồi khởi động lại. Bạn sẽ đăng nhập bằng tài khoản Stirling khi dùng lần đầu - không cần sao chép khóa."
+hintApiKey = "Tạo một API key trong API Keys, dán đoạn mã vào tệp hiển thị, thay YOUR_API_KEY, rồi khởi động lại ứng dụng khách."
 title = "Kết nối trợ lý AI của bạn"
 
 [config.overview]
@@ -4350,12 +4583,8 @@ maintainAspectRatio = "Giữ tỉ lệ khung hình"
 maxAttachmentSize = "Kích thước tệp đính kèm tối đa (MB)"
 multiple = "Nhiều tệp"
 optimizeForEbook = "Tối ưu PDF cho thiết bị đọc sách điện tử (dùng Ghostscript)"
+optimizeForEbookInfo = "Dùng Ghostscript để giảm kích thước tệp và cải thiện hiển thị trên thiết bị đọc ebook."
 output = "Đầu ra"
-outputFormat = "Định dạng đầu ra"
-pdfaAccessibleFormat = "{{format}} (có thể truy cập)"
-pdfaDigitalSignatureWarning = "PDF chứa chữ ký số. Điều này sẽ bị xóa trong bước tiếp theo."
-pdfaNote = "PDF/A-1b tương thích hơn, PDF/A-2b hỗ trợ nhiều tính năng hơn, PDF/A-3b hỗ trợ tệp nhúng."
-pdfaOptions = "Tùy chọn PDF/A"
 pdfOptions = "Tùy chọn PDF"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4612,6 @@ settings = "Cài đặt"
 signInToUse = "Đăng nhập để sử dụng"
 single = "Một tệp"
 sourceFormatPlaceholder = "Định dạng nguồn"
-strictMode = "Chế độ nghiêm ngặt"
-strictModeDesc = "Báo lỗi nếu chuyển đổi không hoàn hảo (dùng xác minh VeraPDF)"
 svgPdfOptions = "Tùy chọn SVG sang PDF"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "Tệp SVG được kết xuất dưới dạng đồ họa vector để đầu ra sắc nét ở mọi độ phân giải. Kích thước từ SVG xác định kích thước trang PDF."
@@ -4396,9 +4623,7 @@ zoomLevel = "Mức thu phóng"
 
 [convert.ebookOptions]
 includePageNumbers = "Bao gồm số trang"
-includePageNumbersDesc = "Thêm số trang vào PDF được tạo"
 includeTableOfContents = "Bao gồm mục lục"
-includeTableOfContentsDesc = "Thêm mục lục được tạo vào PDF kết quả"
 optimizeForEbookPdf = "Tối ưu cho thiết bị đọc eBook"
 optimizeForEbookPdfDesc = "Tối ưu PDF cho việc đọc eBook (kích thước tệp nhỏ hơn, hiển thị tốt hơn trên thiết bị eInk)"
 
@@ -4407,7 +4632,6 @@ detectChapters = "Phát hiện chương"
 detectChaptersDesc = "Phát hiện các tiêu đề giống chương và chèn ngắt trang EPUB"
 kindleEink = "Kindle e‑Ink (tối ưu văn bản)"
 outputFormat = "Định dạng đầu ra"
-outputFormatDesc = "Chọn định dạng đầu ra cho ebook"
 tabletPhone = "Máy tính bảng/Điện thoại (có hình ảnh)"
 targetDevice = "Thiết bị đích"
 targetDeviceDesc = "Chọn cấu hình đầu ra tối ưu cho thiết bị đọc"
@@ -4469,8 +4693,24 @@ description = "Những cookies này rất cần thiết để website hoạt đ�
 posthog = "PostHog Analytics"
 scarf = "Scarf Pixel"
 
+[createPdf]
+blank = "Trang trống"
+blankDesc = "Bắt đầu viết trên trang trống"
+button = "Tạo PDF"
+convertFailed = "Tệp này không thể chuyển đổi sang PDF."
+convertFailedTitle = "Không thể chuyển đổi {{name}}"
+converting = "Đang chuyển đổi..."
+creating = "Đang tạo..."
+failed = "Không thể tạo PDF"
+newPdf = "Tạo PDF mới"
+openFailed = "Không thể mở PDF mới."
+source = "Từ tệp khác"
+sourceDesc = "Chuyển đổi Word, Excel, hình ảnh và hơn thế nữa"
+sourceFilter = "Tài liệu và hình ảnh"
+
 [createPortfolio]
 coverTitle = "Tiêu đề trang bìa"
+coverTitleInfo = "Tiêu đề trên trang bìa nơi các trình đọc không hỗ trợ portfolio sẽ mở tới."
 coverTitlePlaceholder = "PDF Portfolio"
 description = "Mọi tệp đã chọn được giữ nguyên toàn bộ bên trong PDF mới, bất kể loại tệp. Trình đọc không hỗ trợ portfolio sẽ hiển thị trang bìa với các tệp đính kèm."
 goToFileEditor = "Đi tới trình chỉnh sửa tệp"
@@ -4488,6 +4728,9 @@ title = "Chức năng"
 
 [createPortfolio.tooltip.header]
 title = "Giới thiệu về PDF Portfolio"
+
+[createPortfolio.tooltip.olderReaders]
+title = "Trình đọc cũ hơn"
 
 [crop]
 autoCrop = "Tự động cắt khoảng trắng"
@@ -4674,12 +4917,13 @@ clipboardUnavailable = "Trình duyệt này không cho phép truy cập bộ nh�
 export = "Xuất dấu trang"
 exportClipboard = "Sao chép JSON vào bộ nhớ tạm"
 exportJson = "Tải JSON"
+exportMenu = "Xuất"
 importClipboard = "Dán JSON từ bộ nhớ tạm"
 importJson = "Nhập JSON"
+importMenu = "Nhập"
 loadFromPdf = "Tải từ PDF đã chọn"
 noFile = "Chọn một PDF để trích xuất dấu trang hiện có."
 selectedFile = "Đã tải từ {{file}}"
-source = "Tải dấu trang"
 
 [editTableOfContents.editor]
 addTopLevel = "Thêm dấu trang cấp cao"
@@ -4740,6 +4984,9 @@ replaceExisting = "Thay thế dấu trang hiện có (bỏ chọn để nối th
 replaceExistingHint = "Khi tắt, đề cương mới sẽ được nối thêm sau các dấu trang hiện tại."
 title = "Dấu trang & đề cương"
 
+[editTableOfContents.tooltip.header]
+title = "Về Dấu trang"
+
 [editTableOfContents.workbench]
 changeFile = "Đổi PDF"
 filePrompt = "Chọn một PDF từ thư viện hoặc tải lên tệp mới để bắt đầu."
@@ -4753,7 +5000,6 @@ title = "Mở công cụ để bắt đầu chỉnh sửa"
 [encryptedPdfUnlock]
 actionIgnored = "Đã bỏ qua hạn chế {{action}}"
 actionUnlocked = "Đã mở khóa {{action}} cho phiên này"
-advanced = "Nâng cao"
 allowed = "Được phép"
 annotations = "Chú thích"
 authoriseAction = "PDF này yêu cầu quyền để sử dụng {{action}}."
@@ -4801,7 +5047,6 @@ restricted = "Bị hạn chế"
 restrictedActions = "hành động bị hạn chế"
 restrictedOperation = "Hành động này yêu cầu mật khẩu quyền."
 retainOwnerVerification = "Xác minh mật khẩu quyền để giữ nguyên mật khẩu đó trong khi xóa mật khẩu mở. Thao tác này sẽ không xóa mật khẩu quyền."
-saveProtection = "Lưu bảo vệ"
 securityChangeFailed = "Không thể thay đổi bảo vệ. Hãy kiểm tra mật khẩu quyền và cài đặt bảo mật mới."
 sessionDetails = "Mở cho phiên này. PDF vẫn được bảo vệ."
 sessionDetailsLabel = "Giới thiệu về mở khóa phiên"
@@ -4871,7 +5116,6 @@ title = "Đã xảy ra lỗi"
 tryAgain = "Thử lại"
 
 [extractImages]
-allowDuplicates = "Lưu hình ảnh trùng lặp"
 selectText = "Chọn định dạng hình ảnh để chuyển đổi hình ảnh đã trích xuất"
 submit = "Trích xuất"
 tags = "hình ảnh,ảnh,lưu,lưu trữ,zip,chụp,lấy"
@@ -4927,12 +5171,15 @@ closeFile = "Đóng tệp"
 
 [fileEditor]
 closedFile = "Đã đóng {{name}}"
+filesAdded_one = "Đã thêm {{count}} tệp"
+filesAdded_other = "Đã thêm {{count}} tệp"
 filesReordered_one = "Tệp đã được sắp xếp lại"
 filesReordered_other = "{{count}} tệp đã được sắp xếp lại"
 loadedFromStorage_one = "Đã tải {{count}} tệp từ bộ nhớ"
 loadedFromStorage_other = "Đã tải {{count}} tệp từ bộ nhớ"
 loadFromStorageFailed = "Không thể tải một số tệp từ bộ nhớ"
 pinnedFile = "Đã ghim {{name}}"
+processFilesFailed = "Không thể xử lý các tệp"
 savedAndClosed = "Đã lưu và đóng {{name}}"
 saveFailed = "Lưu thất bại"
 unpinnedFile = "Đã bỏ ghim {{name}}"
@@ -5019,11 +5266,20 @@ locked = "Đã khóa"
 previewOf = "Bản xem trước của {{name}}"
 
 [files]
+addAtLeast = "Thêm ít nhất {{count}} tệp"
 addFiles = "Thêm tệp"
 created = "Đã tạo"
 notIncludedInToolRun = "Không được bao gồm trong lần chạy công cụ này"
 size = "Kích thước tệp"
 title = "Tệp"
+
+[files.source]
+computer = "Máy tính"
+fromComputer = "Từ máy tính"
+fromLibrary = "Từ thư viện"
+fromPhone = "Từ điện thoại"
+library = "Thư viện"
+phone = "Điện thoại"
 
 [fileSelectorPicker]
 empty = "Không có tệp nào"
@@ -5104,6 +5360,7 @@ subtitle = "Hiển thị hoặc ẩn danh mục trong thanh bên tệp."
 title = "Danh mục thanh bên"
 
 [fileSidebar.rename]
+action = "Đổi tên {{name}}"
 cancel = "Hủy"
 error = "Không thể đổi tên tệp."
 illegalCharacters = "Tên tệp không được chứa \\ / : * ? \" < > |"
@@ -5571,75 +5828,74 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "Đã lưu tất cả"
 analyzingFields = "Đang phân tích các trường biểu mẫu..."
 applyFailed = "Không thể áp dụng các thay đổi"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "Chạy một script"
+buttonSubmit = "Gửi biểu mẫu"
+buttonSubmitTo = "Gửi tới {{url}}"
+exportData = "Xuất dữ liệu biểu mẫu"
 extractCsvError = "Không thể trích xuất CSV"
 extractXlsxError = "Không thể trích xuất XLSX"
-filled = "đã điền"
+fieldCount_one = "{{count}} trường"
+fieldCount_other = "{{count}} trường"
+fieldRequiredError = "Trường này là bắt buộc."
+fileTooLarge = "Tệp quá lớn. Hãy thử giảm kích thước PDF trước."
 flattenAfterFilling = "Làm phẳng sau khi điền"
 goToPage = "Đi tới trang này"
+moreActions = "Tác vụ khác"
 noFields = "Không tìm thấy trường biểu mẫu có thể điền trong PDF này."
-page = "Trang"
-placeholderEnter = "Nhập"
-placeholderSelect = "Chọn"
-requiredAbbreviation = "bắt buộc"
+pageLabel = "Trang {{page}}"
+progress = "Đã điền {{filled}}/{{total}}"
 requiredFieldsError = "Vui lòng điền tất cả các trường bắt buộc"
+requiredLeft_one = "Còn {{count}} trường bắt buộc"
+requiredLeft_other = "Còn {{count}} trường bắt buộc"
 rescanFields = "Quét lại trường"
-rescanFormFields = "Quét lại trường biểu mẫu"
 save = "Lưu"
-saveShortcut = "Ctrl+S để lưu"
-saving = "Đang lưu..."
 selectOptionPlaceholder = "— chọn —"
 skippedEdits_one = "Không thể áp dụng 1 thay đổi:"
 skippedEdits_other = "Không thể áp dụng {{count}} thay đổi:"
 skippedEditsTruncated = "Còn {{count}} mục khác không được liệt kê."
-unsavedChanges = "Thay đổi chưa lưu"
 
 [formFill.create]
-empty = "Chưa vẽ trường nào."
 goToField = "Đi tới trường này"
-hint = "Chọn loại trường, sau đó vẽ nó trên trang."
 placing = "Vẽ trường {{type}} trên trang. Nhấn Esc để dừng."
 preview = "Giữ để xem trước"
 previewHelp = "Giữ để xem các trường sẽ trông như thế nào sau khi được thêm, không có đường viền chỉnh sửa."
 removeField = "Xóa trường"
+stop = "Dừng"
 
 [formFill.editor]
 action = "Hành động của nút"
-actionHelp = "Điều nút sẽ thực hiện khi được bấm."
 actionNone = "Không có"
 actionPrint = "In"
 actionReset = "Đặt lại biểu mẫu"
 actionSubmit = "Gửi đến URL"
 actionUri = "Mở URL"
 actionUrl = "URL"
-actionUrlHelp = "Địa chỉ mà nút mở hoặc gửi đến."
 addOption = "Thêm lựa chọn"
+auto = "Tự động"
 caption = "Chú thích nút"
-captionHelp = "Văn bản được in trên mặt nút."
 defaultValue = "Giá trị mặc định"
-defaultValueHelp = "Nội dung trường có trước khi có người điền vào. Để trống nếu muốn trường trống."
 fontSize = "Cỡ chữ"
-fontSizeHelp = "Kích thước văn bản bên trong trường. Để trống để trình đọc tự điều chỉnh cho vừa."
 label = "Nhãn"
-labelHelp = "Nội dung hiển thị cho người điền biểu mẫu. Để trống để dùng tên trường."
 maxLength = "Độ dài tối đa (comb)"
 maxLengthHelp = "Giới hạn số ký tự có thể nhập, được vẽ thành các ô cách đều nhau."
+moreOptions = "Tùy chọn khác"
 multiline = "Nhiều dòng"
 multilineHelp = "Cho phép nhiều hơn một dòng văn bản và tự xuống dòng ở cạnh trường."
 multiSelect = "Cho phép chọn nhiều"
-multiSelectHelp = "Cho phép chọn nhiều hơn một lựa chọn cùng lúc."
 name = "Tên trường"
 nameHelp = "Tên nội bộ của trường. Được dùng khi xuất dữ liệu hoặc điền biểu mẫu từ hệ thống khác, vì vậy hãy giữ tên này duy nhất và không có khoảng trắng."
+noLimit = "Không giới hạn"
 optionGap = "Khoảng cách lựa chọn"
 optionGapHelp = "Khoảng cách giữa các nút, tính bằng điểm. Để trống để dàn đều chúng xuống trong khung."
 optionPlaceholder = "Lựa chọn {{n}}"
 options = "Lựa chọn"
 optionsEmpty = "Thêm ít nhất một lựa chọn."
-optionsHelp = "Các lựa chọn được cung cấp trong danh sách. Mỗi lựa chọn được lưu đúng như đã nhập, vì vậy hãy giữ chúng ngắn gọn và khác biệt."
 optionSize = "Kích thước lựa chọn"
 optionSizeHelp = "Chiều rộng và chiều cao của mỗi nút, tính bằng điểm. Để trống để khớp chúng với khung bạn đã vẽ."
+pointsUnit = "pt"
 readOnly = "Chỉ đọc"
 readOnlyHelp = "Hiển thị một giá trị nhưng không cho phép bất kỳ ai chỉnh sửa."
 removeOption = "Xóa lựa chọn"
@@ -5649,7 +5905,6 @@ signatureNote = "Chỉ là chỗ giữ chỗ - bạn không ký tại đây. Nó
 tooltip = "Chú giải"
 tooltipHelp = "Gợi ý hiển thị khi ai đó di chuột lên trường trong trình đọc PDF."
 type = "Loại"
-typeHelp = "Đây là loại trường nào. Thay đổi loại sẽ tạo lại trường, nên giá trị hiện tại sẽ không được giữ lại."
 
 [formFill.fieldTypes]
 button = "Nút"
@@ -5657,7 +5912,6 @@ checkbox = "Ô chọn"
 combobox = "Danh sách thả xuống"
 listbox = "Hộp danh sách"
 radio = "Radio"
-radioGroup = "Nhóm radio"
 signature = "Chữ ký"
 text = "Văn bản"
 
@@ -5668,19 +5922,18 @@ label = "Chế độ trình chỉnh sửa biểu mẫu"
 modify = "Sửa đổi"
 
 [formFill.modify]
-commit = "Lưu {{count}} thay đổi"
+commit_one = "Lưu {{count}} thay đổi"
+commit_other = "Lưu {{count}} thay đổi"
+commit_zero = "Lưu thay đổi"
 delete = "Xóa"
 empty = "PDF này chưa có trường biểu mẫu nào."
+geometry = "Vị trí và kích thước"
 groupSizeHint = "Sử dụng kích thước lựa chọn"
-hint = "Chọn một trường để chỉnh sửa thuộc tính, kéo nó trên trang hoặc xóa nó."
+height = "Chiều cao"
 restore = "Khôi phục"
-
-[formFill.sidebar]
-close = "Đóng thanh bên"
-empty = "Không tìm thấy trường biểu mẫu nào trong PDF này"
-loading = "Đang tải các trường biểu mẫu..."
-pageNumber = "Trang {{page}}"
-title = "Trường biểu mẫu"
+width = "Chiều rộng"
+x = "Vị trí X"
+y = "Vị trí Y"
 
 [getPdfInfo]
 downloadJson = "Tải xuống JSON"
@@ -5902,6 +6155,11 @@ title = "Điều chỉnh màu sắc/tương phản"
 desc = "Tô sáng, vẽ, thêm ghi chú và hình dạng trong trình xem"
 tags = "chú thích,tô sáng,vẽ,đánh dấu,bình luận,ghi chú,xem xét,redline,phản hồi,công cụ đánh dấu,ghi chú dán,hình dạng,mũi tên,hộp văn bản,vẽ tự do"
 title = "Chú thích"
+
+[home.archivePdf]
+desc = "Chuyển PDF sang tiêu chuẩn lưu trữ PDF/A để bảo quản lâu dài"
+tags = "pdf/a,pdfa,archive,archival,long-term,preservation,records,retention,iso 19005,compliance,standard"
+title = "Chuẩn bị lưu trữ (PDF/A)"
 
 [home.autoFormDetection]
 desc = "Tự động phát hiện trường biểu mẫu bằng AI và làm cho PDF của bạn có thể điền được."
@@ -6405,6 +6663,9 @@ sort = "Sắp xếp"
 [merge.sortFiles]
 title = "Sắp xếp tệp"
 
+[merge.sortFiles.tooltip.header]
+title = "Thứ tự tệp"
+
 [merge.tooltip.header]
 title = "Tổng quan cài đặt gộp"
 
@@ -6548,6 +6809,9 @@ title = "Xác thực thất bại"
 message = "Bạn có thể đóng cửa sổ này và quay lại Stirling PDF."
 title = "Xác thực thành công"
 
+[oauthAuthorize]
+failed = "Không thể bắt đầu yêu cầu kết nối này. Hãy thử kết nối lại từ ứng dụng của bạn."
+
 [oauthConsent]
 approve = "Cho phép truy cập"
 approving = "Đang cho phép..."
@@ -6558,6 +6822,7 @@ loadFailed = "This authorisation request is invalid or has expired. Close this t
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "Đang đưa bạn trở lại ứng dụng..."
+redirectsElsewhere = "Truy cập sẽ chuyển đến {{host}}, không phải {{domain}}, nên chỉ tiếp tục nếu bạn tin cậy trang đó."
 requesting = "{{app}} muốn truy cập tài khoản Stirling PDF của bạn"
 scopesIntro = "Điều này sẽ cho phép {{app}}:"
 signedInAs = "Đã đăng nhập với {{name}}"
@@ -6565,6 +6830,8 @@ signInButton = "Đăng nhập để tiếp tục"
 signInPrompt = "Đăng nhập vào tài khoản Stirling PDF của bạn để tiếp tục kết nối ứng dụng."
 title = "Authorise access"
 unknownApp = "Một ứng dụng bên thứ ba"
+unverifiedApp = "Tên ứng dụng chưa được xác minh. Truy cập sẽ đến {{host}}, nên chỉ tiếp tục nếu bạn tin cậy trang đó."
+verifiedDomain = "Xuất bản bởi {{domain}}"
 
 [oauthConsent.access]
 actAsYou = "Hành động như bạn - mọi việc {{app}} thực hiện đều chạy dưới tài khoản của bạn và được tính vào mức sử dụng của bạn"
@@ -6572,9 +6839,12 @@ tools = "Sử dụng các công cụ Stirling PDF thay mặt bạn - chuyển đ
 
 [oauthConsent.scope]
 email = "Xem địa chỉ email của bạn"
+offlineAccess = "Giữ kết nối mà không cần yêu cầu bạn đăng nhập lại"
 openid = "Xác nhận danh tính của bạn"
 phone = "Xem số điện thoại của bạn"
 profile = "Xem thông tin hồ sơ cơ bản của bạn"
+toolsRead = "Đọc tài liệu của bạn và chạy các công cụ chỉ đọc"
+toolsWrite = "Chuyển đổi, chỉnh sửa, ký và bảo mật tài liệu của bạn"
 
 [ocr]
 desc = "Dọn dẹp bản quét và phát hiện văn bản từ hình ảnh trong PDF và thêm lại dưới dạng văn bản."
@@ -6599,13 +6869,11 @@ submit = "Xử lý OCR và xem lại"
 title = "Kết quả OCR"
 
 [ocr.settings]
+deskew = "Chỉnh thẳng các trang bị nghiêng"
+rotatePages = "Tự động xoay trang"
 title = "Cài đặt"
 
 [ocr.settings.advancedOptions]
-clean = "Làm sạch tệp đầu vào"
-cleanFinal = "Làm sạch đầu ra cuối cùng"
-deskew = "Sửa nghiêng trang"
-label = "Tùy chọn xử lý"
 sidecar = "Tạo tệp văn bản"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6889,32 @@ force = "Buộc (OCR lại tất cả, thay thế văn bản)"
 label = "Chế độ OCR"
 strict = "Nghiêm ngặt (hủy nếu phát hiện văn bản)"
 
-[ocr.tooltip.advanced.clean]
-text = "Tiền xử lý đầu vào bằng cách khử nhiễu, tăng tương phản và tối ưu hóa hình ảnh để nhận dạng OCR tốt hơn trước khi xử lý."
-title = "Làm sạch tệp đầu vào"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Hậu xử lý PDF cuối cùng bằng cách loại bỏ tạo tác OCR và tối ưu lớp văn bản để dễ đọc hơn và dung lượng nhỏ hơn."
-title = "Làm sạch đầu ra cuối cùng"
+[ocr.settings.scanNoise]
+label = "Loại bỏ nhiễu quét"
+ocr = "Chỉ trước OCR"
+ocrAndOutput = "Trước OCR và trong đầu ra"
+off = "Tắt"
 
 [ocr.tooltip.advanced.compatibility]
 text = "Sử dụng chế độ OCR 'sandwich PDF': tạo tệp lớn hơn nhưng đáng tin cậy hơn với một số ngôn ngữ và phần mềm PDF cũ. Mặc định chúng tôi dùng hOCR cho các PDF nhỏ hơn, hiện đại."
 title = "Chế độ tương thích"
 
-[ocr.tooltip.advanced.deskew]
-text = "Tự động chỉnh các trang bị nghiêng để cải thiện độ chính xác OCR. Hữu ích cho tài liệu quét không thẳng hàng hoàn hảo."
-title = "Sửa nghiêng trang"
-
 [ocr.tooltip.advanced.header]
 title = "Xử lý OCR nâng cao"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "Chỉ trước OCR sẽ làm sạch bản dùng để nhận dạng văn bản. Các trang trong đầu ra không thay đổi."
+bullet2 = "Trước OCR và trong đầu ra cũng đưa các trang đã làm sạch vào kết quả. Điều này đôi khi có thể loại bỏ các vết mờ bạn muốn giữ."
+text = "Xóa hạt bụi, viền tối và các tạo tác quét khác để văn bản được nhận dạng chính xác hơn."
+title = "Loại bỏ Nhiễu Quét"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Tạo một tệp .txt riêng đi kèm PDF chứa toàn bộ nội dung văn bản đã trích xuất để dễ truy cập và xử lý."
 title = "Tạo tệp văn bản"
+
+[ocr.tooltip.deskew]
+text = "Tự động chỉnh các trang bị lệch hoặc nghiêng để cải thiện độ chính xác của OCR. Hữu ích cho tài liệu quét không căn thẳng."
+title = "Chỉnh Thẳng Trang Bị Nghiêng"
 
 [ocr.tooltip.header]
 title = "Tổng quan cài đặt OCR"
@@ -6658,12 +6930,9 @@ bullet3 = "Nghiêm ngặt sẽ dừng nếu phát hiện bất kỳ văn bản c
 text = "Optical Character Recognition (OCR) giúp bạn biến các trang quét hoặc chụp màn hình thành văn bản có thể tìm kiếm, sao chép hoặc tô sáng."
 title = "Chế độ OCR"
 
-[ocr.tooltip.output]
-bullet1 = "PDF có thể tìm kiếm sẽ nhúng văn bản phía sau hình ảnh gốc."
-bullet2 = "HOCR XML trả về tệp có cấu trúc, máy có thể đọc."
-bullet3 = "Tệp .txt đi kèm tạo một tệp riêng chứa nội dung thô."
-text = "Chọn cách bạn muốn định dạng đầu ra văn bản:"
-title = "Đầu ra"
+[ocr.tooltip.rotatePages]
+text = "Phát hiện các trang được quét ngang hoặc ngược và xoay về đúng hướng."
+title = "Tự Động Xoay Trang"
 
 [onboarding]
 activeFiles = "Chế độ xem <strong>Tệp đang hoạt động</strong> hiển thị tất cả PDF bạn đã tải vào công cụ."
@@ -6956,6 +7225,10 @@ yourCloudAccess = "Bạn sẽ trở thành thành viên nhóm và mất quyền 
 [pageEdit]
 deselectAll = "Không chọn"
 selectAll = "Chọn tất cả"
+
+[pageEditor.toolbar]
+redo = "Làm lại"
+undo = "Hoàn tác"
 
 [pageExtracter]
 title = "Trích xuất trang"
@@ -7439,7 +7712,10 @@ manageSubscription = "Quản lý gói đăng ký"
 monthly = "Theo tháng"
 paymentCanceled = "Thanh toán đã hủy. Không bị trừ phí."
 perMonth = "/tháng"
+perUser = "mỗi người dùng"
 perUserBlock = "mỗi 100 người dùng"
+perUserMonth = "/người dùng/tháng"
+perUserYear = "/người dùng/năm"
 planPeriodUnavailable = "Kỳ gói đã chọn không khả dụng"
 preparing = "Đang chuẩn bị thanh toán của bạn..."
 redirecting = "Đang chuyển đến trang thanh toán an toàn..."
@@ -7450,7 +7726,7 @@ syncingLicense = "Đang đồng bộ giấy phép đã nâng cấp..."
 teamActivated = "Dung lượng Team của bạn đang hoạt động"
 teamActivating = "Đang xác nhận dung lượng Team của bạn..."
 teamChangeCurrent = "Hạn mức hiện tại của bạn vẫn khả dụng cho đến lúc đó. Giữ gói hiện tại để hủy thay đổi này trước khi thực hiện điều chỉnh khác."
-teamChangePending = "{{users}} người dùng · {{period}} từ {{date}}"
+teamChangePaidPending = "{{users}} chỗ trả phí · {{period}} từ {{date}}"
 teamChangeSupport = "Gói đăng ký Team của bạn có thay đổi đã lên lịch cần bộ phận hỗ trợ thanh toán điều chỉnh."
 teamChangeUnavailable = "Không thể tải các thay đổi Team đã lên lịch. Làm mới để thử lại."
 teamPending = "Giao dịch mua Team của bạn vẫn đang được xử lý. Hãy làm mới trang này sau ít phút."
@@ -7470,13 +7746,14 @@ title = "Điều chỉnh gói Team"
 adjustmentNote = "Stripe sẽ hiển thị khoản phí chính xác, mọi khoản tính theo tỷ lệ và ngày thanh toán tiếp theo của bạn trước khi bạn xác nhận. Phương thức thanh toán đã lưu của bạn sẽ được sử dụng nếu có."
 billingLabel = "Thanh toán"
 continue = "Tiếp tục đến thanh toán"
-currencyAtCheckout = "Stripe xác nhận số tiền cuối cùng và đơn vị tiền tệ thanh toán khi thanh toán."
+conversionNotice = "Xác nhận sẽ chuyển gói đăng ký của bạn sang tính phí theo người dùng."
 custom = "Tùy chỉnh"
 customLabel = "Số người dùng"
 dueToday = "Đến hạn hôm nay"
 enterpriseQuote = "Nhận báo giá doanh nghiệp"
 enterUsers = "Nhập số người dùng."
 estimatedTotal = "Tổng ước tính"
+includedSeats = "{{free}} miễn phí + {{paid}} trả phí"
 lineItem = "Team · {{price}}{{period}} mỗi {{block}} người dùng"
 minimumForCurrentUsers = "Bạn có {{users}} người dùng, nên gói phải bao phủ ít nhất {{minimum}}."
 modalTitle = "Nâng cấp lên {{planName}}"
@@ -7488,12 +7765,12 @@ overCapacityTitle = "Máy chủ của bạn có nhiều người dùng hơn mứ
 perMonth = "/tháng"
 perYear = "/năm"
 planName = "Stirling Team"
-reductionNote = "Dung lượng thấp hơn bắt đầu từ lần gia hạn tiếp theo của bạn. Cho đến lúc đó, bạn có thể sử dụng hạn mức hiện tại. Người dùng hiện có vẫn ở lại; người dùng mới bị chặn nếu bạn vượt quá dung lượng khi thay đổi có hiệu lực."
 renewalNote = "Gia hạn với {{total}}{{period}}. Hủy bất cứ lúc nào trong Sử dụng & Thanh toán."
 reviewChange = "Xem lại thay đổi trong Stripe"
 roundsUp = "Làm tròn lên {{users}} người dùng."
+seatLineItem = "{{price}}{{period}}"
+seatSubscriptionTotal = "Tổng gói đăng ký mới"
 selfServeLimit = "Tối đa {{users}} người dùng tại đây."
-subheading = "Bao phủ mọi người bạn mời, theo các khối {{users}} người dùng."
 subheadingAdd = "Gói của bạn hiện bao phủ {{current}} người dùng. Chọn tổng mới."
 talkToEnterprise = "Nếu cần nhiều hơn, hãy trao đổi với chúng tôi về Enterprise."
 usersCovered = "người dùng được bao gồm"
@@ -7572,11 +7849,14 @@ title = "Trình chỉnh sửa văn bản PDF"
 unsaved = "(chưa lưu)"
 
 [pdfTextEditor.annotations]
+comment = "Bình luận"
 freetext = "Văn bản chú thích - không phải văn bản trang, nên không thể chỉnh sửa tại đây"
 stamp = "Chú thích dấu đóng - không phải văn bản trang, nên không thể chỉnh sửa tại đây"
 widget = "Trường biểu mẫu - không phải văn bản trang, nên không thể chỉnh sửa tại đây"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "Khai báo PDF/UA của tệp này không thể thay đổi."
+declareConformanceClaim = "Khai báo PDF/UA-{{part}}"
 edit = "Chỉnh sửa"
 markTagged = "Đánh dấu là đã gắn thẻ đầy đủ"
 matchScanFont = "Khớp văn bản quét với {{face}}"
@@ -7584,13 +7864,31 @@ mergeRuns_one = "Gộp {{count}} run vào một đoạn văn"
 mergeRuns_other = "Gộp {{count}} run vào một đoạn văn"
 setColour = "Đặt màu cho {{run}}"
 setOutline = "Đặt viền cho {{run}}"
+tagComment = "Gắn thẻ bình luận"
 tagFormField = "Gắn thẻ trường biểu mẫu"
 tagLink = "Gắn thẻ liên kết"
 tagPageContent = "Tự động gắn thẻ trang"
 typeInto = "Nhập vào {{run}}"
 ungroupParagraph = "Bỏ nhóm đoạn văn {{run}}"
 unmarkTagged = "Đánh dấu là chưa gắn thẻ đầy đủ"
+withdrawConformanceClaim = "Rút lại khai báo PDF/UA"
 wrap = "Ngắt dòng {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "Thêm hình ảnh tại đây"
+addTableHere = "Thêm bảng tại đây"
+addTextHere = "Thêm văn bản tại đây"
+clipboardBlocked = "Trình duyệt không cho phép truy cập bảng tạm."
+copy = "Sao chép"
+cut = "Cắt"
+insertColumnLeft = "Chèn cột bên trái"
+insertColumnRight = "Chèn cột bên phải"
+insertRowAbove = "Chèn hàng phía trên"
+insertRowBelow = "Chèn hàng phía dưới"
+paste = "Dán"
+saveImage = "Lưu hình ảnh"
+table = "Bảng"
+unlock = "Mở khóa"
 
 [pdfTextEditor.discard]
 body = "Mở {{name}} sẽ đóng tài liệu bạn đang chỉnh sửa. Các thay đổi chưa lưu của bạn sẽ bị mất."
@@ -7599,12 +7897,33 @@ confirm = "Hủy thay đổi và mở"
 hint = "Hủy, sau đó Lưu PDF để giữ chúng trong không gian làm việc của bạn trước."
 title = "Hủy các thay đổi chưa lưu?"
 
+[pdfTextEditor.document]
+locked = "{{count}} mục bị khóa"
+unlockAll = "Mở khóa tất cả"
+unnamedFont = "Phông chữ nhúng"
+usedTimes_one = "Đã dùng một lần"
+usedTimes_other = "Đã dùng {{uses}} lần"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "Mọi phông chữ tài liệu sử dụng và tần suất. Phông chữ chuẩn khớp với mọi thứ bạn nhập. Phông chữ nhúng cũng khớp, trừ khi thiếu ký tự. Bộ con chỉ chứa một số ký tự, nên ký tự mới có thể trông khác."
+groupingAuto = "Tự động: các dòng cách đều trở thành một đoạn"
+groupingLine = "Dòng: mỗi dòng là một hộp văn bản riêng"
+groupingText = "Cách các dòng trên trang thành hộp văn bản. Thay đổi tùy chọn này sẽ đọc lại tài liệu và xóa lịch sử hoàn tác."
+lockedText = "Văn bản và hình ảnh bị khóa không thể di chuyển hoặc thay đổi. Mở khóa tất cả sẽ giải phóng toàn bộ chúng."
+lockedTitle = "Mục bị khóa"
+rulersText = "Thước dọc theo mép trang và các đường căn hiển thị khi các phần tử thẳng hàng lúc bạn di chuyển chúng."
+widthGrow = "Mở rộng: hộp rộng ra khi bạn nhập, tối đa đến mép trang"
+widthText = "Cách một hộp văn bản bạn thêm tự thay đổi kích thước khi bạn nhập."
+widthWrap = "Ngắt dòng: hộp giữ nguyên chiều rộng và chảy sang dòng mới"
+
 [pdfTextEditor.error]
 decodeImage = "Không thể giải mã hình ảnh đã chọn."
+documentLost = "Bộ máy PDF đã ngừng hoạt động, nên tài liệu này đã bị đóng và các thay đổi chưa lưu bị mất. Bản thân tệp không thay đổi. Tài liệu rất lớn có thể gây ra điều này."
 duplicateDropsLetters = "Không thể nhân đôi văn bản này: không có phông chữ nào có thể hiển thị tất cả các chữ cái của nó."
 formLiftChangesDrawing = "Không thể chỉnh sửa mục này: nó được hiển thị như một phần của nhóm có cài đặt cắt xén hoặc đồ họa mà trình chỉnh sửa không thể giữ nguyên khi thay đổi."
 insertImage = "Không thể chèn hình ảnh đã chọn."
 needsShaping = "Trình chỉnh sửa vẫn chưa thể hiển thị đúng các chữ cái nối và dấu nguyên âm của hệ chữ này, nên thay đổi này không được thực hiện."
+reopenLost = "Mở lại"
 replaceClippedImage = "Không thể thay thế hình ảnh này: nó đã bị cắt, và ảnh thay thế sẽ hiển thị các phần mà phần cắt đang ẩn."
 scanOffInk = "Không thể chỉnh sửa văn bản này: các từ nhận dạng không thẳng hàng với bản quét. Hãy chạy OCR lại."
 unsafeRtlEdit = "Không thể thực hiện chỉnh sửa này: trình chỉnh sửa không thể hiển thị lại văn bản từ phải sang trái của dòng này mà không làm thay đổi nó."
@@ -7616,6 +7935,7 @@ pngFileType = "Hình ảnh PNG"
 close = "Đóng thanh tìm kiếm"
 count = "{{current}} trên {{total}}"
 findPlaceholder = "Tìm"
+hideReplace = "Ẩn thay thế"
 ignoreAccents = "Bỏ qua dấu"
 matchCase = "Phân biệt chữ hoa/thường"
 next = "Kết quả tiếp theo"
@@ -7625,6 +7945,7 @@ replace = "Thay thế"
 replaceAll = "Thay thế tất cả"
 replaced = "Đã thay thế {{count}}"
 replacePlaceholder = "Thay thế bằng"
+showReplace = "Hiện thay thế"
 wholeWord = "Toàn bộ từ"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7989,7 @@ weightThin = "Thin"
 
 [pdfTextEditor.fonts]
 allPresent = "Có đủ tất cả chữ cái & số"
+coverageUnknown = "Không thể kiểm tra phông có những ký tự nào."
 missing = "Thiếu: {{glyphs}}"
 title = "Phông chữ"
 
@@ -7682,12 +8004,15 @@ ok = "Tất cả glyph"
 warn = "{{count}} có thiếu sót"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "Được nhúng trong PDF này. Các ký tự thiếu sẽ hiển thị khác khi nhập."
 label = "Đã nhúng"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "Phông chữ phổ biến. Mọi nội dung bạn nhập sẽ khớp."
 label = "Chuẩn"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "Chỉ một phần của phông này được bao gồm. Một số ký tự bạn nhập có thể trông khác."
 label = "Tập con"
 
 [pdfTextEditor.help]
@@ -7712,6 +8037,7 @@ saveDesc = "Lưu vào không gian làm việc của bạn"
 boldItalicDesc = "Đậm / Nghiêng, cho các từ đã chọn hoặc cả ô"
 deleteDesc = "Xóa phần đã chọn"
 duplicateDesc = "Nhân đôi phần đã chọn"
+focusSelectionBarDesc = "Di chuyển tới thanh định dạng của vùng chọn"
 groupDesc = "Nhóm các run đã chọn thành một đoạn văn"
 heading = "Chỉnh sửa"
 marqueeDesc = "Kéo trên vùng trống để chọn nhiều đối tượng (Shift để thêm)"
@@ -7733,21 +8059,12 @@ zoomDesc = "Phóng to / thu nhỏ"
 
 [pdfTextEditor.inspector]
 document = "Tài liệu"
-fontCompletedClosest = "Phông đã nhúng · các ký tự thiếu được vẽ bằng {{name}}, phông gần khớp nhất hiện có."
-fontCompletedOriginal = "Phông đã nhúng · các ký tự thiếu được vẽ bằng {{name}}, cùng phông."
-fontEmbedded = "Phông chữ nhúng · ký tự mà nó thiếu sẽ dùng Helvetica thay thế."
 fontGap = "{{name}} · thiếu {{glyphs}} - khi nhập các ký tự đó sẽ dùng Helvetica thay thế."
-fontUnknownCoverage = "{{name}} · ký tự thiếu sẽ dùng dự phòng {{fallback}}."
-formField = "Trường biểu mẫu"
 geometry = "Vị trí & kích thước"
 height = "Chiều cao"
 heightHint = "Chiều cao của hộp văn bản theo cỡ chữ và số dòng."
+heightShort = "H"
 image = "Hình ảnh"
-images = "Hình ảnh"
-manyImages = "{{count}} hình ảnh"
-manyShapes = "{{count}} hình dạng"
-manyText = "Văn bản · {{count}} hộp"
-mixed = "{{count}} đối tượng"
 multiGeometry = "Chọn một đối tượng để chỉnh sửa vị trí và kích thước của nó."
 nothingSelected = "Chưa chọn gì"
 nothingSelectedHint = "Nhấp vào bất kỳ văn bản, hình ảnh hoặc hình dạng nào trên trang để chỉnh sửa tại đây."
@@ -7757,25 +8074,18 @@ ocrNoLanguages = "Không có ngôn ngữ OCR nào được cài đặt trên ser
 ocrProtected = "OCR hiện chưa thể giữ nguyên bảo vệ của PDF này. Bản gốc được bảo vệ vẫn có thể xem được."
 ocrRunning = "Đang nhận dạng văn bản..."
 ocrUnavailable = "OCR không khả dụng trên server này."
-oneImage = "Hình ảnh"
-oneShape = "Hình dạng"
-oneText = "Văn bản"
 outlinedTextHint_one = "Văn bản của trang này được hiển thị như các hình dạng, nên không có văn bản để chỉnh sửa. Hãy chạy OCR trước để có thể chỉnh sửa."
 outlinedTextHint_other = "{{count}} trang hiển thị văn bản như các hình dạng, nên không có văn bản để chỉnh sửa. Hãy chạy OCR trước để có thể chỉnh sửa."
-pages = "Trang"
 runOcr = "Chạy OCR"
 scanHint_one = "Trang này là hình ảnh được quét, không có văn bản để chỉnh sửa. Chạy OCR trước để có thể chỉnh sửa văn bản."
 scanHint_other = "{{count}} trang là hình ảnh được quét, không có văn bản để chỉnh sửa. Chạy OCR trước để có thể chỉnh sửa văn bản."
-scannedText = "Văn bản đã quét · các từ đã thay đổi được che và vẽ lại bằng phông chữ phù hợp."
 scannedTextMisaligned = "Văn bản quét · các từ nhận dạng không thẳng hàng với bản quét, nên khối này không thể chỉnh sửa hoặc xóa."
 scannedTextNoFont = "Văn bản quét · chưa thể vẽ các từ gõ bằng hệ chữ này, nên chúng không được giữ lại. Vẫn có thể xóa từ."
 scannedTextOffInk = "Văn bản quét · các từ nhận dạng lệch so với từ đã quét, nên khối này không thể chỉnh sửa. Hãy chạy OCR lại."
-tabDocument = "Tài liệu"
-tabSelected = "Đã chọn"
-textBoxes = "Hộp văn bản"
 unreadPagesHint = "{{count}} trang không có văn bản để chỉnh sửa: một số là ảnh quét và một số hiển thị văn bản như các hình dạng. Hãy chạy OCR trước để có thể chỉnh sửa."
 width = "Chiều rộng"
 widthHint = "Văn bản sẽ tự ngắt dòng để vừa chiều rộng."
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -7785,35 +8095,34 @@ applyToOtherPages_one = "Áp dụng cho {{count}} trang khác"
 applyToOtherPages_other = "Áp dụng cho {{count}} trang khác"
 artifactGroup = "Trình đọc màn hình bỏ qua"
 artifactText = "Trang trí"
+cannotCaption = "Không thể đặt văn bản này thành chú thích."
 cannotChange = "Không thể thay đổi trợ năng của hình ảnh này."
+cannotDescribeComment = "Không thể thay đổi mô tả của bình luận này."
 cannotDescribeFormField = "Không thể thay đổi mô tả của trường biểu mẫu này."
 cannotDescribeLink = "Không thể thay đổi mô tả của liên kết này."
+cannotGroup = "Không thể nhóm các khối này."
 cannotRetag = "Không thể thay đổi thẻ của văn bản này."
 cannotSetDecorative = "Không thể đánh dấu hoặc bỏ đánh dấu là trang trí."
+cannotTagComment = "Không thể gắn thẻ cho bình luận này."
 cannotTagFormField = "Không thể gắn thẻ trường biểu mẫu này."
+cannotTagGraphic = "Không thể gắn thẻ các hình dạng này thành một đồ họa."
 cannotTagLink = "Không thể gắn thẻ liên kết này."
 cannotTagPage = "Không thể gắn thẻ nội dung của trang này."
 contentGroup = "Nội dung"
 customTag = "{{role}} (thẻ tùy chỉnh)"
-decorativeInfo = "Trình đọc màn hình bỏ qua hình ảnh trang trí. Dùng cho đường viền, nền và các hình ảnh khác không chứa thông tin."
-decorativeLabel = "Hình ảnh trang trí"
-description = "Mô tả hình ảnh"
-descriptionInfo = "Trình đọc màn hình sẽ đọc nội dung này thay cho hình ảnh."
+describeLinks_one = "Mô tả liên kết"
+describeLinks_other = "Mô tả {{count}} liên kết"
 encrypted = "Không thể chỉnh sửa thẻ trong tệp được mã hóa"
 figureDescription = "Mô tả hình ảnh"
 figureDescriptionInfo = "Trình đọc màn hình sẽ đọc nội dung này thay cho hình."
-formFieldDescription = "Mô tả trường"
 formulaDescription = "Mô tả công thức"
 formulaDescriptionInfo = "Trình đọc màn hình sẽ đọc nội dung này thay cho công thức. Hãy viết như cách bạn sẽ đọc to, ví dụ: \"x bình phương cộng một\"."
 heading = "Trợ năng"
 innerTagLabel = "Thẻ {{number}}"
 innerTags = "Thẻ trong văn bản này"
 linkDescription = "Mô tả liên kết"
-markedTagged = "Tài liệu đã được gắn thẻ đầy đủ"
-markedTaggedHint = "Báo cho trình đọc PDF dùng các thẻ khả năng truy cập. Đánh dấu khi mọi thứ đã được gắn thẻ."
-markedWithUntagged = "Một số nội dung không có thẻ, nên trình đọc màn hình có thể bỏ qua."
 missingDescriptions = "Thiếu mô tả"
-mixedContent = "Hình bao gồm nội dung khác"
+mixedGraphic = "Tệp này gắn thẻ các hình dạng này riêng lẻ, nên chúng không thể dùng chung một mô tả"
 mixedTags = "Hỗn hợp"
 needsDescriptionBadge = "Không có mô tả"
 nextToReview = "Tiếp theo cần xem lại"
@@ -7821,22 +8130,18 @@ notFigure = "Được gắn thẻ là một phần của văn bản"
 removeTag = "Xóa thẻ"
 saveFailed = "Không thể lưu các thay đổi trợ năng của bạn, vì vậy tệp chưa được lưu. Hãy hoàn tác chúng và thử lại."
 selectedText = "Văn bản đã chọn"
-tagFormField = "Gắn thẻ trường biểu mẫu"
 tagging = "Đang gắn thẻ trang"
 tagLabel = "Thẻ"
 tagLinks_one = "Gắn thẻ liên kết"
 tagLinks_other = "Gắn thẻ {{count}} liên kết"
-tagUntagged = "Tự động gắn thẻ tài liệu"
 tagUntaggedHint = "Tự động thêm các thẻ khả năng truy cập trên toàn tài liệu. Kết quả còn thô: hãy kiểm tra lại tiêu đề, danh sách và thứ tự đọc sau đó."
 unknownTag = "Không thể đọc ở đây"
-unmarkedWithTags = "Một số trình xem PDF vẫn sẽ dùng các thẻ và có thể bỏ qua nội dung không có thẻ."
 unreadable = "Không thể chỉnh sửa thẻ của tệp này"
 untaggableImages = "Không thể gắn thẻ ở đây"
 untaggedBadge = "Chưa gắn thẻ"
 untaggedDocument = "Tài liệu không có thẻ"
 untaggedImage = "Không thể gắn thẻ ở đây"
 untaggedImages = "Hình ảnh chưa gắn thẻ"
-untaggedPages = "Các trang cần gắn thẻ"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "Chân trang"
@@ -7851,7 +8156,7 @@ heading = "Đề mục"
 mixedNumbering = "Trộn đề mục có đánh số và không đánh số"
 none = "Không có đề mục"
 onPage = "Đề mục trên trang {{page}}"
-problems = "Vấn đề về đề mục"
+problemCount = "{{count}} cần sửa"
 skippedLevel = "Bỏ qua một cấp sau Đề mục {{previous}}"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8211,19 @@ title = "Tiêu đề"
 allLanguages = "Tất cả ngôn ngữ"
 cannotSetDocument = "Không thể thay đổi ngôn ngữ của tài liệu này."
 cannotSetText = "Không thể thay đổi ngôn ngữ của văn bản này."
-documentHint = "Ngôn ngữ mà trình đọc màn hình sử dụng, trừ khi một phần văn bản đặt ngôn ngữ riêng."
 documentLabel = "Ngôn ngữ"
 documentLocked = "Không thể thay đổi ngôn ngữ của tài liệu đã mã hóa tại đây."
 inDocument = "Trong tài liệu này"
 innerLabel = "Ngôn ngữ của thẻ {{number}}"
 label = "Ngôn ngữ"
-missing = "Chưa đặt ngôn ngữ. Trình đọc màn hình sẽ đoán và có thể đọc toàn bộ tài liệu bằng giọng sai."
 mixed = "Hỗn hợp"
 noMatch = "Không có ngôn ngữ khớp. Hãy nhập mã của nó, ví dụ mt hoặc en-IE."
 placeholder = "Chọn ngôn ngữ"
 selectedText = "Ngôn ngữ của văn bản đã chọn"
 textHint = "Trình đọc màn hình sẽ đổi giọng và phát âm theo ngôn ngữ này."
+
+[pdfTextEditor.lock]
+unlockTip = "Đã khóa. Nhấp để mở khóa"
 
 [pdfTextEditor.mobile]
 actions = "Hành động trình chỉnh sửa"
@@ -7943,6 +8249,83 @@ renderFailed = "Không thể kết xuất trang"
 [pdfTextEditor.password]
 incorrect = "Mật khẩu không đúng - hãy thử lại."
 label = "Mật khẩu"
+
+[pdfTextEditor.review]
+allDone = "Mọi thứ đã được gắn thẻ"
+counting = "đang đếm"
+left = "Còn {{count}} cần gắn thẻ"
+next = "Chưa gắn thẻ tiếp theo (N)"
+previous = "Chưa gắn thẻ trước đó (Shift+N)"
+untaggedCount = "{{count}} chưa gắn thẻ"
+untaggedPosition = "{{index}} trong số {{count}} chưa gắn thẻ"
+
+[pdfTextEditor.review.badge]
+noDescription = "Cần mô tả"
+untagged = "Cần gắn thẻ"
+
+[pdfTextEditor.review.card]
+annotationTag = "Gắn thẻ"
+autoAdvance = "Chuyển đến mục tiếp theo sau khi gắn thẻ"
+commentPlaceholder = "Mô tả bình luận"
+description = "Mô tả"
+formFieldPlaceholder = "Ví dụ: Địa chỉ email"
+formulaPlaceholder = "Ví dụ: x bình phương cộng một"
+goToCaption = "Đến chú thích"
+goToFigure = "Đến hình"
+goToTable = "Đến bảng"
+graphicPlaceholder = "Mô tả đồ họa hiển thị gì"
+graphicType = "Loại đồ họa"
+ignored = "Bị trình đọc màn hình bỏ qua"
+imagePlaceholder = "Mô tả hình ảnh"
+imageType = "Loại hình ảnh"
+label = "Đánh giá khả năng truy cập"
+pickHint = "Nhấp vào một khối, hình ảnh hoặc hình dạng trên trang, hoặc nhấn phím mũi tên để chuyển đến mục tiếp theo còn cần gắn thẻ. Shift-nhấp để gắn thẻ nhiều mục cùng lúc: các hình dạng được chọn cùng nhau sẽ được gắn thẻ như một đồ họa."
+readAloudAs = "Đọc như"
+saveDescription = "Lưu mô tả"
+selectedCount_one = "Đã chọn {{count}} khối"
+selectedCount_other = "Đã chọn {{count}} khối"
+shapesSelected_one = "Đã chọn {{count}} hình dạng"
+shapesSelected_other = "Đã chọn {{count}} hình dạng, đọc như một đồ họa"
+showAllTags = "Hiển thị thẻ trên mọi khối"
+textType = "Loại văn bản"
+
+[pdfTextEditor.review.closePrompt]
+body = "Thẻ của bạn chưa có trong không gian làm việc. Đóng cài đặt khả năng truy cập mà không lưu sẽ làm mất chúng."
+discard = "Loại bỏ"
+keep = "Tiếp tục gắn thẻ"
+save = "Lưu và đóng"
+title = "Lưu thẻ của bạn?"
+
+[pdfTextEditor.review.contents]
+asContents_one = "Mục lục ({{count}} mục)"
+asContents_other = "Mục lục ({{count}} mục)"
+
+[pdfTextEditor.review.list]
+asList_one = "Danh sách ({{count}} mục)"
+asList_other = "Danh sách ({{count}} mục)"
+cannotEdit = "Không thể thay đổi thẻ của danh sách này."
+
+[pdfTextEditor.review.summary]
+progress = "Tiến độ gắn thẻ"
+tagged = "{{done}} trong số {{total}} đã gắn thẻ"
+title = "Gắn thẻ"
+untaggedPages = "Các trang có nội dung chưa gắn thẻ"
+
+[pdfTextEditor.review.table]
+asTable = "Bảng ({{rows}}x{{cols}})"
+asText = "Văn bản"
+bothHeader = "Tiêu đề hàng và cột"
+cannotEdit = "Không thể thay đổi thẻ của bảng này."
+cannotTag = "Không thể gắn thẻ văn bản của bảng này dưới dạng bảng."
+cellType = "Loại ô"
+columnHeader = "Tiêu đề cột"
+contentType = "Loại nội dung"
+dataCell = "Dữ liệu"
+header = "Tiêu đề"
+headerColumn = "Cột tiêu đề"
+headerRow = "Hàng tiêu đề"
+rowHeader = "Tiêu đề hàng"
+title = "Bảng"
 
 [pdfTextEditor.rulers]
 guide = "Đường căn chỉnh tại {{value}} {{unit}} - kéo lên thước để xóa"
@@ -7992,24 +8375,28 @@ score = "{{match}}% giống nhau"
 title = "Khớp phông của bản quét"
 unmeasurable = "Bản quét này quá mờ hoặc quá nhỏ để khớp với phông."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "Phông chữ: {{name}}"
+label = "Vùng chọn"
+outline = "Viền"
+
 [pdfTextEditor.settings]
-advanced = "Nâng cao"
 find = "Tìm trong tài liệu"
-findTooltip = "Tìm ({{shortcut}})"
-view = "Xem"
 
 [pdfTextEditor.shape]
 groupedTitle = "Một phần của nhóm trong PDF này: có thể xóa nhưng không thể di chuyển."
 
 [pdfTextEditor.sidebar]
 addImage = "Thêm hình ảnh"
-addTable = "Thêm bảng"
-addText = "Thêm văn bản"
+addToPage = "Thêm vào trang"
+awayHint = "Đang tạm dừng chỉnh sửa khi một khung xem khác được mở."
+awayHintUnsaved = "Đang tạm dừng chỉnh sửa khi một khung xem khác được mở. Thay đổi của bạn sẽ được giữ lại cho đến khi bạn lưu hoặc loại bỏ chúng."
+awayUntitled = "Tài liệu của bạn"
+backToDocument = "Quay lại tài liệu"
 clickPageToAddTable = "Nhấp vào trang để thêm bảng"
 clickPageToAddText = "Nhấp vào trang để thêm văn bản"
 group = "Nhóm"
 groupingAuto = "Tự động"
-groupingAutoHint = "Nhóm các dòng cách đều thành đoạn văn. Thay đổi tùy chọn này sẽ đọc lại tài liệu và xóa lịch sử hoàn tác."
 groupingLine = "Dòng"
 groupTooltip = "Gộp các run đã chọn thành một đoạn văn ({{shortcut}})"
 groupTooltipDisabled = "Chọn 2+ run để gộp"
@@ -8017,6 +8404,7 @@ image = "Hình ảnh"
 noFile = "Chưa tải tệp"
 noFileHint = "Chọn PDF từ bảng Tệp bên trái, hoặc thả một tệp vào. Trình chỉnh sửa sẽ tự động mở tệp đó."
 opening = "Đang mở tài liệu..."
+pagesRead = "Đã đọc {{current}} trên {{total}} trang"
 paragraph = "Đoạn văn"
 rulers = "Thước và đường căn chỉnh"
 table = "Bảng"
@@ -8026,14 +8414,9 @@ textGrouping = "Nhóm văn bản"
 ungroup = "Bỏ nhóm"
 ungroupTooltip = "Tách đoạn văn này thành một run cho mỗi dòng"
 ungroupTooltipDisabled = "Chọn đoạn văn nhiều dòng để bỏ nhóm"
+unsaved = "Thay đổi chưa lưu"
 widthGrow = "Mở rộng"
-widthGrowHint = "Mở rộng làm hộp rộng ra khi bạn nhập; Xuống dòng giữ nguyên chiều rộng và chuyển sang dòng mới."
 widthWrap = "Xuống dòng"
-
-[pdfTextEditor.spellcheck]
-auto = "Tự động"
-enable = "Kiểm tra chính tả khi bạn nhập"
-language = "Ngôn ngữ từ điển"
 
 [pdfTextEditor.table]
 addColumn = "Thêm cột"
@@ -8055,7 +8438,6 @@ resizeTable = "Kéo để đổi kích thước toàn bộ bảng"
 row = "Hàng"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "Thêm hộp văn bản - sau đó nhấp vào trang"
 advancedColour = "Màu nâng cao"
 advancedColourTooltip = "Màu nâng cao (viền glyph)"
 alignBottom = "Căn dưới"
@@ -8082,18 +8464,18 @@ deleteTooltip = "Xóa (Del hoặc Backspace)"
 distributeHorizontally = "Phân bố theo chiều ngang"
 distributeLabel = "Phân bố · cần 3+ đối tượng"
 distributeVertically = "Phân bố theo chiều dọc"
+duplicate = "Nhân bản"
+duplicateTooltip = "Nhân bản ({{shortcut}})"
 editImageExternally = "Chỉnh sửa trong ứng dụng khác"
 flipHorizontal = "Lật ngang"
 flipVertical = "Lật dọc"
 fontColour = "Màu phông chữ"
 fontSize = "Cỡ phông chữ"
-formatting = "Định dạng văn bản"
 italic = "In nghiêng"
 italicOnly = "Phông chữ này chỉ có phiên bản nghiêng"
 italicUnavailable = "Phông chữ này không có phiên bản in nghiêng. Tải phông chữ thiết bị của bạn hoặc chọn họ phông chữ khác."
 lock = "Khóa lựa chọn"
 lockTooltip = "Khóa lựa chọn - ngăn chỉnh sửa vô tình"
-more = "Hành động khác"
 noBoldItalic = "Không có phiên bản đậm nghiêng của phông chữ này"
 order = "Thứ tự"
 outlineColour = "Màu viền"
@@ -8343,7 +8725,7 @@ success = "Đã kích hoạt giấy phép!"
 successMessage = "Giấy phép của bạn đã được kích hoạt thành công. Bạn có thể đóng cửa sổ này."
 
 [plan.team]
-maxUsers = "100 người dùng"
+individualUsers = "5 người dùng miễn phí, sau đó $1/người dùng/tháng"
 name = "Nhóm"
 
 [policies.activity]
@@ -8383,17 +8765,6 @@ hideCategory = "Ẩn danh mục"
 labelCount = "nhãn"
 sharedNote = "Các nhãn này được tích hợp sẵn và chia sẻ trên toàn bộ đội ngũ của bạn."
 showCategory = "Hiển thị danh mục"
-
-[policies.pii]
-account = "Số tài khoản (được gắn nhãn)"
-card = "Thẻ tín dụng / thẻ ghi nợ"
-email = "Địa chỉ email"
-fieldLabel = "PII cần redact"
-iban = "IBAN"
-phone = "Số điện thoại"
-placeholder = "Chọn loại PII"
-routing = "Số routing của Mỹ (ABA)"
-ssn = "Số An sinh Xã hội"
 
 [policy]
 badgeEnforcing = "Đang thực thi {{name}}..."
@@ -8980,14 +9351,14 @@ reachedTitle = "Đã đạt giới hạn chi tiêu hàng tháng"
 title = "Không thể mở portal Stripe"
 
 [portal.billing.team]
-addCapacity = "Thêm dung lượng"
+addSeats = "Thêm ghế"
 fact = "{{users}} trong {{licensed}} người dùng"
 factNoLimit = "{{users}} người dùng"
 midFree = "Gói Team bao gồm 100 người dùng"
 midFreeSelfHosted = "Bậc miễn phí bao gồm những người dùng đầu tiên của bạn"
 midIncluded = "Bao gồm trong nền tảng Team của bạn"
 midLocalCapacity = "Dung lượng khả dụng cho server này"
-midPrice = "$99/tháng cho mỗi 100 người dùng"
+purchasedCapacity = "Số ghế miễn phí cộng số ghế đã mua"
 rowName = "Người dùng"
 
 [portal.components.billingUnit]
@@ -10317,6 +10688,10 @@ title = "Pipeline"
 [portal.pipelines.actions]
 newCustomPipeline = "Pipeline tùy chỉnh mới"
 
+[portal.pipelines.activity]
+build = "Thiết lập pipeline"
+title = "Quy trình thường dùng"
+
 [portal.pipelines.all]
 title = "Tất cả pipeline"
 
@@ -10573,10 +10948,6 @@ label = "Tuân thủ"
 description = "Đọc tài liệu, chuẩn bị các đoạn có thể tìm kiếm và gửi chúng đến cơ sở tri thức hoặc đích xuất."
 label = "Tiếp nhận"
 
-[portal.policies.categories.retention]
-desc = "Đặt thời gian giữ tài liệu, khi nào lưu trữ và khi nào xóa."
-label = "Lưu giữ"
-
 [portal.policies.categories.routing]
 desc = "Tự động định tuyến tài liệu đến đúng nhóm, thư mục hoặc hệ thống."
 label = "Định tuyến"
@@ -10639,19 +11010,6 @@ label = "Đọc nhãn Microsoft Purview"
 [portal.policies.config.purviewRead.fields]
 connection = "Tenant Purview"
 connectionHelp = "Đọc nhãn mà tài liệu đã có, để các bước sau có thể hành động dựa trên đó."
-
-[portal.policies.config.retention]
-summary = "Áp dụng thời gian giữ tài liệu, khi nào lưu trữ và khi nào xóa."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Lưu trữ sau"
-immutableHold = "Giữ bất biến"
-keepFor = "Giữ trong"
-
-[portal.policies.config.retention.rules]
-0 = "Giữ lưu giữ"
-1 = "Tự động lưu trữ"
-2 = "Chặn xóa"
 
 [portal.policies.config.routing]
 summary = "Định tuyến tài liệu đến đúng đích dựa trên loại và phân loại."
@@ -12045,9 +12403,6 @@ close = "Đóng tài liệu"
 comment = "Bình luận"
 label = "Công cụ đọc"
 readAloud = "Đọc to"
-rotateLeft = "Xoay trái"
-rotateRight = "Xoay phải"
-search = "Tìm trong tài liệu"
 switchDocument = "Chuyển tài liệu"
 thumbnails = "Trang"
 
@@ -12062,6 +12417,7 @@ colorLabel = "Màu hộp"
 convertPDFToImageLabel = "Chuyển PDF thành PDF-Image"
 customPaddingLabel = "Đệm bổ sung tùy chỉnh"
 useRegexLabel = "Dùng Regex"
+useRegexLockedTooltip = "Các loại thông dụng là regular expressions, nên Use Regex sẽ luôn bật khi có loại nào được chọn."
 wholeWordSearchLabel = "Tìm cả từ"
 
 [redact.auto.settings]
@@ -12070,7 +12426,7 @@ title = "Thiết lập che"
 
 [redact.auto.wordsToRedact]
 add = "Thêm"
-examples = "Ví dụ: Confidential, Top-Secret"
+info = "Mỗi từ hoặc cụm từ được tìm và che riêng lẻ, ví dụ Confidential hoặc Top-Secret."
 placeholder = "Nhập một từ"
 title = "Từ cần che"
 
@@ -12083,7 +12439,6 @@ applyWarning = "⚠️ Áp dụng vĩnh viễn, không thể hoàn tác và dữ
 colorLabel = "Màu che"
 controlsTitle = "Điều khiển bôi đen thủ công"
 instructions = "Chọn văn bản hoặc vẽ vùng trên PDF để đánh dấu nội dung cần bôi đen."
-notImplemented = "Giao diện che nội dung thủ công sẽ có tại đây khi được triển khai."
 title = "Công cụ bôi đen"
 
 [redact.modeSelector]
@@ -12092,6 +12447,16 @@ automaticDisabledTooltip = "Chọn tệp trong trình quản lý tệp để bô
 manual = "Thủ công"
 mode = "Chế độ"
 title = "Phương thức che"
+
+[redact.presets]
+account = "Số tài khoản có nhãn"
+card = "Thẻ tín dụng / ghi nợ"
+email = "Địa chỉ email"
+iban = "IBAN"
+phone = "Số điện thoại"
+routing = "Số định tuyến (Mỹ)"
+ssn = "Số An sinh Xã hội"
+title = "Các loại thông dụng"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "Chỉ khớp văn bản có cùng kiểu chữ hoa/thường. Khi bật, 'Secret' sẽ không khớp với 'SECRET', và [A-Z] trong regex chỉ khớp với chữ hoa."
@@ -12147,19 +12512,6 @@ title = "Phương thức che"
 text = "Nhấp và kéo để tự chọn vùng cần che. Cho bạn quyền kiểm soát chính xác nội dung được che. (Sắp có)"
 title = "Che thủ công"
 
-[redact.tooltip.words]
-bullet1 = "Thêm từng từ một"
-bullet2 = "Nhấn Enter hoặc bấm 'Thêm nữa' để thêm"
-bullet3 = "Bấm × để xóa từ"
-
-[redact.tooltip.words.description]
-text = "Nhập các từ hoặc cụm từ để tìm và che trong tài liệu của bạn. Mỗi từ sẽ được tìm riêng."
-title = "Khớp văn bản"
-
-[redact.tooltip.words.examples]
-text = "Các từ thường che gồm: thông tin ngân hàng, địa chỉ email hoặc tên cụ thể."
-title = "Ví dụ thường gặp"
-
 [redact.tooltip.words.header]
 title = "Từ cần che"
 
@@ -12176,15 +12528,6 @@ failed = "Đã xảy ra lỗi khi xóa chú thích khỏi PDF."
 
 [removeAnnotations.info]
 description = "Công cụ này sẽ xóa tất cả chú thích (bình luận, tô sáng, ghi chú, v.v.) khỏi tài liệu PDF của bạn."
-
-[removeAnnotations.settings]
-title = "Cài đặt"
-
-[removeAnnotations.tooltip.description]
-title = "Chức năng"
-
-[removeAnnotations.tooltip.header]
-title = "Giới thiệu về Xóa chú thích"
 
 [removeBlanks]
 submit = "Xóa trang trống"
@@ -12325,6 +12668,9 @@ tags = "sắp xếp lại,đổi thứ tự,tổ chức,tái tổ chức,di chuy
 [reorganizePages.error]
 failed = "Không thể sắp xếp lại các trang"
 
+[reorganizePages.pageOrder]
+info = "Danh sách số trang phân tách bằng dấu phẩy, các khoảng như 4-8, hoặc các hàm như 2n+1. Đối với Nhân bản tất cả các trang, nhập số bản sao cần tạo cho mỗi trang."
+
 [reorganizePages.results]
 title = "Đã sắp xếp lại trang"
 
@@ -12402,10 +12748,17 @@ title = "Tương phản cao"
 text = "Đảo hoàn toàn tất cả màu trong PDF, tạo hiệu ứng giống âm bản. Hữu ích để tạo phiên bản chế độ tối hoặc giảm mỏi mắt trong điều kiện thiếu sáng."
 title = "Đảo tất cả màu"
 
+[revealInFileManager]
+failed = "Không thể hiển thị mục này trong trình quản lý tệp"
+fileExplorer = "Hiển thị trong File Explorer"
+finder = "Hiển thị trong Finder"
+folder = "Hiển thị trong thư mục"
+
 [rotate]
 rotateLeft = "Xoay ngược chiều kim đồng hồ"
 rotateRight = "Xoay theo chiều kim đồng hồ"
 selectRotation = "Chọn góc xoay (theo chiều kim đồng hồ)"
+selectRotationDirection = "Các trang được xoay theo chiều kim đồng hồ theo góc đã chọn."
 submit = "Áp dụng xoay"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "Xoay PDF"
@@ -12516,8 +12869,7 @@ title = "Làm sạch"
 failed = "Đã xảy ra lỗi khi làm sạch PDF."
 
 [sanitize.options]
-note = "Chọn các thành phần bạn muốn loại bỏ khỏi PDF. Phải chọn ít nhất một tùy chọn."
-title = "Tùy chọn làm sạch"
+noneSelected = "Chọn ít nhất một phần tử để loại bỏ."
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "Gỡ bỏ mọi tệp được nhúng trong PDF"
@@ -12649,6 +13001,7 @@ title = "Tìm kiếm PDF"
 hideTools = "Ẩn các công cụ không khả dụng ▴"
 messageNoFallback = "Các công cụ sẽ không khả dụng cho đến khi máy chủ của bạn trực tuyến trở lại."
 messageWithFallback = "Một số công cụ cần kết nối máy chủ."
+serverSigning = "Máy chủ Stirling PDF của bạn đang ngoại tuyến. Việc ký bằng chứng chỉ của máy chủ cần có kết nối, hãy kết nối lại và thử lại."
 showTools = "Xem các công cụ không khả dụng ▾"
 title = "Máy chủ Stirling-PDF của bạn không thể truy cập"
 toolNotAvailableLocally = "Máy chủ Stirling-PDF của bạn đang ngoại tuyến và \"{{endpoint}}\" không có sẵn trên backend cục bộ."
@@ -12927,11 +13280,14 @@ defaultViewerZoomDescription = "Đặt mức thu phóng mặc định khi mở P
 description = "Cấu hình các tùy chọn chung của ứng dụng."
 hideUnavailableConversions = "Ẩn chuyển đổi không khả dụng"
 hideUnavailableConversionsDescription = "Loại bỏ tùy chọn chuyển đổi bị vô hiệu hóa trong công cụ Chuyển đổi thay vì hiển thị mờ."
+hideUnavailableConversionsEnforcedDescription = "Quản trị viên của bạn ẩn các tùy chọn chuyển đổi bị tắt cho mọi người trên máy chủ này, nên bạn không thể thay đổi ở đây."
 hideUnavailableTools = "Ẩn công cụ không khả dụng"
 hideUnavailableToolsDescription = "Loại bỏ các công cụ bị server của bạn vô hiệu hóa thay vì hiển thị mờ."
+hideUnavailableToolsEnforcedDescription = "Quản trị viên của bạn ẩn các công cụ bị tắt cho mọi người trên máy chủ này, nên bạn không thể thay đổi ở đây."
 language = "Ngôn ngữ"
 languageDescription = "Chọn ngôn ngữ hiển thị"
 logout = "Đăng xuất"
+managedByAdmin = "Được quản lý bởi quản trị viên"
 setAsDefault = "Đặt làm mặc định"
 theme = "Chủ đề"
 themeAccent = "Màu nhấn"
@@ -13033,6 +13389,12 @@ title = "Phím tắt"
 [settings.hotkeys.errorModifier]
 mac = "Bao gồm ⌘ (Command), ⌥ (Option), hoặc một phím bổ trợ khác trong phím tắt của bạn."
 windows = "Bao gồm Ctrl, Alt, hoặc phím bổ trợ khác trong phím tắt của bạn."
+
+[settings.leaveDraft]
+leave = "Mở cài đặt"
+message = "Những gì bạn đang chỉnh sửa ở đây chưa được lưu và sẽ bị mất."
+stay = "Ở lại"
+title = "Rời đi mà không lưu?"
 
 [settings.legal]
 description = "Điều khoản, chính sách quyền riêng tư và tùy chọn cookie của bạn."
@@ -13148,6 +13510,14 @@ description = "Cách trình chỉnh sửa hiển thị và hoạt động đối
 downloads = "Tải xuống"
 editorDefaults = "Mặc định trình chỉnh sửa"
 title = "Tùy chọn"
+
+[settings.privacy]
+title = "Quyền riêng tư"
+
+[settings.privacy.analytics]
+description = "Chia sẻ dữ liệu sử dụng ẩn danh để giúp cải thiện Stirling PDF. Nội dung tệp và thông tin cá nhân không bao giờ được thu thập."
+error = "Không thể cập nhật tùy chọn phân tích."
+label = "Phân tích sử dụng"
 
 [settings.security]
 description = "Cập nhật mật khẩu để giữ an toàn cho tài khoản của bạn."
@@ -13418,9 +13788,7 @@ image = "Tải lên"
 text = "Chữ"
 
 [sign.step]
-createDesc = "Chọn cách bạn muốn tạo chữ ký"
 place = "Đặt & lưu"
-placeDesc = "Đặt vị trí chữ ký trên PDF"
 
 [sign.steps]
 configure = "Cấu hình chữ ký"
@@ -13561,7 +13929,6 @@ draftExists = "Trước tiên hãy lưu hoặc hủy bỏ chữ ký chưa lưu c
 initialsFailed = "Không thể lưu chữ cái đầu của bạn"
 initialsPartial = "Chữ ký của bạn đã được lưu, nhưng chữ cái đầu thì chưa. Hãy thử lưu chữ cái đầu riêng."
 renameFailed = "Không thể đổi tên chữ ký"
-saved = "Đã lưu vào chữ ký của bạn"
 saveFailed = "Không thể lưu chữ ký"
 saveFailedBody = "Chữ ký vẫn sẵn sàng để đặt trên tài liệu này."
 shared = "Đã chia sẻ với mọi người"
@@ -13597,6 +13964,10 @@ rotateLeft = "Xoay trái"
 rotateRight = "Xoay phải"
 trim = "Cắt gọn theo chữ ký"
 trimHint = "Cắt bỏ khoảng trống xung quanh"
+
+[signatureFields]
+customPosition = "Vị trí tùy chỉnh"
+page = "Trang {{page}}"
 
 [signatureSettings.tooltip]
 header = "Cài đặt giao diện chữ ký"
@@ -13959,7 +14330,6 @@ placeholder = "Nhập số lượng phân chia theo chiều ngang"
 
 [split-by-sections.splitMode]
 custom = "Trang tùy chỉnh"
-description = "Chọn cách tách các trang"
 label = "Chế độ tách"
 splitAll = "Tách tất cả các trang"
 splitAllExceptFirst = "Tách tất cả trừ trang đầu"
@@ -14210,10 +14580,8 @@ failed = "Đã xảy ra lỗi khi đóng dấu thời gian cho PDF."
 
 [timestampPdf.options]
 note = "Chỉ có băm SHA-256 của tài liệu của bạn được gửi đến máy chủ TSA; chính tệp PDF sẽ không bao giờ được gửi tới máy chủ TSA."
-title = "Máy chủ dấu thời gian (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "Chọn Cơ quan Dấu thời gian đáng tin cậy"
 label = "Chọn máy chủ TSA"
 
 [timestampPdf.steps]
@@ -14332,6 +14700,20 @@ noTools = "Không có công cụ nào"
 
 [tooltip]
 close = "Đóng chú giải"
+
+[toolWorkflows]
+draftName = "{{first}} + {{count}} bước nữa"
+longName = "{{first}} → … → {{last}} ({{count}} bước)"
+
+[toolWorkflows.ranBy]
+install = "Đồng nghiệp của bạn đã chạy việc này {{count, number}} lần."
+team = "Nhóm của bạn đã chạy việc này {{count, number}} lần."
+user = "Bạn đã chạy việc này {{count, number}} lần."
+
+[toolWorkflows.ranByShort]
+install = "Đồng nghiệp đã chạy việc này {{count, number}} lần"
+team = "Nhóm của bạn đã chạy việc này {{count, number}} lần"
+user = "Bạn đã chạy việc này {{count, number}} lần"
 
 [unlockPDFForms]
 description = "Công cụ này sẽ gỡ hạn chế chỉ đọc khỏi các trường biểu mẫu PDF, cho phép chúng có thể chỉnh sửa và điền."
@@ -14607,8 +14989,10 @@ orgOwner = "Chủ sở hữu tổ chức"
 teamOwner = "Trưởng nhóm"
 
 [users.seats]
+add = "Thêm ghế"
 full = "Mọi chỗ ngồi được cấp phép đều đang được sử dụng. Hãy giải phóng một chỗ, hoặc tăng số lượng chỗ ngồi, để thêm người khác."
-update = "Cập nhật chỗ ngồi"
+remaining_one = "Còn {{count}} ghế"
+remaining_other = "Còn {{count}} ghế"
 
 [users.tabs]
 all = "Tất cả"
@@ -14706,6 +15090,9 @@ signatureDate = "Ngày ký"
 
 [validateSignature.settings]
 certHint = "Tải lên chứng chỉ X.509 tin cậy để xác thực với nguồn tin cậy tùy chỉnh."
+certOnly = "Chữ ký chỉ được kiểm tra so với chứng chỉ này ({{size}} KB)."
+noCert = "Không có chứng chỉ tin cậy. Chữ ký được kiểm tra với các chứng chỉ tin cậy của máy chủ."
+removeCert = "Xóa chứng chỉ"
 title = "Thiết lập xác thực"
 
 [validateSignature.signature]
@@ -14723,12 +15110,9 @@ cannotPreviewFile = "Không thể xem trước tệp"
 copyRestricted = "Tính năng sao chép bị tắt bởi quyền của PDF này."
 copyText = "Sao chép"
 coverPageView = "Hiển thị trang bìa riêng"
-disableColorFilter = "Tắt bộ lọc màu"
 documentUpdated = "Tài liệu đã được cập nhật"
 dualPageView = "Chế độ xem hai trang"
 editText = "Chỉnh sửa văn bản"
-enableDarkFilter = "Bật bộ lọc tối"
-enableSepiaFilter = "Bật bộ lọc sepia"
 engineLoadError = "Không thể khởi tạo công cụ xem PDF"
 engineSlowWarning = "Việc khởi tạo công cụ PDF đang mất nhiều thời gian hơn dự kiến. Vui lòng kiểm tra cài đặt WebAssembly và Worker của trình duyệt, hoặc tải lại trang."
 firstPage = "Trang đầu"
@@ -14736,20 +15120,27 @@ fitPage = "Vừa với trang"
 fitWidth = "Vừa theo chiều rộng"
 lastPage = "Trang cuối"
 loadingEngine = "Đang tải PDF Engine..."
+menuSelected = "Đã chọn"
 moreOptions = "Thêm"
 nextPage = "Trang tiếp"
 noPdfProvided = "Chưa cung cấp PDF"
 onlyPdfSupported = "Định dạng tệp này không được hỗ trợ để xem trước."
 pageNavigation = "Điều hướng trang"
+pageNumber = "Số trang"
 previousPage = "Trang trước"
 readAloudFromHere = "Đọc to từ đây"
+resetZoomFitPage = "Đặt lại thu phóng: vừa trang"
+resetZoomFitWidth = "Đặt lại thu phóng: vừa chiều rộng"
+resetZoomPercent = "Đặt lại thu phóng: {{percent}}%"
+rotate = "Xoay"
 saveChangesErrorBody = "Không thể lưu tài liệu. Vui lòng thử lại."
 saveChangesErrorTitle = "Không thể lưu thay đổi"
 singlePageView = "Chế độ xem trang đơn"
+tools = "Công cụ"
 unknownFile = "Tệp không xác định"
-view = "Xem"
 zoom = "Thu phóng"
 zoomIn = "Phóng to"
+zoomLevel = "Mức thu phóng"
 zoomOut = "Thu nhỏ"
 
 [viewer.attachments]
@@ -14919,9 +15310,11 @@ previewAlt = "Bản xem trước chữ ký"
 
 [viewer.signatureField]
 badge = "Chữ ký"
+clickToSign = "Nhấp để ký tại đây"
 fieldTitle = "Trường chữ ký: {{name}}"
 signed = "Đã ký"
 signedWithReason = "Đã ký: {{reason}}"
+signHere = "Ký tại đây: {{name}}"
 unsignedFieldTitle = "Trường chữ ký chưa ký: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15482,13 @@ partial = "Đã khôi phục {{restored}} trong tổng số {{total}} tệp. Ph�
 
 [workbenchBar]
 activeFiles = "Tệp đang mở"
-annotations = "Chú thích"
+annotate = "Chú thích"
 applyRedactionsFirst = "Áp dụng bôi đen trước"
+attachments = "Tệp đính kèm"
+bookmarks = "Dấu trang"
 closeAll = "Đóng tất cả tệp"
 closePdf = "Đóng PDF"
+defaultZoom = "Thu phóng mặc định"
 deselectAll = "Bỏ chọn tất cả"
 downloadAll = "Tải xuống tất cả"
 editText = "Chỉnh sửa văn bản"
@@ -15100,18 +15496,26 @@ exitAnnotations = "Thoát chế độ chú thích"
 exitRedaction = "Thoát chế độ bôi đen"
 findReplace = "Tìm và thay thế"
 formFill = "Trình chỉnh sửa biểu mẫu"
-hideToolbar = "Ẩn thanh công cụ"
+layers = "Lớp"
 moreActions = "Thêm hành động"
+pageColourDark = "Tối"
+pageColourNormal = "Bình thường"
+pageColours = "Màu trang"
+pageColourSepia = "Sepia"
 pageEditor = "Trình chỉnh sửa trang"
+pageLayout = "Bố cục"
+pageView = "Xem"
 panMode = "Chế độ di chuyển"
 print = "In PDF"
 readAloud = "Đọc to"
 readAloudLanguage = "Ngôn ngữ"
 readAloudSpeed = "Tốc độ"
 redact = "Bôi đen"
+reviewAccessibility = "Khả năng truy cập"
 rotateLeft = "Xoay trái"
 rotateRight = "Xoay phải"
 ruler = "Thước / Đo"
+rulerScaleUnset = "Chưa đặt"
 rulerSettings = "Cài đặt tỷ lệ"
 save = "Lưu"
 saveAll = "Lưu tất cả"
@@ -15123,14 +15527,23 @@ selectLanguage = "Chọn ngôn ngữ"
 share = "Chia sẻ"
 showAllTools = "Hiển thị tất cả công cụ"
 showFewerTools = "Thu gọn thanh công cụ"
-showToolbar = "Hiện thanh công cụ"
+thumbnails = "Trang"
 toggleAnnotations = "Bật/Tắt hiển thị chú thích"
-toggleAttachments = "Bật/Tắt tệp đính kèm"
-toggleBookmarks = "Dấu trang (Mục lục)"
 toggleComments = "Bình luận"
-toggleLayers = "Bật/Tắt lớp"
-toggleSidebar = "Bật/Tắt thanh bên"
 viewer = "Trình xem"
+
+[workbenchBar.docMenu]
+close = "Đóng tài liệu"
+compress = "Nén"
+document = "Tài liệu"
+duplicated = "Bản sao đã được lưu vào thư viện tệp của bạn"
+info = "Thông tin tài liệu"
+metadata = "Thay đổi siêu dữ liệu"
+more = "Các thao tác tài liệu khác"
+password = "Thêm mật khẩu"
+protect = "Bảo vệ và tối ưu hóa"
+rename = "Đổi tên…"
+sign = "Ký"
 
 [workflow.participant]
 accessExpired = "Quyền truy cập của bạn vào tài liệu này đã hết hạn."

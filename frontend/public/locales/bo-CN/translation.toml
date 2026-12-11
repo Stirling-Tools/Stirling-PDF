@@ -2,6 +2,7 @@ alphabet = "ཡི་གེ།"
 apply = "འཇུག"
 applyAndContinue = "སྲུང་དང་ཕྱིར་འབུད།"
 back = "ཕྱིར་ལོག"
+batchStopped = "{{name}} ལ་ལས་སྦྱོར་བྱེད་མི་ཐུབ་པས་ཡིག་ཆ་གང་ཡང་བསྒྱུར་བ་མེད།"
 black = "ནག་པོ"
 blue = "སྔོན་པོ"
 cancel = "འདོར་བ"
@@ -12,9 +13,11 @@ comingSoon = "འབྱོར་ལ་ཉེ"
 confirm = "གཏན་འཁེལ"
 confirmClose = "སྒོ་བརྒྱབ་པ་ངེས་གཏན་བཟོ་བ།"
 confirmCloseCancel = "འདོར་བ"
+confirmCloseCheckFailed = "Stirling PDF ཡིས་ཁྱེད་ཀྱི་ཁ་ཕྱེས་པའི་ཡིག་ཆ་ཁག་ལ་ ཉར་མ་བསྡུས་པའི་བཟོ་བཅོས་ཞིབ་བཤེར་བྱེད་མ་ཐུབ།"
 confirmCloseConfirm = "སྒོ་རྒྱག་པ།"
 confirmCloseDiscard = "བཟོ་བཅོས་བཏོན་བཀོག་ནས་ཁ་བསྡམས"
 confirmCloseMessage = "ཁྱེད་རང་གིས་ཡིག་ཆ་འདི་ཁ་རྒྱག་འདོད་ཡོད་དམ།"
+confirmCloseOpenEditor = "ཞུན་དག་ཆས་ནང་ཁ་ཕྱེ་"
 confirmCloseSave = "སྲུངས་ནས་ཁ་བསྡམས"
 confirmCloseSaveFailed_one = "ནོར་འཁྲུལ་ཡོད་པར་ཉར་ཟིན། {{count}} file སྲུངས་མ་ཐུབ།"
 confirmCloseSaveFailed_other = "ནོར་འཁྲུལ་དང་བཅས་ཉར་ཚགས་བྱས་ཟིན། ཡིག་ཆ་ {{count}} ཉར་ཚགས་བྱེད་མ་ཐུབ།"
@@ -44,7 +47,6 @@ fileSavedToDisk = "ཡིག་ཆ་དེ་སྣོད་སྡེར་ན�
 filesSelected = "ཡིག་ཆ་ {{count}}"
 font = "ཡིག་གཟུགས་པ།"
 fontSizeTooltip = "ཤོག་ངོས་ཨང་གྲངས་ཀྱི་ཚིག་ཡིག་གི་ཚད་གཞི། ཨང་གྲངས་ཆེ་བ་དེས་ཡིག་ཆ་ཆེ་བ་བཟོས།"
-fontTypeTooltip = "ཤོག་ངོས་ཨང་གྲངས་ལ་ཁྱིམ་ཚང་། ཁྱེད་རང་གི་ཡིག་ཆའི་རྣམ་པ་ལ་བརྟེན་ནས་འདེམས།"
 green = "ལྗང་ཁུ"
 help = "རོགས་རམ"
 incorrectPasswordMessage = "ད་ལྟའི་གསང་གྲངས་ནོར་འཁྲུལ་རེད།"
@@ -211,6 +213,7 @@ name = "པར་རིས"
 placeholder = "པར་རིས་ཤིག་བསྒྱུར།"
 
 [addImage.instructions]
+image = "གོང་དུ་ཁྱེད་ཀྱི་པར་རིས་ཡར་འཇུག་བྱས་རྗེས། PDF ནང་གང་དུའང་མཐེབ་གནོན་ནས་གནས་ས་བཀོད།"
 noSignature = "གོང་དུ་པར་རིས་ཤིག་བླུགས་ནས་བཞག་དགོས།"
 paused = "བཀོད་སྒྲིག་མཚམས་འཇོག་བྱས།"
 resumeHint = "ཁྱེད་རང་གི་པར་རིས་ལ་སྣུན་ནས་ཁ་སྣོན་བྱེད་པར་བསྐྱར་དུ་བཞག་དགོས།"
@@ -249,9 +252,7 @@ image = "ཡར་འཇུག"
 text = "ཡི་གེ"
 
 [addImage.step]
-createDesc = "ཁྱོད་ཀྱིས་ཁ་སྣོན་བྱེད་འདོད་པའི་པར་རིས་དེ་བླངས།"
 place = "པར་རིས་འཇོག་པ།"
-placeDesc = "ཁྱེད་རང་གི་པར་རིས་ཁ་སྣོན་བྱེད་པར་PDFལ་སྣུན་རོགས།"
 
 [addImage.steps]
 configure = "པར་རིས་སྒྲིག་བཀོད་བྱེད་པ།"
@@ -270,24 +271,32 @@ saved = "ཉར་ཟིན།"
 text = "ཡི་གེ"
 
 [addPageNumbers]
-customize = "མངོན་ཚུལ་སྔར་བཞིན་དུ་བསྒྱུར་བ།"
+batesDigits = "ཨང་རྟགས་གྲངས།"
+batesPrefix = "སྔོན་མ"
+batesSuffix = "རྗེས་མ"
 customNumberDesc = "དཔེར་ན། \"Page {n}\" ཡང་ན་ཨང་གྲངས་ཙམ་སྟོན་ན་སྟོང་པར་བཞག"
 fontName = "ཡིག་གཟུགས་མིང་།"
 fontSize = "ཡིག་གཟུགས་ཚད་གཞི།"
+numberingStyle = "བཟོ་དབྱིབས།"
+numberingStyleInfo = "Bates numbering ནི་འདེམས་པའི་ཡིག་ཆ་ཚང་མ་ལ་གོ་རིམ་བཞག་ནས་ ཤོག་ངོས་རེ་རེ་ལ་འགྲོ་མཐུད་ཀྱི་ཨང་གྲངས་ཞིག་བཀོད་ ཨང་རྟགས་གྲངས་གཏན་འཁེལ་ཡོད་པ། དཔེར་ན ABC000001 ལྟ་བུ།"
+numberingStyleInfoAutomation = "Bates numbering ནི་ཨང་རྟགས་གྲངས་གཏན་འཁེལ་ཡོད་པའི་འགྲོ་མཐུད་ཨང་གྲངས་ཤོག་ངོས་རེ་རེ་ལ་བཀོད་པ་ཡིན། དཔེར་ན ABC000001 ལྟ་བུ། རང་འགུལ་ནང་ཡིག་ཆ་རེ་རེ་དེ་འགོ་རྩོམ་ཨང་ནས་གྲངས་བརྩིས།"
 numberPagesDesc = "དཔེར་ན། ༡,༣,༥-༨ ཡང་ན་ཤོག་ངོས་ཚང་མར་སྟོང་པར་བཞག་ཡོད།"
 pagePreviewAlt = "ཤོག་ངོས་སྔོན་ལྟ།"
-pagesAndStarting = "ཤོག་ངོས་དང་འགོ་འཛུགས་ཨང་གྲངས།"
-positionAndPages = "གནས་བབ་དང་ཤོག་ངོས།"
+pagesToNumberInfo = "ཤོག་ངོས་ཨང་གྲངས་དང་ཁ་བྲལ་དུ་ཕྲེང་ དཔེར་ན 1,3,5-8 ཡང་ན 2n+1 ལྟ་བུའི་ལས་འགུལ་གྱི་མཚན་ཉིད། སྟོང་པ་བཞག་ན་ཤོག་ངོས་ཚང་མ་ལ་ཨང་གྲངས་བཀོད།"
 preview = "ལས་གནས་འདེམས་པ།"
 previewDisclaimer = "སྔོན་ལྟ་ནི་ཚོད་དཔག་ཡིན། མཐའ་མའི་ཐོན་འབྲས་དེ་PDFཡིག་གཟུགས་ཚད་གཞིའི་རྐྱེན་གྱིས་མི་འདྲ་བ་ཆགས་སྲིད།"
+settings = "སྒྲིག་འགོད།"
 submit = "ཤོག་ངོས་ཨང་རྟགས་ཁ་སྣོན་བྱེད་པ།"
 tags = "ཨང་གྲངས,ཤོག་ཨང,གྲངས་ཀ,ཤོག་ཨང་ཁ་སྣོན,ཤོག་ཨང་འགོད་པ,ཤོག་ངོས་ཨང,ཞབས་ཡིག,མགོ་ཡིག,ཤོག་ངོས་ཨང་འགོད,རིམ་བཞིན,ཤོག་ཨང་ལག་ཆ"
 title = "ཤོག་ངོས་ཨང་རྟགས་ཁ་སྣོན་བྱེད་པ།"
+variablesButton = "འགྱུར་ཚིག"
 zeroPad = "སྟོང་པས་ཁ་སྐོང་ཞེང་ཚད (Bates Stamping)"
 zeroPadTooltip = "ཤོག་ཨང་སྟོང་པས་ཁ་སྐོང (Bates Stamp) བྱས་ཏེ་ཞེང་ཚད་འདིར་སྒྲིག (དཔེར་ན། 3 ⇒ 001)། སྤོང་དགོས་ན 0 ལ་སྒྲིག"
 
 [addPageNumbers.error]
+batesLimit = "Bates ཨང་གྲངས་ {{max}} ལས་བརྒལ་མི་ཐུབ། འགོ་རྩོམ་ཨང་དམའ་བ་ཞིག་གདམ།"
 failed = "ཤོག་ངོས་ཨང་རྟགས་ཁ་སྣོན་བཀོལ་སྤྱོད་འཐུས་ཤོར་ཕྱིན་པ།"
+pageCount = "{{name}} ཡི་ཤོག་ངོས་གྲངས་བཅད་མ་ཐུབ།"
 
 [addPageNumbers.results]
 title = "ཤོག་གྲངས་ཨང་གྲངས།"
@@ -298,8 +307,18 @@ title = "ཤོག་གྲངས་ཨང་གྲངས།"
 5 = "ཤོག་ངོས།"
 6 = "ལུགས་སྲོལ་ཡིག་གཟུགས།"
 
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "ཤོག་ངོས་ཨང་གྲངས།"
+
+[addPageNumbers.variables]
+filename = "རྒྱ་སྐྱེད་མེད་པའི་ཡིག་ཆའི་མིང་"
+n = "ཤོག་ངོས་ཨང་"
+total = "ཡིག་ཆའི་ནང་གི་ཤོག་ངོས་གྲངས།"
+
 [addPassword]
 desc = "ཁྱེད་རང་གི་PDFཡིག་ཆ་དེ་གསང་ཚིག་གིས་གསང་བཟོ་བྱེད་དགོས།"
+submit = "གསང་ཚིག་སྣོན་"
 tags = "གསང་སྡོམ,གསང་ཨང,ཟྭ,བདེ་འཇགས,སྲུང་སྐྱོབ,བདེ་འཇགས་རང་བཞིན,གསང་སྡོམ་བྱེད,སྲུང་བ,གསང་བ,སྒེར་གྱི,འཛུལ་སྤྱོད་ཚད་བཀག"
 title = "གསང་གྲངས་ཁ་སྣོན་བྱེད།"
 
@@ -342,15 +361,14 @@ stampPreviewAlt = "ཐམ་ག་སྔོན་ལྟ།"
 tags = "ཐམ་ག,རྟགས,ཐམ,ཆོག་མཆན,དང་ལེན་མ་བྱས,གསང་བ,ཐམ་གའི་ལག་ཆ,འགྱིག་ཐམ,ཚེས་གྲངས་ཐམ,ཆོག་མཆན་ཐམ,འབྱོར་ཟིན,རྩིས་མེད,འདྲ་བཤུས,མ་ཡིག"
 
 [AddStampRequest]
+adjustSetting = "བཟོ་བཅོས་དགོས་པའི་སྒྲིག་འགོད"
 alphabet = "ཡི་གེ།"
-clickToExpand = "རྒྱ་སྐྱེད་ཆེད་མནན།"
 customColor = "ལུགས་སྲོལ་གྱི་ཡིག་འབྲུའི་ཁ་དོག།"
 customDateDesc = "སྲོལ་སྒྲིག་རྣམ་གཞག"
 customPosition = "སྔོན་ལྟའི་སྒེའུ་ཁུང་ནང་དུ་འདོད་པའི་གནས་ཡུལ་ལ་མཚོན་རྟགས་དེ་འདྲུད་དགོས།"
 dateDesc = "ད་ལྟའི་ཚེས་གྲངས།"
 datetimeDesc = "ཚེས་གྲངས་དང་དུས་ཚོད་མཉམ་སྦྱར།"
 dateTimeVars = "ཚེས་གྲངས་དང་དུས་ཚོད།"
-dynamicVariables = "འགྱུར་ལྡན་ཚབ་ཚིག"
 examples = "དཔེ་མཚོན།"
 filenameDesc = "རྒྱ་སྐྱེད་མིང་མེད་པའི་ཡིག་ཆའི་མིང་།"
 filenameFullDesc = "རྒྱ་སྐྱེད་མིང་དང་བཅས་པའི་ཡིག་ཆའི་མིང་།"
@@ -365,6 +383,8 @@ noStampSelected = "རྟགས་མ་འདེམས་པ། གོམ་པ
 opacity = "མངོན་གསལ་དོད་པ།"
 otherVars = "གཞན།"
 pageNumberDesc = "ད་ལྟའི་ཤོག་ཨང་།"
+pagesToStamp = "རྟགས་བཀོད་ཤོག་ངོས།"
+pagesToStampInfo = "ཤོག་ངོས་ཨང་གྲངས་དང་ཁ་བྲལ་དུ་ཕྲེང་ དཔེར་ན 1,3,5-8 ཡང་ན 2n+1 ལྟ་བུ།"
 pageVars = "ཤོག་ངོས་ཆ་འཕྲིན།"
 position = "གནས"
 positionAndFormatting = "ལས་གནས་དང་རྩ་སྒྲིག།"
@@ -378,9 +398,10 @@ quickPosition = "ཤོག་ངོས་སྟེང་དུ་གནས་ཡ
 rotation = "འཁོར་སྐྱོད།"
 selectedImageAlt = "བདམས་པའི་ཐམ་ག་པར་རིས།"
 selectTemplate = "མ་དཔེ་ཞིག་འདེམས..."
+size = "ཆེ་ཆུང་"
 stampSetup = "མཚོན་རྟགས་སྒྲིག་སྟངས།"
 stampText = "མཚོན་རྟགས་ཡིག་གཟུགས།"
-stampTextDescription = "འོག་གི་འགྱུར་ལྡན་ཚབ་ཚིག་སྤྱོད། དོན་ངོ་མའི @ ལ @@ སྤྱོད། ཕྲེང་གསར་ལ \\n སྤྱོད།"
+stampTextInfo = "རྟགས་བཀོད་པའི་ཤོག་ངོས་རེ་རེར་འདི་དཔར་བསྐྲུན་བྱས་པ་ཡིན། @ ཡི་མགོས་འགོ་བཙུགས་པའི་མིང་ཚིག་དཔེར་ན <code>@page_number</code> ལྟ་བུ་ རྟགས་བཀོད་སྐབས་དེ་ཁོ་ནས་ཁྲིད་ནས་འཇུག་ཡོད། ཕྲེང་གསར་པ་འགོ་འཛུགས་ལ <code>\\n</code> འཇུག དང་ @ དངོས་བདེན་སྟོང་སྟོང་ <code>@@</code> འཇུག།"
 stampType = "མཚོན་རྟགས་རིགས།"
 submit = "ཐམ་ག་ཁ་སྣོན།"
 tags = "རྟགས་མཚན། པར་རིས། དཀྱིལ་གྱི་པར་རིས། ཆུ་རྟགས། PDF, Embed, རང་སྒྲིག་བྱེད་པ།"
@@ -389,7 +410,6 @@ title = "མཚོན་རྟགས་PDF"
 totalPagesDesc = "ཤོག་ངོས་ཁྱོན་གྲངས།"
 useTemplate = "མ་དཔེ་སྤྱོད།"
 uuidDesc = "ཐུང་ངུའི་ཁྱད་འཕགས་ངོས་འཛིན (ཡིག་འབྲུ་ 8)"
-variablesHelp = "འགྱུར་ལྡན་ཚབ་ཚིག་གང་རུང་མནན་ནས་ཁྱེད་ཀྱི་ཐམ་གའི་ཡི་གེར་འཇུག དོན་ངོ་མའི @ ལ @@ སྤྱོད།"
 yearMonthDayDesc = "ཚེས་གྲངས་ཀྱི་ཆ་ཤས་སོ་སོ།"
 
 [AddStampRequest.error]
@@ -397,6 +417,12 @@ failed = "PDF ལ་མཚོན་རྟགས་ཁ་སྣོན་བྱེ
 
 [AddStampRequest.results]
 title = "མཚོན་རྟགས་གྲུབ་འབྲས།"
+
+[AddStampRequest.stampTextTips]
+description = "ཚིག་འདི་རྟགས་བཀོད་པའི་ཤོག་ངོས་རེ་རེར་དཔར་བསྐྲུན་བྱེད། @ ཡི་མགོ་ཡོད་མི་མིང་ཚིག་ཚང་མ་ནི་འགྱུར་ཚིག་ཡིན་པས་རྟགས་བཀོད་སྐབས་ཁྲིད་ནས་འཇུག་བྱེད།"
+literalAt = "@ དངོས་བདེན་འཇུག་དགོས་ན <code>@@</code> འཇུག"
+newLine = "ཕྲེང་གསར་པ་འགོ་འཛུགས་ན <code>\\n</code> འཇུག"
+title = "ག་རེ་དཔར་བསྐྲུན་བྱེད་ཀྱང་མངོན།"
 
 [AddStampRequest.template]
 custom = "སྲོལ་སྒྲིག"
@@ -410,6 +436,11 @@ legal-footer = "ཁྲིམས་ཡིག་ཞབས་ཡིག"
 page-numbers = "ཤོག་ཨང་།"
 pageNumberFooter = "ཤོག་ཨང་ཞབས་ཡིག"
 timestamp = "དུས་ཐམ།"
+
+[AddStampRequest.variablePicker]
+examplesHint = "རྟགས་ཀྱི་ཡིག་ཚིགས་བརྗེ་བ"
+help = "འགྱུར་ཚིག་རེ་རེའི་དོན་ཚན།"
+open = "འགྱུར་ཅན་གྱི་བརྗོད་ཚིག"
 
 [addText]
 applySignatures = "ཡིག་འབྲུ་འཇུག་པ།"
@@ -462,9 +493,7 @@ image = "ཡར་འཇུག"
 text = "ཡི་གེ"
 
 [addText.step]
-createDesc = "ཁྱོད་ཀྱིས་ཁ་སྣོན་བྱེད་འདོད་པའི་ཚིག་ཡིག་དེ་བླུགས།"
 place = "ཡི་གེ་འཇོག་པ།"
-placeDesc = "ཁྱེད་རང་གི་ཡིག་ཆ་ཁ་སྣོན་བྱེད་པར་PDFལ་སྣུན་རོགས།"
 
 [addText.steps]
 configure = "ཡིག་ཚགས་སྒྲིག་བཀོད་བྱེད་པ།"
@@ -1233,6 +1262,18 @@ label = "འགོ་འཛུགས་སྐབས་བསྐྱར་གས�
 description = "ཉིན་གྲངས་ཀྱི་གྲངས་འབོར། ལག་འཁྱེར་དེ་ནུས་ལྡན་ཡིན།"
 label = "ལག་འཁྱེར་ནུས་ལྡན་(ཉིན་མོ།)།"
 
+[admin.settings.features.signatureLogo]
+current = "ད་ལྟའི་མཇུག་རྟགས Logo"
+customInUse = "ཁྱེད་ཚོགས་སྡེའི Logo"
+defaultInUse = "Stirling PDF logo (སོར་བཞག)"
+description = "མངོན་འཆར་ཡོད་པའི་ལག་ཁྱེར་མཇུག་རྟགས་རྒྱབ་ལུས་སུ་དྭངས་པོར་བྲིས། བདག་སྐྱོང་མཁན་གྱིས་ཚོང་ལས་ཚོགས་ཀྱི Logo ཡར་འཇུག་མ་བྱས་ཚེ་ Stirling PDF logo སྤྱོད། PNG ཡང་ན JPEG, 2 MB ཚད་བརྒལ་མེད།"
+failed = "མཇུག་རྟགས Logo གསར་སྒྱུར་བྱེད་མ་ཐུབ།"
+label = "མཇུག་རྟགས Logo"
+reset = "Stirling PDF logo སྤྱོད"
+resetDone = "Stirling PDF logo ལ་ལོག"
+saved = "མཇུག་རྟགས Logo ཉར་ཚགས་ཟིན།"
+upload = "Logo ཡར་འཇུག"
+
 [admin.settings.folderAccess]
 description = "folder sources དང folder outputs ཀྱིས་ཀློག་པ་དང་འབྲི་བ་ཆོག་པའི་དཀར་ཆག འདི་ནི་བདེ་འཇགས་མཚམས་ཤིག་ཡིན: automations ནམ་ཡང་ཐོ་གཞུང་འདིའི་ཕྱི་ཡི server path ལ་སྟོན་མི་ཐུབ།"
 securityNote = "folder sources དང outputs རྣམས་ཡོངས་སུ་སྒོ་རྒྱག་དགོས་ན་འདི་སྟོང་པར་བཞག Stirling རང་གི་སྒྲིག་འགོད་དཀར་ཆག་ནམ་ཡང་འགྲོ་མི་ཆོག་པ་ཡིན།"
@@ -1456,7 +1497,9 @@ label = "SMTP བེད་སྤྱོད་མིང་།"
 
 [admin.settings.mcp]
 apikeyNote = "Clients གིས X-API-KEY header ནང Stirling API key སྐུར (ཡང་ན Authorization: Bearer <key>)། key དེ་དབང་ཡོད Stirling སྤྱོད་མཁན་ལ་སྦྱོར - སྔོན་ནས་སྒྲིག་པའི་རྩིས་ཁྲ་ཁོ་ན་འཛུལ་ཐུབ། བྱ་སྤྱོད་རྣམས་སྤྱོད་མཁན་དེའི་མིང་ཐོག་ཞིབ་བཤེར་ཐོ་འགོད་བྱེད། key དོ་དམ་ནི Account > API Keys འོག་ཡོད།"
+connectorUrl = "ChatGPT དང་ Claude ཡི་ Connector URL"
 description = "Stirling གི PDF ལག་ཆ་དང AI agents རྣམས OAuth སྲུང་སྐྱོབ་ཡོད་པའི endpoint བརྒྱུད MCP clients ལ་འདོན།"
+endpointUrl = "MCP endpoint URL"
 title = "MCP Server"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1514,45 @@ label = "ཆོག་པའི་ལག་ཆ།"
 description = "MCP ནས་སྦས་དགོས་པའི Operation ids (comma ཡང་ན་བར་སྟོང་གིས་བགོས), དཔེར་ན add-password remove-password། སྤྱོད་ཡོད་ལག་ཆ་ཚང་མ་མངོན་དགོས་ན་སྟོང་བཞག"
 label = "བཀག་པའི་ལག་ཆ།"
 
+[admin.settings.mcp.builtin.cimd]
+description = "ChatGPT ལྟ་བུའི client ཞིག་ལ་ https client_id URL སྤྱད་ནས་རང་བཞིན་ངོས་འཛིན་བྱེད་ཆོག སྤྱི་སྡེའི host ཁོ་ནར་ Stirling ཡིས་དེ་ཡིག་ཆ་ལས་འདྲེན་བྱེད་པས། ཐོ་འགོད་དགོས་པ་དེའི་ཚབ་ཡིན།"
+label = "client metadata URL ཆོག་པ"
+
+[admin.settings.mcp.builtin.dcr]
+description = "Claude ལྟ་བུ་སྔ་མར་ཐོ་འགོད་མི་ཐུབ་པའི client ཚོས་རང་ཉིད་ཐོ་འགོད་བྱེད་ཆོག (RFC 7591)།"
+label = "མཁོ་མཁན་རང་འགུལ་ཐོ་འགོད་ཆོག་པ"
+
+[admin.settings.mcp.downloadLinks]
+description = "ལག་ཆའི་མཐའ་འབྲས་སྟེང་གི་ download འབྲེལ་ཐག། གསང་བའི་འབྲེལ་ཐག་ལ་སྤྱོད་མཁན་ནང་འཛུལ་དགོས། སྤྱི་འབྲེལ་ཐག་ནི་དུས་ཚོད་མ་ཚར་བའི་བར་གང་རུང་གིས་སྤྱོད་ཐུབ།"
+label = "མཐའ་འབྲས་འབྲེལ་ཐག"
+off = "སྒོ་རྒྱག"
+private = "གསང་ (ནང་འཛུལ་དགོས)"
+public = "སྤྱི་ (འབྲེལ་ཐག་ཡོད་མི་ག་རེ་ཡང)"
+
 [admin.settings.mcp.enabled]
 description = "ཁ་བརྒྱབ་སྐབས (སྔོན་སྒྲིག) /mcp endpoint, metadata, ཡང་ན MCP beans གང་ཡང་བླུགས་མི་བྱེད།"
 label = "MCP Server སྤྱོད་འགོ་འཛུགས།"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "chat app ཚོས file download URL བརྒྱུད་ནས་སྐྱེལ་ཆོག་པའི HTTPS host ཐོ་ཡིག (comma ཡང་ན བར་སྟོང་གིས་དབྱེ)། རྗེས་སྡུར་ ཟུར་མིང་གཅིག་གི་ནང་ལ་* བཀོལ་ཆོག ཡང་ན * གཅིག་པུས་སྤྱི་ཧོསིཊིསི་གང་རུང་ལ་མཚུངས། གསང་བའི་ཁ་བྱང་ཚང་མ་རྒྱབ་འགོག། སྟོང་པ་བཟོས་ན་ཟུར་སྣོན་སྒོ་རྒྱག་བྱེད།"
+label = "Attachment hosts"
+
 [admin.settings.mcp.guide]
 step1 = "གོང་དུ་ཁྱེད་ཀྱི OAuth issuer + resource ID ནང་འཇུག་བྱས། ཉར་ཚགས་དང་བསྐྱར་འགོ་འཛུགས།"
 step1ApiKey = "Account > API Keys འོག API key ཞིག་བསྐྲུན (སྤྱོད་མཁན་རེས་རང་གི་སྤྱོད)།"
+step1Builtin = "Resource ID དེ་སྒྲིག་སྟངས་འདིའི་སར་བར་གྱི་ public /mcp URL ལ་བཀོད་ ཉར་ནས་སླར་འཁོར།"
 step2 = "ཁྱེད་ཀྱི MCP client ནང་ཁ་སྣོན།"
 step2b = "server འདི་ལ་དམིགས།:"
+step2Builtin = "ChatGPT ཡང་ན claude.ai ནང་ connector URL དེ་སྤྱོད་ནས custom connector ཞིག་ཁ་སྣོན།"
 step3 = "client གིས OAuth འདི་ནས་རང་འགུལ་ངོས་འཛིན་བྱེད།:"
 step3ApiKey = "key དེ"
 step3ApiKeyb = "header ནང་སྐུར (ཡང་ན Authorization: Bearer <key>)། OAuth ཡང་ན metadata discovery མི་སྤྱོད།"
+step3Builtin = "Stirling ཁྱེད་ཀྱི་རྩིས་ཐོས་ནང་འཛུལ་བྱས་ནས་དབང་སྤྲོད་དང་ལེན། སྤྱོད་མཁན་རེ་རེས Settings > MCP Server ནང་ལས app རྣམས་དོར་ཐུབ།"
 step4 = "ཐོ་འཇུག་ལ་ཆོག་མཆན་སྤྲོད། client གིས token དང་བཅས་ཡང་བསྐྱར་ཚོད་ལྟ་བྱེད། ལག་ཆ་རྣམས་སྡེ་ཚན་དུ་མངོན། convert, pages, misc, security, ai།"
 step4ApiKey = "ལག་ཆ་རྣམས་སྡེ་ཚན་དུ་མངོན། convert, pages, misc, security, ai - དང་འབོད་ཐེངས་རེ་རེ key བདག་པོའི་མིང་ཐོག་ཞིབ་བཤེར་ཐོ་འགོད་བྱེད།"
 tip = "གསལ་འདེབས། resource ID དེ IdP ནང་ཆོག་པའི audience ལ་ཐོ་འགོད་བྱོས། MCP Inspector དང Claude Desktop སྤྱད་ནས་ཚོད་ལྟ་ཟིན།"
 tipApiKey = "གསལ་འདེབས། API-key རྣམ་པར་ཕྱིའི IdP མི་དགོས - self-host ལ་ཆེས་སླ། key དེ་དབང་ཡོད Stirling སྤྱོད་མཁན་ལ་སྦྱོར།"
+tipBuiltin = "གཟུགས་སྟངས: built-in mode ལ་ ཕྱིའི IdP མི་དགོས་པས་ OAuth ཁོ་ནའི client དང་འཁྲིལ་འགྲིག་ཡོད། Test connection སྤྱོད་ནས་ཁོང་ཚོས་མཐོང་བ་ཞིབ་བཤེར་བྱ།"
 title = "MCP client ཞིག་མཐུད།"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1566,7 @@ placeholder = "issuer ནས་རང་འགུལ་རྙེད།"
 
 [admin.settings.mcp.mode]
 apikey = "API ལྡེ་མིག (Stirling སྤྱོད་མཁན་རེ་རེའི་ལྡེ་མིག)"
+builtin = "Built-in OAuth 2.1"
 description = "OAuth ལ་ཕྱིའི IdP དགོས། API key ཡིས Stirling per-user API key (X-API-KEY) སྤྱོད - self-host ལ་ཆེས་སླ།"
 label = "ཐོབ་ཐང་ར་སྤྲོད་རྣམ་པ"
 oauth = "OAuth 2.1 (ཕྱིའི IdP)"
@@ -1515,6 +1582,18 @@ label = "Resource ID"
 [admin.settings.mcp.scopes]
 description = "read ops ལ mcp.tools.read དང write/AI ops ལ mcp.tools.write དགོས་པར་བྱེད།"
 label = "OAuth scopes བཙན་སྒྲུབ།"
+
+[admin.settings.mcp.status]
+off = "སྒོ་རྒྱག"
+on = "སྒོ་ཕྱེ"
+
+[admin.settings.mcp.test]
+error = "ཚོད་ལྟ་བཀོལ་མ་ཐུབ། སྒྲིག་འགོད་འདི་ཚུལ་བསྒྱུར་བྱས་ཡོད་ན་ཉར་ནས་སླར་འཁོར།"
+notReady = "གྲ་སྒྲིག་མི་ཚར — འོག་གི་མཚོན་རྟགས་ཅན་གྱི་རྣམས་བཅོས།"
+ready = "client ཚོས་མཐུད་ཐུབ།"
+run = "མཐུད་ལམ་ཚོད་ལྟ"
+running = "ཚོད་ལྟ་བར..."
+turnedOff = "མཐུད་ལམ་ཚོད་ལྟ་བྱ་སྔོན་ལ MCP server སྒོ་ཕྱེ་ནས་ཉར།"
 
 [admin.settings.mcp.usernameClaim]
 description = "Stirling username དང་མཐུན་སྦྱོར་བྱེད་པའི JWT claim (དཔེར་ན sub, email, preferred_username)།"
@@ -1943,9 +2022,6 @@ title = "ཁྱེད་རང་གིས་སི་ཊར་ལིང་PDF�
 tags = "མཆན་འགོད,མངོན་གསལ,འབྲི,རྟགས་འགོད,མཆན,ཟིན་ཐོ,ཞིབ་སྐྱོར,redline,ཚུར་ལན,རྟགས་འགོད་ལག་ཆ,sticky notes,དབྱིབས,མདའ,ཡིག་སྒྲོམ,freehand"
 
 [annotation]
-alignCenter = "དཀྱིལ་སྒྲིག"
-alignLeft = "གཡོན་སྒྲིག"
-alignRight = "གཡས་སྒྲིག"
 annotationStyle = "མཆན་བཟོ་སྒྲིག"
 backgroundColor = "རྒྱབ་ལྗོངས་ཁ་དོག།"
 borderOff = "ས་མཚམས། ཁ་བརྒྱབ་པ།"
@@ -2016,18 +2092,53 @@ underline = "འོག་ཏུ།"
 undoDelete = "ཕྱིར་ལོག"
 width = "ཞེང་ཚད"
 
+[annotation.align]
+center = "དཀྱིལ།"
+left = "གཡོན།"
+right = "གཡས།"
+
 [app]
 description = "རྨང་གཞི་གང་རུང་སྟེང་འགྲོ་སྐྱོད་ཐུབ་པའི་རིན་མེད་སྒེར་སྲུང PDF རྩོམ་སྒྲིག་ཆས།"
 
 [appBanner]
 dismiss = "སྤོང་།"
 
+[archivePdf]
+accessibleFormat = "{{format}} (འཛུལ་སླ)"
+signatureWarning = "འདི་ PDF ནི་གློག་ཀླད་ཀྱིས་མཇུག་བཀོད་བྱས་པ་ཡིན། PDF/A ལ་བསྒྱུར་ན་མཇུག་རྟགས་སྤོ་བཤོལ་བྱེད།"
+submit = "PDF/A ལ་བསྒྱུར་"
+
+[archivePdf.error]
+failed = "PDF ཡིས་ PDF/A ལ་བསྒྱུར་སྐབས་ནོར་འཁྲུལ་བྱུང་།"
+
+[archivePdf.options]
+stepTitle = "སྒྲིག་འགོད།"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b ནི་མཛོད་མ་མང་ཆེ་ལ་འཚམ།"
+label = "PDF/A ཐོན་རིམ"
+
+[archivePdf.results]
+title = "PDF/A མཐའ་འབྲས།"
+
+[archivePdf.tooltip.description]
+text = "PDF/A ནི་ཡིག་ཚགས་དུས་ཡུན་རིང་པོར་ཀློགས་ཐུབ་པར་ཉམས་ལེན་བྱེད་པའི་ཚད་ལྡན་ཁྲོད་རྣམས་ཡིན། ཡིག་གཟུགས་དང་ཚོས་གཞི་ཚང་མ་ཡིག་ཆའི་ནང་འཇུག་ཡོད་པས་ ག་གེ་ནས་ཁ་ཕྱེས་ཀྱང་ཐད་ཀར་གཅིག་གི་ཐོག་ལ་འཆར།"
+
+[archivePdf.tooltip.header]
+title = "PDF/A སྐོར་ལ"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: ཐོན་རིམ་རྙིང་ཤོས་ ཁྱབ་ཁོངས་མང་ཆེ་ནས་དང་ལེན།"
+bullet2 = "PDF/A-2b: མཛོད་མ་མང་ཆེ་ལ་འཚམ།"
+bullet3 = "PDF/A-3b: ཟུར་སྣོན་ཡིག་ཆ་འཁྲིལ་འཁུར་བྱ་ཐུབ་པས་ དཔེར་ན e-invoice གཞི་གྲངས་སོགས།"
+bullet4 = "འཛུལ་སླ་ཐོན་རིམ: ཡིག་ཚགས་ལ tag བཀོད་ནས་ screen reader ཚོས་འཁྲིལ་འགྲིག་བྱ་ཐུབ།"
+text = "ཁྱེད་ཀྱི་མཛོད་མས་རྒྱུ་མཚན་བཀའ་སྩལ་པའི་ཐོན་རིམ་སྤྱོད། གསལ་བཀོད་མེད་ན་ སྤྱིར་བཏང་ན PDF/A-2b འདེམས་དགོས།"
+title = "PDF/A ཐོན་རིམ"
+
 [attachments]
 addAttachments = "ཟུར་སྣོན་ཁ་སྣོན..."
 convertToPdfA3b = "PDF/A-3b ལ་སྒྱུར་བ།"
 convertToPdfA3bTooltip = "PDF/A-3b ནི་ཡིག་ཚགས་ཀྱི་རྩ་སྒྲིག་ཅིག་ཡིན་ཞིང་། དེས་ཡིག་ཆའི་རྣམ་གཞག་མཉམ་སྦྲེལ་ལྟར་འཇུག་ཐུབ། བསྒྱུར་བཅོས་ལ་གྷོ་སི་ཊི་ཁི་རིབ་དགོས་པ་དང་། ཡིག་ཆ་ཆེན་པོ་ལ་དུས་ཚོད་མང་པོ་འགོར་སྲིད།"
-convertToPdfA3bTooltipHeader = "PDF/A-3b སྒྱུར་བཅོས།"
-convertToPdfA3bTooltipTitle = "དེས་ཅི་ཞིག་བྱེད།"
 discardChanges = "དོར་བ།"
 downloadSingle = "ཟུར་སྣོན་ཕབ་ལེན།"
 duplicateName = "'{{name}}' ཞེས་པའི་ཟུར་སྣོན་ཞིག་སྔོན་ནས་ཡོད།"
@@ -2208,7 +2319,6 @@ guest = "མགྲོན་པོ"
 user = "སྤྱོད་མཁན"
 
 [auto-rename]
-description = "རང་འགུལ་གྱིས་ཁྱེད་ཀྱི་PDFནང་དོན་ནས་མིང་དེ་འཚོལ་ནས་ཡིག་ཆའི་མིང་ལྟར་བེད་སྤྱོད་བྱེད་ཀྱི་ཡོད།"
 submit = "རང་འགུལ་མིང་བཏགས།"
 tags = "རང་འགུལ་ཤེས་རྟོགས། མགོ་བརྗོད་ལ་གཞི་བཅོལ་བ། གོ་སྒྲིག་བྱེད་པ། རེ་ལེ་བེལ།"
 title = "རང་འགུལ་མིང་བཏགས།"
@@ -2218,21 +2328,6 @@ failed = "རང་འགུལ་གྱིས་PDFལ་མིང་བསྒ�
 
 [auto-rename.results]
 title = "རང་འགུལ་གྱིས་མིང་བསྒྱུར་བའི་གྲུབ་འབྲས།"
-
-[auto-rename.settings]
-title = "ཉེ་སྐོར་དུ"
-
-[auto-rename.tooltip.description]
-title = "དེས་ཅི་ཞིག་བྱེད།"
-
-[auto-rename.tooltip.header]
-title = "རང་འགུལ་གྱིས་མིང་བསྒྱུར་གྱི་ལས་ཀ་ཇི་ལྟར་བྱེད་སྟངས།"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "མིང་བྱང་དང་མགོ་བརྗོད་ལྟ་བུ་ཡིན་པའི་ཡིག་ཆ་འཚོལ་བ།"
-bullet2 = "བརྟག་དཔྱད་བྱས་པའི་མིང་ནས་ཡིག་ཆའི་མིང་གཙང་མ་ཞིག་བཟོས།"
-bullet3 = "གལ་ཏེ་འོས་འཚམ་གྱི་མིང་མ་རྙེད་ན་མིང་ངོ་མ་དེ་ཉར་དགོས།"
-title = "མིང་འདོགས་བཟང་པོ།"
 
 [autoFormDetection]
 loading = "རེའུ་མིག་ས་སྒོ་ངོས་འཛིན་བྱེད་བཞིན..."
@@ -2279,40 +2374,43 @@ title_one = "བំពេញ་ཆོག་པའི་ས་སྒོ་ {{coun
 title_other = "བំពេញ་ཆོག་པའི་ས་སྒོ་ {{count}} ཁ་སྣོན་བྱས།"
 
 [automate]
-copyToSaved = "སྐྱོབ་པའི་ངོ་བཤུས།"
+about = "རང་འགུལ་འདི་སྐོར་ལ"
+back = "རང་འགུལ་ཁག་ལ་ལོག"
+backTo = "{{name}} ལ་ལོག"
+copyName = "{{name}} (འདྲ་བཤུས)"
+customize = "རང་མཚན་བཟོ"
 desc = "གོམ་པ་མང་པོའི་ལས་ཀའི་འགྲོ་ལུགས་དེ་PDFབྱ་སྤྱོད་མཉམ་དུ་སྒྲིག་ནས་བཟོས། ལས་འགན་ཡང་བསྐྱར་འཚོག་པར་འཚམ་པོ་ཡོད།"
+duplicate = "འདྲ་བཤུས་བྱ"
 export = "ཕྱིར་འདྲེན"
 exportForFolderScanning = "ཡིག་སྣོད་ཞིབ་བཤེར་ཆེད་དུ་ཕྱིར་གཏོང"
-import = "ནང་འདྲེན"
 importPartialSuccess_one = "མ་སྦྱོར་བའི་བཀོལ་སྤྱོད་ {{count}} དང་བཅས་ནང་འདྲེན་བྱས། {{ops}}"
 importPartialSuccess_other = "མ་སྦྱོར་བའི་བཀོལ་སྤྱོད་ {{count}} དང་བཅས་ནང་འདྲེན་བྱས། {{ops}}"
 importSuccess = "རང་འགུལ་ནང་འདྲེན་བྱས་ཟིན་: {{name}}"
-invalidStep = "གོམ་པ་མི་འདང་བ།"
-reviewTitle = "རང་འགུལ་ཅན་གྱི་གྲུབ་འབྲས།"
 tags = "workflow,རིམ་པ,automation,automate,batch,batch processing,pipeline,བསྟར་ཐག,གོམ་མང,ཡང་ཡང,དུས་བཀག,རང་འགུལ,མང་པོ་བཅོས་སྒྲིག,bulk operations"
 title = "རང་འགུལ་ཅན།"
 
-[automate.config]
-cancel = "འདོར་བ"
-description = "ལག་ཆ་འདིའི་སྒྲིག་སྟངས་སྒྲིག་བཀོད་བྱེད། རང་འགུལ་ཅན་གྱི་ལས་ཀ་དེ་བཀོལ་སྤྱོད་བྱེད་སྐབས་སྒྲིག་སྟངས་འདི་དག་བཀོལ་སྤྱོད་བྱེད་རྒྱུ་རེད།"
-noSettings = "ལག་ཆ་འདི་ལ་སྒྲིག་བཀོད་བྱེད་ཐུབ་པའི་སྒྲིག་སྟངས་མེད།"
-save = "སྒྲིག་བཀོད་ཉར་ཚགས་བྱེད་པ།"
-title = "{{toolName}} སྒྲིག་བཀོད"
-
 [automate.creation]
+cancel = "ཆ་མེད་བཟོ"
 createTitle = "རང་འགུལ་ཅན་གསར་གཏོད།"
 editTitle = "རང་འགུལ་སྒྲིག་བཅོས།"
 export = "ཕྱིར་འདྲེན"
-exportForFolderScanning = "ཡིག་སྣོད་ཞིབ་བཤེར་ཆེད་དུ་ཕྱིར་གཏོང"
-intro = "རང་འགུལ་གྱིས་ལག་ཆ་རིམ་བཞིན་སྤྱོད་ཀྱི་ཡོད། འགོ་འཛུགས་པར་ཁྱེད་ཀྱིས་ཁོང་ཚོ་རྒྱུག་དགོས་པའི་གོ་རིམ་ནང་ལག་ཆ་ཁ་སྣོན་བྱེད་དགོས།"
+exportAutomate = "རང་འགུལ JSON"
+exportFolderScanning = "ཡིག་སྣོད་ཞིབ་བཤེར JSON"
 save = "རང་འགུལ་ཅན་དུ་འགྱུར་བ།"
+saveFailed = "རང་འགུལ་འདི་ཉར་མ་ཐུབ།"
+
+[automate.creation.blocker]
+name = "ཉར་བར་རང་འགུལ་ལ་མིང་བཏགས།"
+noSteps = "ཉར་བར་རིམ་པ་ཞིག་སྣོན།"
+stepNeedsConfiguration = "ཉར་མ་སྒྲུབ་སྔོན་ལ་ རིམ་པ་ {{n}} ལ་སྒྲིག་འགོད་དགོས།"
+stepNoTool = "རིམ་པ་ {{n}} ལ་ལག་ཆ་ཞིག་འདེམས་ ཡང་ན བསུབ།"
 
 [automate.creation.description]
 label = "འགྲེལ་བཤད། (གདམ་ག)"
 placeholder = "རང་འགུལ་ཅན་འདིས་ཅི་ཞིག་བྱེད་ཀྱི་ཡོད་མེད་འགྲེལ་བཤད་རྒྱོབ།"
 
 [automate.creation.icon]
-label = "ཨི་ཅོན།"
+choose = "མཚོན་རྟགས་འདེམས"
 
 [automate.creation.name]
 label = "རང་འགུལ་ཅན་མིང་།"
@@ -2320,18 +2418,18 @@ placeholder = "ངའི་རང་འགུལ་ཅན།"
 
 [automate.creation.tools]
 add = "ལག་ཆ་ཞིག་བསྣན་དགོས།"
-addTool = "ལག་ཆ་ཁ་སྣོན་བྱེད་པ།"
-configure = "སྒྲིག་བཀོད།"
-notConfigured = "! སྒྲིག་བཀོད་བྱས་མེད།"
-remove = "ལག་ཆ་མེད་པར་བཟོ་བ།"
-selected = "འདེམས་སྒྲུག་བྱས་པའི་ལག་ཆ།"
-selectTool = "ལག་ཆ་ཞིག་འདེམས།"
 
 [automate.creation.unsavedChanges]
 cancel = "འདོར་བ"
 confirm = "ཕྱིར་འགྲོ།"
 message = "ཁྱོད་ལ་མ་སྐྱོབ་པའི་འགྱུར་བ་ཡོད། ཁྱེད་རང་ཕྱིར་ལོག་འདོད་ཡོད་དམ། འགྱུར་བ་ཚང་མ་བརླག་འགྲོ་གི་རེད།"
 title = "གསོག་འཇོག་མེད་པའི་འགྱུར་བ།"
+
+[automate.delete]
+cancel = "ཆ་མེད་བཟོ"
+confirm = "བསུབ"
+message = "“{{name}}” ནི་ཁྱེད་ཀྱིས་ཉར་བའི་རང་འགུལ་ནས་བསུབ་འགྱོ། འདི་རྗེས་བསྐྱར་མི་བྱུང་།"
+title = "རང་འགུལ་བསུབ་དམ།"
 
 [automate.entryMenu]
 label = "{{title}} ཡི་དོན་ལས་འདེམས་བྱང་ཁ་ཕྱེ"
@@ -2353,15 +2451,34 @@ pastePlaceholder = "ཁྱེད་ཀྱི་རང་འགུལ JSON འད
 title = "རང་འགུལ་ནང་འདྲེན"
 unresolved = "མ་སྦྲགས་པ: {{ops}}"
 
+[automate.library]
+fromScratch = "སྔོན་མ་ནས་གསར་བཟོ"
+fromScratchDescription = "ལག་ཆ་དང་བཀོལ་བའི་གོ་རིམ་འདེམས།"
+importAutomation = "རང་འགུལ་ནང་འཇུག"
+importDescription = "JSON ལྟར་ཕྱིར་འདྲེན་བྱས་པ་ཞིག་སྣོན།"
+new = "གསར་པ"
+newAutomation = "རང་འགུལ་གསར་པ"
+title = "རང་འགུལ་ཚོགས།"
+
 [automate.run]
+allDone_one = "རིམ་པ་ {{count}} མཇུག་བསྒྲུབས།"
+allDone_other = "རིམ་པ་ {{count}} ཡོངས་རྫོགས།"
+cancel = "ཆ་མེད་བཟོ"
+cancelled = "བཀོལ་བ་ཆ་མེད་བཟོས།"
+editStep = "རིམ་པ་ཞུན་དག"
+finishing = "མཇུག་སྒྲུབ་བར…"
 progress = "འཕེལ་རིམ། {{current}}/{{total}}"
-title = "རང་འགུལ་ཅན་འཛིན།"
+progressStep = "རིམ་པ་ {{total}} ནས་ {{current}} བཀོལ་བ: {{tool}}"
+results = "མཐའ་འབྲས།"
+retry = "ཡང་བསྐྱར་ཚོད་ལྟ"
+runOn_one = "ཡིག་ཆ་ {{count}} ལ་བཀོལ།"
+runOn_other = "ཡིག་ཆ་ {{count}} ལ་བཀོལ།"
+starting = "འགོ་འཛུགས…"
+stepDone = "རིམ་པ་ {{total}} ནས་ {{current}} མཇུག་བསྒྲུབས: {{tool}}"
 
-[automate.selection]
-title = "རང་འགུལ་གྱིས་འདེམས་པ།"
-
-[automate.selection.createNew]
-title = "རང་འགུལ་ཅན་གསར་པ་བསྐྲུན་པ།"
+[automate.selection.activity]
+description = "དེ་རང་འགུལ་དུ་ཉར་ནས་ མཐེབ་གནོན་གཅིག་གིས་བཀོལ་ཐུབ།"
+title = "འབྱོར་མང་གི་ལས་འཆར།"
 
 [automate.selection.saved]
 title = "སྐྱོབ་པ།"
@@ -2370,13 +2487,32 @@ title = "སྐྱོབ་པ།"
 title = "བསམ་འཆར་བཏོན་ཡོད།"
 
 [automate.sequence]
-finish = "མཐའ་མ"
+needsConfiguring = "རང་འགུལ་འདི་ཞུན་དག་བྱས་ནས་རིམ་པའི་སྒྲིག་འགོད་མཇུག་བསྒྲུབ།"
 run = "རང་འགུལ་ཅན་འཛིན།"
-running = "རང་འགུལ་ཅན་དུ་བསྒྱུར་བ།..."
 signInToRun = "automations འགྲོ་སྐྱོད་ཆེད་ཐོ་འཇུག་བྱོས།"
 steps_one = "གོམ་པ་ {{count}}"
 steps_other = "{{count}} གོ་རིམ"
 unnamed = "མིང་མེད་པའི་རང་འགུལ་ཅན།"
+
+[automate.steps]
+add = "རིམ་པ་སྣོན"
+changeTool = "ལག་ཆ་བརྗེ"
+chooseTool = "ལག་ཆ་ཞིག་འདེམས"
+done = "ཟིན།"
+label = "རིམ་པ་ཚོགས།"
+menu = "རིམ་པ་ {{n}} ལ་དེ་ལས་མང་བ"
+moveDown = "མར་སྤོ"
+moveUp = "ཡར་སྤོ"
+needsConfiguration = "སྒྲིག་འགོད་དགོས"
+position = "རིམ་པ་ {{n}}:"
+remove = "རིམ་པ་བསུབ"
+searchTools = "ལག་ཆ་འཚོལ..."
+settings = "རིམ་པའི་སྒྲིག་འགོད"
+
+[automate.steps.status]
+completed = "ཟིན།"
+error = "ཕམ་པ"
+running = "འཁོར་བཀོལ་བཞིན"
 
 [automation.suggested]
 emailPreparation = "གློག་འཕྲིན་གྲ་སྒྲིག།"
@@ -2391,7 +2527,6 @@ secureWorkflow = "བདེ་འཇགས་ལས་ཀའི་འགྲོ�
 secureWorkflowDesc = "ཇ་ཝ་སི་ཁི་རིཔ་ཊི་དང་བཙུགས་པའི་ཡིག་ཆ་ལྟ་བུའི་གནོད་འཚེ་ཅན་གྱི་ནང་དོན་མེད་པར་བཟོས་ནས་PDFཡིག་ཆ་བརྟན་པོ་བཟོས་རྗེས་ཆོག་མཆན་མེད་པར་འཛུལ་ཞུགས་བྱེད་པར་གསང་ཚིག་སྲུང་སྐྱོབ་ཁ་སྣོན་བྱེད། གསང་ཚིག་ནི་སྔོན་སྒྲིག་ལྟར་ 'password' ལ་སྒྲིག་ཡོད།"
 
 [autoRename]
-description = "ལག་ཆ་འདིས་རང་འགུལ་གྱིས་PDFཡིག་ཆ་དེ་ཚོའི་ནང་དོན་ལ་གཞི་བཅོལ་ནས་མིང་བསྒྱུར་བྱེད། དེས་ཡིག་ཆ་དེ་དབྱེ་ཞིབ་བྱས་ནས་ཡིག་ཆ་ལས་འཚམ་ཤོས་ཀྱི་མིང་འཚོལ་ཐུབ།"
 tags = "རང་འགུལ་ངོས་འཛིན,མགོ་ཡིག་གཞིར་བྱས,སྒྲིག་འཛུགས,ཡང་བསྐྱར་མཚོན་བྱང,རང་འགུལ་མིང་བསྒྱུར,རང་འགུལ་མིང་བསྒྱུར,སྤྱང་པོའི་མིང་བསྒྱུར,ནང་དོན་ལྟར་མིང་བསྒྱུར,ཡིག་ཆའི་མིང,ཡིག་ཆ་མིང་འདོགས,ཁ་བྱང་ངོས་འཛིན"
 
 [autoRotate]
@@ -2467,6 +2602,7 @@ tags = "pdf,split, ཡིག་ཆ། སྒྲིག་འཛུགས།"
 [autoSplitPDF]
 dividerDownload2 = "རང་དབང་གི་ཁ་ཕྲལ་བགོད་ཆས་ཕབ་ལེན་བྱེད་མཁན། (བཀའ་སློབ་དང་མཉམ་དུ།) pdf'"
 duplexMode = "གཉིས་ལྡན་ཐབས་ལམ་(ཕྲོནཊ་དང་རྒྱབ་ཀྱི་པར་བཤུས་)"
+duplexModeDesc = "ཤོག་ངོས་མདུན་དང་རྒྱབ་གཉིས་སྡེབས་བྱས་པར་སྒོ་ཕྱེ།"
 tags = "QR ལ་གཞི་བཅོལ་བ། སོ་སོར་དབྱེ་བ། པར་སྐྲུན།"
 title = "རང་འགུལ་ཆ་སྒྲིག་PDF"
 
@@ -2528,9 +2664,6 @@ tooltip = "ཤོག་བུ་རེ་རེའི་མཐའ་འཁོར
 [bookletImposition.addGutter]
 label = "རྐུན་མའི་ཁེ་སྤོགས་སྣོན་པ།"
 tooltip = "འབྲེལ་མཐུད་ཀྱི་ཆེད་དུ་ནང་ཁུལ་གྱི་མཐའ་མཚམས་བར་སྟོང་ཁ་སྣོན་བྱེད།"
-
-[bookletImposition.advanced]
-toggle = "སྔོན་ཐོན་གདམ་ག།"
 
 [bookletImposition.doubleSided]
 label = "ཕྱོགས་གཉིས་ཅན་གྱི་པར་ཤུས།"
@@ -2714,14 +2847,15 @@ chooseJksFile = "JKSཡིག་ཆ་འདེམས།"
 chooseP12File = "PKCS12ཡིག་ཆ་འདེམས།"
 choosePfxFile = "PFXཡིག་ཆ་འདེམས།"
 choosePrivateKey = "སྒེར་གྱི་ལྡེ་མིག་འདེམས་པ།"
+companyLogoHidden = "མངོན་པ་མེད"
+companyLogoShown = "མངོན་པ་ཡོད"
 declined = "ཁས་ལེན་མ་བྱས"
 fetchFailed = "མཛུབ་འགན་གནས་ཚུལ་འཇུག་མ་ཐུབ"
 finalized = "མཇུག་བསྡུས"
 location = "གནས་ཡུལ"
-logoTitle = "རྟགས་རྟགས།"
-name = "མིང"
-noLogo = "No རྟགས་མཚན་མེད།"
+locationInfo = "ཁྱེད་ཀྱིས་མཇུག་བཀོད་པའི་གནས་ས་ དཔེར “London Office” ལྟ་བུ། མཇུག་རྟགས་ཀྱི་ཞིབ་ཕྲའི་ནང་ཉར་ཚགས་བྱས་ཡོད་ ཤོག་ངོས་སུ་མཇུག་རྟགས་སྤོ་མི་བྱེད།"
 pageNumber = "ཤོག་ངོས་ཨང་གྲངས།"
+pageNumberInfo = "མངོན་པའི་མཇུག་རྟགས་འབྲིས་པའི་ཤོག་ངོས། ཤོག་ངོས་དང་པོ 1 ཡིན།"
 password = "ལག་འཁྱེར་གསང་གྲངས་།"
 passwordOptional = "གལ་ཏེ་གསང་གྲངས་མེད་ན་སྟོང་པར་བཞག་དགོས།"
 pemCertificateLabel = "ལག་ཁྱེར (.pem / .crt)"
@@ -2729,8 +2863,8 @@ pemPrivateKeyLabel = "སྒེར་གྱི་ལྡེ་མིག (.pem / .
 pending = "བསྒུག་བཞིན"
 readyToFinalize = "མཇུག་བསྡུ་བཅས"
 reason = "རྒྱུ་མཚན"
+reasonInfo = "ཁྱེད་ཀྱིས་མཇུག་བཀོད་པའི་རྒྱུ་མཚན་ དཔེར “Approval” ལྟ་བུ། མཇུག་རྟགས་ཀྱི་ཞིབ་ཕྲའི་ནང་ཉར་ཚགས་བྱས་ཡོད།"
 serverCertMessage = "སར་བར་ལག་འཁྱེར་བེད་སྤྱད་ནས་ཡིག་ཆ་དང་གསང་ཚིག་དགོས་མིན།"
-showLogo = "རྟགས་མཚན་སྟོན་པ།"
 signatureProgress = "{{signedCount}}/{{totalCount}} མཛུབ་འགན"
 tags = "བདེན་དཔང་། PEM,P12, དཔོན་རིག རྩ་ཁྲིམས། ལག་ཁྱེར། ལག་ཁྱེར། PKCS12,JKS,server, ལག་དེབ་ཅན།"
 title = "ལག་འཁྱེར་མིང་རྟགས་བཀོད་པ།"
@@ -2738,12 +2872,63 @@ viewed = "ལྟ་ཞིབ་བྱས"
 
 [certSign.appearance]
 invisible = "མི་མངོན་པ།"
+moreOptions = "འདེམས་ཚན་མང་བ"
+showOnPage = "ཤོག་ངོས་སུ་མཇུག་རྟགས་མངོན་པ"
 stepTitle = "མཚན་རྟགས་ཐོན་སྐྱེལ།"
 visibility = "མཐོང་རུང་གནས"
 visible = "མངོན་ཤེས།"
 
+[certSign.appearance.details]
+locationSaved = "ཁྱེད་ཀྱིས་མཇུག་བཀོད་པའི་གནས་ས་ དཔེར “London Office” ལྟ་བུ། མཇུག་རྟགས་ཀྱི་རྒྱུད་ཁོངས་ནང་ཉར་ཚགས།"
+locationShown = "ཁྱེད་ཀྱིས་མཇུག་བཀོད་པའི་གནས་ས་ དཔེར “London Office” ལྟ་བུ། ཤོག་ངོས་ཀྱི་ཞིབ་ཕྲ་སྟེང་དུ་དཔར་བསྐྲུན་བྱས་ནས་རྒྱུད་ཁོངས་ནང་ཉར་ཚགས། ཤོག་ངོས་སུ་མཇུག་རྟགས་སྤོ་མི་བྱེད།"
+nameSaved = "མཇུག་རྟགས་ཀྱི་ Name ཐོ་ཡིག་ནང་ཉར་ཚགས། སྤྱིར་བཏང་ན PDF ཀློག་ཆས་ཚོས་ལག་ཁྱེར་མིང་དེ་མཇུག་བཀོད་པ་དུ་མངོན།"
+nameShown = "མཇུག་རྟགས་སྟེང་གི་མིང་ཆེ་བོར་དཔར་བསྐྲུན་བྱས་ནས་ Name ཐོ་ཡིག་ནང་ཉར་ཚགས། སྟོང་པ་བཞག་ན་ལག་ཁྱེར་གྱི་མིང་དེ་དཔར་བསྐྲུན་བྱེད། “Digitally signed by” ནི་རྟག་པར་ལག་ཁྱེར་འཛིན་མཁན་གྱི་མིང་མཚོན་པ་ཡིན་པས་ PDF ཀློག་ཆས་ཚོས་དེ་མཇུག་བཀོད་པ་དུ་མངོན།"
+nameWithImage = "མཇུག་རྟགས་ཀྱི་ Name ཐོ་ཡིག་ནང་ཉར་ཚགས། ཤོག་ངོས་སུ་མིང་མེད་པ་དང་ ཁྱེད་ཀྱི་མཇུག་རྟགས་པར་རིས་མངོན། PDF ཀློག་ཆས་ཚོས་སྤྱིར་བཏང་ལག་ཁྱེར་མིང་དེ་མཇུག་བཀོད་པ་དུ་མངོན།"
+nameWithoutSignature = "མཇུག་རྟགས་ཀྱི་ Name ཐོ་ཡིག་ནང་ཉར་ཚགས། “Add your signature” སྒོ་རྒྱག་སྐབས་ཤོག་ངོས་སུ་མི་དཔར་བསྐྲུན། PDF ཀློག་ཆས་ཚོས་སྤྱིར་བཏང་ལག་ཁྱེར་མིང་དེ་མཇུག་བཀོད་པ་དུ་མངོན།"
+reasonSaved = "ཁྱེད་ཀྱིས་མཇུག་བཀོད་པའི་རྒྱུ་མཚན་ དཔེར “Approval” ལྟ་བུ། མཇུག་རྟགས་ཀྱི་རྒྱུད་ཁོངས་ནང་ཉར་ཚགས།"
+reasonShown = "ཁྱེད་ཀྱིས་མཇུག་བཀོད་པའི་རྒྱུ་མཚན་ དཔེར “Approval” ལྟ་བུ། ཤོག་ངོས་སུ་ཞིབ་ཕྲའི་བརྗོད་ཚིག་དུ་དཔར་བསྐྲུན་བྱས་ནས་རྒྱུད་ཁོངས་ནང་ཉར་ཚགས།"
+
+[certSign.appearance.graphic]
+add = "སྣོན"
+certificateDetails = "ལག་ཁྱེར་ཞིབ་ཕྲ།"
+certificateDetailsInfo = "ལག་ཁྱེར་མིང་གཙོ་བོ་ཡོངས་སུ་བཀོད་པའི་ཕྲེང་ཐིག་ཞིག་སྣོན། དཔེར་ན CN=Ada Lovelace, O=Example Ltd."
+image = "པར་རིས།"
+imageHint = "ལག་མཛུབ་ཀྱི་མཇུག་རྟགས་ཡང་ན་ལྕགས་རྟགས། PNG ཡང་ན JPEG"
+imageTitle = "མཇུག་རྟགས་པར་རིས།"
+include = "ཁྱེད་ཀྱི་མཇུག་རྟགས་སྣོན"
+includeInfo = "མཇུག་བཀོད་ཞིབ་ཕྲའི་ཟུར་དུ་མངོན་པ། ཁྱེད་ཀྱི་མིང་ ཡང་ན ཁྱེད་ཀྱིས་འབྲི་པ/ཡིག་འབྲུ་བཀོད་པ/ཡར་འཇུག་བྱས་པའི་མཇུག་རྟགས།"
+savedFailed = "མཇུག་རྟགས་དེ་སྤྱོད་མ་ཐུབ། གཞན་ཞིག་ཚོད་ལྟ་བྱས་ ཡང་ན གསར་བ་ཞིག་སྣོན།"
+showLess = "ཉུང་བ་མངོན"
+showMore = "མང་བ་མངོན"
+watermark = "མཇུག་རྟགས་རྒྱབ་ལུས་ Logo"
+watermarkInfo = "བདག་སྐྱོང་མཁན་གྱིས་ཚོགས་སྡེའི Logo ཡར་འཇུག་བྱས་ཡོད་ན་དེ་མངོན་པར། མེད་ན Stirling PDF logo དེ་མཇུག་རྟགས་རྒྱབ་ལུས་སུ་དྭངས་པོར་སྟོན།"
+yourName = "ཁྱེད་ཀྱི་མིང་"
+
 [certSign.appearance.options]
-title = "མཚན་རྟགས་ཞིབ་ཕྲ།"
+signerName = "མཇུག་བཀོད་པའི་མིང་"
+
+[certSign.appearance.placement]
+adjust = "སྒམ་འདྲུད་ནས་སྤོ་ ཡང་ན ཟུར་ཞིག་འདྲུད་ནས་ཆེ་ཆུང་བསྒྱུར།"
+chosenField = "ས་ཁུལ “{{field}}” ནང་མཇུག་བཀོད།"
+clickPage = "མཇུག་རྟགས་བཞག་དགོས་པའི་ཤོག་ངོས་ལ་མཐེབ་གནོན།"
+cornerHint = "མཇུག་རྟགས་འདི་ཤོག་ངོས་འདིའི་གཤམ་གཡས་ཟུར་སུ་བཞག།"
+cornerHintUnplaced = "ཁྱེད་ཀྱིས་བཞག་མི་བྱས་ན་ སོར་བཞག་གིས་ཤོག་ངོས་འདི་གཤམ་གཡས་ཟུར་སུ་བཞགཔ་ཡིན།"
+fieldsTitle = "མཇུག་རྟགས་ས་ཁུལ་སྟོང་པ།"
+guide = "མཇུག་རྟགས་གནས་ས: འདྲུད་ནས་སྤོ་ ཟུར་འདྲུད་ནས་ཆེ་ཆུང་བཟོ"
+holderPlaceholder = "(ཁྱེད་ཀྱི་ལག་ཁྱེར་ནས་མིང་)"
+page = "ཤོག་ངོས།"
+place = "ཤོག་ངོས་སུ་བཞག"
+rePlace = "མཇུག་རྟགས་ཡང་བཞག"
+signatureField = "མཇུག་རྟགས་ས་ཁུལ"
+signaturePage = "མཇུག་རྟགས་ཤོག་ངོས།"
+signaturePageHint = "མཇུག་རྟགས་ཡོད་པའི་ཤོག་ངོས། དེ་བརྗེས་ན་མཇུག་རྟགས་ཤོག་ངོས་དེར་སྤོ།"
+stampPreview = "མཇུག་རྟགས་ཇུས་འདྲ་ག་འདྲ་འཆར།"
+stepTitle = "མཇུག་རྟགས་གནས་ས་བཀོད་"
+stop = "མཚམས་བཞག"
+useCustomPosition = "རང་མཚན་གནས་ས་སྤྱོད"
+where = "གནས་ས་ག་འདུག་མཇུག་བཀོད"
+yourName = "ཁྱེད་ཀྱི་ལག་ཁྱེར་མིང་"
+yourSubject = "(ཁྱེད་ཀྱི་ལག་ཁྱེར་གནས་ཚུལ)"
 
 [certSign.appearance.tooltip.header]
 title = "མཚན་རྟགས་མངོན་པའི་སྐོར།"
@@ -2762,9 +2947,6 @@ bullet3 = "མིང་རྟགས་བཀོད་དགོས་མིན་
 bullet4 = "གདམ་གའི་མཚོན་རྟགས་བཅས་ཚུད་ཐུབ།"
 text = "ཁྱེད་ཀྱི་མིང་དང་། ཚེས་གྲངས། གདམ་ཁའི་ཞིབ་ཕྲའི་གནས་ཚུལ་ཡོད་པའི་PDFཐོག་ལ་མཚན་རྟགས་བཀག་ཆ་ཞིག་སྟོན་གྱི་ཡོད། ཁྱེད་ཀྱིས་ཀློག་མཁན་ཚོས་ཡིག་ཆ་དེ་ལ་མིང་རྟགས་བཀོད་ཡོད་པ་གསལ་པོ་མཐོང་དགོས་ན་ཕན་ཐོགས་ཡོད།"
 title = "མཐོང་ཐུབ་པའི་མཚན་རྟགས་ཅན།"
-
-[certSign.certFiles]
-stepTitle = "ལག་འཁྱེར་ཡིག་ཆ།"
 
 [certSign.certType.tooltip.convert]
 text = "ཁྱེད་ཀྱི་ཡིག་ཆ་དེ་ལྡེ་མིག་ལག་ཆ་ཡོད་པའི་ཇ་བ་ལྡེ་མིག་ཚོང་ཁང་(.jks)ལ་སྒྱུར་ནས་JKSའདེམས་དགོས།"
@@ -2786,6 +2968,7 @@ text = "ཁྱེད་རང་གི་ལག་འཁྱེར་ཡིག་
 title = "ངས་གདམ་ག་གང་བེད་སྤྱོད་གཏོང་དགོས་སམ།"
 
 [certSign.certTypeStep]
+formatLabel = "རྣམ་གཞག"
 stepTitle = "ལག་འཁྱེར་གཞི་རྩ།"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3153,40 @@ stepTitle = "ཐབས་འཕྲུལ་འདི"
 [certSign.error]
 failed = "མིང་རྟགས་ལས་སྣོན་བྱེད་སྐབས་ནོར་འཁྲུལ་བྱུང་ཡོད།"
 
-[certSign.format]
-pkcs11 = "USB Token"
-windowsStore = "Windows དཔང་ཡིག་མཛོད"
-
 [certSign.hardware]
-certificate = "དཔང་ཡིག"
+allExpired = "ནཱ་ལུས་ཀྱི་ digital ID ཚང་མས་དེ་རིང་མཇུག་བཀོད་མི་ཐུབ།"
+backToDigitalIds = "Digital ID ལ་ཕྱིར་ལོག"
+capabilitiesError = "འདིའི་ཐབས་འཕྲུལ་གྱིས་སྤྱོད་ཐུབ་པའི Digital ID ག་རེ་ཡོད་མེད་ཞིབ་བཤེར་མི་ཐུབ།"
 customLibrary = "རང་གཞིའི driver འགྲོ་ལམ…"
+digitalId = "Digital ID"
 driver = "PKCS#11 driver"
 driverPath = "driver དཔེ་མཛོད་འགྲོ་ལམ"
 driverPathPlaceholder = "ཁྱེད་ཀྱི PKCS#11 driver གྱི་འགྲོ་ལམ་ཆ་ཚང (.dll, .so ཡང་ན .dylib)"
-expired = "དུས་ཚོད་འདས"
-expires = "དུས་ཚོད་མཇུག"
+driverSetup = "ཤོག་བྱ་ཐད་ཀྱིས་ཀློག"
+expiredOn = "{{date}} ཉིན་གྱིས་དུས་ཡོལ"
+expiresOn = "{{date}} ཉིན་དུས་ཡོལ"
+expiresSoon = "མགྱོགས་པར་དུས་ཡོལ {{date}}"
+hideExpired = "དུས་ཡོལ་བའི་རྣམ་གྲངས་སྦེད"
+issuedBy = "{{issuer}} ཡིས་བྱས"
 listCerts = "དཔང་ཡིག་ཐོ་བཀོད"
-loading = "དཔང་ཡིག་ཀློག་བཞིན…"
+macLoadError = "macOS keychain ཀློག་མི་ཐུབ།"
 noCerts = "མིང་རྟགས་བྱེད་པའི་དཔང་ཡིག་མ་རྙེད"
 noDriver = "PKCS#11 driver མ་ཚོར། ཁྱེད་ཀྱི token གྱི driver (དཔེར་ན OpenSC) བཙུགས་རྗེས འདི་ཡང་བསྐྱར་ཁ་ཕྱེ - ཡང་ན་འོག་ཏུ driver འགྲོ་ལམ་ལག་ཐོག་ཏུ་འཇུག"
-notYetValid = "ད་དུང་ཆོག་མིན"
+notListed = "ཁྱེད་ཀྱི ID མཐོང་མ་སོང་ངས?"
+onDevice = "འ་ནི་ཐབས་འཕྲུལ་འདིའི་ནང་ཉར་ཚགས"
+onToken = "security key ཡང་ན smart card སྟེང་"
+osStoreHint = "smart card ཡང་ན security key བཙུགས་རྗེས། Digital ID ཞིག་འདེམས།"
 pin = "Token PIN"
 pkcs11Hint = "ཁྱེད་ཀྱི token གྱི PKCS#11 driver འདེམས་ནས PIN འཇུག་པ། དེའི་རྗེས token ནང་གི་དཔང་ཡིག་ཐོ་བཀོད།"
 pkcs11LoadError = "token ནས་དཔང་ཡིག་ཀློག་མ་ཐུབ། PIN དང driver ཞིབ་བཤེར་བྱེད།"
-refresh = "གསར་སྒྱུར"
-selectCert = "དཔང་ཡིག་འདེམས"
+refreshList = "ཐོ་ཡིག་གསར་བསྒྱུར"
+retry = "ཡང་བསྐྱར་ཚོད་ལྟ"
 selectDriver = "driver འདེམས"
+serial = "ཨང་རིམ …{{serial}}"
+showExpired = "དུས་ཡོལ་{{count}} མངོན་པ"
 slot = "Slot (འདེམས་རུང་)"
-windowsHint = "Windows དཔང་ཡིག་མཛོད་ནས དཔང་ཡིག་ཞིག་འདེམས། མིང་རྟགས་ནི ཁྱེད་ཀྱི card/token ཡི་ལྡེ་མིག་སྤྱོད་པས་བྱེད - Windows ནས PIN འཇུག་བསྐུར་བྱེད།"
+useDriver = "ཤོག་བྱ་ཐད་ཀྱིས་ཀློག"
+validFrom = "{{date}} ནས་ནུས་པ"
 windowsLoadError = "Windows དཔང་ཡིག་མཛོད་ཀློག་མ་ཐུབ"
 
 [certSign.sessions]
@@ -3034,8 +3226,16 @@ title = "མཐེ་བོང་གི་སྒྲིག་གཞི།"
 device = "ཐབས་འཕྲུལ་འདི"
 noOtherSources = "ལག་ཁྱེར་འབྱུང་ཁུངས་གཞན་མེད།"
 server = "སར་བར"
+serverCertUnavailable = "སར་བར་གྱི་པར་བཏབ་ལག་འཁྱེར་མི་འཐོབ།"
+signsAs = "མིང་འཛིན་བྱས་པ:"
 stepTitle = "དཔང་ཡིག་ཁུངས"
 upload = "ཡར་འཇུག"
+
+[certSign.stamp]
+date = "ཚེས:"
+location = "གནས་ཡུལ:"
+reason = "རྒྱུ་མཚན:"
+signedBy = "{{name}} ཡིས་དམིགས་བསལ་མིང་འཛིན་བྱས"
 
 [changeCreds]
 changeUsername = "ཁྱེད་རང་གི་སྤྱོད་མཁན་གྱི་མིང་གསར་བརྗེ། ཁྱེད་རང་གསར་བརྗེ་བྱས་རྗེས་ཕྱིར་ཐོན་འགྲོ་གི་རེད།"
@@ -3069,7 +3269,6 @@ placeholder = "ཡིག་ཆ་གསར་གཏོད།"
 
 [changeMetadata.customFields]
 add = "ཁ་སྣོན་ས་ཁུལ།"
-description = "ཡིག་ཆ་ལ་རང་མོས་ཀྱི་མེ་ཊ་གཞི་གྲངས་ས་ཁོངས་ཁ་སྣོན་བྱེད།"
 key = "ལྡེ་མིག"
 keyPlaceholder = "དམིགས་བསལ་གྱི་ལྡེ་མིག"
 remove = "སེལ་བ"
@@ -3135,10 +3334,6 @@ bullet1 = "གསར་སྐྲུན་ཚེས་གྲངས། ཡིག�
 bullet2 = "བསྒྱུར་བཅོས་ཚེས་གྲངས། མཐའ་མ་དེ་བསྒྱུར་སྐབས།"
 text = "ཡིག་ཆ་དེ་གསར་བཟོ་དང་བསྒྱུར་བཅོས་བྱེད་སྐབས།"
 title = "ཚེས་གྲངས་ས་ཁུལ།"
-
-[changeMetadata.tooltip.deleteAll]
-text = "སྒེར་གྱི་གནས་ཚུལ་ལ་འགན་ལེན་བྱེད་ཆེད་དུ་མཐོ་རིམ་གྲངས་ཐོའི་བསུབས་ཆ་ཚང་།"
-title = "ད་ལྟའི་མེ་ཊ་ཌ་ཊ་མེད་པར་བཟོས།"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "མཚན་ཐོ། ཡིག་ཆའི་མིང་ཡང་ན་མགོ་འཐོབ།"
@@ -3260,12 +3455,12 @@ usage_limit_reached = "ཁྱེད་སྤྱོད་ཚད་ལ་སླེ
 
 [checkAccessibility]
 aboutRow = "{{label}} སྐོར།"
-checking = "ཞིབ་བཤེར་བཞིན་..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "འཇུག་སྤྱོད་སླ་བའི་སྙན་ཞུ་ཕབ་ལེན"
 fileFailed = "ཕམ་པ"
+noFiles = "ཞིབ་བཤེར་བྱ་བའི PDF ཞིག་འདེམས།"
 pickFile = "མཇུག་འབྲས་མངོན་པ"
-submit = "འཇུག་སྤྱོད་སླ་བ་ཞིབ་བཤེར"
+retry = "ཡང་བསྐྱར་ཞིབ་བཤེར"
 
 [checkAccessibility.category]
 altText = "ཚབ་ཡིག"
@@ -3286,10 +3481,17 @@ structure = "ངོ་རྟགས་ནི་ཤོག་ངོས་ཀྱི�
 [checkAccessibility.checks]
 label = "ཞིབ་བཤེར {{total}} ནས་ {{passed}} འགྲུབ་ཟིན"
 
+[checkAccessibility.claim]
+declared = "PDF/UA-{{part}} ཚད་ལྡན་དུ་བཀོད་ཟིན"
+hint = "ཡིག་ཆ་ཡི་metadata ནང་ PDF/UA-{{part}} ཚད་ལྡན་ཡིན་པའི་ཐོ་འགོད་བཞག་ཡོད། ལྟ་སྤྱོད་འཇམ་སོང་ཞིབ་བཤེར་ཆས་ཀྱིས་འདི་འཚོལ་བཞིན་ཡོད། ཡིག་ཆ་ཚད་ལྡན་ཚར་རྗེས་རྟགས་རྒྱག་རོགས།"
+label = "ཡིག་ཆ་དེ་ PDF/UA-{{part}} ཚད་ལྡན་ཡིན་པར་བཀོད"
+
 [checkAccessibility.error]
+conformanceClaim = "PDF/UA བཀོད་འགྲེལ་ཉར་མི་ཐུབ།"
 download = "འཇུག་སྤྱོད་སླ་བའི་སྙན་ཞུ་བཟོ་མ་ཐུབ། ཡང་བསྐྱར་ཚོད་ལྟ།"
 fileTitle = "ཡིག་ཆ་འདི་ཞིབ་བཤེར་མ་ཐུབ།"
 partial = "ཡིག་ཆ་ཁ་ཤས་ཞིབ་བཤེར་མ་ཐུབ།"
+unreachable = "སར་བར་ལས་ལན་མེད། འཁོར་སྐྱོད་ཡོད་པ་བཤེར་བྱས་རྗེས་ཡང་བསྐྱར་ཞིབ་བཤེར།"
 
 [checkAccessibility.facts]
 declares = "PDF/UA གསལ་བཀོད་ཡོད"
@@ -3312,6 +3514,27 @@ title = "མེ་ཊ་གནས་བརྡ་ནང་ཁ་བྱང་ཡ�
 [checkAccessibility.figures]
 summary_one = "པར་རིས {{count}} ལ་འགྲེལ་བཤད་དགོས (ཤོག་ངོས {{pages}})"
 summary_other = "པར་རིས {{count}} ལ་འགྲེལ་བཤད་དགོས (ཤོག་ངོས {{pages}})"
+
+[checkAccessibility.fix]
+annotation = "མཆན་འགྲེལ་འགྲེལ་བཤད་བྱེད"
+annotationOnPage = "ཤོག་ངོས་ {{page}} ནང་གི་མཆན་འགྲེལ་འགྲེལ་བཤད"
+formField = "འཛུགས་ཤོག་ས་སྟོང་ལ་མཚོན་རྟགས་བཀོད"
+formFieldOnPage = "ཤོག་ངོས་ {{page}} ནང་གི་འཛུགས་ཤོག་ས་སྟོང་ལ་མཚོན་རྟགས"
+heading = "ཁ་བྱང་གོམ་སྒྲིག"
+headingOnPage = "ཤོག་ངོས་ {{page}} ནང་གི་ཁ་བྱང་གོམ་སྒྲིག"
+hide = "མཚོན་རྟགས་ལག་ཆ་སྦེད"
+image = "བརྙན་པར་འགྲེལ་བཤད"
+imageOnPage = "ཤོག་ངོས་ {{page}} ནང་གི་བརྙན་པར་འགྲེལ་བཤད"
+link = "འབྲེལ་མཐུད་ལ་མཚོན་རྟགས"
+linkOnPage = "ཤོག་ངོས་ {{page}} ནང་གི་འབྲེལ་མཐུད་ལ་མཚོན་རྟགས"
+markedTagged = "ཡིག་ཆ་ལ་མཚོན་རྟགས་བཏགས"
+markedTaggedDone = "མཚོན་རྟགས་བཏགས་ཟིན"
+markedTaggedUntagged = "ནང་དོན་འགའ་ཞིག་ད་དུང་མཚོན་རྟགས་མ་བཀོད། ཡིག་ཆ་ལ་མཚོན་རྟགས་བཏགས་རྗེས་ screen reader ཚོས་དེ་མངོན་པ་བཞག་སྲིད།"
+show = "མཚོན་རྟགས་ལག་ཆ་སྟོན"
+tagEverything = "རང་འགུལ་མཚོན་རྟགས"
+tagging = "མཚོན་རྟགས་བཀོད་བཞིན... {{percent}}%"
+untagged = "ནང་དོན་ལ་མཚོན་རྟགས་བཀོད"
+untaggedOnPage = "ཤོག་ངོས་ {{page}} ནང་ནང་དོན་ལ་མཚོན་རྟགས"
 
 [checkAccessibility.issue]
 appliesTo = "ག་ལ་འཇུག"
@@ -3337,6 +3560,10 @@ inProgress = "ལས་སྒོར"
 markAllDone = "ཚང་མ་ཚར་བར་རྟགས"
 tip = "མིས་ཁྱད་པར་དཔག་དགོས་པའི་གནས་ཚུལ་ཚོད་ལྟ་དགོས་པ་ལྟ་བུ། ཀློག་གོ་རིམ་དང་པར་རིས་ཀྱི་འགྲེལ་བཤད་གཞན་ཚོས་དགོས་མཁོ་ཡོད་མི། གཅིག་རྗེས་གཅིག་བཤེར་ཞིབ་བྱས་ཚར་རྗེས་སྐོར་རེ་རེ་ལ་རྟགས་བཀལ། དེ་དག་གྲངས་མང་སྙན་ཞུ་ཕབ་ལེན་ནང་འདུ་བཞག"
 title = "ལག་བསྟར་ཞིབ་བཤེར"
+
+[checkAccessibility.markedTagged]
+hint = "ཡིག་ཆ་ནང་མཚོན་རྟགས་ཚང་བའི་ཐོ་འགོད་བཞག་ཡོད། དེ་མཐོང་ན screen reader ཚོས་མཚོན་རྟགས་ཁོ་ན་ཀློག་པས། དེ་འདས་ཚར་རྗེས་རྟགས་རྒྱག་རོགས།"
+label = "ཡིག་ཆ་ལ་མཚོན་རྟགས་བཏགས"
 
 [checkAccessibility.objects]
 annotation = "མཆན་འགྲེལ་ཞིག"
@@ -3465,19 +3692,7 @@ checking = "{{total}} ནས་ {{current}} ཞིབ་བཤེར་བཞི
 complete = "ཞིབ་བཤེར་ཚར་བ"
 
 [checkAccessibility.steps]
-results = "མཇུག་འབྲས"
 standard = "ཚད་ལྡན"
-
-[checkAccessibility.tooltip.header]
-title = "ཞིབ་བཤེར་བྱ་རྒྱུའི་ཚད་ལྡན"
-
-[checkAccessibility.tooltip.ua1]
-text = "2012 ལོར་སྤེལ་བའི་ཐོན་རིམ་ ISO 14289-1 ཡི PDF/UA ཐོན་རིམ་དང་ PDF 1.7 ཡིག་ཆ་ལ་དོན་ལྡན།"
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "2024 ལོར་སྤེལ་བའི་ཐོན་རིམ་ ISO 14289-2 ཡི PDF/UA གསར་པ། PDF 2.0 ཡིག་ཆ་ལ་དོན་ལྡན། PDF 1.7 ཡིག་ཆ་ལ་ཞིབ་བཤེར་བྱས་ན་ PDF 2.0 ལ་མཉམ་མེད་ཀྱི་ཁྲིམས་ལ་ཕམ།"
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "མཆན་འགྲེལ {{n}}"
@@ -3868,6 +4083,7 @@ title = "ཁ་དོག་འདེམས།"
 transparent = "དྭངས་གསལ།"
 
 [common]
+aboutField = "{{field}} སྐོར"
 actions = "བྱ་སྤྱོད"
 back = "རྒྱབ་ངོས"
 cancel = "འདོར་བ"
@@ -4206,7 +4422,9 @@ title = "གསར་བརྗེའི་APIལྡེ་མིག"
 warning = "⚠️ ཉེན་བརྡ། བྱ་སྤྱོད་འདིས་API ལྡེ་མིག་གསར་པ་བཟོས་ནས་ཁྱེད་ཀྱི་སྔོན་གྱི་ལྡེ་མིག་དེ་ནུས་མེད་བཟོ་ཐུབ།"
 
 [config.mcp]
+apiKeyModeNotice = "སར་བར་འདི་ནི API-key ཐབས་ལམ་སྤྱོད་པ་ཡིན། header སྐུལ་འདེད་བཏང་ཐུབ་པའི client (Claude Desktop, Claude Code, VS Code) ཚོས་འོད་འཕྲོ་གྲངས་འདེམས་འདི་སྤྱོད་ཐུབ། ChatGPT དང claude.ai connector ནི OAuth ཙམ་རྒྱུས་ལོན་པས། དོ་དམ་པས MCP auth mode དེ built-in ལ་བསྒྱུར་དགོས།"
 description = "Model Context Protocol (MCP) གིས Claude ལྟ་བུའི AI ལས་རོགས་ལ་ཁྱེད་ཀྱི Stirling PDF ལག་ཆ་ཐད་ཀར་སྤྱོད་དུ་འཇུག ཐེངས་གཅིག client མཐུད་ནས་ཁྱེད་ཀྱི་ཚབ་ཏུ་ཡིག་ཆ་སྒྱུར་བ། རྩོམ་སྒྲིག བདེ་འཇགས་དང་སྒྲིག་སྦྱོར་བྱེད་དུ་འཇུག"
+disabled = "འ་ནི་མཐའ་སྣེ་ན MCP server སྒོ་བརྒྱབས་ཟིན། དོ་དམ་པས Settings > Integrations ནས་སྒོ་ཕྱེ་ཐུབ།"
 guestInfo = "མགྲོན་པོའི་སྤྱོད་མཁན་གྱིས MCP clients མཐུད་མི་ཐུབ། MCP server སྤྱོད་པར་རྩིས་ཐོ་ཞིག་གསར་བཟོ་བྱས་ནས AI ལས་རོགས་ལ་ཁྱེད་ཀྱི་ཚབ་ཏུ Stirling PDF ལག་ཆ་འཁོར་སྤྱོད་བྱེད་དུ་འཇུག"
 navLabel = "MCP Server"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4439,26 @@ tooltip = "{{label}} འདྲ་བཤུས"
 tooltipCopied = "{{label}} འདྲ་བཤུས་ཟིན"
 
 [config.mcp.endpoint]
+connectorHint = "ChatGPT ཡང་ན claude.ai ནང་ URL འདིས་རང་བཟོ connector ཞིག་ཁ་སྣོན། ཁྱེད་ཀྱི Stirling རྩིས་ཁྲམ་ཐོ་འཇུག་བྱས་ནས་འཛུལ་སྤྱོད་གནང་བ་ཁ་ལེན་དགོས།"
 label = "ཁྱེད་ཀྱི MCP endpoint"
+
+[config.mcp.grants]
+empty = "ད་དུང app མཐུད་མེད། ཁྱེད་ཀྱིས་གནང་བ་བྱས་པ་ཞིག་ཡོང་ནས་ནཱ་ལུ་འཆར་ཞིང་ དུས་ཁོངས་གང་རུང་ལ་འདོར་ཐུབ།"
+lastUsed = "མཇུག་ལ་སྤྱོད་{{when}}"
+loadFailed = "མཐུད་ཟིན་app ཐོ་འགོད་མི་ཐུབ།"
+loading = "མཐུད་ཟིན་app འག Load བཞིན..."
+neverUsed = "ད་ནས་ཡང་སྤྱོད་མ་བྱས།"
+revoke = "འདོར"
+revokeConfirm = "{{app}} ནི་ཁྱེད་ཀྱི Stirling PDF རྩིས་ཁྲམ་ལ་འཛུལ་སྤྱོད་བྱ་མི་ཐུབ་པ་དང་ ཡང་བསྐྱར་མཐུད་ན་དགོས་ཚེས་ཁྱེད་ཀྱིས་གནང་བ་ཡང་བསྐྱར་གཏང་དགོས།"
+revokeFailed = "app འདི་འདོར་མི་ཐུབ། ཡང་བསྐྱར་ཚོད་ལྟ།"
+revokeTitle = "app འདི་འདོར་དགོས་སམ?"
+revoking = "འདོར་བཞིན..."
+title = "མཐུད་ཟིན་app"
 
 [config.mcp.setup]
 addTo = "ནང་སྣོན"
 hint = "ཁྱེད་ཀྱི client འདེམས། snippet དེ་སྟོན་པའི་ཡིག་ཆའི་ནང་སྦྱར། དེ་ནས་བསྐྱར་འགོ་འཛུགས། ཐོག་མར་སྤྱོད་སྐབས་ཁྱེད་ཀྱི Stirling རྩིས་ཐོས་ནང་འཛུལ་བྱེད། keys འདྲ་བཤུས་དགོས་མེད།"
+hintApiKey = "API Keys ནང་ API key ཞིག་གསར་བཟོས། འོད་འཕྲོ་གྲངས་འདེམས་འདི་ཡིག་ཆ་སྟེང་བཙུགས་ YOUR_API_KEY བསྒྱུར་རྗེས་ client ཡང་བསྐྱར་འགོ་སློང་།"
 title = "ཁྱེད་ཀྱི AI ལས་རོགས་མཐུད"
 
 [config.overview]
@@ -4350,12 +4583,8 @@ maintainAspectRatio = "ཤེས་བྱའི་ཆ་སྙོམས་རྒ
 maxAttachmentSize = "ཆེས་མཐོ་བའི་མཉམ་སྦྲེལ་གྱི་ཚད་(MB)།"
 multiple = "སྣ་མང་།"
 optimizeForEbook = "གློག་དེབ་ཀློག་མཁན་གྱི་ཆེད་དུ་PDFལེགས་བཅོས་བྱས།"
+optimizeForEbookInfo = "Ghostscript སྤྱད་ནས ཡིག་ཆའི་ཆེ་ཆུང་མར་བསྐྱུར་བ་དང eBook ཀློག་ཆས་སྟེང་ལྡན་བཟོས།"
 output = "ཐོན་འབྲས།"
-outputFormat = "ཐོན་འབྲས་རྣམ་གྲངས།"
-pdfaAccessibleFormat = "{{format}} (འཇུག་ཐུབ་པ)"
-pdfaDigitalSignatureWarning = "PDF ནང་ཨང་གྲངས་ཀྱི་མཚན་རྟགས་ཡོད། འདི་གོམ་པ་རྗེས་མར་མེད་པར་བཟོ་རྒྱུ་རེད།"
-pdfaNote = "PDF/A-1b མཐུན་སྒྲིལ་ཆེ་བ་དང་། PDF/A-2b ཡིས་ཁྱད་ཆོས་མང་བ་ལ་རྒྱབ་སྐྱོར་བྱེད་ཀྱི་ཡོད། PDF/A-3b ཡིས་བཙུགས་པའི་ཡིག་ཆ་ལ་རྒྱབ་སྐྱོར་བྱེད་ཀྱི་ཡོད།"
-pdfaOptions = "PDF/A གདམ་ག།"
 pdfOptions = "PDF གདམ་ག།"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4612,6 @@ settings = "སྒྲིག་སྟངས།"
 signInToUse = "ལག་ལེན་བྱེད་པར་ནང་འཛུལ།"
 single = "ཁེར་ཧྲེང"
 sourceFormatPlaceholder = "འབྱུང་ཁུངས་རྣམ་གྲངས།"
-strictMode = "ནན་མོའི་རྣམ་པ"
-strictModeDesc = "སྒྱུར་བ་འཐུས་ཚང་མིན་ན་ནོར་འཁྲུལ་སྟོན (VeraPDF verification སྤྱོད)"
 svgPdfOptions = "SVG to PDF གདམ་ག"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "SVG ཡིག་ཆ་ནི་གསལ་བའི་ཕྱིར་ཚད་གང་ལ་ཡང vector graphics ལྟར་འབྲི། SVG ནས་ཡོང་བའི་ཆེ་ཆུང་གིས PDF ཤོག་ངོས་ཆེ་ཆུང་ཐག་གཅོད།"
@@ -4396,9 +4623,7 @@ zoomLevel = "ཟོམ་རིམ་པ།"
 
 [convert.ebookOptions]
 includePageNumbers = "ཤོག་ངོས་ཨང་རྟགས་བཀོད་པ།"
-includePageNumbersDesc = "ཐོན་པའི་PDFལ་ཤོག་ངོས་ཨང་གྲངས་ཁ་སྣོན་བྱེད།"
 includeTableOfContents = "ནང་དོན་གྱི་རེའུ་མིག་ཚུད་པ།"
-includeTableOfContentsDesc = "ཐོན་པའི་PDFལ་བཟོས་པའི་ནང་དོན་གྱི་ཐིག་ཁྲམ་ཞིག་ཁ་སྣོན་བྱེད།"
 optimizeForEbookPdf = "གློག་དེབ་ཀློག་མཁན་ལ་ལེགས་སྒྲིག་བྱེད་པ།"
 optimizeForEbookPdfDesc = "གློག་རྡུལ་དེབ་ཀྱི་ཀློག་ཆེད་དུ་PDFལེགས་བཅོས་བྱེད།"
 
@@ -4407,7 +4632,6 @@ detectChapters = "ལེའུ་འཚོལ་འཐེན"
 detectChaptersDesc = "ལེའུ་དང་འདྲ་བའི་མགོ་འདེམས་འཚོལ་ཞིབ་བྱས་ནས EPUB ཤོག་ངོས་བར་མཚམས་འཇོག"
 kindleEink = "Kindle e-Ink (ཡིག་གནས་ལྡན)"
 outputFormat = "ཕྱིར་འདོན་རྣམ་གཞག"
-outputFormatDesc = "eBook ཡི་ཕྱིར་འདོན་རྣམ་གཞག་འདེམས།"
 tabletPhone = "Tablet/Phone (པར་རིས་ཡོད)"
 targetDevice = "དམིགས་བསལ་ཐབས་འཕྲུལ"
 targetDeviceDesc = "ཀློག་ཆས་ཐབས་འཕྲུལ་ལ་མཐུན་པའི་ཕྱིར་འདོན་པའི་profile འདེམས།"
@@ -4469,8 +4693,24 @@ description = "Cookies འདི་དག་དྲ་ཚིགས་ཡང་ད
 posthog = "རྗེས་ཀྱི་ཧོག་དབྱེ་ཞིབ།"
 scarf = "སི་ཀར་ཕི་པིག་སེལ།"
 
+[createPdf]
+blank = "ཤོག་ངོས་སྟོང་པ"
+blankDesc = "ཤོག་ངོས་སྟོང་པར་འབྲི་འགོ་ཚུགས།"
+button = "PDF གསར་བཟོ"
+convertFailed = "ཡིག་ཆ་འདི་ PDF ལ་བསྒྱུར་མི་ཐུབ།"
+convertFailedTitle = "{{name}} བསྒྱུར་མི་ཐུབ"
+converting = "བསྒྱུར་བཞིན..."
+creating = "གསར་བཟོ་བཞིན..."
+failed = "PDF གསར་བཟོ་མི་ཐུབ།"
+newPdf = "PDF གསར་བཟོ"
+openFailed = "PDF གསར་པ་ཁ་ཕྱེ་མི་ཐུབ།"
+source = "ཡིག་ཆ་གཞན་ནས"
+sourceDesc = "Word, Excel, བརྙན་པར་སོགས་བསྒྱུར"
+sourceFilter = "ཡིག་ཆ་དང་བརྙན་པར"
+
 [createPortfolio]
 coverTitle = "ཁ་ཤོག་ཁ་བྱང"
+coverTitleInfo = "portfolio རྒྱབ་སྐྱོར་མེད་པའི་ཀློག་པས་ཁ་ཕྱེ་སྐབས་མཐོང་བའི་ཁ་ལྡེ་ཤོག་གི་ཁ་བྱང་།"
 coverTitlePlaceholder = "PDF Portfolio"
 description = "འདེམས་ཟིན་པའི་ཡིག་ཆ་རེ་རེ་རིགས་གང་ཡིན་རུང་ PDF གསར་པའི་ནང་ཆ་ཚང་ཉར་ཚགས་བྱེད། portfolios ལ་རྒྱབ་སྐྱོར་མེད་པའི་ཀློག་ཆས་ཀྱིས་ཟུར་སྦྱར་ཡིག་ཆ་དང་བཅས་པའི་ཁ་ཤོག་སྟོན།"
 goToFileEditor = "ཡིག་ཆ་རྩོམ་སྒྲིག་ཆས་ལ་སྐྱོད"
@@ -4488,6 +4728,9 @@ title = "དེས་ཅི་བྱེད"
 
 [createPortfolio.tooltip.header]
 title = "PDF Portfolios སྐོར"
+
+[createPortfolio.tooltip.olderReaders]
+title = "རྒས་པའི reader ཚོ"
 
 [crop]
 autoCrop = "རང་འགུལ་གྱིས་ས་ཞིང་དཀར་པོའི་བར་སྟོང་།"
@@ -4674,12 +4917,13 @@ clipboardUnavailable = "དྲ་ངོས་འདིའི་ནང་ལ་Cl
 export = "ཕྱིར་འཚོང་དེབ་རྟགས།"
 exportClipboard = "JSON བཤུས་པར་བཤུས།"
 exportJson = "JSON ཕབ་ལེན།"
+exportMenu = "ཕྱིར་འདྲེན"
 importClipboard = "བརྙན་ཐུང་ནས་JSON སྦྱར་བ།"
 importJson = "ཇེ་སོན་ནང་འདྲེན་བྱས།"
+importMenu = "ནང་འདྲེན"
 loadFromPdf = "འདེམས་སྒྲུག་བྱས་པའི་PDFལས་བཤུས།"
 noFile = "ད་ཡོད་ཀྱི་དེབ་མཚོན་འདོན་ཆེད་དུ་PDFའདེམས་དགོས།"
 selectedFile = "{{file}} ནས་བླུགས་པ།"
-source = "དེབ་ཐེར།"
 
 [editTableOfContents.editor]
 addTopLevel = "མཐོ་རིམ་གྱི་དེབ་མཚོན་ཁ་སྣོན་བྱེད་པ།"
@@ -4740,6 +4984,9 @@ replaceExisting = "ད་ཡོད་ཀྱི་དེབ་མཚོན་བ�
 replaceExistingHint = "དབང་པོ་སྐྱོན་ཅན་གྱི་སྐབས་ཕྱི་ཐིག་གསར་པ་དེ་ད་ལྟའི་དེབ་ཐེར་གྱི་རྗེས་སུ་མཉམ་དུ་བསྡོམས་ཡོད།"
 title = "དེབ་རྟགས་དང་ཕྱི་ཤུགས།"
 
+[editTableOfContents.tooltip.header]
+title = "དེབ་རྟགས་སྐོར"
+
 [editTableOfContents.workbench]
 changeFile = "PDF བསྒྱུར་བ།"
 filePrompt = "ཁྱེད་རང་གི་དཔེ་མཛོད་ནས་PDFའདེམས་པའམ་ཡང་ན་འགོ་འཛུགས་ཆེད་དུ་གསར་པ་བླུགས་དགོས།"
@@ -4753,7 +5000,6 @@ title = "སྒྲིག་ཆས་ཁ་ཕྱེས་ནས་རྩོམ�
 [encryptedPdfUnlock]
 actionIgnored = "{{action}} ཚད་བཀག་སྣང་མེད་བྱས།"
 actionUnlocked = "{{action}} ཐེངས་འདིར་སྒོ་ཕྱེ་ཟིན།"
-advanced = "སྔོན་ཐོན།"
 allowed = "ཆོག"
 annotations = "མཆན་འགྲེལ།"
 authoriseAction = "PDF འདིས {{action}} སྤྱོད་པར་ཆོག་མཆན་དགོས།"
@@ -4801,7 +5047,6 @@ restricted = "ཚད་བཀག་ཡོད།"
 restrictedActions = "ཚད་བཀག་བྱ་སྤྱོད།"
 restrictedOperation = "བྱ་སྤྱོད་འདིར་ཆོག་མཆན་གསང་ཨང་དགོས།"
 retainOwnerVerification = "ཁ་འབྱེད་གསང་ཨང་འདོར་སྐབས་ཆོག་མཆན་གསང་ཨང་འགྱུར་མེད་དུ་ཉར་བར་དེ་ར་སྤྲོད་བྱོས། འདིས་དེ་འདོར་མི་བྱེད།"
-saveProtection = "སྲུང་སྐྱོབ་ཉར་ཚགས།"
 securityChangeFailed = "སྲུང་སྐྱོབ་བསྒྱུར་མ་ཐུབ། ཆོག་མཆན་གསང་ཨང་དང་བདེ་འཇགས་སྒྲིག་འགོད་གསར་པ་ཞིབ་བཤེར་བྱོས།"
 sessionDetails = "ཐེངས་འདིར་ཁ་ཕྱེ་ཡོད། PDF དེ་སྲུང་སྐྱོབ་ཡོད་པར་གནས།"
 sessionDetailsLabel = "ཐེངས་འདིའི་སྒོ་འབྱེད་སྐོར།"
@@ -4871,7 +5116,6 @@ title = "གནད་དོན་ཞིག་བྱུང་།"
 tryAgain = "ཡང་བསྐྱར་ཚོད་ལྟ"
 
 [extractImages]
-allowDuplicates = "འདྲ་པར་འདྲ་བཤུས་སྲུང་བ།"
 selectText = "པར་རིས་ཀྱི་རྩ་སྒྲིག་འདེམས་ནས་འཐེན་པའི་པར་རིས་ལ་སྒྱུར་བ་ལ།"
 submit = "སྙིང་བཅུད"
 tags = "པར་རིས། པར་རིས། གསོག་འཇོག ཡིག་ཚགས་ཁང་།"
@@ -4927,12 +5171,15 @@ closeFile = "ཡིག་ཆ་ཁ་རྒྱག"
 
 [fileEditor]
 closedFile = "{{name}} སྒོ་བརྒྱབ་ཟིན"
+filesAdded_one = "{{count}} ཡིག་ཆ་ཁ་སྣོན"
+filesAdded_other = "{{count}} ཡིག་ཆ་ཁ་སྣོན"
 filesReordered_one = "ཡིག་ཆའི་གོ་རིམ་བསྐྱར་སྒྲིག་བྱས"
 filesReordered_other = "ཡིག་ཆ {{count}} ཡི་གོ་རིམ་བསྐྱར་སྒྲིག་བྱས"
 loadedFromStorage_one = "ཉར་སྣོད་ནས་ཡིག་ཆ {{count}} བླངས"
 loadedFromStorage_other = "ཉར་སྣོད་ནས་ཡིག་ཆ {{count}} བླངས"
 loadFromStorageFailed = "ཉར་སྣོད་ནས་ཡིག་ཆ་ཁ་ཤས་འཇུག་མ་ཐུབ"
 pinnedFile = "{{name}} གཏན་འཇགས་བྱས"
+processFilesFailed = "ཡིག་ཆ་ལས་བཀོལ་མི་ཐུབ།"
 savedAndClosed = "{{name}} ཉར་ནས་ཁ་བརྒྱབ"
 saveFailed = "ཉར་མ་ཐུབ"
 unpinnedFile = "{{name}} གཏན་འཇགས་ལས་བཏོན"
@@ -5019,11 +5266,20 @@ locked = "ཟྭ་བརྒྱབ་ཡོད"
 previewOf = "{{name}} སྔོན་ལྟ"
 
 [files]
+addAtLeast = "ཉུང་མཐར {{count}} ཡིག་ཆ་ཁ་སྣོན"
 addFiles = "ཡིག་ཆ་ཁ་སྣོན།"
 created = "བསྐྲུན།"
 notIncludedInToolRun = "ལག་ཆས་འདི་སྤྱོད་སྐབས་ཚུད་མེད"
 size = "ཡིག་ཆའི་ཆེ་ཆུང་།"
 title = "ཡིག་ཆ།"
+
+[files.source]
+computer = "རྩིས་ཆས"
+fromComputer = "རྩིས་ཆས་ནས"
+fromLibrary = "དཔེ་མཛོད་ནས"
+fromPhone = "ཁ་པྲ་ནས"
+library = "དཔེ་མཛོད"
+phone = "ཁ་པྲ"
 
 [fileSelectorPicker]
 empty = "ཡིག་ཆ་མེད"
@@ -5104,6 +5360,7 @@ subtitle = "ཡིག་ཆའི་ཟུར་སྟོན་ནང་གི�
 title = "ཟུར་སྟོན་རིགས་དབྱེ"
 
 [fileSidebar.rename]
+action = "{{name}} མིང་བསྒྱུར"
 cancel = "དོར"
 error = "ཡིག་ཆའི་མིང་བསྐྱར་འདོགས་མ་ཐུབ།"
 illegalCharacters = "ཡིག་ཆའི་མིང་ནང་ \\ / : * ? \" < > | འདུས་མི་ཆོག"
@@ -5571,75 +5828,74 @@ discord = "མི་མཐུན་པ།"
 issues = "གྷི་ཊི་ཧབ།"
 
 [formFill]
-allSaved = "ཚང་མ་ཉར་ཚགས་བྱས་ཟིན"
 analyzingFields = "འགེངས་ཤོག་ཞིང་ཁམས་དབྱེ་ཞིབ་བྱེད་བཞིན..."
 applyFailed = "བཟོ་བཅོས་ལག་བསྟར་བྱ་མ་ཐུབ།"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "script བཀོལ"
+buttonSubmit = "འཛུགས་ཤོག་གཏོང"
+buttonSubmitTo = "{{url}} ལ་གཏོང"
+exportData = "འཛུགས་ཤོག་གཞི་གྲངས་ཕྱིར་འདྲེན"
 extractCsvError = "CSV ཕྱིར་འདོན་མ་ཐུབ"
 extractXlsxError = "XLSX ཕྱིར་འདོན་མ་ཐུབ"
-filled = "བཀང་ཟིན"
+fieldCount_one = "ས་སྟོང་ {{count}}"
+fieldCount_other = "ས་སྟོང་ {{count}}"
+fieldRequiredError = "ས་སྟོང་འདི་ངེས་པར་དགོས།"
+fileTooLarge = "ཡིག་ཆ་ཆེན་པོ། དང་པོ PDF ཆེ་ཆུང་མར་བསྐྱུར་ཚོད་ལྟ།"
 flattenAfterFilling = "བཀངས་རྗེས་རྡོག་བཟོ"
 goToPage = "ཤོག་ངོས་འདིར་སྐྱོད།"
+moreActions = "འགན་འཁྲིལ་མང་བ"
 noFields = "PDF འདིར་བཀང་ཆོག་པའི་འགེངས་ཤོག་ཞིང་ཁམས་མ་རྙེད།"
-page = "ཤོག་ངོས།"
-placeholderEnter = "འཇུག"
-placeholderSelect = "འདེམས"
-requiredAbbreviation = "དགོས"
+pageLabel = "ཤོག་བྱང་ {{page}}"
+progress = "{{total}} ལས {{filled}} བཀངས"
 requiredFieldsError = "ངེས་པར་དགོས་པའི་ས་སྒོ་ཚང་མ་སྐོང་རོགས"
+requiredLeft_one = "ངེས་པར་དགོས་{{count}} ལུས"
+requiredLeft_other = "ངེས་པར་དགོས་{{count}} ལུས"
 rescanFields = "ས་ཁོངས་བསྐྱར་ཞིབ"
-rescanFormFields = "ཐོ་འགོད་ས་ཁོངས་བསྐྱར་ཞིབ"
 save = "སྲུངས"
-saveShortcut = "Ctrl+S སྤྱད་ནས་ཉར་ཚགས"
-saving = "ཉར་ཚགས་བཞིན..."
 selectOptionPlaceholder = "— འདེམས —"
 skippedEdits_one = "བཟོ་བཅོས་1 ལག་བསྟར་བྱ་མ་ཐུབ།"
 skippedEdits_other = "བཟོ་བཅོས་{{count}} ལག་བསྟར་བྱ་མ་ཐུབ།"
 skippedEditsTruncated = "ད་དུང་{{count}} ཐོ་འགོད་བྱས་མེད།"
-unsavedChanges = "ཉར་ཚགས་མ་བྱས་པའི་འགྱུར་བ"
 
 [formFill.create]
-empty = "ད་དུང་ཡིག་ཚན་བྲིས་མེད།"
 goToField = "ཡིག་ཚན་འདིར་སྐྱོད།"
-hint = "ཡིག་ཚན་རིགས་ཤིག་འདེམས་ནས་དེ་ཤོག་ངོས་སུ་བྲིས།"
 placing = "ཤོག་ངོས་སུ་{{type}} ཡིག་ཚན་བྲིས། མཚམས་འཇོག་པར་Esc མནན།"
 preview = "སྔོན་ལྟ་བྱེད་པར་མནན་ནས་འཛིན།"
 previewHelp = "རྩོམ་སྒྲིག་གི་མཐའ་ཐིག་མེད་པར་ཁ་སྣོན་བྱས་རྗེས་ཡིག་ཚན་ཇི་ལྟར་མངོན་པ་ལྟ་བར་མནན་ནས་འཛིན།"
 removeField = "ཡིག་ཚན་སུབ།"
+stop = "མཚམས་བཞག"
 
 [formFill.editor]
 action = "མཐེབ་གནོན་བྱ་སྤྱོད།"
-actionHelp = "མཐེབ་གནོན་ལ་གནོན་སྐབས་ཅི་བྱེད་པ།"
 actionNone = "མེད།"
 actionPrint = "པར་འདེབས།"
 actionReset = "འགེངས་ཤོག་སླར་སྒྲིག"
 actionSubmit = "URL ལ་སྤྲོད།"
 actionUri = "URL ཁ་ཕྱེ།"
 actionUrl = "URL"
-actionUrlHelp = "མཐེབ་གནོན་གྱིས་ཁ་ཕྱེ་བའམ་སྤྲོད་སའི་ཁ་བྱང་།"
 addOption = "གདམ་གསེས་ཁ་སྣོན།"
+auto = "རང་འགུལ"
 caption = "མཐེབ་གནོན་ཁ་བྱང་།"
-captionHelp = "མཐེབ་གནོན་ངོས་སུ་པར་འདེབས་བྱེད་པའི་ཡི་གེ།"
 defaultValue = "སྔོན་སྒྲིག་རིན་ཐང་།"
-defaultValueHelp = "སུ་ཞིག་གིས་འགེངས་མ་བྱས་གོང་ཡིག་ཚན་ནང་ཡོད་པ། ཡིག་ཚན་སྟོང་པར་འཇོག་དགོས་ན་སྟོང་པར་བཞག"
 fontSize = "ཡིག་གཟུགས་ཆེ་ཆུང་།"
-fontSizeHelp = "ཡིག་ཚན་ནང་གི་ཡི་གེའི་ཆེ་ཆུང་། ཀློག་ཆས་ཀྱིས་འཚམ་པར་ཆེ་ཆུང་སྒྲིག་པར་སྟོང་པར་བཞག"
 label = "ཤོ་བྱང་།"
-labelHelp = "འགེངས་ཤོག་འགེངས་མཁན་ལ་མངོན་པའི་ཚིག སྟོང་པར་བཞག་ན་ཡིག་ཚན་མིང་ལ་ཕྱིར་ལོག་བྱེད།"
 maxLength = "རིང་ཚད་མཐོ་ཤོས། (comb)"
 maxLengthHelp = "ཡིག་འབྲུ་ག་ཚོད་ཤོང་བ་ཚད་འཛིན་བྱེད་པ་དང་། དེ་དག་བར་སྟོང་མཉམ་པའི་སྒམ་ལྟར་བྲིས་ཡོད།"
+moreOptions = "འདེམས་ཚན་མང་བ"
 multiline = "ཐིག་ཕྲེང་མང་པོ།"
 multilineHelp = "ཡིག་ཕྲེང་གཅིག་ལས་མང་བའི་ཡི་གེ་འཇུག་ཆོག་པ་དང་། ཡིག་ཚན་གྱི་མཐའ་ལ་སླེབས་ན་ཕྲེང་བརྗེ་བྱེད།"
 multiSelect = "གདམ་གསེས་མང་པོ་འདེམས་ཆོག"
-multiSelectHelp = "གདམ་གསེས་གཅིག་ལས་མང་བ་དུས་གཅིག་ཏུ་འདེམས་ཆོག"
 name = "ཡིག་ཚན་མིང་།"
 nameHelp = "ཡིག་ཚན་གྱི་ནང་ཁུལ་མིང་། གཞི་གྲངས་ཕྱིར་འདོན་ནམ་མ་ལག་གཞན་ནས་འགེངས་ཤོག་འགེངས་སྐབས་སྤྱོད་པས། དེ་ཁྱད་འཕགས་དང་བར་སྟོང་མེད་པར་ཉར།"
+noLimit = "ཚད་མེད"
 optionGap = "གདམ་གསེས་བར་སྟོང་།"
 optionGapHelp = "མཐེབ་གནོན་བར་གྱི་བར་སྟོང་། ཚེག་ཐིག་གིས་ཚད་འཇལ། སྒམ་ནང་དུ་འོག་ཕྱོགས་སུ་མཉམ་པར་བཀྲམ་པར་སྟོང་པར་བཞག"
 optionPlaceholder = "གདམ་གསེས་{{n}}"
 options = "གདམ་གསེས།"
 optionsEmpty = "ཉུང་མཐར་གདམ་གསེས་གཅིག་ཁ་སྣོན་བྱེད།"
-optionsHelp = "ཐོ་ཡིག་ནང་སྤྲོད་པའི་གདམ་གསེས་རྣམས། རེ་རེ་འབྲི་བ་ལྟར་ཉར་ཚགས་བྱེད་པས། ཐུང་ཞིང་ཁ་གསལ་པོར་ཉར།"
 optionSize = "གདམ་གསེས་ཆེ་ཆུང་།"
 optionSizeHelp = "མཐེབ་གནོན་རེ་རེའི་ཞེང་ཚད་དང་མཐོ་ཚད། ཚེག་ཐིག་གིས་ཚད་འཇལ། ཁྱེད་ཀྱིས་བྲིས་པའི་སྒམ་ལ་འཚམ་པར་སྟོང་པར་བཞག"
+pointsUnit = "pt"
 readOnly = "ཀློག་ཙམ།"
 readOnlyHelp = "རིན་ཐང་ཞིག་སྟོན་ཡང་སུ་ཞིག་གིས་ཀྱང་རྩོམ་སྒྲིག་བྱ་མི་ཆོག"
 removeOption = "གདམ་གསེས་སུབ།"
@@ -5649,7 +5905,6 @@ signatureNote = "ཚབ་འཇོག་ས་ཙམ་ཡིན་ - འདི
 tooltip = "སྣེ་སྟོན།"
 tooltipHelp = "PDF ཀློག་ཆས་ནང་མི་ཞིག་གིས་ཡིག་ཚན་སྟེང་ཙིག་རྟགས་འཇོག་སྐབས་མངོན་པའི་སྣེ་སྟོན།"
 type = "རིགས།"
-typeHelp = "འདི་ཡིག་ཚན་རིགས་གང་ཡིན་པ། དེ་བསྒྱུར་ན་ཡིག་ཚན་སླར་བཟོ་བྱེད་པས། ད་ལྟའི་རིན་ཐང་མུ་མཐུད་འཁྱེར་མི་ཐུབ།"
 
 [formFill.fieldTypes]
 button = "མཐེབ་གནོན"
@@ -5657,7 +5912,6 @@ checkbox = "Checkbox"
 combobox = "མར་འཐེན་གདམ་ག"
 listbox = "ཐོ་ཡིག་སྒམ"
 radio = "Radio"
-radioGroup = "Radio ཚོགས"
 signature = "མིང་རྟགས"
 text = "ཡི་གེ"
 
@@ -5668,19 +5922,18 @@ label = "འགེངས་ཤོག་རྩོམ་སྒྲིག་རྣ�
 modify = "བཟོ་བཅོས།"
 
 [formFill.modify]
-commit = "བཟོ་བཅོས་{{count}} ཉར།"
+commit_one = "བཟོ་བཅོས་ {{count}} ཉར"
+commit_other = "བཟོ་བཅོས་ {{count}} ཉར"
+commit_zero = "བཟོ་བཅོས་ཉར"
 delete = "སུབ།"
 empty = "PDF འདིར་ད་དུང་འགེངས་ཤོག་ཡིག་ཚན་མེད།"
+geometry = "གནས་ས་དང་ཚད"
 groupSizeHint = "གདམ་གསེས་ཆེ་ཆུང་སྤྱོད།"
-hint = "ཡིག་ཚན་ཞིག་འདེམས་ནས་ཁྱད་ཆོས་རྩོམ་སྒྲིག་བྱེད་པའམ། ཤོག་ངོས་སུ་འདྲུད་པ། ཡང་ན་སུབ།"
+height = "མཐོ་ཚད"
 restore = "སླར་གསོ།"
-
-[formFill.sidebar]
-close = "ཟུར་ཚན་ཁ་རྒྱག"
-empty = "PDF འདིར་འགེངས་ཤོག་ཞིང་ཁམས་མ་རྙེད"
-loading = "འགེངས་ཤོག་ཞིང་ཁམས་འཇུག་བཞིན..."
-pageNumber = "ཤོག་ངོས {{page}}"
-title = "འགེངས་ཤོག་ཞིང་ཁམས"
+width = "ཞེང་ཚད"
+x = "X གནས་ས"
+y = "Y གནས་ས"
 
 [getPdfInfo]
 downloadJson = "JSON ཕབ་ལེན།"
@@ -5902,6 +6155,11 @@ title = "ཁ་དོག་སྙོམ་སྒྲིག་དང་ངོ་�
 desc = "མིག་ལ་གཞོལ་བ། རི་མོ་འབྲི་བ། ལྟ་མཁན་གྱི་ནང་དུ་དྲན་ཐོ་དང་བཟོ་ལྟ་ཁ་སྣོན་བྱེད་པ།"
 tags = "annotate,highlight,draw,markup,མཆན,མཆན་ཐུང,བསྐྱར་ཞིབ,redline,ལན་འདེབས,markup tools,sticky notes,དབྱིབས,མདའ་རྟགས,text box,freehand"
 title = "མཆན་འགྲེམ་པ།"
+
+[home.archivePdf]
+desc = "PDF ཡིག་ཆའི་རྣམ་པ་དེ་ PDF/A དཔེ་མཛོད་ཚད་ལྡན་ལ་བསྒྱུར་ནས རྒྱུན་རིང་གསོག་འཇོག་ལ་གོ་སྒྲིག"
+tags = "pdf/a,pdfa,archive,archival,long-term,preservation,records,retention,iso 19005,compliance,standard"
+title = "མཛོད་འགྲོ (PDF/A) གོ་སྒྲིག"
 
 [home.autoFormDetection]
 desc = "AI ཡིས་འགེངས་ཤོག་ཞིང་ཁམས་རང་འགུལ་ངོས་འཛིན་བྱས་ནས PDF བཀང་ཆོག་པར་བཟོ།"
@@ -6405,6 +6663,9 @@ sort = "རིགས"
 [merge.sortFiles]
 title = "ཡིག་ཆ་རིམ་སྒྲིག"
 
+[merge.sortFiles.tooltip.header]
+title = "ཡིག་ཆ་གོ་རིམ"
+
 [merge.tooltip.header]
 title = "མཉམ་སྡེབ་སྒྲིག་སྟངས་སྤྱི་བསྡོམས།"
 
@@ -6548,6 +6809,9 @@ title = "བདེན་དཔང་མ་ཐུབ་པ།"
 message = "ཁྱེད་ཀྱིས་སྒེའུ་ཁུང་འདི་ཁ་རྒྱག་ནས་སི་ཊར་ལིང་PDFལ་ལོག་ཐུབ།"
 title = "བདེན་དཔང་ལམ་ལྷོང་།"
 
+[oauthAuthorize]
+failed = "མཐུད་སྒྲིག་འདི་འགོ་འཛུགས་མི་ཐུབ། ཁྱེད་ཀྱི app ནས་ཡང་བསྐྱར་མཐུད་སྒྲིག་བྱེད།"
+
 [oauthConsent]
 approve = "འཛུལ་སྤྱོད་ཆོག"
 approving = "ཆོག་མཆན་སྤྲོད་བཞིན..."
@@ -6558,6 +6822,7 @@ loadFailed = "This authorisation request is invalid or has expired. Close this t
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "app ལ་ཁྱེད་ཕྱིར་སྐྱེལ་བཞིན..."
+redirectsElsewhere = "འཛུལ་སྤྱོད་ནི {{domain}} མ་ཡིན་ {{host}} ལ་འགྲོཝ་དང་ དེ་ས་ཁོ་ན་ལ་ཡིད་ཆེས་ཡོད་ན་ཙམ་མུ་མཐུད།"
 requesting = "{{app}} ཡིས་ཁྱེད་ཀྱི Stirling PDF རྩིས་ཐོ་ལ་འཛུལ་སྤྱོད་འདོད"
 scopesIntro = "འདིས {{app}} ལ་འདི་དག་བྱ་ཆོག་པར་བྱེད།"
 signedInAs = "{{name}} ལྟར་ནང་འཛུལ"
@@ -6565,6 +6830,8 @@ signInButton = "མུ་མཐུད་པར་ནང་འཛུལ"
 signInPrompt = "app མཐུད་པ་མུ་མཐུད་པར་ཁྱེད་ཀྱི Stirling PDF རྩིས་ཐོ་ལ་ནང་འཛུལ་གནང་།"
 title = "Authorise access"
 unknownApp = "ཕྱི་རོལ་གྱི application ཞིག"
+unverifiedApp = "app མིང་བདེན་དཔང་མེད། འཛུལ་སྤྱོད་ནི {{host}} ལ་འགྲོཝ་ཡོད་པས་ དེ་ས་ཁོ་ན་ལ་ཡིད་ཆེས་ཡོད་ན་ཙམ་མུ་མཐུད།"
+verifiedDomain = "{{domain}} ཡིས་པར་འགོད"
 
 [oauthConsent.access]
 actAsYou = "ཁྱེད་ལྟར་བྱེད - {{app}} ཡིས་བྱས་པ་ཚང་མ་ཁྱེད་ཀྱི་རྩིས་ཐོ་འོག་འགྲོ་ཞིང་ཁྱེད་ཀྱི་སྤྱོད་ཚད་ལ་རྩིས་འཇུག་བྱེད"
@@ -6572,9 +6839,12 @@ tools = "ཁྱེད་ཀྱི་ཚབ་ཏུ Stirling PDF ལག་ཆས
 
 [oauthConsent.scope]
 email = "ཁྱེད་ཀྱི email ཁ་བྱང་ལྟ"
+offlineAccess = "ཡང་བསྐྱར་ཐོ་འཇུག་མ་བྱས་ཀྱང་མུ་མཐུད་བརྟན་པ"
 openid = "ཁྱེད་ཀྱི་ངོ་བོ་གཏན་འཁེལ"
 phone = "ཁྱེད་ཀྱི་ཁ་པར་ཨང་གྲངས་ལྟ"
 profile = "ཁྱེད་ཀྱི་གཞི་རྩའི་གསལ་སྡུད་ཆ་འཕྲིན་ལྟ"
+toolsRead = "ཁྱེད་ཀྱི་ཡིག་ཆ་ལྷག་ནས ཀློག་པ་ཁོ་ན་གཡོག་བཀོལ"
+toolsWrite = "ཁྱེད་ཀྱི་ཡིག་ཆ་བསྒྱུར་ ཞུན་དག་ མིང་འཛིན་ བདེ་འཇགས་བཟོ"
 
 [ocr]
 desc = "གཙང་བཟོའི་བརྟག་དཔྱད་དང་PDFནང་དུ་པར་རིས་ནས་ཡིག་ཆ་ཤེས་རྟོགས་བྱེད་པ་དང་ཡིག་ཆ་ལྟར་ཡང་བསྐྱར་ཁ་སྣོན་བྱེད།"
@@ -6599,13 +6869,11 @@ submit = "བྱ་རིམ་OCRདང་བསྐྱར་ཞིབ།"
 title = "OCR གྲུབ་འབྲས།"
 
 [ocr.settings]
+deskew = "ཕྱོགས་འཁྱོག་པ་སྒྲིག"
+rotatePages = "ཤོག་ངོས་རང་འགུལ་བསྒྱིར"
 title = "སྒྲིག་སྟངས།"
 
 [ocr.settings.advancedOptions]
-clean = "ནང་འཇུག་ཡིག་ཆ་གཙང་མ།"
-cleanFinal = "མཐའ་མའི་ཐོན་འབབ་གཙང་མ།"
-deskew = "Deskew ཤོག་ངོས།"
-label = "ལས་སྣོན་གདམ་ག།"
 sidecar = "ཡིག་ཚགས་བཟོ་བ།"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6889,32 @@ force = "ཤུགས་(re-OCRཚང་མ། ཡིག་ཆ་བརྗེ་
 label = "OCRཐབས་ལམ།"
 strict = "གཟབ་ནན་གྱིས་(གལ་ཏེ་ཡིག་ཆ་རྙེད་ན་)"
 
-[ocr.tooltip.advanced.clean]
-text = "སྐད་ཅོར་མེད་པར་བཟོ་བ་དང་། ཁྱད་པར་ཆེ་རུ་གཏོང་བ། དེ་བཞིན་ལས་སྣོན་མ་བྱེད་གོང་དུ་OCRངོས་འཛིན་ཡག་པོ་བྱེད་ཆེད་དུ་པར་རིས་དེ་ལེགས་བཅོས་བྱེད་པ་སོགས་ཀྱི་ཐོག་ནས་ནང་འཇུག་དེ་སྔོན་འགྲོའི་ལས་སྣོན་བྱེད།"
-title = "ནང་འཇུག་ཡིག་ཆ་གཙང་མ།"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "མཐའ་མའི་PDFདེ་OCRཡི་དངོས་པོ་མེད་པར་བཟོས་པ་དང་ཡིག་ཆའི་བང་རིམ་དེ་ཀློག་ཐུབ་ཚད་ཡག་པོ་དང་ཡིག་ཆའི་ཚད་གཞི་ཆུང་བ་ལ་ལེགས་བཅོས་བྱས་ནས་ལས་སྣོན་བྱེད།"
-title = "མཐའ་མའི་ཐོན་འབབ་གཙང་མ།"
+[ocr.settings.scanNoise]
+label = "བཙིར་འདྲེན་སྐྱོན་བཏོན"
+ocr = "OCR བྱས་སྔོན་ཙམ"
+ocrAndOutput = "OCR བྱས་སྔོན་དང་ཕྱིར་འབྲིའི་ཡིག་ཆ་ནང"
+off = "སྒོ་བརྒྱབས"
 
 [ocr.tooltip.advanced.compatibility]
 text = "OCR 'sandwich PDF' ཐབས་ལམ་བེད་སྤྱོད་བྱེད་ཀྱི་ཡོད། ཡིག་ཆ་ཆེ་བ་ཐོན་གྱི་ཡོད། འོན་ཀྱང་སྐད་ཡིག་ཁ་ཤས་དང་PDF མཉེན་ཆས་རྙིང་པ་ལ་བརྟན་པོ་ཡོད། སྔོན་སྒྲིག་ལྟར་ན་ང་ཚོས་དེང་རབས་ཀྱི་PDFཆུང་བ་ལ་hOCRབེད་སྤྱོད་བྱེད་ཀྱི་ཡོད།"
 title = "མཐུན་སྒྲིལ་གྱི་ཐབས་ལམ།"
 
-[ocr.tooltip.advanced.deskew]
-text = "རང་འགུལ་གྱིས་OCRཡི་གཏན་ཚིགས་ཡར་རྒྱས་གཏོང་ཆེད་དུ་ཤོག་ངོས་གཡོ་འགུལ་ཅན་དང་ཡང་ན་གཡོ་འགུལ་ཅན་དེ་དག་བསྒྱུར་བཅོས་བྱེད། ཡིག་ཆ་དེ་ཚོ་ཡང་དག་པར་སྒྲིག་མེད་པའི་པར་བཤུས་བྱས་པའི་ཡིག་ཆ་ལ་ཕན་ཐོགས་ཡོད།"
-title = "Deskew ཤོག་ངོས།"
-
 [ocr.tooltip.advanced.header]
 title = "ཡར་ཐོན་ཅན་གྱི་OCRབཟོ་སྦྱོར་བྱེད་པ།"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "OCR སྔོན་ཙམ་ནི་ཀློག་ནས་ཡིག་ཚིག་འཛིན་པའི་དཔར་བཤུས་ཁོ་ན་གཙང་དག་བཟོས། ཕྱིར་འབྲིའི་ཤོག་ངོས་ནི་བསྒྱུར་བ་མེད།"
+bullet2 = "OCR སྔོན་དང་ཕྱིར་འབྲིའི་ཡིག་ཆ་ནང་ཡང་གཙང་དག་བཟོས་པའི་ཤོག་ངོས་བཙུགས། འདིས་དུས་མཚམས་ཞིག་ལ་འདྲེན་འཇོག་དགོས་པའི་ཕྲ་བའི་རྟགས་ཚོ་འབུད་སྲིད།"
+text = "སུབས་པ་བརྡོལ་གཞིའི་རྡུལ་དང་མཐའ་མཚམས་ནག་པོ་བཅས་སུབས། དེས་ཡིག་ཚིག་ངེས་པར་འཛིན་པ་ལ་རོགས་བྱེད།"
+title = "བཙིར་འདྲེན་སྐྱོན་བཏོན"
 
 [ocr.tooltip.advanced.sidecar]
 text = ".txt ཡིག་ཆ་སོ་སོ་ཞིག་བསྐྲུན་ནས་PDF དང་མཉམ་དུ་བསྡུ་རུབ་བྱས་པའི་ཡིག་ཆའི་ནང་དོན་ཚང་མ་ཡོད་པའི་PDF དང་མཉམ་དུ་སྟབས་བདེ་པོའི་ངང་འཛུལ་སྤྱོད་དང་ལས་སྣོན་བྱེད་ཐུབ།"
 title = "ཡིག་ཚགས་བཟོ་བ།"
+
+[ocr.tooltip.deskew]
+text = "ཕྱོགས་འཁྱོག་པའམ་ཕྱོགས་བསྒྱུར་བྱས་པའི་ཤོག་ངོས་རང་འགུལ་ངང་སྒྲིག་བཟོས་ནས OCR ཡི་ངེས་བདེན་ཡར་འཕེལ་བྱེད། བརྒྱུད་ལས་གཅིག་གནས་མི་ཡོང་བའི་བརྙན་འདེབས་ལ་ཕན་ཐོགས།"
+title = "ཕྱོགས་འཁྱོག་པ་སྒྲིག"
 
 [ocr.tooltip.header]
 title = "OCR སྒྲིག་སྟངས་སྤྱི་བསྡོམས།"
@@ -6658,12 +6930,9 @@ bullet3 = "གལ་ཏེ་འདེམས་སྒྲུག་བྱེད་
 text = "འོད་ཀྱི་ཡིག་འབྲུ་ངོས་འཛིན་(OCR) གིས་ཁྱེད་ལ་པར་བཤུས་བྱས་པའི་ཤོག་ངོས་དེ་ཚོ་ཡིག་ཆ་ལ་བསྒྱུར་བར་ཕན་ཐོགས་ཡོད།"
 title = "OCRཐབས་ལམ།"
 
-[ocr.tooltip.output]
-bullet1 = "འཚོལ་ཞིབ་བྱེད་ཐུབ་པའི་PDFཡིས་པར་རིས་ཐོག་མའི་རྒྱབ་ལ་ཡིག་ཆ་བཙུགས་ཡོད།"
-bullet2 = "HOCR XML ཡིས་སྒྲིག་བཀོད་བྱས་པའི་འཕྲུལ་ཆས་ཀྱིས་ཀློག་ཐུབ་པའི་ཡིག་ཆ་ཞིག་སླར་ལོག་བྱེད།"
-bullet3 = "ཡིག་ཆ་གཙང་མའི་ཕྱོགས་འཁོར་གྱིས་ནང་དོན་གསར་པ་ཡོད་པའི་.txtཡིག་ཆ་སོ་སོ་ཞིག་གསར་འཛུགས་བྱེད།"
-text = "ཚིག་ཡིག་ཐོན་འབྲས་དེ་སྒྲིག་བཀོད་ཇི་ལྟར་བྱེད་དགོས་མིན་ཐག་གཅོད་བྱེད།"
-title = "ཐོན་འབྲས།"
+[ocr.tooltip.rotatePages]
+text = "ཟུར་བསྒྱིར་བའམ་གྲུ་བསྒྱིར་བྱས་པའི་ཤོག་ངོས་འཛིན་ནས དོར་རྒྱུ་ལྡོག་ནས་བཀོད།"
+title = "ཤོག་ངོས་རང་འགུལ་བསྒྱིར"
 
 [onboarding]
 activeFiles = "<strong>བྱེད་བཞིན་པའི་ཡིག་ཆ</strong> མཐོང་རིས་ཀྱིས་ཁྱེད་ཀྱིས་ལག་ཆས་ནང་འཇུག་ཟིན་པའི PDFs ཚང་མ་སྟོན།"
@@ -6956,6 +7225,10 @@ yourCloudAccess = "ཁྱེད་ཚོགས་ཆུང་ཚོགས་མ�
 [pageEdit]
 deselectAll = "མེད"
 selectAll = "ཚང་མ་འདེམས"
+
+[pageEditor.toolbar]
+redo = "བསྐྱར་བྱ"
+undo = "ཕྱིར་འཐེན"
 
 [pageExtracter]
 title = "ཤོག་ངོས།"
@@ -7439,7 +7712,10 @@ manageSubscription = "མངགས་ཉོ་དོ་དམ"
 monthly = "ཟླ་རེར།"
 paymentCanceled = "དངུལ་སྤྲོད་རྒྱུ་མེད་པར་བཟོས་ཡོད། ཉེས་འཛུགས་གང་ཡང་བཏང་མེད།"
 perMonth = "/ཟླ་བ"
+perUser = "སྤྱོད་མཁན་རེ་ལ"
 perUserBlock = "སྤྱོད་མཁན་ 100 རེར"
+perUserMonth = "/སྤྱོད་མཁན/ཟླ་བ"
+perUserYear = "/སྤྱོད་མཁན/ལོ"
 planPeriodUnavailable = "བདམས་པའི་འཆར་གཞི་དུས་ཡུན་སྤྱོད་མི་ཐུབ"
 preparing = "ཁྱེད་རང་གི་དངུལ་བཏོན་གྲ་སྒྲིག་བྱེད་པ།"
 redirecting = "བདེ་འཇགས་ལྡན་པའི་དངུལ་བཏོན་པར་བསྐྱར་གཏོང་བྱེད་པ་..."
@@ -7450,7 +7726,7 @@ syncingLicense = "ཁྱེད་རང་གི་ཡར་རྒྱས་བ�
 teamActivated = "ཁྱེད་ཀྱི Team ཤོང་ཚད་སྤྱོད་ནུས་ཡོད"
 teamActivating = "ཁྱེད་ཀྱི Team ཤོང་ཚད་གཏན་འཁེལ་བྱེད་བཞིན..."
 teamChangeCurrent = "དེ་བར་ཁྱེད་ཀྱི་ད་ལྟའི་ཆོག་ཚད་སྤྱོད་ཐུབ་པར་གནས། སྙོམས་སྒྲིག་གཞན་མ་བྱས་གོང་འགྱུར་བ་འདི་དོར་བར་ད་ལྟའི་འཆར་གཞི་ཉར།"
-teamChangePending = "སྤྱོད་མཁན་ {{users}} · {{period}} {{date}} ནས"
+teamChangePaidPending = "{{users}} paid seats · {{date}} ནས {{period}}"
 teamChangeSupport = "ཁྱེད་ཀྱི Team མངགས་ཉོར་སྔོན་འཆར་འགྱུར་བ་ཡོད་ཅིང་། སྙོམས་སྒྲིག་ལ་རྩིས་སྤྲོད་རམ་འདེགས་དགོས།"
 teamChangeUnavailable = "སྔོན་འཆར་ Team འགྱུར་བ་འཇུག་མ་ཐུབ། ཡང་བསྐྱར་ཚོད་ལྟར་གསར་སྐྱེད་བྱེད།"
 teamPending = "ཁྱེད་ཀྱི Team ཉོ་སྒྲུབ་ད་དུང་སྒྲུབ་བཞིན་ཡོད། ཡུད་ཙམ་རྗེས་ཤོག་ངོས་འདི་གསར་སྐྱེད་བྱེད།"
@@ -7470,13 +7746,14 @@ title = "Team འཆར་གཞི་སྙོམས་སྒྲིག"
 adjustmentNote = "Stripe ཡིས་ཁྱེད་ཀྱིས་གཏན་འཁེལ་མ་བྱས་གོང་གླ་དངོས། prorations གང་ཡོད། རྩིས་སྤྲོད་ཚེས་གྲངས་རྗེས་མ་བཅས་སྟོན་གྱི་རེད། ཡོད་ན་ཁྱེད་ཀྱི་ཉར་ཡོད་སྤྲོད་ཐབས་སྤྱོད་གྱི་རེད།"
 billingLabel = "གླ་ཆ་སྤྲོད་པ"
 continue = "སྤྲོད་པར་མུ་མཐུད"
-currencyAtCheckout = "checkout སྐབས་ Stripe ཡིས་མཐའ་མའི་གྲངས་འབོར་དང་སྤྲོད་དངུལ་རིགས་གཏན་འཁེལ་བྱེད།"
+conversionNotice = "ངེས་འཛིན་བྱས་ན per-user གླ་ཆ་ལ་ཁྱེད་ཀྱི་མངགས་ཐོ་བསྒྱུར།"
 custom = "རང་སྒྲིག"
 customLabel = "སྤྱོད་མཁན་གྲངས"
 dueToday = "དེ་རིང་སྤྲོད་དགོས"
 enterpriseQuote = "enterprise quote ལེན"
 enterUsers = "བཀོལ་མཁན་གྲངས་འཇུག་ནས།"
 estimatedTotal = "སྔོན་རྩིས་ཁྱོན"
+includedSeats = "{{free}} ཆོག་མཆན་སྟོན་པ + {{paid}} གླ་ཆ་སྤྲད་པ"
 lineItem = "Team · སྤྱོད་མཁན་ {{block}} རེར་ {{price}}{{period}}"
 minimumForCurrentUsers = "ཁྱེད་ལ་སྤྱོད་མཁན་ {{users}} ཡོད་པས། འཆར་གཞིས་ཉུང་མཐར་ {{minimum}} ཁེབས་དགོས།"
 modalTitle = "{{planName}} ལ་རིམ་སྤར"
@@ -7488,12 +7765,12 @@ overCapacityTitle = "ཁྱེད་ཀྱི་ཞབས་ཞུ་ཆས་�
 perMonth = "/ཟླ"
 perYear = "/ལོ"
 planName = "Stirling Team"
-reductionNote = "ཤོང་ཚད་དམའ་བ་དེ་ཁྱེད་ཀྱི་བསྐྱར་གསོ་རྗེས་མར་འགོ་ཚུགས། དེ་བར་ཁྱེད་ཀྱི་ད་ལྟའི་ཆོག་ཚད་སྤྱོད་ཆོག ད་ཡོད་སྤྱོད་མཁན་གནས། འགྱུར་བ་ནུས་སྐབས་ཁྱེད་ཤོང་ཚད་ལས་བརྒལ་ན་སྤྱོད་མཁན་གསར་པ་བཀག་ཡོད།"
 renewalNote = "{{total}}{{period}} ལ་བསྐྱར་གསོ། Usage & Billing ནང་དུས་ནམ་ཡང་དོར་ཆོག"
 reviewChange = "Stripe ནང་འགྱུར་བ་ཞིབ་ལྟ"
 roundsUp = "{{users}} བཀོལ་མཁན་ལ་ཡོངས་སུ་བསྡུས།"
+seatLineItem = "{{price}}{{period}}"
+seatSubscriptionTotal = "མངགས་ཐོ་གསར་པའི་སྡོམ་གྲངས"
 selfServeLimit = "དེ་འདིར {{users}} བཀོལ་མཁན་བརྒལ་མི་ཆོག།"
-subheading = "ཁྱེད་ཀྱིས་གདན་འདྲེན་བྱེད་པ་ཚང་མ་སྤྱོད་མཁན་ {{users}} ཡི་ཚན་པར་ཁེབས།"
 subheadingAdd = "ཁྱེད་ཀྱི་འཆར་གཞིས་དེ་རིང་སྤྱོད་མཁན་ {{current}} ཁེབས། ཁྱོན་གསར་པ་འདེམས།"
 talkToEnterprise = "དེ་ལས་མང་བ་དགོས་ན་ Enterprise སྐོར་ང་ཚོས་གླེང་མོལ་བྱོས།"
 usersCovered = "བཀོལ་མཁན་ཁེབས་པ"
@@ -7572,11 +7849,14 @@ title = "PDFཡིག་འབྲིའི་རྩོམ་སྒྲིག་�
 unsaved = "(མ་ཉར)"
 
 [pdfTextEditor.annotations]
+comment = "མཆན"
 freetext = "མཆན་འགྲེལ་ཡི་གེ - ཤོག་ངོས་ཡི་གེ་མིན་པས་འདིར་རྩོམ་སྒྲིག་མི་ཐུབ"
 stamp = "stamp མཆན་འགྲེལ - ཤོག་ངོས་ཡི་གེ་མིན་པས་འདིར་རྩོམ་སྒྲིག་མི་ཐུབ"
 widget = "རེའུ་མིག་ས་ཁོངས - ཤོག་ངོས་ཡི་གེ་མིན་པས་འདིར་རྩོམ་སྒྲིག་མི་ཐུབ"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "ཡིག་ཆའི་PDF/UA བཀོད་འགྲེལ་འདི་བསྒྱུར་མི་ཐུབ།"
+declareConformanceClaim = "PDF/UA-{{part}} བཀོད་འགྲེལ"
 edit = "རྩོམ་སྒྲིག"
 markTagged = "ཡོངས་རྫོགས་ངོ་རྟགས་བཀོད་ཟིན་དུ་རྟགས"
 matchScanFont = "སྔོན་བཤར་ཡིག་ཚིག {{face}} ལ་མཐུན"
@@ -7584,13 +7864,31 @@ mergeRuns_one = "run {{count}} དུམ་མཚམས་ཤིག་ཏུ་�
 mergeRuns_other = "runs {{count}} དུམ་མཚམས་ཤིག་ཏུ་ཟླ་སྒྲིལ"
 setColour = "{{run}} ལ་ཚོན་སྒྲིག"
 setOutline = "{{run}} ལ་ཕྱི་ཐིག་སྒྲིག"
+tagComment = "མཆན་ལ་མཚོན་རྟགས"
 tagFormField = "དེབ་གཏུབ་ཡིག་སྒམ་ངོ་རྟགས"
 tagLink = "འབྲེལ་མཐུད་ངོ་རྟགས"
 tagPageContent = "ཤོག་ངོས་རང་འགུལ་ངོ་རྟགས"
 typeInto = "{{run}} ནང་ཡི་གེ་རྒྱག"
 ungroupParagraph = "དུམ་མཚམས་ {{run}} ཚོགས་དབྱེ"
 unmarkTagged = "ཡོངས་རྫོགས་ངོ་རྟགས་མ་ཡིན་དུ་རྟགས"
+withdrawConformanceClaim = "PDF/UA བཀོད་འགྲེལ་འབུད"
 wrap = "{{run}} ཕྲེང་བསྐྱར་སྒྲིག"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "འདིར་པར་རིས་ཁ་སྣོན"
+addTableHere = "འདིར་ཐིག་ཁྲམ་ཁ་སྣོན"
+addTextHere = "འདིར་ཡིག་ཡིག་ཁ་སྣོན"
+clipboardBlocked = "browser ཡིས clipboard ལ་འཛུལ་སྤྱོད་མ་ཆོག་པས།"
+copy = "འདྲ་བཤུས"
+cut = "ཆོད"
+insertColumnLeft = "གཡོན་ཕྱོགས་ལ་ཀེར་ཐིག་ཁ་སྣོན"
+insertColumnRight = "གཡས་ཕྱོགས་ལ་ཀེར་ཐིག་ཁ་སྣོན"
+insertRowAbove = "གོང་ལ་ཕྲེང་ཁ་སྣོན"
+insertRowBelow = "འོག་ལ་ཕྲེང་ཁ་སྣོན"
+paste = "སྦྱར"
+saveImage = "པར་ཉར"
+table = "ཐིག་ཁྲམ"
+unlock = "ཕྱིར་ཕྱེ"
 
 [pdfTextEditor.discard]
 body = "{{name}} ཁ་ཕྱེ་ན་ཁྱེད་ཀྱིས་རྩོམ་སྒྲིག་བྱེད་བཞིན་པའི་ཡིག་ཆ་ཁ་རྒྱག་གི་རེད། ཉར་མེད་པའི་འགྱུར་བ་བាត់་འགྲོ།"
@@ -7599,12 +7897,33 @@ confirm = "དོར་ནས་ཁ་ཕྱེ"
 hint = "སྔོན་ལ་ཁྱེད་ཀྱི workspace ནང་ཉར་བར། དོར་ནས Save PDF བྱེད།"
 title = "ཉར་མེད་པའི་འགྱུར་བ་དོར་རམ།"
 
+[pdfTextEditor.document]
+locked = "སྒྲོགས་པ་{{count}}"
+unlockAll = "ཆ་ཚང་ཕྱིར་ཕྱེ"
+unnamedFont = "ནང་བསྒྲིགས་ཡིག་གཟུགས"
+usedTimes_one = "ཐེངས་གཅིག་སྤྱོད"
+usedTimes_other = "ཐེངས་{{uses}} སྤྱོད"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "ཡིག་ཆ་འདིས་སྤྱོད་པའི་ཡིག་གཟུགས་ཚང་མ་དང་སྤྱོད་ཐེངས། ཚད་ལྡན་ཡིག་གཟུགས་ནི་ཁྱེད་ཀྱིས་འབྲི་བའི་ཡི་ག་གང་རུང་མཐུན། ནང་བསྒྲིགས་ཡིག་གཟུགས་ཡང་མཐུན་ཀྱང་ ཡི་ག་འགའ་མེད་ན་མཐུན་མི་སྲིད། subset ནི་ཡི་ག་འགའ་ཁོངས་ལ་ཡོད་པས ཡི་ག་གསར་པ་འབྲི་སྐབས་འདྲ་མི་འདུག"
+groupingAuto = "རང་འགུལ: ཐིག་ཚང་མ་མཉམ་པོར་ཁྲུགས་བཅད་དུས་ དེ་ཚུལ་གྱིས་དུས་མཐུན་དེབ་རྟགས་གྲངས་གཅིག་བྱེད།"
+groupingLine = "ཕྲེང: སྐུང་མི་རེ་རེ་ཡིག་སྒྲོམ་གཅིག"
+groupingText = "ཤོག་ངོས་ཀྱི་ཕྲེང་ཚུལ་ག་འདྲས་ཡིག་སྒྲོམ་ལ་འགྱུར་མིན། བསྒྱུར་ནས་ཡིག་ཆ་ཡང་བསྐྱར་ཀློག་བྱེད་པ་དང undo ལོག་ཐོབ་པ་སེལ་བྱེད།"
+lockedText = "སྒྲོགས་པའི་ཡིག་དང་པར་རིས་ཚུལ་འདི་སྤོ་བཤུད་དང་བཟོ་བཅོས་མི་ཐུབ། ཆ་ཚང་ཕྱིར་ཕྱེ་ནས་དེ་ཚང་མ་རྒྱུ་མཚན་སྤྲོད།"
+lockedTitle = "སྒྲོགས་པའི་རྣམ་གྲངས"
+rulersText = "ཤོག་ངོས་མཐའ་མར་ཚད་འཇལ་ཤེལ་དང་ བརྡ་བསྟན་ལྟེ་གནས་ཚུལ་སྟོན་པའི་ལམ་ཁྱེར།"
+widthGrow = "འཕར: ཡིག་སྒྲོམ་དེ་ཁྱེད་ཀྱིས་འབྲི་སྐབས་ཞེང་ཚད་འཕར་བ་ ཤོག་མཐའ་བར།"
+widthText = "ཁྱེད་ཀྱིས་ཁ་སྣོན་པའི་ཡིག་སྒྲོམ་ག་འདྲས་ཚད་སྒྲིག་བྱེད་པ།"
+widthWrap = "འབྲེལ: ཡིག་སྒྲོམ་ཞེང་ཚད་རྒྱུན་དུ་བཞག་ནས ཕྲེང་གསར་པར་བརྒྱུད་འགྲོ།"
+
 [pdfTextEditor.error]
 decodeImage = "བདམས་པའི་པར་རིས decode བྱེད་མ་ཐུབ།"
+documentLost = "PDF མཁོ་ཆས་ལས་ལུས་དཀྲུགས་བྱས་པས་ཡིག་ཆ་འདི་ཁ་བསྡམས་དེ་ཉར་མ་བྱས་པའི་བཟོ་བཅོས་བོར་བྱུང་། ཡིག་ཆ་ཁོ་ན་ནི་བསྒྱུར་མ་བྱས། ཧ་ཅང་ཆེན་པོ་ཡིག་ཆ་ཚུལ་ལས་སྐྱོན་བྱུང་སྲིད།"
 duplicateDropsLetters = "ཡིག་ཚིག་འདི་གསར་འཛུགས་མི་ཚུལ། ཡིག་འབྲུ་ཚང་མ་བྲིས་ཐུབ་པའི་ཡིག་གཟུགས་མེད།"
 formLiftChangesDrawing = "འདི་ཞུན་དག་མི་ཐུབ། འདི་ནི་སྡེ་ཚན་ཞིག་གི་རིས་འགོད་ཁོངས་ནས་བྲིས་པ་ཡིན་པས་ བཅོས་སྒྱུར་སྐབས་སྒྲ་རྟགས་སྒྲིག་འགོད་དེ་ཉར་མི་ཐུབ།"
 insertImage = "བདམས་པའི་པར་རིས་འཇུག་མ་ཐུབ།"
 needsShaping = "ཞུན་དག་ཆས་ཀྱིས་ཡིག་རྟགས་མཐུན་པའི་སྐད་ཡིག་གི་འབྲུ་སྦྲེལ་དང་སྒྲ་རྟགས་ཡིག་རྟགས་ཀྱི་འབྲེལ་སྒྲིག་ད་དུང་ཡག་པོ་བྲིས་མི་ཐུབ། དེས་བཅོས་སྒྱུར་བྱས་མེད།"
+reopenLost = "ཡང་བསྐྱར་ཁ་ཕྱེ"
 replaceClippedImage = "པར་རིས་འདི་བརྗེ་མི་ཐུབ། དེ་ནི་དྲས་གཏུབས་ཡོད་པས་ བརྗེས་ཚེ་དྲས་གཏུབས་ཀྱིས་སྦས་པ་མངོན་སྲིད།"
 scanOffInk = "ཡིག་ཚིག་འདི་ཞུན་དག་མི་ཐུབ། ངོས་འཛིན་གྲུབ་པའི་མིང་ཚིག་དྲས་བརྙན་དང་མཐུན་མི་འདུག ཡང་བསྐྱར OCR བཀོལ།"
 unsafeRtlEdit = "ཞུན་དག་འདི་མི་ཐུབ། ཞུན་དག་ཆས་ཀྱིས་འལོག་གཡས་ནས་གཡོན་ལ་ཡིག་ཚིག་ཕྲེང་འདི་བསྐྲུན་སེམས་བསྒྱུར་མི་ཐུབ།"
@@ -7616,6 +7935,7 @@ pngFileType = "PNG image"
 close = "འཚོལ་བའི་སྒྲོམ་ཁ་རྒྱག"
 count = "{{current}} / {{total}}"
 findPlaceholder = "འཚོལ"
+hideReplace = "བརྗེ་བ་སྦེད"
 ignoreAccents = "accents སྣང་མེད"
 matchCase = "ཡིག་ཆེན/ཆུང་མཐུན་པ"
 next = "མཐུན་པ་རྗེས་མ"
@@ -7625,6 +7945,7 @@ replace = "ཚབ་བརྗེ"
 replaceAll = "ཚང་མ་ཚབ་བརྗེ"
 replaced = "{{count}} ཚབ་བརྗེས་ཟིན"
 replacePlaceholder = "འདིས་ཚབ་བརྗེ"
+showReplace = "བརྗེ་བ་སྟོན"
 wholeWord = "ཚིག་ཆ་ཚང"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7989,7 @@ weightThin = "Thin"
 
 [pdfTextEditor.fonts]
 allPresent = "ཡི་གེ་དང་གྲངས་ཀ་ཚང་མ་ཡོད"
+coverageUnknown = "ཡི་གེ་ག་རེ་ཡོད་པ་ལ་ཞིབ་བཤེར་མི་ཐུབ།"
 missing = "མེད་པ། {{glyphs}}"
 title = "ཡིག་གཟུགས"
 
@@ -7682,12 +8004,15 @@ ok = "glyphs ཚང་མ"
 warn = "ཁ་སྟོང་ཡོད་པ་ {{count}}"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "འདི་ PDF ནང་བཙུགས་ཟིན། མིང་བཏགས་མི་ཐུབ་པའི་ཡི་གེ་ཚུལ་ནི་བྲིས་སྐབས་མི་འདྲ་འཆར་སྲིད།"
 label = "ནང་འཇུག་བྱས་པ"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "སྤྱིར་བཏང་གྱི་ཡིག་གཟུགས། ཁྱེད་ཀྱིས་བྲིས་པ་དང་མཐུན་པ་འོང་།"
 label = "ཚད་ལྡན"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "ཡིག་གཟུགས་འདིའི་ཆ་ཤས་ཙམ་ནང་འཇུག་ཡོད། ཁྱེད་ཀྱིས་བྲིས་པའི་ཡི་གེ་ཁ་ཤས་མི་འདྲ་འཆར་སྲིད།"
 label = "ཆ་ཤས"
 
 [pdfTextEditor.help]
@@ -7712,6 +8037,7 @@ saveDesc = "ཁྱེད་ཀྱི workspace ལ་ཉར"
 boldItalicDesc = "Bold / Italic — འདེམས་པའི་མིང་ཚིག་ཡང་ན་སྒམ་ཧྲིལ་བོར"
 deleteDesc = "བདམས་པ་སུབ"
 duplicateDesc = "བདམས་པ་འདྲ་བཤུས་གསར་བཟོ"
+focusSelectionBarDesc = "བདམས་པའི་སྒྲིག་སྟངས་ཕྲ་རིང་ལ་སྤོ།"
 groupDesc = "བདམས་པའི runs དུམ་མཚམས་གཅིག་ཏུ་སྡེ་ཚན་བཟོ"
 heading = "རྩོམ་སྒྲིག"
 marqueeDesc = "བྱ་ཡུལ་མང་པོ་འདེམས་པར་སྟོང་ཆར་འདྲུད (Shift ཡིས་སྣོན)"
@@ -7733,21 +8059,12 @@ zoomDesc = "ཆེར་སྐྱེད / ཆུང་སྐྱུང"
 
 [pdfTextEditor.inspector]
 document = "ཡིག་ཆ"
-fontCompletedClosest = "ནང་འཇུག་ཡིག་གཟུགས · མི་འདུག་པའི་ཡིག་འབྲུ་ཚོ་ {{name}} ཉེ་འདྲ་མཐུན་མི་ཡིག་གཟུགས་ནང་བྲིས།"
-fontCompletedOriginal = "ནང་འཇུག་ཡིག་གཟུགས · མི་འདུག་པའི་ཡིག་འབྲུ་ཚོ་ {{name}} མཚུངས་པའི་ཡིག་གཟུགས་ནང་བྲིས།"
-fontEmbedded = "Embedded font · དེར་མེད་པའི་ཡིག་རྟགས་ Helvetica ལ་ཕྱིར་ལོག"
 fontGap = "{{name}} · {{glyphs}} མེད - དེ་ཚོ་རྒྱག་སྐབས་ Helvetica ལ་ཕྱིར་ལོག"
-fontUnknownCoverage = "{{name}} · མི་འདུག་པའི་ཡིག་འབྲུ་ཞིག་ {{fallback}} ལ་སྐྱོན་བརྗེས།"
-formField = "དེབ་གཏུབ་ཡིག་སྒམ"
 geometry = "གནས་ས་དང་ཆེ་ཆུང"
 height = "མཐོ་ཚད"
 heightHint = "ཡི་གེ་སྒྲོམ་གྱི་མཐོ་ཚད་དེ་དེའི་ཡིག་ཆེ་ཆུང་དང་ཕྲེང་གྲངས་ལྟར་འགྲོ།"
+heightShort = "H"
 image = "པར་རིས"
-images = "པར་རིས"
-manyImages = "པར་རིས་ {{count}}"
-manyShapes = "དབྱིབས་ {{count}}"
-manyText = "ཡི་གེ · སྒྲོམ་ {{count}}"
-mixed = "བྱ་ཡུལ་ {{count}}"
 multiGeometry = "གནས་ས་དང་ཆེ་ཆུང་རྩོམ་སྒྲིག་བྱེད་པར་བྱ་ཡུལ་གཅིག་འདེམས།"
 nothingSelected = "གང་ཡང་བདམས་མེད"
 nothingSelectedHint = "ཤོག་ངོས་ཐོག་ཡི་གེ། པར་རིས། ཡང་ན་དབྱིབས་གང་རུང་མནན་ནས་འདིར་རྩོམ་སྒྲིག་བྱེད།"
@@ -7757,25 +8074,18 @@ ocrNoLanguages = "ཞབས་ཞུ་ཆས་ཐོག OCR སྐད་ཡི
 ocrProtected = "OCR གིས་ད་ལྟ་ད་དུང PDF འདིའི་སྲུང་སྐྱོབ་ཉར་མི་ཐུབ། སྲུང་སྐྱོབ་ཡོད་པའི་མ་ཡིག་ལྟ་ཆོག་པར་གནས་ཡོད།"
 ocrRunning = "ཡི་གེ་ངོས་འཛིན་བཞིན..."
 ocrUnavailable = "OCR ཞབས་ཞུ་ཆས་འདིར་སྤྱོད་མི་ཐུབ།"
-oneImage = "པར་རིས"
-oneShape = "དབྱིབས"
-oneText = "ཡི་གེ"
 outlinedTextHint_one = "ཤོག་ངོས་འདིའི་ཡིག་ཚིག་གྲུ་གཟུགས་སྒྲིག་རྣམ་པས་བྲིས་པས་ ཞུན་དག་མི་ཐུབ། དང་པོ OCR བཀོལ།"
 outlinedTextHint_other = "ཤོག་ངོས {{count}} ལ་ཡིག་ཚིག་གྲུ་གཟུགས་སྒྲིག་རྣམ་པས་བྲིས་པས་ ཞུན་དག་མི་ཐུབ། དང་པོ OCR བཀོལ།"
-pages = "ཤོག་ངོས"
 runOcr = "OCR སྒྲུབ"
 scanHint_one = "ཤོག་ངོས་འདི་རྩོམ་སྒྲིག་བྱ་རྒྱུའི་ཡི་གེ་མེད་པའི scanned image རེད། ཡི་གེ་རྩོམ་སྒྲིག་ཐུབ་པར་སྔོན་ལ OCR སྒྲུབ།"
 scanHint_other = "ཤོག་ངོས་ {{count}} ནི་རྩོམ་སྒྲིག་བྱ་རྒྱུའི་ཡི་གེ་མེད་པའི scanned images རེད། དེ་ཚོའི་ཡི་གེ་རྩོམ་སྒྲིག་ཐུབ་པར་སྔོན་ལ OCR སྒྲུབ།"
-scannedText = "Scanned text · བསྒྱུར་བའི་ཚིག་དེ་ཚོ་འགེབས་ནས་མཐུན་པའི font ནང་ཡང་བསྐྱར་འབྲི།"
 scannedTextMisaligned = "སྔོན་བཤར་ཡིག་ཚིག · ངོས་འཛིན་གྲུབ་པའི་མིང་ཚིག་དྲས་བརྙན་དང་མཐུན་མི་འདུག འདི་སྒམ་ཞིག་ཞུན་དག་དང་བསུབས་མི་ཐུབ།"
 scannedTextNoFont = "སྔོན་བཤར་ཡིག་ཚིག · སྐད་ཡིག་འདིའི་འབྲེལ་སྒྲིག་ཡིག་ཚིག་འབྲི་མི་ཐུབ། ཡིག་ཚིག་བསུབ་པ་ནི་བྱ་ཐུབ།"
 scannedTextOffInk = "སྔོན་བཤར་ཡིག་ཚིག · ངོས་འཛིན་ཡིག་ཚིག་དྲས་ཡིག་ཚིག་ལས་འཕྱིས་པས་ སྒམ་འདི་ཞུན་དག་མི་ཐུབ། OCR ཡང་བསྐྱར་བཀོལ།"
-tabDocument = "ཡིག་ཆ"
-tabSelected = "བདམས་པ"
-textBoxes = "ཡི་གེ་སྒྲོམ"
 unreadPagesHint = "ཤོག་ངོས {{count}} ལ་ཞུན་དག་བྱ་རུང་ཡིག་ཚིག་མེད། ཁ་ཤས་སྔོན་བཤར་ཡིག་ཚིག་དང་ ཁ་ཤས་ཡིག་ཚིག་གྲུ་གཟུགས་སྒྲིག་རྣམ་པས་བྲིས་པ་ཡིན། OCR དང་པོ་བཀོལ།"
 width = "ཞེང་ཚད"
 widthHint = "ཡི་གེ་ཞེང་ཚད་ལ་འཚམ་པར་ཕྲེང་བསྐྱར་སྒྲིག་བྱེད།"
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -7785,35 +8095,34 @@ applyToOtherPages_one = "ཤོག་ངོས་གཞན {{count}} ལ་པ�
 applyToOtherPages_other = "ཤོག་ངོས་གཞན {{count}} ལ་པེར་སྤྱོད"
 artifactGroup = "screen reader ཚོས་མཆོངས"
 artifactText = "མཛེས་བཟོ"
+cannotCaption = "ཚིག་ཡིག་འདིས་འགོ་བརྗོད་བྱེད་མི་ཐུབ།"
 cannotChange = "པར་རིས་འདིའི་འཛུལ་སྤྱོད་སྟབས་བདེ་བསྒྱུར་མི་ཐུབ།"
+cannotDescribeComment = "བསམ་བཀོད་འདིའི་འགྲེལ་བཤད་བསྒྱུར་མི་ཐུབ།"
 cannotDescribeFormField = "དེབ་གཏུབ་ཡིག་སྒམ་འདིའི་འགྲེལ་བཤད་བསྒྱུར་མི་ཐུབ།"
 cannotDescribeLink = "འབྲེལ་མཐུད་འདིའི་འགྲེལ་བཤད་བསྒྱུར་མི་ཐུབ།"
+cannotGroup = "དུམ་བུ་འདི་ཚོ་ཚོགས་སྒྲིག་མི་ཐུབ།"
 cannotRetag = "ཡི་གེ་འདིའི་མཚོན་རྟགས་བསྒྱུར་མི་ཐུབ།"
 cannotSetDecorative = "འདི་རྒྱན་ཆས་དང་མིན་པར་མཚོན་མི་ཐུབ།"
+cannotTagComment = "བསམ་བཀོད་འདི་ལ་མཚོན་རྟགས་བཏགས་མི་ཐུབ།"
 cannotTagFormField = "དེབ་གཏུབ་ཡིག་སྒམ་འདི་ངོ་རྟགས་མི་ཐུབ།"
+cannotTagGraphic = "དབྱིབས་འདི་ཚོ་རིས་རྟགས་གཅིག་ཏུ་བཏགས་མི་ཐུབ།"
 cannotTagLink = "འབྲེལ་མཐུད་འདི་ངོ་རྟགས་མི་ཐུབ།"
 cannotTagPage = "ཤོག་ངོས་འདིའི་ནང་དོན་ངོ་རྟགས་མི་ཐུབ།"
 contentGroup = "ནང་དོན"
 customTag = "{{role}} (རང་བཟོས་མཚོན་རྟགས)"
-decorativeInfo = "བརྙན་ཡོལ་ཀློག་ཆས་ཀྱིས་མཛེས་བཟོའི་པར་རིས་མཆོངས་འགྲོ། མཐའ་སྒྲོམ། རྒྱབ་ལྗོངས། ཆ་འཕྲིན་མེད་པའི་པར་རིས་གཞན་ལ་སྤྱོད།"
-decorativeLabel = "མཛེས་བཟོའི་པར་རིས"
-description = "པར་རིས་འགྲེལ་བཤད"
-descriptionInfo = "བརྙན་ཡོལ་ཀློག་ཆས་ཀྱིས་འདི་པར་རིས་ཀྱི་ཚབ་ཏུ་ཀློག"
+describeLinks_one = "དྲ་ཐག་འགྲེལ་བཤད"
+describeLinks_other = "དྲ་ཐག {{count}} འགྲེལ་བཤད"
 encrypted = "གསང་སྡོམ་བྱས་པའི་ཡིག་ཆའི་ནང་མཚོན་རྟགས་རྩོམ་སྒྲིག་མི་ཐུབ"
 figureDescription = "དཔེ་རིས་ཀྱི་འགྲེལ་བཤད"
 figureDescriptionInfo = "Screen reader ཡིས་དཔེ་རིས་ཀྱི་ཚབ་ཏུ་འདི་སྐད་ཀྱིས་ཀློག་དོ།"
-formFieldDescription = "ཡིག་སྒམ་འགྲེལ་བཤད"
 formulaDescription = "Formula འགྲེལ་བཤད"
 formulaDescriptionInfo = "Screen reader ཡིས་ formula གི་ཚབ་ཏུ་འདི་སྐད་ཀྱིས་ཀློག་དོ། ཁྲོད་སྐད་དུ་ལྟར་བཤད་དགོས་པས། དཔེར་ན \"x squared plus one\" ལྟ་བུ།"
 heading = "འཛུལ་སྤྱོད་སྟབས་བདེ"
 innerTagLabel = "མཚོན་རྟགས་ {{number}}"
 innerTags = "ཡི་གེ་འདིའི་ནང་གི་མཚོན་རྟགས"
 linkDescription = "འབྲེལ་མཐུད་འགྲེལ་བཤད"
-markedTagged = "ཡིག་ཆ་ཡོངས་རྫོགས་ངོ་རྟགས་ཡོད"
-markedTaggedHint = "PDF ཀློག་ཆས་ལ་འཇུག་སྤྱོད་སླ་བའི་ངོ་རྟགས་སྤྱོད་ཟེར་བརྡ་ཐུབ། ཡོངས་རྫོགས་ངོ་རྟགས་བཀོད་ཚར་རྗེས་རྟགས་བཀལ།"
-markedWithUntagged = "ནང་དོན་ཁ་ཤས་ལ་ངོ་རྟགས་མེད་པས་ screen reader ཚོས་མཆོངས་སྲིད།"
 missingDescriptions = "འགྲེལ་བཤད་ཆད་པ"
-mixedContent = "པར་རིས་ནང་ནང་དོན་གཞན་འདུས་ཡོད"
+mixedGraphic = "ཡིག་ཆ་འདིར་དབྱིབས་འདི་ཚོར་མཚོན་རྟགས་ཁག་ཁག་བཏགས་ཡོད་པས འགྲེལ་བཤད་གཅིག་མཉམ་སྤྱོད་མི་ཐུབ།"
 mixedTags = "མཉམ་སྦྲེལ"
 needsDescriptionBadge = "འགྲེལ་བཤད་མེད"
 nextToReview = "རྗེས་མ་བསྐྱར་ཞིབ"
@@ -7821,22 +8130,18 @@ notFigure = "ཡི་གེའི་ཆ་ཤས་སུ་མཚོན་ར�
 removeTag = "མཚོན་རྟགས་སུབ"
 saveFailed = "ཁྱེད་ཀྱི་འཛུལ་སྤྱོད་སྟབས་བདེའི་བཟོ་བཅོས་ཉར་ཚགས་མ་ཐུབ་པས། ཡིག་ཆ་ཉར་ཚགས་མ་བྱས། དེ་དག་ཕྱིར་བཤོལ་ནས་ཡང་བསྐྱར་ཚོད་ལྟ་བྱོས།"
 selectedText = "བདམས་པའི་ཡི་གེ"
-tagFormField = "དེབ་གཏུབ་ཡིག་སྒམ་ངོ་རྟགས"
 tagging = "ཤོག་ངོས་ངོ་རྟགས་བཀོལ་བཞིན་"
 tagLabel = "མཚོན་རྟགས"
 tagLinks_one = "འབྲེལ་མཐུད་ངོ་རྟགས"
 tagLinks_other = "འབྲེལ་མཐུད {{count}} ངོ་རྟགས"
-tagUntagged = "ཡིག་ཆ་རང་འགུལ་ངོ་རྟགས"
 tagUntaggedHint = "ཡིག་ཆ་ཧྲིལ་བོར་འཇུག་སྤྱོད་སླ་བའི་ངོ་རྟགས་རང་འགུལ་ངང་ཁ་སྣོན། མཐའ་འཁྱོལ་འདི་ཕྲ་མོ་ཡིན་པས་ ཁ་བྱང་། རེའུ་མིག དང་ཀློག་གོ་རིམ་ལ་བསྐྱར་ཞིབ་བྱོས།"
 unknownTag = "འདིར་ཀློག་མི་ཐུབ"
-unmarkedWithTags = "PDF ཀློག་ཆས་ཁ་ཤས་ལ་ངོ་རྟགས་སྤྱོད་པར་སྲིད་པས་ ངོ་རྟགས་མེད་པའི་ནང་དོན་མཆོངས་སྲིད།"
 unreadable = "ཡིག་ཆ་འདིའི་མཚོན་རྟགས་རྩོམ་སྒྲིག་མི་ཐུབ"
 untaggableImages = "འདིར་མཚོན་རྟགས་བཏགས་མི་ཐུབ"
 untaggedBadge = "མཚོན་རྟགས་མ་བཏགས"
 untaggedDocument = "ཡིག་ཆར་མཚོན་རྟགས་མེད"
 untaggedImage = "འདིར་མཚོན་རྟགས་བཏགས་མི་ཐུབ"
 untaggedImages = "མཚོན་རྟགས་མ་བཏགས་པའི་པར་རིས"
-untaggedPages = "ངོ་རྟགས་བཀོལ་དགོས་པའི་ཤོག་ངོས"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "མཇུག་འདེབས"
@@ -7851,7 +8156,7 @@ heading = "ཁ་བྱང"
 mixedNumbering = "ཨང་རྟགས་ཡོད་པ་དང་མེད་པའི་ཁ་བྱང་འདྲེས་ཡོད"
 none = "ཁ་བྱང་མེད"
 onPage = "ཤོག་ངོས་ {{page}} ཋང་གི་ཁ་བྱང"
-problems = "ཁ་བྱང་གི་གནད་དོན"
+problemCount = "གསོ་དག་བྱས་དགོས་{{count}}"
 skippedLevel = "ཁ་བྱང་ {{previous}} རྗེས་རིམ་པ་གཅིག་མཆོངས་ཡོད"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8211,19 @@ title = "མཚན་བྱང"
 allLanguages = "སྐད་ཡིག་ཚང་མ"
 cannotSetDocument = "ཡིག་ཆ་འདིའི་སྐད་ཡིག་བསྒྱུར་མི་ཐུབ།"
 cannotSetText = "ཡིག་ཚིག་འདིའི་སྐད་ཡིག་བསྒྱུར་མི་ཐུབ།"
-documentHint = "ཡིག་ཆའི་སྐད་ཡིག — དེར་མེད་ན་ཡིག་ཚིག་ཁ་ཤས་རང་ཉིད་ཀྱི་སྐད་ཡིག་སྒྲིག་པ་ཡིན།"
 documentLabel = "སྐད་ཡིག"
 documentLocked = "གསང་སྡོམ་ཡོད་པའི་ཡིག་ཆའི་སྐད་ཡིག་ནཱ་ལ་བསྒྱུར་མི་ཐུབ།"
 inDocument = "ཡིག་ཆ་འདིར"
 innerLabel = "ངོ་རྟགས {{number}} སྐད་ཡིག"
 label = "སྐད་ཡིག"
-missing = "སྐད་ཡིག་མེད། screen reader ཚོས་ཚོར་བསླུངས་ནས་ ཡིག་ཆ་ཧྲིལ་བོ་སྐད་ཡིག་ཕྱི་རོལ་གྱིས་ཀློག་སྲིད།"
 mixed = "མཉམ་སྦྲེལ"
 noMatch = "མཐུན་སྐད་མེད། དེའི་ཚོད་རྟགས་ཨང་འཇུག — དཔེ་མཚོན mt ཡང་ན་ en-IE བཟུམ།"
 placeholder = "སྐད་ཡིག་འདེམས"
 selectedText = "འདེམས་པའི་ཡིག་ཚིག་སྐད་ཡིག"
 textHint = "screen reader ཚོས་སྐད་སྒྱུར་དང་སྒྲ་གཞི་འདི་སྐད་ཡིག་ལ་འགྱུར།"
+
+[pdfTextEditor.lock]
+unlockTip = "ལྡེ་བསྡམས་ཟིན། ཕྱེ་ན་སྣུན།"
 
 [pdfTextEditor.mobile]
 actions = "Editor བྱ་སྤྱོད"
@@ -7943,6 +8249,83 @@ renderFailed = "ཤོག་ངོས render བྱེད་ཕམ"
 [pdfTextEditor.password]
 incorrect = "གསང་ཚིག་ནོར་འདུག - ཡང་བསྐྱར་ཚོད་ལྟ།"
 label = "གསང་ཚིག"
+
+[pdfTextEditor.review]
+allDone = "ཡོངས་རྫོགས་མཚོན་རྟགས་བཏགས་ཟིན།"
+counting = "དངོས་གྲངས་རྩིས་བཞིན།"
+left = "མཚོན་རྟགས་བཏགས་དགོས་{{count}} ལྷག"
+next = "མཚོན་རྟགས་མེད་ཤུལ་མ (N)"
+previous = "མཚོན་རྟགས་མེད་སྔོན་མ (Shift+N)"
+untaggedCount = "མཚོན་རྟགས་མེད་{{count}}"
+untaggedPosition = "མཚོན་རྟགས་མེད {{count}} ནས་ {{index}}"
+
+[pdfTextEditor.review.badge]
+noDescription = "འགྲེལ་བཤད་དགོས།"
+untagged = "མཚོན་རྟགས་དགོས།"
+
+[pdfTextEditor.review.card]
+annotationTag = "མཚོན་རྟགས"
+autoAdvance = "མཚོན་རྟགས་བྱས་རྗེས་རྗེས་མར་འགྱོ"
+commentPlaceholder = "བསམ་བཀོད་འགྲེལ་བཤད"
+description = "འགྲེལ་བཤད"
+formFieldPlaceholder = "དཔེར་ན། གློག་ཡིག་ཁ་བྱང་"
+formulaPlaceholder = "དཔེར་ན། x² + 1"
+goToCaption = "འགོ་བརྗོད་ལ་འགྱོ"
+goToFigure = "དཔེ་རིས་ལ་འགྱོ"
+goToTable = "རེའུ་མིག་ལ་འགྱོ"
+graphicPlaceholder = "རིས་རྟགས་དེས་སྟོན་པ་ག་རེ་ཞིག་འགྲེལ་བཤད"
+graphicType = "རིས་རྟགས་རིགས"
+ignored = "སྒེའུ་ཁྲའི་ཀློག་ཆས་ཀྱིས་སྣང་མེད་བྱས།"
+imagePlaceholder = "བརྙན་པ་འགྲེལ་བཤད"
+imageType = "བརྙན་པའི་རིགས"
+label = "ལྕོགས་འགྲུབ་ཞིབ་བཤེར"
+pickHint = "ཤོག་ངོས་སྟེང་དུམ་བུ་ཞིག་ཡང་ན་བརྙན་པ་དང་དབྱིབས་ཞིག་ལ་སྣུན། ཡང་ན་མ་བཏགས་པ་རྗེས་མར་འགྱོ་བ་ལ་མདུན་ཕྱོགས་ཀྱི་མདའ་རྟགས་སྣུན། Shift-སྣུན་ནས་མང་པོ་མཉམ་དུ་མཚོན་རྟགས་བྱེད། མཉམ་དུ་བདམས་པའི་དབྱིབས་ཚོ་རིས་རྟགས་གཅིག་ཏུ་ཀློག་བྱེད།"
+readAloudAs = "ཀློག་བྱས་པའི་ཐབས"
+saveDescription = "འགྲེལ་བཤད་ཉར"
+selectedCount_one = "དུམ་བུ {{count}} བདམས་ཟིན།"
+selectedCount_other = "དུམ་བུ {{count}} བདམས་ཟིན།"
+shapesSelected_one = "དབྱིབས {{count}} བདམས་ཟིན།"
+shapesSelected_other = "དབྱིབས {{count}} བདམས་ཟིན། རིས་རྟགས་གཅིག་སྦྱར་ཀློག"
+showAllTags = "དུམ་བུ་རེ་རེར་མཚོན་རྟགས་སྟོན"
+textType = "ཚིག་ཡིག་རིགས"
+
+[pdfTextEditor.review.closePrompt]
+body = "ཁྱེད་ཀྱི་མཚོན་རྟགས་ད་དུང་ལས་གཞི་ཁང་ན་མེད། ཉར་མ་བྱས་པར་ལྕོགས་འགྲུབ་སྒྲིག་འཛུགས་ཁ་བསྡམས་ན་དེ་ཚོ་བོར་འགྱོ།"
+discard = "དོར"
+keep = "མཚོན་རྟགས་མུ་མཐུད"
+save = "ཉར་ནས་ཁ་བསྡམས"
+title = "མཚོན་རྟགས་ཉར་དགོས་སམ?"
+
+[pdfTextEditor.review.contents]
+asContents_one = "དཀར་ཆག (ཐོ་བཀོད {{count}})"
+asContents_other = "དཀར་ཆག (ཐོ་བཀོད {{count}})"
+
+[pdfTextEditor.review.list]
+asList_one = "ཐོ་འགོད (རྣམ་གྲངས {{count}})"
+asList_other = "ཐོ་འགོད (རྣམ་གྲངས {{count}})"
+cannotEdit = "ཐོ་འདིའི་མཚོན་རྟགས་བསྒྱུར་མི་ཐུབ།"
+
+[pdfTextEditor.review.summary]
+progress = "མཚོན་རྟགས་ཡར་འགོད"
+tagged = "{{total}} ནས་ {{done}} མཚོན་རྟགས་བཏགས་ཟིན།"
+title = "མཚོན་རྟགས་བཏགས"
+untaggedPages = "མཚོན་རྟགས་མེད་པའི་ནང་དོན་ཡོད་པའི་ཤོག་ངོས"
+
+[pdfTextEditor.review.table]
+asTable = "རེའུ་མིག ({{rows}}x{{cols}})"
+asText = "ཡི་གེ"
+bothHeader = "ཕྲེང་དང་གྲལ་རེས་འགོ"
+cannotEdit = "རེའུ་མིག་འདིའི་མཚོན་རྟགས་བསྒྱུར་མི་ཐུབ།"
+cannotTag = "རེའུ་མིག་འདིའི་ཡི་གེ་རེའུ་མིག་ཏུ་མཚོན་རྟགས་བཏགས་མི་ཐུབ།"
+cellType = "སྡེའུ་ཚན་རིགས"
+columnHeader = "གྲལ་རེས་འགོ"
+contentType = "ནང་དོན་རིགས"
+dataCell = "གཞི་གྲངས"
+header = "འགོ"
+headerColumn = "གྲལ་རེས་འགོ"
+headerRow = "ཕྲེང་འགོ"
+rowHeader = "ཕྲེང་འགོ"
+title = "རེའུ་མིག"
 
 [pdfTextEditor.rulers]
 guide = "{{value}} {{unit}} ལ་སྙོམས་སྒྲིག་སྟོན་ཐིག - སུབ་པར ruler ཐོག་འདྲུད"
@@ -7992,24 +8375,28 @@ score = "{{match}}% འདྲ་མཐུན"
 title = "སྔོན་བཤར་ཡིག་གཟུགས་མཐུན"
 unmeasurable = "དྲས་བརྙན་འདི་མི་ཚད་འཛིན་པས་ ཡིག་གཟུགས་མཐུན་མི་ཐུབ།"
 
+[pdfTextEditor.selectionBar]
+fontNamed = "ཡིག་གཟུགས: {{name}}"
+label = "འདེམས་པ"
+outline = "མཐའ་ཐིག"
+
 [pdfTextEditor.settings]
-advanced = "སྔོན་ཐོན"
 find = "ཡིག་ཆ་ནང་འཚོལ"
-findTooltip = "འཚོལ ({{shortcut}})"
-view = "ལྟ་སྟངས"
 
 [pdfTextEditor.shape]
 groupedTitle = "PDF འདིའི་སྡེ་ཚན་ཞིག་གི་ཆ་ཤས། སུབ་ཆོག་ཀྱང་སྤོ་མི་ཐུབ།"
 
 [pdfTextEditor.sidebar]
 addImage = "པར་རིས་སྣོན"
-addTable = "རེའུ་མིག་ཁ་སྣོན"
-addText = "ཡི་གེ་སྣོན"
+addToPage = "ཤོག་ངོས་ལ་སྣོན"
+awayHint = "མཐོང་སྣང་གཞན་ཞིག་ཁ་ཕྱེས་པའི་སྐབས་ཞུན་དག་དུས་གྲངས་བཀག་འགོག་བྱས།"
+awayHintUnsaved = "མཐོང་སྣང་གཞན་ཞིག་ཁ་ཕྱེས་པའི་སྐབས་ཞུན་དག་དུས་གྲངས་བཀག་འགོག་བྱས། ཁྱེད་ཀྱི་བཟོ་བཅོས་དེ་ཚོ་ཉར་བ་ཡང་ན་དོར་བྱས་ཚེ་བསྡུར་དགོས།"
+awayUntitled = "ཁྱེད་ཀྱི་ཡིག་ཆ"
+backToDocument = "ཡིག་ཆར་སླར་ལོག"
 clickPageToAddTable = "རེའུ་མིག་ཁ་སྣོན་ཕྱིར་ཤོག་ངོས་ལ་གནོན"
 clickPageToAddText = "ཡི་གེ་སྣོན་པར་ཤོག་ངོས་མནན"
 group = "སྡེ་ཚན"
 groupingAuto = "རང་འགུལ"
-groupingAutoHint = "བར་ཐག་མཉམ་པའི་ཕྲེང་དེ་ཚོ་དུམ་མཚམས་སུ་སྡེ་ཚན་བཟོ། འདི་བསྒྱུར་ན་ཡིག་ཆ་ཡང་བསྐྱར་ཀློག་ནས undo ལོ་རྒྱུས་གཙང་སེལ་བྱེད།"
 groupingLine = "ཕྲེང"
 groupTooltip = "བདམས་པའི runs དུམ་མཚམས་གཅིག་ཏུ་ཟླ་སྒྲིལ ({{shortcut}})"
 groupTooltipDisabled = "ཟླ་སྒྲིལ་བྱེད་པར runs 2+ འདེམས"
@@ -8017,6 +8404,7 @@ image = "པར་རིས"
 noFile = "ཡིག་ཆ་འཇུག་མེད"
 noFileHint = "གཡོན་གྱི Files panel ནས PDF ཞིག་འདེམས་པའམ། གཅིག་གློད། editor ཡིས་རང་འགུལ་གྱིས་དེ་ཁ་ཕྱེ་གི་རེད།"
 opening = "ཡིག་ཆ་ཁ་ཕྱེ་བཞིན..."
+pagesRead = "{{current}} ནས་ {{total}} ཤོག་ངོས་ཀློག་ཟིན།"
 paragraph = "དུམ་མཚམས"
 rulers = "Rulers དང་སྟོན་ཐིག"
 table = "རེའུ་མིག"
@@ -8026,14 +8414,9 @@ textGrouping = "ཡི་གེ་སྡེ་ཚན་བཟོ་བ"
 ungroup = "སྡེ་ཚན་དབྱེ"
 ungroupTooltip = "དུམ་མཚམས་འདི་ཕྲེང་རེར run རེར་དབྱེ"
 ungroupTooltipDisabled = "སྡེ་ཚན་དབྱེ་བར་ཕྲེང་མང་དུམ་མཚམས་འདེམས"
+unsaved = "ཉར་མ་བྱས་པའི་བཟོ་བཅོས"
 widthGrow = "འཕར"
-widthGrowHint = "Grow ཡིས་ཁྱེད་ཀྱིས་ཡི་གེ་རྒྱག་སྐབས་སྒྲོམ་ཞེང་ཆེར་གཏོང་། Wrap ཡིས་ཞེང་ཚད་ཉར་ནས་ཕྲེང་གསར་པར་འབབ།"
 widthWrap = "མཚམས་སྒྲིལ"
-
-[pdfTextEditor.spellcheck]
-auto = "རང་འགུལ"
-enable = "ཡི་གེ་རྒྱག་སྐབས་སྡེབ་དག་ཞིབ་བཤེར"
-language = "ཚིག་མཛོད་སྐད་ཡིག"
 
 [pdfTextEditor.table]
 addColumn = "ཀ་ཐིག་ཁ་སྣོན"
@@ -8055,7 +8438,6 @@ resizeTable = "རེའུ་མིག་ཧྲིལ་པོའི་ཆེ�
 row = "ཕྲེང"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "ཡི་གེ་སྒྲོམ་སྣོན - དེ་རྗེས་ཤོག་ངོས་མནན"
 advancedColour = "སྔོན་ཐོན་ཚོན"
 advancedColourTooltip = "སྔོན་ཐོན་ཚོན (glyph outline)"
 alignBottom = "འོག་ལ་སྙོམས"
@@ -8082,18 +8464,18 @@ deleteTooltip = "སུབ (Del ཡང་ན Backspace)"
 distributeHorizontally = "འཕྲེད་ཕྱོགས་སུ་ཆ་སྙོམས་བཀྲམ"
 distributeLabel = "བཀྲམ · བྱ་ཡུལ 3+ དགོས"
 distributeVertically = "གཞུང་ཕྱོགས་སུ་ཆ་སྙོམས་བཀྲམ"
+duplicate = "དངོས་འདྲ་བཟོ"
+duplicateTooltip = "དངོས་འདྲ་བཟོ ({{shortcut}})"
 editImageExternally = "app གཞན་ནང་རྩོམ་སྒྲིག"
 flipHorizontal = "འཕྲེད་ཕྱོགས་ལོག"
 flipVertical = "གཞུང་ཕྱོགས་ལོག"
 fontColour = "Font ཚོན"
 fontSize = "ཡིག་གཟུགས་ཆེ་ཆུང"
-formatting = "ཡི་གེའི་རྣམ་གཞག"
 italic = "Italic"
 italicOnly = "ཡིག་གཟུགས་འདི་ལ་ Italic ཙམ་ཡོད།"
 italicUnavailable = "ཡིག་གཟུགས་འདིར italic ཐོན་རིམ་མེད། ཁྱེད་ཀྱི་སྒྲིག་ཆས་ཡིག་གཟུགས་ནང་འཇུག་བྱེད་པའམ་ཡིག་གཟུགས་ཁྱིམ་ཚང་གཞན་འདེམས།"
 lock = "འདེམས་ཚན་སྒོ་རྒྱག"
 lockTooltip = "འདེམས་ཚན་སྒོ་རྒྱག - མི་འདོད་པའི་རྩོམ་སྒྲིག་སྔོན་འགོག"
-more = "བྱ་སྤྱོད་མང་བ"
 noBoldItalic = "ཡིག་གཟུགས་འདི་ལ་ Bold Italic མེད།"
 order = "གོ་རིམ"
 outlineColour = "ཕྱི་ཐིག་ཁ་དོག"
@@ -8343,7 +8725,7 @@ success = "ལག་འཁྱེར་སྒུལ་ཤུགས་ལྡན་
 successMessage = "ཁྱེད་ཀྱི་ཆོག་མཆན་དེ་ལེགས་འགྲུབ་བྱུང་ཡོད། ཁྱོད་ཀྱིས་ད་ལྟ་སྒེའུ་ཁུང་འདི་ཁ་རྒྱག་ཐུབ།"
 
 [plan.team]
-maxUsers = "སྤྱོད་མཁན 100"
+individualUsers = "སྤྱོད་པ་5 རིན་མེད། དེ་རྗེས་མི་རེ་རེ་ལ་$1/ཟླ།"
 name = "Team"
 
 [policies.activity]
@@ -8383,17 +8765,6 @@ hideCategory = "རིགས་དབྱེ་སྦས"
 labelCount = "ཤོ་བྱང"
 sharedNote = "ཤོ་བྱང་འདི་དག་ནང་སྒྲིག་ཡིན་ཞིང་ཁྱེད་ཀྱི་ཚོགས་ཆུང་ཡོངས་དང་མཉམ་སྤྱོད་བྱས་ཡོད།"
 showCategory = "རིགས་དབྱེ་སྟོན"
-
-[policies.pii]
-account = "རྩིས་ཐོའི་ཨང་ (མཚོན་བྱེད་ཡོད་པ)"
-card = "Credit / debit དངུལ་ཤོག"
-email = "གློག་ཡིག་ཁ་བྱང་"
-fieldLabel = "ནག་འབྲི་བྱ་རྒྱུའི PII"
-iban = "IBAN"
-phone = "ཁ་པར་ཨང་"
-placeholder = "PII རིགས་འདེམས་པ"
-routing = "US routing numbers (ABA)"
-ssn = "Social Security ཨང་"
 
 [policy]
 badgeEnforcing = "{{name}} ལག་བསྟར་བཞིན..."
@@ -8980,14 +9351,14 @@ reachedTitle = "ཟླ་རེའི་འགྲོ་གྲོན་ཚད་�
 title = "Stripe སྒོ་མོ་ཁ་ཕྱེ་མ་ཐུབ་"
 
 [portal.billing.team]
-addCapacity = "ཤོང་ཚད་སྣོན"
+addSeats = "ས་སྒོ་སྣོན"
 fact = "སྤྱོད་མཁན་ {{licensed}} ནས {{users}}"
 factNoLimit = "སྤྱོད་མཁན་ {{users}}"
 midFree = "Team འཆར་གཞིས་སྤྱོད་མཁན་ 100 ཁེབས"
 midFreeSelfHosted = "རིན་མེད་རིམ་པས་ཁྱེད་ཀྱི་ཐོག་མའི་སྤྱོད་མཁན་ཁེབས"
 midIncluded = "ཁྱེད་ཀྱི Team གཞི་རྩའི་ནང་ཚུད་ཡོད"
 midLocalCapacity = "server འདིར་སྤྱོད་རུང་གི་ཤོང་ཚད"
-midPrice = "སྤྱོད་མཁན་ 100 རེར $99/mo"
+purchasedCapacity = "རིན་མེད་གྲངས་ཚད་དང་ཉོས་པའི་ས་སྒོ་མཉམ།"
 rowName = "སྤྱོད་མཁན"
 
 [portal.components.billingUnit]
@@ -10317,6 +10688,10 @@ title = "ལས་རིམ་རྒྱུན"
 [portal.pipelines.actions]
 newCustomPipeline = "Custom pipeline གསར་པ"
 
+[portal.pipelines.activity]
+build = "རྒྱུན་ལས་སྒྲིག་བཟོ"
+title = "འཕེལ་མང་གི་ལས་འགུལ།"
+
 [portal.pipelines.all]
 title = "Pipeline ཚང་མ"
 
@@ -10573,10 +10948,6 @@ label = "ཚད་མཐུན"
 description = "ཡིག་ཚགས་ཀློག འཚོལ་ཐུབ་པའི chunks གྲ་སྒྲིག དེ་དག་ཤེས་བྱ་གཞི་མཛོད་དམ export དམིགས་ཡུལ་ལ་སྐྱེལ།"
 label = "ནང་འཇུག"
 
-[portal.policies.categories.retention]
-desc = "ཡིག་ཆ་ཇི་ཙམ་ཉར་དགོས་པ། ག་དུས་ཡིག་ཚགས་སུ་ཉར་དགོས་པ། ག་དུས་སུབ་དགོས་པ་སྒྲིག"
-label = "ཉར་ཚགས"
-
 [portal.policies.categories.routing]
 desc = "ཡིག་ཆ་རང་འགུལ་གྱིས་ཚོགས་པ། ཡིག་ཁུག ཡང་ན་མ་ལག་འོས་འཚམ་ལ་སྐྱེལ།"
 label = "ལམ་སྟོན"
@@ -10639,19 +11010,6 @@ label = "Microsoft Purview ཤོག་བྱང་ཀློག"
 [portal.policies.config.purviewRead.fields]
 connection = "Purview tenant"
 connectionHelp = "ཡིག་ཆ་ལ་སྔོན་ནས་ཡོད་པའི་ཤོག་བྱང་ཀློག་སྟེ། རྗེས་ཀྱི་གོམ་པས་དེའི་ཐོག་བྱ་སྤྱོད་བྱེད་ཐུབ།"
-
-[portal.policies.config.retention]
-summary = "ཡིག་ཆ་ཇི་ཙམ་ཉར་དགོས་པ། ག་དུས་ཡིག་ཚགས་སུ་ཉར་དགོས་པ། ག་དུས་སུབ་དགོས་པ་བཙན་སྐུལ་བྱེད།"
-
-[portal.policies.config.retention.fields]
-archiveAfter = "རྗེས་སུ་ཡིག་ཚགས་སུ་ཉར"
-immutableHold = "བསྒྱུར་མི་རུང་བའི་འཛིན་ཉར"
-keepFor = "ཉར་ཡུན"
-
-[portal.policies.config.retention.rules]
-0 = "ཉར་ཚགས་འཛིན་ཉར"
-1 = "རང་འགུལ་ཡིག་ཚགས་སུ་ཉར"
-2 = "སུབ་པ་འགོག"
 
 [portal.policies.config.routing]
 summary = "རིགས་དང་རིགས་དབྱེ་ལ་གཞིགས་ནས་ཡིག་ཆ་འོས་འཚམ་གྱི་དམིགས་ཡུལ་ལ་སྐྱེལ།"
@@ -12045,9 +12403,6 @@ close = "ཡིག་ཆ་ཁ་རྒྱག"
 comment = "མཆན་འགྲེལ"
 label = "ཀློག་ཆས"
 readAloud = "སྒྲ་གསལ་ཀློག"
-rotateLeft = "གཡོན་དུ་འཁོར"
-rotateRight = "གཡས་སུ་འཁོར"
-search = "ཡིག་ཆ་ནང་འཚོལ"
 switchDocument = "ཡིག་ཆ་བརྗེ"
 thumbnails = "ཤོག་ངོས"
 
@@ -12062,6 +12417,7 @@ colorLabel = "སྒམ་གྱི་ཁ་དོག།"
 convertPDFToImageLabel = "PDF PDF-Image ལ་སྒྱུར་བ།"
 customPaddingLabel = "སྔར་སྲོལ་གྱི་བང་རིམ་འཕར་མ།"
 useRegexLabel = "རེ་སི་བེད་སྤྱོད་བྱེད་པ།"
+useRegexLockedTooltip = "སྤྱིར་བཏང་གྲངས་རིགས་མང་ཚོགས་ Regular expressions ཡིན་པས “Use Regex” ནི་གང་རུང་བདམས་ཡོད་ཚེ་ཁ་འབྱེད་སྐབས་བཞག་ཡོད།"
 wholeWordSearchLabel = "ཚིག་ཆ་ཚང་འཚོལ་བ།"
 
 [redact.auto.settings]
@@ -12070,7 +12426,7 @@ title = "བསྐྱར་བཟོ་སྒྲིག་སྟངས།"
 
 [redact.auto.wordsToRedact]
 add = "སྣོན་པ"
-examples = "དཔེ་མཚོན། གསང་བ། གསང་བ། གསང་བ། གསང་བ།"
+info = "མིང་ཚིག་དང་ཚིག་སྒྲུབ་རེ་རེ་རང་རང་གིས་འཚོལ་ཏེ་སྦེད་བྱེད། དཔེར་ན། Confidential ཡང་ན་ Top-Secret."
 placeholder = "ཚིག་གཅིག་བླུགས།"
 title = "རྡོག་རྡོག་བར་གྱི་ཚིག་།"
 
@@ -12083,7 +12439,6 @@ applyWarning = "⚠️ རྟག་བརྟན་འཇུག ཕྱིར་�
 colorLabel = "གསང་སྦེན་ཁ་དོག"
 controlsTitle = "ལག་སྒུལ་གསང་སྦེད་ཚོད་འཛིན"
 instructions = "PDF ཐོག་ཏུ་ཚིག་ཡིག་འདེམས་ ཡང་ན་ཁོར་ཁ་འབྲིས་ནས་གསང་སྦེད་དམིགས་ཡུལ་རྟགས་བཀལ།"
-notImplemented = "ལག་ཐོག་ནས redaction interface ལག་བསྟར་བྱས་རྗེས་འདིར་ཡོད་རྒྱུ་རེད།"
 title = "གསང་སྦེད་ལག་ཆ"
 
 [redact.modeSelector]
@@ -12092,6 +12447,16 @@ automaticDisabledTooltip = "ཡིག་ཆ་དོ་དམ་ཆས་ནང�
 manual = "ལག་བཟོས"
 mode = "ཐབས་ལམ།"
 title = "དཔེ་བཟོ་ཐབས་ལམ།"
+
+[redact.presets]
+account = "མཚོན་མིང་བཏགས་པའི་རྩིས་ཐོ་ཨང་གྲངས"
+card = "Credit / debit ཤོག་བྱང་"
+email = "Email ཁ་བྱང་"
+iban = "IBANs"
+phone = "ཁ་པར་ཨང་"
+routing = "US routing ཨང་"
+ssn = "Social Security ཨང་"
+title = "མཐུན་མོང་གྲངས་དབྱེ"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "ཡིག་ཆེན་ཡིག་ཆུང་གཅིག་པའི་ཡིག་ཚིགས་ཁོ་ན་མཐུན་པར་བྱེད། འདི་སྤེལ་ནས་ཡོད་ཚེ 'Secret' དང 'SECRET' མི་མཐུན། regex ནང་གི [A-Z] ནི་ཡིག་ཆེན་ཁོ་ན་དང་མཐུན།"
@@ -12147,19 +12512,6 @@ title = "དཔེ་བཟོ་ཐབས་ལམ།"
 text = "ལག་ཐོག་ནས་དམིགས་བསལ་གྱི་ས་ཁུལ་འདེམས་པར་སྣུན་ནས་འདྲུད་ནས་བསྐྱར་བཟོ་བྱེད་དགོས། ཁྱེད་ལ་གང་གིས་བསྒྱུར་བཅོས་བྱས་པ་དེ་ལ་སྟངས་འཛིན་གཏན་གཏན་བྱེད། (འབྱོར་ལ་ཉེ)"
 title = "ལག་དེབ་བསྐྱར་བཟོ།"
 
-[redact.tooltip.words]
-bullet1 = "དུས་གཅིག་ལ་ཚིག་གཅིག་ཁ་སྣོན་བྱེད།"
-bullet2 = "Enter ལ་མནན་ནས་ཡང་ན་ 'གཞན་ཞིག་ཁ་སྣོན་' ལ་སྣུན་ནས་ཁ་སྣོན་བྱེད།"
-bullet3 = "× ཚིག་སེལ་ཆེད་ × ལ་སྣུན་དགོས།"
-
-[redact.tooltip.words.description]
-text = "ཁྱེད་རང་གི་ཡིག་ཆ་འཚོལ་བ་དང་བསྐྱར་བཟོ་བྱེད་པར་ཚིག་གམ་ཚིག་གྲུབ་བླུགས་དགོས། མིང་ཚིག་རེ་རེ་ལ་སོ་སོར་འཚོལ་ཞིབ་བྱ་རྒྱུ་རེད།"
-title = "ཚིག་ཡིག་མཐུན་སྒྲིལ།"
-
-[redact.tooltip.words.examples]
-text = "བསྐྱར་བཟོ་བྱེད་པའི་ཚིག་རིགས་ནི། དངུལ་ཁང་གི་གནས་ཚུལ་དང་། གློག་འཕྲིན་ཁ་བྱང་། ཡང་ན་མིང་དམིགས་བསལ་བཅས་ཡིན།"
-title = "ཐུན་མོང་གི་དཔེ་མཚོན།"
-
 [redact.tooltip.words.header]
 title = "རྡོག་རྡོག་བར་གྱི་ཚིག་།"
 
@@ -12176,15 +12528,6 @@ failed = "PDF ནས་མཆན་འགྲེལ་མེད་པར་བཟ
 
 [removeAnnotations.info]
 description = "ལག་ཆ་འདིས་ཁྱེད་ཀྱི་PDFཡིག་ཆ་ནས་མཆན་འགྲེལ་ཚང་མ་མེད་པར་བཟོ་ཐུབ།"
-
-[removeAnnotations.settings]
-title = "སྒྲིག་སྟངས།"
-
-[removeAnnotations.tooltip.description]
-title = "དེས་ཅི་ཞིག་བྱེད།"
-
-[removeAnnotations.tooltip.header]
-title = "མཆན་འགྲེལ་སེལ་བའི་སྐོར།"
 
 [removeBlanks]
 submit = "ཤོག་ངོས་སྟོང་པ་ཕྱིར་འཐེན་བྱེད་པ།"
@@ -12325,6 +12668,9 @@ tags = "བསྐྱར་སྒྲིག,རིམ་པ་བསྐྱར་�
 [reorganizePages.error]
 failed = "ཤོག་ལྷེ་བསྐྱར་སྒྲིག་མ་ཐུབ་པ།"
 
+[reorganizePages.pageOrder]
+info = "སྦྲེལ་རྟགས་ཀྱིས་གཅད་པའི་ཤོག་ཨང་ཐོ་ཡིག ཡང་ན 4-8 ལྟར་ཁུལ་ཁོངས ཡང་ན 2n+1 ལྟར་ལས་འགུལ་གྲུབ་མཐའ། ཤོག་ངོས་ཡོངས་རྫོགས་དངོས་འདྲ་བཟོ་ན། ཤོག་ངོས་རེ་རེའི་དངོས་འདྲ་ག་ཚོད་བཟོ་དགོས་པ་ལེན་ནས་འཇུག།"
+
 [reorganizePages.results]
 title = "ཤོག་ངོས།"
 
@@ -12402,10 +12748,17 @@ title = "འགྲན་སློང་མཐོ་བ།"
 text = "PDF ནང་དུ་ཚོས་གཞི་ཚང་མ་ཆ་ཚང་བསྒྱུར་ནས་དགག་ཆ་ལྟ་བུའི་ནུས་པ་བསྐྲུན་ཐུབ། ཡིག་ཆའི་ནག་པོའི་རྣམ་པ་བསྐྲུན་པའམ་ཡང་ན་འོད་ཉུང་བའི་གནས་སྟངས་ནང་མིག་གི་གནོན་ཤུགས་ཉུང་དུ་གཏོང་བར་ཕན་ཐོགས་ཡོད།"
 title = "ཁ་དོག་ཚང་མ་བསྒྱུར་བ།"
 
+[revealInFileManager]
+failed = "ཡིག་ཆ་དོ་དམ་ཆས་ནང་མངོན་པ་མི་ཐུབ།"
+fileExplorer = "File Explorer ནང་སྟོན"
+finder = "Finder ནང་སྟོན"
+folder = "སྣོད་འགྲེམས་ནང་སྟོན"
+
 [rotate]
 rotateLeft = "ཟུར་འཛིན།"
 rotateRight = "ཆུ་ཚོད་འཁོར་ལོའི་འཁོར་ལོ།"
 selectRotation = "འཁོར་སྐྱོད་ཟུར་མ་འདེམས། (ཆུ་ཚོད་འཁོར་ལོ།)"
+selectRotationDirection = "སྒྲིལ་བྱེད་ཁ་ཕྱོགས་འདྲེན་པའི་ལྟར ཤོག་ངོས་ཕྱོགས་སྒྱིད་ཀྱིས་བསྒྱིར།"
 submit = "འཁོར་སྐྱོད་བཀོལ་བ།"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "PDF འཁོར་བ།"
@@ -12516,8 +12869,7 @@ title = "གཙང་སྦྲ་བྱེད་པ།"
 failed = "PDF གཙང་བཟོ་བྱེད་སྐབས་ནོར་འཁྲུལ་བྱུང་ཡོད།"
 
 [sanitize.options]
-note = "ཁྱེད་ཀྱིས་PDFནས་མེད་པར་བཟོ་འདོད་པའི་ཆ་ཤས་འདེམས། ཉུང་མཐར་ཡང་གདམ་ག་གཅིག་འདེམས་དགོས།"
-title = "གཙང་སྦྲའི་གདམ་ག།"
+noneSelected = "བསུབ་དགོས་པའི་ཆ་ཤས་ཉུང་མཐར་གཅིག་གདམ།"
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "PDF ནང་དུ་བཙུགས་པའི་ཡིག་ཆ་གང་རུང་ཞིག་མེད་པར་བཟོས།"
@@ -12649,6 +13001,7 @@ title = "འཚོལ་ཞིབ་PDF"
 hideTools = "མི་འཐོབ་ལག་ཆ་སྦེད་ ▴"
 messageNoFallback = "ཁྱེད་ཀྱི་ཞབས་ཞུ་དྲྭ་ཐོག་ལ་ཕྱིར་འབྱོར་མ་བྱས་བར་ལག་ཆ་མི་འཐོབ།"
 messageWithFallback = "ལག་ཆ་ཁ་ཤས་ལ་ཞབས་ཞུ་མཐུད་དགོས།"
+serverSigning = "ཁྱེད་ཀྱི Stirling-PDF སར་བར་དྲ་ལམ་བྲལ་བ་ཡིན། སར་བར་གྱི་ལག་འཁྱེར་བཀོད་པས་སྒྲོག་རྟགས་དགོས་པས ཡང་བསྐྱར་མཐུད་ནས་ཚོད་ལྟ་བྱེད།"
 showTools = "མི་འཐོབ་ལག་ཆ་ལྟ་ ▾"
 title = "ཁྱེད་ཀྱི Stirling-PDF ཞབས་ཞུ་ལ་མཐུད་མི་ཐུབ"
 toolNotAvailableLocally = "ཁྱེད་ཀྱི Stirling-PDF ཞབས་ཞུ་ཨོླཕ་ལ་ཡིན་པས \"{{endpoint}}\" རང་གནས་རྒྱབ་སྟེགས་ནང་མི་འཐོབ།"
@@ -12927,11 +13280,14 @@ defaultViewerZoomDescription = "ཀློག་ཆས་ནང་ PDF ཁ་ཕ�
 description = "སྤྱིར་བཏང་གི་ཞུ་གཏུག་འདེམས་གཞི་སྒྲིག་བཀོད་བྱེད།"
 hideUnavailableConversions = "མེད་པའི་བསྒྱུར་བ་སྦ་བ།"
 hideUnavailableConversionsDescription = "བསྒྱུར་བའི་ལག་ཆའི་ནང་དུ་སྒྱུར་བའི་གདམ་ཁ་དེ་དག་སྐྱ་བོ་སྟོན་པའི་ཚབ་ཏུ་མེད་པར་བཟོས།"
+hideUnavailableConversionsEnforcedDescription = "ཁྱེད་ཀྱི་དོ་དམ་པས་སར་བར་འདིའི་མངའ་ཁོངས་གང་རུང་ལ་སྤྱོད་མི་ཐུབ་པའི་བརྗེ་བའི་གདམ་ཁ་སྦས་ཡོད་པས འདི་ནས་ཁྱེད་ཀྱིས་བསྒྱུར་མི་ཐུབ།"
 hideUnavailableTools = "མེད་པའི་ལག་ཆ་སྦ་བ།"
 hideUnavailableToolsDescription = "ཁྱེད་རང་གི་གསབ་ལེན་ཆས་ཀྱིས་དེ་དག་སེར་པོ་སྟོན་པའི་ཚབ་ཏུ་ལག་ཆ་དེ་དག་མེད་པར་བཟོ་བའི་ལག་ཆ་དེ་དག་མེད་པར་བཟོ་དགོས།"
+hideUnavailableToolsEnforcedDescription = "ཁྱེད་ཀྱི་དོ་དམ་པས་སར་བར་འདིའི་མངའ་ཁོངས་གང་རུང་ལ་སྤྱོད་མི་ཐུབ་པའི་ལག་ཆས་སྦས་ཡོད་པས འདི་ནས་བསྒྱུར་མི་ཐུབ།"
 language = "སྐད་ཡིག"
 languageDescription = "མངོན་འཆར་སྐད་ཡིག་འདེམས"
 logout = "ཕྱིར་ཐོབ།"
+managedByAdmin = "དོ་དམ་པས་དོ་དམ།"
 setAsDefault = "སྔོན་སྒྲིག་ལྟར་སྒྲིག་དགོས།"
 theme = "དབྱིབས"
 themeAccent = "ནན་སྟོན་ཁ་དོག"
@@ -13033,6 +13389,12 @@ title = "མཐེབ་གཞོང་ཐུང་ངུ།"
 [settings.hotkeys.errorModifier]
 mac = "⌘ (བཀའ་བཀོད་) ⌥ (གདམ་ཁ་) ཡང་ན་ཁྱེད་ཀྱི་མགྱོགས་ལམ་ནང་བསྒྱུར་བཅོས་བྱེད་མཁན་གཞན་ཞིག་ཚུད་ཡོད།"
 windows = "ཁྱེད་རང་གི་མགྱོགས་ལམ་ནང་ལ་Ctrl, Alt, ཡང་ན་བསྒྱུར་བཅོས་བྱེད་མཁན་གཞན་ཞིག་ཚུད་ཡོད།"
+
+[settings.leaveDraft]
+leave = "སྒྲིག་སྟངས་ཁ་ཕྱེ"
+message = "ད་ལྟ་འདིར་བཟོས་པ་དེ་ཉར་མ་བྱས་པས་བོར་འགྱོ་རྒྱུ་ཡིན།"
+stay = "འདུག"
+title = "ཉར་མ་བྱས་པར་སྤོར་དགོས་སམ?"
 
 [settings.legal]
 description = "Terms, privacy policy དང་ཁྱེད་ཀྱི cookie preferences།"
@@ -13148,6 +13510,14 @@ description = "editor ཁྱེད་ལ་ཇི་ལྟར་མངོན་�
 downloads = "ཕབ་ལེན"
 editorDefaults = "རྩོམ་སྒྲིག་སྔོན་སྒྲིག"
 title = "འདོད་པ།"
+
+[settings.privacy]
+title = "སྒེར་གསང་"
+
+[settings.privacy.analytics]
+description = "Stirling PDF ལ་དགའ་སྤྲོས་བྱེད་པར་སྤྱོད་ལམ་གྱི་མིང་མེད་གཞི་གྲངས་མཉམ་སྤྱོད་བྱེད། ཡིག་ཆའི་ནང་དོན་དང་སྒེར་གཞི་གྲངས་མི་བསྡུས།"
+error = "སྤྱོད་ལམ་དཔྱད་ཞིབ་གདམ་ཁ་རྩིས་སྤོར་མི་ཐུབ།"
+label = "སྤྱོད་ལམ་དཔྱད་ཞིབ"
 
 [settings.security]
 description = "ཁྱེད་རང་གི་རྩིས་ཁྲ་དེ་བདེ་འཇགས་ཡོང་བའི་ཆེད་དུ་གསང་གྲངས་གསར་བརྗེ་བྱེད་དགོས།"
@@ -13418,9 +13788,7 @@ image = "Upན།"
 text = "ཡིག་གཞི"
 
 [sign.step]
-createDesc = "མིང་རྟགས་དེ་ཇི་ལྟར་བཟོ་དགོས་མིན་འདེམས།"
 place = "ས་ཆ་དང་གསོག་འཇོག་།"
-placeDesc = "ཁྱེད་རང་གི་PDFཐོག་མིང་རྟགས་བཀོད་དགོས།"
 
 [sign.steps]
 configure = "མཚན་རྟགས་རིམ་སྒྲིག་བྱེད་པ།"
@@ -13561,7 +13929,6 @@ draftExists = "སྔོན་ལ་ཁྱེད་ཀྱི་ཉར་མེ�
 initialsFailed = "ཁྱེད་ཀྱི initials ཉར་མ་ཐུབ"
 initialsPartial = "ཁྱེད་ཀྱི་མིང་རྟགས་ཉར་ཟིན་ཡང་། initials ཉར་མ་ཐུབ། initials ལོགས་སུ་ཉར་ཚོད་ལྟ་བྱོས།"
 renameFailed = "མིང་རྟགས་ལ་མིང་བསྐྱར་འདོགས་མ་ཐུབ"
-saved = "ཁྱེད་ཀྱི་མིང་རྟགས་ནང་ཉར་ཟིན"
 saveFailed = "མིང་རྟགས་ཉར་མ་ཐུབ"
 saveFailedBody = "དེ་སྔར་བཞིན་ཡིག་ཆ་འདིའི་ཐོག་འཇོག་པར་གྲ་སྒྲིག་ཡོད།"
 shared = "མི་ཚང་མར་མཉམ་སྤྱོད་ཟིན"
@@ -13597,6 +13964,10 @@ rotateLeft = "གཡོན་དུ་འཁོར"
 rotateRight = "གཡས་སུ་འཁོར"
 trim = "མིང་རྟགས་ལ་བཅད་སྒྲིག"
 trimHint = "མཐའ་འཁོར་གྱི་སྟོང་ཆ་གཅོད"
+
+[signatureFields]
+customPosition = "རང་སྒྲུབ་གནས་ས"
+page = "ཤོག་ངོས་{{page}}"
 
 [signatureSettings.tooltip]
 header = "མཛུབ་འགན་མངོན་སྟོན་སྒྲིག"
@@ -13959,7 +14330,6 @@ placeholder = "འཕྲེད་ཐིག་བགོད་གྲངས་ཀ�
 
 [split-by-sections.splitMode]
 custom = "སྒེར་གྱི་ཤོག་ངོས།"
-description = "ཤོག་བུ་ཁ་ཕྲལ་གཏོང་སྟངས་འདེམས།"
 label = "ཁ་ཕྲལ་ཐབས་ལམ།"
 splitAll = "ཤོག་ལྷེ་ཚང་མ་བགོས་པ།"
 splitAllExceptFirst = "དང་པོ་མ་གཏོགས་ཚང་མ་བགོས་པ།"
@@ -14210,10 +14580,8 @@ failed = "PDF དུས་ཚོད་རྟགས་བཀོད་སྐབས
 
 [timestampPdf.options]
 note = "ཁྱེད་ཀྱི་ཡིག་ཆའི SHA-256 hash ཙམ་གཙོ་བོས་ TSA ཞབས་ཞུ་ལ་གཏོང་བཞིན། PDF ཡིག་ཆ་ཡིན་ནའང་ TSA ཞབས་ཞུ་ལ་མི་གཏོང་།"
-title = "དུས་ཚོད་རྟགས་ཞབས་ཞུ (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "ཡིད་ཆེས་བྱས་པའི Time Stamp Authority ཞིག་འདེམས་"
 label = "TSA ཞབས་ཞུ་ཞིག་འདེམས་"
 
 [timestampPdf.steps]
@@ -14332,6 +14700,20 @@ noTools = "ལག་ཆ་མེད་པ།"
 
 [tooltip]
 close = "མལ་བྱེད་ཁ་རྒྱག"
+
+[toolWorkflows]
+draftName = "{{first}} + རིམ་པ {{count}} མང་བ།"
+longName = "{{first}} → … → {{last}} (རིམ་པ {{count}})"
+
+[toolWorkflows.ranBy]
+install = "ཁྱེད་ཀྱི་ལས་གྲོགས་ཚོས {{count, number}} ཐེངས་བྱས་ཟིན།"
+team = "ཁྱེད་ཀྱི་ཚོགས་པས {{count, number}} ཐེངས་བྱས་ཟིན།"
+user = "ཁྱེད་ཀྱིས {{count, number}} ཐེངས་བྱས་ཟིན།"
+
+[toolWorkflows.ranByShort]
+install = "ལས་གྲོགས་ཚོས {{count, number}} ཐེངས་སྒྲུབ།"
+team = "ཁྱེད་ཀྱི་ཚོགས་པས {{count, number}} ཐེངས་སྒྲུབ།"
+user = "ཁྱེད་ཀྱིས {{count, number}} ཐེངས་སྒྲུབ།"
 
 [unlockPDFForms]
 description = "ལག་ཆ་འདིས་PDFཡིག་ཆའི་ས་ཁོངས་ནས་ཀློག་ཐུབ་པའི་ཚད་བཀག་མེད་པར་བཟོས་པས་དེ་དག་རྩོམ་སྒྲིག་བྱེད་ཐུབ་པ་དང་བཀང་ཐུབ་པ་རེད།"
@@ -14607,8 +14989,10 @@ orgOwner = "རྩ་འཛུགས་བདག་པོ"
 teamOwner = "ཚོགས་པའི་འགོ་ཁྲིད།"
 
 [users.seats]
+add = "ས་སྒོ་སྣོན"
 full = "ཆོག་མཆན་ས་མིག་ཚང་མ་སྤྱོད་བཞིན་འདུག མི་གཞན་སྣོན་ཆེད་ས་མིག་གཅིག་སྟོང་པ་བཟོའམ། ཡང་ན་ས་མིག་གྲངས་འཕར་བཟོ་བྱོས།"
-update = "ས་མིག་གསར་སྒྱུར།"
+remaining_one = "ས་སྒོ {{count}} ལྷག"
+remaining_other = "ས་སྒོ {{count}} ལྷག"
 
 [users.tabs]
 all = "ཚང་མ།"
@@ -14706,6 +15090,9 @@ signatureDate = "མཚན་རྟགས་ཚེས་གྲངས།"
 
 [validateSignature.settings]
 certHint = "བློ་གཏད་ཆོག་པའི་X.509ལག་འཁྱེར་དེ་སྒེར་གྱི་ཡིད་ཆེས་ཐོན་ཁུངས་ལ་ཁུངས་གཏུག་བྱེད་པར་བདེན་དཔང་བྱེད་དགོས།"
+certOnly = "མིང་རྟགས་ཚང་མ་ལག་འཁྱེར་འདི་ཁོ་ན་ལ་བསྟུན་ནས་ཞིབ་བཤེར་བྱེད་པ ({{size}} KB)།"
+noCert = "དོ་དམ་ཡོད་པའི་ལག་འཁྱེར་མེད། མིང་རྟགས་ཚང་མ་སར་བར་གྱི་དོ་དམ་ཡོད་པའི་ལག་འཁྱེར་ལ་བསྟུན་ནས་ཞིབ་བཤེར་བྱེད།"
+removeCert = "ལག་འཁྱེར་བསུབ"
 title = "བདེན་དཔང་སྒྲིག་སྟངས།"
 
 [validateSignature.signature]
@@ -14723,12 +15110,9 @@ cannotPreviewFile = "སྔོན་ལྟའི་ཡིག་འབྲུའ�
 copyRestricted = "PDF འདིའི་དབང་ཚད་ཀྱིས་འདྲ་བཤུས་སྤྱོད་མི་ཆོག"
 copyText = "འདྲ་བཤུས།"
 coverPageView = "ཁ་ཤོག་ལོགས་སུ་སྟོན"
-disableColorFilter = "ཁ་དོག་འཚག་བཟོ་བར་བཀག"
 documentUpdated = "ཡིག་ཆ་གསར་སྒྱུར་བྱས་ཟིན།"
 dualPageView = "ཤོག་ངོས་གཉིས་ལྡན་གྱི་མཐོང་སྣང་།"
 editText = "ཡིག་རྐྱང་ཞུན་དག"
-enableDarkFilter = "མུན་མཐོང་འཚག་བཟོ་ལྕོགས་འགུལ"
-enableSepiaFilter = "Sepia འཚག་བཟོ་ལྕོགས་འགུལ"
 engineLoadError = "PDF viewer engine འགོ་སྒྲིག་བྱེད་མ་ཐུབ།"
 engineSlowWarning = "PDF engine འགོ་སྒྲིག་དུས་ཡུན་སྔོན་དཔག་ལས་རིང་བ་འགོར་བཞིན་འདུག ཁྱེད་ཀྱི browser WebAssembly དང Worker སྒྲིག་འགོད་ལ་ཞིབ་བཤེར་བྱོས། ཡང་ན་ཤོག་ངོས་བསྐྱར་འཇུག་བྱོས།"
 firstPage = "ཤོག་ངོས་དང་པོ།"
@@ -14736,20 +15120,27 @@ fitPage = "ཤོག་ངོས་ལ་འཚམས་སྒྲིག"
 fitWidth = "ཞེང་ཚད་ལ་འཚམས་སྒྲིག"
 lastPage = "ཤོག་ངོས་མཐའ་མ།"
 loadingEngine = "PDF Engine འགེལ་བཞིན་པ..."
+menuSelected = "བདམས་ཟིན"
 moreOptions = "གདམ་གསེས་མང་བ"
 nextPage = "ཤོག་ངོས་རྗེས་མ།"
 noPdfProvided = "PDF མཁོ་འདོན་བྱས་མེད།"
 onlyPdfSupported = "ཡིག་ཆའི་རྣམ་གཞག་འདི་སྔོན་ལྟར་རྒྱབ་སྐྱོར་མེད།"
 pageNavigation = "ཤོག་ངོས་འགྲུལ་སྟངས"
+pageNumber = "ཤོག་ཨང་"
 previousPage = "ཤོག་ངོས་སྔོན་མ།"
 readAloudFromHere = "འདི་ནས་སྐད་ཆེན་པོས་ཀློག"
+resetZoomFitPage = "རྒྱས་ཆུང་བསྐྱར་འཇོག: ཤོག་ལྟར"
+resetZoomFitWidth = "རྒྱས་ཆུང་བསྐྱར་འཇོག: ཞེང་ཚད་ལྟར"
+resetZoomPercent = "རྒྱས་ཆུང་བསྐྱར་འཇོག: {{percent}}%"
+rotate = "སྒྲིལ"
 saveChangesErrorBody = "ཡིག་ཆ་ཉར་ཚགས་མི་ཐུབ། སྐྱར་ཚོད་ལྟ་བྱེད།"
 saveChangesErrorTitle = "བསྒྱུར་བ་ཉར་ཚགས་མི་ཐུབ"
 singlePageView = "ཤོག་ངོས་གཅིག་པའི་མཐོང་སྣང་།"
+tools = "ལག་ཆས"
 unknownFile = "མ་ཤེས་པའི་ཡིག་ཆ།"
-view = "ལྟ"
 zoom = "རྒྱས/བསྡུས"
 zoomIn = "Zoom in"
+zoomLevel = "རྒྱས་ཚད"
 zoomOut = "ཆུང་དུ་བཟོ།"
 
 [viewer.attachments]
@@ -14919,9 +15310,11 @@ previewAlt = "མིང་རྟགས་སྔོན་ལྟ།"
 
 [viewer.signatureField]
 badge = "མིང་རྟགས།"
+clickToSign = "འདི་ལ་སྣུན་ནས་མིང་རྟགས"
 fieldTitle = "མིང་རྟགས་སྡེ་ཚན། {{name}}"
 signed = "མིང་རྟགས་བཀོད་ཟིན།"
 signedWithReason = "མིང་རྟགས་བཀོད་ཟིན། {{reason}}"
+signHere = "འདིར་མིང་རྟགས: {{name}}"
 unsignedFieldTitle = "མིང་རྟགས་མ་བཀོད་པའི་སྡེ་ཚན། {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15482,13 @@ partial = "ཡིག་ཆ་ {{total}} ནས་ {{restored}} སླར་ག�
 
 [workbenchBar]
 activeFiles = "སྐྱོད་བཞིན་པའི་ཡིག་ཆ"
-annotations = "མཆན་བཀོད"
+annotate = "མཆན་འགོད"
 applyRedactionsFirst = "དང་པོར སྦ་བཅོས་སྤྱོད"
+attachments = "ཟུར་བརྗེས"
+bookmarks = "དྲིལ་རྟགས"
 closeAll = "ཡིག་ཆ་ཚང་མ་ཁ་བསྡམས"
 closePdf = "PDF ཁ་བསྡམས"
+defaultZoom = "སོར་བཞག་རྒྱས་ཚད"
 deselectAll = "ཚང་མ་འདེམས་པ་བཤོལ"
 downloadAll = "ཚང་མ་ཕབ་ལེན"
 editText = "ཡིག་རྐྱང་ཞུན་དག"
@@ -15100,18 +15496,26 @@ exitAnnotations = "མཆན་འགྲེལ་རྣམ་པ་ནས་ཕ�
 exitRedaction = "སྦ་བཅོས་ཐབས་ལམ་ནས་ཕྱིར་ཐོན"
 findReplace = "འཚོལ་ནས་བརྗེ"
 formFill = "འགེངས་ཤོག་རྩོམ་སྒྲིག་ཆས།"
-hideToolbar = "ལག་ཆའི་སྒྲོམ་སྦས།"
+layers = "བང་རིམ"
 moreActions = "བྱ་སྤྱོད་མང་བ།"
+pageColourDark = "ནག་པོ"
+pageColourNormal = "ཚད་ལྡན"
+pageColours = "ཤོག་ངོས་ཚོན་མདངས"
+pageColourSepia = "Sepia"
 pageEditor = "ཤོག་ངོས་རྩོམ་སྒྲིག"
+pageLayout = "སྒྲིག་བཀོད"
+pageView = "ལྟ་ཚུལ"
 panMode = "སྤོ་བཤུད་ཐབས་ལམ"
 print = "PDF དཔར་བསྐྲུན"
 readAloud = "སྒྲ་སྐད་ཀློག"
 readAloudLanguage = "སྐད་ཡིག"
 readAloudSpeed = "མགྱོགས་ཚད"
 redact = "སྦ་བཅོས"
+reviewAccessibility = "ལྕོགས་འགྲུབ"
 rotateLeft = "གཡོན་སྐོར"
 rotateRight = "གཡས་སྐོར"
 ruler = "འཇལ་ཆས / ཚད་འཇལ"
+rulerScaleUnset = "འགོད་མེད"
 rulerSettings = "བསྡུར་ཚད་སྒྲིག་འགོད"
 save = "སྲུངས"
 saveAll = "ཚང་མ་སྲུངས"
@@ -15123,14 +15527,23 @@ selectLanguage = "སྐད་ཡིག་འདེམས"
 share = "མཉམ་སྤྱོད"
 showAllTools = "ལག་ཆ་ཚང་མ་སྟོན།"
 showFewerTools = "ལག་ཆ་ཚང་བརྡར་འགྲིལ།"
-showToolbar = "ལག་ཆའི་སྒྲོམ་སྟོན།"
+thumbnails = "ཤོག་ངོས"
 toggleAnnotations = "མཆན་བཀོད་མཐོང་རུང་བ་བསྒྱུར"
-toggleAttachments = "ཟུང་འདྲེན་བསྒྱུར"
-toggleBookmarks = "དེབ་རྟགས། (དཀར་ཆག)"
 toggleComments = "མཆན"
-toggleLayers = "བང་རིམ་བསྒྱུར"
-toggleSidebar = "ཟུར་པང་བསྒྱུར"
 viewer = "ལྟ་ཆས"
+
+[workbenchBar.docMenu]
+close = "ཡིག་ཆ་ཁ་བསྡམས"
+compress = "སྡུད"
+document = "ཡིག་ཆ"
+duplicated = "ཀུན་མཛོད་ནང་འདྲ་བཟོ་ཉར་ཟིན།"
+info = "ཡིག་ཆའི་ཆ་འཕྲིན"
+metadata = "Metadata བསྒྱུར"
+more = "ཡིག་ཆའི་བྱེད་སྟངས་མང་བ"
+password = "གསང་ཚིག་ཁ་སྣོན"
+protect = "ཉེན་སྐྱོབ་དང་ལེགས་སྒྲིག"
+rename = "མིང་བསྐྱར་བཏགས…"
+sign = "མིང་རྟགས"
 
 [workflow.participant]
 accessExpired = "ཁྱེད་ཀྱི་པར་ཡིག་འདི་ལ་བཅར་འཇུག་དུས་ཚོད་ཚར་བ།"

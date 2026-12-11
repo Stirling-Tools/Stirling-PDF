@@ -2,6 +2,7 @@ alphabet = "Alfabeto"
 apply = "Applica"
 applyAndContinue = "Salva ed esci"
 back = "Indietro"
+batchStopped = "Nessun file è stato modificato perché non è stato possibile elaborare {{name}}."
 black = "Nero"
 blue = "Blu"
 cancel = "Annulla"
@@ -12,9 +13,11 @@ comingSoon = "In arrivo"
 confirm = "Conferma"
 confirmClose = "Conferma chiusura"
 confirmCloseCancel = "Annulla"
+confirmCloseCheckFailed = "Stirling PDF non è riuscito a verificare le modifiche non salvate nei file aperti."
 confirmCloseConfirm = "Chiudi file"
 confirmCloseDiscard = "Scarta le modifiche e chiudi"
 confirmCloseMessage = "Sei sicuro di voler chiudere questo file?"
+confirmCloseOpenEditor = "Apri nell'editor"
 confirmCloseSave = "Salva e chiudi"
 confirmCloseSaveFailed_one = "Salvato con errori. Non è stato possibile salvare {{count}} file."
 confirmCloseSaveFailed_other = "Salvato con errori. {{count}} file non possono essere salvati."
@@ -44,7 +47,6 @@ fileSavedToDisk = "File salvato su disco"
 filesSelected = "{{count}} file"
 font = "Carattere"
 fontSizeTooltip = "Dimensione del testo del numero di pagina in punti. Numeri maggiori creano testo più grande."
-fontTypeTooltip = "Famiglia di font per i numeri di pagina. Scegli in base allo stile del documento."
 green = "Verde"
 help = "Aiuto"
 incorrectPasswordMessage = "La password attuale non è corretta."
@@ -211,6 +213,7 @@ name = "Immagine"
 placeholder = "Carica un'immagine"
 
 [addImage.instructions]
+image = "Dopo aver caricato l'immagine sopra, fai clic in un punto qualsiasi del PDF per posizionarla."
 noSignature = "Carica un'immagine sopra per abilitare il posizionamento."
 paused = "Posizionamento in pausa"
 resumeHint = "Riprendi il posizionamento per cliccare e aggiungere la tua immagine."
@@ -249,9 +252,7 @@ image = "Carica"
 text = "Testo"
 
 [addImage.step]
-createDesc = "Carica l'immagine che vuoi aggiungere"
 place = "Posiziona immagine"
-placeDesc = "Clicca sul PDF per aggiungere la tua immagine"
 
 [addImage.steps]
 configure = "Configura immagine"
@@ -270,24 +271,32 @@ saved = "Salvate"
 text = "Testo"
 
 [addPageNumbers]
-customize = "Personalizza aspetto"
+batesDigits = "Cifre"
+batesPrefix = "Prefisso"
+batesSuffix = "Suffisso"
 customNumberDesc = "ad es. \"Pagina {n}\" o lascia vuoto per soli numeri"
 fontName = "Nome del font"
 fontSize = "Dimensione del font"
+numberingStyle = "Stile"
+numberingStyleInfo = "La numerazione Bates assegna a ogni pagina un numero progressivo su tutti i file selezionati, nell'ordine mostrato, con un numero fisso di cifre, ad esempio ABC000001."
+numberingStyleInfoAutomation = "La numerazione Bates assegna a ogni pagina un numero progressivo con un numero fisso di cifre, ad esempio ABC000001. In un'automazione ogni file viene numerato a partire dal numero iniziale."
 numberPagesDesc = "ad es. 1,3,5-8 o lascia vuoto per tutte le pagine"
 pagePreviewAlt = "Anteprima pagina"
-pagesAndStarting = "Pagine e numero iniziale"
-positionAndPages = "Posizione e pagine"
+pagesToNumberInfo = "Numeri di pagina o intervalli separati da virgole, ad esempio 1,3,5-8, oppure una funzione come 2n+1. Lascia vuoto per numerare ogni pagina."
 preview = "Selezione posizione"
 previewDisclaimer = "L'anteprima è approssimativa. Il risultato finale può variare a causa delle metriche dei font PDF."
+settings = "Impostazioni"
 submit = "Aggiungi numeri di pagina"
 tags = "numero,impaginazione,conteggio,aggiungi numeri di pagina,numerazione delle pagine,numeri di pagina,piè di pagina,intestazione,numerazione delle pagine,sequenziale,strumento di impaginazione"
 title = "Aggiungi numeri di pagina"
+variablesButton = "Variabili"
 zeroPad = "Larghezza del riempimento con zeri (Timbro Bates)"
 zeroPadTooltip = "Riempire con zeri (timbro Bates) i numeri di pagina fino a questa larghezza (ad esempio, 3 ⇒ 001). Impostare a 0 per disabilitare."
 
 [addPageNumbers.error]
+batesLimit = "I numeri Bates non possono superare {{max}}. Scegli un numero iniziale più basso."
 failed = "Operazione di aggiunta dei numeri di pagina non riuscita"
+pageCount = "Impossibile contare le pagine di {{name}}."
 
 [addPageNumbers.results]
 title = "Risultati numerazione pagine"
@@ -298,8 +307,18 @@ title = "Risultati numerazione pagine"
 5 = "Pagine da numerare"
 6 = "Formato testo personalizzato"
 
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "Numeri di pagina"
+
+[addPageNumbers.variables]
+filename = "Nome file senza estensione"
+n = "Numero di pagina"
+total = "Numero di pagine nel file"
+
 [addPassword]
 desc = "Cifra il tuo documento PDF con una password."
+submit = "Aggiungi password"
 tags = "crittografare,password,lucchetto,sicuro,proteggere,sicurezza,crittografia,salvaguardare,riservato,privato,limitare l'accesso"
 title = "Aggiungi Password"
 
@@ -342,15 +361,14 @@ stampPreviewAlt = "Anteprima timbro"
 tags = "timbro,marchio,sigillo,approvato,rifiutato,riservato,strumento per timbro,timbro in gomma,timbro data,timbro di approvazione,ricevuto,nullo,copia,originale"
 
 [AddStampRequest]
+adjustSetting = "Impostazione da regolare"
 alphabet = "Alfabeto"
-clickToExpand = "Clicca per espandere"
 customColor = "Colore testo personalizzato"
 customDateDesc = "Formato personalizzato"
 customPosition = "Trascina il timbro nella posizione desiderata nella finestra di anteprima."
 dateDesc = "Data corrente"
 datetimeDesc = "Data e ora combinate"
 dateTimeVars = "Data & Ora"
-dynamicVariables = "Variabili dinamiche"
 examples = "Esempi"
 filenameDesc = "Nome file senza estensione"
 filenameFullDesc = "Nome file con estensione"
@@ -365,6 +383,8 @@ noStampSelected = "Nessun timbro selezionato. Torna al Passo 1."
 opacity = "Opacità"
 otherVars = "Altro"
 pageNumberDesc = "Numero di pagina corrente"
+pagesToStamp = "Pagine da timbrare"
+pagesToStampInfo = "Numeri di pagina o intervalli separati da virgole, ad esempio 1,3,5-8, oppure una funzione come 2n+1."
 pageVars = "Informazioni sulla pagina"
 position = "Posizione"
 positionAndFormatting = "Posizione e formattazione"
@@ -378,9 +398,10 @@ quickPosition = "Seleziona una posizione sulla pagina in cui posizionare il timb
 rotation = "Rotazione"
 selectedImageAlt = "Immagine timbro selezionata"
 selectTemplate = "Seleziona un modello..."
+size = "Dimensione"
 stampSetup = "Impostazione Timbro"
 stampText = "Testo del timbro"
-stampTextDescription = "Utilizzare le variabili dinamiche di seguito. Utilizzare @@ per il carattere letterale @. Utilizzare \\n per le nuove righe."
+stampTextInfo = "Stampato su ogni pagina timbrata. Le parole che iniziano con @, come <code>@page_number</code>, vengono compilate quando si applica il timbro. Digita <code>\\n</code> per andare a capo e <code>@@</code> per una @ letterale."
 stampType = "Tipo di timbro"
 submit = "Aggiungi timbro"
 tags = "Timbro,Aggiungi immagine,Centra immagine,Filigrana,PDF,Incorpora,Personalizza"
@@ -389,7 +410,6 @@ title = "Timbro PDF"
 totalPagesDesc = "Numero totale di pagine"
 useTemplate = "Usa modello"
 uuidDesc = "Identificatore univoco breve (8 caratteri)"
-variablesHelp = "Fai clic su una variabile qualsiasi per inserirla nel testo del timbro. Utilizzare @@ per letterale @."
 yearMonthDayDesc = "Parti di data individuali"
 
 [AddStampRequest.error]
@@ -397,6 +417,12 @@ failed = "Si è verificato un errore durante l'aggiunta del timbro al PDF."
 
 [AddStampRequest.results]
 title = "Risultati timbro"
+
+[AddStampRequest.stampTextTips]
+description = "Questo testo viene stampato su ogni pagina timbrata. Le parole che iniziano con @ sono variabili, compilate quando si applica il timbro."
+literalAt = "Digita <code>@@</code> per una @ letterale"
+newLine = "Digita <code>\\n</code> per iniziare una nuova riga"
+title = "Cosa viene stampato"
 
 [AddStampRequest.template]
 custom = "Personalizzato"
@@ -410,6 +436,11 @@ legal-footer = "Note legali"
 page-numbers = "Numeri di pagina"
 pageNumberFooter = "Piè di pagina con numero di pagina"
 timestamp = "Marca temporale"
+
+[AddStampRequest.variablePicker]
+examplesHint = "Sostituisce il testo del timbro"
+help = "Cosa significa ogni variabile"
+open = "Variabili dinamiche"
 
 [addText]
 applySignatures = "Applica testo"
@@ -462,9 +493,7 @@ image = "Carica"
 text = "Testo"
 
 [addText.step]
-createDesc = "Inserisci il testo da aggiungere"
 place = "Posiziona testo"
-placeDesc = "Clicca sul PDF per aggiungere il testo"
 
 [addText.steps]
 configure = "Configura testo"
@@ -1233,6 +1262,18 @@ label = "Rigenera all'avvio"
 description = "Numero di giorni di validità del certificato"
 label = "Validità certificato (giorni)"
 
+[admin.settings.features.signatureLogo]
+current = "Logo firma attuale"
+customInUse = "Logo della tua organizzazione"
+defaultInUse = "Logo Stirling PDF (predefinito)"
+description = "Disegnato in trasparenza dietro le firme certificate visibili. Viene usato il logo di Stirling PDF finché non carichi quello della tua organizzazione. PNG o JPEG, fino a 2 MB."
+failed = "Impossibile aggiornare il logo della firma"
+label = "Logo firma"
+reset = "Usa il logo di Stirling PDF"
+resetDone = "Torna al logo di Stirling PDF"
+saved = "Logo firma salvato"
+upload = "Carica logo"
+
 [admin.settings.folderAccess]
 description = "Directory da cui le sorgenti cartella e gli output cartella possono leggere e in cui possono scrivere. Questo è un confine di sicurezza: le automazioni non possono mai puntare a un percorso del server fuori da questo elenco."
 securityNote = "Lascia vuoto per disabilitare completamente sorgenti e output cartella. La directory di configurazione di Stirling è sempre vietata."
@@ -1456,7 +1497,9 @@ label = "Nome utente SMTP"
 
 [admin.settings.mcp]
 apikeyNote = "I client inviano una chiave API Stirling nell'intestazione X-API-KEY (o Authorization: Bearer <key>). La chiave viene mappata sul rispettivo utente Stirling proprietario: l'accesso è consentito solo agli account abilitati e le azioni vengono verificate a nome di quell'utente. Gestisci le chiavi in Account > Chiavi API."
+connectorUrl = "URL del connettore per ChatGPT e Claude"
 description = "Esponi gli strumenti PDF e gli agenti IA di Stirling ai client MCP tramite un endpoint protetto da OAuth."
+endpointUrl = "URL endpoint MCP"
 title = "Server MCP"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1514,45 @@ label = "Strumenti consentiti"
 description = "ID operazione da nascondere a MCP (separati da virgola o spazio), ad es. add-password remove-password. Lascia vuoto per esporre tutti gli strumenti abilitati."
 label = "Strumenti bloccati"
 
+[admin.settings.mcp.builtin.cimd]
+description = "Consente a un client come ChatGPT di identificarsi con un URL https client_id. Stirling recupera quel documento (solo host pubblici) invece di richiedere la registrazione."
+label = "Consenti URL dei metadati client"
+
+[admin.settings.mcp.builtin.dcr]
+description = "Consente ai client che non possono essere preregistrati, come Claude, di registrarsi autonomamente (RFC 7591)."
+label = "Consenti registrazione dinamica dei client"
+
+[admin.settings.mcp.downloadLinks]
+description = "Link di download nei risultati degli strumenti. I link privati richiedono l'accesso dell'utente; i link pubblici funzionano per chiunque li abbia finché non scadono."
+label = "Link ai risultati"
+off = "Disattivato"
+private = "Privati (accesso richiesto)"
+public = "Pubblici (chiunque abbia il link)"
+
 [admin.settings.mcp.enabled]
 description = "Quando è disattivato (impostazione predefinita), non viene caricato alcun endpoint /mcp, metadato o bean MCP."
 label = "Abilita Server MCP"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "Host HTTPS da cui le app di chat possono fornire URL di download file (separati da virgola o spazio). Corrispondenza per suffisso, * all'interno di un'etichetta o * da solo per qualsiasi host pubblico. Gli indirizzi privati sono sempre bloccati. Vuoto disattiva gli allegati."
+label = "Host per allegati"
+
 [admin.settings.mcp.guide]
 step1 = "Inserisci l'issuer OAuth + l'ID risorsa qui sopra, salva e riavvia."
 step1ApiKey = "Crea una chiave API in Account > Chiavi API (ogni utente usa la propria)."
+step1Builtin = "Imposta l'ID risorsa all'URL /mcp pubblico di questo server, salva e riavvia."
 step2 = "Nel tuo client MCP aggiungi un"
 step2b = "server che punta a:"
+step2Builtin = "In ChatGPT o claude.ai, aggiungi un connettore personalizzato con l'URL del connettore:"
 step3 = "Il client rileva automaticamente OAuth da:"
 step3ApiKey = "Invia la chiave in un'intestazione"
 step3ApiKeyb = "(o Authorization: Bearer <key>). Non viene utilizzato alcun rilevamento di OAuth o dei metadati."
+step3Builtin = "Accedi con il tuo account Stirling e approva l'accesso. Ogni utente può revocare le app in Impostazioni > MCP Server."
 step4 = "Approva l'accesso; il client riproverà con un token. Gli strumenti appariranno raggruppati: convert, pages, misc, security, ai."
 step4ApiKey = "Gli strumenti appariranno raggruppati: convert, pages, misc, security, ai — e ogni chiamata verrà verificata a nome del proprietario della chiave."
 tip = "Suggerimento: registra l'ID risorsa come audience consentita nel tuo IdP. Testato con MCP Inspector e Claude Desktop."
 tipApiKey = "Suggerimento: la modalità chiave API non richiede un IdP esterno — è la più semplice per il self-hosting. La chiave viene mappata sul rispettivo utente Stirling proprietario."
+tipBuiltin = "Suggerimento: la modalità integrata non richiede un IdP esterno e funziona con client solo OAuth. Usa Test connessione per verificare cosa vedranno."
 title = "Connetti un client MCP"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1566,7 @@ placeholder = "Rilevato automaticamente dall'issuer"
 
 [admin.settings.mcp.mode]
 apikey = "Chiave API (chiave Stirling per utente)"
+builtin = "OAuth 2.1 integrato"
 description = "La modalità OAuth richiede un IdP esterno. La modalità chiave API utilizza una chiave API Stirling per singolo utente (X-API-KEY) — è la più semplice per il self-hosting."
 label = "Modalità di autenticazione"
 oauth = "OAuth 2.1 (IdP esterno)"
@@ -1515,6 +1582,18 @@ label = "ID della risorsa"
 [admin.settings.mcp.scopes]
 description = "Richiedi mcp.tools.read per le operazioni di lettura e mcp.tools.write per le operazioni di scrittura/IA."
 label = "Applica gli scope OAuth"
+
+[admin.settings.mcp.status]
+off = "Disattivato"
+on = "Attivato"
+
+[admin.settings.mcp.test]
+error = "Impossibile eseguire il test. Salva e riavvia se hai appena modificato queste impostazioni."
+notReady = "Non pronto - correggi gli elementi segnati di seguito"
+ready = "I client possono connettersi"
+run = "Test connessione"
+running = "Verifica in corso..."
+turnedOff = "Attiva il server MCP e salva prima di testare la connessione."
 
 [admin.settings.mcp.usernameClaim]
 description = "Il claim del JWT da confrontare con un nome utente Stirling (ad es. sub, email, preferred_username)."
@@ -1943,9 +2022,6 @@ title = "Vuoi aiutarci a migliorare Stirling PDF?"
 tags = "annota,evidenzia,disegna,markup,commento,note,recensione,linea rossa,feedback,strumenti di markup,note adesive,forme,frecce,casella di testo,mano libera"
 
 [annotation]
-alignCenter = "Allinea al centro"
-alignLeft = "Allinea a sinistra"
-alignRight = "Allinea a destra"
 annotationStyle = "Stile annotazione"
 backgroundColor = "Colore di sfondo"
 borderOff = "Bordo: disattivato"
@@ -2016,18 +2092,53 @@ underline = "Sottolinea"
 undoDelete = "Annulla"
 width = "Spessore"
 
+[annotation.align]
+center = "Centrato"
+left = "Sinistra"
+right = "Destra"
+
 [app]
 description = "Un editor PDF gratuito e privato che puoi eseguire su qualsiasi infrastruttura."
 
 [appBanner]
 dismiss = "Chiudi"
 
+[archivePdf]
+accessibleFormat = "{{format}} (accessibile)"
+signatureWarning = "Questo PDF è firmato digitalmente. Convertirlo in PDF/A rimuove la firma."
+submit = "Converti in PDF/A"
+
+[archivePdf.error]
+failed = "Si è verificato un errore durante la conversione del PDF in PDF/A."
+
+[archivePdf.options]
+stepTitle = "Impostazioni"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b è adatto alla maggior parte degli archivi."
+label = "Versione PDF/A"
+
+[archivePdf.results]
+title = "Risultati PDF/A"
+
+[archivePdf.tooltip.description]
+text = "PDF/A è lo standard per mantenere i documenti leggibili per decenni. I font e i colori sono incorporati nel file in modo che si apra allo stesso modo ovunque."
+
+[archivePdf.tooltip.header]
+title = "Informazioni su PDF/A"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: la versione più vecchia, accettata quasi ovunque"
+bullet2 = "PDF/A-2b: adatto alla maggior parte degli archivi"
+bullet3 = "PDF/A-3b: può anche contenere file allegati, come i dati dietro una e-fattura"
+bullet4 = "Versioni accessibili: aggiungono anche tag al documento affinché i lettori di schermo possano seguirlo"
+text = "Usa la versione richiesta dal tuo archivio. In assenza di indicazioni, PDF/A-2b è la scelta abituale."
+title = "Versione PDF/A"
+
 [attachments]
 addAttachments = "Aggiungi allegati..."
 convertToPdfA3b = "Converti in PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b è un formato di archiviazione che garantisce la conservazione a lungo termine. Consente di incorporare formati di file arbitrari come allegati. La conversione richiede Ghostscript e può richiedere più tempo per file di grandi dimensioni."
-convertToPdfA3bTooltipHeader = "Informazioni sulla conversione in PDF/A-3b"
-convertToPdfA3bTooltipTitle = "Cosa fa"
 discardChanges = "Scarta"
 downloadSingle = "Scarica allegato"
 duplicateName = "Esiste già un allegato chiamato '{{name}}'."
@@ -2208,7 +2319,6 @@ guest = "Ospite"
 user = "Utente"
 
 [auto-rename]
-description = "Trova automaticamente il titolo dal contenuto del PDF e lo usa come nome file."
 submit = "Rinomina automatica"
 tags = "rilevamento automatico,basato su intestazione,organizzazione,rietichettatura"
 title = "Rinomina automatica"
@@ -2218,21 +2328,6 @@ failed = "Si è verificato un errore durante la rinomina automatica del PDF."
 
 [auto-rename.results]
 title = "Risultati Rinomina Automatica"
-
-[auto-rename.settings]
-title = "Informazioni"
-
-[auto-rename.tooltip.description]
-title = "Cosa fa"
-
-[auto-rename.tooltip.header]
-title = "Come funziona Rinomina Automatica"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "Cerca testo che sembri un titolo o un’intestazione"
-bullet2 = "Crea un nome file pulito e valido dal titolo rilevato"
-bullet3 = "Mantiene il nome originale se non trova un titolo adatto"
-title = "Rinomina intelligente"
 
 [autoFormDetection]
 loading = "Rilevamento campi modulo..."
@@ -2279,40 +2374,43 @@ title_one = "{{count}} campo compilabile aggiunto"
 title_other = "{{count}} campi compilabili aggiunti"
 
 [automate]
-copyToSaved = "Copia in Salvati"
+about = "Informazioni su questa automazione"
+back = "Torna alle automazioni"
+backTo = "Torna a {{name}}"
+copyName = "{{name}} (copia)"
+customize = "Personalizza"
 desc = "Crea flussi di lavoro multi‑step concatenando azioni PDF. Ideale per attività ricorrenti."
+duplicate = "Duplica"
 export = "Esporta"
 exportForFolderScanning = "Esporta per la scansione delle cartelle"
-import = "Importa"
 importPartialSuccess_one = "Importato con {{count}} operazione non mappata: {{ops}}"
 importPartialSuccess_other = "Importato con {{count}} operazioni non mappate: {{ops}}"
 importSuccess = "Automazione importata: {{name}}"
-invalidStep = "Passo non valido"
-reviewTitle = "Risultati Automazione"
 tags = "flusso di lavoro,sequenza,automazione,automatizzare,batch,elaborazione batch,pipeline,catena,a più fasi,ricorrente,programmato,automatico,elaborare più operazioni in blocco"
 title = "Automatizza"
 
-[automate.config]
-cancel = "Annulla"
-description = "Configura le impostazioni per questo strumento. Queste impostazioni verranno applicate quando l’automazione verrà eseguita."
-noSettings = "Questo strumento non ha impostazioni configurabili."
-save = "Salva configurazione"
-title = "Configura {{toolName}}"
-
 [automate.creation]
+cancel = "Annulla"
 createTitle = "Crea Automazione"
 editTitle = "Modifica Automazione"
 export = "Esporta"
-exportForFolderScanning = "Esporta per la scansione delle cartelle"
-intro = "Le automazioni eseguono gli strumenti in sequenza. Per iniziare, aggiungi gli strumenti nell’ordine in cui vuoi che vengano eseguiti."
+exportAutomate = "JSON dell'automazione"
+exportFolderScanning = "JSON scansione cartelle"
 save = "Salva automazione"
+saveFailed = "Impossibile salvare questa automazione."
+
+[automate.creation.blocker]
+name = "Assegna un nome all'automazione per salvarla."
+noSteps = "Aggiungi un passaggio per salvare."
+stepNeedsConfiguration = "Il passaggio {{n}} richiede configurazione prima di poter salvare."
+stepNoTool = "Scegli uno strumento per il passaggio {{n}} o rimuovilo."
 
 [automate.creation.description]
 label = "Descrizione (opzionale)"
 placeholder = "Descrivi cosa fa questa automazione..."
 
 [automate.creation.icon]
-label = "Icona"
+choose = "Scegli icona"
 
 [automate.creation.name]
 label = "Nome Automazione"
@@ -2320,18 +2418,18 @@ placeholder = "La mia automazione"
 
 [automate.creation.tools]
 add = "Aggiungi uno strumento..."
-addTool = "Aggiungi strumento"
-configure = "Configura strumento"
-notConfigured = "! Non configurato"
-remove = "Rimuovi strumento"
-selected = "Strumenti selezionati"
-selectTool = "Seleziona uno strumento..."
 
 [automate.creation.unsavedChanges]
 cancel = "Annulla"
 confirm = "Torna indietro"
 message = "Hai modifiche non salvate. Sei sicuro di voler tornare indietro? Tutte le modifiche andranno perse."
 title = "Modifiche non salvate"
+
+[automate.delete]
+cancel = "Annulla"
+confirm = "Elimina"
+message = "“{{name}}” verrà rimosso dalle automazioni salvate. Questa operazione non può essere annullata."
+title = "Eliminare l'automazione?"
 
 [automate.entryMenu]
 label = "Apri menu per {{title}}"
@@ -2353,15 +2451,34 @@ pastePlaceholder = "Incolla qui il tuo JSON di automazione…"
 title = "Importa automazione"
 unresolved = "Non mappate: {{ops}}"
 
+[automate.library]
+fromScratch = "Crea da zero"
+fromScratchDescription = "Scegli gli strumenti e l'ordine di esecuzione"
+importAutomation = "Importa automazione"
+importDescription = "Carica un'automazione esportata come JSON"
+new = "Nuova"
+newAutomation = "Nuova automazione"
+title = "Automazioni"
+
 [automate.run]
+allDone_one = "{{count}} passaggio completato"
+allDone_other = "Tutti i {{count}} passaggi completati"
+cancel = "Annulla"
+cancelled = "Esecuzione annullata"
+editStep = "Modifica passaggio"
+finishing = "Finalizzazione in corso…"
 progress = "Avanzamento: {{current}}/{{total}}"
-title = "Esegui automazione"
+progressStep = "Esecuzione del passaggio {{current}} di {{total}}: {{tool}}"
+results = "Risultati"
+retry = "Riprova"
+runOn_one = "Esegui su {{count}} file"
+runOn_other = "Esegui su {{count}} file"
+starting = "Avvio in corso…"
+stepDone = "Passaggio {{current}} di {{total}} completato: {{tool}}"
 
-[automate.selection]
-title = "Selezione Automazione"
-
-[automate.selection.createNew]
-title = "Crea nuova automazione"
+[automate.selection.activity]
+description = "Salvalo come automazione ed eseguilo con un clic."
+title = "Flussi di lavoro frequenti"
 
 [automate.selection.saved]
 title = "Salvati"
@@ -2370,13 +2487,32 @@ title = "Salvati"
 title = "Suggeriti"
 
 [automate.sequence]
-finish = "Fine"
+needsConfiguring = "Modifica questa automazione per completare la configurazione dei passaggi."
 run = "Esegui automazione"
-running = "Esecuzione automazione..."
 signInToRun = "Accedi per eseguire le automazioni."
 steps_one = "{{count}} passaggio"
 steps_other = "{{count}} passaggi"
 unnamed = "Automazione senza nome"
+
+[automate.steps]
+add = "Aggiungi passaggio"
+changeTool = "Cambia strumento"
+chooseTool = "Scegli uno strumento"
+done = "Fatto"
+label = "Passaggi"
+menu = "Altro per il passaggio {{n}}"
+moveDown = "Sposta giù"
+moveUp = "Sposta su"
+needsConfiguration = "Richiede configurazione"
+position = "Passaggio {{n}}:"
+remove = "Rimuovi passaggio"
+searchTools = "Cerca strumenti..."
+settings = "Impostazioni del passaggio"
+
+[automate.steps.status]
+completed = "Completato"
+error = "Non riuscito"
+running = "In esecuzione"
 
 [automation.suggested]
 emailPreparation = "Preparazione Email"
@@ -2391,7 +2527,6 @@ secureWorkflow = "Flusso di Sicurezza"
 secureWorkflowDesc = "Protegge i documenti PDF rimuovendo contenuti potenzialmente malevoli come JavaScript e file incorporati, quindi aggiunge la protezione con password per impedire accessi non autorizzati. La password predefinita è 'password'."
 
 [autoRename]
-description = "Questo strumento rinomina automaticamente i file PDF in base al loro contenuto. Analizza il documento per trovare il titolo più adatto dal testo."
 tags = "rilevamento automatico,basato sull'intestazione,organizza,rietichetta,rinomina automatica,rinomina intelligente,rinomina in base al contenuto,nome file,denominazione file,rileva titolo"
 
 [autoRotate]
@@ -2467,6 +2602,7 @@ tags = "pdf,diviso,documento,organizzazione"
 [autoSplitPDF]
 dividerDownload2 = "Scarica 'Divisore automatico (con istruzioni).pdf'"
 duplexMode = "Modalità duplex (scansione fronte e retro)"
+duplexModeDesc = "Attiva quando le pagine sono state scansionate fronte-retro."
 tags = "Basato su QR,separato,scansiona segmenti,organizza"
 title = "PDF diviso automaticamente"
 
@@ -2528,9 +2664,6 @@ tooltip = "Aggiunge bordi intorno a ogni sezione di pagina per aiutare con il ta
 [bookletImposition.addGutter]
 label = "Aggiungi margine interno (gutter)"
 tooltip = "Aggiunge spazio interno per la rilegatura"
-
-[bookletImposition.advanced]
-toggle = "Opzioni avanzate"
 
 [bookletImposition.doubleSided]
 label = "Stampa fronte‑retro"
@@ -2714,14 +2847,15 @@ chooseJksFile = "Scegli il file JKS"
 chooseP12File = "Scegli il file PKCS12"
 choosePfxFile = "Scegli il file PFX"
 choosePrivateKey = "Scegli il file della chiave privata"
+companyLogoHidden = "Non mostrato"
+companyLogoShown = "Mostrato"
 declined = "Rifiutato"
 fetchFailed = "Impossibile caricare i dati di firma"
 finalized = "Finalizzato"
 location = "Località"
-logoTitle = "Logo"
-name = "Nome"
-noLogo = "Nessun logo"
+locationInfo = "Luogo della firma, ad esempio \"Ufficio di Londra\". Salvato nei dettagli della firma; non sposta la firma sulla pagina."
 pageNumber = "Numero di pagina"
+pageNumberInfo = "La pagina su cui è disegnata la firma visibile. La prima pagina è 1."
 password = "Password del certificato"
 passwordOptional = "Lascia vuoto se non c'è password"
 pemCertificateLabel = "Certificato (.pem / .crt)"
@@ -2729,8 +2863,8 @@ pemPrivateKeyLabel = "Chiave privata (.pem / .key)"
 pending = "In sospeso"
 readyToFinalize = "Pronto per la finalizzazione"
 reason = "Motivo"
+reasonInfo = "Motivo della firma, ad esempio \"Approvazione\". Salvato nei dettagli della firma."
 serverCertMessage = "Uso del certificato del server - non sono richiesti file o password"
-showLogo = "Mostra logo"
 signatureProgress = "{{signedCount}}/{{totalCount}} firme"
 tags = "autentica,PEM,P12,ufficiale,crittografa,firma,certificato,PKCS12,JKS,server,manuale,auto"
 title = "Firma del certificato"
@@ -2738,12 +2872,63 @@ viewed = "Visualizzato"
 
 [certSign.appearance]
 invisible = "Invisibile"
+moreOptions = "Altre opzioni"
+showOnPage = "Mostra la firma sulla pagina"
 stepTitle = "Aspetto firma"
 visibility = "Visibilità"
 visible = "Visibile"
 
+[certSign.appearance.details]
+locationSaved = "Luogo della firma, ad esempio \"Ufficio di Londra\". Salvato nelle proprietà della firma."
+locationShown = "Luogo della firma, ad esempio \"Ufficio di Londra\". Stampato nei dettagli della firma sulla pagina e salvato nelle sue proprietà. Non sposta la firma."
+nameSaved = "Salvato nel campo Nome della firma. I lettori PDF normalmente mostrano come firmatario il nome del certificato."
+nameShown = "Stampato come nome grande sulla firma e salvato nel campo Nome. Lascia vuoto per stampare il nome presente nel certificato. \"Firmato digitalmente da\" indica sempre il titolare del certificato e i lettori PDF normalmente mostrano quel nome come firmatario."
+nameWithImage = "Salvato nel campo Nome della firma. Non viene stampato sulla pagina, che mostra invece la tua firma. I lettori PDF normalmente mostrano come firmatario il nome del certificato."
+nameWithoutSignature = "Salvato nel campo Nome della firma. Non viene stampato sulla pagina mentre Aggiungi la tua firma è disattivato. I lettori PDF normalmente mostrano come firmatario il nome del certificato."
+reasonSaved = "Motivo della firma, ad esempio \"Approvazione\". Salvato nelle proprietà della firma."
+reasonShown = "Motivo della firma, ad esempio \"Approvazione\". Stampato nei dettagli della firma sulla pagina e salvato nelle sue proprietà."
+
+[certSign.appearance.graphic]
+add = "Aggiungi"
+certificateDetails = "Dettagli del certificato"
+certificateDetailsInfo = "Aggiunge una riga con il nome completo del certificato, ad esempio CN=Ada Lovelace, O=Example Ltd."
+image = "Immagine"
+imageHint = "Una firma manoscritta o un timbro, PNG o JPEG"
+imageTitle = "Immagine della firma"
+include = "Aggiungi la tua firma"
+includeInfo = "Mostrata accanto ai dettagli di firma: il tuo nome oppure una firma che disegni, digiti o carichi."
+savedFailed = "Impossibile utilizzare quella firma. Prova un'altra o aggiungine una nuova."
+showLess = "Mostra meno"
+showMore = "Mostra di più"
+watermark = "Logo dietro la firma"
+watermarkInfo = "Il logo della tua organizzazione se un amministratore lo ha caricato, altrimenti il logo di Stirling PDF, in trasparenza dietro la firma."
+yourName = "Il tuo nome"
+
 [certSign.appearance.options]
-title = "Dettagli firma"
+signerName = "Nome del firmatario"
+
+[certSign.appearance.placement]
+adjust = "Trascina il riquadro per spostarlo o trascina un angolo per ridimensionarlo."
+chosenField = "Firma nel campo “{{field}}”"
+clickPage = "Fai clic sulla pagina in cui posizionare la firma."
+cornerHint = "La firma andrà nell'angolo in basso a destra di questa pagina."
+cornerHintUnplaced = "Se non posizioni manualmente la firma, verrà inserita per impostazione predefinita nell'angolo in basso a destra di questa pagina."
+fieldsTitle = "Campi firma vuoti"
+guide = "Posizione della firma: trascina per spostare, trascina l'angolo per ridimensionare"
+holderPlaceholder = "(nome dal tuo certificato)"
+page = "Pagina"
+place = "Posiziona sulla pagina"
+rePlace = "Riposiziona la firma"
+signatureField = "Campo firma"
+signaturePage = "Pagina della firma"
+signaturePageHint = "La pagina su cui si trova la firma. Modificala per spostare la firma su quella pagina."
+stampPreview = "Anteprima dell'aspetto della firma"
+stepTitle = "Posizionamento della firma"
+stop = "Interrompi"
+useCustomPosition = "Usa posizione personalizzata"
+where = "Dove firmare"
+yourName = "Nome dal tuo certificato"
+yourSubject = "(dettagli dal tuo certificato)"
 
 [certSign.appearance.tooltip.header]
 title = "Informazioni sull’aspetto della firma"
@@ -2762,9 +2947,6 @@ bullet3 = "Scegli in quale pagina posizionare la firma"
 bullet4 = "Logo opzionale includibile"
 text = "Mostra un riquadro firma sul PDF con nome, data e dettagli opzionali. Utile quando vuoi che i lettori vedano chiaramente che il documento è firmato."
 title = "Firme visibili"
-
-[certSign.certFiles]
-stepTitle = "File certificato"
 
 [certSign.certType.tooltip.convert]
 text = "Converti il tuo file in un keystore Java (.jks) con keytool, poi scegli JKS."
@@ -2786,6 +2968,7 @@ text = "Scegli il formato che corrisponde al tuo file di certificato:"
 title = "Quale opzione dovrei usare?"
 
 [certSign.certTypeStep]
+formatLabel = "Formato"
 stepTitle = "Formato certificato"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3153,40 @@ stepTitle = "Questo dispositivo"
 [certSign.error]
 failed = "Si è verificato un errore durante l’elaborazione delle firme."
 
-[certSign.format]
-pkcs11 = "Token USB"
-windowsStore = "Archivio certificati di Windows"
-
 [certSign.hardware]
-certificate = "Certificato"
+allExpired = "Nessun ID digitale qui può firmare oggi."
+backToDigitalIds = "Torna agli ID digitali"
+capabilitiesError = "Impossibile verificare quali ID digitali questo dispositivo può usare."
 customLibrary = "Percorso driver personalizzato…"
+digitalId = "ID digitale"
 driver = "Driver PKCS#11"
 driverPath = "Percorso della libreria del driver"
 driverPathPlaceholder = "Percorso completo del driver PKCS#11 (.dll, .so o .dylib)"
-expired = "scaduto"
-expires = "scade"
+driverSetup = "Leggi la carta direttamente"
+expiredOn = "Scaduto il {{date}}"
+expiresOn = "Scade il {{date}}"
+expiresSoon = "Scade a breve: {{date}}"
+hideExpired = "Nascondi scaduti"
+issuedBy = "Emesso da {{issuer}}"
 listCerts = "Elenca certificati"
-loading = "Lettura dei certificati…"
+macLoadError = "Impossibile leggere il portachiavi di macOS"
 noCerts = "Nessun certificato di firma trovato"
 noDriver = "Nessun driver PKCS#11 rilevato. Installa il driver del tuo token (es. OpenSC), poi riapri questa finestra - oppure inserisci manualmente qui sotto il percorso del driver."
-notYetValid = "non ancora valido"
+notListed = "Non vedi il tuo ID?"
+onDevice = "Archiviato su questo dispositivo"
+onToken = "Su una chiave di sicurezza o smart card"
+osStoreHint = "Inserisci la tua smart card o chiave di sicurezza, quindi scegli il tuo ID digitale."
 pin = "PIN del token"
 pkcs11Hint = "Seleziona il driver PKCS#11 del tuo token, inserisci il PIN, quindi elenca i certificati presenti sul token."
 pkcs11LoadError = "Impossibile leggere i certificati dal token. Verifica PIN e driver."
-refresh = "Aggiorna"
-selectCert = "Seleziona certificato"
+refreshList = "Aggiorna elenco"
+retry = "Riprova"
 selectDriver = "Seleziona driver"
+serial = "Seriale …{{serial}}"
+showExpired = "Mostra {{count}} scaduti"
 slot = "Slot (opzionale)"
-windowsHint = "Scegli un certificato dall'archivio certificati di Windows. La firma usa la chiave sulla tua carta/sul tuo token - Windows richiederà il PIN."
+useDriver = "Leggi la carta direttamente"
+validFrom = "Valido dal {{date}}"
 windowsLoadError = "Impossibile leggere l'archivio certificati di Windows"
 
 [certSign.sessions]
@@ -3034,8 +3226,16 @@ title = "Regola pratica"
 device = "Questo dispositivo"
 noOtherSources = "Non sono disponibili altre origini di certificati."
 server = "Server"
+serverCertUnavailable = "Il certificato di firma del server non è disponibile."
+signsAs = "Firma come"
 stepTitle = "Origine certificato"
 upload = "Carica"
+
+[certSign.stamp]
+date = "Data:"
+location = "Luogo:"
+reason = "Motivo:"
+signedBy = "Firmato digitalmente da {{name}}"
 
 [changeCreds]
 changeUsername = "Aggiorna il nome utente. Verrai disconnesso dopo l'aggiornamento."
@@ -3069,7 +3269,6 @@ placeholder = "Creatore del documento"
 
 [changeMetadata.customFields]
 add = "Aggiungi campo"
-description = "Aggiungi campi metadati personalizzati al documento"
 key = "Chiave"
 keyPlaceholder = "Chiave personalizzata"
 remove = "Rimuovi"
@@ -3135,10 +3334,6 @@ bullet1 = "Data di creazione: quando è stato creato il documento originale"
 bullet2 = "Data di modifica: quando è stato modificato l’ultima volta"
 text = "Quando il documento è stato creato e modificato."
 title = "Campi data"
-
-[changeMetadata.tooltip.deleteAll]
-text = "Eliminazione completa dei metadati per garantire la privacy."
-title = "Rimuovi metadati esistenti"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "Titolo: nome o intestazione del documento"
@@ -3260,12 +3455,12 @@ usage_limit_reached = "Hai raggiunto il tuo limite d'uso. Controlla le opzioni d
 
 [checkAccessibility]
 aboutRow = "Informazioni su {{label}}"
-checking = "Verifica in corso..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "Scarica rapporto di accessibilità"
 fileFailed = "non riuscito"
+noFiles = "Seleziona un PDF da controllare."
 pickFile = "Mostra risultati per"
-submit = "Verifica accessibilità"
+retry = "Controlla di nuovo"
 
 [checkAccessibility.category]
 altText = "Testo alternativo"
@@ -3286,10 +3481,17 @@ structure = "I tag dicono ai lettori di schermo cos'è ogni parte di una pagina,
 [checkAccessibility.checks]
 label = "{{passed}} di {{total}} controlli superati"
 
+[checkAccessibility.claim]
+declared = "Dichiarato conforme a PDF/UA-{{part}}"
+hint = "Registra nei metadati del file che è conforme a PDF/UA-{{part}}. Gli strumenti di accessibilità lo cercano. Selezionalo quando il file rispetta lo standard."
+label = "Dichiara il file conforme a PDF/UA-{{part}}"
+
 [checkAccessibility.error]
+conformanceClaim = "Impossibile salvare la dichiarazione PDF/UA."
 download = "Impossibile creare il rapporto di accessibilità. Riprova."
 fileTitle = "Impossibile verificare questo file"
 partial = "Alcuni file non hanno potuto essere verificati."
+unreachable = "Il server non ha risposto. Verifica che sia in esecuzione, quindi riprova."
 
 [checkAccessibility.facts]
 declares = "Dichiara PDF/UA"
@@ -3312,6 +3514,27 @@ title = "Il file ha un titolo nei suoi metadati."
 [checkAccessibility.figures]
 summary_one = "{{count}} immagine necessita di una descrizione (pagina {{pages}})"
 summary_other = "{{count}} immagini necessitano di una descrizione (pagine {{pages}})"
+
+[checkAccessibility.fix]
+annotation = "Descrivi le annotazioni"
+annotationOnPage = "Descrivi l'annotazione a pagina {{page}}"
+formField = "Applica tag ai campi del modulo"
+formFieldOnPage = "Applica tag al campo del modulo a pagina {{page}}"
+heading = "Correggi i titoli"
+headingOnPage = "Correggi il titolo a pagina {{page}}"
+hide = "Nascondi strumento per i tag"
+image = "Descrivi le immagini"
+imageOnPage = "Descrivi l'immagine a pagina {{page}}"
+link = "Applica tag ai collegamenti"
+linkOnPage = "Applica tag al collegamento a pagina {{page}}"
+markedTagged = "Contrassegna il documento come taggato"
+markedTaggedDone = "Contrassegnato come taggato"
+markedTaggedUntagged = "Parte del contenuto non è ancora taggata. Dopo aver contrassegnato il documento, i lettori di schermo potrebbero ignorarla."
+show = "Mostra strumento per i tag"
+tagEverything = "Tag automatico"
+tagging = "Applicazione dei tag... {{percent}}%"
+untagged = "Applica tag al contenuto"
+untaggedOnPage = "Applica tag al contenuto a pagina {{page}}"
 
 [checkAccessibility.issue]
 appliesTo = "Si applica a"
@@ -3337,6 +3560,10 @@ inProgress = "In corso"
 markAllDone = "Segna tutto come fatto"
 tip = "Cose giudicabili solo da una persona, come l'ordine di lettura e se le descrizioni delle immagini hanno senso. Spunta ciascuna voce dopo averla verificata: le spunte verranno incluse nel rapporto scaricato."
 title = "Verifiche manuali"
+
+[checkAccessibility.markedTagged]
+hint = "Registra nel file che i suoi tag sono completi. I lettori di schermo che lo rilevano leggono solo i tag, quindi selezionalo quando tutto è taggato."
+label = "Contrassegna il documento come taggato"
 
 [checkAccessibility.objects]
 annotation = "Un'annotazione"
@@ -3465,19 +3692,7 @@ checking = "Verifica {{current}} di {{total}}..."
 complete = "Verifica completata"
 
 [checkAccessibility.steps]
-results = "Risultati"
 standard = "Standard"
-
-[checkAccessibility.tooltip.header]
-title = "Quale standard verificare"
-
-[checkAccessibility.tooltip.ua1]
-text = "La prima versione di PDF/UA, pubblicata nel 2012 come ISO 14289-1, per i file PDF 1.7."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "La versione più recente, pubblicata nel 2024 come ISO 14289-2, per i file PDF 2.0. Un file PDF 1.7 verificato contro di essa fallisce le regole applicabili solo a PDF 2.0."
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "Annotazione {{n}}"
@@ -3868,6 +4083,7 @@ title = "Scegli il colore"
 transparent = "Trasparente"
 
 [common]
+aboutField = "Informazioni su {{field}}"
 actions = "Azioni"
 back = "Indietro"
 cancel = "Annulla"
@@ -4206,7 +4422,9 @@ title = "Aggiorna chiavi API"
 warning = "⚠️ Attenzione: questa azione genererà nuove chiavi API e renderà non valide le chiavi precedenti."
 
 [config.mcp]
+apiKeyModeNotice = "Questo server usa la modalità API key. I client che possono inviare un'intestazione - Claude Desktop, Claude Code, VS Code - funzionano con gli snippet qui sotto. ChatGPT e il connettore claude.ai supportano solo OAuth, quindi un amministratore deve impostare la modalità di autenticazione MCP su integrata per loro."
 description = "Il Model Context Protocol (MCP) consente agli assistenti IA come Claude di usare direttamente i tuoi strumenti Stirling PDF. Connetti un client una sola volta e il tuo assistente potrà convertire, modificare, proteggere e l'elaborare documenti per tuo conto."
+disabled = "Il server MCP è disattivato su questa istanza. Un amministratore può attivarlo in Impostazioni > Integrazioni."
 guestInfo = "Gli utenti ospite non possono connettere client MCP. Crea un account per utilizzare il server MCP e consentire al tuo assistente IA di eseguire gli strumenti Stirling PDF per tuo conto."
 navLabel = "Server MCP"
 tip = "Ogni azione eseguita dal tuo assistente viene effettuata con il tuo account e viene conteggiata nel tuo consumo, esattamente come quando usi Stirling PDF direttamente."
@@ -4221,11 +4439,26 @@ tooltip = "Copia {{label}}"
 tooltipCopied = "{{label}} copiato"
 
 [config.mcp.endpoint]
+connectorHint = "In ChatGPT o claude.ai, aggiungi un connettore personalizzato con questo URL. Accederai con il tuo account Stirling e approverai l'accesso."
 label = "Il tuo endpoint MCP"
+
+[config.mcp.grants]
+empty = "Nessuna app ancora connessa. Una volta approvata, comparirà qui e potrai revocarla in qualsiasi momento."
+lastUsed = "Ultimo utilizzo {{when}}"
+loadFailed = "Impossibile caricare le app collegate."
+loading = "Caricamento app collegate..."
+neverUsed = "Non ancora usata"
+revoke = "Revoca"
+revokeConfirm = "{{app}} perde l'accesso al tuo account Stirling PDF e dovrà chiedere di nuovo la tua approvazione per riconnettersi."
+revokeFailed = "Impossibile revocare questa app. Riprova."
+revokeTitle = "Revocare questa app?"
+revoking = "Revoca in corso..."
+title = "App collegate"
 
 [config.mcp.setup]
 addTo = "Aggiungi a"
 hint = "Scegli il tuo client, incolla lo snippet nel file indicato, quindi riavvialo. Al primo utilizzo effettuerai l'accesso con il tuo account Stirling — nessuna chiave da copiare."
+hintApiKey = "Crea una API key in Chiavi API, incolla lo snippet nel file indicato, sostituisci YOUR_API_KEY, quindi riavvia il client."
 title = "Connetti il tuo assistente IA"
 
 [config.overview]
@@ -4350,12 +4583,8 @@ maintainAspectRatio = "Mantieni rapporto d’aspetto"
 maxAttachmentSize = "Dimensione massima allegato (MB)"
 multiple = "Multipli"
 optimizeForEbook = "Ottimizza il PDF per i lettori ebook (usa Ghostscript)"
+optimizeForEbookInfo = "Usa Ghostscript per ridurre le dimensioni del file e migliorare la resa sui lettori di ebook."
 output = "Output"
-outputFormat = "Formato di output"
-pdfaAccessibleFormat = "{{format}} (accessibile)"
-pdfaDigitalSignatureWarning = "Il PDF contiene una firma digitale. Questo verrà rimosso nel passaggio successivo."
-pdfaNote = "PDF/A-1b è più compatibile, PDF/A-2b supporta più funzionalità, PDF/A-3b supporta file incorporati."
-pdfaOptions = "Opzioni PDF/A"
 pdfOptions = "Opzioni PDF"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4612,6 @@ settings = "Impostazioni"
 signInToUse = "Accedi per utilizzare"
 single = "Singolo"
 sourceFormatPlaceholder = "Formato sorgente"
-strictMode = "Modalità Stretta"
-strictModeDesc = "Errore se la conversione non è perfetta (utilizza la verifica VeraPDF)"
 svgPdfOptions = "Opzioni da SVG a PDF"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "I file SVG vengono renderizzati come grafica vettoriale per un output nitido a qualsiasi risoluzione. Le dimensioni dell'SVG determinano le dimensioni della pagina PDF."
@@ -4396,9 +4623,7 @@ zoomLevel = "Livello di zoom"
 
 [convert.ebookOptions]
 includePageNumbers = "Includi numeri di pagina"
-includePageNumbersDesc = "Aggiungi i numeri di pagina al PDF generato"
 includeTableOfContents = "Includi indice"
-includeTableOfContentsDesc = "Aggiungi un indice generato al PDF risultante"
 optimizeForEbookPdf = "Ottimizza per lettori eBook"
 optimizeForEbookPdfDesc = "Ottimizza il PDF per la lettura su eBook (dimensione file ridotta, migliore resa su dispositivi e-Ink)"
 
@@ -4407,7 +4632,6 @@ detectChapters = "Rileva capitoli"
 detectChaptersDesc = "Rileva intestazioni simili a capitoli e inserisci interruzioni di pagina EPUB"
 kindleEink = "Kindle e-Ink (ottimizzato per testo)"
 outputFormat = "Formato di output"
-outputFormatDesc = "Scegli il formato di output per l'eBook"
 tabletPhone = "Tablet/Telefono (con immagini)"
 targetDevice = "Dispositivo di destinazione"
 targetDeviceDesc = "Scegli un profilo di output ottimizzato per il dispositivo di lettura"
@@ -4469,8 +4693,24 @@ description = "Questi cookie sono essenziali per il corretto funzionamento del s
 posthog = "PostHog Analytics"
 scarf = "Scarf Pixel"
 
+[createPdf]
+blank = "Pagina vuota"
+blankDesc = "Inizia a scrivere su una pagina vuota"
+button = "Crea PDF"
+convertFailed = "Questo file non può essere convertito in PDF."
+convertFailedTitle = "Impossibile convertire {{name}}"
+converting = "Conversione in corso..."
+creating = "Creazione in corso..."
+failed = "Impossibile creare il PDF"
+newPdf = "Crea nuovo PDF"
+openFailed = "Impossibile aprire il nuovo PDF."
+source = "Da un altro file"
+sourceDesc = "Converti Word, Excel, immagini e altro"
+sourceFilter = "Documenti e immagini"
+
 [createPortfolio]
 coverTitle = "Titolo pagina di copertina"
+coverTitleInfo = "Il titolo nella pagina di copertina che si apre per i lettori privi di supporto per i portfolio."
 coverTitlePlaceholder = "Portfolio PDF"
 description = "Ogni file selezionato viene mantenuto intero nel nuovo PDF, qualunque sia il suo tipo. I lettori che non supportano i portfolio mostrano una pagina di copertina con i file allegati."
 goToFileEditor = "Vai all'editor file"
@@ -4488,6 +4728,9 @@ title = "Cosa fa"
 
 [createPortfolio.tooltip.header]
 title = "Informazioni sui portfolio PDF"
+
+[createPortfolio.tooltip.olderReaders]
+title = "Lettori meno recenti"
 
 [crop]
 autoCrop = "Ritaglio automatico spazi bianchi"
@@ -4674,12 +4917,13 @@ clipboardUnavailable = "L'accesso agli appunti non è disponibile in questo brow
 export = "Esporta segnalibri"
 exportClipboard = "Copia JSON negli appunti"
 exportJson = "Scarica JSON"
+exportMenu = "Esporta"
 importClipboard = "Incolla JSON dagli appunti"
 importJson = "Importa JSON"
+importMenu = "Importa"
 loadFromPdf = "Carica dal PDF selezionato"
 noFile = "Seleziona un PDF da cui estrarre i segnalibri esistenti."
 selectedFile = "Caricato da {{file}}"
-source = "Carica segnalibri"
 
 [editTableOfContents.editor]
 addTopLevel = "Aggiungi segnalibro di primo livello"
@@ -4740,6 +4984,9 @@ replaceExisting = "Sostituisci i segnalibri esistenti (deseleziona per accodare)
 replaceExistingHint = "Se disabilitato, la nuova struttura viene aggiunta dopo gli attuali segnalibri."
 title = "Segnalibri e struttura"
 
+[editTableOfContents.tooltip.header]
+title = "Informazioni sui segnalibri"
+
 [editTableOfContents.workbench]
 changeFile = "Cambia PDF"
 filePrompt = "Seleziona un PDF dalla tua libreria o caricane uno nuovo per iniziare."
@@ -4753,7 +5000,6 @@ title = "Apri lo strumento per iniziare a modificare"
 [encryptedPdfUnlock]
 actionIgnored = "Restrizione per {{action}} ignorata"
 actionUnlocked = "{{action}} sbloccato per questa sessione"
-advanced = "Avanzate"
 allowed = "Consentito"
 annotations = "Annotazioni"
 authoriseAction = "Questo PDF richiede l'autorizzazione per usare {{action}}."
@@ -4801,7 +5047,6 @@ restricted = "Con restrizioni"
 restrictedActions = "azioni con restrizioni"
 restrictedOperation = "Questa azione richiede la password delle autorizzazioni."
 retainOwnerVerification = "Verifica la password delle autorizzazioni per mantenerla invariata durante la rimozione della password di apertura. Questa operazione non la rimuoverà."
-saveProtection = "Salva protezione"
 securityChangeFailed = "Impossibile modificare la protezione. Controlla la password delle autorizzazioni e le nuove impostazioni di sicurezza."
 sessionDetails = "Aperto per questa sessione. Il PDF rimane protetto."
 sessionDetailsLabel = "Informazioni sullo sblocco per la sessione"
@@ -4871,7 +5116,6 @@ title = "Qualcosa è andato storto"
 tryAgain = "Riprova"
 
 [extractImages]
-allowDuplicates = "Salva le immagini duplicate"
 selectText = "Seleziona il formato in cui salvare le immagini estratte"
 submit = "Estrai"
 tags = "immagine,foto,salva,archivio,zip,catturare,prendere"
@@ -4927,12 +5171,15 @@ closeFile = "Chiudi file"
 
 [fileEditor]
 closedFile = "Chiuso {{name}}"
+filesAdded_one = "Aggiunto {{count}} file"
+filesAdded_other = "Aggiunti {{count}} file"
 filesReordered_one = "File riordinato"
 filesReordered_other = "{{count}} file riordinati"
 loadedFromStorage_one = "Caricato {{count}} file dall'archiviazione"
 loadedFromStorage_other = "Caricati {{count}} file dall'archiviazione"
 loadFromStorageFailed = "Impossibile caricare alcuni file dall'archiviazione"
 pinnedFile = "{{name}} fissato"
+processFilesFailed = "Impossibile elaborare i file"
 savedAndClosed = "Salvato e chiuso {{name}}"
 saveFailed = "Salvataggio non riuscito"
 unpinnedFile = "{{name}} sbloccato"
@@ -5019,11 +5266,20 @@ locked = "Bloccato"
 previewOf = "Anteprima di {{name}}"
 
 [files]
+addAtLeast = "Aggiungi almeno {{count}} file"
 addFiles = "Aggiungi file"
 created = "Creato"
 notIncludedInToolRun = "Non incluso in questa esecuzione dello strumento"
 size = "Dimensione file"
 title = "File"
+
+[files.source]
+computer = "Computer"
+fromComputer = "Dal computer"
+fromLibrary = "Dalla libreria"
+fromPhone = "Dal telefono"
+library = "Libreria"
+phone = "Telefono"
 
 [fileSelectorPicker]
 empty = "Nessun file disponibile"
@@ -5104,6 +5360,7 @@ subtitle = "Mostra o nascondi categorie nella barra laterale dei file."
 title = "Categorie della barra laterale"
 
 [fileSidebar.rename]
+action = "Rinomina {{name}}"
 cancel = "Annulla"
 error = "Impossibile rinominare il file."
 illegalCharacters = "Il nome di un file non può contenere \\ / : * ? \" < > |"
@@ -5571,75 +5828,74 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "Tutto salvato"
 analyzingFields = "Analisi dei campi del modulo in corso..."
 applyFailed = "Impossibile applicare le modifiche"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "Esegue uno script"
+buttonSubmit = "Invia modulo"
+buttonSubmitTo = "Invia a {{url}}"
+exportData = "Esporta dati modulo"
 extractCsvError = "Impossibile estrarre CSV"
 extractXlsxError = "Impossibile estrarre XLSX"
-filled = "compilato"
+fieldCount_one = "{{count}} campo"
+fieldCount_other = "{{count}} campi"
+fieldRequiredError = "Questo campo è obbligatorio."
+fileTooLarge = "File troppo grande. Prova prima a ridurre le dimensioni del PDF."
 flattenAfterFilling = "Appiattisci dopo la compilazione"
 goToPage = "Vai a questa pagina"
+moreActions = "Altre azioni"
 noFields = "Nessun campo del modulo compilabile trovato in questo PDF."
-page = "Pagina"
-placeholderEnter = "Inserisci"
-placeholderSelect = "Seleziona"
-requiredAbbreviation = "obb"
+pageLabel = "Pagina {{page}}"
+progress = "{{filled}} di {{total}} compilati"
 requiredFieldsError = "Compila tutti i campi obbligatori"
+requiredLeft_one = "{{count}} obbligatorio rimanente"
+requiredLeft_other = "{{count}} obbligatori rimanenti"
 rescanFields = "Riscansiona campi"
-rescanFormFields = "Riscansiona i campi del modulo"
 save = "Salva"
-saveShortcut = "Ctrl+S per salvare"
-saving = "Salvataggio in corso..."
 selectOptionPlaceholder = "— seleziona —"
 skippedEdits_one = "1 modifica non ha potuto essere applicata:"
 skippedEdits_other = "{{count}} modifiche non hanno potuto essere applicate:"
 skippedEditsTruncated = "Altre {{count}} non elencate."
-unsavedChanges = "Modifiche non salvate"
 
 [formFill.create]
-empty = "Nessun campo disegnato ancora."
 goToField = "Vai a questo campo"
-hint = "Scegli un tipo di campo, quindi disegnalo sulla pagina."
 placing = "Disegna un campo {{type}} sulla pagina. Premi Esc per interrompere."
 preview = "Tieni premuto per l'anteprima"
 previewHelp = "Tieni premuto per vedere come appariranno i campi una volta aggiunti, senza i contorni di modifica."
 removeField = "Rimuovi campo"
+stop = "Interrompi"
 
 [formFill.editor]
 action = "Azione del pulsante"
-actionHelp = "Cosa fa il pulsante quando viene cliccato."
 actionNone = "Nessuna"
 actionPrint = "Stampa"
 actionReset = "Reimposta modulo"
 actionSubmit = "Invia a URL"
 actionUri = "Apri URL"
 actionUrl = "URL"
-actionUrlHelp = "L'indirizzo che il pulsante apre o a cui invia."
 addOption = "Aggiungi opzione"
+auto = "Automatico"
 caption = "Didascalia del pulsante"
-captionHelp = "Il testo stampato sulla superficie del pulsante."
 defaultValue = "Valore predefinito"
-defaultValueHelp = "Cosa contiene il campo prima che qualcuno lo compili. Lascia vuoto per un campo vuoto."
 fontSize = "Dimensione carattere"
-fontSizeHelp = "Dimensione del testo all'interno del campo. Lascia vuoto per consentire al lettore di adattarlo."
 label = "Etichetta"
-labelHelp = "Il testo mostrato a chi compila il modulo. Lascialo vuoto per usare il nome del campo."
 maxLength = "Lunghezza massima (comb)"
 maxLengthHelp = "Limita il numero di caratteri inseribili, disegnati come caselle equidistanti."
+moreOptions = "Altre opzioni"
 multiline = "Multiriga"
 multilineHelp = "Consente più di una riga di testo e va a capo al bordo del campo."
 multiSelect = "Consenti selezione multipla"
-multiSelectHelp = "Consente di scegliere più di un'opzione alla volta."
 name = "Nome campo"
 nameHelp = "Il nome interno del campo. Usato quando si esportano dati o si compila il modulo da un altro sistema, quindi mantienilo univoco e senza spazi."
+noLimit = "Nessun limite"
 optionGap = "Spaziatura opzioni"
 optionGapHelp = "Spazio tra i pulsanti, in punti. Lascia vuoto per distribuirli uniformemente nel riquadro."
 optionPlaceholder = "Opzione {{n}}"
 options = "Opzioni"
 optionsEmpty = "Aggiungi almeno un'opzione."
-optionsHelp = "Le scelte offerte nell'elenco. Ognuna viene memorizzata come digitata, quindi mantienile brevi e distinte."
 optionSize = "Dimensione opzione"
 optionSizeHelp = "Larghezza e altezza di ogni pulsante, in punti. Lascia vuoto per adattarli al riquadro che hai disegnato."
+pointsUnit = "pt"
 readOnly = "Sola lettura"
 readOnlyHelp = "Mostra un valore ma impedisce a chiunque di modificarlo."
 removeOption = "Rimuovi opzione"
@@ -5649,7 +5905,6 @@ signatureNote = "Solo segnaposto: non firmare qui. Indica dove deve andare una f
 tooltip = "Tooltip"
 tooltipHelp = "Il suggerimento mostrato quando qualcuno passa il mouse sul campo in un lettore PDF."
 type = "Tipo"
-typeHelp = "Che tipo di campo è. Cambiarlo ricostruisce il campo, quindi il valore corrente non viene mantenuto."
 
 [formFill.fieldTypes]
 button = "Pulsante"
@@ -5657,7 +5912,6 @@ checkbox = "Casella di controllo"
 combobox = "Menu a discesa"
 listbox = "Casella di riepilogo"
 radio = "Radio"
-radioGroup = "Gruppo radio"
 signature = "Firma"
 text = "Testo"
 
@@ -5668,19 +5922,18 @@ label = "Modalità editor modulo"
 modify = "Modifica"
 
 [formFill.modify]
-commit = "Salva {{count}} modifica/e"
+commit_one = "Salva {{count}} modifica"
+commit_other = "Salva {{count}} modifiche"
+commit_zero = "Salva modifiche"
 delete = "Elimina"
 empty = "Questo PDF non ha ancora campi modulo."
+geometry = "Posizione e dimensioni"
 groupSizeHint = "Usa dimensione opzione"
-hint = "Seleziona un campo per modificarne le proprietà, trascinalo sulla pagina o eliminalo."
+height = "Altezza"
 restore = "Ripristina"
-
-[formFill.sidebar]
-close = "Chiudi barra laterale"
-empty = "Nessun campo modulo trovato in questo PDF"
-loading = "Caricamento campi modulo..."
-pageNumber = "Pagina {{page}}"
-title = "Campi modulo"
+width = "Larghezza"
+x = "Posizione X"
+y = "Posizione Y"
 
 [getPdfInfo]
 downloadJson = "Scarica JSON"
@@ -5902,6 +6155,11 @@ title = "Regola colori/contrasto"
 desc = "Evidenzia, disegna, aggiungi note e forme nel visualizzatore"
 tags = "annota,evidenzia,disegna,markup,commento,note,revisione,redline,feedback,strumenti markup,note adesive,forme,frecce,casella di testo,mano libera"
 title = "Annota"
+
+[home.archivePdf]
+desc = "Converti i PDF allo standard di archiviazione PDF/A per la conservazione a lungo termine"
+tags = "pdf/a,pdfa,archive,archival,long-term,preservation,records,retention,iso 19005,compliance,standard"
+title = "Prepara per l'archiviazione (PDF/A)"
 
 [home.autoFormDetection]
 desc = "Rileva automaticamente i campi modulo con AI e rendi il tuo PDF compilabile."
@@ -6405,6 +6663,9 @@ sort = "Ordina"
 [merge.sortFiles]
 title = "Ordina file"
 
+[merge.sortFiles.tooltip.header]
+title = "Ordine dei file"
+
 [merge.tooltip.header]
 title = "Panoramica impostazioni unione"
 
@@ -6548,6 +6809,9 @@ title = "Autenticazione non riuscita"
 message = "Puoi chiudere questa finestra e tornare a Stirling PDF."
 title = "Autenticazione riuscita"
 
+[oauthAuthorize]
+failed = "Non è stato possibile avviare questa richiesta di connessione. Prova a connetterti di nuovo dall'app."
+
 [oauthConsent]
 approve = "Consenti l'accesso"
 approving = "Consentendo..."
@@ -6558,6 +6822,7 @@ loadFailed = "Questa richiesta di autorizzazione non è valida o è scaduta. Chi
 loading = "Caricamento della richiesta di autorizzazione..."
 missingId = "Richiesta di autorizzazione mancante. Avvia la connessione dalla tua app e riprova."
 redirecting = "Ritorno all'app in corso..."
+redirectsElsewhere = "L'accesso va a {{host}}, non a {{domain}}, quindi continua solo se ti fidi di quel sito."
 requesting = "{{app}} desidera accedere al tuo account Stirling PDF"
 scopesIntro = "Questo consentirà a {{app}} di:"
 signedInAs = "Accesso effettuato come {{name}}"
@@ -6565,6 +6830,8 @@ signInButton = "Accedi per continuare"
 signInPrompt = "Accedi al tuo account Stirling PDF per continuare a connettere l'app."
 title = "Autorizza l'accesso"
 unknownApp = "Un'applicazione di terze parti"
+unverifiedApp = "Nome app non verificato. L'accesso va a {{host}}, quindi continua solo se ti fidi di quel sito."
+verifiedDomain = "Pubblicato da {{domain}}"
 
 [oauthConsent.access]
 actAsYou = "Agire a tuo nome — qualsiasi operazione effettuata da {{app}} verrà eseguita con il tuo account e conteggiata nel tuo consumo"
@@ -6572,9 +6839,12 @@ tools = "Usare i tuoi strumenti Stirling PDF per tuo conto — convertire, modif
 
 [oauthConsent.scope]
 email = "Visualizzare il tuo indirizzo email"
+offlineAccess = "Rimani connesso senza richiedere di accedere nuovamente"
 openid = "Confermare la tua identità"
 phone = "Visualizzare il tuo numero di telefono"
 profile = "Visualizzare le informazioni di base del tuo profilo"
+toolsRead = "Legge i tuoi documenti ed esegue strumenti in sola lettura"
+toolsWrite = "Converte, modifica, firma e protegge i tuoi documenti"
 
 [ocr]
 desc = "Pulisci scansioni ed estrai testo da immagini, convertendo le immagini in testo puro."
@@ -6599,13 +6869,11 @@ submit = "Esegui OCR e rivedi"
 title = "Risultati OCR"
 
 [ocr.settings]
+deskew = "Raddrizza le pagine inclinate"
+rotatePages = "Ruota automaticamente le pagine"
 title = "Impostazioni"
 
 [ocr.settings.advancedOptions]
-clean = "Pulisci file di input"
-cleanFinal = "Pulisci output finale"
-deskew = "Raddrizza pagine"
-label = "Opzioni di elaborazione"
 sidecar = "Crea file di testo"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6889,32 @@ force = "Forza (ri‑OCR di tutto, sostituisce testo)"
 label = "Modalità OCR"
 strict = "Rigido (interrompe se trova testo)"
 
-[ocr.tooltip.advanced.clean]
-text = "Pre‑elabora l’input rimuovendo rumore, migliorando il contrasto e ottimizzando l’immagine per un OCR migliore prima dell’elaborazione."
-title = "Pulisci file di input"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Post‑elabora il PDF finale rimuovendo artefatti OCR e ottimizzando il layer di testo per migliore leggibilità e dimensioni minori."
-title = "Pulisci output finale"
+[ocr.settings.scanNoise]
+label = "Rimuovi il rumore di scansione"
+ocr = "Solo prima dell'OCR"
+ocrAndOutput = "Prima dell'OCR e nell'output"
+off = "Disattivato"
 
 [ocr.tooltip.advanced.compatibility]
 text = "Usa la modalità OCR 'sandwich PDF': produce file più grandi ma più affidabili con alcune lingue e software PDF più vecchi. Per impostazione predefinita usiamo hOCR per PDF più piccoli e moderni."
 title = "Modalità compatibilità"
 
-[ocr.tooltip.advanced.deskew]
-text = "Corregge automaticamente pagine storte o inclinate per migliorare l’accuratezza OCR. Utile per documenti scansionati non perfettamente allineati."
-title = "Raddrizza pagine"
-
 [ocr.tooltip.advanced.header]
 title = "Elaborazione OCR avanzata"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "Solo prima dell'OCR pulisce la copia usata per leggere il testo. Le pagine in output restano invariate."
+bullet2 = "Prima dell'OCR e nell'output inserisce anche le pagine pulite nell'output. Questo talvolta può rimuovere segni deboli che volevi mantenere."
+text = "Rimuove puntini, bordi scuri e altri artefatti di scansione così il testo viene riconosciuto con maggiore accuratezza."
+title = "Rimuovi rumore di scansione"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Genera un file .txt separato insieme al PDF contenente tutto il testo estratto per un facile accesso ed elaborazione."
 title = "Crea file di testo"
+
+[ocr.tooltip.deskew]
+text = "Corregge automaticamente pagine storte o inclinate per migliorare l'accuratezza dell'OCR. Utile per documenti scansionati non perfettamente allineati."
+title = "Raddrizza pagine inclinate"
 
 [ocr.tooltip.header]
 title = "Panoramica impostazioni OCR"
@@ -6658,12 +6930,9 @@ bullet3 = "Rigido si interrompe se trova testo selezionabile."
 text = "L’OCR (Riconoscimento Ottico dei Caratteri) ti aiuta a trasformare pagine scansionate o schermate in testo ricercabile, copiabile o evidenziabile."
 title = "Modalità OCR"
 
-[ocr.tooltip.output]
-bullet1 = "PDF ricercabile incorpora il testo dietro l’immagine originale."
-bullet2 = "HOCR XML restituisce un file strutturato leggibile dalle macchine."
-bullet3 = "Sidecar testo semplice crea un file .txt con contenuto grezzo."
-text = "Decidi come vuoi formattare l’output del testo:"
-title = "Output"
+[ocr.tooltip.rotatePages]
+text = "Rileva le pagine scansionate lateralmente o capovolte e le orienta correttamente."
+title = "Ruota automaticamente le pagine"
 
 [onboarding]
 activeFiles = "La vista <strong>File attivi</strong> mostra tutti i PDF caricati nello strumento."
@@ -6956,6 +7225,10 @@ yourCloudAccess = "Diventerai membro del team e perderai l'accesso da proprietar
 [pageEdit]
 deselectAll = "Nessuno"
 selectAll = "Seleziona tutto"
+
+[pageEditor.toolbar]
+redo = "Ripeti"
+undo = "Annulla"
 
 [pageExtracter]
 title = "Estrai pagine"
@@ -7439,7 +7712,10 @@ manageSubscription = "Gestisci abbonamento"
 monthly = "Mensile"
 paymentCanceled = "Pagamento annullato. Nessun addebito effettuato."
 perMonth = "/mese"
+perUser = "per utente"
 perUserBlock = "per 100 utenti"
+perUserMonth = "/utente/mese"
+perUserYear = "/utente/anno"
 planPeriodUnavailable = "Il periodo del piano selezionato non è disponibile"
 preparing = "Preparazione del checkout..."
 redirecting = "Reindirizzamento al checkout sicuro..."
@@ -7450,7 +7726,7 @@ syncingLicense = "Sincronizzazione della licenza aggiornata..."
 teamActivated = "La tua capacità Team è attiva"
 teamActivating = "Conferma della tua capacità Team..."
 teamChangeCurrent = "La tua disponibilità attuale rimane disponibile fino ad allora. Mantieni il piano attuale per annullare questa modifica prima di effettuare un altro adeguamento."
-teamChangePending = "{{users}} utenti · {{period}} da {{date}}"
+teamChangePaidPending = "{{users}} posti a pagamento · {{period}} da {{date}}"
 teamChangeSupport = "Il tuo abbonamento Team ha una modifica programmata che richiede assistenza per la fatturazione per essere adeguata."
 teamChangeUnavailable = "Impossibile caricare le modifiche Team programmate. Aggiorna per riprovare."
 teamPending = "Il tuo acquisto Team è ancora in elaborazione. Aggiorna questa pagina tra poco."
@@ -7470,13 +7746,14 @@ title = "Modifica piano Team"
 adjustmentNote = "Stripe mostrerà l'addebito esatto, eventuali ripartizioni proporzionali e la prossima data di fatturazione prima della conferma. Verrà usato il metodo di pagamento salvato, se disponibile."
 billingLabel = "Fatturazione"
 continue = "Continua al pagamento"
-currencyAtCheckout = "Stripe conferma l'importo finale e la valuta di pagamento al checkout."
+conversionNotice = "La conferma passa l'abbonamento alla tariffazione per utente."
 custom = "Personalizzato"
 customLabel = "Numero di utenti"
 dueToday = "Dovuto oggi"
 enterpriseQuote = "Richiedi un preventivo enterprise"
 enterUsers = "Inserisci un numero di utenti."
 estimatedTotal = "Totale stimato"
+includedSeats = "{{free}} gratuiti + {{paid}} a pagamento"
 lineItem = "Team · {{price}}{{period}} per {{block}} utenti"
 minimumForCurrentUsers = "Hai {{users}} utenti, quindi il piano deve coprirne almeno {{minimum}}."
 modalTitle = "Passa a {{planName}}"
@@ -7488,12 +7765,12 @@ overCapacityTitle = "Il tuo server ha più utenti di quanti ne copra il tuo pian
 perMonth = "/mese"
 perYear = "/anno"
 planName = "Stirling Team"
-reductionNote = "La capacità inferiore inizia al prossimo rinnovo. Fino ad allora, puoi usare la disponibilità attuale. Gli utenti esistenti restano; i nuovi utenti sono bloccati se sei oltre la capacità quando la modifica entra in vigore."
 renewalNote = "Si rinnova a {{total}}{{period}}. Annulla in qualsiasi momento in Uso e fatturazione."
 reviewChange = "Rivedi modifica in Stripe"
 roundsUp = "Arrotonda a {{users}} utenti."
+seatLineItem = "{{price}}{{period}}"
+seatSubscriptionTotal = "Nuovo totale dell'abbonamento"
 selfServeLimit = "Fino a {{users}} utenti qui."
-subheading = "Copre tutti quelli che inviti, in blocchi di {{users}} utenti."
 subheadingAdd = "Il tuo piano copre {{current}} utenti oggi. Scegli il nuovo totale."
 talkToEnterprise = "Per di più, parla con noi di Enterprise."
 usersCovered = "utenti coperti"
@@ -7572,11 +7849,14 @@ title = "Editor testo PDF"
 unsaved = "(non salvato)"
 
 [pdfTextEditor.annotations]
+comment = "Commento"
 freetext = "Annotazione di testo: non è testo della pagina, quindi non può essere modificata qui"
 stamp = "Annotazione timbro: non è testo della pagina, quindi non può essere modificata qui"
 widget = "Campo modulo: non è testo della pagina, quindi non può essere modificato qui"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "La dichiarazione PDF/UA di questo file non può essere modificata."
+declareConformanceClaim = "Dichiara PDF/UA-{{part}}"
 edit = "Modifica"
 markTagged = "Segna come completamente taggato"
 matchScanFont = "Abbina il testo scansionato a {{face}}"
@@ -7584,13 +7864,31 @@ mergeRuns_one = "Unisci {{count}} run in un paragrafo"
 mergeRuns_other = "Unisci {{count}} run in un paragrafo"
 setColour = "Imposta colore su {{run}}"
 setOutline = "Imposta contorno su {{run}}"
+tagComment = "Applica tag al commento"
 tagFormField = "Applica tag al campo modulo"
 tagLink = "Tagga il link"
 tagPageContent = "Tagga automaticamente la pagina"
 typeInto = "Digita in {{run}}"
 ungroupParagraph = "Separa paragrafo {{run}}"
 unmarkTagged = "Segna come non completamente taggato"
+withdrawConformanceClaim = "Revoca la dichiarazione PDF/UA"
 wrap = "A capo {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "Aggiungi immagine qui"
+addTableHere = "Aggiungi tabella qui"
+addTextHere = "Aggiungi testo qui"
+clipboardBlocked = "Il browser non ha consentito l'accesso agli appunti."
+copy = "Copia"
+cut = "Taglia"
+insertColumnLeft = "Inserisci colonna a sinistra"
+insertColumnRight = "Inserisci colonna a destra"
+insertRowAbove = "Inserisci riga sopra"
+insertRowBelow = "Inserisci riga sotto"
+paste = "Incolla"
+saveImage = "Salva immagine"
+table = "Tabella"
+unlock = "Sblocca"
 
 [pdfTextEditor.discard]
 body = "L'apertura di {{name}} chiude il documento che stai modificando. Le modifiche non salvate andranno perse."
@@ -7599,12 +7897,33 @@ confirm = "Scarta e apri"
 hint = "Annulla, poi Salva PDF per conservarle prima nella tua area di lavoro."
 title = "Scartare le modifiche non salvate?"
 
+[pdfTextEditor.document]
+locked = "{{count}} bloccati"
+unlockAll = "Sblocca tutto"
+unnamedFont = "Carattere incorporato"
+usedTimes_one = "Usato una volta"
+usedTimes_other = "Usato {{uses}} volte"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "Ogni font usato dal documento e la frequenza. I font standard corrispondono a tutto ciò che digiti. I font incorporati corrispondono anch'essi, a meno che manchi una lettera. Un sottoinsieme contiene solo alcune lettere, quindi le nuove lettere potrebbero avere un aspetto diverso."
+groupingAuto = "Automatico: righe spaziate uniformemente diventano un paragrafo"
+groupingLine = "Riga: ogni riga è la propria casella di testo"
+groupingText = "Come le righe della pagina diventano caselle di testo. Cambiarlo rilegge il documento e cancella la cronologia di annullamento."
+lockedText = "Testo e immagini bloccati non possono essere spostati o modificati. Sblocca tutto li libera."
+lockedTitle = "Elementi bloccati"
+rulersText = "Righelli lungo i bordi pagina e guide che mostrano quando gli elementi sono allineati mentre li sposti."
+widthGrow = "Espandi: la casella si allarga mentre scrivi, fino al bordo pagina"
+widthText = "Come si ridimensiona una casella di testo che aggiungi mentre scrivi."
+widthWrap = "A capo: la casella mantiene la larghezza e va a capo su nuove righe"
+
 [pdfTextEditor.error]
 decodeImage = "Impossibile decodificare l'immagine selezionata."
+documentLost = "Il motore PDF ha smesso di funzionare, quindi questo documento è stato chiuso e le modifiche non salvate sono andate perse. Il file in sé non è cambiato. Documenti molto grandi possono causarlo."
 duplicateDropsLetters = "Impossibile duplicare questo testo: nessun font disponibile disegna tutte le sue lettere."
 formLiftChangesDrawing = "Impossibile modificare: è disegnato come parte di un gruppo con impostazioni di ritaglio o grafica che l'editor non può mantenere quando viene modificato."
 insertImage = "Impossibile inserire l'immagine selezionata."
 needsShaping = "L'editor non è ancora in grado di disegnare correttamente le lettere unite e i segni vocalici di questo script, quindi questa modifica non è stata effettuata."
+reopenLost = "Apri di nuovo"
 replaceClippedImage = "Impossibile sostituire questa immagine: è ritagliata e la sostituzione mostrerebbe le parti nascoste dal ritaglio."
 scanOffInk = "Impossibile modificare questo testo: le parole riconosciute non corrispondono alla scansione. Esegui di nuovo l'OCR."
 unsafeRtlEdit = "Impossibile applicare questa modifica: l'editor non può ridisegnare il testo da destra a sinistra di questa riga senza modificarlo."
@@ -7616,6 +7935,7 @@ pngFileType = "Immagine PNG"
 close = "Chiudi barra di ricerca"
 count = "{{current}} di {{total}}"
 findPlaceholder = "Trova"
+hideReplace = "Nascondi sostituzione"
 ignoreAccents = "Ignora accenti"
 matchCase = "Maiuscole/minuscole"
 next = "Corrispondenza successiva"
@@ -7625,6 +7945,7 @@ replace = "Sostituisci"
 replaceAll = "Sostituisci tutto"
 replaced = "{{count}} sostituiti"
 replacePlaceholder = "Sostituisci con"
+showReplace = "Mostra sostituzione"
 wholeWord = "Parola intera"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7989,7 @@ weightThin = "Sottile"
 
 [pdfTextEditor.fonts]
 allPresent = "Tutte le lettere e i numeri presenti"
+coverageUnknown = "Impossibile verificare quali lettere contiene."
 missing = "Mancanti: {{glyphs}}"
 title = "Font"
 
@@ -7682,12 +8004,15 @@ ok = "Tutti i glifi"
 warn = "{{count}} con mancanze"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "Incluso in questo PDF. Le lettere mancanti appariranno diverse quando vengono digitate."
 label = "Incorporato"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "Un font comune. Tutto ciò che si digita corrisponderà."
 label = "Standard"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "Solo una parte di questo font è inclusa. Alcune lettere che si digitano potrebbero apparire diverse."
 label = "Sottoinsieme"
 
 [pdfTextEditor.help]
@@ -7712,6 +8037,7 @@ saveDesc = "Salva nella tua area di lavoro"
 boldItalicDesc = "Grassetto / Corsivo, per le parole selezionate o per l'intero riquadro"
 deleteDesc = "Rimuovi selezione"
 duplicateDesc = "Duplica selezione"
+focusSelectionBarDesc = "Vai alla barra di formattazione della selezione"
 groupDesc = "Raggruppa porzioni selezionate in un paragrafo"
 heading = "Modifica"
 marqueeDesc = "Trascina su uno spazio vuoto per selezionare più oggetti (Shift aggiunge)"
@@ -7733,21 +8059,12 @@ zoomDesc = "Zoom avanti / indietro"
 
 [pdfTextEditor.inspector]
 document = "Documento"
-fontCompletedClosest = "Font incorporato · i caratteri mancanti vengono disegnati in {{name}}, il miglior abbinamento disponibile."
-fontCompletedOriginal = "Font incorporato · i caratteri mancanti vengono disegnati in {{name}}, lo stesso font."
-fontEmbedded = "Font incorporato · un carattere mancante usa Helvetica di riserva."
 fontGap = "{{name}} · mancanti {{glyphs}} - digitandoli viene usato Helvetica di riserva."
-fontUnknownCoverage = "{{name}} · un carattere mancante ricade su {{fallback}}."
-formField = "Campo modulo"
 geometry = "Posizione e dimensioni"
 height = "Altezza"
 heightHint = "L'altezza di una casella di testo segue la dimensione del testo e il numero di righe."
+heightShort = "A"
 image = "Immagine"
-images = "Immagini"
-manyImages = "{{count}} immagini"
-manyShapes = "{{count}} forme"
-manyText = "Testo · {{count}} caselle"
-mixed = "{{count}} oggetti"
 multiGeometry = "Seleziona un singolo oggetto per modificarne posizione e dimensioni."
 nothingSelected = "Nessuna selezione"
 nothingSelectedHint = "Fai clic su qualsiasi testo, immagine o forma nella pagina per modificarlo qui."
@@ -7757,25 +8074,18 @@ ocrNoLanguages = "Sul server non sono installate lingue OCR."
 ocrProtected = "OCR non può ancora preservare la protezione di questo PDF. L'originale protetto rimane disponibile per la visualizzazione."
 ocrRunning = "Riconoscimento del testo..."
 ocrUnavailable = "OCR non è disponibile su questo server."
-oneImage = "Immagine"
-oneShape = "Forma"
-oneText = "Testo"
 outlinedTextHint_one = "Il testo di questa pagina è disegnato come forme, quindi non c'è testo da modificare. Esegui prima l'OCR per renderlo modificabile."
 outlinedTextHint_other = "{{count}} pagine hanno il testo disegnato come forme, quindi non c'è testo da modificare. Esegui prima l'OCR per renderlo modificabile."
-pages = "Pagine"
 runOcr = "Esegui OCR"
 scanHint_one = "Questa pagina è un'immagine scansionata senza testo da modificare. Esegui prima OCR per rendere il testo modificabile."
 scanHint_other = "{{count}} pagine sono immagini scansionate senza testo da modificare. Esegui prima OCR per rendere il loro testo modificabile."
-scannedText = "Testo scansionato · le parole modificate sono coperte e ridisegnate con un font corrispondente."
 scannedTextMisaligned = "Testo scansionato · le parole riconosciute non corrispondono alla scansione, quindi questo blocco non può essere modificato o eliminato."
 scannedTextNoFont = "Testo scansionato · le parole digitate in questo script non possono ancora essere disegnate, quindi non vengono mantenute. L'eliminazione delle parole funziona comunque."
 scannedTextOffInk = "Testo scansionato · le parole riconosciute non sono allineate con quelle scansionate, quindi questo blocco non può essere modificato. Esegui di nuovo l'OCR."
-tabDocument = "Documento"
-tabSelected = "Selezionato"
-textBoxes = "Caselle di testo"
 unreadPagesHint = "{{count}} pagine non hanno testo da modificare: alcune sono immagini scansionate e altre disegnano il testo come forme. Esegui prima l'OCR per renderle modificabili."
 width = "Larghezza"
 widthHint = "Il testo viene ridisposto per adattarsi alla larghezza."
+widthShort = "L"
 x = "X"
 y = "Y"
 
@@ -7785,35 +8095,34 @@ applyToOtherPages_one = "Applica a {{count}} altra pagina"
 applyToOtherPages_other = "Applica a {{count}} altre pagine"
 artifactGroup = "Ignorato dai lettori di schermo"
 artifactText = "Decorativo"
+cannotCaption = "Questo testo non può essere trasformato in didascalia."
 cannotChange = "L'accessibilità di questa immagine non può essere modificata."
+cannotDescribeComment = "La descrizione di questo commento non può essere modificata."
 cannotDescribeFormField = "La descrizione di questo campo modulo non può essere modificata."
 cannotDescribeLink = "La descrizione di questo link non può essere modificata."
+cannotGroup = "Questi blocchi non possono essere raggruppati."
 cannotRetag = "Il tag di questo testo non può essere modificato."
 cannotSetDecorative = "Questo elemento non può essere contrassegnato o rimosso come decorativo."
+cannotTagComment = "Questo commento non può essere taggato."
 cannotTagFormField = "Questo campo modulo non può essere taggato."
+cannotTagGraphic = "Queste forme non possono essere taggate come un'unica grafica."
 cannotTagLink = "Questo link non può essere taggato."
 cannotTagPage = "Il contenuto di questa pagina non può essere taggato."
 contentGroup = "Contenuto"
 customTag = "{{role}} (tag personalizzato)"
-decorativeInfo = "I lettori di schermo ignorano le immagini decorative. Usalo per bordi, sfondi e altre immagini che non trasmettono informazioni."
-decorativeLabel = "Immagine decorativa"
-description = "Descrizione immagine"
-descriptionInfo = "I lettori di schermo leggono questo al posto dell'immagine."
+describeLinks_one = "Descrivi il link"
+describeLinks_other = "Descrivi {{count}} link"
 encrypted = "I tag non possono essere modificati in un file crittografato"
 figureDescription = "Descrizione della figura"
 figureDescriptionInfo = "I lettori di schermo leggono questo al posto della figura."
-formFieldDescription = "Descrizione del campo"
 formulaDescription = "Descrizione della formula"
 formulaDescriptionInfo = "I lettori di schermo leggono questo al posto della formula. Descrivila come la diresti a voce, ad esempio \"x al quadrato più uno\"."
 heading = "Accessibilità"
 innerTagLabel = "Tag {{number}}"
 innerTags = "Tag in questo testo"
 linkDescription = "Descrizione del link"
-markedTagged = "Il documento è completamente taggato"
-markedTaggedHint = "Comunica ai lettori PDF di usare i tag di accessibilità. Spuntalo quando tutto è taggato."
-markedWithUntagged = "Alcuni contenuti non hanno tag, quindi i lettori di schermo potrebbero saltarli."
 missingDescriptions = "Descrizioni mancanti"
-mixedContent = "La figura include altri contenuti"
+mixedGraphic = "Questo file tagga queste forme separatamente, quindi non possono condividere un'unica descrizione"
 mixedTags = "Misto"
 needsDescriptionBadge = "Nessuna descrizione"
 nextToReview = "Successivo da rivedere"
@@ -7821,22 +8130,18 @@ notFigure = "Contrassegnata come parte del testo"
 removeTag = "Rimuovi tag"
 saveFailed = "Le modifiche all'accessibilità non sono state salvate, quindi il file non è stato salvato. Annullale e riprova."
 selectedText = "Testo selezionato"
-tagFormField = "Applica tag al campo modulo"
 tagging = "Tag delle pagine"
 tagLabel = "Tag"
 tagLinks_one = "Tagga link"
 tagLinks_other = "Tagga {{count}} link"
-tagUntagged = "Tag automatico documento"
 tagUntaggedHint = "Aggiunge automaticamente i tag di accessibilità in tutto il documento. Il risultato è approssimativo: controlla intestazioni, elenchi e ordine di lettura in seguito."
 unknownTag = "Non può essere letto qui"
-unmarkedWithTags = "Alcuni visualizzatori PDF useranno comunque i tag e potrebbero saltare i contenuti che ne sono privi."
 unreadable = "I tag di questo file non possono essere modificati"
 untaggableImages = "Non è possibile assegnare tag qui"
 untaggedBadge = "Senza tag"
 untaggedDocument = "Il documento non ha tag"
 untaggedImage = "Non è possibile assegnare tag qui"
 untaggedImages = "Immagini senza tag"
-untaggedPages = "Pagine da taggare"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "Piè di pagina"
@@ -7851,7 +8156,7 @@ heading = "Intestazioni"
 mixedNumbering = "Mescola intestazioni numerate e non numerate"
 none = "Nessuna intestazione"
 onPage = "Intestazione a pagina {{page}}"
-problems = "Problemi delle intestazioni"
+problemCount = "{{count}} da correggere"
 skippedLevel = "Salta un livello dopo Intestazione {{previous}}"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8211,19 @@ title = "Titolo"
 allLanguages = "Tutte le lingue"
 cannotSetDocument = "La lingua di questo documento non può essere modificata."
 cannotSetText = "La lingua di questo testo non può essere modificata."
-documentHint = "La lingua che i lettori di schermo usano salvo che una parte del testo imposti la propria."
 documentLabel = "Lingua"
 documentLocked = "La lingua di un documento crittografato non può essere modificata qui."
 inDocument = "In questo documento"
 innerLabel = "Lingua del tag {{number}}"
 label = "Lingua"
-missing = "Nessuna lingua impostata. I lettori di schermo la dedurranno e potrebbero leggere l'intero documento con la voce sbagliata."
 mixed = "Misto"
 noMatch = "Nessuna lingua corrispondente. Digita invece il suo codice, ad esempio mt o en-IE."
 placeholder = "Seleziona lingua"
 selectedText = "Lingua del testo selezionato"
 textHint = "I lettori di schermo cambiano voce e pronuncia in questa lingua."
+
+[pdfTextEditor.lock]
+unlockTip = "Bloccato. Fai clic per sbloccare"
 
 [pdfTextEditor.mobile]
 actions = "Azioni dell'editor"
@@ -7943,6 +8249,83 @@ renderFailed = "Impossibile eseguire il rendering della pagina"
 [pdfTextEditor.password]
 incorrect = "Password errata: riprova."
 label = "Password"
+
+[pdfTextEditor.review]
+allDone = "Tutto è taggato"
+counting = "conteggio in corso"
+left = "{{count}} ancora da taggare"
+next = "Successivo non taggato (N)"
+previous = "Precedente non taggato (Maiusc+N)"
+untaggedCount = "{{count}} non taggati"
+untaggedPosition = "{{index}} di {{count}} non taggati"
+
+[pdfTextEditor.review.badge]
+noDescription = "Richiede una descrizione"
+untagged = "Richiede un tag"
+
+[pdfTextEditor.review.card]
+annotationTag = "Tag"
+autoAdvance = "Vai all'elemento successivo dopo aver aggiunto il tag"
+commentPlaceholder = "Descrivi il commento"
+description = "Descrizione"
+formFieldPlaceholder = "Ad esempio: indirizzo email"
+formulaPlaceholder = "Ad esempio: x al quadrato più uno"
+goToCaption = "Vai alla didascalia"
+goToFigure = "Vai alla figura"
+goToTable = "Vai alla tabella"
+graphicPlaceholder = "Descrivi cosa mostra la grafica"
+graphicType = "Tipo di grafica"
+ignored = "Ignorato dai lettori di schermo"
+imagePlaceholder = "Descrivi l'immagine"
+imageType = "Tipo di immagine"
+label = "Verifica accessibilità"
+pickHint = "Fai clic su un blocco, un'immagine o una forma nella pagina, oppure premi la freccia per passare al successivo ancora da taggare. Maiusc+clic per taggare più elementi insieme: le forme selezionate insieme vengono taggate come un'unica grafica."
+readAloudAs = "Leggi ad alta voce come"
+saveDescription = "Salva descrizione"
+selectedCount_one = "{{count}} blocco selezionato"
+selectedCount_other = "{{count}} blocchi selezionati"
+shapesSelected_one = "{{count}} forma selezionata"
+shapesSelected_other = "{{count}} forme selezionate, lette come un'unica grafica"
+showAllTags = "Mostra i tag su ogni blocco"
+textType = "Tipo di testo"
+
+[pdfTextEditor.review.closePrompt]
+body = "I tuoi tag non sono ancora nel tuo spazio di lavoro. Chiudendo le impostazioni di accessibilità senza salvare, verranno persi."
+discard = "Scarta"
+keep = "Continua a taggare"
+save = "Salva e chiudi"
+title = "Salvare i tuoi tag?"
+
+[pdfTextEditor.review.contents]
+asContents_one = "Indice ({{count}} voce)"
+asContents_other = "Indice ({{count}} voci)"
+
+[pdfTextEditor.review.list]
+asList_one = "Elenco ({{count}} elemento)"
+asList_other = "Elenco ({{count}} elementi)"
+cannotEdit = "I tag di questo elenco non possono essere modificati."
+
+[pdfTextEditor.review.summary]
+progress = "Avanzamento dei tag"
+tagged = "{{done}} di {{total}} taggati"
+title = "Tag"
+untaggedPages = "Pagine con contenuti non taggati"
+
+[pdfTextEditor.review.table]
+asTable = "Tabella ({{rows}}x{{cols}})"
+asText = "Testo"
+bothHeader = "Intestazione di riga e colonna"
+cannotEdit = "I tag di questa tabella non possono essere modificati."
+cannotTag = "Il testo di questa tabella non può essere taggato come tabella."
+cellType = "Tipo di cella"
+columnHeader = "Intestazione di colonna"
+contentType = "Tipo di contenuto"
+dataCell = "Dati"
+header = "Intestazione"
+headerColumn = "Colonna di intestazione"
+headerRow = "Riga di intestazione"
+rowHeader = "Intestazione di riga"
+title = "Tabella"
 
 [pdfTextEditor.rulers]
 guide = "Guida di allineamento a {{value}} {{unit}} - trascina su un righello per rimuovere"
@@ -7992,24 +8375,28 @@ score = "{{match}}% simile"
 title = "Abbina il font della scansione"
 unmeasurable = "Questa scansione è troppo debole o piccola per abbinarla a un font."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "Font: {{name}}"
+label = "Selezione"
+outline = "Contorno"
+
 [pdfTextEditor.settings]
-advanced = "Avanzate"
 find = "Trova nel documento"
-findTooltip = "Trova ({{shortcut}})"
-view = "Visualizza"
 
 [pdfTextEditor.shape]
 groupedTitle = "Parte di un gruppo in questo PDF: può essere eliminata ma non spostata."
 
 [pdfTextEditor.sidebar]
 addImage = "Aggiungi immagine"
-addTable = "Aggiungi tabella"
-addText = "Aggiungi testo"
+addToPage = "Aggiungi alla pagina"
+awayHint = "Modifica in pausa mentre è aperta un'altra vista."
+awayHintUnsaved = "Modifica in pausa mentre è aperta un'altra vista. Le modifiche vengono mantenute finché non le salvi o le scarti."
+awayUntitled = "Il tuo documento"
+backToDocument = "Torna al documento"
 clickPageToAddTable = "Fai clic sulla pagina per aggiungere una tabella"
 clickPageToAddText = "Fai clic sulla pagina per aggiungere testo"
 group = "Raggruppa"
 groupingAuto = "Automatico"
-groupingAutoHint = "Raggruppa righe equidistanti in paragrafi. Modificando questa opzione, il documento viene riletto e la cronologia annullamenti viene cancellata."
 groupingLine = "Riga"
 groupTooltip = "Unisci le porzioni selezionate in un paragrafo ({{shortcut}})"
 groupTooltipDisabled = "Seleziona 2+ porzioni da unire"
@@ -8017,6 +8404,7 @@ image = "Immagine"
 noFile = "Nessun file caricato"
 noFileHint = "Scegli un PDF dal pannello File a sinistra, oppure rilasciane uno. L'editor lo aprirà automaticamente."
 opening = "Apertura documento..."
+pagesRead = "{{current}} di {{total}} pagine lette"
 paragraph = "Paragrafo"
 rulers = "Righelli e guide"
 table = "Tabella"
@@ -8026,14 +8414,9 @@ textGrouping = "Raggruppamento testo"
 ungroup = "Separa"
 ungroupTooltip = "Dividi questo paragrafo in una porzione per riga"
 ungroupTooltipDisabled = "Seleziona un paragrafo multi-riga da separare"
+unsaved = "Modifiche non salvate"
 widthGrow = "Espandi"
-widthGrowHint = "Espandi allarga una casella mentre digiti; A capo mantiene la larghezza e manda il testo su nuove righe."
 widthWrap = "A capo"
-
-[pdfTextEditor.spellcheck]
-auto = "Automatico"
-enable = "Controlla l'ortografia mentre digiti"
-language = "Lingua dizionario"
 
 [pdfTextEditor.table]
 addColumn = "Aggiungi colonna"
@@ -8055,7 +8438,6 @@ resizeTable = "Trascina per ridimensionare l'intera tabella"
 row = "Riga"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "Aggiungi una casella di testo, poi fai clic sulla pagina"
 advancedColour = "Colore avanzato"
 advancedColourTooltip = "Colore avanzato (contorno glifo)"
 alignBottom = "Allinea in basso"
@@ -8082,18 +8464,18 @@ deleteTooltip = "Elimina (Del o Backspace)"
 distributeHorizontally = "Distribuisci orizzontalmente"
 distributeLabel = "Distribuisci · richiede 3+ oggetti"
 distributeVertically = "Distribuisci verticalmente"
+duplicate = "Duplica"
+duplicateTooltip = "Duplica ({{shortcut}})"
 editImageExternally = "Modifica in un'altra app"
 flipHorizontal = "Rifletti orizzontalmente"
 flipVertical = "Rifletti verticalmente"
 fontColour = "Colore font"
 fontSize = "Dimensione font"
-formatting = "Formattazione testo"
 italic = "Corsivo"
 italicOnly = "Questo font ha solo una versione in corsivo"
 italicUnavailable = "Questo font non ha una versione corsiva. Carica i font del dispositivo o scegli un'altra famiglia di font."
 lock = "Blocca selezione"
 lockTooltip = "Blocca selezione: impedisce modifiche accidentali"
-more = "Altre azioni"
 noBoldItalic = "Nessuna versione in grassetto corsivo per questo font"
 order = "Ordine"
 outlineColour = "Colore contorno"
@@ -8343,7 +8725,7 @@ success = "Licenza attivata!"
 successMessage = "La licenza è stata attivata correttamente. Ora puoi chiudere questa finestra."
 
 [plan.team]
-maxUsers = "100 utenti"
+individualUsers = "5 utenti gratuiti, poi $1/utente/mese"
 name = "Team"
 
 [policies.activity]
@@ -8383,17 +8765,6 @@ hideCategory = "Nascondi categoria"
 labelCount = "etichette"
 sharedNote = "Queste etichette sono integrate e condivise con tutto il tuo team."
 showCategory = "Mostra categoria"
-
-[policies.pii]
-account = "Numeri di conto (etichettati)"
-card = "Carte di credito/debito"
-email = "Indirizzi email"
-fieldLabel = "Dati sensibili (PII) da oscurare"
-iban = "IBAN"
-phone = "Numeri di telefono"
-placeholder = "Seleziona tipi di PII"
-routing = "Numeri di instradamento USA (ABA)"
-ssn = "Numeri di previdenza sociale (SSN)"
 
 [policy]
 badgeEnforcing = "Applicazione di {{name}} in corso..."
@@ -8980,14 +9351,14 @@ reachedTitle = "Limite di spesa mensile raggiunto"
 title = "Impossibile aprire il portale Stripe"
 
 [portal.billing.team]
-addCapacity = "Aggiungi capacità"
+addSeats = "Aggiungi posti"
 fact = "{{users}} di {{licensed}} utenti"
 factNoLimit = "{{users}} utenti"
 midFree = "Il piano Team copre 100 utenti"
 midFreeSelfHosted = "Il livello gratuito copre i tuoi primi utenti"
 midIncluded = "Incluso con la tua base Team"
 midLocalCapacity = "Capacità disponibile per questo server"
-midPrice = "$99/mese per 100 utenti"
+purchasedCapacity = "Quota gratuita più posti acquistati"
 rowName = "Utenti"
 
 [portal.components.billingUnit]
@@ -10317,6 +10688,10 @@ title = "Pipeline"
 [portal.pipelines.actions]
 newCustomPipeline = "Nuova pipeline personalizzata"
 
+[portal.pipelines.activity]
+build = "Crea pipeline"
+title = "Workflow frequenti"
+
 [portal.pipelines.all]
 title = "Tutte le pipeline"
 
@@ -10573,10 +10948,6 @@ label = "Conformità"
 description = "Leggi documenti, prepara blocchi ricercabili e consegnali a una knowledge base o destinazione di esportazione."
 label = "Acquisizione"
 
-[portal.policies.categories.retention]
-desc = "Imposta per quanto tempo vengono conservati i documenti, quando archiviarli e quando eliminarli."
-label = "Conservazione"
-
 [portal.policies.categories.routing]
 desc = "Instrada automaticamente i documenti al team, alla cartella o al sistema giusto."
 label = "Instradamento"
@@ -10639,19 +11010,6 @@ label = "Leggi un'etichetta Microsoft Purview"
 [portal.policies.config.purviewRead.fields]
 connection = "Tenant Purview"
 connectionHelp = "Legge l'etichetta già presente sul documento, così i passaggi successivi possono agire su di essa."
-
-[portal.policies.config.retention]
-summary = "Applica per quanto tempo vengono conservati i documenti, quando archiviarli e quando eliminarli."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Archivia dopo"
-immutableHold = "Conservazione immutabile"
-keepFor = "Conserva per"
-
-[portal.policies.config.retention.rules]
-0 = "Blocco di conservazione"
-1 = "Archiviazione automatica"
-2 = "Blocco eliminazione"
 
 [portal.policies.config.routing]
 summary = "Instrada i documenti alla destinazione corretta in base a tipo e classificazione."
@@ -12045,9 +12403,6 @@ close = "Chiudi documento"
 comment = "Commenti"
 label = "Strumenti di lettura"
 readAloud = "Leggi ad alta voce"
-rotateLeft = "Ruota a sinistra"
-rotateRight = "Ruota a destra"
-search = "Trova nel documento"
 switchDocument = "Cambia documento"
 thumbnails = "Pagine"
 
@@ -12062,6 +12417,7 @@ colorLabel = "Colore riquadro"
 convertPDFToImageLabel = "Converti PDF in PDF‑immagine"
 customPaddingLabel = "Padding extra personalizzato"
 useRegexLabel = "Usa regex"
+useRegexLockedTooltip = "I tipi comuni sono espressioni regolari, quindi Usa Regex resta attivo finché ne è selezionato almeno uno."
 wholeWordSearchLabel = "Cerca parola intera"
 
 [redact.auto.settings]
@@ -12070,7 +12426,7 @@ title = "Impostazioni di redazione"
 
 [redact.auto.wordsToRedact]
 add = "Aggiungi"
-examples = "Esempi: Riservato, Top‑Secret"
+info = "Ogni parola o frase viene trovata e oscurata singolarmente, ad esempio Confidential o Top-Secret."
 placeholder = "Inserisci una parola"
 title = "Parole da redigere"
 
@@ -12083,7 +12439,6 @@ applyWarning = "⚠️ Applicazione permanente, non può essere annullata e i da
 colorLabel = "Colore dell'oscuramento"
 controlsTitle = "Controlli di oscuramento manuale"
 instructions = "Seleziona testo o disegna aree sul PDF per contrassegnare contenuti da oscurare."
-notImplemented = "L'interfaccia di oscuramento manuale sarà disponibile qui quando implementata."
 title = "Strumenti di oscuramento"
 
 [redact.modeSelector]
@@ -12092,6 +12447,16 @@ automaticDisabledTooltip = "Seleziona i file nel gestore file per oscurare più 
 manual = "Manuale"
 mode = "Modalità"
 title = "Metodo di redazione"
+
+[redact.presets]
+account = "Numeri di conto etichettati"
+card = "Carte di credito/debito"
+email = "Indirizzi email"
+iban = "IBAN"
+phone = "Numeri di telefono"
+routing = "Numeri di routing USA"
+ssn = "Numeri di Social Security"
+title = "Tipi comuni"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "Trova solo il testo con le stesse maiuscole e minuscole. Se abilitato, 'Secret' non corrisponderà a 'SECRET' e [A-Z] in una regex corrisponde solo alle maiuscole."
@@ -12147,19 +12512,6 @@ title = "Metodo di redazione"
 text = "Clicca e trascina per selezionare manualmente le aree da redigere. Offre controllo preciso su cosa viene redatto. (In arrivo)"
 title = "Redazione manuale"
 
-[redact.tooltip.words]
-bullet1 = "Aggiungi una parola alla volta"
-bullet2 = "Premi Invio o clicca 'Aggiungi un’altra' per aggiungere"
-bullet3 = "Clicca × per rimuovere parole"
-
-[redact.tooltip.words.description]
-text = "Inserisci parole o frasi da trovare e redigere nel documento. Ogni parola verrà cercata separatamente."
-title = "Corrispondenza testo"
-
-[redact.tooltip.words.examples]
-text = "Parole tipiche da redigere includono: coordinate bancarie, indirizzi email o nomi specifici."
-title = "Esempi comuni"
-
 [redact.tooltip.words.header]
 title = "Parole da redigere"
 
@@ -12176,15 +12528,6 @@ failed = "Si è verificato un errore durante la rimozione delle annotazioni dal 
 
 [removeAnnotations.info]
 description = "Questo strumento rimuoverà tutte le annotazioni (commenti, evidenziazioni, note, ecc.) dai tuoi documenti PDF."
-
-[removeAnnotations.settings]
-title = "Impostazioni"
-
-[removeAnnotations.tooltip.description]
-title = "Cosa fa"
-
-[removeAnnotations.tooltip.header]
-title = "Informazioni su Rimuovi annotazioni"
 
 [removeBlanks]
 submit = "Rimuovi pagine vuote"
@@ -12325,6 +12668,9 @@ tags = "riorganizzare,riordinare,organizzare,riorganizzare,spostare pagine,ordin
 [reorganizePages.error]
 failed = "Impossibile riorganizzare le pagine"
 
+[reorganizePages.pageOrder]
+info = "Un elenco separato da virgole di numeri di pagina, intervalli come 4-8 o funzioni come 2n+1. Per Duplica tutte le pagine, inserisci quante copie creare per ciascuna pagina."
+
 [reorganizePages.results]
 title = "Pagine riorganizzate"
 
@@ -12402,10 +12748,17 @@ title = "Alto contrasto"
 text = "Inverti completamente tutti i colori nel PDF, creando un effetto simile a un negativo. Utile per creare versioni in modalità scura dei documenti o ridurre l'affaticamento visivo in condizioni di scarsa illuminazione."
 title = "Inverti tutti i colori"
 
+[revealInFileManager]
+failed = "Impossibile mostrarlo nel gestore file"
+fileExplorer = "Mostra in Esplora file"
+finder = "Mostra in Finder"
+folder = "Mostra nella cartella"
+
 [rotate]
 rotateLeft = "Ruota in senso antiorario"
 rotateRight = "Ruota in senso orario"
 selectRotation = "Seleziona angolo di rotazione (in senso orario)"
+selectRotationDirection = "Le pagine vengono ruotate in senso orario secondo l'angolo selezionato."
 submit = "Applica rotazione"
 tags = "girare,capovolgere,orientare,ruotare,orientamento,orizzontale,verticale,90 gradi,180 gradi,orario,antiorario,controorario,orientamento fisso"
 title = "Ruota PDF"
@@ -12516,8 +12869,7 @@ title = "Sanitizza"
 failed = "Si è verificato un errore durante la sanitizzazione del PDF."
 
 [sanitize.options]
-note = "Seleziona gli elementi che vuoi rimuovere dal PDF. È necessario selezionarne almeno uno."
-title = "Opzioni di sanitizzazione"
+noneSelected = "Seleziona almeno un elemento da rimuovere."
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "Rimuovi eventuali file incorporati nel PDF"
@@ -12649,6 +13001,7 @@ title = "Cerca nel PDF"
 hideTools = "Nascondi strumenti non disponibili ▴"
 messageNoFallback = "Gli strumenti non sono disponibili finché il server non torna online."
 messageWithFallback = "Alcuni strumenti richiedono una connessione al server."
+serverSigning = "Il tuo server Stirling-PDF è offline. La firma con il certificato del server richiede che sia online, quindi riconnettiti e riprova."
 showTools = "Mostra strumenti non disponibili ▾"
 title = "Il tuo server Stirling-PDF non è raggiungibile"
 toolNotAvailableLocally = "Il tuo server Stirling-PDF è offline e \"{{endpoint}}\" non è disponibile nel backend locale."
@@ -12927,11 +13280,14 @@ defaultViewerZoomDescription = "Imposta il livello di zoom predefinito all'apert
 description = "Configura le preferenze generali dell'applicazione."
 hideUnavailableConversions = "Nascondi conversioni non disponibili"
 hideUnavailableConversionsDescription = "Rimuovi le opzioni di conversione disabilitate nello strumento Converti invece di mostrarle in grigio."
+hideUnavailableConversionsEnforcedDescription = "L'amministratore nasconde le opzioni di conversione disabilitate per tutti su questo server, quindi non puoi modificare questa impostazione qui."
 hideUnavailableTools = "Nascondi strumenti non disponibili"
 hideUnavailableToolsDescription = "Rimuovi gli strumenti disabilitati dal tuo server invece di mostrarli in grigio."
+hideUnavailableToolsEnforcedDescription = "L'amministratore nasconde gli strumenti disabilitati per tutti su questo server, quindi non puoi modificare questa impostazione qui."
 language = "Lingua"
 languageDescription = "Scegli la lingua di visualizzazione"
 logout = "Esci"
+managedByAdmin = "Gestito dall'amministratore"
 setAsDefault = "Imposta come predefinito"
 theme = "Tema"
 themeAccent = "Colore accento"
@@ -13033,6 +13389,12 @@ title = "Scorciatoie da tastiera"
 [settings.hotkeys.errorModifier]
 mac = "Includi ⌘ (Command), ⌥ (Option) o un altro modificatore nella scorciatoia."
 windows = "Includi Ctrl, Alt o un altro modificatore nella scorciatoia."
+
+[settings.leaveDraft]
+leave = "Apri impostazioni"
+message = "Le modifiche effettuate qui non sono state salvate e andranno perse."
+stay = "Rimani"
+title = "Uscire senza salvare?"
 
 [settings.legal]
 description = "Termini, informativa sulla privacy e preferenze sui cookie."
@@ -13148,6 +13510,14 @@ description = "Come l'editor appare e si comporta per te e per il tuo account."
 downloads = "Download"
 editorDefaults = "Impostazioni predefinite dell'editor"
 title = "Preferenze"
+
+[settings.privacy]
+title = "Privacy"
+
+[settings.privacy.analytics]
+description = "Condividi dati di utilizzo anonimi per contribuire a migliorare Stirling PDF. I contenuti dei file e le informazioni personali non vengono mai raccolti."
+error = "Impossibile aggiornare la preferenza di analisi."
+label = "Analisi di utilizzo"
 
 [settings.security]
 description = "Aggiorna la password per mantenere sicuro il tuo account."
@@ -13418,9 +13788,7 @@ image = "Carica"
 text = "Testo"
 
 [sign.step]
-createDesc = "Scegli come vuoi creare la firma"
 place = "Posiziona e salva"
-placeDesc = "Posiziona la firma sul tuo PDF"
 
 [sign.steps]
 configure = "Configura firma"
@@ -13561,7 +13929,6 @@ draftExists = "Salva o scarta prima la firma non salvata"
 initialsFailed = "Impossibile salvare le iniziali"
 initialsPartial = "La tua firma è stata salvata, ma le iniziali no. Prova a salvare le iniziali separatamente."
 renameFailed = "Impossibile rinominare la firma"
-saved = "Salvata nelle tue firme"
 saveFailed = "Impossibile salvare la firma"
 saveFailedBody = "È ancora pronta per essere posizionata su questo documento."
 shared = "Condivisa con tutti"
@@ -13597,6 +13964,10 @@ rotateLeft = "Ruota a sinistra"
 rotateRight = "Ruota a destra"
 trim = "Ritaglia alla firma"
 trimHint = "Ritaglia lo spazio vuoto intorno"
+
+[signatureFields]
+customPosition = "Posizione personalizzata"
+page = "Pagina {{page}}"
 
 [signatureSettings.tooltip]
 header = "Impostazioni aspetto firma"
@@ -13959,7 +14330,6 @@ placeholder = "Inserire il numero di divisioni orizzontali"
 
 [split-by-sections.splitMode]
 custom = "Pagine personalizzate"
-description = "Scegli come suddividere le pagine"
 label = "Modalità di suddivisione"
 splitAll = "Dividi tutte le pagine"
 splitAllExceptFirst = "Dividi tutte tranne la prima"
@@ -14210,10 +14580,8 @@ failed = "Si è verificato un errore durante l'applicazione della marca temporal
 
 [timestampPdf.options]
 note = "Solo l'hash SHA-256 del documento viene inviato al server TSA; il file PDF non viene mai inviato al server TSA."
-title = "Server di marcatura temporale (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "Scegli un'Autorità di marcatura temporale affidabile"
 label = "Seleziona un server TSA"
 
 [timestampPdf.steps]
@@ -14332,6 +14700,20 @@ noTools = "Nessuno strumento disponibile"
 
 [tooltip]
 close = "Chiudi suggerimento"
+
+[toolWorkflows]
+draftName = "{{first}} + altri {{count}} passaggi"
+longName = "{{first}} → … → {{last}} ({{count}} passaggi)"
+
+[toolWorkflows.ranBy]
+install = "I tuoi colleghi lo hanno fatto {{count, number}} volte."
+team = "Il tuo team lo ha fatto {{count, number}} volte."
+user = "Lo hai fatto {{count, number}} volte."
+
+[toolWorkflows.ranByShort]
+install = "I colleghi l'hanno eseguito {{count, number}} volte"
+team = "Il tuo team l'ha eseguito {{count, number}} volte"
+user = "Lo hai eseguito {{count, number}} volte"
 
 [unlockPDFForms]
 description = "Questo strumento rimuoverà le restrizioni di sola lettura dai campi modulo PDF, rendendoli modificabili e compilabili."
@@ -14607,8 +14989,10 @@ orgOwner = "Proprietario dell'organizzazione"
 teamOwner = "Responsabile team"
 
 [users.seats]
+add = "Aggiungi posti"
 full = "Ogni postazione con licenza è in uso. Liberane una o aumenta il numero di postazioni per aggiungere altre persone."
-update = "Aggiorna postazioni"
+remaining_one = "{{count}} posto rimanente"
+remaining_other = "{{count}} posti rimanenti"
 
 [users.tabs]
 all = "Tutti"
@@ -14706,6 +15090,9 @@ signatureDate = "Data firma"
 
 [validateSignature.settings]
 certHint = "Carica un certificato X.509 attendibile per validare rispetto a una fonte di fiducia personalizzata."
+certOnly = "Le firme vengono verificate solo rispetto a questo certificato ({{size}} KB)."
+noCert = "Nessun certificato attendibile. Le firme vengono verificate rispetto ai certificati attendibili del server."
+removeCert = "Rimuovi certificato"
 title = "Impostazioni di validazione"
 
 [validateSignature.signature]
@@ -14723,12 +15110,9 @@ cannotPreviewFile = "Impossibile visualizzare l'anteprima del file"
 copyRestricted = "La copia è disabilitata dalle autorizzazioni di questo PDF."
 copyText = "Copia"
 coverPageView = "Mostra copertina separatamente"
-disableColorFilter = "Disabilita filtro colore"
 documentUpdated = "Documento aggiornato"
 dualPageView = "Vista doppia pagina"
 editText = "Modifica testo"
-enableDarkFilter = "Abilita filtro scuro"
-enableSepiaFilter = "Abilita filtro seppia"
 engineLoadError = "Impossibile inizializzare il motore del visualizzatore PDF"
 engineSlowWarning = "L'inizializzazione del motore PDF sta richiedendo più tempo del previsto. Controlla le impostazioni WebAssembly e Worker del browser oppure ricarica la pagina."
 firstPage = "Prima pagina"
@@ -14736,20 +15120,27 @@ fitPage = "Adatta alla pagina"
 fitWidth = "Adatta alla larghezza"
 lastPage = "Ultima pagina"
 loadingEngine = "Caricamento motore PDF..."
+menuSelected = "Selezionato"
 moreOptions = "Altro"
 nextPage = "Pagina successiva"
 noPdfProvided = "Nessun PDF fornito"
 onlyPdfSupported = "Questo formato file non è supportato per l'anteprima."
 pageNavigation = "Navigazione pagine"
+pageNumber = "Numero di pagina"
 previousPage = "Pagina precedente"
 readAloudFromHere = "Leggi ad alta voce da qui"
+resetZoomFitPage = "Reimposta zoom: adatta alla pagina"
+resetZoomFitWidth = "Reimposta zoom: adatta alla larghezza"
+resetZoomPercent = "Reimposta zoom: {{percent}}%"
+rotate = "Ruota"
 saveChangesErrorBody = "Impossibile salvare il documento. Riprova."
 saveChangesErrorTitle = "Impossibile salvare le modifiche"
 singlePageView = "Vista pagina singola"
+tools = "Strumenti"
 unknownFile = "File sconosciuto"
-view = "Vista"
 zoom = "Zoom"
 zoomIn = "Ingrandisci"
+zoomLevel = "Livello di zoom"
 zoomOut = "Riduci"
 
 [viewer.attachments]
@@ -14919,9 +15310,11 @@ previewAlt = "Anteprima firma"
 
 [viewer.signatureField]
 badge = "Firma"
+clickToSign = "Fai clic qui per firmare"
 fieldTitle = "Campo firma: {{name}}"
 signed = "Firmato"
 signedWithReason = "Firmato: {{reason}}"
+signHere = "Firma qui: {{name}}"
 unsignedFieldTitle = "Campo firma non firmato: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15482,13 @@ partial = "Ripristinati {{restored}} di {{total}} file. Gli altri non sono più 
 
 [workbenchBar]
 activeFiles = "File attivi"
-annotations = "Annotazioni"
+annotate = "Annota"
 applyRedactionsFirst = "Applica prima gli oscuramenti"
+attachments = "Allegati"
+bookmarks = "Segnalibri"
 closeAll = "Chiudi tutti i file"
 closePdf = "Chiudi PDF"
+defaultZoom = "Zoom predefinito"
 deselectAll = "Deseleziona tutto"
 downloadAll = "Scarica tutto"
 editText = "Modifica testo"
@@ -15100,18 +15496,26 @@ exitAnnotations = "Esci dalla modalità di annotazione"
 exitRedaction = "Esci dalla modalità di oscuramento"
 findReplace = "Trova e sostituisci"
 formFill = "Editor moduli"
-hideToolbar = "Nascondi barra degli strumenti"
+layers = "Livelli"
 moreActions = "Altre azioni"
+pageColourDark = "Scuro"
+pageColourNormal = "Normale"
+pageColours = "Colori della pagina"
+pageColourSepia = "Seppia"
 pageEditor = "Editor pagine"
+pageLayout = "Layout"
+pageView = "Vista"
 panMode = "Modalità mano"
 print = "Stampa PDF"
 readAloud = "Lettura ad alta voce"
 readAloudLanguage = "Lingua"
 readAloudSpeed = "Velocità"
 redact = "Oscura"
+reviewAccessibility = "Accessibilità"
 rotateLeft = "Ruota a sinistra"
 rotateRight = "Ruota a destra"
 ruler = "Righello / Misura"
+rulerScaleUnset = "Non impostata"
 rulerSettings = "Impostazioni scala"
 save = "Salva"
 saveAll = "Salva tutto"
@@ -15123,14 +15527,23 @@ selectLanguage = "Seleziona lingua"
 share = "Condividi"
 showAllTools = "Mostra tutti gli strumenti"
 showFewerTools = "Comprimi barra degli strumenti"
-showToolbar = "Mostra barra degli strumenti"
+thumbnails = "Pagine"
 toggleAnnotations = "Mostra/Nascondi annotazioni"
-toggleAttachments = "Mostra/Nascondi allegati"
-toggleBookmarks = "Segnalibri (Sommario)"
 toggleComments = "Commenti"
-toggleLayers = "Mostra/Nascondi livelli"
-toggleSidebar = "Mostra/Nascondi barra laterale"
 viewer = "Visualizzatore"
+
+[workbenchBar.docMenu]
+close = "Chiudi documento"
+compress = "Comprimi"
+document = "Documento"
+duplicated = "Copia salvata nella tua libreria di file"
+info = "Info documento"
+metadata = "Cambia metadati"
+more = "Altre azioni documento"
+password = "Aggiungi password"
+protect = "Proteggi e ottimizza"
+rename = "Rinomina…"
+sign = "Firma"
 
 [workflow.participant]
 accessExpired = "Il tuo accesso a questo documento è scaduto."

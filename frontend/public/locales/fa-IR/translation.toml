@@ -2,6 +2,7 @@ alphabet = "حروف الفبا"
 apply = "اعمال"
 applyAndContinue = "ذخیره و خروج"
 back = "بازگشت"
+batchStopped = "هیچ فایلی تغییر نکرد زیرا {{name}} قابل پردازش نبود."
 black = "سیاه"
 blue = "آبی"
 cancel = "انصراف"
@@ -12,9 +13,11 @@ comingSoon = "به‌زودی"
 confirm = "تأیید"
 confirmClose = "تأیید بستن"
 confirmCloseCancel = "انصراف"
+confirmCloseCheckFailed = "Stirling PDF نتوانست فایل‌های باز شما را برای تغییرات ذخیره‌نشده بررسی کند."
 confirmCloseConfirm = "بستن فایل"
 confirmCloseDiscard = "لغو تغییرات و بستن"
 confirmCloseMessage = "مطمئنید می‌خواهید این فایل را ببندید؟"
+confirmCloseOpenEditor = "باز کردن در ویرایشگر"
 confirmCloseSave = "ذخیره و بستن"
 confirmCloseSaveFailed_one = "با خطا ذخیره شد. {{count}} فایل ذخیره نشد."
 confirmCloseSaveFailed_other = "با خطا ذخیره شد. {{count}} فایل ذخیره نشد."
@@ -44,7 +47,6 @@ fileSavedToDisk = "فایل روی دیسک ذخیره شد"
 filesSelected = "{{count}} فایل"
 font = "فونت"
 fontSizeTooltip = "اندازه متن شماره صفحه بر حسب پوینت. اعداد بزرگ‌تر متن بزرگ‌تری ایجاد می‌کنند."
-fontTypeTooltip = "خانواده فونت برای شماره صفحات. بر اساس سبک سند خود انتخاب کنید."
 green = "سبز"
 help = "راهنما"
 incorrectPasswordMessage = "رمز عبور فعلی نادرست است."
@@ -211,6 +213,7 @@ name = "تصویر"
 placeholder = "بارگذاری یک تصویر"
 
 [addImage.instructions]
+image = "پس از بارگذاری تصویرتان در بالا، برای قرار دادن آن هر کجا روی PDF کلیک کنید."
 noSignature = "برای فعال‌شدن جانمایی، یک تصویر بارگذاری کنید."
 paused = "جانمایی مکث شد"
 resumeHint = "برای کلیک و افزودن تصویر، جانمایی را از سر بگیرید."
@@ -249,9 +252,7 @@ image = "آپلود"
 text = "متن"
 
 [addImage.step]
-createDesc = "تصویری را که می‌خواهید اضافه کنید بارگذاری کنید"
 place = "جانمایی تصویر"
-placeDesc = "برای افزودن تصویر روی PDF کلیک کنید"
 
 [addImage.steps]
 configure = "پیکربندی تصویر"
@@ -270,24 +271,32 @@ saved = "ذخیره‌شده"
 text = "متن"
 
 [addPageNumbers]
-customize = "سفارشی‌سازی ظاهر"
+batesDigits = "تعداد ارقام"
+batesPrefix = "پیشوند"
+batesSuffix = "پسوند"
 customNumberDesc = "مثلاً \"صفحه {n}\" یا برای فقط شماره‌ها خالی بگذارید"
 fontName = "نام فونت"
 fontSize = "اندازه فونت"
+numberingStyle = "سبک"
+numberingStyleInfo = "شماره‌گذاری Bates به هر صفحه یک شماره پیوسته در همه فایل‌های انتخاب‌شده، به ترتیب نشان‌داده‌شده و با تعداد رقم ثابت می‌دهد، مانند ABC000001."
+numberingStyleInfoAutomation = "شماره‌گذاری Bates به هر صفحه یک شماره پیوسته با تعداد رقم ثابت می‌دهد، مانند ABC000001. در یک اتوماسیون، هر فایل از عدد شروع شماره‌گذاری می‌شود."
 numberPagesDesc = "مثلاً 1,3,5-8 یا برای همه صفحات خالی بگذارید"
 pagePreviewAlt = "پیش‌نمایش صفحه"
-pagesAndStarting = "صفحات و شماره آغازین"
-positionAndPages = "موقعیت و صفحات"
+pagesToNumberInfo = "شماره‌های صفحه یا بازه‌ها را با ویرگول جدا کنید، مانند 1,3,5-8، یا تابعی مانند 2n+1. برای شماره‌گذاری همه صفحات، خالی بگذارید."
 preview = "انتخاب موقعیت"
 previewDisclaimer = "پیش‌نمایش تقریبی است. خروجی نهایی ممکن است به دلیل معیارهای فونت PDF متفاوت باشد."
+settings = "تنظیمات"
 submit = "اضافه کردن شماره صفحات"
 tags = "شماره,صفحه‌بندی,شمارش,افزودن شماره صفحه,شماره‌گذاری صفحه,شماره صفحات,پاورقی,سربرگ,شماره‌گذاری صفحات,ترتیبی,ابزار صفحه‌بندی"
 title = "افزودن شماره صفحات"
+variablesButton = "متغیرها"
 zeroPad = "عرض صفرگذاری (Bates Stamping)"
 zeroPadTooltip = "شماره صفحات را با صفرگذاری (Bates Stamp) به این عرض تنظیم کنید (مثلاً 3 ⇒ 001). برای غیرفعال کردن، 0 قرار دهید."
 
 [addPageNumbers.error]
+batesLimit = "شماره‌های Bates نمی‌توانند از {{max}} فراتر بروند. یک عدد شروع کوچک‌تر انتخاب کنید."
 failed = "عملیات افزودن شماره صفحه ناموفق بود"
+pageCount = "امکان شمارش صفحات {{name}} نبود."
 
 [addPageNumbers.results]
 title = "نتایج شماره‌گذاری صفحات"
@@ -298,8 +307,18 @@ title = "نتایج شماره‌گذاری صفحات"
 5 = "صفحات برای شماره‌گذاری"
 6 = "قالب متن سفارشی"
 
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "شماره صفحات"
+
+[addPageNumbers.variables]
+filename = "نام فایل بدون پسوند"
+n = "شماره صفحه"
+total = "تعداد صفحات فایل"
+
 [addPassword]
 desc = "PDF خود را با گذرواژه رمزگذاری کنید."
+submit = "افزودن رمز عبور"
 tags = "رمزگذاری,رمز عبور,قفل,امن,محافظت,امنیت,رمزنگاری,حفاظت,محرمانه,خصوصی,محدود کردن دسترسی"
 title = "افزودن گذرواژه"
 
@@ -342,15 +361,14 @@ stampPreviewAlt = "پیش‌نمایش مهر"
 tags = "مهر,علامت,مهر رسمی,تأییدشده,ردشده,محرمانه,ابزار مهر,مهر لاستیکی,مهر تاریخ,مهر تأیید,دریافت‌شده,باطل,کپی,اصل"
 
 [AddStampRequest]
+adjustSetting = "تنظیم برای تغییر"
 alphabet = "الفبا"
-clickToExpand = "برای باز کردن کلیک کنید"
 customColor = "رنگ متن سفارشی"
 customDateDesc = "قالب سفارشی"
 customPosition = "مهر را در پنجره پیش‌نمایش به مکان دلخواه بکشید."
 dateDesc = "تاریخ فعلی"
 datetimeDesc = "تاریخ و زمان ترکیب‌شده"
 dateTimeVars = "تاریخ و زمان"
-dynamicVariables = "متغیرهای پویا"
 examples = "مثال‌ها"
 filenameDesc = "نام فایل بدون پسوند"
 filenameFullDesc = "نام فایل با پسوند"
@@ -365,6 +383,8 @@ noStampSelected = "هیچ مهری انتخاب نشده است. به مرحله
 opacity = "شفافیت"
 otherVars = "سایر"
 pageNumberDesc = "شماره صفحه فعلی"
+pagesToStamp = "صفحات برای مُهر"
+pagesToStampInfo = "شماره‌های صفحه یا بازه‌ها را با ویرگول جدا کنید، مانند 1,3,5-8، یا تابعی مانند 2n+1."
 pageVars = "اطلاعات صفحه"
 position = "موقعیت"
 positionAndFormatting = "موقعیت و قالب‌بندی"
@@ -378,9 +398,10 @@ quickPosition = "یک موقعیت روی صفحه برای قرار دادن م
 rotation = "چرخش"
 selectedImageAlt = "تصویر مهر انتخاب‌شده"
 selectTemplate = "یک قالب انتخاب کنید..."
+size = "اندازه"
 stampSetup = "تنظیمات مهر"
 stampText = "متن مهر"
-stampTextDescription = "از متغیرهای پویای زیر استفاده کنید. برای @ واقعی از @@ استفاده کنید. برای خطوط جدید از \\n استفاده کنید."
+stampTextInfo = "روی هر صفحه مُهرخورده چاپ می‌شود. واژه‌هایی که با @ شروع می‌شوند، مانند <code>@page_number</code>، هنگام اعمال مُهر پر می‌شوند. برای خط جدید <code>\\n</code> و برای @ واقعی <code>@@</code> را تایپ کنید."
 stampType = "نوع مهر"
 submit = "افزودن مهر"
 tags = "مهر، افزودن تصویر، واترمارک، PDF، سفارشی‌سازی"
@@ -389,7 +410,6 @@ title = "مهر زدن به PDF"
 totalPagesDesc = "تعداد کل صفحات"
 useTemplate = "استفاده از قالب"
 uuidDesc = "شناسه یکتای کوتاه (8 نویسه)"
-variablesHelp = "برای درج هر متغیر در متن مهر خود روی آن کلیک کنید. برای @ واقعی از @@ استفاده کنید."
 yearMonthDayDesc = "بخش‌های جداگانه تاریخ"
 
 [AddStampRequest.error]
@@ -397,6 +417,12 @@ failed = "هنگام افزودن مهر به PDF خطایی رخ داد."
 
 [AddStampRequest.results]
 title = "نتایج مهر"
+
+[AddStampRequest.stampTextTips]
+description = "این متن روی هر صفحه مُهرخورده چاپ می‌شود. واژه‌هایی که با @ شروع می‌شوند متغیرند و هنگام اعمال مُهر پر می‌شوند."
+literalAt = "برای @ واقعی <code>@@</code> را تایپ کنید"
+newLine = "برای شروع خط جدید <code>\\n</code> را تایپ کنید"
+title = "چه چیزی چاپ می‌شود"
 
 [AddStampRequest.template]
 custom = "سفارشی"
@@ -410,6 +436,11 @@ legal-footer = "پاورقی حقوقی"
 page-numbers = "شماره صفحات"
 pageNumberFooter = "پاورقی شماره صفحه"
 timestamp = "برچسب زمانی"
+
+[AddStampRequest.variablePicker]
+examplesHint = "متن مُهر را جایگزین می‌کند"
+help = "معنای هر متغیر"
+open = "متغیرهای پویا"
 
 [addText]
 applySignatures = "اعمال متن"
@@ -462,9 +493,7 @@ image = "آپلود"
 text = "متن"
 
 [addText.step]
-createDesc = "متنی را که می‌خواهید اضافه کنید وارد کنید"
 place = "قراردهی متن"
-placeDesc = "برای افزودن متن روی PDF کلیک کنید"
 
 [addText.steps]
 configure = "پیکربندی متن"
@@ -1233,6 +1262,18 @@ label = "تولید مجدد هنگام راه‌اندازی"
 description = "تعداد روزهای اعتبار گواهی"
 label = "اعتبار گواهی (روز)"
 
+[admin.settings.features.signatureLogo]
+current = "لوگوی امضای فعلی"
+customInUse = "لوگوی سازمان شما"
+defaultInUse = "لوگوی Stirling PDF (پیش‌فرض)"
+description = "به‌صورت کمرنگ پشت امضاهای گواهی قابل‌مشاهده رسم می‌شود. تا زمانی که لوگوی سازمان خود را بارگذاری کنید، لوگوی Stirling PDF استفاده می‌شود. PNG یا JPEG، تا 2 مگابایت."
+failed = "به‌روزرسانی لوگوی امضا ممکن نشد"
+label = "لوگوی امضا"
+reset = "استفاده از لوگوی Stirling PDF"
+resetDone = "بازگشت به لوگوی Stirling PDF"
+saved = "لوگوی امضا ذخیره شد"
+upload = "بارگذاری لوگو"
+
 [admin.settings.folderAccess]
 description = "دایرکتوری‌هایی که منابع پوشه و خروجی‌های پوشه اجازه خواندن از آن‌ها و نوشتن در آن‌ها را دارند. این یک مرز امنیتی است: اتوماسیون‌ها هرگز نمی‌توانند به مسیر سروری خارج از این فهرست اشاره کنند."
 securityNote = "برای غیرفعال‌سازی کامل منابع و خروجی‌های پوشه، این را خالی بگذارید. دایرکتوری پیکربندی خود Stirling همیشه ممنوع است."
@@ -1456,7 +1497,9 @@ label = "نام کاربری SMTP"
 
 [admin.settings.mcp]
 apikeyNote = "کلاینت‌ها یک کلید Stirling API را در هدر X-API-KEY ارسال می‌کنند (یا Authorization: Bearer <key>). کلید به کاربر مالک آن در Stirling نگاشت می‌شود - فقط حساب‌های provisioned اجازه ورود دارند و اقدامات به نام همان کاربر ممیزی می‌شوند. کلیدها را در Account > API Keys مدیریت کنید."
+connectorUrl = "URL کانکتور برای ChatGPT و Claude"
 description = "ابزارهای PDF و عامل‌های AI در Stirling را از طریق یک endpoint محافظت‌شده با OAuth در اختیار کلاینت‌های MCP قرار دهید."
+endpointUrl = "URL اندپوینت MCP"
 title = "سرور MCP"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1514,45 @@ label = "ابزارهای مجاز"
 description = "شناسه‌های عملیات برای پنهان کردن از MCP (جداشده با کاما یا فاصله)، مثلاً add-password remove-password. برای نمایش همه ابزارهای فعال، خالی بگذارید."
 label = "ابزارهای مسدودشده"
 
+[admin.settings.mcp.builtin.cimd]
+description = "به کلاینتی مانند ChatGPT اجازه می‌دهد با یک https client_id URL خودش را معرفی کند. Stirling آن سند را (فقط میزبان‌های عمومی) دریافت می‌کند و نیازی به ثبت ندارد."
+label = "اجازهٔ URLهای فرادادهٔ کلاینت"
+
+[admin.settings.mcp.builtin.dcr]
+description = "به کلاینت‌هایی که امکان پیش‌ثبت ندارند، مانند Claude، اجازه می‌دهد خود را ثبت کنند (RFC 7591)."
+label = "اجازهٔ ثبت پویای کلاینت"
+
+[admin.settings.mcp.downloadLinks]
+description = "لینک‌های دانلود در نتایج ابزار. لینک‌های خصوصی نیازمند ورود کاربرند؛ لینک‌های عمومی تا زمان انقضا برای هر دارنده‌ای کار می‌کنند."
+label = "لینک‌های نتیجه"
+off = "خاموش"
+private = "خصوصی (نیازمند ورود)"
+public = "عمومی (برای هر کسی با لینک)"
+
 [admin.settings.mcp.enabled]
 description = "وقتی خاموش باشد (پیش‌فرض)، هیچ endpoint /mcp، metadata یا beanهای MCP بارگذاری نمی‌شوند."
 label = "فعال‌سازی سرور MCP"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "میزبان‌های HTTPS که چت‌اپ‌ها می‌توانند URLهای دانلود فایل را از آن‌ها بدهند (جداشده با ویرگول یا فاصله). انطباق پسوند، * درون یک برچسب، یا * به‌تنهایی برای هر میزبان عمومی. آدرس‌های خصوصی همیشه مسدودند. خالی بودن پیوست‌ها را غیرفعال می‌کند."
+label = "میزبان‌های پیوست"
+
 [admin.settings.mcp.guide]
 step1 = "OAuth issuer + resource ID خود را در بالا وارد کنید، ذخیره کنید و راه‌اندازی مجدد انجام دهید."
 step1ApiKey = "در Account > API Keys یک کلید API ایجاد کنید (هر کاربر از کلید خودش استفاده می‌کند)."
+step1Builtin = "Resource ID را به URL عمومی /mcp این سرور تنظیم کنید، ذخیره کنید و راه‌اندازی مجدد نمایید."
 step2 = "در کلاینت MCP خود یک"
 step2b = "سرور اضافه کنید که به این نشانی اشاره کند:"
+step2Builtin = "در ChatGPT یا claude.ai، یک کانکتور سفارشی با Connector URL اضافه کنید:"
 step3 = "کلاینت به‌صورت خودکار OAuth را از اینجا کشف می‌کند:"
 step3ApiKey = "کلید را در یک"
 step3ApiKeyb = "هدر ارسال کنید (یا Authorization: Bearer <key>). از OAuth یا کشف metadata استفاده نمی‌شود."
+step3Builtin = "با حساب Stirling خود وارد شوید و دسترسی را تأیید کنید. هر کاربر می‌تواند برنامه‌ها را در Settings > MCP Server لغو کند."
 step4 = "ورود را تأیید کنید؛ کلاینت با یک توکن دوباره تلاش می‌کند. ابزارها به‌صورت گروه‌بندی‌شده ظاهر می‌شوند: convert، pages، misc، security، ai."
 step4ApiKey = "ابزارها به‌صورت گروه‌بندی‌شده ظاهر می‌شوند: convert، pages، misc، security، ai - و هر فراخوانی به نام مالک کلید ممیزی می‌شود."
 tip = "نکته: resource ID را به‌عنوان یک audience مجاز در IdP خود ثبت کنید. با MCP Inspector و Claude Desktop آزمایش شده است."
 tipApiKey = "نکته: حالت کلید API به IdP خارجی نیاز ندارد - ساده‌ترین گزینه برای self-host. کلید به کاربر مالک آن در Stirling نگاشت می‌شود."
+tipBuiltin = "نکته: حالت داخلی به IdP خارجی نیاز ندارد و با کلاینت‌های فقط OAuth کار می‌کند. برای بررسی نمای کاربر از «آزمون اتصال» استفاده کنید."
 title = "اتصال یک کلاینت MCP"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1566,7 @@ placeholder = "به‌صورت خودکار از issuer کشف می‌شود"
 
 [admin.settings.mcp.mode]
 apikey = "کلید API (کلید هر کاربر Stirling)"
+builtin = "OAuth 2.1 داخلی"
 description = "OAuth به IdP خارجی نیاز دارد. کلید API از یک کلید API کاربرمحور Stirling (X-API-KEY) استفاده می‌کند - ساده‌ترین گزینه برای self-host."
 label = "حالت احراز هویت"
 oauth = "OAuth 2.1 (IdP خارجی)"
@@ -1515,6 +1582,18 @@ label = "شناسه منبع"
 [admin.settings.mcp.scopes]
 description = "برای عملیات خواندن mcp.tools.read و برای عملیات نوشتن/AI mcp.tools.write را الزامی کنید."
 label = "اعمال OAuth scopes"
+
+[admin.settings.mcp.status]
+off = "غیرفعال"
+on = "فعال"
+
+[admin.settings.mcp.test]
+error = "اجرای آزمون ممکن نشد. اگر همین حالا این تنظیمات را تغییر داده‌اید، ذخیره و راه‌اندازی مجدد کنید."
+notReady = "آماده نیست - موارد علامت‌دار زیر را رفع کنید"
+ready = "کلاینت‌ها می‌توانند متصل شوند"
+run = "آزمون اتصال"
+running = "در حال آزمون..."
+turnedOff = "پیش از آزمون اتصال، سرور MCP را روشن کنید و ذخیره نمایید."
 
 [admin.settings.mcp.usernameClaim]
 description = "claim در JWT که با نام کاربری Stirling مطابقت داده می‌شود (مثلاً sub، email، preferred_username)."
@@ -1943,9 +2022,6 @@ title = "می‌خواهید به بهتر شدن Stirling PDF کمک کنید؟
 tags = "حاشیه‌نویسی,هایلایت,رسم,نشانه‌گذاری,نظر,یادداشت‌ها,بازبینی,خط قرمز,بازخورد,ابزارهای نشانه‌گذاری,یادداشت چسبان,شکل‌ها,فلش‌ها,کادر متن,دست‌آزاد"
 
 [annotation]
-alignCenter = "تراز در مرکز"
-alignLeft = "تراز چپ"
-alignRight = "تراز راست"
 annotationStyle = "سبک حاشیه‌نویسی"
 backgroundColor = "رنگ پس‌زمینه"
 borderOff = "حاشیه: خاموش"
@@ -2016,18 +2092,53 @@ underline = "زیرخط"
 undoDelete = "واگرد"
 width = "عرض"
 
+[annotation.align]
+center = "وسط"
+left = "چپ"
+right = "راست"
+
 [app]
 description = "یک ویرایشگر PDF رایگان و خصوصی که می‌توانید روی هر زیرساختی اجرا کنید."
 
 [appBanner]
 dismiss = "نادیده گرفتن"
 
+[archivePdf]
+accessibleFormat = "{{format}} (دسترس‌پذیر)"
+signatureWarning = "این PDF به‌صورت دیجیتال امضا شده است. تبدیل آن به PDF/A امضا را حذف می‌کند."
+submit = "تبدیل به PDF/A"
+
+[archivePdf.error]
+failed = "هنگام تبدیل PDF به PDF/A خطایی رخ داد."
+
+[archivePdf.options]
+stepTitle = "تنظیمات"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b برای بیشتر بایگانی‌ها مناسب است."
+label = "نسخه PDF/A"
+
+[archivePdf.results]
+title = "نتایج PDF/A"
+
+[archivePdf.tooltip.description]
+text = "PDF/A استانداردی است برای اینکه اسناد طی دهه‌ها قابل خواندن بمانند. فونت‌ها و رنگ‌ها در خود فایل گنجانده می‌شوند تا در همه‌جا به یک شکل باز شود."
+
+[archivePdf.tooltip.header]
+title = "درباره PDF/A"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: قدیمی‌ترین نسخه، تقریباً در همه‌جا پذیرفته می‌شود"
+bullet2 = "PDF/A-2b: برای بیشتر بایگانی‌ها مناسب است"
+bullet3 = "PDF/A-3b: می‌تواند فایل‌های پیوست‌شده را نیز حمل کند، مانند داده‌های پشت یک صورت‌حساب الکترونیکی"
+bullet4 = "نسخه‌های دسترس‌پذیر: سند را نیز برچسب‌گذاری می‌کنند تا صفحه‌خوان‌ها بتوانند آن را دنبال کنند"
+text = "از نسخه‌ای استفاده کنید که بایگانی شما می‌خواهد. اگر مشخص نکرده، معمولاً PDF/A-2b انتخاب رایج است."
+title = "نسخه PDF/A"
+
 [attachments]
 addAttachments = "افزودن پیوست‌ها..."
 convertToPdfA3b = "تبدیل به PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b یک فرمت آرشیوی برای حفظ بلندمدت است. این فرمت اجازه می‌دهد هر نوع فرمت فایلی را به‌عنوان پیوست جاسازی کنید. تبدیل نیازمند Ghostscript است و ممکن است برای فایل‌های بزرگ بیشتر زمان ببرد."
-convertToPdfA3bTooltipHeader = "درباره تبدیل PDF/A-3b"
-convertToPdfA3bTooltipTitle = "عملکرد آن"
 discardChanges = "دور انداختن"
 downloadSingle = "دانلود پیوست"
 duplicateName = "پیوستی با نام '{{name}}' از قبل وجود دارد."
@@ -2208,7 +2319,6 @@ guest = "مهمان"
 user = "کاربر"
 
 [auto-rename]
-description = "به‌صورت خودکار عنوان را از محتوای PDF شما پیدا کرده و آن را به‌عنوان نام فایل استفاده می‌کند."
 submit = "تغییر نام خودکار"
 tags = "تشخیص خودکار،بر اساس سربرگ،سازماندهی،تغییر نام"
 title = "تغییر نام خودکار"
@@ -2218,21 +2328,6 @@ failed = "هنگام تغییر نام خودکار PDF خطایی رخ داد."
 
 [auto-rename.results]
 title = "نتایج تغییر نام خودکار"
-
-[auto-rename.settings]
-title = "درباره"
-
-[auto-rename.tooltip.description]
-title = "کاری که انجام می‌دهد"
-
-[auto-rename.tooltip.header]
-title = "نحوه کار تغییر نام خودکار"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "به‌دنبال متنی می‌گردد که شبیه عنوان یا سرفصل باشد"
-bullet2 = "یک نام فایل تمیز و معتبر از عنوان شناسایی‌شده ایجاد می‌کند"
-bullet3 = "اگر عنوان مناسبی پیدا نشود، نام اصلی حفظ می‌شود"
-title = "نام‌گذاری هوشمند"
 
 [autoFormDetection]
 loading = "در حال شناسایی فیلدهای فرم..."
@@ -2279,40 +2374,43 @@ title_one = "{{count}} فیلد قابل پر کردن اضافه شد"
 title_other = "{{count}} فیلد قابل پر کردن اضافه شد"
 
 [automate]
-copyToSaved = "کپی به ذخیره‌شده‌ها"
+about = "درباره این اتوماسیون"
+back = "بازگشت به اتوماسیون‌ها"
+backTo = "بازگشت به {{name}}"
+copyName = "{{name}} (کپی)"
+customize = "سفارشی‌سازی"
 desc = "با زنجیره‌کردن اقدامات PDF، گردش‌کار چندمرحله‌ای بسازید. مناسب وظایف تکرارشونده."
+duplicate = "تکثیر"
 export = "خروجی گرفتن"
 exportForFolderScanning = "برون‌بری برای اسکن پوشه"
-import = "وارد کردن"
 importPartialSuccess_one = "با {{count}} عملیات نگاشت‌نشده وارد شد: {{ops}}"
 importPartialSuccess_other = "با {{count}} عملیات نگاشت‌نشده وارد شد: {{ops}}"
 importSuccess = "خودکارسازی وارد شد: {{name}}"
-invalidStep = "گام نامعتبر"
-reviewTitle = "نتایج اتوماسیون"
 tags = "workflow,توالی,اتوماسیون,خودکارسازی,batch,پردازش دسته‌ای,pipeline,زنجیره,چندمرحله‌ای,تکرارشونده,زمان‌بندی‌شده,خودکار,پردازش چندتایی,عملیات انبوه"
 title = "اتوماسیون"
 
-[automate.config]
-cancel = "انصراف"
-description = "تنظیمات این ابزار را پیکربندی کنید. این تنظیمات هنگام اجرای اتوماسیون اعمال می‌شوند."
-noSettings = "این ابزار تنظیمات قابل پیکربندی ندارد."
-save = "ذخیره پیکربندی"
-title = "پیکربندی {{toolName}}"
-
 [automate.creation]
+cancel = "لغو"
 createTitle = "ایجاد اتوماسیون"
 editTitle = "ویرایش اتوماسیون"
 export = "خروجی گرفتن"
-exportForFolderScanning = "برون‌بری برای اسکن پوشه"
-intro = "اتوماسیون‌ها ابزارها را به‌صورت ترتیبی اجرا می‌کنند. برای شروع، ابزارها را به ترتیبی که می‌خواهید اجرا شوند اضافه کنید."
+exportAutomate = "JSON اتوماسیون"
+exportFolderScanning = "JSON اسکن پوشه"
 save = "ذخیره اتوماسیون"
+saveFailed = "امکان ذخیره این اتوماسیون نبود."
+
+[automate.creation.blocker]
+name = "برای ذخیره، به اتوماسیون نام بدهید."
+noSteps = "برای ذخیره، یک مرحله اضافه کنید."
+stepNeedsConfiguration = "پیش از ذخیره، مرحله {{n}} به پیکربندی نیاز دارد."
+stepNoTool = "برای مرحله {{n}} یک ابزار انتخاب کنید، یا آن را حذف کنید."
 
 [automate.creation.description]
 label = "توضیحات (اختیاری)"
 placeholder = "توضیح دهید این اتوماسیون چه می‌کند..."
 
 [automate.creation.icon]
-label = "آیکون"
+choose = "انتخاب آیکون"
 
 [automate.creation.name]
 label = "نام اتوماسیون"
@@ -2320,18 +2418,18 @@ placeholder = "اتوماسیون من"
 
 [automate.creation.tools]
 add = "افزودن یک ابزار..."
-addTool = "افزودن ابزار"
-configure = "پیکربندی ابزار"
-notConfigured = "! پیکربندی نشده"
-remove = "حذف ابزار"
-selected = "ابزارهای انتخاب‌شده"
-selectTool = "یک ابزار انتخاب کنید..."
 
 [automate.creation.unsavedChanges]
 cancel = "انصراف"
 confirm = "بازگشت"
 message = "شما تغییرات ذخیره‌نشده دارید. مطمئنید می‌خواهید برگردید؟ همه تغییرات از بین می‌رود."
 title = "تغییرات ذخیره‌نشده"
+
+[automate.delete]
+cancel = "لغو"
+confirm = "حذف"
+message = "«{{name}}» از اتوماسیون‌های ذخیره‌شده شما حذف می‌شود. این کار قابل بازگشت نیست."
+title = "اتوماسیون حذف شود؟"
 
 [automate.entryMenu]
 label = "باز کردن منو برای {{title}}"
@@ -2353,15 +2451,34 @@ pastePlaceholder = "JSON خودکارسازی خود را اینجا بچسبا�
 title = "وارد کردن خودکارسازی"
 unresolved = "نگاشت‌نشده: {{ops}}"
 
+[automate.library]
+fromScratch = "ساخت از ابتدا"
+fromScratchDescription = "ابزارها و ترتیب اجرای آن‌ها را انتخاب کنید"
+importAutomation = "وارد کردن اتوماسیون"
+importDescription = "یکی را که به‌صورت JSON خروجی گرفته شده بارگذاری کنید"
+new = "جدید"
+newAutomation = "اتوماسیون جدید"
+title = "اتوماسیون‌ها"
+
 [automate.run]
+allDone_one = "{{count}} مرحله انجام شد"
+allDone_other = "همه {{count}} مرحله انجام شد"
+cancel = "لغو"
+cancelled = "اجرا لغو شد"
+editStep = "ویرایش مرحله"
+finishing = "در حال اتمام…"
 progress = "پیشرفت: {{current}}/{{total}}"
-title = "اجرای اتوماسیون"
+progressStep = "در حال اجرای مرحله {{current}} از {{total}}: {{tool}}"
+results = "نتایج"
+retry = "تلاش دوباره"
+runOn_one = "اجرا روی {{count}} فایل"
+runOn_other = "اجرا روی {{count}} فایل"
+starting = "در حال شروع…"
+stepDone = "مرحله {{current}} از {{total}} انجام شد: {{tool}}"
 
-[automate.selection]
-title = "انتخاب اتوماسیون"
-
-[automate.selection.createNew]
-title = "ایجاد اتوماسیون جدید"
+[automate.selection.activity]
+description = "آن را به‌عنوان یک اتوماسیون ذخیره کنید و با یک کلیک اجرا کنید."
+title = "گردش‌کارهای پرتکرار"
 
 [automate.selection.saved]
 title = "ذخیره‌شده"
@@ -2370,13 +2487,32 @@ title = "ذخیره‌شده"
 title = "پیشنهادی"
 
 [automate.sequence]
-finish = "پایان"
+needsConfiguring = "برای تکمیل پیکربندی مراحل، این اتوماسیون را ویرایش کنید."
 run = "اجرای اتوماسیون"
-running = "در حال اجرای اتوماسیون..."
 signInToRun = "برای اجرای خودکارسازی‌ها وارد شوید."
 steps_one = "{{count}} مرحله"
 steps_other = "{{count}} مرحله"
 unnamed = "اتوماسیون بی‌نام"
+
+[automate.steps]
+add = "افزودن مرحله"
+changeTool = "تغییر ابزار"
+chooseTool = "انتخاب ابزار"
+done = "انجام شد"
+label = "مراحل"
+menu = "موارد بیشتر برای مرحله {{n}}"
+moveDown = "انتقال به پایین"
+moveUp = "انتقال به بالا"
+needsConfiguration = "نیاز به پیکربندی"
+position = "مرحله {{n}}:"
+remove = "حذف مرحله"
+searchTools = "جستجوی ابزارها..."
+settings = "تنظیمات مرحله"
+
+[automate.steps.status]
+completed = "انجام شد"
+error = "ناموفق"
+running = "در حال اجرا"
 
 [automation.suggested]
 emailPreparation = "آماده‌سازی ایمیل"
@@ -2391,7 +2527,6 @@ secureWorkflow = "گردش‌کار امنیتی"
 secureWorkflowDesc = "اسناد PDF را با حذف محتوای بالقوه مخرب مانند JavaScript و فایل‌های تعبیه‌شده ایمن می‌کند، سپس حفاظت با رمز عبور اضافه می‌کند تا از دسترسی غیرمجاز جلوگیری شود. رمز عبور به‌طور پیش‌فرض 'password' تنظیم شده است."
 
 [autoRename]
-description = "این ابزار فایل‌های PDF را بر اساس محتوایشان به‌صورت خودکار تغییر نام می‌دهد. سند را تحلیل می‌کند تا مناسب‌ترین عنوان را از متن بیابد."
 tags = "تشخیص خودکار,بر اساس سربرگ,سازماندهی,برچسب‌گذاری دوباره,تغییر نام خودکار,تغییر نام هوشمند,تغییر نام بر اساس محتوا,نام فایل,نام‌گذاری فایل,تشخیص عنوان"
 
 [autoRotate]
@@ -2467,6 +2602,7 @@ tags = "PDF، تقسیم، سند، سازماندهی"
 [autoSplitPDF]
 dividerDownload2 = "دانلود 'Auto Splitter Divider (with instructions).pdf'"
 duplexMode = "حالت دوبلکس (اسکن جلو و عقب)"
+duplexModeDesc = "وقتی صفحات دو رو اسکن شده‌اند، روشن کنید."
 tags = "بر اساس QR،جداسازی،تقسیم اسکن‌شده،سازماندهی"
 title = "جدا سازی خودکار PDF"
 
@@ -2528,9 +2664,6 @@ tooltip = "برای کمک به برش و هم‌ترازی، دور هر بخش
 [bookletImposition.addGutter]
 label = "افزودن حاشیه عطف"
 tooltip = "فضای حاشیه داخلی برای صحافی اضافه می‌کند"
-
-[bookletImposition.advanced]
-toggle = "تنظیمات پیشرفته"
 
 [bookletImposition.doubleSided]
 label = "چاپ دورو"
@@ -2714,14 +2847,15 @@ chooseJksFile = "انتخاب فایل JKS"
 chooseP12File = "انتخاب فایل PKCS12"
 choosePfxFile = "انتخاب فایل PFX"
 choosePrivateKey = "انتخاب فایل کلید خصوصی"
+companyLogoHidden = "نمایش داده نمی‌شود"
+companyLogoShown = "نمایش داده می‌شود"
 declined = "رد شده"
 fetchFailed = "بارگذاری داده‌های امضا ناموفق بود"
 finalized = "نهایی شد"
 location = "موقعیت"
-logoTitle = "لوگو"
-name = "نام"
-noLogo = "بدون لوگو"
+locationInfo = "جایی که امضا کرده‌اید، مانند \"دفتر لندن\". در جزئیات امضا ذخیره می‌شود؛ جای امضا را روی صفحه جابه‌جا نمی‌کند."
 pageNumber = "شماره صفحه"
+pageNumberInfo = "صفحه‌ای که امضای قابل‌مشاهده روی آن رسم می‌شود. صفحه اول 1 است."
 password = "رمز عبور گواهی"
 passwordOptional = "اگر گذرواژه‌ای ندارید خالی بگذارید"
 pemCertificateLabel = "گواهی (.pem / .crt)"
@@ -2729,8 +2863,8 @@ pemPrivateKeyLabel = "کلید خصوصی (.pem / .key)"
 pending = "در انتظار"
 readyToFinalize = "آماده نهایی‌سازی"
 reason = "دلیل"
+reasonInfo = "دلیل امضای شما، مانند \"تأیید\". در جزئیات امضا ذخیره می‌شود."
 serverCertMessage = "در حال استفاده از گواهی سرور - نیازی به فایل یا گذرواژه نیست"
-showLogo = "نمایش لوگو"
 signatureProgress = "{{signedCount}}/{{totalCount}} امضا"
 tags = "احراز هویت,PEM,P12,رسمی,رمزگذاری,امضا,گواهی,PKCS12,JKS,سرور,دستی,خودکار"
 title = "امضای گواهی"
@@ -2738,12 +2872,63 @@ viewed = "مشاهده شد"
 
 [certSign.appearance]
 invisible = "نامرئی"
+moreOptions = "گزینه‌های بیشتر"
+showOnPage = "نمایش امضا روی صفحه"
 stepTitle = "ظاهر امضا"
 visibility = "قابلیت مشاهده"
 visible = "مرئی"
 
+[certSign.appearance.details]
+locationSaved = "جایی که امضا کرده‌اید، مانند \"دفتر لندن\". در ویژگی‌های امضا ذخیره می‌شود."
+locationShown = "جایی که امضا کرده‌اید، مانند \"دفتر لندن\". در جزئیات امضا روی صفحه چاپ و در ویژگی‌های آن ذخیره می‌شود. جای امضا را جابه‌جا نمی‌کند."
+nameSaved = "در ورودی Name امضا ذخیره می‌شود. نمایشگرهای PDF معمولاً نام گواهی را به‌عنوان امضاکننده نشان می‌دهند."
+nameShown = "به‌عنوان نام بزرگ روی امضا چاپ می‌شود و در ورودی Name آن ذخیره می‌شود. برای چاپ نام روی گواهی، خالی بگذارید. \"Digitally signed by\" همیشه نام دارندهٔ گواهی را نشان می‌دهد و نمایشگرهای PDF معمولاً همان نام را به‌عنوان امضاکننده نشان می‌دهند."
+nameWithImage = "در ورودی Name امضا ذخیره می‌شود. روی صفحه چاپ نمی‌شود؛ در عوض امضای شما نمایش داده می‌شود. نمایشگرهای PDF معمولاً نام گواهی را به‌عنوان امضاکننده نشان می‌دهند."
+nameWithoutSignature = "در ورودی Name امضا ذخیره می‌شود. وقتی «افزودن امضای شما» خاموش است، روی صفحه چاپ نمی‌شود. نمایشگرهای PDF معمولاً نام گواهی را به‌عنوان امضاکننده نشان می‌دهند."
+reasonSaved = "دلیل امضای شما، مانند \"تأیید\". در ویژگی‌های امضا ذخیره می‌شود."
+reasonShown = "دلیل امضای شما، مانند \"تأیید\". در جزئیات روی صفحه چاپ و در ویژگی‌های امضا ذخیره می‌شود."
+
+[certSign.appearance.graphic]
+add = "افزودن"
+certificateDetails = "جزئیات گواهی"
+certificateDetailsInfo = "یک خط با نام کامل گواهی اضافه می‌کند، مانند CN=Ada Lovelace, O=Example Ltd."
+image = "تصویر"
+imageHint = "امضای دست‌نویس یا مُهر، PNG یا JPEG"
+imageTitle = "تصویر امضا"
+include = "افزودن امضای شما"
+includeInfo = "در کنار جزئیات امضا نمایش داده می‌شود: نام شما، یا امضایی که می‌کشید، تایپ می‌کنید یا بارگذاری می‌کنید."
+savedFailed = "آن امضا قابل استفاده نبود. مورد دیگری امتحان کنید یا یک امضای جدید اضافه کنید."
+showLess = "نمایش کمتر"
+showMore = "نمایش بیشتر"
+watermark = "لوگو پشت امضا"
+watermarkInfo = "لوگوی سازمان شما اگر مدیری آن را بارگذاری کرده باشد؛ در غیر این صورت لوگوی Stirling PDF، به‌صورت کمرنگ پشت امضا."
+yourName = "نام شما"
+
 [certSign.appearance.options]
-title = "جزئیات امضا"
+signerName = "نام امضاکننده"
+
+[certSign.appearance.placement]
+adjust = "جعبه را بکشید تا جابه‌جا شود، یا گوشه‌ای را بکشید تا اندازه‌اش تغییر کند."
+chosenField = "در فیلد «{{field}}» امضا می‌کند"
+clickPage = "روی صفحه‌ای که امضا باید قرار گیرد کلیک کنید."
+cornerHint = "امضا در گوشهٔ پایینِ راستِ این صفحه قرار می‌گیرد."
+cornerHintUnplaced = "اگر امضا را دستی قرار ندهید، به‌طور پیش‌فرض در گوشهٔ پایینِ راستِ این صفحه خواهد بود."
+fieldsTitle = "فیلدهای امضای خالی"
+guide = "موقعیت امضا: برای جابه‌جایی بکشید، برای تغییر اندازه گوشه را بکشید"
+holderPlaceholder = "(نام از گواهی شما)"
+page = "صفحه"
+place = "قرار دادن روی صفحه"
+rePlace = "جای‌گذاری دوباره امضا"
+signatureField = "فیلد امضا"
+signaturePage = "صفحه امضا"
+signaturePageHint = "صفحه‌ای که امضا روی آن است. با تغییر آن، امضا به آن صفحه منتقل می‌شود."
+stampPreview = "پیش‌نمایش امضا"
+stepTitle = "قراردهی امضا"
+stop = "توقف"
+useCustomPosition = "استفاده از موقعیت سفارشی"
+where = "کجا امضا شود"
+yourName = "نام از گواهی شما"
+yourSubject = "(جزئیات از گواهی شما)"
 
 [certSign.appearance.tooltip.header]
 title = "درباره ظاهر امضا"
@@ -2762,9 +2947,6 @@ bullet3 = "انتخاب صفحه برای قرار دادن امضا"
 bullet4 = "لوگوی اختیاری قابل افزودن است"
 text = "بلوک امضا را با نام شما، تاریخ و جزئیات اختیاری روی PDF نمایش می‌دهد. زمانی مفید است که می‌خواهید خوانندگان به‌وضوح ببینند سند امضا شده است."
 title = "امضاهای مرئی"
-
-[certSign.certFiles]
-stepTitle = "فایل‌های گواهی"
 
 [certSign.certType.tooltip.convert]
 text = "فایل خود را با keytool به یک کی‌استور جاوا (.jks) تبدیل کنید و سپس JKS را انتخاب نمایید."
@@ -2786,6 +2968,7 @@ text = "فرمتی را انتخاب کنید که با فایل گواهی شم
 title = "کدام گزینه را باید استفاده کنم؟"
 
 [certSign.certTypeStep]
+formatLabel = "فرمت"
 stepTitle = "قالب گواهی"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3153,40 @@ stepTitle = "این دستگاه"
 [certSign.error]
 failed = "هنگام پردازش امضاها خطایی رخ داد."
 
-[certSign.format]
-pkcs11 = "توکن USB"
-windowsStore = "فروشگاه گواهی Windows"
-
 [certSign.hardware]
-certificate = "گواهی"
+allExpired = "هیچ‌یک از شناسه‌های دیجیتال اینجا امروز نمی‌توانند امضا کنند."
+backToDigitalIds = "بازگشت به شناسه‌های دیجیتال"
+capabilitiesError = "امکان بررسی شناسه‌های دیجیتالی قابل استفاده این دستگاه نبود."
 customLibrary = "مسیر درایور سفارشی…"
+digitalId = "شناسه دیجیتال"
 driver = "درایور PKCS#11"
 driverPath = "مسیر کتابخانه درایور"
 driverPathPlaceholder = "مسیر کامل به درایور PKCS#11 شما (.dll، .so یا .dylib)"
-expired = "منقضی شده"
-expires = "منقضی می‌شود"
+driverSetup = "خواندن مستقیم کارت"
+expiredOn = "در {{date}} منقضی شده"
+expiresOn = "در {{date}} منقضی می‌شود"
+expiresSoon = "به‌زودی در {{date}} منقضی می‌شود"
+hideExpired = "پنهان کردن منقضی‌شده‌ها"
+issuedBy = "صادرشده توسط {{issuer}}"
 listCerts = "فهرست گواهی‌ها"
-loading = "در حال خواندن گواهی‌ها…"
+macLoadError = "امکان خواندن macOS keychain نبود"
 noCerts = "هیچ گواهی امضایی یافت نشد"
 noDriver = "هیچ درایور PKCS#11 شناسایی نشد. درایور توکن خود را نصب کنید (مثلاً OpenSC)، سپس این را دوباره باز کنید - یا مسیر درایور را در پایین به‌صورت دستی وارد کنید."
-notYetValid = "هنوز معتبر نیست"
+notListed = "شناسه شما را نمی‌بینید؟"
+onDevice = "روی این دستگاه ذخیره شده"
+onToken = "روی یک کلید امنیتی یا کارت هوشمند"
+osStoreHint = "کارت هوشمند یا کلید امنیتی خود را وصل کنید، سپس شناسه دیجیتال خود را انتخاب کنید."
 pin = "PIN توکن"
 pkcs11Hint = "درایور PKCS#11 توکن خود را انتخاب کنید، PIN را وارد کنید، سپس گواهی‌های موجود روی توکن را فهرست کنید."
 pkcs11LoadError = "امکان خواندن گواهی‌ها از توکن نبود. PIN و درایور را بررسی کنید."
-refresh = "تازه‌سازی"
-selectCert = "انتخاب گواهی"
+refreshList = "به‌روزرسانی فهرست"
+retry = "تلاش دوباره"
 selectDriver = "انتخاب درایور"
+serial = "سریال …{{serial}}"
+showExpired = "نمایش {{count}} مورد منقضی‌شده"
 slot = "اسلات (اختیاری)"
-windowsHint = "یک گواهی از فروشگاه گواهی Windows خود انتخاب کنید. امضا از کلید روی کارت/توکن شما استفاده می‌کند - Windows برای PIN از شما درخواست می‌کند."
+useDriver = "خواندن مستقیم کارت"
+validFrom = "معتبر از {{date}}"
 windowsLoadError = "امکان خواندن فروشگاه گواهی Windows نبود"
 
 [certSign.sessions]
@@ -3034,8 +3226,16 @@ title = "قاعده سرانگشتی"
 device = "این دستگاه"
 noOtherSources = "هیچ منبع گواهی دیگری در دسترس نیست."
 server = "سرور"
+serverCertUnavailable = "گواهی امضای سرور در دسترس نیست."
+signsAs = "امضا به نام"
 stepTitle = "منبع گواهی"
 upload = "بارگذاری"
+
+[certSign.stamp]
+date = "تاریخ:"
+location = "مکان:"
+reason = "دلیل:"
+signedBy = "امضای دیجیتال توسط {{name}}"
 
 [changeCreds]
 changeUsername = "نام کاربری خود را به‌روزرسانی کنید. پس از به‌روزرسانی از حساب خارج خواهید شد."
@@ -3069,7 +3269,6 @@ placeholder = "سازنده سند"
 
 [changeMetadata.customFields]
 add = "افزودن فیلد"
-description = "افزودن فیلدهای فراداده سفارشی به سند"
 key = "کلید"
 keyPlaceholder = "کلید سفارشی"
 remove = "حذف"
@@ -3135,10 +3334,6 @@ bullet1 = "تاریخ ایجاد: زمان ایجاد سند اصلی"
 bullet2 = "تاریخ ویرایش: زمان آخرین تغییر"
 text = "زمان ایجاد و ویرایش سند."
 title = "فیلدهای تاریخ"
-
-[changeMetadata.tooltip.deleteAll]
-text = "حذف کامل فراداده برای تضمین حریم خصوصی."
-title = "حذف فراداده موجود"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "عنوان: نام یا سربرگ سند"
@@ -3260,12 +3455,12 @@ usage_limit_reached = "به حد مجاز استفاده خود رسیده‌ا�
 
 [checkAccessibility]
 aboutRow = "درباره {{label}}"
-checking = "در حال بررسی..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "دانلود گزارش دسترس‌پذیری"
 fileFailed = "ناموفق"
+noFiles = "برای بررسی، یک PDF انتخاب کنید."
 pickFile = "نمایش نتایج برای"
-submit = "بررسی دسترس‌پذیری"
+retry = "بررسی دوباره"
 
 [checkAccessibility.category]
 altText = "متن جایگزین"
@@ -3286,10 +3481,17 @@ structure = "برچسب‌ها به صفحه‌خوان‌ها می‌گویند
 [checkAccessibility.checks]
 label = "{{passed}} از {{total}} بررسی با موفقیت گذرانده شد"
 
+[checkAccessibility.claim]
+declared = "اعلام شده مطابق با PDF/UA-{{part}}"
+hint = "در فرادادهٔ فایل ثبت می‌کند که با PDF/UA-{{part}} سازگار است. بررسی‌کننده‌های دسترس‌پذیری به دنبال این هستند. زمانی علامت بزنید که فایل با استاندارد مطابقت دارد."
+label = "اعلام سازگاری فایل با PDF/UA-{{part}}"
+
 [checkAccessibility.error]
+conformanceClaim = "ادعای PDF/UA ذخیره نشد."
 download = "گزارش دسترس‌پذیری ایجاد نشد. دوباره تلاش کنید."
 fileTitle = "این فایل قابل بررسی نبود"
 partial = "برخی فایل‌ها قابل بررسی نبودند."
+unreachable = "سرور پاسخ نداد. بررسی کنید که در حال اجراست، سپس دوباره بررسی کنید."
 
 [checkAccessibility.facts]
 declares = "PDF/UA را اعلام می‌کند"
@@ -3312,6 +3514,27 @@ title = "فایل در فراداده‌اش یک عنوان دارد."
 [checkAccessibility.figures]
 summary_one = "{{count}} تصویر به توضیح نیاز دارد (صفحه {{pages}})"
 summary_other = "{{count}} تصویر به توضیح نیاز دارند (صفحات {{pages}})"
+
+[checkAccessibility.fix]
+annotation = "توضیح حاشیه‌نویسی‌ها"
+annotationOnPage = "توضیح حاشیه‌نویسی در صفحهٔ {{page}}"
+formField = "برچسب‌گذاری فیلدهای فرم"
+formFieldOnPage = "برچسب‌گذاری فیلد فرم در صفحهٔ {{page}}"
+heading = "اصلاح سرفصل‌ها"
+headingOnPage = "اصلاح سرفصل در صفحهٔ {{page}}"
+hide = "پنهان کردن ابزار برچسب‌گذاری"
+image = "توضیح تصاویر"
+imageOnPage = "توضیح تصویر در صفحهٔ {{page}}"
+link = "برچسب‌گذاری پیوندها"
+linkOnPage = "برچسب‌گذاری پیوند در صفحهٔ {{page}}"
+markedTagged = "علامت‌گذاری سند به‌عنوان برچسب‌خورده"
+markedTaggedDone = "به‌عنوان برچسب‌خورده علامت‌گذاری شد"
+markedTaggedUntagged = "برخی محتواها هنوز برچسب‌گذاری نشده‌اند. پس از علامت‌گذاری سند، صفحه‌خوان‌ها ممکن است بخش‌های بدون برچسب را نادیده بگیرند."
+show = "نمایش ابزار برچسب‌گذاری"
+tagEverything = "برچسب‌گذاری خودکار"
+tagging = "در حال برچسب‌گذاری... {{percent}}%"
+untagged = "برچسب‌گذاری محتوا"
+untaggedOnPage = "برچسب‌گذاری محتوا در صفحهٔ {{page}}"
 
 [checkAccessibility.issue]
 appliesTo = "مربوط به"
@@ -3337,6 +3560,10 @@ inProgress = "در حال انجام"
 markAllDone = "علامت‌گذاری همه به‌عنوان انجام‌شده"
 tip = "چیزهایی که فقط یک انسان می‌تواند قضاوت کند، مانند ترتیب خواندن و این‌که آیا توضیح تصاویر منطقی است. هر مورد را پس از بررسی علامت بزنید؛ علامت‌های شما در گزارش دانلودشده می‌آیند."
 title = "بررسی‌های دستی"
+
+[checkAccessibility.markedTagged]
+hint = "در فایل ثبت می‌کند که برچسب‌ها کامل‌اند. صفحه‌خوان‌هایی که آن را ببینند فقط برچسب‌ها را می‌خوانند، پس زمانی علامت بزنید که همه‌چیز برچسب‌گذاری شده باشد."
+label = "علامت‌گذاری سند به‌عنوان برچسب‌خورده"
 
 [checkAccessibility.objects]
 annotation = "یک حاشیه‌نویسی"
@@ -3465,19 +3692,7 @@ checking = "در حال بررسی {{current}} از {{total}}..."
 complete = "بررسی کامل شد"
 
 [checkAccessibility.steps]
-results = "نتایج"
 standard = "استاندارد"
-
-[checkAccessibility.tooltip.header]
-title = "کدام استاندارد بررسی شود"
-
-[checkAccessibility.tooltip.ua1]
-text = "اولین نسخه PDF/UA، منتشرشده در 2012 به‌عنوان ISO 14289-1، برای فایل‌های PDF 1.7."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "نسخهٔ جدیدتر، منتشرشده در 2024 به‌عنوان ISO 14289-2، برای فایل‌های PDF 2.0. یک فایل PDF 1.7 که با آن سنجیده شود، قوانینی را که فقط برای PDF 2.0 اعمال می‌شوند رد می‌کند."
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "حاشیه‌نویسی {{n}}"
@@ -3868,6 +4083,7 @@ title = "انتخاب رنگ"
 transparent = "شفاف"
 
 [common]
+aboutField = "دربارهٔ {{field}}"
 actions = "اقدامات"
 back = "بازگشت"
 cancel = "انصراف"
@@ -4206,7 +4422,9 @@ title = "تازه‌سازی کلیدهای API"
 warning = "⚠️ هشدار: این اقدام کلیدهای API جدیدی ایجاد کرده و کلیدهای قبلی شما را نامعتبر می‌کند."
 
 [config.mcp]
+apiKeyModeNotice = "این سرور در حالت API-key است. کلاینت‌هایی که می‌توانند یک هدر بفرستند - Claude Desktop، Claude Code، VS Code - با قطعه‌کدهای زیر کار می‌کنند. ChatGPT و کانکتور claude.ai فقط OAuth را پشتیبانی می‌کنند، بنابراین ادمین باید حالت احراز هویت MCP را برای آن‌ها به حالت داخلی تغییر دهد."
 description = "Model Context Protocol (MCP) به دستیارهای AI مانند Claude اجازه می‌دهد مستقیماً از ابزارهای Stirling PDF شما استفاده کنند. یک‌بار کلاینت را متصل کنید تا دستیار شما بتواند از طرف شما اسناد را تبدیل، ویرایش، ایمن و پردازش کند."
+disabled = "سرور MCP در این نمونه خاموش است. ادمین می‌تواند آن را در تنظیمات > Integrations فعال کند."
 guestInfo = "کاربران مهمان نمی‌توانند کلاینت‌های MCP را متصل کنند. برای استفاده از سرور MCP و اجازه دادن به دستیار AI خود برای اجرای ابزارهای Stirling PDF از طرف شما، یک حساب ایجاد کنید."
 navLabel = "سرور MCP"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4439,26 @@ tooltip = "کپی {{label}}"
 tooltipCopied = "{{label}} کپی شد"
 
 [config.mcp.endpoint]
+connectorHint = "در ChatGPT یا claude.ai، با این URL یک کانکتور سفارشی اضافه کنید. با حساب Stirling خود وارد می‌شوید و دسترسی را تأیید می‌کنید."
 label = "endpoint MCP شما"
+
+[config.mcp.grants]
+empty = "هنوز هیچ اپی متصل نشده است. وقتی یکی را تأیید کنید، اینجا ظاهر می‌شود و هر زمان می‌توانید آن را لغو کنید."
+lastUsed = "آخرین استفاده {{when}}"
+loadFailed = "امکان بارگذاری اپ‌های متصل نبود."
+loading = "در حال بارگذاری اپ‌های متصل..."
+neverUsed = "هنوز استفاده نشده"
+revoke = "لغو"
+revokeConfirm = "{{app}} دسترسی به حساب Stirling PDF شما را از دست می‌دهد و برای اتصال دوباره باید دوباره تأیید شما را بخواهد."
+revokeFailed = "امکان لغو این اپ نبود. دوباره تلاش کنید."
+revokeTitle = "لغو دسترسی این اپ؟"
+revoking = "در حال لغو..."
+title = "اپ‌های متصل"
 
 [config.mcp.setup]
 addTo = "افزودن به"
 hint = "کلاینت خود را انتخاب کنید، snippet را در فایل نشان‌داده‌شده بچسبانید، سپس آن را راه‌اندازی مجدد کنید. در اولین استفاده با حساب Stirling خود وارد می‌شوید - نیازی به کپی کلید نیست."
+hintApiKey = "در بخش API Keys یک API key ایجاد کنید، قطعه‌کد را در فایل نشان‌داده‌شده بچسبانید، YOUR_API_KEY را جایگزین کنید، سپس کلاینت را دوباره راه‌اندازی کنید."
 title = "اتصال دستیار AI شما"
 
 [config.overview]
@@ -4350,12 +4583,8 @@ maintainAspectRatio = "حفظ نسبت تصویر"
 maxAttachmentSize = "حداکثر اندازه ضمیمه (MB)"
 multiple = "چندگانه"
 optimizeForEbook = "بهینه‌سازی PDF برای کتاب‌خوان‌ها (از Ghostscript استفاده می‌کند)"
+optimizeForEbookInfo = "از Ghostscript برای کاهش حجم فایل و بهبود رندر در کتاب‌خوان‌ها استفاده می‌کند."
 output = "خروجی"
-outputFormat = "قالب خروجی"
-pdfaAccessibleFormat = "{{format}} (دسترس‌پذیر)"
-pdfaDigitalSignatureWarning = "PDF حاوی یک امضای دیجیتال است. این در مرحله بعد حذف خواهد شد."
-pdfaNote = "PDF/A-1b سازگاری بیشتری دارد، PDF/A-2b از قابلیت‌های بیشتری پشتیبانی می‌کند، PDF/A-3b از فایل‌های جاسازی‌شده پشتیبانی می‌کند."
-pdfaOptions = "گزینه‌های PDF/A"
 pdfOptions = "گزینه‌های PDF"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4612,6 @@ settings = "تنظیمات"
 signInToUse = "برای استفاده وارد شوید"
 single = "تکی"
 sourceFormatPlaceholder = "قالب مبدأ"
-strictMode = "حالت سخت‌گیرانه"
-strictModeDesc = "در صورت کامل نبودن تبدیل خطا بده (از تأیید VeraPDF استفاده می‌کند)"
 svgPdfOptions = "گزینه‌های SVG به PDF"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "فایل‌های SVG به‌صورت گرافیک برداری رندر می‌شوند تا خروجی در هر وضوحی شفاف باشد. ابعاد SVG اندازه صفحه PDF را تعیین می‌کند."
@@ -4396,9 +4623,7 @@ zoomLevel = "سطح بزرگ‌نمایی"
 
 [convert.ebookOptions]
 includePageNumbers = "شامل شماره صفحات"
-includePageNumbersDesc = "افزودن شماره صفحات به PDF تولیدشده"
 includeTableOfContents = "شامل فهرست مطالب"
-includeTableOfContentsDesc = "افزودن فهرست مطالب تولیدشده به PDF حاصل"
 optimizeForEbookPdf = "بهینه‌سازی برای خوانندگان eBook"
 optimizeForEbookPdfDesc = "بهینه‌سازی PDF برای خواندن eBook (حجم فایل کمتر، رندر بهتر روی دستگاه‌های eInk)"
 
@@ -4407,7 +4632,6 @@ detectChapters = "شناسایی فصل‌ها"
 detectChaptersDesc = "شناسایی عناوینی که شبیه فصل هستند و درج شکست صفحه EPUB"
 kindleEink = "Kindle e-Ink (بهینه‌شده برای متن)"
 outputFormat = "فرمت خروجی"
-outputFormatDesc = "فرمت خروجی eBook را انتخاب کنید"
 tabletPhone = "تبلت/گوشی (به‌همراه تصاویر)"
 targetDevice = "دستگاه هدف"
 targetDeviceDesc = "یک پروفایل خروجی بهینه‌شده برای دستگاه خوانش انتخاب کنید"
@@ -4469,8 +4693,24 @@ description = "این cookies برای عملکرد درست وب‌سایت ض�
 posthog = "PostHog Analytics"
 scarf = "Scarf Pixel"
 
+[createPdf]
+blank = "صفحهٔ خالی"
+blankDesc = "نوشتن را روی یک صفحهٔ خالی شروع کنید"
+button = "ایجاد PDF"
+convertFailed = "این فایل به PDF تبدیل نشد."
+convertFailedTitle = "تبدیل {{name}} ممکن نبود"
+converting = "در حال تبدیل..."
+creating = "در حال ایجاد..."
+failed = "ایجاد PDF ممکن نبود"
+newPdf = "ایجاد PDF جدید"
+openFailed = "PDF جدید باز نشد."
+source = "از فایل دیگر"
+sourceDesc = "تبدیل Word، Excel، تصاویر و بیشتر"
+sourceFilter = "اسناد و تصاویر"
+
 [createPortfolio]
 coverTitle = "عنوان صفحه جلد"
+coverTitleInfo = "سرفصل صفحهٔ جلد که برای خوانندگانی که پشتیبانی پرتفولیو ندارند نمایش داده می‌شود."
 coverTitlePlaceholder = "پورتفولیوی PDF"
 description = "هر فایل انتخاب‌شده، صرف‌نظر از نوع آن، به‌طور کامل داخل PDF جدید نگه داشته می‌شود. خواننده‌هایی که از portfolio پشتیبانی نمی‌کنند، یک صفحه جلد با فایل‌های پیوست‌شده نشان می‌دهند."
 goToFileEditor = "رفتن به ویرایشگر فایل"
@@ -4488,6 +4728,9 @@ title = "کارکرد آن"
 
 [createPortfolio.tooltip.header]
 title = "درباره PDF Portfolios"
+
+[createPortfolio.tooltip.olderReaders]
+title = "نمایشگرهای قدیمی"
 
 [crop]
 autoCrop = "برش خودکار فضاهای خالی"
@@ -4674,12 +4917,13 @@ clipboardUnavailable = "دسترسی به کلیپ‌بورد در این مرو
 export = "خروجی گرفتن از نشانک‌ها"
 exportClipboard = "کپی JSON در کلیپ‌بورد"
 exportJson = "دانلود JSON"
+exportMenu = "صادر کردن"
 importClipboard = "چسباندن JSON از کلیپ‌بورد"
 importJson = "وارد کردن JSON"
+importMenu = "وارد کردن"
 loadFromPdf = "بارگذاری از PDF انتخاب‌شده"
 noFile = "یک PDF انتخاب کنید تا نشانک‌های موجود استخراج شوند."
 selectedFile = "از {{file}} بارگذاری شد"
-source = "بارگذاری نشانک‌ها"
 
 [editTableOfContents.editor]
 addTopLevel = "افزودن نشانک سطح‌بالا"
@@ -4740,6 +4984,9 @@ replaceExisting = "جایگزینی نشانک‌های موجود (برای ا�
 replaceExistingHint = "وقتی غیرفعال باشد، طرح کلی جدید پس از نشانک‌های فعلی افزوده می‌شود."
 title = "نشانک‌ها و طرح کلی"
 
+[editTableOfContents.tooltip.header]
+title = "دربارهٔ نشانک‌ها"
+
 [editTableOfContents.workbench]
 changeFile = "تغییر PDF"
 filePrompt = "برای شروع، یک PDF از کتابخانه انتخاب یا یک فایل جدید بارگذاری کنید."
@@ -4753,7 +5000,6 @@ title = "برای شروع ویرایش، ابزار را باز کنید"
 [encryptedPdfUnlock]
 actionIgnored = "محدودیت {{action}} نادیده گرفته شد"
 actionUnlocked = "{{action}} برای این جلسه باز شد"
-advanced = "پیشرفته"
 allowed = "مجاز"
 annotations = "حاشیه‌نویسی‌ها"
 authoriseAction = "این PDF برای استفاده از {{action}} به مجوز نیاز دارد."
@@ -4801,7 +5047,6 @@ restricted = "محدودشده"
 restrictedActions = "اقدامات محدودشده"
 restrictedOperation = "این اقدام به رمز عبور مجوزها نیاز دارد."
 retainOwnerVerification = "برای نگه داشتن رمز عبور مجوزها بدون تغییر هنگام حذف رمز عبور باز کردن، آن را تأیید کنید. این کار آن را حذف نمی‌کند."
-saveProtection = "ذخیره حفاظت"
 securityChangeFailed = "امکان تغییر حفاظت وجود ندارد. رمز عبور مجوزها و تنظیمات امنیتی جدید را بررسی کنید."
 sessionDetails = "برای این جلسه باز است. PDF حفاظت‌شده باقی می‌ماند."
 sessionDetailsLabel = "درباره باز کردن قفل جلسه"
@@ -4871,7 +5116,6 @@ title = "مشکلی پیش آمد"
 tryAgain = "دوباره تلاش کنید"
 
 [extractImages]
-allowDuplicates = "ذخیره تصاویر تکراری"
 selectText = "فرمت تصویری را که تصاویر استخراج شده به آن تبدیل شوند انتخاب کنید"
 submit = "استخراج"
 tags = "عکس،عکس،ذخیره،آرشیو،زیپ،گرفتن،برداشتن"
@@ -4927,12 +5171,15 @@ closeFile = "بستن فایل"
 
 [fileEditor]
 closedFile = "{{name}} بسته شد"
+filesAdded_one = "‏{{count}} فایل افزوده شد"
+filesAdded_other = "‏{{count}} فایل افزوده شدند"
 filesReordered_one = "فایل دوباره مرتب شد"
 filesReordered_other = "{{count}} فایل دوباره مرتب شدند"
 loadedFromStorage_one = "{{count}} فایل از فضای ذخیره‌سازی بارگیری شد"
 loadedFromStorage_other = "{{count}} فایل از فضای ذخیره‌سازی بارگیری شدند"
 loadFromStorageFailed = "بارگیری برخی فایل‌ها از فضای ذخیره‌سازی ناموفق بود"
 pinnedFile = "{{name}} سنجاق شد"
+processFilesFailed = "پردازش فایل‌ها ناموفق بود"
 savedAndClosed = "{{name}} ذخیره و بسته شد"
 saveFailed = "ذخیره ناموفق بود"
 unpinnedFile = "{{name}} از حالت سنجاق خارج شد"
@@ -5019,11 +5266,20 @@ locked = "قفل‌شده"
 previewOf = "پیش‌نمایش {{name}}"
 
 [files]
+addAtLeast = "حداقل {{count}} فایل اضافه کنید"
 addFiles = "افزودن فایل‌ها"
 created = "ایجاد شده"
 notIncludedInToolRun = "در این اجرای ابزار گنجانده نشده است"
 size = "اندازه فایل"
 title = "فایل‌ها"
+
+[files.source]
+computer = "رایانه"
+fromComputer = "از رایانه"
+fromLibrary = "از کتابخانه"
+fromPhone = "از تلفن"
+library = "کتابخانه"
+phone = "تلفن"
 
 [fileSelectorPicker]
 empty = "هیچ فایلی موجود نیست"
@@ -5104,6 +5360,7 @@ subtitle = "دسته‌ها را در نوار کناری فایل‌ها نما
 title = "دسته‌های نوار کناری"
 
 [fileSidebar.rename]
+action = "تغییر نام {{name}}"
 cancel = "لغو"
 error = "تغییر نام فایل ممکن نبود."
 illegalCharacters = "نام فایل نمی‌تواند شامل \\ / : * ? \" < > | باشد"
@@ -5571,75 +5828,74 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "همه ذخیره شد"
 analyzingFields = "در حال تحلیل فیلدهای فرم..."
 applyFailed = "امکان اعمال تغییرات نبود"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "اجرای یک اسکریپت"
+buttonSubmit = "ارسال فرم"
+buttonSubmitTo = "ارسال به {{url}}"
+exportData = "صدور داده‌های فرم"
 extractCsvError = "استخراج CSV ناموفق بود"
 extractXlsxError = "استخراج XLSX ناموفق بود"
-filled = "پر شده"
+fieldCount_one = "{{count}} فیلد"
+fieldCount_other = "{{count}} فیلد"
+fieldRequiredError = "این فیلد الزامی است."
+fileTooLarge = "فایل خیلی بزرگ است. ابتدا اندازهٔ PDF را کاهش دهید."
 flattenAfterFilling = "مسطح‌سازی پس از پرکردن"
 goToPage = "رفتن به این صفحه"
+moreActions = "اقدام‌های بیشتر"
 noFields = "هیچ فیلد فرم قابل پر کردنی در این PDF یافت نشد."
-page = "صفحه"
-placeholderEnter = "وارد کنید"
-placeholderSelect = "انتخاب کنید"
-requiredAbbreviation = "الزامی"
+pageLabel = "صفحه {{page}}"
+progress = "{{filled}} از {{total}} پر شد"
 requiredFieldsError = "لطفاً همه فیلدهای الزامی را پر کنید"
+requiredLeft_one = "{{count}} مورد الزامی باقی‌مانده"
+requiredLeft_other = "{{count}} مورد الزامی باقی‌مانده"
 rescanFields = "اسکن دوبارهٔ فیلدها"
-rescanFormFields = "اسکن دوبارهٔ فیلدهای فرم"
 save = "ذخیره"
-saveShortcut = "Ctrl+S برای ذخیره"
-saving = "در حال ذخیره..."
 selectOptionPlaceholder = "— انتخاب کنید —"
 skippedEdits_one = "۱ تغییر قابل اعمال نبود:"
 skippedEdits_other = "{{count}} تغییر قابل اعمال نبود:"
 skippedEditsTruncated = "{{count}} مورد دیگر فهرست نشده است."
-unsavedChanges = "تغییرات ذخیره‌نشده"
 
 [formFill.create]
-empty = "هنوز هیچ فیلدی رسم نشده است."
 goToField = "رفتن به این فیلد"
-hint = "نوع فیلد را انتخاب کنید، سپس آن را روی صفحه رسم کنید."
 placing = "یک فیلد {{type}} روی صفحه رسم کنید. برای توقف Esc را فشار دهید."
 preview = "برای پیش‌نمایش نگه دارید"
 previewHelp = "نگه دارید تا فیلدها را همان‌طور که پس از افزودن دیده می‌شوند، بدون کادرهای ویرایش، ببینید."
 removeField = "حذف فیلد"
+stop = "توقف"
 
 [formFill.editor]
 action = "عملکرد دکمه"
-actionHelp = "کاری که دکمه هنگام کلیک انجام می‌دهد."
 actionNone = "هیچ‌کدام"
 actionPrint = "چاپ"
 actionReset = "بازنشانی فرم"
 actionSubmit = "ارسال به URL"
 actionUri = "باز کردن URL"
 actionUrl = "URL"
-actionUrlHelp = "آدرسی که دکمه باز می‌کند یا به آن ارسال می‌کند."
 addOption = "افزودن گزینه"
+auto = "خودکار"
 caption = "عنوان دکمه"
-captionHelp = "متنی که روی دکمه چاپ می‌شود."
 defaultValue = "مقدار پیش‌فرض"
-defaultValueHelp = "مقداری که فیلد پیش از پر شدن دارد. برای فیلد خالی، خالی بگذارید."
 fontSize = "اندازه قلم"
-fontSizeHelp = "اندازه متن داخل فیلد. خالی بگذارید تا نمایشگر PDF آن را متناسب کند."
 label = "برچسب"
-labelHelp = "متنی که به کسی که فرم را پر می‌کند نمایش داده می‌شود. خالی بگذارید تا از نام فیلد استفاده شود."
 maxLength = "حداکثر طول (comb)"
 maxLengthHelp = "تعداد نویسه‌هایی را که جا می‌شوند محدود می‌کند و آن‌ها را به‌صورت خانه‌های با فاصله برابر رسم می‌کند."
+moreOptions = "گزینه‌های بیشتر"
 multiline = "چندخطی"
 multilineHelp = "اجازه می‌دهد بیش از یک خط متن وارد شود و متن در لبه فیلد به خط بعد برود."
 multiSelect = "اجازه انتخاب چندگانه"
-multiSelectHelp = "امکان انتخاب بیش از یک گزینه را هم‌زمان فراهم می‌کند."
 name = "نام فیلد"
 nameHelp = "نام داخلی فیلد. هنگام خروجی گرفتن از داده‌ها یا پر کردن فرم از سامانه‌ای دیگر استفاده می‌شود، بنابراین آن را یکتا و بدون فاصله نگه دارید."
+noLimit = "بدون محدودیت"
 optionGap = "فاصله گزینه‌ها"
 optionGapHelp = "فاصله بین دکمه‌ها، بر حسب پوینت. خالی بگذارید تا به‌طور یکنواخت در طول کادر پخش شوند."
 optionPlaceholder = "گزینه {{n}}"
 options = "گزینه‌ها"
 optionsEmpty = "حداقل یک گزینه اضافه کنید."
-optionsHelp = "گزینه‌های ارائه‌شده در فهرست. هرکدام دقیقاً همان‌طور که تایپ شده ذخیره می‌شود، پس آن‌ها را کوتاه و متمایز نگه دارید."
 optionSize = "اندازه گزینه"
 optionSizeHelp = "عرض و ارتفاع هر دکمه، بر حسب پوینت. خالی بگذارید تا با کادری که رسم کرده‌اید متناسب شوند."
+pointsUnit = "pt"
 readOnly = "فقط خواندنی"
 readOnlyHelp = "مقداری را نمایش می‌دهد اما از ویرایش آن جلوگیری می‌کند."
 removeOption = "حذف گزینه"
@@ -5649,7 +5905,6 @@ signatureNote = "فقط جای‌نگهدارنده است - شما اینجا �
 tooltip = "راهنمای شناور"
 tooltipHelp = "راهنمایی که وقتی کسی در نمایشگر PDF نشانگر را روی فیلد می‌برد نمایش داده می‌شود."
 type = "نوع"
-typeHelp = "این فیلد از چه نوعی است. تغییر آن فیلد را دوباره می‌سازد، بنابراین مقدار فعلی منتقل نمی‌شود."
 
 [formFill.fieldTypes]
 button = "دکمه"
@@ -5657,7 +5912,6 @@ checkbox = "چک‌باکس"
 combobox = "فهرست کشویی"
 listbox = "کادر فهرست"
 radio = "رادیویی"
-radioGroup = "گروه رادیویی"
 signature = "امضا"
 text = "متن"
 
@@ -5668,19 +5922,18 @@ label = "حالت ویرایشگر فرم"
 modify = "ویرایش"
 
 [formFill.modify]
-commit = "ذخیره {{count}} تغییر"
+commit_one = "ذخیرهٔ {{count}} تغییر"
+commit_other = "ذخیرهٔ {{count}} تغییر"
+commit_zero = "ذخیرهٔ تغییرات"
 delete = "حذف"
 empty = "این PDF هنوز هیچ فیلد فرمی ندارد."
+geometry = "موقعیت و اندازه"
 groupSizeHint = "استفاده از اندازه گزینه"
-hint = "فیلدی را برای ویرایش ویژگی‌هایش انتخاب کنید، آن را روی صفحه بکشید، یا حذفش کنید."
+height = "ارتفاع"
 restore = "بازیابی"
-
-[formFill.sidebar]
-close = "بستن نوار کناری"
-empty = "هیچ فیلد فرمی در این PDF یافت نشد"
-loading = "در حال بارگیری فیلدهای فرم..."
-pageNumber = "صفحه {{page}}"
-title = "فیلدهای فرم"
+width = "عرض"
+x = "موقعیت X"
+y = "موقعیت Y"
 
 [getPdfInfo]
 downloadJson = "دانلود JSON"
@@ -5902,6 +6155,11 @@ title = "تنظیم رنگ‌ها/کنتراست"
 desc = "هایلایت، رسم، افزودن یادداشت و شکل‌ها در نمایشگر"
 tags = "حاشیه‌نویسی،هایلایت،رسم،نشانه‌گذاری،نظر،یادداشت‌ها،بازبینی،خط قرمز،بازخورد،ابزارهای نشانه‌گذاری،یادداشت‌های چسبان،شکل‌ها،فلش‌ها،کادر متن،دست‌آزاد"
 title = "حاشیه‌نویسی"
+
+[home.archivePdf]
+desc = "تبدیل PDFها به استاندارد آرشیوی PDF/A برای نگهداری بلندمدت"
+tags = "pdf/a,pdfa,archive,آرشیو,archival,آرشیوی,long-term,بلندمدت,preservation,نگهداری,records,سوابق,retention,نگهداشت,iso 19005,compliance,انطباق,standard,استاندارد"
+title = "آماده‌سازی برای آرشیو (PDF/A)"
 
 [home.autoFormDetection]
 desc = "فیلدهای فرم را به‌طور خودکار با AI تشخیص دهید و PDF خود را قابل پر کردن کنید."
@@ -6405,6 +6663,9 @@ sort = "مرتب‌سازی"
 [merge.sortFiles]
 title = "مرتب‌سازی فایل‌ها"
 
+[merge.sortFiles.tooltip.header]
+title = "ترتیب فایل‌ها"
+
 [merge.tooltip.header]
 title = "نمای کلی تنظیمات ادغام"
 
@@ -6548,6 +6809,9 @@ title = "احراز هویت ناموفق بود"
 message = "می‌توانید این پنجره را ببندید و به Stirling PDF برگردید."
 title = "احراز هویت موفق بود"
 
+[oauthAuthorize]
+failed = "امکان آغاز این درخواست اتصال نبود. از اپ خود دوباره تلاش کنید."
+
 [oauthConsent]
 approve = "اجازه دسترسی"
 approving = "در حال اجازه دادن..."
@@ -6558,6 +6822,7 @@ loadFailed = "This authorisation request is invalid or has expired. Close this t
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "در حال بازگرداندن شما به برنامه..."
+redirectsElsewhere = "دسترسی به {{host}} می‌رود، نه {{domain}}؛ پس فقط اگر به آن سایت اعتماد دارید ادامه دهید."
 requesting = "{{app}} می‌خواهد به حساب Stirling PDF شما دسترسی داشته باشد"
 scopesIntro = "این به {{app}} اجازه می‌دهد:"
 signedInAs = "وارد شده به‌عنوان {{name}}"
@@ -6565,6 +6830,8 @@ signInButton = "برای ادامه وارد شوید"
 signInPrompt = "برای ادامه اتصال برنامه، وارد حساب Stirling PDF خود شوید."
 title = "Authorise access"
 unknownApp = "یک برنامه شخص ثالث"
+unverifiedApp = "نام اپ تأیید نشده است. دسترسی به {{host}} می‌رود، پس فقط اگر به آن سایت اعتماد دارید ادامه دهید."
+verifiedDomain = "منتشر شده توسط {{domain}}"
 
 [oauthConsent.access]
 actAsYou = "به جای شما عمل کند - هر کاری که {{app}} انجام می‌دهد تحت حساب شما اجرا می‌شود و در مصرف شما محاسبه می‌شود"
@@ -6572,9 +6839,12 @@ tools = "از ابزارهای Stirling PDF شما از طرف شما استفا
 
 [oauthConsent.scope]
 email = "آدرس ایمیل شما را ببیند"
+offlineAccess = "متصل ماندن بدون درخواست ورود دوباره"
 openid = "هویت شما را تأیید کند"
 phone = "شماره تلفن شما را ببیند"
 profile = "اطلاعات پایه پروفایل شما را ببیند"
+toolsRead = "خواندن اسناد شما و اجرای ابزارهای فقط‌خواندنی"
+toolsWrite = "تبدیل، ویرایش، امضا و ایمن‌سازی اسناد شما"
 
 [ocr]
 desc = "پاکسازی اسکن‌ها و تشخیص متن از تصاویر درون یک فایل PDF و بازافزودن آن به عنوان متن."
@@ -6599,13 +6869,11 @@ submit = "پردازش OCR و بازبینی"
 title = "نتایج OCR"
 
 [ocr.settings]
+deskew = "صاف کردن صفحات کج"
+rotatePages = "چرخاندن خودکار صفحات"
 title = "تنظیمات"
 
 [ocr.settings.advancedOptions]
-clean = "پاک‌سازی فایل ورودی"
-cleanFinal = "پاک‌سازی خروجی نهایی"
-deskew = "تصحیح کجی صفحات"
-label = "گزینه‌های پردازش"
 sidecar = "ایجاد یک فایل متنی"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6889,32 @@ force = "اجباری (OCR مجدد همه، جایگزینی متن)"
 label = "حالت OCR"
 strict = "سخت‌گیرانه (در صورت یافتن متن متوقف می‌شود)"
 
-[ocr.tooltip.advanced.clean]
-text = "ورودی را با حذف نویز، افزایش کنتراست و بهینه‌سازی تصویر برای تشخیص بهتر OCR پیش‌پردازش می‌کند."
-title = "پاک‌سازی فایل ورودی"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "PDF نهایی را با حذف آرتیفکت‌های OCR و بهینه‌سازی لایه متن برای خوانایی بهتر و اندازه فایل کمتر پس‌پردازش می‌کند."
-title = "پاک‌سازی خروجی نهایی"
+[ocr.settings.scanNoise]
+label = "حذف نویز اسکن"
+ocr = "فقط پیش از OCR"
+ocrAndOutput = "پیش از OCR و در خروجی"
+off = "خاموش"
 
 [ocr.tooltip.advanced.compatibility]
 text = "از حالت OCR «sandwich PDF» استفاده می‌کند: نتیجه فایل‌های بزرگ‌تر است، اما با برخی زبان‌ها و نرم‌افزارهای قدیمی PDF قابل‌اعتمادتر است. به‌طور پیش‌فرض از hOCR برای PDFهای کوچک و مدرن استفاده می‌کنیم."
 title = "حالت سازگاری"
 
-[ocr.tooltip.advanced.deskew]
-text = "به‌صورت خودکار صفحات کج یا مایل را اصلاح می‌کند تا دقت OCR بهبود یابد. برای اسناد اسکن‌شده‌ای که کاملاً هم‌تراز نیستند مفید است."
-title = "تصحیح کجی صفحات"
-
 [ocr.tooltip.advanced.header]
 title = "پردازش پیشرفته OCR"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "«فقط پیش از OCR» فقط نسخهٔ مورد استفاده برای خواندن متن را تمیز می‌کند. صفحات در خروجی بدون تغییر می‌مانند."
+bullet2 = "«پیش از OCR و در خروجی» صفحات تمیزشده را در خروجی هم قرار می‌دهد. این می‌تواند گاهی نشانه‌های کم‌رنگی را که می‌خواستید نگه دارید حذف کند."
+text = "نقطه‌ها، حاشیه‌های تیره و سایر عیوب اسکن را حذف می‌کند تا متن دقیق‌تر شناسایی شود."
+title = "حذف نویز اسکن"
 
 [ocr.tooltip.advanced.sidecar]
 text = "یک فایل .txt جداگانه در کنار PDF ایجاد می‌کند که شامل تمام متن استخراج‌شده برای دسترسی و پردازش آسان است."
 title = "ایجاد فایل متنی"
+
+[ocr.tooltip.deskew]
+text = "به‌طور خودکار صفحات کج یا متمایل را اصلاح می‌کند تا دقت OCR بهبود یابد. برای اسنادِ اسکن‌شدهٔ ناهم‌تراز مفید است."
+title = "صاف کردن صفحات کج"
 
 [ocr.tooltip.header]
 title = "نمای کلی تنظیمات OCR"
@@ -6658,12 +6930,9 @@ bullet3 = "حالت سخت‌گیرانه در صورت یافتن هر متن �
 text = "تشخیص نوری حروف (OCR) به شما کمک می‌کند صفحات اسکن‌شده یا عکس‌گرفته‌شده را به متنی تبدیل کنید که بتوانید جستجو، کپی یا هایلایت کنید."
 title = "حالت OCR"
 
-[ocr.tooltip.output]
-bullet1 = "PDF قابل جستجو متن را پشت تصویر اصلی جاسازی می‌کند."
-bullet2 = "HOCR XML یک فایل ساختاریافته قابل‌خواندن توسط ماشین برمی‌گرداند."
-bullet3 = "Sidecar متن ساده یک فایل .txt جداگانه با محتوای خام ایجاد می‌کند."
-text = "تصمیم بگیرید متن خروجی چگونه قالب‌بندی شود:"
-title = "خروجی"
+[ocr.tooltip.rotatePages]
+text = "صفحات اسکن‌شده از پهلو یا وارونه را شناسایی می‌کند و آن‌ها را در جهت درست می‌چرخاند."
+title = "چرخاندن خودکار صفحات"
 
 [onboarding]
 activeFiles = "نمای <strong>فایل‌های فعال</strong> همه PDFهایی را که در ابزار بارگذاری کرده‌اید نشان می‌دهد."
@@ -6956,6 +7225,10 @@ yourCloudAccess = "شما به عضو تیم تبدیل می‌شوید و دس�
 [pageEdit]
 deselectAll = "هیچ‌کدام"
 selectAll = "انتخاب همه"
+
+[pageEditor.toolbar]
+redo = "بازانجام"
+undo = "واگرد"
 
 [pageExtracter]
 title = "استخراج صفحات"
@@ -7439,7 +7712,10 @@ manageSubscription = "مدیریت اشتراک"
 monthly = "ماهانه"
 paymentCanceled = "پرداخت لغو شد. هیچ هزینه‌ای کسر نشد."
 perMonth = "/ماه"
+perUser = "به‌ازای هر کاربر"
 perUserBlock = "به‌ازای هر 100 کاربر"
+perUserMonth = "/کاربر/ماه"
+perUserYear = "/کاربر/سال"
 planPeriodUnavailable = "دوره طرح انتخاب‌شده در دسترس نیست"
 preparing = "در حال آماده‌سازی پرداخت شما..."
 redirecting = "در حال انتقال به تسویه‌حساب امن..."
@@ -7450,7 +7726,7 @@ syncingLicense = "در حال همگام‌سازی لایسنس ارتقایا�
 teamActivated = "ظرفیت Team شما فعال است"
 teamActivating = "در حال تأیید ظرفیت Team شما..."
 teamChangeCurrent = "سهمیه فعلی شما تا آن زمان در دسترس می‌ماند. برای لغو این تغییر قبل از انجام تنظیم دیگر، طرح فعلی خود را نگه دارید."
-teamChangePending = "{{users}} کاربر · {{period}} از {{date}}"
+teamChangePaidPending = "{{users}} صندلی پولی · {{period}} از {{date}}"
 teamChangeSupport = "اشتراک Team شما یک تغییر زمان‌بندی‌شده دارد که برای تنظیم به پشتیبانی صورتحساب نیاز دارد."
 teamChangeUnavailable = "تغییرات زمان‌بندی‌شده Team بارگذاری نشدند. برای تلاش دوباره تازه‌سازی کنید."
 teamPending = "خرید Team شما هنوز در حال پردازش است. کمی بعد این صفحه را تازه‌سازی کنید."
@@ -7470,13 +7746,14 @@ title = "تنظیم طرح Team"
 adjustmentNote = "Stripe پیش از تأیید شما، مبلغ دقیق، هرگونه تعدیل نسبی و تاریخ صورتحساب بعدی شما را نمایش می‌دهد. در صورت موجود بودن، روش پرداخت ذخیره‌شده شما استفاده خواهد شد."
 billingLabel = "صورتحساب"
 continue = "ادامه به پرداخت"
-currencyAtCheckout = "Stripe مبلغ نهایی و ارز پرداخت را در مرحله پرداخت نهایی تأیید می‌کند."
+conversionNotice = "تأیید، اشتراک شما را به قیمت‌گذاری به‌ازای هر کاربر تغییر می‌دهد."
 custom = "سفارشی"
 customLabel = "تعداد کاربران"
 dueToday = "قابل پرداخت امروز"
 enterpriseQuote = "دریافت قیمت سازمانی"
 enterUsers = "تعداد کاربران را وارد کنید."
 estimatedTotal = "مجموع تخمینی"
+includedSeats = "{{free}} صندلی رایگان + {{paid}} صندلی پولی"
 lineItem = "Team · {{price}}{{period}} به‌ازای هر {{block}} کاربر"
 minimumForCurrentUsers = "شما {{users}} کاربر دارید، بنابراین طرح باید حداقل {{minimum}} را پوشش دهد."
 modalTitle = "ارتقا به {{planName}}"
@@ -7488,12 +7765,12 @@ overCapacityTitle = "سرور شما کاربران بیشتری از پوشش �
 perMonth = "/ماه"
 perYear = "/سال"
 planName = "Stirling Team"
-reductionNote = "ظرفیت کمتر از تمدید بعدی شما شروع می‌شود. تا آن زمان می‌توانید از سهمیه فعلی خود استفاده کنید. کاربران موجود باقی می‌مانند؛ اگر هنگام اعمال تغییر بیش از ظرفیت باشید، کاربران جدید مسدود می‌شوند."
 renewalNote = "با {{total}}{{period}} تمدید می‌شود. هر زمان در Usage & Billing لغو کنید."
 reviewChange = "بررسی تغییر در Stripe"
 roundsUp = "به {{users}} کاربر گرد می‌شود."
+seatLineItem = "{{price}}{{period}}"
+seatSubscriptionTotal = "مجموع جدید اشتراک"
 selfServeLimit = "تا {{users}} کاربر در اینجا."
-subheading = "همه کسانی را که دعوت می‌کنید، در بلوک‌های {{users}} کاربر پوشش می‌دهد."
 subheadingAdd = "طرح شما امروز {{current}} کاربر را پوشش می‌دهد. مجموع جدید را انتخاب کنید."
 talkToEnterprise = "برای بیشتر، با ما درباره Enterprise صحبت کنید."
 usersCovered = "کاربر تحت پوشش"
@@ -7572,11 +7849,14 @@ title = "ویرایشگر متن PDF"
 unsaved = "(ذخیره‌نشده)"
 
 [pdfTextEditor.annotations]
+comment = "نظر"
 freetext = "متن حاشیه‌نویسی - متن صفحه نیست، بنابراین اینجا قابل ویرایش نیست"
 stamp = "حاشیه‌نویسی مهر - متن صفحه نیست، بنابراین اینجا قابل ویرایش نیست"
 widget = "فیلد فرم - متن صفحه نیست، بنابراین اینجا قابل ویرایش نیست"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "ادعای PDF/UA این فایل را نمی‌توان تغییر داد."
+declareConformanceClaim = "اعلام PDF/UA-{{part}}"
 edit = "ویرایش"
 markTagged = "علامت‌گذاری به‌عنوان کاملاً برچسب‌گذاری‌شده"
 matchScanFont = "تطبیق متن اسکن‌شده با {{face}}"
@@ -7584,13 +7864,31 @@ mergeRuns_one = "ادغام {{count}} run در یک پاراگراف"
 mergeRuns_other = "ادغام {{count}} run در یک پاراگراف"
 setColour = "تنظیم رنگ روی {{run}}"
 setOutline = "تنظیم outline روی {{run}}"
+tagComment = "برچسب‌گذاری نظر"
 tagFormField = "برچسب‌گذاری فیلد فرم"
 tagLink = "برچسب‌گذاری پیوند"
 tagPageContent = "برچسب‌گذاری خودکار صفحه"
 typeInto = "تایپ در {{run}}"
 ungroupParagraph = "خارج کردن پاراگراف {{run}} از گروه"
 unmarkTagged = "علامت‌گذاری به‌عنوان برچسب‌گذاری‌نشده"
+withdrawConformanceClaim = "پس‌گرفتن ادعای PDF/UA"
 wrap = "Wrap کردن {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "افزودن تصویر در اینجا"
+addTableHere = "افزودن جدول در اینجا"
+addTextHere = "افزودن متن در اینجا"
+clipboardBlocked = "مرورگر اجازهٔ دسترسی به کلیپ‌بورد را نداد."
+copy = "کپی"
+cut = "برش"
+insertColumnLeft = "درج ستون در چپ"
+insertColumnRight = "درج ستون در راست"
+insertRowAbove = "درج سطر در بالا"
+insertRowBelow = "درج سطر در پایین"
+paste = "چسباندن"
+saveImage = "ذخیرهٔ تصویر"
+table = "جدول"
+unlock = "قفل‌گشایی"
 
 [pdfTextEditor.discard]
 body = "باز کردن {{name}} سندی را که در حال ویرایش آن هستید می‌بندد. تغییرات ذخیره‌نشده شما از دست خواهند رفت."
@@ -7599,12 +7897,33 @@ confirm = "دور انداختن و باز کردن"
 hint = "لغو کنید، سپس ابتدا با ذخیره PDF آن‌ها را در فضای کاری خود نگه دارید."
 title = "تغییرات ذخیره‌نشده دور انداخته شوند؟"
 
+[pdfTextEditor.document]
+locked = "{{count}} قفل‌شده"
+unlockAll = "قفل‌گشایی همه"
+unnamedFont = "فونت جاسازی‌شده"
+usedTimes_one = "یک‌بار استفاده شد"
+usedTimes_other = "{{uses}} بار استفاده شد"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "همهٔ فونت‌هایی که سند استفاده می‌کند و تعداد دفعات استفاده. فونت‌های استاندارد با هرچه تایپ کنید سازگارند. فونت‌های جاسازی‌شده نیز سازگارند، مگر اینکه حرفی را نداشته باشند. یک زیرمجموعه فقط برخی حروف را دارد، بنابراین حروف جدید ممکن است متفاوت به نظر برسند."
+groupingAuto = "خودکار: خطوطی که یکنواخت فاصله دارند یک پاراگراف می‌شوند"
+groupingLine = "خط: هر خط جعبهٔ متن خودش را دارد"
+groupingText = "نحوهٔ تبدیل خطوط صفحه به جعبه‌های متن. تغییر این، سند را دوباره می‌خواند و تاریخچهٔ واگرد را پاک می‌کند."
+lockedText = "متن‌ها و تصاویر قفل‌شده را نمی‌توان جابه‌جا یا تغییر داد. «قفل‌گشایی همه» همهٔ آن‌ها را آزاد می‌کند."
+lockedTitle = "موارد قفل‌شده"
+rulersText = "خط‌کش‌ها در لبه‌های صفحه و راهنماهایی که هنگام جابه‌جایی نشان می‌دهند چه‌زمانی موارد تراز شده‌اند."
+widthGrow = "رشد: جعبه هنگام تایپ تا لبهٔ صفحه عریض‌تر می‌شود"
+widthText = "نحوهٔ اندازه‌گیری جعبهٔ متنی که اضافه می‌کنید هنگام تایپ."
+widthWrap = "پیچش: جعبه پهنای خود را حفظ می‌کند و به خطوط جدید می‌ریزد"
+
 [pdfTextEditor.error]
 decodeImage = "تصویر انتخاب‌شده رمزگشایی نشد."
+documentLost = "موتور PDF از کار افتاد، بنابراین این سند بسته شد و تغییرات ذخیره‌نشدهٔ آن از دست رفت. خودِ فایل تغییری نکرده است. اسناد بسیار بزرگ می‌توانند سبب این مشکل شوند."
 duplicateDropsLetters = "نمی‌توان این متن را تکثیر کرد: هیچ فونتِ موجودی قادر به رسم همهٔ حروف آن نیست."
 formLiftChangesDrawing = "نمی‌توان این مورد را ویرایش کرد: به‌صورت بخشی از یک گروه با تنظیمات برش یا گرافیک رسم شده که ویرایشگر هنگام تغییر نمی‌تواند آن‌ها را حفظ کند."
 insertImage = "تصویر انتخاب‌شده درج نشد."
 needsShaping = "ویرایشگر هنوز نمی‌تواند حروف پیوسته و نشانه‌های مصوت این خط نوشتاری را به‌درستی رسم کند، بنابراین این تغییر اعمال نشد."
+reopenLost = "دوباره باز کنید"
 replaceClippedImage = "نمی‌توان این تصویر را جایگزین کرد: برش خورده است و تصویر جایگزین بخش‌هایی را که برش پنهان کرده نمایش می‌دهد."
 scanOffInk = "نمی‌توان این متن را ویرایش کرد: واژه‌های شناسایی‌شده با اسکن هم‌تراز نیستند. دوباره OCR اجرا کنید."
 unsafeRtlEdit = "نمی‌توان این ویرایش را انجام داد: ویرایشگر نمی‌تواند متن راست‌به‌چپ این خط را بدون تغییر، بازترسیم کند."
@@ -7616,6 +7935,7 @@ pngFileType = "تصویر PNG"
 close = "بستن نوار جستجو"
 count = "{{current}} از {{total}}"
 findPlaceholder = "یافتن"
+hideReplace = "پنهان کردن جایگزینی"
 ignoreAccents = "نادیده گرفتن اعراب و نشانه‌ها"
 matchCase = "تطبیق بزرگی و کوچکی حروف"
 next = "تطبیق بعدی"
@@ -7625,6 +7945,7 @@ replace = "جایگزینی"
 replaceAll = "جایگزینی همه"
 replaced = "{{count}} جایگزین شد"
 replacePlaceholder = "جایگزینی با"
+showReplace = "نمایش جایگزینی"
 wholeWord = "کل واژه"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7989,7 @@ weightThin = "نازک"
 
 [pdfTextEditor.fonts]
 allPresent = "همه حروف و اعداد موجود هستند"
+coverageUnknown = "نمی‌توان بررسی کرد چه حروفی دارد."
 missing = "ناموجود: {{glyphs}}"
 title = "فونت‌ها"
 
@@ -7682,12 +8004,15 @@ ok = "همه glyphها"
 warn = "{{count}} دارای کمبود"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "در این PDF گنجانده شده است. حروفی که موجود نیستند هنگام تایپ متفاوت به‌نظر می‌رسند."
 label = "تعبیه‌شده"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "یک فونت رایج. هرچه تایپ کنید مطابقت خواهد داشت."
 label = "استاندارد"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "فقط بخشی از این فونت گنجانده شده است. ممکن است برخی حروفی که تایپ می‌کنید متفاوت به‌نظر برسند."
 label = "زیرمجموعه"
 
 [pdfTextEditor.help]
@@ -7712,6 +8037,7 @@ saveDesc = "ذخیره در فضای کاری شما"
 boldItalicDesc = "پررنگ / ایتالیک برای کلمات انتخاب‌شده یا کل جعبه"
 deleteDesc = "حذف انتخاب‌شده"
 duplicateDesc = "تکثیر انتخاب‌شده"
+focusSelectionBarDesc = "رفتن به نوار قالب‌بندی انتخاب"
 groupDesc = "گروه‌بندی اجراهای انتخاب‌شده در یک پاراگراف"
 heading = "ویرایش"
 marqueeDesc = "روی فضای خالی بکشید تا چند شیء را انتخاب کنید (Shift اضافه می‌کند)"
@@ -7733,21 +8059,12 @@ zoomDesc = "بزرگ‌نمایی / کوچک‌نمایی"
 
 [pdfTextEditor.inspector]
 document = "سند"
-fontCompletedClosest = "فونت جاسازی‌شده · نویسه‌های کم‌داشتۀ آن با {{name}}، نزدیک‌ترین تطابق موجود، رسم شده‌اند."
-fontCompletedOriginal = "فونت جاسازی‌شده · نویسه‌های کم‌داشتۀ آن با {{name}}، همان فونت، رسم شده‌اند."
-fontEmbedded = "فونت تعبیه‌شده · نویسه‌ای که ندارد به Helvetica برمی‌گردد."
 fontGap = "{{name}} · {{glyphs}} ناموجود - تایپ آن‌ها به Helvetica برمی‌گردد."
-fontUnknownCoverage = "{{name}} · یک نویسهٔ کم‌داشت به {{fallback}} برمی‌گردد."
-formField = "فیلد فرم"
 geometry = "موقعیت و اندازه"
 height = "ارتفاع"
 heightHint = "ارتفاع کادر متن از اندازه نوع و تعداد خطوط آن پیروی می‌کند."
+heightShort = "H"
 image = "تصویر"
-images = "تصاویر"
-manyImages = "{{count}} تصویر"
-manyShapes = "{{count}} شکل"
-manyText = "متن · {{count}} کادر"
-mixed = "{{count}} شیء"
 multiGeometry = "برای ویرایش موقعیت و اندازه، یک شیء واحد را انتخاب کنید."
 nothingSelected = "چیزی انتخاب نشده است"
 nothingSelectedHint = "روی هر متن، تصویر یا شکل در صفحه کلیک کنید تا آن را اینجا ویرایش کنید."
@@ -7757,25 +8074,18 @@ ocrNoLanguages = "هیچ زبان OCR روی سرور نصب نشده است."
 ocrProtected = "OCR هنوز نمی‌تواند حفاظت این PDF را حفظ کند. فایل اصلی حفاظت‌شده همچنان برای مشاهده در دسترس است."
 ocrRunning = "در حال تشخیص متن..."
 ocrUnavailable = "OCR روی این سرور در دسترس نیست."
-oneImage = "تصویر"
-oneShape = "شکل"
-oneText = "متن"
 outlinedTextHint_one = "متن این صفحه به‌صورت شکل‌ها رسم شده، بنابراین متنی برای ویرایش وجود ندارد. ابتدا OCR اجرا کنید تا قابل ویرایش شود."
 outlinedTextHint_other = "{{count}} صفحه متن‌شان به‌صورت شکل‌ها رسم شده، بنابراین متنی برای ویرایش وجود ندارد. ابتدا OCR اجرا کنید تا قابل ویرایش شوند."
-pages = "صفحات"
 runOcr = "اجرای OCR"
 scanHint_one = "این صفحه یک تصویر اسکن‌شده است و متنی برای ویرایش ندارد. ابتدا OCR را اجرا کنید تا متن آن قابل ویرایش شود."
 scanHint_other = "{{count}} صفحه تصویر اسکن‌شده هستند و متنی برای ویرایش ندارند. ابتدا OCR را اجرا کنید تا متن آن‌ها قابل ویرایش شود."
-scannedText = "متن اسکن‌شده · واژه‌های تغییرکرده پوشانده شده و با فونت مشابه دوباره رسم می‌شوند."
 scannedTextMisaligned = "متن اسکن‌شده · واژه‌های شناسایی‌شده با اسکن هم‌تراز نیستند، پس این بلوک قابل ویرایش یا حذف نیست."
 scannedTextNoFont = "متن اسکن‌شده · واژه‌های تایپ‌شده در این اسکریپت هنوز قابل رسم نیستند، بنابراین نگه داشته نمی‌شوند. حذف واژه‌ها همچنان کار می‌کند."
 scannedTextOffInk = "متن اسکن‌شده · واژه‌های شناسایی‌شده خارج از واژه‌های اسکن‌شده قرار دارند، بنابراین این بلوک قابل ویرایش نیست. دوباره OCR اجرا کنید."
-tabDocument = "سند"
-tabSelected = "انتخاب‌شده"
-textBoxes = "کادرهای متن"
 unreadPagesHint = "{{count}} صفحه متنی برای ویرایش ندارند: برخی تصاویر اسکن‌شده‌اند و برخی متن را به‌صورت شکل رسم می‌کنند. ابتدا OCR اجرا کنید تا قابل ویرایش شوند."
 width = "عرض"
 widthHint = "متن دوباره متناسب با عرض wrap می‌شود."
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -7785,35 +8095,34 @@ applyToOtherPages_one = "اعمال به {{count}} صفحهٔ دیگر"
 applyToOtherPages_other = "اعمال به {{count}} صفحهٔ دیگر"
 artifactGroup = "توسط صفحه‌خوان‌ها نادیده گرفته می‌شود"
 artifactText = "تزئینی"
+cannotCaption = "این متن را نمی‌توان به‌عنوان عنوان قرار داد."
 cannotChange = "دسترس‌پذیری این تصویر قابل تغییر نیست."
+cannotDescribeComment = "توضیحات این یادداشت را نمی‌توان تغییر داد."
 cannotDescribeFormField = "توضیح این فیلد فرم قابل تغییر نیست."
 cannotDescribeLink = "توضیح این پیوند را نمی‌توان تغییر داد."
+cannotGroup = "این بلوک‌ها را نمی‌توان گروه‌بندی کرد."
 cannotRetag = "برچسب این متن قابل تغییر نیست."
 cannotSetDecorative = "این مورد را نمی‌توان به‌عنوان تزئینی علامت‌گذاری یا برداشته کرد."
+cannotTagComment = "این یادداشت را نمی‌توان برچسب‌گذاری کرد."
 cannotTagFormField = "این فیلد فرم قابل برچسب‌گذاری نیست."
+cannotTagGraphic = "این اشکال را نمی‌توان به‌عنوان یک گرافیک برچسب‌گذاری کرد."
 cannotTagLink = "این پیوند را نمی‌توان برچسب‌گذاری کرد."
 cannotTagPage = "محتوای این صفحه را نمی‌توان برچسب‌گذاری کرد."
 contentGroup = "محتوا"
 customTag = "{{role}} (برچسب سفارشی)"
-decorativeInfo = "صفحه‌خوان‌ها تصاویر تزئینی را نادیده می‌گیرند. از آن برای حاشیه‌ها، پس‌زمینه‌ها و تصاویر دیگری که اطلاعاتی ندارند استفاده کنید."
-decorativeLabel = "تصویر تزئینی"
-description = "توضیح تصویر"
-descriptionInfo = "صفحه‌خوان‌ها این متن را به جای تصویر می‌خوانند."
+describeLinks_one = "توصیف پیوند"
+describeLinks_other = "توصیف {{count}} پیوند"
 encrypted = "برچسب‌ها در فایل رمزگذاری‌شده قابل ویرایش نیستند"
 figureDescription = "توضیح شکل"
 figureDescriptionInfo = "صفحه‌خوان‌ها این را به‌جای شکل می‌خوانند."
-formFieldDescription = "توضیح فیلد"
 formulaDescription = "توضیح فرمول"
 formulaDescriptionInfo = "صفحه‌خوان‌ها این را به‌جای فرمول می‌خوانند. آن را همان‌طور که با صدای بلند می‌گویید بیان کنید، مانند \"x squared plus one\"."
 heading = "دسترس‌پذیری"
 innerTagLabel = "برچسب {{number}}"
 innerTags = "برچسب‌های این متن"
 linkDescription = "توضیح پیوند"
-markedTagged = "سند کاملاً برچسب‌گذاری‌شده است"
-markedTaggedHint = "به نمایشگرهای PDF می‌گوید از برچسب‌های دسترس‌پذیری استفاده کنند. زمانی آن را تیک بزنید که همه‌چیز برچسب‌گذاری شده باشد."
-markedWithUntagged = "برخی محتوا برچسب ندارند، بنابراین صفحه‌خوان‌ها ممکن است از آن‌ها بگذرند."
 missingDescriptions = "توضیحات ناموجود"
-mixedContent = "شکل شامل محتوای دیگری است"
+mixedGraphic = "این پرونده این اشکال را جداگانه برچسب‌گذاری کرده است، بنابراین نمی‌توانند یک توضیح مشترک داشته باشند"
 mixedTags = "مخلوط"
 needsDescriptionBadge = "بدون توضیح"
 nextToReview = "مورد بعدی برای بازبینی"
@@ -7821,22 +8130,18 @@ notFigure = "به‌عنوان بخشی از متن برچسب‌گذاری شد
 removeTag = "حذف برچسب"
 saveFailed = "تغییرات دسترس‌پذیری شما ذخیره نشد، بنابراین فایل ذخیره نشد. آن‌ها را واگرد کنید و دوباره تلاش کنید."
 selectedText = "متن انتخاب‌شده"
-tagFormField = "برچسب‌گذاری فیلد فرم"
 tagging = "در حال برچسب‌گذاری صفحات"
 tagLabel = "برچسب"
 tagLinks_one = "برچسب‌گذاری پیوند"
 tagLinks_other = "برچسب‌گذاری {{count}} پیوند"
-tagUntagged = "برچسب‌گذاری خودکار سند"
 tagUntaggedHint = "به‌طور خودکار برچسب‌های دسترس‌پذیری را در سراسر سند اضافه می‌کند. نتیجه خام است: پس از آن سرعنوان‌ها، فهرست‌ها و ترتیب خواندن را بررسی کنید."
 unknownTag = "اینجا قابل خواندن نیست"
-unmarkedWithTags = "برخی نمایشگرهای PDF به‌هرحال از برچسب‌ها استفاده می‌کنند و ممکن است از محتوای بدون برچسب بگذرند."
 unreadable = "برچسب‌های این فایل قابل ویرایش نیستند"
 untaggableImages = "اینجا قابل برچسب‌گذاری نیست"
 untaggedBadge = "برچسب‌گذاری نشده"
 untaggedDocument = "سند برچسبی ندارد"
 untaggedImage = "اینجا قابل برچسب‌گذاری نیست"
 untaggedImages = "تصاویر بدون برچسب"
-untaggedPages = "صفحات برای برچسب‌گذاری"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "پاورقی"
@@ -7851,7 +8156,7 @@ heading = "سرفصل‌ها"
 mixedNumbering = "سرفصل‌های شماره‌دار و بدون شماره را با هم ترکیب می‌کند"
 none = "بدون سرفصل"
 onPage = "سرفصل در صفحه {{page}}"
-problems = "مشکلات سرفصل"
+problemCount = "{{count}} مورد برای رفع"
 skippedLevel = "پس از سرفصل {{previous}} یک سطح را رد می‌کند"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8211,19 @@ title = "عنوان"
 allLanguages = "همهٔ زبان‌ها"
 cannotSetDocument = "زبان این سند را نمی‌توان تغییر داد."
 cannotSetText = "زبان این متن را نمی‌توان تغییر داد."
-documentHint = "زبانی که صفحه‌خوان‌ها استفاده می‌کنند مگر اینکه بخشی از متن زبان خودش را تنظیم کند."
 documentLabel = "زبان"
 documentLocked = "زبان یک سند رمزنگاری‌شده را نمی‌توان اینجا تغییر داد."
 inDocument = "در این سند"
 innerLabel = "زبان برچسب {{number}}"
 label = "زبان"
-missing = "هیچ زبانی تنظیم نشده است. صفحه‌خوان‌ها حدس می‌زنند و ممکن است کل سند را با صدای نادرست بخوانند."
 mixed = "مخلوط"
 noMatch = "هیچ زبان مطابقی نیست. به‌جای آن کدش را تایپ کنید، مانند mt یا en-IE."
 placeholder = "انتخاب زبان"
 selectedText = "زبان متن انتخاب‌شده"
 textHint = "صفحه‌خوان‌ها صدا و تلفظ را به این زبان تغییر می‌دهند."
+
+[pdfTextEditor.lock]
+unlockTip = "قفل است. برای باز کردن کلیک کنید"
 
 [pdfTextEditor.mobile]
 actions = "اقدام‌های ویرایشگر"
@@ -7943,6 +8249,83 @@ renderFailed = "رندر صفحه ناموفق بود"
 [pdfTextEditor.password]
 incorrect = "رمز عبور نادرست است - دوباره تلاش کنید."
 label = "رمز عبور"
+
+[pdfTextEditor.review]
+allDone = "همه برچسب‌گذاری شده‌اند"
+counting = "در حال شمارش"
+left = "{{count}} موردِ باقی‌مانده برای برچسب‌گذاری"
+next = "بدون‌برچسب بعدی (N)"
+previous = "بدون‌برچسب قبلی (Shift+N)"
+untaggedCount = "{{count}} مورد بدون برچسب"
+untaggedPosition = "{{index}} از {{count}} موردِ بدون برچسب"
+
+[pdfTextEditor.review.badge]
+noDescription = "به توضیح نیاز دارد"
+untagged = "نیاز به برچسب دارد"
+
+[pdfTextEditor.review.card]
+annotationTag = "برچسب"
+autoAdvance = "پس از برچسب‌گذاری به مورد بعدی برو"
+commentPlaceholder = "توضیح یادداشت را بنویسید"
+description = "توضیح"
+formFieldPlaceholder = "مثلاً: نشانی ایمیل"
+formulaPlaceholder = "مثلاً: ایکس به توان دو به‌علاوه یک"
+goToCaption = "رفتن به عنوان"
+goToFigure = "رفتن به شکل"
+goToTable = "رفتن به جدول"
+graphicPlaceholder = "توضیح دهید گرافیک چه چیزی را نشان می‌دهد"
+graphicType = "نوع گرافیک"
+ignored = "توسط صفحه‌خوان‌ها نادیده گرفته می‌شود"
+imagePlaceholder = "تصویر را توصیف کنید"
+imageType = "نوع تصویر"
+label = "بازبینی دسترسی‌پذیری"
+pickHint = "روی یک بلوک، تصویر یا شکل در صفحه کلیک کنید، یا برای رفتن به موردِ بعدیِ نیازمند برچسب دکمهٔ پیکان را فشار دهید. با نگه‌داشتن Shift چند مورد را هم‌زمان برچسب بزنید: اشکالی که با هم انتخاب شوند به‌عنوان یک گرافیک برچسب‌گذاری می‌شوند."
+readAloudAs = "خواندن با عنوان"
+saveDescription = "ذخیرهٔ توضیح"
+selectedCount_one = "{{count}} بلوک انتخاب‌شده"
+selectedCount_other = "{{count}} بلوک انتخاب‌شده"
+shapesSelected_one = "{{count}} شکل انتخاب‌شده"
+shapesSelected_other = "{{count}} شکل انتخاب‌شده، به‌صورت یک گرافیک خوانده می‌شود"
+showAllTags = "نمایش برچسب‌ها روی همهٔ بلوک‌ها"
+textType = "نوع متن"
+
+[pdfTextEditor.review.closePrompt]
+body = "برچسب‌های شما هنوز وارد فضای کاری‌تان نشده‌اند. بستن تنظیمات دسترسی‌پذیری بدون ذخیره باعث از دست رفتن آن‌ها می‌شود."
+discard = "دور انداختن"
+keep = "ادامهٔ برچسب‌گذاری"
+save = "ذخیره و بستن"
+title = "برچسب‌های خود را ذخیره کنید؟"
+
+[pdfTextEditor.review.contents]
+asContents_one = "فهرست مطالب ({{count}} مورد)"
+asContents_other = "فهرست مطالب ({{count}} مورد)"
+
+[pdfTextEditor.review.list]
+asList_one = "فهرست ({{count}} مورد)"
+asList_other = "فهرست ({{count}} مورد)"
+cannotEdit = "برچسب‌های این فهرست قابل تغییر نیست."
+
+[pdfTextEditor.review.summary]
+progress = "پیشرفت برچسب‌گذاری"
+tagged = "{{done}} از {{total}} برچسب‌گذاری‌شده"
+title = "برچسب‌گذاری"
+untaggedPages = "صفحات دارای محتوای بدون برچسب"
+
+[pdfTextEditor.review.table]
+asTable = "جدول ({{rows}}x{{cols}})"
+asText = "متن"
+bothHeader = "سرستون و سرسطر"
+cannotEdit = "برچسب‌های این جدول قابل تغییر نیست."
+cannotTag = "متن این جدول را نمی‌توان به‌عنوان جدول برچسب‌گذاری کرد."
+cellType = "نوع سلول"
+columnHeader = "سرستون"
+contentType = "نوع محتوا"
+dataCell = "داده"
+header = "سربرگ"
+headerColumn = "ستون سربرگ"
+headerRow = "سطر سربرگ"
+rowHeader = "سرسطر"
+title = "جدول"
 
 [pdfTextEditor.rulers]
 guide = "راهنمای تراز در {{value}} {{unit}} - برای حذف، آن را روی خط‌کش بکشید"
@@ -7992,24 +8375,28 @@ score = "{{match}}% مشابه"
 title = "تطبیق فونتِ اسکن‌شده"
 unmeasurable = "این اسکن برای تطبیق با یک فونت بیش از حد کم‌رنگ یا کوچک است."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "فونت: {{name}}"
+label = "انتخاب"
+outline = "خط دور"
+
 [pdfTextEditor.settings]
-advanced = "پیشرفته"
 find = "جستجو در سند"
-findTooltip = "یافتن ({{shortcut}})"
-view = "نمایش"
 
 [pdfTextEditor.shape]
 groupedTitle = "بخشی از یک گروه در این PDF است: می‌توان آن را حذف کرد اما جابه‌جا نمی‌شود."
 
 [pdfTextEditor.sidebar]
 addImage = "افزودن تصویر"
-addTable = "افزودن جدول"
-addText = "افزودن متن"
+addToPage = "افزودن به صفحه"
+awayHint = "ویرایش هنگام باز بودن نمای دیگر متوقف شده است."
+awayHintUnsaved = "ویرایش هنگام باز بودن نمای دیگر متوقف شده است. تغییرات شما تا زمانی که ذخیره یا دور بیندازید نگه داشته می‌شوند."
+awayUntitled = "سند شما"
+backToDocument = "بازگشت به سند"
 clickPageToAddTable = "برای افزودن جدول، روی صفحه کلیک کنید"
 clickPageToAddText = "برای افزودن متن روی صفحه کلیک کنید"
 group = "گروه‌بندی"
 groupingAuto = "خودکار"
-groupingAutoHint = "خطوط با فاصله برابر را در پاراگراف‌ها گروه‌بندی می‌کند. تغییر این گزینه سند را دوباره می‌خواند و تاریخچه واگرد را پاک می‌کند."
 groupingLine = "خط"
 groupTooltip = "ادغام اجراهای انتخاب‌شده در یک پاراگراف ({{shortcut}})"
 groupTooltipDisabled = "برای ادغام، 2+ اجرا انتخاب کنید"
@@ -8017,6 +8404,7 @@ image = "تصویر"
 noFile = "هیچ فایلی بارگذاری نشده است"
 noFileHint = "از پنل فایل‌ها در سمت چپ یک PDF انتخاب کنید یا یکی را اینجا رها کنید. ویرایشگر آن را به‌طور خودکار باز می‌کند."
 opening = "در حال باز کردن سند..."
+pagesRead = "{{current}} از {{total}} صفحه خوانده شده"
 paragraph = "پاراگراف"
 rulers = "خط‌کش‌ها و راهنماها"
 table = "جدول"
@@ -8026,14 +8414,9 @@ textGrouping = "گروه‌بندی متن"
 ungroup = "لغو گروه‌بندی"
 ungroupTooltip = "تقسیم این پاراگراف به یک اجرا برای هر خط"
 ungroupTooltipDisabled = "برای لغو گروه‌بندی، یک پاراگراف چندخطی انتخاب کنید"
+unsaved = "تغییرات ذخیره‌نشده"
 widthGrow = "گسترش"
-widthGrowHint = "گسترش هنگام تایپ کادر را عریض‌تر می‌کند؛ شکست خط عرض آن را نگه می‌دارد و متن را به خطوط جدید می‌برد."
 widthWrap = "شکست خط"
-
-[pdfTextEditor.spellcheck]
-auto = "خودکار"
-enable = "بررسی املا هنگام تایپ"
-language = "زبان واژه‌نامه"
 
 [pdfTextEditor.table]
 addColumn = "افزودن ستون"
@@ -8055,7 +8438,6 @@ resizeTable = "برای تغییر اندازه کل جدول بکشید"
 row = "ردیف"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "افزودن کادر متن - سپس روی صفحه کلیک کنید"
 advancedColour = "رنگ پیشرفته"
 advancedColourTooltip = "رنگ پیشرفته (دورخط glyph)"
 alignBottom = "تراز پایین"
@@ -8082,18 +8464,18 @@ deleteTooltip = "حذف (Del یا Backspace)"
 distributeHorizontally = "توزیع افقی"
 distributeLabel = "توزیع · به 3+ شیء نیاز دارد"
 distributeVertically = "توزیع عمودی"
+duplicate = "تکثیر"
+duplicateTooltip = "تکثیر ({{shortcut}})"
 editImageExternally = "ویرایش در برنامه‌ای دیگر"
 flipHorizontal = "وارونه‌سازی افقی"
 flipVertical = "وارونه‌سازی عمودی"
 fontColour = "رنگ فونت"
 fontSize = "اندازه فونت"
-formatting = "قالب‌بندی متن"
 italic = "ایتالیک"
 italicOnly = "این فونت فقط نسخهٔ ایتالیک دارد"
 italicUnavailable = "این فونت نسخه Italic ندارد. فونت‌های دستگاه خود را بارگذاری کنید یا خانواده فونت دیگری انتخاب کنید."
 lock = "قفل کردن انتخاب"
 lockTooltip = "قفل کردن انتخاب - از ویرایش‌های تصادفی جلوگیری می‌کند"
-more = "اقدام‌های بیشتر"
 noBoldItalic = "نسخهٔ پررنگِ ایتالیک برای این فونت وجود ندارد"
 order = "ترتیب"
 outlineColour = "رنگ دورخط"
@@ -8343,7 +8725,7 @@ success = "لایسنس فعال شد!"
 successMessage = "لایسنس شما با موفقیت فعال شد. اکنون می‌توانید این پنجره را ببندید."
 
 [plan.team]
-maxUsers = "100 کاربر"
+individualUsers = "5 کاربر رایگان، سپس $1/کاربر/ماه"
 name = "تیم"
 
 [policies.activity]
@@ -8383,17 +8765,6 @@ hideCategory = "پنهان کردن دسته"
 labelCount = "برچسب‌ها"
 sharedNote = "این برچسب‌ها داخلی هستند و در سراسر تیم شما مشترک‌اند."
 showCategory = "نمایش دسته"
-
-[policies.pii]
-account = "شماره‌های حساب (برچسب‌دار)"
-card = "کارت‌های اعتباری / نقدی"
-email = "آدرس‌های ایمیل"
-fieldLabel = "PII برای سانسور"
-iban = "IBANها"
-phone = "شماره‌های تلفن"
-placeholder = "انتخاب انواع PII"
-routing = "شماره‌های مسیریابی بانکی ایالات متحده (ABA)"
-ssn = "شماره‌های تأمین اجتماعی"
 
 [policy]
 badgeEnforcing = "{{name}} در حال اعمال..."
@@ -8980,14 +9351,14 @@ reachedTitle = "حد هزینه ماهانه رسیده است"
 title = "امکان باز کردن پورتال Stripe وجود نداشت"
 
 [portal.billing.team]
-addCapacity = "افزودن ظرفیت"
+addSeats = "افزودن جایگاه‌ها"
 fact = "{{users}} از {{licensed}} کاربر"
 factNoLimit = "{{users}} کاربر"
 midFree = "طرح Team تا ۱۰۰ کاربر را پوشش می‌دهد"
 midFreeSelfHosted = "سطح رایگان کاربران اولیه شما را پوشش می‌دهد"
 midIncluded = "شامل‌شده با پایه Team شما"
 midLocalCapacity = "ظرفیت در دسترس برای این سرور"
-midPrice = "$99/ماه برای هر ۱۰۰ کاربر"
+purchasedCapacity = "سهمیهٔ رایگان به‌علاوهٔ جایگاه‌های خریداری‌شده"
 rowName = "کاربران"
 
 [portal.components.billingUnit]
@@ -10317,6 +10688,10 @@ title = "پایپ‌لاین‌ها"
 [portal.pipelines.actions]
 newCustomPipeline = "Pipeline سفارشی جدید"
 
+[portal.pipelines.activity]
+build = "ساخت خط لوله"
+title = "گردش‌کارهای پرتکرار"
+
 [portal.pipelines.all]
 title = "همه pipelineها"
 
@@ -10573,10 +10948,6 @@ label = "انطباق"
 description = "اسناد را بخوانید، قطعه‌های قابل جستجو آماده کنید، و آن‌ها را به یک پایگاه دانش یا مقصد export تحویل دهید."
 label = "دریافت"
 
-[portal.policies.categories.retention]
-desc = "تعیین کنید اسناد چه مدت نگه‌داری شوند، چه زمانی آرشیو شوند و چه زمانی حذف شوند."
-label = "نگه‌داری"
-
 [portal.policies.categories.routing]
 desc = "اسناد را به‌صورت خودکار به تیم، پوشه یا سیستم درست هدایت کنید."
 label = "مسیریابی"
@@ -10639,19 +11010,6 @@ label = "خواندن برچسب Microsoft Purview"
 [portal.policies.config.purviewRead.fields]
 connection = "مستأجر Purview"
 connectionHelp = "برچسبی را می‌خواند که سند از قبل همراه دارد، تا مراحل بعدی بتوانند بر اساس آن عمل کنند."
-
-[portal.policies.config.retention]
-summary = "مدت نگه‌داری اسناد، زمان آرشیو و زمان حذف را اعمال می‌کند."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "آرشیو پس از"
-immutableHold = "نگه‌داری تغییرناپذیر"
-keepFor = "نگه‌داری به مدت"
-
-[portal.policies.config.retention.rules]
-0 = "نگه‌داری retention"
-1 = "آرشیو خودکار"
-2 = "مسدودسازی حذف"
 
 [portal.policies.config.routing]
 summary = "اسناد را بر اساس نوع و طبقه‌بندی به مقصد درست هدایت می‌کند."
@@ -12045,9 +12403,6 @@ close = "بستن سند"
 comment = "نظرات"
 label = "ابزارهای خواندن"
 readAloud = "بلند خواندن"
-rotateLeft = "چرخاندن به چپ"
-rotateRight = "چرخاندن به راست"
-search = "یافتن در سند"
 switchDocument = "تعویض سند"
 thumbnails = "صفحات"
 
@@ -12062,6 +12417,7 @@ colorLabel = "رنگ کادر"
 convertPDFToImageLabel = "تبدیل PDF به PDF-Image"
 customPaddingLabel = "فاصله اضافی سفارشی"
 useRegexLabel = "استفاده از Regex"
+useRegexLockedTooltip = "انواع رایج بر پایهٔ Regex هستند، بنابراین Use Regex تا وقتی هرکدام انتخاب شده‌اند روشن می‌ماند."
 wholeWordSearchLabel = "جستجوی کلمه کامل"
 
 [redact.auto.settings]
@@ -12070,7 +12426,7 @@ title = "تنظیمات پنهان‌سازی"
 
 [redact.auto.wordsToRedact]
 add = "اضافه کردن"
-examples = "مثال‌ها: Confidential, Top-Secret"
+info = "هر کلمه یا عبارت به‌طور مستقل پیدا و پوشانده می‌شود، برای نمونه Confidential یا Top-Secret."
 placeholder = "یک کلمه وارد کنید"
 title = "کلمات برای پنهان‌سازی"
 
@@ -12083,7 +12439,6 @@ applyWarning = "⚠️ اعمال دائمی، قابل بازگشت نیست و
 colorLabel = "رنگ پوشاندن"
 controlsTitle = "کنترل‌های سانسور دستی"
 instructions = "متن را انتخاب کنید یا ناحیه‌هایی روی PDF بکشید تا برای سانسور علامت‌گذاری شود."
-notImplemented = "رابط ویرایش دستی پس از پیاده‌سازی در اینجا در دسترس خواهد بود."
 title = "ابزارهای سانسور"
 
 [redact.modeSelector]
@@ -12092,6 +12447,16 @@ automaticDisabledTooltip = "برای سانسور چند فایل به‌صور�
 manual = "دستی"
 mode = "حالت"
 title = "روش پنهان‌سازی"
+
+[redact.presets]
+account = "شماره‌حساب‌های برچسب‌خورده"
+card = "کارت‌های اعتباری/دبیت"
+email = "نشانی‌های ایمیل"
+iban = "IBANها"
+phone = "شماره‌های تلفن"
+routing = "شماره‌های مسیریابی آمریکا"
+ssn = "شماره‌های تأمین اجتماعی"
+title = "انواع رایج"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "فقط متن‌هایی را تطبیق دهید که از نظر حروف بزرگ و کوچک یکسان باشند. وقتی فعال باشد، 'Secret' با 'SECRET' تطبیق داده نمی‌شود، و [A-Z] در یک regex فقط با حروف بزرگ تطبیق داده می‌شود."
@@ -12147,19 +12512,6 @@ title = "روش پنهان‌سازی"
 text = "برای انتخاب دستی نواحی خاص جهت پنهان‌سازی کلیک و درگ کنید. کنترل دقیقی بر آنچه پنهان می‌شود به شما می‌دهد. (به‌زودی)"
 title = "پنهان‌سازی دستی"
 
-[redact.tooltip.words]
-bullet1 = "هر بار یک کلمه اضافه کنید"
-bullet2 = "برای افزودن، Enter را بزنید یا روی 'Add Another' کلیک کنید"
-bullet3 = "برای حذف کلمات روی × کلیک کنید"
-
-[redact.tooltip.words.description]
-text = "کلمات یا عبارات را برای یافتن و پنهان‌سازی در سند خود وارد کنید. هر کلمه به‌صورت جداگانه جستجو می‌شود."
-title = "همسان‌سازی متن"
-
-[redact.tooltip.words.examples]
-text = "کلمات معمول برای پنهان‌سازی شامل: جزئیات بانکی، آدرس‌های ایمیل، یا نام‌های مشخص است."
-title = "نمونه‌های رایج"
-
 [redact.tooltip.words.header]
 title = "کلمات برای پنهان‌سازی"
 
@@ -12176,15 +12528,6 @@ failed = "هنگام حذف حاشیه‌نویسی‌ها از PDF خطایی �
 
 [removeAnnotations.info]
 description = "این ابزار تمام حاشیه‌نویسی‌ها (نظرها، هایلایت‌ها، یادداشت‌ها و غیره) را از اسناد PDF شما حذف می‌کند."
-
-[removeAnnotations.settings]
-title = "تنظیمات"
-
-[removeAnnotations.tooltip.description]
-title = "کاری که انجام می‌دهد"
-
-[removeAnnotations.tooltip.header]
-title = "درباره حذف حاشیه‌نویسی‌ها"
 
 [removeBlanks]
 submit = "حذف صفحات خالی"
@@ -12325,6 +12668,9 @@ tags = "چینش مجدد,مرتب‌سازی مجدد,سازمان‌دهی,ب�
 [reorganizePages.error]
 failed = "سازمان‌دهی مجدد صفحات ناموفق بود"
 
+[reorganizePages.pageOrder]
+info = "یک فهرست جداشده با ویرگول از شمارهٔ صفحات، بازه‌هایی مانند 4-8، یا توابعی مانند 2n+1. برای Duplicate همهٔ صفحات، تعداد نسخه‌های هر صفحه را وارد کنید."
+
 [reorganizePages.results]
 title = "صفحات دوباره سازمان‌دهی شدند"
 
@@ -12402,10 +12748,17 @@ title = "کنتراست بالا"
 text = "تمام رنگ‌های PDF را کاملاً وارونه می‌کند و اثری شبیه نگاتیو ایجاد می‌کند. برای ساخت نسخه‌های حالت تاریک اسناد یا کاهش فشار چشم در نور کم مفید است."
 title = "وارونه‌سازی همه رنگ‌ها"
 
+[revealInFileManager]
+failed = "نمایش این مورد در مدیر فایل ممکن نشد"
+fileExplorer = "نمایش در File Explorer"
+finder = "نمایش در Finder"
+folder = "نمایش در پوشه"
+
 [rotate]
 rotateLeft = "چرخش پادساعت‌گرد"
 rotateRight = "چرخش ساعت‌گرد"
 selectRotation = "انتخاب زاویه چرخش (ساعت‌گرد)"
+selectRotationDirection = "صفحات به‌اندازهٔ زاویهٔ انتخاب‌شده در جهت عقربه‌های ساعت می‌چرخند."
 submit = "اعمال چرخش"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "چرخش PDF"
@@ -12516,8 +12869,7 @@ title = "پاک‌سازی"
 failed = "هنگام پاک‌سازی PDF خطایی رخ داد."
 
 [sanitize.options]
-note = "عناصری را که می‌خواهید از PDF حذف شوند انتخاب کنید. حداقل باید یک گزینه انتخاب شود."
-title = "گزینه‌های پاک‌سازی"
+noneSelected = "حداقل یک عنصر را برای حذف انتخاب کنید."
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "حذف هر فایل جاسازی‌شده در PDF"
@@ -12649,6 +13001,7 @@ title = "جستجوی PDF"
 hideTools = "مخفی کردن ابزارهای ناموجود ▴"
 messageNoFallback = "ابزارها تا زمان بازگشت سرور شما به حالت آنلاین در دسترس نخواهند بود."
 messageWithFallback = "برخی ابزارها به اتصال سرور نیاز دارند."
+serverSigning = "سرور Stirling-PDF شما آفلاین است. امضا با گواهی سرور به اتصال نیاز دارد؛ دوباره وصل شوید و دوباره تلاش کنید."
 showTools = "نمایش ابزارهای ناموجود ▾"
 title = "سرور Stirling-PDF شما در دسترس نیست"
 toolNotAvailableLocally = "سرور Stirling-PDF شما آفلاین است و \"{{endpoint}}\" در بک‌اند محلی در دسترس نیست."
@@ -12927,11 +13280,14 @@ defaultViewerZoomDescription = "سطح بزرگ‌نمایی پیش‌فرض ر�
 description = "پیکربندی ترجیحات عمومی برنامه."
 hideUnavailableConversions = "مخفی‌کردن تبدیل‌های غیردردسترس"
 hideUnavailableConversionsDescription = "به‌جای نمایش خاکستری، گزینه‌های تبدیل غیرفعال در ابزار Convert را حذف می‌کند."
+hideUnavailableConversionsEnforcedDescription = "مدیر شما گزینه‌های تبدیل غیرفعال را برای همهٔ کاربران این سرور پنهان کرده است، بنابراین شما نمی‌توانید این مورد را اینجا تغییر دهید."
 hideUnavailableTools = "مخفی‌کردن ابزارهای غیردردسترس"
 hideUnavailableToolsDescription = "به‌جای نمایش خاکستری، ابزارهایی را که سرور شما غیرفعال کرده حذف می‌کند."
+hideUnavailableToolsEnforcedDescription = "مدیر شما ابزارهای غیرفعال را برای همهٔ کاربران این سرور پنهان کرده است، بنابراین شما نمی‌توانید این مورد را اینجا تغییر دهید."
 language = "زبان"
 languageDescription = "زبان نمایش را انتخاب کنید"
 logout = "خروج"
+managedByAdmin = "مدیریت‌شده توسط مدیر"
 setAsDefault = "تنظیم به‌عنوان پیش‌فرض"
 theme = "تم"
 themeAccent = "رنگ تأکیدی"
@@ -13033,6 +13389,12 @@ title = "میانبرهای صفحه‌کلید"
 [settings.hotkeys.errorModifier]
 mac = "در میانبر خود ⌘ (Command)، ⌥ (Option) یا یک کلید اصلاحی دیگر را بگنجانید."
 windows = "در میانبر خود Ctrl، Alt یا یک کلید اصلاحی دیگر را بگنجانید."
+
+[settings.leaveDraft]
+leave = "باز کردن تنظیمات"
+message = "آنچه اینجا ویرایش می‌کردید ذخیره نشده و از دست خواهد رفت."
+stay = "ماندن"
+title = "خروج بدون ذخیره؟"
 
 [settings.legal]
 description = "شرایط، سیاست حریم خصوصی و ترجیحات cookie شما."
@@ -13148,6 +13510,14 @@ description = "نحوه نمایش و رفتار ویرایشگر برای شم�
 downloads = "دانلودها"
 editorDefaults = "پیش‌فرض‌های ویرایشگر"
 title = "ترجیحات"
+
+[settings.privacy]
+title = "حریم خصوصی"
+
+[settings.privacy.analytics]
+description = "داده‌های استفادهٔ ناشناس را برای کمک به بهبود Stirling PDF به اشتراک بگذارید. محتوای فایل‌ها و اطلاعات شخصی هرگز جمع‌آوری نمی‌شوند."
+error = "به‌روزرسانی ترجیح تحلیل استفاده ممکن نشد."
+label = "تحلیل استفاده"
 
 [settings.security]
 description = "رمز عبور خود را به‌روزرسانی کنید تا حسابتان ایمن بماند."
@@ -13418,9 +13788,7 @@ image = "بارگذاری"
 text = "متن"
 
 [sign.step]
-createDesc = "روش ساخت امضا را انتخاب کنید"
 place = "جانمایی و ذخیره"
-placeDesc = "امضا را روی PDF جانمایی کنید"
 
 [sign.steps]
 configure = "پیکربندی امضا"
@@ -13561,7 +13929,6 @@ draftExists = "ابتدا امضای ذخیره‌نشده خود را ذخیر�
 initialsFailed = "ذخیره حروف اول شما ممکن نبود"
 initialsPartial = "امضای شما ذخیره شد، اما حروف اول شما ذخیره نشد. حروف اول خود را جداگانه ذخیره کنید."
 renameFailed = "تغییر نام امضا ممکن نبود"
-saved = "در امضاهای شما ذخیره شد"
 saveFailed = "ذخیره امضا ممکن نبود"
 saveFailedBody = "هنوز برای قرار دادن روی این سند آماده است."
 shared = "با همه به اشتراک گذاشته شد"
@@ -13597,6 +13964,10 @@ rotateLeft = "چرخاندن به چپ"
 rotateRight = "چرخاندن به راست"
 trim = "برش تا محدوده امضا"
 trimHint = "فضای خالی اطراف آن را برش می‌دهد"
+
+[signatureFields]
+customPosition = "موقعیت سفارشی"
+page = "صفحهٔ {{page}}"
 
 [signatureSettings.tooltip]
 header = "تنظیمات ظاهر امضا"
@@ -13959,7 +14330,6 @@ placeholder = "تعداد تقسیمات افقی را وارد کنید"
 
 [split-by-sections.splitMode]
 custom = "صفحات سفارشی"
-description = "نحوه تقسیم صفحات را انتخاب کنید"
 label = "حالت تقسیم"
 splitAll = "تقسیم همه صفحات"
 splitAllExceptFirst = "تقسیم همه به‌جز اول"
@@ -14210,10 +14580,8 @@ failed = "هنگام مُهر زمانی PDF خطایی رخ داد."
 
 [timestampPdf.options]
 note = "فقط هش SHA-256 سند شما به سرور TSA ارسال می‌شود؛ خود فایل PDF هرگز به سرور TSA ارسال نمی‌شود."
-title = "سرور مُهر زمانی (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "یک مرجع مُهر زمانی مورد اعتماد انتخاب کنید"
 label = "انتخاب سرور TSA"
 
 [timestampPdf.steps]
@@ -14332,6 +14700,20 @@ noTools = "هیچ ابزاری موجود نیست"
 
 [tooltip]
 close = "بستن راهنما"
+
+[toolWorkflows]
+draftName = "{{first}} + {{count}} گام دیگر"
+longName = "{{first}} → … → {{last}} ({{count}} گام)"
+
+[toolWorkflows.ranBy]
+install = "همکارانتان این کار را {{count, number}} بار انجام داده‌اند."
+team = "تیم شما این کار را {{count, number}} بار انجام داده است."
+user = "شما این کار را {{count, number}} بار انجام داده‌اید."
+
+[toolWorkflows.ranByShort]
+install = "همکاران این را {{count, number}} بار اجرا کردند"
+team = "تیم شما این را {{count, number}} بار اجرا کرد"
+user = "شما این را {{count, number}} بار اجرا کردید"
 
 [unlockPDFForms]
 description = "این ابزار محدودیت‌های فقط‌خواندنی را از فیلدهای فرم PDF حذف می‌کند تا قابل ویرایش و پرشدن شوند."
@@ -14607,8 +14989,10 @@ orgOwner = "مالک سازمان"
 teamOwner = "سرپرست تیم"
 
 [users.seats]
+add = "افزودن جایگاه‌ها"
 full = "همه صندلی‌های دارای مجوز در حال استفاده هستند. برای افزودن فرد دیگر، یکی را آزاد کنید یا تعداد صندلی‌ها را افزایش دهید."
-update = "به‌روزرسانی صندلی‌ها"
+remaining_one = "{{count}} جایگاه باقی‌مانده"
+remaining_other = "{{count}} جایگاه باقی‌مانده"
 
 [users.tabs]
 all = "همه"
@@ -14706,6 +15090,9 @@ signatureDate = "تاریخ امضا"
 
 [validateSignature.settings]
 certHint = "یک گواهی X.509 مورد اعتماد بارگذاری کنید تا با منبع اعتماد سفارشی اعتبارسنجی شود."
+certOnly = "امضاها فقط در برابر این گواهی بررسی می‌شوند ({{size}} KB)."
+noCert = "هیچ گواهی مورد اعتمادی وجود ندارد. امضاها در برابر گواهی‌های مورداعتمادِ سرور بررسی می‌شوند."
+removeCert = "حذف گواهی"
 title = "تنظیمات اعتبارسنجی"
 
 [validateSignature.signature]
@@ -14723,12 +15110,9 @@ cannotPreviewFile = "امکان پیش‌نمایش فایل نیست"
 copyRestricted = "کپی کردن به‌دلیل مجوزهای این PDF غیرفعال است."
 copyText = "کپی"
 coverPageView = "نمایش صفحه جلد به‌صورت جداگانه"
-disableColorFilter = "غیرفعال کردن فیلتر رنگ"
 documentUpdated = "سند به‌روزرسانی شد"
 dualPageView = "نمای دوصفحه‌ای"
 editText = "ویرایش متن"
-enableDarkFilter = "فعال‌سازی فیلتر تیره"
-enableSepiaFilter = "فعال‌سازی فیلتر سپیا"
 engineLoadError = "راه‌اندازی موتور نمایشگر PDF ناموفق بود"
 engineSlowWarning = "راه‌اندازی موتور PDF بیشتر از حد انتظار طول می‌کشد. لطفاً تنظیمات WebAssembly و Worker مرورگر خود را بررسی کنید، یا صفحه را دوباره بارگذاری کنید."
 firstPage = "صفحه نخست"
@@ -14736,20 +15120,27 @@ fitPage = "متناسب با صفحه"
 fitWidth = "متناسب با عرض"
 lastPage = "صفحه آخر"
 loadingEngine = "در حال بارگذاری موتور PDF..."
+menuSelected = "انتخاب‌شده"
 moreOptions = "بیشتر"
 nextPage = "صفحه بعد"
 noPdfProvided = "هیچ PDF ارائه نشده است"
 onlyPdfSupported = "این قالب فایل برای پیش‌نمایش پشتیبانی نمی‌شود."
 pageNavigation = "پیمایش صفحه"
+pageNumber = "شمارهٔ صفحه"
 previousPage = "صفحه قبل"
 readAloudFromHere = "خواندن با صدای بلند از اینجا"
+resetZoomFitPage = "بازگردانی بزرگ‌نمایی: متناسب با صفحه"
+resetZoomFitWidth = "بازگردانی بزرگ‌نمایی: متناسب با عرض"
+resetZoomPercent = "بازگردانی بزرگ‌نمایی: {{percent}}%"
+rotate = "چرخش"
 saveChangesErrorBody = "سند ذخیره نشد. دوباره تلاش کنید."
 saveChangesErrorTitle = "ذخیرهٔ تغییرات ممکن نشد"
 singlePageView = "نمای تک‌صفحه‌ای"
+tools = "ابزارها"
 unknownFile = "فایل ناشناخته"
-view = "نمایش"
 zoom = "بزرگ‌نمایی"
 zoomIn = "بزرگ‌نمایی"
+zoomLevel = "سطح بزرگ‌نمایی"
 zoomOut = "کوچک‌نمایی"
 
 [viewer.attachments]
@@ -14919,9 +15310,11 @@ previewAlt = "پیش‌نمایش امضا"
 
 [viewer.signatureField]
 badge = "امضا"
+clickToSign = "برای امضا اینجا کلیک کنید"
 fieldTitle = "فیلد امضا: {{name}}"
 signed = "امضاشده"
 signedWithReason = "امضاشده: {{reason}}"
+signHere = "اینجا امضا کنید: {{name}}"
 unsignedFieldTitle = "فیلد امضای امضانشده: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15482,13 @@ partial = "{{restored}} از {{total}} فایل بازیابی شد. بقیه د
 
 [workbenchBar]
 activeFiles = "فایل‌های فعال"
-annotations = "حاشیه‌نویسی‌ها"
+annotate = "حاشیه‌نویسی"
 applyRedactionsFirst = "ابتدا پنهان‌سازی‌ها را اعمال کنید"
+attachments = "پیوست‌ها"
+bookmarks = "نشانک‌ها"
 closeAll = "بستن همهٔ فایل‌ها"
 closePdf = "بستن PDF"
+defaultZoom = "بزرگ‌نمایی پیش‌فرض"
 deselectAll = "لغو انتخاب همه"
 downloadAll = "دانلود همه"
 editText = "ویرایش متن"
@@ -15100,18 +15496,26 @@ exitAnnotations = "خروج از حالت حاشیه‌نویسی"
 exitRedaction = "خروج از حالت پنهان‌سازی"
 findReplace = "یافتن و جایگزینی"
 formFill = "ویرایشگر فرم"
-hideToolbar = "پنهان کردن نوار ابزار"
+layers = "لایه‌ها"
 moreActions = "اقدامات بیشتر"
+pageColourDark = "تیره"
+pageColourNormal = "عادی"
+pageColours = "رنگ‌های صفحه"
+pageColourSepia = "سپیا"
 pageEditor = "ویرایشگر صفحه"
+pageLayout = "چیدمان"
+pageView = "نما"
 panMode = "حالت جابه‌جایی"
 print = "چاپ PDF"
 readAloud = "خواندن با صدای بلند"
 readAloudLanguage = "زبان"
 readAloudSpeed = "سرعت"
 redact = "پنهان‌سازی"
+reviewAccessibility = "دسترسی‌پذیری"
 rotateLeft = "چرخش به چپ"
 rotateRight = "چرخش به راست"
 ruler = "خط‌کش / اندازه‌گیری"
+rulerScaleUnset = "تنظیم نشده"
 rulerSettings = "تنظیمات مقیاس"
 save = "ذخیره"
 saveAll = "ذخیره همه"
@@ -15123,14 +15527,23 @@ selectLanguage = "انتخاب زبان"
 share = "اشتراک‌گذاری"
 showAllTools = "نمایش همه ابزارها"
 showFewerTools = "جمع کردن نوار ابزار"
-showToolbar = "نمایش نوار ابزار"
+thumbnails = "صفحات"
 toggleAnnotations = "نمایش/مخفی کردن حاشیه‌نویسی‌ها"
-toggleAttachments = "نمایش/مخفی کردن پیوست‌ها"
-toggleBookmarks = "نشانک‌ها (فهرست مطالب)"
 toggleComments = "دیدگاه‌ها"
-toggleLayers = "نمایش/مخفی کردن لایه‌ها"
-toggleSidebar = "نمایش/مخفی کردن نوار کناری"
 viewer = "نمایشگر"
+
+[workbenchBar.docMenu]
+close = "بستن سند"
+compress = "فشرده‌سازی"
+document = "سند"
+duplicated = "کپی در کتابخانهٔ فایل شما ذخیره شد"
+info = "اطلاعات سند"
+metadata = "تغییر فراداده"
+more = "اقدامات بیشتر روی سند"
+password = "افزودن گذرواژه"
+protect = "محافظت و بهینه‌سازی"
+rename = "تغییر نام…"
+sign = "امضا"
 
 [workflow.participant]
 accessExpired = "دسترسی شما به این سند منقضی شده است."

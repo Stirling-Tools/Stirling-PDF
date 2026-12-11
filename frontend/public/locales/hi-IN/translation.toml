@@ -2,6 +2,7 @@ alphabet = "वर्णमाला"
 apply = "लागू करें"
 applyAndContinue = "सहेजें और बाहर निकलें"
 back = "वापस"
+batchStopped = "कोई फ़ाइल नहीं बदली गई क्योंकि {{name}} को प्रोसेस नहीं किया जा सका।"
 black = "काला"
 blue = "नीला"
 cancel = "रद्द करें"
@@ -12,9 +13,11 @@ comingSoon = "जल्द आ रहा है"
 confirm = "पुष्टि करें"
 confirmClose = "बंद करने की पुष्टि करें"
 confirmCloseCancel = "रद्द करें"
+confirmCloseCheckFailed = "Stirling PDF आपकी खुली फ़ाइलों में अनसहेजे परिवर्तनों की जाँच नहीं कर सका।"
 confirmCloseConfirm = "फ़ाइल बंद करें"
 confirmCloseDiscard = "परिवर्तन त्यागें और बंद करें"
 confirmCloseMessage = "क्या आप वाकई इस फ़ाइल को बंद करना चाहते हैं?"
+confirmCloseOpenEditor = "संपादक में खोलें"
 confirmCloseSave = "सहेजें और बंद करें"
 confirmCloseSaveFailed_one = "त्रुटियों के साथ सहेजा गया। {{count}} फ़ाइल सहेजी नहीं जा सकीं।"
 confirmCloseSaveFailed_other = "त्रुटियों के साथ सहेजा गया। {{count}} फाइलें सहेजी नहीं जा सकीं।"
@@ -44,7 +47,6 @@ fileSavedToDisk = "फ़ाइल डिस्क पर सहेजी गई
 filesSelected = "{{count}} फ़ाइलें"
 font = "फ़ॉन्ट"
 fontSizeTooltip = "पॉइंट्स में पृष्ठ संख्या के टेक्स्ट का आकार। बड़ी संख्या बड़ा टेक्स्ट बनाती है।"
-fontTypeTooltip = "पृष्ठ संख्याओं के लिए फ़ॉन्ट परिवार। अपने दस्तावेज़ शैली के आधार पर चुनें।"
 green = "हरा"
 help = "सहायता"
 incorrectPasswordMessage = "वर्तमान पासवर्ड गलत है।"
@@ -211,6 +213,7 @@ name = "इमेज"
 placeholder = "एक इमेज अपलोड करें"
 
 [addImage.instructions]
+image = "ऊपर अपनी इमेज अपलोड करने के बाद, उसे रखने के लिए PDF पर कहीं भी क्लिक करें।"
 noSignature = "प्लेसमेंट सक्षम करने के लिए ऊपर एक इमेज अपलोड करें।"
 paused = "प्लेसमेंट रुका हुआ"
 resumeHint = "प्लेसमेंट फिर से शुरू करें और क्लिक कर इमेज जोड़ें।"
@@ -249,9 +252,7 @@ image = "अपलोड"
 text = "टेक्स्ट"
 
 [addImage.step]
-createDesc = "वह इमेज अपलोड करें जिसे आप जोड़ना चाहते हैं"
 place = "इमेज रखें"
-placeDesc = "अपनी इमेज जोड़ने के लिए PDF पर कहीं भी क्लिक करें"
 
 [addImage.steps]
 configure = "इमेज कॉन्फ़िगर करें"
@@ -270,24 +271,32 @@ saved = "सहेजा गया"
 text = "टेक्स्ट"
 
 [addPageNumbers]
-customize = "दिखावट अनुकूलित करें"
+batesDigits = "अंक"
+batesPrefix = "उपसर्ग"
+batesSuffix = "प्रत्यय"
 customNumberDesc = "उदा., \"Page {n}\" या केवल संख्याओं के लिए खाली छोड़ें"
 fontName = "फ़ॉन्ट नाम"
 fontSize = "फ़ॉन्ट आकार"
+numberingStyle = "शैली"
+numberingStyleInfo = "Bates नंबरिंग चयनित सभी फ़ाइलों में, दिखाए गए क्रम में, प्रत्येक पृष्ठ को एक चलता हुआ क्रमांक देती है, तय अंकों की संख्या के साथ, जैसे ABC000001।"
+numberingStyleInfoAutomation = "Bates नंबरिंग हर पृष्ठ को तय अंकों की संख्या के साथ चलता हुआ क्रमांक देती है, जैसे ABC000001। किसी स्वचालन में हर फ़ाइल की नंबरिंग प्रारंभ संख्या से शुरू होती है।"
 numberPagesDesc = "उदा., 1,3,5-8 या सभी पृष्ठों के लिए खाली छोड़ें"
 pagePreviewAlt = "पृष्ठ पूर्वावलोकन"
-pagesAndStarting = "पृष्ठ और आरंभिक संख्या"
-positionAndPages = "स्थिति और पृष्ठ"
+pagesToNumberInfo = "अल्पविराम से अलग किए गए पृष्ठ संख्याएँ या रेंज, जैसे 1,3,5-8, या 2n+1 जैसी फ़ंक्शन। हर पृष्ठ को नंबर करने के लिए खाली छोड़ें।"
 preview = "स्थिति चयन"
 previewDisclaimer = "पूर्वावलोकन अनुमानित है। अंतिम आउटपुट PDF फ़ॉन्ट मेट्रिक्स के कारण भिन्न हो सकता है।"
+settings = "सेटिंग्स"
 submit = "पृष्ठ संख्या जोड़ें"
 tags = "नंबर,pagination,गिनती,पेज नंबर जोड़ें,page numbering,page numbers,footer,header,पेज नंबर करें,क्रमिक,pagination tool"
 title = "पृष्ठ संख्या जोड़ें"
+variablesButton = "वेरिएबल्स"
 zeroPad = "Zero‑pad चौड़ाई (Bates Stamping)"
 zeroPadTooltip = "पृष्ठ संख्याओं को इस चौड़ाई तक Zero‑pad (Bates Stamp) करें (उदा., 3 ⇒ 001)। अक्षम करने के लिए 0 सेट करें।"
 
 [addPageNumbers.error]
+batesLimit = "Bates नंबर {{max}} से आगे नहीं जा सकते। कम प्रारंभ संख्या चुनें।"
 failed = "पृष्ठ क्रमांक जोड़ने की क्रिया विफल हुई"
+pageCount = "{{name}} के पृष्ठों की गणना नहीं की जा सकी।"
 
 [addPageNumbers.results]
 title = "पृष्ठ क्रमांक परिणाम"
@@ -298,8 +307,18 @@ title = "पृष्ठ क्रमांक परिणाम"
 5 = "संख्यांकित करने के लिए पृष्ठ"
 6 = "कस्टम टेक्स्ट फॉर्मेट"
 
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "पृष्ठ संख्याएँ"
+
+[addPageNumbers.variables]
+filename = "एक्सटेंशन के बिना फ़ाइल का नाम"
+n = "पृष्ठ संख्या"
+total = "फ़ाइल में पृष्ठों की संख्या"
+
 [addPassword]
 desc = "अपने PDF दस्तावेज़ को पासवर्ड से एन्क्रिप्ट करें।"
+submit = "पासवर्ड जोड़ें"
 tags = "एन्क्रिप्ट,पासवर्ड,लॉक,सुरक्षित,सुरक्षा,एन्क्रिप्शन,सुरक्षित रखना,गोपनीय,निजी,एक्सेस सीमित करें"
 title = "पासवर्ड जोड़ें"
 
@@ -342,15 +361,14 @@ stampPreviewAlt = "स्टैम्प पूर्वावलोकन"
 tags = "स्टैम्प,चिह्न,सील,स्वीकृत,अस्वीकृत,गोपनीय,स्टैम्प टूल,रबर स्टैम्प,तारीख स्टैम्प,अनुमोदन स्टैम्प,प्राप्त,अमान्य,कॉपी,मूल"
 
 [AddStampRequest]
+adjustSetting = "समायोजित करने की सेटिंग"
 alphabet = "वर्णमाला"
-clickToExpand = "विस्तार करने के लिए क्लिक करें"
 customColor = "कस्टम टेक्स्ट रंग"
 customDateDesc = "कस्टम फॉर्मेट"
 customPosition = "पूर्वावलोकन विंडो में मुहर को इच्छित स्थान पर खींचें।"
 dateDesc = "वर्तमान तारीख"
 datetimeDesc = "तारीख और समय संयुक्त"
 dateTimeVars = "तारीख और समय"
-dynamicVariables = "डायनामिक Variables"
 examples = "उदाहरण"
 filenameDesc = "एक्सटेंशन के बिना फाइलनाम"
 filenameFullDesc = "एक्सटेंशन के साथ फाइलनाम"
@@ -365,6 +383,8 @@ noStampSelected = "कोई मुहर चयनित नहीं। चर
 opacity = "अपारदर्शिता"
 otherVars = "अन्य"
 pageNumberDesc = "वर्तमान पृष्ठ संख्या"
+pagesToStamp = "स्टैम्प करने के पृष्ठ"
+pagesToStampInfo = "अल्पविराम से अलग किए गए पृष्ठ संख्याएँ या रेंज, जैसे 1,3,5-8, या 2n+1 जैसी फ़ंक्शन।"
 pageVars = "पृष्ठ जानकारी"
 position = "स्थिति"
 positionAndFormatting = "स्थिति और फ़ॉर्मैटिंग"
@@ -378,9 +398,10 @@ quickPosition = "मुहर रखने के लिए पृष्ठ प�
 rotation = "घुमाव"
 selectedImageAlt = "चयनित स्टैम्प छवि"
 selectTemplate = "एक टेम्पलेट चुनें..."
+size = "आकार"
 stampSetup = "मुहर सेटअप"
 stampText = "स्टैम्प टेक्स्ट"
-stampTextDescription = "नीचे दिए गए डायनामिक variables का उपयोग करें। literal @ के लिए @@ का उपयोग करें। नई पंक्तियों के लिए \\n का उपयोग करें।"
+stampTextInfo = "हर स्टैम्प किए गए पृष्ठ पर प्रिंट होगा। @ से शुरू होने वाले शब्द, जैसे <code>@page_number</code>, स्टैम्प लगाते समय भरे जाते हैं। नई पंक्ति के लिए <code>\\n</code> टाइप करें और वास्तविक @ के लिए <code>@@</code>।"
 stampType = "स्टैम्प प्रकार"
 submit = "Stamp जोड़ें"
 tags = "स्टैम्प, छवि जोड़ें, केंद्र छवि, वॉटरमार्क, PDF, एम्बेड, अनुकूलित"
@@ -389,7 +410,6 @@ title = "PDF स्टैम्प करें"
 totalPagesDesc = "कुल पृष्ठों की संख्या"
 useTemplate = "टेम्पलेट उपयोग करें"
 uuidDesc = "छोटा विशिष्ट पहचानकर्ता (8 अक्षर)"
-variablesHelp = "किसी भी variable को अपने stamp टेक्स्ट में डालने के लिए उस पर क्लिक करें। literal @ के लिए @@ का उपयोग करें।"
 yearMonthDayDesc = "अलग-अलग तारीख भाग"
 
 [AddStampRequest.error]
@@ -397,6 +417,12 @@ failed = "PDF में मुहर जोड़ते समय त्रु�
 
 [AddStampRequest.results]
 title = "मुहर के परिणाम"
+
+[AddStampRequest.stampTextTips]
+description = "यह टेक्स्ट हर स्टैम्प किए गए पृष्ठ पर प्रिंट होता है। @ से शुरू होने वाले शब्द वेरिएबल्स हैं, जो स्टैम्प लगाते समय भरे जाते हैं।"
+literalAt = "वास्तविक @ के लिए <code>@@</code> टाइप करें"
+newLine = "नई पंक्ति शुरू करने के लिए <code>\\n</code> टाइप करें"
+title = "क्या प्रिंट होता है"
 
 [AddStampRequest.template]
 custom = "कस्टम"
@@ -410,6 +436,11 @@ legal-footer = "कानूनी Footer"
 page-numbers = "पृष्ठ संख्याएँ"
 pageNumberFooter = "पृष्ठ संख्या Footer"
 timestamp = "टाइमस्टैम्प"
+
+[AddStampRequest.variablePicker]
+examplesHint = "स्टैम्प टेक्स्ट को बदलता है"
+help = "हर वेरिएबल का अर्थ"
+open = "डायनेमिक वेरिएबल्स"
 
 [addText]
 applySignatures = "टेक्स्ट लागू करें"
@@ -462,9 +493,7 @@ image = "अपलोड"
 text = "टेक्स्ट"
 
 [addText.step]
-createDesc = "जो टेक्स्ट आप जोड़ना चाहते हैं, दर्ज करें"
 place = "टेक्स्ट रखें"
-placeDesc = "अपना टेक्स्ट जोड़ने के लिए PDF पर क्लिक करें"
 
 [addText.steps]
 configure = "टेक्स्ट कॉन्फ़िगर करें"
@@ -1233,6 +1262,18 @@ label = "स्टार्टअप पर पुनः जेनरेट क�
 description = "सर्टिफ़िकेट वैध रहने के दिनों की संख्या"
 label = "सर्टिफ़िकेट वैधता (दिन)"
 
+[admin.settings.features.signatureLogo]
+current = "वर्तमान हस्ताक्षर लोगो"
+customInUse = "आपके संगठन का लोगो"
+defaultInUse = "Stirling PDF लोगो (डिफ़ॉल्ट)"
+description = "दृश्यमान प्रमाणपत्र हस्ताक्षरों के पीछे फीका खींचा जाता है। जब तक आप अपने संगठन का लोगो अपलोड नहीं करते, Stirling PDF लोगो उपयोग होता है। PNG या JPEG, अधिकतम 2 MB।"
+failed = "हस्ताक्षर लोगो अपडेट नहीं किया जा सका"
+label = "हस्ताक्षर लोगो"
+reset = "Stirling PDF लोगो उपयोग करें"
+resetDone = "Stirling PDF लोगो पर वापस"
+saved = "हस्ताक्षर लोगो सहेजा गया"
+upload = "लोगो अपलोड करें"
+
 [admin.settings.folderAccess]
 description = "वे directories जिनसे folder sources और folder outputs को पढ़ने और लिखने की अनुमति है। यह एक security boundary है: automations को इस list के बाहर किसी server path पर कभी point नहीं किया जा सकता।"
 securityNote = "folder sources और outputs को पूरी तरह अक्षम करने के लिए इसे खाली छोड़ें। Stirling की अपनी configuration directory हमेशा प्रतिबंधित रहती है।"
@@ -1456,7 +1497,9 @@ label = "SMTP उपयोगकर्ता नाम"
 
 [admin.settings.mcp]
 apikeyNote = "Clients X-API-KEY header (या Authorization: Bearer <key>) में Stirling API key भेजते हैं। key अपने मालिक Stirling user से map होती है - केवल provisioned accounts को access मिलता है, और actions उसी user के रूप में audit किए जाते हैं। Account > API Keys के अंतर्गत keys प्रबंधित करें।"
+connectorUrl = "ChatGPT और Claude के लिए कनेक्टर URL"
 description = "Stirling के PDF tools और AI agents को OAuth-protected endpoint पर MCP clients के लिए उपलब्ध कराएँ।"
+endpointUrl = "MCP एंडपॉइंट URL"
 title = "MCP Server"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1514,45 @@ label = "अनुमत tools"
 description = "MCP से छिपाने के लिए operation ids (comma या space separated), उदा. add-password remove-password। सभी enabled tools expose करने के लिए खाली छोड़ें।"
 label = "अवरुद्ध टूल्स"
 
+[admin.settings.mcp.builtin.cimd]
+description = "ChatGPT जैसे क्लाइंट को https client_id URL के साथ अपनी पहचान बताने देता है। Stirling उस दस्तावेज़ को (सिर्फ पब्लिक होस्ट्स पर) फ़ेच करता है, रजिस्ट्रेशन की ज़रूरत नहीं रहती।"
+label = "क्लाइंट मेटाडेटा URLs की अनुमति दें"
+
+[admin.settings.mcp.builtin.dcr]
+description = "ऐसे क्लाइंट्स को, जिन्हें पहले से रजिस्टर नहीं किया जा सकता जैसे Claude, खुद को रजिस्टर करने देता है (RFC 7591)।"
+label = "डायनेमिक क्लाइंट रजिस्ट्रेशन की अनुमति दें"
+
+[admin.settings.mcp.downloadLinks]
+description = "टूल परिणामों पर डाउनलोड लिंक। प्राइवेट लिंक के लिए उपयोगकर्ता को साइन-इन करना होगा; पब्लिक लिंक उनके एक्सपायर होने तक लिंक रखने वाले किसी भी व्यक्ति के लिए काम करते हैं।"
+label = "परिणाम लिंक"
+off = "बंद"
+private = "प्राइवेट (साइन-इन आवश्यक)"
+public = "पब्लिक (लिंक वाला कोई भी)"
+
 [admin.settings.mcp.enabled]
 description = "जब बंद हो (default), कोई /mcp endpoint, metadata, या MCP beans load नहीं होते।"
 label = "MCP Server सक्षम करें"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "वे HTTPS होस्ट जिनसे चैट ऐप्स फ़ाइल डाउनलोड URLs पास कर सकते हैं (कॉमा या स्पेस से अलग किए गए)। सफ़िक्स मैच, किसी एक लेबल के भीतर *, या किसी भी पब्लिक होस्ट के लिए अकेला *। निजी पते हमेशा ब्लॉक रहते हैं। खाली छोड़ने पर अटैचमेंट बंद हो जाते हैं।"
+label = "अटैचमेंट होस्ट्स"
+
 [admin.settings.mcp.guide]
 step1 = "अपना OAuth issuer + resource ID ऊपर दर्ज करें, Save करें, और restart करें।"
 step1ApiKey = "Account > API Keys के अंतर्गत API key बनाएँ (हर user अपनी key उपयोग करता है)।"
+step1Builtin = "Resource ID को इस सर्वर के पब्लिक /mcp URL पर सेट करें, सहेजें, और पुनः आरंभ करें।"
 step2 = "अपने MCP client में एक जोड़ें"
 step2b = "server जो इस पर point करता हो:"
+step2Builtin = "ChatGPT या claude.ai में, कनेक्टर URL के साथ एक कस्टम कनेक्टर जोड़ें:"
 step3 = "Client OAuth को यहाँ से auto-discover करता है:"
 step3ApiKey = "key को एक में भेजें"
 step3ApiKeyb = "header (या Authorization: Bearer <key>)। कोई OAuth या metadata discovery उपयोग नहीं होती।"
+step3Builtin = "अपने Stirling खाते से साइन-इन करें और एक्सेस स्वीकृत करें। प्रत्येक उपयोगकर्ता Settings > MCP Server के अंतर्गत ऐप्स रद्द कर सकता है।"
 step4 = "sign-in approve करें; client token के साथ retry करता है। Tools grouped दिखाई देते हैं: convert, pages, misc, security, ai।"
 step4ApiKey = "Tools grouped दिखाई देते हैं: convert, pages, misc, security, ai - और हर call key के owner के रूप में audit होती है।"
 tip = "Tip: resource ID को अपने IdP में allowed audience के रूप में register करें। MCP Inspector और Claude Desktop के साथ tested।"
 tipApiKey = "Tip: API-key mode को external IdP की जरूरत नहीं - self-host के लिए सबसे सरल। key अपने मालिक Stirling user से map होती है।"
+tipBuiltin = "टिप: बिल्ट-इन मोड को किसी बाहरी IdP की ज़रूरत नहीं होती और यह केवल OAuth क्लाइंट्स के साथ काम करता है। वे क्या देखेंगे यह जाँचने के लिए कनेक्शन जाँचें का उपयोग करें।"
 title = "MCP client कनेक्ट करें"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1566,7 @@ placeholder = "issuer से auto-discovered"
 
 [admin.settings.mcp.mode]
 apikey = "API कुंजी (Stirling प्रति-उपयोगकर्ता कुंजी)"
+builtin = "बिल्ट-इन OAuth 2.1"
 description = "OAuth को external IdP चाहिए। API key प्रति-user Stirling API key (X-API-KEY) उपयोग करती है - self-host के लिए सबसे सरल।"
 label = "प्रमाणीकरण मोड"
 oauth = "OAuth 2.1 (बाहरी IdP)"
@@ -1515,6 +1582,18 @@ label = "Resource ID"
 [admin.settings.mcp.scopes]
 description = "read ops के लिए mcp.tools.read और write/AI ops के लिए mcp.tools.write आवश्यक करें।"
 label = "OAuth scopes लागू करें"
+
+[admin.settings.mcp.status]
+off = "निष्क्रिय"
+on = "सक्रिय"
+
+[admin.settings.mcp.test]
+error = "टेस्ट चलाया नहीं जा सका। यदि आपने अभी ये सेटिंग्स बदली हैं तो सहेजें और पुनः आरंभ करें।"
+notReady = "तैयार नहीं - नीचे चिह्नित मदें ठीक करें"
+ready = "क्लाइंट्स कनेक्ट कर सकते हैं"
+run = "कनेक्शन जाँचें"
+running = "जाँच हो रही है..."
+turnedOff = "कनेक्शन का परीक्षण करने से पहले MCP सर्वर चालू करें और सहेजें।"
 
 [admin.settings.mcp.usernameClaim]
 description = "JWT claim जो Stirling username से match किया जाता है (उदा. sub, email, preferred_username)।"
@@ -1943,9 +2022,6 @@ title = "क्या आप Stirling PDF को बेहतर बनाने
 tags = "एनोटेट,हाइलाइट,ड्रॉ,मार्कअप,टिप्पणी,नोट्स,समीक्षा,रेडलाइन,फ़ीडबैक,मार्कअप टूल्स,स्टिकी नोट्स,आकृतियाँ,तीर,टेक्स्ट बॉक्स,फ्रीहैंड"
 
 [annotation]
-alignCenter = "बीच में संरेखित करें"
-alignLeft = "बाएँ संरेखित करें"
-alignRight = "दाएँ संरेखित करें"
 annotationStyle = "एनोटेशन शैली"
 backgroundColor = "पृष्ठभूमि रंग"
 borderOff = "बॉर्डर: बंद"
@@ -2016,18 +2092,53 @@ underline = "रेखांकित"
 undoDelete = "पूर्ववत करें"
 width = "चौड़ाई"
 
+[annotation.align]
+center = "केंद्र"
+left = "बाएँ"
+right = "दाएँ"
+
 [app]
 description = "एक मुफ्त, निजी PDF editor जिसे आप किसी भी infrastructure पर चला सकते हैं।"
 
 [appBanner]
 dismiss = "खारिज करें"
 
+[archivePdf]
+accessibleFormat = "{{format}} (सुगम)"
+signatureWarning = "यह PDF डिजिटल रूप से हस्ताक्षरित है। इसे PDF/A में बदलने पर हस्ताक्षर हट जाएगा।"
+submit = "PDF/A में बदलें"
+
+[archivePdf.error]
+failed = "PDF को PDF/A में बदलते समय एक त्रुटि हुई।"
+
+[archivePdf.options]
+stepTitle = "सेटिंग्स"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b अधिकांश आर्काइव के लिए उपयुक्त है।"
+label = "PDF/A संस्करण"
+
+[archivePdf.results]
+title = "PDF/A परिणाम"
+
+[archivePdf.tooltip.description]
+text = "PDF/A दस्तावेज़ों को दशकों तक पढ़ने योग्य रखने का मानक है। फ़ॉन्ट्स और रंग फ़ाइल में समाहित होते हैं ताकि यह हर जगह एक जैसा खुले।"
+
+[archivePdf.tooltip.header]
+title = "PDF/A के बारे में"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: सबसे पुराना संस्करण, लगभग हर जगह स्वीकार्य"
+bullet2 = "PDF/A-2b: अधिकांश आर्काइव के लिए उपयुक्त"
+bullet3 = "PDF/A-3b: फ़ाइलें संलग्न भी कर सकता है, जैसे e-invoice के पीछे का डेटा"
+bullet4 = "सुगम संस्करण: दस्तावेज़ में टैग भी जोड़ते हैं ताकि स्क्रीन रीडर इसे फ़ॉलो कर सकें"
+text = "वही संस्करण उपयोग करें जो आपका आर्काइव माँगता है। यदि नहीं बताया गया है, तो सामान्यतः PDF/A-2b चुना जाता है।"
+title = "PDF/A संस्करण"
+
 [attachments]
 addAttachments = "अटैचमेंट जोड़ें..."
 convertToPdfA3b = "PDF/A-3b में बदलें"
 convertToPdfA3bTooltip = "PDF/A-3b एक आर्काइवल फ़ॉर्मेट है जो दीर्घकालिक संरक्षण सुनिश्चित करता है। यह मनमाने फ़ाइल फ़ॉर्मेट्स को अटैचमेंट के रूप में एम्बेड करने की अनुमति देता है। कन्वर्ज़न के लिए Ghostscript आवश्यक है और बड़े फ़ाइलों में अधिक समय लग सकता है।"
-convertToPdfA3bTooltipHeader = "PDF/A-3b कन्वर्ज़न के बारे में"
-convertToPdfA3bTooltipTitle = "यह क्या करता है"
 discardChanges = "त्यागें"
 downloadSingle = "अटैचमेंट डाउनलोड करें"
 duplicateName = "{{name}} नाम का अटैचमेंट पहले से मौजूद है।"
@@ -2208,7 +2319,6 @@ guest = "अतिथि"
 user = "उपयोगकर्ता"
 
 [auto-rename]
-description = "आपके PDF सामग्री से स्वतः शीर्षक ढूँढता है और उसे फ़ाइलनाम के रूप में उपयोग करता है।"
 submit = "स्वतः नाम बदलें"
 tags = "स्वतः-पहचान,हेडर-आधारित,व्यवस्थित,पुनर्नामांकन"
 title = "स्वतः नाम बदलें"
@@ -2218,21 +2328,6 @@ failed = "PDF का स्वतः नाम बदलते समय त्�
 
 [auto-rename.results]
 title = "स्वतः नामकरण के परिणाम"
-
-[auto-rename.settings]
-title = "के बारे में"
-
-[auto-rename.tooltip.description]
-title = "यह क्या करता है"
-
-[auto-rename.tooltip.header]
-title = "स्वतः नामकरण कैसे काम करता है"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "ऐसा पाठ ढूँढता है जो शीर्षक या हेडिंग जैसा लगता है"
-bullet2 = "पता चले शीर्षक से एक साफ़, वैध फ़ाइलनाम बनाता है"
-bullet3 = "यदि उपयुक्त शीर्षक न मिले तो मूल नाम रखता है"
-title = "स्मार्ट नामकरण"
 
 [autoFormDetection]
 loading = "फ़ॉर्म फ़ील्ड का पता लगाया जा रहा है..."
@@ -2279,40 +2374,43 @@ title_one = "{{count}} भरने योग्य फ़ील्ड जोड
 title_other = "{{count}} भरने योग्य फ़ील्ड जोड़े गए"
 
 [automate]
-copyToSaved = "सहेजे गए में कॉपी करें"
+about = "इस स्वचालन के बारे में"
+back = "स्वचालनों पर वापस"
+backTo = "{{name}} पर वापस"
+copyName = "{{name}} (कॉपी)"
+customize = "अनुकूलित करें"
 desc = "PDF कार्रवाइयों को जोड़कर बहु-चरण वर्कफ़्लो बनाएं। आवर्ती कार्यों के लिए आदर्श।"
+duplicate = "डुप्लिकेट"
 export = "निर्यात"
 exportForFolderScanning = "फ़ोल्डर स्कैनिंग के लिए निर्यात करें"
-import = "आयात"
 importPartialSuccess_one = "{{count}} unmapped operation के साथ import किया गया: {{ops}}"
 importPartialSuccess_other = "{{count}} unmapped operations के साथ import किया गया: {{ops}}"
 importSuccess = "ऑटोमेशन आयात किया गया: {{name}}"
-invalidStep = "अमान्य चरण"
-reviewTitle = "स्वचालन परिणाम"
 tags = "workflow,sequence,automation,automate,batch,batch processing,pipeline,chain,multi-step,recurring,scheduled,automatic,कई प्रोसेस करें,bulk operations"
 title = "स्वचालन"
 
-[automate.config]
-cancel = "रद्द करें"
-description = "इस टूल की सेटिंग्स कॉन्फ़िगर करें। स्वचालन चलने पर ये सेटिंग्स लागू होंगी।"
-noSettings = "इस टूल में कॉन्फ़िगर करने योग्य सेटिंग्स नहीं हैं।"
-save = "कॉन्फ़िगरेशन सहेजें"
-title = "{{toolName}} कॉन्फ़िगर करें"
-
 [automate.creation]
+cancel = "रद्द करें"
 createTitle = "स्वचालन बनाएँ"
 editTitle = "स्वचालन संपादित करें"
 export = "निर्यात"
-exportForFolderScanning = "फ़ोल्डर स्कैनिंग के लिए निर्यात करें"
-intro = "स्वचालन टूल्स को क्रमवार चलाते हैं। शुरू करने के लिए, टूल्स उसी क्रम में जोड़ें जिसमें आप उन्हें चलाना चाहते हैं।"
+exportAutomate = "स्वचालन JSON"
+exportFolderScanning = "फ़ोल्डर स्कैनिंग JSON"
 save = "स्वचालन सहेजें"
+saveFailed = "यह स्वचालन सहेजा नहीं जा सका।"
+
+[automate.creation.blocker]
+name = "सहेजने के लिए स्वचालन का नाम दें।"
+noSteps = "सहेजने के लिए एक चरण जोड़ें।"
+stepNeedsConfiguration = "सहेजने से पहले चरण {{n}} को कॉन्फ़िगर करना आवश्यक है।"
+stepNoTool = "चरण {{n}} के लिए एक टूल चुनें, या उसे हटाएँ।"
 
 [automate.creation.description]
 label = "विवरण (वैकल्पिक)"
 placeholder = "यह स्वचालन क्या करता है, वर्णन करें..."
 
 [automate.creation.icon]
-label = "आइकन"
+choose = "आइकन चुनें"
 
 [automate.creation.name]
 label = "स्वचालन नाम"
@@ -2320,18 +2418,18 @@ placeholder = "मेरा स्वचालन"
 
 [automate.creation.tools]
 add = "एक टूल जोड़ें..."
-addTool = "टूल जोड़ें"
-configure = "टूल कॉन्फ़िगर करें"
-notConfigured = "! कॉन्फ़िगर नहीं है"
-remove = "टूल हटाएँ"
-selected = "चयनित टूल्स"
-selectTool = "एक टूल चुनें..."
 
 [automate.creation.unsavedChanges]
 cancel = "रद्द करें"
 confirm = "वापस जाएँ"
 message = "आपके कुछ बदलाव सहेजे नहीं गए हैं। क्या आप वाकई वापस जाना चाहते हैं? सभी बदलाव खो जाएंगे।"
 title = "असहेजे बदलाव"
+
+[automate.delete]
+cancel = "रद्द करें"
+confirm = "हटाएँ"
+message = "“{{name}}” आपके सहेजे गए स्वचालनों से हटा दिया जाएगा। इसे पूर्ववत नहीं किया जा सकता।"
+title = "स्वचालन हटाएँ?"
 
 [automate.entryMenu]
 label = "{{title}} के लिए मेनू खोलें"
@@ -2353,15 +2451,34 @@ pastePlaceholder = "अपना ऑटोमेशन JSON यहाँ पे�
 title = "ऑटोमेशन आयात करें"
 unresolved = "असंबद्ध: {{ops}}"
 
+[automate.library]
+fromScratch = "शुरू से बनाएँ"
+fromScratchDescription = "कौन से टूल चलाने हैं और किस क्रम में, चुनें"
+importAutomation = "स्वचालन इम्पोर्ट करें"
+importDescription = "JSON के रूप में एक्सपोर्ट किए गए को लोड करें"
+new = "नया"
+newAutomation = "नया स्वचालन"
+title = "स्वचालन"
+
 [automate.run]
+allDone_one = "{{count}} चरण पूरा"
+allDone_other = "सभी {{count}} चरण पूर्ण"
+cancel = "रद्द करें"
+cancelled = "रन रद्द किया गया"
+editStep = "चरण संपादित करें"
+finishing = "समाप्त किया जा रहा है…"
 progress = "प्रगति: {{current}}/{{total}}"
-title = "स्वचालन चलाएँ"
+progressStep = "चरण {{current}}/{{total}} चल रहा है: {{tool}}"
+results = "परिणाम"
+retry = "पुनः प्रयास करें"
+runOn_one = "{{count}} फ़ाइल पर चलाएँ"
+runOn_other = "{{count}} फ़ाइलों पर चलाएँ"
+starting = "शुरू किया जा रहा है…"
+stepDone = "चरण {{current}}/{{total}} पूर्ण: {{tool}}"
 
-[automate.selection]
-title = "स्वचालन चयन"
-
-[automate.selection.createNew]
-title = "नया स्वचालन बनाएँ"
+[automate.selection.activity]
+description = "इसे स्वचालन के रूप में सहेजें और एक क्लिक में चलाएँ।"
+title = "अक्सर उपयोग किए जाने वाले वर्कफ़्लो"
 
 [automate.selection.saved]
 title = "सहेजे गए"
@@ -2370,13 +2487,32 @@ title = "सहेजे गए"
 title = "सुझावित"
 
 [automate.sequence]
-finish = "समाप्त करें"
+needsConfiguring = "इसके चरणों की कॉन्फ़िगरेशन पूरी करने के लिए इस स्वचालन को संपादित करें।"
 run = "स्वचालन चलाएँ"
-running = "स्वचालन चल रहा है..."
 signInToRun = "ऑटोमेशन चलाने के लिए साइन इन करें।"
 steps_one = "{{count}} चरण"
 steps_other = "{{count}} चरण"
 unnamed = "बिना-नाम स्वचालन"
+
+[automate.steps]
+add = "चरण जोड़ें"
+changeTool = "टूल बदलें"
+chooseTool = "एक टूल चुनें"
+done = "समाप्त"
+label = "चरण"
+menu = "चरण {{n}} के लिए और विकल्प"
+moveDown = "नीचे करें"
+moveUp = "ऊपर करें"
+needsConfiguration = "कॉन्फ़िगरेशन आवश्यक"
+position = "चरण {{n}}:"
+remove = "चरण हटाएँ"
+searchTools = "टूल खोजें..."
+settings = "चरण सेटिंग्स"
+
+[automate.steps.status]
+completed = "पूर्ण"
+error = "विफल"
+running = "चल रहा है"
 
 [automation.suggested]
 emailPreparation = "ईमेल तैयारी"
@@ -2391,7 +2527,6 @@ secureWorkflow = "सुरक्षा वर्कफ़्लो"
 secureWorkflowDesc = "JavaScript और एम्बेडेड फ़ाइलों जैसे संभावित हानिकारक कंटेंट को हटाकर PDF दस्तावेज़ों को सुरक्षित करता है, फिर अनधिकृत एक्सेस रोकने के लिए पासवर्ड सुरक्षा जोड़ता है। डिफ़ॉल्ट रूप से पासवर्ड 'password' सेट है।"
 
 [autoRename]
-description = "यह टूल सामग्री के आधार पर PDF फ़ाइलों का नाम स्वतः बदल देगा। यह दस्तावेज़ का विश्लेषण कर पाठ से सबसे उपयुक्त शीर्षक खोजता है।"
 tags = "ऑटो-डिटेक्ट,हेडर-आधारित,व्यवस्थित करें,फिर से लेबल करें,ऑटो रीनेम,स्वचालित नाम बदलना,स्मार्ट रीनेम,सामग्री के आधार पर नाम बदलें,फ़ाइलनाम,फ़ाइल नामकरण,शीर्षक पहचानें"
 
 [autoRotate]
@@ -2467,6 +2602,7 @@ tags = "pdf,विभाजन,दस्तावेज़,व्यवस्थ
 [autoSplitPDF]
 dividerDownload2 = "'स्वतः विभाजक (निर्देशों के साथ).pdf' डाउनलोड करें"
 duplexMode = "डुप्लेक्स मोड (सामने और पीछे स्कैनिंग)"
+duplexModeDesc = "जब पृष्ठ आगे-पीछे स्कैन किए गए हों तो इसे चालू करें।"
 tags = "QR-आधारित,अलग करें,स्कैन-खंड,व्यवस्थित करें"
 title = "स्वतः PDF विभाजित करें"
 
@@ -2528,9 +2664,6 @@ tooltip = "कटिंग और संरेखण में मदद हे�
 [bookletImposition.addGutter]
 label = "गटर मार्जिन जोड़ें"
 tooltip = "बाइंडिंग के लिए अंदरूनी मार्जिन स्थान जोड़ता है"
-
-[bookletImposition.advanced]
-toggle = "उन्नत विकल्प"
 
 [bookletImposition.doubleSided]
 label = "दो-पक्षीय प्रिंटिंग"
@@ -2714,14 +2847,15 @@ chooseJksFile = "JKS फ़ाइल चुनें"
 chooseP12File = "PKCS12 फ़ाइल चुनें"
 choosePfxFile = "PFX फ़ाइल चुनें"
 choosePrivateKey = "प्राइवेट की फ़ाइल चुनें"
+companyLogoHidden = "नहीं दिखाया गया"
+companyLogoShown = "दिखाया गया"
 declined = "अस्वीकृत"
 fetchFailed = "हस्ताक्षर डेटा लोड करने में विफल"
 finalized = "अंतिम रूप दिया गया"
 location = "स्थान"
-logoTitle = "लोगो"
-name = "नाम"
-noLogo = "कोई लोगो नहीं"
+locationInfo = "जहाँ आपने हस्ताक्षर किए, जैसे \"London Office\"। हस्ताक्षर के विवरण में सहेजा जाता है; यह पृष्ठ पर हस्ताक्षर की स्थिति नहीं बदलता।"
 pageNumber = "पृष्ठ संख्या"
+pageNumberInfo = "वह पृष्ठ जिस पर दृश्यमान हस्ताक्षर बनाया जाता है। पहला पृष्ठ 1 है।"
 password = "प्रमाणपत्र पासवर्ड"
 passwordOptional = "पासवर्ड न हो तो खाली छोड़ें"
 pemCertificateLabel = "प्रमाणपत्र (.pem / .crt)"
@@ -2729,8 +2863,8 @@ pemPrivateKeyLabel = "निजी कुंजी (.pem / .key)"
 pending = "लंबित"
 readyToFinalize = "अंतिम रूप देने के लिए तैयार"
 reason = "कारण"
+reasonInfo = "आप क्यों हस्ताक्षर कर रहे हैं, जैसे \"Approval\"। हस्ताक्षर के विवरण में सहेजा जाता है।"
 serverCertMessage = "सर्वर प्रमाणपत्र का उपयोग हो रहा है - कोई फ़ाइल या पासवर्ड आवश्यक नहीं"
-showLogo = "लोगो दिखाएं"
 signatureProgress = "{{signedCount}}/{{totalCount}} हस्ताक्षर"
 tags = "प्रमाणित करें,PEM,P12,आधिकारिक,एन्क्रिप्ट,हस्ताक्षर,प्रमाणपत्र,PKCS12,JKS,सर्वर,मैनुअल,ऑटो"
 title = "प्रमाणपत्र हस्ताक्षर"
@@ -2738,12 +2872,63 @@ viewed = "देखा गया"
 
 [certSign.appearance]
 invisible = "अदृश्य"
+moreOptions = "अधिक विकल्प"
+showOnPage = "पृष्ठ पर हस्ताक्षर दिखाएँ"
 stepTitle = "हस्ताक्षर का रूप"
 visibility = "दृश्यता"
 visible = "दृश्यमान"
 
+[certSign.appearance.details]
+locationSaved = "जहाँ आपने हस्ताक्षर किए, जैसे \"London Office\"। हस्ताक्षर के गुणों में सहेजा जाता है।"
+locationShown = "जहाँ आपने हस्ताक्षर किए, जैसे \"London Office\"। पृष्ठ पर हस्ताक्षर के विवरण में प्रिंट होता है और गुणों में सहेजा जाता है। यह हस्ताक्षर को नहीं हिलाता।"
+nameSaved = "हस्ताक्षर के Name एंट्री में सहेजा जाता है। PDF रीडर सामान्यतः हस्ताक्षरकर्ता के रूप में प्रमाणपत्र का नाम दिखाते हैं।"
+nameShown = "हस्ताक्षर पर बड़े नाम के रूप में प्रिंट होता है और Name एंट्री में सहेजा जाता है। प्रमाणपत्र पर मौजूद नाम प्रिंट करने के लिए खाली छोड़ें। \"Digitally signed by\" हमेशा प्रमाणपत्र के धारक का नाम देता है, और PDF रीडर सामान्यतः उसी नाम को हस्ताक्षरकर्ता के रूप में दिखाते हैं।"
+nameWithImage = "हस्ताक्षर के Name एंट्री में सहेजा जाता है। पृष्ठ पर प्रिंट नहीं होता, जहाँ आपके हस्ताक्षर की इमेज दिखाई जाती है। PDF रीडर सामान्यतः प्रमाणपत्र के नाम को हस्ताक्षरकर्ता के रूप में दिखाते हैं।"
+nameWithoutSignature = "हस्ताक्षर के Name एंट्री में सहेजा जाता है। जब तक 'अपना हस्ताक्षर जोड़ें' बंद है, पृष्ठ पर प्रिंट नहीं होता। PDF रीडर सामान्यतः प्रमाणपत्र के नाम को हस्ताक्षरकर्ता के रूप में दिखाते हैं।"
+reasonSaved = "आप क्यों हस्ताक्षर कर रहे हैं, जैसे \"Approval\"। हस्ताक्षर के गुणों में सहेजा जाता है।"
+reasonShown = "आप क्यों हस्ताक्षर कर रहे हैं, जैसे \"Approval\"। पृष्ठ पर हस्ताक्षर के विवरण में प्रिंट होता है और गुणों में सहेजा जाता है।"
+
+[certSign.appearance.graphic]
+add = "जोड़ें"
+certificateDetails = "प्रमाणपत्र विवरण"
+certificateDetailsInfo = "प्रमाणपत्र का पूरा नाम सहित एक पंक्ति जोड़ता है, जैसे CN=Ada Lovelace, O=Example Ltd."
+image = "इमेज"
+imageHint = "हस्तलिखित हस्ताक्षर या सील, PNG या JPEG"
+imageTitle = "हस्ताक्षर इमेज"
+include = "अपना हस्ताक्षर जोड़ें"
+includeInfo = "हस्ताक्षर विवरण के पास दिखाया जाता है: आपका नाम, या वह हस्ताक्षर जिसे आप बनाते, टाइप करते या अपलोड करते हैं।"
+savedFailed = "उस हस्ताक्षर का उपयोग नहीं किया जा सका। कोई अन्य आज़माएँ या नया जोड़ें।"
+showLess = "कम दिखाएँ"
+showMore = "और दिखाएँ"
+watermark = "हस्ताक्षर के पीछे लोगो"
+watermarkInfo = "यदि किसी एडमिन ने अपलोड किया है तो आपके संगठन का लोगो, अन्यथा Stirling PDF लोगो, हस्ताक्षर के पीछे फीका दिखता है।"
+yourName = "आपका नाम"
+
 [certSign.appearance.options]
-title = "हस्ताक्षर विवरण"
+signerName = "हस्ताक्षरकर्ता का नाम"
+
+[certSign.appearance.placement]
+adjust = "बॉक्स को खींचकर स्थानांतरित करें, या कोना खींचकर आकार बदलें।"
+chosenField = "“{{field}}” फ़ील्ड में हस्ताक्षर करता है"
+clickPage = "वह पृष्ठ क्लिक करें जहाँ हस्ताक्षर रखना है।"
+cornerHint = "हस्ताक्षर इस पृष्ठ के निचले-दाएँ कोने में जाएगा।"
+cornerHintUnplaced = "यदि आप हस्ताक्षर को मैन्युअल रूप से नहीं रखते हैं तो डिफ़ॉल्ट रूप से यह इस पृष्ठ के निचले-दाएँ कोने में जाएगा।"
+fieldsTitle = "खाली हस्ताक्षर फ़ील्ड"
+guide = "हस्ताक्षर स्थिति: स्थानांतरित करने के लिए खींचें, आकार बदलने के लिए कोना खींचें"
+holderPlaceholder = "(आपके प्रमाणपत्र से नाम)"
+page = "पृष्ठ"
+place = "पृष्ठ पर रखें"
+rePlace = "हस्ताक्षर फिर से रखें"
+signatureField = "हस्ताक्षर फ़ील्ड"
+signaturePage = "हस्ताक्षर पृष्ठ"
+signaturePageHint = "वह पृष्ठ जिस पर हस्ताक्षर है। इसे बदलने से हस्ताक्षर उस पृष्ठ पर चला जाएगा।"
+stampPreview = "हस्ताक्षर कैसा दिखेगा"
+stepTitle = "हस्ताक्षर प्लेसमेंट"
+stop = "रोकें"
+useCustomPosition = "कस्टम स्थिति का उपयोग करें"
+where = "कहाँ हस्ताक्षर करना है"
+yourName = "आपके प्रमाणपत्र से नाम"
+yourSubject = "(आपके प्रमाणपत्र से विवरण)"
 
 [certSign.appearance.tooltip.header]
 title = "हस्ताक्षर की दिखावट के बारे में"
@@ -2762,9 +2947,6 @@ bullet3 = "किस पृष्ठ पर हस्ताक्षर रख�
 bullet4 = "वैकल्पिक लोगो शामिल किया जा सकता है"
 text = "PDF पर एक हस्ताक्षर ब्लॉक दिखाता है जिसमें आपका नाम, तिथि, और वैकल्पिक विवरण होते हैं। उपयोगी जब आप चाहते हैं कि पाठक स्पष्ट रूप से देखें कि दस्तावेज़ साइन किया गया है।"
 title = "दृश्यमान हस्ताक्षर"
-
-[certSign.certFiles]
-stepTitle = "प्रमाणपत्र फ़ाइलें"
 
 [certSign.certType.tooltip.convert]
 text = "keytool से अपनी फ़ाइल को Java keystore (.jks) में कन्वर्ट करें, फिर JKS चुनें।"
@@ -2786,6 +2968,7 @@ text = "वह फ़ॉर्मैट चुनें जो आपके प�
 title = "मुझे कौन सा विकल्प उपयोग करना चाहिए?"
 
 [certSign.certTypeStep]
+formatLabel = "प्रारूप"
 stepTitle = "प्रमाणपत्र फ़ॉर्मेट"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3153,40 @@ stepTitle = "यह डिवाइस"
 [certSign.error]
 failed = "हस्ताक्षर प्रोसेस करते समय एक त्रुटि हुई।"
 
-[certSign.format]
-pkcs11 = "USB टोकन"
-windowsStore = "Windows प्रमाणपत्र स्टोर"
-
 [certSign.hardware]
-certificate = "प्रमाणपत्र"
+allExpired = "यहाँ मौजूद कोई भी डिजिटल ID आज हस्ताक्षर नहीं कर सकता।"
+backToDigitalIds = "डिजिटल ID पर वापस जाएँ"
+capabilitiesError = "यह जाँच नहीं हो सकी कि यह डिवाइस कौन-सी डिजिटल ID उपयोग कर सकता है।"
 customLibrary = "कस्टम ड्राइवर पथ…"
+digitalId = "डिजिटल ID"
 driver = "PKCS#11 ड्राइवर"
 driverPath = "ड्राइवर लाइब्रेरी पथ"
 driverPathPlaceholder = "अपने PKCS#11 ड्राइवर का पूरा पथ (.dll, .so या .dylib)"
-expired = "अवधि समाप्त"
-expires = "समाप्ति"
+driverSetup = "कार्ड सीधे पढ़ें"
+expiredOn = "समाप्त हुआ {{date}}"
+expiresOn = "समाप्त होगा {{date}}"
+expiresSoon = "जल्द समाप्त होगा {{date}}"
+hideExpired = "समाप्त को छिपाएँ"
+issuedBy = "{{issuer}} द्वारा जारी"
 listCerts = "प्रमाणपत्रों की सूची दिखाएँ"
-loading = "प्रमाणपत्र पढ़े जा रहे हैं…"
+macLoadError = "macOS कीचेन नहीं पढ़ी जा सकी"
 noCerts = "हस्ताक्षर हेतु कोई प्रमाणपत्र नहीं मिला"
 noDriver = "कोई PKCS#11 ड्राइवर नहीं मिला। अपने टोकन का ड्राइवर (जैसे OpenSC) इंस्टॉल करें, फिर इसे दोबारा खोलें — या नीचे ड्राइवर पथ मैन्युअल रूप से दर्ज करें।"
-notYetValid = "अभी तक मान्य नहीं"
+notListed = "अपनी ID नहीं दिख रही?"
+onDevice = "इस डिवाइस पर संग्रहीत"
+onToken = "सिक्योरिटी की या स्मार्ट कार्ड पर"
+osStoreHint = "अपना स्मार्ट कार्ड या सिक्योरिटी की लगाएँ, फिर अपनी डिजिटल ID चुनें।"
 pin = "टोकन PIN"
 pkcs11Hint = "अपने टोकन का PKCS#11 ड्राइवर चुनें, PIN दर्ज करें, फिर टोकन पर मौजूद प्रमाणपत्रों की सूची बनाएं।"
 pkcs11LoadError = "टोकन से प्रमाणपत्र पढ़े नहीं जा सके। PIN और ड्राइवर जांचें।"
-refresh = "ताज़ा करें"
-selectCert = "प्रमाणपत्र चुनें"
+refreshList = "सूची ताज़ा करें"
+retry = "फिर से प्रयास करें"
 selectDriver = "ड्राइवर चुनें"
+serial = "सीरियल …{{serial}}"
+showExpired = "{{count}} समाप्त दिखाएँ"
 slot = "স्लॉट (वैकल्पिक)"
-windowsHint = "अपने Windows प्रमाणपत्र स्टोर से एक प्रमाणपत्र चुनें। हस्ताक्षर के लिए आपके कार्ड/टोकन पर मौजूद कुंजी का उपयोग होगा — Windows आपसे PIN पूछेगा।"
+useDriver = "कार्ड सीधे पढ़ें"
+validFrom = "{{date}} से मान्य"
 windowsLoadError = "Windows प्रमाणपत्र स्टोर पढ़ा नहीं जा सका"
 
 [certSign.sessions]
@@ -3034,8 +3226,16 @@ title = "सामान्य नियम"
 device = "यह डिवाइस"
 noOtherSources = "कोई अन्य प्रमाणपत्र स्रोत उपलब्ध नहीं हैं।"
 server = "सर्वर"
+serverCertUnavailable = "सर्वर का साइनिंग प्रमाणपत्र उपलब्ध नहीं है।"
+signsAs = "इस रूप में हस्ताक्षर"
 stepTitle = "प्रमाणपत्र स्रोत"
 upload = "अपलोड"
+
+[certSign.stamp]
+date = "तारीख:"
+location = "स्थान:"
+reason = "कारण:"
+signedBy = "{{name}} द्वारा डिजिटल हस्ताक्षरित"
 
 [changeCreds]
 changeUsername = "अपना उपयोगकर्ता नाम अपडेट करें। अपडेट के बाद आप लॉगआउट हो जाएँगे।"
@@ -3069,7 +3269,6 @@ placeholder = "दस्तावेज़ निर्माता"
 
 [changeMetadata.customFields]
 add = "फ़ील्ड जोड़ें"
-description = "दस्तावेज़ में कस्टम मेटाडेटा फ़ील्ड जोड़ें"
 key = "कुंजी"
 keyPlaceholder = "कस्टम कुंजी"
 remove = "हटाएं"
@@ -3135,10 +3334,6 @@ bullet1 = "निर्माण तिथि: मूल दस्तावे�
 bullet2 = "संशोधन तिथि: आखिरी बार कब बदला गया"
 text = "दस्तावेज़ कब बनाया और संशोधित किया गया।"
 title = "दिनांक फ़ील्ड"
-
-[changeMetadata.tooltip.deleteAll]
-text = "गोपनीयता सुनिश्चित करने के लिए पूर्ण मेटाडेटा हटाना।"
-title = "मौजूदा मेटाडेटा हटाएं"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "शीर्षक: दस्तावेज़ का नाम या हेडिंग"
@@ -3260,12 +3455,12 @@ usage_limit_reached = "आप अपनी usage limit तक पहुँच �
 
 [checkAccessibility]
 aboutRow = "{{label}} के बारे में"
-checking = "जांच हो रही है..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "एक्सेसिबिलिटी रिपोर्ट डाउनलोड करें"
 fileFailed = "असफल"
+noFiles = "जाँच के लिए एक PDF चुनें।"
 pickFile = "इसके लिए परिणाम दिखाएं"
-submit = "एक्सेसिबिलिटी जांचें"
+retry = "फिर से जाँचें"
 
 [checkAccessibility.category]
 altText = "वैकल्पिक टेक्स्ट"
@@ -3286,10 +3481,17 @@ structure = "टैग स्क्रीन रीडर्स को बता
 [checkAccessibility.checks]
 label = "{{total}} में से {{passed}} जांचें पास"
 
+[checkAccessibility.claim]
+declared = "PDF/UA-{{part}} अनुरूप के रूप में घोषित"
+hint = "फ़ाइल की मेटाडेटा में रिकॉर्ड करता है कि यह PDF/UA-{{part}} को पूरा करता है। एक्सेसिबिलिटी चेकर इसे देखते हैं। मानक पूरा होने पर इसे चुनें।"
+label = "फ़ाइल को PDF/UA-{{part}} अनुरूप घोषित करें"
+
 [checkAccessibility.error]
+conformanceClaim = "PDF/UA दावा सहेजा नहीं जा सका।"
 download = "एक्सेसिबिलिटी रिपोर्ट नहीं बन सकी। फिर से प्रयास करें।"
 fileTitle = "इस फ़ाइल की जांच नहीं हो सकी"
 partial = "कुछ फ़ाइलों की जांच नहीं हो सकी।"
+unreachable = "सर्वर ने जवाब नहीं दिया। सुनिश्चित करें कि यह चल रहा है, फिर दोबारा जाँचें।"
 
 [checkAccessibility.facts]
 declares = "PDF/UA घोषित करता है"
@@ -3312,6 +3514,27 @@ title = "फ़ाइल के मेटाडेटा में शीर्�
 [checkAccessibility.figures]
 summary_one = "{{count}} छवि को विवरण चाहिए (पृष्ठ {{pages}})"
 summary_other = "{{count}} छवियों को विवरण चाहिए (पृष्ठ {{pages}})"
+
+[checkAccessibility.fix]
+annotation = "एनोटेशन्स का वर्णन करें"
+annotationOnPage = "पृष्ठ {{page}} पर एनोटेशन का वर्णन करें"
+formField = "फ़ॉर्म फ़ील्ड टैग करें"
+formFieldOnPage = "पृष्ठ {{page}} पर फ़ॉर्म फ़ील्ड टैग करें"
+heading = "शीर्षकों को ठीक करें"
+headingOnPage = "पृष्ठ {{page}} पर शीर्षक ठीक करें"
+hide = "टैगिंग टूल छिपाएँ"
+image = "छवियों का विवरण दें"
+imageOnPage = "पृष्ठ {{page}} पर छवि का वर्णन करें"
+link = "लिंकों को टैग करें"
+linkOnPage = "पृष्ठ {{page}} पर लिंक टैग करें"
+markedTagged = "दस्तावेज़ को टैग्ड के रूप में चिह्नित करें"
+markedTaggedDone = "टैग्ड के रूप में चिह्नित"
+markedTaggedUntagged = "कुछ सामग्री अभी टैग नहीं की गई है। दस्तावेज़ चिह्नित होने पर, स्क्रीन रीडर इसे छोड़ सकते हैं।"
+show = "टैगिंग टूल दिखाएँ"
+tagEverything = "ऑटो-टैग"
+tagging = "टैगिंग... {{percent}}%"
+untagged = "सामग्री टैग करें"
+untaggedOnPage = "पृष्ठ {{page}} पर सामग्री टैग करें"
 
 [checkAccessibility.issue]
 appliesTo = "लागू होता है"
@@ -3337,6 +3560,10 @@ inProgress = "प्रगति पर"
 markAllDone = "सभी को पूरा चिह्नित करें"
 tip = "कुछ बातें केवल व्यक्ति ही आंक सकता है, जैसे पढ़ने का क्रम और क्या छवि विवरण सार्थक हैं। जांच करने के बाद प्रत्येक को चिह्नित करें; आपके चिह्न डाउनलोड की गई रिपोर्ट में सम्मिलित होंगे।"
 title = "मैनुअल जांचें"
+
+[checkAccessibility.markedTagged]
+hint = "फ़ाइल में रिकॉर्ड करता है कि उसके टैग पूरे हैं। जो स्क्रीन रीडर इसे देखते हैं वे केवल टैग पढ़ते हैं, इसलिए सब कुछ टैग होने के बाद ही इसे चुनें।"
+label = "दस्तावेज़ को टैग्ड के रूप में चिह्नित करें"
 
 [checkAccessibility.objects]
 annotation = "एक एनोटेशन"
@@ -3465,19 +3692,7 @@ checking = "जांच {{total}} में से {{current}}..."
 complete = "जांच पूरी"
 
 [checkAccessibility.steps]
-results = "परिणाम"
 standard = "मानक"
-
-[checkAccessibility.tooltip.header]
-title = "किस मानक पर जांचें"
-
-[checkAccessibility.tooltip.ua1]
-text = "PDF/UA का पहला संस्करण, 2012 में ISO 14289-1 के रूप में प्रकाशित, PDF 1.7 फ़ाइलों के लिए।"
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "नया संस्करण, 2024 में ISO 14289-2 के रूप में प्रकाशित, PDF 2.0 फ़ाइलों के लिए। किसी PDF 1.7 फ़ाइल को इसके विरुद्ध जांचने पर वे नियम विफल होंगे जो केवल PDF 2.0 पर लागू होते हैं।"
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "एनोटेशन {{n}}"
@@ -3868,6 +4083,7 @@ title = "रंग चुनें"
 transparent = "पारदर्शी"
 
 [common]
+aboutField = "{{field}} के बारे में"
 actions = "कार्रवाइयाँ"
 back = "वापस"
 cancel = "रद्द करें"
@@ -4206,7 +4422,9 @@ title = "API कुंजियाँ रीफ़्रेश करें"
 warning = "⚠️ चेतावनी: यह क्रिया नई API कुंजियाँ जनरेट करेगी और आपकी पुरानी कुंजियों को अमान्य कर देगी।"
 
 [config.mcp]
+apiKeyModeNotice = "यह सर्वर API-key मोड का उपयोग करता है। जो क्लाइंट हेडर भेज सकते हैं — Claude Desktop, Claude Code, VS Code — वे नीचे दिए स्निपेट्स के साथ काम करते हैं। ChatGPT और claude.ai कनेक्टर केवल OAuth सपोर्ट करते हैं, इसलिए उनके लिए प्रशासक को MCP ऑथ मोड को इन-बिल्ट पर स्विच करना होगा।"
 description = "Model Context Protocol (MCP) Claude जैसे AI assistants को आपके Stirling PDF tools सीधे उपयोग करने देता है। एक बार client connect करें और आपका assistant आपकी ओर से documents convert, edit, secure और process कर सकता है।"
+disabled = "इस इंस्टेंस पर MCP सर्वर बंद है। कोई प्रशासक इसे Settings > Integrations में सक्षम कर सकता है।"
 guestInfo = "Guest users MCP clients connect नहीं कर सकते। MCP server उपयोग करने के लिए account बनाएँ और अपने AI assistant को आपकी ओर से Stirling PDF tools चलाने दें।"
 navLabel = "MCP Server"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4439,26 @@ tooltip = "{{label}} copy करें"
 tooltipCopied = "{{label}} कॉपी किया गया"
 
 [config.mcp.endpoint]
+connectorHint = "ChatGPT या claude.ai में, इस URL के साथ एक कस्टम कनेक्टर जोड़ें। आप अपने Stirling खाते से साइन इन करेंगे और पहुँच अनुमोदित करेंगे।"
 label = "आपका MCP endpoint"
+
+[config.mcp.grants]
+empty = "अभी तक कोई ऐप कनेक्ट नहीं है। जैसे ही आप किसी को अनुमोदित करेंगे, वह यहाँ दिखाई देगा और आप कभी भी उसे रद्द कर सकते हैं।"
+lastUsed = "अंतिम उपयोग {{when}}"
+loadFailed = "कनेक्टेड ऐप्स लोड नहीं हो सके।"
+loading = "कनेक्टेड ऐप्स लोड हो रहे हैं..."
+neverUsed = "अभी तक उपयोग नहीं किया गया"
+revoke = "रद्द करें"
+revokeConfirm = "{{app}} को आपके Stirling PDF खाते की पहुँच नहीं रहेगी और पुनः कनेक्ट करने के लिए उसे फिर से आपकी स्वीकृति माँगनी होगी।"
+revokeFailed = "इस ऐप को रद्द नहीं कर सके। फिर से प्रयास करें।"
+revokeTitle = "इस ऐप को रद्द करें?"
+revoking = "रद्द किया जा रहा है..."
+title = "कनेक्टेड ऐप्स"
 
 [config.mcp.setup]
 addTo = "इसमें जोड़ें"
 hint = "अपना client चुनें, snippet को दिखाई गई file में paste करें, फिर उसे restart करें। पहली बार उपयोग पर आप अपने Stirling account से sign in करेंगे - copy करने के लिए कोई keys नहीं।"
+hintApiKey = "API Keys के अंतर्गत एक API key बनाएँ, स्निपेट को दिखाई गई फ़ाइल में पेस्ट करें, YOUR_API_KEY बदलें, फिर क्लाइंट को रीस्टार्ट करें।"
 title = "अपना AI assistant connect करें"
 
 [config.overview]
@@ -4350,12 +4583,8 @@ maintainAspectRatio = "आस्पेक्ट रेशियो बनाए 
 maxAttachmentSize = "अटैचमेंट का अधिकतम आकार (MB)"
 multiple = "एकाधिक"
 optimizeForEbook = "ईबुक रीडर्स के लिए PDF ऑप्टिमाइज़ करें (Ghostscript का उपयोग करता है)"
+optimizeForEbookInfo = "फ़ाइल आकार घटाने और ईबुक रीडर्स पर रेंडरिंग सुधारने के लिए Ghostscript का उपयोग करता है।"
 output = "आउटपुट"
-outputFormat = "आउटपुट फ़ॉर्मेट"
-pdfaAccessibleFormat = "{{format}} (सुलभ)"
-pdfaDigitalSignatureWarning = "PDF में एक डिजिटल हस्ताक्षर है। यह अगले चरण में हटा दिया जाएगा।"
-pdfaNote = "PDF/A-1b अधिक compatible है, PDF/A-2b अधिक features support करता है, PDF/A-3b embedded files support करता है।"
-pdfaOptions = "PDF/A विकल्प"
 pdfOptions = "PDF विकल्प"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4612,6 @@ settings = "सेटिंग्स"
 signInToUse = "उपयोग करने के लिए साइन इन करें"
 single = "एकल"
 sourceFormatPlaceholder = "स्रोत फ़ॉर्मेट"
-strictMode = "सख्त मोड"
-strictModeDesc = "यदि conversion perfect नहीं है तो error (VeraPDF verification का उपयोग करता है)"
 svgPdfOptions = "SVG से PDF विकल्प"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "SVG files को किसी भी resolution पर crisp output के लिए vector graphics के रूप में render किया जाता है। SVG के dimensions PDF page size निर्धारित करते हैं।"
@@ -4396,9 +4623,7 @@ zoomLevel = "ज़ूम स्तर"
 
 [convert.ebookOptions]
 includePageNumbers = "पेज नंबर शामिल करें"
-includePageNumbersDesc = "जनरेट की गई PDF में पेज नंबर जोड़ें"
 includeTableOfContents = "विषयसूची शामिल करें"
-includeTableOfContentsDesc = "तैयार PDF में निर्मित विषयसूची जोड़ें"
 optimizeForEbookPdf = "ईबुक रीडर्स के लिए अनुकूलित करें"
 optimizeForEbookPdfDesc = "eBook पढ़ने के लिए PDF को अनुकूलित करें (छोटा फ़ाइल आकार, eInk डिवाइस पर बेहतर रेंडरिंग)"
 
@@ -4407,7 +4632,6 @@ detectChapters = "अध्याय पहचानें"
 detectChaptersDesc = "अध्याय जैसे दिखने वाले शीर्षकों का पता लगाएँ और EPUB पेज ब्रेक जोड़ें"
 kindleEink = "Kindle e-Ink (पाठ के लिए अनुकूलित)"
 outputFormat = "आउटपुट फ़ॉर्मेट"
-outputFormatDesc = "ईबुक के लिए आउटपुट फ़ॉर्मेट चुनें"
 tabletPhone = "टैबलेट/फ़ोन (चित्र सहित)"
 targetDevice = "लक्षित डिवाइस"
 targetDeviceDesc = "रीडर डिवाइस के लिए अनुकूलित आउटपुट प्रोफाइल चुनें"
@@ -4469,8 +4693,24 @@ description = "ये cookies website के ठीक से काम कर�
 posthog = "PostHog एनालिटिक्स"
 scarf = "Scarf पिक्सेल"
 
+[createPdf]
+blank = "रिक्त पृष्ठ"
+blankDesc = "खाली पृष्ठ पर लिखना शुरू करें"
+button = "PDF बनाएँ"
+convertFailed = "इस फ़ाइल को PDF में परिवर्तित नहीं किया जा सका।"
+convertFailedTitle = "{{name}} को परिवर्तित नहीं कर सके"
+converting = "परिवर्तन हो रहा है..."
+creating = "बनाया जा रहा है..."
+failed = "PDF नहीं बना सके"
+newPdf = "नया PDF बनाएँ"
+openFailed = "नए PDF को खोला नहीं जा सका।"
+source = "किसी अन्य फ़ाइल से"
+sourceDesc = "Word, Excel, छवियाँ और अधिक परिवर्तित करें"
+sourceFilter = "दस्तावेज़ और छवियाँ"
+
 [createPortfolio]
 coverTitle = "कवर पेज शीर्षक"
+coverTitleInfo = "कवर पेज पर वह हेडिंग जिसे पोर्टफोलियो सपोर्ट के बिना रीडर खोलते हैं।"
 coverTitlePlaceholder = "PDF Portfolio"
 description = "हर चयनित फ़ाइल नई PDF के अंदर पूरी रखी जाती है, चाहे उसका प्रकार कुछ भी हो। जो readers portfolios का समर्थन नहीं करते, वे संलग्न फ़ाइलों के साथ एक कवर पेज दिखाते हैं।"
 goToFileEditor = "फ़ाइल एडिटर पर जाएं"
@@ -4488,6 +4728,9 @@ title = "यह क्या करता है"
 
 [createPortfolio.tooltip.header]
 title = "PDF Portfolios के बारे में"
+
+[createPortfolio.tooltip.olderReaders]
+title = "पुराने रीडर"
 
 [crop]
 autoCrop = "खाली स्थान स्वतः क्रॉप करें"
@@ -4674,12 +4917,13 @@ clipboardUnavailable = "इस ब्राउज़र में क्लि�
 export = "बुकमार्क्स एक्सपोर्ट करें"
 exportClipboard = "JSON क्लिपबोर्ड पर कॉपी करें"
 exportJson = "JSON डाउनलोड करें"
+exportMenu = "एक्सपोर्ट"
 importClipboard = "क्लिपबोर्ड से JSON पेस्ट करें"
 importJson = "JSON इम्पोर्ट करें"
+importMenu = "इंपोर्ट"
 loadFromPdf = "चयनित PDF से लोड करें"
 noFile = "मौजूदा बुकमार्क्स निकालने के लिए एक PDF चुनें।"
 selectedFile = "{{file}} से लोड किया गया"
-source = "बुकमार्क्स लोड करें"
 
 [editTableOfContents.editor]
 addTopLevel = "टॉप-लेवल बुकमार्क जोड़ें"
@@ -4740,6 +4984,9 @@ replaceExisting = "मौजूदा बुकमार्क्स बदल�
 replaceExistingHint = "अक्षम होने पर, नई आउटलाइन वर्तमान बुकमार्क्स के बाद जोड़ी जाएगी।"
 title = "बुकमार्क्स और आउटलाइन"
 
+[editTableOfContents.tooltip.header]
+title = "बुकमार्क्स के बारे में"
+
 [editTableOfContents.workbench]
 changeFile = "PDF बदलें"
 filePrompt = "शुरू करने के लिए अपनी लाइब्रेरी से एक PDF चुनें या नया अपलोड करें।"
@@ -4753,7 +5000,6 @@ title = "संपादन शुरू करने के लिए टूल
 [encryptedPdfUnlock]
 actionIgnored = "{{action}} प्रतिबंध अनदेखा किया गया"
 actionUnlocked = "इस सत्र के लिए {{action}} अनलॉक किया गया"
-advanced = "उन्नत"
 allowed = "अनुमत"
 annotations = "एनोटेशन"
 authoriseAction = "इस PDF में {{action}} का उपयोग करने के लिए अनुमति आवश्यक है।"
@@ -4801,7 +5047,6 @@ restricted = "प्रतिबंधित"
 restrictedActions = "प्रतिबंधित क्रियाएँ"
 restrictedOperation = "इस क्रिया के लिए अनुमति पासवर्ड आवश्यक है।"
 retainOwnerVerification = "खोलने का पासवर्ड हटाते समय अनुमति पासवर्ड को अपरिवर्तित रखने के लिए उसे सत्यापित करें। इससे यह हटेगा नहीं।"
-saveProtection = "सुरक्षा सेव करें"
 securityChangeFailed = "सुरक्षा बदलने में असमर्थ। अनुमति पासवर्ड और नई security settings जाँचें।"
 sessionDetails = "इस सत्र के लिए खुला है। PDF सुरक्षित रहता है।"
 sessionDetailsLabel = "सत्र अनलॉकिंग के बारे में"
@@ -4871,7 +5116,6 @@ title = "कुछ गलत हो गया"
 tryAgain = "फिर प्रयास करें"
 
 [extractImages]
-allowDuplicates = "डुप्लिकेट छवियां सहेजें"
 selectText = "निकाली गई छवियों को बदलने के लिए छवि प्रारूप चुनें"
 submit = "निकालें"
 tags = "चित्र,फोटो,सहेजें,संग्रह,ज़िप,कैप्चर,ग्रैब"
@@ -4927,12 +5171,15 @@ closeFile = "फ़ाइल बंद करें"
 
 [fileEditor]
 closedFile = "{{name}} बंद किया गया"
+filesAdded_one = "{{count}} फ़ाइल जोड़ी गई"
+filesAdded_other = "{{count}} फ़ाइलें जोड़ी गईं"
 filesReordered_one = "फ़ाइल का क्रम बदला गया"
 filesReordered_other = "{{count}} फ़ाइलों का क्रम बदला गया"
 loadedFromStorage_one = "स्टोरेज से {{count}} फ़ाइल लोड की गई"
 loadedFromStorage_other = "स्टोरेज से {{count}} फ़ाइलें लोड की गईं"
 loadFromStorageFailed = "स्टोरेज से कुछ फ़ाइलें लोड करने में विफल"
 pinnedFile = "{{name}} पिन किया गया"
+processFilesFailed = "फ़ाइलों को प्रोसेस करने में विफल।"
 savedAndClosed = "{{name}} सहेजा और बंद किया गया"
 saveFailed = "सहेजना विफल"
 unpinnedFile = "{{name}} अनपिन किया गया"
@@ -5019,11 +5266,20 @@ locked = "लॉक किया गया"
 previewOf = "{{name}} का पूर्वावलोकन"
 
 [files]
+addAtLeast = "कम से कम {{count}} फ़ाइलें जोड़ें"
 addFiles = "फ़ाइलें जोड़ें"
 created = "निर्मित"
 notIncludedInToolRun = "इस टूल रन में शामिल नहीं"
 size = "फ़ाइल आकार"
 title = "फ़ाइलें"
+
+[files.source]
+computer = "कंप्यूटर"
+fromComputer = "कंप्यूटर से"
+fromLibrary = "लाइब्रेरी से"
+fromPhone = "फ़ोन से"
+library = "लाइब्रेरी"
+phone = "फ़ोन"
 
 [fileSelectorPicker]
 empty = "कोई फ़ाइल उपलब्ध नहीं"
@@ -5104,6 +5360,7 @@ subtitle = "Files sidebar में categories दिखाएँ या छि�
 title = "Sidebar श्रेणियाँ"
 
 [fileSidebar.rename]
+action = "{{name}} का नाम बदलें"
 cancel = "रद्द करें"
 error = "File का नाम बदला नहीं जा सका।"
 illegalCharacters = "File name में \\ / : * ? \" < > | नहीं हो सकते"
@@ -5571,75 +5828,74 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "सब सहेजा गया"
 analyzingFields = "form fields का विश्लेषण किया जा रहा है..."
 applyFailed = "बदलाव लागू नहीं किए जा सके"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "एक स्क्रिप्ट चलाता है"
+buttonSubmit = "फ़ॉर्म सबमिट करें"
+buttonSubmitTo = "पर सबमिट करें {{url}}"
+exportData = "फ़ॉर्म डेटा एक्सपोर्ट करें"
 extractCsvError = "CSV extract करने में विफल"
 extractXlsxError = "XLSX extract करने में विफल"
-filled = "भरा गया"
+fieldCount_one = "{{count}} फ़ील्ड"
+fieldCount_other = "{{count}} फ़ील्ड्स"
+fieldRequiredError = "यह फ़ील्ड आवश्यक है।"
+fileTooLarge = "फ़ाइल बहुत बड़ी है। पहले PDF का आकार घटाने का प्रयास करें।"
 flattenAfterFilling = "भरने के बाद समतल करें"
 goToPage = "इस पेज पर जाएँ"
+moreActions = "अधिक कार्रवाइयाँ"
 noFields = "इस PDF में कोई fillable form fields नहीं मिले।"
-page = "पेज"
-placeholderEnter = "दर्ज करें"
-placeholderSelect = "चुनें"
-requiredAbbreviation = "आव."
+pageLabel = "पृष्ठ {{page}}"
+progress = "{{total}} में से {{filled}} भरे गए"
 requiredFieldsError = "कृपया सभी आवश्यक fields भरें"
+requiredLeft_one = "{{count}} आवश्यक शेष"
+requiredLeft_other = "{{count}} आवश्यक शेष"
 rescanFields = "फ़ील्ड्स दोबारा स्कैन करें"
-rescanFormFields = "फॉर्म फ़ील्ड्स दोबारा स्कैन करें"
 save = "सहेजें"
-saveShortcut = "सहेजने के लिए Ctrl+S"
-saving = "सेव हो रहा है..."
 selectOptionPlaceholder = "— चुनें —"
 skippedEdits_one = "1 बदलाव लागू नहीं किया जा सका:"
 skippedEdits_other = "{{count}} बदलाव लागू नहीं किए जा सके:"
 skippedEditsTruncated = "{{count}} और सूचीबद्ध नहीं हैं।"
-unsavedChanges = "बिना सहेजे बदलाव"
 
 [formFill.create]
-empty = "अभी तक कोई फ़ील्ड नहीं बनाया गया है।"
 goToField = "इस फ़ील्ड पर जाएँ"
-hint = "फ़ील्ड प्रकार चुनें, फिर उसे पेज पर बनाएँ।"
 placing = "पेज पर {{type}} फ़ील्ड बनाएँ। रोकने के लिए Esc दबाएँ।"
 preview = "पूर्वावलोकन के लिए दबाए रखें"
 previewHelp = "फ़ील्ड जोड़े जाने के बाद वे कैसे दिखेंगे, यह देखने के लिए दबाए रखें, संपादन रूपरेखाओं के बिना।"
 removeField = "फ़ील्ड हटाएँ"
+stop = "रोकें"
 
 [formFill.editor]
 action = "बटन कार्रवाई"
-actionHelp = "क्लिक करने पर बटन क्या करता है।"
 actionNone = "कोई नहीं"
 actionPrint = "प्रिंट"
 actionReset = "फ़ॉर्म रीसेट करें"
 actionSubmit = "URL पर सबमिट करें"
 actionUri = "URL खोलें"
 actionUrl = "URL"
-actionUrlHelp = "वह पता जिसे बटन खोलता है या जिस पर सबमिट करता है।"
 addOption = "विकल्प जोड़ें"
+auto = "ऑटो"
 caption = "बटन कैप्शन"
-captionHelp = "बटन के सामने छपा पाठ।"
 defaultValue = "डिफ़ॉल्ट मान"
-defaultValueHelp = "किसी के भरने से पहले फ़ील्ड में क्या होता है। खाली फ़ील्ड के लिए खाली छोड़ें।"
 fontSize = "फ़ॉन्ट आकार"
-fontSizeHelp = "फ़ील्ड के अंदर पाठ का आकार। रीडर को फ़िट करने के लिए आकार तय करने देने हेतु खाली छोड़ें।"
 label = "लेबल"
-labelHelp = "फ़ॉर्म भरने वाले व्यक्ति को दिखाया जाने वाला पाठ। फ़ील्ड नाम पर वापस जाने के लिए इसे खाली छोड़ें।"
 maxLength = "अधिकतम लंबाई (comb)"
 maxLengthHelp = "फिट होने वाले वर्णों की संख्या सीमित करता है, जिन्हें समान दूरी वाले बॉक्स के रूप में बनाया जाता है।"
+moreOptions = "अधिक विकल्प"
 multiline = "मल्टी-लाइन"
 multilineHelp = "एक से अधिक पंक्ति के पाठ की अनुमति देता है और फ़ील्ड के किनारे पर रैप करता है।"
 multiSelect = "एकाधिक चयन की अनुमति दें"
-multiSelectHelp = "एक साथ एक से अधिक विकल्प चुने जाने देता है।"
 name = "फ़ील्ड नाम"
 nameHelp = "फ़ील्ड का आंतरिक नाम। डेटा निर्यात करते समय या किसी अन्य सिस्टम से फ़ॉर्म भरते समय उपयोग होता है, इसलिए इसे अद्वितीय और स्पेस से मुक्त रखें।"
+noLimit = "कोई सीमा नहीं"
 optionGap = "विकल्प अंतराल"
 optionGapHelp = "बटनों के बीच अंतराल, पॉइंट्स में। उन्हें बॉक्स में समान रूप से नीचे तक फैलाने के लिए खाली छोड़ें।"
 optionPlaceholder = "विकल्प {{n}}"
 options = "विकल्प"
 optionsEmpty = "कम से कम एक विकल्प जोड़ें।"
-optionsHelp = "सूची में दिए गए विकल्प। प्रत्येक वैसा ही संग्रहीत होता है जैसा टाइप किया गया है, इसलिए उन्हें छोटा और अलग रखें।"
 optionSize = "विकल्प आकार"
 optionSizeHelp = "प्रत्येक बटन की चौड़ाई और ऊँचाई, पॉइंट्स में। उन्हें आपके बनाए बॉक्स में फ़िट करने के लिए खाली छोड़ें।"
+pointsUnit = "pt"
 readOnly = "केवल-पठन"
 readOnlyHelp = "मान दिखाता है लेकिन किसी को भी इसे संपादित करने से रोकता है।"
 removeOption = "विकल्प हटाएँ"
@@ -5649,7 +5905,6 @@ signatureNote = "केवल प्लेसहोल्डर - आप यह�
 tooltip = "टूलटिप"
 tooltipHelp = "PDF रीडर में जब कोई फ़ील्ड पर होवर करता है, तब दिखने वाला संकेत।"
 type = "प्रकार"
-typeHelp = "यह किस प्रकार का फ़ील्ड है। इसे बदलने से फ़ील्ड फिर से बनता है, इसलिए इसका मौजूदा मान आगे नहीं ले जाया जाता।"
 
 [formFill.fieldTypes]
 button = "बटन"
@@ -5657,7 +5912,6 @@ checkbox = "चेकबॉक्स"
 combobox = "ड्रॉपडाउन"
 listbox = "सूची बॉक्स"
 radio = "रेडियो बटन"
-radioGroup = "रेडियो बटन समूह"
 signature = "हस्ताक्षर"
 text = "टेक्स्ट"
 
@@ -5668,19 +5922,18 @@ label = "फ़ॉर्म संपादक मोड"
 modify = "संशोधित करें"
 
 [formFill.modify]
-commit = "{{count}} बदलाव सहेजें"
+commit_one = "{{count}} परिवर्तन सहेजें"
+commit_other = "{{count}} परिवर्तन सहेजें"
+commit_zero = "परिवर्तन सहेजें"
 delete = "हटाएँ"
 empty = "इस PDF में अभी कोई फ़ॉर्म फ़ील्ड नहीं है।"
+geometry = "स्थिति और आकार"
 groupSizeHint = "विकल्प आकार का उपयोग करें"
-hint = "किसी फ़ील्ड के गुण संपादित करने के लिए उसे चुनें, उसे पेज पर खींचें, या हटाएँ।"
+height = "ऊँचाई"
 restore = "पुनर्स्थापित करें"
-
-[formFill.sidebar]
-close = "साइडबार बंद करें"
-empty = "इस PDF में कोई फ़ॉर्म फ़ील्ड नहीं मिला"
-loading = "फ़ॉर्म फ़ील्ड लोड हो रहे हैं..."
-pageNumber = "पृष्ठ {{page}}"
-title = "फ़ॉर्म फ़ील्ड"
+width = "चौड़ाई"
+x = "X स्थिति"
+y = "Y स्थिति"
 
 [getPdfInfo]
 downloadJson = "JSON डाउनलोड करें"
@@ -5902,6 +6155,11 @@ title = "रंग/कंट्रास्ट समायोजित कर�
 desc = "व्यूअर में हाइलाइट करें, ड्रॉ करें, नोट्स और आकार जोड़ें"
 tags = "annotate,highlight,draw,markup,comment,notes,review,redline,feedback,markup tools,sticky notes,shapes,arrows,text box,freehand"
 title = "टिप्पणी करें"
+
+[home.archivePdf]
+desc = "दीर्घकालिक संरक्षण के लिए PDFs को PDF/A आर्काइवल मानक में परिवर्तित करें"
+tags = "pdf/a,pdfa,archive,archival,long-term,preservation,records,retention,iso 19005,compliance,standard"
+title = "आर्काइव के लिए तैयार करें (PDF/A)"
 
 [home.autoFormDetection]
 desc = "AI के साथ फ़ॉर्म फ़ील्ड अपने-आप पहचानें और अपने PDF को भरने योग्य बनाएँ।"
@@ -6405,6 +6663,9 @@ sort = "छाँटें"
 [merge.sortFiles]
 title = "फ़ाइलें क्रमबद्ध करें"
 
+[merge.sortFiles.tooltip.header]
+title = "फ़ाइल क्रम"
+
 [merge.tooltip.header]
 title = "मर्ज सेटिंग्स का अवलोकन"
 
@@ -6548,6 +6809,9 @@ title = "प्रमाणीकरण विफल"
 message = "आप यह विंडो बंद कर Stirling PDF पर लौट सकते हैं।"
 title = "प्रमाणीकरण सफल"
 
+[oauthAuthorize]
+failed = "यह कनेक्शन अनुरोध शुरू नहीं हो सका। अपने ऐप से फिर से कनेक्ट करने का प्रयास करें।"
+
 [oauthConsent]
 approve = "Access की अनुमति दें"
 approving = "अनुमति दी जा रही है..."
@@ -6558,6 +6822,7 @@ loadFailed = "This authorisation request is invalid or has expired. Close this t
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "आपको app पर वापस भेजा जा रहा है..."
+redirectsElsewhere = "पहुँच {{domain}} पर नहीं, {{host}} पर जाएगी, इसलिए तभी आगे बढ़ें जब आप उस साइट पर भरोसा करते हों।"
 requesting = "{{app}} आपके Stirling PDF खाते तक access चाहता है"
 scopesIntro = "यह {{app}} को यह करने देगा:"
 signedInAs = "{{name}} के रूप में signed in"
@@ -6565,6 +6830,8 @@ signInButton = "जारी रखने के लिए sign in करें"
 signInPrompt = "App को connect करना जारी रखने के लिए अपने Stirling PDF खाते में sign in करें।"
 title = "Authorise access"
 unknownApp = "एक third-party application"
+unverifiedApp = "अपुष्ट ऐप नाम। पहुँच {{host}} पर जाएगी, इसलिए तभी आगे बढ़ें जब आप उस साइट पर भरोसा करते हों।"
+verifiedDomain = "{{domain}} द्वारा प्रकाशित"
 
 [oauthConsent.access]
 actAsYou = "आपकी तरह कार्य करें - {{app}} जो भी करता है वह आपके खाते के अंतर्गत चलता है और आपके usage में गिना जाता है"
@@ -6572,9 +6839,12 @@ tools = "आपकी ओर से आपके Stirling PDF tools का उ�
 
 [oauthConsent.scope]
 email = "आपका email address देखें"
+offlineAccess = "दोबारा साइन इन कराए बिना कनेक्टेड रहें"
 openid = "आपकी पहचान की पुष्टि करें"
 phone = "आपका phone number देखें"
 profile = "आपकी basic profile जानकारी देखें"
+toolsRead = "अपने दस्तावेज़ पढ़ें और केवल-पढ़ने वाले टूल चलाएँ"
+toolsWrite = "अपने दस्तावेज़ परिवर्तित करें, संपादित करें, साइन करें और सुरक्षित करें"
 
 [ocr]
 desc = "स्कैन को साफ करें और PDF के अंदर छवियों से टेक्स्ट का पता लगाएं और उसे टेक्स्ट के रूप में फिर से जोड़ें।"
@@ -6599,13 +6869,11 @@ submit = "OCR प्रोसेस करें और समीक्षा �
 title = "OCR परिणाम"
 
 [ocr.settings]
+deskew = "तिरछे पृष्ठों को सीधा करें"
+rotatePages = "पृष्ठों को स्वतः घुमाएँ"
 title = "सेटिंग्स"
 
 [ocr.settings.advancedOptions]
-clean = "इनपुट फ़ाइल साफ़ करें"
-cleanFinal = "अंतिम आउटपुट साफ़ करें"
-deskew = "पृष्ठों का झुकाव ठीक करें"
-label = "प्रोसेसिंग विकल्प"
 sidecar = "टेक्स्ट फ़ाइल बनाएं"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6889,32 @@ force = "फोर्स (सभी पर पुनः OCR, टेक्स्�
 label = "OCR मोड"
 strict = "स्ट्रिक्ट (टेक्स्ट मिला तो रोकें)"
 
-[ocr.tooltip.advanced.clean]
-text = "प्रोसेसिंग से पहले शोर हटाकर, कंट्रास्ट बढ़ाकर, और इमेज को बेहतर OCR पहचान के लिए अनुकूलित करके इनपुट का प्री-प्रोसेस करता है।"
-title = "इनपुट फ़ाइल साफ़ करें"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "प्रोसेसिंग के बाद OCR आर्टिफैक्ट हटाकर और टेक्स्ट लेयर को बेहतर पठनीयता तथा छोटे फ़ाइल आकार के लिए अनुकूलित करता है।"
-title = "अंतिम आउटपुट साफ़ करें"
+[ocr.settings.scanNoise]
+label = "स्कैन नॉइज़ हटाएँ"
+ocr = "केवल OCR से पहले"
+ocrAndOutput = "OCR से पहले और आउटपुट में"
+off = "बंद"
 
 [ocr.tooltip.advanced.compatibility]
 text = "OCR 'sandwich PDF' मोड का उपयोग करता है: फ़ाइलें बड़ी होती हैं, लेकिन कुछ भाषाओं और पुराने PDF सॉफ़्टवेयर के साथ अधिक विश्वसनीय। डिफ़ॉल्ट रूप से हम छोटे, आधुनिक PDF के लिए hOCR उपयोग करते हैं।"
 title = "कंपैटिबिलिटी मोड"
 
-[ocr.tooltip.advanced.deskew]
-text = "OCR सटीकता सुधारने हेतु स्वतः टेढ़े या झुके पृष्ठों को ठीक करता है। उन स्कैन्ड दस्तावेज़ों के लिए उपयोगी जो पूरी तरह समतल नहीं थे।"
-title = "पृष्ठों का झुकाव ठीक करें"
-
 [ocr.tooltip.advanced.header]
 title = "उन्नत OCR प्रोसेसिंग"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "केवल OCR से पहले, पढ़ने के लिए उपयोग की गई कॉपी को साफ करता है। आउटपुट में पृष्ठ अपरिवर्तित रहते हैं।"
+bullet2 = "OCR से पहले और आउटपुट में, साफ किए गए पृष्ठों को आउटपुट में भी डालता है। इससे कभी-कभी हल्के निशान हट सकते हैं जिन्हें आप रखना चाहते थे।"
+text = "धब्बे, काली किनारियाँ और अन्य स्कैनिंग आर्टिफैक्ट हटाता है ताकि टेक्स्ट अधिक सटीकता से पहचाना जाए।"
+title = "स्कैन नॉइज़ हटाएँ"
 
 [ocr.tooltip.advanced.sidecar]
 text = "PDF के साथ एक अलग .txt फ़ाइल बनाता है जिसमें निकाली गई सारी टेक्स्ट सामग्री होती है, आसान पहुँच और प्रोसेसिंग के लिए।"
 title = "टेक्स्ट फ़ाइल बनाएं"
+
+[ocr.tooltip.deskew]
+text = "तिरछे या झुके पृष्ठों को स्वतः ठीक करता है ताकि OCR शुद्धता बेहतर हो। ऐसे स्कैन किए गए दस्तावेज़ों के लिए उपयोगी जो पूरी तरह संरेखित नहीं थे।"
+title = "तिरछे पृष्ठों को सीधा करें"
 
 [ocr.tooltip.header]
 title = "OCR सेटिंग्स अवलोकन"
@@ -6658,12 +6930,9 @@ bullet3 = "स्ट्रिक्ट किसी भी चयन योग�
 text = "Optical Character Recognition (OCR) आपको स्कैन या स्क्रीनशॉट किए गए पृष्ठों को ऐसे टेक्स्ट में बदलने में मदद करता है जिसे आप खोज, कॉपी या हाइलाइट कर सकते हैं।"
 title = "OCR मोड"
 
-[ocr.tooltip.output]
-bullet1 = "सर्चेबल PDF मूल इमेज के पीछे टेक्स्ट एम्बेड करता है।"
-bullet2 = "HOCR XML एक संरचित मशीन-पठनीय फ़ाइल देता है।"
-bullet3 = "प्लेन-टेक्स्ट साइडकार कच्ची सामग्री वाली अलग .txt फ़ाइल बनाता है।"
-text = "टेक्स्ट आउटपुट का फ़ॉर्मेट कैसे चाहेंगे तय करें:"
-title = "आउटपुट"
+[ocr.tooltip.rotatePages]
+text = "ऐसे पृष्ठों का पता लगाता है जो साइडवे या उल्टे स्कैन हुए हैं और उन्हें सही दिशा में घुमा देता है।"
+title = "पृष्ठों को स्वतः घुमाएँ"
 
 [onboarding]
 activeFiles = "<strong>Active Files</strong> view उन सभी PDFs को दिखाता है जिन्हें आपने tool में लोड किया है।"
@@ -6956,6 +7225,10 @@ yourCloudAccess = "आप टीम सदस्य बन जाएँगे �
 [pageEdit]
 deselectAll = "कोई नहीं"
 selectAll = "सभी चेक करें"
+
+[pageEditor.toolbar]
+redo = "फिर से करें"
+undo = "पूर्ववत"
 
 [pageExtracter]
 title = "पृष्ठ निकालें"
@@ -7439,7 +7712,10 @@ manageSubscription = "सदस्यता प्रबंधित करे�
 monthly = "मासिक"
 paymentCanceled = "भुगतान रद्द कर दिया गया। कोई शुल्क नहीं लगा।"
 perMonth = "/माह"
+perUser = "प्रति उपयोगकर्ता"
 perUserBlock = "प्रति 100 उपयोगकर्ता"
+perUserMonth = "/उपयोगकर्ता/माह"
+perUserYear = "/उपयोगकर्ता/वर्ष"
 planPeriodUnavailable = "चयनित plan period उपलब्ध नहीं है"
 preparing = "आपका चेकआउट तैयार किया जा रहा है..."
 redirecting = "सुरक्षित चेकआउट पर रीडायरेक्ट किया जा रहा है..."
@@ -7450,7 +7726,7 @@ syncingLicense = "आपका अपग्रेडेड लाइसेंस
 teamActivated = "आपकी टीम क्षमता सक्रिय है"
 teamActivating = "आपकी टीम क्षमता की पुष्टि हो रही है..."
 teamChangeCurrent = "तब तक आपका वर्तमान अलाउंस उपलब्ध रहेगा। कोई और बदलाव करने से पहले इस बदलाव को रद्द करने के लिए अपना वर्तमान प्लान रखें।"
-teamChangePending = "{{users}} उपयोगकर्ता · {{period}} {{date}} से"
+teamChangePaidPending = "{{users}} भुगतानित सीटें · {{date}} से {{period}}"
 teamChangeSupport = "आपकी टीम सदस्यता में एक निर्धारित बदलाव है जिसे समायोजित करने के लिए बिलिंग सपोर्ट की आवश्यकता है।"
 teamChangeUnavailable = "निर्धारित टीम बदलाव लोड नहीं किए जा सके। फिर प्रयास करने के लिए रीफ़्रेश करें।"
 teamPending = "आपकी टीम खरीदारी अभी प्रोसेस हो रही है। थोड़ी देर में इस पेज को रीफ़्रेश करें।"
@@ -7470,13 +7746,14 @@ title = "टीम प्लान समायोजित करें"
 adjustmentNote = "पुष्टि करने से पहले Stripe सटीक शुल्क, कोई भी prorations और आपकी अगली बिलिंग तिथि दिखाएगा। उपलब्ध होने पर आपकी सहेजी गई भुगतान विधि का उपयोग किया जाएगा।"
 billingLabel = "बिलिंग"
 continue = "भुगतान पर जारी रखें"
-currencyAtCheckout = "Stripe चेकआउट पर अंतिम राशि और भुगतान मुद्रा की पुष्टि करता है।"
+conversionNotice = "पुष्टि करने पर आपकी सदस्यता प्रति-उपयोगकर्ता मूल्य निर्धारण में बदल जाएगी।"
 custom = "कस्टम"
 customLabel = "उपयोगकर्ताओं की संख्या"
 dueToday = "आज देय"
 enterpriseQuote = "enterprise कोट प्राप्त करें"
 enterUsers = "उपयोगकर्ताओं की संख्या दर्ज करें।"
 estimatedTotal = "अनुमानित कुल"
+includedSeats = "{{free}} निःशुल्क + {{paid}} भुगतानित सीटें"
 lineItem = "टीम · {{price}}{{period}} प्रति {{block}} उपयोगकर्ता"
 minimumForCurrentUsers = "आपके पास {{users}} उपयोगकर्ता हैं, इसलिए प्लान में कम से कम {{minimum}} कवर होना चाहिए।"
 modalTitle = "{{planName}} में अपग्रेड करें"
@@ -7488,12 +7765,12 @@ overCapacityTitle = "आपके सर्वर पर आपके प्ल�
 perMonth = "/माह"
 perYear = "/वर्ष"
 planName = "Stirling Team"
-reductionNote = "कम क्षमता आपके अगले renewal पर शुरू होगी। तब तक आप अपना वर्तमान अलाउंस इस्तेमाल कर सकते हैं। मौजूदा उपयोगकर्ता रहेंगे; बदलाव प्रभावी होने पर यदि आप क्षमता से अधिक हैं तो नए उपयोगकर्ता ब्लॉक होंगे।"
 renewalNote = "{{total}}{{period}} पर renew होगा। Usage & Billing में कभी भी रद्द करें।"
 reviewChange = "Stripe में बदलाव की समीक्षा करें"
 roundsUp = "{{users}} उपयोगकर्ताओं तक ऊपर की ओर गोल किया जाएगा।"
+seatLineItem = "{{price}}{{period}}"
+seatSubscriptionTotal = "नई सदस्यता कुल"
 selfServeLimit = "यहाँ अधिकतम {{users}} उपयोगकर्ता।"
-subheading = "आप जिन सभी को आमंत्रित करते हैं उन्हें {{users}} उपयोगकर्ताओं के ब्लॉक में कवर करता है।"
 subheadingAdd = "आपका प्लान आज {{current}} उपयोगकर्ताओं को कवर करता है। नया कुल चुनें।"
 talkToEnterprise = "और अधिक के लिए, Enterprise के बारे में हमसे बात करें।"
 usersCovered = "कवर किए गए उपयोगकर्ता"
@@ -7572,11 +7849,14 @@ title = "PDF Text Editor"
 unsaved = "(असहेजा)"
 
 [pdfTextEditor.annotations]
+comment = "टिप्पणी"
 freetext = "एनोटेशन टेक्स्ट - पेज टेक्स्ट नहीं, इसलिए इसे यहाँ संपादित नहीं किया जा सकता"
 stamp = "स्टैम्प एनोटेशन - पेज टेक्स्ट नहीं, इसलिए इसे यहाँ संपादित नहीं किया जा सकता"
 widget = "फ़ॉर्म फ़ील्ड - पेज टेक्स्ट नहीं, इसलिए इसे यहाँ संपादित नहीं किया जा सकता"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "इस फ़ाइल का PDF/UA दावा बदला नहीं जा सकता।"
+declareConformanceClaim = "PDF/UA-{{part}} घोषित करें"
 edit = "एडिट"
 markTagged = "पूर्णतः टैग्ड के रूप में चिह्नित करें"
 matchScanFont = "स्कैन किए गए टेक्स्ट को {{face}} से मिलाएँ"
@@ -7584,13 +7864,31 @@ mergeRuns_one = "{{count}} run को paragraph में merge करें"
 mergeRuns_other = "{{count}} runs को paragraph में merge करें"
 setColour = "{{run}} पर colour सेट करें"
 setOutline = "{{run}} पर outline सेट करें"
+tagComment = "टिप्पणी टैग करें"
 tagFormField = "फ़ॉर्म फ़ील्ड टैग करें"
 tagLink = "लिंक टैग करें"
 tagPageContent = "पृष्ठ ऑटो-टैग करें"
 typeInto = "{{run}} में type करें"
 ungroupParagraph = "Paragraph {{run}} ungroup करें"
 unmarkTagged = "पूर्णतः टैग्ड नहीं के रूप में चिह्नित करें"
+withdrawConformanceClaim = "PDF/UA दावा वापस लें"
 wrap = "{{run}} wrap करें"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "यहाँ छवि जोड़ें"
+addTableHere = "यहाँ तालिका जोड़ें"
+addTextHere = "यहाँ टेक्स्ट जोड़ें"
+clipboardBlocked = "ब्राउज़र ने क्लिपबोर्ड तक पहुँच की अनुमति नहीं दी।"
+copy = "कॉपी"
+cut = "कट"
+insertColumnLeft = "बाएँ कॉलम जोड़ें"
+insertColumnRight = "दाएँ कॉलम जोड़ें"
+insertRowAbove = "ऊपर पंक्ति जोड़ें"
+insertRowBelow = "नीचे पंक्ति जोड़ें"
+paste = "पेस्ट"
+saveImage = "छवि सहेजें"
+table = "तालिका"
+unlock = "अनलॉक"
 
 [pdfTextEditor.discard]
 body = "{{name}} खोलने से वह दस्तावेज़ बंद हो जाएगा जिसे आप संपादित कर रहे हैं। आपके असहेजे बदलाव खो जाएँगे।"
@@ -7599,12 +7897,33 @@ confirm = "त्यागें और खोलें"
 hint = "पहले उन्हें अपने कार्यक्षेत्र में रखने के लिए रद्द करें, फिर PDF सहेजें।"
 title = "असहेजे बदलाव त्यागें?"
 
+[pdfTextEditor.document]
+locked = "{{count}} लॉक्ड"
+unlockAll = "सभी अनलॉक करें"
+unnamedFont = "एम्बेडेड फ़ॉन्ट"
+usedTimes_one = "एक बार उपयोग हुआ"
+usedTimes_other = "{{uses}} बार उपयोग हुआ"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "दस्तावेज़ में उपयोग हर फ़ॉन्ट, और कितनी बार। स्टैंडर्ड फ़ॉन्ट्स आपके द्वारा टाइप किए किसी भी टेक्स्ट से मेल खाते हैं। एम्बेडेड फ़ॉन्ट्स भी मेल खाते हैं, जब तक कि कोई अक्षर गायब न हो। किसी सबसेट में केवल कुछ अक्षर होते हैं, इसलिए नए अक्षर अलग दिख सकते हैं।"
+groupingAuto = "ऑटो: समान अंतर वाली पंक्तियाँ एक पैराग्राफ बनती हैं"
+groupingLine = "लाइन: हर पंक्ति अपना अलग टेक्स्ट बॉक्स है"
+groupingText = "पेज की पंक्तियाँ कैसे टेक्स्ट बॉक्स बनती हैं। इसे बदलने पर दस्तावेज़ दोबारा पढ़ा जाएगा और पूर्ववत इतिहास साफ़ हो जाएगा।"
+lockedText = "लॉक्ड टेक्स्ट और छवियाँ न हिलाई जा सकती हैं, न बदली जा सकती हैं। सभी अनलॉक करने पर वे सभी मुक्त हो जाएँगे।"
+lockedTitle = "लॉक्ड आइटम"
+rulersText = "पेज किनारों पर रूलर और गाइड्स, जो चीज़ें हिलाते समय संरेखण दिखाते हैं।"
+widthGrow = "Grow: टाइप करते समय बॉक्स पेज के किनारे तक चौड़ा होता है"
+widthText = "जब आप टेक्स्ट बॉक्स जोड़ते हैं, टाइप करते समय उसका आकार कैसे बदलता है।"
+widthWrap = "Wrap: बॉक्स अपनी चौड़ाई रखता है और नई पंक्तियों में लिपटता है"
+
 [pdfTextEditor.error]
 decodeImage = "चुनी गई छवि डिकोड नहीं की जा सकी।"
+documentLost = "PDF इंजन काम करना बंद कर गया, इसलिए यह दस्तावेज़ बंद हो गया और इसकी असहेजी गई परिवर्तन खो गए। फ़ाइल स्वयं नहीं बदली है। बहुत बड़े दस्तावेज़ इसका कारण बन सकते हैं।"
 duplicateDropsLetters = "यह टेक्स्ट डुप्लिकेट नहीं कर सकते: उपलब्ध कोई भी फ़ॉन्ट इसके सभी अक्षर नहीं दिखा पाता।"
 formLiftChangesDrawing = "इसे संपादित नहीं किया जा सकता: यह एक समूह का हिस्सा है जिसकी क्लिपिंग या ग्राफिक्स सेटिंग्स को बदलते समय संपादक बनाए नहीं रख सकता।"
 insertImage = "चुनी गई छवि डाली नहीं जा सकी।"
 needsShaping = "संपादक अभी इस लिपि के संयुक्त अक्षर और मात्राएँ सही तरह से नहीं बना सकता, इसलिए यह बदलाव नहीं किया गया।"
+reopenLost = "फिर से खोलें"
 replaceClippedImage = "यह छवि बदली नहीं जा सकती: यह क्रॉप की गई है, और प्रतिस्थापन में वे हिस्से दिखेंगे जिन्हें क्रॉप छुपा रहा है।"
 scanOffInk = "यह टेक्स्ट संपादित नहीं हो सकता: इसके पहचाने गए शब्द स्कैन से मेल नहीं खाते। फिर से OCR चलाएँ।"
 unsafeRtlEdit = "यह संपादन नहीं किया जा सकता: संपादक इस पंक्ति के दाएँ-से-बाएँ टेक्स्ट को बदले बिना दोबारा नहीं बना सकता।"
@@ -7616,6 +7935,7 @@ pngFileType = "PNG image"
 close = "find बार बंद करें"
 count = "{{total}} में से {{current}}"
 findPlaceholder = "ढूँढें"
+hideReplace = "रिप्लेस छिपाएँ"
 ignoreAccents = "accents अनदेखा करें"
 matchCase = "केस मिलाएँ"
 next = "अगला मिलान"
@@ -7625,6 +7945,7 @@ replace = "बदलें"
 replaceAll = "सभी बदलें"
 replaced = "{{count}} बदले गए"
 replacePlaceholder = "इससे बदलें"
+showReplace = "रिप्लेस दिखाएँ"
 wholeWord = "पूरा शब्द"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7989,7 @@ weightThin = "Thin"
 
 [pdfTextEditor.fonts]
 allPresent = "सभी अक्षर और संख्याएँ मौजूद"
+coverageUnknown = "कौन-से अक्षर इसमें हैं, जाँच नहीं हो सकी।"
 missing = "गायब: {{glyphs}}"
 title = "फ़ॉन्ट"
 
@@ -7682,12 +8004,15 @@ ok = "सभी glyphs"
 warn = "{{count}} में gaps"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "इस PDF में शामिल है। जिन अक्षरों की कमी होगी, टाइप करने पर वे अलग दिखेंगे।"
 label = "Embedded"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "एक सामान्य फ़ॉन्ट। आप जो भी टाइप करेंगे, वह मेल खाएगा।"
 label = "Standard"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "इस फ़ॉन्ट का केवल आंशिक भाग शामिल है। आपके द्वारा टाइप किए कुछ अक्षर अलग दिख सकते हैं।"
 label = "Subset"
 
 [pdfTextEditor.help]
@@ -7712,6 +8037,7 @@ saveDesc = "अपने कार्यक्षेत्र में सह�
 boldItalicDesc = "Bold / Italic, चयनित शब्दों या पूरे बॉक्स के लिए"
 deleteDesc = "चयनित हटाएँ"
 duplicateDesc = "चयनित की प्रतिलिपि बनाएँ"
+focusSelectionBarDesc = "चयन की फ़ॉर्मेटिंग बार पर जाएँ"
 groupDesc = "चयनित runs को एक पैराग्राफ़ में समूहित करें"
 heading = "संपादन"
 marqueeDesc = "कई objects select करने के लिए खाली जगह पर drag करें (Shift जोड़ता है)"
@@ -7733,21 +8059,12 @@ zoomDesc = "Zoom in / out"
 
 [pdfTextEditor.inspector]
 document = "दस्तावेज़"
-fontCompletedClosest = "एंबेडेड फॉन्ट · जो अक्षर इसमें नहीं हैं उन्हें {{name}} में खींचा जाता है, जो सबसे नज़दीकी मेल है।"
-fontCompletedOriginal = "एंबेडेड फॉन्ट · जो अक्षर इसमें नहीं हैं उन्हें {{name}} में खींचा जाता है, वही फॉन्ट।"
-fontEmbedded = "Embedded फ़ॉन्ट · कोई character जो इसमें नहीं है Helvetica पर fallback करता है।"
 fontGap = "{{name}} · {{glyphs}} गायब - इन्हें टाइप करने पर Helvetica पर fallback होता है।"
-fontUnknownCoverage = "{{name}} · जो अक्षर इसमें नहीं हैं, वे {{fallback}} पर फ़ॉलबैक करते हैं।"
-formField = "फ़ॉर्म फ़ील्ड"
 geometry = "स्थिति और आकार"
 height = "ऊँचाई"
 heightHint = "टेक्स्ट बॉक्स की ऊँचाई उसके type size और line count के अनुसार होती है।"
+heightShort = "H"
 image = "छवि"
-images = "छवियाँ"
-manyImages = "{{count}} छवियाँ"
-manyShapes = "{{count}} shapes"
-manyText = "टेक्स्ट · {{count}} बॉक्स"
-mixed = "{{count}} ऑब्जेक्ट"
 multiGeometry = "इसकी स्थिति और आकार संपादित करने के लिए एक ही ऑब्जेक्ट चुनें।"
 nothingSelected = "कुछ चयनित नहीं"
 nothingSelectedHint = "यहाँ edit करने के लिए page पर किसी भी text, image या shape पर click करें।"
@@ -7757,25 +8074,18 @@ ocrNoLanguages = "Server पर कोई OCR languages इंस्टॉल �
 ocrProtected = "OCR अभी इस PDF की सुरक्षा को बनाए नहीं रख सकता। सुरक्षित मूल देखने के लिए उपलब्ध रहता है।"
 ocrRunning = "Text पहचाना जा रहा है..."
 ocrUnavailable = "इस server पर OCR उपलब्ध नहीं है।"
-oneImage = "छवि"
-oneShape = "Shape"
-oneText = "टेक्स्ट"
 outlinedTextHint_one = "इस पेज का टेक्स्ट शेप्स के रूप में बनाया गया है, इसलिए संपादित करने के लिए टेक्स्ट नहीं है। इसे संपादन योग्य बनाने के लिए पहले OCR चलाएँ।"
 outlinedTextHint_other = "{{count}} पेजों में टेक्स्ट शेप्स के रूप में बनाया गया है, इसलिए संपादित करने के लिए टेक्स्ट नहीं है। उन्हें संपादन योग्य बनाने के लिए पहले OCR चलाएँ।"
-pages = "पेज"
 runOcr = "OCR चलाएँ"
 scanHint_one = "यह पेज एक scanned image है जिसमें edit करने के लिए कोई text नहीं है। इसका text editable बनाने के लिए पहले OCR चलाएँ।"
 scanHint_other = "{{count}} पेज scanned images हैं जिनमें edit करने के लिए कोई text नहीं है। उनका text editable बनाने के लिए पहले OCR चलाएँ।"
-scannedText = "Scanned text · बदले हुए शब्द ढके गए हैं और matching font में फिर से बनाए गए हैं।"
 scannedTextMisaligned = "स्कैन किया गया टेक्स्ट · इसके पहचाने गए शब्द स्कैन से मेल नहीं खाते, इसलिए यह ब्लॉक संपादित या हटाया नहीं जा सकता।"
 scannedTextNoFont = "स्कैन किया गया टेक्स्ट · इस लिपि में टाइप किए गए शब्द अभी नहीं बनाए जा सकते, इसलिए वे रखे नहीं जाते। शब्द हटाना फिर भी कार्य करता है।"
 scannedTextOffInk = "स्कैन किया गया टेक्स्ट · इसके पहचाने गए शब्द स्कैन किए गए शब्दों से हटकर बैठते हैं, इसलिए यह ब्लॉक संपादित नहीं हो सकता। फिर से OCR चलाएँ।"
-tabDocument = "दस्तावेज़"
-tabSelected = "चयनित"
-textBoxes = "टेक्स्ट बॉक्स"
 unreadPagesHint = "{{count}} पेजों में संपादित करने योग्य टेक्स्ट नहीं है: कुछ स्कैन की गई छवियाँ हैं और कुछ अपना टेक्स्ट शेप्स के रूप में बनाते हैं। उन्हें संपादन योग्य बनाने के लिए पहले OCR चलाएँ।"
 width = "चौड़ाई"
 widthHint = "Text width में fit होने के लिए फिर से wrap होता है।"
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -7785,35 +8095,34 @@ applyToOtherPages_one = "{{count}} अन्य पृष्ठ पर लाग
 applyToOtherPages_other = "{{count}} अन्य पृष्ठों पर लागू करें"
 artifactGroup = "स्क्रीन रीडर्स द्वारा छोड़ा गया"
 artifactText = "सजावटी"
+cannotCaption = "इस पाठ को कैप्शन नहीं बनाया जा सकता।"
 cannotChange = "इस छवि की सुलभता बदली नहीं जा सकती।"
+cannotDescribeComment = "इस टिप्पणी का विवरण बदला नहीं जा सकता।"
 cannotDescribeFormField = "इस फ़ॉर्म फ़ील्ड का विवरण बदला नहीं जा सकता।"
 cannotDescribeLink = "इस लिंक का विवरण बदला नहीं जा सकता।"
+cannotGroup = "इन ब्लॉकों को समूहित नहीं किया जा सकता।"
 cannotRetag = "इस टेक्स्ट का टैग बदला नहीं जा सकता।"
 cannotSetDecorative = "इसे सजावटी के रूप में चिह्नित/हटाया नहीं जा सकता।"
+cannotTagComment = "इस टिप्पणी को टैग नहीं किया जा सकता।"
 cannotTagFormField = "इस फ़ॉर्म फ़ील्ड को टैग नहीं किया जा सकता।"
+cannotTagGraphic = "इन आकृतियों को एक ग्राफ़िक के रूप में टैग नहीं किया जा सकता।"
 cannotTagLink = "यह लिंक टैग नहीं किया जा सकता।"
 cannotTagPage = "इस पृष्ठ की सामग्री टैग नहीं की जा सकती।"
 contentGroup = "सामग्री"
 customTag = "{{role}} (कस्टम टैग)"
-decorativeInfo = "स्क्रीन रीडर सजावटी छवियों को छोड़ देते हैं। इसे बॉर्डर, बैकग्राउंड और अन्य ऐसी छवियों के लिए उपयोग करें जिनमें कोई जानकारी नहीं होती।"
-decorativeLabel = "सजावटी छवि"
-description = "छवि का विवरण"
-descriptionInfo = "स्क्रीन रीडर छवि की जगह इसे पढ़ते हैं।"
+describeLinks_one = "लिंक का विवरण दें"
+describeLinks_other = "{{count}} लिंक का विवरण दें"
 encrypted = "एन्क्रिप्टेड फ़ाइल में टैग संपादित नहीं किए जा सकते"
 figureDescription = "चित्र विवरण"
 figureDescriptionInfo = "स्क्रीन रीडर इसे चित्र के स्थान पर पढ़ते हैं।"
-formFieldDescription = "फ़ील्ड विवरण"
 formulaDescription = "सूत्र विवरण"
 formulaDescriptionInfo = "स्क्रीन रीडर इसे सूत्र के स्थान पर पढ़ते हैं। इसे वैसे ही कहें जैसे आप ज़ोर से कहेंगे, जैसे \"x squared plus one\"."
 heading = "सुलभता"
 innerTagLabel = "टैग {{number}}"
 innerTags = "इस टेक्स्ट में टैग"
 linkDescription = "लिंक विवरण"
-markedTagged = "दस्तावेज़ पूर्णतः टैग्ड है"
-markedTaggedHint = "PDF रीडर्स को एक्सेसिबिलिटी टैग उपयोग करने को बताता है। इसे तभी चुनें जब सब कुछ टैग हो।"
-markedWithUntagged = "कुछ सामग्री पर टैग नहीं हैं, इसलिए स्क्रीन रीडर्स उसे छोड़ सकते हैं।"
 missingDescriptions = "विवरण अनुपस्थित हैं"
-mixedContent = "चित्र में अन्य सामग्री शामिल है"
+mixedGraphic = "इस फ़ाइल में इन आकृतियों को अलग-अलग टैग किया गया है, इसलिए वे एक ही विवरण साझा नहीं कर सकतीं।"
 mixedTags = "मिश्रित"
 needsDescriptionBadge = "कोई विवरण नहीं"
 nextToReview = "समीक्षा के लिए अगला"
@@ -7821,22 +8130,18 @@ notFigure = "टेक्स्ट के भाग के रूप में �
 removeTag = "टैग हटाएँ"
 saveFailed = "आपके सुलभता बदलाव सहेजे नहीं जा सके, इसलिए फ़ाइल सहेजी नहीं गई। उन्हें पूर्ववत करें और फिर से प्रयास करें।"
 selectedText = "चयनित टेक्स्ट"
-tagFormField = "फ़ॉर्म फ़ील्ड टैग करें"
 tagging = "पृष्ठ टैग करना"
 tagLabel = "टैग"
 tagLinks_one = "लिंक टैग करें"
 tagLinks_other = "{{count}} लिंक टैग करें"
-tagUntagged = "दस्तावेज़ ऑटो-टैग करें"
 tagUntaggedHint = "पूरे दस्तावेज़ में स्वतः एक्सेसिबिलिटी टैग जोड़ता है। परिणाम मोटा होता है: बाद में हेडिंग, सूचियाँ और पढ़ने का क्रम जाँचें।"
 unknownTag = "यहाँ पढ़ा नहीं जा सकता"
-unmarkedWithTags = "कुछ PDF व्यूअर्स टैग वैसे भी उपयोग करेंगे और बिना टैग की सामग्री छोड़ सकते हैं।"
 unreadable = "इस फ़ाइल के टैग संपादित नहीं किए जा सकते"
 untaggableImages = "यहाँ टैग नहीं किया जा सकता"
 untaggedBadge = "टैग नहीं किया गया"
 untaggedDocument = "दस्तावेज़ में कोई टैग नहीं है"
 untaggedImage = "यहाँ टैग नहीं किया जा सकता"
 untaggedImages = "टैग न की गई छवियाँ"
-untaggedPages = "टैग करने के लिए पृष्ठ"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "फुटर"
@@ -7851,7 +8156,7 @@ heading = "शीर्षक"
 mixedNumbering = "क्रमांकित और बिना क्रमांक वाले शीर्षकों को मिलाता है"
 none = "कोई शीर्षक नहीं"
 onPage = "पृष्ठ {{page}} पर शीर्षक"
-problems = "शीर्षक संबंधी समस्याएँ"
+problemCount = "ठीक करने के लिए {{count}}"
 skippedLevel = "शीर्षक {{previous}} के बाद एक स्तर छोड़ता है"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8211,19 @@ title = "शीर्षक"
 allLanguages = "सभी भाषाएँ"
 cannotSetDocument = "इस दस्तावेज़ की भाषा बदली नहीं जा सकती।"
 cannotSetText = "इस टेक्स्ट की भाषा बदली नहीं जा सकती।"
-documentHint = "वह भाषा जिसे स्क्रीन रीडर्स उपयोग करते हैं, जब तक टेक्स्ट का कोई भाग अपनी भाषा न सेट करे।"
 documentLabel = "भाषा"
 documentLocked = "एन्क्रिप्टेड दस्तावेज़ की भाषा यहाँ नहीं बदली जा सकती।"
 inDocument = "इस दस्तावेज़ में"
 innerLabel = "टैग {{number}} की भाषा"
 label = "भाषा"
-missing = "कोई भाषा सेट नहीं है। स्क्रीन रीडर्स अनुमान लगाएँगे और संभव है पूरे दस्तावेज़ को गलत आवाज़ में पढ़ें।"
 mixed = "मिश्रित"
 noMatch = "कोई मेल खाती भाषा नहीं। इसके कोड टाइप करें, जैसे mt या en-IE।"
 placeholder = "भाषा चुनें"
 selectedText = "चयनित टेक्स्ट की भाषा"
 textHint = "स्क्रीन रीडर्स इस भाषा पर आवाज़ और उच्चारण बदलते हैं।"
+
+[pdfTextEditor.lock]
+unlockTip = "लॉक्ड। अनलॉक करने के लिए क्लिक करें"
 
 [pdfTextEditor.mobile]
 actions = "एडिटर कार्रवाइयाँ"
@@ -7943,6 +8249,83 @@ renderFailed = "पृष्ठ रेंडर करने में विफ
 [pdfTextEditor.password]
 incorrect = "गलत पासवर्ड - फिर प्रयास करें।"
 label = "पासवर्ड"
+
+[pdfTextEditor.review]
+allDone = "सब कुछ टैग किया गया है"
+counting = "अब भी गणना हो रही है"
+left = "टैग करने के लिए {{count}} शेष"
+next = "अगला बिना टैग वाला (N)"
+previous = "पिछला बिना टैग वाला (Shift+N)"
+untaggedCount = "{{count}} बिना टैग किए"
+untaggedPosition = "बिना टैग किए {{count}} में से {{index}}"
+
+[pdfTextEditor.review.badge]
+noDescription = "विवरण आवश्यक है"
+untagged = "टैग आवश्यक है"
+
+[pdfTextEditor.review.card]
+annotationTag = "टैग"
+autoAdvance = "टैग करने के बाद अगले आइटम पर जाएँ"
+commentPlaceholder = "टिप्पणी का विवरण लिखें"
+description = "विवरण"
+formFieldPlaceholder = "उदाहरण: ईमेल पता"
+formulaPlaceholder = "उदाहरण: x का वर्ग + 1"
+goToCaption = "कैप्शन पर जाएँ"
+goToFigure = "चित्र पर जाएँ"
+goToTable = "तालिका पर जाएँ"
+graphicPlaceholder = "ग्राफ़िक क्या दिखाता है, उसका विवरण दें"
+graphicType = "ग्राफ़िक प्रकार"
+ignored = "स्क्रीन रीडर्स द्वारा अनदेखा"
+imagePlaceholder = "छवि का विवरण दें"
+imageType = "छवि प्रकार"
+label = "सुलभता समीक्षा"
+pickHint = "पृष्ठ पर कोई ब्लॉक, छवि या आकृति पर क्लिक करें, या अगले बिना टैग वाले पर जाने के लिए तीर दबाएँ। एक साथ कई को टैग करने के लिए Shift-क्लिक करें: साथ में चुनी गई आकृतियों को एक ग्राफ़िक के रूप में टैग किया जाएगा।"
+readAloudAs = "इस रूप में पढ़ें"
+saveDescription = "विवरण सहेजें"
+selectedCount_one = "{{count}} ब्लॉक चयनित"
+selectedCount_other = "{{count}} ब्लॉक चयनित"
+shapesSelected_one = "{{count}} आकृति चयनित"
+shapesSelected_other = "{{count}} आकृतियाँ चयनित, एक ग्राफ़िक के रूप में पढ़ा जाएगा"
+showAllTags = "हर ब्लॉक पर टैग दिखाएँ"
+textType = "पाठ प्रकार"
+
+[pdfTextEditor.review.closePrompt]
+body = "आपके टैग अभी आपके वर्कस्पेस में नहीं हैं। बिना सहेजे सुलभता सेटिंग्स बंद करने पर वे खो जाएँगे।"
+discard = "त्यागें"
+keep = "टैग करना जारी रखें"
+save = "सहेजें और बंद करें"
+title = "क्या अपने टैग सहेजें?"
+
+[pdfTextEditor.review.contents]
+asContents_one = "विषय-सूची ({{count}} प्रविष्टि)"
+asContents_other = "विषय-सूची ({{count}} प्रविष्टियाँ)"
+
+[pdfTextEditor.review.list]
+asList_one = "सूची ({{count}} आइटम)"
+asList_other = "सूची ({{count}} आइटम)"
+cannotEdit = "इस सूची के टैग बदले नहीं जा सकते।"
+
+[pdfTextEditor.review.summary]
+progress = "टैगिंग प्रगति"
+tagged = "{{total}} में से {{done}} टैग किए गए"
+title = "टैगिंग"
+untaggedPages = "बिना टैग की सामग्री वाले पृष्ठ"
+
+[pdfTextEditor.review.table]
+asTable = "तालिका ({{rows}}x{{cols}})"
+asText = "पाठ"
+bothHeader = "पंक्ति और स्तंभ हेडर"
+cannotEdit = "इस तालिका के टैग बदले नहीं जा सकते।"
+cannotTag = "इस तालिका के पाठ को तालिका के रूप में टैग नहीं किया जा सकता।"
+cellType = "कोशिका प्रकार"
+columnHeader = "स्तंभ हेडर"
+contentType = "सामग्री प्रकार"
+dataCell = "डेटा"
+header = "हेडर"
+headerColumn = "हेडर स्तंभ"
+headerRow = "हेडर पंक्ति"
+rowHeader = "पंक्ति हेडर"
+title = "तालिका"
 
 [pdfTextEditor.rulers]
 guide = "{{value}} {{unit}} पर alignment guide - हटाने के लिए ruler पर खींचें"
@@ -7992,24 +8375,28 @@ score = "{{match}}% समान"
 title = "स्कैन किए गए फॉन्ट से मेल कराएँ"
 unmeasurable = "यह स्कैन फॉन्ट से मेल कराने के लिए बहुत हल्का या छोटा है।"
 
+[pdfTextEditor.selectionBar]
+fontNamed = "फ़ॉन्ट: {{name}}"
+label = "चयन"
+outline = "आउटलाइन"
+
 [pdfTextEditor.settings]
-advanced = "उन्नत"
 find = "दस्तावेज़ में find करें"
-findTooltip = "खोजें ({{shortcut}})"
-view = "दृश्य"
 
 [pdfTextEditor.shape]
 groupedTitle = "इस PDF में group का हिस्सा: इसे delete किया जा सकता है लेकिन move नहीं।"
 
 [pdfTextEditor.sidebar]
 addImage = "छवि जोड़ें"
-addTable = "तालिका जोड़ें"
-addText = "टेक्स्ट जोड़ें"
+addToPage = "पृष्ठ में जोड़ें"
+awayHint = "किसी अन्य दृश्य के खुला होने पर संपादन रुका हुआ है।"
+awayHintUnsaved = "किसी अन्य दृश्य के खुला होने पर संपादन रुका हुआ है। आपके बदलाव तब तक रखे जाएँगे जब तक आप उन्हें सहेज या त्याग नहीं देते।"
+awayUntitled = "आपका दस्तावेज़"
+backToDocument = "दस्तावेज़ पर वापस जाएँ"
 clickPageToAddTable = "तालिका जोड़ने के लिए पेज पर क्लिक करें"
 clickPageToAddText = "टेक्स्ट जोड़ने के लिए पेज पर क्लिक करें"
 group = "समूहित करें"
 groupingAuto = "ऑटो"
-groupingAutoHint = "बराबर दूरी वाली लाइनों को पैराग्राफ़ में समूहित करता है। इसे बदलने से दस्तावेज़ फिर से पढ़ा जाता है और undo history साफ़ हो जाती है।"
 groupingLine = "रेखा"
 groupTooltip = "चयनित runs को एक पैराग्राफ़ में मर्ज करें ({{shortcut}})"
 groupTooltipDisabled = "मर्ज करने के लिए 2+ runs चुनें"
@@ -8017,6 +8404,7 @@ image = "छवि"
 noFile = "कोई फ़ाइल लोड नहीं"
 noFileHint = "बाईं ओर Files पैनल से PDF चुनें, या एक यहाँ छोड़ें। एडिटर इसे अपने-आप खोल देगा।"
 opening = "दस्तावेज़ खुल रहा है..."
+pagesRead = "{{total}} में से {{current}} पृष्ठ पढ़े गए"
 paragraph = "पैराग्राफ़"
 rulers = "Rulers और guides"
 table = "तालिका"
@@ -8026,14 +8414,9 @@ textGrouping = "टेक्स्ट grouping"
 ungroup = "समूह हटाएं"
 ungroupTooltip = "इस पैराग्राफ़ को प्रति लाइन एक run में विभाजित करें"
 ungroupTooltipDisabled = "Ungroup करने के लिए multi-line पैराग्राफ़ चुनें"
+unsaved = "असहेजे परिवर्तन"
 widthGrow = "बढ़ाएं"
-widthGrowHint = "Grow आपके टाइप करते समय बॉक्स को चौड़ा करता है; Wrap उसकी चौड़ाई रखता है और नई लाइनों पर प्रवाहित करता है।"
 widthWrap = "रैप करें"
-
-[pdfTextEditor.spellcheck]
-auto = "स्वचालित"
-enable = "टाइप करते समय वर्तनी जाँचें"
-language = "Dictionary भाषा"
 
 [pdfTextEditor.table]
 addColumn = "कॉलम जोड़ें"
@@ -8055,7 +8438,6 @@ resizeTable = "पूरी तालिका का आकार बदलन�
 row = "पंक्ति"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "टेक्स्ट बॉक्स जोड़ें - फिर पेज पर क्लिक करें"
 advancedColour = "उन्नत रंग"
 advancedColourTooltip = "उन्नत रंग (glyph outline)"
 alignBottom = "नीचे align करें"
@@ -8082,18 +8464,18 @@ deleteTooltip = "हटाएं (Del या Backspace)"
 distributeHorizontally = "क्षैतिज रूप से distribute करें"
 distributeLabel = "Distribute · 3+ ऑब्जेक्ट चाहिए"
 distributeVertically = "लंबवत रूप से distribute करें"
+duplicate = "डुप्लिकेट करें"
+duplicateTooltip = "डुप्लिकेट करें ({{shortcut}})"
 editImageExternally = "किसी दूसरे ऐप में संपादित करें"
 flipHorizontal = "क्षैतिज flip करें"
 flipVertical = "लंबवत flip करें"
 fontColour = "फ़ॉन्ट रंग"
 fontSize = "फ़ॉन्ट आकार"
-formatting = "टेक्स्ट formatting"
 italic = "इटैलिक"
 italicOnly = "इस फ़ॉन्ट में केवल Italic संस्करण है"
 italicUnavailable = "इस फ़ॉन्ट का italic संस्करण नहीं है। अपने डिवाइस फ़ॉन्ट लोड करें या कोई दूसरा फ़ॉन्ट family चुनें।"
 lock = "चयन लॉक करें"
 lockTooltip = "चयन लॉक करें - आकस्मिक संपादन रोकता है"
-more = "अधिक कार्रवाइयाँ"
 noBoldItalic = "इस फ़ॉन्ट का Bold Italic संस्करण नहीं है"
 order = "क्रम"
 outlineColour = "Outline रंग"
@@ -8343,7 +8725,7 @@ success = "लाइसेंस सक्रिय हुआ!"
 successMessage = "आपका लाइसेंस सफलतापूर्वक सक्रिय हो गया है। अब आप यह विंडो बंद कर सकते हैं।"
 
 [plan.team]
-maxUsers = "100 उपयोगकर्ता"
+individualUsers = "5 मुफ्त उपयोगकर्ता, उसके बाद $1/उपयोगकर्ता/माह"
 name = "टीम"
 
 [policies.activity]
@@ -8383,17 +8765,6 @@ hideCategory = "category छिपाएँ"
 labelCount = "लेबल"
 sharedNote = "ये labels built in हैं और आपकी पूरी team में shared हैं।"
 showCategory = "category दिखाएँ"
-
-[policies.pii]
-account = "खाता संख्याएँ (लेबल युक्त)"
-card = "क्रेडिट/डेबिट कार्ड"
-email = "ईमेल पते"
-fieldLabel = "Redact करने के लिए PII"
-iban = "IBANs"
-phone = "फोन नंबर"
-placeholder = "PII types चुनें"
-routing = "US रूटिंग नंबर (ABA)"
-ssn = "सोशल सिक्योरिटी नंबर"
 
 [policy]
 badgeEnforcing = "{{name}} लागू हो रही है..."
@@ -8980,14 +9351,14 @@ reachedTitle = "मासिक spend limit पहुँच गई"
 title = "Stripe portal नहीं खोला जा सका"
 
 [portal.billing.team]
-addCapacity = "क्षमता जोड़ें"
+addSeats = "सीटें जोड़ें"
 fact = "{{licensed}} में से {{users}} उपयोगकर्ता"
 factNoLimit = "{{users}} उपयोगकर्ता"
 midFree = "Team plan 100 उपयोगकर्ताओं को cover करता है"
 midFreeSelfHosted = "Free tier आपके पहले उपयोगकर्ताओं को cover करता है"
 midIncluded = "आपके Team base में शामिल"
 midLocalCapacity = "इस सर्वर के लिए उपलब्ध क्षमता"
-midPrice = "$99/mo प्रति 100 उपयोगकर्ता"
+purchasedCapacity = "मुफ़्त भत्ता और खरीदी गई सीटें"
 rowName = "उपयोगकर्ता"
 
 [portal.components.billingUnit]
@@ -10317,6 +10688,10 @@ title = "पाइपलाइन्स"
 [portal.pipelines.actions]
 newCustomPipeline = "नई custom pipeline"
 
+[portal.pipelines.activity]
+build = "बिल्ड पाइपलाइन"
+title = "अक्सर उपयोग किए जाने वाले वर्कफ़्लो"
+
 [portal.pipelines.all]
 title = "सभी पाइपलाइन"
 
@@ -10573,10 +10948,6 @@ label = "अनुपालन"
 description = "Documents पढ़ें, searchable chunks तैयार करें, और उन्हें knowledge base या export destination तक deliver करें।"
 label = "इनजेशन"
 
-[portal.policies.categories.retention]
-desc = "सेट करें कि दस्तावेज़ कितने समय तक रखे जाएँ, कब archive हों, और कब delete हों।"
-label = "प्रतिधारण"
-
 [portal.policies.categories.routing]
 desc = "दस्तावेज़ों को सही team, folder, या system पर auto-route करें।"
 label = "रूटिंग"
@@ -10639,19 +11010,6 @@ label = "Microsoft Purview label पढ़ें"
 [portal.policies.config.purviewRead.fields]
 connection = "Purview tenant"
 connectionHelp = "दस्तावेज़ पर पहले से मौजूद label को पढ़ता है, ताकि बाद के चरण उस पर कार्रवाई कर सकें।"
-
-[portal.policies.config.retention]
-summary = "दस्तावेज़ कितने समय तक रखे जाएँ, कब archive हों, और कब delete हों, इसे लागू करता है।"
-
-[portal.policies.config.retention.fields]
-archiveAfter = "इसके बाद archive करें"
-immutableHold = "अपरिवर्तनीय होल्ड"
-keepFor = "इसके लिए रखें"
-
-[portal.policies.config.retention.rules]
-0 = "प्रतिधारण होल्ड"
-1 = "ऑटो-आर्काइव"
-2 = "हटाने का ब्लॉक"
 
 [portal.policies.config.routing]
 summary = "Type और classification के आधार पर documents को सही destination पर route करता है।"
@@ -12045,9 +12403,6 @@ close = "दस्तावेज़ बंद करें"
 comment = "टिप्पणियाँ"
 label = "पढ़ने के टूल्स"
 readAloud = "ज़ोर से पढ़ें"
-rotateLeft = "बाएँ घुमाएँ"
-rotateRight = "दाएँ घुमाएँ"
-search = "दस्तावेज़ में खोजें"
 switchDocument = "दस्तावेज़ बदलें"
 thumbnails = "पृष्ठ"
 
@@ -12062,6 +12417,7 @@ colorLabel = "बॉक्स का रंग"
 convertPDFToImageLabel = "PDF को PDF-Image में बदलें"
 customPaddingLabel = "कस्टम अतिरिक्त पैडिंग"
 useRegexLabel = "Regex का उपयोग करें"
+useRegexLockedTooltip = "सामान्य प्रकार regular expressions हैं, इसलिए कोई भी चयनित होने पर Use Regex चालू रहता है।"
 wholeWordSearchLabel = "पूरा शब्द खोज"
 
 [redact.auto.settings]
@@ -12070,7 +12426,7 @@ title = "रिडैक्शन सेटिंग्स"
 
 [redact.auto.wordsToRedact]
 add = "जोड़ें"
-examples = "उदाहरण: Confidential, Top-Secret"
+info = "प्रत्येक शब्द या वाक्यांश अपने-अपने रूप में ढूँढ़ा और रिडैक्ट किया जाता है, जैसे Confidential या Top-Secret।"
 placeholder = "एक शब्द दर्ज करें"
 title = "रिडैक्ट करने के शब्द"
 
@@ -12083,7 +12439,6 @@ applyWarning = "⚠️ स्थायी लागू, पूर्ववत �
 colorLabel = "रिडैक्शन का रंग"
 controlsTitle = "मैनुअल रिडैक्शन नियंत्रण"
 instructions = "रिडैक्शन के लिए सामग्री चिह्नित करने हेतु PDF पर टेक्स्ट चुनें या क्षेत्र बनाएं।"
-notImplemented = "लागू होने पर मैनुअल redaction इंटरफ़ेस यहाँ उपलब्ध होगा।"
 title = "रिडैक्शन टूल"
 
 [redact.modeSelector]
@@ -12092,6 +12447,16 @@ automaticDisabledTooltip = "एक साथ कई फ़ाइलों पर
 manual = "मैनुअल"
 mode = "मोड"
 title = "रिडैक्शन विधि"
+
+[redact.presets]
+account = "लेबल किए गए खाता नंबर"
+card = "क्रेडिट / डेबिट कार्ड"
+email = "ईमेल पते"
+iban = "IBANs"
+phone = "फोन नंबर"
+routing = "US राउटिंग नंबर"
+ssn = "Social Security नंबर"
+title = "सामान्य प्रकार"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "केवल उसी केस में टेक्स्ट का मिलान करें। सक्षम होने पर 'Secret' का मिलान 'SECRET' से नहीं होगा, और regex में [A-Z] केवल बड़े अक्षरों से मेल खाता है।"
@@ -12147,19 +12512,6 @@ title = "रिडैक्शन विधि"
 text = "हाथ से विशिष्ट क्षेत्रों का चयन करके रिडैक्ट करने हेतु क्लिक और ड्रैग करें। यह आपको नियंत्रित करता है कि क्या रिडैक्ट होगा। (जल्द आ रहा है)"
 title = "मैनुअल रिडैक्शन"
 
-[redact.tooltip.words]
-bullet1 = "एक समय में एक शब्द जोड़ें"
-bullet2 = "जोड़ने के लिए Enter दबाएँ या 'Add Another' पर क्लिक करें"
-bullet3 = "शब्द हटाने के लिए × पर क्लिक करें"
-
-[redact.tooltip.words.description]
-text = "अपने दस्तावेज़ में खोजकर रिडैक्ट करने हेतु शब्द या वाक्यांश दर्ज करें। प्रत्येक शब्द अलग-अलग खोजा जाएगा।"
-title = "टेक्स्ट मैचिंग"
-
-[redact.tooltip.words.examples]
-text = "आम तौर पर रिडैक्ट किए जाने वाले शब्द: बैंक विवरण, ईमेल पते, या विशिष्ट नाम।"
-title = "सामान्य उदाहरण"
-
 [redact.tooltip.words.header]
 title = "रिडैक्ट करने के शब्द"
 
@@ -12176,15 +12528,6 @@ failed = "PDF से एनोटेशन हटाते समय एक त�
 
 [removeAnnotations.info]
 description = "यह टूल आपके PDF दस्तावेज़ों से सभी एनोटेशन (टिप्पणियां, हाइलाइट, नोट्स, आदि) हटाएगा।"
-
-[removeAnnotations.settings]
-title = "सेटिंग्स"
-
-[removeAnnotations.tooltip.description]
-title = "यह क्या करता है"
-
-[removeAnnotations.tooltip.header]
-title = "Remove Annotations के बारे में"
 
 [removeBlanks]
 submit = "खाली पृष्ठ हटाएँ"
@@ -12325,6 +12668,9 @@ tags = "फिर से व्यवस्थित करें,क्रम �
 [reorganizePages.error]
 failed = "पृष्ठों का पुनर्गठन विफल रहा"
 
+[reorganizePages.pageOrder]
+info = "पृष्ठ संख्याओं की कॉमा-से अलग सूची, 4-8 जैसी रेंज, या 2n+1 जैसे functions। Duplicate all pages के लिए, प्रत्येक पृष्ठ की कितनी प्रतियाँ बनानी हैं, दर्ज करें।"
+
 [reorganizePages.results]
 title = "पृष्ठ पुनर्गठित"
 
@@ -12402,10 +12748,17 @@ title = "उच्च कंट्रास्ट"
 text = "PDF के सभी रंग पूरी तरह उलटें, जिससे नकारात्मक जैसा प्रभाव बने। दस्तावेज़ों का डार्क मोड संस्करण बनाने या कम रोशनी में आँखों का तनाव घटाने के लिए उपयोगी।"
 title = "सभी रंग उलटें"
 
+[revealInFileManager]
+failed = "इसे फ़ाइल मैनेजर में दिखाया नहीं जा सका"
+fileExplorer = "File Explorer में दिखाएँ"
+finder = "Finder में दिखाएँ"
+folder = "फ़ोल्डर में दिखाएँ"
+
 [rotate]
 rotateLeft = "घड़ी की विपरीत दिशा में घुमाएँ"
 rotateRight = "घड़ी की दिशा में घुमाएँ"
 selectRotation = "रोटेशन कोण चुनें (घड़ी की दिशा में)"
+selectRotationDirection = "चयनित कोण के अनुसार पृष्ठों को घड़ी की दिशा में घुमाया जाएगा।"
 submit = "घुमाव लागू करें"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "PDF घुमाएं"
@@ -12516,8 +12869,7 @@ title = "सैनिटाइज़"
 failed = "PDF को सैनिटाइज़ करते समय एक त्रुटि हुई।"
 
 [sanitize.options]
-note = "वे तत्व चुनें जिन्हें आप PDF से हटाना चाहते हैं। कम से कम एक विकल्प आवश्यक है।"
-title = "सैनिटाइज़ेशन विकल्प"
+noneSelected = "हटाने के लिए कम से कम एक तत्व चुनें।"
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "PDF में एम्बेड की गई किसी भी फ़ाइल को हटाएँ"
@@ -12649,6 +13001,7 @@ title = "PDF खोजें"
 hideTools = "उपलब्ध न होने वाले टूल्स छिपाएँ ▴"
 messageNoFallback = "जब तक आपका सर्वर वापस ऑनलाइन नहीं होता, टूल्स उपलब्ध नहीं हैं।"
 messageWithFallback = "कुछ टूल्स के लिए सर्वर कनेक्शन आवश्यक है।"
+serverSigning = "आपका Stirling PDF सर्वर ऑफ़लाइन है। सर्वर के प्रमाणपत्र से साइन करने के लिए इसकी ज़रूरत है, इसलिए फिर से कनेक्ट करें और पुनः प्रयास करें।"
 showTools = "उपलब्ध न होने वाले टूल्स देखें ▾"
 title = "आपका Stirling-PDF सर्वर अप्राप्य है"
 toolNotAvailableLocally = "आपका Stirling-PDF सर्वर ऑफ़लाइन है और \"{{endpoint}}\" लोकल बैकएंड पर उपलब्ध नहीं है।"
@@ -12927,11 +13280,14 @@ defaultViewerZoomDescription = "रीडर में PDF खोलते स�
 description = "सामान्य एप्लिकेशन प्राथमिकताएँ कॉन्फ़िगर करें।"
 hideUnavailableConversions = "अनुपलब्ध कन्वर्ज़न छिपाएं"
 hideUnavailableConversionsDescription = "कन्वर्ट टूल में अक्षम कन्वर्ज़न विकल्पों को ग्रेआउट दिखाने के बजाय हटा दें।"
+hideUnavailableConversionsEnforcedDescription = "आपके व्यवस्थापक इस सर्वर पर सभी के लिए अक्षम रूपांतरण विकल्पों को छिपाते हैं, इसलिए आप इसे यहाँ बदल नहीं सकते।"
 hideUnavailableTools = "अनुपलब्ध टूल छिपाएं"
 hideUnavailableToolsDescription = "आपके सर्वर द्वारा अक्षम टूल्स को ग्रेआउट दिखाने के बजाय हटा दें।"
+hideUnavailableToolsEnforcedDescription = "आपके व्यवस्थापक इस सर्वर पर सभी के लिए अक्षम टूल्स छिपाते हैं, इसलिए आप इसे यहाँ बदल नहीं सकते।"
 language = "भाषा"
 languageDescription = "प्रदर्शन भाषा चुनें"
 logout = "लॉग आउट"
+managedByAdmin = "प्रशासक द्वारा प्रबंधित"
 setAsDefault = "डिफ़ॉल्ट बनाएं"
 theme = "थीम"
 themeAccent = "एक्सेंट रंग"
@@ -13033,6 +13389,12 @@ title = "कीबोर्ड शॉर्टकट्स"
 [settings.hotkeys.errorModifier]
 mac = "अपने शॉर्टकट में ⌘ (Command), ⌥ (Option), या कोई अन्य मॉडिफ़ायर शामिल करें।"
 windows = "अपने शॉर्टकट में Ctrl, Alt, या कोई अन्य मॉडिफ़ायर शामिल करें।"
+
+[settings.leaveDraft]
+leave = "सेटिंग्स खोलें"
+message = "आप जो यहाँ संपादित कर रहे थे, वह सहेजा नहीं गया है और खो जाएगा।"
+stay = "रहें"
+title = "क्या बिना सहेजे छोड़ें?"
 
 [settings.legal]
 description = "Terms, privacy policy और आपकी cookie preferences।"
@@ -13148,6 +13510,14 @@ description = "Editor आपके लिए और आपके account के 
 downloads = "डाउनलोड"
 editorDefaults = "एडिटर डिफ़ॉल्ट्स"
 title = "प्राथमिकताएँ"
+
+[settings.privacy]
+title = "गोपनीयता"
+
+[settings.privacy.analytics]
+description = "Stirling PDF में सुधार के लिए गुमनाम उपयोग डेटा साझा करें। फ़ाइल सामग्री और निजी जानकारी कभी एकत्रित नहीं की जाती।"
+error = "एनालिटिक्स वरीयता को अपडेट नहीं किया जा सका।"
+label = "उपयोग एनालिटिक्स"
 
 [settings.security]
 description = "अपने खाते को सुरक्षित रखने के लिए अपना पासवर्ड अपडेट करें।"
@@ -13418,9 +13788,7 @@ image = "अपलोड"
 text = "टेक्स्ट"
 
 [sign.step]
-createDesc = "आप हस्ताक्षर कैसे बनाना चाहते हैं चुनें"
 place = "रखें और सहेजें"
-placeDesc = "अपने PDF पर हस्ताक्षर की पोज़िशन करें"
 
 [sign.steps]
 configure = "हस्ताक्षर कॉन्फ़िगर करें"
@@ -13561,7 +13929,6 @@ draftExists = "पहले अपना सहेजा न गया हस्
 initialsFailed = "आपके आद्याक्षर सहेजे नहीं जा सके"
 initialsPartial = "आपका हस्ताक्षर सहेजा गया, लेकिन आपके आद्याक्षर नहीं। अपने आद्याक्षर अलग से सहेजने की कोशिश करें।"
 renameFailed = "हस्ताक्षर का नाम नहीं बदला जा सका"
-saved = "आपके हस्ताक्षरों में सहेजा गया"
 saveFailed = "हस्ताक्षर सहेजा नहीं जा सका"
 saveFailedBody = "यह अभी भी इस दस्तावेज़ पर रखने के लिए तैयार है।"
 shared = "सभी के साथ साझा किया गया"
@@ -13597,6 +13964,10 @@ rotateLeft = "बाएँ घुमाएँ"
 rotateRight = "दाएँ घुमाएँ"
 trim = "हस्ताक्षर तक trim करें"
 trimHint = "इसके आसपास की खाली जगह crop करता है"
+
+[signatureFields]
+customPosition = "कस्टम स्थिति"
+page = "पृष्ठ {{page}}"
 
 [signatureSettings.tooltip]
 header = "हस्ताक्षर रूप सेटिंग्स"
@@ -13959,7 +14330,6 @@ placeholder = "क्षैतिज विभाजनों की संख�
 
 [split-by-sections.splitMode]
 custom = "कस्टम पृष्ठ"
-description = "पृष्ठों को कैसे विभाजित करना है, चुनें"
 label = "विभाजन मोड"
 splitAll = "सभी पृष्ठ विभाजित करें"
 splitAllExceptFirst = "पहले को छोड़कर सभी विभाजित करें"
@@ -14210,10 +14580,8 @@ failed = "PDF का टाइमस्टैम्प करते समय �
 
 [timestampPdf.options]
 note = "केवल आपके दस्तावेज़ का SHA-256 हैश ही TSA सर्वर को भेजा जाता है; स्वयं PDF फ़ाइल कभी भी TSA सर्वर को नहीं भेजी जाती।"
-title = "टाइमस्टैम्प सर्वर (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "किसी ट्रस्टेड Time Stamp Authority को चुनें"
 label = "TSA सर्वर चुनें"
 
 [timestampPdf.steps]
@@ -14332,6 +14700,20 @@ noTools = "कोई टूल उपलब्ध नहीं"
 
 [tooltip]
 close = "टूलटिप बंद करें"
+
+[toolWorkflows]
+draftName = "{{first}} + {{count}} और चरण"
+longName = "{{first}} → … → {{last}} ({{count}} चरण)"
+
+[toolWorkflows.ranBy]
+install = "आपके सहकर्मियों ने इसे {{count, number}} बार किया है।"
+team = "आपकी टीम ने इसे {{count, number}} बार किया है।"
+user = "आपने इसे {{count, number}} बार किया है।"
+
+[toolWorkflows.ranByShort]
+install = "सहकर्मियों ने इसे {{count, number}} बार चलाया"
+team = "आपकी टीम ने इसे {{count, number}} बार चलाया"
+user = "आपने इसे {{count, number}} बार चलाया"
 
 [unlockPDFForms]
 description = "यह टूल PDF फॉर्म फ़ील्ड से Read-Only प्रतिबंध हटाएगा, जिससे वे संपादन योग्य और भरने योग्य बनेंगे।"
@@ -14607,8 +14989,10 @@ orgOwner = "संगठन स्वामी"
 teamOwner = "टीम लीड"
 
 [users.seats]
+add = "सीटें जोड़ें"
 full = "हर लाइसेंस प्राप्त सीट उपयोग में है। किसी और को जोड़ने के लिए एक सीट खाली करें, या सीट संख्या बढ़ाएँ।"
-update = "सीटें अपडेट करें"
+remaining_one = "{{count}} सीट शेष"
+remaining_other = "{{count}} सीटें शेष"
 
 [users.tabs]
 all = "सभी"
@@ -14706,6 +15090,9 @@ signatureDate = "हस्ताक्षर तिथि"
 
 [validateSignature.settings]
 certHint = "कस्टम ट्रस्ट स्रोत के विरुद्ध सत्यापन के लिए एक विश्वसनीय X.509 प्रमाणपत्र अपलोड करें।"
+certOnly = "हस्ताक्षर केवल इस प्रमाणपत्र ({{size}} KB) के विरुद्ध जाँचे जाते हैं।"
+noCert = "कोई विश्वसनीय प्रमाणपत्र नहीं। हस्ताक्षर सर्वर के विश्वसनीय प्रमाणपत्रों के विरुद्ध जाँचे जाते हैं।"
+removeCert = "प्रमाणपत्र हटाएँ"
 title = "सत्यापन सेटिंग्स"
 
 [validateSignature.signature]
@@ -14723,12 +15110,9 @@ cannotPreviewFile = "फ़ाइल का पूर्वावलोकन �
 copyRestricted = "इस PDF की permissions के कारण कॉपी करना अक्षम है।"
 copyText = "कॉपी करें"
 coverPageView = "कवर पेज अलग से दिखाएँ"
-disableColorFilter = "रंग फ़िल्टर अक्षम करें"
 documentUpdated = "दस्तावेज़ updated"
 dualPageView = "दोहरा पृष्ठ दृश्य"
 editText = "टेक्स्ट संपादित करें"
-enableDarkFilter = "डार्क फ़िल्टर सक्षम करें"
-enableSepiaFilter = "सेपिया फ़िल्टर सक्षम करें"
 engineLoadError = "PDF viewer engine initialize करने में विफल"
 engineSlowWarning = "PDF engine initialization अपेक्षा से अधिक समय ले रहा है। कृपया अपने browser WebAssembly और Worker settings check करें, या page reload करें।"
 firstPage = "पहला पृष्ठ"
@@ -14736,20 +15120,27 @@ fitPage = "पृष्ठ पर फिट करें"
 fitWidth = "चौड़ाई के अनुसार फिट करें"
 lastPage = "अंतिम पृष्ठ"
 loadingEngine = "PDF Engine load हो रहा है..."
+menuSelected = "चयनित"
 moreOptions = "अधिक"
 nextPage = "अगला पृष्ठ"
 noPdfProvided = "कोई PDF प्रदान नहीं किया गया"
 onlyPdfSupported = "यह फ़ाइल फ़ॉर्मैट पूर्वावलोकन के लिए समर्थित नहीं है।"
 pageNavigation = "पृष्ठ नेविगेशन"
+pageNumber = "पृष्ठ संख्या"
 previousPage = "पिछला पृष्ठ"
 readAloudFromHere = "यहाँ से ज़ोर से पढ़ें"
+resetZoomFitPage = "ज़ूम रीसेट: पृष्ठ के अनुरूप"
+resetZoomFitWidth = "ज़ूम रीसेट: चौड़ाई के अनुरूप"
+resetZoomPercent = "ज़ूम रीसेट: {{percent}}%"
+rotate = "घुमाएँ"
 saveChangesErrorBody = "दस्तावेज़ सहेजा नहीं जा सका। पुनः प्रयास करें।"
 saveChangesErrorTitle = "बदलाव सहेजे नहीं जा सके"
 singlePageView = "एकल पृष्ठ दृश्य"
+tools = "टूल्स"
 unknownFile = "अज्ञात फ़ाइल"
-view = "दृश्य"
 zoom = "ज़ूम"
 zoomIn = "ज़ूम इन"
+zoomLevel = "ज़ूम स्तर"
 zoomOut = "ज़ूम आउट"
 
 [viewer.attachments]
@@ -14919,9 +15310,11 @@ previewAlt = "हस्ताक्षर पूर्वावलोकन"
 
 [viewer.signatureField]
 badge = "हस्ताक्षर"
+clickToSign = "यहाँ साइन करने के लिए क्लिक करें"
 fieldTitle = "हस्ताक्षर फ़ील्ड: {{name}}"
 signed = "हस्ताक्षरित"
 signedWithReason = "हस्ताक्षरित: {{reason}}"
+signHere = "यहाँ साइन करें: {{name}}"
 unsignedFieldTitle = "अहस्ताक्षरित हस्ताक्षर फ़ील्ड: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15482,13 @@ partial = "{{total}} में से {{restored}} फ़ाइलें restore
 
 [workbenchBar]
 activeFiles = "सक्रिय फ़ाइलें"
-annotations = "एनोटेशन"
+annotate = "टिप्पणी करें"
 applyRedactionsFirst = "पहले रिडैक्शन लागू करें"
+attachments = "संलग्नक"
+bookmarks = "बुकमार्क"
 closeAll = "सभी फ़ाइलें बंद करें"
 closePdf = "PDF बंद करें"
+defaultZoom = "डिफ़ॉल्ट ज़ूम"
 deselectAll = "सभी चयन हटाएँ"
 downloadAll = "सभी डाउनलोड करें"
 editText = "टेक्स्ट संपादित करें"
@@ -15100,18 +15496,26 @@ exitAnnotations = "एनोटेशन मोड से बाहर निक
 exitRedaction = "रिडैक्शन मोड से बाहर निकलें"
 findReplace = "खोजें और बदलें"
 formFill = "फ़ॉर्म एडिटर"
-hideToolbar = "टूलबार छिपाएँ"
+layers = "लेयर्स"
 moreActions = "अधिक कार्रवाइयाँ"
+pageColourDark = "डार्क"
+pageColourNormal = "सामान्य"
+pageColours = "पृष्ठ रंग"
+pageColourSepia = "सेपिया"
 pageEditor = "पेज एडिटर"
+pageLayout = "लेआउट"
+pageView = "दृश्य"
 panMode = "पैन मोड"
 print = "PDF प्रिंट करें"
 readAloud = "जोर से पढ़ें"
 readAloudLanguage = "भाषा"
 readAloudSpeed = "गति"
 redact = "रिडैक्ट"
+reviewAccessibility = "सुलभता"
 rotateLeft = "बाएँ घुमाएँ"
 rotateRight = "दाएँ घुमाएँ"
 ruler = "रूलर / माप"
+rulerScaleUnset = "सेट नहीं"
 rulerSettings = "पैमाना सेटिंग्स"
 save = "सहेजें"
 saveAll = "सभी सहेजें"
@@ -15123,14 +15527,23 @@ selectLanguage = "भाषा चुनें"
 share = "साझा करें"
 showAllTools = "सभी टूल दिखाएँ"
 showFewerTools = "टूलबार संक्षिप्त करें"
-showToolbar = "टूलबार दिखाएँ"
+thumbnails = "पृष्ठ"
 toggleAnnotations = "एनोटेशन की दृश्यता टॉगल करें"
-toggleAttachments = "संलग्नक टॉगल करें"
-toggleBookmarks = "बुकमार्क (विषय-सूची)"
 toggleComments = "टिप्पणियाँ"
-toggleLayers = "लेयर्स टॉगल करें"
-toggleSidebar = "साइडबार टॉगल करें"
 viewer = "व्यूअर"
+
+[workbenchBar.docMenu]
+close = "दस्तावेज़ बंद करें"
+compress = "कंप्रेस करें"
+document = "दस्तावेज़"
+duplicated = "आपकी फ़ाइल लाइब्रेरी में कॉपी सहेजी गई"
+info = "दस्तावेज़ जानकारी"
+metadata = "मेटाडेटा बदलें"
+more = "और दस्तावेज़ क्रियाएँ"
+password = "पासवर्ड जोड़ें"
+protect = "सुरक्षित करें और अनुकूलित करें"
+rename = "नाम बदलें…"
+sign = "साइन करें"
 
 [workflow.participant]
 accessExpired = "आपकी इस दस्तावेज़ तक पहुँच समाप्त हो गई है।"

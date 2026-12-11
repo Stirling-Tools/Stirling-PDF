@@ -2,6 +2,7 @@ alphabet = "ตัวอักษร"
 apply = "ใช้"
 applyAndContinue = "บันทึกและออก"
 back = "ย้อนกลับ"
+batchStopped = "ไม่มีไฟล์ใดถูกเปลี่ยนแปลงเนื่องจากไม่สามารถประมวลผล {{name}} ได้"
 black = "ดำ"
 blue = "น้ำเงิน"
 cancel = "ยกเลิก"
@@ -12,9 +13,11 @@ comingSoon = "เร็วๆ นี้"
 confirm = "ยืนยัน"
 confirmClose = "ยืนยันการปิด"
 confirmCloseCancel = "ยกเลิก"
+confirmCloseCheckFailed = "Stirling PDF ไม่สามารถตรวจสอบไฟล์ที่คุณเปิดอยู่เพื่อหาการเปลี่ยนแปลงที่ยังไม่บันทึกได้"
 confirmCloseConfirm = "ปิดไฟล์"
 confirmCloseDiscard = "ยกเลิกการเปลี่ยนแปลงและปิด"
 confirmCloseMessage = "แน่ใจหรือไม่ว่าต้องการปิดไฟล์นี้?"
+confirmCloseOpenEditor = "เปิดในตัวแก้ไข"
 confirmCloseSave = "บันทึกและปิด"
 confirmCloseSaveFailed_one = "บันทึกพร้อมข้อผิดพลาด มี {{count}} ไฟล์ ที่ไม่สามารถบันทึกได้"
 confirmCloseSaveFailed_other = "บันทึกพร้อมข้อผิดพลาด ไม่สามารถบันทึกไฟล์ {{count}} ไฟล์ได้"
@@ -44,7 +47,6 @@ fileSavedToDisk = "บันทึกไฟล์ลงดิสก์แล้�
 filesSelected = "{{count}} ไฟล์"
 font = "ฟอนต์"
 fontSizeTooltip = "ขนาดข้อความหมายเลขหน้าเป็นหน่วยพอยต์ ตัวเลขใหญ่ทำให้ข้อความใหญ่ขึ้น"
-fontTypeTooltip = "ตระกูลฟอนต์สำหรับหมายเลขหน้า เลือกให้เหมาะกับสไตล์เอกสารของคุณ"
 green = "เขียว"
 help = "ช่วยเหลือ"
 incorrectPasswordMessage = "รหัสผ่านปัจจุบันไม่ถูกต้อง"
@@ -211,6 +213,7 @@ name = "รูปภาพ"
 placeholder = "อัปโหลดรูปภาพ"
 
 [addImage.instructions]
+image = "หลังจากอัปโหลดรูปภาพของคุณด้านบนแล้ว คลิกที่ใดก็ได้บน PDF เพื่อวาง"
 noSignature = "อัปโหลดรูปภาพด้านบนเพื่อเปิดใช้การวาง"
 paused = "หยุดการวางชั่วคราว"
 resumeHint = "ทำต่อการวางเพื่อคลิกและวางรูปภาพของคุณ"
@@ -249,9 +252,7 @@ image = "อัปโหลด"
 text = "ข้อความ"
 
 [addImage.step]
-createDesc = "อัปโหลดรูปภาพที่คุณต้องการเพิ่ม"
 place = "วางรูปภาพ"
-placeDesc = "คลิกบน PDF เพื่อวางรูปภาพของคุณ"
 
 [addImage.steps]
 configure = "ตั้งค่ารูปภาพ"
@@ -270,24 +271,32 @@ saved = "ที่บันทึกไว้"
 text = "ข้อความ"
 
 [addPageNumbers]
-customize = "ปรับแต่งลักษณะ"
+batesDigits = "จำนวนหลัก"
+batesPrefix = "คำนำหน้า"
+batesSuffix = "คำต่อท้าย"
 customNumberDesc = "เช่น \"หน้า {n}\" หรือเว้นว่างไว้เพื่อใช้เฉพาะตัวเลข"
 fontName = "ชื่อฟอนต์"
 fontSize = "ขนาดตัวอักษร"
+numberingStyle = "รูปแบบ"
+numberingStyleInfo = "การกำหนดหมายเลขแบบ Bates จะให้หมายเลขเรียงต่อเนื่องหนึ่งหมายเลขกับทุกหน้าในทุกไฟล์ที่เลือก ตามลำดับที่แสดง โดยมีจำนวนหลักคงที่ เช่น ABC000001"
+numberingStyleInfoAutomation = "การกำหนดหมายเลขแบบ Bates จะให้หมายเลขเรียงต่อเนื่องกับทุกหน้าโดยมีจำนวนหลักคงที่ เช่น ABC000001 ในระบบอัตโนมัติ แต่ละไฟล์จะเริ่มนับจากเลขเริ่มต้น"
 numberPagesDesc = "เช่น 1,3,5-8 หรือเว้นว่างไว้สำหรับทุกหน้า"
 pagePreviewAlt = "ตัวอย่างหน้า"
-pagesAndStarting = "หน้าและเลขเริ่มต้น"
-positionAndPages = "ตำแหน่งและหน้า"
+pagesToNumberInfo = "หมายเลขหน้า หรือช่วงหน้า คั่นด้วยเครื่องหมายจุลภาค เช่น 1,3,5-8 หรือฟังก์ชันเช่น 2n+1 เว้นว่างไว้เพื่อใส่หมายเลขทุกหน้า"
 preview = "การเลือกตำแหน่ง"
 previewDisclaimer = "ภาพตัวอย่างเป็นการประมาณ ผลลัพธ์สุดท้ายอาจแตกต่างเนื่องจากเมตริกฟอนต์ของ PDF"
+settings = "การตั้งค่า"
 submit = "เพิ่มหมายเลขหน้า"
 tags = "หมายเลข,เลขหน้า,นับ,เพิ่มหมายเลขหน้า,การใส่เลขหน้า,หมายเลขหน้า,ส่วนท้าย,ส่วนหัว,ใส่หมายเลขหน้า,ตามลำดับ,เครื่องมือเลขหน้า"
 title = "เพิ่มหมายเลขหน้า"
+variablesButton = "ตัวแปร"
 zeroPad = "ความกว้างการเติมศูนย์ (Bates Stamping)"
 zeroPadTooltip = "เติมศูนย์ (Bates Stamp) ให้หมายเลขหน้าตามความกว้างนี้ (เช่น 3 ⇒ 001) ตั้งค่า 0 เพื่อปิดใช้งาน"
 
 [addPageNumbers.error]
+batesLimit = "หมายเลข Bates ต้องไม่เกิน {{max}} โปรดเลือกเลขเริ่มต้นที่ต่ำกว่า"
 failed = "การเพิ่มหมายเลขหน้าไม่สำเร็จ"
+pageCount = "ไม่สามารถนับจำนวนหน้าของ {{name}} ได้"
 
 [addPageNumbers.results]
 title = "ผลลัพธ์หมายเลขหน้า"
@@ -298,8 +307,18 @@ title = "ผลลัพธ์หมายเลขหน้า"
 5 = "หน้าเพื่อกำหนดหมายเลข"
 6 = "รูปแบบข้อความแบบกำหนดเอง"
 
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "หมายเลขหน้า"
+
+[addPageNumbers.variables]
+filename = "ชื่อไฟล์โดยไม่รวมสกุลไฟล์"
+n = "หมายเลขหน้า"
+total = "จำนวนหน้าของไฟล์"
+
 [addPassword]
 desc = "เข้ารหัสเอกสาร PDF ของคุณด้วยรหัสผ่าน"
+submit = "เพิ่มรหัสผ่าน"
 tags = "เข้ารหัส,รหัสผ่าน,ล็อก,ปลอดภัย,ป้องกัน,ความปลอดภัย,encryption,ปกป้อง,ลับ,ส่วนตัว,จำกัดการเข้าถึง"
 title = "เพิ่มรหัสผ่าน"
 
@@ -342,15 +361,14 @@ stampPreviewAlt = "ตัวอย่างตราประทับ"
 tags = "ตราประทับ,ทำเครื่องหมาย,ตรา,อนุมัติ,ปฏิเสธ,ลับ,เครื่องมือตราประทับ,ตรายาง,ตราวันที่,ตราอนุมัติ,ได้รับแล้ว,โมฆะ,สำเนา,ต้นฉบับ"
 
 [AddStampRequest]
+adjustSetting = "การตั้งค่าที่ต้องปรับ"
 alphabet = "ตัวอักษร"
-clickToExpand = "คลิกเพื่อขยาย"
 customColor = "สีข้อความที่กำหนดเอง"
 customDateDesc = "รูปแบบแบบกำหนดเอง"
 customPosition = "ลากตราประทับไปยังตำแหน่งที่ต้องการในหน้าตัวอย่าง"
 dateDesc = "วันที่ปัจจุบัน"
 datetimeDesc = "วันที่และเวลารวมกัน"
 dateTimeVars = "วันที่และเวลา"
-dynamicVariables = "ตัวแปรแบบไดนามิก"
 examples = "ตัวอย่าง"
 filenameDesc = "ชื่อไฟล์ไม่มีนามสกุล"
 filenameFullDesc = "ชื่อไฟล์พร้อมนามสกุล"
@@ -365,6 +383,8 @@ noStampSelected = "ยังไม่ได้เลือกตราประ�
 opacity = "ความทึบ"
 otherVars = "อื่น ๆ"
 pageNumberDesc = "หมายเลขหน้าปัจจุบัน"
+pagesToStamp = "หน้าที่จะประทับตรา"
+pagesToStampInfo = "หมายเลขหน้า หรือช่วงหน้า คั่นด้วยเครื่องหมายจุลภาค เช่น 1,3,5-8 หรือฟังก์ชันเช่น 2n+1"
 pageVars = "ข้อมูลหน้า"
 position = "ตำแหน่ง"
 positionAndFormatting = "ตำแหน่งและการจัดรูปแบบ"
@@ -378,9 +398,10 @@ quickPosition = "เลือกตำแหน่งบนหน้าสำห
 rotation = "การหมุน"
 selectedImageAlt = "รูปภาพตราประทับที่เลือก"
 selectTemplate = "เลือกเทมเพลต..."
+size = "ขนาด"
 stampSetup = "ตั้งค่าตราประทับ"
 stampText = "ข้อความตราประทับ"
-stampTextDescription = "ใช้ตัวแปรแบบไดนามิกด้านล่าง ใช้ @@ สำหรับ @ แบบตัวอักษร ใช้ \\n สำหรับขึ้นบรรทัดใหม่"
+stampTextInfo = "พิมพ์ในทุกหน้าที่ประทับตรา คำที่ขึ้นต้นด้วย @ เช่น <code>@page_number</code> จะถูกแทนค่าขณะประทับตรา พิมพ์ <code>\\n</code> เพื่อขึ้นบรรทัดใหม่ และ <code>@@</code> เพื่อใส่ @ ตามตัวอักษร"
 stampType = "ประเภทตราประทับ"
 submit = "เพิ่มตราประทับ"
 tags = "ตราประทับ, เพิ่มรูปภาพ, รูปภาพกึ่งกลาง, ลายน้ำ, PDF, ฝัง, ปรับแต่ง"
@@ -389,7 +410,6 @@ title = "ตราประทับ PDF"
 totalPagesDesc = "จำนวนหน้าทั้งหมด"
 useTemplate = "ใช้เทมเพลต"
 uuidDesc = "ตัวระบุเฉพาะแบบสั้น (8 อักขระ)"
-variablesHelp = "คลิกตัวแปรใดก็ได้เพื่อแทรกลงในข้อความตราประทับของคุณ ใช้ @@ สำหรับ @ แบบตัวอักษร"
 yearMonthDayDesc = "ส่วนวันที่แยกกัน"
 
 [AddStampRequest.error]
@@ -397,6 +417,12 @@ failed = "เกิดข้อผิดพลาดขณะเพิ่มต�
 
 [AddStampRequest.results]
 title = "ผลการประทับตรา"
+
+[AddStampRequest.stampTextTips]
+description = "ข้อความนี้จะพิมพ์ในทุกหน้าที่ประทับตรา คำที่ขึ้นต้นด้วย @ เป็นตัวแปรซึ่งจะถูกแทนค่าขณะประทับตรา"
+literalAt = "พิมพ์ <code>@@</code> เพื่อใส่ @ ตามตัวอักษร"
+newLine = "พิมพ์ <code>\\n</code> เพื่อขึ้นบรรทัดใหม่"
+title = "สิ่งที่จะพิมพ์"
 
 [AddStampRequest.template]
 custom = "กำหนดเอง"
@@ -410,6 +436,11 @@ legal-footer = "ส่วนท้ายทางกฎหมาย"
 page-numbers = "หมายเลขหน้า"
 pageNumberFooter = "ส่วนท้ายหมายเลขหน้า"
 timestamp = "ประทับเวลา"
+
+[AddStampRequest.variablePicker]
+examplesHint = "แทนที่ข้อความตราประทับ"
+help = "ความหมายของแต่ละตัวแปร"
+open = "ตัวแปรแบบไดนามิก"
 
 [addText]
 applySignatures = "ใช้ข้อความ"
@@ -462,9 +493,7 @@ image = "อัปโหลด"
 text = "ข้อความ"
 
 [addText.step]
-createDesc = "ป้อนข้อความที่ต้องการเพิ่ม"
 place = "วางข้อความ"
-placeDesc = "คลิกบน PDF เพื่อเพิ่มข้อความ"
 
 [addText.steps]
 configure = "ตั้งค่าข้อความ"
@@ -1233,6 +1262,18 @@ label = "สร้างใหม่เมื่อเริ่มต้น"
 description = "จำนวนวันที่ใบรับรองจะยังคงใช้ได้"
 label = "อายุใบรับรอง (วัน)"
 
+[admin.settings.features.signatureLogo]
+current = "โลโก้ลายเซ็นปัจจุบัน"
+customInUse = "โลโก้องค์กรของคุณ"
+defaultInUse = "โลโก้ Stirling PDF (ค่าเริ่มต้น)"
+description = "แสดงแบบจางอยู่ด้านหลังลายเซ็นใบรับรองที่มองเห็นได้ ใช้โลโก้ Stirling PDF จนกว่าคุณจะอัปโหลดโลโก้องค์กรของคุณ รองรับ PNG หรือ JPEG ขนาดไม่เกิน 2 MB"
+failed = "ไม่สามารถอัปเดตโลโก้ลายเซ็นได้"
+label = "โลโก้ลายเซ็น"
+reset = "ใช้โลโก้ Stirling PDF"
+resetDone = "กลับไปใช้โลโก้ Stirling PDF"
+saved = "บันทึกโลโก้ลายเซ็นแล้ว"
+upload = "อัปโหลดโลโก้"
+
 [admin.settings.folderAccess]
 description = "ไดเรกทอรีที่แหล่งที่มาของโฟลเดอร์และเอาต์พุตโฟลเดอร์ได้รับอนุญาตให้อ่านและเขียน นี่คือขอบเขตความปลอดภัย: automations ไม่สามารถชี้ไปยังเส้นทางเซิร์ฟเวอร์นอกเหนือจากรายการนี้ได้"
 securityNote = "เว้นว่างไว้เพื่อปิดใช้งานแหล่งที่มาของโฟลเดอร์และเอาต์พุตทั้งหมด ไดเรกทอรีการกำหนดค่าของ Stirling เองจะถูกห้ามใช้เสมอ"
@@ -1456,7 +1497,9 @@ label = "ชื่อผู้ใช้ SMTP"
 
 [admin.settings.mcp]
 apikeyNote = "Clients ส่ง Stirling API key ใน header X-API-KEY (หรือ Authorization: Bearer <key>) key จะเชื่อมโยงกับผู้ใช้ Stirling ที่เป็นเจ้าของ - เฉพาะบัญชีที่จัดเตรียมไว้เท่านั้นที่เข้าได้ และการกระทำจะถูก audit ในฐานะผู้ใช้นั้น จัดการ keys ได้ที่ บัญชี > API Keys"
+connectorUrl = "URL ของ Connector สำหรับ ChatGPT และ Claude"
 description = "เปิดเผยเครื่องมือ PDF และ AI agents ของ Stirling ให้กับ MCP clients ผ่าน endpoint ที่ป้องกันด้วย OAuth"
+endpointUrl = "URL ปลายทาง MCP"
 title = "MCP Server"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1514,45 @@ label = "เครื่องมือที่อนุญาต"
 description = "Operation ids ที่ต้องการซ่อนจาก MCP (คั่นด้วยจุลภาคหรือช่องว่าง) เช่น add-password remove-password เว้นว่างเพื่อแสดงเครื่องมือที่เปิดใช้ทั้งหมด"
 label = "เครื่องมือที่ถูกบล็อก"
 
+[admin.settings.mcp.builtin.cimd]
+description = "อนุญาตให้ไคลเอนต์อย่างเช่น ChatGPT ระบุตัวตนด้วย https client_id URL Stirling จะดึงเอกสารนั้น (โฮสต์สาธารณะเท่านั้น) แทนการต้องลงทะเบียน"
+label = "อนุญาต URL เมทาดาทาของไคลเอนต์"
+
+[admin.settings.mcp.builtin.dcr]
+description = "อนุญาตให้ไคลเอนต์ที่ไม่สามารถลงทะเบียนล่วงหน้าได้ เช่น Claude ลงทะเบียนด้วยตนเอง (RFC 7591)"
+label = "อนุญาตการลงทะเบียนไคลเอนต์แบบไดนามิก"
+
+[admin.settings.mcp.downloadLinks]
+description = "ลิงก์ดาวน์โหลดบนผลลัพธ์ของเครื่องมือ ลิงก์ส่วนตัวต้องให้ผู้ใช้ลงชื่อเข้าใช้; ลิงก์สาธารณะใช้ได้กับทุกคนที่มีลิงก์จนกว่าจะหมดอายุ"
+label = "ลิงก์ผลลัพธ์"
+off = "ปิด"
+private = "ส่วนตัว (ต้องลงชื่อเข้าใช้)"
+public = "สาธารณะ (ใครก็ตามที่มีลิงก์)"
+
 [admin.settings.mcp.enabled]
 description = "เมื่อปิด (ค่าเริ่มต้น) จะไม่มี /mcp endpoint, metadata หรือ MCP beans ถูกโหลด"
 label = "เปิดใช้ MCP Server"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "โฮสต์ HTTPS ที่แอปแชทสามารถส่ง URL ดาวน์โหลดไฟล์มาได้ (คั่นด้วยจุลภาคหรือเว้นวรรค) จับคู่โดเมนแบบส่วนท้าย (suffix match), ใส่ * ภายในหนึ่ง label หรือใส่ * เดี่ยวๆ สำหรับโฮสต์สาธารณะใดๆ ที่อยู่ส่วนตัวถูกบล็อกเสมอ ปล่อยว่างเพื่อปิดการแนบไฟล์"
+label = "โฮสต์สำหรับไฟล์แนบ"
+
 [admin.settings.mcp.guide]
 step1 = "ป้อน OAuth issuer + resource ID ของคุณด้านบน บันทึก แล้วรีสตาร์ท"
 step1ApiKey = "สร้าง API key ที่ บัญชี > API Keys (ผู้ใช้แต่ละคนใช้ของตนเอง)"
+step1Builtin = "ตั้งค่า Resource ID เป็น URL /mcp แบบสาธารณะของเซิร์ฟเวอร์นี้ จากนั้นบันทึกและเริ่มใหม่"
 step2 = "ใน MCP client ของคุณ ให้เพิ่ม"
 step2b = "server ที่ชี้ไปยัง:"
+step2Builtin = "ใน ChatGPT หรือ claude.ai ให้เพิ่มคอนเนคเตอร์แบบกำหนดเองโดยใช้ Connector URL:"
 step3 = "Client ค้นพบ OAuth อัตโนมัติจาก:"
 step3ApiKey = "ส่ง key ใน"
 step3ApiKeyb = "header (หรือ Authorization: Bearer <key>) ไม่มีการใช้ OAuth หรือการค้นพบ metadata"
+step3Builtin = "ลงชื่อเข้าใช้ด้วยบัญชี Stirling ของคุณและอนุมัติการเข้าถึง ผู้ใช้แต่ละคนสามารถเพิกถอนแอปได้ที่ การตั้งค่า > MCP Server"
 step4 = "อนุมัติการลงชื่อเข้าใช้; client จะลองใหม่พร้อม token เครื่องมือจะปรากฏเป็นกลุ่ม: convert, pages, misc, security, ai"
 step4ApiKey = "เครื่องมือจะปรากฏเป็นกลุ่ม: convert, pages, misc, security, ai - และทุกการเรียกจะถูก audit ในฐานะเจ้าของ key"
 tip = "เคล็ดลับ: ลงทะเบียน resource ID เป็น audience ที่อนุญาตใน IdP ของคุณ ทดสอบแล้วกับ MCP Inspector และ Claude Desktop"
 tipApiKey = "เคล็ดลับ: โหมด API-key ไม่ต้องใช้ IdP ภายนอก - ง่ายที่สุดสำหรับ self-host key จะเชื่อมโยงกับผู้ใช้ Stirling ที่เป็นเจ้าของ"
+tipBuiltin = "เคล็ดลับ: โหมดในตัวไม่ต้องใช้ IdP ภายนอก และทำงานกับไคลเอนต์ที่รองรับเฉพาะ OAuth ใช้ ทดสอบการเชื่อมต่อ เพื่อดูว่าพวกเขาจะเห็นอะไร"
 title = "เชื่อมต่อ MCP client"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1566,7 @@ placeholder = "ค้นพบอัตโนมัติจาก issuer"
 
 [admin.settings.mcp.mode]
 apikey = "API key (คีย์ต่อผู้ใช้ของ Stirling)"
+builtin = "OAuth 2.1 ในตัว"
 description = "OAuth ต้องใช้ IdP ภายนอก API key ใช้ Stirling API key ต่อผู้ใช้ (X-API-KEY) - ง่ายที่สุดสำหรับ self-host"
 label = "โหมดการยืนยันตัวตน"
 oauth = "OAuth 2.1 (IdP ภายนอก)"
@@ -1515,6 +1582,18 @@ label = "Resource ID"
 [admin.settings.mcp.scopes]
 description = "ต้องมี mcp.tools.read สำหรับ read ops และ mcp.tools.write สำหรับ write/AI ops"
 label = "บังคับใช้ OAuth scopes"
+
+[admin.settings.mcp.status]
+off = "ปิดการใช้งาน"
+on = "เปิดการใช้งาน"
+
+[admin.settings.mcp.test]
+error = "ไม่สามารถรันทดสอบได้ บันทึกและเริ่มใหม่หากคุณเพิ่งเปลี่ยนการตั้งค่าเหล่านี้"
+notReady = "ยังไม่พร้อม - แก้ไขรายการที่ทำเครื่องหมายไว้ด้านล่าง"
+ready = "ไคลเอนต์สามารถเชื่อมต่อได้"
+run = "ทดสอบการเชื่อมต่อ"
+running = "กำลังทดสอบ..."
+turnedOff = "เปิดเซิร์ฟเวอร์ MCP และบันทึกก่อนทดสอบการเชื่อมต่อ"
 
 [admin.settings.mcp.usernameClaim]
 description = "JWT claim ที่จับคู่กับชื่อผู้ใช้ Stirling (เช่น sub, email, preferred_username)"
@@ -1943,9 +2022,6 @@ title = "คุณต้องการช่วยทำให้ Stirling PDF 
 tags = "คำอธิบายประกอบ,ไฮไลต์,วาด,มาร์กอัป,ความคิดเห็น,บันทึก,ตรวจทาน,redline,feedback,เครื่องมือมาร์กอัป,โน้ตติด,รูปร่าง,ลูกศร,กล่องข้อความ,วาดอิสระ"
 
 [annotation]
-alignCenter = "จัดกึ่งกลาง"
-alignLeft = "จัดชิดซ้าย"
-alignRight = "จัดชิดขวา"
 annotationStyle = "สไตล์คำอธิบายประกอบ"
 backgroundColor = "สีพื้นหลัง"
 borderOff = "เส้นขอบ: ปิด"
@@ -2016,18 +2092,53 @@ underline = "ขีดเส้นใต้"
 undoDelete = "เลิกทำ"
 width = "ความกว้าง"
 
+[annotation.align]
+center = "กึ่งกลาง"
+left = "ซ้าย"
+right = "ขวา"
+
 [app]
 description = "ตัวแก้ไข PDF ฟรีและเป็นส่วนตัวที่คุณสามารถรันบนโครงสร้างพื้นฐานใดก็ได้"
 
 [appBanner]
 dismiss = "ปิด"
 
+[archivePdf]
+accessibleFormat = "{{format}} (สำหรับการเข้าถึง)"
+signatureWarning = "PDF นี้มีลายเซ็นดิจิทัล การแปลงเป็น PDF/A จะลบลายเซ็นออก"
+submit = "แปลงเป็น PDF/A"
+
+[archivePdf.error]
+failed = "เกิดข้อผิดพลาดระหว่างการแปลง PDF เป็น PDF/A"
+
+[archivePdf.options]
+stepTitle = "การตั้งค่า"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b เหมาะกับคลังเอกสารส่วนใหญ่"
+label = "เวอร์ชัน PDF/A"
+
+[archivePdf.results]
+title = "ผลลัพธ์ PDF/A"
+
+[archivePdf.tooltip.description]
+text = "PDF/A เป็นมาตรฐานสำหรับเก็บเอกสารให้สามารถอ่านได้ยาวนานหลายทศวรรษ แบบอักษรและสีจะถูกฝังไว้ในไฟล์เพื่อให้เปิดได้เหมือนกันทุกที่"
+
+[archivePdf.tooltip.header]
+title = "เกี่ยวกับ PDF/A"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: เวอร์ชันเก่าที่สุด ยอมรับได้เกือบทุกที่"
+bullet2 = "PDF/A-2b: เหมาะกับคลังเอกสารส่วนใหญ่"
+bullet3 = "PDF/A-3b: สามารถแนบไฟล์ไว้ในเอกสารได้ เช่น ข้อมูลเบื้องหลัง e-invoice"
+bullet4 = "เวอร์ชันสำหรับการเข้าถึง: ทำการแท็กเอกสารเพื่อให้โปรแกรมอ่านหน้าจอติดตามได้"
+text = "ใช้เวอร์ชันที่คลังเอกสารของคุณกำหนด หากไม่ได้ระบุ โดยทั่วไปจะเลือกใช้ PDF/A-2b"
+title = "เวอร์ชัน PDF/A"
+
 [attachments]
 addAttachments = "เพิ่มไฟล์แนบ..."
 convertToPdfA3b = "แปลงเป็น PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b เป็นรูปแบบเพื่อการเก็บถาวรที่รับรองการเก็บรักษาระยะยาว สามารถฝังไฟล์แนบได้หลายรูปแบบ การแปลงต้องใช้ Ghostscript และอาจใช้เวลานานสำหรับไฟล์ขนาดใหญ่"
-convertToPdfA3bTooltipHeader = "เกี่ยวกับการแปลงเป็น PDF/A-3b"
-convertToPdfA3bTooltipTitle = "สิ่งที่ทำ"
 discardChanges = "ยกเลิก"
 downloadSingle = "ดาวน์โหลดไฟล์แนบ"
 duplicateName = "มีไฟล์แนบชื่อ '{{name}}' อยู่แล้ว"
@@ -2208,7 +2319,6 @@ guest = "ผู้เยี่ยมชม"
 user = "ผู้ใช้"
 
 [auto-rename]
-description = "ค้นหาชื่อเรื่องจากเนื้อหา PDF ของคุณโดยอัตโนมัติและใช้เป็นชื่อไฟล์"
 submit = "เปลี่ยนชื่ออัตโนมัติ"
 tags = "ตรวจจับอัตโนมัติ, ตั้งชื่อใหม่, จัดระเบียบ, ป้าย"
 title = "เปลี่ยนชื่ออัตโนมัติ"
@@ -2218,21 +2328,6 @@ failed = "เกิดข้อผิดพลาดขณะตั้งชื�
 
 [auto-rename.results]
 title = "ผลการตั้งชื่ออัตโนมัติ"
-
-[auto-rename.settings]
-title = "เกี่ยวกับ"
-
-[auto-rename.tooltip.description]
-title = "การทำงาน"
-
-[auto-rename.tooltip.header]
-title = "วิธีการตั้งชื่ออัตโนมัติทำงาน"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "ค้นหาข้อความที่น่าจะเป็นชื่อเรื่องหรือหัวเรื่อง"
-bullet2 = "สร้างชื่อไฟล์ที่สะอาดและถูกต้องจากชื่อที่ตรวจพบ"
-bullet3 = "คงชื่อเดิมไว้หากไม่พบชื่อที่เหมาะสม"
-title = "การตั้งชื่ออัจฉริยะ"
 
 [autoFormDetection]
 loading = "กำลังตรวจจับช่องแบบฟอร์ม..."
@@ -2279,40 +2374,43 @@ title_one = "เพิ่มช่องที่กรอกได้ {{count}}
 title_other = "เพิ่มช่องที่กรอกได้ {{count}} ช่องแล้ว"
 
 [automate]
-copyToSaved = "คัดลอกไปยังที่บันทึกไว้"
+about = "เกี่ยวกับระบบอัตโนมัตินี้"
+back = "กลับไปที่ระบบอัตโนมัติ"
+backTo = "กลับไปที่ {{name}}"
+copyName = "{{name}} (สำเนา)"
+customize = "ปรับแต่ง"
 desc = "สร้างเวิร์กโฟลว์หลายขั้นตอนโดยการเชื่อมการทำงานของ PDF เข้าด้วยกัน เหมาะสำหรับงานที่ทำซ้ำ"
+duplicate = "ทำซ้ำ"
 export = "ส่งออก"
 exportForFolderScanning = "ส่งออกสำหรับการสแกนโฟลเดอร์"
-import = "นำเข้า"
 importPartialSuccess_one = "นำเข้าแล้วพร้อม operation ที่ไม่ได้แมป {{count}} รายการ: {{ops}}"
 importPartialSuccess_other = "นำเข้าแล้วพร้อม operations ที่ไม่ได้แมป {{count}} รายการ: {{ops}}"
 importSuccess = "นำเข้าการทำงานอัตโนมัติ: {{name}}"
-invalidStep = "ขั้นตอนไม่ถูกต้อง"
-reviewTitle = "ผลลัพธ์ของระบบอัตโนมัติ"
 tags = "workflow,ลำดับ,automation,อัตโนมัติ,batch,batch processing,pipeline,chain,หลายขั้นตอน,เกิดซ้ำ,ตามกำหนดเวลา,อัตโนมัติ,ประมวลผลหลายรายการ,การทำงานจำนวนมาก"
 title = "ทำงานอัตโนมัติ"
 
-[automate.config]
-cancel = "ยกเลิก"
-description = "กำหนดค่าการตั้งค่าสำหรับเครื่องมือนี้ การตั้งค่าเหล่านี้จะถูกใช้เมื่อระบบอัตโนมัติทำงาน"
-noSettings = "เครื่องมือนี้ไม่มีการตั้งค่าที่กำหนดค่าได้"
-save = "บันทึกการกำหนดค่า"
-title = "กำหนดค่า {{toolName}}"
-
 [automate.creation]
+cancel = "ยกเลิก"
 createTitle = "สร้างระบบอัตโนมัติ"
 editTitle = "แก้ไขระบบอัตโนมัติ"
 export = "ส่งออก"
-exportForFolderScanning = "ส่งออกสำหรับการสแกนโฟลเดอร์"
-intro = "ระบบอัตโนมัติจะเรียกใช้เครื่องมือตามลำดับ เริ่มต้นโดยเพิ่มเครื่องมือในลำดับที่คุณต้องการให้ทำงาน"
+exportAutomate = "JSON ของระบบอัตโนมัติ"
+exportFolderScanning = "JSON การสแกนโฟลเดอร์"
 save = "บันทึกระบบอัตโนมัติ"
+saveFailed = "ไม่สามารถบันทึกระบบอัตโนมัตินี้ได้"
+
+[automate.creation.blocker]
+name = "ตั้งชื่อระบบอัตโนมัติเพื่อบันทึก"
+noSteps = "เพิ่มขั้นตอนเพื่อบันทึก"
+stepNeedsConfiguration = "ขั้นตอนที่ {{n}} ต้องกำหนดค่าก่อนจึงจะบันทึกได้"
+stepNoTool = "เลือกเครื่องมือสำหรับขั้นตอนที่ {{n}} หรือเอาออก"
 
 [automate.creation.description]
 label = "คำอธิบาย (ไม่บังคับ)"
 placeholder = "อธิบายว่าสิ่งที่ระบบอัตโนมัตินี้ทำ..."
 
 [automate.creation.icon]
-label = "ไอคอน"
+choose = "เลือกไอคอน"
 
 [automate.creation.name]
 label = "ชื่อระบบอัตโนมัติ"
@@ -2320,18 +2418,18 @@ placeholder = "ระบบอัตโนมัติของฉัน"
 
 [automate.creation.tools]
 add = "เพิ่มเครื่องมือ..."
-addTool = "เพิ่มเครื่องมือ"
-configure = "กำหนดค่าเครื่องมือ"
-notConfigured = "! ยังไม่กำหนดค่า"
-remove = "ลบเครื่องมือ"
-selected = "เครื่องมือที่เลือก"
-selectTool = "เลือกเครื่องมือ..."
 
 [automate.creation.unsavedChanges]
 cancel = "ยกเลิก"
 confirm = "กลับไป"
 message = "คุณมีการเปลี่ยนแปลงที่ยังไม่บันทึก คุณแน่ใจหรือไม่ว่าต้องการกลับไป การเปลี่ยนแปลงทั้งหมดจะหายไป"
 title = "การเปลี่ยนแปลงที่ยังไม่บันทึก"
+
+[automate.delete]
+cancel = "ยกเลิก"
+confirm = "ลบ"
+message = "“{{name}}” จะถูกลบออกจากระบบอัตโนมัติที่บันทึกไว้ การกระทำนี้ไม่สามารถย้อนกลับได้"
+title = "ลบระบบอัตโนมัติหรือไม่?"
 
 [automate.entryMenu]
 label = "เปิดเมนูสำหรับ {{title}}"
@@ -2353,15 +2451,34 @@ pastePlaceholder = "วาง JSON การทำงานอัตโนมั
 title = "นำเข้าการทำงานอัตโนมัติ"
 unresolved = "ยังไม่จับคู่: {{ops}}"
 
+[automate.library]
+fromScratch = "สร้างตั้งแต่ต้น"
+fromScratchDescription = "เลือกเครื่องมือและลำดับการทำงาน"
+importAutomation = "นำเข้าระบบอัตโนมัติ"
+importDescription = "โหลดรายการที่ส่งออกเป็น JSON"
+new = "ใหม่"
+newAutomation = "ระบบอัตโนมัติใหม่"
+title = "ระบบอัตโนมัติ"
+
 [automate.run]
+allDone_one = "เสร็จสิ้น {{count}} ขั้นตอน"
+allDone_other = "เสร็จสิ้นครบ {{count}} ขั้นตอน"
+cancel = "ยกเลิก"
+cancelled = "ยกเลิกการรันแล้ว"
+editStep = "แก้ไขขั้นตอน"
+finishing = "กำลังเสร็จสิ้น…"
 progress = "ความคืบหน้า: {{current}}/{{total}}"
-title = "เรียกใช้ระบบอัตโนมัติ"
+progressStep = "กำลังรันขั้นตอนที่ {{current}} จาก {{total}}: {{tool}}"
+results = "ผลลัพธ์"
+retry = "ลองอีกครั้ง"
+runOn_one = "รันกับ {{count}} ไฟล์"
+runOn_other = "รันกับ {{count}} ไฟล์"
+starting = "กำลังเริ่ม…"
+stepDone = "เสร็จสิ้นขั้นตอนที่ {{current}} จาก {{total}}: {{tool}}"
 
-[automate.selection]
-title = "การเลือกระบบอัตโนมัติ"
-
-[automate.selection.createNew]
-title = "สร้างระบบอัตโนมัติใหม่"
+[automate.selection.activity]
+description = "บันทึกเป็นระบบอัตโนมัติและรันได้ด้วยคลิกเดียว"
+title = "เวิร์กโฟลว์ที่ใช้บ่อย"
 
 [automate.selection.saved]
 title = "ที่บันทึกไว้"
@@ -2370,13 +2487,32 @@ title = "ที่บันทึกไว้"
 title = "ที่แนะนำ"
 
 [automate.sequence]
-finish = "เสร็จสิ้น"
+needsConfiguring = "แก้ไขระบบอัตโนมัตินี้เพื่อกำหนดค่าขั้นตอนให้เสร็จ"
 run = "เรียกใช้ระบบอัตโนมัติ"
-running = "กำลังเรียกใช้ระบบอัตโนมัติ..."
 signInToRun = "ลงชื่อเข้าใช้เพื่อเรียกใช้ระบบอัตโนมัติ"
 steps_one = "{{count}} ขั้นตอน"
 steps_other = "{{count}} ขั้นตอน"
 unnamed = "ระบบอัตโนมัติที่ไม่มีชื่อ"
+
+[automate.steps]
+add = "เพิ่มขั้นตอน"
+changeTool = "เปลี่ยนเครื่องมือ"
+chooseTool = "เลือกเครื่องมือ"
+done = "เสร็จสิ้น"
+label = "ขั้นตอน"
+menu = "เพิ่มเติมสำหรับขั้นตอนที่ {{n}}"
+moveDown = "เลื่อนลง"
+moveUp = "เลื่อนขึ้น"
+needsConfiguration = "ต้องกำหนดค่า"
+position = "ขั้นตอนที่ {{n}}:"
+remove = "ลบขั้นตอน"
+searchTools = "ค้นหาเครื่องมือ..."
+settings = "การตั้งค่าขั้นตอน"
+
+[automate.steps.status]
+completed = "เสร็จสิ้น"
+error = "ล้มเหลว"
+running = "กำลังรัน"
 
 [automation.suggested]
 emailPreparation = "เตรียมอีเมล"
@@ -2391,7 +2527,6 @@ secureWorkflow = "เวิร์กโฟลว์ด้านความป�
 secureWorkflowDesc = "ทำให้เอกสาร PDF ปลอดภัยโดยลบเนื้อหาที่อาจเป็นอันตราย เช่น JavaScript และไฟล์ที่ฝังไว้ จากนั้นเพิ่มการป้องกันด้วยรหัสผ่านเพื่อป้องกันการเข้าถึงโดยไม่ได้รับอนุญาต รหัสผ่านเริ่มต้นคือ 'password'"
 
 [autoRename]
-description = "เครื่องมือนี้จะเปลี่ยนชื่อไฟล์ PDF โดยอัตโนมัติตามเนื้อหา มันวิเคราะห์เอกสารเพื่อค้นหาชื่อเรื่องที่เหมาะสมที่สุดจากข้อความ"
 tags = "ตรวจจับอัตโนมัติ,ตามส่วนหัว,จัดระเบียบ,ติดป้ายใหม่,เปลี่ยนชื่ออัตโนมัติ,เปลี่ยนชื่อแบบอัตโนมัติ,เปลี่ยนชื่ออัจฉริยะ,เปลี่ยนชื่อตามเนื้อหา,ชื่อไฟล์,การตั้งชื่อไฟล์,ตรวจจับชื่อเรื่อง"
 
 [autoRotate]
@@ -2467,6 +2602,7 @@ tags = "pdf, แยก, เอกสาร, การจัดระเบีย
 [autoSplitPDF]
 dividerDownload2 = "ดาวน์โหลด 'Auto Splitter Divider (with instructions).pdf'"
 duplexMode = "โหมด Duplex (การสแกนหน้าและหลัง)"
+duplexModeDesc = "เปิดใช้เมื่อหน้าถูกสแกนทั้งด้านหน้าและด้านหลัง"
 tags = "แยกโดย QR, แยก, ส่วนสแกน, จัดระเบียบ"
 title = "แยกหน้าอัตโนมัติ"
 
@@ -2528,9 +2664,6 @@ tooltip = "เพิ่มเส้นขอบรอบแต่ละส่ว
 [bookletImposition.addGutter]
 label = "เพิ่มระยะสัน"
 tooltip = "เพิ่มช่องว่างด้านในสำหรับการเข้าเล่ม"
-
-[bookletImposition.advanced]
-toggle = "ตัวเลือกขั้นสูง"
 
 [bookletImposition.doubleSided]
 label = "พิมพ์สองหน้า"
@@ -2714,14 +2847,15 @@ chooseJksFile = "เลือกไฟล์ JKS"
 chooseP12File = "เลือกไฟล์ PKCS12"
 choosePfxFile = "เลือกไฟล์ PFX"
 choosePrivateKey = "เลือกไฟล์กุญแจส่วนตัว"
+companyLogoHidden = "ไม่แสดง"
+companyLogoShown = "แสดง"
 declined = "ปฏิเสธแล้ว"
 fetchFailed = "ไม่สามารถโหลดข้อมูลการลงนามได้"
 finalized = "สรุปผลแล้ว"
 location = "ตำแหน่ง"
-logoTitle = "โลโก้"
-name = "ชื่อ"
-noLogo = "ไม่มีโลโก้"
+locationInfo = "สถานที่ที่คุณลงนาม เช่น \"London Office\" จัดเก็บไว้ในรายละเอียดของลายเซ็น; ไม่ได้ย้ายตำแหน่งลายเซ็นบนหน้า"
 pageNumber = "หมายเลขหน้า"
+pageNumberInfo = "หน้าที่วางลายเซ็นที่มองเห็นได้ หน้าแรกคือ 1"
 password = "รหัสผ่านใบรับรอง"
 passwordOptional = "เว้นว่างหากไม่มีรหัสผ่าน"
 pemCertificateLabel = "ใบรับรอง (.pem / .crt)"
@@ -2729,8 +2863,8 @@ pemPrivateKeyLabel = "คีย์ส่วนตัว (.pem / .key)"
 pending = "รอดำเนินการ"
 readyToFinalize = "พร้อมสรุปผล"
 reason = "เหตุผล"
+reasonInfo = "เหตุผลที่คุณลงนาม เช่น \"Approval\" จัดเก็บไว้ในรายละเอียดของลายเซ็น"
 serverCertMessage = "กำลังใช้ใบรับรองของเซิร์ฟเวอร์ - ไม่ต้องใช้ไฟล์หรือรหัสผ่าน"
-showLogo = "แสดงโลโก้"
 signatureProgress = "{{signedCount}}/{{totalCount}} ลายเซ็น"
 tags = "ยืนยันตัวตน,PEM,P12,ทางการ,เข้ารหัส,ลงนาม,ใบรับรอง,PKCS12,JKS,server,manual,auto"
 title = "การเซ็นชื่อด้วยใบรับรอง"
@@ -2738,12 +2872,63 @@ viewed = "เปิดดูแล้ว"
 
 [certSign.appearance]
 invisible = "มองไม่เห็น"
+moreOptions = "ตัวเลือกเพิ่มเติม"
+showOnPage = "แสดงลายเซ็นบนหน้า"
 stepTitle = "ลักษณะลายเซ็น"
 visibility = "การแสดงผล"
 visible = "มองเห็นได้"
 
+[certSign.appearance.details]
+locationSaved = "สถานที่ที่คุณลงนาม เช่น \"London Office\" บันทึกไว้ในคุณสมบัติของลายเซ็น"
+locationShown = "สถานที่ที่คุณลงนาม เช่น \"London Office\" พิมพ์ไว้ในรายละเอียดลายเซ็นบนหน้าและบันทึกไว้ในคุณสมบัติ ไม่ได้ย้ายตำแหน่งลายเซ็น"
+nameSaved = "บันทึกไว้ในช่อง Name ของลายเซ็น โดยปกติโปรแกรมอ่าน PDF จะแสดงชื่อบนใบรับรองเป็นผู้ลงนาม"
+nameShown = "พิมพ์เป็นชื่อขนาดใหญ่บนลายเซ็นและบันทึกไว้ในช่อง Name ปล่อยว่างไว้เพื่อพิมพ์ชื่อบนใบรับรอง \"Digitally signed by\" จะระบุชื่อผู้ถือใบรับรองเสมอ และโดยปกติโปรแกรมอ่าน PDF จะแสดงชื่อนั้นเป็นผู้ลงนาม"
+nameWithImage = "บันทึกไว้ในช่อง Name ของลายเซ็น จะไม่พิมพ์บนหน้า ซึ่งจะแสดงลายเซ็นของคุณแทน โดยปกติโปรแกรมอ่าน PDF จะแสดงชื่อบนใบรับรองเป็นผู้ลงนาม"
+nameWithoutSignature = "บันทึกไว้ในช่อง Name ของลายเซ็น จะไม่พิมพ์บนหน้าขณะปิดการเพิ่มลายเซ็นของคุณ โดยปกติโปรแกรมอ่าน PDF จะแสดงชื่อบนใบรับรองเป็นผู้ลงนาม"
+reasonSaved = "เหตุผลที่คุณลงนาม เช่น \"Approval\" บันทึกไว้ในคุณสมบัติของลายเซ็น"
+reasonShown = "เหตุผลที่คุณลงนาม เช่น \"Approval\" พิมพ์ไว้ในรายละเอียดลายเซ็นบนหน้าและบันทึกไว้ในคุณสมบัติ"
+
+[certSign.appearance.graphic]
+add = "เพิ่ม"
+certificateDetails = "รายละเอียดใบรับรอง"
+certificateDetailsInfo = "เพิ่มบรรทัดที่มีชื่อเต็มของใบรับรอง เช่น CN=Ada Lovelace, O=Example Ltd."
+image = "รูปภาพ"
+imageHint = "ลายมือลายเซ็นหรือตราประทับ เป็น PNG หรือ JPEG"
+imageTitle = "รูปภาพลายเซ็น"
+include = "เพิ่มลายเซ็นของคุณ"
+includeInfo = "แสดงข้างรายละเอียดการลงนาม: ชื่อของคุณ หรือลายเซ็นที่คุณวาด พิมพ์ หรืออัปโหลด"
+savedFailed = "ไม่สามารถใช้ลายเซ็นนั้นได้ ลองลายเซ็นอื่นหรือเพิ่มใหม่"
+showLess = "แสดงน้อยลง"
+showMore = "แสดงเพิ่มเติม"
+watermark = "โลโก้ด้านหลังลายเซ็น"
+watermarkInfo = "โลโก้องค์กรของคุณหากผู้ดูแลระบบได้อัปโหลดไว้ มิฉะนั้นจะเป็นโลโก้ Stirling PDF ที่จางอยู่ด้านหลังลายเซ็น"
+yourName = "ชื่อของคุณ"
+
 [certSign.appearance.options]
-title = "รายละเอียดลายเซ็น"
+signerName = "ชื่อผู้ลงนาม"
+
+[certSign.appearance.placement]
+adjust = "ลากกรอบเพื่อย้าย หรือลากมุมเพื่อปรับขนาด"
+chosenField = "ลงนามในช่อง “{{field}}”"
+clickPage = "คลิกหน้าที่ต้องการวางลายเซ็น"
+cornerHint = "ลายเซ็นจะอยู่ที่มุมขวาล่างของหน้านี้"
+cornerHintUnplaced = "หากคุณไม่วางลายเซ็นด้วยตนเอง ตำแหน่งเริ่มต้นจะเป็นมุมขวาล่างของหน้านี้"
+fieldsTitle = "ช่องลายเซ็นที่ว่าง"
+guide = "ตำแหน่งลายเซ็น: ลากเพื่อย้าย ลากมุมเพื่อปรับขนาด"
+holderPlaceholder = "(ชื่อจากใบรับรองของคุณ)"
+page = "หน้า"
+place = "วางบนหน้า"
+rePlace = "วางลายเซ็นใหม่"
+signatureField = "ช่องลายเซ็น"
+signaturePage = "หน้าลายเซ็น"
+signaturePageHint = "หน้าที่มีลายเซ็นอยู่ เปลี่ยนค่านี้เพื่อย้ายลายเซ็นไปยังหน้านั้น"
+stampPreview = "ตัวอย่างลักษณะลายเซ็น"
+stepTitle = "การวางลายเซ็น"
+stop = "หยุด"
+useCustomPosition = "ใช้ตำแหน่งกำหนดเอง"
+where = "ตำแหน่งลงนาม"
+yourName = "ชื่อจากใบรับรองของคุณ"
+yourSubject = "(รายละเอียดจากใบรับรองของคุณ)"
 
 [certSign.appearance.tooltip.header]
 title = "เกี่ยวกับลักษณะลายเซ็น"
@@ -2762,9 +2947,6 @@ bullet3 = "เลือกหน้าที่จะวางลายเซ็
 bullet4 = "สามารถใส่โลโก้เพิ่มเติมได้"
 text = "แสดงบล็อกลายเซ็นบน PDF พร้อมชื่อ วันที่ และรายละเอียดเพิ่มเติมตามต้องการ มีประโยชน์เมื่อคุณต้องการให้ผู้อ่านเห็นชัดเจนว่าเอกสารถูกลงนามแล้ว"
 title = "ลายเซ็นที่มองเห็นได้"
-
-[certSign.certFiles]
-stepTitle = "ไฟล์ใบรับรอง"
 
 [certSign.certType.tooltip.convert]
 text = "แปลงไฟล์ของคุณเป็น Java keystore (.jks) ด้วย keytool แล้วเลือก JKS"
@@ -2786,6 +2968,7 @@ text = "เลือกรูปแบบที่ตรงกับไฟล์
 title = "ควรใช้ตัวเลือกใด?"
 
 [certSign.certTypeStep]
+formatLabel = "รูปแบบ"
 stepTitle = "รูปแบบใบรับรอง"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3153,40 @@ stepTitle = "อุปกรณ์นี้"
 [certSign.error]
 failed = "เกิดข้อผิดพลาดขณะประมวลผลลายเซ็น"
 
-[certSign.format]
-pkcs11 = "โทเค็น USB"
-windowsStore = "ที่เก็บใบรับรอง Windows"
-
 [certSign.hardware]
-certificate = "ใบรับรอง"
+allExpired = "ไม่มี ID ดิจิทัลใดที่นี่สามารถลงนามได้วันนี้"
+backToDigitalIds = "กลับไปยัง ID ดิจิทัล"
+capabilitiesError = "ไม่สามารถตรวจสอบได้ว่าอุปกรณ์นี้ใช้ ID ดิจิทัลใดได้บ้าง"
 customLibrary = "เส้นทางไดรเวอร์แบบกำหนดเอง…"
+digitalId = "ID ดิจิทัล"
 driver = "ไดรเวอร์ PKCS#11"
 driverPath = "เส้นทางไลบรารีไดรเวอร์"
 driverPathPlaceholder = "เส้นทางแบบเต็มไปยังไดรเวอร์ PKCS#11 ของคุณ (.dll, .so หรือ .dylib)"
-expired = "หมดอายุ"
-expires = "หมดอายุ"
+driverSetup = "อ่านการ์ดโดยตรง"
+expiredOn = "หมดอายุ {{date}}"
+expiresOn = "หมดอายุ {{date}}"
+expiresSoon = "ใกล้หมดอายุ {{date}}"
+hideExpired = "ซ่อนที่หมดอายุ"
+issuedBy = "ออกโดย {{issuer}}"
 listCerts = "แสดงรายการใบรับรอง"
-loading = "กำลังอ่านใบรับรอง…"
+macLoadError = "ไม่สามารถอ่าน Keychain ของ macOS ได้"
 noCerts = "ไม่พบใบรับรองสำหรับการลงนาม"
 noDriver = "ไม่พบไดรเวอร์ PKCS#11 ติดตั้งไดรเวอร์ของโทเค็นของคุณ (เช่น OpenSC) แล้วเปิดหน้านี้อีกครั้ง หรือป้อนเส้นทางไดรเวอร์ด้านล่างด้วยตนเอง"
-notYetValid = "ยังไม่เริ่มมีผล"
+notListed = "ไม่พบ ID ของคุณหรือ?"
+onDevice = "เก็บไว้ในอุปกรณ์นี้"
+onToken = "อยู่บน Security Key หรือสมาร์ตการ์ด"
+osStoreHint = "ใส่สมาร์ตการ์ดหรือ Security Key ของคุณ แล้วเลือก ID ดิจิทัลของคุณ"
 pin = "PIN ของโทเค็น"
 pkcs11Hint = "เลือกไดรเวอร์ PKCS#11 ของโทเค็นของคุณ ป้อน PIN แล้วแสดงรายการใบรับรองบนโทเค็น"
 pkcs11LoadError = "ไม่สามารถอ่านใบรับรองจากโทเค็น ตรวจสอบ PIN และไดรเวอร์"
-refresh = "รีเฟรช"
-selectCert = "เลือกใบรับรอง"
+refreshList = "รีเฟรชรายการ"
+retry = "ลองอีกครั้ง"
 selectDriver = "เลือกไดรเวอร์"
+serial = "หมายเลขซีเรียล …{{serial}}"
+showExpired = "แสดงที่หมดอายุ {{count}} รายการ"
 slot = "สล็อต (ไม่บังคับ)"
-windowsHint = "เลือกใบรับรองจากที่เก็บใบรับรอง Windows ของคุณ การลงนามจะใช้คีย์บนบัตร/โทเค็นของคุณ Windows จะขอ PIN"
+useDriver = "อ่านการ์ดโดยตรง"
+validFrom = "ใช้ได้ตั้งแต่ {{date}}"
 windowsLoadError = "ไม่สามารถอ่านที่เก็บใบรับรอง Windows"
 
 [certSign.sessions]
@@ -3034,8 +3226,16 @@ title = "หลักโดยทั่วไป"
 device = "อุปกรณ์นี้"
 noOtherSources = "ไม่มีแหล่งใบรับรองอื่นที่พร้อมใช้งาน"
 server = "เซิร์ฟเวอร์"
+serverCertUnavailable = "ไม่มีใบรับรองการลงนามของเซิร์ฟเวอร์"
+signsAs = "ลงนามเป็น"
 stepTitle = "แหล่งที่มาของใบรับรอง"
 upload = "อัปโหลด"
+
+[certSign.stamp]
+date = "วันที่:"
+location = "สถานที่:"
+reason = "เหตุผล:"
+signedBy = "ลงนามแบบดิจิทัลโดย {{name}}"
 
 [changeCreds]
 changeUsername = "อัปเดตชื่อผู้ใช้ของคุณ คุณจะถูกออกจากระบบหลังจากอัปเดต"
@@ -3069,7 +3269,6 @@ placeholder = "ผู้สร้างเอกสาร"
 
 [changeMetadata.customFields]
 add = "เพิ่มฟิลด์"
-description = "เพิ่มฟิลด์เมทาดาทากำหนดเองให้กับเอกสาร"
 key = "คีย์"
 keyPlaceholder = "คีย์กำหนดเอง"
 remove = "ลบ"
@@ -3135,10 +3334,6 @@ bullet1 = "วันที่สร้าง: เมื่อเอกสาร�
 bullet2 = "วันที่แก้ไข: เวลาที่แก้ไขล่าสุด"
 text = "เมื่อเอกสารถูกสร้างและแก้ไข"
 title = "ฟิลด์วันที่"
-
-[changeMetadata.tooltip.deleteAll]
-text = "ลบเมทาดาทาทั้งหมดเพื่อให้มั่นใจเรื่องความเป็นส่วนตัว"
-title = "ลบเมทาดาทาที่มีอยู่"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "ชื่อเรื่อง: ชื่อหรือหัวเรื่องของเอกสาร"
@@ -3260,12 +3455,12 @@ usage_limit_reached = "คุณถึงขีดจำกัดการใช
 
 [checkAccessibility]
 aboutRow = "เกี่ยวกับ {{label}}"
-checking = "กำลังตรวจสอบ..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "ดาวน์โหลดรายงานการช่วยการเข้าถึง"
 fileFailed = "ล้มเหลว"
+noFiles = "เลือก PDF เพื่อตรวจสอบ"
 pickFile = "แสดงผลลัพธ์สำหรับ"
-submit = "ตรวจสอบการช่วยการเข้าถึง"
+retry = "ตรวจสอบอีกครั้ง"
 
 [checkAccessibility.category]
 altText = "ข้อความแสดงแทน"
@@ -3286,10 +3481,17 @@ structure = "แท็กบอกโปรแกรมอ่านหน้า�
 [checkAccessibility.checks]
 label = "{{passed}} จาก {{total}} รายการผ่าน"
 
+[checkAccessibility.claim]
+declared = "ประกาศว่าเป็นไปตามข้อกำหนด PDF/UA-{{part}}"
+hint = "บันทึกไว้ในเมทาดาทาของไฟล์ว่าเป็นไปตาม PDF/UA-{{part}} เครื่องมือตรวจสอบการช่วยการเข้าถึงจะค้นหาข้อมูลนี้ ทำเครื่องหมายเมื่อไฟล์เป็นไปตามมาตรฐานแล้ว"
+label = "ประกาศว่าไฟล์เป็นไปตามข้อกำหนด PDF/UA-{{part}}"
+
 [checkAccessibility.error]
+conformanceClaim = "ไม่สามารถบันทึกการอ้างสิทธิ์ PDF/UA ได้"
 download = "ไม่สามารถสร้างรายงานการช่วยการเข้าถึงได้ โปรดลองอีกครั้ง."
 fileTitle = "ไม่สามารถตรวจสอบไฟล์นี้ได้"
 partial = "ไม่สามารถตรวจสอบไฟล์บางไฟล์ได้."
+unreachable = "เซิร์ฟเวอร์ไม่ตอบ ตรวจสอบว่าเซิร์ฟเวอร์กำลังทำงานอยู่ แล้วตรวจสอบอีกครั้ง"
 
 [checkAccessibility.facts]
 declares = "ระบุ PDF/UA"
@@ -3312,6 +3514,27 @@ title = "ไฟล์มีชื่อเรื่องในข้อมู�
 [checkAccessibility.figures]
 summary_one = "{{count}} รูปภาพต้องมีคำอธิบาย (หน้า {{pages}})"
 summary_other = "{{count}} รูปภาพต้องมีคำอธิบาย (หน้า {{pages}})"
+
+[checkAccessibility.fix]
+annotation = "อธิบายคำอธิบายประกอบ"
+annotationOnPage = "อธิบายคำอธิบายประกอบในหน้า {{page}}"
+formField = "แท็กช่องแบบฟอร์ม"
+formFieldOnPage = "แท็กช่องแบบฟอร์มในหน้า {{page}}"
+heading = "แก้ไขหัวข้อ"
+headingOnPage = "แก้ไขหัวข้อในหน้า {{page}}"
+hide = "ซ่อนเครื่องมือแท็ก"
+image = "อธิบายรูปภาพ"
+imageOnPage = "อธิบายรูปภาพในหน้า {{page}}"
+link = "แท็กลิงก์"
+linkOnPage = "แท็กลิงก์ในหน้า {{page}}"
+markedTagged = "ทำเครื่องหมายว่าเอกสารถูกแท็กแล้ว"
+markedTaggedDone = "ทำเครื่องหมายว่าแท็กแล้ว"
+markedTaggedUntagged = "บางเนื้อหายังไม่ได้แท็ก เมื่อทำเครื่องหมายเอกสารแล้ว โปรแกรมอ่านหน้าจออาจข้ามเนื้อหานั้น"
+show = "แสดงเครื่องมือแท็ก"
+tagEverything = "แท็กอัตโนมัติ"
+tagging = "กำลังแท็ก... {{percent}}%"
+untagged = "แท็กเนื้อหา"
+untaggedOnPage = "แท็กเนื้อหาในหน้า {{page}}"
 
 [checkAccessibility.issue]
 appliesTo = "ใช้กับ"
@@ -3337,6 +3560,10 @@ inProgress = "กำลังดำเนินการ"
 markAllDone = "ทำเครื่องหมายว่าทำเสร็จทั้งหมด"
 tip = "สิ่งที่ต้องอาศัยการตัดสินของคน เช่น ลำดับการอ่าน และว่าคำอธิบายรูปภาพสมเหตุสมผลหรือไม่ ติ๊กแต่ละข้อเมื่อคุณตรวจสอบแล้ว และเครื่องหมายของคุณจะถูกรวมในรายงานที่ดาวน์โหลด."
 title = "การตรวจสอบด้วยตนเอง"
+
+[checkAccessibility.markedTagged]
+hint = "บันทึกไว้ในไฟล์ว่าได้แท็กครบถ้วนแล้ว โปรแกรมอ่านหน้าจอที่พบเครื่องหมายนี้จะอ่านเฉพาะแท็ก ดังนั้นให้ทำเครื่องหมายเมื่อแท็กครบทุกส่วนแล้ว"
+label = "ทำเครื่องหมายว่าเอกสารถูกแท็กแล้ว"
 
 [checkAccessibility.objects]
 annotation = "คำอธิบายประกอบ"
@@ -3465,19 +3692,7 @@ checking = "กำลังตรวจสอบ {{current}} จาก {{total}}
 complete = "ตรวจสอบเสร็จสิ้น"
 
 [checkAccessibility.steps]
-results = "ผลลัพธ์"
 standard = "มาตรฐาน"
-
-[checkAccessibility.tooltip.header]
-title = "ตรวจสอบตามมาตรฐานใด"
-
-[checkAccessibility.tooltip.ua1]
-text = "เวอร์ชันแรกของ PDF/UA เผยแพร่ปี 2012 เป็น ISO 14289-1 สำหรับไฟล์ PDF 1.7."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "เวอร์ชันใหม่กว่า เผยแพร่ปี 2024 เป็น ISO 14289-2 สำหรับไฟล์ PDF 2.0 ไฟล์ PDF 1.7 ที่ตรวจตามนี้จะไม่ผ่านกฎที่ใช้เฉพาะกับ PDF 2.0."
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "คำอธิบายประกอบ {{n}}"
@@ -3868,6 +4083,7 @@ title = "เลือกสี"
 transparent = "โปร่งใส"
 
 [common]
+aboutField = "เกี่ยวกับ {{field}}"
 actions = "การดำเนินการ"
 back = "ย้อนกลับ"
 cancel = "ยกเลิก"
@@ -4206,7 +4422,9 @@ title = "รีเฟรช API Keys"
 warning = "⚠️ คำเตือน: การดำเนินการนี้จะสร้างคีย์ API ใหม่และทำให้คีย์ก่อนหน้าใช้ไม่ได้"
 
 [config.mcp]
+apiKeyModeNotice = "เซิร์ฟเวอร์นี้ใช้โหมด API-key ไคลเอนต์ที่สามารถส่ง header ได้ เช่น Claude Desktop, Claude Code, VS Code ใช้งานได้กับ snippet ด้านล่าง ChatGPT และตัวเชื่อมต่อ claude.ai รองรับเฉพาะ OAuth ดังนั้นผู้ดูแลระบบต้องสลับโหมดการยืนยันตัวตน MCP เป็นแบบ built-in สำหรับพวกเขา"
 description = "Model Context Protocol (MCP) ช่วยให้ AI assistants เช่น Claude ใช้เครื่องมือ Stirling PDF ของคุณได้โดยตรง เชื่อมต่อ client เพียงครั้งเดียว แล้วผู้ช่วยของคุณจะสามารถแปลง แก้ไข รักษาความปลอดภัย และประมวลผลเอกสารในนามของคุณได้"
+disabled = "เซิร์ฟเวอร์ MCP ถูกปิดใช้งานในอินสแตนซ์นี้ ผู้ดูแลระบบสามารถเปิดได้ที่ การตั้งค่า > การผสานการทำงาน"
 guestInfo = "ผู้ใช้ Guest ไม่สามารถเชื่อมต่อ MCP clients ได้ สร้างบัญชีเพื่อใช้ MCP server และให้ AI assistant ของคุณรันเครื่องมือ Stirling PDF ในนามของคุณ"
 navLabel = "MCP Server"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4439,26 @@ tooltip = "คัดลอก {{label}}"
 tooltipCopied = "คัดลอก {{label}} แล้ว"
 
 [config.mcp.endpoint]
+connectorHint = "ใน ChatGPT หรือ claude.ai ให้เพิ่มคอนเน็กเตอร์แบบกำหนดเองด้วย URL นี้ คุณจะลงชื่อเข้าใช้ด้วยบัญชี Stirling PDF ของคุณและอนุมัติการเข้าถึง"
 label = "MCP endpoint ของคุณ"
+
+[config.mcp.grants]
+empty = "ยังไม่มีแอปที่เชื่อมต่อ เมื่อคุณอนุมัติแล้ว แอปจะปรากฏที่นี่ และคุณสามารถเพิกถอนสิทธิ์ได้ทุกเมื่อ"
+lastUsed = "ใช้งานครั้งล่าสุด {{when}}"
+loadFailed = "ไม่สามารถโหลดแอปที่เชื่อมต่อ"
+loading = "กำลังโหลดแอปที่เชื่อมต่อ..."
+neverUsed = "ยังไม่เคยใช้"
+revoke = "เพิกถอน"
+revokeConfirm = "{{app}} จะสูญเสียการเข้าถึงบัญชี Stirling PDF ของคุณ และต้องขออนุมัติจากคุณอีกครั้งเพื่อเชื่อมต่อใหม่"
+revokeFailed = "ไม่สามารถเพิกถอนแอปนี้ ลองอีกครั้ง"
+revokeTitle = "เพิกถอนแอปนี้หรือไม่?"
+revoking = "กำลังเพิกถอน..."
+title = "แอปที่เชื่อมต่อแล้ว"
 
 [config.mcp.setup]
 addTo = "เพิ่มไปยัง"
 hint = "เลือก client ของคุณ วาง snippet ลงในไฟล์ที่แสดง แล้วรีสตาร์ท คุณจะลงชื่อเข้าใช้ด้วยบัญชี Stirling ของคุณเมื่อใช้งานครั้งแรก - ไม่ต้องคัดลอก keys"
+hintApiKey = "สร้าง API key ภายใต้ API Keys วาง snippet ลงในไฟล์ที่แสดง แทนที่ YOUR_API_KEY แล้วรีสตาร์ทไคลเอนต์"
 title = "เชื่อมต่อ AI assistant ของคุณ"
 
 [config.overview]
@@ -4350,12 +4583,8 @@ maintainAspectRatio = "รักษาอัตราส่วนภาพ"
 maxAttachmentSize = "ขนาดไฟล์แนบสูงสุด (MB)"
 multiple = "หลายรายการ"
 optimizeForEbook = "ปรับ PDF ให้เหมาะกับเครื่องอ่าน ebook (ใช้ Ghostscript)"
+optimizeForEbookInfo = "ใช้ Ghostscript เพื่อลดขนาดไฟล์และปรับปรุงการเรนเดอร์บนเครื่องอ่าน ebook"
 output = "ผลลัพธ์"
-outputFormat = "รูปแบบผลลัพธ์"
-pdfaAccessibleFormat = "{{format}} (เข้าถึงได้)"
-pdfaDigitalSignatureWarning = "PDF มีลายเซ็นดิจิทัล ซึ่งจะถูกลบในขั้นตอนถัดไป"
-pdfaNote = "PDF/A-1b เข้ากันได้มากกว่า, PDF/A-2b รองรับฟีเจอร์มากกว่า, PDF/A-3b รองรับไฟล์ฝัง"
-pdfaOptions = "ตัวเลือก PDF/A"
 pdfOptions = "ตัวเลือก PDF"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4612,6 @@ settings = "การตั้งค่า"
 signInToUse = "ลงชื่อเข้าใช้เพื่อใช้งาน"
 single = "เดี่ยว"
 sourceFormatPlaceholder = "รูปแบบต้นทาง"
-strictMode = "โหมดเข้มงวด"
-strictModeDesc = "เกิดข้อผิดพลาดหากการแปลงไม่สมบูรณ์แบบ (ใช้การตรวจสอบ VeraPDF)"
 svgPdfOptions = "ตัวเลือก SVG to PDF"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "ไฟล์ SVG จะแสดงผลเป็นกราฟิกเวกเตอร์เพื่อให้คมชัดในทุกความละเอียด ขนาดจาก SVG จะกำหนดขนาดหน้า PDF"
@@ -4396,9 +4623,7 @@ zoomLevel = "ระดับการซูม"
 
 [convert.ebookOptions]
 includePageNumbers = "ใส่หมายเลขหน้า"
-includePageNumbersDesc = "เพิ่มหมายเลขหน้าลงใน PDF ที่สร้าง"
 includeTableOfContents = "รวมสารบัญ"
-includeTableOfContentsDesc = "เพิ่มสารบัญที่สร้างขึ้นไปยัง PDF ที่ได้"
 optimizeForEbookPdf = "ปรับให้เหมาะกับเครื่องอ่าน eBook"
 optimizeForEbookPdfDesc = "ปรับ PDF ให้เหมาะกับการอ่าน eBook (ขนาดไฟล์เล็กลง แสดงผลดีกว่าบนอุปกรณ์ eInk)"
 
@@ -4407,7 +4632,6 @@ detectChapters = "ตรวจจับบท"
 detectChaptersDesc = "ตรวจจับหัวข้อที่เหมือนเป็นบท และแทรกตัวแบ่งหน้า EPUB"
 kindleEink = "Kindle e-Ink (ปรับเหมาะสำหรับข้อความ)"
 outputFormat = "รูปแบบเอาต์พุต"
-outputFormatDesc = "เลือกรูปแบบเอาต์พุตสำหรับ eBook"
 tabletPhone = "แท็บเล็ต/โทรศัพท์ (พร้อมรูปภาพ)"
 targetDevice = "อุปกรณ์เป้าหมาย"
 targetDeviceDesc = "เลือกโปรไฟล์เอาต์พุตที่ปรับให้เหมาะกับอุปกรณ์อ่าน"
@@ -4469,8 +4693,24 @@ description = "cookies เหล่านี้จำเป็นต่อกา
 posthog = "PostHog Analytics"
 scarf = "Scarf Pixel"
 
+[createPdf]
+blank = "หน้าว่าง"
+blankDesc = "เริ่มเขียนบนหน้าว่าง"
+button = "สร้าง PDF"
+convertFailed = "ไม่สามารถแปลงไฟล์นี้เป็น PDF ได้"
+convertFailedTitle = "ไม่สามารถแปลง {{name}} ได้"
+converting = "กำลังแปลง..."
+creating = "กำลังสร้าง..."
+failed = "ไม่สามารถสร้าง PDF ได้"
+newPdf = "สร้าง PDF ใหม่"
+openFailed = "ไม่สามารถเปิด PDF ใหม่ได้"
+source = "จากไฟล์อื่น"
+sourceDesc = "แปลง Word, Excel, รูปภาพ และอื่นๆ"
+sourceFilter = "เอกสารและรูปภาพ"
+
 [createPortfolio]
 coverTitle = "ชื่อหน้าปก"
+coverTitleInfo = "หัวเรื่องบนหน้าปกสำหรับผู้อ่านที่ไม่รองรับพอร์ตโฟลิโอ"
 coverTitlePlaceholder = "PDF Portfolio"
 description = "ไฟล์ที่เลือกทุกไฟล์จะถูกเก็บไว้ครบถ้วนภายใน PDF ใหม่ ไม่ว่าจะเป็นประเภทใดก็ตาม โปรแกรมอ่านที่ไม่รองรับพอร์ตโฟลิโอจะแสดงหน้าปกพร้อมไฟล์ที่แนบมา"
 goToFileEditor = "ไปที่ตัวแก้ไขไฟล์"
@@ -4488,6 +4728,9 @@ title = "สิ่งที่ทำ"
 
 [createPortfolio.tooltip.header]
 title = "เกี่ยวกับ PDF Portfolios"
+
+[createPortfolio.tooltip.olderReaders]
+title = "โปรแกรมอ่านรุ่นเก่า"
 
 [crop]
 autoCrop = "ครอบตัดช่องว่างอัตโนมัติ"
@@ -4674,12 +4917,13 @@ clipboardUnavailable = "เบราว์เซอร์นี้ไม่ร�
 export = "ส่งออกที่คั่นหน้า"
 exportClipboard = "คัดลอก JSON ไปยังคลิปบอร์ด"
 exportJson = "ดาวน์โหลด JSON"
+exportMenu = "ส่งออก"
 importClipboard = "วาง JSON จากคลิปบอร์ด"
 importJson = "นำเข้า JSON"
+importMenu = "นำเข้า"
 loadFromPdf = "โหลดจาก PDF ที่เลือก"
 noFile = "เลือก PDF เพื่อดึงที่คั่นหน้าที่มีอยู่"
 selectedFile = "โหลดจาก {{file}}"
-source = "โหลดที่คั่นหน้า"
 
 [editTableOfContents.editor]
 addTopLevel = "เพิ่มที่คั่นหน้าระดับบนสุด"
@@ -4740,6 +4984,9 @@ replaceExisting = "แทนที่ที่คั่นหน้าที่�
 replaceExistingHint = "เมื่อปิดใช้งาน โครงร่างใหม่จะถูกเพิ่มต่อท้ายหลังที่คั่นหน้าปัจจุบัน"
 title = "ที่คั่นหน้าและโครงร่าง"
 
+[editTableOfContents.tooltip.header]
+title = "เกี่ยวกับบุ๊กมาร์ก"
+
 [editTableOfContents.workbench]
 changeFile = "เปลี่ยน PDF"
 filePrompt = "เลือก PDF จากไลบรารีของคุณหรืออัปโหลดใหม่เพื่อเริ่ม"
@@ -4753,7 +5000,6 @@ title = "เปิดเครื่องมือเพื่อเริ่�
 [encryptedPdfUnlock]
 actionIgnored = "ข้อจำกัด {{action}} ถูกละเว้น"
 actionUnlocked = "ปลดล็อก {{action}} สำหรับเซสชันนี้แล้ว"
-advanced = "ขั้นสูง"
 allowed = "อนุญาต"
 annotations = "คำอธิบายประกอบ"
 authoriseAction = "PDF นี้ต้องได้รับสิทธิ์เพื่อใช้ {{action}}"
@@ -4801,7 +5047,6 @@ restricted = "ถูกจำกัด"
 restrictedActions = "การดำเนินการที่ถูกจำกัด"
 restrictedOperation = "การดำเนินการนี้ต้องใช้รหัสผ่านสิทธิ์"
 retainOwnerVerification = "ตรวจสอบรหัสผ่านสิทธิ์เพื่อคงไว้ไม่เปลี่ยนแปลงขณะลบรหัสผ่านสำหรับเปิด การดำเนินการนี้จะไม่ลบรหัสผ่านสิทธิ์"
-saveProtection = "บันทึกการป้องกัน"
 securityChangeFailed = "ไม่สามารถเปลี่ยนการป้องกันได้ ตรวจสอบรหัสผ่านสิทธิ์และการตั้งค่าความปลอดภัยใหม่"
 sessionDetails = "เปิดสำหรับเซสชันนี้ PDF ยังคงได้รับการป้องกัน"
 sessionDetailsLabel = "เกี่ยวกับการปลดล็อกเซสชัน"
@@ -4871,7 +5116,6 @@ title = "มีบางอย่างผิดพลาด"
 tryAgain = "ลองอีกครั้ง"
 
 [extractImages]
-allowDuplicates = "บันทึกลายซ้ำ"
 selectText = "เลือกรูปแบบภาพที่จะใช้ในการแปลงรูปภาพที่แยกได้"
 submit = "แยก"
 tags = "รูปภาพ, ภาพ, บันทึก, เก็บถาวร, zip, จับ, รับ"
@@ -4927,12 +5171,15 @@ closeFile = "ปิดไฟล์"
 
 [fileEditor]
 closedFile = "ปิด {{name}} แล้ว"
+filesAdded_one = "เพิ่มไฟล์แล้ว {{count}} ไฟล์"
+filesAdded_other = "เพิ่มไฟล์แล้ว {{count}} ไฟล์"
 filesReordered_one = "จัดลำดับไฟล์ใหม่แล้ว"
 filesReordered_other = "จัดลำดับไฟล์ใหม่ {{count}} ไฟล์แล้ว"
 loadedFromStorage_one = "โหลด {{count}} ไฟล์จากที่เก็บข้อมูลแล้ว"
 loadedFromStorage_other = "โหลด {{count}} ไฟล์จากที่เก็บข้อมูลแล้ว"
 loadFromStorageFailed = "โหลดบางไฟล์จากที่เก็บข้อมูลไม่สำเร็จ"
 pinnedFile = "ปักหมุด {{name}} แล้ว"
+processFilesFailed = "ประมวลผลไฟล์ไม่สำเร็จ"
 savedAndClosed = "บันทึกและปิด {{name}} แล้ว"
 saveFailed = "บันทึกไม่สำเร็จ"
 unpinnedFile = "เลิกปักหมุด {{name}} แล้ว"
@@ -5019,11 +5266,20 @@ locked = "ถูกล็อก"
 previewOf = "ตัวอย่างของ {{name}}"
 
 [files]
+addAtLeast = "เพิ่มอย่างน้อย {{count}} ไฟล์"
 addFiles = "เพิ่มไฟล์"
 created = "สร้างเมื่อ"
 notIncludedInToolRun = "ไม่รวมอยู่ในการเรียกใช้เครื่องมือนี้"
 size = "ขนาดไฟล์"
 title = "ไฟล์"
+
+[files.source]
+computer = "คอมพิวเตอร์"
+fromComputer = "จากคอมพิวเตอร์"
+fromLibrary = "จากไลบรารี"
+fromPhone = "จากโทรศัพท์"
+library = "ไลบรารี"
+phone = "โทรศัพท์"
 
 [fileSelectorPicker]
 empty = "ไม่มีไฟล์"
@@ -5104,6 +5360,7 @@ subtitle = "แสดงหรือซ่อนหมวดหมู่ใน�
 title = "หมวดหมู่แถบด้านข้าง"
 
 [fileSidebar.rename]
+action = "เปลี่ยนชื่อ {{name}}"
 cancel = "ยกเลิก"
 error = "ไม่สามารถเปลี่ยนชื่อไฟล์ได้"
 illegalCharacters = "ชื่อไฟล์ต้องไม่มี \\ / : * ? \" < > |"
@@ -5571,75 +5828,74 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "บันทึกทั้งหมดแล้ว"
 analyzingFields = "กำลังวิเคราะห์ฟิลด์ฟอร์ม..."
 applyFailed = "ไม่สามารถใช้การเปลี่ยนแปลงได้"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "เรียกใช้สคริปต์"
+buttonSubmit = "ส่งแบบฟอร์ม"
+buttonSubmitTo = "ส่งไปยัง {{url}}"
+exportData = "ส่งออกข้อมูลแบบฟอร์ม"
 extractCsvError = "ดึง CSV ไม่สำเร็จ"
 extractXlsxError = "ดึง XLSX ไม่สำเร็จ"
-filled = "กรอกแล้ว"
+fieldCount_one = "{{count}} ช่อง"
+fieldCount_other = "{{count}} ช่อง"
+fieldRequiredError = "ต้องกรอกช่องนี้"
+fileTooLarge = "ไฟล์มีขนาดใหญ่เกินไป ลองลดขนาด PDF ก่อน"
 flattenAfterFilling = "ทำให้แบนหลังจากกรอก"
 goToPage = "ไปที่หน้านี้"
+moreActions = "การดำเนินการเพิ่มเติม"
 noFields = "ไม่พบฟิลด์ฟอร์มที่กรอกได้ใน PDF นี้"
-page = "หน้า"
-placeholderEnter = "ป้อน"
-placeholderSelect = "เลือก"
-requiredAbbreviation = "จำเป็น"
+pageLabel = "หน้า {{page}}"
+progress = "กรอกแล้ว {{filled}} จาก {{total}}"
 requiredFieldsError = "โปรดกรอกช่องที่จำเป็นทั้งหมด"
+requiredLeft_one = "เหลือที่ต้องกรอก {{count}} ช่อง"
+requiredLeft_other = "เหลือที่ต้องกรอก {{count}} ช่อง"
 rescanFields = "สแกนฟิลด์อีกครั้ง"
-rescanFormFields = "สแกนฟิลด์ฟอร์มอีกครั้ง"
 save = "บันทึก"
-saveShortcut = "Ctrl+S เพื่อบันทึก"
-saving = "กำลังบันทึก..."
 selectOptionPlaceholder = "— เลือก —"
 skippedEdits_one = "ไม่สามารถใช้การเปลี่ยนแปลง 1 รายการ:"
 skippedEdits_other = "ไม่สามารถใช้การเปลี่ยนแปลง {{count}} รายการ:"
 skippedEditsTruncated = "มีอีก {{count}} รายการที่ไม่ได้แสดง"
-unsavedChanges = "การเปลี่ยนแปลงที่ยังไม่ได้บันทึก"
 
 [formFill.create]
-empty = "ยังไม่ได้วาดฟิลด์ใด ๆ"
 goToField = "ไปที่ฟิลด์นี้"
-hint = "เลือกประเภทฟิลด์ แล้ววาดบนหน้า"
 placing = "วาดฟิลด์ {{type}} บนหน้า กด Esc เพื่อหยุด"
 preview = "กดค้างเพื่อดูตัวอย่าง"
 previewHelp = "กดค้างเพื่อดูว่าฟิลด์จะมีลักษณะอย่างไรหลังจากเพิ่มแล้ว โดยไม่มีเส้นกรอบการแก้ไข"
 removeField = "ลบฟิลด์"
+stop = "หยุด"
 
 [formFill.editor]
 action = "การทำงานของปุ่ม"
-actionHelp = "สิ่งที่ปุ่มทำเมื่อถูกคลิก"
 actionNone = "ไม่มี"
 actionPrint = "พิมพ์"
 actionReset = "รีเซ็ตฟอร์ม"
 actionSubmit = "ส่งไปยัง URL"
 actionUri = "เปิด URL"
 actionUrl = "URL"
-actionUrlHelp = "ที่อยู่ที่ปุ่มจะเปิดหรือส่งไป"
 addOption = "เพิ่มตัวเลือก"
+auto = "อัตโนมัติ"
 caption = "คำบรรยายบนปุ่ม"
-captionHelp = "ข้อความที่พิมพ์บนหน้าปุ่ม"
 defaultValue = "ค่าเริ่มต้น"
-defaultValueHelp = "สิ่งที่ฟิลด์มีอยู่ก่อนที่ใครจะกรอก เว้นว่างไว้สำหรับฟิลด์ว่าง"
 fontSize = "ขนาดฟอนต์"
-fontSizeHelp = "ขนาดข้อความภายในฟิลด์ เว้นว่างไว้เพื่อให้โปรแกรมอ่านปรับขนาดให้พอดี"
 label = "ป้ายกำกับ"
-labelHelp = "ข้อความที่แสดงให้ผู้กรอกฟอร์มเห็น เว้นว่างไว้เพื่อใช้ชื่อฟิลด์แทน"
 maxLength = "ความยาวสูงสุด (comb)"
 maxLengthHelp = "จำกัดจำนวนอักขระที่ใส่ได้ โดยวาดเป็นช่องที่เว้นระยะเท่ากัน"
+moreOptions = "ตัวเลือกเพิ่มเติม"
 multiline = "หลายบรรทัด"
 multilineHelp = "อนุญาตให้มีข้อความมากกว่าหนึ่งบรรทัดและตัดบรรทัดที่ขอบฟิลด์"
 multiSelect = "อนุญาตให้เลือกหลายรายการ"
-multiSelectHelp = "ให้เลือกตัวเลือกได้มากกว่าหนึ่งรายการพร้อมกัน"
 name = "ชื่อฟิลด์"
 nameHelp = "ชื่อภายในของฟิลด์ ใช้เมื่อส่งออกข้อมูลหรือกรอกฟอร์มจากระบบอื่น ดังนั้นควรไม่ซ้ำกันและไม่มีช่องว่าง"
+noLimit = "ไม่จำกัด"
 optionGap = "ระยะห่างตัวเลือก"
 optionGapHelp = "ระยะห่างระหว่างปุ่ม หน่วยเป็นพอยต์ เว้นว่างไว้เพื่อกระจายให้เท่ากันตามแนวตั้งในกล่อง"
 optionPlaceholder = "ตัวเลือก {{n}}"
 options = "ตัวเลือก"
 optionsEmpty = "เพิ่มอย่างน้อยหนึ่งตัวเลือก"
-optionsHelp = "ตัวเลือกที่มีให้ในรายการ แต่ละรายการจะถูกเก็บตามที่พิมพ์ ดังนั้นควรทำให้สั้นและแตกต่างกัน"
 optionSize = "ขนาดตัวเลือก"
 optionSizeHelp = "ความกว้างและความสูงของแต่ละปุ่ม หน่วยเป็นพอยต์ เว้นว่างไว้เพื่อปรับให้พอดีกับกล่องที่คุณวาด"
+pointsUnit = "pt"
 readOnly = "อ่านอย่างเดียว"
 readOnlyHelp = "แสดงค่าแต่ไม่ให้ใครแก้ไขได้"
 removeOption = "ลบตัวเลือก"
@@ -5649,7 +5905,6 @@ signatureNote = "เป็นเพียงตัวยึดตำแหน่
 tooltip = "Tooltip"
 tooltipHelp = "คำแนะนำที่แสดงเมื่อมีคนวางเมาส์เหนือฟิลด์ในโปรแกรมอ่าน PDF"
 type = "ประเภท"
-typeHelp = "ชนิดของฟิลด์นี้ การเปลี่ยนจะสร้างฟิลด์ใหม่ ดังนั้นค่าปัจจุบันจะไม่ถูกถ่ายโอนไป"
 
 [formFill.fieldTypes]
 button = "ปุ่ม"
@@ -5657,7 +5912,6 @@ checkbox = "ช่องทำเครื่องหมาย"
 combobox = "ดรอปดาวน์"
 listbox = "กล่องรายการ"
 radio = "Radio"
-radioGroup = "กลุ่ม Radio"
 signature = "ลายเซ็น"
 text = "ข้อความ"
 
@@ -5668,19 +5922,18 @@ label = "โหมดตัวแก้ไขฟอร์ม"
 modify = "แก้ไข"
 
 [formFill.modify]
-commit = "บันทึกการเปลี่ยนแปลง {{count}} รายการ"
+commit_one = "บันทึกการเปลี่ยนแปลง {{count}} รายการ"
+commit_other = "บันทึกการเปลี่ยนแปลง {{count}} รายการ"
+commit_zero = "บันทึกการเปลี่ยนแปลง"
 delete = "ลบ"
 empty = "PDF นี้ยังไม่มีฟิลด์ฟอร์ม"
+geometry = "ตำแหน่งและขนาด"
 groupSizeHint = "ใช้ขนาดตัวเลือก"
-hint = "เลือกฟิลด์เพื่อแก้ไขคุณสมบัติ ลากบนหน้า หรือลบฟิลด์นั้น"
+height = "ความสูง"
 restore = "คืนค่า"
-
-[formFill.sidebar]
-close = "ปิดแถบด้านข้าง"
-empty = "ไม่พบช่องฟอร์มใน PDF นี้"
-loading = "กำลังโหลดช่องฟอร์ม..."
-pageNumber = "หน้า {{page}}"
-title = "ช่องฟอร์ม"
+width = "ความกว้าง"
+x = "ตำแหน่ง X"
+y = "ตำแหน่ง Y"
 
 [getPdfInfo]
 downloadJson = "ดาวน์โหลด JSON"
@@ -5902,6 +6155,11 @@ title = "ปรับสี/คอนทราสต์"
 desc = "ไฮไลต์ วาด เพิ่มโน้ตและรูปร่างในตัวดูเอกสาร"
 tags = "ใส่คำอธิบายประกอบ,ไฮไลต์,วาด,มาร์กอัป,ความคิดเห็น,โน้ต,ตรวจทาน,redline,ข้อเสนอแนะ,เครื่องมือมาร์กอัป,sticky notes,รูปร่าง,ลูกศร,กล่องข้อความ,วาดอิสระ"
 title = "ใส่คำอธิบายประกอบ"
+
+[home.archivePdf]
+desc = "แปลง PDF เป็นมาตรฐาน PDF/A เพื่อการเก็บระยะยาว"
+tags = "pdf/a,pdfa,archive,archival,long-term,preservation,records,retention,iso 19005,compliance,standard"
+title = "เตรียมสำหรับการเก็บถาวร (PDF/A)"
 
 [home.autoFormDetection]
 desc = "ตรวจจับช่องฟอร์มโดยอัตโนมัติด้วย AI และทำให้ PDF ของคุณกรอกได้"
@@ -6405,6 +6663,9 @@ sort = "เรียงลำดับ"
 [merge.sortFiles]
 title = "จัดเรียงไฟล์"
 
+[merge.sortFiles.tooltip.header]
+title = "ลำดับไฟล์"
+
 [merge.tooltip.header]
 title = "ภาพรวมการตั้งค่าการรวม"
 
@@ -6548,6 +6809,9 @@ title = "ยืนยันตัวตนล้มเหลว"
 message = "คุณสามารถปิดหน้าต่างนี้และกลับไปที่ Stirling PDF"
 title = "ยืนยันตัวตนสำเร็จ"
 
+[oauthAuthorize]
+failed = "ไม่สามารถเริ่มคำขอเชื่อมต่อนี้ได้ ลองเชื่อมต่ออีกครั้งจากแอปของคุณ"
+
 [oauthConsent]
 approve = "อนุญาตการเข้าถึง"
 approving = "กำลังอนุญาต..."
@@ -6558,6 +6822,7 @@ loadFailed = "This authorisation request is invalid or has expired. Close this t
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "กำลังพาคุณกลับไปยังแอป..."
+redirectsElsewhere = "การเข้าถึงจะไปที่ {{host}} ไม่ใช่ {{domain}} ดำเนินการต่อเฉพาะเมื่อคุณเชื่อถือไซต์นั้น"
 requesting = "{{app}} ต้องการเข้าถึงบัญชี Stirling PDF ของคุณ"
 scopesIntro = "สิ่งนี้จะอนุญาตให้ {{app}}:"
 signedInAs = "ลงชื่อเข้าใช้เป็น {{name}}"
@@ -6565,6 +6830,8 @@ signInButton = "ลงชื่อเข้าใช้เพื่อดำเ�
 signInPrompt = "ลงชื่อเข้าใช้บัญชี Stirling PDF ของคุณเพื่อเชื่อมต่อแอปต่อ"
 title = "Authorise access"
 unknownApp = "แอปพลิเคชันของบุคคลที่สาม"
+unverifiedApp = "ชื่อแอปไม่ได้รับการยืนยัน การเข้าถึงจะไปที่ {{host}} ดำเนินการต่อเฉพาะเมื่อคุณเชื่อถือไซต์นั้น"
+verifiedDomain = "เผยแพร่โดย {{domain}}"
 
 [oauthConsent.access]
 actAsYou = "ดำเนินการในนามคุณ - ทุกสิ่งที่ {{app}} ทำจะทำภายใต้บัญชีของคุณและนับรวมในการใช้งานของคุณ"
@@ -6572,9 +6839,12 @@ tools = "ใช้เครื่องมือ Stirling PDF ของคุณ
 
 [oauthConsent.scope]
 email = "ดูที่อยู่ email ของคุณ"
+offlineAccess = "ยังคงเชื่อมต่ออยู่โดยไม่ต้องให้คุณลงชื่อเข้าใช้อีกครั้ง"
 openid = "ยืนยันตัวตนของคุณ"
 phone = "ดูหมายเลขโทรศัพท์ของคุณ"
 profile = "ดูข้อมูลโปรไฟล์พื้นฐานของคุณ"
+toolsRead = "อ่านเอกสารของคุณและเรียกใช้เครื่องมือแบบอ่านอย่างเดียว"
+toolsWrite = "แปลง แก้ไข ลงนาม และรักษาความปลอดภัยเอกสารของคุณ"
 
 [ocr]
 desc = "ทำความสะอาดการสแกนและตรวจจับข้อความจากภาพภายใน PDF และเพิ่มเป็นข้อความอีกครั้ง"
@@ -6599,13 +6869,11 @@ submit = "ประมวลผล OCR และตรวจทาน"
 title = "ผลลัพธ์ OCR"
 
 [ocr.settings]
+deskew = "ปรับหน้าที่เอียงให้ตรง"
+rotatePages = "หมุนหน้าอัตโนมัติ"
 title = "การตั้งค่า"
 
 [ocr.settings.advancedOptions]
-clean = "ทำความสะอาดไฟล์อินพุต"
-cleanFinal = "ทำความสะอาดผลลัพธ์สุดท้าย"
-deskew = "ปรับเอียงหน้ากระดาษ"
-label = "ตัวเลือกการประมวลผล"
 sidecar = "สร้างไฟล์ข้อความ"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6889,32 @@ force = "บังคับ (ทำ OCR ใหม่ทั้งหมด แท
 label = "โหมด OCR"
 strict = "เข้มงวด (ยกเลิกหากพบข้อความ)"
 
-[ocr.tooltip.advanced.clean]
-text = "เตรียมอินพุตโดยลบสัญญาณรบกวน เพิ่มคอนทราสต์ และปรับแต่งภาพให้เหมาะกับการรู้จำ OCR ก่อนประมวลผล"
-title = "ทำความสะอาดไฟล์อินพุต"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "ประมวลผลหลังเสร็จโดยลบอาร์ติแฟกต์จาก OCR และปรับเลเยอร์ข้อความเพื่อให้อ่านง่ายขึ้นและขนาดไฟล์เล็กลง"
-title = "ทำความสะอาดผลลัพธ์สุดท้าย"
+[ocr.settings.scanNoise]
+label = "ลบสัญญาณรบกวนจากการสแกน"
+ocr = "เฉพาะก่อน OCR"
+ocrAndOutput = "ก่อน OCR และในผลลัพธ์"
+off = "ปิด"
 
 [ocr.tooltip.advanced.compatibility]
 text = "ใช้โหมด OCR 'sandwich PDF': ได้ไฟล์ใหญ่ขึ้น แต่เชื่อถือได้มากขึ้นกับบางภาษาและซอฟต์แวร์ PDF รุ่นเก่า โดยปกติเราจะใช้ hOCR สำหรับ PDF สมัยใหม่ที่มีขนาดเล็กกว่า"
 title = "โหมดความเข้ากันได้"
 
-[ocr.tooltip.advanced.deskew]
-text = "แก้ไขหน้าที่เอียงหรือเอียงเบี้ยวโดยอัตโนมัติเพื่อเพิ่มความแม่นยำของ OCR เหมาะสำหรับเอกสารสแกนที่จัดวางไม่เป๊ะ"
-title = "ปรับเอียงหน้ากระดาษ"
-
 [ocr.tooltip.advanced.header]
 title = "การประมวลผล OCR ขั้นสูง"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "โหมด เฉพาะก่อน OCR จะทำความสะอาดสำเนาที่ใช้สำหรับอ่านข้อความเท่านั้น หน้าในผลลัพธ์จะไม่เปลี่ยนแปลง"
+bullet2 = "โหมด ก่อน OCR และในผลลัพธ์ จะใส่หน้าที่ทำความสะอาดแล้วลงในผลลัพธ์ด้วย บางครั้งอาจลบรอยจางๆ ที่คุณต้องการเก็บไว้"
+text = "ลบจุดเล็กๆ ขอบมืด และสิ่งผิดเพี้ยนจากการสแกนอื่นๆ เพื่อให้รู้จำข้อความได้แม่นยำขึ้น"
+title = "ลบสัญญาณรบกวนจากการสแกน"
 
 [ocr.tooltip.advanced.sidecar]
 text = "สร้างไฟล์ .txt แยกต่างหากคู่กับ PDF ที่มีข้อความที่ดึงออกทั้งหมด เพื่อเข้าถึงและประมวลผลง่าย"
 title = "สร้างไฟล์ข้อความ"
+
+[ocr.tooltip.deskew]
+text = "ปรับหน้าเอกสารที่เอียงหรือเบี้ยวให้ตรงโดยอัตโนมัติเพื่อเพิ่มความแม่นยำของ OCR เหมาะสำหรับเอกสารสแกนที่จัดแนวไม่สมบูรณ์"
+title = "ปรับหน้าที่เอียงให้ตรง"
 
 [ocr.tooltip.header]
 title = "ภาพรวมการตั้งค่า OCR"
@@ -6658,12 +6930,9 @@ bullet3 = "เข้มงวดจะหยุดหากพบข้อคว
 text = "Optical Character Recognition (OCR) ช่วยแปลงหน้าที่สแกนหรือแคปหน้าจอให้เป็นข้อความที่สามารถค้นหา คัดลอก หรือไฮไลต์ได้"
 title = "โหมด OCR"
 
-[ocr.tooltip.output]
-bullet1 = "Searchable PDF จะฝังข้อความไว้ด้านหลังภาพต้นฉบับ"
-bullet2 = "HOCR XML ให้ไฟล์ที่มีโครงสร้างอ่านได้โดยเครื่อง"
-bullet3 = "ไฟล์ sidecar แบบข้อความธรรมดาจะสร้างไฟล์ .txt แยกต่างหากที่มีเนื้อหาดิบ"
-text = "ตัดสินใจรูปแบบการส่งออกข้อความที่คุณต้องการ:"
-title = "ผลลัพธ์"
+[ocr.tooltip.rotatePages]
+text = "ตรวจจับหน้าที่สแกนมาข้างๆ หรือกลับหัว แล้วหมุนให้ถูกทิศทาง"
+title = "หมุนหน้าอัตโนมัติ"
 
 [onboarding]
 activeFiles = "มุมมอง <strong>ไฟล์ที่ใช้งานอยู่</strong> แสดง PDF ทั้งหมดที่คุณโหลดเข้าสู่เครื่องมือ"
@@ -6956,6 +7225,10 @@ yourCloudAccess = "คุณจะกลายเป็นสมาชิกท�
 [pageEdit]
 deselectAll = "ไม่มี"
 selectAll = "เลือกทั้งหมด"
+
+[pageEditor.toolbar]
+redo = "ทำซ้ำ"
+undo = "เลิกทำ"
 
 [pageExtracter]
 title = "แยกหน้า"
@@ -7439,7 +7712,10 @@ manageSubscription = "จัดการการสมัครใช้งา�
 monthly = "รายเดือน"
 paymentCanceled = "ยกเลิกการชำระเงินแล้ว จะไม่มีการเรียกเก็บเงิน"
 perMonth = "/เดือน"
+perUser = "ต่อผู้ใช้"
 perUserBlock = "ต่อ 100 ผู้ใช้"
+perUserMonth = "/ผู้ใช้/เดือน"
+perUserYear = "/ผู้ใช้/ปี"
 planPeriodUnavailable = "ช่วงเวลาแผนที่เลือกไม่พร้อมใช้งาน"
 preparing = "กำลังเตรียมหน้าชำระเงินของคุณ..."
 redirecting = "กำลังเปลี่ยนเส้นทางไปยังการชำระเงินที่ปลอดภัย..."
@@ -7450,7 +7726,7 @@ syncingLicense = "กำลังซิงค์ไลเซนส์ที่�
 teamActivated = "ความจุ Team ของคุณใช้งานอยู่"
 teamActivating = "กำลังยืนยันความจุ Team ของคุณ..."
 teamChangeCurrent = "สิทธิ์การใช้งานปัจจุบันของคุณยังคงใช้ได้จนถึงตอนนั้น ใช้แผนปัจจุบันต่อเพื่อยกเลิกการเปลี่ยนแปลงนี้ก่อนปรับเปลี่ยนอีกครั้ง"
-teamChangePending = "{{users}} ผู้ใช้ · {{period}} ตั้งแต่ {{date}}"
+teamChangePaidPending = "{{users}} ที่นั่งแบบชำระเงิน · {{period}} ตั้งแต่ {{date}}"
 teamChangeSupport = "การสมัครใช้งาน Team ของคุณมีการเปลี่ยนแปลงที่กำหนดเวลาไว้ซึ่งต้องให้ฝ่ายสนับสนุนการเรียกเก็บเงินปรับเปลี่ยน"
 teamChangeUnavailable = "ไม่สามารถโหลดการเปลี่ยนแปลง Team ที่กำหนดเวลาไว้ได้ รีเฟรชเพื่อลองอีกครั้ง"
 teamPending = "การซื้อ Team ของคุณยังอยู่ระหว่างการประมวลผล รีเฟรชหน้านี้ในอีกสักครู่"
@@ -7470,13 +7746,14 @@ title = "ปรับแผน Team"
 adjustmentNote = "Stripe จะแสดงยอดเรียกเก็บที่แน่นอน การคิดตามสัดส่วน และวันที่เรียกเก็บเงินครั้งถัดไปก่อนที่คุณจะยืนยัน ระบบจะใช้วิธีชำระเงินที่บันทึกไว้หากมี"
 billingLabel = "การเรียกเก็บเงิน"
 continue = "ดำเนินการต่อไปยังการชำระเงิน"
-currencyAtCheckout = "Stripe จะยืนยันยอดเงินสุดท้ายและสกุลเงินชำระเงินที่ checkout"
+conversionNotice = "การยืนยันจะเปลี่ยนการสมัครของคุณเป็นราคาแบบต่อผู้ใช้"
 custom = "กำหนดเอง"
 customLabel = "จำนวนผู้ใช้"
 dueToday = "ชำระวันนี้"
 enterpriseQuote = "ขอใบเสนอราคาระดับองค์กร"
 enterUsers = "ป้อนจำนวนผู้ใช้."
 estimatedTotal = "ยอดรวมโดยประมาณ"
+includedSeats = "{{free}} ที่นั่งฟรี + {{paid}} ที่นั่งแบบชำระเงิน"
 lineItem = "Team · {{price}}{{period}} ต่อ {{block}} ผู้ใช้"
 minimumForCurrentUsers = "คุณมีผู้ใช้ {{users}} คน ดังนั้นแผนต้องครอบคลุมอย่างน้อย {{minimum}} คน"
 modalTitle = "อัปเกรดเป็น {{planName}}"
@@ -7488,12 +7765,12 @@ overCapacityTitle = "เซิร์ฟเวอร์ของคุณมี�
 perMonth = "/เดือน"
 perYear = "/ปี"
 planName = "Stirling Team"
-reductionNote = "ความจุที่ลดลงจะเริ่มในรอบต่ออายุถัดไปของคุณ จนถึงตอนนั้น คุณสามารถใช้สิทธิ์ปัจจุบันได้ ผู้ใช้ที่มีอยู่จะยังคงอยู่ ผู้ใช้ใหม่จะถูกบล็อกหากคุณเกินความจุเมื่อการเปลี่ยนแปลงมีผล"
 renewalNote = "ต่ออายุที่ {{total}}{{period}} ยกเลิกได้ทุกเมื่อใน Usage & Billing"
 reviewChange = "ตรวจสอบการเปลี่ยนแปลงใน Stripe"
 roundsUp = "ปัดขึ้นเป็น {{users}} ผู้ใช้."
+seatLineItem = "{{price}}{{period}}"
+seatSubscriptionTotal = "ยอดรวมการสมัครใหม่"
 selfServeLimit = "สูงสุด {{users}} ผู้ใช้ที่นี่."
-subheading = "ครอบคลุมทุกคนที่คุณเชิญ เป็นบล็อกละ {{users}} ผู้ใช้"
 subheadingAdd = "แผนของคุณครอบคลุม {{current}} ผู้ใช้ในวันนี้ เลือกยอดรวมใหม่"
 talkToEnterprise = "ต้องการมากกว่านี้ ติดต่อเราสำหรับ Enterprise."
 usersCovered = "ผู้ใช้ที่ครอบคลุม"
@@ -7572,11 +7849,14 @@ title = "ตัวแก้ไขข้อความ PDF"
 unsaved = "(ยังไม่ได้บันทึก)"
 
 [pdfTextEditor.annotations]
+comment = "ความคิดเห็น"
 freetext = "ข้อความคำอธิบายประกอบ - ไม่ใช่ข้อความบนหน้า จึงแก้ไขที่นี่ไม่ได้"
 stamp = "คำอธิบายประกอบแบบตราประทับ - ไม่ใช่ข้อความบนหน้า จึงแก้ไขที่นี่ไม่ได้"
 widget = "ช่องฟอร์ม - ไม่ใช่ข้อความบนหน้า จึงแก้ไขที่นี่ไม่ได้"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "ไม่สามารถเปลี่ยนการอ้างสิทธิ์ PDF/UA ของไฟล์นี้ได้"
+declareConformanceClaim = "ประกาศ PDF/UA-{{part}}"
 edit = "แก้ไข"
 markTagged = "ทำเครื่องหมายว่าแท็กครบถ้วน"
 matchScanFont = "จับคู่ข้อความที่สแกนกับ {{face}}"
@@ -7584,13 +7864,31 @@ mergeRuns_one = "รวม {{count}} run เป็นย่อหน้า"
 mergeRuns_other = "รวม {{count}} runs เป็นย่อหน้า"
 setColour = "ตั้งค่าสีบน {{run}}"
 setOutline = "ตั้งค่า outline บน {{run}}"
+tagComment = "แท็กความคิดเห็น"
 tagFormField = "ติดแท็กฟิลด์แบบฟอร์ม"
 tagLink = "แท็กลิงก์"
 tagPageContent = "แท็กหน้าอัตโนมัติ"
 typeInto = "พิมพ์ลงใน {{run}}"
 ungroupParagraph = "ยกเลิกการจัดกลุ่มย่อหน้า {{run}}"
 unmarkTagged = "ทำเครื่องหมายว่าแท็กไม่ครบถ้วน"
+withdrawConformanceClaim = "ถอนการอ้างสิทธิ์ PDF/UA"
 wrap = "ตัดบรรทัด {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "เพิ่มรูปภาพที่นี่"
+addTableHere = "เพิ่มตารางที่นี่"
+addTextHere = "เพิ่มข้อความที่นี่"
+clipboardBlocked = "เบราว์เซอร์ไม่อนุญาตให้เข้าถึงคลิปบอร์ด"
+copy = "คัดลอก"
+cut = "ตัด"
+insertColumnLeft = "แทรกคอลัมน์ด้านซ้าย"
+insertColumnRight = "แทรกคอลัมน์ด้านขวา"
+insertRowAbove = "แทรกแถวด้านบน"
+insertRowBelow = "แทรกแถวด้านล่าง"
+paste = "วาง"
+saveImage = "บันทึกรูปภาพ"
+table = "ตาราง"
+unlock = "ปลดล็อก"
 
 [pdfTextEditor.discard]
 body = "การเปิด {{name}} จะปิดเอกสารที่คุณกำลังแก้ไข การเปลี่ยนแปลงที่ยังไม่ได้บันทึกจะสูญหาย"
@@ -7599,12 +7897,33 @@ confirm = "ละทิ้งและเปิด"
 hint = "ยกเลิก แล้วบันทึก PDF เพื่อเก็บไว้ในพื้นที่ทำงานของคุณก่อน"
 title = "ละทิ้งการเปลี่ยนแปลงที่ยังไม่ได้บันทึกหรือไม่?"
 
+[pdfTextEditor.document]
+locked = "ล็อกแล้ว {{count}} รายการ"
+unlockAll = "ปลดล็อกทั้งหมด"
+unnamedFont = "ฟอนต์ฝังตัว"
+usedTimes_one = "ใช้หนึ่งครั้ง"
+usedTimes_other = "ใช้ {{uses}} ครั้ง"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "แสดงฟอนต์ทั้งหมดที่เอกสารใช้และจำนวนครั้ง ฟอนต์มาตรฐานจะตรงกับทุกอย่างที่คุณพิมพ์ ฟอนต์ฝังตัวก็ตรงเช่นกัน เว้นแต่จะขาดตัวอักษรบางตัว ชุดย่อยมีเพียงตัวอักษรบางส่วน จึงอาจทำให้ตัวอักษรใหม่ดูแตกต่าง"
+groupingAuto = "อัตโนมัติ: บรรทัดที่เว้นระยะสม่ำเสมอจะกลายเป็นย่อหน้าเดียว"
+groupingLine = "ตามบรรทัด: ทุกบรรทัดเป็นกล่องข้อความของตัวเอง"
+groupingText = "กำหนดวิธีแปลงบรรทัดบนหน้าให้เป็นกล่องข้อความ การเปลี่ยนค่านี้จะอ่านเอกสารใหม่และล้างประวัติการเลิกทำ"
+lockedText = "ข้อความและรูปภาพที่ล็อกไว้ไม่สามารถย้ายหรือแก้ไขได้ การปลดล็อกทั้งหมดจะปลดล็อกทุกรายการ"
+lockedTitle = "รายการที่ล็อก"
+rulersText = "ไม้บรรทัดตามขอบหน้า และเส้นไกด์ที่แสดงเมื่อวัตถุอยู่ในแนวเดียวกันระหว่างที่คุณย้าย"
+widthGrow = "ขยาย: กล่องจะกว้างขึ้นขณะคุณพิมพ์ จนถึงขอบหน้า"
+widthText = "กำหนดวิธีที่กล่องข้อความที่คุณเพิ่มปรับขนาดขณะพิมพ์"
+widthWrap = "ตัดบรรทัด: กล่องคงความกว้างไว้และตัดขึ้นบรรทัดใหม่"
+
 [pdfTextEditor.error]
 decodeImage = "ไม่สามารถถอดรหัสรูปภาพที่เลือกได้"
+documentLost = "เอนจิน PDF หยุดทำงาน เอกสารนี้จึงถูกปิดและการเปลี่ยนแปลงที่ยังไม่บันทึกสูญหาย ตัวไฟล์เองไม่ได้เปลี่ยนแปลง เอกสารที่มีขนาดใหญ่มากอาจทำให้เกิดปัญหานี้ได้"
 duplicateDropsLetters = "ไม่สามารถทำสำเนาข้อความนี้ได้: ไม่มีฟอนต์ที่ใช้ได้ที่สามารถแสดงอักษรทั้งหมดของมัน"
 formLiftChangesDrawing = "ไม่สามารถแก้ไขรายการนี้ได้: มันถูกวาดเป็นส่วนหนึ่งของกลุ่มที่มีการครอบตัดหรือการตั้งค่ากราฟิกที่ตัวแก้ไขไม่สามารถคงไว้ได้เมื่อแก้ไข"
 insertImage = "ไม่สามารถแทรกรูปภาพที่เลือกได้"
 needsShaping = "ตัวแก้ไขยังไม่สามารถแสดงอักษรต่อเนื่องและสัญลักษณ์สระของสคริปต์นี้ได้อย่างถูกต้อง จึงไม่ได้ทำการเปลี่ยนแปลงนี้"
+reopenLost = "เปิดอีกครั้ง"
 replaceClippedImage = "ไม่สามารถแทนที่รูปภาพนี้ได้: รูปถูกครอบตัดไว้ และรูปที่แทนที่จะทำให้ส่วนที่การครอบตัดซ่อนไว้แสดงขึ้นมา"
 scanOffInk = "ไม่สามารถแก้ไขข้อความนี้: คำที่รู้จำไม่ตรงกับภาพสแกน รัน OCR อีกครั้ง."
 unsafeRtlEdit = "ไม่สามารถทำการแก้ไขนี้ได้: ตัวแก้ไขไม่สามารถวาดข้อความแบบขวาไปซ้ายของบรรทัดนี้ใหม่โดยไม่เปลี่ยนแปลงข้อความ"
@@ -7616,6 +7935,7 @@ pngFileType = "รูปภาพ PNG"
 close = "ปิดแถบค้นหา"
 count = "{{current}} จาก {{total}}"
 findPlaceholder = "ค้นหา"
+hideReplace = "ซ่อนการแทนที่"
 ignoreAccents = "ไม่สนใจเครื่องหมายกำกับเสียง"
 matchCase = "ตรงตามตัวพิมพ์ใหญ่เล็ก"
 next = "รายการที่ตรงกันถัดไป"
@@ -7625,6 +7945,7 @@ replace = "แทนที่"
 replaceAll = "แทนที่ทั้งหมด"
 replaced = "แทนที่แล้ว {{count}} รายการ"
 replacePlaceholder = "แทนที่ด้วย"
+showReplace = "แสดงการแทนที่"
 wholeWord = "ทั้งคำ"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7989,7 @@ weightThin = "บางมาก"
 
 [pdfTextEditor.fonts]
 allPresent = "มีตัวอักษรและตัวเลขทั้งหมด"
+coverageUnknown = "ไม่สามารถตรวจสอบได้ว่ามีอักขระใดบ้าง"
 missing = "ขาด: {{glyphs}}"
 title = "ฟอนต์"
 
@@ -7682,12 +8004,15 @@ ok = "glyphs ทั้งหมด"
 warn = "{{count}} มีช่องว่าง"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "รวมอยู่ใน PDF นี้ อักขระที่ไม่มีจะมีลักษณะแตกต่างเมื่อพิมพ์"
 label = "ฝังตัว"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "ฟอนต์ทั่วไป ทุกอย่างที่คุณพิมพ์จะตรงกัน"
 label = "มาตรฐาน"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "รวมเฉพาะบางส่วนของฟอนต์นี้ อักขระบางตัวที่คุณพิมพ์อาจมีลักษณะแตกต่าง"
 label = "ชุดย่อย"
 
 [pdfTextEditor.help]
@@ -7712,6 +8037,7 @@ saveDesc = "บันทึกไปยังพื้นที่ทำงา�
 boldItalicDesc = "ตัวหนา / ตัวเอียง สำหรับคำที่เลือกหรือทั้งกล่อง"
 deleteDesc = "ลบรายการที่เลือก"
 duplicateDesc = "ทำซ้ำรายการที่เลือก"
+focusSelectionBarDesc = "ไปที่แถบจัดรูปแบบของส่วนที่เลือก"
 groupDesc = "จัดกลุ่ม runs ที่เลือกเป็นหนึ่งย่อหน้า"
 heading = "การแก้ไข"
 marqueeDesc = "ลากบนพื้นที่ว่างเพื่อเลือกหลายวัตถุ (Shift เพื่อเพิ่ม)"
@@ -7733,21 +8059,12 @@ zoomDesc = "ซูมเข้า / ออก"
 
 [pdfTextEditor.inspector]
 document = "เอกสาร"
-fontCompletedClosest = "ฝังฟอนต์ · อักขระที่ขาดถูกวาดด้วย {{name}} ซึ่งใกล้เคียงที่สุดที่มี."
-fontCompletedOriginal = "ฝังฟอนต์ · อักขระที่ขาดถูกวาดด้วย {{name}} ฟอนต์เดียวกัน."
-fontEmbedded = "ฟอนต์ฝังตัว · อักขระที่ไม่มีจะใช้ Helvetica แทน"
 fontGap = "{{name}} · ขาด {{glyphs}} - การพิมพ์อักขระเหล่านั้นจะใช้ Helvetica แทน"
-fontUnknownCoverage = "{{name}} · อักขระที่ขาดตกไปใช้ {{fallback}} แทน."
-formField = "ฟิลด์แบบฟอร์ม"
 geometry = "ตำแหน่งและขนาด"
 height = "ความสูง"
 heightHint = "ความสูงของกล่องข้อความเป็นไปตามขนาดตัวอักษรและจำนวนบรรทัด"
+heightShort = "H"
 image = "รูปภาพ"
-images = "รูปภาพ"
-manyImages = "{{count}} รูปภาพ"
-manyShapes = "รูปร่าง {{count}} รายการ"
-manyText = "ข้อความ · {{count}} กล่อง"
-mixed = "{{count}} วัตถุ"
 multiGeometry = "เลือกวัตถุเดียวเพื่อแก้ไขตำแหน่งและขนาด"
 nothingSelected = "ไม่ได้เลือกอะไร"
 nothingSelectedHint = "คลิกข้อความ รูปภาพ หรือรูปร่างใดก็ได้บนหน้าเพื่อแก้ไขที่นี่"
@@ -7757,25 +8074,18 @@ ocrNoLanguages = "ไม่มีภาษา OCR ติดตั้งอยู
 ocrProtected = "OCR ยังไม่สามารถรักษาการป้องกันของ PDF นี้ได้ ไฟล์ต้นฉบับที่มีการป้องกันยังคงพร้อมให้ดู"
 ocrRunning = "กำลังรู้จำข้อความ..."
 ocrUnavailable = "OCR ไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้"
-oneImage = "รูปภาพ"
-oneShape = "รูปร่าง"
-oneText = "ข้อความ"
 outlinedTextHint_one = "ข้อความในหน้านี้ถูกวาดเป็นรูปร่าง จึงไม่มีข้อความให้แก้ไข โปรดรัน OCR ก่อนเพื่อให้สามารถแก้ไขได้"
 outlinedTextHint_other = "มี {{count}} หน้า ที่ข้อความถูกวาดเป็นรูปร่าง จึงไม่มีข้อความให้แก้ไข โปรดรัน OCR ก่อนเพื่อให้สามารถแก้ไขได้"
-pages = "หน้า"
 runOcr = "เรียกใช้ OCR"
 scanHint_one = "หน้านี้เป็นภาพสแกนที่ไม่มีข้อความให้แก้ไข เรียกใช้ OCR ก่อนเพื่อทำให้ข้อความแก้ไขได้"
 scanHint_other = "{{count}} หน้าเป็นภาพสแกนที่ไม่มีข้อความให้แก้ไข เรียกใช้ OCR ก่อนเพื่อทำให้ข้อความแก้ไขได้"
-scannedText = "ข้อความที่สแกน · คำที่เปลี่ยนแปลงจะถูกปิดทับและวาดใหม่ด้วยฟอนต์ที่เข้ากัน"
 scannedTextMisaligned = "ข้อความสแกน · คำที่รู้จำไม่ตรงกับภาพสแกน บล็อกนี้จึงแก้ไขหรือลบไม่ได้."
 scannedTextNoFont = "ข้อความสแกน · ยังไม่สามารถวาดคำที่พิมพ์ในสคริปต์นี้ได้ จึงไม่ถูกเก็บไว้ แต่ยังสามารถลบคำได้."
 scannedTextOffInk = "ข้อความสแกน · คำที่รู้จำไม่ทับกับคำที่สแกน บล็อกนี้จึงแก้ไขไม่ได้ รัน OCR อีกครั้ง."
-tabDocument = "เอกสาร"
-tabSelected = "เลือกแล้ว"
-textBoxes = "กล่องข้อความ"
 unreadPagesHint = "มี {{count}} หน้า ที่ไม่มีข้อความให้แก้ไข: บางหน้าเป็นภาพสแกน และบางหน้าวาดข้อความเป็นรูปร่าง โปรดรัน OCR ก่อนเพื่อให้สามารถแก้ไขได้"
 width = "ความกว้าง"
 widthHint = "ข้อความจะจัดบรรทัดใหม่ให้พอดีกับความกว้าง"
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -7785,35 +8095,34 @@ applyToOtherPages_one = "ใช้กับอีก {{count}} หน้า"
 applyToOtherPages_other = "ใช้กับอีก {{count}} หน้า"
 artifactGroup = "ถูกข้ามโดยโปรแกรมอ่านหน้าจอ"
 artifactText = "ตกแต่ง"
+cannotCaption = "ไม่สามารถทำให้ข้อความนี้เป็นคำบรรยายได้"
 cannotChange = "ไม่สามารถเปลี่ยนการช่วยสำหรับการเข้าถึงของรูปภาพนี้ได้"
+cannotDescribeComment = "ไม่สามารถเปลี่ยนคำอธิบายของความคิดเห็นนี้ได้"
 cannotDescribeFormField = "ไม่สามารถเปลี่ยนคำอธิบายของฟิลด์แบบฟอร์มนี้ได้"
 cannotDescribeLink = "ไม่สามารถเปลี่ยนคำอธิบายของลิงก์นี้ได้."
+cannotGroup = "ไม่สามารถจัดกลุ่มบล็อกเหล่านี้ได้"
 cannotRetag = "ไม่สามารถเปลี่ยนแท็กของข้อความนี้ได้"
 cannotSetDecorative = "ไม่สามารถทำเครื่องหมายหรือยกเลิกว่าเป็นการตกแต่งได้."
+cannotTagComment = "ไม่สามารถแท็กความคิดเห็นนี้ได้"
 cannotTagFormField = "ไม่สามารถติดแท็กฟิลด์แบบฟอร์มนี้ได้"
+cannotTagGraphic = "ไม่สามารถแท็กรูปร่างเหล่านี้ให้เป็นกราฟิกเดียวได้"
 cannotTagLink = "ไม่สามารถแท็กลิงก์นี้ได้."
 cannotTagPage = "ไม่สามารถแท็กเนื้อหาของหน้านี้ได้."
 contentGroup = "เนื้อหา"
 customTag = "{{role}} (แท็กกำหนดเอง)"
-decorativeInfo = "โปรแกรมอ่านหน้าจอจะข้ามรูปภาพตกแต่ง ใช้สำหรับเส้นขอบ พื้นหลัง และรูปภาพอื่น ๆ ที่ไม่มีข้อมูล"
-decorativeLabel = "รูปภาพตกแต่ง"
-description = "คำอธิบายรูปภาพ"
-descriptionInfo = "โปรแกรมอ่านหน้าจอจะอ่านข้อความนี้แทนรูปภาพ"
+describeLinks_one = "อธิบายลิงก์"
+describeLinks_other = "อธิบายลิงก์ {{count}} รายการ"
 encrypted = "ไม่สามารถแก้ไขแท็กในไฟล์ที่เข้ารหัสได้"
 figureDescription = "คำอธิบายรูปภาพ"
 figureDescriptionInfo = "โปรแกรมอ่านหน้าจอจะอ่านข้อความนี้แทนรูปภาพ."
-formFieldDescription = "คำอธิบายฟิลด์"
 formulaDescription = "คำอธิบายสูตร"
 formulaDescriptionInfo = "โปรแกรมอ่านหน้าจอจะอ่านข้อความนี้แทนสูตร บรรยายตามที่คุณจะพูดออกเสียง เช่น \"x กำลังสองบวกหนึ่ง\"."
 heading = "การช่วยสำหรับการเข้าถึง"
 innerTagLabel = "แท็ก {{number}}"
 innerTags = "แท็กในข้อความนี้"
 linkDescription = "คำอธิบายลิงก์"
-markedTagged = "เอกสารมีแท็กครบถ้วน"
-markedTaggedHint = "บอกโปรแกรมอ่าน PDF ให้ใช้แท็กการช่วยการเข้าถึง ติ๊กเมื่อทุกอย่างถูกแท็กแล้ว."
-markedWithUntagged = "เนื้อหาบางส่วนไม่มีแท็ก โปรแกรมอ่านหน้าจออาจข้ามไป."
 missingDescriptions = "ไม่มีคำอธิบาย"
-mixedContent = "ภาพประกอบมีเนื้อหาอื่นรวมอยู่ด้วย"
+mixedGraphic = "ไฟล์นี้แท็กรูปร่างเหล่านี้แยกกัน จึงไม่สามารถใช้คำอธิบายร่วมกันได้"
 mixedTags = "ผสม"
 needsDescriptionBadge = "ไม่มีคำอธิบาย"
 nextToReview = "ถัดไปเพื่อตรวจทาน"
@@ -7821,22 +8130,18 @@ notFigure = "ถูกแท็กเป็นส่วนหนึ่งขอ�
 removeTag = "ลบแท็ก"
 saveFailed = "ไม่สามารถบันทึกการเปลี่ยนแปลงการช่วยสำหรับการเข้าถึงของคุณได้ จึงไม่ได้บันทึกไฟล์ ย้อนกลับการเปลี่ยนแปลงแล้วลองอีกครั้ง"
 selectedText = "ข้อความที่เลือก"
-tagFormField = "ติดแท็กฟิลด์แบบฟอร์ม"
 tagging = "การแท็กหน้า"
 tagLabel = "แท็ก"
 tagLinks_one = "แท็กลิงก์"
 tagLinks_other = "แท็ก {{count}} ลิงก์"
-tagUntagged = "แท็กเอกสารอัตโนมัติ"
 tagUntaggedHint = "เพิ่มแท็กการช่วยการเข้าถึงให้ทั่วทั้งเอกสารโดยอัตโนมัติ ผลลัพธ์ยังหยาบ: ตรวจสอบหัวข้อ รายการ และลำดับการอ่านภายหลัง."
 unknownTag = "ไม่สามารถอ่านได้ที่นี่"
-unmarkedWithTags = "โปรแกรมดู PDF บางตัวจะใช้แท็กอยู่ดี และอาจข้ามเนื้อหาที่ไม่มีแท็ก."
 unreadable = "ไม่สามารถแก้ไขแท็กของไฟล์นี้ได้"
 untaggableImages = "ไม่สามารถติดแท็กที่นี่ได้"
 untaggedBadge = "ไม่ได้ติดแท็ก"
 untaggedDocument = "เอกสารไม่มีแท็ก"
 untaggedImage = "ไม่สามารถติดแท็กที่นี่ได้"
 untaggedImages = "รูปภาพที่ไม่ได้ติดแท็ก"
-untaggedPages = "หน้าที่จะใส่แท็ก"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "ส่วนท้าย"
@@ -7851,7 +8156,7 @@ heading = "หัวเรื่อง"
 mixedNumbering = "ผสมหัวเรื่องแบบมีหมายเลขและไม่มีหมายเลข"
 none = "ไม่มีหัวเรื่อง"
 onPage = "หัวเรื่องในหน้า {{page}}"
-problems = "ปัญหาเกี่ยวกับหัวเรื่อง"
+problemCount = "{{count}} รายการที่ต้องแก้ไข"
 skippedLevel = "ข้ามระดับหลังจากหัวเรื่อง {{previous}}"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8211,19 @@ title = "ชื่อเรื่อง"
 allLanguages = "ทุกภาษา"
 cannotSetDocument = "ไม่สามารถเปลี่ยนภาษาของเอกสารนี้ได้."
 cannotSetText = "ไม่สามารถเปลี่ยนภาษาของข้อความนี้ได้."
-documentHint = "ภาษาที่โปรแกรมอ่านหน้าจอจะใช้ เว้นแต่ส่วนของข้อความจะกำหนดของตัวเอง."
 documentLabel = "ภาษา"
 documentLocked = "ไม่สามารถเปลี่ยนภาษาของเอกสารที่เข้ารหัสได้ที่นี่."
 inDocument = "ในเอกสารนี้"
 innerLabel = "ภาษาแท็ก {{number}}"
 label = "ภาษา"
-missing = "ไม่ได้ตั้งค่าภาษา โปรแกรมอ่านหน้าจอจะคาดเดา และอาจอ่านเอกสารทั้งฉบับด้วยน้ำเสียงที่ไม่ถูกต้อง."
 mixed = "ผสม"
 noMatch = "ไม่มีภาษาที่ตรงกัน ให้พิมพ์รหัสภาษาแทน เช่น mt หรือ en-IE."
 placeholder = "เลือกภาษา"
 selectedText = "ภาษาของข้อความที่เลือก"
 textHint = "โปรแกรมอ่านหน้าจอจะสลับน้ำเสียงและการออกเสียงเป็นภาษานี้."
+
+[pdfTextEditor.lock]
+unlockTip = "ล็อกอยู่ คลิกเพื่อปลดล็อก"
 
 [pdfTextEditor.mobile]
 actions = "การดำเนินการของตัวแก้ไข"
@@ -7943,6 +8249,83 @@ renderFailed = "เรนเดอร์หน้าไม่สำเร็จ"
 [pdfTextEditor.password]
 incorrect = "รหัสผ่านไม่ถูกต้อง - ลองอีกครั้ง"
 label = "รหัสผ่าน"
+
+[pdfTextEditor.review]
+allDone = "แท็กครบทั้งหมดแล้ว"
+counting = "กำลังนับอยู่"
+left = "เหลือให้แท็กอีก {{count}}"
+next = "รายการที่ยังไม่แท็กถัดไป (N)"
+previous = "รายการที่ยังไม่แท็กก่อนหน้า (Shift+N)"
+untaggedCount = "ยังไม่แท็ก {{count}} รายการ"
+untaggedPosition = "{{index}} จาก {{count}} รายการที่ยังไม่แท็ก"
+
+[pdfTextEditor.review.badge]
+noDescription = "ต้องมีคำอธิบาย"
+untagged = "ต้องมีแท็ก"
+
+[pdfTextEditor.review.card]
+annotationTag = "แท็ก"
+autoAdvance = "ไปยังรายการถัดไปหลังจากแท็กแล้ว"
+commentPlaceholder = "อธิบายความคิดเห็น"
+description = "คำอธิบาย"
+formFieldPlaceholder = "เช่น: ที่อยู่อีเมล"
+formulaPlaceholder = "เช่น: x กำลังสองบวกหนึ่ง"
+goToCaption = "ไปที่คำบรรยาย"
+goToFigure = "ไปที่รูปภาพ"
+goToTable = "ไปที่ตาราง"
+graphicPlaceholder = "อธิบายว่ากราฟิกแสดงอะไร"
+graphicType = "ประเภทกราฟิก"
+ignored = "ถูกละเว้นโดยโปรแกรมอ่านหน้าจอ"
+imagePlaceholder = "อธิบายรูปภาพ"
+imageType = "ประเภทรูปภาพ"
+label = "ตรวจสอบการช่วยสำหรับการเข้าถึง"
+pickHint = "คลิกบล็อก รูปภาพ หรือรูปร่างบนหน้า หรือกดลูกศรเพื่อไปยังรายการถัดไปที่ยังต้องแท็ก Shift-คลิกเพื่อแท็กหลายรายการพร้อมกัน: รูปร่างที่เลือกพร้อมกันจะถูกแท็กเป็นกราฟิกเดียว"
+readAloudAs = "อ่านออกเสียงเป็น"
+saveDescription = "บันทึกคำอธิบาย"
+selectedCount_one = "เลือกบล็อก {{count}} รายการ"
+selectedCount_other = "เลือกบล็อก {{count}} รายการ"
+shapesSelected_one = "เลือกรูปร่าง {{count}} รายการ"
+shapesSelected_other = "เลือกรูปร่าง {{count}} รายการ อ่านเป็นกราฟิกเดียว"
+showAllTags = "แสดงแท็กบนทุกบล็อก"
+textType = "ประเภทข้อความ"
+
+[pdfTextEditor.review.closePrompt]
+body = "แท็กของคุณยังไม่อยู่ในพื้นที่ทำงานของคุณ การปิดการตั้งค่าการช่วยสำหรับการเข้าถึงโดยไม่บันทึกจะทำให้แท็กสูญหาย"
+discard = "ละทิ้ง"
+keep = "แท็กต่อ"
+save = "บันทึกและปิด"
+title = "บันทึกแท็กของคุณหรือไม่?"
+
+[pdfTextEditor.review.contents]
+asContents_one = "สารบัญ ({{count}} รายการ)"
+asContents_other = "สารบัญ ({{count}} รายการ)"
+
+[pdfTextEditor.review.list]
+asList_one = "รายการ ({{count}} รายการ)"
+asList_other = "รายการ ({{count}} รายการ)"
+cannotEdit = "ไม่สามารถเปลี่ยนแท็กของรายการนี้ได้"
+
+[pdfTextEditor.review.summary]
+progress = "ความคืบหน้าการแท็ก"
+tagged = "แท็กแล้ว {{done}} จาก {{total}}"
+title = "การแท็ก"
+untaggedPages = "หน้าที่มีเนื้อหาที่ยังไม่แท็ก"
+
+[pdfTextEditor.review.table]
+asTable = "ตาราง ({{rows}}x{{cols}})"
+asText = "ข้อความ"
+bothHeader = "ส่วนหัวแถวและคอลัมน์"
+cannotEdit = "ไม่สามารถเปลี่ยนแท็กของตารางนี้ได้"
+cannotTag = "ไม่สามารถแท็กข้อความของตารางนี้ให้เป็นตารางได้"
+cellType = "ประเภทเซลล์"
+columnHeader = "ส่วนหัวคอลัมน์"
+contentType = "ประเภทเนื้อหา"
+dataCell = "ข้อมูล"
+header = "ส่วนหัว"
+headerColumn = "คอลัมน์ส่วนหัว"
+headerRow = "แถวส่วนหัว"
+rowHeader = "ส่วนหัวแถว"
+title = "ตาราง"
 
 [pdfTextEditor.rulers]
 guide = "เส้นนำแนวที่ {{value}} {{unit}} - ลากไปยังไม้บรรทัดเพื่อลบ"
@@ -7992,24 +8375,28 @@ score = "{{match}}% ใกล้เคียง"
 title = "จับคู่ฟอนต์จากสแกน"
 unmeasurable = "การสแกนนี้จางหรือเล็กเกินไปที่จะจับคู่กับฟอนต์ได้."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "ฟอนต์: {{name}}"
+label = "ส่วนที่เลือก"
+outline = "โครงร่าง"
+
 [pdfTextEditor.settings]
-advanced = "ขั้นสูง"
 find = "ค้นหาในเอกสาร"
-findTooltip = "ค้นหา ({{shortcut}})"
-view = "มุมมอง"
 
 [pdfTextEditor.shape]
 groupedTitle = "เป็นส่วนหนึ่งของกลุ่มใน PDF นี้: สามารถลบได้แต่ย้ายไม่ได้"
 
 [pdfTextEditor.sidebar]
 addImage = "เพิ่มรูปภาพ"
-addTable = "เพิ่มตาราง"
-addText = "เพิ่มข้อความ"
+addToPage = "เพิ่มไปยังหน้า"
+awayHint = "หยุดการแก้ไขชั่วคราวขณะที่มีมุมมองอื่นเปิดอยู่"
+awayHintUnsaved = "หยุดการแก้ไขชั่วคราวขณะที่มีมุมมองอื่นเปิดอยู่ การเปลี่ยนแปลงของคุณจะถูกเก็บไว้จนกว่าคุณจะบันทึกหรือละทิ้ง"
+awayUntitled = "เอกสารของคุณ"
+backToDocument = "กลับไปที่เอกสาร"
 clickPageToAddTable = "คลิกหน้าเพื่อเพิ่มตาราง"
 clickPageToAddText = "คลิกหน้าเพื่อเพิ่มข้อความ"
 group = "จัดกลุ่ม"
 groupingAuto = "อัตโนมัติ"
-groupingAutoHint = "จัดกลุ่มบรรทัดที่มีระยะห่างเท่ากันเป็นย่อหน้า การเปลี่ยนค่านี้จะอ่านเอกสารใหม่และล้างประวัติการเลิกทำ"
 groupingLine = "บรรทัด"
 groupTooltip = "รวม runs ที่เลือกเป็นหนึ่งย่อหน้า ({{shortcut}})"
 groupTooltipDisabled = "เลือก 2+ runs เพื่อรวม"
@@ -8017,6 +8404,7 @@ image = "รูปภาพ"
 noFile = "ไม่ได้โหลดไฟล์"
 noFileHint = "เลือก PDF จากแผงไฟล์ทางซ้าย หรือวางไฟล์เข้ามา ตัวแก้ไขจะเปิดไฟล์โดยอัตโนมัติ"
 opening = "กำลังเปิดเอกสาร..."
+pagesRead = "อ่านแล้ว {{current}} จาก {{total}} หน้า"
 paragraph = "ย่อหน้า"
 rulers = "ไม้บรรทัดและเส้นนำแนว"
 table = "ตาราง"
@@ -8026,14 +8414,9 @@ textGrouping = "การจัดกลุ่มข้อความ"
 ungroup = "ยกเลิกการจัดกลุ่ม"
 ungroupTooltip = "แยกย่อหน้านี้เป็นหนึ่ง run ต่อบรรทัด"
 ungroupTooltipDisabled = "เลือกย่อหน้าหลายบรรทัดเพื่อยกเลิกการจัดกลุ่ม"
+unsaved = "การเปลี่ยนแปลงที่ยังไม่บันทึก"
 widthGrow = "ขยาย"
-widthGrowHint = "ขยายจะทำให้กล่องกว้างขึ้นขณะที่คุณพิมพ์; ตัดบรรทัดจะคงความกว้างและไหลไปยังบรรทัดใหม่"
 widthWrap = "ตัดบรรทัด"
-
-[pdfTextEditor.spellcheck]
-auto = "อัตโนมัติ"
-enable = "ตรวจตัวสะกดขณะพิมพ์"
-language = "ภาษาพจนานุกรม"
 
 [pdfTextEditor.table]
 addColumn = "เพิ่มคอลัมน์"
@@ -8055,7 +8438,6 @@ resizeTable = "ลากเพื่อปรับขนาดทั้งต�
 row = "แถว"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "เพิ่มกล่องข้อความ - จากนั้นคลิกหน้า"
 advancedColour = "สีขั้นสูง"
 advancedColourTooltip = "สีขั้นสูง (เส้นขอบ glyph)"
 alignBottom = "จัดชิดล่าง"
@@ -8082,18 +8464,18 @@ deleteTooltip = "ลบ (Del หรือ Backspace)"
 distributeHorizontally = "กระจายแนวนอน"
 distributeLabel = "กระจาย · ต้องมี 3+ วัตถุ"
 distributeVertically = "กระจายแนวตั้ง"
+duplicate = "ทำซ้ำ"
+duplicateTooltip = "ทำซ้ำ ({{shortcut}})"
 editImageExternally = "แก้ไขในแอปอื่น"
 flipHorizontal = "พลิกแนวนอน"
 flipVertical = "พลิกแนวตั้ง"
 fontColour = "สีฟอนต์"
 fontSize = "ขนาดฟอนต์"
-formatting = "การจัดรูปแบบข้อความ"
 italic = "ตัวเอียง"
 italicOnly = "ฟอนต์นี้มีเฉพาะเวอร์ชันตัวเอียง"
 italicUnavailable = "ฟอนต์นี้ไม่มีเวอร์ชันตัวเอียง โหลดฟอนต์อุปกรณ์ของคุณหรือเลือกตระกูลฟอนต์อื่น"
 lock = "ล็อกการเลือก"
 lockTooltip = "ล็อกการเลือก - ป้องกันการแก้ไขโดยไม่ตั้งใจ"
-more = "การดำเนินการเพิ่มเติม"
 noBoldItalic = "ไม่มีเวอร์ชันตัวหนาเอียงของฟอนต์นี้"
 order = "ลำดับ"
 outlineColour = "สีเส้นขอบ"
@@ -8343,7 +8725,7 @@ success = "เปิดใช้งานไลเซนส์แล้ว!"
 successMessage = "เปิดใช้งานไลเซนส์ของคุณเรียบร้อยแล้ว ตอนนี้คุณสามารถปิดหน้าต่างนี้ได้"
 
 [plan.team]
-maxUsers = "100 ผู้ใช้"
+individualUsers = "ผู้ใช้ฟรี 5 คน จากนั้น $1/ผู้ใช้/เดือน"
 name = "ทีม"
 
 [policies.activity]
@@ -8383,17 +8765,6 @@ hideCategory = "ซ่อนหมวดหมู่"
 labelCount = "ป้ายกำกับ"
 sharedNote = "ป้ายกำกับเหล่านี้มีมาให้ในระบบและแชร์ทั่วทั้งทีมของคุณ"
 showCategory = "แสดงหมวดหมู่"
-
-[policies.pii]
-account = "หมายเลขบัญชี (มีป้ายกำกับ)"
-card = "บัตรเครดิต/เดบิต"
-email = "ที่อยู่อีเมล"
-fieldLabel = "PII ที่จะปกปิด"
-iban = "หมายเลข IBAN"
-phone = "หมายเลขโทรศัพท์"
-placeholder = "เลือกประเภท PII"
-routing = "หมายเลข Routing ของสหรัฐฯ (ABA)"
-ssn = "หมายเลขประกันสังคม"
 
 [policy]
 badgeEnforcing = "{{name}} กำลังบังคับใช้..."
@@ -8980,14 +9351,14 @@ reachedTitle = "ถึงขีดจำกัดค่าใช้จ่าย�
 title = "ไม่สามารถเปิดพอร์ทัล Stripe ได้"
 
 [portal.billing.team]
-addCapacity = "เพิ่มความจุ"
+addSeats = "เพิ่มที่นั่ง"
 fact = "{{users}} จาก {{licensed}} ผู้ใช้"
 factNoLimit = "{{users}} ผู้ใช้"
 midFree = "แผน Team ครอบคลุมผู้ใช้ 100 คน"
 midFreeSelfHosted = "ระดับฟรีครอบคลุมผู้ใช้แรกของคุณ"
 midIncluded = "รวมอยู่ในฐาน Team ของคุณ"
 midLocalCapacity = "ความจุที่พร้อมใช้งานสำหรับเซิร์ฟเวอร์นี้"
-midPrice = "$99/เดือน ต่อ 100 ผู้ใช้"
+purchasedCapacity = "โควต้าฟรีบวกกับที่นั่งที่ซื้อ"
 rowName = "ผู้ใช้"
 
 [portal.components.billingUnit]
@@ -10317,6 +10688,10 @@ title = "Pipelines"
 [portal.pipelines.actions]
 newCustomPipeline = "Pipeline แบบกำหนดเองใหม่"
 
+[portal.pipelines.activity]
+build = "สร้าง Pipeline"
+title = "เวิร์กโฟลว์ที่ใช้บ่อย"
+
 [portal.pipelines.all]
 title = "Pipeline ทั้งหมด"
 
@@ -10573,10 +10948,6 @@ label = "การปฏิบัติตามข้อกำหนด"
 description = "อ่านเอกสาร เตรียม chunk ที่ค้นหาได้ และส่งไปยัง knowledge base หรือปลายทางการส่งออก"
 label = "การนำเข้า"
 
-[portal.policies.categories.retention]
-desc = "ตั้งระยะเวลาที่เก็บเอกสาร เวลาเก็บถาวร และเวลาลบ"
-label = "การเก็บรักษา"
-
 [portal.policies.categories.routing]
 desc = "Route เอกสารอัตโนมัติไปยังทีม โฟลเดอร์ หรือระบบที่ถูกต้อง"
 label = "การกำหนดเส้นทาง"
@@ -10639,19 +11010,6 @@ label = "อ่านป้ายกำกับ Microsoft Purview"
 [portal.policies.config.purviewRead.fields]
 connection = "ผู้เช่า Purview"
 connectionHelp = "อ่านป้ายกำกับที่เอกสารมีอยู่แล้ว เพื่อให้ขั้นตอนถัดไปดำเนินการกับป้ายกำกับนั้นได้"
-
-[portal.policies.config.retention]
-summary = "บังคับใช้ระยะเวลาที่เก็บเอกสาร เวลาเก็บถาวร และเวลาลบ"
-
-[portal.policies.config.retention.fields]
-archiveAfter = "เก็บถาวรหลังจาก"
-immutableHold = "การระงับแบบเปลี่ยนแปลงไม่ได้"
-keepFor = "เก็บไว้เป็นเวลา"
-
-[portal.policies.config.retention.rules]
-0 = "การระงับการเก็บรักษา"
-1 = "เก็บถาวรอัตโนมัติ"
-2 = "บล็อกการลบ"
 
 [portal.policies.config.routing]
 summary = "Route เอกสารไปยังปลายทางที่ถูกต้องตามประเภทและการจำแนก"
@@ -12045,9 +12403,6 @@ close = "ปิดเอกสาร"
 comment = "ความคิดเห็น"
 label = "เครื่องมืออ่าน"
 readAloud = "อ่านออกเสียง"
-rotateLeft = "หมุนซ้าย"
-rotateRight = "หมุนขวา"
-search = "ค้นหาในเอกสาร"
 switchDocument = "สลับเอกสาร"
 thumbnails = "หน้า"
 
@@ -12062,6 +12417,7 @@ colorLabel = "สีกรอบ"
 convertPDFToImageLabel = "แปลง PDF เป็น PDF-Image"
 customPaddingLabel = "ระยะขอบเพิ่มพิเศษแบบกำหนดเอง"
 useRegexLabel = "ใช้ Regex"
+useRegexLockedTooltip = "ประเภทที่พบบ่อยเป็น regular expressions ดังนั้นตัวเลือก Use Regex จะคงเปิดไว้เมื่อมีการเลือกประเภทใด ๆ"
 wholeWordSearchLabel = "ค้นหาแบบทั้งคำ"
 
 [redact.auto.settings]
@@ -12070,7 +12426,7 @@ title = "การตั้งค่าการปกปิด"
 
 [redact.auto.wordsToRedact]
 add = "เพิ่ม"
-examples = "ตัวอย่าง: Confidential, Top-Secret"
+info = "จะค้นหาและปกปิดแต่ละคำหรือวลีแยกกัน เช่น Confidential หรือ Top-Secret"
 placeholder = "ป้อนคำ"
 title = "คำที่จะปกปิด"
 
@@ -12083,7 +12439,6 @@ applyWarning = "⚠️ การใช้แบบถาวร ไม่สา�
 colorLabel = "สีของการปกปิด"
 controlsTitle = "การควบคุมการปกปิดแบบแมนนวล"
 instructions = "เลือกข้อความหรือวาดพื้นที่บน PDF เพื่อทำเครื่องหมายเนื้อหาสำหรับการปกปิด"
-notImplemented = "อินเทอร์เฟซการปิดทับข้อมูลด้วยตนเองจะพร้อมใช้งานที่นี่เมื่อดำเนินการแล้ว"
 title = "เครื่องมือปกปิด"
 
 [redact.modeSelector]
@@ -12092,6 +12447,16 @@ automaticDisabledTooltip = "เลือกไฟล์ในตัวจัด�
 manual = "แมนนวล"
 mode = "โหมด"
 title = "วิธีการปกปิด"
+
+[redact.presets]
+account = "หมายเลขบัญชีที่มีป้ายกำกับ"
+card = "บัตรเครดิต/เดบิต"
+email = "ที่อยู่อีเมล"
+iban = "IBAN"
+phone = "หมายเลขโทรศัพท์"
+routing = "หมายเลข Routing ของสหรัฐฯ"
+ssn = "หมายเลข Social Security"
+title = "ประเภทที่พบบ่อย"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "จับคู่เฉพาะข้อความที่มีตัวพิมพ์เล็ก-ใหญ่เหมือนกันเท่านั้น เมื่อเปิดใช้งาน 'Secret' จะไม่ตรงกับ 'SECRET' และ [A-Z] ใน regex จะจับคู่เฉพาะตัวพิมพ์ใหญ่เท่านั้น"
@@ -12147,19 +12512,6 @@ title = "วิธีการปกปิด"
 text = "คลิกและลากเพื่อเลือกพื้นที่เฉพาะที่ต้องการปกปิดด้วยตนเอง ให้การควบคุมอย่างแม่นยำว่าจะปกปิดสิ่งใด (เร็ว ๆ นี้)"
 title = "การปกปิดแบบแมนนวล"
 
-[redact.tooltip.words]
-bullet1 = "เพิ่มครั้งละหนึ่งคำ"
-bullet2 = "กด Enter หรือคลิก 'เพิ่มอีก' เพื่อเพิ่ม"
-bullet3 = "คลิก × เพื่อลบคำ"
-
-[redact.tooltip.words.description]
-text = "ป้อนคำหรือวลีเพื่อค้นหาและปกปิดในเอกสารของคุณ แต่ละคำจะถูกค้นหาแยกกัน"
-title = "การจับคู่ข้อความ"
-
-[redact.tooltip.words.examples]
-text = "คำที่มักปกปิด ได้แก่ รายละเอียดธนาคาร ที่อยู่อีเมล หรือชื่อเฉพาะ"
-title = "ตัวอย่างที่พบบ่อย"
-
 [redact.tooltip.words.header]
 title = "คำที่จะปกปิด"
 
@@ -12176,15 +12528,6 @@ failed = "เกิดข้อผิดพลาดขณะลบคำอธ�
 
 [removeAnnotations.info]
 description = "เครื่องมือนี้จะลบคำอธิบายประกอบทั้งหมด (ความคิดเห็น ไฮไลต์ บันทึก ฯลฯ) ออกจากเอกสาร PDF ของคุณ"
-
-[removeAnnotations.settings]
-title = "การตั้งค่า"
-
-[removeAnnotations.tooltip.description]
-title = "การทำงาน"
-
-[removeAnnotations.tooltip.header]
-title = "เกี่ยวกับการลบคำอธิบายประกอบ"
 
 [removeBlanks]
 submit = "ลบหน้าว่าง"
@@ -12325,6 +12668,9 @@ tags = "จัดเรียงใหม่,เรียงลำดับใ�
 [reorganizePages.error]
 failed = "ล้มเหลวในการจัดเรียงหน้าขึ้นใหม่"
 
+[reorganizePages.pageOrder]
+info = "รายการหมายเลขหน้าคั่นด้วยจุลภาค ช่วงเช่น 4-8 หรือฟังก์ชันเช่น 2n+1 สำหรับการทำซ้ำทุกหน้า ให้ป้อนจำนวนสำเนาที่ต้องการของแต่ละหน้า"
+
 [reorganizePages.results]
 title = "จัดเรียงหน้าใหม่แล้ว"
 
@@ -12402,10 +12748,17 @@ title = "คอนทราสต์สูง"
 text = "กลับสีทั้งหมดใน PDF ให้กลายเป็นภาพเชิงลบ มีประโยชน์สำหรับสร้างเวอร์ชันโหมดมืดของเอกสารหรือช่วยลดอาการล้าตาในที่แสงน้อย"
 title = "กลับสีทั้งหมด"
 
+[revealInFileManager]
+failed = "ไม่สามารถแสดงรายการนี้ในตัวจัดการไฟล์ได้"
+fileExplorer = "แสดงใน File Explorer"
+finder = "แสดงใน Finder"
+folder = "แสดงในโฟลเดอร์"
+
 [rotate]
 rotateLeft = "หมุนทวนเข็มนาฬิกา"
 rotateRight = "หมุนตามเข็มนาฬิกา"
 selectRotation = "เลือกมุมการหมุน (ตามเข็มนาฬิกา)"
+selectRotationDirection = "หน้าจะถูกหมุนตามเข็มนาฬิกาตามมุมที่เลือก"
 submit = "ใช้การหมุน"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "หมุน PDF"
@@ -12516,8 +12869,7 @@ title = "ทำให้ปลอดภัย"
 failed = "เกิดข้อผิดพลาดระหว่างการทำให้ PDF ปลอดภัย"
 
 [sanitize.options]
-note = "เลือกองค์ประกอบที่ต้องการลบออกจาก PDF ต้องเลือกอย่างน้อยหนึ่งตัวเลือก"
-title = "ตัวเลือกการทำให้ปลอดภัย"
+noneSelected = "เลือกองค์ประกอบอย่างน้อยหนึ่งรายการเพื่อเอาออก"
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "ลบไฟล์ที่ฝังไว้ภายใน PDF"
@@ -12649,6 +13001,7 @@ title = "ค้นหาใน PDF"
 hideTools = "ซ่อนเครื่องมือที่ใช้งานไม่ได้ ▴"
 messageNoFallback = "เครื่องมือจะไม่พร้อมใช้งานจนกว่าเซิร์ฟเวอร์ของคุณจะกลับมาออนไลน์"
 messageWithFallback = "เครื่องมือบางอย่างต้องการการเชื่อมต่อกับเซิร์ฟเวอร์"
+serverSigning = "เซิร์ฟเวอร์ Stirling-PDF ของคุณออฟไลน์ การลงนามด้วยใบรับรองของเซิร์ฟเวอร์ต้องใช้การเชื่อมต่อ โปรดเชื่อมต่อใหม่แล้วลองอีกครั้ง"
 showTools = "ดูเครื่องมือที่ใช้งานไม่ได้ ▾"
 title = "ไม่สามารถเข้าถึงเซิร์ฟเวอร์ Stirling-PDF ของคุณ"
 toolNotAvailableLocally = "เซิร์ฟเวอร์ Stirling-PDF ของคุณออฟไลน์และ \"{{endpoint}}\" ไม่มีในแบ็กเอนด์ภายในเครื่อง"
@@ -12927,11 +13280,14 @@ defaultViewerZoomDescription = "ตั้งค่าระดับการซ
 description = "กำหนดการตั้งค่าทั่วไปของแอปพลิเคชัน"
 hideUnavailableConversions = "ซ่อนการแปลงที่ใช้ไม่ได้"
 hideUnavailableConversionsDescription = "ลบตัวเลือกการแปลงที่ถูกปิดใช้งานในเครื่องมือ Convert แทนการแสดงเป็นจาง"
+hideUnavailableConversionsEnforcedDescription = "ผู้ดูแลระบบของคุณซ่อนตัวเลือกการแปลงที่ถูกปิดใช้งานสำหรับทุกคนบนเซิร์ฟเวอร์นี้ ดังนั้นคุณจึงไม่สามารถเปลี่ยนแปลงสิ่งนี้ได้ที่นี่"
 hideUnavailableTools = "ซ่อนเครื่องมือที่ใช้ไม่ได้"
 hideUnavailableToolsDescription = "ลบเครื่องมือที่ถูกปิดใช้งานโดยเซิร์ฟเวอร์ของคุณแทนการแสดงเป็นจาง"
+hideUnavailableToolsEnforcedDescription = "ผู้ดูแลระบบของคุณซ่อนเครื่องมือที่ถูกปิดใช้งานสำหรับทุกคนบนเซิร์ฟเวอร์นี้ ดังนั้นคุณจึงไม่สามารถเปลี่ยนแปลงสิ่งนี้ได้ที่นี่"
 language = "ภาษา"
 languageDescription = "เลือกภาษาที่แสดง"
 logout = "ออกจากระบบ"
+managedByAdmin = "จัดการโดยผู้ดูแลระบบ"
 setAsDefault = "ตั้งเป็นค่าเริ่มต้น"
 theme = "ธีม"
 themeAccent = "สีเน้น"
@@ -13033,6 +13389,12 @@ title = "แป้นพิมพ์ลัด"
 [settings.hotkeys.errorModifier]
 mac = "ให้มี ⌘ (Command), ⌥ (Option) หรือปุ่มดัดแปลงอื่นในชุดแป้นลัดของคุณ"
 windows = "ให้มี Ctrl, Alt หรือปุ่มดัดแปลงอื่นในชุดแป้นลัดของคุณ"
+
+[settings.leaveDraft]
+leave = "เปิดการตั้งค่า"
+message = "สิ่งที่คุณกำลังแก้ไขที่นี่ยังไม่ได้บันทึกและจะสูญหาย"
+stay = "อยู่ต่อ"
+title = "ออกโดยไม่บันทึกหรือไม่?"
 
 [settings.legal]
 description = "ข้อกำหนด นโยบายความเป็นส่วนตัว และการตั้งค่าคุกกี้ของคุณ"
@@ -13148,6 +13510,14 @@ description = "ลักษณะและการทำงานของต�
 downloads = "ดาวน์โหลด"
 editorDefaults = "ค่าเริ่มต้นของตัวแก้ไข"
 title = "ค่ากำหนด"
+
+[settings.privacy]
+title = "ความเป็นส่วนตัว"
+
+[settings.privacy.analytics]
+description = "แบ่งปันข้อมูลการใช้งานแบบไม่ระบุตัวตนเพื่อช่วยปรับปรุง Stirling PDF จะไม่มีการเก็บรวบรวมเนื้อหาไฟล์หรือข้อมูลส่วนบุคคล"
+error = "ไม่สามารถอัปเดตการตั้งค่าการวิเคราะห์ได้"
+label = "การวิเคราะห์การใช้งาน"
 
 [settings.security]
 description = "อัปเดตรหัสผ่านของคุณเพื่อให้บัญชีปลอดภัย"
@@ -13418,9 +13788,7 @@ image = "อัปโหลด"
 text = "ข้อความ"
 
 [sign.step]
-createDesc = "เลือกวิธีที่ต้องการสร้างลายเซ็น"
 place = "วางและบันทึก"
-placeDesc = "กำหนดตำแหน่งลายเซ็นบน PDF"
 
 [sign.steps]
 configure = "กำหนดค่าลายเซ็น"
@@ -13561,7 +13929,6 @@ draftExists = "บันทึกหรือละทิ้งลายเซ�
 initialsFailed = "ไม่สามารถบันทึกชื่อย่อของคุณได้"
 initialsPartial = "บันทึกลายเซ็นของคุณแล้ว แต่ยังไม่ได้บันทึกชื่อย่อของคุณ ลองบันทึกชื่อย่อแยกต่างหาก"
 renameFailed = "ไม่สามารถเปลี่ยนชื่อลายเซ็นได้"
-saved = "บันทึกไปยังลายเซ็นของคุณแล้ว"
 saveFailed = "ไม่สามารถบันทึกลายเซ็นได้"
 saveFailedBody = "ยังพร้อมให้วางบนเอกสารนี้"
 shared = "แชร์กับทุกคนแล้ว"
@@ -13597,6 +13964,10 @@ rotateLeft = "หมุนซ้าย"
 rotateRight = "หมุนขวา"
 trim = "ตัดขอบให้พอดีกับลายเซ็น"
 trimHint = "ครอบตัดพื้นที่ว่างรอบ ๆ ออก"
+
+[signatureFields]
+customPosition = "ตำแหน่งกำหนดเอง"
+page = "หน้า {{page}}"
 
 [signatureSettings.tooltip]
 header = "การตั้งค่าลักษณะลายเซ็น"
@@ -13959,7 +14330,6 @@ placeholder = "ป้อนจำนวนการแบ่งแนวนอ�
 
 [split-by-sections.splitMode]
 custom = "หน้ากำหนดเอง"
-description = "เลือกวิธีการแยกหน้า"
 label = "โหมดการแยก"
 splitAll = "แยกทุกหน้า"
 splitAllExceptFirst = "แยกทั้งหมดยกเว้นหน้าแรก"
@@ -14210,10 +14580,8 @@ failed = "เกิดข้อผิดพลาดระหว่างกา�
 
 [timestampPdf.options]
 note = "จะส่งเพียงแฮชแบบ SHA-256 ของเอกสารของคุณไปยังเซิร์ฟเวอร์ TSA; ไฟล์ PDF จะไม่ถูกส่งไปยังเซิร์ฟเวอร์ TSA"
-title = "เซิร์ฟเวอร์การประทับเวลา (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "เลือก Time Stamp Authority ที่เชื่อถือได้"
 label = "เลือกเซิร์ฟเวอร์ TSA"
 
 [timestampPdf.steps]
@@ -14332,6 +14700,20 @@ noTools = "ไม่มีเครื่องมือให้ใช้"
 
 [tooltip]
 close = "ปิดคำแนะนำ"
+
+[toolWorkflows]
+draftName = "{{first}} + อีก {{count}} ขั้นตอน"
+longName = "{{first}} → … → {{last}} ({{count}} ขั้นตอน)"
+
+[toolWorkflows.ranBy]
+install = "เพื่อนร่วมงานของคุณทำสิ่งนี้ไปแล้ว {{count, number}} ครั้ง"
+team = "ทีมของคุณทำสิ่งนี้ไปแล้ว {{count, number}} ครั้ง"
+user = "คุณทำสิ่งนี้ไปแล้ว {{count, number}} ครั้ง"
+
+[toolWorkflows.ranByShort]
+install = "เพื่อนร่วมงานเรียกใช้งานสิ่งนี้ {{count, number}} ครั้ง"
+team = "ทีมของคุณเรียกใช้งานสิ่งนี้ {{count, number}} ครั้ง"
+user = "คุณเรียกใช้งานสิ่งนี้ {{count, number}} ครั้ง"
 
 [unlockPDFForms]
 description = "เครื่องมือนี้จะลบข้อจำกัดอ่านอย่างเดียวจากช่องฟอร์มใน PDF ทำให้สามารถแก้ไขและกรอกได้"
@@ -14607,8 +14989,10 @@ orgOwner = "เจ้าขององค์กร"
 teamOwner = "หัวหน้าทีม"
 
 [users.seats]
+add = "เพิ่มที่นั่ง"
 full = "ที่นั่งที่มีใบอนุญาตทั้งหมดถูกใช้งานอยู่ เพิ่มที่นั่งว่าง หรือเพิ่มจำนวนที่นั่ง เพื่อเพิ่มคนอื่นได้"
-update = "อัปเดตที่นั่ง"
+remaining_one = "เหลือที่นั่ง {{count}} ที่"
+remaining_other = "เหลือที่นั่ง {{count}} ที่"
 
 [users.tabs]
 all = "ทั้งหมด"
@@ -14706,6 +15090,9 @@ signatureDate = "วันที่ลงนาม"
 
 [validateSignature.settings]
 certHint = "อัปโหลดใบรับรอง X.509 ที่เชื่อถือได้เพื่อใช้ตรวจสอบกับแหล่งความเชื่อถือแบบกำหนดเอง"
+certOnly = "ตรวจสอบลายเซ็นเทียบกับใบรับรองนี้เท่านั้น ({{size}} KB)"
+noCert = "ไม่มีใบรับรองที่เชื่อถือได้ จะตรวจสอบลายเซ็นเทียบกับใบรับรองที่เชื่อถือได้ของเซิร์ฟเวอร์"
+removeCert = "เอาใบรับรองออก"
 title = "การตั้งค่าการตรวจสอบ"
 
 [validateSignature.signature]
@@ -14723,12 +15110,9 @@ cannotPreviewFile = "ไม่สามารถแสดงตัวอย่�
 copyRestricted = "การคัดลอกถูกปิดใช้งานโดยสิทธิ์อนุญาตของ PDF นี้"
 copyText = "คัดลอก"
 coverPageView = "แสดงหน้าปกแยกต่างหาก"
-disableColorFilter = "ปิดใช้งานตัวกรองสี"
 documentUpdated = "อัปเดตเอกสารแล้ว"
 dualPageView = "มุมมองสองหน้า"
 editText = "แก้ไขข้อความ"
-enableDarkFilter = "เปิดใช้งานตัวกรองโทนมืด"
-enableSepiaFilter = "เปิดใช้งานตัวกรองเซเปีย"
 engineLoadError = "ไม่สามารถเริ่มต้นเอนจินตัวดู PDF ได้"
 engineSlowWarning = "การเริ่มต้นเอนจิน PDF ใช้เวลานานกว่าที่คาดไว้ โปรดตรวจสอบการตั้งค่า WebAssembly และ Worker ของเบราว์เซอร์ของคุณ หรือโหลดหน้าใหม่"
 firstPage = "หน้าแรก"
@@ -14736,20 +15120,27 @@ fitPage = "พอดีกับหน้า"
 fitWidth = "พอดีกับความกว้าง"
 lastPage = "หน้าสุดท้าย"
 loadingEngine = "กำลังโหลด PDF Engine..."
+menuSelected = "เลือกแล้ว"
 moreOptions = "เพิ่มเติม"
 nextPage = "หน้าถัดไป"
 noPdfProvided = "ไม่ได้ระบุ PDF"
 onlyPdfSupported = "ไม่รองรับรูปแบบไฟล์นี้สำหรับการแสดงตัวอย่าง"
 pageNavigation = "การนำทางหน้า"
+pageNumber = "หมายเลขหน้า"
 previousPage = "หน้าก่อนหน้า"
 readAloudFromHere = "อ่านออกเสียงจากตรงนี้"
+resetZoomFitPage = "รีเซ็ตการซูม: พอดีกับหน้า"
+resetZoomFitWidth = "รีเซ็ตการซูม: พอดีกับความกว้าง"
+resetZoomPercent = "รีเซ็ตการซูม: {{percent}}%"
+rotate = "หมุน"
 saveChangesErrorBody = "ไม่สามารถบันทึกเอกสารได้ โปรดลองอีกครั้ง"
 saveChangesErrorTitle = "ไม่สามารถบันทึกการเปลี่ยนแปลงได้"
 singlePageView = "มุมมองหน้าเดียว"
+tools = "เครื่องมือ"
 unknownFile = "ไฟล์ไม่รู้จัก"
-view = "มุมมอง"
 zoom = "ซูม"
 zoomIn = "ซูมเข้า"
+zoomLevel = "ระดับการซูม"
 zoomOut = "ซูมออก"
 
 [viewer.attachments]
@@ -14919,9 +15310,11 @@ previewAlt = "ตัวอย่างลายเซ็น"
 
 [viewer.signatureField]
 badge = "ลายเซ็น"
+clickToSign = "คลิกเพื่อเซ็นที่นี่"
 fieldTitle = "ช่องลายเซ็น: {{name}}"
 signed = "ลงนามแล้ว"
 signedWithReason = "ลงนามแล้ว: {{reason}}"
+signHere = "เซ็นที่นี่: {{name}}"
 unsignedFieldTitle = "ช่องลายเซ็นที่ยังไม่ได้ลงนาม: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15482,13 @@ partial = "กู้คืนไฟล์ {{restored}} จาก {{total}} ไ�
 
 [workbenchBar]
 activeFiles = "ไฟล์ที่ใช้งานอยู่"
-annotations = "คำอธิบายประกอบ"
+annotate = "ใส่คำอธิบายประกอบ"
 applyRedactionsFirst = "ใช้การปกปิดข้อมูลก่อน"
+attachments = "ไฟล์แนบ"
+bookmarks = "ที่คั่นหน้า"
 closeAll = "ปิดไฟล์ทั้งหมด"
 closePdf = "ปิด PDF"
+defaultZoom = "การซูมเริ่มต้น"
 deselectAll = "ยกเลิกการเลือกทั้งหมด"
 downloadAll = "ดาวน์โหลดทั้งหมด"
 editText = "แก้ไขข้อความ"
@@ -15100,18 +15496,26 @@ exitAnnotations = "ออกจากโหมดคำอธิบายปร�
 exitRedaction = "ออกจากโหมดปกปิดข้อมูล"
 findReplace = "ค้นหาและแทนที่"
 formFill = "ตัวแก้ไขฟอร์ม"
-hideToolbar = "ซ่อนแถบเครื่องมือ"
+layers = "เลเยอร์"
 moreActions = "การดำเนินการเพิ่มเติม"
+pageColourDark = "เข้ม"
+pageColourNormal = "ปกติ"
+pageColours = "สีของหน้า"
+pageColourSepia = "ซีเปีย"
 pageEditor = "ตัวแก้ไขหน้า"
+pageLayout = "เค้าโครง"
+pageView = "มุมมอง"
 panMode = "โหมดเลื่อน"
 print = "พิมพ์ PDF"
 readAloud = "อ่านออกเสียง"
 readAloudLanguage = "ภาษา"
 readAloudSpeed = "ความเร็ว"
 redact = "ปกปิดข้อมูล"
+reviewAccessibility = "การช่วยสำหรับการเข้าถึง"
 rotateLeft = "หมุนซ้าย"
 rotateRight = "หมุนขวา"
 ruler = "ไม้บรรทัด / วัดระยะ"
+rulerScaleUnset = "ไม่ได้ตั้งค่า"
 rulerSettings = "การตั้งค่ามาตราส่วน"
 save = "บันทึก"
 saveAll = "บันทึกทั้งหมด"
@@ -15123,14 +15527,23 @@ selectLanguage = "เลือกภาษา"
 share = "แชร์"
 showAllTools = "แสดงเครื่องมือทั้งหมด"
 showFewerTools = "ยุบแถบเครื่องมือ"
-showToolbar = "แสดงแถบเครื่องมือ"
+thumbnails = "หน้า"
 toggleAnnotations = "สลับการแสดงคำอธิบายประกอบ"
-toggleAttachments = "สลับไฟล์แนบ"
-toggleBookmarks = "บุ๊กมาร์ก (สารบัญ)"
 toggleComments = "ความคิดเห็น"
-toggleLayers = "สลับเลเยอร์"
-toggleSidebar = "สลับแถบข้าง"
 viewer = "ตัวดู"
+
+[workbenchBar.docMenu]
+close = "ปิดเอกสาร"
+compress = "บีบอัด"
+document = "เอกสาร"
+duplicated = "บันทึกสำเนาไว้ในคลังไฟล์ของคุณแล้ว"
+info = "ข้อมูลเอกสาร"
+metadata = "เปลี่ยนข้อมูลเมตา"
+more = "การดำเนินการเอกสารเพิ่มเติม"
+password = "เพิ่มรหัสผ่าน"
+protect = "ป้องกันและเพิ่มประสิทธิภาพ"
+rename = "เปลี่ยนชื่อ…"
+sign = "ลงนาม"
 
 [workflow.participant]
 accessExpired = "การเข้าถึงเอกสารนี้ของคุณหมดอายุแล้ว."

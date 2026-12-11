@@ -2,6 +2,7 @@ alphabet = "Alfabet"
 apply = "Bruk"
 applyAndContinue = "Lagre og forlat"
 back = "Tilbake"
+batchStopped = "Ingen filer ble endret fordi {{name}} ikke kunne behandles."
 black = "Svart"
 blue = "Blå"
 cancel = "Avbryt"
@@ -12,9 +13,11 @@ comingSoon = "Kommer snart"
 confirm = "Bekreft"
 confirmClose = "Bekreft lukking"
 confirmCloseCancel = "Avbryt"
+confirmCloseCheckFailed = "Stirling PDF kunne ikke kontrollere åpne filer for ulagrede endringer."
 confirmCloseConfirm = "Lukk fil"
 confirmCloseDiscard = "Forkast endringer og lukk"
 confirmCloseMessage = "Er du sikker på at du vil lukke denne filen?"
+confirmCloseOpenEditor = "Åpne i redigereren"
 confirmCloseSave = "Lagre og lukk"
 confirmCloseSaveFailed_one = "Lagret med feil. {{count}} fil kunne ikke lagres."
 confirmCloseSaveFailed_other = "Lagret med feil. {{count}} filer kunne ikke lagres."
@@ -44,7 +47,6 @@ fileSavedToDisk = "Fil lagret til disk"
 filesSelected = "{{count}} filer"
 font = "Skrifttype"
 fontSizeTooltip = "Størrelse på sidetalltekst i punkter. Større tall gir større tekst."
-fontTypeTooltip = "Skrifttype for sidetall. Velg basert på dokumentstilen din."
 green = "Grønn"
 help = "Hjelp"
 incorrectPasswordMessage = "Nåværende passord er feil."
@@ -211,6 +213,7 @@ name = "Bilde"
 placeholder = "Last opp et bilde"
 
 [addImage.instructions]
+image = "Etter å ha lastet opp bildet ditt ovenfor, klikk hvor som helst på PDF-en for å plassere det."
 noSignature = "Last opp et bilde ovenfor for å aktivere plassering."
 paused = "Plassering pauset"
 resumeHint = "Gjenoppta plassering for å klikke og legge til bildet."
@@ -249,9 +252,7 @@ image = "Last opp"
 text = "Tekst"
 
 [addImage.step]
-createDesc = "Last opp bildet du vil legge til"
 place = "Plasser bilde"
-placeDesc = "Klikk på PDF-en for å legge til bildet"
 
 [addImage.steps]
 configure = "Konfigurer bilde"
@@ -270,24 +271,32 @@ saved = "Lagret"
 text = "Tekst"
 
 [addPageNumbers]
-customize = "Tilpass utseende"
+batesDigits = "Sifre"
+batesPrefix = "Prefiks"
+batesSuffix = "Suffiks"
 customNumberDesc = "f.eks. \"Side {n}\" eller la stå tomt for bare tall"
 fontName = "Skrifttype"
 fontSize = "Skriftstørrelse"
+numberingStyle = "Stil"
+numberingStyleInfo = "Bates-nummerering gir hver side et løpenummer på tvers av alle valgte filer, i vist rekkefølge, med et fast antall sifre, som ABC000001."
+numberingStyleInfoAutomation = "Bates-nummerering gir hver side et løpenummer med et fast antall sifre, som ABC000001. I en automatisering nummereres hver fil fra startnummeret."
 numberPagesDesc = "f.eks. 1,3,5-8 eller la stå tomt for alle sider"
 pagePreviewAlt = "Forhåndsvisning av side"
-pagesAndStarting = "Sider og startnummer"
-positionAndPages = "Plassering og sider"
+pagesToNumberInfo = "Kommaseparerte sidenumre eller -intervaller, for eksempel 1,3,5-8, eller en funksjon som 2n+1. La stå tomt for å nummerere alle sider."
 preview = "Valg av plassering"
 previewDisclaimer = "Forhåndsvisningen er omtrentlig. Endelig resultat kan variere på grunn av PDF-skriftmetrikker."
+settings = "Innstillinger"
 submit = "Legg til Sidetall"
 tags = "nummer,paginering,antall,legg til sidetall,sidenummerering,sidetall,bunntekst,topptekst,nummerer sider,sekvensiell,pagineringsverktøy"
 title = "Legg til Sidetall"
+variablesButton = "Variabler"
 zeroPad = "Bredde for nullutfylling (Bates-stempling)"
 zeroPadTooltip = "Nullutfyll (Bates-stempel) sidetall til denne bredden (f.eks. 3 ⇒ 001). Sett til 0 for å deaktivere."
 
 [addPageNumbers.error]
+batesLimit = "Bates-numre kan ikke overskride {{max}}. Velg et lavere startnummer."
 failed = "Operasjonen for å legge til sidetall mislyktes"
+pageCount = "Kunne ikke telle sidene i {{name}}."
 
 [addPageNumbers.results]
 title = "Resultater for sidetall"
@@ -298,8 +307,18 @@ title = "Resultater for sidetall"
 5 = "Sider å nummerere"
 6 = "Egendefinert tekstformat"
 
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "Sidenumre"
+
+[addPageNumbers.variables]
+filename = "Filnavn uten filendelse"
+n = "Sidenummer"
+total = "Antall sider i filen"
+
 [addPassword]
 desc = "Krypter PDF-dokumentet ditt med et passord."
+submit = "Legg til passord"
 tags = "krypter,passord,lås,sikker,beskytt,sikkerhet,kryptering,sikre,konfidensiell,privat,begrens tilgang"
 title = "Legg til passord"
 
@@ -342,15 +361,14 @@ stampPreviewAlt = "Forhåndsvisning av stempel"
 tags = "stempel,merke,segl,godkjent,avvist,konfidensiell,stempelverktøy,gummistempel,datostempel,godkjenningsstempel,mottatt,ugyldig,kopi,original"
 
 [AddStampRequest]
+adjustSetting = "Innstilling som skal justeres"
 alphabet = "Alfabet"
-clickToExpand = "Klikk for å utvide"
 customColor = "Tilpasset Tekstfarge"
 customDateDesc = "Egendefinert format"
 customPosition = "Dra stempelet til ønsket plassering i forhåndsvisningen."
 dateDesc = "Gjeldende dato"
 datetimeDesc = "Dato og klokkeslett kombinert"
 dateTimeVars = "Dato og klokkeslett"
-dynamicVariables = "Dynamiske variabler"
 examples = "Eksempler"
 filenameDesc = "Filnavn uten filtype"
 filenameFullDesc = "Filnavn med filtype"
@@ -365,6 +383,8 @@ noStampSelected = "Ingen stempel valgt. Gå tilbake til trinn 1."
 opacity = "Gjennomsiktighet"
 otherVars = "Annet"
 pageNumberDesc = "Gjeldende sidetall"
+pagesToStamp = "Sider som skal stemples"
+pagesToStampInfo = "Kommaseparerte sidenumre eller -intervaller, for eksempel 1,3,5-8, eller en funksjon som 2n+1."
 pageVars = "Sideinformasjon"
 position = "Posisjon"
 positionAndFormatting = "Plassering og formatering"
@@ -378,9 +398,10 @@ quickPosition = "Velg en posisjon på siden for å plassere stempelet."
 rotation = "Rotasjon"
 selectedImageAlt = "Valgt stempelbilde"
 selectTemplate = "Velg en mal..."
+size = "Størrelse"
 stampSetup = "Stempeloppsett"
 stampText = "Stempele tekst"
-stampTextDescription = "Bruk dynamiske variabler nedenfor. Bruk @@ for bokstavelig @. Bruk \\n for nye linjer."
+stampTextInfo = "Trykkes på hver stemplede side. Ord som begynner med @, som <code>@page_number</code>, fylles ut når stempelet brukes. Skriv <code>\\n</code> for ny linje og <code>@@</code> for et bokstavelig @."
 stampType = "Stempeltype"
 submit = "Legg til stempel"
 tags = "stempel,legg til bilde,senter bilde,vannmerke,PDF,embed,tilpass"
@@ -389,7 +410,6 @@ title = "Stemple PDF"
 totalPagesDesc = "Totalt antall sider"
 useTemplate = "Bruk mal"
 uuidDesc = "Kort unik identifikator (8 tegn)"
-variablesHelp = "Klikk på en variabel for å sette den inn i stempelteksten. Bruk @@ for bokstavelig @."
 yearMonthDayDesc = "Individuelle datodeler"
 
 [AddStampRequest.error]
@@ -397,6 +417,12 @@ failed = "Det oppstod en feil under tillegg av stempel til PDF-en."
 
 [AddStampRequest.results]
 title = "Stempelresultater"
+
+[AddStampRequest.stampTextTips]
+description = "Denne teksten trykkes på hver stemplede side. Ord som begynner med @ er variabler, og fylles ut når stempelet brukes."
+literalAt = "Skriv <code>@@</code> for et bokstavelig @"
+newLine = "Skriv <code>\\n</code> for å starte en ny linje"
+title = "Hva som skrives ut"
 
 [AddStampRequest.template]
 custom = "Egendefinert"
@@ -410,6 +436,11 @@ legal-footer = "Juridisk bunntekst"
 page-numbers = "Sidetall"
 pageNumberFooter = "Sidetall i bunntekst"
 timestamp = "Tidsstempel"
+
+[AddStampRequest.variablePicker]
+examplesHint = "Erstatter stempelteksten"
+help = "Hva hver variabel betyr"
+open = "Dynamiske variabler"
 
 [addText]
 applySignatures = "Bruk tekst"
@@ -462,9 +493,7 @@ image = "Last opp"
 text = "Tekst"
 
 [addText.step]
-createDesc = "Skriv inn teksten du vil legge til"
 place = "Plasser tekst"
-placeDesc = "Klikk på PDF-en for å legge til teksten"
 
 [addText.steps]
 configure = "Konfigurer tekst"
@@ -1233,6 +1262,18 @@ label = "Regenerer ved oppstart"
 description = "Antall dager sertifikatet skal være gyldig"
 label = "Sertifikatets gyldighet (dager)"
 
+[admin.settings.features.signatureLogo]
+current = "Gjeldende signaturlogo"
+customInUse = "Organisasjonens logo"
+defaultInUse = "Stirling PDF-logo (standard)"
+description = "Tegnes nedtonet bak synlige sertifikatsignaturer. Stirling PDF-logoen brukes til du laster opp organisasjonens. PNG eller JPEG, opptil 2 MB."
+failed = "Kunne ikke oppdatere signaturlogoen"
+label = "Signaturlogo"
+reset = "Bruk Stirling PDF-logoen"
+resetDone = "Tilbake til Stirling PDF-logoen"
+saved = "Signaturlogo lagret"
+upload = "Last opp logo"
+
 [admin.settings.folderAccess]
 description = "Kataloger som mappekilder og mappeutdata har lov til å lese fra og skrive til. Dette er en sikkerhetsgrense: automatiseringer kan aldri pekes mot en serversti utenfor denne listen."
 securityNote = "La dette stå tomt for å deaktivere mappekilder og mappeutdata helt. Stirlings egen konfigurasjonskatalog er alltid forbudt."
@@ -1456,7 +1497,9 @@ label = "SMTP-brukernavn"
 
 [admin.settings.mcp]
 apikeyNote = "Klienter sender en Stirling API key i X-API-KEY-headeren (eller Authorization: Bearer <key>). Nøkkelen kobles til den tilhørende Stirling-brukeren – bare klargjorte kontoer får tilgang, og handlinger revideres som den brukeren. Administrer nøkler under Konto > API-nøkler."
+connectorUrl = "Koblings-URL for ChatGPT og Claude"
 description = "Gjør Stirlings PDF-verktøy og AI-agenter tilgjengelige for MCP-klienter over et OAuth-beskyttet endepunkt."
+endpointUrl = "MCP-endepunkt-URL"
 title = "MCP-server"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1514,45 @@ label = "Tillatte verktøy"
 description = "Operasjons-ID-er som skal skjules fra MCP (kommaseparert eller mellomromsseparert), f.eks. add-password remove-password. La stå tomt for å eksponere alle aktiverte verktøy."
 label = "Blokkerte verktøy"
 
+[admin.settings.mcp.builtin.cimd]
+description = "Lar en klient som ChatGPT identifisere seg med en https client_id-URL. Stirling henter det dokumentet (kun offentlige verter) i stedet for å kreve registrering."
+label = "Tillat klient-metadata-URL-er"
+
+[admin.settings.mcp.builtin.dcr]
+description = "Lar klienter som ikke kan forhåndsregistreres, som Claude, registrere seg selv (RFC 7591)."
+label = "Tillat dynamisk klientregistrering"
+
+[admin.settings.mcp.downloadLinks]
+description = "Nedlastingslenker på verktøyresultater. Private lenker krever at brukeren logger inn; offentlige lenker fungerer for alle som har dem til de utløper."
+label = "Resultatlenker"
+off = "Av"
+private = "Privat (pålogging kreves)"
+public = "Offentlig (alle med lenken)"
+
 [admin.settings.mcp.enabled]
 description = "Når av (standard), lastes ikke /mcp-endepunkt, metadata eller MCP beans."
 label = "Aktiver MCP Server"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "HTTPS-verter som chatte-apper kan sende filnedlastings-URL-er fra (kommaseparert eller mellomromsseparert). Suffiks-samsvar, * innenfor ett ledd, eller * alene for enhver offentlig vert. Private adresser blokkeres alltid. Tomt slår vedlegg av."
+label = "Vedleggsverter"
+
 [admin.settings.mcp.guide]
 step1 = "Skriv inn OAuth-utsteder + resource ID ovenfor, lagre og start på nytt."
 step1ApiKey = "Opprett en API key under Konto > API-nøkler (hver bruker bruker sin egen)."
+step1Builtin = "Sett Ressurs-ID til denne serverens offentlige /mcp-URL, Lagre, og start på nytt."
 step2 = "Legg til en i MCP-klienten din"
 step2b = "server som peker til:"
+step2Builtin = "I ChatGPT eller claude.ai, legg til en egendefinert kobling med koblings-URL-en:"
 step3 = "Klienten oppdager OAuth automatisk fra:"
 step3ApiKey = "Send nøkkelen i en"
 step3ApiKeyb = "header (eller Authorization: Bearer <key>). Ingen OAuth- eller metadataoppdagelse brukes."
+step3Builtin = "Logg inn med Stirling-kontoen din og godkjenn tilgang. Hver bruker kan tilbakekalle apper under Innstillinger > MCP-server."
 step4 = "Godkjenn innloggingen; klienten prøver på nytt med et token. Verktøy vises gruppert: konverter, sider, diverse, sikkerhet, ai."
 step4ApiKey = "Verktøy vises gruppert: konverter, sider, diverse, sikkerhet, ai – og hvert kall revideres som nøkkelens eier."
 tip = "Tips: registrer resource ID som en tillatt audience i IdP-en din. Testet med MCP Inspector og Claude Desktop."
 tipApiKey = "Tips: API-key-modus trenger ingen ekstern IdP – enklest for selvhosting. Nøkkelen kobles til den tilhørende Stirling-brukeren."
+tipBuiltin = "Tips: innebygd modus trenger ingen ekstern IdP og fungerer med kun OAuth-klienter. Bruk Test tilkobling for å sjekke hva de vil se."
 title = "Koble til en MCP-klient"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1566,7 @@ placeholder = "Oppdages automatisk fra utsteder"
 
 [admin.settings.mcp.mode]
 apikey = "API-nøkkel (Stirling-nøkkel per bruker)"
+builtin = "Innebygd OAuth 2.1"
 description = "OAuth trenger en ekstern IdP. API key bruker en Stirling API key per bruker (X-API-KEY) – enklest for selvhosting."
 label = "Autentiseringsmodus"
 oauth = "OAuth 2.1 (ekstern IdP)"
@@ -1515,6 +1582,18 @@ label = "Ressurs-ID"
 [admin.settings.mcp.scopes]
 description = "Krev mcp.tools.read for leseoperasjoner og mcp.tools.write for skrive-/AI-operasjoner."
 label = "Håndhev OAuth-scopes"
+
+[admin.settings.mcp.status]
+off = "Deaktivert"
+on = "Aktivert"
+
+[admin.settings.mcp.test]
+error = "Kunne ikke kjøre testen. Lagre og start på nytt hvis du nettopp har endret disse innstillingene."
+notReady = "Ikke klar - fiks elementene merket nedenfor"
+ready = "Klienter kan koble til"
+run = "Test tilkobling"
+running = "Tester..."
+turnedOff = "Slå på MCP-serveren og lagre før du tester tilkoblingen."
 
 [admin.settings.mcp.usernameClaim]
 description = "JWT claim som matches mot et Stirling-brukernavn (f.eks. sub, email, preferred_username)."
@@ -1943,9 +2022,6 @@ title = "Vil du hjelpe til med å gjøre Stirling PDF bedre?"
 tags = "annoter,marker,tegn,markup,kommentar,notater,gjennomgang,redline,tilbakemelding,markup-verktøy,klistrelapper,figurer,piler,tekstboks,frihånd"
 
 [annotation]
-alignCenter = "Midtstill"
-alignLeft = "Venstrejuster"
-alignRight = "Høyrejuster"
 annotationStyle = "Merknadsstil"
 backgroundColor = "Bakgrunnsfarge"
 borderOff = "Kant: Av"
@@ -2016,18 +2092,53 @@ underline = "Understrek"
 undoDelete = "Angre"
 width = "Bredde"
 
+[annotation.align]
+center = "Midtstill"
+left = "Venstrejuster"
+right = "Høyrejuster"
+
 [app]
 description = "En gratis, privat PDF-redigerer du kan kjøre på hvilken som helst infrastruktur."
 
 [appBanner]
 dismiss = "Avvis"
 
+[archivePdf]
+accessibleFormat = "{{format}} (tilgjengelig)"
+signatureWarning = "Denne PDF-en er digitalt signert. Konvertering til PDF/A fjerner signaturen."
+submit = "Konverter til PDF/A"
+
+[archivePdf.error]
+failed = "Det oppstod en feil under konvertering av PDF-en til PDF/A."
+
+[archivePdf.options]
+stepTitle = "Innstillinger"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b passer for de fleste arkiver."
+label = "PDF/A-versjon"
+
+[archivePdf.results]
+title = "PDF/A-resultater"
+
+[archivePdf.tooltip.description]
+text = "PDF/A er standarden for å holde dokumenter lesbare i tiår. Skrifter og farger bygges inn i filen slik at den åpnes likt overalt."
+
+[archivePdf.tooltip.header]
+title = "Om PDF/A"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: den eldste versjonen, aksepteres nesten overalt"
+bullet2 = "PDF/A-2b: passer for de fleste arkiver"
+bullet3 = "PDF/A-3b: kan også inneholde vedlagte filer, som dataene bak en e-faktura"
+bullet4 = "Tilgjengelige versjoner: tagger også dokumentet slik at skjermlesere kan følge det"
+text = "Bruk versjonen arkivet ditt ber om. Hvis det ikke er spesifisert, er PDF/A-2b det vanlige valget."
+title = "PDF/A-versjon"
+
 [attachments]
 addAttachments = "Legg til vedlegg..."
 convertToPdfA3b = "Konverter til PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b er et arkivformat som sikrer langtidsbevaring. Det tillater å bygge inn vilkårlige filformater som vedlegg. Konvertering krever Ghostscript og kan ta lengre tid for store filer."
-convertToPdfA3bTooltipHeader = "Om PDF/A-3b-konvertering"
-convertToPdfA3bTooltipTitle = "Hva det gjør"
 discardChanges = "Forkast"
 downloadSingle = "Last ned vedlegg"
 duplicateName = "Et vedlegg med navnet '{{name}}' finnes allerede."
@@ -2208,7 +2319,6 @@ guest = "Gjest"
 user = "Bruker"
 
 [auto-rename]
-description = "Finner automatisk tittelen fra PDF-innholdet ditt og bruker den som filnavn."
 submit = "Auto Navngi"
 tags = "auto-oppdag,overskrift-basert,organisere,omdøp"
 title = "Auto Navngi"
@@ -2218,21 +2328,6 @@ failed = "Det oppstod en feil under automatisk navngivning av PDF-en."
 
 [auto-rename.results]
 title = "Resultater for automatisk navngivning"
-
-[auto-rename.settings]
-title = "Om"
-
-[auto-rename.tooltip.description]
-title = "Hva den gjør"
-
-[auto-rename.tooltip.header]
-title = "Slik fungerer automatisk navngivning"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "Ser etter tekst som fremstår som en tittel eller overskrift"
-bullet2 = "Lager et rent, gyldig filnavn fra den oppdagede tittelen"
-bullet3 = "Beholder det opprinnelige navnet hvis ingen egnet tittel finnes"
-title = "Smart navngivning"
 
 [autoFormDetection]
 loading = "Oppdager skjemafelt..."
@@ -2279,40 +2374,43 @@ title_one = "{{count}} utfyllbart felt lagt til"
 title_other = "{{count}} utfyllbare felt lagt til"
 
 [automate]
-copyToSaved = "Kopier til Lagrede"
+about = "Om denne automatiseringen"
+back = "Tilbake til automatiseringer"
+backTo = "Tilbake til {{name}}"
+copyName = "{{name}} (kopi)"
+customize = "Tilpass"
 desc = "Bygg flertrinns arbeidsflyter ved å kjede sammen PDF-handlinger. Ideelt for gjentakende oppgaver."
+duplicate = "Dupliser"
 export = "Eksporter"
 exportForFolderScanning = "Eksporter for mappeskanning"
-import = "Importer"
 importPartialSuccess_one = "Importert med {{count}} utilordnet operasjon: {{ops}}"
 importPartialSuccess_other = "Importert med {{count}} utilordnede operasjoner: {{ops}}"
 importSuccess = "Importert automatisering: {{name}}"
-invalidStep = "Ugyldig trinn"
-reviewTitle = "Resultater av automatisering"
 tags = "workflow,sekvens,automatisering,automatiser,batch,batchbehandling,pipeline,kjede,flertrinns,gjentakende,planlagt,automatisk,behandle flere,masseoperasjoner"
 title = "Automatiser"
 
-[automate.config]
-cancel = "Avbryt"
-description = "Konfigurer innstillingene for dette verktøyet. Disse innstillingene vil bli brukt når automatiseringen kjører."
-noSettings = "Dette verktøyet har ingen konfigurerbare innstillinger."
-save = "Lagre konfigurasjon"
-title = "Konfigurer {{toolName}}"
-
 [automate.creation]
+cancel = "Avbryt"
 createTitle = "Opprett automatisering"
 editTitle = "Rediger automatisering"
 export = "Eksporter"
-exportForFolderScanning = "Eksporter for mappeskanning"
-intro = "Automatiseringer kjører verktøy sekvensielt. For å komme i gang, legg til verktøy i den rekkefølgen du vil at de skal kjøres."
+exportAutomate = "Automatiserings-JSON"
+exportFolderScanning = "Mappeskannings-JSON"
 save = "Lagre automatisering"
+saveFailed = "Kunne ikke lagre denne automatiseringen."
+
+[automate.creation.blocker]
+name = "Gi automatiseringen et navn for å lagre."
+noSteps = "Legg til et trinn for å lagre."
+stepNeedsConfiguration = "Trinn {{n}} trenger konfigurasjon før du kan lagre."
+stepNoTool = "Velg et verktøy for trinn {{n}}, eller fjern det."
 
 [automate.creation.description]
 label = "Beskrivelse (valgfritt)"
 placeholder = "Beskriv hva denne automatiseringen gjør..."
 
 [automate.creation.icon]
-label = "Ikon"
+choose = "Velg ikon"
 
 [automate.creation.name]
 label = "Navn på automatisering"
@@ -2320,18 +2418,18 @@ placeholder = "Min automatisering"
 
 [automate.creation.tools]
 add = "Legg til et verktøy..."
-addTool = "Legg til verktøy"
-configure = "Konfigurer verktøy"
-notConfigured = "! Ikke konfigurert"
-remove = "Fjern verktøy"
-selected = "Valgte verktøy"
-selectTool = "Velg et verktøy..."
 
 [automate.creation.unsavedChanges]
 cancel = "Avbryt"
 confirm = "Gå tilbake"
 message = "Du har ulagrede endringer. Er du sikker på at du vil gå tilbake? Alle endringer vil gå tapt."
 title = "Ulagrede endringer"
+
+[automate.delete]
+cancel = "Avbryt"
+confirm = "Slett"
+message = "“{{name}}” vil bli fjernet fra dine lagrede automatiseringer. Dette kan ikke angres."
+title = "Slette automatisering?"
 
 [automate.entryMenu]
 label = "Åpne meny for {{title}}"
@@ -2353,15 +2451,34 @@ pastePlaceholder = "Lim inn din automatiserings-JSON her…"
 title = "Importer automatisering"
 unresolved = "Ikke-tilordnet: {{ops}}"
 
+[automate.library]
+fromScratch = "Opprett fra bunnen av"
+fromScratchDescription = "Velg verktøyene og rekkefølgen de skal kjøres i"
+importAutomation = "Importer automatisering"
+importDescription = "Last inn en som er eksportert som JSON"
+new = "Ny"
+newAutomation = "Ny automatisering"
+title = "Automatiseringer"
+
 [automate.run]
+allDone_one = "{{count}} trinn fullført"
+allDone_other = "Alle {{count}} trinn fullført"
+cancel = "Avbryt"
+cancelled = "Kjøring avbrutt"
+editStep = "Rediger trinn"
+finishing = "Fullfører…"
 progress = "Fremdrift: {{current}}/{{total}}"
-title = "Kjør automatisering"
+progressStep = "Kjører trinn {{current}} av {{total}}: {{tool}}"
+results = "Resultater"
+retry = "Prøv igjen"
+runOn_one = "Kjør på {{count}} fil"
+runOn_other = "Kjør på {{count}} filer"
+starting = "Starter…"
+stepDone = "Trinn {{current}} av {{total}} fullført: {{tool}}"
 
-[automate.selection]
-title = "Valg av automatisering"
-
-[automate.selection.createNew]
-title = "Opprett ny automatisering"
+[automate.selection.activity]
+description = "Lagre det som en automatisering og kjør det med ett klikk."
+title = "Vanlige arbeidsflyter"
 
 [automate.selection.saved]
 title = "Lagret"
@@ -2370,13 +2487,32 @@ title = "Lagret"
 title = "Foreslått"
 
 [automate.sequence]
-finish = "Fullfør"
+needsConfiguring = "Rediger denne automatiseringen for å fullføre konfigurasjonen av trinnene."
 run = "Kjør automatisering"
-running = "Kjører automatisering..."
 signInToRun = "Logg inn for å kjøre automatiseringer."
 steps_one = "{{count}} trinn"
 steps_other = "{{count}} trinn"
 unnamed = "Automatisering uten navn"
+
+[automate.steps]
+add = "Legg til trinn"
+changeTool = "Bytt verktøy"
+chooseTool = "Velg et verktøy"
+done = "Ferdig"
+label = "Trinn"
+menu = "Mer for trinn {{n}}"
+moveDown = "Flytt ned"
+moveUp = "Flytt opp"
+needsConfiguration = "Trenger konfigurasjon"
+position = "Trinn {{n}}:"
+remove = "Fjern trinn"
+searchTools = "Søk i verktøy..."
+settings = "Trinninnstillinger"
+
+[automate.steps.status]
+completed = "Fullført"
+error = "Mislyktes"
+running = "Kjører"
 
 [automation.suggested]
 emailPreparation = "E-postforberedelse"
@@ -2391,7 +2527,6 @@ secureWorkflow = "Sikkerhetsarbeidsflyt"
 secureWorkflowDesc = "Sikrer PDF-dokumenter ved å fjerne potensielt ondsinnet innhold som JavaScript og innebygde filer, og legger deretter til passordbeskyttelse for å hindre uautorisert tilgang. Passordet er satt til 'password' som standard."
 
 [autoRename]
-description = "Dette verktøyet vil automatisk gi PDF-filer nytt navn basert på innholdet. Det analyserer dokumentet for å finne den mest passende tittelen fra teksten."
 tags = "auto-detect,overskriftsbasert,organiser,gi ny etikett,auto rename,automatisk nytt navn,smart nytt navn,gi navn etter innhold,filnavn,filnavngiving,oppdag tittel"
 
 [autoRotate]
@@ -2467,6 +2602,7 @@ tags = "pdf,del,dokument,organisering"
 [autoSplitPDF]
 dividerDownload2 = "Last ned 'Auto Splitter Divider (med instruksjoner).pdf'"
 duplexMode = "Dupleksmodus (Front- og bakskanning)"
+duplexModeDesc = "Slå på når sidene ble skannet tosidig (for- og bakside)."
 tags = "QR-basert,separere,skann-segment,organisere"
 title = "Automatisk Del PDF"
 
@@ -2528,9 +2664,6 @@ tooltip = "Legger til rammer rundt hver sidseksjon for å hjelpe med kutting og 
 [bookletImposition.addGutter]
 label = "Legg til innbindingsmarg"
 tooltip = "Legger til innermarg for innbinding"
-
-[bookletImposition.advanced]
-toggle = "Avanserte alternativer"
 
 [bookletImposition.doubleSided]
 label = "Tosidig utskrift"
@@ -2714,14 +2847,15 @@ chooseJksFile = "Velg JKS-fil"
 chooseP12File = "Velg PKCS12-fil"
 choosePfxFile = "Velg PFX-fil"
 choosePrivateKey = "Velg fil for privat nøkkel"
+companyLogoHidden = "Vises ikke"
+companyLogoShown = "Vises"
 declined = "Avslått"
 fetchFailed = "Kunne ikke laste signeringsdata"
 finalized = "Ferdigstilt"
 location = "Sted"
-logoTitle = "Logo"
-name = "Navn"
-noLogo = "Ingen logo"
+locationInfo = "Hvor du signerte, for eksempel «London Office». Lagres i signaturens detaljer; det flytter ikke signaturen på siden."
 pageNumber = "Sidenummer"
+pageNumberInfo = "Siden den synlige signaturen tegnes på. Første side er 1."
 password = "Sertifikatpassord"
 passwordOptional = "La stå tomt hvis ingen passord"
 pemCertificateLabel = "Sertifikat (.pem / .crt)"
@@ -2729,8 +2863,8 @@ pemPrivateKeyLabel = "Privat nøkkel (.pem / .key)"
 pending = "Avventer"
 readyToFinalize = "Klar til å ferdigstille"
 reason = "Årsak"
+reasonInfo = "Hvorfor du signerer, for eksempel «Godkjenning». Lagres i signaturens detaljer."
 serverCertMessage = "Bruker serversertifikat – ingen filer eller passord kreves"
-showLogo = "Vis logo"
 signatureProgress = "{{signedCount}}/{{totalCount}} signaturer"
 tags = "autentiser,PEM,P12,offisiell,krypter,signer,sertifikat,PKCS12,JKS,server,manuell,auto"
 title = "Sertifikatsignering"
@@ -2738,12 +2872,63 @@ viewed = "Vist"
 
 [certSign.appearance]
 invisible = "Usynlig"
+moreOptions = "Flere alternativer"
+showOnPage = "Vis signaturen på siden"
 stepTitle = "Signaturutseende"
 visibility = "Synlighet"
 visible = "Synlig"
 
+[certSign.appearance.details]
+locationSaved = "Hvor du signerte, for eksempel «London Office». Lagret i signaturens egenskaper."
+locationShown = "Hvor du signerte, for eksempel «London Office». Trykkes i signaturens detaljer på siden og lagres i egenskapene. Det flytter ikke signaturen."
+nameSaved = "Lagret i signaturens Name-oppføring. PDF-lesere viser normalt sertifikatets navn som underskriver."
+nameShown = "Trykkes som det store navnet på signaturen og lagres i Name-oppføringen. La stå tomt for å skrive ut navnet på sertifikatet. «Digitally signed by» nevner alltid sertifikatholderen, og PDF-lesere viser normalt det navnet som underskriver."
+nameWithImage = "Lagret i signaturens Name-oppføring. Skrives ikke ut på siden, som i stedet viser signaturen din. PDF-lesere viser normalt sertifikatets navn som underskriver."
+nameWithoutSignature = "Lagret i signaturens Name-oppføring. Skrives ikke ut på siden mens Legg til signaturen din er av. PDF-lesere viser normalt sertifikatets navn som underskriver."
+reasonSaved = "Hvorfor du signerer, for eksempel «Godkjenning». Lagret i signaturens egenskaper."
+reasonShown = "Hvorfor du signerer, for eksempel «Godkjenning». Trykkes i signaturens detaljer på siden og lagres i egenskapene."
+
+[certSign.appearance.graphic]
+add = "Legg til"
+certificateDetails = "Sertifikatdetaljer"
+certificateDetailsInfo = "Legger til en linje med sertifikatets fulle navn, for eksempel CN=Ada Lovelace, O=Example Ltd."
+image = "Bilde"
+imageHint = "En håndskrevet signatur eller segl, PNG eller JPEG"
+imageTitle = "Signaturbilde"
+include = "Legg til signaturen din"
+includeInfo = "Vises ved siden av signeringsdetaljene: navnet ditt, eller en signatur du tegner, skriver eller laster opp."
+savedFailed = "Den signaturen kunne ikke brukes. Prøv en annen eller legg til en ny."
+showLess = "Vis mindre"
+showMore = "Vis mer"
+watermark = "Logo bak signaturen"
+watermarkInfo = "Organisasjonens logo hvis en admin har lastet opp en, ellers Stirling PDF-logoen, nedtonet bak signaturen."
+yourName = "Navnet ditt"
+
 [certSign.appearance.options]
-title = "Signaturdetaljer"
+signerName = "Underskrivers navn"
+
+[certSign.appearance.placement]
+adjust = "Dra boksen for å flytte den, eller dra et hjørne for å endre størrelsen."
+chosenField = "Signerer i feltet “{{field}}”"
+clickPage = "Klikk siden der signaturen skal plasseres."
+cornerHint = "Signaturen plasseres i nedre høyre hjørne av denne siden."
+cornerHintUnplaced = "Standard er nedre høyre hjørne på denne siden hvis du ikke plasserer signaturen manuelt."
+fieldsTitle = "Tomme signaturfelt"
+guide = "Signaturposisjon: dra for å flytte, dra hjørnet for å endre størrelse"
+holderPlaceholder = "(navn fra sertifikatet ditt)"
+page = "Side"
+place = "Plasser på siden"
+rePlace = "Plasser signaturen på nytt"
+signatureField = "Signaturfelt"
+signaturePage = "Signaturside"
+signaturePageHint = "Siden signaturen er på. Endre den for å flytte signaturen til den siden."
+stampPreview = "Slik vil signaturen se ut"
+stepTitle = "Signaturplassering"
+stop = "Stopp"
+useCustomPosition = "Bruk egendefinert posisjon"
+where = "Hvor skal det signeres"
+yourName = "Navn fra sertifikatet ditt"
+yourSubject = "(detaljer fra sertifikatet ditt)"
 
 [certSign.appearance.tooltip.header]
 title = "Om signaturutseende"
@@ -2762,9 +2947,6 @@ bullet3 = "Velg hvilken side signaturen skal plasseres"
 bullet4 = "Valgfritt logo kan inkluderes"
 text = "Viser en signaturblokk på PDF-en med navnet ditt, dato og valgfrie detaljer. Nyttig når du vil at lesere tydelig skal se at dokumentet er signert."
 title = "Synlige signaturer"
-
-[certSign.certFiles]
-stepTitle = "Sertifikatfiler"
 
 [certSign.certType.tooltip.convert]
 text = "Konverter filen din til et Java nøkkellager (.jks) med keytool, velg deretter JKS."
@@ -2786,6 +2968,7 @@ text = "Velg formatet som samsvarer med sertifikatfilen din:"
 title = "Hvilket alternativ bør jeg bruke?"
 
 [certSign.certTypeStep]
+formatLabel = "Format"
 stepTitle = "Sertifikatformat"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3153,40 @@ stepTitle = "Denne enheten"
 [certSign.error]
 failed = "Det oppstod en feil under behandling av signaturer."
 
-[certSign.format]
-pkcs11 = "USB-token"
-windowsStore = "Windows-sertifikatlager"
-
 [certSign.hardware]
-certificate = "Sertifikat"
+allExpired = "Ingen av de digitale ID-ene her kan signere i dag."
+backToDigitalIds = "Tilbake til digitale ID-er"
+capabilitiesError = "Kunne ikke sjekke hvilke digitale ID-er denne enheten kan bruke."
 customLibrary = "Egendefinert driversti …"
+digitalId = "Digital ID"
 driver = "PKCS#11-driver"
 driverPath = "Sti til driverbiblioteket"
 driverPathPlaceholder = "Full sti til PKCS#11-driveren din (.dll, .so eller .dylib)"
-expired = "utløpt"
-expires = "utløper"
+driverSetup = "Les kortet direkte"
+expiredOn = "Utløpt {{date}}"
+expiresOn = "Utløper {{date}}"
+expiresSoon = "Utløper snart {{date}}"
+hideExpired = "Skjul utløpte"
+issuedBy = "Utstedt av {{issuer}}"
 listCerts = "Vis sertifikater"
-loading = "Leser inn sertifikater …"
+macLoadError = "Kunne ikke lese macOS-nøkkelringen"
 noCerts = "Ingen signeringssertifikater funnet"
 noDriver = "Ingen PKCS#11-driver ble oppdaget. Installer driveren for tokenet ditt (f.eks. OpenSC), åpne dette på nytt - eller skriv inn driverstien manuelt nedenfor."
-notYetValid = "ikke gyldig ennå"
+notListed = "Ser du ikke ID-en din?"
+onDevice = "Lagret på denne enheten"
+onToken = "På en sikkerhetsnøkkel eller smartkort"
+osStoreHint = "Sett inn smartkortet eller sikkerhetsnøkkelen, og velg deretter digital ID-en."
 pin = "Token-PIN"
 pkcs11Hint = "Velg PKCS#11-driveren for tokenet ditt, angi PIN-koden, og vis deretter sertifikatene på tokenet."
 pkcs11LoadError = "Kunne ikke lese sertifikater fra tokenet. Kontroller PIN-koden og driveren."
-refresh = "Oppdater"
-selectCert = "Velg sertifikat"
+refreshList = "Oppdater liste"
+retry = "Prøv igjen"
 selectDriver = "Velg driver"
+serial = "Serienr. …{{serial}}"
+showExpired = "Vis {{count}} utløpte"
 slot = "Spor (valgfritt)"
-windowsHint = "Velg et sertifikat fra Windows-sertifikatlageret ditt. Signering bruker nøkkelen på kortet/tokenet ditt - Windows vil be om PIN-koden."
+useDriver = "Les kortet direkte"
+validFrom = "Gyldig fra {{date}}"
 windowsLoadError = "Kunne ikke lese Windows-sertifikatlageret"
 
 [certSign.sessions]
@@ -3034,8 +3226,16 @@ title = "Tommelfingerregel"
 device = "Denne enheten"
 noOtherSources = "Ingen andre sertifikatkilder er tilgjengelige."
 server = "Server"
+serverCertUnavailable = "Serverens signeringssertifikat er ikke tilgjengelig."
+signsAs = "Signerer som"
 stepTitle = "Sertifikatkilde"
 upload = "Last opp"
+
+[certSign.stamp]
+date = "Dato:"
+location = "Sted:"
+reason = "Årsak:"
+signedBy = "Digitalt signert av {{name}}"
 
 [changeCreds]
 changeUsername = "Oppdater brukernavnet ditt. Du blir logget ut etter oppdatering."
@@ -3069,7 +3269,6 @@ placeholder = "Dokumentoppretter"
 
 [changeMetadata.customFields]
 add = "Legg til felt"
-description = "Legg til egendefinerte metadatafelt i dokumentet"
 key = "Nøkkel"
 keyPlaceholder = "Egendefinert nøkkel"
 remove = "Fjern"
@@ -3135,10 +3334,6 @@ bullet1 = "Opprettelsesdato: Når originaldokumentet ble laget"
 bullet2 = "Endringsdato: Når det sist ble endret"
 text = "Når dokumentet ble opprettet og endret."
 title = "Datofelt"
-
-[changeMetadata.tooltip.deleteAll]
-text = "Fullstendig sletting av metadata for å sikre personvern."
-title = "Fjern eksisterende metadata"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "Tittel: Dokumentnavn eller overskrift"
@@ -3260,12 +3455,12 @@ usage_limit_reached = "Du har nådd bruksgrensen din. Sjekk planalternativene di
 
 [checkAccessibility]
 aboutRow = "Om {{label}}"
-checking = "Kontrollerer..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "Last ned tilgjengelighetsrapport"
 fileFailed = "mislyktes"
+noFiles = "Velg en PDF for å sjekke den."
 pickFile = "Vis resultater for"
-submit = "Kontroller tilgjengelighet"
+retry = "Sjekk igjen"
 
 [checkAccessibility.category]
 altText = "Alternativ tekst"
@@ -3286,10 +3481,17 @@ structure = "Tagger forteller skjermlesere hva hver del av en side er, for eksem
 [checkAccessibility.checks]
 label = "{{passed}} av {{total}} kontroller bestått"
 
+[checkAccessibility.claim]
+declared = "Erklært som PDF/UA-{{part}}-kompatibel"
+hint = "Lagrer i filens metadata at den oppfyller PDF/UA-{{part}}. Tilgjengelighetskontrollere ser etter dette. Kryss av når filen oppfyller standarden."
+label = "Erklær filen som PDF/UA-{{part}}-kompatibel"
+
 [checkAccessibility.error]
+conformanceClaim = "PDF/UA-erklæringen kunne ikke lagres."
 download = "Tilgjengelighetsrapporten kunne ikke opprettes. Prøv igjen."
 fileTitle = "Denne filen kunne ikke kontrolleres"
 partial = "Noen filer kunne ikke kontrolleres."
+unreachable = "Serveren svarte ikke. Kontroller at den kjører, og sjekk igjen."
 
 [checkAccessibility.facts]
 declares = "Erklærer PDF/UA"
@@ -3312,6 +3514,27 @@ title = "Filen har en tittel i metadataene."
 [checkAccessibility.figures]
 summary_one = "{{count}} bilde trenger en beskrivelse (side {{pages}})"
 summary_other = "{{count}} bilder trenger en beskrivelse (sider {{pages}})"
+
+[checkAccessibility.fix]
+annotation = "Beskriv merknadene"
+annotationOnPage = "Beskriv merknaden på side {{page}}"
+formField = "Tagg skjemafeltene"
+formFieldOnPage = "Tagg skjemafeltet på side {{page}}"
+heading = "Rett opp overskriftene"
+headingOnPage = "Rett opp overskriften på side {{page}}"
+hide = "Skjul taggeverktøy"
+image = "Beskriv bildene"
+imageOnPage = "Beskriv bildet på side {{page}}"
+link = "Tagg lenkene"
+linkOnPage = "Tagg lenken på side {{page}}"
+markedTagged = "Merk dokumentet som tagget"
+markedTaggedDone = "Merket som tagget"
+markedTaggedUntagged = "Noe innhold er ikke tagget ennå. Når dokumentet er merket, kan skjermlesere hoppe over det."
+show = "Vis taggeverktøy"
+tagEverything = "Auto-tagg"
+tagging = "Tagger ... {{percent}}%"
+untagged = "Tagg innholdet"
+untaggedOnPage = "Tagg innhold på side {{page}}"
 
 [checkAccessibility.issue]
 appliesTo = "Gjelder"
@@ -3337,6 +3560,10 @@ inProgress = "Pågår"
 markAllDone = "Merk alle som ferdig"
 tip = "Ting bare en person kan vurdere, som leserekkefølge og om bildebeskrivelser gir mening. Huk av hver når du har kontrollert den, og avkryssingene blir med i den nedlastede rapporten."
 title = "Manuelle kontroller"
+
+[checkAccessibility.markedTagged]
+hint = "Lagrer i filen at taggene er fullstendige. Skjermlesere som ser dette, leser kun taggene, så kryss av når alt er tagget."
+label = "Merk dokumentet som tagget"
 
 [checkAccessibility.objects]
 annotation = "En annotasjon"
@@ -3465,19 +3692,7 @@ checking = "Kontrollerer {{current}} av {{total}}..."
 complete = "Kontroll fullført"
 
 [checkAccessibility.steps]
-results = "Resultater"
 standard = "Standard"
-
-[checkAccessibility.tooltip.header]
-title = "Hvilken standard som skal sjekkes"
-
-[checkAccessibility.tooltip.ua1]
-text = "Den første versjonen av PDF/UA, utgitt i 2012 som ISO 14289-1, for PDF 1.7-filer."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "Den nyere versjonen, utgitt i 2024 som ISO 14289-2, for PDF 2.0-filer. En PDF 1.7-fil sjekket mot den feiler reglene som bare gjelder for PDF 2.0."
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "Annotasjon {{n}}"
@@ -3868,6 +4083,7 @@ title = "Velg farge"
 transparent = "Gjennomsiktig"
 
 [common]
+aboutField = "Om {{field}}"
 actions = "Handlinger"
 back = "Tilbake"
 cancel = "Avbryt"
@@ -4206,7 +4422,9 @@ title = "Oppdater API-nøkler"
 warning = "⚠️ Advarsel: Denne handlingen vil generere nye API-nøkler og gjøre de tidligere nøklene ugyldige."
 
 [config.mcp]
+apiKeyModeNotice = "Denne serveren bruker API-nøkkelmodus. Klienter som kan sende en header – Claude Desktop, Claude Code, VS Code – fungerer med kodeutdragene nedenfor. ChatGPT og claude.ai-kobleren støtter bare OAuth, så en administrator må bytte MCP-autentiseringsmodus til innebygd for dem."
 description = "Model Context Protocol (MCP) lar AI-assistenter som Claude bruke Stirling PDF-verktøyene dine direkte. Koble til en klient én gang, så kan assistenten konvertere, redigere, sikre og behandle dokumenter på dine vegne."
+disabled = "MCP-serveren er slått av på denne instansen. En administrator kan aktivere den under Innstillinger > Integrasjoner."
 guestInfo = "Gjestebrukere kan ikke koble til MCP-klienter. Opprett en konto for å bruke MCP-serveren og la AI-assistenten din kjøre Stirling PDF-verktøy på dine vegne."
 navLabel = "MCP-server"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4439,26 @@ tooltip = "Kopier {{label}}"
 tooltipCopied = "{{label}} kopiert"
 
 [config.mcp.endpoint]
+connectorHint = "I ChatGPT eller claude.ai, legg til en egendefinert kobler med denne URL-en. Du logger inn med Stirling-kontoen din og godkjenner tilgang."
 label = "Ditt MCP-endepunkt"
+
+[config.mcp.grants]
+empty = "Ingen apper tilkoblet ennå. Når du godkjenner en, vises den her, og du kan når som helst tilbakekalle den."
+lastUsed = "Sist brukt {{when}}"
+loadFailed = "Kunne ikke laste tilkoblede apper."
+loading = "Laster tilkoblede apper ..."
+neverUsed = "Ikke brukt ennå"
+revoke = "Opphev"
+revokeConfirm = "{{app}} mister tilgangen til Stirling PDF-kontoen din og må be om godkjenning på nytt for å koble til igjen."
+revokeFailed = "Kunne ikke oppheve denne appen. Prøv igjen."
+revokeTitle = "Oppheve denne appen?"
+revoking = "Opphever ..."
+title = "Tilkoblede apper"
 
 [config.mcp.setup]
 addTo = "Legg til i"
 hint = "Velg klienten din, lim inn utdraget i filen som vises, og start den på nytt. Du logger inn med Stirling-kontoen din ved første bruk – ingen nøkler å kopiere."
+hintApiKey = "Opprett en API-nøkkel under API Keys, lim inn utdraget i den viste filen, erstatt YOUR_API_KEY, og start deretter klienten på nytt."
 title = "Koble til AI-assistenten din"
 
 [config.overview]
@@ -4350,12 +4583,8 @@ maintainAspectRatio = "Bevar sideforhold"
 maxAttachmentSize = "Maksimal vedleggsstørrelse (MB)"
 multiple = "Flere"
 optimizeForEbook = "Optimaliser PDF for e-boklesere (bruker Ghostscript)"
+optimizeForEbookInfo = "Bruker Ghostscript for å redusere filstørrelse og forbedre visning på e-boklesere."
 output = "Utdata"
-outputFormat = "Utdataformat"
-pdfaAccessibleFormat = "{{format}} (tilgjengelig)"
-pdfaDigitalSignatureWarning = "PDFen inneholder en digital signatur. Denne vil bli fjernet i neste steg."
-pdfaNote = "PDF/A-1b er mer kompatibel, PDF/A-2b støtter flere funksjoner, PDF/A-3b støtter innebygde filer."
-pdfaOptions = "PDF/A-alternativer"
 pdfOptions = "PDF-alternativer"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4612,6 @@ settings = "Innstillinger"
 signInToUse = "Logg inn for å bruke"
 single = "Enkel"
 sourceFormatPlaceholder = "Kildeformat"
-strictMode = "Streng modus"
-strictModeDesc = "Feil hvis konverteringen ikke er perfekt (bruker VeraPDF-verifisering)"
 svgPdfOptions = "Alternativer for SVG til PDF"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "SVG-filer gjengis som vektorgrafikk for skarpt resultat i alle oppløsninger. Dimensjoner fra SVG bestemmer PDF-sidestørrelsen."
@@ -4396,9 +4623,7 @@ zoomLevel = "Zoomnivå"
 
 [convert.ebookOptions]
 includePageNumbers = "Inkluder sidenummer"
-includePageNumbersDesc = "Legg til sidenummer i den genererte PDF-en"
 includeTableOfContents = "Inkluder innholdsfortegnelse"
-includeTableOfContentsDesc = "Legg til en generert innholdsfortegnelse i den resulterende PDF-en"
 optimizeForEbookPdf = "Optimaliser for eBook-lesere"
 optimizeForEbookPdfDesc = "Optimaliser PDF-en for eBook-lesing (mindre filstørrelse, bedre gjengivelse på eInk-enheter)"
 
@@ -4407,7 +4632,6 @@ detectChapters = "Oppdag kapitler"
 detectChaptersDesc = "Oppdag overskrifter som ser ut som kapitler og sett inn EPUB-sideskift"
 kindleEink = "Kindle e-Ink (tekstoptimalisert)"
 outputFormat = "Utdataformat"
-outputFormatDesc = "Velg utdataformat for eBook-en"
 tabletPhone = "Nettbrett/mobil (med bilder)"
 targetDevice = "Målenhet"
 targetDeviceDesc = "Velg en utdata-profil optimalisert for leserenheten"
@@ -4469,8 +4693,24 @@ description = "Disse cookies er nødvendige for at nettstedet skal fungere rikti
 posthog = "PostHog Analytics"
 scarf = "Scarf Pixel"
 
+[createPdf]
+blank = "Tom side"
+blankDesc = "Begynn å skrive på en tom side"
+button = "Opprett PDF"
+convertFailed = "Denne filen kunne ikke konverteres til PDF."
+convertFailedTitle = "Kunne ikke konvertere {{name}}"
+converting = "Konverterer ..."
+creating = "Oppretter ..."
+failed = "Kunne ikke opprette PDF-en"
+newPdf = "Opprett ny PDF"
+openFailed = "Den nye PDF-en kunne ikke åpnes."
+source = "Fra en annen fil"
+sourceDesc = "Konverter Word, Excel, bilder og mer"
+sourceFilter = "Dokumenter og bilder"
+
 [createPortfolio]
 coverTitle = "Tittel på forside"
+coverTitleInfo = "Overskriften på forsiden som lesere uten porteføljestøtte kommer til."
 coverTitlePlaceholder = "PDF-portefølje"
 description = "Hver valgte fil beholdes hel inne i den nye PDF-en, uansett type. Lesere som ikke støtter porteføljer, viser en forside med filene vedlagt."
 goToFileEditor = "Gå til filredigering"
@@ -4488,6 +4728,9 @@ title = "Hva den gjør"
 
 [createPortfolio.tooltip.header]
 title = "Om PDF-porteføljer"
+
+[createPortfolio.tooltip.olderReaders]
+title = "Eldre lesere"
 
 [crop]
 autoCrop = "Beskjær hvite mellomrom automatisk"
@@ -4674,12 +4917,13 @@ clipboardUnavailable = "Tilgang til utklippstavlen er ikke tilgjengelig i denne 
 export = "Eksporter bokmerker"
 exportClipboard = "Kopier JSON til utklippstavlen"
 exportJson = "Last ned JSON"
+exportMenu = "Eksporter"
 importClipboard = "Lim inn JSON fra utklippstavlen"
 importJson = "Importer JSON"
+importMenu = "Importer"
 loadFromPdf = "Last fra valgt PDF"
 noFile = "Velg en PDF for å hente eksisterende bokmerker."
 selectedFile = "Lastet fra {{file}}"
-source = "Last bokmerker"
 
 [editTableOfContents.editor]
 addTopLevel = "Legg til toppnivå-bokmerke"
@@ -4740,6 +4984,9 @@ replaceExisting = "Erstatt eksisterende bokmerker (fjern haken for å legge til)
 replaceExistingHint = "Når deaktivert, legges den nye strukturen til etter gjeldende bokmerker."
 title = "Bokmerker og struktur"
 
+[editTableOfContents.tooltip.header]
+title = "Om bokmerker"
+
 [editTableOfContents.workbench]
 changeFile = "Bytt PDF"
 filePrompt = "Velg en PDF fra biblioteket ditt eller last opp en ny for å begynne."
@@ -4753,7 +5000,6 @@ title = "Åpne verktøyet for å begynne å redigere"
 [encryptedPdfUnlock]
 actionIgnored = "{{action}}-begrensning ignorert"
 actionUnlocked = "{{action}} låst opp for denne økten"
-advanced = "Avansert"
 allowed = "Tillatt"
 annotations = "Merknader"
 authoriseAction = "Denne PDF-en krever tillatelse for å bruke {{action}}."
@@ -4801,7 +5047,6 @@ restricted = "Begrenset"
 restrictedActions = "begrensede handlinger"
 restrictedOperation = "Denne handlingen krever tillatelsespassordet."
 retainOwnerVerification = "Bekreft tillatelsespassordet for å beholde det uendret mens åpningspassordet fjernes. Dette fjerner det ikke."
-saveProtection = "Lagre beskyttelse"
 securityChangeFailed = "Kan ikke endre beskyttelse. Kontroller tillatelsespassordet og de nye sikkerhetsinnstillingene."
 sessionDetails = "Åpen for denne økten. PDF-en forblir beskyttet."
 sessionDetailsLabel = "Om opplåsing for økt"
@@ -4871,7 +5116,6 @@ title = "Noe gikk galt"
 tryAgain = "Prøv igjen"
 
 [extractImages]
-allowDuplicates = "Lagre dupliserte bilder"
 selectText = "Velg bildeformat for å konvertere de hentede bildene til"
 submit = "Hent ut"
 tags = "bilde,foto,lagre,arkiv,zip,fangst,hent"
@@ -4927,12 +5171,15 @@ closeFile = "Lukk fil"
 
 [fileEditor]
 closedFile = "Lukket {{name}}"
+filesAdded_one = "La til {{count}} fil"
+filesAdded_other = "La til {{count}} filer"
 filesReordered_one = "Fil omorganisert"
 filesReordered_other = "{{count}} filer omorganisert"
 loadedFromStorage_one = "Lastet {{count}} fil fra lagring"
 loadedFromStorage_other = "Lastet {{count}} filer fra lagring"
 loadFromStorageFailed = "Kunne ikke laste noen filer fra lagring"
 pinnedFile = "Festet {{name}}"
+processFilesFailed = "Kunne ikke behandle filer"
 savedAndClosed = "Lagret og lukket {{name}}"
 saveFailed = "Lagring mislyktes"
 unpinnedFile = "Løsnet {{name}}"
@@ -5019,11 +5266,20 @@ locked = "Låst"
 previewOf = "Forhåndsvisning av {{name}}"
 
 [files]
+addAtLeast = "Legg til minst {{count}} filer"
 addFiles = "Legg til filer"
 created = "Opprettet"
 notIncludedInToolRun = "Ikke inkludert i denne verktøykjøringen"
 size = "Filstørrelse"
 title = "Filer"
+
+[files.source]
+computer = "Datamaskin"
+fromComputer = "Fra datamaskin"
+fromLibrary = "Fra bibliotek"
+fromPhone = "Fra telefon"
+library = "Bibliotek"
+phone = "Telefon"
 
 [fileSelectorPicker]
 empty = "Ingen filer tilgjengelig"
@@ -5104,6 +5360,7 @@ subtitle = "Vis eller skjul kategorier i filsidelinjen."
 title = "Sidefeltkategorier"
 
 [fileSidebar.rename]
+action = "Gi nytt navn til {{name}}"
 cancel = "Avbryt"
 error = "Kunne ikke gi filen nytt navn."
 illegalCharacters = "Et filnavn kan ikke inneholde \\ / : * ? \" < > |"
@@ -5571,75 +5828,74 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "Alt lagret"
 analyzingFields = "Analyserer skjemafelt..."
 applyFailed = "Kunne ikke bruke endringene"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "Kjører et skript"
+buttonSubmit = "Send inn skjema"
+buttonSubmitTo = "Send inn til {{url}}"
+exportData = "Eksporter skjemadata"
 extractCsvError = "Kunne ikke trekke ut CSV"
 extractXlsxError = "Kunne ikke trekke ut XLSX"
-filled = "utfylt"
+fieldCount_one = "{{count}} felt"
+fieldCount_other = "{{count}} felt"
+fieldRequiredError = "Dette feltet er obligatorisk."
+fileTooLarge = "Filen er for stor. Prøv å redusere PDF-størrelsen først."
 flattenAfterFilling = "Flate ut etter utfylling"
 goToPage = "Gå til denne siden"
+moreActions = "Flere handlinger"
 noFields = "Ingen utfyllbare skjemafelt funnet i denne PDF-en."
-page = "Side"
-placeholderEnter = "Skriv inn"
-placeholderSelect = "Velg"
-requiredAbbreviation = "obl"
+pageLabel = "Side {{page}}"
+progress = "{{filled}} av {{total}} utfylt"
 requiredFieldsError = "Fyll ut alle obligatoriske felt"
+requiredLeft_one = "{{count}} påkrevd igjen"
+requiredLeft_other = "{{count}} påkrevd igjen"
 rescanFields = "Skann felter på nytt"
-rescanFormFields = "Skann skjemafelter på nytt"
 save = "Lagre"
-saveShortcut = "Ctrl+S for å lagre"
-saving = "Lagrer..."
 selectOptionPlaceholder = "— velg —"
 skippedEdits_one = "1 endring kunne ikke brukes:"
 skippedEdits_other = "{{count}} endringer kunne ikke brukes:"
 skippedEditsTruncated = "{{count}} flere ikke oppført."
-unsavedChanges = "Ulagrede endringer"
 
 [formFill.create]
-empty = "Ingen felt tegnet ennå."
 goToField = "Gå til dette feltet"
-hint = "Velg en felttype, og tegn den deretter på siden."
 placing = "Tegn et {{type}}-felt på siden. Trykk Esc for å stoppe."
 preview = "Hold inne for forhåndsvisning"
 previewHelp = "Hold inne for å se feltene slik de vil se ut når de er lagt til, uten redigeringsomrissene."
 removeField = "Fjern felt"
+stop = "Stopp"
 
 [formFill.editor]
 action = "Knappehandling"
-actionHelp = "Hva knappen gjør når den klikkes."
 actionNone = "Ingen"
 actionPrint = "Skriv ut"
 actionReset = "Tilbakestill skjema"
 actionSubmit = "Send til URL"
 actionUri = "Åpne URL"
 actionUrl = "URL"
-actionUrlHelp = "Adressen knappen åpner eller sender til."
 addOption = "Legg til alternativ"
+auto = "Auto"
 caption = "Knappetekst"
-captionHelp = "Teksten som vises på knappen."
 defaultValue = "Standardverdi"
-defaultValueHelp = "Hva feltet inneholder før noen fyller det ut. La stå tomt for et tomt felt."
 fontSize = "Skriftstørrelse"
-fontSizeHelp = "Tekststørrelse inne i feltet. La stå tomt for å la leseren tilpasse størrelsen."
 label = "Etikett"
-labelHelp = "Teksten som vises til den som fyller ut skjemaet. La den stå tom for å bruke feltnavnet som reserve."
 maxLength = "Maks lengde (comb)"
 maxLengthHelp = "Begrenser hvor mange tegn som får plass, tegnet som jevnt fordelte bokser."
+moreOptions = "Flere alternativer"
 multiline = "Flere linjer"
 multilineHelp = "Tillater mer enn én tekstlinje og bryter ved feltets kant."
 multiSelect = "Tillat flere valg"
-multiSelectHelp = "Lar mer enn ett alternativ velges samtidig."
 name = "Feltnavn"
 nameHelp = "Feltets interne navn. Brukes ved eksport av data eller utfylling av skjemaet fra et annet system, så hold det unikt og uten mellomrom."
+noLimit = "Ingen grense"
 optionGap = "Avstand mellom alternativer"
 optionGapHelp = "Avstand mellom knapper, i punkter. La stå tomt for å fordele dem jevnt nedover boksen."
 optionPlaceholder = "Alternativ {{n}}"
 options = "Alternativer"
 optionsEmpty = "Legg til minst ett alternativ."
-optionsHelp = "Valgene som tilbys i listen. Hvert lagres slik det skrives, så hold dem korte og tydelige."
 optionSize = "Alternativstørrelse"
 optionSizeHelp = "Bredde og høyde for hver knapp, i punkter. La stå tomt for å tilpasse dem til boksen du tegnet."
+pointsUnit = "pt"
 readOnly = "Skrivebeskyttet"
 readOnlyHelp = "Viser en verdi, men hindrer redigering."
 removeOption = "Fjern alternativ"
@@ -5649,7 +5905,6 @@ signatureNote = "Kun plassholder – du signerer ikke her. Den markerer hvor en 
 tooltip = "Verktøytips"
 tooltipHelp = "Hintet som vises når noen holder pekeren over feltet i en PDF-leser."
 type = "Type"
-typeHelp = "Hvilken type felt dette er. Hvis du endrer det, bygges feltet på nytt, så den gjeldende verdien beholdes ikke."
 
 [formFill.fieldTypes]
 button = "Knapp"
@@ -5657,7 +5912,6 @@ checkbox = "Avkrysningsboks"
 combobox = "Nedtrekksliste"
 listbox = "Listeboks"
 radio = "Radioknapp"
-radioGroup = "Radiogruppe"
 signature = "Signatur"
 text = "Tekst"
 
@@ -5668,19 +5922,18 @@ label = "Skjemaredigeringsmodus"
 modify = "Endre"
 
 [formFill.modify]
-commit = "Lagre {{count}} endring(er)"
+commit_one = "Lagre {{count}} endring"
+commit_other = "Lagre {{count}} endringer"
+commit_zero = "Lagre endringer"
 delete = "Slett"
 empty = "Denne PDF har ingen skjemafelt ennå."
+geometry = "Posisjon og størrelse"
 groupSizeHint = "Bruk alternativstørrelse"
-hint = "Velg et felt for å redigere egenskapene, dra det på siden eller slett det."
+height = "Høyde"
 restore = "Gjenopprett"
-
-[formFill.sidebar]
-close = "Lukk sidepanel"
-empty = "Fant ingen skjemafelt i denne PDF-en"
-loading = "Laster skjemafelt..."
-pageNumber = "Side {{page}}"
-title = "Skjemafelt"
+width = "Bredde"
+x = "X-posisjon"
+y = "Y-posisjon"
 
 [getPdfInfo]
 downloadJson = "Last ned JSON"
@@ -5902,6 +6155,11 @@ title = "Juster Farger/Kontrast"
 desc = "Uthev, tegn, legg til notater og figurer i visningen"
 tags = "kommenter,marker,tegn,markup,kommentar,notater,gjennomgå,redline,tilbakemelding,markup-verktøy,klistrelapper,former,piler,tekstboks,frihånd"
 title = "Annoter"
+
+[home.archivePdf]
+desc = "Konverter PDF-er til PDF/A-arkivstandarden for langtidsbevaring"
+tags = "pdf/a,pdfa,arkiv,arkivering,langtid,bevaring,registre,oppbevaring,iso 19005,samsvar,standard"
+title = "Forbered for arkiv (PDF/A)"
 
 [home.autoFormDetection]
 desc = "Oppdag skjemafelt automatisk med AI og gjør PDF-en utfyllbar."
@@ -6405,6 +6663,9 @@ sort = "Sorter"
 [merge.sortFiles]
 title = "Sorter filer"
 
+[merge.sortFiles.tooltip.header]
+title = "Filrekkefølge"
+
 [merge.tooltip.header]
 title = "Oversikt over fletteinnstillinger"
 
@@ -6548,6 +6809,9 @@ title = "Autentisering mislyktes"
 message = "Du kan lukke dette vinduet og gå tilbake til Stirling PDF."
 title = "Autentisering vellykket"
 
+[oauthAuthorize]
+failed = "Denne tilkoblingsforespørselen kunne ikke startes. Prøv å koble til igjen fra appen din."
+
 [oauthConsent]
 approve = "Tillat tilgang"
 approving = "Tillater..."
@@ -6558,6 +6822,7 @@ loadFailed = "This authorisation request is invalid or has expired. Close this t
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "Sender deg tilbake til appen..."
+redirectsElsewhere = "Tilgang går til {{host}}, ikke {{domain}}, så fortsett bare hvis du stoler på nettstedet."
 requesting = "{{app}} vil ha tilgang til Stirling PDF-kontoen din"
 scopesIntro = "Dette vil tillate {{app}} å:"
 signedInAs = "Logget inn som {{name}}"
@@ -6565,6 +6830,8 @@ signInButton = "Logg inn for å fortsette"
 signInPrompt = "Logg inn på Stirling PDF-kontoen din for å fortsette å koble til appen."
 title = "Authorise access"
 unknownApp = "En tredjepartsapplikasjon"
+unverifiedApp = "Ubekreftet appnavn. Tilgang går til {{host}}, så fortsett bare hvis du stoler på nettstedet."
+verifiedDomain = "Publisert av {{domain}}"
 
 [oauthConsent.access]
 actAsYou = "Handle som deg – alt {{app}} gjør, kjøres under kontoen din og teller mot bruken din"
@@ -6572,9 +6839,12 @@ tools = "Bruke Stirling PDF-verktøyene dine på dine vegne – konvertere, redi
 
 [oauthConsent.scope]
 email = "Se e-postadressen din"
+offlineAccess = "Forbli tilkoblet uten å be deg om å logge inn igjen"
 openid = "Bekreft identiteten din"
 phone = "Se telefonnummeret ditt"
 profile = "Se grunnleggende profilinformasjon"
+toolsRead = "Les dokumentene dine og kjør skrivebeskyttede verktøy"
+toolsWrite = "Konverter, rediger, signer og sikr dokumentene dine"
 
 [ocr]
 desc = "Rydd opp skanninger og oppdag tekst fra bilder i en PDF og legg den til som tekst."
@@ -6599,13 +6869,11 @@ submit = "Kjør OCR og gjennomgå"
 title = "OCR-resultater"
 
 [ocr.settings]
+deskew = "Rett opp skjeve sider"
+rotatePages = "Roter sider automatisk"
 title = "Innstillinger"
 
 [ocr.settings.advancedOptions]
-clean = "Rens inngangsfil"
-cleanFinal = "Rens sluttresultat"
-deskew = "Rett opp sider"
-label = "Behandlingsalternativer"
 sidecar = "Opprett en tekstfil"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6889,32 @@ force = "Tving (OCR alle på nytt, erstatt tekst)"
 label = "OCR-modus"
 strict = "Streng (avbryt hvis tekst finnes)"
 
-[ocr.tooltip.advanced.clean]
-text = "Forbehandler inndata ved å fjerne støy, forbedre kontrast og optimalisere bildet for bedre OCR-gjenkjenning før behandling."
-title = "Rens inngangsfil"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Etterbehandler den endelige PDF-en ved å fjerne OCR-artefakter og optimalisere tekstlaget for bedre lesbarhet og mindre filstørrelse."
-title = "Rens sluttresultat"
+[ocr.settings.scanNoise]
+label = "Fjern skannestøy"
+ocr = "Kun før OCR"
+ocrAndOutput = "Før OCR og i utdata"
+off = "Av"
 
 [ocr.tooltip.advanced.compatibility]
 text = "Bruker OCR «sandwich PDF»-modus: gir større filer, men er mer pålitelig med enkelte språk og eldre PDF-programvare. Som standard bruker vi hOCR for mindre, moderne PDF-er."
 title = "Kompatibilitetsmodus"
 
-[ocr.tooltip.advanced.deskew]
-text = "Retter automatisk skjeve eller tiltede sider for å forbedre OCR-nøyaktigheten. Nyttig for skannede dokumenter som ikke var perfekt justert."
-title = "Rett opp sider"
-
 [ocr.tooltip.advanced.header]
 title = "Avansert OCR-behandling"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "Kun før OCR rengjør kopien som brukes til å lese teksten. Sidene i utdataene er uendret."
+bullet2 = "Før OCR og i utdata tar også med de rensede sidene i utdataene. Dette kan av og til fjerne svake merker du ønsket å beholde."
+text = "Fjerner prikker, mørke kanter og andre skanneartefakter slik at tekst gjenkjennes mer nøyaktig."
+title = "Fjern skannestøy"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Genererer en separat .txt-fil sammen med PDF-en som inneholder alt utdraget tekstinnhold for enkel tilgang og behandling."
 title = "Opprett tekstfil"
+
+[ocr.tooltip.deskew]
+text = "Retter automatisk opp skjeve eller tiltede sider for å forbedre OCR-nøyaktighet. Nyttig for skannede dokumenter som ikke var perfekt justert."
+title = "Rett opp skjeve sider"
 
 [ocr.tooltip.header]
 title = "Oversikt over OCR-innstillinger"
@@ -6658,12 +6930,9 @@ bullet3 = "Streng stopper hvis det finnes valgbar tekst."
 text = "Optical Character Recognition (OCR) hjelper deg å gjøre skannede eller skjermdumpede sider om til tekst du kan søke i, kopiere eller markere."
 title = "OCR-modus"
 
-[ocr.tooltip.output]
-bullet1 = "Søkbar PDF bygger inn tekst bak det opprinnelige bildet."
-bullet2 = "HOCR XML returnerer en strukturert maskinlesbar fil."
-bullet3 = "Ren-tekst sidecar oppretter en separat .txt-fil med rått innhold."
-text = "Bestem hvordan du vil formatere tekstutdataene:"
-title = "Utdata"
+[ocr.tooltip.rotatePages]
+text = "Oppdager sider som ble skannet sidelengs eller opp-ned og snur dem riktig vei."
+title = "Roter sider automatisk"
 
 [onboarding]
 activeFiles = "Visningen <strong>Aktive filer</strong> viser alle PDF-ene du har lastet inn i verktøyet."
@@ -6956,6 +7225,10 @@ yourCloudAccess = "Du blir et teammedlem og mister eiertilgang."
 [pageEdit]
 deselectAll = "Ingen"
 selectAll = "Merk alle"
+
+[pageEditor.toolbar]
+redo = "Gjør om"
+undo = "Angre"
 
 [pageExtracter]
 title = "Trekk ut Sider"
@@ -7439,7 +7712,10 @@ manageSubscription = "Administrer abonnement"
 monthly = "Månedlig"
 paymentCanceled = "Betalingen ble avbrutt. Ingen kostnader påløp."
 perMonth = "/måned"
+perUser = "per bruker"
 perUserBlock = "per 100 brukere"
+perUserMonth = "/bruker/måned"
+perUserYear = "/bruker/år"
 planPeriodUnavailable = "Valgt planperiode er ikke tilgjengelig"
 preparing = "Forbereder kassen..."
 redirecting = "Videresender til sikker betaling..."
@@ -7450,7 +7726,7 @@ syncingLicense = "Synkroniserer den oppgraderte lisensen..."
 teamActivated = "Team-kapasiteten din er aktiv"
 teamActivating = "Bekrefter Team-kapasiteten din..."
 teamChangeCurrent = "Den gjeldende kvoten din forblir tilgjengelig til da. Behold den gjeldende planen for å avbryte denne endringen før du gjør en ny justering."
-teamChangePending = "{{users}} brukere · {{period}} fra {{date}}"
+teamChangePaidPending = "{{users}} betalte plasser · {{period}} fra {{date}}"
 teamChangeSupport = "Team-abonnementet ditt har en planlagt endring som krever faktureringssupport for å justeres."
 teamChangeUnavailable = "Planlagte Team-endringer kunne ikke lastes. Oppdater for å prøve igjen."
 teamPending = "Team-kjøpet ditt behandles fortsatt. Oppdater denne siden om litt."
@@ -7470,13 +7746,14 @@ title = "Juster Team-plan"
 adjustmentNote = "Stripe viser nøyaktig kostnad, eventuelle forholdsmessige justeringer og neste faktureringsdato før du bekrefter. Den lagrede betalingsmåten din brukes hvis den er tilgjengelig."
 billingLabel = "Fakturering"
 continue = "Fortsett til betaling"
-currencyAtCheckout = "Stripe bekrefter det endelige beløpet og betalingsvalutaen i kassen."
+conversionNotice = "Når du bekrefter, byttes abonnementet ditt til pris per bruker."
 custom = "Tilpasset"
 customLabel = "Antall brukere"
 dueToday = "Forfaller i dag"
 enterpriseQuote = "Få et bedriftstilbud"
 enterUsers = "Angi et antall brukere."
 estimatedTotal = "Estimert total"
+includedSeats = "{{free}} gratis + {{paid}} betalte plasser"
 lineItem = "Team · {{price}}{{period}} per {{block}} brukere"
 minimumForCurrentUsers = "Du har {{users}} brukere, så planen må dekke minst {{minimum}}."
 modalTitle = "Oppgrader til {{planName}}"
@@ -7488,12 +7765,12 @@ overCapacityTitle = "Serveren din har flere brukere enn planen din dekker"
 perMonth = "/mnd"
 perYear = "/år"
 planName = "Stirling Team"
-reductionNote = "Den lavere kapasiteten starter ved neste fornyelse. Inntil da kan du bruke den gjeldende kvoten din. Eksisterende brukere blir værende; nye brukere blokkeres hvis du er over kapasitet når endringen trer i kraft."
 renewalNote = "Fornyes til {{total}}{{period}}. Avbryt når som helst i Bruk og fakturering."
 reviewChange = "Se gjennom endring i Stripe"
 roundsUp = "Runder opp til {{users}} brukere."
+seatLineItem = "{{price}}{{period}}"
+seatSubscriptionTotal = "Ny abonnementstotal"
 selfServeLimit = "Opptil {{users}} brukere her."
-subheading = "Dekker alle du inviterer, i blokker på {{users}} brukere."
 subheadingAdd = "Planen din dekker {{current}} brukere i dag. Velg den nye totalen."
 talkToEnterprise = "For mer, snakk med oss om Enterprise."
 usersCovered = "brukere dekket"
@@ -7572,11 +7849,14 @@ title = "PDF-tekstredigerer"
 unsaved = "(ulagret)"
 
 [pdfTextEditor.annotations]
+comment = "Kommentar"
 freetext = "Annotasjonstekst – ikke sidetekst, så den kan ikke redigeres her"
 stamp = "Stempelannotasjon – ikke sidetekst, så den kan ikke redigeres her"
 widget = "Skjemafelt – ikke sidetekst, så det kan ikke redigeres her"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "Denne filens PDF/UA-erklæring kan ikke endres."
+declareConformanceClaim = "Erklær PDF/UA-{{part}}"
 edit = "Rediger"
 markTagged = "Marker som fullstendig tagget"
 matchScanFont = "Tilpass skannet tekst til {{face}}"
@@ -7584,13 +7864,31 @@ mergeRuns_one = "Slå sammen {{count}} run til et avsnitt"
 mergeRuns_other = "Slå sammen {{count}} runs til et avsnitt"
 setColour = "Angi farge på {{run}}"
 setOutline = "Angi outline på {{run}}"
+tagComment = "Tagg kommentar"
 tagFormField = "Tagg skjemafelt"
 tagLink = "Tagg lenke"
 tagPageContent = "Autotagg side"
 typeInto = "Skriv i {{run}}"
 ungroupParagraph = "Del opp avsnitt {{run}}"
 unmarkTagged = "Marker som ikke fullstendig tagget"
+withdrawConformanceClaim = "Trekk tilbake PDF/UA-erklæringen"
 wrap = "Bryt {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "Legg til bilde her"
+addTableHere = "Legg til tabell her"
+addTextHere = "Legg til tekst her"
+clipboardBlocked = "Nettleseren tillot ikke tilgang til utklippstavlen."
+copy = "Kopier"
+cut = "Klipp ut"
+insertColumnLeft = "Sett inn kolonne til venstre"
+insertColumnRight = "Sett inn kolonne til høyre"
+insertRowAbove = "Sett inn rad over"
+insertRowBelow = "Sett inn rad under"
+paste = "Lim inn"
+saveImage = "Lagre bilde"
+table = "Tabell"
+unlock = "Lås opp"
 
 [pdfTextEditor.discard]
 body = "Åpning av {{name}} lukker dokumentet du redigerer. Ulagrede endringer går tapt."
@@ -7599,12 +7897,33 @@ confirm = "Forkast og åpne"
 hint = "Avbryt, og velg deretter Lagre PDF for å beholde dem i arbeidsområdet ditt først."
 title = "Forkaste ulagrede endringer?"
 
+[pdfTextEditor.document]
+locked = "{{count}} låst"
+unlockAll = "Lås opp alle"
+unnamedFont = "Innebygd skrift"
+usedTimes_one = "Brukt én gang"
+usedTimes_other = "Brukt {{uses}} ganger"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "Alle skrifter dokumentet bruker, og hvor ofte. Standardskrifter samsvarer med alt du skriver. Innebygde skrifter samsvarer også, med mindre de mangler en bokstav. Et delsett inneholder bare noen bokstaver, så nye bokstaver kan se annerledes ut."
+groupingAuto = "Auto: linjer med jevn avstand blir ett avsnitt"
+groupingLine = "Linje: hver linje er sin egen tekstboks"
+groupingText = "Hvordan sidens linjer blir tekstbokser. Å endre dette leser dokumentet på nytt og tømmer angrehistorikken."
+lockedText = "Låst tekst og bilder kan ikke flyttes eller endres. Lås opp alle frigjør dem alle."
+lockedTitle = "Låste elementer"
+rulersText = "Linjaler langs sidekantene, og hjelpelinjer som viser når elementer flukter mens du flytter dem."
+widthGrow = "Utvid: boksen blir bredere mens du skriver, opptil sidekanten"
+widthText = "Hvordan en tekstboks du legger til, tilpasser størrelsen mens du skriver."
+widthWrap = "Bryt: boksen beholder bredden og flyter over til nye linjer"
+
 [pdfTextEditor.error]
 decodeImage = "Kunne ikke dekode det valgte bildet."
+documentLost = "PDF-motoren sluttet å fungere, så dette dokumentet ble lukket og ulagrede endringer gikk tapt. Selve filen er uendret. Svært store dokumenter kan forårsake dette."
 duplicateDropsLetters = "Kan ikke duplisere denne teksten: ingen tilgjengelig skrift tegner alle bokstavene."
 formLiftChangesDrawing = "Kan ikke redigere dette: det er tegnet som en del av en gruppe hvis klipping eller grafikkinnstillinger redigeringsprogrammet ikke kan bevare når det endres."
 insertImage = "Kunne ikke sette inn det valgte bildet."
 needsShaping = "Redigeringsprogrammet kan ennå ikke tegne dette skriftsystemets sammenkoblede bokstaver og vokaltegn korrekt, så denne endringen ble ikke gjort."
+reopenLost = "Åpne igjen"
 replaceClippedImage = "Kan ikke erstatte dette bildet: det er beskåret, og erstatningen vil vise delene beskjæringen skjuler."
 scanOffInk = "Kan ikke redigere denne teksten: de gjenkjente ordene stemmer ikke overens med skanningen. Kjør OCR på nytt."
 unsafeRtlEdit = "Kan ikke utføre denne endringen: redigeringsprogrammet kan ikke tegne denne linjens høyre-til-venstre-tekst på nytt uten å endre den."
@@ -7616,6 +7935,7 @@ pngFileType = "PNG-bilde"
 close = "Lukk søkelinjen"
 count = "{{current}} av {{total}}"
 findPlaceholder = "Finn"
+hideReplace = "Skjul erstatning"
 ignoreAccents = "Ignorer aksenter"
 matchCase = "Skill mellom store og små bokstaver"
 next = "Neste treff"
@@ -7625,6 +7945,7 @@ replace = "Erstatt"
 replaceAll = "Erstatt alle"
 replaced = "{{count}} erstattet"
 replacePlaceholder = "Erstatt med"
+showReplace = "Vis erstatning"
 wholeWord = "Hele ord"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7989,7 @@ weightThin = "Tynn"
 
 [pdfTextEditor.fonts]
 allPresent = "Alle bokstaver og tall finnes"
+coverageUnknown = "Kunne ikke kontrollere hvilke bokstaver den har."
 missing = "Mangler: {{glyphs}}"
 title = "Skrifter"
 
@@ -7682,12 +8004,15 @@ ok = "Alle glyfer"
 warn = "{{count}} med hull"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "Inkludert i denne PDF-en. Bokstaver som mangler vil se annerledes ut når de skrives."
 label = "Innebygd"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "En vanlig skrifttype. Alt du skriver vil se likt ut."
 label = "Standard"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "Bare deler av denne skrifttypen er inkludert. Noen bokstaver du skriver kan se annerledes ut."
 label = "Delsett"
 
 [pdfTextEditor.help]
@@ -7712,6 +8037,7 @@ saveDesc = "Lagre i arbeidsområdet ditt"
 boldItalicDesc = "Fet / Kursiv, for de valgte ordene eller hele boksen"
 deleteDesc = "Fjern valgte"
 duplicateDesc = "Dupliser valgte"
+focusSelectionBarDesc = "Flytt til formateringslinjen for markeringen"
 groupDesc = "Grupper valgte tekstsekvenser i ett avsnitt"
 heading = "Redigering"
 marqueeDesc = "Dra på tomt område for å velge flere objekter (Shift legger til)"
@@ -7733,21 +8059,12 @@ zoomDesc = "Zoom inn / ut"
 
 [pdfTextEditor.inspector]
 document = "Dokument"
-fontCompletedClosest = "Innebygd skrift · tegn den mangler tegnes i {{name}}, den nærmeste tilgjengelige matchen."
-fontCompletedOriginal = "Innebygd skrift · tegn den mangler tegnes i {{name}}, samme skrift."
-fontEmbedded = "Innebygd skrift · et tegn den mangler, faller tilbake til Helvetica."
 fontGap = "{{name}} · mangler {{glyphs}} – inntasting av disse faller tilbake til Helvetica."
-fontUnknownCoverage = "{{name}} · et tegn den mangler faller tilbake til {{fallback}}."
-formField = "Skjemafelt"
 geometry = "Posisjon og størrelse"
 height = "Høyde"
 heightHint = "Høyden på en tekstboks følger typestørrelsen og antall linjer."
+heightShort = "H"
 image = "Bilde"
-images = "Bilder"
-manyImages = "{{count}} bilder"
-manyShapes = "{{count}} former"
-manyText = "Tekst · {{count}} bokser"
-mixed = "{{count}} objekter"
 multiGeometry = "Velg ett enkelt objekt for å redigere posisjon og størrelse."
 nothingSelected = "Ingenting valgt"
 nothingSelectedHint = "Klikk på tekst, bilde eller form på siden for å redigere det her."
@@ -7757,25 +8074,18 @@ ocrNoLanguages = "Ingen OCR-språk er installert på serveren."
 ocrProtected = "OCR kan ennå ikke bevare denne PDF-ens beskyttelse. Den beskyttede originalen er fortsatt tilgjengelig for visning."
 ocrRunning = "Gjenkjenner tekst..."
 ocrUnavailable = "OCR er ikke tilgjengelig på denne serveren."
-oneImage = "Bilde"
-oneShape = "Form"
-oneText = "Tekst"
 outlinedTextHint_one = "Denne sidens tekst er tegnet som former, så det er ingen tekst å redigere. Kjør OCR først for å gjøre den redigerbar."
 outlinedTextHint_other = "{{count}} sider har teksten tegnet som former, så det er ingen tekst å redigere. Kjør OCR først for å gjøre den redigerbar."
-pages = "Sider"
 runOcr = "Kjør OCR"
 scanHint_one = "Denne siden er et skannet bilde uten tekst å redigere. Kjør OCR først for å gjøre teksten redigerbar."
 scanHint_other = "{{count}} sider er skannede bilder uten tekst å redigere. Kjør OCR først for å gjøre teksten redigerbar."
-scannedText = "Skannet tekst · endrede ord dekkes til og tegnes på nytt med en tilsvarende skrifttype."
 scannedTextMisaligned = "Skannet tekst · de gjenkjente ordene samsvarer ikke med skanningen, så denne blokken kan ikke redigeres eller slettes."
 scannedTextNoFont = "Skannet tekst · skrevne ord i dette skriftsystemet kan ikke tegnes ennå, så de beholdes ikke. Sletting av ord fungerer fortsatt."
 scannedTextOffInk = "Skannet tekst · de gjenkjente ordene ligger utenfor de skannede ordene, så denne blokken kan ikke redigeres. Kjør OCR på nytt."
-tabDocument = "Dokument"
-tabSelected = "Valgt"
-textBoxes = "Tekstbokser"
 unreadPagesHint = "{{count}} sider har ingen tekst å redigere: noen er skannede bilder og noen tegner teksten som former. Kjør OCR først for å gjøre dem redigerbare."
 width = "Bredde"
 widthHint = "Teksten brytes på nytt for å passe bredden."
+widthShort = "B"
 x = "X"
 y = "Y"
 
@@ -7785,35 +8095,34 @@ applyToOtherPages_one = "Bruk på {{count}} annen side"
 applyToOtherPages_other = "Bruk på {{count}} andre sider"
 artifactGroup = "Hoppet over av skjermlesere"
 artifactText = "Dekorativ"
+cannotCaption = "Denne teksten kan ikke gjøres til en bildetekst."
 cannotChange = "Tilgjengeligheten for dette bildet kan ikke endres."
+cannotDescribeComment = "Beskrivelsen av denne kommentaren kan ikke endres."
 cannotDescribeFormField = "Beskrivelsen for dette skjemafeltet kan ikke endres."
 cannotDescribeLink = "Denne lenkens beskrivelse kan ikke endres."
+cannotGroup = "Disse blokkene kan ikke grupperes."
 cannotRetag = "Taggen for denne teksten kan ikke endres."
 cannotSetDecorative = "Dette kan ikke merkes eller avmerkes som dekorasjon."
+cannotTagComment = "Denne kommentaren kan ikke tagges."
 cannotTagFormField = "Dette skjemafeltet kan ikke tagges."
+cannotTagGraphic = "Disse figurene kan ikke tagges som én grafikk."
 cannotTagLink = "Denne lenken kan ikke tagges."
 cannotTagPage = "Innholdet på denne siden kan ikke tagges."
 contentGroup = "Innhold"
 customTag = "{{role}} (egendefinert tagg)"
-decorativeInfo = "Skjermlesere hopper over dekorative bilder. Bruk det for rammer, bakgrunner og andre bilder som ikke inneholder informasjon."
-decorativeLabel = "Dekorativt bilde"
-description = "Bildebeskrivelse"
-descriptionInfo = "Skjermlesere leser dette opp i stedet for bildet."
+describeLinks_one = "Beskriv lenke"
+describeLinks_other = "Beskriv {{count}} lenker"
 encrypted = "Tagger kan ikke redigeres i en kryptert fil"
 figureDescription = "Figurbeskrivelse"
 figureDescriptionInfo = "Skjermlesere leser dette i stedet for figuren."
-formFieldDescription = "Feltbeskrivelse"
 formulaDescription = "Formelbeskrivelse"
 formulaDescriptionInfo = "Skjermlesere leser dette i stedet for formelen. Si det slik du ville sagt det høyt, for eksempel «x i andre pluss én»."
 heading = "Tilgjengelighet"
 innerTagLabel = "Tagg {{number}}"
 innerTags = "Tagger i denne teksten"
 linkDescription = "Lenkebeskrivelse"
-markedTagged = "Dokumentet er fullstendig tagget"
-markedTaggedHint = "Forteller PDF-lesere å bruke tilgjengelighetstaggene. Huk av når alt er tagget."
-markedWithUntagged = "Noe innhold har ingen tagger, så skjermlesere kan hoppe over det."
 missingDescriptions = "Manglende beskrivelser"
-mixedContent = "Figur inneholder annet innhold"
+mixedGraphic = "Denne filen tagger disse figurene hver for seg, så de kan ikke dele én beskrivelse"
 mixedTags = "Blandet"
 needsDescriptionBadge = "Ingen beskrivelse"
 nextToReview = "Neste til gjennomgang"
@@ -7821,22 +8130,18 @@ notFigure = "Tagget som del av teksten"
 removeTag = "Fjern tagg"
 saveFailed = "Tilgjengelighetsendringene dine kunne ikke lagres, så filen ble ikke lagret. Angre dem og prøv igjen."
 selectedText = "Valgt tekst"
-tagFormField = "Tagg skjemafelt"
 tagging = "Tagger sider"
 tagLabel = "Tagg"
 tagLinks_one = "Tagg lenke"
 tagLinks_other = "Tagg {{count}} lenker"
-tagUntagged = "Autotagg dokument"
 tagUntaggedHint = "Legger automatisk til tilgjengelighetstagger i hele dokumentet. Resultatet er grovt: sjekk overskrifter, lister og leserekkefølge etterpå."
 unknownTag = "Kan ikke leses her"
-unmarkedWithTags = "Noen PDF-lesere vil bruke taggene uansett og kan hoppe over innhold uten dem."
 unreadable = "Taggene i denne filen kan ikke redigeres"
 untaggableImages = "Kan ikke tagges her"
 untaggedBadge = "Ikke tagget"
 untaggedDocument = "Dokumentet har ingen tagger"
 untaggedImage = "Kan ikke tagges her"
 untaggedImages = "Utaggede bilder"
-untaggedPages = "Sider å tagge"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "Bunntekst"
@@ -7851,7 +8156,7 @@ heading = "Overskrifter"
 mixedNumbering = "Blander nummererte og unummererte overskrifter"
 none = "Ingen overskrifter"
 onPage = "Overskrift på side {{page}}"
-problems = "Overskriftsproblemer"
+problemCount = "{{count}} å fikse"
 skippedLevel = "Hopper over et nivå etter Overskrift {{previous}}"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8211,19 @@ title = "Tittel"
 allLanguages = "Alle språk"
 cannotSetDocument = "Dette dokumentets språk kan ikke endres."
 cannotSetText = "Språket for denne teksten kan ikke endres."
-documentHint = "Språket skjermlesere bruker med mindre en del av teksten angir sitt eget."
 documentLabel = "Språk"
 documentLocked = "Språket til et kryptert dokument kan ikke endres her."
 inDocument = "I dette dokumentet"
 innerLabel = "Språk for tagg {{number}}"
 label = "Språk"
-missing = "Ikke angitt språk. Skjermlesere vil gjette, og kan lese hele dokumentet med feil stemme."
 mixed = "Blandet"
 noMatch = "Ingen samsvarende språk. Skriv inn koden i stedet, for eksempel mt eller en-IE."
 placeholder = "Velg språk"
 selectedText = "Språk for valgt tekst"
 textHint = "Skjermlesere bytter stemme og uttale til dette språket."
+
+[pdfTextEditor.lock]
+unlockTip = "Låst. Klikk for å låse opp"
 
 [pdfTextEditor.mobile]
 actions = "Redigeringshandlinger"
@@ -7943,6 +8249,83 @@ renderFailed = "Kunne ikke gjengi side"
 [pdfTextEditor.password]
 incorrect = "Feil passord – prøv igjen."
 label = "Passord"
+
+[pdfTextEditor.review]
+allDone = "Alt er tagget"
+counting = "teller fortsatt"
+left = "{{count}} gjenstår å tagge"
+next = "Neste uten tagg (N)"
+previous = "Forrige uten tagg (Shift+N)"
+untaggedCount = "{{count}} uten tagg"
+untaggedPosition = "{{index}} av {{count}} uten tagg"
+
+[pdfTextEditor.review.badge]
+noDescription = "Trenger en beskrivelse"
+untagged = "Trenger en tagg"
+
+[pdfTextEditor.review.card]
+annotationTag = "Tagg"
+autoAdvance = "Gå til neste element etter tagging"
+commentPlaceholder = "Beskriv kommentaren"
+description = "Beskrivelse"
+formFieldPlaceholder = "For eksempel: E-postadresse"
+formulaPlaceholder = "For eksempel: x i andre pluss én"
+goToCaption = "Gå til bildetekst"
+goToFigure = "Gå til figur"
+goToTable = "Gå til tabell"
+graphicPlaceholder = "Beskriv hva grafikken viser"
+graphicType = "Grafikktype"
+ignored = "Ignorert av skjermlesere"
+imagePlaceholder = "Beskriv bildet"
+imageType = "Bildetype"
+label = "Tilgjengelighetsgjennomgang"
+pickHint = "Klikk en blokk, et bilde eller en figur på siden, eller trykk pilen for å gå til neste som gjenstår å tagge. Shift-klikk for å tagge flere samtidig: Figurer som velges sammen tagges som én grafikk."
+readAloudAs = "Les høyt som"
+saveDescription = "Lagre beskrivelse"
+selectedCount_one = "{{count}} blokk valgt"
+selectedCount_other = "{{count}} blokker valgt"
+shapesSelected_one = "{{count}} figur valgt"
+shapesSelected_other = "{{count}} figurer valgt, leses som én grafikk"
+showAllTags = "Vis tagger på alle blokker"
+textType = "Teksttype"
+
+[pdfTextEditor.review.closePrompt]
+body = "Taggene dine er ikke i arbeidsområdet ditt ennå. Hvis du lukker tilgjengelighetsinnstillingene uten å lagre, går de tapt."
+discard = "Forkast"
+keep = "Fortsett å tagge"
+save = "Lagre og lukk"
+title = "Lagre taggene dine?"
+
+[pdfTextEditor.review.contents]
+asContents_one = "Innholdsfortegnelse ({{count}} oppføring)"
+asContents_other = "Innholdsfortegnelse ({{count}} oppføringer)"
+
+[pdfTextEditor.review.list]
+asList_one = "Liste ({{count}} element)"
+asList_other = "Liste ({{count}} elementer)"
+cannotEdit = "Taggene for denne listen kan ikke endres."
+
+[pdfTextEditor.review.summary]
+progress = "Fremdrift for tagging"
+tagged = "{{done}} av {{total}} tagget"
+title = "Tagging"
+untaggedPages = "Sider med innhold uten tagger"
+
+[pdfTextEditor.review.table]
+asTable = "Tabell ({{rows}}x{{cols}})"
+asText = "Tekst"
+bothHeader = "Rad- og kolonneoverskrift"
+cannotEdit = "Taggene for denne tabellen kan ikke endres."
+cannotTag = "Teksten i denne tabellen kan ikke tagges som en tabell."
+cellType = "Celletype"
+columnHeader = "Kolonneoverskrift"
+contentType = "Innholdstype"
+dataCell = "Data"
+header = "Overskrift"
+headerColumn = "Overskriftskolonne"
+headerRow = "Overskriftsrad"
+rowHeader = "Radoverskrift"
+title = "Tabell"
 
 [pdfTextEditor.rulers]
 guide = "Justeringshjelpelinje ved {{value}} {{unit}} – dra til en linjal for å fjerne"
@@ -7992,24 +8375,28 @@ score = "{{match}}% lik"
 title = "Tilpass den skannede skriften"
 unmeasurable = "Denne skanningen er for svak eller liten til å matche en skrift."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "Skrifttype: {{name}}"
+label = "Markering"
+outline = "Kontur"
+
 [pdfTextEditor.settings]
-advanced = "Avansert"
 find = "Finn i dokument"
-findTooltip = "Finn ({{shortcut}})"
-view = "Visning"
 
 [pdfTextEditor.shape]
 groupedTitle = "Del av en gruppe i denne PDF-en: den kan slettes, men ikke flyttes."
 
 [pdfTextEditor.sidebar]
 addImage = "Legg til bilde"
-addTable = "Legg til tabell"
-addText = "Legg til tekst"
+addToPage = "Legg til på siden"
+awayHint = "Redigering er satt på pause mens en annen visning er åpen."
+awayHintUnsaved = "Redigering er satt på pause mens en annen visning er åpen. Endringene dine beholdes til du lagrer eller forkaster dem."
+awayUntitled = "Dokumentet ditt"
+backToDocument = "Tilbake til dokumentet"
 clickPageToAddTable = "Klikk på siden for å legge til en tabell"
 clickPageToAddText = "Klikk på siden for å legge til tekst"
 group = "Grupper"
 groupingAuto = "Auto"
-groupingAutoHint = "Grupperer linjer med lik avstand i avsnitt. Endring av dette leser dokumentet på nytt og tømmer angrehistorikken."
 groupingLine = "Linje"
 groupTooltip = "Slå sammen valgte tekstsekvenser til ett avsnitt ({{shortcut}})"
 groupTooltipDisabled = "Velg 2+ tekstsekvenser for å slå sammen"
@@ -8017,6 +8404,7 @@ image = "Bilde"
 noFile = "Ingen fil lastet"
 noFileHint = "Velg en PDF fra Fil-panelet til venstre, eller slipp en inn. Redigeringsprogrammet åpner den automatisk."
 opening = "Åpner dokument..."
+pagesRead = "{{current}} av {{total}} sider lest"
 paragraph = "Avsnitt"
 rulers = "Linjal og hjelpelinjer"
 table = "Tabell"
@@ -8026,14 +8414,9 @@ textGrouping = "Tekstgruppering"
 ungroup = "Opphev gruppering"
 ungroupTooltip = "Del dette avsnittet i én tekstsekvens per linje"
 ungroupTooltipDisabled = "Velg et avsnitt med flere linjer for å oppheve gruppering"
+unsaved = "Ulagrede endringer"
 widthGrow = "Utvid"
-widthGrowHint = "Utvid gjør en boks bredere mens du skriver; Bryt beholder bredden og flyter over på nye linjer."
 widthWrap = "Bryt"
-
-[pdfTextEditor.spellcheck]
-auto = "Automatisk"
-enable = "Kontroller stavemåte mens du skriver"
-language = "Ordbokspråk"
 
 [pdfTextEditor.table]
 addColumn = "Legg til kolonne"
@@ -8055,7 +8438,6 @@ resizeTable = "Dra for å endre størrelsen på hele tabellen"
 row = "Rad"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "Legg til en tekstboks – klikk deretter på siden"
 advancedColour = "Avansert farge"
 advancedColourTooltip = "Avansert farge (glyfomriss)"
 alignBottom = "Juster nederst"
@@ -8082,18 +8464,18 @@ deleteTooltip = "Slett (Del eller Backspace)"
 distributeHorizontally = "Fordel horisontalt"
 distributeLabel = "Fordel · krever 3+ objekter"
 distributeVertically = "Fordel vertikalt"
+duplicate = "Dupliser"
+duplicateTooltip = "Dupliser ({{shortcut}})"
 editImageExternally = "Rediger i en annen app"
 flipHorizontal = "Vend horisontalt"
 flipVertical = "Vend vertikalt"
 fontColour = "Skriftfarge"
 fontSize = "Skriftstørrelse"
-formatting = "Tekstformatering"
 italic = "Kursiv"
 italicOnly = "Denne skriften har bare en kursiv variant"
 italicUnavailable = "Denne skriften har ingen kursiv versjon. Last inn enhetsskriftene dine eller velg en annen skriftfamilie."
 lock = "Lås valg"
 lockTooltip = "Lås valg – forhindrer utilsiktede redigeringer"
-more = "Flere handlinger"
 noBoldItalic = "Ingen fet kursiv-variant av denne skriften"
 order = "Rekkefølge"
 outlineColour = "Omrissfarge"
@@ -8343,7 +8725,7 @@ success = "Lisens aktivert!"
 successMessage = "Lisensen din er aktivert. Du kan nå lukke dette vinduet."
 
 [plan.team]
-maxUsers = "100 brukere"
+individualUsers = "5 gratis brukere, deretter $1/bruker/måned"
 name = "Team"
 
 [policies.activity]
@@ -8383,17 +8765,6 @@ hideCategory = "Skjul kategori"
 labelCount = "etiketter"
 sharedNote = "Disse etikettene er innebygde og deles på tvers av hele teamet ditt."
 showCategory = "Vis kategori"
-
-[policies.pii]
-account = "Kontonumre (merket)"
-card = "Kreditt-/debetkort"
-email = "E-postadresser"
-fieldLabel = "PII å sladde"
-iban = "IBAN-er"
-phone = "Telefonnumre"
-placeholder = "Velg PII-typer"
-routing = "Amerikanske routing-numre (ABA)"
-ssn = "Social Security-numre"
 
 [policy]
 badgeEnforcing = "{{name}} håndheves..."
@@ -8980,14 +9351,14 @@ reachedTitle = "Månedlig forbruksgrense nådd"
 title = "Kunne ikke åpne Stripe-portalen"
 
 [portal.billing.team]
-addCapacity = "Legg til kapasitet"
+addSeats = "Legg til seter"
 fact = "{{users}} av {{licensed}} brukere"
 factNoLimit = "{{users}} brukere"
 midFree = "Team-planen dekker 100 brukere"
 midFreeSelfHosted = "Gratisnivået dekker de første brukerne dine"
 midIncluded = "Inkludert med Team-basen din"
 midLocalCapacity = "Kapasitet tilgjengelig for denne serveren"
-midPrice = "$99/mnd per 100 brukere"
+purchasedCapacity = "Gratis kvote pluss kjøpte seter"
 rowName = "Brukere"
 
 [portal.components.billingUnit]
@@ -10317,6 +10688,10 @@ title = "Pipelines"
 [portal.pipelines.actions]
 newCustomPipeline = "Ny egendefinert pipeline"
 
+[portal.pipelines.activity]
+build = "Bygg pipeline"
+title = "Ofte brukte arbeidsflyter"
+
 [portal.pipelines.all]
 title = "Alle pipelines"
 
@@ -10573,10 +10948,6 @@ label = "Samsvar"
 description = "Les dokumenter, forbered søkbare segmenter og lever dem til en kunnskapsbase eller eksportdestinasjon."
 label = "Inntak"
 
-[portal.policies.categories.retention]
-desc = "Angi hvor lenge dokumenter beholdes, når de skal arkiveres, og når de skal slettes."
-label = "Oppbevaring"
-
 [portal.policies.categories.routing]
 desc = "Rut dokumenter automatisk til riktig team, mappe eller system."
 label = "Ruting"
@@ -10639,19 +11010,6 @@ label = "Les en Microsoft Purview-etikett"
 [portal.policies.config.purviewRead.fields]
 connection = "Purview-leier"
 connectionHelp = "Leser etiketten dokumentet allerede har, slik at senere trinn kan handle på den."
-
-[portal.policies.config.retention]
-summary = "Håndhever hvor lenge dokumenter beholdes, når de skal arkiveres, og når de skal slettes."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Arkiver etter"
-immutableHold = "Uforanderlig sperre"
-keepFor = "Behold i"
-
-[portal.policies.config.retention.rules]
-0 = "Oppbevaringssperre"
-1 = "Automatisk arkivering"
-2 = "Sletteblokkering"
 
 [portal.policies.config.routing]
 summary = "Ruter dokumenter til riktig destinasjon basert på type og klassifisering."
@@ -12045,9 +12403,6 @@ close = "Lukk dokument"
 comment = "Kommentarer"
 label = "Leseverktøy"
 readAloud = "Les høyt"
-rotateLeft = "Roter mot venstre"
-rotateRight = "Roter mot høyre"
-search = "Finn i dokument"
 switchDocument = "Bytt dokument"
 thumbnails = "Sider"
 
@@ -12062,6 +12417,7 @@ colorLabel = "Boksfarge"
 convertPDFToImageLabel = "Konverter PDF til PDF-bilde"
 customPaddingLabel = "Egendefinert ekstra utfylling"
 useRegexLabel = "Bruk Regex"
+useRegexLockedTooltip = "Vanlige typer er regulære uttrykk, så Use Regex forblir på mens noen av dem er valgt."
 wholeWordSearchLabel = "Søk etter hele ord"
 
 [redact.auto.settings]
@@ -12070,7 +12426,7 @@ title = "Innstillinger for sladding"
 
 [redact.auto.wordsToRedact]
 add = "Legg til"
-examples = "Eksempler: Konfidensielt, Topphemmelig"
+info = "Hvert ord eller hver frase blir funnet og sladdet hver for seg, for eksempel Confidential eller Top-Secret."
 placeholder = "Skriv inn et ord"
 title = "Ord som skal sladdes"
 
@@ -12083,7 +12439,6 @@ applyWarning = "⚠️ Permanent handling, kan ikke angres og data under blir sl
 colorLabel = "Farge for sladding"
 controlsTitle = "Manuelle sladdekontroller"
 instructions = "Velg tekst eller tegn områder på PDF-en for å markere innhold for sladding."
-notImplemented = "Grensesnitt for manuell sladding blir tilgjengelig her når det er implementert."
 title = "Sladdeverktøy"
 
 [redact.modeSelector]
@@ -12092,6 +12447,16 @@ automaticDisabledTooltip = "Velg filer i filbehandleren for å sladde flere file
 manual = "Manuell"
 mode = "Modus"
 title = "Sladdemetode"
+
+[redact.presets]
+account = "Merkede kontonumre"
+card = "Kreditt-/debetkort"
+email = "E-postadresser"
+iban = "IBAN-er"
+phone = "Telefonnumre"
+routing = "US-routingnumre"
+ssn = "Social Security-numre"
+title = "Vanlige typer"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "Matcher bare tekst med samme bruk av store og små bokstaver. 'Secret' matcher ikke 'SECRET' når dette er aktivert, og [A-Z] i en regex matcher bare store bokstaver."
@@ -12147,19 +12512,6 @@ title = "Sladdemetode"
 text = "Klikk og dra for å manuelt velge bestemte områder som skal sladdes. Gir deg presis kontroll over hva som blir sladdet. (Kommer snart)"
 title = "Manuell sladding"
 
-[redact.tooltip.words]
-bullet1 = "Legg til ett ord om gangen"
-bullet2 = "Trykk Enter eller klikk «Legg til en til» for å legge til"
-bullet3 = "Klikk × for å fjerne ord"
-
-[redact.tooltip.words.description]
-text = "Skriv inn ord eller fraser som skal finnes og sladdes i dokumentet ditt. Hvert ord søkes etter separat."
-title = "Tekstmatching"
-
-[redact.tooltip.words.examples]
-text = "Typiske ord å sladde inkluderer: bankdetaljer, e-postadresser eller spesifikke navn."
-title = "Vanlige eksempler"
-
 [redact.tooltip.words.header]
 title = "Ord som skal sladdes"
 
@@ -12176,15 +12528,6 @@ failed = "Det oppstod en feil under fjerning av merknader fra PDF-en."
 
 [removeAnnotations.info]
 description = "Dette verktøyet fjerner alle merknader (kommentarer, uthevinger, notater osv.) fra PDF-dokumentene dine."
-
-[removeAnnotations.settings]
-title = "Innstillinger"
-
-[removeAnnotations.tooltip.description]
-title = "Hva den gjør"
-
-[removeAnnotations.tooltip.header]
-title = "Om Fjern merknader"
 
 [removeBlanks]
 submit = "Fjern tomme sider"
@@ -12325,6 +12668,9 @@ tags = "omorganiser,endre rekkefølge,organiser,reorganiser,flytt sider,siderekk
 [reorganizePages.error]
 failed = "Kunne ikke omorganisere sider"
 
+[reorganizePages.pageOrder]
+info = "En kommaseparert liste med sidenumre, områder som 4-8, eller funksjoner som 2n+1. For Dupliser alle sider, angi hvor mange kopier av hver side som skal lages."
+
 [reorganizePages.results]
 title = "Sider omorganisert"
 
@@ -12402,10 +12748,17 @@ title = "Høy kontrast"
 text = "Inverterer alle farger i PDF-en fullstendig og skaper en negativ-effekt. Nyttig for å lage mørk-modus-versjoner av dokumenter eller redusere øyebelastning i lite lys."
 title = "Inverter alle farger"
 
+[revealInFileManager]
+failed = "Kunne ikke vise dette i filbehandleren"
+fileExplorer = "Vis i Filutforsker"
+finder = "Vis i Finder"
+folder = "Vis i mappe"
+
 [rotate]
 rotateLeft = "Roter mot klokken"
 rotateRight = "Roter med klokken"
 selectRotation = "Velg rotasjonsvinkel (med klokken)"
+selectRotationDirection = "Sider roteres med klokken med den valgte vinkelen."
 submit = "Bruk rotasjon"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "Roter PDF"
@@ -12516,8 +12869,7 @@ title = "Saniter"
 failed = "Det oppstod en feil under sanitering av PDF-en."
 
 [sanitize.options]
-note = "Velg elementene du vil fjerne fra PDF-en. Minst ett alternativ må være valgt."
-title = "Saniteringsalternativer"
+noneSelected = "Velg minst ett element som skal fjernes."
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "Fjern alle filer som er innebygd i PDF-en"
@@ -12649,6 +13001,7 @@ title = "Søk i PDF"
 hideTools = "Skjul utilgjengelige verktøy ▴"
 messageNoFallback = "Verktøy er utilgjengelige til serveren din er tilbake på nett."
 messageWithFallback = "Noen verktøy krever servertilkobling."
+serverSigning = "Stirling-PDF-serveren din er frakoblet. Signering med serverens sertifikat krever det, så koble til igjen og prøv på nytt."
 showTools = "Vis utilgjengelige verktøy ▾"
 title = "Stirling-PDF-serveren din kan ikke nås"
 toolNotAvailableLocally = "Stirling-PDF-serveren din er frakoblet og \"{{endpoint}}\" er ikke tilgjengelig på det lokale backend."
@@ -12927,11 +13280,14 @@ defaultViewerZoomDescription = "Angi standard zoomnivå når PDF-er åpnes i les
 description = "Konfigurer generelle programinnstillinger."
 hideUnavailableConversions = "Skjul utilgjengelige konverteringer"
 hideUnavailableConversionsDescription = "Fjern deaktiverte konverteringsvalg i Konverter-verktøyet i stedet for å vise dem nedtonet."
+hideUnavailableConversionsEnforcedDescription = "Administratoren din skjuler deaktiverte konverteringsalternativer for alle på denne serveren, så du kan ikke endre dette her."
 hideUnavailableTools = "Skjul utilgjengelige verktøy"
 hideUnavailableToolsDescription = "Fjern verktøy som er deaktivert av serveren i stedet for å vise dem nedtonet."
+hideUnavailableToolsEnforcedDescription = "Administratoren din skjuler deaktiverte verktøy for alle på denne serveren, så du kan ikke endre dette her."
 language = "Språk"
 languageDescription = "Velg visningsspråk"
 logout = "Logg ut"
+managedByAdmin = "Administrert av administrator"
 setAsDefault = "Sett som standard"
 theme = "Tema"
 themeAccent = "Aksentfarge"
@@ -13033,6 +13389,12 @@ title = "Tastatursnarveier"
 [settings.hotkeys.errorModifier]
 mac = "Inkluder ⌘ (Command), ⌥ (Option) eller en annen modifikator i snarveien."
 windows = "Inkluder Ctrl, Alt eller en annen modifikator i snarveien."
+
+[settings.leaveDraft]
+leave = "Åpne innstillinger"
+message = "Det du redigerte her er ikke lagret og vil gå tapt."
+stay = "Bli"
+title = "Forlate uten å lagre?"
 
 [settings.legal]
 description = "Vilkår, personvernerklæring og informasjonskapselinnstillingene dine."
@@ -13148,6 +13510,14 @@ description = "Hvordan redigeringsverktøyet ser ut og oppfører seg for deg, og
 downloads = "Nedlastinger"
 editorDefaults = "Standardinnstillinger for redigeringsverktøy"
 title = "Preferanser"
+
+[settings.privacy]
+title = "Personvern"
+
+[settings.privacy.analytics]
+description = "Del anonyme bruksdata for å bidra til å forbedre Stirling PDF. Innholdet i filer og personopplysninger samles aldri inn."
+error = "Kunne ikke oppdatere analyseinnstillingen."
+label = "Bruksanalyse"
 
 [settings.security]
 description = "Oppdater passordet ditt for å holde kontoen sikker."
@@ -13418,9 +13788,7 @@ image = "Opplasting"
 text = "Tekst"
 
 [sign.step]
-createDesc = "Velg hvordan du vil opprette signaturen"
 place = "Plasser og lagre"
-placeDesc = "Plasser signaturen på PDF-en"
 
 [sign.steps]
 configure = "Konfigurer signatur"
@@ -13561,7 +13929,6 @@ draftExists = "Lagre eller forkast den ulagrede signaturen først"
 initialsFailed = "Kunne ikke lagre initialene dine"
 initialsPartial = "Signaturen din ble lagret, men initialene dine ble ikke det. Prøv å lagre initialene separat."
 renameFailed = "Kunne ikke gi signaturen nytt navn"
-saved = "Lagret i signaturene dine"
 saveFailed = "Kunne ikke lagre signaturen"
 saveFailedBody = "Den er fortsatt klar til å plasseres på dette dokumentet."
 shared = "Delt med alle"
@@ -13597,6 +13964,10 @@ rotateLeft = "Roter mot venstre"
 rotateRight = "Roter mot høyre"
 trim = "Beskjær til signatur"
 trimHint = "Beskjærer det tomme området rundt den"
+
+[signatureFields]
+customPosition = "Egendefinert posisjon"
+page = "Side {{page}}"
 
 [signatureSettings.tooltip]
 header = "Innstillinger for signaturutforming"
@@ -13959,7 +14330,6 @@ placeholder = "Skriv inn antall horisontale delinger"
 
 [split-by-sections.splitMode]
 custom = "Egendefinerte sider"
-description = "Velg hvordan sidene skal deles"
 label = "Delingsmodus"
 splitAll = "Del alle sider"
 splitAllExceptFirst = "Del alle unntatt første"
@@ -14210,10 +14580,8 @@ failed = "Det oppsto en feil under tidsstempling av PDF-en."
 
 [timestampPdf.options]
 note = "Bare en SHA-256-hash av dokumentet ditt sendes til TSA-serveren; selve PDF-filen sendes aldri til TSA-serveren."
-title = "Tidsstempelserver (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "Velg en pålitelig Time Stamp Authority"
 label = "Velg en TSA-server"
 
 [timestampPdf.steps]
@@ -14332,6 +14700,20 @@ noTools = "Ingen verktøy tilgjengelig"
 
 [tooltip]
 close = "Lukk verktøytips"
+
+[toolWorkflows]
+draftName = "{{first}} + {{count}} flere trinn"
+longName = "{{first}} → … → {{last}} ({{count}} trinn)"
+
+[toolWorkflows.ranBy]
+install = "Kollegene dine har gjort dette {{count, number}} ganger."
+team = "Teamet ditt har gjort dette {{count, number}} ganger."
+user = "Du har gjort dette {{count, number}} ganger."
+
+[toolWorkflows.ranByShort]
+install = "Kolleger kjørte dette {{count, number}} ganger"
+team = "Teamet ditt kjørte dette {{count, number}} ganger"
+user = "Du kjørte dette {{count, number}} ganger"
 
 [unlockPDFForms]
 description = "Dette verktøyet vil fjerne skrivebeskyttelse fra PDF-skjemaer, slik at de kan redigeres og fylles ut."
@@ -14607,8 +14989,10 @@ orgOwner = "Organisasjonseier"
 teamOwner = "Teamleder"
 
 [users.seats]
+add = "Legg til seter"
 full = "Alle lisensierte plasser er i bruk. Frigjør en plass, eller øk antall plasser, for å legge til noen andre."
-update = "Oppdater plasser"
+remaining_one = "{{count}} sete igjen"
+remaining_other = "{{count}} seter igjen"
 
 [users.tabs]
 all = "Alle"
@@ -14706,6 +15090,9 @@ signatureDate = "Signeringsdato"
 
 [validateSignature.settings]
 certHint = "Last opp et klarert X.509-sertifikat for å validere mot en egendefinert tillitskilde."
+certOnly = "Signaturer kontrolleres kun mot dette sertifikatet ({{size}} KB)."
+noCert = "Ikke noe klarert sertifikat. Signaturer kontrolleres mot serverens klarerte sertifikater."
+removeCert = "Fjern sertifikat"
 title = "Valideringsinnstillinger"
 
 [validateSignature.signature]
@@ -14723,12 +15110,9 @@ cannotPreviewFile = "Kan ikke forhåndsvise fil"
 copyRestricted = "Kopiering er deaktivert av tillatelsene i denne PDF-en."
 copyText = "Kopier"
 coverPageView = "Vis forside separat"
-disableColorFilter = "Deaktiver fargefilter"
 documentUpdated = "Dokument oppdatert"
 dualPageView = "Dobbelsidevisning"
 editText = "Rediger tekst"
-enableDarkFilter = "Aktiver mørkt filter"
-enableSepiaFilter = "Aktiver sepiafilter"
 engineLoadError = "Kunne ikke initialisere PDF-visningsmotoren"
 engineSlowWarning = "Initialisering av PDF-motoren tar lengre tid enn forventet. Kontroller innstillingene for WebAssembly og Worker i nettleseren, eller last inn siden på nytt."
 firstPage = "Første side"
@@ -14736,20 +15120,27 @@ fitPage = "Tilpass til side"
 fitWidth = "Tilpass til bredde"
 lastPage = "Siste side"
 loadingEngine = "Laster PDF-motor ..."
+menuSelected = "Valgt"
 moreOptions = "Mer"
 nextPage = "Neste side"
 noPdfProvided = "Ingen PDF oppgitt"
 onlyPdfSupported = "Dette filformatet støttes ikke for forhåndsvisning."
 pageNavigation = "Sidenavigasjon"
+pageNumber = "Sidenummer"
 previousPage = "Forrige side"
 readAloudFromHere = "Les høyt herfra"
+resetZoomFitPage = "Tilbakestill zoom: tilpass til side"
+resetZoomFitWidth = "Tilbakestill zoom: tilpass til bredde"
+resetZoomPercent = "Tilbakestill zoom: {{percent}}%"
+rotate = "Roter"
 saveChangesErrorBody = "Dokumentet kunne ikke lagres. Prøv igjen."
 saveChangesErrorTitle = "Kunne ikke lagre endringer"
 singlePageView = "Enkeltsidevisning"
+tools = "Verktøy"
 unknownFile = "Ukjent fil"
-view = "Visning"
 zoom = "Zoom"
 zoomIn = "Zoom inn"
+zoomLevel = "Zoomnivå"
 zoomOut = "Zoom ut"
 
 [viewer.attachments]
@@ -14919,9 +15310,11 @@ previewAlt = "Forhåndsvisning av signatur"
 
 [viewer.signatureField]
 badge = "Signatur"
+clickToSign = "Klikk for å signere her"
 fieldTitle = "Signaturfelt: {{name}}"
 signed = "Signert"
 signedWithReason = "Signert: {{reason}}"
+signHere = "Signer her: {{name}}"
 unsignedFieldTitle = "Usignert signaturfelt: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15482,13 @@ partial = "Gjenopprettet {{restored}} av {{total}} filer. Resten er ikke lenger 
 
 [workbenchBar]
 activeFiles = "Aktive filer"
-annotations = "Annoteringer"
+annotate = "Kommenter"
 applyRedactionsFirst = "Bruk sladdingene først"
+attachments = "Vedlegg"
+bookmarks = "Bokmerker"
 closeAll = "Lukk alle filer"
 closePdf = "Lukk PDF"
+defaultZoom = "Standardzoom"
 deselectAll = "Opphev valg av alle"
 downloadAll = "Last ned alt"
 editText = "Rediger tekst"
@@ -15100,18 +15496,26 @@ exitAnnotations = "Avslutt annoteringsmodus"
 exitRedaction = "Avslutt sladdemodus"
 findReplace = "Finn og erstatt"
 formFill = "Skjemaredigerer"
-hideToolbar = "Skjul verktøylinje"
+layers = "Lag"
 moreActions = "Flere handlinger"
+pageColourDark = "Mørk"
+pageColourNormal = "Normal"
+pageColours = "Sidefarger"
+pageColourSepia = "Sepia"
 pageEditor = "Sideredigerer"
+pageLayout = "Oppsett"
+pageView = "Visning"
 panMode = "Panoreringsmodus"
 print = "Skriv ut PDF"
 readAloud = "Les opp"
 readAloudLanguage = "Språk"
 readAloudSpeed = "Hastighet"
 redact = "Sladd"
+reviewAccessibility = "Tilgjengelighet"
 rotateLeft = "Roter til venstre"
 rotateRight = "Roter til høyre"
 ruler = "Linjal / Måling"
+rulerScaleUnset = "Ikke angitt"
 rulerSettings = "Målestokkinnstillinger"
 save = "Lagre"
 saveAll = "Lagre alt"
@@ -15123,14 +15527,23 @@ selectLanguage = "Velg språk"
 share = "Del"
 showAllTools = "Vis alle verktøy"
 showFewerTools = "Skjul verktøylinje"
-showToolbar = "Vis verktøylinje"
+thumbnails = "Sider"
 toggleAnnotations = "Veksle synlighet for annoteringer"
-toggleAttachments = "Veksle vedlegg"
-toggleBookmarks = "Bokmerker (innholdsfortegnelse)"
 toggleComments = "Kommentarer"
-toggleLayers = "Veksle lag"
-toggleSidebar = "Veksle sidepanel"
 viewer = "Visning"
+
+[workbenchBar.docMenu]
+close = "Lukk dokument"
+compress = "Komprimer"
+document = "Dokument"
+duplicated = "Kopi lagret i filbiblioteket ditt"
+info = "Dokumentinformasjon"
+metadata = "Endre metadata"
+more = "Flere dokumenthandlinger"
+password = "Legg til passord"
+protect = "Beskytt og optimaliser"
+rename = "Gi nytt navn…"
+sign = "Signer"
 
 [workflow.participant]
 accessExpired = "Tilgangen din til dette dokumentet er utløpt."

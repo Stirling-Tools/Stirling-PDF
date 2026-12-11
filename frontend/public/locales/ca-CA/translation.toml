@@ -2,6 +2,7 @@ alphabet = "Alfabet"
 apply = "Aplica"
 applyAndContinue = "Desa i surt"
 back = "Enrere"
+batchStopped = "No s'ha canviat cap fitxer perquè {{name}} no s'ha pogut processar."
 black = "Negre"
 blue = "Blau"
 cancel = "Cancel·la"
@@ -12,9 +13,11 @@ comingSoon = "Properament"
 confirm = "Confirmar"
 confirmClose = "Confirma el tancament"
 confirmCloseCancel = "Cancel·la"
+confirmCloseCheckFailed = "Stirling PDF no ha pogut comprovar si hi ha canvis sense desar als fitxers oberts."
 confirmCloseConfirm = "Tanca el fitxer"
 confirmCloseDiscard = "Descarta els canvis i tanca"
 confirmCloseMessage = "Segur que vols tancar aquest fitxer?"
+confirmCloseOpenEditor = "Obre a l'editor"
 confirmCloseSave = "Desa i tanca"
 confirmCloseSaveFailed_one = "S'ha desat amb errors. No s'ha pogut desar {{count}} fitxer."
 confirmCloseSaveFailed_other = "S'ha desat amb errors. {{count}} fitxers no s'han pogut desar."
@@ -44,7 +47,6 @@ fileSavedToDisk = "Fitxer desat al disc"
 filesSelected = "{{count}} fitxers"
 font = "Tipus de lletra"
 fontSizeTooltip = "Mida del text del número de pàgina en punts. Valors més alts generen text més gran."
-fontTypeTooltip = "Família del tipus de lletra per als números de pàgina. Tria-la segons l'estil del teu document."
 green = "Verd"
 help = "Ajuda"
 incorrectPasswordMessage = "La contrasenya actual és incorrecta."
@@ -211,6 +213,7 @@ name = "Imatge"
 placeholder = "Puja una imatge"
 
 [addImage.instructions]
+image = "Després de pujar la teva imatge a dalt, fes clic a qualsevol lloc del PDF per col·locar-la."
 noSignature = "Puja una imatge per habilitar la col·locació."
 paused = "Col·locació en pausa"
 resumeHint = "Reprèn la col·locació per poder fer clic i afegir la imatge."
@@ -249,9 +252,7 @@ image = "Càrrega"
 text = "Text"
 
 [addImage.step]
-createDesc = "Puja la imatge que vols afegir"
 place = "Col·loca la imatge"
-placeDesc = "Fes clic al PDF per afegir la imatge"
 
 [addImage.steps]
 configure = "Configura la imatge"
@@ -270,24 +271,32 @@ saved = "Desat"
 text = "Text"
 
 [addPageNumbers]
-customize = "Personalitza l'aparença"
+batesDigits = "Dígits"
+batesPrefix = "Prefix"
+batesSuffix = "Sufix"
 customNumberDesc = "p. ex., \"Pàgina {n}\" o deixa-ho en blanc per mostrar només números"
 fontName = "Nom del tipus de lletra"
 fontSize = "Mida del tipus de lletra"
+numberingStyle = "Estil"
+numberingStyleInfo = "La numeració Bates dona a cada pàgina un número correlatiu a través de tots els fitxers seleccionats, en l'ordre mostrat, amb un nombre fix de dígits, com ara ABC000001."
+numberingStyleInfoAutomation = "La numeració Bates dona a cada pàgina un número correlatiu amb un nombre fix de dígits, com ara ABC000001. En una automatització, cada fitxer es numera des del número inicial."
 numberPagesDesc = "p. ex., 1,3,5-8 o deixa-ho en blanc per a totes les pàgines"
 pagePreviewAlt = "Previsualització de la pàgina"
-pagesAndStarting = "Pàgines i número inicial"
-positionAndPages = "Posició i pàgines"
+pagesToNumberInfo = "Números de pàgina o intervals separats per comes, com ara 1,3,5-8, o una funció com 2n+1. Deixa-ho en blanc per numerar totes les pàgines."
 preview = "Selecció de posició"
 previewDisclaimer = "La previsualització és aproximada. El resultat final pot variar a causa de les mètriques del tipus de lletra del PDF."
+settings = "Configuració"
 submit = "Afegir Números de Pàgina"
 tags = "número,paginació,compte,afegir números de pàgina,numeració de pàgines,números de pàgina,peu de pàgina,capçalera,numerar pàgines,seqüencial,eina de paginació"
 title = "Afegir Números de Pàgina"
+variablesButton = "Variables"
 zeroPad = "Amplada amb zeros inicials (Bates Stamping)"
 zeroPadTooltip = "Afegeix zeros inicials (Bates Stamp) als números de pàgina fins a aquesta amplada (p. ex., 3 ⇒ 001). Estableix 0 per desactivar-ho."
 
 [addPageNumbers.error]
+batesLimit = "Els números Bates no poden passar de {{max}}. Tria un número inicial més baix."
 failed = "Ha fallat l'operació d'afegir números de pàgina"
+pageCount = "No s'han pogut comptar les pàgines de {{name}}."
 
 [addPageNumbers.results]
 title = "Resultats de numeració de pàgina"
@@ -298,8 +307,18 @@ title = "Resultats de numeració de pàgina"
 5 = "Pàgines a Enumerar"
 6 = "Format de text personalitzat"
 
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "Números de pàgina"
+
+[addPageNumbers.variables]
+filename = "Nom del fitxer sense l'extensió"
+n = "Número de pàgina"
+total = "Nombre de pàgines del fitxer"
+
 [addPassword]
 desc = "Xifra el vostre document PDF amb una contrasenya."
+submit = "Afegeix contrasenya"
 tags = "xifrar,contrasenya,bloquejar,segur,protegir,seguretat,xifrat,protecció,confidencial,privat,restringir l'accés"
 title = "Afegir Contrasenya"
 
@@ -342,15 +361,14 @@ stampPreviewAlt = "Previsualització del segell"
 tags = "segell,marca,sellar,aprovat,rebutjat,confidencial,eina de segell,segell de cautxú,segell de data,segell d'aprovació,rebut,nul,còpia,original"
 
 [AddStampRequest]
+adjustSetting = "Paràmetre per ajustar"
 alphabet = "Alfabet"
-clickToExpand = "Fes clic per ampliar"
 customColor = "Color de Text Personalitzat"
 customDateDesc = "Format personalitzat"
 customPosition = "Arrossegueu el segell a la ubicació desitjada a la finestra de previsualització."
 dateDesc = "Data actual"
 datetimeDesc = "Data i hora combinades"
 dateTimeVars = "Data i hora"
-dynamicVariables = "Variables dinàmiques"
 examples = "Exemples"
 filenameDesc = "Nom del fitxer sense extensió"
 filenameFullDesc = "Nom del fitxer amb extensió"
@@ -365,6 +383,8 @@ noStampSelected = "Cap segell seleccionat. Torneu al pas 1."
 opacity = "Opacitat"
 otherVars = "Altres"
 pageNumberDesc = "Número de pàgina actual"
+pagesToStamp = "Pàgines a segellar"
+pagesToStampInfo = "Números de pàgina o intervals separats per comes, com ara 1,3,5-8, o una funció com 2n+1."
 pageVars = "Informació de la pàgina"
 position = "Posició"
 positionAndFormatting = "Posició i format"
@@ -378,9 +398,10 @@ quickPosition = "Seleccioneu una posició a la pàgina per col·locar el segell.
 rotation = "Rotació"
 selectedImageAlt = "Imatge de segell seleccionada"
 selectTemplate = "Selecciona una plantilla..."
+size = "Mida"
 stampSetup = "Configuració del segell"
 stampText = "Text del Segell"
-stampTextDescription = "Utilitza les variables dinàmiques següents. Utilitza @@ per a @ literal. Utilitza \\n per a línies noves."
+stampTextInfo = "S'imprimeix a cada pàgina segellada. Les paraules que comencen amb @, com ara <code>@page_number</code>, s'emplenen quan s'aplica el segell. Escriu <code>\\n</code> per a una nova línia i <code>@@</code> per a un @ literal."
 stampType = "Tipus de Segell"
 submit = "Afegeix segell"
 tags = "Segell, Afegeix imatge, Centra imatge, Marca d'aigua, PDF, Insereix, Personalitza"
@@ -389,7 +410,6 @@ title = "Segella PDF"
 totalPagesDesc = "Nombre total de pàgines"
 useTemplate = "Utilitza plantilla"
 uuidDesc = "Identificador únic curt (8 caràcters)"
-variablesHelp = "Fes clic a qualsevol variable per inserir-la al text del segell. Utilitza @@ per a @ literal."
 yearMonthDayDesc = "Parts individuals de la data"
 
 [AddStampRequest.error]
@@ -397,6 +417,12 @@ failed = "S'ha produït un error en afegir el segell al PDF."
 
 [AddStampRequest.results]
 title = "Resultats del segell"
+
+[AddStampRequest.stampTextTips]
+description = "Aquest text s'imprimeix a cada pàgina segellada. Les paraules que comencen amb @ són variables, emplenades quan s'aplica el segell."
+literalAt = "Escriu <code>@@</code> per a un @ literal"
+newLine = "Escriu <code>\\n</code> per començar una línia nova"
+title = "Què s'imprimeix"
 
 [AddStampRequest.template]
 custom = "Personalitzat"
@@ -410,6 +436,11 @@ legal-footer = "Peu de pàgina legal"
 page-numbers = "Números de pàgina"
 pageNumberFooter = "Peu de pàgina amb número de pàgina"
 timestamp = "Marca de temps"
+
+[AddStampRequest.variablePicker]
+examplesHint = "Substitueix el text del segell"
+help = "Què significa cada variable"
+open = "Variables dinàmiques"
 
 [addText]
 applySignatures = "Aplica el text"
@@ -462,9 +493,7 @@ image = "Càrrega"
 text = "Text"
 
 [addText.step]
-createDesc = "Introdueix el text que vols afegir"
 place = "Col·loca el text"
-placeDesc = "Fes clic al PDF per afegir-hi el text"
 
 [addText.steps]
 configure = "Configura el text"
@@ -1233,6 +1262,18 @@ label = "Regenera a l'arrencada"
 description = "Nombre de dies que el certificat serà vàlid"
 label = "Validesa del certificat (dies)"
 
+[admin.settings.features.signatureLogo]
+current = "Logotip de la signatura actual"
+customInUse = "El logotip de la teva organització"
+defaultInUse = "Logotip de Stirling PDF (per defecte)"
+description = "Es dibuixa esvaït darrere de les signatures de certificat visibles. Es fa servir el logotip de Stirling PDF fins que en pugis el de la teva organització. PNG o JPEG, fins a 2 MB."
+failed = "No s'ha pogut actualitzar el logotip de la signatura"
+label = "Logotip de la signatura"
+reset = "Utilitza el logotip de Stirling PDF"
+resetDone = "S'ha tornat al logotip de Stirling PDF"
+saved = "S'ha desat el logotip de la signatura"
+upload = "Puja el logotip"
+
 [admin.settings.folderAccess]
 description = "Directoris des dels quals les fonts de carpetes i les sortides de carpetes poden llegir i als quals poden escriure. Això és un límit de seguretat: les automatitzacions mai no poden apuntar a una ruta del servidor fora d'aquesta llista."
 securityNote = "Deixa-ho buit per desactivar completament les fonts i sortides de carpetes. El directori de configuració propi de Stirling sempre està fora de límits."
@@ -1456,7 +1497,9 @@ label = "Nom d'usuari SMTP"
 
 [admin.settings.mcp]
 apikeyNote = "Els clients envien una clau API de Stirling a la capçalera X-API-KEY (o Authorization: Bearer <key>). La clau s'associa al seu usuari de Stirling propietari: només hi accedeixen els comptes proveïts, i les accions s'auditen com aquest usuari. Gestiona les claus a Compte > Claus API."
+connectorUrl = "URL del connector per a ChatGPT i Claude"
 description = "Exposa les eines PDF i els agents AI de Stirling als clients MCP mitjançant un endpoint protegit amb OAuth."
+endpointUrl = "URL de l'endpoint MCP"
 title = "Servidor MCP"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1514,45 @@ label = "Eines permeses"
 description = "Ids d'operació que s'han d'ocultar de MCP (separats per comes o espais), p. ex. add-password remove-password. Deixa-ho en blanc per exposar totes les eines activades."
 label = "Eines bloquejades"
 
+[admin.settings.mcp.builtin.cimd]
+description = "Permet que un client com ChatGPT s'identifiqui amb una URL https client_id. Stirling obtén aquest document (només amfitrions públics) en lloc de requerir el registre."
+label = "Permet URL de metadades del client"
+
+[admin.settings.mcp.builtin.dcr]
+description = "Permet que clients que no es poden pre-registrar, com Claude, es registrin ells mateixos (RFC 7591)."
+label = "Permet el registre dinàmic de clients"
+
+[admin.settings.mcp.downloadLinks]
+description = "Enllaços de descàrrega als resultats de les eines. Els enllaços privats requereixen iniciar sessió; els públics funcionen per a qualsevol que els tingui fins que caduquin."
+label = "Enllaços de resultats"
+off = "Desactivat"
+private = "Privat (cal iniciar sessió)"
+public = "Públic (qualsevol amb l'enllaç)"
+
 [admin.settings.mcp.enabled]
 description = "Quan està desactivat (per defecte), no es carrega cap endpoint /mcp, metadades ni beans MCP."
 label = "Activa el servidor MCP"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "Amfitrions HTTPS dels quals les apps de xat poden passar URL de descàrrega de fitxers (separats per comes o espais). Coincidència per sufix, * dins d'una sola etiqueta, o * tot sol per a qualsevol amfitrió públic. Les adreces privades sempre es bloquegen. En blanc desactiva els adjunts."
+label = "Amfitrions d'adjunts"
+
 [admin.settings.mcp.guide]
 step1 = "Introdueix l'emissor OAuth + Resource ID a dalt, desa i reinicia."
 step1ApiKey = "Crea una clau API a Compte > Claus API (cada usuari utilitza la seva)."
+step1Builtin = "Estableix l'ID de recurs a la URL pública /mcp d'aquest servidor, desa i reinicia."
 step2 = "Al teu client MCP, afegeix un"
 step2b = "servidor que apunti a:"
+step2Builtin = "A ChatGPT o claude.ai, afegeix un connector personalitzat amb la URL del connector:"
 step3 = "El client descobreix automàticament OAuth des de:"
 step3ApiKey = "Envia la clau en una capçalera"
 step3ApiKeyb = "(o Authorization: Bearer <key>). No s'utilitza OAuth ni descobriment de metadades."
+step3Builtin = "Inicia sessió amb el teu compte de Stirling i aprova l'accés. Cada usuari pot revocar apps a Configuració > Servidor MCP."
 step4 = "Aprova l'inici de sessió; el client ho torna a provar amb un token. Les eines apareixen agrupades: convert, pages, misc, security, ai."
 step4ApiKey = "Les eines apareixen agrupades: convert, pages, misc, security, ai, i cada crida s'audita com el propietari de la clau."
 tip = "Consell: registra el Resource ID com a audiència permesa al teu IdP. Provat amb MCP Inspector i Claude Desktop."
 tipApiKey = "Consell: el mode de clau API no necessita cap IdP extern; és el més senzill per a self-host. La clau s'associa al seu usuari de Stirling propietari."
+tipBuiltin = "Consell: el mode integrat no necessita cap IdP extern i funciona amb clients només OAuth. Utilitza Prova la connexió per comprovar què veuran."
 title = "Connecta un client MCP"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1566,7 @@ placeholder = "Descoberta automàticament des de l'emissor"
 
 [admin.settings.mcp.mode]
 apikey = "Clau API (clau de Stirling per usuari)"
+builtin = "OAuth 2.1 integrat"
 description = "OAuth necessita un IdP extern. La clau API utilitza una clau API de Stirling per usuari (X-API-KEY), el més senzill per a self-host."
 label = "Mode d'autenticació"
 oauth = "OAuth 2.1 (IdP extern)"
@@ -1515,6 +1582,18 @@ label = "ID del recurs"
 [admin.settings.mcp.scopes]
 description = "Requereix mcp.tools.read per a operacions de lectura i mcp.tools.write per a operacions d'escriptura/AI."
 label = "Aplica scopes OAuth"
+
+[admin.settings.mcp.status]
+off = "Desactivat"
+on = "Activat"
+
+[admin.settings.mcp.test]
+error = "No s'ha pogut executar la prova. Desa i reinicia si acabes de canviar aquesta configuració."
+notReady = "No està llest: corregeix els elements marcats a continuació"
+ready = "Els clients s'hi poden connectar"
+run = "Prova la connexió"
+running = "Provant..."
+turnedOff = "Activa el servidor MCP i desa abans de provar la connexió."
 
 [admin.settings.mcp.usernameClaim]
 description = "JWT claim comparat amb un nom d'usuari de Stirling (p. ex. sub, email, preferred_username)."
@@ -1943,9 +2022,6 @@ title = "Vols ajudar a fer que Stirling PDF sigui millor?"
 tags = "anotar,ressaltar,dibuixar,marcatge,comentari,notes,revisió,redline,feedback,eines de marcatge,notes adhesives,formes,fletxes,quadre de text,mà alçada"
 
 [annotation]
-alignCenter = "Alinea al centre"
-alignLeft = "Alinea a l'esquerra"
-alignRight = "Alinea a la dreta"
 annotationStyle = "Estil d’anotació"
 backgroundColor = "Color de fons"
 borderOff = "Vora: desactivada"
@@ -2016,18 +2092,53 @@ underline = "Subratllat"
 undoDelete = "Desfés"
 width = "Amplada"
 
+[annotation.align]
+center = "Centre"
+left = "Esquerra"
+right = "Dreta"
+
 [app]
 description = "Un editor PDF gratuït i privat que pots executar en qualsevol infraestructura."
 
 [appBanner]
 dismiss = "Descarta"
 
+[archivePdf]
+accessibleFormat = "{{format}} (accessible)"
+signatureWarning = "Aquest PDF està signat digitalment. Convertir-lo a PDF/A elimina la signatura."
+submit = "Converteix a PDF/A"
+
+[archivePdf.error]
+failed = "S'ha produït un error en convertir el PDF a PDF/A."
+
+[archivePdf.options]
+stepTitle = "Configuració"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b és adequat per a la majoria d'arxius."
+label = "Versió de PDF/A"
+
+[archivePdf.results]
+title = "Resultats de PDF/A"
+
+[archivePdf.tooltip.description]
+text = "PDF/A és l'estàndard per mantenir els documents llegibles durant dècades. Els tipus de lletra i els colors s'inclouen dins del fitxer perquè s'obri igual arreu."
+
+[archivePdf.tooltip.header]
+title = "Sobre PDF/A"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: la versió més antiga, acceptada gairebé a tot arreu"
+bullet2 = "PDF/A-2b: s'adiu a la majoria d'arxius"
+bullet3 = "PDF/A-3b: també pot portar fitxers adjunts, com ara les dades darrere d'una factura electrònica"
+bullet4 = "Versions accessibles: també etiqueten el document perquè els lectors de pantalla el puguin seguir"
+text = "Utilitza la versió que demani el teu arxiu. Si no ho especifica, PDF/A-2b és l'opció habitual."
+title = "Versió de PDF/A"
+
 [attachments]
 addAttachments = "Afegeix adjunts..."
 convertToPdfA3b = "Converteix a PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b és un format d'arxiu que garanteix la preservació a llarg termini. Permet incrustar formats de fitxer arbitraris com a adjunts. La conversió requereix Ghostscript i pot trigar més amb fitxers grans."
-convertToPdfA3bTooltipHeader = "Sobre la conversió a PDF/A-3b"
-convertToPdfA3bTooltipTitle = "Què fa"
 discardChanges = "Descarta"
 downloadSingle = "Baixa l'adjunt"
 duplicateName = "Ja existeix un adjunt anomenat '{{name}}'."
@@ -2208,7 +2319,6 @@ guest = "Convidat"
 user = "Usuari"
 
 [auto-rename]
-description = "Troba automàticament el títol del contingut del vostre PDF i l'utilitza com a nom de fitxer."
 submit = "Canvi de Nom Automàtic"
 tags = "autodetect,basat en capçalera,organitzar,reetiquetar"
 title = "Canvi de Nom Automàtic"
@@ -2218,21 +2328,6 @@ failed = "S'ha produït un error en canviar automàticament el nom del PDF."
 
 [auto-rename.results]
 title = "Resultats del canvi de nom automàtic"
-
-[auto-rename.settings]
-title = "Quant a"
-
-[auto-rename.tooltip.description]
-title = "Què fa"
-
-[auto-rename.tooltip.header]
-title = "Com funciona el canvi de nom automàtic"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "Cerca text que sembli un títol o capçalera"
-bullet2 = "Crea un nom de fitxer net i vàlid a partir del títol detectat"
-bullet3 = "Manté el nom original si no es troba cap títol adequat"
-title = "Canvi de nom intel·ligent"
 
 [autoFormDetection]
 loading = "S'estan detectant camps de formulari..."
@@ -2279,40 +2374,43 @@ title_one = "S'ha afegit {{count}} camp emplenable"
 title_other = "S'han afegit {{count}} camps emplenables"
 
 [automate]
-copyToSaved = "Copia a Desats"
+about = "Sobre aquesta automatització"
+back = "Torna a les automatitzacions"
+backTo = "Torna a {{name}}"
+copyName = "{{name}} (còpia)"
+customize = "Personalitza"
 desc = "Creeu fluxos de treball de diversos passos encadenant accions de PDF. Ideal per a tasques recurrents."
+duplicate = "Duplica"
 export = "Exporta"
 exportForFolderScanning = "Exporta per a l'escaneig de carpetes"
-import = "Importa"
 importPartialSuccess_one = "Importat amb {{count}} operació sense assignar: {{ops}}"
 importPartialSuccess_other = "Importat amb {{count}} operacions sense assignar: {{ops}}"
 importSuccess = "Automatització importada: {{name}}"
-invalidStep = "Pas no vàlid"
-reviewTitle = "Resultats de l’automatització"
 tags = "workflow,seqüència,automatització,automatitzar,lots,processament per lots,pipeline,cadena,multi-pas,recurrent,programat,automàtic,processar múltiples,operacions massives"
 title = "Automatitza"
 
-[automate.config]
-cancel = "Cancel·la"
-description = "Configureu els paràmetres d’aquesta eina. Aquests paràmetres s’aplicaran quan s’executi l’automatització."
-noSettings = "Aquesta eina no té paràmetres configurables."
-save = "Desa la configuració"
-title = "Configura {{toolName}}"
-
 [automate.creation]
+cancel = "Cancel·la"
 createTitle = "Crea automatització"
 editTitle = "Edita automatització"
 export = "Exporta"
-exportForFolderScanning = "Exporta per a l'escaneig de carpetes"
-intro = "Les automatitzacions executen les eines seqüencialment. Per començar, afegiu les eines en l’ordre que voleu que s’executin."
+exportAutomate = "JSON de l'automatització"
+exportFolderScanning = "JSON de l'escaneig de carpetes"
 save = "Desa l’automatització"
+saveFailed = "No s'ha pogut desar aquesta automatització."
+
+[automate.creation.blocker]
+name = "Posa nom a l'automatització per desar-la."
+noSteps = "Afegeix un pas per poder desar."
+stepNeedsConfiguration = "El pas {{n}} necessita configuració abans de poder desar."
+stepNoTool = "Tria una eina per al pas {{n}} o elimina'l."
 
 [automate.creation.description]
 label = "Descripció (opcional)"
 placeholder = "Descriviu què fa aquesta automatització..."
 
 [automate.creation.icon]
-label = "Icona"
+choose = "Tria la icona"
 
 [automate.creation.name]
 label = "Nom de l’automatització"
@@ -2320,18 +2418,18 @@ placeholder = "La meva automatització"
 
 [automate.creation.tools]
 add = "Afegeix una eina..."
-addTool = "Afegeix eina"
-configure = "Configura l’eina"
-notConfigured = "! No configurada"
-remove = "Elimina l’eina"
-selected = "Eines seleccionades"
-selectTool = "Seleccioneu una eina..."
 
 [automate.creation.unsavedChanges]
 cancel = "Cancel·la"
 confirm = "Torna enrere"
 message = "Teniu canvis no desats. Esteu segur que voleu tornar enrere? Es perdran tots els canvis."
 title = "Canvis no desats"
+
+[automate.delete]
+cancel = "Cancel·la"
+confirm = "Elimina"
+message = "“{{name}}” s'eliminarà de les teves automatitzacions desades. Això no es pot desfer."
+title = "Vols eliminar l'automatització?"
 
 [automate.entryMenu]
 label = "Obre el menú per a {{title}}"
@@ -2353,15 +2451,34 @@ pastePlaceholder = "Enganxa aquí el JSON de l’automatització…"
 title = "Importa automatització"
 unresolved = "Sense correspondència: {{ops}}"
 
+[automate.library]
+fromScratch = "Crea des de zero"
+fromScratchDescription = "Tria les eines i l'ordre en què s'executen"
+importAutomation = "Importa una automatització"
+importDescription = "Carrega'n una exportada com a JSON"
+new = "Nova"
+newAutomation = "Nova automatització"
+title = "Automatitzacions"
+
 [automate.run]
+allDone_one = "{{count}} pas fet"
+allDone_other = "S'han completat els {{count}} passos"
+cancel = "Cancel·la"
+cancelled = "Execució cancel·lada"
+editStep = "Edita el pas"
+finishing = "Acabant…"
 progress = "Progrés: {{current}}/{{total}}"
-title = "Executa l’automatització"
+progressStep = "Executant el pas {{current}} de {{total}}: {{tool}}"
+results = "Resultats"
+retry = "Torna-ho a intentar"
+runOn_one = "Executa en {{count}} fitxer"
+runOn_other = "Executa en {{count}} fitxers"
+starting = "Iniciant…"
+stepDone = "Pas {{current}} de {{total}} fet: {{tool}}"
 
-[automate.selection]
-title = "Selecció d’automatització"
-
-[automate.selection.createNew]
-title = "Crea una automatització nova"
+[automate.selection.activity]
+description = "Desa-ho com una automatització i executa-ho amb un sol clic."
+title = "Fluxos de treball freqüents"
 
 [automate.selection.saved]
 title = "Desats"
@@ -2370,13 +2487,32 @@ title = "Desats"
 title = "Suggerits"
 
 [automate.sequence]
-finish = "Finalitza"
+needsConfiguring = "Edita aquesta automatització per acabar de configurar els seus passos."
 run = "Executa l’automatització"
-running = "Executant l’automatització..."
 signInToRun = "Inicieu la sessió per executar automatitzacions."
 steps_one = "{{count}} pas"
 steps_other = "{{count}} passos"
 unnamed = "Automatització sense nom"
+
+[automate.steps]
+add = "Afegeix un pas"
+changeTool = "Canvia l'eina"
+chooseTool = "Tria una eina"
+done = "Fet"
+label = "Passos"
+menu = "Més per al pas {{n}}"
+moveDown = "Mou avall"
+moveUp = "Mou amunt"
+needsConfiguration = "Cal configuració"
+position = "Pas {{n}}:"
+remove = "Elimina el pas"
+searchTools = "Cerca eines..."
+settings = "Configuració del pas"
+
+[automate.steps.status]
+completed = "Fet"
+error = "Ha fallat"
+running = "En execució"
 
 [automation.suggested]
 emailPreparation = "Preparació per a correu electrònic"
@@ -2391,7 +2527,6 @@ secureWorkflow = "Flux de seguretat"
 secureWorkflowDesc = "Assegura els documents PDF eliminant contingut potencialment maliciós com JavaScript i fitxers incrustats, i després afegeix protecció amb contrasenya per evitar accessos no autoritzats. Per defecte, la contrasenya és 'password'."
 
 [autoRename]
-description = "Aquesta eina canviarà automàticament el nom dels fitxers PDF segons el seu contingut. Analitza el document per trobar el títol més adequat a partir del text."
 tags = "detecció automàtica,basat en capçalera,organitzar,reetiquetar,canvi de nom automàtic,canvi de nom intel·ligent,canviar nom per contingut,nom de fitxer,nomenclatura de fitxers,detectar títol"
 
 [autoRotate]
@@ -2467,6 +2602,7 @@ tags = "pdf,dividir,document,organització"
 [autoSplitPDF]
 dividerDownload2 = "Descarrega 'Divisor Automàtic (amb instruccions).pdf'"
 duplexMode = "Mode Dúplex (Escaneig de davant i darrere)"
+duplexModeDesc = "Activa-ho quan les pàgines s'hagin escanejat a dues cares."
 tags = "basat en QR,separar,segmentació d'escaneig,organitzar"
 title = "Divisió Automàtica de PDF"
 
@@ -2528,9 +2664,6 @@ tooltip = "Afegeix vores al voltant de cada secció de pàgina per ajudar amb el
 [bookletImposition.addGutter]
 label = "Afegeix marge de relligat"
 tooltip = "Afegeix espai interior per a l'enquadernació"
-
-[bookletImposition.advanced]
-toggle = "Opcions avançades"
 
 [bookletImposition.doubleSided]
 label = "Impressió a doble cara"
@@ -2714,14 +2847,15 @@ chooseJksFile = "Trieu el fitxer JKS"
 chooseP12File = "Trieu el fitxer PKCS12"
 choosePfxFile = "Trieu el fitxer PFX"
 choosePrivateKey = "Trieu el fitxer de clau privada"
+companyLogoHidden = "No es mostra"
+companyLogoShown = "Es mostra"
 declined = "Rebutjada"
 fetchFailed = "No s'han pogut carregar les dades de signatura"
 finalized = "Finalitzat"
 location = "Ubicació"
-logoTitle = "Logotip"
-name = "Nom"
-noLogo = "Sense logotip"
+locationInfo = "On has signat, com ara «Oficina de Londres». S'emmagatzema als detalls de la signatura; no mou la signatura a la pàgina."
 pageNumber = "Número de pàgina"
+pageNumberInfo = "La pàgina on es dibuixa la signatura visible. La primera pàgina és la 1."
 password = "Contrasenya del certificat"
 passwordOptional = "Deixeu en blanc si no hi ha contrasenya"
 pemCertificateLabel = "Certificat (.pem / .crt)"
@@ -2729,8 +2863,8 @@ pemPrivateKeyLabel = "Clau privada (.pem / .key)"
 pending = "Pendent"
 readyToFinalize = "A punt per finalitzar"
 reason = "Motiu"
+reasonInfo = "Per què signes, com ara «Aprovació». S'emmagatzema als detalls de la signatura."
 serverCertMessage = "S'usa el certificat del servidor: no calen fitxers ni contrasenya"
-showLogo = "Mostra el logotip"
 signatureProgress = "{{signedCount}}/{{totalCount}} signatures"
 tags = "autenticar,PEM,P12,oficial,xifrar,signar,certificat,PKCS12,JKS,servidor,manual,auto"
 title = "Signatura amb Certificat"
@@ -2738,12 +2872,63 @@ viewed = "Vist"
 
 [certSign.appearance]
 invisible = "Invisible"
+moreOptions = "Més opcions"
+showOnPage = "Mostra la signatura a la pàgina"
 stepTitle = "Aparença de la signatura"
 visibility = "Visibilitat"
 visible = "Visible"
 
+[certSign.appearance.details]
+locationSaved = "On has signat, com ara «Oficina de Londres». Desat a les propietats de la signatura."
+locationShown = "On has signat, com ara «Oficina de Londres». Imprès als detalls de la signatura a la pàgina i desat a les seves propietats. No mou la signatura."
+nameSaved = "Desat a l'entrada Nom de la signatura. Els lectors de PDF normalment mostren el nom del certificat com a signant."
+nameShown = "Imprès com el nom gran a la signatura i desat a la seva entrada Nom. Deixa-ho en blanc per imprimir el nom del certificat. «Digitally signed by» sempre indica el titular del certificat, i els lectors de PDF normalment mostren aquest nom com a signant."
+nameWithImage = "Desat a l'entrada Nom de la signatura. No s'imprimeix a la pàgina, que mostra la teva signatura. Els lectors de PDF normalment mostren el nom del certificat com a signant."
+nameWithoutSignature = "Desat a l'entrada Nom de la signatura. No s'imprimeix a la pàgina mentre Afegeix la teva signatura estigui desactivat. Els lectors de PDF normalment mostren el nom del certificat com a signant."
+reasonSaved = "Per què signes, com ara «Aprovació». Desat a les propietats de la signatura."
+reasonShown = "Per què signes, com ara «Aprovació». Imprès als detalls de la signatura a la pàgina i desat a les seves propietats."
+
+[certSign.appearance.graphic]
+add = "Afegeix"
+certificateDetails = "Detalls del certificat"
+certificateDetailsInfo = "Afegeix una línia amb el nom complet del certificat, com ara CN=Ada Lovelace, O=Example Ltd."
+image = "Imatge"
+imageHint = "Una signatura manuscrita o un segell, PNG o JPEG"
+imageTitle = "Imatge de la signatura"
+include = "Afegeix la teva signatura"
+includeInfo = "Es mostra al costat dels detalls de signatura: el teu nom, o una signatura que dibuixis, escriguis o hi pugis."
+savedFailed = "Aquesta signatura no s'ha pogut utilitzar. Prova'n una altra o afegeix-ne una de nova."
+showLess = "Mostra'n menys"
+showMore = "Mostra'n més"
+watermark = "Logotip darrere de la signatura"
+watermarkInfo = "El logotip de la teva organització si un administrador n'ha pujat un; altrament, el logotip de Stirling PDF, esvaït darrere la signatura."
+yourName = "El teu nom"
+
 [certSign.appearance.options]
-title = "Detalls de la signatura"
+signerName = "Nom del signant"
+
+[certSign.appearance.placement]
+adjust = "Arrossega el quadre per moure'l o arrossega una cantonada per canviar-ne la mida."
+chosenField = "Signa al camp “{{field}}”"
+clickPage = "Fes clic a la pàgina on ha d'anar la signatura."
+cornerHint = "La signatura va a l'angle inferior dret d'aquesta pàgina."
+cornerHintUnplaced = "Per defecte anirà a l'angle inferior dret d'aquesta pàgina si no col·loques la signatura manualment."
+fieldsTitle = "Camps de signatura buits"
+guide = "Posició de la signatura: arrossega per moure-la, arrossega la cantonada per canviar-ne la mida"
+holderPlaceholder = "(nom del teu certificat)"
+page = "Pàgina"
+place = "Col·loca a la pàgina"
+rePlace = "Torna a col·locar la signatura"
+signatureField = "Camp de signatura"
+signaturePage = "Pàgina de la signatura"
+signaturePageHint = "La pàgina on és la signatura. Canvia-ho per moure la signatura a aquella pàgina."
+stampPreview = "Com es veurà la signatura"
+stepTitle = "Col·locació de la signatura"
+stop = "Atura"
+useCustomPosition = "Utilitza una posició personalitzada"
+where = "On signar"
+yourName = "Nom del teu certificat"
+yourSubject = "(detalls del teu certificat)"
 
 [certSign.appearance.tooltip.header]
 title = "Sobre l'aparença de la signatura"
@@ -2762,9 +2947,6 @@ bullet3 = "Tria en quina pàgina col·locar la signatura"
 bullet4 = "Es pot incloure un logotip opcional"
 text = "Mostra un bloc de signatura al PDF amb el teu nom, data i detalls opcionals. Útil quan vols que els lectors vegin clarament que el document està signat."
 title = "Signatures visibles"
-
-[certSign.certFiles]
-stepTitle = "Fitxers de certificat"
 
 [certSign.certType.tooltip.convert]
 text = "Convertiu el vostre fitxer a un magatzem de claus de Java (.jks) amb keytool i després trieu JKS."
@@ -2786,6 +2968,7 @@ text = "Trieu el format que coincideixi amb el vostre fitxer de certificat:"
 title = "Quina opció hauria d'utilitzar?"
 
 [certSign.certTypeStep]
+formatLabel = "Format"
 stepTitle = "Format del certificat"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3153,40 @@ stepTitle = "Aquest dispositiu"
 [certSign.error]
 failed = "S'ha produït un error en processar les signatures."
 
-[certSign.format]
-pkcs11 = "Token USB"
-windowsStore = "Magatzem de certificats de Windows"
-
 [certSign.hardware]
-certificate = "Certificat"
+allExpired = "Cap dels ID digitals aquí pot signar avui."
+backToDigitalIds = "Torna als identificadors digitals"
+capabilitiesError = "No s'ha pogut comprovar quins identificadors digitals pot utilitzar aquest dispositiu."
 customLibrary = "Camí personalitzat del controlador…"
+digitalId = "Identificador digital"
 driver = "Controlador PKCS#11"
 driverPath = "Camí de la biblioteca del controlador"
 driverPathPlaceholder = "Camí complet al vostre controlador PKCS#11 (.dll, .so o .dylib)"
-expired = "caducat"
-expires = "caduca"
+driverSetup = "Llegeix la targeta directament"
+expiredOn = "Caducat el {{date}}"
+expiresOn = "Venç el {{date}}"
+expiresSoon = "Caduca aviat {{date}}"
+hideExpired = "Amaga els caducats"
+issuedBy = "Emès per {{issuer}}"
 listCerts = "Llista els certificats"
-loading = "S'estan llegint els certificats…"
+macLoadError = "No s'ha pogut llegir el clauer de macOS"
 noCerts = "No s'han trobat certificats de signatura"
 noDriver = "No s'ha detectat cap controlador PKCS#11. Instal·leu el controlador del vostre token (p. ex., OpenSC), després torneu a obrir això - o introduïu manualment el camí del controlador a continuació."
-notYetValid = "encara no vàlid"
+notListed = "No veus el teu identificador?"
+onDevice = "Emmagatzemat en aquest dispositiu"
+onToken = "En una clau de seguretat o targeta intel·ligent"
+osStoreHint = "Insereix la teva targeta intel·ligent o clau de seguretat i després tria el teu identificador digital."
 pin = "PIN del token"
 pkcs11Hint = "Seleccioneu el controlador PKCS#11 del vostre token, introduïu el PIN i, a continuació, llisteu els certificats del token."
 pkcs11LoadError = "No s'han pogut llegir els certificats del token. Comproveu el PIN i el controlador."
-refresh = "Actualitza"
-selectCert = "Seleccioneu el certificat"
+refreshList = "Actualitza la llista"
+retry = "Torna-ho a provar"
 selectDriver = "Seleccioneu el controlador"
+serial = "Número de sèrie …{{serial}}"
+showExpired = "Mostra {{count}} caducats"
 slot = "Ranura (opcional)"
-windowsHint = "Trieu un certificat del vostre magatzem de certificats de Windows. La signatura utilitza la clau de la vostra targeta/token - Windows us demanarà el PIN."
+useDriver = "Llegeix la targeta directament"
+validFrom = "Vàlid des de {{date}}"
 windowsLoadError = "No s'ha pogut llegir el magatzem de certificats de Windows"
 
 [certSign.sessions]
@@ -3034,8 +3226,16 @@ title = "Regla general"
 device = "Aquest dispositiu"
 noOtherSources = "No hi ha altres fonts de certificats disponibles."
 server = "Servidor"
+serverCertUnavailable = "El certificat de signatura del servidor no està disponible."
+signsAs = "Signa com"
 stepTitle = "Origen del certificat"
 upload = "Puja"
+
+[certSign.stamp]
+date = "Data:"
+location = "Ubicació:"
+reason = "Motiu:"
+signedBy = "Signat digitalment per {{name}}"
 
 [changeCreds]
 changeUsername = "Actualitza el nom d'usuari. Es tancarà la sessió després d’actualitzar."
@@ -3069,7 +3269,6 @@ placeholder = "Creador del document"
 
 [changeMetadata.customFields]
 add = "Afegeix camp"
-description = "Afegeix camps de metadades personalitzats al document"
 key = "Clau"
 keyPlaceholder = "Clau personalitzada"
 remove = "Elimina"
@@ -3135,10 +3334,6 @@ bullet1 = "Data de creació: quan es va fer el document original"
 bullet2 = "Data de modificació: quan es va canviar per últim cop"
 text = "Quan es va crear i modificar el document."
 title = "Camps de data"
-
-[changeMetadata.tooltip.deleteAll]
-text = "Supressió completa de metadades per garantir la privadesa."
-title = "Elimina les metadades existents"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "Títol: nom o encapçalament del document"
@@ -3260,12 +3455,12 @@ usage_limit_reached = "Has assolit el teu límit d'ús. Consulta les opcions del
 
 [checkAccessibility]
 aboutRow = "Quant a {{label}}"
-checking = "Comprovant..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "Descarrega l'informe d'accessibilitat"
 fileFailed = "ha fallat"
+noFiles = "Selecciona un PDF per comprovar-lo."
 pickFile = "Mostra els resultats de"
-submit = "Comprova l'accessibilitat"
+retry = "Torna a comprovar"
 
 [checkAccessibility.category]
 altText = "Text alternatiu"
@@ -3286,10 +3481,17 @@ structure = "Les etiquetes indiquen als lectors de pantalla què és cada part d
 [checkAccessibility.checks]
 label = "{{passed}} de {{total}} comprovacions superades"
 
+[checkAccessibility.claim]
+declared = "Declarat conforme amb PDF/UA-{{part}}"
+hint = "Enregistra a les metadades del fitxer que compleix PDF/UA-{{part}}. Els verificadors d'accessibilitat ho busquen. Marca-ho quan el fitxer compleixi l'estàndard."
+label = "Declara el fitxer com a conforme amb PDF/UA-{{part}}"
+
 [checkAccessibility.error]
+conformanceClaim = "No s'ha pogut desar la declaració PDF/UA."
 download = "No s'ha pogut crear l'informe d'accessibilitat. Torna-ho a intentar."
 fileTitle = "No s'ha pogut comprovar aquest fitxer"
 partial = "Alguns fitxers no s'han pogut comprovar."
+unreachable = "El servidor no ha respost. Comprova que s'està executant i torna-ho a comprovar."
 
 [checkAccessibility.facts]
 declares = "Declara PDF/UA"
@@ -3312,6 +3514,27 @@ title = "El fitxer té un títol a les seves metadades."
 [checkAccessibility.figures]
 summary_one = "{{count}} imatge necessita una descripció (pàgina {{pages}})"
 summary_other = "{{count}} imatges necessiten una descripció (pàgines {{pages}})"
+
+[checkAccessibility.fix]
+annotation = "Descriu les anotacions"
+annotationOnPage = "Descriu l'anotació a la pàgina {{page}}"
+formField = "Etiqueta els camps del formulari"
+formFieldOnPage = "Etiqueta el camp del formulari a la pàgina {{page}}"
+heading = "Corregeix els encapçalaments"
+headingOnPage = "Corregeix l'encapçalament a la pàgina {{page}}"
+hide = "Amaga l'eina d'etiquetatge"
+image = "Descriu les imatges"
+imageOnPage = "Descriu la imatge a la pàgina {{page}}"
+link = "Etiqueta els enllaços"
+linkOnPage = "Etiqueta l'enllaç a la pàgina {{page}}"
+markedTagged = "Marca el document com a etiquetat"
+markedTaggedDone = "Marcat com a etiquetat"
+markedTaggedUntagged = "Alguns continguts encara no estan etiquetats. Un cop el document estigui marcat, els lectors de pantalla poden ometre'ls."
+show = "Mostra l'eina d'etiquetatge"
+tagEverything = "Autoetiquetar"
+tagging = "Etiquetant... {{percent}}%"
+untagged = "Etiqueta el contingut"
+untaggedOnPage = "Etiqueta el contingut a la pàgina {{page}}"
 
 [checkAccessibility.issue]
 appliesTo = "S'aplica a"
@@ -3337,6 +3560,10 @@ inProgress = "En curs"
 markAllDone = "Marca-ho tot com a fet"
 tip = "Aspectes que només una persona pot jutjar, com ara l'ordre de lectura i si les descripcions d'imatges tenen sentit. Marca cada element un cop l'hagis comprovat, i les teves marques s'inclouran a l'informe descarregat."
 title = "Comprovacions manuals"
+
+[checkAccessibility.markedTagged]
+hint = "Deixa constància al fitxer que les seves etiquetes són completes. Els lectors de pantalla que ho detecten només llegeixen les etiquetes, així que marca-ho quan tot estigui etiquetat."
+label = "Marca el document com a etiquetat"
 
 [checkAccessibility.objects]
 annotation = "Una anotació"
@@ -3465,19 +3692,7 @@ checking = "Comprovant {{current}} de {{total}}..."
 complete = "Comprovació completada"
 
 [checkAccessibility.steps]
-results = "Resultats"
 standard = "Estàndard"
-
-[checkAccessibility.tooltip.header]
-title = "Quin estàndard comprovar"
-
-[checkAccessibility.tooltip.ua1]
-text = "La primera versió de PDF/UA, publicada el 2012 com a ISO 14289-1, per a fitxers PDF 1.7."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "La versió més nova, publicada el 2024 com a ISO 14289-2, per a fitxers PDF 2.0. Un fitxer PDF 1.7 comprovat segons aquesta falla les regles que només s'apliquen a PDF 2.0."
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "Anotació {{n}}"
@@ -3868,6 +4083,7 @@ title = "Tria el color"
 transparent = "Transparent"
 
 [common]
+aboutField = "Quant a {{field}}"
 actions = "Accions"
 back = "Enrere"
 cancel = "Cancel·la"
@@ -4206,7 +4422,9 @@ title = "Actualitza les claus API"
 warning = "⚠️ Avís: Aquesta acció generarà claus API noves i invalidarà les anteriors."
 
 [config.mcp]
+apiKeyModeNotice = "Aquest servidor utilitza el mode API-key. Els clients que poden enviar una capçalera - Claude Desktop, Claude Code, VS Code - funcionen amb els fragments següents. ChatGPT i el connector de claude.ai només admeten OAuth, així que un administrador ha de canviar el mode d'autenticació MCP a integrat per a ells."
 description = "Model Context Protocol (MCP) permet que assistents AI com Claude utilitzin directament les teves eines de Stirling PDF. Connecta un client una vegada i el teu assistent podrà convertir, editar, protegir i processar documents en nom teu."
+disabled = "El servidor MCP està desactivat en aquesta instància. Un administrador el pot habilitar a Configuració > Integracions."
 guestInfo = "Els usuaris convidats no poden connectar clients MCP. Crea un compte per utilitzar el servidor MCP i permetre que el teu assistent AI executi eines de Stirling PDF en nom teu."
 navLabel = "Servidor MCP"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4439,26 @@ tooltip = "Copia {{label}}"
 tooltipCopied = "{{label}} copiat"
 
 [config.mcp.endpoint]
+connectorHint = "A ChatGPT o claude.ai, afegeix un connector personalitzat amb aquesta URL. T'identificaràs amb el teu compte de Stirling i n'aprovaràs l'accés."
 label = "El teu endpoint MCP"
+
+[config.mcp.grants]
+empty = "Encara no hi ha aplicacions connectades. Quan n'aprovis una, apareixerà aquí i la podràs revocar en qualsevol moment."
+lastUsed = "Últim ús {{when}}"
+loadFailed = "No s'han pogut carregar les aplicacions connectades."
+loading = "Carregant les aplicacions connectades..."
+neverUsed = "Encara no utilitzada"
+revoke = "Revoca"
+revokeConfirm = "{{app}} perdrà l'accés al teu compte de Stirling PDF i haurà de demanar la teva aprovació de nou per reconnectar-se."
+revokeFailed = "No s'ha pogut revocar aquesta aplicació. Torna-ho a provar."
+revokeTitle = "Vols revocar aquesta aplicació?"
+revoking = "Revocant..."
+title = "Aplicacions connectades"
 
 [config.mcp.setup]
 addTo = "Afegeix a"
 hint = "Tria el teu client, enganxa el fragment al fitxer indicat i reinicia'l. Iniciaràs la sessió amb el teu compte de Stirling en el primer ús; no cal copiar claus."
+hintApiKey = "Crea una clau API a API Keys, enganxa el fragment al fitxer indicat, substitueix YOUR_API_KEY i reinicia el client."
 title = "Connecta el teu assistent AI"
 
 [config.overview]
@@ -4350,12 +4583,8 @@ maintainAspectRatio = "Mantén la relació d'aspecte"
 maxAttachmentSize = "Mida màxima de l'adjunt (MB)"
 multiple = "Múltiples"
 optimizeForEbook = "Optimitza el PDF per a lectors d'ebook (usa Ghostscript)"
+optimizeForEbookInfo = "Utilitza Ghostscript per reduir la mida del fitxer i millorar la renderització als lectors d'ebook."
 output = "Sortida"
-outputFormat = "Format de sortida"
-pdfaAccessibleFormat = "{{format}} (accessible)"
-pdfaDigitalSignatureWarning = "El PDF conté una signatura digital. Aquesta serà eliminada en el següent pas."
-pdfaNote = "PDF/A-1b és més compatible, PDF/A-2b admet més funcions, PDF/A-3b admet fitxers incrustats."
-pdfaOptions = "Opcions de PDF/A"
 pdfOptions = "Opcions de PDF"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4612,6 @@ settings = "Opcions"
 signInToUse = "Inicia sessió per utilitzar"
 single = "Únic"
 sourceFormatPlaceholder = "Format d'origen"
-strictMode = "Mode estricte"
-strictModeDesc = "Error si la conversió no és perfecta (utilitza la verificació VeraPDF)"
 svgPdfOptions = "Opcions de SVG a PDF"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "Els fitxers SVG es renderitzen com a gràfics vectorials per obtenir un resultat nítid a qualsevol resolució. Les dimensions del SVG determinen la mida de la pàgina PDF."
@@ -4396,9 +4623,7 @@ zoomLevel = "Nivell de zoom"
 
 [convert.ebookOptions]
 includePageNumbers = "Inclou números de pàgina"
-includePageNumbersDesc = "Afegeix números de pàgina al PDF generat"
 includeTableOfContents = "Inclou la taula de continguts"
-includeTableOfContentsDesc = "Afegeix una taula de continguts generada al PDF resultant"
 optimizeForEbookPdf = "Optimitza per a lectors d'eBook"
 optimizeForEbookPdfDesc = "Optimitza el PDF per a la lectura en eBook (mida de fitxer menor, millor renderitzat en dispositius eInk)"
 
@@ -4407,7 +4632,6 @@ detectChapters = "Detecta capítols"
 detectChaptersDesc = "Detecta encapçalaments que semblin capítols i insereix salts de pàgina EPUB"
 kindleEink = "Kindle e-Ink (text optimitzat)"
 outputFormat = "Format de sortida"
-outputFormatDesc = "Tria el format de sortida per a l'eBook"
 tabletPhone = "Tauleta/Telèfon (amb imatges)"
 targetDevice = "Dispositiu de destinació"
 targetDeviceDesc = "Tria un perfil de sortida optimitzat per al dispositiu lector"
@@ -4469,8 +4693,24 @@ description = "Aquestes cookies són essencials perquè el lloc web funcioni cor
 posthog = "PostHog Analytics"
 scarf = "Scarf Pixel"
 
+[createPdf]
+blank = "Pàgina en blanc"
+blankDesc = "Comença a escriure en una pàgina buida"
+button = "Crea PDF"
+convertFailed = "No s'ha pogut convertir aquest fitxer a PDF."
+convertFailedTitle = "No s'ha pogut convertir {{name}}"
+converting = "Convertint..."
+creating = "Creant..."
+failed = "No s'ha pogut crear el PDF"
+newPdf = "Crea un PDF nou"
+openFailed = "No s'ha pogut obrir el nou PDF."
+source = "D'un altre fitxer"
+sourceDesc = "Converteix Word, Excel, imatges i més"
+sourceFilter = "Documents i imatges"
+
 [createPortfolio]
 coverTitle = "Títol de la pàgina de portada"
+coverTitleInfo = "El títol de la portada on s'obrirà per als lectors sense compatibilitat amb portafolis."
 coverTitlePlaceholder = "Cartera PDF"
 description = "Cada fitxer seleccionat es conserva sencer dins del nou PDF, sigui quin sigui el seu tipus. Els lectors que no admeten portafolis mostren una pàgina de portada amb els fitxers adjunts."
 goToFileEditor = "Ves a l'editor de fitxers"
@@ -4488,6 +4728,9 @@ title = "Què fa"
 
 [createPortfolio.tooltip.header]
 title = "Sobre els portafolis PDF"
+
+[createPortfolio.tooltip.olderReaders]
+title = "Lectors antics"
 
 [crop]
 autoCrop = "Retalla automàticament els espais en blanc"
@@ -4674,12 +4917,13 @@ clipboardUnavailable = "Aquest navegador no permet accedir al porta-retalls."
 export = "Exporta marcadors"
 exportClipboard = "Copia JSON al porta-retalls"
 exportJson = "Baixa JSON"
+exportMenu = "Exporta"
 importClipboard = "Enganxa JSON del porta-retalls"
 importJson = "Importa JSON"
+importMenu = "Importa"
 loadFromPdf = "Carrega des del PDF seleccionat"
 noFile = "Selecciona un PDF per extreure els marcadors existents."
 selectedFile = "Carregat des de {{file}}"
-source = "Carrega marcadors"
 
 [editTableOfContents.editor]
 addTopLevel = "Afegeix un marcador de primer nivell"
@@ -4740,6 +4984,9 @@ replaceExisting = "Substitueix els marcadors existents (desmarca per afegir)"
 replaceExistingHint = "Si està desactivat, l'esquema nou s'afegirà després dels marcadors actuals."
 title = "Marcadors i esquema"
 
+[editTableOfContents.tooltip.header]
+title = "Sobre els marcadors"
+
 [editTableOfContents.workbench]
 changeFile = "Canvia el PDF"
 filePrompt = "Selecciona un PDF de la biblioteca o puja'n un de nou per començar."
@@ -4753,7 +5000,6 @@ title = "Obre l'eina per començar a editar"
 [encryptedPdfUnlock]
 actionIgnored = "S'ha ignorat la restricció de {{action}}"
 actionUnlocked = "{{action}} desbloquejat per a aquesta sessió"
-advanced = "Avançat"
 allowed = "Permès"
 annotations = "Anotacions"
 authoriseAction = "Aquest PDF requereix permís per utilitzar {{action}}."
@@ -4801,7 +5047,6 @@ restricted = "Restringit"
 restrictedActions = "accions restringides"
 restrictedOperation = "Aquesta acció requereix la contrasenya de permisos."
 retainOwnerVerification = "Verifica la contrasenya de permisos per mantenir-la sense canvis mentre elimines la contrasenya d'obertura. Això no l'eliminarà."
-saveProtection = "Desa la protecció"
 securityChangeFailed = "No s'ha pogut canviar la protecció. Comprova la contrasenya de permisos i la configuració de seguretat nova."
 sessionDetails = "Obert per a aquesta sessió. El PDF continua protegit."
 sessionDetailsLabel = "Sobre el desbloqueig de sessió"
@@ -4871,7 +5116,6 @@ title = "Alguna cosa ha anat malament"
 tryAgain = "Torna-ho a provar"
 
 [extractImages]
-allowDuplicates = "Desa imatges duplicades"
 selectText = "Selecciona el format d'imatge al qual convertir les imatges extretes"
 submit = "Extreu"
 tags = "imatge,foto,desa,arxiva,zip,captura,agafa"
@@ -4927,12 +5171,15 @@ closeFile = "Tanca el fitxer"
 
 [fileEditor]
 closedFile = "S'ha tancat {{name}}"
+filesAdded_one = "S'ha afegit {{count}} fitxer"
+filesAdded_other = "S'han afegit {{count}} fitxers"
 filesReordered_one = "Fitxer reordenat"
 filesReordered_other = "{{count}} fitxers reordenats"
 loadedFromStorage_one = "S'ha carregat {{count}} fitxer de l'emmagatzematge"
 loadedFromStorage_other = "S'han carregat {{count}} fitxers de l'emmagatzematge"
 loadFromStorageFailed = "No s'han pogut carregar alguns fitxers de l'emmagatzematge"
 pinnedFile = "S'ha fixat {{name}}"
+processFilesFailed = "No s'han pogut processar els fitxers"
 savedAndClosed = "S'ha desat i tancat {{name}}"
 saveFailed = "Ha fallat el desament"
 unpinnedFile = "S'ha deixat de fixar {{name}}"
@@ -5019,11 +5266,20 @@ locked = "Bloquejat"
 previewOf = "Previsualització de {{name}}"
 
 [files]
+addAtLeast = "Afegeix com a mínim {{count}} fitxers"
 addFiles = "Afegeix fitxers"
 created = "Creat"
 notIncludedInToolRun = "No inclòs en aquesta execució de l'eina"
 size = "Mida del fitxer"
 title = "Fitxers"
+
+[files.source]
+computer = "Ordinador"
+fromComputer = "Des de l'ordinador"
+fromLibrary = "Des de la biblioteca"
+fromPhone = "Des del telèfon"
+library = "Biblioteca"
+phone = "Telèfon"
 
 [fileSelectorPicker]
 empty = "No hi ha fitxers disponibles"
@@ -5104,6 +5360,7 @@ subtitle = "Mostra o amaga categories a la barra lateral de fitxers."
 title = "Categories de la barra lateral"
 
 [fileSidebar.rename]
+action = "Canvia el nom de {{name}}"
 cancel = "Cancel·la"
 error = "No s'ha pogut canviar el nom del fitxer."
 illegalCharacters = "Un nom de fitxer no pot contenir \\ / : * ? \" < > |"
@@ -5571,75 +5828,74 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "Tot desat"
 analyzingFields = "S'estan analitzant els camps del formulari..."
 applyFailed = "No s'han pogut aplicar els canvis"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "Executa un script"
+buttonSubmit = "Envia el formulari"
+buttonSubmitTo = "Envia a {{url}}"
+exportData = "Exporta les dades del formulari"
 extractCsvError = "No s'ha pogut extreure el CSV"
 extractXlsxError = "No s'ha pogut extreure l'XLSX"
-filled = "emplenat"
+fieldCount_one = "{{count}} camp"
+fieldCount_other = "{{count}} camps"
+fieldRequiredError = "Aquest camp és obligatori."
+fileTooLarge = "Fitxer massa gran. Prova de reduir primer la mida del PDF."
 flattenAfterFilling = "Aplana després d'emplenar"
 goToPage = "Ves a aquesta pàgina"
+moreActions = "Més accions"
 noFields = "No s'han trobat camps de formulari emplenables en aquest PDF."
-page = "Pàgina"
-placeholderEnter = "Introdueix"
-placeholderSelect = "Selecciona"
-requiredAbbreviation = "obl."
+pageLabel = "Pàgina {{page}}"
+progress = "{{filled}} de {{total}} emplenats"
 requiredFieldsError = "Emplena tots els camps obligatoris"
+requiredLeft_one = "{{count}} obligatori pendent"
+requiredLeft_other = "{{count}} obligatoris pendents"
 rescanFields = "Torna a analitzar els camps"
-rescanFormFields = "Torna a analitzar els camps del formulari"
 save = "Desa"
-saveShortcut = "Ctrl+S per desar"
-saving = "S'està desant..."
 selectOptionPlaceholder = "— seleccioneu —"
 skippedEdits_one = "No s'ha pogut aplicar 1 canvi:"
 skippedEdits_other = "No s'han pogut aplicar {{count}} canvis:"
 skippedEditsTruncated = "{{count}} més no es mostren."
-unsavedChanges = "Canvis no desats"
 
 [formFill.create]
-empty = "No s'ha dibuixat cap camp encara."
 goToField = "Ves a aquest camp"
-hint = "Tria un tipus de camp i després dibuixa'l a la pàgina."
 placing = "Dibuixa un camp de tipus {{type}} a la pàgina. Prem Esc per aturar-te."
 preview = "Mantén premut per previsualitzar"
 previewHelp = "Mantén premut per veure els camps tal com es mostraran un cop afegits, sense els contorns d'edició."
 removeField = "Elimina el camp"
+stop = "Atura"
 
 [formFill.editor]
 action = "Acció del botó"
-actionHelp = "Què fa el botó quan s'hi fa clic."
 actionNone = "Cap"
 actionPrint = "Imprimeix"
 actionReset = "Restableix el formulari"
 actionSubmit = "Envia a URL"
 actionUri = "Obre URL"
 actionUrl = "URL"
-actionUrlHelp = "L'adreça que el botó obre o a la qual envia."
 addOption = "Afegeix una opció"
+auto = "Automàtic"
 caption = "Text del botó"
-captionHelp = "El text imprès a la cara del botó."
 defaultValue = "Valor per defecte"
-defaultValueHelp = "Què conté el camp abans que ningú l'empleni. Deixa-ho en blanc per a un camp buit."
 fontSize = "Mida de la lletra"
-fontSizeHelp = "Mida del text dins del camp. Deixa-ho en blanc perquè el lector n'ajusti la mida perquè hi càpiga."
 label = "Etiqueta"
-labelHelp = "El text que es mostra a qui emplena el formulari. Deixa-ho en blanc per fer servir el nom del camp per defecte."
 maxLength = "Longitud màxima (comb)"
 maxLengthHelp = "Limita el nombre de caràcters que hi caben, dibuixats com a caselles espaiades uniformement."
+moreOptions = "Més opcions"
 multiline = "Diverses línies"
 multilineHelp = "Permet més d'una línia de text i fa salt de línia a la vora del camp."
 multiSelect = "Permet la selecció múltiple"
-multiSelectHelp = "Permet triar més d'una opció alhora."
 name = "Nom del camp"
 nameHelp = "El nom intern del camp. S'utilitza en exportar dades o en emplenar el formulari des d'un altre sistema, així que mantén-lo únic i sense espais."
+noLimit = "Sense límit"
 optionGap = "Espaiat de les opcions"
 optionGapHelp = "Espai entre botons, en punts. Deixa-ho en blanc per distribuir-los uniformement dins del quadre."
 optionPlaceholder = "Opció {{n}}"
 options = "Opcions"
 optionsEmpty = "Afegeix almenys una opció."
-optionsHelp = "Les opcions que s'ofereixen a la llista. Cadascuna s'emmagatzema tal com s'escriu, així que mantén-les curtes i diferenciades."
 optionSize = "Mida de l'opció"
 optionSizeHelp = "Amplada i alçada de cada botó, en punts. Deixa-ho en blanc per ajustar-los al quadre que has dibuixat."
+pointsUnit = "pt"
 readOnly = "Només de lectura"
 readOnlyHelp = "Mostra un valor però impedeix que algú l'editi."
 removeOption = "Elimina l'opció"
@@ -5649,7 +5905,6 @@ signatureNote = "Només és un marcador de posició - no signeu aquí. Marca on 
 tooltip = "Descripció emergent"
 tooltipHelp = "L'ajuda que es mostra quan algú passa el cursor per sobre del camp en un lector de PDF."
 type = "Tipus"
-typeHelp = "Quin tipus de camp és. En canviar-lo es reconstrueix el camp, de manera que el seu valor actual no es conserva."
 
 [formFill.fieldTypes]
 button = "Botó"
@@ -5657,7 +5912,6 @@ checkbox = "Casella de selecció"
 combobox = "Menú desplegable"
 listbox = "Quadre de llista"
 radio = "Botó d'opció"
-radioGroup = "Grup de botons d'opció"
 signature = "Signatura"
 text = "Text"
 
@@ -5668,19 +5922,18 @@ label = "Mode de l'editor de formularis"
 modify = "Modifica"
 
 [formFill.modify]
-commit = "Desa {{count}} canvi(s)"
+commit_one = "Desa {{count}} canvi"
+commit_other = "Desa {{count}} canvis"
+commit_zero = "Desa els canvis"
 delete = "Suprimeix"
 empty = "Aquest PDF encara no té camps de formulari."
+geometry = "Posició i mida"
 groupSizeHint = "Utilitza la mida de l'opció"
-hint = "Selecciona un camp per editar-ne les propietats, arrossega'l a la pàgina o suprimeix-lo."
+height = "Alçada"
 restore = "Restaura"
-
-[formFill.sidebar]
-close = "Tanca la barra lateral"
-empty = "No s'han trobat camps de formulari en aquest PDF"
-loading = "Carregant els camps de formulari..."
-pageNumber = "Pàgina {{page}}"
-title = "Camps de formulari"
+width = "Amplada"
+x = "Posició X"
+y = "Posició Y"
 
 [getPdfInfo]
 downloadJson = "Descarrega JSON"
@@ -5902,6 +6155,11 @@ title = "Ajusta Colors/Contrast"
 desc = "Ressalta, dibuixa i afegeix notes i formes al visor"
 tags = "anotar,ressaltar,dibuixar,marcatge,comentari,notes,revisar,redline,comentaris,eines de marcatge,notes adhesives,formes,fletxes,quadre de text,mà alçada"
 title = "Anota"
+
+[home.archivePdf]
+desc = "Converteix els PDFs a l'estàndard d'arxiu PDF/A per a la preservació a llarg termini"
+tags = "pdf/a,pdfa,archive,archival,long-term,preservation,records,retention,iso 19005,compliance,standard"
+title = "Prepara per a l'arxiu (PDF/A)"
 
 [home.autoFormDetection]
 desc = "Detecta automàticament els camps de formulari amb IA i fa que el PDF es pugui emplenar."
@@ -6405,6 +6663,9 @@ sort = "Ordena"
 [merge.sortFiles]
 title = "Ordena els fitxers"
 
+[merge.sortFiles.tooltip.header]
+title = "Ordre dels fitxers"
+
 [merge.tooltip.header]
 title = "Resum de la configuració de combinació"
 
@@ -6548,6 +6809,9 @@ title = "Ha fallat l'autenticació"
 message = "Pots tancar aquesta finestra i tornar a Stirling PDF."
 title = "Autenticació correcta"
 
+[oauthAuthorize]
+failed = "No s'ha pogut iniciar aquesta sol·licitud de connexió. Torna-ho a provar des de la teva aplicació."
+
 [oauthConsent]
 approve = "Permet l'accés"
 approving = "S'està permetent..."
@@ -6558,6 +6822,7 @@ loadFailed = "This authorisation request is invalid or has expired. Close this t
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "Tornant a l'app..."
+redirectsElsewhere = "L'accés va a {{host}}, no a {{domain}}, així que continua només si confies en aquest lloc."
 requesting = "{{app}} vol accedir al teu compte de Stirling PDF"
 scopesIntro = "Això permetrà a {{app}}:"
 signedInAs = "Sessió iniciada com a {{name}}"
@@ -6565,6 +6830,8 @@ signInButton = "Inicia la sessió per continuar"
 signInPrompt = "Inicia la sessió al teu compte de Stirling PDF per continuar connectant l'app."
 title = "Authorise access"
 unknownApp = "Una aplicació de tercers"
+unverifiedApp = "Nom d'aplicació no verificat. L'accés va a {{host}}, així que continua només si confies en aquest lloc."
+verifiedDomain = "Publicat per {{domain}}"
 
 [oauthConsent.access]
 actAsYou = "Actuar com tu: tot el que faci {{app}} s'executa amb el teu compte i compta per al teu ús"
@@ -6572,9 +6839,12 @@ tools = "Utilitzar les teves eines de Stirling PDF en nom teu: convertir, editar
 
 [oauthConsent.scope]
 email = "Veure la teva adreça electrònica"
+offlineAccess = "Mantén la connexió sense demanar-te que tornis a iniciar sessió"
 openid = "Confirmar la teva identitat"
 phone = "Veure el teu número de telèfon"
 profile = "Veure la informació bàsica del teu perfil"
+toolsRead = "Llegeix els teus documents i executa eines de només lectura"
+toolsWrite = "Converteix, edita, signa i protegeix els teus documents"
 
 [ocr]
 desc = "Neteja escanejats i detecta text d'imatges dins d'un PDF, tornant-lo a afegir com a text."
@@ -6599,13 +6869,11 @@ submit = "Processa l'OCR i revisa"
 title = "Resultats d'OCR"
 
 [ocr.settings]
+deskew = "Redreça les pàgines inclinades"
+rotatePages = "Gira automàticament les pàgines"
 title = "Opcions"
 
 [ocr.settings.advancedOptions]
-clean = "Neteja el fitxer d'entrada"
-cleanFinal = "Neteja la sortida final"
-deskew = "Redreça pàgines"
-label = "Opcions de processament"
 sidecar = "Crea un fitxer de text"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6889,32 @@ force = "Força (re-OCR de tot, substitueix el text)"
 label = "Mode OCR"
 strict = "Estricte (avorta si es troba text)"
 
-[ocr.tooltip.advanced.clean]
-text = "Preprocessa l'entrada eliminant soroll, millorant el contrast i optimitzant la imatge per a un millor reconeixement OCR abans de processar."
-title = "Neteja el fitxer d'entrada"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Postprocessa el PDF final eliminant artefactes d'OCR i optimitzant la capa de text per millorar la llegibilitat i reduir la mida del fitxer."
-title = "Neteja la sortida final"
+[ocr.settings.scanNoise]
+label = "Elimina el soroll d'escaneig"
+ocr = "Només abans de l'OCR"
+ocrAndOutput = "Abans de l'OCR i a la sortida"
+off = "Desactivat"
 
 [ocr.tooltip.advanced.compatibility]
 text = "Utilitza el mode d'OCR 'sandwich PDF': produeix fitxers més grans, però és més fiable amb alguns idiomes i programari PDF antic. Per defecte fem servir hOCR per a PDFs més petits i moderns."
 title = "Mode de compatibilitat"
 
-[ocr.tooltip.advanced.deskew]
-text = "Corregeix automàticament pàgines tortes o inclinades per millorar la precisió de l'OCR. Útil per a documents escanejats que no estaven perfectament alineats."
-title = "Redreça pàgines"
-
 [ocr.tooltip.advanced.header]
 title = "Processament OCR avançat"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "Només abans de l'OCR neteja la còpia utilitzada per llegir el text. Les pàgines de la sortida no canvien."
+bullet2 = "Abans de l'OCR i a la sortida també col·loca les pàgines netejades a la sortida. Això pot eliminar ocasionalment marques tènues que volies conservar."
+text = "Elimina punts, vores fosques i altres artefactes d'escaneig perquè el text es reconegui amb més precisió."
+title = "Elimina el soroll d'escaneig"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Genera un fitxer .txt separat junt amb el PDF que conté tot el text extret per a un accés i processament fàcil."
 title = "Crea fitxer de text"
+
+[ocr.tooltip.deskew]
+text = "Corregeix automàticament les pàgines esbiaixades o inclinades per millorar la precisió de l'OCR. Útil per a documents escanejats que no estaven perfectament alineats."
+title = "Redreça les pàgines inclinades"
 
 [ocr.tooltip.header]
 title = "Visió general de la configuració d'OCR"
@@ -6658,12 +6930,9 @@ bullet3 = "Estricte s'atura si hi ha text seleccionable."
 text = "L'OCR (Reconeixement Òptic de Caràcters) t'ajuda a convertir pàgines escanejades o capturades en text que pots cercar, copiar o ressaltar."
 title = "Mode OCR"
 
-[ocr.tooltip.output]
-bullet1 = "El PDF cercable incrusta el text darrere de la imatge original."
-bullet2 = "HOCR XML retorna un fitxer estructurat llegible per màquina."
-bullet3 = "El fitxer de text pla sidecar crea un .txt separat amb el contingut en brut."
-text = "Decideix com vols que s'estructuri la sortida de text:"
-title = "Sortida"
+[ocr.tooltip.rotatePages]
+text = "Detecta pàgines que s'han escanejat de costat o cap per avall i les gira en la direcció correcta."
+title = "Gira automàticament les pàgines"
 
 [onboarding]
 activeFiles = "La vista <strong>Fitxers actius</strong> mostra tots els PDFs que has carregat a l'eina."
@@ -6956,6 +7225,10 @@ yourCloudAccess = "Passareu a ser membre de l'equip i perdreu l'accés de propie
 [pageEdit]
 deselectAll = "Cap"
 selectAll = "Marca-ho tot"
+
+[pageEditor.toolbar]
+redo = "Refer"
+undo = "Desfer"
 
 [pageExtracter]
 title = "Extreu Pàgines"
@@ -7439,7 +7712,10 @@ manageSubscription = "Gestiona la subscripció"
 monthly = "Mensual"
 paymentCanceled = "S'ha cancel·lat el pagament. No s'ha realitzat cap càrrec."
 perMonth = "/mes"
+perUser = "per usuari"
 perUserBlock = "per cada 100 usuaris"
+perUserMonth = "/usuari/mes"
+perUserYear = "/usuari/any"
 planPeriodUnavailable = "El període del pla seleccionat no està disponible"
 preparing = "S’està preparant el pagament..."
 redirecting = "Redirigint al pagament segur..."
@@ -7450,7 +7726,7 @@ syncingLicense = "Sincronitzant la llicència actualitzada..."
 teamActivated = "La vostra capacitat Team és activa"
 teamActivating = "S'està confirmant la vostra capacitat Team..."
 teamChangeCurrent = "La vostra assignació actual continuarà disponible fins llavors. Manteniu el pla actual per cancel·lar aquest canvi abans de fer un altre ajust."
-teamChangePending = "{{users}} usuaris · {{period}} a partir de {{date}}"
+teamChangePaidPending = "{{users}} seients de pagament · {{period}} des de {{date}}"
 teamChangeSupport = "La vostra subscripció Team té un canvi programat que requereix assistència de facturació per ajustar-lo."
 teamChangeUnavailable = "No s'han pogut carregar els canvis Team programats. Actualitzeu per tornar-ho a provar."
 teamPending = "La vostra compra Team encara s'està processant. Actualitzeu aquesta pàgina d'aquí a poc."
@@ -7470,13 +7746,14 @@ title = "Ajusta el pla Team"
 adjustmentNote = "Stripe mostrarà el càrrec exacte, qualsevol prorrateig i la propera data de facturació abans que confirmeu. S'utilitzarà el vostre mètode de pagament desat si està disponible."
 billingLabel = "Facturació"
 continue = "Continua al pagament"
-currencyAtCheckout = "Stripe confirma l’import final i la moneda del pagament en finalitzar la compra."
+conversionNotice = "En confirmar, la teva subscripció canviarà a un preu per usuari."
 custom = "Personalitzat"
 customLabel = "Nombre d'usuaris"
 dueToday = "A pagar avui"
 enterpriseQuote = "Demana un pressupost empresarial"
 enterUsers = "Introdueix un nombre d'usuaris."
 estimatedTotal = "Total estimat"
+includedSeats = "{{free}} gratuïts + {{paid}} de pagament"
 lineItem = "Team · {{price}}{{period}} per cada {{block}} usuaris"
 minimumForCurrentUsers = "Teniu {{users}} usuaris, així que el pla ha de cobrir com a mínim {{minimum}}."
 modalTitle = "Actualitza a {{planName}}"
@@ -7488,12 +7765,12 @@ overCapacityTitle = "El vostre servidor té més usuaris dels que cobreix el vos
 perMonth = "/mes"
 perYear = "/any"
 planName = "Stirling Team"
-reductionNote = "La capacitat inferior començarà a la vostra propera renovació. Fins llavors, podeu utilitzar l'assignació actual. Els usuaris existents es mantenen; els nous usuaris quedaran bloquejats si supereu la capacitat quan el canvi entri en vigor."
 renewalNote = "Es renova a {{total}}{{period}}. Cancel·leu en qualsevol moment a Ús i facturació."
 reviewChange = "Revisa el canvi a Stripe"
 roundsUp = "S'arrodoneix a {{users}} usuaris."
+seatLineItem = "{{price}}{{period}}"
+seatSubscriptionTotal = "Total nou de la subscripció"
 selfServeLimit = "Fins a {{users}} usuaris aquí."
-subheading = "Cobreix tothom que convideu, en blocs de {{users}} usuaris."
 subheadingAdd = "El vostre pla cobreix {{current}} usuaris avui. Trieu el nou total."
 talkToEnterprise = "Per a més, parla amb nosaltres sobre Enterprise."
 usersCovered = "usuaris coberts"
@@ -7572,11 +7849,14 @@ title = "Editor de text PDF"
 unsaved = "(sense desar)"
 
 [pdfTextEditor.annotations]
+comment = "Comentari"
 freetext = "Text d'anotació: no és text de pàgina, així que no es pot editar aquí"
 stamp = "Anotació de segell: no és text de pàgina, així que no es pot editar aquí"
 widget = "Camp de formulari: no és text de pàgina, així que no es pot editar aquí"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "No es pot canviar la declaració PDF/UA d'aquest fitxer."
+declareConformanceClaim = "Declara PDF/UA-{{part}}"
 edit = "Edita"
 markTagged = "Marca com a totalment etiquetat"
 matchScanFont = "Fes coincidir el text escanejat amb {{face}}"
@@ -7584,13 +7864,31 @@ mergeRuns_one = "Fusiona {{count}} fragment en un paràgraf"
 mergeRuns_other = "Fusiona {{count}} fragments en un paràgraf"
 setColour = "Defineix el color a {{run}}"
 setOutline = "Defineix el contorn a {{run}}"
+tagComment = "Etiqueta el comentari"
 tagFormField = "Etiqueta el camp de formulari"
 tagLink = "Etiqueta l'enllaç"
 tagPageContent = "Etiqueta automàticament la pàgina"
 typeInto = "Escriu a {{run}}"
 ungroupParagraph = "Desagrupa el paràgraf {{run}}"
 unmarkTagged = "Marca com a no totalment etiquetat"
+withdrawConformanceClaim = "Retira la declaració PDF/UA"
 wrap = "Ajusta {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "Afegeix una imatge aquí"
+addTableHere = "Afegeix una taula aquí"
+addTextHere = "Afegeix text aquí"
+clipboardBlocked = "El navegador no ha permès l'accés al porta-retalls."
+copy = "Copia"
+cut = "Retalla"
+insertColumnLeft = "Insereix una columna a l'esquerra"
+insertColumnRight = "Insereix una columna a la dreta"
+insertRowAbove = "Insereix una fila a sobre"
+insertRowBelow = "Insereix una fila a sota"
+paste = "Enganxa"
+saveImage = "Desa la imatge"
+table = "Taula"
+unlock = "Desbloca"
 
 [pdfTextEditor.discard]
 body = "Obrir {{name}} tanca el document que esteu editant. Es perdran els canvis no desats."
@@ -7599,12 +7897,33 @@ confirm = "Descarta i obre"
 hint = "Cancel·leu i després deseu el PDF per conservar-los primer al vostre espai de treball."
 title = "Voleu descartar els canvis no desats?"
 
+[pdfTextEditor.document]
+locked = "{{count}} bloquejats"
+unlockAll = "Desbloca-ho tot"
+unnamedFont = "Tipus de lletra incrustat"
+usedTimes_one = "Utilitzat un cop"
+usedTimes_other = "Utilitzat {{uses}} vegades"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "Tots els tipus de lletra que utilitza el document i amb quina freqüència. Els tipus de lletra estàndard coincideixen amb qualsevol cosa que escriguis. Els tipus incrustats també coincideixen, tret que hi falti alguna lletra. Un subconjunt només conté algunes lletres, de manera que les noves lletres poden veure's diferents."
+groupingAuto = "Automàtic: les línies espaiades de manera uniforme es converteixen en un sol paràgraf"
+groupingLine = "Línia: cada línia és el seu propi quadre de text"
+groupingText = "Com es converteixen les línies de la pàgina en quadres de text. Canviar-ho fa que es torni a llegir el document i es buidi l'historial de desfer."
+lockedText = "El text i les imatges bloquejats no es poden moure ni canviar. Desbloca-ho tot els allibera tots."
+lockedTitle = "Elements bloquejats"
+rulersText = "Regles al llarg de les vores de la pàgina i guies que mostren quan els elements s'alineen mentre els mous."
+widthGrow = "Creix: el quadre s'eixampla a mesura que escrius, fins a la vora de la pàgina"
+widthText = "Com s'ajusta de mida un quadre de text que afegeixes a mesura que escrius."
+widthWrap = "Ajust: el quadre manté l'amplada i el text continua en noves línies"
+
 [pdfTextEditor.error]
 decodeImage = "No s'ha pogut descodificar la imatge seleccionada."
+documentLost = "El motor de PDF ha deixat de funcionar, així que aquest document s'ha tancat i s'han perdut els canvis no desats. El fitxer en si no ha canviat. Els documents molt grans poden causar-ho."
 duplicateDropsLetters = "No es pot duplicar aquest text: cap tipus de lletra disponible pot representar totes les seves lletres."
 formLiftChangesDrawing = "No es pot editar això: es dibuixa com a part d'un grup amb retall o configuracions gràfiques que l'editor no pot mantenir en canviar-lo."
 insertImage = "No s'ha pogut inserir la imatge seleccionada."
 needsShaping = "L'editor encara no pot representar correctament les lletres unides i els signes vocàlics d'aquesta escriptura, de manera que no s'ha fet aquest canvi."
+reopenLost = "Torna a obrir"
 replaceClippedImage = "No es pot substituir aquesta imatge: està retallada i la substitució mostraria les parts que el retall amaga."
 scanOffInk = "No es pot editar aquest text: les paraules reconegudes no s'alineen amb l'escaneig. Torna a executar l'OCR."
 unsafeRtlEdit = "No es pot fer aquesta edició: l'editor no pot redibuixar el text d'aquesta línia de dreta a esquerra sense canviar-lo."
@@ -7616,6 +7935,7 @@ pngFileType = "Imatge PNG"
 close = "Tanca la barra de cerca"
 count = "{{current}} de {{total}}"
 findPlaceholder = "Cerca"
+hideReplace = "Amaga la substitució"
 ignoreAccents = "Ignora els accents"
 matchCase = "Distingeix majúscules i minúscules"
 next = "Coincidència següent"
@@ -7625,6 +7945,7 @@ replace = "Substitueix"
 replaceAll = "Substitueix-ho tot"
 replaced = "{{count}} substituïts"
 replacePlaceholder = "Substitueix per"
+showReplace = "Mostra la substitució"
 wholeWord = "Paraula sencera"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7989,7 @@ weightThin = "Fina"
 
 [pdfTextEditor.fonts]
 allPresent = "Totes les lletres i números presents"
+coverageUnknown = "No s'ha pogut comprovar quines lletres té."
 missing = "Falten: {{glyphs}}"
 title = "Tipus de lletra"
 
@@ -7682,12 +8004,15 @@ ok = "Tots els glifs"
 warn = "{{count}} amb mancances"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "Inclòs en aquest PDF. Les lletres que li faltin es veuran diferents en escriure-les."
 label = "Incrustat"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "Un tipus de lletra comú. Tot el que escriguis hi coincidirà."
 label = "Estàndard"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "Només s'inclou part d'aquest tipus de lletra. Algunes lletres que escriguis poden veure's diferents."
 label = "Subconjunt"
 
 [pdfTextEditor.help]
@@ -7712,6 +8037,7 @@ saveDesc = "Desa al vostre espai de treball"
 boldItalicDesc = "Negreta / Cursiva, per a les paraules seleccionades o tot el quadre"
 deleteDesc = "Elimina la selecció"
 duplicateDesc = "Duplica la selecció"
+focusSelectionBarDesc = "Vés a la barra de format de la selecció"
 groupDesc = "Agrupa els fragments seleccionats en un paràgraf"
 heading = "Edició"
 marqueeDesc = "Arrossega sobre un espai buit per seleccionar diversos objectes (Maj afegeix)"
@@ -7733,21 +8059,12 @@ zoomDesc = "Amplia / redueix"
 
 [pdfTextEditor.inspector]
 document = "Document"
-fontCompletedClosest = "Tipus de lletra incrustat · els caràcters que li manquen es dibuixen amb {{name}}, la coincidència més propera disponible."
-fontCompletedOriginal = "Tipus de lletra incrustat · els caràcters que li manquen es dibuixen amb {{name}}, el mateix tipus de lletra."
-fontEmbedded = "Tipus de lletra incrustat · un caràcter que no tingui recorrerà a Helvetica."
 fontGap = "{{name}} · falten {{glyphs}}; en escriure'ls es recorrerà a Helvetica."
-fontUnknownCoverage = "{{name}} · un caràcter que li manca recorre a {{fallback}}."
-formField = "Camp de formulari"
 geometry = "Posició i mida"
 height = "Alçada"
 heightHint = "L'alçada d'un quadre de text segueix la mida del tipus i el nombre de línies."
+heightShort = "H"
 image = "Imatge"
-images = "Imatges"
-manyImages = "{{count}} imatges"
-manyShapes = "{{count}} formes"
-manyText = "Text · {{count}} quadres"
-mixed = "{{count}} objectes"
 multiGeometry = "Seleccioneu un únic objecte per editar-ne la posició i la mida."
 nothingSelected = "No hi ha res seleccionat"
 nothingSelectedHint = "Fes clic a qualsevol text, imatge o forma de la pàgina per editar-ho aquí."
@@ -7757,25 +8074,18 @@ ocrNoLanguages = "No hi ha cap idioma d'OCR instal·lat al servidor."
 ocrProtected = "OCR encara no pot conservar la protecció d'aquest PDF. L'original protegit continua disponible per visualitzar-lo."
 ocrRunning = "S'està reconeixent el text..."
 ocrUnavailable = "L'OCR no està disponible en aquest servidor."
-oneImage = "Imatge"
-oneShape = "Forma"
-oneText = "Text"
 outlinedTextHint_one = "El text d'aquesta pàgina es representa com a formes, així que no hi ha text per editar. Executeu primer l'OCR per fer-lo editable."
 outlinedTextHint_other = "{{count}} pàgines tenen el text representat com a formes, així que no hi ha text per editar. Executeu primer l'OCR per fer-lo editable."
-pages = "Pàgines"
 runOcr = "Executa l'OCR"
 scanHint_one = "Aquesta pàgina és una imatge escanejada sense text per editar. Executa primer l'OCR perquè el text sigui editable."
 scanHint_other = "{{count}} pàgines són imatges escanejades sense text per editar. Executa primer l'OCR perquè el text sigui editable."
-scannedText = "Text escanejat · les paraules modificades es cobreixen i es redibuixen amb una font coincident."
 scannedTextMisaligned = "Text escanejat · les seves paraules reconegudes no s'alineen amb l'escaneig, així que aquest bloc no es pot editar ni suprimir."
 scannedTextNoFont = "Text escanejat · les paraules teclejades en aquesta escriptura encara no es poden dibuixar, així que no es conserven. Encara es poden suprimir paraules."
 scannedTextOffInk = "Text escanejat · les seves paraules reconegudes no coincideixen amb les escanejades, així que aquest bloc no es pot editar. Torna a executar l'OCR."
-tabDocument = "Document"
-tabSelected = "Seleccionat"
-textBoxes = "Quadres de text"
 unreadPagesHint = "{{count}} pàgines no tenen text per editar: algunes són imatges escanejades i d'altres representen el text com a formes. Executeu primer l'OCR per fer-les editables."
 width = "Amplada"
 widthHint = "El text es reajusta per encaixar a l'amplada."
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -7785,35 +8095,34 @@ applyToOtherPages_one = "Aplica a {{count}} altra pàgina"
 applyToOtherPages_other = "Aplica a {{count}} altres pàgines"
 artifactGroup = "Omesos pels lectors de pantalla"
 artifactText = "Decoratiu"
+cannotCaption = "Aquest text no es pot convertir en una llegenda."
 cannotChange = "No es pot canviar l'accessibilitat d'aquesta imatge."
+cannotDescribeComment = "La descripció d'aquest comentari no es pot canviar."
 cannotDescribeFormField = "No es pot canviar la descripció d'aquest camp de formulari."
 cannotDescribeLink = "No es pot canviar la descripció d'aquest enllaç."
+cannotGroup = "Aquests blocs no es poden agrupar."
 cannotRetag = "No es pot canviar l'etiqueta d'aquest text."
 cannotSetDecorative = "Això no es pot marcar ni desmarcar com a decoratiu."
+cannotTagComment = "Aquest comentari no es pot etiquetar."
 cannotTagFormField = "Aquest camp de formulari no es pot etiquetar."
+cannotTagGraphic = "Aquestes formes no es poden etiquetar com un únic gràfic."
 cannotTagLink = "Aquest enllaç no es pot etiquetar."
 cannotTagPage = "El contingut d'aquesta pàgina no es pot etiquetar."
 contentGroup = "Contingut"
 customTag = "{{role}} (etiqueta personalitzada)"
-decorativeInfo = "Els lectors de pantalla ometen les imatges decoratives. Utilitzeu-ho per a vores, fons i altres imatges que no transmeten informació."
-decorativeLabel = "Imatge decorativa"
-description = "Descripció de la imatge"
-descriptionInfo = "Els lectors de pantalla ho llegeixen en lloc de la imatge."
+describeLinks_one = "Descriu l'enllaç"
+describeLinks_other = "Descriu {{count}} enllaços"
 encrypted = "No es poden editar les etiquetes en un fitxer xifrat"
 figureDescription = "Descripció de la figura"
 figureDescriptionInfo = "Els lectors de pantalla ho llegeixen en lloc de la figura."
-formFieldDescription = "Descripció del camp"
 formulaDescription = "Descripció de la fórmula"
 formulaDescriptionInfo = "Els lectors de pantalla ho llegeixen en lloc de la fórmula. Digueu-ho com ho diríeu en veu alta, per exemple, «x al quadrat més u»."
 heading = "Accessibilitat"
 innerTagLabel = "Etiqueta {{number}}"
 innerTags = "Etiquetes en aquest text"
 linkDescription = "Descripció de l'enllaç"
-markedTagged = "El document està totalment etiquetat"
-markedTaggedHint = "Indica als lectors de PDF que utilitzin les etiquetes d'accessibilitat. Marca-ho quan estigui tot etiquetat."
-markedWithUntagged = "Alguns continguts no tenen etiquetes, de manera que els lectors de pantalla poden ometre'ls."
 missingDescriptions = "Descripcions que falten"
-mixedContent = "La figura inclou altres continguts"
+mixedGraphic = "Aquest fitxer etiqueta aquestes formes per separat, així que no poden compartir una sola descripció"
 mixedTags = "Barrejat"
 needsDescriptionBadge = "Sense descripció"
 nextToReview = "Següent per revisar"
@@ -7821,22 +8130,18 @@ notFigure = "Etiquetat com a part del text"
 removeTag = "Elimina etiqueta"
 saveFailed = "No s'han pogut desar els canvis d'accessibilitat, de manera que el fitxer no s'ha desat. Desfeu-los i torneu-ho a provar."
 selectedText = "Text seleccionat"
-tagFormField = "Etiqueta el camp de formulari"
 tagging = "Etiquetant pàgines"
 tagLabel = "Etiqueta"
 tagLinks_one = "Etiqueta l'enllaç"
 tagLinks_other = "Etiqueta {{count}} enllaços"
-tagUntagged = "Etiqueta automàticament el document"
 tagUntaggedHint = "Afegeix automàticament etiquetes d'accessibilitat a tot el document. El resultat és aproximat: comprova després els encapçalaments, les llistes i l'ordre de lectura."
 unknownTag = "No es pot llegir aquí"
-unmarkedWithTags = "Alguns visualitzadors de PDF utilitzaran igualment les etiquetes i poden ometre el contingut sense elles."
 unreadable = "No es poden editar les etiquetes d'aquest fitxer"
 untaggableImages = "No es pot etiquetar aquí"
 untaggedBadge = "Sense etiquetar"
 untaggedDocument = "El document no té etiquetes"
 untaggedImage = "No es pot etiquetar aquí"
 untaggedImages = "Imatges sense etiquetar"
-untaggedPages = "Pàgines per etiquetar"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "Peu de pàgina"
@@ -7851,7 +8156,7 @@ heading = "Encapçalaments"
 mixedNumbering = "Barreja encapçalaments numerats i no numerats"
 none = "No hi ha encapçalaments"
 onPage = "Encapçalament a la pàgina {{page}}"
-problems = "Problemes d'encapçalaments"
+problemCount = "{{count}} per corregir"
 skippedLevel = "Se salta un nivell després d'Encapçalament {{previous}}"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8211,19 @@ title = "Títol"
 allLanguages = "Tots els idiomes"
 cannotSetDocument = "L'idioma d'aquest document no es pot canviar."
 cannotSetText = "L'idioma d'aquest text no es pot canviar."
-documentHint = "L'idioma que utilitzaran els lectors de pantalla tret que una part del text en defineixi un altre."
 documentLabel = "Idioma"
 documentLocked = "L'idioma d'un document xifrat no es pot canviar aquí."
 inDocument = "En aquest document"
 innerLabel = "Idioma de l'etiqueta {{number}}"
 label = "Idioma"
-missing = "Sense idioma definit. Els lectors de pantalla el deduiran i poden llegir tot el document amb una veu incorrecta."
 mixed = "Barrejat"
 noMatch = "No hi ha cap idioma coincident. Escriu-ne el codi, com ara mt o en-IE."
 placeholder = "Selecciona l'idioma"
 selectedText = "Idioma del text seleccionat"
 textHint = "Els lectors de pantalla canvien la veu i la pronunciació a aquest idioma."
+
+[pdfTextEditor.lock]
+unlockTip = "Bloquejat. Fes clic per desbloquejar"
 
 [pdfTextEditor.mobile]
 actions = "Accions de l’editor"
@@ -7943,6 +8249,83 @@ renderFailed = "No s'ha pogut renderitzar la pàgina"
 [pdfTextEditor.password]
 incorrect = "Contrasenya incorrecta; torneu-ho a provar."
 label = "Contrasenya"
+
+[pdfTextEditor.review]
+allDone = "Tot està etiquetat"
+counting = "encara comptant"
+left = "En queden {{count}} per etiquetar"
+next = "Següent sense etiquetar (N)"
+previous = "Anterior sense etiquetar (Maj+N)"
+untaggedCount = "{{count}} sense etiquetar"
+untaggedPosition = "{{index}} de {{count}} sense etiquetar"
+
+[pdfTextEditor.review.badge]
+noDescription = "Cal una descripció"
+untagged = "Cal una etiqueta"
+
+[pdfTextEditor.review.card]
+annotationTag = "Etiqueta"
+autoAdvance = "Vés al següent element després d'etiquetar"
+commentPlaceholder = "Descriu el comentari"
+description = "Descripció"
+formFieldPlaceholder = "Per exemple: Adreça electrònica"
+formulaPlaceholder = "Per exemple: x al quadrat més u"
+goToCaption = "Vés a la llegenda"
+goToFigure = "Vés a la figura"
+goToTable = "Vés a la taula"
+graphicPlaceholder = "Descriu què mostra el gràfic"
+graphicType = "Tipus de gràfic"
+ignored = "Ignorat pels lectors de pantalla"
+imagePlaceholder = "Descriu la imatge"
+imageType = "Tipus d'imatge"
+label = "Revisió d'accessibilitat"
+pickHint = "Fes clic en un bloc, una imatge o una forma a la pàgina, o prem la fletxa per anar al següent que falta etiquetar. Fes Maj+clic per etiquetar-ne diversos alhora: les formes seleccionades conjuntament s'etiqueten com un únic gràfic."
+readAloudAs = "Llegeix en veu alta com a"
+saveDescription = "Desa la descripció"
+selectedCount_one = "{{count}} bloc seleccionat"
+selectedCount_other = "{{count}} blocs seleccionats"
+shapesSelected_one = "{{count}} forma seleccionada"
+shapesSelected_other = "{{count}} formes seleccionades, es llegeixen com un únic gràfic"
+showAllTags = "Mostra les etiquetes a tots els blocs"
+textType = "Tipus de text"
+
+[pdfTextEditor.review.closePrompt]
+body = "Les teves etiquetes encara no són al teu espai de treball. Si tanques la configuració d'accessibilitat sense desar-les, es perdran."
+discard = "Descarta"
+keep = "Continua etiquetant"
+save = "Desa i tanca"
+title = "Vols desar les etiquetes?"
+
+[pdfTextEditor.review.contents]
+asContents_one = "Taula de continguts ({{count}} entrada)"
+asContents_other = "Taula de continguts ({{count}} entrades)"
+
+[pdfTextEditor.review.list]
+asList_one = "Llista ({{count}} element)"
+asList_other = "Llista ({{count}} elements)"
+cannotEdit = "Les etiquetes d'aquesta llista no es poden canviar."
+
+[pdfTextEditor.review.summary]
+progress = "Progrés d'etiquetatge"
+tagged = "{{done}} de {{total}} etiquetats"
+title = "Etiquetatge"
+untaggedPages = "Pàgines amb contingut sense etiquetar"
+
+[pdfTextEditor.review.table]
+asTable = "Taula ({{rows}}x{{cols}})"
+asText = "Text"
+bothHeader = "Capçalera de fila i de columna"
+cannotEdit = "Les etiquetes d'aquesta taula no es poden canviar."
+cannotTag = "El text d'aquesta taula no es pot etiquetar com a taula."
+cellType = "Tipus de cel·la"
+columnHeader = "Capçalera de columna"
+contentType = "Tipus de contingut"
+dataCell = "Dades"
+header = "Capçalera"
+headerColumn = "Columna de capçalera"
+headerRow = "Fila de capçalera"
+rowHeader = "Capçalera de fila"
+title = "Taula"
 
 [pdfTextEditor.rulers]
 guide = "Guia d'alineació a {{value}} {{unit}}; arrossegueu-la a un regle per eliminar-la"
@@ -7992,24 +8375,28 @@ score = "{{match}}% semblant"
 title = "Fes coincidir el tipus de lletra escanejat"
 unmeasurable = "Aquest escaneig és massa tènue o petit per poder-hi ajustar un tipus de lletra."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "Tipus de lletra: {{name}}"
+label = "Selecció"
+outline = "Contorn"
+
 [pdfTextEditor.settings]
-advanced = "Avançat"
 find = "Cerca al document"
-findTooltip = "Cerca ({{shortcut}})"
-view = "Visualització"
 
 [pdfTextEditor.shape]
 groupedTitle = "Part d'un grup en aquest PDF: es pot suprimir però no moure."
 
 [pdfTextEditor.sidebar]
 addImage = "Afegeix una imatge"
-addTable = "Afegeix una taula"
-addText = "Afegeix text"
+addToPage = "Afegeix a la pàgina"
+awayHint = "Edició en pausa mentre hi ha una altra vista oberta."
+awayHintUnsaved = "Edició en pausa mentre hi ha una altra vista oberta. Els canvis es mantenen fins que els desis o els descartis."
+awayUntitled = "El teu document"
+backToDocument = "Torna al document"
 clickPageToAddTable = "Fes clic a la pàgina per afegir una taula"
 clickPageToAddText = "Feu clic a la pàgina per afegir text"
 group = "Agrupa"
 groupingAuto = "Automàtic"
-groupingAutoHint = "Agrupa les línies espaiades igualment en paràgrafs. Canviar això torna a llegir el document i esborra l'historial de desfer."
 groupingLine = "Línia"
 groupTooltip = "Fusiona els fragments seleccionats en un paràgraf ({{shortcut}})"
 groupTooltipDisabled = "Seleccioneu 2+ fragments per fusionar-los"
@@ -8017,6 +8404,7 @@ image = "Imatge"
 noFile = "No hi ha cap fitxer carregat"
 noFileHint = "Trieu un PDF del tauler Fitxers de l'esquerra o deixeu-ne anar un. L'editor l'obrirà automàticament."
 opening = "S'està obrint el document..."
+pagesRead = "{{current}} de {{total}} pàgines llegides"
 paragraph = "Paràgraf"
 rulers = "Regles i guies"
 table = "Taula"
@@ -8026,14 +8414,9 @@ textGrouping = "Agrupació de text"
 ungroup = "Desagrupa"
 ungroupTooltip = "Divideix aquest paràgraf en un fragment per línia"
 ungroupTooltipDisabled = "Seleccioneu un paràgraf de diverses línies per desagrupar-lo"
+unsaved = "Canvis sense desar"
 widthGrow = "Creix"
-widthGrowHint = "Creix eixampla el quadre mentre escriviu; Ajusta manté l'amplada i passa a línies noves."
 widthWrap = "Ajusta"
-
-[pdfTextEditor.spellcheck]
-auto = "Automàtic"
-enable = "Comprova l'ortografia mentre escriviu"
-language = "Idioma del diccionari"
 
 [pdfTextEditor.table]
 addColumn = "Afegeix una columna"
@@ -8055,7 +8438,6 @@ resizeTable = "Arrossega per canviar la mida de tota la taula"
 row = "Fila"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "Afegeix un quadre de text; després feu clic a la pàgina"
 advancedColour = "Color avançat"
 advancedColourTooltip = "Color avançat (contorn del glif)"
 alignBottom = "Alinea a baix"
@@ -8082,18 +8464,18 @@ deleteTooltip = "Suprimeix (Supr o Retrocés)"
 distributeHorizontally = "Distribueix horitzontalment"
 distributeLabel = "Distribueix · calen 3+ objectes"
 distributeVertically = "Distribueix verticalment"
+duplicate = "Duplica"
+duplicateTooltip = "Duplica ({{shortcut}})"
 editImageExternally = "Edita en una altra aplicació"
 flipHorizontal = "Capgira horitzontalment"
 flipVertical = "Capgira verticalment"
 fontColour = "Color del tipus de lletra"
 fontSize = "Mida del tipus de lletra"
-formatting = "Format del text"
 italic = "Cursiva"
 italicOnly = "Aquest tipus de lletra només té versió en cursiva"
 italicUnavailable = "Aquest tipus de lletra no té versió cursiva. Carregueu els tipus de lletra del dispositiu o trieu una altra família de tipus de lletra."
 lock = "Bloqueja la selecció"
 lockTooltip = "Bloqueja la selecció: evita edicions accidentals"
-more = "Més accions"
 noBoldItalic = "No hi ha versió en negreta i en cursiva d'aquest tipus de lletra"
 order = "Ordre"
 outlineColour = "Color del contorn"
@@ -8343,7 +8725,7 @@ success = "Llicència activada!"
 successMessage = "La llicència s'ha activat correctament. Ara pots tancar aquesta finestra."
 
 [plan.team]
-maxUsers = "100 usuaris"
+individualUsers = "5 usuaris gratuïts, després 1 $/usuari/mes"
 name = "Team"
 
 [policies.activity]
@@ -8383,17 +8765,6 @@ hideCategory = "Amaga la categoria"
 labelCount = "etiquetes"
 sharedNote = "Aquestes etiquetes són integrades i compartides amb tot el teu equip."
 showCategory = "Mostra la categoria"
-
-[policies.pii]
-account = "Números de compte (etiquetats)"
-card = "Targetes de crèdit / dèbit"
-email = "Adreces de correu electrònic"
-fieldLabel = "PII per redactar"
-iban = "IBAN"
-phone = "Números de telèfon"
-placeholder = "Selecciona tipus de PII"
-routing = "Números d'encaminament bancari dels EUA (ABA)"
-ssn = "Números de la Seguretat Social"
 
 [policy]
 badgeEnforcing = "S'està aplicant {{name}}..."
@@ -8980,14 +9351,14 @@ reachedTitle = "S'ha assolit el límit de despesa mensual"
 title = "No s'ha pogut obrir el portal de Stripe"
 
 [portal.billing.team]
-addCapacity = "Afegeix capacitat"
+addSeats = "Afegeix places"
 fact = "{{users}} de {{licensed}} usuaris"
 factNoLimit = "{{users}} usuaris"
 midFree = "El pla Team cobreix 100 usuaris"
 midFreeSelfHosted = "El nivell gratuït cobreix els teus primers usuaris"
 midIncluded = "Inclòs amb la teva base de Team"
 midLocalCapacity = "Capacitat disponible per a aquest servidor"
-midPrice = "$99/mes per cada 100 usuaris"
+purchasedCapacity = "Assignació gratuïta més places adquirides"
 rowName = "Usuaris"
 
 [portal.components.billingUnit]
@@ -10317,6 +10688,10 @@ title = "Canalitzacions"
 [portal.pipelines.actions]
 newCustomPipeline = "Canalització personalitzada nova"
 
+[portal.pipelines.activity]
+build = "Pipeline de compilació"
+title = "Fluxos de treball freqüents"
+
 [portal.pipelines.all]
 title = "Totes les canalitzacions"
 
@@ -10573,10 +10948,6 @@ label = "Compliment"
 description = "Llegeix documents, prepara fragments cercables i lliura'ls a una base de coneixement o a una destinació d'exportació."
 label = "Ingestió"
 
-[portal.policies.categories.retention]
-desc = "Estableix quant de temps es conserven els documents, quan s'arxiven i quan s'eliminen."
-label = "Retenció"
-
 [portal.policies.categories.routing]
 desc = "Encamina automàticament documents a l'equip, carpeta o sistema adequat."
 label = "Encaminament"
@@ -10639,19 +11010,6 @@ label = "Llegeix una etiqueta de Microsoft Purview"
 [portal.policies.config.purviewRead.fields]
 connection = "Tenant de Purview"
 connectionHelp = "Llegeix l'etiqueta que el document ja porta, perquè els passos posteriors hi puguin actuar."
-
-[portal.policies.config.retention]
-summary = "Aplica quant de temps es conserven els documents, quan s'arxiven i quan s'eliminen."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Arxiva després de"
-immutableHold = "Retenció immutable"
-keepFor = "Conserva durant"
-
-[portal.policies.config.retention.rules]
-0 = "Retenció obligatòria"
-1 = "Arxivament automàtic"
-2 = "Bloqueig d'eliminació"
 
 [portal.policies.config.routing]
 summary = "Encamina documents a la destinació adequada segons el tipus i la classificació."
@@ -12045,9 +12403,6 @@ close = "Tanca el document"
 comment = "Comentaris"
 label = "Eines de lectura"
 readAloud = "Llegeix en veu alta"
-rotateLeft = "Gira a l’esquerra"
-rotateRight = "Gira a la dreta"
-search = "Cerca al document"
 switchDocument = "Canvia de document"
 thumbnails = "Pàgines"
 
@@ -12062,6 +12417,7 @@ colorLabel = "Color del quadre"
 convertPDFToImageLabel = "Converteix PDF a PDF-imatge"
 customPaddingLabel = "Farciment extra personalitzat"
 useRegexLabel = "Utilitza Regex"
+useRegexLockedTooltip = "Els tipus comuns són expressions regulars, així que Use Regex es manté activat mentre n'hi hagi algun seleccionat."
 wholeWordSearchLabel = "Cerca paraula completa"
 
 [redact.auto.settings]
@@ -12070,7 +12426,7 @@ title = "Configuració de redacció"
 
 [redact.auto.wordsToRedact]
 add = "Afegeix"
-examples = "Exemples: Confidencial, Top-Secret"
+info = "Cada paraula o frase es busca i s'oculta per separat, per exemple Confidential o Top-Secret."
 placeholder = "Introduïu una paraula"
 title = "Paraules a redactar"
 
@@ -12083,7 +12439,6 @@ applyWarning = "⚠️ Aplicació permanent: no es pot desfer i les dades que hi
 colorLabel = "Color d'ocultació"
 controlsTitle = "Controls de redacció manuals"
 instructions = "Selecciona text o dibuixa àrees al PDF per marcar contingut per a la redacció."
-notImplemented = "La interfície de censura manual estarà disponible aquí quan s'implementi."
 title = "Eines de redacció"
 
 [redact.modeSelector]
@@ -12092,6 +12447,16 @@ automaticDisabledTooltip = "Selecciona fitxers al gestor de fitxers per redactar
 manual = "Manual"
 mode = "Mode"
 title = "Mètode de redacció"
+
+[redact.presets]
+account = "Números de compte amb etiqueta"
+card = "Targetes de crèdit / dèbit"
+email = "Adreces de correu electrònic"
+iban = "IBAN"
+phone = "Números de telèfon"
+routing = "Números d'encaminament dels EUA"
+ssn = "Números de la Seguretat Social"
+title = "Tipus comuns"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "Només fa coincidir text amb la mateixa capitalització. 'Secret' no coincidirà amb 'SECRET' quan estigui activat, i [A-Z] en una regex només coincideix amb majúscules."
@@ -12147,19 +12512,6 @@ title = "Mètode de redacció"
 text = "Feu clic i arrossegueu per seleccionar manualment àrees específiques a redactar. Us dona control precís sobre què es redacta. (Properament)"
 title = "Redacció manual"
 
-[redact.tooltip.words]
-bullet1 = "Afegiu una paraula cada vegada"
-bullet2 = "Premeu Retorn o feu clic a 'Afegeix-ne una altra' per afegir"
-bullet3 = "Feu clic a × per eliminar paraules"
-
-[redact.tooltip.words.description]
-text = "Introduïu paraules o frases per trobar i redactar al vostre document. Cada paraula es buscarà per separat."
-title = "Coincidència de text"
-
-[redact.tooltip.words.examples]
-text = "Paraules típiques a redactar inclouen: dades bancàries, adreces de correu o noms específics."
-title = "Exemples habituals"
-
 [redact.tooltip.words.header]
 title = "Paraules a redactar"
 
@@ -12176,15 +12528,6 @@ failed = "S'ha produït un error en eliminar les anotacions del PDF."
 
 [removeAnnotations.info]
 description = "Aquesta eina eliminarà totes les anotacions (comentaris, ressaltats, notes, etc.) dels teus documents PDF."
-
-[removeAnnotations.settings]
-title = "Configuració"
-
-[removeAnnotations.tooltip.description]
-title = "Què fa"
-
-[removeAnnotations.tooltip.header]
-title = "Quant a Eliminar anotacions"
 
 [removeBlanks]
 submit = "Elimina pàgines en blanc"
@@ -12325,6 +12668,9 @@ tags = "reordenar,reorganitzar,organitzar,reorganitzar,moure pàgines,ordre de p
 [reorganizePages.error]
 failed = "No s’han pogut reorganitzar les pàgines"
 
+[reorganizePages.pageOrder]
+info = "Una llista separada per comes de números de pàgina, intervals com 4-8, o funcions com 2n+1. Per a Duplica totes les pàgines, introdueix quantes còpies de cada pàgina vols fer."
+
 [reorganizePages.results]
 title = "Pàgines reorganitzades"
 
@@ -12402,10 +12748,17 @@ title = "Alt contrast"
 text = "Inverteix completament tots els colors del PDF, creant un efecte similar a un negatiu. Útil per crear versions en mode fosc dels documents o reduir la fatiga visual en condicions de poca llum."
 title = "Inverteix tots els colors"
 
+[revealInFileManager]
+failed = "No s'ha pogut mostrar-ho al gestor de fitxers"
+fileExplorer = "Mostra a l'Explorador de fitxers"
+finder = "Mostra al Finder"
+folder = "Mostra a la carpeta"
+
 [rotate]
 rotateLeft = "Gira en sentit antihorari"
 rotateRight = "Gira en sentit horari"
 selectRotation = "Selecciona l'angle de rotació (en sentit horari)"
+selectRotationDirection = "Les pàgines es roten en sentit horari segons l'angle seleccionat."
 submit = "Aplica la rotació"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "Rota PDF"
@@ -12516,8 +12869,7 @@ title = "Sanititza"
 failed = "S'ha produït un error en sanititzar el PDF."
 
 [sanitize.options]
-note = "Seleccioneu els elements que voleu eliminar del PDF. Cal seleccionar almenys una opció."
-title = "Opcions de sanitització"
+noneSelected = "Selecciona almenys un element per eliminar."
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "Elimina qualsevol fitxer incrustat dins del PDF"
@@ -12649,6 +13001,7 @@ title = "Cerca al PDF"
 hideTools = "Amaga les eines no disponibles ▴"
 messageNoFallback = "Les eines no estaran disponibles fins que el teu servidor torni en línia."
 messageWithFallback = "Algunes eines requereixen connexió al servidor."
+serverSigning = "El teu servidor de Stirling-PDF està fora de línia. Signar amb el certificat del servidor ho necessita, així que torna a connectar-te i torna-ho a provar."
 showTools = "Mostra les eines no disponibles ▾"
 title = "No es pot accedir al teu servidor de Stirling-PDF"
 toolNotAvailableLocally = "El teu servidor de Stirling-PDF és fora de línia i \"{{endpoint}}\" no està disponible al backend local."
@@ -12927,11 +13280,14 @@ defaultViewerZoomDescription = "Estableix el nivell de zoom predeterminat en obr
 description = "Configura les preferències generals de l'aplicació."
 hideUnavailableConversions = "Amaga les conversions no disponibles"
 hideUnavailableConversionsDescription = "Elimina les opcions de conversió desactivades a l'eina Convertir en lloc de mostrar-les en gris."
+hideUnavailableConversionsEnforcedDescription = "L'administrador amaga les opcions de conversió inhabilitades per a tothom en aquest servidor, així que no ho pots canviar aquí."
 hideUnavailableTools = "Amaga les eines no disponibles"
 hideUnavailableToolsDescription = "Elimina les eines que el teu servidor ha desactivat en lloc de mostrar-les en gris."
+hideUnavailableToolsEnforcedDescription = "L'administrador amaga les eines inhabilitades per a tothom en aquest servidor, així que no ho pots canviar aquí."
 language = "Idioma"
 languageDescription = "Tria l’idioma de visualització"
 logout = "Tanca la sessió"
+managedByAdmin = "Gestionat per l'administrador"
 setAsDefault = "Estableix per defecte"
 theme = "Tema"
 themeAccent = "Color d'accent"
@@ -13033,6 +13389,12 @@ title = "Dreceres de teclat"
 [settings.hotkeys.errorModifier]
 mac = "Inclou ⌘ (Command), ⌥ (Option) o un altre modificador a la drecera."
 windows = "Inclou Ctrl, Alt o un altre modificador a la drecera."
+
+[settings.leaveDraft]
+leave = "Obre la configuració"
+message = "El que estaves editant aquí no s'ha desat i es perdrà."
+stay = "Queda't"
+title = "Sortir sense desar?"
 
 [settings.legal]
 description = "Condicions, política de privadesa i preferències de cookies."
@@ -13148,6 +13510,14 @@ description = "Com es veu i es comporta l’editor per a tu i el teu compte."
 downloads = "Baixades"
 editorDefaults = "Valors predeterminats de l’editor"
 title = "Preferències"
+
+[settings.privacy]
+title = "Privacitat"
+
+[settings.privacy.analytics]
+description = "Comparteix dades d'ús anònimes per ajudar a millorar Stirling PDF. Els continguts dels fitxers i la informació personal no es recullen mai."
+error = "No s'ha pogut actualitzar la preferència de l'analítica."
+label = "Analítica d'ús"
 
 [settings.security]
 description = "Actualitza la contrasenya per mantenir segur el compte."
@@ -13418,9 +13788,7 @@ image = "Pujada"
 text = "Text"
 
 [sign.step]
-createDesc = "Tria com vols crear la signatura"
 place = "Col·loca i desa"
-placeDesc = "Posiciona la signatura al teu PDF"
 
 [sign.steps]
 configure = "Configura la signatura"
@@ -13561,7 +13929,6 @@ draftExists = "Desa o descarta primer la signatura no desada"
 initialsFailed = "No s'han pogut desar les inicials"
 initialsPartial = "La teva signatura s'ha desat, però les inicials no. Prova de desar les inicials per separat."
 renameFailed = "No s'ha pogut canviar el nom de la signatura"
-saved = "S'ha desat a les teves signatures"
 saveFailed = "No s'ha pogut desar la signatura"
 saveFailedBody = "Encara està a punt per col·locar-la en aquest document."
 shared = "Compartida amb tothom"
@@ -13597,6 +13964,10 @@ rotateLeft = "Gira a l'esquerra"
 rotateRight = "Gira a la dreta"
 trim = "Retalla fins a la signatura"
 trimHint = "Retalla l'espai buit del voltant"
+
+[signatureFields]
+customPosition = "Posició personalitzada"
+page = "Pàgina {{page}}"
 
 [signatureSettings.tooltip]
 header = "Paràmetres d'aparença de la signatura"
@@ -13959,7 +14330,6 @@ placeholder = "Introdueix el nombre de divisions horitzontals"
 
 [split-by-sections.splitMode]
 custom = "Pàgines personalitzades"
-description = "Tria com dividir les pàgines"
 label = "Mode de divisió"
 splitAll = "Divideix totes les pàgines"
 splitAllExceptFirst = "Divideix totes excepte la primera"
@@ -14210,10 +14580,8 @@ failed = "S’ha produït un error en aplicar la marca de temps al PDF."
 
 [timestampPdf.options]
 note = "Només s’envia un resum SHA-256 del document al servidor TSA; el fitxer PDF no s’envia mai al servidor TSA."
-title = "Servidor de marques de temps (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "Tria una autoritat de marques de temps de confiança"
 label = "Selecciona un servidor TSA"
 
 [timestampPdf.steps]
@@ -14332,6 +14700,20 @@ noTools = "No hi ha eines disponibles"
 
 [tooltip]
 close = "Tanca el missatge emergent"
+
+[toolWorkflows]
+draftName = "{{first}} + {{count}} passos més"
+longName = "{{first}} → … → {{last}} ({{count}} passos)"
+
+[toolWorkflows.ranBy]
+install = "Els teus companys ho han fet {{count, number}} vegades."
+team = "El teu equip ho ha fet {{count, number}} vegades."
+user = "Ho has fet {{count, number}} vegades."
+
+[toolWorkflows.ranByShort]
+install = "Els col·legues ho han executat {{count, number}} vegades"
+team = "El teu equip ho ha executat {{count, number}} vegades"
+user = "Ho has executat {{count, number}} vegades"
 
 [unlockPDFForms]
 description = "Aquesta eina eliminarà les restriccions de només lectura dels camps de formulari del PDF, fent-los editables i emplenables."
@@ -14607,8 +14989,10 @@ orgOwner = "Propietari de l'organització"
 teamOwner = "Cap d'equip"
 
 [users.seats]
+add = "Afegeix places"
 full = "Tots els seients amb llicència estan en ús. Allibereu-ne un o augmenteu el nombre de seients per afegir algú més."
-update = "Actualitza els seients"
+remaining_one = "Queda {{count}} plaça"
+remaining_other = "Queden {{count}} places"
 
 [users.tabs]
 all = "Tots"
@@ -14706,6 +15090,9 @@ signatureDate = "Data de la signatura"
 
 [validateSignature.settings]
 certHint = "Pugeu un certificat X.509 de confiança per validar amb una font de confiança personalitzada."
+certOnly = "Les signatures es comproven només contra aquest certificat ({{size}} KB)."
+noCert = "Cap certificat de confiança. Les signatures es comproven contra els certificats de confiança del servidor."
+removeCert = "Elimina el certificat"
 title = "Configuració de validació"
 
 [validateSignature.signature]
@@ -14723,12 +15110,9 @@ cannotPreviewFile = "No es pot previsualitzar el fitxer"
 copyRestricted = "La còpia està desactivada pels permisos d'aquest PDF."
 copyText = "Copia"
 coverPageView = "Mostra la portada per separat"
-disableColorFilter = "Desactiva el filtre de color"
 documentUpdated = "Document actualitzat"
 dualPageView = "Vista de dues pàgines"
 editText = "Edita el text"
-enableDarkFilter = "Activa el filtre fosc"
-enableSepiaFilter = "Activa el filtre sèpia"
 engineLoadError = "No s’ha pogut inicialitzar el motor del visor de PDF"
 engineSlowWarning = "La inicialització del motor PDF està trigant més del previst. Comprova la configuració de WebAssembly i Worker del navegador, o torna a carregar la pàgina."
 firstPage = "Primera pàgina"
@@ -14736,20 +15120,27 @@ fitPage = "Ajustar a la pàgina"
 fitWidth = "Ajustar a l'amplada"
 lastPage = "Última pàgina"
 loadingEngine = "Carregant el motor PDF..."
+menuSelected = "Seleccionat"
 moreOptions = "Més"
 nextPage = "Pàgina següent"
 noPdfProvided = "No s'ha proporcionat cap PDF"
 onlyPdfSupported = "Aquest format de fitxer no és compatible amb la previsualització."
 pageNavigation = "Navegació per pàgines"
+pageNumber = "Número de pàgina"
 previousPage = "Pàgina anterior"
 readAloudFromHere = "Llegeix en veu alta des d'aquí"
+resetZoomFitPage = "Restableix el zoom: ajustar a la pàgina"
+resetZoomFitWidth = "Restableix el zoom: ajustar a l'amplada"
+resetZoomPercent = "Restableix el zoom: {{percent}}%"
+rotate = "Gira"
 saveChangesErrorBody = "No s'ha pogut desar el document. Torneu-ho a provar."
 saveChangesErrorTitle = "No s'han pogut desar els canvis"
 singlePageView = "Vista d'una sola pàgina"
+tools = "Eines"
 unknownFile = "Fitxer desconegut"
-view = "Vista"
 zoom = "Zoom"
 zoomIn = "Amplia"
+zoomLevel = "Nivell de zoom"
 zoomOut = "Redueix"
 
 [viewer.attachments]
@@ -14919,9 +15310,11 @@ previewAlt = "Previsualització de la signatura"
 
 [viewer.signatureField]
 badge = "Signatura"
+clickToSign = "Fes clic per signar aquí"
 fieldTitle = "Camp de signatura: {{name}}"
 signed = "Signat"
 signedWithReason = "Signat: {{reason}}"
+signHere = "Signa aquí: {{name}}"
 unsignedFieldTitle = "Camp de signatura sense signar: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15482,13 @@ partial = "S’han restaurat {{restored}} de {{total}} fitxers. La resta ja no s
 
 [workbenchBar]
 activeFiles = "Fitxers actius"
-annotations = "Anotacions"
+annotate = "Anotacions"
 applyRedactionsFirst = "Aplica primer les censures"
+attachments = "Fitxers adjunts"
+bookmarks = "Marcadors"
 closeAll = "Tanca tots els fitxers"
 closePdf = "Tanca el PDF"
+defaultZoom = "Zoom per defecte"
 deselectAll = "Desselecciona-ho tot"
 downloadAll = "Descarrega-ho tot"
 editText = "Edita el text"
@@ -15100,18 +15496,26 @@ exitAnnotations = "Surt del mode d'anotació"
 exitRedaction = "Surt del mode de censura"
 findReplace = "Cerca i substitueix"
 formFill = "Editor de formularis"
-hideToolbar = "Amaga la barra d'eines"
+layers = "Capes"
 moreActions = "Més accions"
+pageColourDark = "Fosc"
+pageColourNormal = "Normal"
+pageColours = "Colors de la pàgina"
+pageColourSepia = "Sèpia"
 pageEditor = "Editor de pàgines"
+pageLayout = "Disposició"
+pageView = "Visualització"
 panMode = "Mode de desplaçament"
 print = "Imprimeix el PDF"
 readAloud = "Llegeix en veu alta"
 readAloudLanguage = "Idioma"
 readAloudSpeed = "Velocitat"
 redact = "Censura"
+reviewAccessibility = "Accessibilitat"
 rotateLeft = "Gira a l’esquerra"
 rotateRight = "Gira a la dreta"
 ruler = "Regle / Mesura"
+rulerScaleUnset = "No definit"
 rulerSettings = "Configuració de l'escala"
 save = "Desa"
 saveAll = "Desa-ho tot"
@@ -15123,14 +15527,23 @@ selectLanguage = "Selecciona l’idioma"
 share = "Comparteix"
 showAllTools = "Mostra totes les eines"
 showFewerTools = "Replega la barra d'eines"
-showToolbar = "Mostra la barra d'eines"
+thumbnails = "Pàgines"
 toggleAnnotations = "Mostra/oculta les anotacions"
-toggleAttachments = "Mostra/oculta els adjunts"
-toggleBookmarks = "Marcadors (taula de continguts)"
 toggleComments = "Comentaris"
-toggleLayers = "Mostra/oculta les capes"
-toggleSidebar = "Mostra/oculta la barra lateral"
 viewer = "Visor"
+
+[workbenchBar.docMenu]
+close = "Tanca el document"
+compress = "Comprimeix"
+document = "Document"
+duplicated = "Còpia desada a la teva biblioteca de fitxers"
+info = "Informació del document"
+metadata = "Canvia les metadades"
+more = "Més accions del document"
+password = "Afegeix contrasenya"
+protect = "Protegeix i optimitza"
+rename = "Canvia el nom…"
+sign = "Signa"
 
 [workflow.participant]
 accessExpired = "El teu accés a aquest document ha vençut."

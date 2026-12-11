@@ -2,6 +2,7 @@ alphabet = "Alfabetoa"
 apply = "Aplikatu"
 applyAndContinue = "Gorde eta irten"
 back = "Atzera"
+batchStopped = "Ez da fitxategirik aldatu, {{name}} ezin izan delako prozesatu."
 black = "Beltza"
 blue = "Urdina"
 cancel = "Utzi"
@@ -12,9 +13,11 @@ comingSoon = "Laster"
 confirm = "Berretsi"
 confirmClose = "Itxiera berretsi"
 confirmCloseCancel = "Utzi"
+confirmCloseCheckFailed = "Stirling PDF-k ezin izan ditu irekitako fitxategiak egiaztatu gorde gabeko aldaketen bila."
 confirmCloseConfirm = "Itxi fitxategia"
 confirmCloseDiscard = "Baztertu aldaketak eta itxi"
 confirmCloseMessage = "Ziur zaude fitxategi hau ixtea nahi duzula?"
+confirmCloseOpenEditor = "Ireki editorean"
 confirmCloseSave = "Gorde eta itxi"
 confirmCloseSaveFailed_one = "Akats batzuekin gorde da. {{count}} fitxategi ezin izan dira gorde."
 confirmCloseSaveFailed_other = "Erroreekin gorde da. {{count}} fitxategi ezin izan dira gorde."
@@ -44,7 +47,6 @@ fileSavedToDisk = "Fitxategia diskoan gorde da"
 filesSelected = "{{count}} fitxategi"
 font = "Letra-tipoa"
 fontSizeTooltip = "Orri-zenbakiaren testuaren tamaina puntutan. Zenbaki handiagoek testu handiagoa sortzen dute."
-fontTypeTooltip = "Orri-zenbakientzako letra-familia. Aukeratu zure dokumentuaren estiloaren arabera."
 green = "Berdea"
 help = "Laguntza"
 incorrectPasswordMessage = "Uneko pasahitza ez da zuzena."
@@ -211,6 +213,7 @@ name = "Irudia"
 placeholder = "Igo irudi bat"
 
 [addImage.instructions]
+image = "Goian zure irudia igo ondoren, egin klik PDFan edozein tokitan kokatzeko."
 noSignature = "Igo goian irudi bat kokapena gaitzeko."
 paused = "Kokatzea pausatuta"
 resumeHint = "Berrekin kokatzeari klik egin eta zure irudia gehitzeko."
@@ -249,9 +252,7 @@ image = "Kargatzea"
 text = "Testua"
 
 [addImage.step]
-createDesc = "Gehitu nahi duzun irudia igo"
 place = "Irudia kokatu"
-placeDesc = "Egin klik PDFan zure irudia gehitzeko"
 
 [addImage.steps]
 configure = "Irudia konfiguratu"
@@ -270,24 +271,32 @@ saved = "Gordeta"
 text = "Testua"
 
 [addPageNumbers]
-customize = "Itxura pertsonalizatu"
+batesDigits = "Digituak"
+batesPrefix = "Aurrizkia"
+batesSuffix = "Atzizkia"
 customNumberDesc = "adib., \"Orria {n}\" edo utzi hutsik zenbakiak soilik erabiltzeko"
 fontName = "Letra-tipoaren izena"
 fontSize = "Letra-tamaina"
+numberingStyle = "Estiloa"
+numberingStyleInfo = "Bates zenbaketak orri bakoitzari zenbaki jarraitu bat ematen dio hautatutako fitxategi guztietan, erakutsitako ordenan, digitu kopuru finkoarekin, adibidez, ABC000001."
+numberingStyleInfoAutomation = "Bates zenbaketak orri bakoitzari zenbaki jarraitu bat ematen dio, digitu kopuru finkoarekin, adibidez, ABC000001. Automatizazio batean, fitxategi bakoitza hasierako zenbakitik zenbakitzen da."
 numberPagesDesc = "adib., 1,3,5-8 edo utzi hutsik orri guztietarako"
 pagePreviewAlt = "Orriaren aurrebista"
-pagesAndStarting = "Orrialdeak eta hasierako zenbakia"
-positionAndPages = "Kokalekua eta orrialdeak"
+pagesToNumberInfo = "Koma bidez bereizitako orri-zenbakiak edo tarteak, adibidez 1,3,5-8, edo 2n+1 bezalako funtzio bat. Utzi hutsik orri guztiak zenbatzeko."
 preview = "Kokalekuaren hautaketa"
 previewDisclaimer = "Aurrebista orientagarria da. Azken emaitza aldatu daiteke PDFaren letra-metriken arabera."
+settings = "Ezarpenak"
 submit = "Gehitu orrialde-zenbakiak"
 tags = "zenbakia,paginazioa,zenbatu,gehitu orri-zenbakiak,orrien zenbakitzea,orri-zenbakiak,orri-oina,goiburua,orriak zenbakitu,sekuentziala,paginazio-tresna"
 title = "Gehitu orrialde-zenbakiak"
+variablesButton = "Aldagaiak"
 zeroPad = "Zeroz betetzeko zabalera (Bates Stamping)"
 zeroPadTooltip = "Zeroz bete (Bates Stamp) orri-zenbakiak zabalera honetara (adib., 3 ⇒ 001). Ezarri 0 desgaitzeko."
 
 [addPageNumbers.error]
+batesLimit = "Bates zenbakiek ezin dute {{max}} gainditu. Aukeratu hasierako zenbaki txikiago bat."
 failed = "Orri-zenbakiak gehitzeko eragiketak huts egin du"
+pageCount = "Ezin izan dira {{name}} fitxategiaren orriak zenbatu."
 
 [addPageNumbers.results]
 title = "Orri-zenbakien emaitzak"
@@ -298,8 +307,18 @@ title = "Orri-zenbakien emaitzak"
 5 = "Orrialde kopurua"
 6 = "Testu-formatu pertsonalizatua"
 
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "Orri-zenbakiak"
+
+[addPageNumbers.variables]
+filename = "Fitxategi-izena luzapenik gabe"
+n = "Orri-zenbakia"
+total = "Fitxategiko orri kopurua"
+
 [addPassword]
 desc = "Zifratu zure PDF dokumentua pasahitz batekin."
+submit = "Gehitu pasahitza"
 tags = "enkriptatu,pasahitza,blokeatu,seguru,babestu,segurtasuna,enkriptatzea,babesa,konfidentziala,pribatua,sarbidea mugatu"
 title = "Gehitu pasahitza"
 
@@ -342,15 +361,14 @@ stampPreviewAlt = "Zigiluaren aurrebista"
 tags = "zigilua,marka,zigilatu,onartua,baztertua,konfidentziala,zigilu-tresna,kautxuzko zigilua,data-zigilua,onartze-zigilua,jasota,baliogabea,kopia,jatorrizkoa"
 
 [AddStampRequest]
+adjustSetting = "Doitu beharreko ezarpena"
 alphabet = "Alfabetoa"
-clickToExpand = "Egin klik zabaltzeko"
 customColor = "Testu-kolore pertsonalizatua"
 customDateDesc = "Formatu pertsonalizatua"
 customPosition = "Arrastatu zigiloa aurrebistako leihoan nahi duzun kokalekura."
 dateDesc = "Uneko data"
 datetimeDesc = "Data eta ordua konbinatuta"
 dateTimeVars = "Data eta ordua"
-dynamicVariables = "Aldagai dinamikoak"
 examples = "Adibideak"
 filenameDesc = "Fitxategi-izena luzapenik gabe"
 filenameFullDesc = "Fitxategi-izena luzapenarekin"
@@ -365,6 +383,8 @@ noStampSelected = "Ez da zigilorik hautatu. Itzuli 1. urratsera."
 opacity = "Opakutasuna"
 otherVars = "Besteak"
 pageNumberDesc = "Uneko orri-zenbakia"
+pagesToStamp = "Zigilatzeko orriak"
+pagesToStampInfo = "Koma bidez bereizitako orri-zenbakiak edo tarteak, adibidez 1,3,5-8, edo 2n+1 bezalako funtzio bat."
 pageVars = "Orriaren informazioa"
 position = "Posizioa"
 positionAndFormatting = "Kokapena eta formatua"
@@ -378,9 +398,10 @@ quickPosition = "Hautatu orrian zigiloa kokatzeko posizio bat."
 rotation = "Biraketa"
 selectedImageAlt = "Hautatutako zigilu-irudia"
 selectTemplate = "Hautatu txantiloi bat..."
+size = "Tamaina"
 stampSetup = "Zigiluaren konfigurazioa"
 stampText = "Zigilu testua"
-stampTextDescription = "Erabili beheko aldagai dinamikoak. Erabili @@ @ literal baterako. Erabili \\n lerro berrietarako."
+stampTextInfo = "Zigilu jarritako orri bakoitzean inprimatuko da. @-rekin hasten diren hitzak, adibidez <code>@page_number</code>, betetzen dira zigilua aplikatzean. Idatzi <code>\\n</code> lerro berria hasteko eta <code>@@</code> @ literala idazteko."
 stampType = "Zigilu mota"
 submit = "Gehitu zigilua"
 tags = "Zigilua, Gehitu irudia, erdiratu irudia, Ur-marka, PDF, Kapsulatu, Pertsonalizatu"
@@ -389,7 +410,6 @@ title = "Zigilatu PDFa"
 totalPagesDesc = "Orrien guztizko kopurua"
 useTemplate = "Erabili txantiloia"
 uuidDesc = "Identifikatzaile bakar laburra (8 karaktere)"
-variablesHelp = "Egin klik edozein aldagaitan zure zigilu-testuan txertatzeko. Erabili @@ @ literal baterako."
 yearMonthDayDesc = "Dataren atal indibidualak"
 
 [AddStampRequest.error]
@@ -397,6 +417,12 @@ failed = "Errore bat gertatu da zigilua PDFari gehitzean."
 
 [AddStampRequest.results]
 title = "Zigiluaren emaitzak"
+
+[AddStampRequest.stampTextTips]
+description = "Testu hau zigilu jarritako orri bakoitzean inprimatzen da. @-rekin hasten diren hitzak aldagaiak dira, zigilua aplikatzean betetzen direnak."
+literalAt = "Idatzi <code>@@</code> @ literala lortzeko"
+newLine = "Idatzi <code>\\n</code> lerro berria hasteko"
+title = "Zer inprimatzen den"
 
 [AddStampRequest.template]
 custom = "Pertsonalizatua"
@@ -410,6 +436,11 @@ legal-footer = "Legezko orri-oina"
 page-numbers = "Orri-zenbakiak"
 pageNumberFooter = "Orri-zenbakiaren orri-oina"
 timestamp = "Denbora-zigilua"
+
+[AddStampRequest.variablePicker]
+examplesHint = "Zigiluko testua ordezkatzen du"
+help = "Aldagai bakoitzak zer esan nahi duen"
+open = "Aldagai dinamikoak"
 
 [addText]
 applySignatures = "Testua aplikatu"
@@ -462,9 +493,7 @@ image = "Kargatzea"
 text = "Testua"
 
 [addText.step]
-createDesc = "Sartu gehitu nahi duzun testua"
 place = "Testua kokatu"
-placeDesc = "Egin klik PDFan zure testua gehitzeko"
 
 [addText.steps]
 configure = "Testua konfiguratu"
@@ -1233,6 +1262,18 @@ label = "Abiokoan birsortu"
 description = "Ziurtagiria balioz egongo den egun kopurua"
 label = "Ziurtagiriaren balio-epea (egunak)"
 
+[admin.settings.features.signatureLogo]
+current = "Uneko sinaduraren logotipoa"
+customInUse = "Zure erakundearen logotipoa"
+defaultInUse = "Stirling PDF logotipoa (lehenetsia)"
+description = "Ziurtagirien sinadura ikusgaien atzean lausotuta marraztuta. Zure erakundearena igo arte Stirling PDF logotipoa erabiliko da. PNG edo JPEG, gehienez 2 MB."
+failed = "Ezin izan da sinaduraren logotipoa eguneratu"
+label = "Sinaduraren logotipoa"
+reset = "Erabili Stirling PDF logotipoa"
+resetDone = "Itzuli Stirling PDF logotipora"
+saved = "Sinaduraren logotipoa gordeta"
+upload = "Igo logotipoa"
+
 [admin.settings.folderAccess]
 description = "Karpeta-iturriek eta karpeta-irteerek irakurri eta idatz ditzaketen direktorioak. Hau segurtasun-muga bat da: automatizazioak ezin dira inoiz zerrenda honetatik kanpoko zerbitzari-bide batera zuzendu."
 securityNote = "Utzi hau hutsik karpeta-iturriak eta irteerak erabat desgaitzeko. Stirling-en konfigurazio-direktorioa beti dago mugaz kanpo."
@@ -1456,7 +1497,9 @@ label = "SMTP erabiltzaile-izena"
 
 [admin.settings.mcp]
 apikeyNote = "Bezeroek Stirling API gako bat bidaltzen dute X-API-KEY goiburuan (edo Authorization: Bearer <key>). Gakoa dagokion Stirling erabiltzailearekin lotzen da: hornitutako kontuak bakarrik sartzen dira, eta ekintzak erabiltzaile horren izenean ikuskatzen dira. Kudeatu gakoak Kontua > API gakoak atalean."
+connectorUrl = "ChatGPT eta Claude-rako konektorearen URLa"
 description = "Jarri Stirling-en PDF tresnak eta AI agenteak MCP bezeroen eskura, OAuth bidez babestutako endpoint baten bidez."
+endpointUrl = "MCP amaiera-puntuaren URL"
 title = "MCP zerbitzaria"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1514,45 @@ label = "Baimendutako tresnak"
 description = "MCP-tik ezkutatu beharreko eragiketa-idak (komaz edo zuriunez bereizita), adib. add-password remove-password. Utzi hutsik gaitutako tresna guztiak erakusteko."
 label = "Blokeatutako tresnak"
 
+[admin.settings.mcp.builtin.cimd]
+description = "ChatGPT bezalako bezero bati bere burua https client_id URL batekin identifikatzea ahalbidetzen dio. Stirling PDF-k dokumentu hori eskuratzen du (host publikoak soilik) erregistroa eskatu beharrean."
+label = "Baimendu bezeroaren metadatuen URLak"
+
+[admin.settings.mcp.builtin.dcr]
+description = "Aurre-erregistratu ezin diren bezeroei, Clauderi adibidez, euren burua erregistratzea ahalbidetzen die (RFC 7591)."
+label = "Baimendu bezero dinamikoen erregistroa"
+
+[admin.settings.mcp.downloadLinks]
+description = "Deskarga-estekak tresnen emaitzetan. Esteka pribatuetarako erabiltzaileak saioa hasi behar du; publikoek esteka duten edonorentzat funtzionatzen dute iraungi arte."
+label = "Emaitzen estekak"
+off = "Desaktibatuta"
+private = "Pribatua (saioa hastea beharrezkoa)"
+public = "Publikoa (esteka duen edonor)"
+
 [admin.settings.mcp.enabled]
 description = "Desaktibatuta dagoenean (lehenetsia), ez da /mcp endpointik, metadaturik edo MCP bean-ik kargatzen."
 label = "Gaitu MCP zerbitzaria"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "Chat aplikazioek fitxategiak deskargatzeko URLak pasa ditzaketen HTTPS ostalariak (komaz edo zuriunez bereizita). Atzizki bidezko bat-etortzea, * etiketa bakar baten barruan, edo * bakarrik edozein ostalari publikotarako. Helbide pribatuak beti blokeatzen dira. Hutsik uzteak eranskinak desgaitzen ditu."
+label = "Eranskinen ostalariak"
+
 [admin.settings.mcp.guide]
 step1 = "Sartu goian zure OAuth jaulkitzailea + resource ID, gorde eta berrabiarazi."
 step1ApiKey = "Sortu API gako bat Kontua > API gakoak atalean (erabiltzaile bakoitzak berea erabiltzen du)."
+step1Builtin = "Ezarri Resource ID zerbitzari honen /mcp URL publikoari, gorde eta berrabiarazi."
 step2 = "Zure MCP bezeroan gehitu"
 step2b = "honetara seinalatzen duen zerbitzaria:"
+step2Builtin = "ChatGPTn edo claude.ai-n, gehitu konektore pertsonalizatu bat konektorearen URLarekin:"
 step3 = "Bezeroak automatikoki aurkitzen du OAuth hemendik:"
 step3ApiKey = "Bidali gakoa"
 step3ApiKeyb = "goiburu batean (edo Authorization: Bearer <key>). Ez da OAuth edo metadatu-aurkikuntzarik erabiltzen."
+step3Builtin = "Hasi saioa zure Stirling PDF kontuarekin eta onartu sarbidea. Erabiltzaile bakoitzak Ezarpenak > MCP zerbitzaria atalean ezezta ditzake aplikazioak."
 step4 = "Onartu saio-hasiera; bezeroak token batekin berriro saiatuko da. Tresnak taldekatuta agertuko dira: convert, pages, misc, security, ai."
 step4ApiKey = "Tresnak taldekatuta agertuko dira: convert, pages, misc, security, ai - eta dei bakoitza gakoaren jabearen izenean ikuskatuko da."
 tip = "Aholkua: erregistratu resource ID zure IdP-n baimendutako audience gisa. MCP Inspector eta Claude Desktop-ekin probatua."
 tipApiKey = "Aholkua: API-key moduak ez du kanpoko IdP-rik behar - errazena self-host-erako. Gakoa dagokion Stirling erabiltzailearekin lotzen da."
+tipBuiltin = "Iradokizuna: modu integratuak ez du kanpoko IdPrik behar eta OAuth soilik duten bezeroekin funtzionatzen du. Erabili Konexioa probatu haiek zer ikusiko duten egiaztatzeko."
 title = "Konektatu MCP bezero bat"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,6 +1566,7 @@ placeholder = "Jaulkitzailetik automatikoki aurkitua"
 
 [admin.settings.mcp.mode]
 apikey = "API gakoa (Stirling erabiltzaile bakoitzeko gakoa)"
+builtin = "Barneko OAuth 2.1"
 description = "OAuth-ek kanpoko IdP bat behar du. API gakoak Stirling-en erabiltzaile bakoitzeko API gako bat erabiltzen du (X-API-KEY) - errazena self-host-erako."
 label = "Autentifikazio modua"
 oauth = "OAuth 2.1 (kanpoko IdP)"
@@ -1515,6 +1582,18 @@ label = "Baliabidearen ID"
 [admin.settings.mcp.scopes]
 description = "Eskatu mcp.tools.read irakurketa-eragiketetarako eta mcp.tools.write idazketa/AI eragiketetarako."
 label = "Betearazi OAuth scopes"
+
+[admin.settings.mcp.status]
+off = "Desgaituta"
+on = "Gaituta"
+
+[admin.settings.mcp.test]
+error = "Ezin izan da proba exekutatu. Ezarpen hauek oraintxe aldatu badituzu, gorde eta berrabiarazi."
+notReady = "Prest ez - konpondu behean markatutako elementuak"
+ready = "Bezeroek konekta daitezke"
+run = "Konexioa probatu"
+running = "Probatzen..."
+turnedOff = "Aktibatu MCP zerbitzaria eta gorde konexioa probatu aurretik."
 
 [admin.settings.mcp.usernameClaim]
 description = "Stirling erabiltzaile-izen batekin parekatutako JWT claim-a (adib. sub, email, preferred_username)."
@@ -1943,9 +2022,6 @@ title = "Stirling PDF hobetzen lagundu nahi duzu?"
 tags = "oharrak gehitu,nabarmendu,marraztu,markatu,iruzkina,oharrak,berrikusi,redline,feedback,markatze-tresnak,ohar itsaskorrak,formak,geziak,testu-koadroa,esku hutsez"
 
 [annotation]
-alignCenter = "Lerrokatu erdian"
-alignLeft = "Lerrokatu ezkerrera"
-alignRight = "Lerrokatu eskuinera"
 annotationStyle = "Anotazioaren estiloa"
 backgroundColor = "Atzeko planoaren kolorea"
 borderOff = "Ertza: desaktibo"
@@ -2016,18 +2092,53 @@ underline = "Azpimarra"
 undoDelete = "Desegin"
 width = "Zabalera"
 
+[annotation.align]
+center = "Erdira"
+left = "Ezkerrera"
+right = "Eskuinera"
+
 [app]
 description = "Doako PDF editore pribatua, edozein azpiegituratan exekuta dezakezuna."
 
 [appBanner]
 dismiss = "Baztertu"
 
+[archivePdf]
+accessibleFormat = "{{format}} (irisgarria)"
+signatureWarning = "PDF hau digitalki sinatuta dago. PDF/A bihurtzeak sinadura kentzen du."
+submit = "PDF/Ara bihurtu"
+
+[archivePdf.error]
+failed = "Errore bat gertatu da PDFa PDF/A bihurtzean."
+
+[archivePdf.options]
+stepTitle = "Ezarpenak"
+
+[archivePdf.outputFormat]
+desc = "PDF/A-2b egokia da artxibo gehienentzat."
+label = "PDF/A bertsioa"
+
+[archivePdf.results]
+title = "PDF/A emaitzak"
+
+[archivePdf.tooltip.description]
+text = "PDF/A hamarkadetan dokumentuak irakurgarri mantentzeko estandarra da. Letra-tipoak eta koloreak fitxategian bertan txertatzen dira, nonnahi berdin irekitzeko."
+
+[archivePdf.tooltip.header]
+title = "PDF/Ari buruz"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: bertsiorik zaharrena, ia nonahi onartua"
+bullet2 = "PDF/A-2b: egokia artxibo gehienentzat"
+bullet3 = "PDF/A-3b: erantsitako fitxategiak ere eraman ditzake, adibidez e-fakturaren atzean dagoen datua"
+bullet4 = "Bertsio irisgarriak: dokumentua ere etiketatzen dute, pantaila-irakurleek jarrai dezaten"
+text = "Erabili zure artxiboak eskatzen duen bertsioa. Ez badio ezer, ohiko aukera PDF/A-2b da."
+title = "PDF/A bertsioa"
+
 [attachments]
 addAttachments = "Gehitu eranskinak..."
 convertToPdfA3b = "Bihurtu PDF/A-3b formatura"
 convertToPdfA3bTooltip = "PDF/A-3b artxibo-formatua da, epe luzerako kontserbazioa bermatzen duena. Edozein motatako fitxategiak eranskin gisa txertatzea onartzen du. Bihurketak Ghostscript behar du eta fitxategi handietan denbora gehiago har dezake."
-convertToPdfA3bTooltipHeader = "PDF/A-3b bihurketari buruz"
-convertToPdfA3bTooltipTitle = "Zer egiten duen"
 discardChanges = "Baztertu"
 downloadSingle = "Deskargatu eranskina"
 duplicateName = "Dagoeneko badago '{{name}}' izeneko eranskin bat."
@@ -2208,7 +2319,6 @@ guest = "Gonbidatua"
 user = "Erabiltzailea"
 
 [auto-rename]
-description = "Automatikoki aurkitzen du zure PDF edukitik titulua eta fitxategi-izen gisa erabiltzen du."
 submit = "Aldatu izena"
 tags = "auto-detektatu,goiburukoan oinarritua,antolatu,berriz-etiketatu"
 title = "Aldatu izena"
@@ -2218,21 +2328,6 @@ failed = "Errore bat gertatu da PDFa automatikoki berriz izendatzean."
 
 [auto-rename.results]
 title = "Berriz-izendatze automatikoaren emaitzak"
-
-[auto-rename.settings]
-title = "Honi buruz"
-
-[auto-rename.tooltip.description]
-title = "Zer egiten duen"
-
-[auto-rename.tooltip.header]
-title = "Nola funtzionatzen duen Berriz-izendatze automatikoak"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "Titulu edo goiburu dirudien testua bilatzen du"
-bullet2 = "Detektatutako tituluarekin fitxategi-izen garbi eta balioduna sortzen du"
-bullet3 = "Izen egokirik aurkitzen ez bada, jatorrizkoa mantentzen du"
-title = "Berriz-izendatze adimenduna"
 
 [autoFormDetection]
 loading = "Inprimaki-eremuak detektatzen..."
@@ -2279,40 +2374,43 @@ title_one = "Bete daitekeen {{count}} eremu gehitu da"
 title_other = "Bete daitezkeen {{count}} eremu gehitu dira"
 
 [automate]
-copyToSaved = "Gordetakoetara kopiatu"
+about = "Automatizazio honi buruz"
+back = "Itzuli automatizazioetara"
+backTo = "Itzuli hona: {{name}}"
+copyName = "{{name}} (kopia)"
+customize = "Pertsonalizatu"
 desc = "Eraiki hainbat pausoko lan-fluxuak PDF ekintzak kateatuz. Egokia zeregin errepikakorretarako."
+duplicate = "Bikoiztu"
 export = "Esportatu"
 exportForFolderScanning = "Karpeta-eskaneatzerako esportatu"
-import = "Inportatu"
 importPartialSuccess_one = "Inportatua mapatu gabeko {{count}} eragiketarekin: {{ops}}"
 importPartialSuccess_other = "Inportatua mapatu gabeko {{count}} eragiketarekin: {{ops}}"
 importSuccess = "Automatizazioa inportatuta: {{name}}"
-invalidStep = "Urrats baliogabea"
-reviewTitle = "Automatizazioaren emaitzak"
 tags = "workflow,sekuentzia,automatizazioa,automatizatu,batch,batch prozesamendua,pipeline,katea,urrats anitzekoa,errepikakorra,programatua,automatikoa,hainbat prozesatu,eragiketa masiboak"
 title = "Automatizatu"
 
-[automate.config]
-cancel = "Utzi"
-description = "Tresna honetarako ezarpenak konfiguratu. Automatizazioa exekutatzean ezarpen hauek aplikatuko dira."
-noSettings = "Tresna honek ez du konfiguratzeko ezarpenik."
-save = "Konfigurazioa gorde"
-title = "Konfiguratu {{toolName}}"
-
 [automate.creation]
+cancel = "Utzi"
 createTitle = "Automatizazioa sortu"
 editTitle = "Automatizazioa editatu"
 export = "Esportatu"
-exportForFolderScanning = "Karpeta-eskaneatzerako esportatu"
-intro = "Automatizazioek tresnak sekuentzialki exekutatzen dituzte. Hasteko, gehitu tresnak exekutatu nahi dituzun ordenan."
+exportAutomate = "Automatizazioaren JSONa"
+exportFolderScanning = "Karpeta-eskaneaketaren JSONa"
 save = "Automatizazioa gorde"
+saveFailed = "Ezin izan da automatizazio hau gorde."
+
+[automate.creation.blocker]
+name = "Eman izena automatizazioari gordetzeko."
+noSteps = "Gehitu urrats bat gordetzeko."
+stepNeedsConfiguration = "{{n}}. urratsak konfigurazioa behar du gordetzeko."
+stepNoTool = "Aukeratu tresna {{n}}. urratserako, edo kendu."
 
 [automate.creation.description]
 label = "Deskribapena (aukerakoa)"
 placeholder = "Deskribatu automatizazio honek zer egiten duen..."
 
 [automate.creation.icon]
-label = "Ikonoa"
+choose = "Aukeratu ikonoa"
 
 [automate.creation.name]
 label = "Automatizazioaren izena"
@@ -2320,18 +2418,18 @@ placeholder = "Nire automatizazioa"
 
 [automate.creation.tools]
 add = "Gehitu tresna bat..."
-addTool = "Gehitu tresna"
-configure = "Konfiguratu tresna"
-notConfigured = "! Konfiguratu gabe"
-remove = "Kendu tresna"
-selected = "Hautatutako tresnak"
-selectTool = "Hautatu tresna bat..."
 
 [automate.creation.unsavedChanges]
 cancel = "Utzi"
 confirm = "Itzuli atzera"
 message = "Aldaketak gorde gabe dituzu. Ziur atzera nahi duzula? Aldaketa guztiak galduko dira."
 title = "Gorde gabeko aldaketak"
+
+[automate.delete]
+cancel = "Utzi"
+confirm = "Ezabatu"
+message = "“{{name}}” zure gordetako automatizazioetatik kenduko da. Ezin da desegin."
+title = "Automatizazioa ezabatu?"
 
 [automate.entryMenu]
 label = "Ireki {{title}}-rako menua"
@@ -2353,15 +2451,34 @@ pastePlaceholder = "Itsatsi zure automatizazioaren JSONa hemen…"
 title = "Inportatu automatizazioa"
 unresolved = "Mapatu gabe: {{ops}}"
 
+[automate.library]
+fromScratch = "Sortu hutsetik"
+fromScratchDescription = "Aukeratu tresnak eta exekutatzeko ordena"
+importAutomation = "Inportatu automatizazioa"
+importDescription = "Kargatu JSON gisa esportatutakoa"
+new = "Berria"
+newAutomation = "Automatizazio berria"
+title = "Automatizazioak"
+
 [automate.run]
+allDone_one = "{{count}} urratsa eginda"
+allDone_other = "{{count}} urrats guztiak eginda"
+cancel = "Utzi"
+cancelled = "Exekuzioa bertan behera utzi da"
+editStep = "Editatu urratsa"
+finishing = "Amaitzen…"
 progress = "Aurrerapena: {{current}}/{{total}}"
-title = "Automatizazioa exekutatu"
+progressStep = "Exekutatzen {{total}}tik {{current}}. urratsa: {{tool}}"
+results = "Emaitzak"
+retry = "Saiatu berriro"
+runOn_one = "Exekutatu fitxategi {{count}}ean"
+runOn_other = "Exekutatu {{count}} fitxategitan"
+starting = "Abiarazten…"
+stepDone = "{{total}}tik {{current}}. urratsa eginda: {{tool}}"
 
-[automate.selection]
-title = "Automatizazioaren hautapena"
-
-[automate.selection.createNew]
-title = "Sortu automatizazio berria"
+[automate.selection.activity]
+description = "Gorde automatizazio gisa eta exekutatu klik bakar batekin."
+title = "Maizko lan-fluxuak"
 
 [automate.selection.saved]
 title = "Gordeta"
@@ -2370,13 +2487,32 @@ title = "Gordeta"
 title = "Gomendatuak"
 
 [automate.sequence]
-finish = "Amaitu"
+needsConfiguring = "Editatu automatizazio hau bere urratsen konfigurazioa amaitzeko."
 run = "Automatizazioa exekutatu"
-running = "Automatizazioa exekutatzen..."
 signInToRun = "Hasi saioa automatizazioak exekutatzeko."
 steps_one = "{{count}} urrats"
 steps_other = "{{count}} urrats"
 unnamed = "Izenik gabeko automatizazioa"
+
+[automate.steps]
+add = "Gehitu urratsa"
+changeTool = "Aldatu tresna"
+chooseTool = "Aukeratu tresna"
+done = "Eginda"
+label = "Urratsak"
+menu = "Aukera gehiago {{n}}. urratserako"
+moveDown = "Eraman behera"
+moveUp = "Eraman gora"
+needsConfiguration = "Konfigurazioa behar du"
+position = "{{n}}. urratsa:"
+remove = "Kendu urratsa"
+searchTools = "Bilatu tresnak..."
+settings = "Urratsaren ezarpenak"
+
+[automate.steps.status]
+completed = "Eginda"
+error = "Huts egin du"
+running = "Exekutatzen"
 
 [automation.suggested]
 emailPreparation = "Posta elektronikora prestaketa"
@@ -2391,7 +2527,6 @@ secureWorkflow = "Segurtasun lan-fluxua"
 secureWorkflowDesc = "PDF dokumentuak seguru bihurtzen ditu eduki gaizto potentziala kentzen (JavaScript eta txertatutako fitxategiak, adibidez), eta ondoren pasahitz-babesa gehitzen du baimenik gabeko sarbidea saihesteko. Lehenespenez pasahitza 'password' da."
 
 [autoRename]
-description = "Tresna honek PDF fitxategiak automatikoki birizendatuko ditu haien edukian oinarrituta. Dokumentua aztertzen du testutik titulu egokiena aurkitzeko."
 tags = "auto-detect,goiburuan oinarritua,antolatu,berretiketatu,auto rename,berrizendatze automatikoa,berrizendatze adimenduna,edukiaren arabera berrizendatu,fitxategi-izena,fitxategien izendapena,izenburua detektatu"
 
 [autoRotate]
@@ -2467,6 +2602,7 @@ tags = "pdf,banatu,dokumentua,antolaketa"
 [autoSplitPDF]
 dividerDownload2 = "Deskargatu 'Auto Splitter Divider (with instructions).pdf'"
 duplexMode = "Duplex Mode (Front and back scanning)Duplex modua (aurreko eta atzeko azterketa)"
+duplexModeDesc = "Aktibatu orriak aurre- eta atzealdetik eskaneatu badira."
 tags = "QR-based,banatu,eskaneaketa-zatia,antolatu"
 title = "Auto Zatitu PDFa"
 
@@ -2528,9 +2664,6 @@ tooltip = "Ertzak gehitzen ditu mozketa eta lerrokatzean laguntzeko"
 [bookletImposition.addGutter]
 label = "Gehitu barren-marjina"
 tooltip = "Barruko marjina espazioa gehitzen du loturarako"
-
-[bookletImposition.advanced]
-toggle = "Aukera aurreratuak"
 
 [bookletImposition.doubleSided]
 label = "Aurpegi bikoitzeko inprimaketa"
@@ -2714,14 +2847,15 @@ chooseJksFile = "Aukeratu JKS fitxategia"
 chooseP12File = "Aukeratu PKCS12 fitxategia"
 choosePfxFile = "Aukeratu PFX fitxategia"
 choosePrivateKey = "Aukeratu gako pribatuko fitxategia"
+companyLogoHidden = "Ez da erakusten"
+companyLogoShown = "Erakusten da"
 declined = "Ukatua"
 fetchFailed = "Ezin izan da sinadura-datuak kargatu"
 finalized = "Amaituta"
 location = "Kokalekua"
-logoTitle = "Logoa"
-name = "Izena"
-noLogo = "Logorik ez"
+locationInfo = "Non sinatu duzun, adibidez, \"London Office\". Sinaduraren xehetasunetan gordetzen da; ez du sinadura orrian lekuz aldatzen."
 pageNumber = "Orri zenbakia"
+pageNumberInfo = "Sinadura ikusgaia marrazten den orria. Lehen orria 1 da."
 password = "Ziurtagiriaren pasahitza"
 passwordOptional = "Utzi hutsik pasahitzik ez badago"
 pemCertificateLabel = "Ziurtagiria (.pem / .crt)"
@@ -2729,8 +2863,8 @@ pemPrivateKeyLabel = "Gako pribatua (.pem / .key)"
 pending = "Zain"
 readyToFinalize = "Amaitzeko prest"
 reason = "Arrazoia"
+reasonInfo = "Zergatik sinatzen ari zaren, adibidez, \"Onarpena\". Sinaduraren xehetasunetan gordetzen da."
 serverCertMessage = "Zerbitzariaren ziurtagiria erabiltzen - ez da fitxategirik edo pasahitzik behar"
-showLogo = "Erakutsi logoa"
 signatureProgress = "{{signedCount}}/{{totalCount}} sinadura"
 tags = "autentifikatu,PEM,P12,ofiziala,enkriptatu,sinatu,ziurtagiria,PKCS12,JKS,zerbitzaria,eskuzkoa,automatikoa"
 title = "Ziurtagiriaren sinadura"
@@ -2738,12 +2872,63 @@ viewed = "Ikusita"
 
 [certSign.appearance]
 invisible = "Ikusezina"
+moreOptions = "Aukera gehiago"
+showOnPage = "Erakutsi sinadura orrian"
 stepTitle = "Sinaduraren itxura"
 visibility = "Ikusgaitasuna"
 visible = "Ikusgai"
 
+[certSign.appearance.details]
+locationSaved = "Non sinatu duzun, adibidez, \"London Office\". Sinaduraren propietateetan gordetzen da."
+locationShown = "Non sinatu duzun, adibidez, \"London Office\". Orriko sinaduraren xehetasunetan inprimatzen da eta bere propietateetan gordetzen da. Ez du sinadura lekuz aldatzen."
+nameSaved = "Sinaduraren Name sarreran gordetzen da. PDF irakurgailuek normalean ziurtagiriaren izena erakusten dute sinatzaile gisa."
+nameShown = "Sinaduran letra handi gisa inprimatzen da eta bere Name sarreran gordetzen da. Utzi hutsik ziurtagiriko izena inprimatzeko. \"Digitally signed by\" beti ziurtagiriaren titularra izendatzen du, eta PDF irakurgailuek normalean izen hori erakusten dute sinatzaile gisa."
+nameWithImage = "Sinaduraren Name sarreran gordetzen da. Ez da orrian inprimatzen; orriak zure sinadura erakusten du haren ordez. PDF irakurgailuek normalean ziurtagiriaren izena erakusten dute sinatzaile gisa."
+nameWithoutSignature = "Sinaduraren Name sarreran gordetzen da. Ez da orrian inprimatzen 'Zure sinadura gehitu' desgaituta dagoenean. PDF irakurgailuek normalean ziurtagiriaren izena erakusten dute sinatzaile gisa."
+reasonSaved = "Zergatik sinatzen ari zaren, adibidez, \"Onarpena\". Sinaduraren propietateetan gordetzen da."
+reasonShown = "Zergatik sinatzen ari zaren, adibidez, \"Onarpena\". Orriko sinaduraren xehetasunetan inprimatzen da eta bere propietateetan gordetzen da."
+
+[certSign.appearance.graphic]
+add = "Gehitu"
+certificateDetails = "Ziurtagiriaren xehetasunak"
+certificateDetailsInfo = "Lerro bat eransten du ziurtagiriaren izen osoarekin, adibidez, CN=Ada Lovelace, O=Example Ltd."
+image = "Irudia"
+imageHint = "Eskuzko sinadura edo zigilu bat, PNG edo JPEG"
+imageTitle = "Sinaduraren irudia"
+include = "Gehitu zure sinadura"
+includeInfo = "Sinaduraren xehetasunen ondoan erakusten da: zure izena, edo zuk marraztu, idatzi edo igo duzun sinadura."
+savedFailed = "Sinadura hori ezin izan da erabili. Saiatu beste batekin edo gehitu berri bat."
+showLess = "Erakutsi gutxiago"
+showMore = "Erakutsi gehiago"
+watermark = "Sinaduraren atzean logotipoa"
+watermarkInfo = "Zure erakundearen logotipoa (administratzaile batek igo badu), bestela Stirling PDF logotipoa, sinaduraren atzean lausotuta."
+yourName = "Zure izena"
+
 [certSign.appearance.options]
-title = "Sinaduraren xehetasunak"
+signerName = "Sinatzailearen izena"
+
+[certSign.appearance.placement]
+adjust = "Arrastatu laukia lekuz mugitzeko, edo arrastatu izkina tamaina aldatzeko."
+chosenField = "“{{field}}” eremuan sinatzen du"
+clickPage = "Egin klik sinadura kokatu behar den orrian."
+cornerHint = "Sinadura orri honen beheko eskuineko izkinan joango da."
+cornerHintUnplaced = "Eskuz kokatzen ez baduzu, lehenetsita orri honen beheko eskuineko izkinan jarriko da."
+fieldsTitle = "Sinadura-eremu hutsak"
+guide = "Sinaduraren posizioa: arrastatu lekuz mugitzeko; izkina arrastatu tamaina aldatzeko"
+holderPlaceholder = "(zure ziurtagiriko izena)"
+page = "Orria"
+place = "Kokatu orrian"
+rePlace = "Birkokatu sinadura"
+signatureField = "Sinadura-eremua"
+signaturePage = "Sinadura orria"
+signaturePageHint = "Sinadura dagoen orria. Aldatu sinadura orri horretara eramateko."
+stampPreview = "Sinadura nola ikusiko den"
+stepTitle = "Sinaduraren kokapena"
+stop = "Gelditu"
+useCustomPosition = "Erabili kokapen pertsonalizatua"
+where = "Non sinatu"
+yourName = "Zure ziurtagiriko izena"
+yourSubject = "(zure ziurtagiritik datozen xehetasunak)"
 
 [certSign.appearance.tooltip.header]
 title = "Sinaduraren itxurari buruz"
@@ -2762,9 +2947,6 @@ bullet3 = "Aukeratu zein orritan jarri sinadura"
 bullet4 = "Aukerazko logotipoa gehi daiteke"
 text = "Sinadura-bloke bat erakusten du PDFan zure izenarekin, datarekin eta aukerazko xehetasunekin. Erabilgarria irakurleek argi ikustea nahi duzunean dokumentua sinatuta dagoela."
 title = "Sinadura ikusgaiak"
-
-[certSign.certFiles]
-stepTitle = "Ziurtagiri-fitxategiak"
 
 [certSign.certType.tooltip.convert]
 text = "Bihurtu zure fitxategia Java keystore (.jks) batera keytool-ekin, eta ondoren aukeratu JKS."
@@ -2786,6 +2968,7 @@ text = "Aukeratu zure ziurtagiri-fitxategiarekin bat datorren formatua:"
 title = "Zein aukera erabili behar dut?"
 
 [certSign.certTypeStep]
+formatLabel = "Formatua"
 stepTitle = "Ziurtagiriaren formatua"
 
 [certSign.collab.addParticipants]
@@ -2970,31 +3153,40 @@ stepTitle = "Gailu hau"
 [certSign.error]
 failed = "Errore bat gertatu da sinadurak prozesatzean."
 
-[certSign.format]
-pkcs11 = "USB tokena"
-windowsStore = "Windows ziurtagiri-biltegia"
-
 [certSign.hardware]
-certificate = "Ziurtagiria"
+allExpired = "Hemen dauden ID digitaletatik inork ere ezin du gaur sinatu."
+backToDigitalIds = "Itzuli ID digitaletara"
+capabilitiesError = "Ezin izan da egiaztatu gailu honek zein ID digital erabil ditzakeen."
 customLibrary = "Kontrolatzaile pertsonalizatuaren bidea…"
+digitalId = "ID digitala"
 driver = "PKCS#11 kontrolatzailea"
 driverPath = "Kontrolatzaile-liburutegiaren bidea"
 driverPathPlaceholder = "Zure PKCS#11 kontrolatzailearen bide osoa (.dll, .so edo .dylib)"
-expired = "iraungita"
-expires = "iraungitzen da"
+driverSetup = "Irakurri txartela zuzenean"
+expiredOn = "Iraungita {{date}}"
+expiresOn = "Iraungitzen da {{date}}"
+expiresSoon = "Laster iraungitzen da {{date}}"
+hideExpired = "Ezkutatu iraungitakoak"
+issuedBy = "Jaulkia {{issuer}}"
 listCerts = "Ziurtagiriak zerrendatu"
-loading = "Ziurtagiriak irakurtzen…"
+macLoadError = "Ezin izan da macOS Keychain irakurri"
 noCerts = "Ez da sinatzeko ziurtagiririk aurkitu"
 noDriver = "Ez da PKCS#11 kontrolatzailerik detektatu. Instalatu zure tokenaren kontrolatzailea (adib. OpenSC), gero ireki hau berriro - edo idatzi behean kontrolatzailearen bidea eskuz."
-notYetValid = "oraindik ez da baliozkoa"
+notListed = "Ez duzu zure IDa ikusten?"
+onDevice = "Gailu honetan gordeta"
+onToken = "Segurtasun-gako edo txartel adimendun batean"
+osStoreHint = "Sartu zure txartel adimenduna edo segurtasun-gakoa, eta aukeratu zure ID digitala."
 pin = "Tokenaren PINa"
 pkcs11Hint = "Hautatu zure tokenaren PKCS#11 kontrolatzailea, sartu PINa, eta ondoren zerrendatu tokeneko ziurtagiriak."
 pkcs11LoadError = "Ezin izan dira tokeneko ziurtagiriak irakurri. Egiaztatu PINa eta kontrolatzailea."
-refresh = "Freskatu"
-selectCert = "Hautatu ziurtagiria"
+refreshList = "Eguneratu zerrenda"
+retry = "Saiatu berriro"
 selectDriver = "Hautatu kontrolatzailea"
+serial = "Serie-zenbakia …{{serial}}"
+showExpired = "Erakutsi {{count}} iraungitako"
 slot = "Slot (aukerakoa)"
-windowsHint = "Hautatu ziurtagiri bat zure Windows ziurtagiri-biltegian. Sinatzeak zure txartel/tokeneko gakoa erabiltzen du; Windows-ek PINa eskatuko du."
+useDriver = "Irakurri txartela zuzenean"
+validFrom = "Baliozkoa {{date}}tik aurrera"
 windowsLoadError = "Ezin izan da Windows ziurtagiri-biltegia irakurri"
 
 [certSign.sessions]
@@ -3034,8 +3226,16 @@ title = "Arau orokorra"
 device = "Gailu hau"
 noOtherSources = "Ez dago beste ziurtagiri-iturririk erabilgarri."
 server = "Zerbitzaria"
+serverCertUnavailable = "Zerbitzariaren sinadura-ziurtagiria ez dago eskuragarri."
+signsAs = "Honela sinatzen du"
 stepTitle = "Ziurtagiriaren iturburua"
 upload = "Igo"
+
+[certSign.stamp]
+date = "Data:"
+location = "Kokapena:"
+reason = "Arrazoia:"
+signedBy = "Digitalki sinatua: {{name}}"
 
 [changeCreds]
 changeUsername = "Eguneratu zure erabiltzaile-izena. Eguneratu ondoren saioa itxiko da."
@@ -3069,7 +3269,6 @@ placeholder = "Dokumentuaren sortzailea"
 
 [changeMetadata.customFields]
 add = "Gehitu eremua"
-description = "Gehitu metadatu eremu pertsonalizatuak dokumentuari"
 key = "Gakoa"
 keyPlaceholder = "Gako pertsonalizatua"
 remove = "Kendu"
@@ -3135,10 +3334,6 @@ bullet1 = "Sortze data: Jatorrizko dokumentua noiz sortu zen"
 bullet2 = "Aldaketa data: Azken aldaketa noiz egin zen"
 text = "Dokumentua noiz sortu eta noiz aldatu den."
 title = "Data eremuak"
-
-[changeMetadata.tooltip.deleteAll]
-text = "Metadatuak osorik ezabatzea pribatutasuna bermatzeko."
-title = "Kendu dauden metadatuak"
 
 [changeMetadata.tooltip.standardFields]
 bullet1 = "Titulua: Dokumentuaren izena edo goiburua"
@@ -3260,12 +3455,12 @@ usage_limit_reached = "Zure erabilera-mugara iritsi zara. Begiratu zure plan-auk
 
 [checkAccessibility]
 aboutRow = "Honi buruz: {{label}}"
-checking = "Egiaztatzen..."
 clauseRef = "{{profile}} §{{clauses}}"
 download = "Deskargatu irisgarritasun txostena"
 fileFailed = "huts egin du"
+noFiles = "Hautatu PDF bat egiaztatzeko."
 pickFile = "Erakutsi emaitzak honentzat"
-submit = "Egiaztatu irisgarritasuna"
+retry = "Egiaztatu berriro"
 
 [checkAccessibility.category]
 altText = "Testu alternatiboa"
@@ -3286,10 +3481,17 @@ structure = "Etiketek pantaila-irakurleei orri bateko zati bakoitza zer den esat
 [checkAccessibility.checks]
 label = "{{total}} egiaztapenetatik, {{passed}} gaindituta"
 
+[checkAccessibility.claim]
+declared = "PDF/UA-{{part}} bateragarria dela deklaratua"
+hint = "Fitxategiaren metadatuetan erregistratzen du PDF/UA-{{part}} betetzen duela. Irisgarritasun egiaztatzaileek hori bilatzen dute. Markatu fitxategiak estandarra betetzen duenean."
+label = "Deklaratu fitxategia PDF/UA-{{part}} bateragarri gisa"
+
 [checkAccessibility.error]
+conformanceClaim = "Ezin izan da PDF/UA adierazpena gorde."
 download = "Ezin izan da irisgarritasun txostena sortu. Saiatu berriro."
 fileTitle = "Fitxategi hau ezin izan da egiaztatu"
 partial = "Ezin izan dira fitxategi batzuk egiaztatu."
+unreachable = "Zerbitzariak ez du erantzun. Egiaztatu martxan dagoela, ondoren egiaztatu berriro."
 
 [checkAccessibility.facts]
 declares = "PDF/UA adierazten du"
@@ -3312,6 +3514,27 @@ title = "Fitxategiak titulua du metadatuetan."
 [checkAccessibility.figures]
 summary_one = "{{count}} irudik deskribapena behar du ({{pages}} orria)"
 summary_other = "{{count}} irudik deskribapena behar dute ({{pages}} orriak)"
+
+[checkAccessibility.fix]
+annotation = "Deskribatu anotazioak"
+annotationOnPage = "Deskribatu {{page}}. orrialdeko anotazioa"
+formField = "Etiketatu inprimaki-eremuak"
+formFieldOnPage = "Etiketatu {{page}}. orrialdeko inprimaki-eremua"
+heading = "Zuzendu izenburuak"
+headingOnPage = "Zuzendu {{page}}. orrialdeko izenburua"
+hide = "Ezkutatu etiketatze-tresna"
+image = "Deskribatu irudiak"
+imageOnPage = "Deskribatu {{page}}. orrialdeko irudia"
+link = "Etiketatu estekak"
+linkOnPage = "Etiketatu {{page}}. orrialdeko esteka"
+markedTagged = "Markatu dokumentua etiketatuta dagoela"
+markedTaggedDone = "Etiketatuta markatu da"
+markedTaggedUntagged = "Eduki batzuk oraindik ez daude etiketatuta. Dokumentua markatzen denean, pantaila-irakurleek agian saltatu ditzakete."
+show = "Erakutsi etiketatze-tresna"
+tagEverything = "Auto-etiketatu"
+tagging = "Etiketatzen... {{percent}}%"
+untagged = "Etiketatu edukia"
+untaggedOnPage = "Etiketatu {{page}}. orrialdeko edukia"
 
 [checkAccessibility.issue]
 appliesTo = "Aplikatzen zaio"
@@ -3337,6 +3560,10 @@ inProgress = "Prozesuan"
 markAllDone = "Markatu guztiak eginda bezala"
 tip = "Pertsonak bakarrik ebalua ditzakeen gauzak, adibidez, irakurketa-ordena eta irudien deskribapenek zentzua duten ala ez. Marka ezazu bakoitza egiaztatu ondoren, eta markak deskargatutako txostenean sartuko dira."
 title = "Eskuzko egiaztapenak"
+
+[checkAccessibility.markedTagged]
+hint = "Fitxategian erregistratzen du etiketak osatuta daudela. Hori ikusten duten pantaila-irakurleek soilik etiketak irakurtzen dituzte; beraz, marka ezazu dena etiketatuta dagoenean."
+label = "Markatu dokumentua etiketatuta dagoela"
 
 [checkAccessibility.objects]
 annotation = "Anotazio bat"
@@ -3465,19 +3692,7 @@ checking = "Egiaztatzen {{current}} / {{total}}..."
 complete = "Egiaztapena osatuta"
 
 [checkAccessibility.steps]
-results = "Emaitzak"
 standard = "Estandarra"
-
-[checkAccessibility.tooltip.header]
-title = "Zein estandar egiaztatu"
-
-[checkAccessibility.tooltip.ua1]
-text = "PDF/UAren lehen bertsioa, 2012an argitaratua ISO 14289-1 gisa, PDF 1.7 fitxategientzat."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "Bertsio berriena, 2024an argitaratua ISO 14289-2 gisa, PDF 2.0 fitxategientzat. PDF 1.7 fitxategi bat haren aurka egiaztatzeak PDF 2.0ri soilik aplikatzen zaizkion arauak ez gainditzea eragingo du."
-title = "PDF/UA-2"
 
 [checkAccessibility.where]
 annotation = "{{n}} anotazioa"
@@ -3868,6 +4083,7 @@ title = "Aukeratu kolorea"
 transparent = "Gardena"
 
 [common]
+aboutField = "{{field}}(r)i buruz"
 actions = "Ekintzak"
 back = "Atzera"
 cancel = "Utzi"
@@ -4206,7 +4422,9 @@ title = "API gakoak berritu"
 warning = "⚠️ Abisua: Ekintza honek API gako berriak sortuko ditu eta aurreko gakoak baliogabe utziko ditu."
 
 [config.mcp]
+apiKeyModeNotice = "Zerbitzari honek API-key modua erabiltzen du. Goiburua bidal dezaketen bezeroek - Claude Desktop, Claude Code, VS Code - beheko zatiekin funtzionatzen dute. ChatGPT eta claude.ai konektoreak bakarrik onartzen dute OAuth; beraz, administratzaile batek MCP autentifikazio modua \"built-in\"-era aldatu behar du haientzat."
 description = "Model Context Protocol (MCP)-ek Claude bezalako AI laguntzaileei zure Stirling PDF tresnak zuzenean erabiltzeko aukera ematen die. Konektatu bezero bat behin, eta zure laguntzaileak dokumentuak bihurtu, editatu, babestu eta prozesatu ahal izango ditu zure izenean."
+disabled = "MCP zerbitzaria desaktibatuta dago instantzia honetan. Administratzaile batek Ezarpenak > Integrazioak atalean gaitu dezake."
 guestInfo = "Gonbidatuek ezin dituzte MCP bezeroak konektatu. Sortu kontu bat MCP zerbitzaria erabiltzeko eta zure AI laguntzaileari Stirling PDF tresnak zure izenean exekutatzen uzteko."
 navLabel = "MCP zerbitzaria"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4439,26 @@ tooltip = "Kopiatu {{label}}"
 tooltipCopied = "{{label}} kopiatuta"
 
 [config.mcp.endpoint]
+connectorHint = "ChatGPTn edo claude.ai-n, gehitu konektore pertsonalizatu bat URL honekin. Stirling kontuarekin saioa hasiko duzu eta sarbidea onartuko duzu."
 label = "Zure MCP endpoint-a"
+
+[config.mcp.grants]
+empty = "Oraindik ez dago aplikaziorik konektatuta. Bat onartzen duzunean, hemen agertuko da eta edonoiz baliogabetu ahal izango duzu."
+lastUsed = "Azkenekoz erabili {{when}}"
+loadFailed = "Ezin izan dira konektatutako aplikazioak kargatu."
+loading = "Konektatutako aplikazioak kargatzen..."
+neverUsed = "Oraindik ez da erabili"
+revoke = "Baliogabetu"
+revokeConfirm = "{{app}}-k zure Stirling PDF konturako sarbidea galduko du eta berriro konektatzeko zure baimena berriz eskatu beharko du."
+revokeFailed = "Ezin izan da aplikazio hau baliogabetu. Saiatu berriro."
+revokeTitle = "Baliogabetu aplikazio hau?"
+revoking = "Baliogabetzen..."
+title = "Konektatutako aplikazioak"
 
 [config.mcp.setup]
 addTo = "Gehitu hona"
 hint = "Aukeratu zure bezeroa, itsatsi zatia erakutsitako fitxategian, eta berrabiarazi. Lehen erabileran zure Stirling kontuarekin hasiko duzu saioa - ez dago kopiatzeko gakorik."
+hintApiKey = "Sortu API gako bat API Keys atalean, itsatsi zatia erakutsitako fitxategian, ordezkatu YOUR_API_KEY, eta berrabiarazi bezeroa."
 title = "Konektatu zure AI laguntzailea"
 
 [config.overview]
@@ -4350,12 +4583,8 @@ maintainAspectRatio = "Eutsi aspektu-erlazioari"
 maxAttachmentSize = "Eranskinaren gehieneko tamaina (MB)"
 multiple = "Hainbat"
 optimizeForEbook = "Optimizatu PDF e-book irakurgailuetarako (Ghostscript erabiltzen du)"
+optimizeForEbookInfo = "Ghostscript erabiltzen du fitxategiaren tamaina murrizteko eta e-book irakurleetan errendatzea hobetzeko."
 output = "Irteera"
-outputFormat = "Irteerako formatua"
-pdfaAccessibleFormat = "{{format}} (irisgarria)"
-pdfaDigitalSignatureWarning = "PDFak sinadura digitala dauka. Hurrengo urratsean kenduko da."
-pdfaNote = "PDF/A-1b bateragarriagoa da, PDF/A-2b-k eginbide gehiago onartzen ditu, PDF/A-3b-k kapsulatutako fitxategiak onartzen ditu."
-pdfaOptions = "PDF/A aukerak"
 pdfOptions = "PDF aukerak"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4383,8 +4612,6 @@ settings = "Ezarpenak"
 signInToUse = "Erabiltzeko hasi saioa"
 single = "Bakarra"
 sourceFormatPlaceholder = "Iturburu formatua"
-strictMode = "Modu zorrotza"
-strictModeDesc = "Errorea bihurketa perfektua ez bada (VeraPDF egiaztapena erabiltzen du)"
 svgPdfOptions = "SVGtik PDFra aukerak"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "SVG fitxategiak grafiko bektorial gisa errendatzen dira edozein bereizmenetan emaitza zorrotza lortzeko. SVGko dimentsioek PDF orriaren tamaina zehazten dute."
@@ -4396,9 +4623,7 @@ zoomLevel = "Zoom maila"
 
 [convert.ebookOptions]
 includePageNumbers = "Sartu orrialde-zenbakiak"
-includePageNumbersDesc = "Gehitu orrialde-zenbakiak sortutako PDFari"
 includeTableOfContents = "Sartu aurkibidea"
-includeTableOfContentsDesc = "Gehitu sortutako aurkibidea lortutako PDFari"
 optimizeForEbookPdf = "Optimizatu eBook irakurleetarako"
 optimizeForEbookPdfDesc = "Optimizatu PDFa eBook irakurketarako (fitxategi-tamaina txikiagoa, errendatze hobea eInk gailuetan)"
 
@@ -4407,7 +4632,6 @@ detectChapters = "Atalak detektatu"
 detectChaptersDesc = "Kapitulutako antza duten goiburuak detektatu eta EPUB orri-jauziak txertatu"
 kindleEink = "Kindle e-Ink (testurako optimizatua)"
 outputFormat = "Irteera-formatua"
-outputFormatDesc = "Aukeratu eBookaren irteera-formatua"
 tabletPhone = "Tableta/Mugikorra (irudiekin)"
 targetDevice = "Helburu gailua"
 targetDeviceDesc = "Aukeratu irakurgailurako optimizatutako irteera-profila"
@@ -4469,8 +4693,24 @@ description = "Cookie hauek ezinbestekoak dira webguneak behar bezala funtzionat
 posthog = "PostHog Analytics"
 scarf = "Scarf Pixel"
 
+[createPdf]
+blank = "Orrialde hutsa"
+blankDesc = "Hasi orrialde huts batean idazten"
+button = "Sortu PDF"
+convertFailed = "Fitxategi hau ezin izan da PDF bihurtu."
+convertFailedTitle = "Ezin izan da {{name}} bihurtu"
+converting = "Bihurtzen..."
+creating = "Sortzen..."
+failed = "Ezin izan da PDFa sortu"
+newPdf = "Sortu PDF berria"
+openFailed = "Ezin izan da PDF berria ireki."
+source = "Beste fitxategi batetik"
+sourceDesc = "Bihurtu Word, Excel, irudiak eta gehiago"
+sourceFilter = "Dokumentuak eta irudiak"
+
 [createPortfolio]
 coverTitle = "Azaleko orriaren izenburua"
+coverTitleInfo = "Azaleko orriaren izenburua; portafolioa onartzen ez duten irakurleek horretara irekiko dute."
 coverTitlePlaceholder = "PDF portfolioa"
 description = "Hautatutako fitxategi bakoitza osorik mantentzen da PDF berrian, edozein motatakoa dela ere. Portfolioak onartzen ez dituzten irakurgailuek azaleko orri bat erakusten dute fitxategiak erantsita."
 goToFileEditor = "Joan fitxategi-editorera"
@@ -4488,6 +4728,9 @@ title = "Zer egiten duen"
 
 [createPortfolio.tooltip.header]
 title = "PDF Portfolioei buruz"
+
+[createPortfolio.tooltip.olderReaders]
+title = "Irakurgailu zaharragoak"
 
 [crop]
 autoCrop = "Moztu automatikoki zuriuneak"
@@ -4674,12 +4917,13 @@ clipboardUnavailable = "Arbelerako sarbidea ez dago eskuragarri nabigatzaile hon
 export = "Esportatu laster-markak"
 exportClipboard = "Kopiatu JSONa arbelean"
 exportJson = "JSON deskargatu"
+exportMenu = "Esportatu"
 importClipboard = "Itsatsi JSONa arbeletik"
 importJson = "JSON inportatu"
+importMenu = "Inportatu"
 loadFromPdf = "Kargatu hautatutako PDFtik"
 noFile = "Aukeratu PDF bat dauden laster-markak erauzteko."
 selectedFile = "Hemendik kargatuta: {{file}}"
-source = "Kargatu laster-markak"
 
 [editTableOfContents.editor]
 addTopLevel = "Gehitu goi-mailako laster-marka"
@@ -4740,6 +4984,9 @@ replaceExisting = "Dauden laster-markak ordeztu (kenduta gehitzeko)"
 replaceExistingHint = "Desgaituta dagoenean, eskema berria uneko laster-marken ondoren gehituko da."
 title = "Laster-markak eta eskema"
 
+[editTableOfContents.tooltip.header]
+title = "Laster-markei buruz"
+
 [editTableOfContents.workbench]
 changeFile = "Aldatu PDFa"
 filePrompt = "Hautatu zure liburutegiko PDF bat edo igo berri bat hasteko."
@@ -4753,7 +5000,6 @@ title = "Ireki tresna editatzen hasteko"
 [encryptedPdfUnlock]
 actionIgnored = "{{action}} murrizketa ezikusi da"
 actionUnlocked = "{{action}} desblokeatuta saio honetarako"
-advanced = "Aurreratua"
 allowed = "Baimenduta"
 annotations = "Oharrak"
 authoriseAction = "PDF honek {{action}} erabiltzeko baimena behar du."
@@ -4801,7 +5047,6 @@ restricted = "Murriztuta"
 restrictedActions = "murriztutako ekintzak"
 restrictedOperation = "Ekintza honek baimenen pasahitza behar du."
 retainOwnerVerification = "Egiaztatu baimenen pasahitza irekitzeko pasahitza kentzean aldatu gabe mantentzeko. Horrek ez du kenduko."
-saveProtection = "Gorde babesa"
 securityChangeFailed = "Ezin izan da babesa aldatu. Egiaztatu baimenen pasahitza eta segurtasun-ezarpen berriak."
 sessionDetails = "Irekita saio honetarako. PDFak babestuta jarraitzen du."
 sessionDetailsLabel = "Saio honetako desblokeatzeari buruz"
@@ -4871,7 +5116,6 @@ title = "Zerbait gaizki atera da"
 tryAgain = "Saiatu berriro"
 
 [extractImages]
-allowDuplicates = "Gorde bikoiztutako irudiak"
 selectText = "Hautatu irudi-formatua ateratako irudiak bihurtzeko"
 submit = "Atera"
 tags = "irudi,argazki,gorde,artxibatu,zip,harrapatu,eskuratu"
@@ -4927,12 +5171,15 @@ closeFile = "Itxi fitxategia"
 
 [fileEditor]
 closedFile = "{{name}} itxita"
+filesAdded_one = "{{count}} fitxategi gehitu da"
+filesAdded_other = "{{count}} fitxategi gehitu dira"
 filesReordered_one = "Fitxategia berrordenatu da"
 filesReordered_other = "{{count}} fitxategi berrordenatu dira"
 loadedFromStorage_one = "Fitxategi {{count}} biltegiratzetik kargatu da"
 loadedFromStorage_other = "{{count}} fitxategi biltegiratzetik kargatu dira"
 loadFromStorageFailed = "Ezin izan dira fitxategi batzuk biltegiratzetik kargatu"
 pinnedFile = "{{name}} ainguratu da"
+processFilesFailed = "Fitxategiak prozesatzeak huts egin du"
 savedAndClosed = "{{name}} gorde eta itxi da"
 saveFailed = "Gordetzeak huts egin du"
 unpinnedFile = "{{name}} ainguratzetik kendu da"
@@ -5019,11 +5266,20 @@ locked = "Blokeatuta"
 previewOf = "{{name}}-ren aurrebista"
 
 [files]
+addAtLeast = "Gehitu gutxienez {{count}} fitxategi"
 addFiles = "Gehitu fitxategiak"
 created = "Sortua"
 notIncludedInToolRun = "Ez dago tresna-exekuzio honetan sartuta"
 size = "Fitxategi-tamaina"
 title = "Fitxategiak"
+
+[files.source]
+computer = "Ordenagailua"
+fromComputer = "Ordenagailutik"
+fromLibrary = "Liburutegitik"
+fromPhone = "Telefonotik"
+library = "Liburutegia"
+phone = "Telefonoa"
 
 [fileSelectorPicker]
 empty = "Ez dago fitxategirik erabilgarri"
@@ -5104,6 +5360,7 @@ subtitle = "Erakutsi edo ezkutatu kategoriak fitxategien alboko barran."
 title = "Alboko barrako kategoriak"
 
 [fileSidebar.rename]
+action = "Berrizendatu {{name}}"
 cancel = "Utzi"
 error = "Ezin izan da fitxategia berrizendatu."
 illegalCharacters = "Fitxategi-izen batek ezin du \\ / : * ? \" < > | izan"
@@ -5571,75 +5828,74 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "Dena gordeta"
 analyzingFields = "Inprimaki-eremuak aztertzen..."
 applyFailed = "Ezin izan dira aldaketak aplikatu"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "Script bat exekutatzen du"
+buttonSubmit = "Bidali inprimakia"
+buttonSubmitTo = "Bidali hona: {{url}}"
+exportData = "Esportatu inprimakiaren datuak"
 extractCsvError = "Ezin izan da CSV erauzi"
 extractXlsxError = "Ezin izan da XLSX erauzi"
-filled = "beteta"
+fieldCount_one = "{{count}} eremu"
+fieldCount_other = "{{count}} eremu"
+fieldRequiredError = "Eremu hau derrigorrezkoa da."
+fileTooLarge = "Fitxategia handiegia da. Saiatu lehenik PDFaren tamaina murrizten."
 flattenAfterFilling = "Lautu betetze ondoren"
 goToPage = "Joan orri honetara"
+moreActions = "Ekintza gehiago"
 noFields = "Ez da inprimaki-eremu betegarriarik aurkitu PDF honetan."
-page = "Orria"
-placeholderEnter = "Sartu"
-placeholderSelect = "Hautatu"
-requiredAbbreviation = "behar."
+pageLabel = "{{page}}. orrialdea"
+progress = "{{filled}}/{{total}} beteta"
 requiredFieldsError = "Bete beharrezko eremu guztiak"
+requiredLeft_one = "{{count}} derrigorrezko falta"
+requiredLeft_other = "{{count}} derrigorrezko falta"
 rescanFields = "Eremuak berriro eskaneatu"
-rescanFormFields = "Inprimaki-eremuak berriro eskaneatu"
 save = "Gorde"
-saveShortcut = "Ctrl+S gordetzeko"
-saving = "Gordetzen..."
 selectOptionPlaceholder = "— hautatu —"
 skippedEdits_one = "Ezin izan da aldaketa bat aplikatu:"
 skippedEdits_other = "Ezin izan dira {{count}} aldaketa aplikatu:"
 skippedEditsTruncated = "Beste {{count}} ez dira zerrendatu."
-unsavedChanges = "Gorde gabeko aldaketak"
 
 [formFill.create]
-empty = "Oraindik ez da eremurik marraztu."
 goToField = "Joan eremu honetara"
-hint = "Hautatu eremu mota bat, eta marraztu orrian."
 placing = "Marraztu {{type}} eremu bat orrian. Sakatu Esc gelditzeko."
 preview = "Eduki sakatuta aurrebista ikusteko"
 previewHelp = "Eduki sakatuta eremuak gehitu ondoren nolakoak izango diren ikusteko, edizio-ingeradarik gabe."
 removeField = "Kendu eremua"
+stop = "Gelditu"
 
 [formFill.editor]
 action = "Botoiaren ekintza"
-actionHelp = "Botoiak klik egitean zer egiten duen."
 actionNone = "Bat ere ez"
 actionPrint = "Inprimatu"
 actionReset = "Berrezarri formularioa"
 actionSubmit = "Bidali URL helbidera"
 actionUri = "Ireki URL"
 actionUrl = "URL"
-actionUrlHelp = "Botoiak irekitzen duen edo bidaltzeko erabiltzen duen URL helbidea."
 addOption = "Gehitu aukera"
+auto = "Auto"
 caption = "Botoiaren epigrafea"
-captionHelp = "Botoiaren aurpegian inprimatzen den testua."
 defaultValue = "Balio lehenetsia"
-defaultValueHelp = "Norbaitek bete aurretik eremuak duen edukia. Utzi hutsik eremu huts baterako."
 fontSize = "Letra-tamaina"
-fontSizeHelp = "Eremu barruko testuaren tamaina. Utzi hutsik irakurgailuak egokitzeko tamaina ezar dezan."
 label = "Etiketa"
-labelHelp = "Formularioa betetzen duenari erakutsiko zaion testua. Utzi hutsik eremuaren izena erabiltzeko."
 maxLength = "Gehieneko luzera (comb)"
 maxLengthHelp = "Zenbat karaktere sar daitezkeen mugatzen du, tarte berdineko laukitxo gisa marraztuta."
+moreOptions = "Aukera gehiago"
 multiline = "Lerro anitzekoa"
 multilineHelp = "Testu-lerro bat baino gehiago onartzen ditu eta eremuaren ertzean doitzen du."
 multiSelect = "Baimendu hautapen anitza"
-multiSelectHelp = "Aldi berean aukera bat baino gehiago hautatzeko aukera ematen du."
 name = "Eremuaren izena"
 nameHelp = "Eremuaren barne-izena. Datuak esportatzean edo formularioa beste sistema batetik betetzean erabiltzen da; beraz, mantendu bakarra eta zuriunerik gabea."
+noLimit = "Mugarik ez"
 optionGap = "Aukeren arteko tartea"
 optionGapHelp = "Botoien arteko tartea, puntutan. Utzi hutsik kutxan behera modu uniformean banatzeko."
 optionPlaceholder = "{{n}}. aukera"
 options = "Aukerak"
 optionsEmpty = "Gehitu gutxienez aukera bat."
-optionsHelp = "Zerrendan eskaintzen diren aukerak. Bakoitza idatzi bezala gordetzen da; beraz, mantendu laburrak eta bereiziak."
 optionSize = "Aukeraren tamaina"
 optionSizeHelp = "Botoi bakoitzaren zabalera eta altuera, puntutan. Utzi hutsik marraztu duzun kutxara egokitzeko."
+pointsUnit = "pt"
 readOnly = "Irakurtzeko soilik"
 readOnlyHelp = "Balio bat erakusten du, baina editatzea eragozten du."
 removeOption = "Kendu aukera"
@@ -5649,7 +5905,6 @@ signatureNote = "Leku-marka soilik - hemen ez duzu sinatzen. Sinadura non egon b
 tooltip = "Argibide-burbuila"
 tooltipHelp = "PDF irakurgailu batean norbaitek eremuaren gainean sagua jartzean erakusten den argibidea."
 type = "Mota"
-typeHelp = "Eremu mota. Aldatzean eremua berreraikitzen da; beraz, uneko balioa ez da mantenduko."
 
 [formFill.fieldTypes]
 button = "Botoia"
@@ -5657,7 +5912,6 @@ checkbox = "Kontrol-laukia"
 combobox = "Goitibeherako menua"
 listbox = "Zerrenda-koadroa"
 radio = "Radio"
-radioGroup = "Radio taldea"
 signature = "Sinadura"
 text = "Testua"
 
@@ -5668,19 +5922,18 @@ label = "Formulario-editorearen modua"
 modify = "Aldatu"
 
 [formFill.modify]
-commit = "Gorde {{count}} aldaketa"
+commit_one = "Gorde {{count}} aldaketa"
+commit_other = "Gorde {{count}} aldaketa"
+commit_zero = "Gorde aldaketak"
 delete = "Ezabatu"
 empty = "PDF honek ez du oraindik formulario-eremurik."
+geometry = "Kokapena eta tamaina"
 groupSizeHint = "Erabili aukeraren tamaina"
-hint = "Hautatu eremu bat bere propietateak editatzeko, arrastatu orrian edo ezabatu."
+height = "Altuera"
 restore = "Lehengoratu"
-
-[formFill.sidebar]
-close = "Itxi alboko barra"
-empty = "Ez da formulario-eremurik aurkitu PDF honetan"
-loading = "Formulario-eremuak kargatzen..."
-pageNumber = "{{page}}. orria"
-title = "Formulario-eremuak"
+width = "Zabalera"
+x = "X posizioa"
+y = "Y posizioa"
 
 [getPdfInfo]
 downloadJson = "Deskargatu JSON"
@@ -5902,6 +6155,11 @@ title = "Koloreak/kontrastea doitu"
 desc = "Nabarmendu, marraztu, oharrak eta formak gehitu ikuslean"
 tags = "oharrak jarri,nabarmendu,marraztu,markaketa,iruzkina,oharrak,berrikusi,zuzenketa,feedbacka,markaketa-tresnak,ohar itsaskorrak,formak,geziak,testu-koadroa,esku hutsez"
 title = "Oharrak"
+
+[home.archivePdf]
+desc = "Bihurtu PDFak epe luzerako kontserbaziorako PDF/A artxibo-estandarera"
+tags = "pdf/a,pdfa,archive,archival,long-term,preservation,records,retention,iso 19005,compliance,standard"
+title = "Artxibatzeko prestatu (PDF/A)"
 
 [home.autoFormDetection]
 desc = "Detektatu automatikoki inprimaki-eremuak AI-rekin eta egin zure PDFa betegarri."
@@ -6405,6 +6663,9 @@ sort = "Ordenatu"
 [merge.sortFiles]
 title = "Ordenatu fitxategiak"
 
+[merge.sortFiles.tooltip.header]
+title = "Fitxategien ordena"
+
 [merge.tooltip.header]
 title = "Bateratze ezarpenen ikuspegi orokorra"
 
@@ -6548,6 +6809,9 @@ title = "Autentifikazioak huts egin du"
 message = "Leiho hau itxi eta Stirling PDF-era itzul zaitezke."
 title = "Autentifikazioa ongi burutu da"
 
+[oauthAuthorize]
+failed = "Ezin izan da konexio-eskaera hau abiatu. Saiatu berriro zure aplikaziotik konektatzen."
+
 [oauthConsent]
 approve = "Baimendu sarbidea"
 approving = "Baimena ematen..."
@@ -6558,6 +6822,7 @@ loadFailed = "This authorisation request is invalid or has expired. Close this t
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "Aplikaziora itzultzen..."
+redirectsElsewhere = "Sarbidea {{host}}-era doa, ez {{domain}}-era; beraz, jarraitu soilik gune horretan konfiantza baduzu."
 requesting = "{{app}} aplikazioak zure Stirling PDF kontura sartu nahi du"
 scopesIntro = "Honek {{app}} aplikazioari hau egiteko aukera emango dio:"
 signedInAs = "{{name}} gisa saioa hasita"
@@ -6565,6 +6830,8 @@ signInButton = "Hasi saioa jarraitzeko"
 signInPrompt = "Hasi saioa zure Stirling PDF kontuan aplikazioa konektatzen jarraitzeko."
 title = "Authorise access"
 unknownApp = "Hirugarrenen aplikazio bat"
+unverifiedApp = "Aplikazio-izen egiaztatu gabea. Sarbidea {{host}}-era doa; beraz, jarraitu soilik gune horretan konfiantza baduzu."
+verifiedDomain = "{{domain}}-ek argitaratua"
 
 [oauthConsent.access]
 actAsYou = "Zure izenean jardun - {{app}} aplikazioak egiten duen guztia zure kontuaren pean exekutatzen da eta zure erabileran zenbatzen da"
@@ -6572,9 +6839,12 @@ tools = "Erabili zure Stirling PDF tresnak zure izenean - bihurtu, editatu, sina
 
 [oauthConsent.scope]
 email = "Ikusi zure email helbidea"
+offlineAccess = "Konektatuta jarraitu berriro saioa eskatu gabe"
 openid = "Berretsi zure identitatea"
 phone = "Ikusi zure telefono-zenbakia"
 profile = "Ikusi zure oinarrizko profilaren informazioa"
+toolsRead = "Zure dokumentuak irakurri eta irakurketa-soileko tresnak exekutatu"
+toolsWrite = "Zure dokumentuak bihurtu, editatu, sinatu eta segurtatu"
 
 [ocr]
 desc = "Garbiketa-eskaneatzeak eta irudi-testuak detektatu PDF baten barruan eta berriz ere gehitu testu gisa"
@@ -6599,13 +6869,11 @@ submit = "Exekutatu OCR eta berrikusi"
 title = "OCR emaitzak"
 
 [ocr.settings]
+deskew = "Zuzen jarri okertutako orrialdeak"
+rotatePages = "Biratu orrialdeak automatikoki"
 title = "Ezarpenak"
 
 [ocr.settings.advancedOptions]
-clean = "Garbitu sarrerako fitxategia"
-cleanFinal = "Garbitu azken irteera"
-deskew = "Zuzendu okertutako orrialdeak"
-label = "Prozesatze aukerak"
 sidecar = "Sortu testu fitxategi bat"
 
 [ocr.settings.compatibilityMode]
@@ -6621,28 +6889,32 @@ force = "Behartu (OCR berriro guztiak, testua ordeztu)"
 label = "OCR modua"
 strict = "Zorrotz (hautatutako testua badago, abortatu)"
 
-[ocr.tooltip.advanced.clean]
-text = "Sarrera aurreprozesatzen du zarata kenduz, kontrastea hobetuz eta irudia optimizatuz OCR ezagutza hobea lortzeko prozesatu aurretik."
-title = "Garbitu sarrerako fitxategia"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Azken PDFa post‑prozesatzen du OCR artefaktuak kenduz eta testu geruza optimizatuz irakurgarritasun hobea eta fitxategi tamaina txikiagoa lortzeko."
-title = "Garbitu azken irteera"
+[ocr.settings.scanNoise]
+label = "Kendu eskaneatze-zarata"
+ocr = "Soilik OCRren aurretik"
+ocrAndOutput = "OCRren aurretik eta irteeran"
+off = "Desaktibatuta"
 
 [ocr.tooltip.advanced.compatibility]
 text = "OCR 'sandwich PDF' modua erabiltzen du: fitxategi handiagoak sortzen ditu, baina fidagarriagoa da hizkuntza jakin batzuekin eta PDF software zaharragoekin. Lehenespenez hOCR erabiltzen dugu txikiagoak eta modernoagoak diren PDFetarako."
 title = "Bateragarritasun modua"
 
-[ocr.tooltip.advanced.deskew]
-text = "Automatikoki zuzentzen ditu okertuta edo inklinatuta dauden orrialdeak, OCR zehaztasuna hobetzeko. Lagungarria da behar bezala alineatu ez diren eskaneatutako dokumentuetan."
-title = "Zuzendu okertutako orrialdeak"
-
 [ocr.tooltip.advanced.header]
 title = "OCR prozesatze aurreratua"
+
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "OCRren aurretik soilik testua irakurtzeko erabiltzen den kopia garbitzen du. Irteerako orrialdeak aldatu gabe geratzen dira."
+bullet2 = "OCRren aurretik eta irteeran aukerak ere garbitutako orriak jartzen ditu irteeran. Horrek noizean behin mantendu nahi zenituen marka ahulak kendu ditzake."
+text = "Pikortxoak, ertz ilunak eta beste eskaner-artefaktu batzuk kentzen ditu, testua zehatzago ezagutzeko."
+title = "Kendu eskaneatze-zarata"
 
 [ocr.tooltip.advanced.sidecar]
 text = "Sortzen du .txt fitxategi bereizi bat PDFaren ondoan, erauzitako testu eduki guztiarekin sarbide eta prozesatze errazagoa izateko."
 title = "Sortu testu fitxategia"
+
+[ocr.tooltip.deskew]
+text = "Oker edo okertuta dauden orriak automatikoki zuzentzen ditu OCRren zehaztasuna hobetzeko. Baliagarria ondo lerrokatu ez ziren dokumentu eskaneatuetarako."
+title = "Zuzen jarri okertutako orrialdeak"
 
 [ocr.tooltip.header]
 title = "OCR ezarpenen ikuspegi orokorra"
@@ -6658,12 +6930,9 @@ bullet3 = "Zorrotz moduak gelditu egiten du hauta daitekeen testua aurkitzen bad
 text = "Optical Character Recognition (OCR) lagungarria da eskaneatutako edo pantaila‑argazkietako orrialdeak bilatu, kopiatu edo nabarmendu daitekeen testu bihurtzeko."
 title = "OCR modua"
 
-[ocr.tooltip.output]
-bullet1 = "Bilaketagarria den PDFak testua jatorrizko irudiaren atzean txertatzen du."
-bullet2 = "HOCR XMLk egitura duen fitxategi makina‑irakurgarria itzultzen du."
-bullet3 = "Testu lau alboko fitxategiak .txt bereizi bat sortzen du eduki gordinekin."
-text = "Erabaki testu irteera nola formateatu nahi duzun:"
-title = "Irteera"
+[ocr.tooltip.rotatePages]
+text = "Alboz edo buruz behera eskaneatutako orriak detektatzen ditu eta behar bezala biratzen ditu."
+title = "Biratu orrialdeak automatikoki"
 
 [onboarding]
 activeFiles = "<strong>Fitxategi aktiboak</strong> ikuspegiak tresnan kargatu dituzun PDF guztiak erakusten ditu."
@@ -6956,6 +7225,10 @@ yourCloudAccess = "Taldeko kide bihurtuko zara eta jabe-sarbidea galduko duzu."
 [pageEdit]
 deselectAll = "Bat ere ez"
 selectAll = "Markatu dena"
+
+[pageEditor.toolbar]
+redo = "Berregin"
+undo = "Desegin"
 
 [pageExtracter]
 title = "Atera orriak"
@@ -7439,7 +7712,10 @@ manageSubscription = "Kudeatu harpidetza"
 monthly = "Hilero"
 paymentCanceled = "Ordainketa bertan behera utzi da. Ez da kobratu."
 perMonth = "/hilean"
+perUser = "erabiltzaileko"
 perUserBlock = "100 erabiltzaileko"
+perUserMonth = "/erabiltzaile/hilabete"
+perUserYear = "/erabiltzaile/urte"
 planPeriodUnavailable = "Hautatutako plan-aldia ez dago erabilgarri"
 preparing = "Zure ordainketa prestatzen..."
 redirecting = "Ordainketa segurura birbideratzen..."
@@ -7450,7 +7726,7 @@ syncingLicense = "Zure lizentzia eguneratua sinkronizatzen..."
 teamActivated = "Zure Team edukiera aktibo dago"
 teamActivating = "Zure Team edukiera berresten..."
 teamChangeCurrent = "Zure uneko muga erabilgarri egongo da ordura arte. Mantendu uneko plana aldaketa hau bertan behera uzteko beste doikuntza bat egin aurretik."
-teamChangePending = "{{users}} erabiltzaile · {{period}} {{date}}tik aurrera"
+teamChangePaidPending = "{{users}} eserleku ordaindu · {{period}} {{date}}tik aurrera"
 teamChangeSupport = "Zure Team harpidetzak programatutako aldaketa bat du, eta fakturazio-laguntza behar du doitzeko."
 teamChangeUnavailable = "Programatutako Team aldaketak ezin izan dira kargatu. Freskatu berriro saiatzeko."
 teamPending = "Zure Team erosketa oraindik prozesatzen ari da. Freskatu orri hau laster."
@@ -7470,13 +7746,14 @@ title = "Doitu Team plana"
 adjustmentNote = "Stripe-k kargu zehatza, hainbanaketak eta hurrengo fakturazio-data erakutsiko ditu baieztatu aurretik. Gordetako ordainketa-metodoa erabiliko da erabilgarri badago."
 billingLabel = "Fakturazioa"
 continue = "Jarraitu ordainketara"
-currencyAtCheckout = "Stripe-k azken zenbatekoa eta ordainketaren moneta baieztatzen ditu ordainketa amaitzean."
+conversionNotice = "Berresteak zure harpidetza erabiltzaileko preziora aldatuko du."
 custom = "Pertsonalizatua"
 customLabel = "Erabiltzaile kopurua"
 dueToday = "Gaur ordaindu beharrekoa"
 enterpriseQuote = "Eskatu enpresa-aurrekontua"
 enterUsers = "Sartu erabiltzaile kopuru bat."
 estimatedTotal = "Zenbatetsitako guztizkoa"
+includedSeats = "{{free}} doan + {{paid}} eserleku ordaindu"
 lineItem = "Team · {{price}}{{period}} {{block}} erabiltzaileko"
 minimumForCurrentUsers = "{{users}} erabiltzaile dituzu; beraz, planak gutxienez {{minimum}} estali behar ditu."
 modalTitle = "Bertsio-berritu {{planName}} planera"
@@ -7488,12 +7765,12 @@ overCapacityTitle = "Zure zerbitzariak zure planak estaltzen duena baino erabilt
 perMonth = "/hil"
 perYear = "/urte"
 planName = "Stirling Team"
-reductionNote = "Edukiera txikiagoa hurrengo berritzean hasiko da. Ordura arte, zure uneko muga erabil dezakezu. Lehendik dauden erabiltzaileak geratuko dira; erabiltzaile berriak blokeatuko dira aldaketa indarrean sartzean edukieratik gora bazaude."
 renewalNote = "{{total}}{{period}} prezioan berrituko da. Edonoiz bertan behera utzi Erabilera eta fakturazioa atalean."
 reviewChange = "Berrikusi aldaketa Stripe-n"
 roundsUp = "Gorantz biribildu: {{users}} erabiltzaile."
+seatLineItem = "{{price}}{{period}}"
+seatSubscriptionTotal = "Harpidetzaren guztizko berria"
 selfServeLimit = "Hemen, gehienez {{users}} erabiltzaile."
-subheading = "Gonbidatzen dituzun guztiak estaltzen ditu, {{users}} erabiltzaileko bloketan."
 subheadingAdd = "Zure planak {{current}} erabiltzaile estaltzen ditu gaur. Aukeratu guztizko berria."
 talkToEnterprise = "Gehiagorako, hitz egin gurekin Enterprise-ri buruz."
 usersCovered = "estalitako erabiltzaileak"
@@ -7572,11 +7849,14 @@ title = "PDF testu-editorea"
 unsaved = "(gorde gabe)"
 
 [pdfTextEditor.annotations]
+comment = "Iruzkina"
 freetext = "Ohar-testua - ez da orri-testua, beraz ezin da hemen editatu"
 stamp = "Zigilu-oharra - ez da orri-testua, beraz ezin da hemen editatu"
 widget = "Inprimaki-eremua - ez da orri-testua, beraz ezin da hemen editatu"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "Fitxategi honen PDF/UA adierazpena ezin da aldatu."
+declareConformanceClaim = "Deklaratu PDF/UA-{{part}}"
 edit = "Editatu"
 markTagged = "Markatu erabat etiketatuta bezala"
 matchScanFont = "Parekatu eskaner bidezko testua {{face}}(r)ekin"
@@ -7584,13 +7864,31 @@ mergeRuns_one = "Bateratu {{count}} run paragrafo batean"
 mergeRuns_other = "Bateratu {{count}} run paragrafo batean"
 setColour = "Ezarri kolorea {{run}}-n"
 setOutline = "Ezarri outline {{run}}-n"
+tagComment = "Etiketatu iruzkina"
 tagFormField = "Etiketatu inprimaki-eremua"
 tagLink = "Etiketatu esteka"
 tagPageContent = "Auto-etiketatu orria"
 typeInto = "Idatzi {{run}}-n"
 ungroupParagraph = "Desmultzokatu {{run}} paragrafoa"
 unmarkTagged = "Markatu ez erabat etiketatuta bezala"
+withdrawConformanceClaim = "Kendu PDF/UA adierazpena"
 wrap = "Egokitu {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "Gehitu irudia hemen"
+addTableHere = "Gehitu taula hemen"
+addTextHere = "Gehitu testua hemen"
+clipboardBlocked = "Nabigatzaileak ez du onartu arbelean sartzea."
+copy = "Kopiatu"
+cut = "Ebaki"
+insertColumnLeft = "Txertatu zutabea ezkerrean"
+insertColumnRight = "Txertatu zutabea eskuinean"
+insertRowAbove = "Txertatu errenkada gainean"
+insertRowBelow = "Txertatu errenkada azpian"
+paste = "Itsatsi"
+saveImage = "Gorde irudia"
+table = "Taula"
+unlock = "Desblokeatu"
 
 [pdfTextEditor.discard]
 body = "{{name}} irekitzeak editatzen ari zaren dokumentua ixten du. Gorde gabeko aldaketak galduko dira."
@@ -7599,12 +7897,33 @@ confirm = "Baztertu eta ireki"
 hint = "Utzi, eta ondoren Gorde PDFa lehenik zure lan-eremuan mantentzeko."
 title = "Baztertu gorde gabeko aldaketak?"
 
+[pdfTextEditor.document]
+locked = "{{count}} blokeatuta"
+unlockAll = "Desblokeatu denak"
+unnamedFont = "Txertatutako letra-tipoa"
+usedTimes_one = "Behin erabilita"
+usedTimes_other = "{{uses}} aldiz erabilita"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "Dokumentuak erabiltzen dituen letra-tipo guztiak eta zenbat aldiz. Letra-tipo estandarrek zuk idazten duzun guztiarekin bat datoz. Txertatutako letra-tipuek ere bai, letren bat falta ez bada. Azpimultzo batek letra batzuk bakarrik ditu; beraz, letra berriek desberdin ikus daitezke."
+groupingAuto = "Auto: tarte erregularrean dauden lerroak paragrafo bakar bihurtzen dira"
+groupingLine = "Lerroa: lerro bakoitza bere testu-kutxa da"
+groupingText = "Orrialdeko lerroak nola bihurtzen diren testu-kutxa. Hau aldatzean dokumentua berriro irakurtzen da eta desegite-historia garbitzen da."
+lockedText = "Blokeatutako testua eta irudiak ezin dira mugitu edo aldatu. Denak desblokeatzeak horietako bakoitza askatzen du."
+lockedTitle = "Elementu blokeatuak"
+rulersText = "Erregelak orrialdearen ertzetan; eta gidak, objektuak mugitzean, lerrokatzen direnean erakusten dira."
+widthGrow = "Hazi: kutxak zabaldu egiten du idazten duzun heinean, orrialdearen ertzeraino"
+widthText = "Zuk gehitutako testu-kutxa nola neurtzen den idazten duzun heinean."
+widthWrap = "Itzulbiratu: kutxak zabalera mantentzen du eta lerro berrietan jarraitzen du"
+
 [pdfTextEditor.error]
 decodeImage = "Ezin izan da hautatutako irudia deskodetu."
+documentLost = "PDF motorrak funtzionatzeari utzi dio; beraz, dokumentu hau itxi egin da eta gordegabeko aldaketak galdu dira. Fitxategia bera ez da aldatu. Oso dokumentu handiek arazo hau eragin dezakete."
 duplicateDropsLetters = "Ezin da testu hau bikoiztu: ez dago hizki guztiak marrazten dituen letra-tipo erabilgarririk."
 formLiftChangesDrawing = "Ezin da hau editatu: talde baten parte gisa marraztuta dago, eta bere mozketa edo grafika ezarpenak editoreak ezin ditu mantendu aldatzean."
 insertImage = "Ezin izan da hautatutako irudia txertatu."
 needsShaping = "Editoreak oraindik ezin ditu idazkera honetako elkartutako hizkiak eta bokal-markak behar bezala marraztu; beraz, aldaketa hau ez da egin."
+reopenLost = "Ireki berriro"
 replaceClippedImage = "Ezin da irudi hau ordezkatu: moztuta dago, eta ordezkoak mozketa ezkutatzen dituen zatiak erakutsiko lituzke."
 scanOffInk = "Ezin da testu hau editatu: aitortutako hitzak ez datoz bat eskanerrarekin. Exekutatu berriro OCR."
 unsafeRtlEdit = "Ezin da edizio hau egin: editoreak ezin du lerro honetako eskuinetik ezkerrera doan testua berriro marraztu hura aldatu gabe."
@@ -7616,6 +7935,7 @@ pngFileType = "PNG irudia"
 close = "Itxi bilaketa-barra"
 count = "{{current}} / {{total}}"
 findPlaceholder = "Bilatu"
+hideReplace = "Ezkutatu ordezkatzea"
 ignoreAccents = "Ez ikusi azentuak"
 matchCase = "Bereizi maiuskulak/minuskulak"
 next = "Hurrengo bat etortzea"
@@ -7625,6 +7945,7 @@ replace = "Ordeztu"
 replaceAll = "Ordeztu denak"
 replaced = "{{count}} ordeztuta"
 replacePlaceholder = "Ordeztu honekin"
+showReplace = "Erakutsi ordezkatzea"
 wholeWord = "Hitz osoa"
 
 [pdfTextEditor.fontPicker]
@@ -7668,6 +7989,7 @@ weightThin = "Mehea"
 
 [pdfTextEditor.fonts]
 allPresent = "Letra eta zenbaki guztiak daude"
+coverageUnknown = "Ezin izan da zein letrak dituen egiaztatu."
 missing = "Falta dira: {{glyphs}}"
 title = "Letra-tipoak"
 
@@ -7682,12 +8004,15 @@ ok = "Glifo guztiak"
 warn = "{{count}} hutsuneekin"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "PDF honetan sartuta dago. Faltan dituen letrak idaztean desberdin agertuko dira."
 label = "Txertatuta"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "Ohiko letra-tipoa. Idazten duzun guztia bat etorriko da."
 label = "Estandarra"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "Letra-tipo honen zati bat baino ez dago sartuta. Idazten dituzun zenbait letra desberdin ager daitezke."
 label = "Azpimultzoa"
 
 [pdfTextEditor.help]
@@ -7712,6 +8037,7 @@ saveDesc = "Gorde zure lan-eremuan"
 boldItalicDesc = "Lodia / Etzana, hautatutako hitzetarako edo koadro osoarentzat"
 deleteDesc = "Kendu hautatutakoa"
 duplicateDesc = "Bikoiztu hautatutakoa"
+focusSelectionBarDesc = "Joan hautapenaren formatu-barrara"
 groupDesc = "Taldekatu hautatutako exekuzioak paragrafo bakarrean"
 heading = "Edizioa"
 marqueeDesc = "Arrastatu espazio hutsean hainbat objektu hautatzeko (Shift-ek gehitzen du)"
@@ -7733,21 +8059,12 @@ zoomDesc = "Zooma handitu / txikitu"
 
 [pdfTextEditor.inspector]
 document = "Dokumentua"
-fontCompletedClosest = "Txertatutako letra-tipoa · falta zaizkion karaktereak {{name}}(e)kin marrazten dira, hurbileneko parekatzea."
-fontCompletedOriginal = "Txertatutako letra-tipoa · falta zaizkion karaktereak {{name}}(e)kin marrazten dira, letra-tipo bera."
-fontEmbedded = "Txertatutako letra-tipoa · falta zaion karaktere bat Helveticara aldatzen da."
 fontGap = "{{name}} · {{glyphs}} falta dira - horiek idaztean Helveticara aldatzen da."
-fontUnknownCoverage = "{{name}} · falta duen karaktere bat ordezko gisa {{fallback}}(e)ra doa."
-formField = "Inprimaki-eremua"
 geometry = "Kokapena eta tamaina"
 height = "Altuera"
 heightHint = "Testu-koadro baten altuerak bere letra-tamaina eta lerro kopurua jarraitzen ditu."
+heightShort = "H"
 image = "Irudia"
-images = "Irudiak"
-manyImages = "{{count}} irudi"
-manyShapes = "{{count}} forma"
-manyText = "Testua · {{count}} koadro"
-mixed = "{{count}} objektu"
 multiGeometry = "Hautatu objektu bakarra bere kokapena eta tamaina editatzeko."
 nothingSelected = "Ez dago ezer hautatuta"
 nothingSelectedHint = "Egin klik orriko edozein testu, irudi edo forman hemen editatzeko."
@@ -7757,25 +8074,18 @@ ocrNoLanguages = "Ez dago OCR hizkuntzarik instalatuta zerbitzarian."
 ocrProtected = "OCR-k oraindik ezin du PDF honen babesa mantendu. Babestutako jatorrizkoa ikusteko erabilgarri dago oraindik."
 ocrRunning = "Testua ezagutzen..."
 ocrUnavailable = "OCR ez dago erabilgarri zerbitzari honetan."
-oneImage = "Irudia"
-oneShape = "Forma"
-oneText = "Testua"
 outlinedTextHint_one = "Orrialde honetako testua formetan marraztuta dago; beraz, ez dago editatzeko testurik. Lehenik exekutatu OCR editagarria izan dadin."
 outlinedTextHint_other = "{{count}} orrialdetan testua formetan marraztuta dago; beraz, ez dago editatzeko testurik. Lehenik exekutatu OCR editagarria izan dadin."
-pages = "Orriak"
 runOcr = "Exekutatu OCR"
 scanHint_one = "Orrialde hau eskaneatutako irudi bat da, editatzeko testurik gabe. Exekutatu OCR lehenik haren testua editagarri egiteko."
 scanHint_other = "{{count}} orrialde eskaneatutako irudiak dira, editatzeko testurik gabe. Exekutatu OCR lehenik haien testua editagarri egiteko."
-scannedText = "Eskaneatutako testua · aldatutako hitzak estali eta bat datorren letra-tipo batean berriro marrazten dira."
 scannedTextMisaligned = "Eskaneatutako testua · aitortutako hitzak ez datoz bat eskanerrarekin; beraz, bloke hau ezin da editatu edo ezabatu."
 scannedTextNoFont = "Eskaneatutako testua · oraindik ezin dira karaktereak marraztu script honetan; beraz, ez dira mantentzen. Hitzak ezabatzea oraindik funtzionatzen du."
 scannedTextOffInk = "Eskaneatutako testua · aitortutako hitzak eskaneatutakoen gainetik kanpo daude; beraz, bloke hau ezin da editatu. Exekutatu berriro OCR."
-tabDocument = "Dokumentua"
-tabSelected = "Hautatuta"
-textBoxes = "Testu-koadroak"
 unreadPagesHint = "{{count}} orrialdek ez dute editatzeko testurik: batzuk eskaneatutako irudiak dira eta beste batzuek testua formetan marrazten dute. Lehenik exekutatu OCR editagarri egiteko."
 width = "Zabalera"
 widthHint = "Testua berriro egokitzen da zabalerara moldatzeko."
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -7785,35 +8095,34 @@ applyToOtherPages_one = "Aplikatu beste {{count}} orriri"
 applyToOtherPages_other = "Aplikatu beste {{count}} orriri"
 artifactGroup = "Pantaila-irakurleek saltatzen dute"
 artifactText = "Apaingarria"
+cannotCaption = "Ezin da testu hau epigrafe bihurtu."
 cannotChange = "Irudi honen irisgarritasuna ezin da aldatu."
+cannotDescribeComment = "Iruzkin honen deskribapena ezin da aldatu."
 cannotDescribeFormField = "Inprimaki-eremu honen deskribapena ezin da aldatu."
 cannotDescribeLink = "Esteka honen deskribapena ezin da aldatu."
+cannotGroup = "Bloke hauek ezin dira taldekatu."
 cannotRetag = "Testu honen etiketa ezin da aldatu."
 cannotSetDecorative = "Ezin da apaingarri gisa markatu edo desmarkatu."
+cannotTagComment = "Iruzkin hau ezin da etiketatu."
 cannotTagFormField = "Inprimaki-eremu hau ezin da etiketatu."
+cannotTagGraphic = "Forma hauek ezin dira grafiko bakar gisa etiketatu."
 cannotTagLink = "Esteka hau ezin da etiketatu."
 cannotTagPage = "Orri honen edukia ezin da etiketatu."
 contentGroup = "Edukia"
 customTag = "{{role}} (etiketa pertsonalizatua)"
-decorativeInfo = "Pantaila-irakurgailuek irudi apaingarriak saltatzen dituzte. Erabili ertzetarako, atzeko planoetarako eta informaziorik ematen ez duten beste irudietarako."
-decorativeLabel = "Irudi apaingarria"
-description = "Irudiaren deskribapena"
-descriptionInfo = "Pantaila-irakurgailuek hau irakurtzen dute irudiaren ordez."
+describeLinks_one = "Deskribatu esteka"
+describeLinks_other = "Deskribatu {{count}} esteka"
 encrypted = "Etiketak ezin dira editatu fitxategi zifratu batean"
 figureDescription = "Irudiaren deskribapena"
 figureDescriptionInfo = "Pantaila-irakurgailuek hau ozen irakurtzen dute irudiaren ordez."
-formFieldDescription = "Eremuaren deskribapena"
 formulaDescription = "Formularen deskribapena"
 formulaDescriptionInfo = "Pantaila-irakurgailuek hau ozen irakurtzen dute formulen ordez. Ahoz esango zenukeen bezala idatzi, adibidez, \"x karratu gehi bat\"."
 heading = "Irisgarritasuna"
 innerTagLabel = "{{number}} etiketa"
 innerTags = "Testu honetako etiketak"
 linkDescription = "Estekaren deskribapena"
-markedTagged = "Dokumentua erabat etiketatuta dago"
-markedTaggedHint = "PDF irakurleei irisgarritasun etiketak erabiltzeko esaten die. Markatu dena etiketatuta dagoenean."
-markedWithUntagged = "Zenbait edukik ez dute etiketarik; beraz, pantaila-irakurleek baliteke saltatzea."
 missingDescriptions = "Deskribapenak falta dira"
-mixedContent = "Irudiak beste eduki bat dauka"
+mixedGraphic = "Fitxategi honek forma hauek banaka etiketatzen ditu; beraz, ezin dute deskribapen bakarra partekatu"
 mixedTags = "Nahasia"
 needsDescriptionBadge = "Deskribapenik gabe"
 nextToReview = "Berrikusteko hurrengoa"
@@ -7821,22 +8130,18 @@ notFigure = "Testuaren zati gisa etiketatuta"
 removeTag = "Kendu etiketa"
 saveFailed = "Zure irisgarritasun-aldaketak ezin izan dira gorde; beraz, fitxategia ez da gorde. Desegin aldaketak eta saiatu berriro."
 selectedText = "Hautatutako testua"
-tagFormField = "Etiketatu inprimaki-eremua"
 tagging = "Orrialdeak etiketatzen"
 tagLabel = "Etiketa"
 tagLinks_one = "Etiketatu esteka"
 tagLinks_other = "Etiketatu {{count}} esteka"
-tagUntagged = "Auto-etiketatu dokumentua"
 tagUntaggedHint = "Automatikoki gehitzen ditu irisgarritasun etiketak dokumentu osoan. Emaitza gordina da: egiaztatu ondoren izenburuak, zerrendak eta irakurketa-ordena."
 unknownTag = "Ezin da hemen irakurri"
-unmarkedWithTags = "Zenbait PDF ikuslek etiketak hala ere erabiliko dituzte eta etiketarik gabeko edukia salto dezakete."
 unreadable = "Fitxategi honen etiketak ezin dira editatu"
 untaggableImages = "Ezin da hemen etiketatu"
 untaggedBadge = "Etiketatu gabe"
 untaggedDocument = "Dokumentuak ez du etiketarik"
 untaggedImage = "Ezin da hemen etiketatu"
 untaggedImages = "Etiketatu gabeko irudiak"
-untaggedPages = "Etiketatzeko orriak"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "Orri-oina"
@@ -7851,7 +8156,7 @@ heading = "Izenburuak"
 mixedNumbering = "Zenbakitutako eta zenbakitu gabeko izenburuak nahasten ditu"
 none = "Izenbururik ez"
 onPage = "Izenburua {{page}} orrian"
-problems = "Izenburuen arazoak"
+problemCount = "{{count}} konpontzeko"
 skippedLevel = "Maila bat saltatzen du {{previous}} izenburuaren ondoren"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8211,19 @@ title = "Titulua"
 allLanguages = "Hizkuntza guztiak"
 cannotSetDocument = "Dokumentu honen hizkuntza ezin da aldatu."
 cannotSetText = "Testu honen hizkuntza ezin da aldatu."
-documentHint = "Pantaila-irakurleek erabiliko duten hizkuntza, testu-zati batek berea ezartzen ez badu."
 documentLabel = "Hizkuntza"
 documentLocked = "Zifratutako dokumentu baten hizkuntza ezin da hemen aldatu."
 inDocument = "Dokumentu honetan"
 innerLabel = "{{number}} etiketaren hizkuntza"
 label = "Hizkuntza"
-missing = "Ez da hizkuntzarik ezarri. Pantaila-irakurleek asmatuko dute, eta baliteke dokumentu osoa ahots okerrean irakurtzea."
 mixed = "Nahasia"
 noMatch = "Ez dago bat datorren hizkuntzarik. Idatzi bere kodea, adibidez mt edo en-IE."
 placeholder = "Hautatu hizkuntza"
 selectedText = "Hautatutako testuaren hizkuntza"
 textHint = "Pantaila-irakurleek ahotsa eta ahoskera hizkuntza honetara aldatzen dituzte."
+
+[pdfTextEditor.lock]
+unlockTip = "Blokeatuta. Egin klik desblokeatzeko"
 
 [pdfTextEditor.mobile]
 actions = "Editorearen ekintzak"
@@ -7943,6 +8249,83 @@ renderFailed = "Ezin izan da orria errendatu"
 [pdfTextEditor.password]
 incorrect = "Pasahitz okerra - saiatu berriro."
 label = "Pasahitza"
+
+[pdfTextEditor.review]
+allDone = "Dena etiketatuta"
+counting = "oraindik zenbatzen"
+left = "{{count}} etiketatzeko falta"
+next = "Hurrengo etiketatu gabea (N)"
+previous = "Aurreko etiketatu gabea (Shift+N)"
+untaggedCount = "{{count}} etiketatu gabe"
+untaggedPosition = "{{index}} / {{count}} etiketatu gabe"
+
+[pdfTextEditor.review.badge]
+noDescription = "Deskribapena behar du"
+untagged = "Etiketa behar du"
+
+[pdfTextEditor.review.card]
+annotationTag = "Etiketa"
+autoAdvance = "Etiketatu ondoren hurrengo elementura joan"
+commentPlaceholder = "Iruzkina deskribatu"
+description = "Deskribapena"
+formFieldPlaceholder = "Adibidez: Email helbidea"
+formulaPlaceholder = "Adibidez: x karratu gehi bat"
+goToCaption = "Joan epigrafera"
+goToFigure = "Joan irudira"
+goToTable = "Joan taulara"
+graphicPlaceholder = "Deskribatu grafikoak zer erakusten duen"
+graphicType = "Grafiko mota"
+ignored = "Pantaila-irakurleek ezikusia egina"
+imagePlaceholder = "Deskribatu irudia"
+imageType = "Irudi mota"
+label = "Irisgarritasunaren berrikuspena"
+pickHint = "Egin klik orriko bloke, irudi edo forma batean, edo sakatu gezia oraindik etiketatzeko dagoen hurrengora joateko. Shift+klik eginda, hainbat batera etiketatu: elkarrekin hautatutako formak grafiko bakar gisa etiketatzen dira."
+readAloudAs = "Ozen irakurri honela"
+saveDescription = "Gorde deskribapena"
+selectedCount_one = "{{count}} bloke hautatuta"
+selectedCount_other = "{{count}} bloke hautatuta"
+shapesSelected_one = "{{count}} forma hautatuta"
+shapesSelected_other = "{{count}} forma hautatuta, grafiko bakar gisa irakurriko da"
+showAllTags = "Erakutsi etiketak bloke guztietan"
+textType = "Testu mota"
+
+[pdfTextEditor.review.closePrompt]
+body = "Zure etiketak oraindik ez daude zure lan-eremuan. Irisgarritasun ezarpenak gorde gabe ixteak galdu egingo ditu."
+discard = "Baztertu"
+keep = "Etiketatzen jarraitu"
+save = "Gorde eta itxi"
+title = "Zure etiketak gorde?"
+
+[pdfTextEditor.review.contents]
+asContents_one = "Aurkibidea ({{count}} sarrera)"
+asContents_other = "Aurkibidea ({{count}} sarrera)"
+
+[pdfTextEditor.review.list]
+asList_one = "Zerrenda ({{count}} elementu)"
+asList_other = "Zerrenda ({{count}} elementu)"
+cannotEdit = "Zerrenda honen etiketak ezin dira aldatu."
+
+[pdfTextEditor.review.summary]
+progress = "Etiketatzearen aurrerapena"
+tagged = "{{done}} / {{total}} etiketatuta"
+title = "Etiketatzea"
+untaggedPages = "Eduki etiketatu gabea duten orriak"
+
+[pdfTextEditor.review.table]
+asTable = "Taula ({{rows}}x{{cols}})"
+asText = "Testua"
+bothHeader = "Errenkada eta zutabe goiburua"
+cannotEdit = "Taula honen etiketak ezin dira aldatu."
+cannotTag = "Taula honetako testua ezin da taula gisa etiketatu."
+cellType = "Gelaxka mota"
+columnHeader = "Zutabe-goiburua"
+contentType = "Eduki mota"
+dataCell = "Datuak"
+header = "Goiburua"
+headerColumn = "Goiburu-zutabea"
+headerRow = "Goiburu-errenkada"
+rowHeader = "Errenkada-goiburua"
+title = "Taula"
 
 [pdfTextEditor.rulers]
 guide = "Lerrokatze-gida {{value}} {{unit}} kokapenean - arrastatu erregela batera kentzeko"
@@ -7992,24 +8375,28 @@ score = "{{match}}% antzekoa"
 title = "Parekatu eskanerreko letra-tipoa"
 unmeasurable = "Eskaner hau ahulegia edo txikiegia da letra-tipo bat parekatzeko."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "Letra-tipoa: {{name}}"
+label = "Hautapena"
+outline = "Ertza"
+
 [pdfTextEditor.settings]
-advanced = "Aurreratua"
 find = "Bilatu dokumentuan"
-findTooltip = "Bilatu ({{shortcut}})"
-view = "Ikuspegia"
 
 [pdfTextEditor.shape]
 groupedTitle = "PDF honetan talde baten parte da: ezaba daiteke baina ezin da mugitu."
 
 [pdfTextEditor.sidebar]
 addImage = "Gehitu irudia"
-addTable = "Gehitu taula"
-addText = "Gehitu testua"
+addToPage = "Gehitu orrira"
+awayHint = "Edizioa eten egin da beste ikuspegi bat irekita dagoen bitartean."
+awayHintUnsaved = "Edizioa eten egin da beste ikuspegi bat irekita dagoen bitartean. Zure aldaketak gordeta mantentzen dira gorde edo baztertu arte."
+awayUntitled = "Zure dokumentua"
+backToDocument = "Itzuli dokumentura"
 clickPageToAddTable = "Egin klik orrian taula bat gehitzeko"
 clickPageToAddText = "Egin klik orrian testua gehitzeko"
 group = "Taldekatu"
 groupingAuto = "Auto"
-groupingAutoHint = "Tarte berdineko lerroak paragrafoetan taldekatzen ditu. Hau aldatzeak dokumentua berriro irakurtzen du eta desegite-historia garbitzen du."
 groupingLine = "Lerroa"
 groupTooltip = "Batu hautatutako exekuzioak paragrafo bakarrean ({{shortcut}})"
 groupTooltipDisabled = "Hautatu 2+ exekuzio bateratzeko"
@@ -8017,6 +8404,7 @@ image = "Irudia"
 noFile = "Ez dago fitxategirik kargatuta"
 noFileHint = "Aukeratu PDF bat ezkerreko Fitxategiak paneletik, edo jaregin bat. Editoreak automatikoki irekiko du."
 opening = "Dokumentua irekitzen..."
+pagesRead = "{{current}} / {{total}} orri irakurrita"
 paragraph = "Paragrafoa"
 rulers = "Erregelak eta gidak"
 table = "Taula"
@@ -8026,14 +8414,9 @@ textGrouping = "Testu-taldekatzea"
 ungroup = "Desegin taldea"
 ungroupTooltip = "Zatitu paragrafo hau lerro bakoitzeko exekuzio batean"
 ungroupTooltipDisabled = "Hautatu lerro anitzeko paragrafo bat taldea desegiteko"
+unsaved = "Gorde gabeko aldaketak"
 widthGrow = "Handitu"
-widthGrowHint = "Handituk koadroa zabaltzen du idazten duzun heinean; Itzulik zabalera mantentzen du eta lerro berrietara isurtzen du."
 widthWrap = "Itzuli"
-
-[pdfTextEditor.spellcheck]
-auto = "Automatikoa"
-enable = "Egiaztatu ortografia idatzi ahala"
-language = "Hiztegiaren hizkuntza"
 
 [pdfTextEditor.table]
 addColumn = "Gehitu zutabea"
@@ -8055,7 +8438,6 @@ resizeTable = "Arrastatu taula osoaren tamaina aldatzeko"
 row = "Errenkada"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "Gehitu testu-koadro bat - ondoren egin klik orrian"
 advancedColour = "Kolore aurreratua"
 advancedColourTooltip = "Kolore aurreratua (glifoaren ingerada)"
 alignBottom = "Lerrokatu behean"
@@ -8082,18 +8464,18 @@ deleteTooltip = "Ezabatu (Del edo Backspace)"
 distributeHorizontally = "Banatu horizontalki"
 distributeLabel = "Banatu · 3+ objektu behar dira"
 distributeVertically = "Banatu bertikalki"
+duplicate = "Bikoiztu"
+duplicateTooltip = "Bikoiztu ({{shortcut}})"
 editImageExternally = "Editatu beste aplikazio batean"
 flipHorizontal = "Irauli horizontalki"
 flipVertical = "Irauli bertikalki"
 fontColour = "Letra-kolorea"
 fontSize = "Letra-tamaina"
-formatting = "Testu-formatua"
 italic = "Etzana"
 italicOnly = "Letra-tipo honek bertsio etzana bakarrik du"
 italicUnavailable = "Letra-tipo honek ez du bertsio etzanik. Kargatu zure gailuko letra-tipoak edo aukeratu beste letra-tipo familia bat."
 lock = "Blokeatu hautapena"
 lockTooltip = "Blokeatu hautapena - ustekabeko edizioak saihesten ditu"
-more = "Ekintza gehiago"
 noBoldItalic = "Letra-tipo honek ez du bertsio lodi etzanik"
 order = "Ordena"
 outlineColour = "Ingerada-kolorea"
@@ -8343,7 +8725,7 @@ success = "Lizentzia aktibatuta!"
 successMessage = "Zure lizentzia ongi aktibatu da. Orain leiho hau itxi dezakezu."
 
 [plan.team]
-maxUsers = "100 erabiltzaile"
+individualUsers = "5 erabiltzaile doan, ondoren $1/erabiltzaile/hilabete"
 name = "Team"
 
 [policies.activity]
@@ -8383,17 +8765,6 @@ hideCategory = "Ezkutatu kategoria"
 labelCount = "etiketak"
 sharedNote = "Etiketa hauek barnean datoz eta zure talde osoan partekatzen dira."
 showCategory = "Erakutsi kategoria"
-
-[policies.pii]
-account = "Kontu-zenbakiak (etiketatuak)"
-card = "Kreditu / debitu txartelak"
-email = "Posta elektronikoko helbideak"
-fieldLabel = "Ezkutatu beharreko PII"
-iban = "IBANak"
-phone = "Telefono-zenbakiak"
-placeholder = "Hautatu PII motak"
-routing = "AEBetako bideratze-zenbakiak (ABA)"
-ssn = "Gizarte Segurantzako zenbakiak"
 
 [policy]
 badgeEnforcing = "{{name}} betearazten..."
@@ -8980,14 +9351,14 @@ reachedTitle = "Hileko gastu-mugara iritsi da"
 title = "Ezin izan da Stripe ataria ireki"
 
 [portal.billing.team]
-addCapacity = "Gehitu edukiera"
+addSeats = "Gehitu eserlekuak"
 fact = "{{users}} / {{licensed}} erabiltzaile"
 factNoLimit = "{{users}} erabiltzaile"
 midFree = "Team planak 100 erabiltzaile estaltzen ditu"
 midFreeSelfHosted = "Doako mailak zure lehen erabiltzaileak estaltzen ditu"
 midIncluded = "Zure Team oinarriarekin sartuta"
 midLocalCapacity = "Zerbitzari honentzat erabilgarri dagoen edukiera"
-midPrice = "$99/hil 100 erabiltzaileko"
+purchasedCapacity = "Doako kuota gehi erositako eserlekuak"
 rowName = "Erabiltzaileak"
 
 [portal.components.billingUnit]
@@ -10317,6 +10688,10 @@ title = "Pipelineak"
 [portal.pipelines.actions]
 newCustomPipeline = "Pipeline pertsonalizatu berria"
 
+[portal.pipelines.activity]
+build = "Eraiki pipelinea"
+title = "Maiz erabiltzen diren lan-fluxuak"
+
 [portal.pipelines.all]
 title = "Pipeline guztiak"
 
@@ -10573,10 +10948,6 @@ label = "Betetzea"
 description = "Irakurri dokumentuak, prestatu bilagarriak diren zatiak, eta bidali ezagutza-base batera edo esportazio-helmuga batera."
 label = "Ingestioa"
 
-[portal.policies.categories.retention]
-desc = "Ezarri dokumentuak zenbat denboraz mantentzen diren, noiz artxibatu eta noiz ezabatu."
-label = "Atxikipena"
-
 [portal.policies.categories.routing]
 desc = "Bideratu automatikoki dokumentuak talde, karpeta edo sistema egokira."
 label = "Bideratzea"
@@ -10639,19 +11010,6 @@ label = "Irakurri Microsoft Purview etiketa bat"
 [portal.policies.config.purviewRead.fields]
 connection = "Purview tenant-a"
 connectionHelp = "Dokumentuak dagoeneko daraman etiketa irakurtzen du, ondorengo urratsek haren arabera jardun dezaten."
-
-[portal.policies.config.retention]
-summary = "Dokumentuak zenbat denboraz mantentzen diren, noiz artxibatu eta noiz ezabatu betearazten du."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Artxibatu ondoren"
-immutableHold = "Blokeo aldaezina"
-keepFor = "Mantendu honetarako"
-
-[portal.policies.config.retention.rules]
-0 = "Atxikipen-blokeoa"
-1 = "Artxibatu automatikoki"
-2 = "Ezabaketa-blokeoa"
 
 [portal.policies.config.routing]
 summary = "Dokumentuak helmuga egokira bideratzen ditu motaren eta sailkapenaren arabera."
@@ -12045,9 +12403,6 @@ close = "Itxi dokumentua"
 comment = "Iruzkinak"
 label = "Irakurketa-tresnak"
 readAloud = "Irakurri ozen"
-rotateLeft = "Biratu ezkerrera"
-rotateRight = "Biratu eskuinera"
-search = "Bilatu dokumentuan"
 switchDocument = "Aldatu dokumentua"
 thumbnails = "Orriak"
 
@@ -12062,6 +12417,7 @@ colorLabel = "Koadroaren kolorea"
 convertPDFToImageLabel = "Bihurtu PDFa PDF-Irudira"
 customPaddingLabel = "Pertsonalizatutako tarte gehigarria"
 useRegexLabel = "Erabili Regex"
+useRegexLockedTooltip = "Mota arruntak adierazpen erregularrak dira; beraz, 'Erabili Regex' aktibatuta mantentzen da edozein hautatuta dagoen bitartean."
 wholeWordSearchLabel = "Hitz osoaren bilaketa"
 
 [redact.auto.settings]
@@ -12070,7 +12426,7 @@ title = "Zentsuraren ezarpenak"
 
 [redact.auto.wordsToRedact]
 add = "Gehitu"
-examples = "Adibideak: Konfidentziala, Top-Secret"
+info = "Hitz edo esaldi bakoitza bereiz aurkitzen eta estaltzen da, adibidez Confidential edo Top-Secret."
 placeholder = "Sartu hitz bat"
 title = "Zentsuratzeko hitzak"
 
@@ -12083,7 +12439,6 @@ applyWarning = "⚠️ Aplikazio iraunkorra; ezin da desegin eta azpiko datuak e
 colorLabel = "Zentsuratze kolorea"
 controlsTitle = "Eskuzko zentsura-kontrolak"
 instructions = "Hautatu testua edo marraztu eremuak PDFan zentsuratzeko edukia markatzeko."
-notImplemented = "Eskuzko erredakzio-interfazea hemen egongo da eskuragarri inplementatzen denean."
 title = "Zentsura-tresnak"
 
 [redact.modeSelector]
@@ -12092,6 +12447,16 @@ automaticDisabledTooltip = "Hautatu fitxategiak fitxategi-kudeatzailean aldi ber
 manual = "Eskuzkoa"
 mode = "Modua"
 title = "Zentsura metodoa"
+
+[redact.presets]
+account = "Etiketatutako kontu-zenbakiak"
+card = "Kreditu-/debitu-txartelak"
+email = "Email helbideak"
+iban = "IBANak"
+phone = "Telefono zenbakiak"
+routing = "AEBetako routing zenbakiak"
+ssn = "Segurtasun Sozialeko zenbakiak"
+title = "Mota arruntak"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "Maiuskula/minuskula berbereko testua bakarrik bat etorriko da. Gaituta dagoenean, 'Secret' ez da bat etorriko 'SECRET' testuarekin, eta regex bateko [A-Z] maiuskulekin bakarrik bat etorriko da."
@@ -12147,19 +12512,6 @@ title = "Zentsura metodoa"
 text = "Klik egin eta arrastatu eskuz area zehatzak zentsuratzeko. Zehaztasun osoz kontrolatzen duzu zer zentsuratzen den. (Laster)"
 title = "Zentsura eskuz"
 
-[redact.tooltip.words]
-bullet1 = "Gehitu hitz bat aldiro"
-bullet2 = "Sakatu Enter edo 'Gehitu beste bat' klikatu gehitzeko"
-bullet3 = "Egin klik × hitzak kentzeko"
-
-[redact.tooltip.words.description]
-text = "Sartu zure dokumentuan aurkitu eta zentsuratu nahi dituzun hitzak edo esaldiak. Hitz bakoitza bereiz bilatuko da."
-title = "Testuaren bat etortzea"
-
-[redact.tooltip.words.examples]
-text = "Ohiko zentsuratzeko hitzak hauek dira: banku-datuak, helbide elektronikoak edo izen zehatzak."
-title = "Ohiko adibideak"
-
 [redact.tooltip.words.header]
 title = "Zentsuratzeko hitzak"
 
@@ -12176,15 +12528,6 @@ failed = "Errore bat gertatu da anotazioak PDFtik kentzean."
 
 [removeAnnotations.info]
 description = "Tresna honek anotazio guztiak (iruzkinak, nabarmentzeak, oharrak, etab.) kenduko ditu zure PDF dokumentuetatik."
-
-[removeAnnotations.settings]
-title = "Ezarpenak"
-
-[removeAnnotations.tooltip.description]
-title = "Zer egiten duen"
-
-[removeAnnotations.tooltip.header]
-title = "Oharpenak kentzeari buruz"
 
 [removeBlanks]
 submit = "Kendu orri hutsak"
@@ -12325,6 +12668,9 @@ tags = "berrantolatu,berrordenatu,antolatu,berrantolatu,mugitu orriak,orri-orden
 [reorganizePages.error]
 failed = "Ezin izan dira orriak berrantolatu"
 
+[reorganizePages.pageOrder]
+info = "Komaz bereizitako orri-zenbakien zerrenda, 4-8 bezalako barrutiak, edo 2n+1 bezalako funtzioak. Orrialde guztiak bikoizteko, sartu orri bakoitzeko zenbat kopia egin."
+
 [reorganizePages.results]
 title = "Orriak berrantolatu dira"
 
@@ -12402,10 +12748,17 @@ title = "Kontraste handia"
 text = "PDFko kolore guztiak erabat alderantzikatu, negatibo moduko efektua sortuz. Erabilgarria da dokumentuen gaueko bertsioak sortzeko edo argi gutxiko inguruneetan nekea murrizteko."
 title = "Kolore guztiak alderantzikatu"
 
+[revealInFileManager]
+failed = "Ezin izan da hau fitxategi-kudeatzailean erakutsi"
+fileExplorer = "Erakutsi File Explorer-en"
+finder = "Erakutsi Finder-en"
+folder = "Erakutsi karpetan"
+
 [rotate]
 rotateLeft = "Biratu erlojuaren aurkako noranzkoan"
 rotateRight = "Biratu erlojuaren noranzkoan"
 selectRotation = "Hautatu biraketa angelua (erlojuaren noranzkoan)"
+selectRotationDirection = "Orrialdeak aukeratutako angeluaren arabera erlojuaren orratzen noranzkoan biratzen dira."
 submit = "Aplikatu biraketa"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "Biratu PDFa"
@@ -12516,8 +12869,7 @@ title = "Saneatu"
 failed = "Errorea gertatu da PDFa saneatzean."
 
 [sanitize.options]
-note = "Hautatu PDFtik kendu nahi dituzun elementuak. Gutxienez aukera bat hautatu behar da."
-title = "Saneatze aukerak"
+noneSelected = "Hautatu gutxienez elementu bat kentzeko."
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "Kendu PDF barruan txertatutako edozein fitxategi"
@@ -12649,6 +13001,7 @@ title = "Bilatu PDF"
 hideTools = "Ezkutatu erabilgarri ez dauden tresnak ▴"
 messageNoFallback = "Tresnak ez daude erabilgarri zure zerbitzaria linean egon arte."
 messageWithFallback = "Zenbait tresnek zerbitzariarekiko konexioa behar dute."
+serverSigning = "Zure Stirling PDF zerbitzaria lineaz kanpo dago. Zerbitzariaren ziurtagiriarekin sinatzea beharrezkoa da; beraz, konektatu eta saiatu berriro."
 showTools = "Ikusi erabilgarri ez dauden tresnak ▾"
 title = "Ezin da atzitu zure Stirling-PDF zerbitzaria"
 toolNotAvailableLocally = "Zure Stirling-PDF zerbitzaria lineaz kanpo dago eta \"{{endpoint}}\" ez dago erabilgarri tokiko backend-ean."
@@ -12927,11 +13280,14 @@ defaultViewerZoomDescription = "Ezarri irakurlean PDFak irekitzean erabiliko den
 description = "Konfiguratu aplikazioaren hobespen orokorrak."
 hideUnavailableConversions = "Eskura ez dauden bihurketak ezkutatu"
 hideUnavailableConversionsDescription = "Kendu desgaitutako bihurketa aukerak Convert tresnan gris gisa erakutsi ordez."
+hideUnavailableConversionsEnforcedDescription = "Zure administratzaileak desgaitutako bihurketa aukerak zerbitzari honetako guztientzat ezkutatzen ditu; beraz, ezin duzu hemen aldatu."
 hideUnavailableTools = "Eskura ez dauden tresnak ezkutatu"
 hideUnavailableToolsDescription = "Kendu zure zerbitzariak desgaitu dituen tresnak gris gisa erakutsi ordez."
+hideUnavailableToolsEnforcedDescription = "Zure administratzaileak desgaitutako tresnak zerbitzari honetako guztientzat ezkutatzen ditu; beraz, ezin duzu hemen aldatu."
 language = "Hizkuntza"
 languageDescription = "Aukeratu bistaratze-hizkuntza"
 logout = "Amaitu saioa"
+managedByAdmin = "Administratzaileak kudeatua"
 setAsDefault = "Ezarri lehenetsia"
 theme = "Gaia"
 themeAccent = "Azentu-kolorea"
@@ -13033,6 +13389,12 @@ title = "Laster-teklak"
 [settings.hotkeys.errorModifier]
 mac = "Sartu ⌘ (Command), ⌥ (Option) edo beste aldatzaile bat zure laster-teklean."
 windows = "Sartu Ctrl, Alt edo beste aldatzaile bat zure laster-teklean."
+
+[settings.leaveDraft]
+leave = "Ireki ezarpenak"
+message = "Hemen editatzen ari zinena ez da gorde eta galdu egingo da."
+stay = "Geratu"
+title = "Utzi gorde gabe?"
 
 [settings.legal]
 description = "Baldintzak, pribatutasun-politika eta zure cookie hobespenak."
@@ -13148,6 +13510,14 @@ description = "Editoreak zuretzat eta zure kontuarentzat nola itxura duen eta no
 downloads = "Deskargak"
 editorDefaults = "Editorearen lehenespenak"
 title = "Hobespenak"
+
+[settings.privacy]
+title = "Pribatutasuna"
+
+[settings.privacy.analytics]
+description = "Partekatu erabilera-datu anonimoak Stirling PDF hobetzen laguntzeko. Fitxategi-edukiak eta datu pertsonalak inoiz ez dira biltzen."
+error = "Ezin izan da analitika-hobespena eguneratu."
+label = "Erabilera-analitika"
 
 [settings.security]
 description = "Eguneratu pasahitza kontua seguru mantentzeko."
@@ -13418,9 +13788,7 @@ image = "Igo"
 text = "Testua"
 
 [sign.step]
-createDesc = "Aukeratu nola sortu nahi duzun sinadura"
 place = "Kokatu eta gorde"
-placeDesc = "Kokatu sinadura zure PDFan"
 
 [sign.steps]
 configure = "Konfiguratu sinadura"
@@ -13561,7 +13929,6 @@ draftExists = "Gorde edo baztertu gorde gabeko sinadura lehenik"
 initialsFailed = "Ezin izan dira zure inizialak gorde"
 initialsPartial = "Zure sinadura gorde da, baina zure inizialak ez. Saiatu zure inizialak bereizita gordetzen."
 renameFailed = "Ezin izan da sinaduraren izena aldatu"
-saved = "Zure sinaduretan gorde da"
 saveFailed = "Ezin izan da sinadura gorde"
 saveFailedBody = "Oraindik dokumentu honetan jartzeko prest dago."
 shared = "Denekin partekatuta"
@@ -13597,6 +13964,10 @@ rotateLeft = "Biratu ezkerrera"
 rotateRight = "Biratu eskuinera"
 trim = "Moztu sinadurara"
 trimHint = "Inguruko espazio hutsa mozten du"
+
+[signatureFields]
+customPosition = "Kokapen pertsonalizatua"
+page = "Orria {{page}}"
 
 [signatureSettings.tooltip]
 header = "Sinaduraren itxuraren ezarpenak"
@@ -13959,7 +14330,6 @@ placeholder = "Sartu zatiketa horizontal kopurua"
 
 [split-by-sections.splitMode]
 custom = "Orri pertsonalizatuak"
-description = "Aukeratu orriak nola zatitu"
 label = "Zatiketa modua"
 splitAll = "Zatitu orri guztiak"
 splitAllExceptFirst = "Zatitu guztiak, lehena izan ezik"
@@ -14210,10 +14580,8 @@ failed = "Errore bat gertatu da PDFa denbora-zigilatzean."
 
 [timestampPdf.options]
 note = "Zure dokumentuaren SHA-256 hash-a bakarrik bidaltzen da TSA zerbitzarira; PDF fitxategia bera ez da inoiz TSA zerbitzarira bidaltzen."
-title = "Denbora-zigiluen zerbitzaria (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "Aukeratu Denbora-zigiluen Agintaritza fidagarria"
 label = "Hautatu TSA zerbitzari bat"
 
 [timestampPdf.steps]
@@ -14332,6 +14700,20 @@ noTools = "Ez dago tresnarik eskuragarri"
 
 [tooltip]
 close = "Itxi argibidea"
+
+[toolWorkflows]
+draftName = "{{first}} + {{count}} urrats gehiago"
+longName = "{{first}} → … → {{last}} ({{count}} urrats)"
+
+[toolWorkflows.ranBy]
+install = "Zure lankideek hau {{count, number}} aldiz exekutatu dute."
+team = "Zure taldeak hau {{count, number}} aldiz exekutatu du."
+user = "Zuk hau {{count, number}} aldiz exekutatu duzu."
+
+[toolWorkflows.ranByShort]
+install = "Lankideek hau {{count, number}} aldiz exekutatu dute"
+team = "Zure taldeak hau {{count, number}} aldiz exekutatu du"
+user = "Zuk hau {{count, number}} aldiz exekutatu duzu"
 
 [unlockPDFForms]
 description = "Tresna honek PDF inprimakietako irakurtzeko‑soilik murrizketak kenduko ditu, editagarri eta bete daitezkeen bihurtuz."
@@ -14607,8 +14989,10 @@ orgOwner = "Erakundearen jabea"
 teamOwner = "Taldeburua"
 
 [users.seats]
+add = "Gehitu eserlekuak"
 full = "Lizentziadun eserleku guztiak erabiltzen ari dira. Askatu bat, edo handitu eserleku kopurua, beste norbait gehitzeko."
-update = "Eguneratu eserlekuak"
+remaining_one = "{{count}} eserleku geratzen da"
+remaining_other = "{{count}} eserleku geratzen dira"
 
 [users.tabs]
 all = "Guztiak"
@@ -14706,6 +15090,9 @@ signatureDate = "Sinaduraren data"
 
 [validateSignature.settings]
 certHint = "Igo X.509 ziurtagiri fidagarri bat konfiantza-iturburu pertsonalizatu baten aurka balidatzeko."
+certOnly = "Sinadurak ziurtagiri honen aurka soilik egiaztatzen dira ({{size}} KB)."
+noCert = "Ez dago konfiantzazko ziurtagiririk. Sinadurak zerbitzariaren konfiantzazko ziurtagirien aurka egiaztatzen dira."
+removeCert = "Kendu ziurtagiria"
 title = "Balidazioaren ezarpenak"
 
 [validateSignature.signature]
@@ -14723,12 +15110,9 @@ cannotPreviewFile = "Ezin da fitxategia aurreikusi"
 copyRestricted = "Kopiatzea desgaituta dago PDF honen baimenengatik."
 copyText = "Kopiatu"
 coverPageView = "Erakutsi azala bereizita"
-disableColorFilter = "Desgaitu kolore-iragazkia"
 documentUpdated = "Dokumentua eguneratu da"
 dualPageView = "Orri biko ikuspegia"
 editText = "Editatu testua"
-enableDarkFilter = "Gaitu iragazki iluna"
-enableSepiaFilter = "Gaitu sepia iragazkia"
 engineLoadError = "Ezin izan da PDF ikustailearen motorra hasieratu"
 engineSlowWarning = "PDF motorraren hasieratzeak espero baino gehiago irauten ari da. Egiaztatu zure nabigatzailearen WebAssembly eta Worker ezarpenak, edo kargatu berriro orria."
 firstPage = "Lehen orria"
@@ -14736,20 +15120,27 @@ fitPage = "Orrialdera egokitu"
 fitWidth = "Zabalerara egokitu"
 lastPage = "Azken orria"
 loadingEngine = "PDF motorra kargatzen..."
+menuSelected = "Hautatuta"
 moreOptions = "Gehiago"
 nextPage = "Hurrengo orria"
 noPdfProvided = "Ez da PDF-rik eman"
 onlyPdfSupported = "Fitxategi-formatu hau ez da onartzen aurrebistarako."
 pageNavigation = "Orrialde-nabigazioa"
+pageNumber = "Orri-zenbakia"
 previousPage = "Aurreko orria"
 readAloudFromHere = "Irakurri ozen hemendik aurrera"
+resetZoomFitPage = "Berrezarri zooma: doitu orrira"
+resetZoomFitWidth = "Berrezarri zooma: doitu zabalerara"
+resetZoomPercent = "Berrezarri zooma: {{percent}}%"
+rotate = "Biratu"
 saveChangesErrorBody = "Ezin izan da dokumentua gorde. Saiatu berriro."
 saveChangesErrorTitle = "Ezin izan dira aldaketak gorde"
 singlePageView = "Orri bakarreko ikuspegia"
+tools = "Tresnak"
 unknownFile = "Fitxategi ezezaguna"
-view = "Ikusi"
 zoom = "Zoom"
 zoomIn = "Zoom handitu"
+zoomLevel = "Zoom maila"
 zoomOut = "Zoom txikitu"
 
 [viewer.attachments]
@@ -14919,9 +15310,11 @@ previewAlt = "Sinaduraren aurrebista"
 
 [viewer.signatureField]
 badge = "Sinadura"
+clickToSign = "Egin klik hemen sinatzeko"
 fieldTitle = "Sinadura-eremua: {{name}}"
 signed = "Sinatuta"
 signedWithReason = "Sinatuta: {{reason}}"
+signHere = "Sinatu hemen: {{name}}"
 unsignedFieldTitle = "Sinatu gabeko sinadura-eremua: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -15089,10 +15482,13 @@ partial = "{{total}} fitxategitik {{restored}} leheneratu dira. Gainerakoak ez d
 
 [workbenchBar]
 activeFiles = "Fitxategi aktiboak"
-annotations = "Anotazioak"
+annotate = "Iruzkindu"
 applyRedactionsFirst = "Aplikatu zentsurak lehenik"
+attachments = "Eranskinak"
+bookmarks = "Laster-markak"
 closeAll = "Itxi fitxategi guztiak"
 closePdf = "Itxi PDFa"
+defaultZoom = "Zoom lehenetsia"
 deselectAll = "Kendu hautaketa guztia"
 downloadAll = "Deskargatu dena"
 editText = "Editatu testua"
@@ -15100,18 +15496,26 @@ exitAnnotations = "Irten anotazio modutik"
 exitRedaction = "Irten zentsura modutik"
 findReplace = "Bilatu eta ordezkatu"
 formFill = "Inprimaki-editorea"
-hideToolbar = "Ezkutatu tresna-barra"
+layers = "Geruzak"
 moreActions = "Ekintza gehiago"
+pageColourDark = "Iluna"
+pageColourNormal = "Normala"
+pageColours = "Orrialdearen koloreak"
+pageColourSepia = "Sepia"
 pageEditor = "Orrien editorea"
+pageLayout = "Antolaketa"
+pageView = "Ikuspegia"
 panMode = "Pan modua"
 print = "Inprimatu PDFa"
 readAloud = "Ozen irakurri"
 readAloudLanguage = "Hizkuntza"
 readAloudSpeed = "Abiadura"
 redact = "Zentsuratu"
+reviewAccessibility = "Irisgarritasuna"
 rotateLeft = "Biratu ezkerrera"
 rotateRight = "Biratu eskuinera"
 ruler = "Erregela / Neurtu"
+rulerScaleUnset = "Ezarri gabe"
 rulerSettings = "Eskala-ezarpenak"
 save = "Gorde"
 saveAll = "Gorde dena"
@@ -15123,14 +15527,23 @@ selectLanguage = "Hautatu hizkuntza"
 share = "Partekatu"
 showAllTools = "Erakutsi tresna guztiak"
 showFewerTools = "Tolestu tresna-barra"
-showToolbar = "Erakutsi tresna-barra"
+thumbnails = "Orriak"
 toggleAnnotations = "Txandakatu anotazioen ikusgarritasuna"
-toggleAttachments = "Txandakatu eranskinak"
-toggleBookmarks = "Laster-markak (Edukien taula)"
 toggleComments = "Iruzkinak"
-toggleLayers = "Txandakatu geruzak"
-toggleSidebar = "Txandakatu alboko barra"
 viewer = "Ikustailea"
+
+[workbenchBar.docMenu]
+close = "Itxi dokumentua"
+compress = "Konprimitu"
+document = "Dokumentua"
+duplicated = "Kopia zure fitxategi-liburutegian gorde da"
+info = "Dokumentuaren informazioa"
+metadata = "Aldatu metadatuak"
+more = "Dokumentuaren ekintza gehiago"
+password = "Gehitu pasahitza"
+protect = "Babestu eta optimizatu"
+rename = "Aldatu izena…"
+sign = "Sinatu"
 
 [workflow.participant]
 accessExpired = "Dokumentu honetarako zure sarbidea iraungi da."
