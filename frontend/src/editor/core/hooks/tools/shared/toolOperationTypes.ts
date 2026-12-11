@@ -193,6 +193,20 @@ interface SingleFileToolBody<
   /** Builds FormData for API request. */
   buildFormData: (params: TParams, file: File) => FormData;
 
+  /**
+   * Parameters for each file of a batch, in order, for a tool whose request for one
+   * file depends on the files before it (Bates numbers carry on from the previous
+   * file). Absent means every file gets the same parameters.
+   */
+  paramsPerFile?: (params: TParams, files: File[]) => Promise<TParams[]>;
+
+  /**
+   * Whether one failed file stops the batch and leaves every file unchanged, for a
+   * batch whose outputs only make sense together. Absent means the files that
+   * succeed are kept.
+   */
+  allOrNothing?: (params: TParams) => boolean;
+
   customProcessor?: undefined;
 }
 
