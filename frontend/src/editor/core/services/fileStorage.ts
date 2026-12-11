@@ -215,14 +215,27 @@ export async function copyBlobBytes(source: Blob): Promise<ArrayBuffer> {
 
 function withProbeDeadline(
   probe: Promise<unknown>,
+  deadlineMs = PROBE_DEADLINE_MS,
 ): Promise<unknown | typeof PROBE_UNANSWERED> {
   return Promise.race([
     probe,
     new Promise<typeof PROBE_UNANSWERED>((resolve) =>
-      setTimeout(() => resolve(PROBE_UNANSWERED), PROBE_DEADLINE_MS),
+      setTimeout(() => resolve(PROBE_UNANSWERED), deadlineMs),
     ),
   ]);
 }
+
+/** How long after a rewrite a read of the same record is checked. Reads come
+ *  milliseconds after the write that preceded them (a stamp, then an upload). */
+const REWRITE_SETTLE_WINDOW_MS = 10_000;
+/** How long a read waits for a rewritten record's bytes to answer. Measured in
+ *  WebKit: they came back within 3.2s in every case. */
+const REWRITE_SETTLE_BUDGET_MS = 8000;
+const REWRITE_RETRY_FIRST_MS = 100;
+const REWRITE_RETRY_MAX_MS = 1600;
+
+const delay = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * The File for a stored record. Re-wrapping a stored blob can cost WebKit the
@@ -279,6 +292,8 @@ class FileStorageService {
   /** Ids whose blob bytes this session has already audited (either way), so
    *  listings don't re-probe every record on every refresh. */
   private readonly auditedRecords = new Set<FileId>();
+  /** When this session last rewrote each record. See {@link readSettledRecord}. */
+  private readonly rewrittenAt = new Map<FileId, number>();
 
   /**
    * Get database connection using centralized manager
@@ -328,6 +343,7 @@ class FileStorageService {
           // One unwritable record must not take the batch with it: a rejected
           // put aborts the transaction the other queued gets are still using.
           try {
+            this.rewrittenAt.set(id, Date.now());
             const put = store.put(record);
             put.onerror = (event) => {
               // The write we just swallowed is the one that would have taken
@@ -641,6 +657,7 @@ class FileStorageService {
         // Nothing to write: let the empty transaction commit and report false.
         if (!record || mutate(record) === false) return;
         written = true;
+        this.rewrittenAt.set(fileId, Date.now());
         store.put(record);
       };
     });
@@ -660,6 +677,42 @@ class FileStorageService {
     }
     await this.putRecord(db, record);
     return true;
+  }
+
+  /**
+   * One record by id, read again until its bytes answer if this session rewrote it
+   * moments ago. Straight after a rewrite WebKit can hand back a File whose bytes throw
+   * NotFoundError for a few seconds, and that File never recovers; a later read of the
+   * record does. Only recent rewrites are checked, because a probe of a lost backing store
+   * can hang (see {@link reportIfUnreadable}) and every file open comes through here.
+   * Bytes that stay unreadable past the budget are returned as they are, for the
+   * unreadable-record path to report.
+   */
+  private async readSettledRecord(
+    db: IDBDatabase,
+    fileId: FileId,
+  ): Promise<StoredStirlingFileRecord | undefined> {
+    let record = await this.readRecord(db, fileId);
+    const rewrittenAt = this.rewrittenAt.get(fileId);
+    if (rewrittenAt === undefined) return record;
+    if (Date.now() - rewrittenAt > REWRITE_SETTLE_WINDOW_MS) {
+      this.rewrittenAt.delete(fileId);
+      return record;
+    }
+    const giveUpAt = Date.now() + REWRITE_SETTLE_BUDGET_MS;
+    let retryMs = REWRITE_RETRY_FIRST_MS;
+    while (record?.data instanceof Blob) {
+      const failure = await withProbeDeadline(
+        blobReadFailure(record.data),
+        Math.min(PROBE_DEADLINE_MS, Math.max(0, giveUpAt - Date.now())),
+      );
+      if (!failure || failure === PROBE_UNANSWERED) return record;
+      if (Date.now() + retryMs > giveUpAt) return record;
+      await delay(retryMs);
+      retryMs = Math.min(retryMs * 2, REWRITE_RETRY_MAX_MS);
+      record = await this.readRecord(db, fileId);
+    }
+    return record;
   }
 
   /** One record by id, in its own transaction. */
@@ -686,6 +739,7 @@ class FileStorageService {
       settleOnAbort(transaction, reject);
       transaction.onerror = () => reject(transaction.error);
       transaction.oncomplete = () => resolve();
+      this.rewrittenAt.set(record.id, Date.now());
       transaction.objectStore(this.storeName).put(record);
     });
   }
@@ -745,7 +799,7 @@ class FileStorageService {
     // another consumer that will spin on them. Session-scoped, so a reload retries.
     if (this.unreadableRecords.has(id)) return null;
     const db = await this.getDatabase();
-    const record = await this.readRecord(db, id);
+    const record = await this.readSettledRecord(db, id);
     if (!record) return null;
     // Reporting only, and NEVER awaited: WebKit can leave a read of a lost backing
     // store pending forever, and this is the path every file open goes through.
@@ -1094,6 +1148,7 @@ class FileStorageService {
           const record = request.result as StoredStirlingFileRecord | undefined;
           if (!record) return;
           record.folderId = folderId;
+          this.rewrittenAt.set(id, Date.now());
           store.put(record);
           updated.push(id);
         };

@@ -116,9 +116,19 @@ function blobWithLostBackingStore(): Blob {
   );
 }
 
-/** The next `deadReads` reads come back with a lost backing store, later ones
- *  untouched - so a repaired record can still be read normally. */
-function loseBackingStoreOnRead(deadReads: number) {
+/** A stored blob whose reads never answer, as WebKit's can after losing its store. */
+function blobThatNeverAnswers(): Blob {
+  const never = () => new Promise<never>(() => {});
+  return Object.assign(
+    new Blob(["%PDF-1.7 stirling"], { type: "application/pdf" }),
+    { slice: () => ({ arrayBuffer: never }), arrayBuffer: never },
+  );
+}
+
+/** The next `deadReads` reads come back with a lost backing store. Later ones are
+ *  untouched, so a repaired record can still be read normally, unless `afterwards`
+ *  supplies the blob they carry. */
+function loseBackingStoreOnRead(deadReads: number, afterwards?: () => Blob) {
   let remaining = deadReads;
   IDBObjectStore.prototype.get = function (
     this: IDBObjectStore,
@@ -134,7 +144,12 @@ function loseBackingStoreOnRead(deadReads: number) {
         if (prop !== "result") {
           return typeof value === "function" ? value.bind(target) : value;
         }
-        if (!value || injected || remaining === 0) return value;
+        if (!value || injected) return value;
+        if (remaining === 0) {
+          if (!afterwards) return value;
+          injected = true;
+          return { ...(value as object), data: afterwards() };
+        }
         injected = true;
         remaining--;
         return { ...(value as object), data: blobWithLostBackingStore() };
@@ -385,6 +400,77 @@ describe("reads — a stored blob whose bytes are gone", () => {
     const second = await store("later.pdf");
     expect(attempts).toEqual(["copy"]);
     expect((await fileStorage.getStirlingFile(second))?.name).toBe("later.pdf");
+  });
+});
+
+/** WebKit hands back a File whose bytes are unreadable for a few seconds after its
+ *  record is rewritten; a classification stamp followed by an upload hit it every time. */
+describe("reads — straight after a rewrite", () => {
+  async function stampedFile() {
+    const { fileStorage, store } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+    const id = await store("stamped.pdf");
+    await fileStorage.updateFileMetadata(id, {
+      classificationLabels: ["invoice"],
+    });
+    return { fileStorage, id };
+  }
+
+  test("reads the record again until its bytes answer, without reporting it lost", async () => {
+    const { fileStorage, id } = await stampedFile();
+    loseBackingStoreOnRead(2);
+    const get = vi.spyOn(IDBObjectStore.prototype, "get");
+
+    expect((await fileStorage.getStirlingFile(id))?.name).toBe("stamped.pdf");
+
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(alertMock).not.toHaveBeenCalled();
+  });
+
+  test("does not hold a read that comes long after the rewrite", async () => {
+    expectConsole.warn(/could not read its bytes back/);
+    expectConsole.error(/cannot be read/);
+    const { fileStorage, id } = await stampedFile();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 60_000);
+    loseBackingStoreOnRead(1);
+    const get = vi.spyOn(IDBObjectStore.prototype, "get");
+
+    expect((await fileStorage.getStirlingFile(id))?.name).toBe("stamped.pdf");
+
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  test("cuts a check short at the end of the wait instead of giving it its own deadline", async () => {
+    const { fileStorage, id } = await stampedFile();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    loseBackingStoreOnRead(1000);
+
+    let settled = false;
+    const read = fileStorage
+      .getStirlingFile(id)
+      .finally(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(6000);
+    // The next re-read starts the last check with under 3s of the wait left.
+    loseBackingStoreOnRead(0, blobThatNeverAnswers);
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(settled).toBe(true);
+    expect((await read)?.name).toBe("stamped.pdf");
+  });
+
+  test("hands bytes that never come back to the loss report once the wait runs out", async () => {
+    expectConsole.warn(/could not read its bytes back/);
+    expectConsole.error(/cannot be read/);
+    const { fileStorage, id } = await stampedFile();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    loseBackingStoreOnRead(1000);
+
+    const read = fileStorage.getStirlingFile(id);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect((await read)?.name).toBe("stamped.pdf");
+    await vi.waitFor(() => expect(alertMock).toHaveBeenCalledTimes(1));
   });
 });
 
