@@ -6,10 +6,11 @@ import { Icon } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
+import { GarbledOcrHint } from "@editor/tools/pdfTextEditor/components/GarbledOcrHint";
 
-// A page that is one big picture with no text on it: a scan nobody has OCR'd.
+// A page that is one big picture with no text on it: a scan nobody has OCR'd, or whose OCR missed.
 function isUnreadScan(page: PageSnapshot): boolean {
-  if (page.runs.length > 0) return false;
+  if (page.runs.length > 0 && !page.misreadOcr) return false;
   const area = page.width * page.height;
   return page.images.some(
     (img) => img.bounds.width * img.bounds.height > area * 0.5,
@@ -34,8 +35,18 @@ function isOutlinedText(page: PageSnapshot): boolean {
 function unreadPagesHint(
   scans: number,
   outlined: number,
+  misread: number,
   t: TFunction,
 ): string {
+  if (misread > 0 && misread === scans && outlined === 0) {
+    return t("pdfTextEditor.inspector.misreadOcrHint", {
+      count: misread,
+      defaultValue_one:
+        "This page's recognised text does not line up with the scan, so it has been set aside. Run OCR again to read the page afresh.",
+      defaultValue_other:
+        "{{count}} pages have recognised text that does not line up with the scan, so it has been set aside. Run OCR again to read them afresh.",
+    });
+  }
   if (scans === 0) {
     return t("pdfTextEditor.inspector.outlinedTextHint", {
       count: outlined,
@@ -61,13 +72,15 @@ function unreadPagesHint(
   });
 }
 
-/** Offers OCR when the pages they opened are scans with no text. */
+/** Offers OCR when the pages they opened are scans with no text, or text OCR read wrongly. */
 export interface ScanHintProps {
   pages: PageSnapshot[];
-  onRunOcr: () => void;
+  onRunOcr: (languages?: string[]) => void;
   ocrRunning: boolean;
   ocrAvailable: boolean | null;
   ocrBlockedReason?: string | null;
+  /** OCR has already read the garbled pages again without fixing them. */
+  ocrStillGarbled?: boolean;
   onRemovePassword?: () => void;
 }
 
@@ -77,31 +90,49 @@ export function ScanHint({
   ocrRunning,
   ocrAvailable,
   ocrBlockedReason,
+  ocrStillGarbled = false,
   onRemovePassword,
 }: ScanHintProps) {
   const { t } = useTranslation();
   const reasonId = useId();
   const scans = pages.filter(isUnreadScan).length;
+  const misread = pages.filter(
+    (page) => page.misreadOcr && isUnreadScan(page),
+  ).length;
   const outlined = pages.filter(
     (page) => !isUnreadScan(page) && isOutlinedText(page),
   ).length;
-  if (scans + outlined === 0) return null;
+  const garbled = pages.filter((page) => page.garbledOcr).length;
+  if (scans + outlined + garbled === 0) return null;
+  const blocked = !ocrAvailable || !!ocrBlockedReason;
   return (
     <Stack gap={6} align="center" data-testid="pdf-editor-scan-hint">
-      <Text size="xs" c="dimmed" ta="center">
-        {unreadPagesHint(scans, outlined, t)}
-      </Text>
-      <Button
-        size="sm"
-        variant="secondary"
-        onClick={onRunOcr}
-        loading={ocrRunning}
-        disabled={!ocrAvailable || !!ocrBlockedReason}
-        aria-describedby={ocrBlockedReason ? reasonId : undefined}
-        data-testid="pdf-editor-scan-hint-ocr"
-      >
-        {t("pdfTextEditor.inspector.runOcr", "Run OCR")}
-      </Button>
+      {scans + outlined > 0 ? (
+        <>
+          <Text size="xs" c="dimmed" ta="center">
+            {unreadPagesHint(scans, outlined, misread, t)}
+          </Text>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => onRunOcr()}
+            loading={ocrRunning}
+            disabled={blocked}
+            aria-describedby={ocrBlockedReason ? reasonId : undefined}
+            data-testid="pdf-editor-scan-hint-ocr"
+          >
+            {t("pdfTextEditor.inspector.runOcr", "Run OCR")}
+          </Button>
+        </>
+      ) : (
+        <GarbledOcrHint
+          count={garbled}
+          onRunOcr={onRunOcr}
+          ocrRunning={ocrRunning}
+          disabled={blocked}
+          reread={ocrStillGarbled}
+        />
+      )}
       {ocrBlockedReason && (
         <Stack gap={6} align="center">
           <Text id={reasonId} size="xs" ta="center" role="note">

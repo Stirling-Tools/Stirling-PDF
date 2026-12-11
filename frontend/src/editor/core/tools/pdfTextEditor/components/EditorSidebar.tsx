@@ -76,6 +76,7 @@ export const EditorSidebar = memo(function EditorSidebar({
   ocrRunning,
   ocrAvailable,
   ocrBlockedReason,
+  ocrStillGarbled,
   onRemovePassword,
   desktop = false,
   fileId = null,
@@ -107,6 +108,7 @@ export const EditorSidebar = memo(function EditorSidebar({
     ocrRunning,
     ocrAvailable,
     ocrBlockedReason,
+    ocrStillGarbled,
     onRemovePassword,
   };
   return (
