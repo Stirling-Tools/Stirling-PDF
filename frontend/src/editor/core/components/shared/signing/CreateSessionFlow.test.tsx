@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi, type Mock } from "vitest";
 import { CreateSessionFlow } from "@editor/components/shared/signing/CreateSessionFlow";
 import UserSelector from "@editor/components/shared/UserSelector";
 import { qk } from "@editor/query/keys";
@@ -76,7 +76,7 @@ function Harness({
   initialIds = [],
   initialFileSelected = true,
 }: {
-  onSubmit: ReturnType<typeof vi.fn>;
+  onSubmit: Mock<ComponentProps<typeof CreateSessionFlow>["onSubmit"]>;
   creating?: boolean;
   initialIds?: number[];
   initialFileSelected?: boolean;

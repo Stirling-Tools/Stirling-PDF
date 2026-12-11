@@ -1236,6 +1236,7 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           onOpenInNewWindow={
             canOpenInNewWindow(stub) ? handleOpenInNewWindow : undefined
           }
+          localFilePath={stub.localFilePath}
           onSaveToCloud={handleSaveToCloud}
           canSaveToCloud={storageEnabled && fileOrigin !== "shared-with-me"}
           isUploadedToCloud={fileOrigin === "cloud"}

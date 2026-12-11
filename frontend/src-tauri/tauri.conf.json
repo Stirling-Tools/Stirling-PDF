@@ -54,6 +54,9 @@
         "dialogImagePath": "windows/wix/dialog.bmp",
         "fragmentPaths": ["windows/wix/provisioning.wxs"],
         "componentGroupRefs": ["ProvisioningComponentGroup"]
+      },
+      "nsis": {
+        "installerHooks": "windows/nsis/hooks.nsh"
       }
     },
     "macOS": {
