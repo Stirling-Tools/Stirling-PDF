@@ -1189,7 +1189,7 @@ public class ApplicationProperties {
                 if (spCert.startsWith("classpath:")) {
                     return new ClassPathResource(spCert.substring("classpath:".length()));
                 } else {
-                    return new FileSystemResource(spCert);
+                    return fileResource(spCert);
                 }
             }
 
@@ -1199,7 +1199,7 @@ public class ApplicationProperties {
                 if (idpCert.startsWith("classpath:")) {
                     return new ClassPathResource(idpCert.substring("classpath:".length()));
                 } else {
-                    return new FileSystemResource(idpCert);
+                    return fileResource(idpCert);
                 }
             }
 
@@ -1209,8 +1209,14 @@ public class ApplicationProperties {
                 if (privateKey.startsWith("classpath:")) {
                     return new ClassPathResource(privateKey.substring("classpath:".length()));
                 } else {
-                    return new FileSystemResource(privateKey);
+                    return fileResource(privateKey);
                 }
+            }
+
+            // Accept Spring's "file:" prefix, otherwise it becomes part of the path
+            private static Resource fileResource(String path) {
+                return new FileSystemResource(
+                        path.startsWith("file:") ? path.substring("file:".length()) : path);
             }
         }
 
