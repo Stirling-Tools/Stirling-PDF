@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api.converters;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -10,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -32,6 +34,8 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -53,6 +57,7 @@ import stirling.software.SPDF.model.api.converters.TableExtractionRequest.TableD
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.ExceptionUtils.NothingToExtractException;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.officeconvert.OfficeConvert;
@@ -208,15 +213,35 @@ class ExtractCSVControllerMoreTest {
     }
 
     @Test
-    @DisplayName("a page with no table returns no content and releases the output file")
-    void blankPageNoContent() throws Exception {
+    @DisplayName("a page with no table refuses and releases the output file")
+    void blankPageRefuses() throws Exception {
         PdfToCsvRequest request = request("all");
         when(pdfDocumentFactory.load(request)).thenReturn(blankPages(2));
 
-        ResponseEntity<?> response = controller.pdfToCsv(request);
-
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThatThrownBy(() -> controller.pdfToCsv(request))
+                .isInstanceOf(NothingToExtractException.class)
+                .hasFieldOrPropertyWithValue("errorCode", "E088");
         verify(tempFiles.getFirst()).close();
+    }
+
+    @Test
+    @DisplayName("points a scanned page with no text layer at OCR")
+    void imageOnlyPageAsksForOcr() throws Exception {
+        PdfToCsvRequest request = request("all");
+        PDDocument doc = new PDDocument();
+        PDPage page = new PDPage(PDRectangle.A4);
+        doc.addPage(page);
+        PDImageXObject image =
+                LosslessFactory.createFromImage(
+                        doc, new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB));
+        try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+            cs.drawImage(image, 50, 50);
+        }
+        when(pdfDocumentFactory.load(request)).thenReturn(doc);
+
+        assertThatThrownBy(() -> controller.pdfToCsv(request))
+                .isInstanceOf(NothingToExtractException.class)
+                .hasFieldOrPropertyWithValue("errorCode", "E090");
     }
 
     @ParameterizedTest
@@ -307,7 +332,8 @@ class ExtractCSVControllerMoreTest {
         request.setTableDetection(detection);
         when(pdfDocumentFactory.load(request)).thenReturn(tableDoc(Borders.GRID));
 
-        controller.pdfToCsv(request);
+        // Only the settings matter here; a page with no table may refuse.
+        catchThrowable(() -> controller.pdfToCsv(request));
 
         ArgumentCaptor<OfficeConvert.Settings> settings =
                 ArgumentCaptor.forClass(OfficeConvert.Settings.class);

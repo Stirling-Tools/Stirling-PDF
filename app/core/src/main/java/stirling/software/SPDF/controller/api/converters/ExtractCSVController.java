@@ -29,7 +29,9 @@ import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
@@ -67,41 +69,40 @@ public class ExtractCSVController {
         boolean singleFile = request.isSingleFile();
 
         TempFile tempOut = tempFileManager.createManagedTempFile(singleFile ? ".csv" : ".zip");
+        List<byte[]> tables = List.of();
         try (PDDocument document = pdfDocumentFactory.load(request)) {
             List<Integer> pages = request.getPageNumbersList(document, true);
-            if (pages.isEmpty()) {
-                tempOut.close();
-                return ResponseEntity.noContent().build();
+            boolean empty = pages.isEmpty();
+            if (!empty) {
+                OfficeConvert.Settings settings =
+                        officeConversionService.settings(request.getTableDetection());
+                officeConversionService.convertPages(
+                        document,
+                        pages,
+                        tempOut.getPath(),
+                        "csv",
+                        singleFile ? settings : settings.csvFiles(PdfToXlsx.CsvFiles.PER_TABLE));
+                if (singleFile) {
+                    empty = !OfficeConversionService.hasValues(tempOut.getPath());
+                } else {
+                    tables = tablesInOrder(tempOut.getPath());
+                    empty = tables.isEmpty();
+                }
             }
-            OfficeConvert.Settings settings =
-                    officeConversionService.settings(request.getTableDetection());
-            officeConversionService.convertPages(
-                    document,
-                    pages,
-                    tempOut.getPath(),
-                    "csv",
-                    singleFile ? settings : settings.csvFiles(PdfToXlsx.CsvFiles.PER_TABLE));
+            if (empty) {
+                throw PdfUtils.looksImageOnly(document, pages)
+                        ? ExceptionUtils.createNoTextLayerException()
+                        : ExceptionUtils.createNoTablesFoundException();
+            }
         } catch (Exception e) {
             tempOut.close();
             throw e;
         }
 
         if (singleFile) {
-            if (!OfficeConversionService.hasValues(tempOut.getPath())) {
-                tempOut.close();
-                return ResponseEntity.noContent().build();
-            }
             return WebResponseUtils.fileToWebResponse(tempOut, baseName + "_extracted.csv", CSV);
         }
-        List<byte[]> tables;
-        try {
-            tables = tablesInOrder(tempOut.getPath());
-        } finally {
-            tempOut.close();
-        }
-        if (tables.isEmpty()) {
-            return ResponseEntity.noContent().build();
-        }
+        tempOut.close();
         if (tables.size() == 1) {
             return WebResponseUtils.bytesToWebResponse(
                     tables.getFirst(), baseName + "_extracted.csv", CSV);
