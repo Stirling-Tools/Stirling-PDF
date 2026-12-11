@@ -60,6 +60,14 @@ import {
   type PdfUaPart,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/conformanceClaim";
 import {
+  readTitleSettings,
+  type FileTitleSettings,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/documentTitle";
+import {
+  readTabOrder,
+  type FileTabOrder,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/structureTabOrder";
+import {
   fileStructureOf,
   type FileList,
   type FileStructure,
@@ -225,6 +233,16 @@ export class EditorDocument {
   private readonly fileClaim: FileConformanceClaim | null;
   /** The session's PDF/UA claim; undefined when unchanged. */
   private claimEdit: PdfUaPart | null | undefined;
+  /** The Info dictionary's /Title as the file has it; null when it has none. */
+  private readonly fileInfoTitle: string | null;
+  /** The file's XMP title and title display; null when the file was not read. */
+  private readonly fileTitleSettings: FileTitleSettings | null;
+  /** The session's title, written with /DisplayDocTitle; undefined when unchanged. */
+  private titleEdit: string | undefined;
+  /** The file's page tab order; null when the file was not read. */
+  private readonly fileTabOrder: FileTabOrder | null;
+  /** The save must set /Tabs /S on every page. */
+  private tabOrderEdit = false;
   private readonly ownedFonts: Map<string, FontRef>;
   private readonly _embeddedFontFiles: Uint8Array[] = [];
   private _disposed: boolean;
@@ -259,9 +277,14 @@ export class EditorDocument {
     fileStructure: FileStructure | null,
     formHazards: Map<number, FormNode[]> | null,
     fileClaim: FileConformanceClaim | null,
+    fileTitleSettings: FileTitleSettings | null,
+    fileTabOrder: FileTabOrder | null,
   ) {
     this.module = module;
     this.fileClaim = fileClaim;
+    this.fileTitleSettings = fileTitleSettings;
+    this.fileTabOrder = fileTabOrder;
+    this.fileInfoTitle = readInfoTitle(module, docPtr);
     this.formHazards = formHazards;
     this.docPtr = docPtr;
     this.openedBytes = openedBytes;
@@ -306,6 +329,10 @@ export class EditorDocument {
     const fileClaim = raw
       ? await readConformanceClaim(raw).catch(() => null)
       : null;
+    const titleSettings = raw
+      ? await readTitleSettings(raw).catch(() => null)
+      : null;
+    const tabOrder = raw ? safely(() => readTabOrder(raw)) : null;
     return new EditorDocument(
       module,
       docPtr,
@@ -313,6 +340,8 @@ export class EditorDocument {
       fileStructure,
       formHazards,
       fileClaim,
+      titleSettings,
+      tabOrder,
     );
   }
 
@@ -1735,6 +1764,94 @@ export class EditorDocument {
     return this.claimEdit;
   }
 
+  /** The document's title as the session has it; null when it has none. */
+  documentTitle(): string | null {
+    return this.titleEdit ?? this.fileTitle();
+  }
+
+  /**
+   * True when the saved file will carry the title both where PDF/UA checks for
+   * it (XMP) and where older readers look (Info), with /DisplayDocTitle on.
+   */
+  documentTitleComplete(): boolean {
+    if (this.titleEdit !== undefined) return true;
+    const title = this.fileTitle();
+    return title !== null && this.fileHasTitle(title);
+  }
+
+  /**
+   * The file's own title when a save must still write it to XMP or Info, or
+   * turn /DisplayDocTitle on; undefined when it has none, has it everywhere
+   * already, or cannot be written.
+   */
+  unsyncedDocumentTitle(): string | undefined {
+    const title = this.fileTitle();
+    if (title === null || !this.canSetDocumentTitle()) return undefined;
+    return this.fileHasTitle(title) ? undefined : title;
+  }
+
+  /** False when the save cannot write the title: the file was too large to keep, is encrypted, or has metadata or an Info dictionary that cannot be read. */
+  canSetDocumentTitle(): boolean {
+    return this.fileTitleSettings?.writable ?? false;
+  }
+
+  /**
+   * Title the document `title` and have readers show it, or with undefined go
+   * back to the file's own. Throws when canSetDocumentTitle() is false.
+   */
+  setDocumentTitle(title: string | undefined): void {
+    if (!this.canSetDocumentTitle()) {
+      throw new Error("this file's title can't be changed");
+    }
+    this.titleEdit =
+      title !== undefined && this.fileHasTitle(title) ? undefined : title;
+  }
+
+  /** The title the save must write, with /DisplayDocTitle; undefined when unchanged. */
+  documentTitleEdit(): string | undefined {
+    return this.titleEdit;
+  }
+
+  /** True when every page of the saved file will tab through its annotations in structure order (/Tabs /S). */
+  tabOrderFollowsStructure(): boolean {
+    return this.tabOrderEdit || (this.fileTabOrder?.followsStructure ?? false);
+  }
+
+  /** False when the save cannot write /Tabs: the file was too large to keep, is encrypted, or its pages cannot be read. */
+  canSetStructureTabOrder(): boolean {
+    return this.fileTabOrder?.writable ?? false;
+  }
+
+  /**
+   * Have the save set /Tabs /S on every page, or with false leave each page's
+   * own. Throws when canSetStructureTabOrder() is false.
+   */
+  setStructureTabOrder(on: boolean): void {
+    if (!this.canSetStructureTabOrder()) {
+      throw new Error("this file's tab order can't be changed");
+    }
+    this.tabOrderEdit = on && !this.fileTabOrder?.followsStructure;
+  }
+
+  /** True when the save must set /Tabs /S on every page. */
+  structureTabOrderChanged(): boolean {
+    return this.tabOrderEdit;
+  }
+
+  // XMP before Info: ISO 32000-2 deprecates the Info dictionary in its favour.
+  private fileTitle(): string | null {
+    return this.fileTitleSettings?.xmpTitle ?? this.fileInfoTitle;
+  }
+
+  private fileHasTitle(title: string): boolean {
+    const settings = this.fileTitleSettings;
+    return (
+      !!settings?.displayed &&
+      settings.xmpTitle === title &&
+      this.fileInfoTitle === title
+    );
+  }
+
   /** True when the saved file will have a structure tree, the file's own or one the save creates. */
   hasStructureTree(): boolean {
     if (this.fileStructure?.hasTree) return true;
@@ -2035,6 +2152,8 @@ export class EditorDocument {
       null,
       new Map(),
       null,
+      null,
+      null,
     );
     return { doc: this.scratch, page: this.scratch.blankPageLike(page) };
   }
@@ -2122,6 +2241,22 @@ function readCatalogLang(
 ): string | null {
   try {
     return readString(module, docPtr, module.FPDFCatalog_GetLanguage) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** The Info dictionary's /Title; null when absent, empty, or unreadable. */
+function readInfoTitle(
+  module: WrappedPdfiumModule,
+  docPtr: number,
+): string | null {
+  try {
+    return (
+      readString(module, docPtr, (doc, buf, len) =>
+        module.FPDF_GetMetaText(doc, "Title", buf, len),
+      )?.trim() || null
+    );
   } catch {
     return null;
   }
