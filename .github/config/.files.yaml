@@ -33,7 +33,10 @@ backend: &backend
   - app/(common|core|proprietary|saas)/src/(main|test)/java/**
   - "app/(common|core|proprietary|saas)/src/(main|test)/resources/**/!(messages_*.properties|*.md)*"
   - scripts/db-migration/**
+  - testing/tool-io-cases.json
+  - testing/failure-kind-codes.json
   - .github/workflows/backend-build.yml
+  - .github/workflows/db-migration-test.yml
 
 openapi: &openapi
   - *ci
@@ -79,16 +82,17 @@ project: &project
   - Taskfile.yml
   - .taskfiles/backend.yml
   - .taskfiles/docker.yml
-  - scripts/db-migration/**
-  - .github/workflows/db-migration-test.yml
+  - testing/**
   - .github/workflows/docker-compose-tests.yml
   - .github/workflows/test-build-docker.yml
 
+# The Rust shell (src-tauri) is the tauri filter's; of testing/ the frontend only
+# reads the top-level fixtures (contract JSON, sample PDFs).
 frontend: &frontend
   - *ci
-  - frontend/**
-  - testing/**
-  - docker/**
+  - frontend/*
+  - frontend/!(src-tauri)/**
+  - testing/*
   - scripts/translations/*.py
   - .taskfiles/desktop.yml
   - scripts/ignore_translation.toml
@@ -107,9 +111,6 @@ tauri: &tauri
   - frontend/src-tauri/**
   - frontend/src/editor/desktop/**
   - frontend/tsconfig.desktop.vite.json
-  - frontend/package.json
-  - frontend/package-lock.json
-  - frontend/vite.config.ts
   - .github/workflows/tauri-build.yml
   - .github/workflows/rust-lint.yml
   - Taskfile.yml
@@ -122,6 +123,7 @@ engine: &engine
   - *ci
   - engine/**
   - docker/engine/**
+  - testing/tool-io-cases.json
   - app/(common|core|proprietary|saas)/src/main/java/**
   - .github/workflows/ai-engine.yml
   - Taskfile.yml
