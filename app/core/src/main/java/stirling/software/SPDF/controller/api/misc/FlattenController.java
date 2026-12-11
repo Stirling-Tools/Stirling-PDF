@@ -6,6 +6,7 @@ import java.io.IOException;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
@@ -123,8 +124,15 @@ public class FlattenController {
                                                     pdfRenderer.renderImageWithDPI(
                                                             pageIndex, renderDpi, ImageType.RGB));
 
-                            PDPage page = new PDPage();
-                            page.setMediaBox(document.getPage(i).getMediaBox());
+                            PDPage sourcePage = document.getPage(i);
+                            PDRectangle cropBox = sourcePage.getCropBox();
+                            boolean quarterTurn = sourcePage.getRotation() % 180 != 0;
+                            float pageWidth =
+                                    quarterTurn ? cropBox.getHeight() : cropBox.getWidth();
+                            float pageHeight =
+                                    quarterTurn ? cropBox.getWidth() : cropBox.getHeight();
+                            // PDFRenderer already applies crop and rotation to the image.
+                            PDPage page = new PDPage(new PDRectangle(pageWidth, pageHeight));
                             newDocument.addPage(page);
                             // resetContext=true: Ensure clean graphics state when overwriting.
                             try (PDPageContentStream contentStream =
@@ -136,9 +144,6 @@ public class FlattenController {
                                             true)) {
                                 PDImageXObject pdImage =
                                         JPEGFactory.createFromImage(newDocument, image);
-                                float pageWidth = page.getMediaBox().getWidth();
-                                float pageHeight = page.getMediaBox().getHeight();
-
                                 contentStream.drawImage(pdImage, 0, 0, pageWidth, pageHeight);
                             }
                         } catch (ExceptionUtils.OutOfMemoryDpiException e) {
