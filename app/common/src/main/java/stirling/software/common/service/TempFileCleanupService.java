@@ -137,6 +137,7 @@ public class TempFileCleanupService {
         for (Path directory : registry.getTempDirectories()) {
             try {
                 if (Files.exists(directory)
+                        && !containsActiveJavaTrustStore(directory)
                         && shouldDeleteRegisteredDirectory(directory, maxAgeMillis)) {
                     GeneralUtils.deleteDirectory(directory);
                     registry.unregisterDirectory(directory);
@@ -285,6 +286,57 @@ public class TempFileCleanupService {
         }
     }
 
+    /**
+     * Temurin can set javax.net.ssl.trustStore to a temporary file before Java starts. It must
+     * survive both startup and scheduled cleanup, even when the configured scan root contains it.
+     */
+    private Path getActiveJavaTrustStore() {
+        String configuredPath = System.getProperty("javax.net.ssl.trustStore");
+        if (configuredPath == null
+                || configuredPath.isBlank()
+                || "NONE".equalsIgnoreCase(configuredPath)) {
+            return null;
+        }
+        try {
+            return Path.of(configuredPath).toAbsolutePath().normalize();
+        } catch (java.nio.file.InvalidPathException e) {
+            log.warn("Invalid active Java truststore path; cannot exclude it from cleanup", e);
+            return null;
+        }
+    }
+
+    private boolean isActiveJavaTrustStore(Path candidate) {
+        Path trustStore = getActiveJavaTrustStore();
+        if (trustStore == null) {
+            return false;
+        }
+        Path absoluteCandidate = candidate.toAbsolutePath().normalize();
+        if (absoluteCandidate.equals(trustStore)) {
+            return true;
+        }
+        try {
+            return Files.isSameFile(absoluteCandidate, trustStore);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private boolean containsActiveJavaTrustStore(Path directory) {
+        Path trustStore = getActiveJavaTrustStore();
+        if (trustStore == null) {
+            return false;
+        }
+        if (trustStore.startsWith(directory.toAbsolutePath().normalize())) {
+            return true;
+        }
+        try {
+            // Also handle a registered directory reached through a symbolic link.
+            return trustStore.toRealPath().startsWith(directory.toRealPath());
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     /** Determine if we're running in a container environment. */
     private boolean isContainerMode() {
         return "Docker".equals(machineType) || "Kubernetes".equals(machineType);
@@ -337,7 +389,9 @@ public class TempFileCleanupService {
                                 return;
                             }
 
-                            if (registry.contains(path.toFile())) {
+                            // Temurin may keep a truststore under TMPDIR that the JVM
+                            // references for HTTPS connections throughout its lifetime.
+                            if (isActiveJavaTrustStore(path) || registry.contains(path.toFile())) {
                                 return;
                             }
 

@@ -180,5 +180,5 @@ STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=30s --timeout=15s --start-period=120s --retries=5 \
   CMD curl -fs --max-time 10 http://localhost:8080${SYSTEM_ROOTURIPATH:-''}/api/v1/info/status || exit 1
 
-ENTRYPOINT ["tini", "--", "/scripts/init.sh"]
+ENTRYPOINT ["/scripts/prepare-temurin-ca.sh", "/__cacert_entrypoint.sh", "tini", "--", "/scripts/init.sh"]
 CMD []

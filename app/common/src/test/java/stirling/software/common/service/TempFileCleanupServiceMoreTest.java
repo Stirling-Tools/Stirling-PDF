@@ -287,6 +287,76 @@ class TempFileCleanupServiceMoreTest {
     }
 
     @Nested
+    @DisplayName("active JVM truststore protection")
+    class ActiveTrustStoreProtection {
+
+        @Test
+        @DisplayName("retains a Temurin truststore under system temp during startup and scheduled cleanup")
+        void retainsTrustStoreInSystemTemp() throws IOException {
+            Path temurinDir = Files.createDirectories(systemTempDir.resolve("temurin"));
+            Path activeStore = Files.writeString(temurinDir.resolve("tmp.active-cacerts"), "active");
+            Path obsolete = Files.writeString(temurinDir.resolve("tmp.obsolete"), "obsolete");
+            backdate(activeStore, 48L * 60 * 60 * 1000);
+            backdate(obsolete, 48L * 60 * 60 * 1000);
+
+            when(tempFileManagement.isCleanupSystemTemp()).thenReturn(true);
+            when(tempFileManagement.isStartupCleanup()).thenReturn(true);
+            when(registry.contains(any(File.class))).thenReturn(false);
+            ReflectionTestUtils.setField(cleanupService, "machineType", "Docker");
+
+            withActiveJavaTrustStore(
+                    activeStore,
+                    () -> {
+                        cleanupService.init();
+                        assertThat(Files.exists(activeStore)).isTrue();
+                        assertThat(Files.exists(obsolete)).isFalse();
+
+                        withIsolatedUserHome(cleanupService::scheduledCleanup);
+                        assertThat(Files.exists(activeStore)).isTrue();
+                    });
+        }
+
+        @Test
+        @DisplayName("retains a Temurin truststore inside a custom baseTmpDir")
+        void retainsTrustStoreInCustomBaseTmpDir() throws IOException {
+            Path customBase = Files.createDirectories(tempDir.resolve("custom-ca-base"));
+            Path temurinDir = Files.createDirectories(customBase.resolve("nested"));
+            Path activeStore = Files.writeString(temurinDir.resolve("tmp.cacerts"), "active");
+            Path obsolete = Files.writeString(temurinDir.resolve("tmp.old"), "obsolete");
+
+            when(tempFileManagement.getBaseTmpDir()).thenReturn(customBase.toString());
+            when(tempFileManagement.isStartupCleanup()).thenReturn(true);
+            when(registry.contains(any(File.class))).thenReturn(false);
+            ReflectionTestUtils.setField(cleanupService, "machineType", "Docker");
+
+            withActiveJavaTrustStore(
+                    activeStore,
+                    () -> {
+                        cleanupService.init();
+                        assertThat(Files.exists(activeStore)).isTrue();
+                        assertThat(Files.exists(obsolete)).isFalse();
+                    });
+        }
+
+        @Test
+        @DisplayName("does not delete a registered directory containing the active truststore")
+        void retainsRegisteredDirectoryContainingTrustStore() throws IOException {
+            Path registeredDir = Files.createDirectories(customTempDir.resolve("registered"));
+            Path activeStore = Files.writeString(registeredDir.resolve("tmp.cacerts"), "active");
+            when(registry.getTempDirectories()).thenReturn(Set.of(registeredDir));
+            when(tempFileManager.getMaxAgeMillis()).thenReturn(0L);
+
+            withActiveJavaTrustStore(
+                    activeStore,
+                    () -> {
+                        withIsolatedUserHome(cleanupService::scheduledCleanup);
+                        assertThat(Files.exists(activeStore)).isTrue();
+                        assertThat(Files.isDirectory(registeredDir)).isTrue();
+                    });
+        }
+    }
+
+    @Nested
     @DisplayName("registered-file skip and recursion depth")
     class RegistryAndDepth {
 
@@ -350,6 +420,20 @@ class TempFileCleanupServiceMoreTest {
                 assertThat(Files.exists(fakeHome.resolve(".pdfbox.cache"))).isFalse();
             } finally {
                 System.setProperty("user.home", oldHome);
+            }
+        }
+    }
+
+    private void withActiveJavaTrustStore(Path trustStore, Runnable action) {
+        String previous = System.getProperty("javax.net.ssl.trustStore");
+        try {
+            System.setProperty("javax.net.ssl.trustStore", trustStore.toString());
+            action.run();
+        } finally {
+            if (previous == null) {
+                System.clearProperty("javax.net.ssl.trustStore");
+            } else {
+                System.setProperty("javax.net.ssl.trustStore", previous);
             }
         }
     }

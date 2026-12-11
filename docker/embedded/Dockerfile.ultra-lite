@@ -123,6 +123,7 @@ RUN mkdir -p $HOME /configs /logs /customFiles /pipeline/watchedFolders /pipelin
 
 # Copy scripts and built artifacts after OS package layer to maximize cache reuse.
 COPY --chown=1000:1000 scripts/init-without-ocr.sh /scripts/init-without-ocr.sh
+COPY --chown=1000:1000 scripts/prepare-temurin-ca.sh /scripts/prepare-temurin-ca.sh
 COPY --chown=1000:1000 scripts/installFonts.sh /scripts/installFonts.sh
 COPY --chown=1000:1000 scripts/stirling-diagnostics.sh /scripts/stirling-diagnostics.sh
 
@@ -137,5 +138,5 @@ RUN chmod +x /scripts/*.sh
 EXPOSE 8080/tcp
 
 # Set user and run command
-ENTRYPOINT ["tini", "--", "/scripts/init-without-ocr.sh"]
+ENTRYPOINT ["/scripts/prepare-temurin-ca.sh", "/__cacert_entrypoint.sh", "tini", "--", "/scripts/init-without-ocr.sh"]
 CMD []
