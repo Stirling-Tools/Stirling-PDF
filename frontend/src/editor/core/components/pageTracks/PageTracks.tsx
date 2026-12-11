@@ -1,25 +1,31 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Center, Loader, LoadingOverlay, Stack, Text } from "@mantine/core";
 import {
+  ClientRect,
   CollisionDetection,
   DndContext,
   DragEndEvent,
   DragMoveEvent,
   DragOverlay,
   DragStartEvent,
+  MeasuringConfiguration,
   PointerSensor,
   closestCenter,
+  getClientRect,
   pointerWithin,
   rectIntersection,
+  useDndContext,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -52,7 +58,12 @@ import {
   policyIdsForPages,
   policyIdsForTracks,
 } from "@editor/components/pageTracks/buildTrackFile";
-import { tracksEntangledWith } from "@editor/components/pageTracks/trackWorkspaceReducer";
+import {
+  movePages,
+  resolveAnchor,
+  tracksEntangledWith,
+  withoutPages,
+} from "@editor/components/pageTracks/trackWorkspaceReducer";
 import { useTrackWorkspace } from "@editor/components/pageTracks/hooks/useTrackWorkspace";
 import { useTrackSelection } from "@editor/components/pageTracks/hooks/useTrackSelection";
 import { useTrackThumbnails } from "@editor/components/pageTracks/hooks/useTrackThumbnails";
@@ -61,7 +72,8 @@ import { usePageTracksShortcuts } from "@editor/components/pageTracks/hooks/useP
 import { usePageTracksWorkbenchBarButtons } from "@editor/components/pageTracks/hooks/usePageTracksWorkbenchBarButtons";
 import { Track, totalPageCount } from "@editor/components/pageTracks/types";
 import { opensAsTrack } from "@editor/components/pageTracks/trackFileKind";
-import TrackRow, { DropHint } from "@editor/components/pageTracks/TrackRow";
+import TrackRow from "@editor/components/pageTracks/TrackRow";
+import { PageDragPreview } from "@editor/components/pageTracks/PageDragPreview";
 import { DisabledFileTrack } from "@editor/components/pageTracks/DisabledFileTrack";
 import { renameStoredFile } from "@editor/services/renameStoredFile";
 import styles from "@editor/components/pageTracks/PageTracks.module.css";
@@ -108,6 +120,12 @@ const collisionDetection: CollisionDetection = (args) => {
   if (zone) return [zone];
   return rectIntersection(args);
 };
+
+interface DropHint {
+  fileId: FileId;
+  /** Insert before this page, or append to the track when null. */
+  beforePageId: string | null;
+}
 
 const sameHint = (a: DropHint | null, b: DropHint | null): boolean =>
   a === b ||
@@ -161,6 +179,29 @@ function pointerXOf(event: DragMoveEvent | DragEndEvent): number {
         ? activator.touches[0].clientX
         : 0;
   return originX + event.delta.x;
+}
+
+/**
+ * The droppable under the pointer. dnd-kit sets event.over in an effect after
+ * the move that changed it, so over can still name the previous target, while
+ * the collisions belong to this very position.
+ */
+function hitOf(event: DragMoveEvent | DragEndEvent): string | null {
+  const hit = event.collisions?.[0]?.id;
+  return hit == null ? null : String(hit);
+}
+
+/**
+ * dnd-kit measures the drop targets when a drag starts, but the live preview
+ * moves the tiles while it runs. Without a fresh measurement each time the
+ * shown order changes, a hit lands on whichever page sat there at drag start.
+ */
+function RemeasureDropTargets({ layout }: { layout: unknown }) {
+  const { measureDroppableContainers } = useDndContext();
+  useLayoutEffect(() => {
+    measureDroppableContainers([]);
+  }, [layout, measureDroppableContainers]);
+  return null;
 }
 
 export default function PageTracks() {
@@ -248,7 +289,15 @@ export default function PageTracks() {
   const [draggingIds, setDraggingIds] = useState<Set<string>>(
     () => new Set<string>(),
   );
+  // The page the pointer picked up, which the drag preview shows.
+  const [grabbedPageId, setGrabbedPageId] = useState<string | null>(null);
   const [dropHint, setDropHint] = useState<DropHint | null>(null);
+  // The drag offset the last page move resolved, and its target. dropHint
+  // holds the same target but reaches the handlers only a render later.
+  const lastMove = useRef<{
+    delta: DragMoveEvent["delta"];
+    hint: DropHint | null;
+  }>({ delta: { x: 0, y: 0 }, hint: null });
   const [draggingTrack, setDraggingTrack] = useState<FileId | null>(null);
   // undefined = no target, null = append to the end.
   const [trackDropTarget, setTrackDropTarget] = useState<
@@ -511,17 +560,69 @@ export default function PageTracks() {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
 
-  // Rebuilt per edit rather than scanned per drag-over event: resolving the
-  // hovered page by walking every track is O(pages) on every pointer move.
+  // dnd-kit measures the grabbed node again after the drag's first render, by
+  // which time the other selected pages have left and the tile has moved up
+  // the lane. The overlay has to start from where the page was picked up.
+  const grabbedRect = useRef<{ node: HTMLElement; rect: ClientRect } | null>(
+    null,
+  );
+  const measuring = useMemo<MeasuringConfiguration>(
+    () => ({
+      draggable: {
+        measure: (node) => {
+          if (grabbedRect.current?.node !== node) {
+            grabbedRect.current = {
+              node,
+              rect: getClientRect(node, { ignoreTransform: true }),
+            };
+          }
+          return grabbedRect.current.rect;
+        },
+      },
+    }),
+    [],
+  );
+
+  // While a page drag has a target, the tracks are shown with the move already
+  // made, so the other pages make room as the pointer goes. The moving pages
+  // share the grabbed page's slot, and the overlay draws them as a stack.
+  const shownWorkspace = useMemo(() => {
+    if (draggingIds.size === 0) return workspace;
+    const moved = dropHint
+      ? movePages(
+          workspace,
+          Array.from(draggingIds),
+          dropHint.fileId,
+          dropHint.beforePageId,
+        )
+      : workspace;
+    const carried = new Set(draggingIds);
+    if (grabbedPageId != null) carried.delete(grabbedPageId);
+    return withoutPages(moved, carried);
+  }, [workspace, draggingIds, dropHint, grabbedPageId]);
+
+  // Rebuilt per shown order rather than scanned per drag-over event: resolving
+  // the hovered page by walking every track is O(pages) on every pointer move.
   const trackByPageId = useMemo(() => {
     const map = new Map<string, FileId>();
-    workspace.order.forEach((fileId) => {
-      workspace.tracks[fileId]?.pages.forEach((page) =>
+    shownWorkspace.order.forEach((fileId) => {
+      shownWorkspace.tracks[fileId]?.pages.forEach((page) =>
         map.set(page.id, fileId),
       );
     });
     return map;
-  }, [workspace]);
+  }, [shownWorkspace]);
+
+  const grabbedPage = useMemo(() => {
+    if (grabbedPageId == null) return null;
+    const fileId = trackByPageId.get(grabbedPageId);
+    if (!fileId) return null;
+    return (
+      shownWorkspace.tracks[fileId]?.pages.find(
+        (page) => page.id === grabbedPageId,
+      ) ?? null
+    );
+  }, [grabbedPageId, shownWorkspace, trackByPageId]);
 
   // The rows to render, in open-file order: each PDF or image's track (followed
   // by any splits made from it), each loading PDF, and any other file as a disabled
@@ -572,23 +673,40 @@ export default function PageTracks() {
   }, [displayRows]);
 
   /**
-   * Resolves the pointer position to "insert before this page". An anchor that
-   * is itself being dragged is fine: the reducer skips past the moved pages.
+   * Resolves the pointer position to "insert before this page" in the order as
+   * shown. The anchor is never a dragged page, because those sit in different
+   * places in the shown and the committed order. Over a dragged page a running
+   * preview stays as it is: that page is already shown where it would land.
    */
   const resolveHint = useCallback(
     (
       overId: string | null,
       pointerX: number,
       pointerY: number,
+      current: DropHint | null,
     ): DropHint | null => {
-      if (!overId) return null;
+      if (!overId) {
+        // A page leaving a wrapped track can take a row with it, which pulls
+        // the tracks below up and out from under the pointer. Dropping the
+        // target then would undo the preview, put the row back and loop, so
+        // the target only clears once the pointer leaves the editor.
+        const bounds = scrollerRef.current?.getBoundingClientRect();
+        const inside =
+          bounds != null &&
+          pointerX >= bounds.left &&
+          pointerX <= bounds.right &&
+          pointerY >= bounds.top &&
+          pointerY <= bounds.bottom;
+        return inside ? current : null;
+      }
 
       // Over a page: insert on whichever side of it the pointer is on.
       if (overId.startsWith(PAGE_PREFIX)) {
         const overPageId = overId.slice(PAGE_PREFIX.length);
+        if (current && draggingIds.has(overPageId)) return current;
         const fileId = trackByPageId.get(overPageId);
         if (!fileId) return null;
-        const pages = workspace.tracks[fileId]?.pages ?? [];
+        const pages = shownWorkspace.tracks[fileId]?.pages ?? [];
         const overIndex = pages.findIndex((page) => page.id === overPageId);
         if (overIndex === -1) return null;
         const rect = document
@@ -597,8 +715,11 @@ export default function PageTracks() {
         const dropAfter = rect ? pointerX > rect.left + rect.width / 2 : false;
         return {
           fileId,
-          beforePageId:
+          beforePageId: resolveAnchor(
+            pages,
             pages[dropAfter ? overIndex + 1 : overIndex]?.id ?? null,
+            draggingIds,
+          ),
         };
       }
 
@@ -610,7 +731,7 @@ export default function PageTracks() {
         if (overId.startsWith(prefix))
           fileId = overId.slice(prefix.length) as FileId;
       if (!fileId) return null;
-      const track = workspace.tracks[fileId];
+      const track = shownWorkspace.tracks[fileId];
       if (!track) return null;
       if (track.pages.length === 0) return { fileId, beforePageId: null };
 
@@ -636,16 +757,20 @@ export default function PageTracks() {
           null,
         );
       if (nearest == null) return { fileId, beforePageId: null };
+      if (current && draggingIds.has(nearest.id)) return current;
       const overIndex = track.pages.findIndex((p) => p.id === nearest.id);
       if (overIndex === -1) return { fileId, beforePageId: null };
       const dropAfter = pointerX > nearest.rect.left + nearest.rect.width / 2;
       return {
         fileId,
-        beforePageId:
+        beforePageId: resolveAnchor(
+          track.pages,
           track.pages[dropAfter ? overIndex + 1 : overIndex]?.id ?? null,
+          draggingIds,
+        ),
       };
     },
-    [trackByPageId, workspace],
+    [draggingIds, shownWorkspace, trackByPageId],
   );
 
   /**
@@ -673,12 +798,20 @@ export default function PageTracks() {
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
+      // A drag starts at offset zero with no target. dnd-kit can run
+      // onDragMove once more after the previous drop, and the target that
+      // leaves behind must not carry into this drag.
+      lastMove.current = { delta: { x: 0, y: 0 }, hint: null };
+      grabbedRect.current = null;
+      setDropHint(null);
+      setTrackDropTarget(undefined);
       const activeId = String(event.active.id);
       if (activeId.startsWith(HANDLE_PREFIX)) {
         setDraggingTrack(activeId.slice(HANDLE_PREFIX.length) as FileId);
         return;
       }
       const pageId = activeId.slice(PAGE_PREFIX.length);
+      setGrabbedPageId(pageId);
       // Dragging a page that is part of the selection moves the whole
       // selection; dragging an unselected page moves only that page.
       const ids = selection.selectedIds.has(pageId)
@@ -691,25 +824,26 @@ export default function PageTracks() {
 
   // onDragMove, not onDragOver: which side of a tile the pointer is on changes
   // WITHOUT the hovered droppable changing, and onDragOver only fires on the
-  // latter. Recomputing per move is what keeps the marker and the drop in sync.
+  // latter. Recomputing per move is what keeps the preview and the drop in sync.
   const handleDragMove = useCallback(
     (event: DragMoveEvent) => {
+      const overId = hitOf(event);
       if (draggingTrack) {
-        const target = resolveTrackHint(
-          event.over ? String(event.over.id) : null,
-          pointerYOf(event),
-        );
+        const target = resolveTrackHint(overId, pointerYOf(event));
         setTrackDropTarget(target === undefined ? undefined : target);
         return;
       }
+      const current = lastMove.current.hint;
       const next = resolveHint(
-        event.over ? String(event.over.id) : null,
+        overId,
         pointerXOf(event),
         pointerYOf(event),
+        current,
       );
-      // Most moves land on the same side of the same tile. Keeping the previous
-      // object bails the re-render out, so only a real change costs anything.
-      setDropHint((prev) => (sameHint(prev, next) ? prev : next));
+      lastMove.current = { delta: event.delta, hint: next };
+      // Most moves land on the same side of the same tile, so only a real
+      // change re-renders the tracks.
+      if (!sameHint(current, next)) setDropHint(next);
     },
     [draggingTrack, resolveHint, resolveTrackHint],
   );
@@ -717,10 +851,7 @@ export default function PageTracks() {
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       if (draggingTrack) {
-        const target = resolveTrackHint(
-          event.over ? String(event.over.id) : null,
-          pointerYOf(event),
-        );
+        const target = resolveTrackHint(hitOf(event), pointerYOf(event));
         const source = draggingTrack;
         setDraggingTrack(null);
         setTrackDropTarget(undefined);
@@ -728,11 +859,21 @@ export default function PageTracks() {
         return;
       }
 
-      const hint = resolveHint(
-        event.over ? String(event.over.id) : null,
-        pointerXOf(event),
-        pointerYOf(event),
-      );
+      // dnd-kit can report a release before it has run onDragMove for that
+      // offset, on the first move of a drag as on any later one, so an offset
+      // no move has resolved is resolved here. The offset the last move
+      // resolved keeps its target, even when the tracks have shifted under
+      // the still pointer since.
+      const last = lastMove.current;
+      let hint = last.hint;
+      if (event.delta.x !== last.delta.x || event.delta.y !== last.delta.y) {
+        hint = resolveHint(
+          hitOf(event),
+          pointerXOf(event),
+          pointerYOf(event),
+          hint,
+        );
+      }
       setDraggingIds(new Set());
       setDropHint(null);
       if (!hint || draggingIds.size === 0) return;
@@ -1065,7 +1206,7 @@ export default function PageTracks() {
   });
 
   const renderTrackRow = (fileId: FileId) => {
-    const track = workspace.tracks[fileId];
+    const track = shownWorkspace.tracks[fileId];
     if (!track) return null;
     const stub = fileState.files.byId[fileId];
     return (
@@ -1076,7 +1217,6 @@ export default function PageTracks() {
         versionNumber={stub?.versionNumber}
         selectedIds={selection.selectedIds}
         draggingIds={draggingIds}
-        dropHint={dropHint}
         wrap={wrap}
         zoom={zoom}
         scrollerRef={scrollerRef}
@@ -1149,11 +1289,13 @@ export default function PageTracks() {
       <DndContext
         sensors={sensors}
         collisionDetection={collisionDetection}
+        measuring={measuring}
         onDragStart={handleDragStart}
         onDragMove={handleDragMove}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
+        <RemeasureDropTargets layout={shownWorkspace} />
         <div
           ref={scrollerRef}
           className={styles.scroller}
@@ -1225,15 +1367,21 @@ export default function PageTracks() {
           </div>
         </div>
 
-        <DragOverlay dropAnimation={null}>
-          {draggingIds.size > 0 && (
-            <div className={styles.dragBadge}>
-              {t("pageTracks.dragging", "{{count}} pages", {
-                count: draggingIds.size,
-              })}
-            </div>
-          )}
-        </DragOverlay>
+        {/* In place, the page would pass under the workbench bar, which
+            stacks above the editor. */}
+        {createPortal(
+          <DragOverlay dropAnimation={null}>
+            {draggingIds.size > 0 && grabbedPage && (
+              <PageDragPreview
+                page={grabbedPage}
+                count={draggingIds.size}
+                thumbnails={thumbnails}
+                zoom={zoom}
+              />
+            )}
+          </DragOverlay>,
+          document.body,
+        )}
       </DndContext>
     </div>
   );

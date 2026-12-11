@@ -171,8 +171,13 @@
   z-index: 6;
 }
 
-.tileDragging {
-  opacity: 0.35;
+/* The slot a dragged page will land in, the size of the page box. */
+.dragGap {
+  width: 70%;
+  height: 86%;
+  border: 2px dashed color-mix(in srgb, var(--c-primary) 55%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--c-primary) 6%, transparent);
 }
 
 /* A transparent, fixed-size centring area (so rows stay virtualisable). The
@@ -381,9 +386,8 @@
 }
 
 /* The controls in a gap between pages. A lane-level element (not attached to
-   a tile), placed by inline left/top/width so it covers the GAP: the same line
-   the drag insertion marker uses, with the gap's actions stacked on it.
-   Revealed by hovering or focusing the gap. */
+   a tile), placed by inline left/top/width so it covers the GAP, with the
+   gap's actions stacked on it. Revealed by hovering or focusing the gap. */
 .gapHandle {
   position: absolute;
   z-index: 5;
@@ -572,35 +576,41 @@
   bottom: calc(var(--space-3) / -2);
 }
 
-/* ── Drop indicator ──────────────────────────────────────────────────────── */
+/* The grabbed page under the pointer. dnd-kit sizes the overlay to the tile
+   it lifted, so the page box and footer here line up with that tile. */
+.dragPreview {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding-bottom: var(--pt-tile-footer-h);
+  cursor: grabbing;
+}
 
-/*
- * Drawn on the tile it inserts against, not as a flex item of its own: a real
- * element in the lane adds another `gap`, shifting every tile to its right by
- * 8px — including the tile whose midpoint decides which side to drop on.
- */
-.dropBefore::before,
-.dropAfterLast::after {
-  content: "";
+.dragPreview .thumbBox:hover {
+  transform: none;
+}
+
+/* Pages offset behind the grabbed one, drawn as shadows of the page itself so
+   they keep its shape at any size and turn. They are paper in either theme,
+   like the rendered pages in front of them. */
+.dragStacked {
+  --pt-stack-edge: color-mix(in srgb, var(--c-text-subtle) 45%, transparent);
+}
+
+.dragStacked .thumb,
+.dragStacked .thumbPending,
+.dragStacked .blankPage {
+  box-shadow:
+    5px 5px 0 -1px var(--c-page-colour-normal),
+    5px 5px 0 0 var(--pt-stack-edge),
+    10px 10px 0 -1px var(--c-page-colour-normal),
+    10px 10px 0 0 var(--pt-stack-edge);
+}
+
+.dragPreview .dragBadge {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  border-radius: 999px;
-  background: var(--c-primary);
-  pointer-events: none;
-}
-
-/* Centred in the gap (half a gap outside the tile edge), so it lines up with
-   the insert/split controls that sit between the same two pages. --pt-col-gap
-   is the real inter-column gap, which widens in wrap mode; it falls back to the
-   plain gap before the lane has measured itself. */
-.dropBefore::before {
-  left: calc(var(--pt-col-gap, var(--pt-gap)) / -2);
-}
-
-.dropAfterLast::after {
-  right: calc(var(--pt-col-gap, var(--pt-gap)) / -2);
+  top: calc(var(--space-2) * -1);
+  right: calc(var(--space-2) * -1);
 }
 
 .dragBadge {

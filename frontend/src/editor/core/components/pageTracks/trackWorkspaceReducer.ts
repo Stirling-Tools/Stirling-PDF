@@ -407,59 +407,16 @@ export function trackEditorReducer(
       return withEdit(state, next);
     }
 
-    case "move": {
-      const { pageIds, targetFileId, beforePageId } = action;
-      if (pageIds.length === 0) return state;
-      const target = state.present.tracks[targetFileId];
-      if (!target) return state;
-
-      const moving = new Set(pageIds);
-      // Take the pages in workspace order so a multi-select keeps its sequence.
-      const moved: TrackPage[] = [];
-      for (const fileId of state.present.order) {
-        for (const page of state.present.tracks[fileId]?.pages ?? []) {
-          if (moving.has(page.id)) moved.push(page);
-        }
-      }
-      if (moved.length === 0) return state;
-
-      // Resolve the anchor against the track as it stands now, skipping over
-      // the pages being moved: the anchor is often one of them (dropping a
-      // selection onto itself), and it will not exist after the strip below.
-      const anchorId = resolveAnchor(target.pages, beforePageId, moving);
-
-      const stripped = mapTracks(state.present, (pages) => {
-        const kept = pages.filter((p) => !moving.has(p.id));
-        return kept.length === pages.length ? pages : kept;
-      });
-
-      const targetPages = stripped.tracks[targetFileId]?.pages ?? [];
-      const anchorIndex =
-        anchorId == null
-          ? targetPages.length
-          : targetPages.findIndex((p) => p.id === anchorId);
-      const insertAt = anchorIndex === -1 ? targetPages.length : anchorIndex;
-
-      const nextTargetPages = [
-        ...targetPages.slice(0, insertAt),
-        ...moved,
-        ...targetPages.slice(insertAt),
-      ];
-
-      const next: TrackWorkspace = {
-        order: stripped.order,
-        tracks: {
-          ...stripped.tracks,
-          [targetFileId]: {
-            ...stripped.tracks[targetFileId],
-            pages: nextTargetPages,
-          },
-        },
-      };
-
-      if (trackSignaturesMatch(state.present, next)) return state;
-      return withEdit(state, next);
-    }
+    case "move":
+      return withEdit(
+        state,
+        movePages(
+          state.present,
+          action.pageIds,
+          action.targetFileId,
+          action.beforePageId,
+        ),
+      );
 
     case "split": {
       const { fileId, startPageId } = action;
@@ -782,11 +739,78 @@ export function trackEditorReducer(
   }
 }
 
+/** Takes `pageIds` out of every track. */
+export function withoutPages(
+  workspace: TrackWorkspace,
+  pageIds: ReadonlySet<string>,
+): TrackWorkspace {
+  return mapTracks(workspace, (pages) => {
+    const kept = pages.filter((p) => !pageIds.has(p.id));
+    return kept.length === pages.length ? pages : kept;
+  });
+}
+
+/**
+ * Takes `pageIds` out of their tracks, in workspace order, and inserts them
+ * into `targetFileId` before `beforePageId` (null appends). Returns
+ * `workspace` itself when that changes nothing.
+ */
+export function movePages(
+  workspace: TrackWorkspace,
+  pageIds: string[],
+  targetFileId: FileId,
+  beforePageId: string | null,
+): TrackWorkspace {
+  if (pageIds.length === 0) return workspace;
+  const target = workspace.tracks[targetFileId];
+  if (!target) return workspace;
+
+  const moving = new Set(pageIds);
+  // Take the pages in workspace order so a multi-select keeps its sequence.
+  const moved: TrackPage[] = [];
+  for (const fileId of workspace.order) {
+    for (const page of workspace.tracks[fileId]?.pages ?? []) {
+      if (moving.has(page.id)) moved.push(page);
+    }
+  }
+  if (moved.length === 0) return workspace;
+
+  // Resolve the anchor against the track as it stands now, skipping over
+  // the pages being moved: the anchor is often one of them (dropping a
+  // selection onto itself), and it will not exist after the strip below.
+  const anchorId = resolveAnchor(target.pages, beforePageId, moving);
+
+  const stripped = withoutPages(workspace, moving);
+
+  const targetPages = stripped.tracks[targetFileId]?.pages ?? [];
+  const anchorIndex =
+    anchorId == null
+      ? targetPages.length
+      : targetPages.findIndex((p) => p.id === anchorId);
+  const insertAt = anchorIndex === -1 ? targetPages.length : anchorIndex;
+
+  const next: TrackWorkspace = {
+    order: stripped.order,
+    tracks: {
+      ...stripped.tracks,
+      [targetFileId]: {
+        ...stripped.tracks[targetFileId],
+        pages: [
+          ...targetPages.slice(0, insertAt),
+          ...moved,
+          ...targetPages.slice(insertAt),
+        ],
+      },
+    },
+  };
+  return trackSignaturesMatch(workspace, next) ? workspace : next;
+}
+
 /**
  * The first page at or after `beforePageId` that is not itself being moved, or
  * null to append. Returns null when the anchor is not in this track at all.
  */
-function resolveAnchor(
+export function resolveAnchor(
   pages: TrackPage[],
   beforePageId: string | null,
   moving: Set<string>,

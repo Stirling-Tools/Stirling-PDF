@@ -13,6 +13,7 @@ import {
   changedTrackIds,
   initialTrackEditorState,
   trackEditorReducer,
+  withoutPages,
 } from "@editor/components/pageTracks/trackWorkspaceReducer";
 
 const A = "file-a" as FileId;
@@ -730,5 +731,19 @@ describe("trackEditorReducer renameTrack", () => {
         name: `${A}.pdf`,
       }),
     ).toBe(state);
+  });
+});
+
+describe("withoutPages", () => {
+  it("takes the pages out of every track and keeps untouched tracks as they are", () => {
+    const state = twoTracks();
+    const [a1, , a3] = pagesOf(state, A);
+    const shown = withoutPages(state.present, new Set([a1.id, a3.id]));
+
+    expect(shown.tracks[A]?.pages.map((p) => p.id)).toEqual([
+      pagesOf(state, A)[1].id,
+    ]);
+    expect(shown.tracks[B]).toBe(state.present.tracks[B]);
+    expect(shown.order).toEqual(state.present.order);
   });
 });
