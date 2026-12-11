@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { createRequire } from "node:module";
+import { webcrypto } from "node:crypto";
 import { vi } from "vitest";
 import i18n from "i18next";
 import { installFailOnConsole } from "@editor/tests/failOnConsole";
@@ -115,33 +116,10 @@ if (!globalThis.Blob.prototype.arrayBuffer) {
   };
 }
 
-// Mock crypto.subtle for hashing in tests - force override even if exists
-const mockHashBuffer = new ArrayBuffer(32);
-const mockHashView = new Uint8Array(mockHashBuffer);
-// Fill with predictable mock hash data
-for (let i = 0; i < 32; i++) {
-  mockHashView[i] = i;
-}
-
-// Force override crypto.subtle to avoid Node.js native implementation
+// jsdom's crypto has no subtle, so every environment gets Node's real WebCrypto:
+// hashes differ by input, which fingerprinting and dedupe code depends on.
 Object.defineProperty(globalThis, "crypto", {
-  value: {
-    subtle: {
-      digest: vi
-        .fn()
-        .mockImplementation(async (_algorithm: string, _data: BufferSource) => {
-          // Always return the mock hash buffer regardless of input
-          return mockHashBuffer.slice();
-        }),
-    },
-    getRandomValues: vi.fn().mockImplementation((array: Uint8Array) => {
-      // Mock getRandomValues if needed
-      for (let i = 0; i < array.length; i++) {
-        array[i] = Math.floor(Math.random() * 256);
-      }
-      return array;
-    }),
-  },
+  value: webcrypto,
   writable: true,
   configurable: true,
 });
@@ -243,6 +221,3 @@ if (typeof globalThis.DOMMatrix === "undefined") {
     configurable: true,
   });
 }
-
-// Set global test timeout to prevent hangs
-vi.setConfig({ testTimeout: 5000, hookTimeout: 5000 });

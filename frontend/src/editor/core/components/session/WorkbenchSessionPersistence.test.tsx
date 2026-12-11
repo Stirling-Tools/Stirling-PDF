@@ -105,25 +105,6 @@ function mount(store: ReturnType<typeof makeStore>) {
 }
 
 beforeEach(() => {
-  // The shared setup stubs crypto.subtle.digest to one constant for every input, so every account
-  // would fingerprint alike - and ownership is exactly what these tests are about.
-  vi.spyOn(globalThis.crypto.subtle, "digest").mockImplementation(
-    async (_algorithm: AlgorithmIdentifier, data: BufferSource) => {
-      const bytes = ArrayBuffer.isView(data)
-        ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
-        : new Uint8Array(data);
-      let hash = 0x811c9dc5;
-      for (const byte of bytes) {
-        hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
-      }
-      const out = new Uint8Array(32);
-      for (let i = 0; i < out.length; i++) {
-        hash = Math.imul(hash ^ i, 0x01000193) >>> 0;
-        out[i] = hash & 0xff;
-      }
-      return out.buffer;
-    },
-  );
   sessionStorage.clear();
   vi.clearAllMocks();
   actions.addStirlingFileStubs.mockResolvedValue([]);
@@ -433,15 +414,18 @@ describe("whose workbench it is", () => {
       stub("root-a", "root-a"),
     ]);
 
+    const nextOwner = await fingerprintOwner("user-b");
+
     mount(makeStore());
 
-    await act(async () => {});
-    expect(actions.addStirlingFileStubs).not.toHaveBeenCalled();
     // The record is theirs now - the previous person's files are gone from it, so they cannot
     // resurface later in the session.
-    const taken = JSON.parse(sessionStorage.getItem(SESSION_KEY)!);
-    expect(taken.fileIds).toEqual([]);
-    expect(taken.userId).toBe(await fingerprintOwner("user-b"));
+    await waitFor(() => {
+      const taken = JSON.parse(sessionStorage.getItem(SESSION_KEY)!);
+      expect(taken.fileIds).toEqual([]);
+      expect(taken.userId).toBe(nextOwner);
+    });
+    expect(actions.addStirlingFileStubs).not.toHaveBeenCalled();
   });
 
   it("reopens it for the user who left it", async () => {
