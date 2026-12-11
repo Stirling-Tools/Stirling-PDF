@@ -73,7 +73,8 @@ import stirling.software.proprietary.security.session.SessionPersistentRegistry;
 @Profile("!saas")
 public class SecurityConfiguration {
 
-    private static final Pattern HEADER_SPLITTING = Pattern.compile("[\\r\\n\\x00]");
+    private static final Pattern HEADER_SPLITTING =
+            Pattern.compile("[\\x00-\\x08\\x0A-\\x1F\\x7F]");
 
     private final CustomUserDetailsService userDetailsService;
     private final UserService userService;
@@ -140,8 +141,8 @@ public class SecurityConfiguration {
         this.aiUserDataService = aiUserDataService;
     }
 
-    // Proxies send raw UTF-8 headers (Cf-Ipcity, Remote-User) that decode into control chars,
-    // so only reject what can split a header.
+    // Proxies send raw UTF-8 headers (Cf-Ipcity, Remote-User) that decode into C1 controls,
+    // so allow those and tab but still reject C0 controls (CR, LF, NUL...) and DEL.
     @Bean
     public HttpFirewall httpFirewall() {
         StrictHttpFirewall firewall = new StrictHttpFirewall();

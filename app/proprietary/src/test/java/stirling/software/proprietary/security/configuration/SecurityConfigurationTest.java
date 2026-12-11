@@ -126,7 +126,14 @@ class SecurityConfigurationTest {
                 assertThat(firewall.getFirewalledRequest(request).getHeader("Cf-Ipcity"))
                         .isEqualTo(value);
             }
-            for (String value : List.of("a\r\nSet-Cookie: x", "a\nb", "a\u0000b")) {
+            for (String value :
+                    List.of(
+                            "a\r\nSet-Cookie: x",
+                            "a\nb",
+                            "a\u0000b",
+                            "a\u0001b",
+                            "a\u001bb",
+                            "a\u007fb")) {
                 MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
                 request.addHeader("X-Test", value);
                 HttpServletRequest firewalled = firewall.getFirewalledRequest(request);
