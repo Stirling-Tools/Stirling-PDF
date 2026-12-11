@@ -3,6 +3,7 @@ package stirling.software.SPDF.util;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Enumeration;
@@ -86,9 +87,16 @@ public final class NativeLicenseLoader {
                 && Objects.equals(left.getModuleLicense(), right.getModuleLicense());
     }
 
+    // Cached jar: URL connections keep the jar open, which locks it on Windows.
+    private static InputStream openUncached(URL url) throws IOException {
+        URLConnection connection = url.openConnection();
+        connection.setUseCaches(false);
+        return connection.getInputStream();
+    }
+
     private static List<Dependency> parseNotice(URL noticeUrl) throws IOException {
         List<String> lines;
-        try (InputStream in = noticeUrl.openStream()) {
+        try (InputStream in = openUncached(noticeUrl)) {
             lines = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
         }
         List<Dependency> dependencies = new ArrayList<>();
@@ -231,7 +239,7 @@ public final class NativeLicenseLoader {
                     noticeUrl);
             return null;
         }
-        try (InputStream in = new URL(noticeUrl, licenseFile).openStream()) {
+        try (InputStream in = openUncached(new URL(noticeUrl, licenseFile))) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).strip();
         } catch (IOException e) {
             log.warn("Unable to read native license text {} beside {}", licenseFile, noticeUrl, e);

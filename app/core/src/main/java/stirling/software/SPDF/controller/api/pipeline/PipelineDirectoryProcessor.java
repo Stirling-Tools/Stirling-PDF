@@ -468,6 +468,12 @@ public class PipelineDirectoryProcessor {
         return outputFileName;
     }
 
+    // Drops the root ("/" or a drive) so the folder can be appended to another path on Windows.
+    private static String withoutRoot(Path dir) {
+        Path root = dir.getRoot();
+        return root == null ? dir.toString() : root.relativize(dir).toString();
+    }
+
     Path determineOutputPath(PipelineConfig config, Path dir) {
         Path outputRoot = Path.of(finishedFoldersDir).toAbsolutePath().normalize();
         String configured = config.getOutputDir();
@@ -479,7 +485,7 @@ public class PipelineDirectoryProcessor {
                         .matcher(
                                 configured
                                         .replace("{outputFolder}", finishedFoldersDir)
-                                        .replace("{folderName}", dir.toString()))
+                                        .replace("{folderName}", withoutRoot(dir)))
                         .replaceAll("");
         Path resolved;
         try {
