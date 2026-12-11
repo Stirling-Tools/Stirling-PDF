@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import type { TFunction } from "i18next";
 import { deriveDisplayName, type User } from "@editor/auth/UseSession";

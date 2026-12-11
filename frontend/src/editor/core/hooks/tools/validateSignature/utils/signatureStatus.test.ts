@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, test } from "vitest";
 import type { TFunction } from "i18next";
 import { computeSignatureStatus } from "@editor/hooks/tools/validateSignature/utils/signatureStatus";

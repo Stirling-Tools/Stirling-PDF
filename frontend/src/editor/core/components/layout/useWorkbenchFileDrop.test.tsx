@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import type { DragEvent } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

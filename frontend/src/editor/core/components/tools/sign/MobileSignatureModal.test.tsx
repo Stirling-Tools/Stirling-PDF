@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Receive-flow contract for the phone-signature QR modal.
  *

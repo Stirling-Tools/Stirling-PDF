@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 vi.mock("@editor/portal/queries/infrastructure", () => ({
   useFleetStats: () => ({ data: null, loading: false, error: null }),
 }));

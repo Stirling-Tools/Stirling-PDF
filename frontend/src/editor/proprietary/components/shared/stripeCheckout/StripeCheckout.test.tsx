@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 vi.mock("@editor/ui/ActionIcon", () => ({
   ActionIcon: ({
     children,

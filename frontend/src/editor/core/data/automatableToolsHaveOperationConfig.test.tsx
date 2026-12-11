@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Registry invariant: the Automate picker offers a tool whenever it doesn't opt out via
  * `supportsAutomate: false`, but automationExecutor resolves each step through the tool's

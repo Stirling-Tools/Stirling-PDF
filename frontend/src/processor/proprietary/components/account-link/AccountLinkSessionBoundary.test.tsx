@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";

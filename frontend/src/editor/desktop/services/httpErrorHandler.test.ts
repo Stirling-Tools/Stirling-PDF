@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, test, vi, beforeEach, afterEach } from "vitest";
 import { OPEN_SIGN_IN_EVENT } from "@editor/constants/signInEvents";
 import { FREE_LIMIT_MODAL_EVENT } from "@editor/components/usageLimitModals";

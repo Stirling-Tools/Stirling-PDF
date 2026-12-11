@@ -1,4 +1,3 @@
-// @vitest-environment node
 // jsdom's Blob cannot stream, so a rewritten stream would not inflate.
 import { describe, expect, it } from "vitest";
 import { toLatin1 } from "@editor/tools/pdfTextEditor/pdfdoc/bytes";

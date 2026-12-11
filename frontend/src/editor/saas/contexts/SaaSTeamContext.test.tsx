@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { it, expect, vi } from "vitest";
 import { expectConsole } from "@editor/tests/failOnConsole";
 import { act, renderHook, waitFor } from "@testing-library/react";

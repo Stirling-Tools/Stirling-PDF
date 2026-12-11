@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Which document the PDF/UA descriptions belong to.
  *

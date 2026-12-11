@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useImageFile } from "@editor/hooks/tools/certSign/useImageFile";

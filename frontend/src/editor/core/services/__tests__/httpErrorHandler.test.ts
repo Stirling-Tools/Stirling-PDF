@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { alert } from "@editor/components/toast";
 import { handleHttpError } from "@editor/services/httpErrorHandler";

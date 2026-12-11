@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 vi.mock("@editor/constants/app", () => ({
   withBasePath: (path: string) => "/app" + path,

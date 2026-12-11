@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 
 import { CREATABLE_SOURCE_TYPES } from "@processor/components/sources/sourceTypes";

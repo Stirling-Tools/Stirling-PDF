@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PdfErrorCode } from "@embedpdf/models";
 import { createStirlingFile } from "@editor/types/fileContext";

@@ -12005,9 +12005,6 @@ resets = "Resets {{date}}"
 [portal.usage.sessionExpired]
 body = "Your Stirling account session has expired. Sign in again to view billing — your instance stays linked."
 
-[portal.users]
-title = "Users"
-
 [portal.users.roles.admin]
 label = "Admin (Org owner)"
 summary = "Full governance over the workspace, settings and members."

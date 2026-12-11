@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { useLayoutEffect, type PropsWithChildren, type RefObject } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";

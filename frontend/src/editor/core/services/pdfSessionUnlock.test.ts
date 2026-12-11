@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import apiClient from "@editor/services/apiClient";
 import axios from "axios";

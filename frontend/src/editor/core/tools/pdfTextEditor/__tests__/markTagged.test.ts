@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, test } from "vitest";
 import { RawPdf } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import {

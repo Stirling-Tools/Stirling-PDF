@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { getFontBaseUrl } from "@editor/services/fontBaseUrl";
 import { BASE_PATH } from "@editor/constants/app";

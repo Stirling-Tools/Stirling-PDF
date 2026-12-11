@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Overlays sit inside EmbedPDF's <Rotate>, but getBoundingClientRect reports the
  * axis-aligned screen box; these cases invert plugin-rotate's getRotationMatrix.

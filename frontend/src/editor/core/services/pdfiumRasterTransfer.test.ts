@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { Task } from "@embedpdf/models";
 import { PdfEngine } from "@embedpdf/engines";
