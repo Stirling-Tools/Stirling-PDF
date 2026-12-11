@@ -22,6 +22,8 @@ public final class UsernameRules {
 
     private static final Set<String> RESERVED = Set.of("all_users", "anonymoususer");
 
+    private static final int FINAL_SIGMA = 0x03C2;
+
     // Default_Ignorable_Code_Point (Unicode 15.1) entries that are letters or marks
     private static final int[][] INVISIBLE_RANGES = {
         {0x034F, 0x034F},
@@ -132,7 +134,10 @@ public final class UsernameRules {
         }
         int upper = Character.toUpperCase(cp);
         int lower = Character.toLowerCase(cp);
-        // Expanding (ß -> SS) or one-way case mappings (ı, İ, ς) let two names fold together
+        if (cp == FINAL_SIGMA) {
+            return true; // Every comparison already treats it as σ, so it cannot merge names
+        }
+        // Expanding (ß -> SS) or one-way case mappings (ı, İ) let two names fold together
         return s.toUpperCase(Locale.ROOT).equals(new String(Character.toChars(upper)))
                 && s.toLowerCase(Locale.ROOT).equals(new String(Character.toChars(lower)))
                 && Character.toLowerCase(upper) == lower

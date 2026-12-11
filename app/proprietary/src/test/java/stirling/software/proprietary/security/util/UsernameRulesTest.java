@@ -46,6 +46,7 @@ class UsernameRulesTest {
                 "スーパー",
                 "Nguyễn",
                 "ΝΙΚΟΣ",
+                "Νίκος",
                 "محمد١٢"
             })
     void acceptsUnicodeLetters(String name) {
@@ -89,7 +90,6 @@ class UsernameRulesTest {
                 "\u0130van",
                 "stra\u00DFe",
                 "a\u1E9Eb",
-                "\u03BD\u03B9\u03BA\u03BF\u03C2",
                 // Historic-script blanks and phonetic lookalikes
                 "\uD80D\uDC41\uD80D\uDC41",
                 "\u0251dmin",
@@ -127,8 +127,10 @@ class UsernameRulesTest {
             int lower = Character.toLowerCase(cp);
             assertEquals(new String(Character.toChars(upper)), s.toUpperCase(Locale.ROOT), hex(cp));
             assertEquals(new String(Character.toChars(lower)), s.toLowerCase(Locale.ROOT), hex(cp));
-            assertEquals(lower, Character.toLowerCase(upper), hex(cp));
-            assertEquals(upper, Character.toUpperCase(lower), hex(cp));
+            if (cp != 0x03C2) { // final sigma folds one way onto σ, checked by the map below
+                assertEquals(lower, Character.toLowerCase(upper), hex(cp));
+                assertEquals(upper, Character.toUpperCase(lower), hex(cp));
+            }
             Integer seen = upperByFold.putIfAbsent(Character.toLowerCase(upper), upper);
             assertTrue(seen == null || seen.intValue() == upper, hex(cp));
         }
