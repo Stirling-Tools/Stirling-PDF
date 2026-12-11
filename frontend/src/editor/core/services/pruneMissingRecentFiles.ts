@@ -17,6 +17,9 @@ export interface PruneOptions {
    *  document existing nowhere, so open files are detached rather than
    *  deleted whatever their edit state. */
   openFileIds?: ReadonlySet<FileId>;
+  /** The files open right now. Checked again just before deleting, since a
+   *  file can be opened while its disk original is being checked. */
+  currentOpenFileIds?: () => ReadonlySet<FileId>;
   /** Open files whose original vanished. The caller MUST apply the same detach
    *  to its own stubs: save paths read the workbench stub and would otherwise
    *  keep writing to the dead path. */

@@ -96,7 +96,7 @@ const RedactAdvancedSettings = ({
           t("redact.auto.convertPDFToImageLabel", "Convert PDF to PDF-Image"),
           t(
             "redact.tooltip.advanced.convert.text",
-            "Converts the PDF to an image-based PDF after redaction. This ensures text behind redaction boxes is completely removed and unrecoverable.",
+            "Turns every page into an image after redaction, leaving no selectable text.",
           ),
         )}
         checked={parameters.convertPDFToImage}

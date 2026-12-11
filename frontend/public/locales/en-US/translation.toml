@@ -2,6 +2,7 @@ alphabet = "Alphabet"
 apply = "Apply"
 applyAndContinue = "Save & Leave"
 back = "Back"
+batchStopped = "No files were changed because {{name}} could not be processed."
 black = "Black"
 blue = "Blue"
 cancel = "Cancel"
@@ -270,9 +271,15 @@ saved = "Saved"
 text = "Text"
 
 [addPageNumbers]
+batesDigits = "Digits"
+batesPrefix = "Prefix"
+batesSuffix = "Suffix"
 customNumberDesc = "e.g. Page {n} of {total}"
 fontName = "Font Name"
 fontSize = "Font Size"
+numberingStyle = "Style"
+numberingStyleInfo = "Bates numbering gives every page one running number across all the selected files, in the order shown, with a fixed number of digits, such as ABC000001."
+numberingStyleInfoAutomation = "Bates numbering gives every page a running number with a fixed number of digits, such as ABC000001. In an automation each file is numbered from the start number."
 numberPagesDesc = "All pages"
 pagePreviewAlt = "Page preview"
 pagesToNumberInfo = "Comma-separated page numbers or ranges, such as 1,3,5-8, or a function such as 2n+1. Leave blank to number every page."
@@ -287,7 +294,9 @@ zeroPad = "Zero-pad"
 zeroPadTooltip = "Zero‑pad (Bates Stamp) page numbers to this width (e.g., 3 ⇒ 001). Set 0 to disable."
 
 [addPageNumbers.error]
+batesLimit = "Bates numbers can't go past {{max}}. Choose a lower start number."
 failed = "Add page numbers operation failed"
+pageCount = "Couldn't count the pages of {{name}}."
 
 [addPageNumbers.results]
 title = "Page Number Results"
@@ -297,6 +306,10 @@ title = "Page Number Results"
 4 = "Start at"
 5 = "Pages to Number"
 6 = "Custom Text Format"
+
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "Page numbers"
 
 [addPageNumbers.variables]
 filename = "File name without the extension"
@@ -3505,6 +3518,8 @@ summary_other = "{{count}} images need a description (pages {{pages}})"
 [checkAccessibility.fix]
 annotation = "Describe the annotations"
 annotationOnPage = "Describe the annotation on page {{page}}"
+documentTitle = "Fix the title"
+documentTitleDone = "Title fixed"
 formField = "Tag the form fields"
 formFieldOnPage = "Tag the form field on page {{page}}"
 heading = "Fix the headings"
@@ -3518,6 +3533,8 @@ markedTagged = "Mark the document as tagged"
 markedTaggedDone = "Marked as tagged"
 markedTaggedUntagged = "Some content isn't tagged yet. Once the document is marked, screen readers may skip it."
 show = "Show tagging tool"
+tabOrder = "Make the tab order follow the tags"
+tabOrderDone = "Tab order follows the tags"
 tagEverything = "Auto-tag"
 tagging = "Tagging... {{percent}}%"
 untagged = "Tag the content"
@@ -3680,6 +3697,10 @@ complete = "Check complete"
 
 [checkAccessibility.steps]
 standard = "Standard"
+
+[checkAccessibility.title]
+label = "Title"
+locked = "This document's title can't be changed here."
 
 [checkAccessibility.where]
 annotation = "Annotation {{n}}"
@@ -6126,7 +6147,7 @@ title = "Add Image"
 
 [home.addPageNumbers]
 desc = "Add Page numbers throughout a document in a set location"
-tags = "number,pagination,count,add page numbers,page numbering,page numbers,footer,header,number pages,sequential,pagination tool"
+tags = "number,pagination,count,add page numbers,page numbering,page numbers,footer,header,number pages,sequential,pagination tool,bates,bates numbering,bates stamp"
 title = "Add Page Numbers"
 
 [home.addPassword]
@@ -7857,13 +7878,17 @@ widget = "Form field - not page text, so it can't be edited here"
 [pdfTextEditor.commands]
 conformanceClaimLocked = "This file's PDF/UA claim can't be changed."
 declareConformanceClaim = "Declare PDF/UA-{{part}}"
+documentTitleLocked = "This file's title can't be changed."
 edit = "Edit"
 markTagged = "Mark as fully tagged"
 matchScanFont = "Match scanned text to {{face}}"
 mergeRuns_one = "Merge {{count}} run into a paragraph"
 mergeRuns_other = "Merge {{count}} runs into a paragraph"
 setColour = "Set colour on {{run}}"
+setDocumentTitle = "Set the title"
 setOutline = "Set outline on {{run}}"
+structureTabOrder = "Make the tab order follow the tags"
+tabOrderLocked = "This file's tab order can't be changed."
 tagComment = "Tag comment"
 tagFormField = "Tag form field"
 tagLink = "Tag link"
@@ -8024,7 +8049,7 @@ tooltip = "Keyboard shortcuts (?)"
 copyDesc = "Copy selected text"
 cutDesc = "Cut selected (copy + delete)"
 heading = "Clipboard"
-pasteDesc = "Paste clipboard text as new run"
+pasteDesc = "Paste clipboard text or an image"
 pastePlainDesc = "Paste as plain text"
 
 [pdfTextEditor.help.document]
@@ -13298,6 +13323,9 @@ language = "Language"
 languageDescription = "Choose the display language"
 logout = "Log out"
 managedByAdmin = "Managed by administrator"
+removeMissingRecentFiles = "Remove deleted files from recents"
+removeMissingRecentFilesDescription = "When a file is deleted from disk, remove it from recents even if you edited it here. Files with unsaved changes are kept."
+removeMissingRecentFilesLockedDescription = "Your administrator has set this on this machine. Contact them to change it."
 setAsDefault = "Set as Default"
 theme = "Theme"
 themeAccent = "Accent colour"
