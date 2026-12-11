@@ -146,4 +146,51 @@ describe("PageView partial redraw", () => {
     rerender(view(live, document, { renderMode: "normal" }));
     expect(tinted(container, PDF_RENDER_FILTERS.dark)).toHaveLength(0);
   });
+
+  it("outlines the selected annotation while annotations are hidden, and no other", async () => {
+    const live = new Page({ index: 0, pagePtr: 1, width: 600, height: 800 });
+    const document = stubDocument(live);
+    vi.spyOn(PdfiumPageRenderer, "render").mockImplementation(
+      async (_doc, page, scale) =>
+        PdfiumPageRenderer.rasterSize(
+          page.width,
+          page.height,
+          scale,
+        ) as ImageData,
+    );
+    const snapshot = {
+      ...pageSnapshot(live),
+      annotations: [
+        {
+          id: "hidden-widget",
+          kind: "widget" as const,
+          index: 0,
+          rect: { x: 10, y: 10, width: 100, height: 40 },
+        },
+      ],
+    };
+    const outlineSelector = ".pdf-editor-annotation-outline";
+
+    const { container, rerender } = render(
+      stubbedPageView(document, snapshot, { showAnnotations: false }),
+    );
+    await waitFor(() =>
+      expect(container.querySelector(outlineSelector)).toBeNull(),
+    );
+
+    rerender(
+      stubbedPageView(document, snapshot, {
+        showAnnotations: false,
+        selectedAnnotationId: "hidden-widget",
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        container.querySelector(`${outlineSelector}--selected`),
+      ).not.toBeNull(),
+    );
+
+    rerender(stubbedPageView(document, snapshot, { showAnnotations: true }));
+    expect(container.querySelector(outlineSelector)).not.toBeNull();
+  });
 });

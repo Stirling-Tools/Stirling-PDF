@@ -62,6 +62,8 @@ interface PageViewProps {
   onFirstPainted?: () => void;
   /** The viewer's reading mode; tints the page the same way the viewer does. */
   renderMode?: PdfRenderMode;
+  /** Whether annotation appearances and their outlines are drawn. */
+  showAnnotations?: boolean;
   scale: number;
   widthMode: import("@editor/tools/pdfTextEditor/types").WidthMode;
   /** Show the page rulers and alignment guides. */
@@ -160,6 +162,7 @@ export const PageView = memo(function PageView({
   page,
   renderMode = "normal",
   scale,
+  showAnnotations = true,
   widthMode,
   showRulers,
   selectedRunIds,
@@ -200,12 +203,18 @@ export const PageView = memo(function PageView({
   // Editing draws annotations under the runs, so text over one stays
   // editable. The review draws them on top, as a viewer does, so a highlight
   // can be picked on the text it covers; the text is still reachable around it.
+  // The selected annotation stays outlined even while annotations are
+  // hidden: review navigation can select one the viewer toggle hides, and
+  // the outline is then the only way to locate it. Its appearance remains
+  // hidden; only the selection outline shows.
   const [outlinedUnderRuns, outlinedOverRuns] = useMemo(() => {
     const outlined = (page.annotations ?? []).filter(
-      (annotation) => reviewing || annotation.kind !== "comment",
+      (annotation) =>
+        annotation.id === selectedAnnotationId ||
+        (showAnnotations && (reviewing || annotation.kind !== "comment")),
     );
     return reviewing ? [[], outlined] : [outlined, []];
-  }, [page.annotations, reviewing]);
+  }, [page.annotations, reviewing, showAnnotations, selectedAnnotationId]);
   const runGrowEdges = useMemo(
     () =>
       widthMode === "grow" ? growEdges(page.runs) : new Map<string, GrowEdge>(),
@@ -319,7 +328,7 @@ export const PageView = memo(function PageView({
       onFirstPainted?.();
     };
     const paintFull = () => {
-      PdfiumPageRenderer.render(document, live, deviceScale)
+      PdfiumPageRenderer.render(document, live, deviceScale, showAnnotations)
         .then((image) => {
           if (cancelled || !canvasRef.current) return;
           canvas.width = image.width;
@@ -352,7 +361,13 @@ export const PageView = memo(function PageView({
     );
     if (area) {
       // Redrawing the whole page, scan image and all, is most of what a keystroke costs.
-      PdfiumPageRenderer.renderArea(document, live, deviceScale, area)
+      PdfiumPageRenderer.renderArea(
+        document,
+        live,
+        deviceScale,
+        area,
+        showAnnotations,
+      )
         .then((image) => {
           if (cancelled || !canvasRef.current) return;
           canvas.getContext("2d")?.putImageData(image, area.x, area.y);
@@ -383,6 +398,7 @@ export const PageView = memo(function PageView({
     page.width,
     page.height,
     deviceScale,
+    showAnnotations,
     page.revision,
     retryToken,
   ]);
@@ -416,6 +432,7 @@ export const PageView = memo(function PageView({
       deviceScale,
       area,
       image.pdfiumObjPtr,
+      showAnnotations,
     );
     if (!without) return;
     liftRef.current = {
