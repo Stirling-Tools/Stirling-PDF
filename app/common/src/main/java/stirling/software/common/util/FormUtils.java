@@ -1,7 +1,9 @@
 package stirling.software.common.util;
 
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -19,11 +21,15 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import org.apache.pdfbox.contentstream.operator.Operator;
+import org.apache.pdfbox.contentstream.operator.OperatorName;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSString;
+import org.apache.pdfbox.pdfparser.PDFStreamParser;
+import org.apache.pdfbox.pdfwriter.ContentStreamWriter;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -31,6 +37,7 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.color.PDColor;
@@ -695,6 +702,7 @@ public class FormUtils {
                 }
             }
 
+            UnicodeFonts fonts = new UnicodeFonts(document);
             for (Map.Entry<String, ?> entry : values.entrySet()) {
                 String key = entry.getKey();
                 if (key == null || key.isBlank()) {
@@ -712,7 +720,7 @@ public class FormUtils {
 
                 Object rawValue = entry.getValue();
                 String value = rawValue == null ? null : Objects.toString(rawValue, null);
-                applyValueToField(field, value, strict);
+                applyValueToField(field, value, strict, fonts);
                 valuesApplied = true;
             }
 
@@ -1116,10 +1124,11 @@ public class FormUtils {
         return filtered.isEmpty() ? null : filtered.getFirst();
     }
 
-    private void applyValueToField(PDField field, String value, boolean strict) throws IOException {
+    private void applyValueToField(PDField field, String value, boolean strict, UnicodeFonts fonts)
+            throws IOException {
         try {
             switch (field) {
-                case PDTextField textField -> setTextValue(textField, value);
+                case PDTextField textField -> setTextValue(textField, value, fonts);
                 case PDCheckBox checkBox -> {
                     LinkedHashSet<String> candidateStates = collectCheckBoxStates(checkBox);
                     boolean shouldCheck = shouldCheckBoxBeChecked(value, candidateStates);
@@ -1169,6 +1178,10 @@ public class FormUtils {
     }
 
     void setTextValue(PDTextField textField, String value) throws IOException {
+        setTextValue(textField, value, null);
+    }
+
+    void setTextValue(PDTextField textField, String value, UnicodeFonts fonts) throws IOException {
         try {
             textField.setValue(value != null ? value : "");
             return;
@@ -1177,6 +1190,16 @@ public class FormUtils {
                     "Primary fill failed for text field '{}': {}",
                     textField.getFullyQualifiedName(),
                     initial.getMessage());
+        }
+
+        Optional<PDType0Font> unicodeFont =
+                fonts == null || value == null || helveticaEncodes(value)
+                        ? Optional.empty()
+                        : fonts.covering(printable(value));
+        if (unicodeFont.isPresent()) {
+            useFieldFont(textField, unicodeFont.get(), fonts);
+            textField.setValue(value);
+            return;
         }
 
         try {
@@ -1224,6 +1247,65 @@ public class FormUtils {
         }
 
         textField.setValue(value != null ? value : "");
+    }
+
+    private boolean helveticaEncodes(String text) {
+        try {
+            new PDType1Font(Standard14Fonts.FontName.HELVETICA).encode(printable(text));
+            return true;
+        } catch (IllegalArgumentException | IOException e) {
+            return false;
+        }
+    }
+
+    private String printable(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        text.codePoints().filter(cp -> !Character.isISOControl(cp)).forEach(out::appendCodePoint);
+        return out.toString();
+    }
+
+    private void useFieldFont(PDTextField textField, PDType0Font font, UnicodeFonts fonts)
+            throws IOException {
+        PDAcroForm acroForm = textField.getAcroForm();
+        PDResources dr = acroForm.getDefaultResources();
+        if (dr == null) {
+            dr = new PDResources();
+            acroForm.setDefaultResources(dr);
+        }
+        String name = fonts.addToResources(dr, font);
+        COSDictionary fieldDict = textField.getCOSObject();
+        fieldDict.setString(COSName.DA, withFont(textField.getDefaultAppearance(), name));
+        for (PDAnnotationWidget widget : textField.getWidgets()) {
+            COSDictionary widgetDict = widget.getCOSObject();
+            if (widgetDict != fieldDict && widgetDict.containsKey(COSName.DA)) {
+                widgetDict.setString(COSName.DA, withFont(widgetDict.getString(COSName.DA), name));
+            }
+        }
+    }
+
+    private String withFont(String defaultAppearance, String fontName) throws IOException {
+        if (defaultAppearance == null || defaultAppearance.isBlank()) {
+            return "/" + fontName + " 0 Tf 0 g";
+        }
+        List<Object> tokens =
+                new ArrayList<>(
+                        new PDFStreamParser(defaultAppearance.getBytes(StandardCharsets.ISO_8859_1))
+                                .parse());
+        boolean replaced = false;
+        for (int i = 2; i < tokens.size(); i++) {
+            if (tokens.get(i) instanceof Operator operator
+                    && OperatorName.SET_FONT_AND_SIZE.equals(operator.getName())
+                    && tokens.get(i - 2) instanceof COSName) {
+                tokens.set(i - 2, COSName.getPDFName(fontName));
+                replaced = true;
+            }
+        }
+        if (!replaced) {
+            return "/" + fontName + " 0 Tf " + defaultAppearance.strip();
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        new ContentStreamWriter(out).writeTokens(tokens);
+        return out.toString(StandardCharsets.ISO_8859_1).replaceAll("\\s+", " ").strip();
     }
 
     private void applyChoiceValue(PDChoice choiceField, String value) throws IOException {
