@@ -116,9 +116,19 @@ function blobWithLostBackingStore(): Blob {
   );
 }
 
-/** The next `deadReads` reads come back with a lost backing store, later ones
- *  untouched - so a repaired record can still be read normally. */
-function loseBackingStoreOnRead(deadReads: number) {
+/** A stored blob whose reads never answer, as WebKit's can after losing its store. */
+function blobThatNeverAnswers(): Blob {
+  const never = () => new Promise<never>(() => {});
+  return Object.assign(
+    new Blob(["%PDF-1.7 stirling"], { type: "application/pdf" }),
+    { slice: () => ({ arrayBuffer: never }), arrayBuffer: never },
+  );
+}
+
+/** The next `deadReads` reads come back with a lost backing store. Later ones are
+ *  untouched, so a repaired record can still be read normally, unless `afterwards`
+ *  supplies the blob they carry. */
+function loseBackingStoreOnRead(deadReads: number, afterwards?: () => Blob) {
   let remaining = deadReads;
   IDBObjectStore.prototype.get = function (
     this: IDBObjectStore,
@@ -134,7 +144,12 @@ function loseBackingStoreOnRead(deadReads: number) {
         if (prop !== "result") {
           return typeof value === "function" ? value.bind(target) : value;
         }
-        if (!value || injected || remaining === 0) return value;
+        if (!value || injected) return value;
+        if (remaining === 0) {
+          if (!afterwards) return value;
+          injected = true;
+          return { ...(value as object), data: afterwards() };
+        }
         injected = true;
         remaining--;
         return { ...(value as object), data: blobWithLostBackingStore() };
@@ -424,6 +439,24 @@ describe("reads — straight after a rewrite", () => {
     expect((await fileStorage.getStirlingFile(id))?.name).toBe("stamped.pdf");
 
     expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  test("cuts a check short at the end of the wait instead of giving it its own deadline", async () => {
+    const { fileStorage, id } = await stampedFile();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    loseBackingStoreOnRead(1000);
+
+    let settled = false;
+    const read = fileStorage
+      .getStirlingFile(id)
+      .finally(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(6000);
+    // The next re-read starts the last check with under 3s of the wait left.
+    loseBackingStoreOnRead(0, blobThatNeverAnswers);
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(settled).toBe(true);
+    expect((await read)?.name).toBe("stamped.pdf");
   });
 
   test("hands bytes that never come back to the loss report once the wait runs out", async () => {

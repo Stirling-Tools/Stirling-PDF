@@ -215,11 +215,12 @@ export async function copyBlobBytes(source: Blob): Promise<ArrayBuffer> {
 
 function withProbeDeadline(
   probe: Promise<unknown>,
+  deadlineMs = PROBE_DEADLINE_MS,
 ): Promise<unknown | typeof PROBE_UNANSWERED> {
   return Promise.race([
     probe,
     new Promise<typeof PROBE_UNANSWERED>((resolve) =>
-      setTimeout(() => resolve(PROBE_UNANSWERED), PROBE_DEADLINE_MS),
+      setTimeout(() => resolve(PROBE_UNANSWERED), deadlineMs),
     ),
   ]);
 }
@@ -701,7 +702,10 @@ class FileStorageService {
     const giveUpAt = Date.now() + REWRITE_SETTLE_BUDGET_MS;
     let retryMs = REWRITE_RETRY_FIRST_MS;
     while (record?.data instanceof Blob) {
-      const failure = await withProbeDeadline(blobReadFailure(record.data));
+      const failure = await withProbeDeadline(
+        blobReadFailure(record.data),
+        Math.min(PROBE_DEADLINE_MS, Math.max(0, giveUpAt - Date.now())),
+      );
       if (!failure || failure === PROBE_UNANSWERED) return record;
       if (Date.now() + retryMs > giveUpAt) return record;
       await delay(retryMs);
