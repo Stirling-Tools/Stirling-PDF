@@ -23,7 +23,6 @@ import {
 } from "@processor/components/procurement/ProcurementFlow";
 import {
   DocumentsList,
-  ScheduleCallModal,
   TrialSetupForm,
 } from "@processor/components/procurement/ProcurementExtras";
 import { warmCalendly } from "@processor/components/procurement/CalendlyInline";
@@ -88,9 +87,19 @@ function signIn() {
   );
 }
 
+/**
+ * Signed-out visitors book through the demo form, which asks for company, size and use case before
+ * offering a time, so the team's calendars only take calls from screened leads. A new tab keeps any
+ * trial answers already filled in here.
+ */
+const BOOK_DEMO_URL = "https://www.stirling.com/book-a-demo";
+
+function bookDemo() {
+  window.open(BOOK_DEMO_URL, "_blank", "noopener");
+}
+
 function SignedOut({ onSignIn }: { onSignIn: () => void }) {
   const { t } = useTranslation();
-  const [scheduling, setScheduling] = useState(false);
   return (
     <Shell
       headerAction={
@@ -98,7 +107,7 @@ function SignedOut({ onSignIn }: { onSignIn: () => void }) {
           {t("portal.enterprise.signIn", "Sign in")}
         </Button>
       }
-      onSchedule={() => setScheduling(true)}
+      onSchedule={bookDemo}
     >
       <Landing>
         <TrialSetupForm
@@ -107,17 +116,13 @@ function SignedOut({ onSignIn }: { onSignIn: () => void }) {
             "portal.enterprise.signInToStart",
             "Sign in to start your trial",
           )}
-          onScheduleCall={() => setScheduling(true)}
+          onScheduleCall={bookDemo}
           onConfirm={(deployment, seats, details) => {
             saveTrialDraft({ deployment, seats, details, eulaAgreed: true });
             onSignIn();
           }}
         />
       </Landing>
-      <ScheduleCallModal
-        open={scheduling}
-        onClose={() => setScheduling(false)}
-      />
     </Shell>
   );
 }

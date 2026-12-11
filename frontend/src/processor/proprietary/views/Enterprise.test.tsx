@@ -414,6 +414,29 @@ describe("Enterprise page", () => {
     expect(rememberPendingDestination).toHaveBeenCalledOnce();
   });
 
+  it("sends a visitor without an account to the demo form rather than the calendar", () => {
+    state.signedIn = false;
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    mount();
+
+    for (const button of screen.getAllByRole("button", {
+      name: /scheduleCall/,
+    })) {
+      fireEvent.click(button);
+    }
+
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(open).toHaveBeenCalledWith(
+      "https://www.stirling.com/book-a-demo",
+      "_blank",
+      "noopener",
+    );
+    expect(
+      screen.queryByText("portal.procurement.schedule.title"),
+    ).not.toBeInTheDocument();
+    open.mockRestore();
+  });
+
   it("returns a visitor from sign-in to their own answers", async () => {
     state.draft = {
       deployment: "selfhost",
