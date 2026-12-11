@@ -18,10 +18,13 @@ interface ArchivePdfSettingsProps {
   disabled?: boolean;
 }
 
-const LEVEL_B_FORMATS: Partial<Record<PdfaOutputFormat, string>> = {
+const UNTAGGED_FORMATS: Partial<Record<PdfaOutputFormat, string>> = {
   "pdfa-1": "PDF/A-1b",
   "pdfa-2b": "PDF/A-2b",
+  "pdfa-2u": "PDF/A-2u",
   "pdfa-3b": "PDF/A-3b",
+  "pdfa-3u": "PDF/A-3u",
+  "pdfa-4": "PDF/A-4",
 };
 
 const LEVEL_A_FORMATS: Partial<Record<PdfaOutputFormat, string>> = {
@@ -40,7 +43,7 @@ const ArchivePdfSettings = ({
   const { enabled: taggingAvailable } = useEndpointEnabled("pdf-to-ua");
 
   const options = [
-    ...Object.entries(LEVEL_B_FORMATS).map(([value, label]) => ({
+    ...Object.entries(UNTAGGED_FORMATS).map(([value, label]) => ({
       value,
       label,
     })),
