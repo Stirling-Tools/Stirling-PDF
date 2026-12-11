@@ -174,14 +174,31 @@ EOF
 
 
 # Stage 7: jlink a trimmed Corretto JRE; Temurin has no build with the Base64 intrinsic fix yet
-FROM amazoncorretto:25.0.5-al2023@sha256:168774a60dd6389732c9f99e04818cd9cd00985f26fd6b28f58dc15fdc336d76 AS jre-build
+FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS jre-build
+ARG TARGETARCH
 ARG CORRETTO_VERSION=25.0.5.1.2
+# Generic tarball bundles libjpeg/giflib; the AL2023 image's JDK links system libs Ubuntu lacks
+ARG CORRETTO_SHA256_AMD64=8d2be3f035dbdb7f7475e2f7009b7dc20683bfc351ad41064218c8de596c9644
+ARG CORRETTO_SHA256_ARM64=9370d3e5bcf0d165e6be4a78c3f6b57160af16d3033319af583800251eb91df2
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends binutils curl ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
 COPY jre-modules.txt /tmp/jre-modules.txt
 RUN <<EOF
 set -eux
-grep -qx "IMPLEMENTOR_VERSION=\"Corretto-${CORRETTO_VERSION}\"" "${JAVA_HOME}/release"
-dnf install -y -q binutils
-"${JAVA_HOME}/bin/jlink" \
+case "${TARGETARCH:-amd64}" in
+  amd64) arch=x64;     sha="${CORRETTO_SHA256_AMD64}" ;;
+  arm64) arch=aarch64; sha="${CORRETTO_SHA256_ARM64}" ;;
+  *) echo "unsupported arch ${TARGETARCH}" >&2; exit 1 ;;
+esac
+cd /tmp
+curl -fsSL --retry 3 -o corretto.tar.gz \
+  "https://corretto.aws/downloads/resources/${CORRETTO_VERSION}/amazon-corretto-${CORRETTO_VERSION}-linux-${arch}.tar.gz"
+echo "${sha}  corretto.tar.gz" | sha256sum -c -
+mkdir jdk && tar xzf corretto.tar.gz -C jdk --strip-components=1
+jdk/bin/jlink \
   --add-modules "$(grep -v '^#' /tmp/jre-modules.txt | paste -sd, -)" \
   --strip-debug --no-header-files --no-man-pages \
   --output /opt/jre
@@ -375,6 +392,11 @@ RUN ldconfig /usr/local/lib && \
                /usr/bin/pngquant /usr/bin/pdftoppm; do \
       test -x "$bin" || { echo "missing $bin" >&2; exit 1; }; \
       if ldd "$bin" | grep 'not found'; then echo "missing library for $bin" >&2; exit 1; fi; \
+    done && \
+    # libjsound needs ALSA, which headless runs never load
+    for lib in "${JAVA_HOME}"/lib/*.so; do \
+      [ "${lib##*/}" = libjsound.so ] && continue; \
+      if LD_LIBRARY_PATH="${JAVA_HOME}/lib/server" ldd "$lib" | grep 'not found'; then echo "missing library for $lib" >&2; exit 1; fi; \
     done && \
     tesseract --version && tesseract --list-langs && unpaper --version && java -version && \
     PYTHONDONTWRITEBYTECODE=1 \
