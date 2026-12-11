@@ -295,6 +295,16 @@ pub async fn open_files_in_new_window(
     .await?
 }
 
+/// Editor windows share one file store but each knows only its own open files,
+/// so cleanup that could delete another window's file waits until one is left.
+#[tauri::command]
+pub fn editor_window_count(app: AppHandle) -> usize {
+    app.webview_windows()
+        .keys()
+        .filter(|label| *label == MAIN_WINDOW_LABEL || label.starts_with("main-"))
+        .count()
+}
+
 // Pop (return and clear) the stored-file ids queued for the calling window.
 #[tauri::command]
 pub async fn pop_window_file_ids(window: WebviewWindow) -> Result<Vec<String>, String> {
