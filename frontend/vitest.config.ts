@@ -22,9 +22,7 @@ const MANTINE_PACKAGES = Object.keys(frontendPackage.dependencies).filter(
 const TEST_DEFAULTS = {
   testTimeout: 10000,
   hookTimeout: 10000,
-  // Threads spawn faster for local speed; CI keeps forks so a cross-file global
-  // leak can't bleed between files in a shared process.
-  pool: process.env.CI ? "forks" : "threads",
+  pool: "threads",
   // Mantine is hundreds of small ESM files that every component test re-imports;
   // pre-bundled it is one module (~250ms -> ~25ms of collect per file).
   deps: {
@@ -185,7 +183,7 @@ export default defineConfig({
           environment: "node",
           testTimeout: 10000,
           hookTimeout: 10000,
-          pool: process.env.CI ? "forks" : "threads",
+          pool: "threads",
         },
         plugins: [
           tsconfigPaths({
