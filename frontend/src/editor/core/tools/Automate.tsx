@@ -25,6 +25,7 @@ import {
   downloadAutomationConfig,
   downloadFolderScanningConfig,
 } from "@editor/utils/automationConverter";
+import { receiveAutomationsForBuilder } from "@editor/services/automationBuilderHandoff";
 
 const LIBRARY: AutomationStepData = { step: AUTOMATION_STEPS.SELECTION };
 
@@ -138,6 +139,16 @@ const Automate = ({ onPreviewFile, onError }: BaseToolProps) => {
     setBuilderSession((n) => n + 1);
     go({ step: AUTOMATION_STEPS.CREATION, mode, automation, focusStepIndex });
   };
+
+  const openBuilderRef = useRef(openBuilder);
+  openBuilderRef.current = openBuilder;
+  useEffect(
+    () =>
+      receiveAutomationsForBuilder((automation) =>
+        openBuilderRef.current(AutomationMode.SUGGESTED, automation),
+      ),
+    [],
+  );
 
   const savedActions = (automation: AutomationConfig): AutomationAction[] => [
     {

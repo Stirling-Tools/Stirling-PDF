@@ -56,6 +56,9 @@ public class AiWorkflowResponse {
     @Schema(description = "Structured tool steps when the workflow returns a plan")
     private List<Map<String, Object>> steps = new ArrayList<>();
 
+    @Schema(description = "Drafted automation for draft outcomes")
+    private AiAgentDraft draft;
+
     @Schema(
             description =
                     "Tool endpoint path for tool_call outcomes (e.g. /api/v1/misc/compress-pdf)")

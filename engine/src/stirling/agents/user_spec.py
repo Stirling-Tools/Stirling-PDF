@@ -20,7 +20,7 @@ from stirling.contracts import (
     PdfEditTerminalResponse,
     format_conversation_history,
 )
-from stirling.models import ApiModel
+from stirling.models import ApiModel, ToolEndpoint
 from stirling.services import AppRuntime, language_directive
 
 
@@ -54,11 +54,14 @@ class UserSpecAgent:
             AgentDraftRequest(
                 user_message=request.user_message,
                 conversation_history=request.conversation_history,
+                enabled_endpoints=request.enabled_endpoints,
             )
         )
 
     async def draft(self, request: AgentDraftRequest) -> AgentDraftWorkflowResponse:
-        edit_plan = await self._build_edit_plan(request.user_message, request.conversation_history)
+        edit_plan = await self._build_edit_plan(
+            request.user_message, request.conversation_history, request.enabled_endpoints
+        )
         if not isinstance(edit_plan, EditPlanResponse):
             return edit_plan
         return AgentDraftResponse(draft=await self._run_draft_agent(request, edit_plan))
@@ -67,6 +70,7 @@ class UserSpecAgent:
         edit_plan = await self._build_edit_plan(
             f"Current objective: {request.current_draft.objective}\nRevision request: {request.user_message}",
             request.conversation_history,
+            request.enabled_endpoints,
         )
         if not isinstance(edit_plan, EditPlanResponse):
             return edit_plan
@@ -116,8 +120,13 @@ class UserSpecAgent:
         self,
         user_message: str,
         conversation_history: list[ConversationMessage],
+        enabled_endpoints: list[ToolEndpoint],
     ) -> PdfEditTerminalResponse:
         return await self.pdf_edit_agent.handle(
-            PdfEditRequest(user_message=user_message, conversation_history=conversation_history),
+            PdfEditRequest(
+                user_message=user_message,
+                conversation_history=conversation_history,
+                enabled_endpoints=enabled_endpoints,
+            ),
             allow_need_content=False,
         )
