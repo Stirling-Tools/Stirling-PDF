@@ -381,7 +381,7 @@ RUN ldconfig /usr/local/lib && \
       /opt/venv/bin/python -c "import cffi; print('cffi OK:', cffi.__version__)" && \
     PYTHONDONTWRITEBYTECODE=1 \
       /opt/venv/bin/python -c "import ocrmypdf; print('ocrmypdf OK')" && \
-    find /opt/venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+    { find /opt/venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true; }
 
 # Non-root user
 ARG PUID=1000
