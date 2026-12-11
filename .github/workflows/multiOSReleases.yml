@@ -958,3 +958,6 @@ jobs:
     uses: ./.github/workflows/release-sign.yml
     with:
       tag: v${{ needs.determine-matrix.outputs.version }}
+    secrets:
+      RELEASE_GPG_PRIVATE_KEY: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
+      RELEASE_GPG_PASSPHRASE: ${{ secrets.RELEASE_GPG_PASSPHRASE }}

@@ -6,6 +6,11 @@ on:
       tag:
         required: true
         type: string
+    secrets:
+      RELEASE_GPG_PRIVATE_KEY:
+        required: false
+      RELEASE_GPG_PASSPHRASE:
+        required: false
   workflow_dispatch:
     inputs:
       tag:
@@ -45,6 +50,7 @@ jobs:
             exit 1
           fi
           ls -l assets
+          (cd assets && sha256sum -- *) > signed.sha256
 
       - name: Sign each asset
         env:
@@ -67,4 +73,17 @@ jobs:
           rm -rf "$GNUPGHOME"
 
       - name: Upload the signatures
-        run: gh release upload "$TAG" assets/*.asc --clobber
+        run: |
+          set -euo pipefail
+          # Refuse to upload if an asset was replaced after it was downloaded
+          gh api "repos/$GH_REPO/releases/tags/$TAG" \
+            --jq '.assets[] | select(.name | endswith(".asc") | not) | select(.digest != null) | "\(.digest | ltrimstr("sha256:"))  \(.name)"' \
+            | sort > live.sha256
+          sort signed.sha256 > signed.sorted.sha256
+          if ! comm -13 signed.sorted.sha256 live.sha256 | grep -q .; then
+            gh release upload "$TAG" assets/*.asc --clobber
+          else
+            echo "::error::Release assets changed during signing; rerun this workflow"
+            comm -13 signed.sorted.sha256 live.sha256
+            exit 1
+          fi
