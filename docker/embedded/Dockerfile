@@ -137,6 +137,9 @@ RUN set -eux; \
     chown stirlingpdfuser:stirlingpdfgroup /app; \
     chmod 750 /tmp/stirling-pdf; \
     chmod 750 /tmp/stirling-pdf/heap_dumps; \
+    # OpenShift runs as a random UID in group 0, so give group 0 the owner's rights on writable dirs
+    chgrp -R 0 /configs /logs /customFiles /pipeline /storage /tmp/stirling-pdf /home/stirlingpdfuser; \
+    chmod -R g=u /configs /logs /customFiles /pipeline /storage /tmp/stirling-pdf /home/stirlingpdfuser; \
     fc-cache -f
 
 # Write version to a file so it is readable by scripts without env-var inheritance.
