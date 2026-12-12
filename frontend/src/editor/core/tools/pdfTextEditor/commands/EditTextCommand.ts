@@ -116,6 +116,11 @@ import {
   setPushRecords,
   runsPushedBelow,
 } from "@editor/tools/pdfTextEditor/commands/pushRunsBelow";
+import {
+  paddedRightEdge,
+  shiftToRightEdge,
+  wasPaddedRight,
+} from "@editor/tools/pdfTextEditor/commands/paddedAlignment";
 
 interface RevertLine {
   text: string;
@@ -364,6 +369,9 @@ export class EditTextCommand implements Command {
   private replayDrawn: number[] = [];
   private readonly pushesBelow: boolean;
   private readonly explicit: boolean;
+  private readonly keepsAlignment: boolean;
+  // Where a space-padded, right-aligned line ends, read on the first apply. Both the edited and the restored text are redrawn without the padding, so each is put back on it.
+  private rightEdge: number | null | undefined = undefined;
   // The runs below that this edit's added lines moved down, chosen on the first apply so a redo moves the same ones.
   private pushes: MoveTextRunCommand[] | null = null;
   // What the run was recorded as holding down before and after this edit, when the edit changed it.
@@ -383,6 +391,7 @@ export class EditTextCommand implements Command {
     nextFont?: { ptr: number; id: string } | null;
     pushesBelow?: boolean;
     explicit?: boolean;
+    keepsAlignment?: boolean;
   }) {
     this.pageIndex = opts.pageIndex;
     this.runId = opts.runId;
@@ -391,6 +400,7 @@ export class EditTextCommand implements Command {
     this.nextFont = opts.nextFont ?? null;
     this.pushesBelow = opts.pushesBelow ?? true;
     this.explicit = opts.explicit ?? false;
+    this.keepsAlignment = opts.keepsAlignment ?? true;
   }
 
   apply(doc: EditorDocument): void {
@@ -408,7 +418,11 @@ export class EditTextCommand implements Command {
       throw new RolledBackError(new Error(needsShapingMessage()));
     const membersBefore = shaped ? memberTexts(doc, page, run) : null;
     const softBefore = run ? softStartsNow(run) : null;
+    if (this.rightEdge === undefined)
+      this.rightEdge =
+        run && this.alignable(run) ? paddedRightEdge(doc, page, run) : null;
     this.applyEdit(doc);
+    this.keepRightEdge(doc, this.rightEdge);
     if (run && membersBefore && drewUnshaped(doc, page, run, membersBefore)) {
       this.revertEdit(doc);
       throw new RolledBackError(new Error(needsShapingMessage()));
@@ -469,6 +483,39 @@ export class EditTextCommand implements Command {
       dx: 0,
       dy,
     });
+  }
+
+  // One line, drawn upright and left to right: the only shape padding right-aligns.
+  private alignable(run: TextRun): boolean {
+    return (
+      this.keepsAlignment &&
+      !isScanRun(run) &&
+      !rotationFromMatrix(run.matrix) &&
+      // The first redraw of a padded line leaves it a one-object paragraph.
+      (run.paragraphMemberPtrs.length === 0 ||
+        (run.paragraphMemberPtrs.length === 1 && wasPaddedRight(run))) &&
+      lineCount(run.text) === 1 &&
+      lineCount(this.nextText) === 1 &&
+      !hasRtl(run.text) &&
+      !hasRtl(this.nextText)
+    );
+  }
+
+  private keepRightEdge(
+    doc: EditorDocument,
+    edge: number | null | undefined,
+  ): void {
+    const page = doc.page(this.pageIndex);
+    const run = page.findRun(this.runId);
+    if (!run || edge == null) return;
+    const dx = shiftToRightEdge(doc, page, run, edge);
+    if (dx !== 0)
+      new MoveTextRunCommand({
+        pageIndex: this.pageIndex,
+        runId: this.runId,
+        dx,
+        dy: 0,
+      }).apply(doc);
   }
 
   private redoPushes(doc: EditorDocument): void {
@@ -688,9 +735,12 @@ export class EditTextCommand implements Command {
       }
     }
 
-    // SURGICAL DIFF PATH (single-line).
+    // SURGICAL DIFF PATH (single-line). A space-padded line is redrawn whole:
+    // a surgical edit keeps the padded object and starts inserted text where
+    // the padding starts, far left of the figure it belongs to.
     if (
       this.partialPlan === null &&
+      this.rightEdge == null &&
       run.mergedFromPtrs.length > 0 &&
       run.paragraphLineSlots.length < 2 &&
       !/\r?\n/.test(this.nextText) &&
@@ -1321,6 +1371,7 @@ export class EditTextCommand implements Command {
   revert(doc: EditorDocument): void {
     this.undoPushes(doc);
     this.revertEdit(doc);
+    this.keepRightEdge(doc, this.rightEdge);
     const run = doc.page(this.pageIndex).findRun(this.runId);
     if (run && this.softBefore) setSoftStarts(run, this.softBefore);
   }
@@ -2180,6 +2231,7 @@ export class EditTextCommand implements Command {
       nextTags: phase === "revert" ? edits[0].prevTags : null,
       nextFont: phase === "revert" ? firstFont : null,
       pushesBelow: false,
+      keepsAlignment: false,
     });
     const reversed = [...edits].reverse();
     if (phase === "revert") for (const edit of reversed) edit.undoPushes(doc);
@@ -2191,6 +2243,8 @@ export class EditTextCommand implements Command {
     try {
       move.apply(doc);
       if (phase === "revert") edits[0].restoreLayout(doc, run);
+      // The replay redraws without the padding; the burst's first edit read the edge it was set against.
+      this.keepRightEdge(doc, edits[0].rightEdge);
     } catch (err) {
       try {
         move.revert(doc);
