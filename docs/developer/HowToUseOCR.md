@@ -82,8 +82,8 @@ rpm -qa | grep tesseract-langpack | sed 's/tesseract-langpack-//g'
 For Arch Linux (and derivatives):
 
 ```bash
-# All languages
-# sudo pacman -S tesseract-data-*
+# All languages (accept the default to select the entire group)
+# sudo pacman -S tesseract-data
 
 # Find languages:
 pacman -Ss tesseract-data
@@ -114,13 +114,24 @@ system:
 
 If your `.traineddata` files are not in the default location for your distribution (for example on Arch Linux, where the default is `/usr/share/tessdata` instead of `/usr/share/tesseract-ocr/5/tessdata`), you can point Stirling-PDF at the correct directory in either of the following ways:
 
-1. Set the `TESSDATA_PREFIX` environment variable before starting the app:
+1. Set `TESSDATA_PREFIX` when starting the AUR server manually.
 
    ```bash
-   TESSDATA_PREFIX=/usr/share/tessdata ./stirling-pdf
+   TESSDATA_PREFIX=/usr/share/tessdata stirling-pdf-server
    ```
 
-2. Or set `system.tessdataDir` in your `/configs/settings.yml`:
+   When using systemd, run `sudo systemctl edit stirling-pdf-server.service` and add a service override.
+
+   ```ini
+   [Service]
+   Environment=TESSDATA_PREFIX=/usr/share/tessdata
+   ```
+
+   Restart the service with `sudo systemctl restart stirling-pdf-server.service`.
+
+2. Set `system.tessdataDir` in `settings.yml`. With the default settings path,
+   the AUR service reads `/var/lib/stirling-pdf-server/configs/settings.yml`.
+   In Docker, edit `settings.yml` in the directory mounted at `/configs`.
 
    ```yaml
    system:
