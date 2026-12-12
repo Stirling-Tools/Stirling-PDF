@@ -793,7 +793,7 @@ const ShareManagementModal: React.FC<ShareManagementModalProps> = ({
   const isEmailInput = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
     normalizedShareUsername,
   );
-  const isSimpleUsername = /^[A-Za-z0-9@._+-]{3,50}$/.test(
+  const isSimpleUsername = /^[\p{L}\p{M}\p{Nd}@._+-]{2,50}$/u.test(
     normalizedShareUsername,
   );
   const isReservedUsername =

@@ -95,7 +95,7 @@ const ScannerImageSplitSettings: React.FC<ScannerImageSplitSettingsProps> = ({
           t("ScannerImageSplit.selectText.9", "Border Size"),
           t(
             "ScannerImageSplit.selectText.10",
-            "Extra padding (in pixels) around each saved photo so edges aren't cut.",
+            "Pixels trimmed from each edge of every saved photo, to cut away leftover background.",
           ),
         )}
         value={parameters.border_size}

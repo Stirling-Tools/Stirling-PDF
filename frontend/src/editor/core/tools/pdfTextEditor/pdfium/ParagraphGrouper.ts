@@ -15,9 +15,11 @@ import type {
 } from "@editor/tools/pdfTextEditor/model/TextRun";
 import { median } from "@editor/tools/pdfTextEditor/util/median";
 import {
+  nextWordFits,
   softLineStarts,
   type BreakLine,
 } from "@editor/tools/pdfTextEditor/pdfium/lineBreaks";
+import { listLabel } from "@editor/tools/pdfTextEditor/util/listLabels";
 
 /** Cluster consecutive `LineGroup` representatives into "paragraphs". */
 const MIN_LINE_FACTOR = 0.6;
@@ -34,6 +36,8 @@ const COLUMN_LEFT_TOLERANCE = 14;
 // A table cell reads as a few words; a line of running text is longer than this.
 const CELL_MAX_WORDS = 3;
 const CELL_MAX_CHARS = 24;
+// How far right of where a list item's text starts its wrapped lines may start.
+const HANGING_SLACK = 2;
 
 /** Each line's fonts, as the share of its letters each draws. */
 type LineFonts = ReadonlyMap<TextRun, ReadonlyMap<string, number>>;
@@ -135,11 +139,7 @@ export class ParagraphGrouper {
       const leafContainers: number[] = [];
       for (const m of para.members) {
         const leaves =
-          m.mergedFromPtrs.length > 0
-            ? m.mergedFromPtrs
-            : m.pdfiumObjPtr
-              ? [m.pdfiumObjPtr]
-              : [];
+          m.mergedFromPtrs.length > 0 ? m.mergedFromPtrs : ownObjectPtrs(m);
         for (const p of leaves) {
           leafPtrs.push(p);
           leafContainers.push(m.containerPtr);
@@ -196,6 +196,10 @@ function wrapMargin(
   );
 }
 
+function ownObjectPtrs(run: TextRun): number[] {
+  return run.pdfiumObjPtr ? [run.pdfiumObjPtr] : [];
+}
+
 /** Build a `ParagraphLineSlot[]` from the paragraph's member runs. */
 export function buildLineSlots(
   members: TextRun[],
@@ -212,9 +216,7 @@ export function buildLineSlots(
     const hasSubRuns = m.mergedFromPtrs.length > 0;
     const mergedFromPtrs = hasSubRuns
       ? [...m.mergedFromPtrs]
-      : m.pdfiumObjPtr
-        ? [m.pdfiumObjPtr]
-        : [];
+      : ownObjectPtrs(m);
     const mergedFromTexts = hasSubRuns ? [...m.mergedFromTexts] : [text];
     const mergedFromBounds = hasSubRuns
       ? m.mergedFromBounds.map((b) => ({ ...b }))
@@ -461,7 +463,7 @@ function groupColumnLines(
   let currentDeltas: number[] = [];
   let currentLeftEdge = 0;
 
-  for (const line of sorted) {
+  for (const [index, line] of sorted.entries()) {
     if (!current) {
       current = { representative: line, members: [line] };
       out.push(current);
@@ -497,7 +499,7 @@ function groupColumnLines(
     const deltaFromLeft = line.bounds.x - currentLeftEdge;
     const leftOk =
       deltaFromLeft >= -MARGIN_OUTDENT_LEFT &&
-      deltaFromLeft <= MARGIN_INDENT_RIGHT;
+      deltaFromLeft <= Math.max(MARGIN_INDENT_RIGHT, hangingIndent(current));
 
     const sameBlock = blockKey(prev) === blockKey(line);
     // Stacked cells of a table are rows, each its own box, not one paragraph per column.
@@ -510,6 +512,7 @@ function groupColumnLines(
         ruledApart(prev, line, rules));
 
     if (
+      !startsListItem(current, prev, line, sorted, sorted[index + 1]) &&
       sameFont &&
       sameColor &&
       lineHeightOk &&
@@ -528,6 +531,60 @@ function groupColumnLines(
       currentLeftEdge = line.bounds.x;
     }
   }
+}
+
+/**
+ * True when `line` starts a list item, so a paragraph of its own. A dash or
+ * an ordinal may only be where a sentence wrapped, so it starts one only in
+ * a list, before another labelled line, or after a line the author ended.
+ */
+function startsListItem(
+  paragraph: ParagraphInfo,
+  prev: TextRun,
+  line: TextRun,
+  column: readonly TextRun[],
+  next: TextRun | undefined,
+): boolean {
+  const label = listLabel(line.text);
+  if (!label) return false;
+  if (
+    label.kind === "bullet" ||
+    listLabel(paragraph.members[0].text) ||
+    (next && listLabel(next.text))
+  ) {
+    return true;
+  }
+  const size = line.fontSize || 12;
+  return nextWordFits(
+    breakLine(prev, size),
+    breakLine(line, size),
+    wrapMargin(column, prev.bounds.x, size),
+  );
+}
+
+/**
+ * How far right of its label a list item's text starts, where its wrapped
+ * lines line up; 0 for a paragraph that is no list item.
+ */
+function hangingIndent(paragraph: ParagraphInfo): number {
+  const first = paragraph.members[0];
+  const label = listLabel(first.text);
+  if (!label) return 0;
+  const textStart = first.text.slice(label.end).search(/\S/) + label.end;
+  return charX(first, textStart) - first.bounds.x + HANGING_SLACK;
+}
+
+/** Where character `index` of `run`'s text starts, as its source objects lay it out. */
+function charX(run: TextRun, index: number): number {
+  const starts = run.mergedFromCharStarts;
+  const part = starts.filter((start) => start <= index).length - 1;
+  const at = (x: number, right: number, from: number, text: string) =>
+    x + ((right - x) / Math.max(1, text.length)) * (index - from);
+  if (part < 0) {
+    return at(run.bounds.x, run.bounds.x + run.bounds.width, 0, run.text);
+  }
+  const bounds = run.mergedFromBounds[part];
+  return at(bounds.x, bounds.right, starts[part], run.mergedFromTexts[part]);
 }
 
 // A scanned table's borders are drawn, not read: a rule across both lines in the gap between them is a row border.

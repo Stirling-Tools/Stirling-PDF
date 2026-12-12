@@ -15,13 +15,9 @@ dependencies {
     implementation project(':common')
     implementation 'org.apache.httpcomponents.client5:httpclient5'
     implementation "com.stirling:stirling-office-convert-lineart:$officeConvertVersion"
-    api "com.google.guava:guava:${guavaVersion}"
 
     api 'org.springframework:spring-jdbc'
-    api 'org.springframework:spring-webmvc'
-    api 'org.springframework.session:spring-session-core'
-    api "org.springframework.security:spring-security-core:$springSecuritySamlVersion"
-    api "org.springframework.security:spring-security-saml2-service-provider:$springSecuritySamlVersion"
+    api 'org.springframework.security:spring-security-saml2-service-provider'
     api 'org.springframework.boot:spring-boot-starter-jetty'
     api 'org.springframework.boot:spring-boot-starter-security'
     api 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -39,7 +35,6 @@ dependencies {
     // Supplies GenericObjectPoolConfig for the Lettuce pool, which today backs only the single
     // shared native connection; headroom for a future dedicated-connection path.
     implementation 'org.apache.commons:commons-pool2'
-    api 'io.swagger.core.v3:swagger-core-jakarta:2.2.53'
     implementation "com.bucket4j:bucket4j_jdk17-core:${bucket4jVersion}"
     // Lettuce-backed Bucket4j ProxyManager used by ValkeyRateLimitStore for cluster-wide
     // token-bucket rate limiting (parity with in-process Bucket4j semantics; no fixed-window
@@ -67,11 +62,6 @@ dependencies {
     if ((project.findProperty('bundleOnnxRuntime') ?: 'false').toString().toBoolean()) {
         runtimeOnly "com.microsoft.onnxruntime:onnxruntime:$onnxruntimeVersion"
     }
-
-    // jinjava/jjwt transitively request older Jackson 2 versions; declare the current
-    // version directly so it is selected consistently (root build.gradle pins are the fallback).
-    runtimeOnly "com.fasterxml.jackson.core:jackson-core:${jackson2Version}"
-    runtimeOnly "com.fasterxml.jackson.core:jackson-databind:${jackson2Version}"
 
     implementation("com.hubspot.jinjava:jinjava:${jinjavaVersion}") {
         // Compile-time-only annotation artifacts (class-retention annotations, not needed at

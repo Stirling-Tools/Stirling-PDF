@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import { playwright } from "@vitest/browser-playwright";
 // oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { brokenInFlavorTag, flavorBuild, notInFlavorTag } from "./flavor";
 
@@ -78,7 +79,7 @@ export default defineConfig({
         // discovered story becomes a test with the app's real module resolution.
         plugins: [
           storybookTest({
-            configDir: resolve(__dirname),
+            configDir: resolve(import.meta.dirname),
             tags: { exclude: [notInFlavorTag], skip: [brokenInFlavorTag] },
           }),
         ],
@@ -94,10 +95,10 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            provider: "playwright",
+            provider: playwright(),
             instances: [{ browser: "chromium" }],
           },
-          setupFiles: [resolve(__dirname, "vitest.setup.ts")],
+          setupFiles: [resolve(import.meta.dirname, "vitest.setup.ts")],
         },
       },
     ],

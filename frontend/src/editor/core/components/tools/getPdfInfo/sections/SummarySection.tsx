@@ -97,7 +97,7 @@ const SummarySection: React.FC<SummarySectionProps> = ({
     };
 
     const documentInformation: Record<string, unknown> = {
-      [t("getPdfInfo.summary.title", "Title")]: metadata.Title,
+      [t("changeMetadata.title.label", "Title")]: metadata.Title,
       [t("getPdfInfo.summary.author", "Author")]: metadata.Author,
       [t("getPdfInfo.summary.created", "Created")]: metadata.CreationDate,
       [t("getPdfInfo.summary.modified", "Modified")]: metadata.ModificationDate,

@@ -26,6 +26,10 @@ interface EditorWindow {
         links: () => { annotation: number; holder: string | null }[];
         linkContents: (annotation: number) => string | null;
         setLinkContents: (annotation: number, contents: string | null) => void;
+        comments: {
+          all: () => { annotation: number; position: number }[];
+          held: (annotation: number) => boolean;
+        };
       };
     };
     state: {
@@ -82,7 +86,6 @@ test.describe("PDF accessibility review", () => {
     await openFixture(page);
 
     // The editor itself offers no accessibility controls.
-    await page.getByTestId("pdf-editor-tab-document").click();
     await expect(
       page.getByTestId("pdf-editor-document-accessibility"),
     ).toHaveCount(0);
@@ -130,6 +133,41 @@ test.describe("PDF accessibility review", () => {
       image.mcid!,
     );
     expect(alt).toBe("Revenue by region, third quarter");
+  });
+
+  test("tags a highlight clicked on the text it covers", async ({ page }) => {
+    test.setTimeout(120_000);
+    await openFixture(page);
+    await page.getByTestId("viewer-review-accessibility").click();
+    const card = page.getByTestId("pdf-editor-quick-tag");
+    await expect(card).toBeVisible({ timeout: 15_000 });
+
+    // The fixture's highlight, fifth in page 2's /Annots, over "Revenue rose 18%".
+    const position = 4;
+    await page.getByTestId("pdf-editor-page-1").scrollIntoViewIfNeeded();
+    const outline = page.getByTestId(`pdf-editor-annot-p1-annot-${position}`);
+    await expect(outline).toBeVisible({ timeout: 30_000 });
+    const box = (await outline.boundingBox())!;
+    // The mouse, not the locator: a press lands on whatever is on top there.
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+    await expect(
+      card.getByTestId("pdf-editor-quick-tag-annotation-description"),
+    ).toHaveValue("Confirm this figure with finance before release.");
+    await card.getByTestId("pdf-editor-quick-tag-annotation").click();
+    await expect
+      .poll(() =>
+        page.evaluate((position) => {
+          const comments = (
+            window as unknown as EditorWindow
+          ).__editor_store.document.structure(1).comments;
+          const highlight = comments
+            .all()
+            .find((comment) => comment.position === position)!;
+          return comments.held(highlight.annotation);
+        }, position),
+      )
+      .toBe(true);
   });
 
   test("tags an image of an equation as a Formula, keeping its description", async ({

@@ -1,26 +1,32 @@
 package stirling.software.proprietary.security.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.firewall.HttpFirewall;
+import org.springframework.security.web.firewall.RequestRejectedException;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.JwtAuthenticationEntryPoint;
@@ -105,10 +111,35 @@ class SecurityConfigurationTest {
     class StandaloneBeans {
 
         @Test
-        @DisplayName("httpFirewall allows non-ASCII header values but rejects control chars")
+        @DisplayName("httpFirewall lets proxy header values through but rejects header splitting")
         void httpFirewall() {
             HttpFirewall firewall = newConfig(true).httpFirewall();
             assertThat(firewall).isInstanceOf(StrictHttpFirewall.class);
+            // Raw UTF-8 "Brno-Žabovřesky" read as Latin-1 holds C1 controls (0x99).
+            String mojibake =
+                    new String(
+                            "Brno-Žabovřesky".getBytes(StandardCharsets.UTF_8),
+                            StandardCharsets.ISO_8859_1);
+            for (String value : List.of("Dvořák", mojibake, "a\tb")) {
+                MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+                request.addHeader("Cf-Ipcity", value);
+                assertThat(firewall.getFirewalledRequest(request).getHeader("Cf-Ipcity"))
+                        .isEqualTo(value);
+            }
+            for (String value :
+                    List.of(
+                            "a\r\nSet-Cookie: x",
+                            "a\nb",
+                            "a\u0000b",
+                            "a\u0001b",
+                            "a\u001bb",
+                            "a\u007fb")) {
+                MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+                request.addHeader("X-Test", value);
+                HttpServletRequest firewalled = firewall.getFirewalledRequest(request);
+                assertThatThrownBy(() -> firewalled.getHeader("X-Test"))
+                        .isInstanceOf(RequestRejectedException.class);
+            }
         }
 
         @Test

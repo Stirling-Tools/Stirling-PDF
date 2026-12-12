@@ -27,7 +27,7 @@ public class ImageProcessingUtils {
 
     static BufferedImage convertColorType(BufferedImage sourceImage, String colorType) {
         return switch (colorType) {
-            case "greyscale" -> {
+            case "greyscale", "grayscale" -> {
                 BufferedImage convertedImage =
                         new BufferedImage(
                                 sourceImage.getWidth(),

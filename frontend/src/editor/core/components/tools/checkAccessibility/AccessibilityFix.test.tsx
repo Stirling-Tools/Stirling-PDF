@@ -1,12 +1,23 @@
 import { MantineProvider } from "@mantine/core";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AccessibilityFixContext,
   IssueFixButton,
   UntaggedContentContext,
 } from "@editor/components/tools/checkAccessibility/AccessibilityFix";
+import {
+  TabOrderContext,
+  type CheckedFileTabOrder,
+} from "@editor/hooks/tools/checkAccessibility/useTabOrderControl";
+import { reviewTabOrder } from "@editor/tools/pdfTextEditor/store/reviewTabOrder";
+import {
+  DocumentTitleContext,
+  type CheckedFileTitle,
+} from "@editor/hooks/tools/checkAccessibility/useDocumentTitleFix";
+import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 import type { AccessibilityIssue } from "@editor/types/checkAccessibility";
+import type { FileId } from "@editor/types/file";
 
 function issue(clause: string, testNumber: string): AccessibilityIssue {
   return {
@@ -22,6 +33,15 @@ function issue(clause: string, testNumber: string): AccessibilityIssue {
 
 const NOT_MARKED = issue("6.2", "1");
 const UNTAGGED = issue("7.1", "3");
+const TAB_ORDER = issue("7.18.3", "1");
+const TITLE_NOT_DISPLAYED = issue("7.1", "10");
+const CHECKED = "checked" as FileId;
+
+afterEach(() => {
+  cleanup();
+  reviewTabOrder.set(null);
+  reviewDocumentTitle.set({ open: null, requested: null });
+});
 
 function renderFix(target: AccessibilityIssue, untaggedLeft: boolean) {
   render(
@@ -55,5 +75,122 @@ describe("IssueFixButton", () => {
   it("keeps the warning to the tagged flag's fix", () => {
     renderFix(UNTAGGED, true);
     expect(screen.queryByTestId("a11y-fix-caution")).toBeNull();
+  });
+});
+
+describe("IssueFixButton for the tab order", () => {
+  function renderTabOrderFix(): CheckedFileTabOrder {
+    const file: CheckedFileTabOrder = {
+      fileId: CHECKED,
+      followsStructure: false,
+      editable: true,
+      request: vi.fn(),
+    };
+    render(
+      <MantineProvider env="test">
+        <AccessibilityFixContext.Provider value={vi.fn()}>
+          <TabOrderContext.Provider value={file}>
+            <IssueFixButton issue={TAB_ORDER} />
+          </TabOrderContext.Provider>
+        </AccessibilityFixContext.Provider>
+      </MantineProvider>,
+    );
+    return file;
+  }
+
+  it("asks the review to make the tab order follow the tags", () => {
+    const file = renderTabOrderFix();
+    fireEvent.click(screen.getByTestId("a11y-fix-issue"));
+    expect(file.request).toHaveBeenCalled();
+  });
+
+  it("sets it in the review while the review has the file open", () => {
+    const set = vi.fn();
+    reviewTabOrder.set({
+      fileId: CHECKED,
+      followsStructure: false,
+      editable: true,
+      set,
+    });
+    const file = renderTabOrderFix();
+    fireEvent.click(screen.getByTestId("a11y-fix-issue"));
+    expect(set).toHaveBeenCalled();
+    expect(file.request).not.toHaveBeenCalled();
+  });
+
+  it("shows the review's unsaved tab order as done", () => {
+    reviewTabOrder.set({
+      fileId: CHECKED,
+      followsStructure: true,
+      editable: true,
+      set: vi.fn(),
+    });
+    renderTabOrderFix();
+    const button = screen.getByTestId("a11y-fix-issue");
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent("checkAccessibility.fix.tabOrderDone");
+  });
+});
+
+describe("IssueFixButton for the title", () => {
+  function renderTitleFix(title: string | null): CheckedFileTitle {
+    const file: CheckedFileTitle = {
+      fileId: CHECKED,
+      title,
+      editable: true,
+      request: vi.fn(),
+    };
+    render(
+      <MantineProvider env="test">
+        <AccessibilityFixContext.Provider value={vi.fn()}>
+          <DocumentTitleContext.Provider value={file}>
+            <IssueFixButton issue={TITLE_NOT_DISPLAYED} />
+          </DocumentTitleContext.Provider>
+        </AccessibilityFixContext.Provider>
+      </MantineProvider>,
+    );
+    return file;
+  }
+
+  it("asks the review to write the title the file has", () => {
+    const file = renderTitleFix("Quarterly report");
+    fireEvent.click(screen.getByTestId("a11y-fix-issue"));
+    expect(file.request).toHaveBeenCalledWith(null);
+  });
+
+  it("offers the fix while only the review has the file's title", () => {
+    reviewDocumentTitle.set({
+      open: {
+        fileId: CHECKED,
+        title: "From XMP",
+        complete: false,
+        editable: true,
+      },
+    });
+    const file = renderTitleFix(null);
+    fireEvent.click(screen.getByTestId("a11y-fix-issue"));
+    expect(file.request).toHaveBeenCalledWith(null);
+  });
+
+  it("shows the review's unsaved title as done", () => {
+    reviewDocumentTitle.set({
+      open: {
+        fileId: CHECKED,
+        title: "Report",
+        complete: true,
+        editable: true,
+      },
+    });
+    renderTitleFix("Report");
+    const button = screen.getByTestId("a11y-fix-issue");
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent(
+      "checkAccessibility.fix.documentTitleDone",
+    );
+  });
+
+  it("offers nothing for a file with no title at all", () => {
+    renderTitleFix(null);
+    expect(screen.queryByTestId("a11y-fix-issue")).toBeNull();
   });
 });

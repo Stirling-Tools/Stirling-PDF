@@ -443,6 +443,30 @@ function prerenderOgPlugin(options: {
 }
 
 /**
+ * OG preview cards are ~14 MB of PNGs used only for social metadata on the
+ * hosted site. Tauri embeds `dist/` verbatim, so desktop builds must not ship
+ * them. Vite copies `public/` before the bundle closes; remove the directory
+ * afterwards so every desktop output (including `--outDir dist-desktop`)
+ * stays clean.
+ */
+function removeDesktopOgImagesPlugin(): PluginOption {
+  let outDir = "dist";
+  return {
+    name: "remove-desktop-og-images",
+    apply: "build",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    async closeBundle() {
+      await fs.rm(path.resolve(__dirname, outDir, "og_images"), {
+        recursive: true,
+        force: true,
+      });
+    },
+  };
+}
+
+/**
  * When the app is served under a subpath (RUN_SUBPATH → base like "/app/"), Vite
  * serves index.html at "/app/" and redirects "/" → the base, but a bare "/app"
  * (no trailing slash) 404s. This middleware redirects "/app" → "/app/" so either
@@ -660,20 +684,20 @@ export default defineConfig(async ({ mode, command }) => {
             src: "src/editor/core/assets/brand/modern-logo/*",
             dest: "modern-logo",
           },
-          // The compression pass writes the .br/.gz siblings the backend JAR
-          // serves from classpath:/static/fonts/; desktop is embedded and gets
-          // them from the bundled backend instead.
-          ...(effectiveMode === "desktop"
-            ? []
-            : [
-                {
-                  src: "../app/core/src/main/resources/static/fonts/*.ttf",
-                  dest: "fonts",
-                },
-              ]),
+          // The web compression pass writes the .br/.gz siblings the backend
+          // JAR serves from classpath:/static/fonts/. Desktop keeps the whole
+          // set in its bundle: PDFium loads these with a blocking request from
+          // every new viewer worker, and fetching them from the bundled
+          // backend held text back for seconds on each opened file.
+          {
+            src: "../app/core/src/main/resources/static/fonts/*.ttf",
+            dest: "fonts",
+          },
         ],
       }),
-      ...(effectiveMode === "desktop" ? [] : [compressStaticCopyPlugin()]),
+      ...(effectiveMode === "desktop"
+        ? [removeDesktopOgImagesPlugin()]
+        : [compressStaticCopyPlugin()]),
       prerenderOgPlugin({
         isSaas: effectiveMode === "saas",
         precompress: effectiveMode !== "desktop",
