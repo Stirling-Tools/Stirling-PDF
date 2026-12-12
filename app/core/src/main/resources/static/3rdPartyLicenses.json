@@ -470,42 +470,42 @@
         {
             "moduleName": "com.stirling:stirling-office-convert",
             "moduleUrl": "https://github.com/Stirling-Tools/Stirling-Office-Convert",
-            "moduleVersion": "0.5.0",
+            "moduleVersion": "0.6.0",
             "moduleLicense": "MIT License",
             "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
         },
         {
             "moduleName": "com.stirling:stirling-office-convert-legacy",
             "moduleUrl": "https://github.com/Stirling-Tools/Stirling-Office-Convert",
-            "moduleVersion": "0.5.0",
+            "moduleVersion": "0.6.0",
             "moduleLicense": "MIT License",
             "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
         },
         {
             "moduleName": "com.stirling:stirling-office-convert-lineart",
             "moduleUrl": "https://github.com/Stirling-Tools/Stirling-Office-Convert",
-            "moduleVersion": "0.5.0",
+            "moduleVersion": "0.6.0",
             "moduleLicense": "MIT License",
             "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
         },
         {
             "moduleName": "com.stirling:stirling-office-convert-optimize",
             "moduleUrl": "https://github.com/Stirling-Tools/Stirling-Office-Convert",
-            "moduleVersion": "0.5.0",
+            "moduleVersion": "0.6.0",
             "moduleLicense": "MIT License",
             "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
         },
         {
             "moduleName": "com.stirling:stirling-office-convert-pdfa",
             "moduleUrl": "https://github.com/Stirling-Tools/Stirling-Office-Convert",
-            "moduleVersion": "0.5.0",
+            "moduleVersion": "0.6.0",
             "moduleLicense": "MIT License",
             "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
         },
         {
             "moduleName": "com.stirling:stirling-office-convert-topdf",
             "moduleUrl": "https://github.com/Stirling-Tools/Stirling-Office-Convert",
-            "moduleVersion": "0.5.0",
+            "moduleVersion": "0.6.0",
             "moduleLicense": "MIT License",
             "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
         },
@@ -1554,7 +1554,25 @@
             "moduleLicenseUrl": "https://opensource.org/licenses/BSD-2-Clause"
         },
         {
+            "moduleName": "org.commonmark:commonmark-ext-footnotes",
+            "moduleVersion": "0.33.0",
+            "moduleLicense": "BSD-2-Clause",
+            "moduleLicenseUrl": "https://opensource.org/licenses/BSD-2-Clause"
+        },
+        {
+            "moduleName": "org.commonmark:commonmark-ext-gfm-strikethrough",
+            "moduleVersion": "0.33.0",
+            "moduleLicense": "BSD-2-Clause",
+            "moduleLicenseUrl": "https://opensource.org/licenses/BSD-2-Clause"
+        },
+        {
             "moduleName": "org.commonmark:commonmark-ext-gfm-tables",
+            "moduleVersion": "0.33.0",
+            "moduleLicense": "BSD-2-Clause",
+            "moduleLicenseUrl": "https://opensource.org/licenses/BSD-2-Clause"
+        },
+        {
+            "moduleName": "org.commonmark:commonmark-ext-task-list-items",
             "moduleVersion": "0.33.0",
             "moduleLicense": "BSD-2-Clause",
             "moduleLicenseUrl": "https://opensource.org/licenses/BSD-2-Clause"
