@@ -363,6 +363,10 @@ toolRecommendations:
 # Automatically Generated Settings (Do Not Edit Directly)
 # Generated on first boot and written back here. In a cluster EVERY node must carry the SAME key and
 # UUID (env: AUTOMATICALLYGENERATED_KEY / AUTOMATICALLYGENERATED_UUID) or nodes cannot read each other's data.
+# SECURITY NOTE: `key` is a secret (AES key for stored metadata) and `UUID` is an identifier; treat
+# both as sensitive and do not commit real values. For Spring configuration, set `<NAME>_FILE`
+# to a file path to use its contents as the value of `<NAME>`, with one trailing newline removed.
+# For example, set SECURITY_INITIALLOGIN_PASSWORD_FILE=/run/secrets/login_password
 AutomaticallyGenerated:
   key: example # AES key for stored metadata. Differs per node = one node cannot decrypt another's rows.
   UUID: example # Part of the licence-seat HMAC. Differs per node = peers reject each other's seat count.
