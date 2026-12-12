@@ -46,7 +46,10 @@ import {
   nearestStandardFont,
   stripSubsetTag,
 } from "@editor/tools/pdfTextEditor/util/fontFamily";
-import { readFontName } from "@editor/tools/pdfTextEditor/charcode/FontHelpers";
+import {
+  isSubsetFont,
+  readFontName,
+} from "@editor/tools/pdfTextEditor/charcode/FontHelpers";
 import { fallbackFamilyFor } from "@editor/tools/pdfTextEditor/util/fontCapability";
 import { fontCompletionFor } from "@editor/tools/pdfTextEditor/util/documentFontCompletion";
 import {
@@ -434,10 +437,6 @@ const NEEDS_SHAPING =
 export const ATTACHES_TO_PREVIOUS = /\p{M}|\u200c|\u200d/u;
 /** Format and control characters draw nothing, so losing one loses no letter. */
 const DRAWS_NOTHING = /[\p{Cf}\p{Cc}]/u;
-
-export function isSubsetFont(m: WrappedPdfiumModule, font: number): boolean {
-  return /^[A-Z]{6}\+/.test(readFontName(m, font) ?? "");
-}
 
 function targetFontSubset(
   doc: EditorDocument,

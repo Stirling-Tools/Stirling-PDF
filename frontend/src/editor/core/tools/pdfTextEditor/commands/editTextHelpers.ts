@@ -413,6 +413,8 @@ interface CreatedTextOptions {
 export interface FontSpan {
   end: number;
   fontPtr: number;
+  /** This face's own answer to "is it a subset"; absent, the line's. */
+  subset?: boolean;
   /** The base-14 or completion family for characters `fontPtr` cannot draw. */
   fallbackFamily?: string;
   /** The span's own fill; absent, it takes the line's. */
@@ -667,7 +669,7 @@ function buildOnPageAdvMap(
 }
 
 /** On-page rendered advance (per em) of `ch` in `font`, or null if absent. */
-function onPageAdvanceEm(
+export function onPageAdvanceEm(
   m: WrappedPdfiumModule,
   pagePtr: number,
   font: number,
@@ -1468,6 +1470,7 @@ function emitFontSpans(
       rotation: undefined,
       fontSpans: undefined,
       originalFontPtr: fontPtr || opts.originalFontPtr,
+      originalFontSubset: span.subset ?? opts.originalFontSubset,
       fill: span.fill ?? opts.fill,
       // A word already typed in a device face goes on in that family, which the name inside its embedded copy does not spell.
       fallbackFamily:

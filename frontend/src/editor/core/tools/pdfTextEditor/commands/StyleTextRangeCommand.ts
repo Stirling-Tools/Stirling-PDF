@@ -28,9 +28,9 @@ import {
 import { piecesFromObjects } from "@editor/tools/pdfTextEditor/commands/partialEdit";
 import {
   ATTACHES_TO_PREVIOUS,
-  isSubsetFont,
   losesLetters,
 } from "@editor/tools/pdfTextEditor/commands/SetFontFamilyCommand";
+import { isSubsetFont } from "@editor/tools/pdfTextEditor/charcode/FontHelpers";
 import {
   charOrigins,
   readMatrix,
